@@ -487,17 +487,18 @@
     3322211
     .22111.`);
 
-  // shadow cast to the lower right of a tall plant; draw it first, anchored at the stem
-  T('shadow_g0', 3, 2, null, `
-    ..#.#.#.#...
-    .#.#.#.#.#.#
-    #.#.#.#.#.#.
-    .#.#.#.#.#..
-    ..#.#.#.....`);
-  T('shadow_g1', 2, 1, null, `
-    .#.#.#.
-    #.#.#.#
-    .#.#.#.`);
+  // shadow cast to the lower right of a tall plant: the darkest step of the ground it falls on,
+  // dithered. Draw it first, anchored at the stem
+  T('shadow_g0', 3, 2, 'ground', `
+    ..1.1.1.1...
+    .1.1.1.1.1.1
+    1.1.1.1.1.1.
+    .1.1.1.1.1..
+    ..1.1.1.....`);
+  T('shadow_g1', 2, 1, 'ground', `
+    .1.1.1.
+    1.1.1.1
+    .1.1.1.`);
 
   // ── fire and after ──
   T('fire_g0', 4, 11, null, `

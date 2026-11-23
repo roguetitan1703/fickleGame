@@ -11,6 +11,9 @@ stage must clear. Update it in the same commit when the design changes.
   creative direction and the logic and not work like a labourer: write the spec, the expected
   results and the checks yourself, hand the building and running to a smaller model (Sonnet),
   then read the numbers and decide. The cost the owner cares about is the lead's output volume.
+- The creative side is the lead's own work, not a worker's (said 23 Nov 2026: "I want the creative
+  side of Fable, not any worker"). The lead draws the pixel art (`web/art.js`), designs the
+  interface and judges every screenshot. Workers build the engine that shows it and run things.
 - Give a worker the decisions already made, what it must not change, and what to report back.
   Ask for numbers, not interpretation.
 
