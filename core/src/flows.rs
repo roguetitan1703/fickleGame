@@ -215,10 +215,15 @@ pub fn air(wd: &mut World) {
 
     // Storms throw lightning. A strike is nothing but a spike of heat; whether it starts a fire
     // depends on fuel, dryness and oxygen, like any other heat.
-    if wd.rng.f() < 0.06 {
+    if wd.rng.f() < 0.02 {
         let i = wd.rng.below(w * h);
-        if wd.rain[i] > 0.0002 && wd.water[i] < 0.004 {
-            wd.heat[i] += 700.0;
+        // Storms need some water in the air. Whether a strike starts a fire is decided by the
+        // fuel it lands on, like any other heat.
+        if wd.vapor[i] > 0.3 * air_capacity(wd, i) && wd.water[i] < 0.004 {
+            wd.heat[i] += 450.0;
+            if let Some(budget) = crate::plants::ignition(wd, i) {
+                crate::plants::light(wd, i, budget);
+            }
         }
     }
 }

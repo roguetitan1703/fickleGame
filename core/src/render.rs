@@ -14,6 +14,9 @@ pub enum Lens {
     Air,
     PlantHeight,
     Kinds,
+    /// The natural view with plants shown only as a soft tint, for when plants are drawn one by
+    /// one on top.
+    Ground,
 }
 
 impl Lens {
@@ -25,6 +28,7 @@ impl Lens {
             4 => Lens::Air,
             5 => Lens::PlantHeight,
             6 => Lens::Kinds,
+            7 => Lens::Ground,
             _ => Lens::Natural,
         }
     }
@@ -140,7 +144,8 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
             let ground = [m.color[0] as f32, m.color[1] as f32, m.color[2] as f32];
 
             let mut c = match lens {
-                Lens::Natural => {
+                Lens::Natural | Lens::Ground => {
+                    let soft = lens == Lens::Ground;
                     let mut c = mix(ground, [70.0, 58.0, 44.0], between(&wd.moist, w, h, fx, fy) * 0.35);
                     let p = wd.plant[i] as usize;
                     if p != 0 {
@@ -160,7 +165,8 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
                             1.0
                         };
                         // Thin cover shows the ground through it, one speck at a time.
-                        let shows = if fine { if n1 < cover * 1.15 { 1.0 } else { 0.25 } } else { cover };
+                        let shows = if soft { cover * 0.5 } else if fine { if n1 < cover * 1.15 { 1.0 } else { 0.25 } } else { cover };
+                        let tex = if soft { 0.9 } else { tex };
                         let pc = plant_color(&sp.g);
                         c = mix(c, [pc[0] * tex, pc[1] * tex, pc[2] * tex], shows * 0.95);
                     }
@@ -176,7 +182,7 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
                             c = mix(c, [deep[0] * ripple, deep[1] * ripple, deep[2] * ripple], (wat / 0.008).min(1.0));
                         }
                     }
-                    if wd.burn[i] > 0.0 {
+                    if wd.burn[i] > 0.0 && !soft {
                         let flick = ((px * 31 + py * 17 + wd.tick as usize * 7) % 3) as f32;
                         c = [255.0, 150.0 + flick * 40.0, 40.0];
                     } else if wd.heat[i] > 120.0 {

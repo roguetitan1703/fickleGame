@@ -227,13 +227,9 @@ fn plant(wd: &mut World, i: usize, x: usize, y: usize) {
     wd.bio[i] = bio;
 
     // Enough heat on dry fuel, with enough oxygen in the air, and it burns. That is the whole rule.
-    if wd.burn[i] == 0.0 && bio > 0.04 && wd.water[i] < 0.003 && wd.dials.oxygen > 0.16 {
-        let need = (110.0 + 260.0 * wd.moist[i]) * (0.21 / wd.dials.oxygen).min(2.0);
-        if wd.heat[i] > need {
-            wd.burn[i] = 1.0;
-            wd.burning.push(i as u32);
-            wd.ledger.burnt += 1;
-        }
+    // Heat from anywhere (a brush, a strike) can light it.
+    if let Some(budget) = ignition(wd, i) {
+        light(wd, i, budget);
     }
 
     // Seeding.
@@ -268,7 +264,7 @@ fn seed(wd: &mut World, i: usize, x: usize, y: usize, p: usize, g: &[f32; GENES]
         let overtop = g[HEIGHT] > other.g[HEIGHT] + 0.08;
         // A seedling takes ground only from a weak stand, or by growing over a shorter one.
         // Large seeds are better at establishing in shade.
-        let chance = if overtop { 0.25 * (0.3 + g[SEED]) } else if weak { 0.3 } else { 0.0 };
+        let chance = if overtop { 0.40 * (0.3 + g[SEED]) } else if weak { 0.3 } else { 0.0 };
         if wd.rng.f() >= chance {
             return;
         }
@@ -306,6 +302,40 @@ fn mutate(wd: &mut World, p: usize) -> usize {
     wd.species.len() - 1
 }
 
+/// Would the plants on this cell catch fire at the cell's present heat? If so, returns how much
+/// of their mass would burn.
+///
+/// Enough heat on dry fuel, with enough oxygen in the air, and it burns. Wet ground means wet fuel,
+/// which takes far more heat to light. Thin growth has too little fuel to carry a fire, and nothing
+/// lights in the rain.
+pub fn ignition(wd: &World, i: usize) -> Option<f32> {
+    let p = wd.plant[i] as usize;
+    let bio = wd.bio[i];
+    if p == 0 || wd.burn[i] > 0.0 || bio <= 0.10 || wd.water[i] >= 0.003 || wd.rain[i] >= 0.0003 || wd.dials.oxygen <= 0.16 {
+        return None;
+    }
+    let g = &wd.species[p].g;
+    let moist = wd.moist[i];
+    // Tall wood holds its crown above a ground fire and has thick bark.
+    let bark = if bio > 0.5 * wd.species[p].max_bio() { 140.0 * g[WOOD] * g[HEIGHT] } else { 0.0 };
+    let need = (150.0 + 520.0 * moist + bark) * (0.21 / wd.dials.oxygen).min(2.0);
+    if wd.heat[i] <= need {
+        return None;
+    }
+    // A fire takes the dry part of what is there, not all of it. Dry grass burns nearly to the
+    // ground; a damp wood loses its litter and understorey and stands.
+    let share = (0.25 + 0.75 * (1.0 - moist) - 0.35 * g[WOOD] * moist).clamp(0.15, 0.9);
+    Some(bio * share)
+}
+
+pub fn light(wd: &mut World, i: usize, budget: f32) {
+    if wd.burn[i] == 0.0 {
+        wd.burn[i] = budget;
+        wd.burning.push(i as u32);
+        wd.ledger.burnt += 1;
+    }
+}
+
 /// Burning cells eat their fuel, return part of it to the soil as ash, and heat their neighbours.
 /// Fire spreads only because that heat pushes the next cell over its own ignition point.
 pub fn fire(wd: &mut World) {
@@ -315,20 +345,28 @@ pub fn fire(wd: &mut World) {
     let (w, h) = (wd.w as isize, wd.h as isize);
     let (wx, wy) = wd.wind;
     let o2 = (wd.dials.oxygen / 0.21).min(2.0);
+    let mut fresh: Vec<(usize, f32)> = Vec::new();
     let mut k = 0;
     while k < wd.burning.len() {
         let i = wd.burning[k] as usize;
         let p = wd.plant[i] as usize;
         let fuel = wd.bio[i];
-        let mut out = wd.burn[i] <= 0.0 || p == 0 || wd.water[i] > 0.003;
+        let left = wd.burn[i];
+        // Standing water or heavy rain puts it out.
+        let mut out = left <= 0.0 || p == 0 || wd.water[i] > 0.003 || wd.rain[i] > 0.0006;
         if !out {
-            let c = (0.03 + 0.10 * fuel).min(fuel);
+            let c = (0.03 + 0.10 * left).min(left).min(fuel);
             wd.bio[i] = fuel - c;
+            wd.burn[i] = left - c;
             wd.nutr[i] += c * NC * 0.6;
             wd.ledger.nutr_flux -= (c * NC * 0.4) as f64;
             wd.heat[i] = wd.heat[i].max(350.0);
             wd.char[i] = 1.0;
-            let push = 40.0 * (c / 0.07).min(2.0) * o2;
+            // A fire can only heat its neighbours as hot as it burns itself. A grass fire lights
+            // dry grass and nothing else; only a big fire in heavy fuel can light damp fuel.
+            let intensity = (c / 0.07).min(2.0) * 0.5;
+            let push = 60.0 * (0.4 + intensity) * o2;
+            let cap = (130.0 + 280.0 * intensity) * o2.min(1.5);
             let x = (i % wd.w) as isize;
             let y = (i / wd.w) as isize;
             for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)] {
@@ -339,15 +377,22 @@ pub fn fire(wd: &mut World) {
                 }
                 let along = dx as f32 * wx + dy as f32 * wy;
                 let diag = if dx != 0 && dy != 0 { 0.7 } else { 1.0 };
-                wd.heat[ny as usize * wd.w + nx as usize] += push * diag * (1.0 + 1.2 * along).max(0.2);
+                let n = ny as usize * wd.w + nx as usize;
+                let reach = cap * (1.0 + 0.3 * along).clamp(0.6, 1.4);
+                if wd.heat[n] < reach {
+                    wd.heat[n] = (wd.heat[n] + push * diag * (1.0 + 1.2 * along).max(0.2)).min(reach);
+                }
+                // The neighbour is tested while it is hot, not days later when it has cooled.
+                // It does not always catch on the first day.
+                if wd.burn[n] == 0.0 && wd.rng.f() < 0.4 {
+                    if let Some(budget) = ignition(wd, n) {
+                        fresh.push((n, budget));
+                    }
+                }
             }
-            if wd.bio[i] < 0.02 {
+            if wd.burn[i] < 0.01 || wd.bio[i] < 0.02 {
                 out = true;
-                let wood = wd.species[p].g[WOOD];
-                if wood > 0.75 && wd.rng.f() < 0.35 {
-                    // Thick wood sometimes survives and resprouts.
-                    wd.bio[i] = wd.bio[i].max(0.02);
-                } else {
+                if wd.bio[i] < 0.02 {
                     wd.nutr[i] += wd.bio[i] * NC;
                     wd.bio[i] = 0.0;
                     wd.plant[i] = 0;
@@ -360,5 +405,9 @@ pub fn fire(wd: &mut World) {
         } else {
             k += 1;
         }
+    }
+    // Cells lit today start burning tomorrow, so a fire moves at most one cell a day.
+    for (n, budget) in fresh {
+        light(wd, n, budget);
     }
 }

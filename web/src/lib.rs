@@ -12,6 +12,10 @@ use fickle_core::{Dials, World};
 
 static mut WORLDS: Vec<World> = Vec::new();
 static mut TEXT: String = String::new();
+static mut CELLS: Vec<f32> = Vec::new();
+
+/// Numbers handed over per cell by `fk_cells`.
+pub const CELL_FIELDS: usize = 13;
 
 fn world(id: u32) -> Option<&'static mut World> {
     unsafe { WORLDS.get_mut(id as usize) }
@@ -132,12 +136,42 @@ pub extern "C" fn fk_dial(id: u32, which: u32, v: f32) {
     }
 }
 
+/// What stands on each cell of a rectangle, for drawing plants one by one. Returns a pointer to
+/// cw * ch * 13 numbers: height gene (-1 if bare), wood, water gene, cover 0..1, red, green, blue,
+/// burning, water depth, temperature, scorch, best-temperature gene, ground material.
+#[no_mangle]
+pub extern "C" fn fk_cells(id: u32, x0: u32, y0: u32, cw: u32, ch: u32) -> *const f32 {
+    let Some(w) = world(id) else { return std::ptr::null() };
+    let (x0, y0) = ((x0 as usize).min(w.w - 1), (y0 as usize).min(w.h - 1));
+    let (cw, ch) = ((cw as usize).clamp(1, w.w - x0), (ch as usize).clamp(1, w.h - y0));
+    unsafe {
+        CELLS.clear();
+        CELLS.reserve(cw * ch * CELL_FIELDS);
+        for y in y0..y0 + ch {
+            for x in x0..x0 + cw {
+                let i = y * w.w + x;
+                let p = w.plant[i] as usize;
+                if p != 0 {
+                    let sp = &w.species[p];
+                    let c = render::plant_color(&sp.g);
+                    CELLS.extend_from_slice(&[sp.g[3], sp.g[4], sp.g[7], (w.bio[i] / sp.max_bio()).min(1.0), c[0], c[1], c[2]]);
+                } else {
+                    CELLS.extend_from_slice(&[-1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+                }
+                let topt = if p != 0 { w.species[p].g[0] } else { 0.0 };
+                CELLS.extend_from_slice(&[w.burn[i], w.water[i], w.heat[i], w.char[i], topt, w.mat[i] as f32]);
+            }
+        }
+        CELLS.as_ptr()
+    }
+}
+
 /// The names an observer gives the founder kinds, as a JSON array.
 #[no_mangle]
 pub extern "C" fn fk_founders(id: u32) -> *const u8 {
     let mut s = String::from("[");
     if let Some(w) = world(id) {
-        let names: Vec<String> = w.species.iter().skip(1).filter(|s| s.founder).map(|s| format!("\"{}\"", observe::name(s))).collect();
+        let names: Vec<String> = w.species.iter().skip(1).filter(|s| s.founder).map(|s| { let c = render::plant_color(&s.g); format!("{{\"name\":\"{}\",\"rgb\":[{:.0},{:.0},{:.0}],\"g\":[{:.2},{:.2},{:.2},{:.2}]}}", observe::name(s), c[0], c[1], c[2], s.g[3], s.g[4], s.g[7], s.g[0]) }).collect();
         s.push_str(&names.join(","));
     }
     s.push(']');

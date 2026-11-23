@@ -6,126 +6,146 @@
 <!--page-->
 <title>Fickle</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Layout: one screen. The world fills the stage (two worlds side by side when forked); tools dock under it; a readout panel sits beside it, below it on phones. */
+/* Layout: the map fills the screen. Controls float over it as game panels: time and view along the top, the hand (tools) down the left, the readout down the right, a small map bottom right. */
 :root{
   color-scheme:dark;
-  --bg:#0c1220; --panel:#121a2b; --panel-2:#1a2540; --line:#2a3a5c;
-  --ink:#e9eef9; --ink-dim:#9db0cf; --lamp:#ffc857; --lamp-ink:#2a1c00; --a:#7fd1ff; --b:#ff9db0;
-  --display:'Bricolage Grotesque',ui-rounded,system-ui,sans-serif;
-  --body:'Inter',system-ui,-apple-system,Segoe UI,sans-serif;
+  --bg:#06090f; --panel:rgba(17,22,31,.94); --panel-solid:#11161f; --well:#1b2230; --line:rgba(255,255,255,.09);
+  --ink:#eef2f8; --dim:#93a0b4; --go:#f2b84b; --go-ink:#241a04; --a:#7fd1ff; --b:#ff9db0;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:13px;line-height:1.4;overflow:hidden;-webkit-user-select:none;user-select:none}
 [hidden]{display:none!important}
-#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr) auto}
-#hud{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--panel)}
-#name{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:-.01em}
-.stat{color:var(--ink-dim);font-variant-numeric:tabular-nums}
-.stat b{color:var(--ink);font-weight:600}
-.grow{flex:1}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
-.seg{display:flex;gap:4px;flex-wrap:wrap}
-.seg button,.btn{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;color:var(--ink-dim)}
-.seg button[aria-pressed="true"]{background:var(--lamp);color:var(--lamp-ink);border-color:var(--lamp);font-weight:600}
-#stage{grid-column:1;grid-row:2;position:relative;min-width:0;min-height:0;display:flex;gap:2px;background:#000}
-.view{position:relative;flex:1;min-width:0;min-height:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--go);outline-offset:1px}
+#map{position:fixed;inset:0;display:flex;gap:2px;background:#000}
+.view{position:relative;flex:1;min-width:0}
 .view canvas{display:block;width:100%;height:100%;touch-action:none}
-.tag{position:absolute;left:10px;top:8px;font-weight:600;padding:2px 8px;border-radius:6px;background:rgba(10,14,24,.75)}
+.tag{position:absolute;left:50%;top:58px;transform:translateX(-50%);font-weight:700;padding:2px 10px;border-radius:999px;background:var(--panel)}
 .tag.a{color:var(--a)} .tag.b{color:var(--b)}
-#dock{grid-column:1;grid-row:3;display:flex;flex-direction:column;gap:6px;padding-block:8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:12px;border-top:1px solid var(--line);background:var(--panel)}
-.row{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}
-.row>label{color:var(--ink-dim);font-size:12px;min-width:56px}
-input[type=range]{accent-color:var(--lamp)}
-#side{grid-column:2;grid-row:2/4;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
+.hud{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#top{top:max(10px,env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:6px 14px;padding:6px 10px;flex-wrap:wrap}
+#brand{font-weight:800;letter-spacing:.02em;font-size:15px}
+.stat{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat b{color:var(--ink);font-weight:600}
+.grow{flex:1}
+.chips{display:flex;gap:3px;flex-wrap:wrap}
+.chips button,.btn{background:var(--well);border:1px solid transparent;border-radius:7px;padding:5px 9px;color:var(--dim);white-space:nowrap}
+.chips button:hover,.btn:hover{color:var(--ink)}
+.chips button[aria-pressed="true"]{background:var(--go);color:var(--go-ink);font-weight:700}
+#hand{left:max(16px,env(safe-area-inset-left,0px));top:66px;bottom:max(16px,env(safe-area-inset-bottom,0px));width:212px;display:flex;flex-direction:column;overflow:hidden}
+#hand .scroll{overflow:auto;padding:10px;flex:1;min-height:0}
+#hand h4,#read h4{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin:12px 0 6px;font-weight:700}
+#hand h4:first-child,#read h4:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--well);border:1px solid transparent;border-radius:8px;padding:7px 2px 5px;color:var(--dim);font-size:11px;line-height:1.15;text-align:center;min-height:54px}
+.tool:hover{color:var(--ink);border-color:var(--line)}
+.tool[aria-pressed="true"]{background:var(--go);color:var(--go-ink);font-weight:700}
+.tool svg{width:22px;height:22px;flex:none}
+.tool .sw{width:22px;height:22px;border-radius:5px;flex:none;border:1px solid rgba(0,0,0,.35)}
+.tool canvas{width:26px;height:26px;flex:none}
+#hand .foot{padding:10px;border-top:1px solid var(--line);display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px 8px;align-items:center}
+#hand .foot label{color:var(--dim);font-size:11px}
+input[type=range]{accent-color:var(--go);width:100%;margin:0}
+#help{grid-column:1/-1;color:var(--dim);font-size:11px}
+#read{right:max(16px,env(safe-area-inset-right,0px));top:66px;width:286px;max-height:calc(100% - 232px);display:flex;flex-direction:column;overflow:hidden}
 #tabs{display:flex;border-bottom:1px solid var(--line)}
-#tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:10px;color:var(--ink-dim);font-weight:500}
-#tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--lamp)}
-.pane{flex:1;overflow:auto;padding:12px 14px;min-height:0}
-h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim);margin:14px 0 6px;font-weight:600}
-h4:first-child{margin-top:0}
+#tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:8px;color:var(--dim);font-weight:600}
+#tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--go)}
+.pane{overflow:auto;padding:10px 12px;min-height:0;-webkit-user-select:text;user-select:text}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-td,th{padding:3px 0;text-align:right;font-weight:400}
-td:first-child,th:first-child{text-align:left;color:var(--ink-dim)}
-th{font-size:12px;color:var(--ink-dim)}
+td,th{padding:2px 0;text-align:right;font-weight:400}
+td:first-child,th:first-child{text-align:left;color:var(--dim)}
 th.a{color:var(--a)} th.b{color:var(--b)}
-.reg{display:grid;grid-template-columns:minmax(0,1fr) 70px 34px;gap:8px;align-items:center;margin:3px 0}
-.reg i{display:block;height:7px;border-radius:4px;background:var(--panel-2);overflow:hidden}
+.reg{display:grid;grid-template-columns:minmax(0,1fr) 62px 30px;gap:6px;align-items:center;margin:2px 0}
+.reg i{display:block;height:6px;border-radius:3px;background:var(--well);overflow:hidden}
 .reg i b{display:block;height:100%;background:var(--a)}
 .reg.b i b{background:var(--b)}
-.reg span:last-child{text-align:right;color:var(--ink-dim);font-variant-numeric:tabular-nums}
-.dial{margin:0 0 12px}
+.reg span:last-child{text-align:right;color:var(--dim)}
+.dial{margin:0 0 10px}
 .dial div{display:flex;justify-content:space-between}
-.dial span{color:var(--ink-dim)}
-.dial input{width:100%}
-.dim{color:var(--ink-dim)}
-.veil{position:fixed;inset:0;background:rgba(6,10,20,.8);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
-.sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:460px;width:100%;max-height:100%;overflow:auto}
-.sheet h2{font-family:var(--display);font-size:24px;line-height:1.15;margin:0 0 8px}
-.sheet p{margin:0 0 12px;color:var(--ink-dim)}
-.sheet p.lead{color:var(--ink);font-size:15px}
-.sheet label.f{display:block;font-size:12px;color:var(--ink-dim);margin-bottom:4px}
+.dial span{color:var(--dim)}
+.dim{color:var(--dim)}
+p{margin:0 0 8px}
+#mini{right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));padding:4px;line-height:0}
+#mini canvas{width:240px;height:150px;border-radius:6px;cursor:crosshair;touch-action:none}
+.veil{position:fixed;inset:0;background:rgba(4,7,12,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.sheet{background:var(--panel-solid);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:440px;width:100%;max-height:100%;overflow:auto;-webkit-user-select:text;user-select:text}
+.sheet h2{font-size:22px;line-height:1.2;margin:0 0 8px}
+.sheet p{color:var(--dim);margin:0 0 12px}
+.sheet p.lead{color:var(--ink);font-size:14px}
+.sheet label.f{display:block;font-size:11px;color:var(--dim);margin-bottom:4px}
 .sheet input[type=text]{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;margin-bottom:12px}
-.primary{background:var(--lamp);color:var(--lamp-ink);border:0;border-radius:10px;padding:11px 18px;font-weight:600}
-@media (max-width:820px){
-  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.3fr) auto minmax(0,1fr)}
-  #side{grid-column:1;grid-row:4;border-left:0;border-top:1px solid var(--line)}
-  .pane{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.primary{background:var(--go);color:var(--go-ink);border:0;border-radius:9px;padding:10px 18px;font-weight:700}
+@media (max-width:860px){
+  #hand{top:auto;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));width:auto;height:178px}
+  .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #read{top:auto;bottom:194px;right:max(8px,env(safe-area-inset-right,0px));left:max(8px,env(safe-area-inset-left,0px));width:auto;max-height:40%}
+  #mini{display:none}
+  #top{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
 }
 </style>
 <!--/page-->
 </head>
 <body>
 <!--page-->
-<div id="app">
-  <div id="hud">
-    <div id="name">Fickle</div>
-    <div class="stat">Year <b id="year">0</b></div>
-    <div class="stat" id="season"></div>
-    <div class="stat">World <b id="code"></b></div>
-    <div class="grow"></div>
-    <button class="btn" id="fork">Fork this world</button>
-    <div id="speed" class="seg" role="group" aria-label="Speed">
-      <button data-s="0" aria-pressed="false">Pause</button>
-      <button data-s="1" aria-pressed="false">1×</button>
-      <button data-s="4" aria-pressed="true">4×</button>
-      <button data-s="16" aria-pressed="false">16×</button>
-    </div>
+<div id="map">
+  <div class="view"><canvas id="cv0"></canvas><div class="tag a" id="tagA" hidden>World A</div></div>
+  <div class="view" id="viewB" hidden><canvas id="cv1"></canvas><div class="tag b">World B</div></div>
+</div>
+
+<div class="hud" id="top">
+  <div id="brand">FICKLE</div>
+  <div class="stat">Year <b id="year">0</b> · <span id="season">Spring</span></div>
+  <div class="stat">World <b id="code"></b></div>
+  <div id="speed" class="chips" role="group" aria-label="Time">
+    <button data-s="0" aria-pressed="false" title="P">Pause</button>
+    <button data-s="1" aria-pressed="false" title="1">Slow</button>
+    <button data-s="4" aria-pressed="true" title="2">Normal</button>
+    <button data-s="16" aria-pressed="false" title="3">Fast</button>
   </div>
-  <div id="stage">
-    <div class="view"><canvas id="cv0"></canvas><div class="tag a" id="tagA" hidden>A</div></div>
-    <div class="view" id="viewB" hidden><canvas id="cv1"></canvas><div class="tag b">B</div></div>
-  </div>
-  <div id="dock">
-    <div class="row"><label>See</label><div id="lens" class="seg" role="group" aria-label="Lens"></div></div>
-    <div class="row"><label>Hand</label><div id="tools" class="seg" role="group" aria-label="Brush"></div></div>
-    <div class="row"><label for="size">Size</label><input type="range" id="size" min="1" max="18" value="5"><span class="dim" id="hint">Drag to move, scroll to zoom, click to look closely.</span></div>
-  </div>
-  <div id="side">
-    <div id="tabs" role="tablist">
-      <button role="tab" data-p="world" aria-selected="true">World</button>
-      <button role="tab" data-p="dials" aria-selected="false">Dials</button>
-      <button role="tab" data-p="here" aria-selected="false">Here</button>
-    </div>
-    <div class="pane" id="p-world"></div>
-    <div class="pane" id="p-dials" hidden></div>
-    <div class="pane" id="p-here" hidden><p class="dim">Pick "Look" and click anywhere on the map to see what is there and why.</p></div>
+  <div class="grow"></div>
+  <div id="lens" class="chips" role="group" aria-label="What to show"></div>
+  <button class="btn" id="fork">Fork</button>
+  <button class="btn" id="toggleRead" aria-pressed="true">Readout</button>
+</div>
+
+<div class="hud" id="hand" aria-label="Your hand in the world">
+  <div class="scroll" id="tools"></div>
+  <div class="foot">
+    <label for="size">Size</label><input type="range" id="size" min="1" max="20" value="5">
+    <label for="power">Strength</label><input type="range" id="power" min="0.1" max="1" step="0.05" value="0.6">
+    <div id="help"></div>
   </div>
 </div>
+
+<div class="hud" id="read">
+  <div id="tabs" role="tablist">
+    <button role="tab" data-p="world" aria-selected="true">World</button>
+    <button role="tab" data-p="dials" aria-selected="false">Dials</button>
+    <button role="tab" data-p="here" aria-selected="false">Here</button>
+  </div>
+  <div class="pane" id="p-world"></div>
+  <div class="pane" id="p-dials" hidden></div>
+  <div class="pane" id="p-here" hidden><p class="dim">Choose Look and click the map to see what is there and what is holding it back.</p></div>
+</div>
+
+<div class="hud" id="mini"><canvas id="mm" width="240" height="150"></canvas></div>
+
 <div class="veil" id="start">
   <div class="sheet">
-    <h2>A world made of quantities</h2>
-    <p class="lead">Nothing here is a type. There is height, water, heat, moisture and nutrients, and plants that are eight numbers each. Deserts, forests, rivers and fires are what those add up to.</p>
-    <p>Paint with the brushes and watch what follows. Use the lenses to see why. Fork the world to change one thing and watch two versions drift apart.</p>
+    <h2>Fickle</h2>
+    <p class="lead">A world made of quantities. Height, water, heat, moisture and nutrients, and plants that are eight numbers each. Forests, deserts, rivers and fires are what those add up to.</p>
+    <p>Paint with your hand, switch the view to see why things happen, and zoom all the way in to see the plants themselves. Fork the world to change one thing and watch two versions drift apart.</p>
     <label class="f" for="seed">World code (the same code always makes the same world)</label>
     <input type="text" id="seed" maxlength="9" inputmode="numeric" autocomplete="off">
     <p><label><input type="checkbox" id="bare"> Start with no plants</label></p>
     <button class="primary" id="begin" disabled>Loading…</button>
   </div>
 </div>
+
 <script>
 (async()=>{
 const $=id=>document.getElementById(id);
@@ -133,79 +153,197 @@ let X;
 try{const r=await fetch('fickle.wasm');X=(await WebAssembly.instantiate(await r.arrayBuffer(),{})).instance.exports}
 catch(e){$('begin').textContent='Could not load the simulation';console.error(e);return}
 const dec=new TextDecoder();
-const text=p=>dec.decode(new Uint8Array(X.memory.buffer,p,X.fk_text_len()));
-const json=p=>JSON.parse(text(p));
+const json=p=>JSON.parse(dec.decode(new Uint8Array(X.memory.buffer,p,X.fk_text_len())));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 const LENSES=['Natural','Heat','Moisture','Nutrients','Air','Plant height','Kinds'];
 const DIALS=[['Sun',0.5,1.6,0.01,1],['Radiation',0,2,0.01,0],['Oxygen',0,0.4,0.005,0.21],['Sea level',0.25,0.6,0.005,0.4],['Seasons',0,2,0.05,1]];
 const DIAL_HELP=['Strength of the star.','Hard radiation. More copying errors, slower growth.','Share of the air. Below 0.16 nothing burns.','How high the sea stands.','How strong summer and winter are.'];
-let S={views:[],lens:0,tool:{id:'look'},speed:4,z:4,ox:0,oy:0,W:0,H:0,fork:false,dials:[],here:null,target:0};
+const NF=13, NEAR=16, FULL=22; // cell size on screen (px) at which single plants start to be drawn, and are fully drawn
+let S={views:[],lens:0,tool:null,speed:4,z:4,ox:0,oy:0,W:0,H:0,fork:false,dials:[],here:null,target:0,fitZ:4,space:false};
 
-function view(id,cv){const off=document.createElement('canvas');return{id,cv,ctx:cv.getContext('2d'),off,octx:off.getContext('2d'),img:null,ptr:null,down:false,px:0,py:0}}
-function fit(){const cv=$('cv0'),w=cv.clientWidth,h=cv.clientHeight;S.z=Math.min(w/S.W,h/S.H);S.ox=(w-S.W*S.z)/2;S.oy=(h-S.H*S.z)/2}
+/* ---------- icons ---------- */
+const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON={
+  look:svg('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>'),
+  raise:svg('<path d="M3 20l6-9 4 5 3-4 5 8z"/><path d="M12 9V3M9.5 5.5L12 3l2.5 2.5"/>'),
+  lower:svg('<path d="M3 9c4 0 4 9 9 9s5-9 9-9"/><path d="M12 3v7M9.5 7.5L12 10l2.5-2.5"/>'),
+  water:svg('<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/>'),
+  drain:svg('<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/><path d="M4 4l16 16"/>'),
+  heat:svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'),
+  cold:svg('<path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/>'),
+  bolt:svg('<path d="M13 2L5 13h6l-1 9 8-12h-6z"/>'),
+  feed:svg('<path d="M12 21v-9"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 15c0-3 3-5 7-5 0 3-3 5-7 5z"/>'),
+  clear:svg('<path d="M5 5l14 14M19 5L5 19"/>')
+};
+const MATS=[['Soil','#7a6648'],['Sand','#d6c48e'],['Rock','#86868c'],['Clay','#a8704e']];
+
+/* ---------- plants drawn one by one ---------- */
+function h2(x,y,k){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(k,1274126177);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296}
+const tone=(c,f)=>`rgb(${clamp(c[0]*f,0,255)|0},${clamp(c[1]*f,0,255)|0},${clamp(c[2]*f,0,255)|0})`;
+const U=48,SW=U*3.2,SH=U*3.6,AX=U*1.6,AY=U*3.1; // sprite canvas: unit, width, height, anchor (where it stands)
+const sprites=new Map();
+function form(hg,wood,wg,topt){return wg>.6?'pad':wg>.3?'reed':hg<.07?'moss':hg<.22?'tuft':hg<.6?(wood>.3?'shrub':'herb'):wood>.5?(topt<.38?'pine':'leaf'):'cane'}
+function ell(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,rx,ry,0,0,6.2832);c.fill()}
+function paint(kind,col,v,snow){
+  const cv=document.createElement('canvas');cv.width=SW;cv.height=SH;const c=cv.getContext('2d');c.translate(AX,AY);
+  const r=n=>h2(v*7+n,kind.length,91+v);
+  if(snow)col=[col[0]*.45+140,col[1]*.45+142,col[2]*.45+150];
+  const shadow=(rx,ry,dx)=>{c.fillStyle='rgba(8,14,22,.30)';ell(c,dx,ry*.15,rx,ry)};
+  if(kind==='leaf'){
+    const R=U;shadow(R*1.0,R*.5,R*.5);
+    c.fillStyle='#4a3324';c.fillRect(-R*.11,-R*.62,R*.22,R*.66);c.fillStyle='#6b4a34';c.fillRect(-R*.11,-R*.62,R*.09,R*.66);
+    const cy=-R*1.2,lobes=[[.05,.12,1,.62],[-.42,.2,.6,.78],[.46,.08,.58,.74],[-.1,-.3,.68,.92],[.3,-.42,.42,.86],[-.34,-.38,.36,1.12],[-.12,-.5,.24,1.3]];
+    for(const[lx,ly,lr,f]of lobes){c.fillStyle=tone(col,f);ell(c,R*(lx+(r(lx*9)-.5)*.12),cy+R*(ly+(r(ly*7)-.5)*.1),R*lr,R*lr*.94)}
+    c.fillStyle=tone(col,.52);for(let k=0;k<5;k++)ell(c,R*(r(k)-.4)*1.1,cy+R*(.2+r(k+9)*.5),R*.09,R*.07);
+  }else if(kind==='pine'){
+    const R=U*.86;shadow(R*.8,R*.42,R*.45);
+    c.fillStyle='#4a3324';c.fillRect(-R*.09,-R*.4,R*.18,R*.44);
+    for(let t=0;t<4;t++){const w=R*(1.02-.2*t),yb=-R*(.28+.6*t),yt=yb-R*.92;
+      c.fillStyle=tone(col,.6+.07*t);c.beginPath();c.moveTo(-w,yb);c.lineTo(w,yb);c.lineTo(0,yt);c.fill();
+      c.fillStyle=tone(col,.9+.09*t);c.beginPath();c.moveTo(-w,yb);c.lineTo(-w*.08,yb-R*.06);c.lineTo(0,yt);c.fill()}
+  }else if(kind==='shrub'||kind==='herb'){
+    const R=U*.62;shadow(R*1.0,R*.38,R*.3);const soft=kind==='herb'?1.12:1;
+    for(const[lx,ly,lr,f]of[[.1,-.38,.62,.64],[-.5,-.3,.46,.8],[.52,-.34,.44,.76],[-.1,-.62,.5,.98],[-.3,-.74,.28,1.22]]){c.fillStyle=tone(col,f*soft);ell(c,R*lx,R*ly,R*lr,R*lr*.86)}
+    if(kind==='herb'){c.fillStyle='rgba(255,236,170,.85)';for(let k=0;k<4;k++)ell(c,R*(r(k)-.5)*1.2,-R*(.4+r(k+4)*.6),R*.07,R*.07)}
+  }else if(kind==='tuft'){
+    const R=U*.9;c.lineCap='round';
+    for(let k=0;k<9;k++){const a=(k-4)*.2+(r(k)-.5)*.2,len=R*(.55+r(k+20)*.6);c.strokeStyle=tone(col,.7+r(k+40)*.6);c.lineWidth=R*.1;
+      c.beginPath();c.moveTo((k-4)*R*.05,0);c.quadraticCurveTo(Math.sin(a)*len*.5,-len*.6,Math.sin(a)*len*1.2,-Math.cos(a)*len);c.stroke()}
+  }else if(kind==='moss'){
+    for(let k=0;k<5;k++){c.fillStyle=tone(col,.8+r(k)*.4);ell(c,U*(r(k+3)-.5)*1.1,-U*r(k+7)*.5,U*(.25+r(k+11)*.25),U*(.14+r(k+13)*.1))}
+  }else if(kind==='reed'||kind==='cane'){
+    const R=U;c.lineCap='round';
+    for(let k=0;k<6;k++){const x=(k-2.5)*R*.16,len=R*(1.0+r(k)*.9),lean=(r(k+5)-.5)*R*.3;c.strokeStyle=tone(col,.72+r(k+9)*.4);c.lineWidth=R*.07;
+      c.beginPath();c.moveTo(x,0);c.quadraticCurveTo(x+lean*.3,-len*.6,x+lean,-len);c.stroke();
+      if(kind==='reed'){c.fillStyle='#6d4a2e';ell(c,x+lean,-len,R*.06,R*.18)}}
+  }else if(kind==='pad'){
+    for(let k=0;k<3;k++){const x=U*(r(k)-.5)*.9,y=-U*r(k+4)*.4,rr=U*(.2+r(k+8)*.14);c.fillStyle=tone(col,.74);ell(c,x,y,rr,rr*.62);c.fillStyle=tone(col,1.08);ell(c,x-rr*.12,y-rr*.08,rr*.74,rr*.44);
+      c.fillStyle='rgba(10,30,50,.5)';c.beginPath();c.moveTo(x,y);c.lineTo(x+rr,y+rr*.15);c.lineTo(x+rr,y-rr*.15);c.fill()}
+  }else if(kind==='stump'){
+    c.fillStyle='rgba(8,10,14,.35)';ell(c,U*.2,0,U*.5,U*.18);
+    for(let k=0;k<3;k++){const x=U*(k-1)*.34,hh=U*(.3+r(k)*.5);c.fillStyle='#17130f';c.fillRect(x-U*.06,-hh,U*.12,hh);c.fillStyle='#2e2620';c.fillRect(x-U*.06,-hh,U*.04,hh)}
+  }
+  return cv;
+}
+function sprite(kind,col,v,snow){
+  const key=kind+((col[0]>>4)<<8|(col[1]>>4)<<4|(col[2]>>4))+'/'+v+(snow?'s':'');
+  let s=sprites.get(key);
+  if(!s){if(sprites.size>700)sprites.clear();const t=[.92,1,1.09][v%3],full=paint(kind,[(col[0]&240|8)*t,(col[1]&240|8)*t,(col[2]&240|8)*t],v,snow);
+    // Smaller copies, so a tree drawn small is not squeezed down from a large picture every frame.
+    s=[full];for(let k=0;k<2;k++){const m=document.createElement('canvas');m.width=s[k].width>>1;m.height=s[k].height>>1;const mc=m.getContext('2d');mc.imageSmoothingQuality='high';mc.drawImage(s[k],0,0,m.width,m.height);s.push(m)}
+    sprites.set(key,s)}
+  return s;
+}
+const TALL={leaf:1,pine:1,shrub:1,herb:1,reed:1,cane:1};
+function drawPlants(v,c,x0,y0,cw,ch,alpha,clock){
+  // Ask first, then look at memory: the call can grow memory, which replaces the buffer.
+  const ptr=X.fk_cells(v.id,x0,y0,cw,ch),F=new Float32Array(X.memory.buffer,ptr,cw*ch*NF),z=S.z;
+  const dpr=v.d,put=(s,x,y,R)=>{const k=R/U,m=k*dpr>.55?0:k*dpr>.28?1:2;c.drawImage(s[m],x-AX*k,y-AY*k,SW*k,SH*k)};
+  c.globalAlpha=alpha;
+  // Stones and grit, so bare ground is not flat colour up close.
+  if(z>=FULL){c.fillStyle='rgba(0,0,0,.16)';c.beginPath();
+    for(let cy=0;cy<ch;cy++)for(let cx=0;cx<cw;cx++){const o=(cy*cw+cx)*NF;if(F[o+8]>.004)continue;const gx=x0+cx,gy=y0+cy,n=F[o+12]===2?5:3;
+      for(let k=0;k<n;k++){const px=S.ox+(gx+h2(gx,gy,k))*z,py=S.oy+(gy+h2(gx,gy,k+50))*z,r=z*(.012+h2(gx,gy,k+90)*.03)*(F[o+12]===2?2.4:1);c.moveTo(px+r,py);c.ellipse(px,py,r,r*.7,0,0,6.2832)}}
+    c.fill()}
+  // Light on the water, drifting slowly.
+  c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=Math.max(1,z*.035);c.lineCap='round';c.beginPath();
+  for(let cy=0;cy<ch;cy++)for(let cx=0;cx<cw;cx++){const o=(cy*cw+cx)*NF;if(F[o+8]<.008||F[o+9]<-1)continue;const gx=x0+cx,gy=y0+cy;
+    for(let k=0;k<2;k++){const ph=(clock*.12+h2(gx,gy,k+7))%1,px=S.ox+(gx+h2(gx,gy,k)+ph*.3)*z,py=S.oy+(gy+h2(gx,gy,k+3))*z,w=z*(.12+.14*h2(gx,gy,k+5))*Math.sin(ph*3.1416);c.moveTo(px-w,py);c.quadraticCurveTo(px,py-w*.25,px+w,py)}}
+  c.stroke();
+  const list=[];
+  for(let pass=0;pass<2;pass++)for(let cy=0;cy<ch;cy++){
+    list.length=0;
+    for(let cx=0;cx<cw;cx++){
+      const o=(cy*cw+cx)*NF,hg=F[o],gx=x0+cx,gy=y0+cy,sx=S.ox+gx*z,sy=S.oy+gy*z;
+      if(hg<0){if(pass&&F[o+10]>.45&&F[o+8]<.004)for(let k=0;k<2;k++)list.push([sy+(.3+h2(gx,gy,k)*.6)*z,sx+(.2+h2(gx,gy,k+5)*.6)*z,z*.3,sprite('stump',[40,34,30],k,false)]);continue}
+      const kind=form(hg,F[o+1],F[o+2],F[o+11]),tall=!!TALL[kind];if(tall!==!!pass)continue;
+      if(F[o+8]>.012&&kind!=='pad'&&kind!=='reed')continue; // flooded: nothing shows above the water
+      const cover=F[o+3],col=[F[o+4]|0,F[o+5]|0,F[o+6]|0],snow=F[o+9]<-1&&F[o+8]>.0015;
+      let n,R;
+      if(kind==='leaf'||kind==='pine'){n=cover>.6&&z>26?3:cover>.3?2:1;R=z*(.36+.22*hg)*(.6+.55*cover)}
+      else if(kind==='shrub'||kind==='herb'){n=2+Math.round(cover*2);R=z*(.26+.3*hg)}
+      else if(kind==='tuft'){n=2+Math.round(cover*5);R=z*(.16+.6*hg)}
+      else if(kind==='moss'){n=2+Math.round(cover*3);R=z*.3}
+      else if(kind==='pad'){n=1+Math.round(cover*3);R=z*.42}
+      else{n=2+Math.round(cover*3);R=z*(.24+.2*hg)}
+      for(let k=0;k<n;k++){const px=sx+(.12+h2(gx,gy,k)*.76)*z,py=sy+(.2+h2(gx,gy,k+31)*.76)*z,rr=R*(.82+h2(gx,gy,k+62)*.36);
+        if(tall)list.push([py,px,rr,sprite(kind,col,k%3,snow)]);else put(sprite(kind,col,k%3,snow),px,py,rr)}
+    }
+    if(pass){list.sort((a,b)=>a[0]-b[0]);for(const it of list)put(it[3],it[1],it[0],it[2])}
+  }
+  // Fire, drawn live so that it moves.
+  for(let cy=0;cy<ch;cy++)for(let cx=0;cx<cw;cx++){const o=(cy*cw+cx)*NF;if(F[o+7]<=0)continue;const gx=x0+cx,gy=y0+cy;
+    for(let k=0;k<4;k++){const px=S.ox+(gx+.15+h2(gx,gy,k)*.7)*z,py=S.oy+(gy+.5+h2(gx,gy,k+9)*.5)*z,t=clock*7+k*1.7+gx,hh=z*(.55+.25*Math.sin(t)),w=z*.2;
+      for(const[f,colr]of[[1,'#ff4b1f'],[.68,'#ffa51f'],[.36,'#fff2a8']]){c.fillStyle=colr;c.beginPath();c.moveTo(px-w*f,py);c.quadraticCurveTo(px-w*f*1.2,py-hh*f*.5,px+Math.sin(t*1.3)*w*.4,py-hh*f);c.quadraticCurveTo(px+w*f*1.2,py-hh*f*.5,px+w*f,py);c.fill()}}
+    const g=c.createRadialGradient(S.ox+(gx+.5)*z,S.oy+(gy+.5)*z,0,S.ox+(gx+.5)*z,S.oy+(gy+.5)*z,z*1.6);g.addColorStop(0,'rgba(255,150,40,.28)');g.addColorStop(1,'rgba(255,150,40,0)');c.fillStyle=g;c.fillRect(S.ox+(gx-1.1)*z,S.oy+(gy-1.1)*z,z*3.2,z*3.2)}
+  c.globalAlpha=1;
+}
+
+/* ---------- world and views ---------- */
+function view(id,cv){const off=document.createElement('canvas');return{id,cv,ctx:cv.getContext('2d'),off,octx:off.getContext('2d'),img:null,down:false,px:0,py:0,hover:false,d:1}}
 function sizeCanvases(){const d=Math.min(2,devicePixelRatio||1);for(const v of S.views){v.cv.width=Math.max(1,v.cv.clientWidth*d);v.cv.height=Math.max(1,v.cv.clientHeight*d);v.d=d}}
-
+function fit(){const cv=$('cv0'),w=cv.clientWidth,h=cv.clientHeight;S.fitZ=Math.min(w/S.W,h/S.H);S.z=Math.max(w/S.W,h/S.H)*.9;S.ox=(w-S.W*S.z)/2;S.oy=(h-S.H*S.z)/2}
 function start(){
-  const seed=parseInt($('seed').value,10)||1;
-  X.fk_reset();
-  const d=DIALS.map(x=>x[4]);
+  const seed=parseInt($('seed').value,10)||1;X.fk_reset();const d=DIALS.map(x=>x[4]);
   X.fk_new(seed,$('bare').checked?1:0,d[0],d[1],d[2],d[3],d[4]);
-  S.W=X.fk_w(0);S.H=X.fk_h(0);S.dials=[d.slice()];S.fork=false;$('viewB').hidden=true;$('tagA').hidden=true;$('fork').textContent='Fork this world';
-  S.views=[view(0,$('cv0'))];$('code').textContent=seed;
-  buildTools();buildDials();sizeCanvases();fit();$('start').hidden=true;
+  S.W=X.fk_w(0);S.H=X.fk_h(0);S.dials=[d.slice()];S.fork=false;$('viewB').hidden=true;$('tagA').hidden=true;$('fork').textContent='Fork';
+  S.views=[view(0,$('cv0'))];$('code').textContent=seed;buildTools();buildDials();sizeCanvases();fit();$('start').hidden=true;
 }
 
 function buildTools(){
-  const names=json(X.fk_founders(0));
-  const T=[{id:'look',n:'Look'},{t:0,n:'Raise'},{t:1,n:'Lower'},{t:2,n:'Water'},{t:3,n:'Drain'},{t:4,n:'Heat'},{t:5,n:'Cold'},{t:10,n:'Lightning',once:1},{t:9,n:'Feed soil'},
-    {t:6,a:0,n:'Soil'},{t:6,a:1,n:'Sand'},{t:6,a:2,n:'Rock'},{t:6,a:3,n:'Clay'},{t:8,n:'Clear plants'}];
-  $('tools').innerHTML=T.map((t,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${t.n}</button>`).join('')+
-    `<select id="seedpick" class="btn" aria-label="Plant a kind"><option value="">Plant…</option>${names.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('')}</select>`;
-  S.toolList=T;S.tool=T[0];
+  const kinds=json(X.fk_founders(0));
+  const T=[{id:'look',n:'Look',i:ICON.look,key:'Esc'}];
+  const land=[{t:0,n:'Raise',i:ICON.raise},{t:1,n:'Lower',i:ICON.lower},...MATS.map((m,k)=>({t:6,a:k,n:m[0],sw:m[1]}))];
+  const elem=[{t:2,n:'Water',i:ICON.water},{t:3,n:'Drain',i:ICON.drain},{t:4,n:'Heat',i:ICON.heat},{t:5,n:'Cold',i:ICON.cold},{t:10,n:'Lightning',i:ICON.bolt,once:1},{t:9,n:'Feed soil',i:ICON.feed}];
+  const plants=kinds.map((k,i)=>({t:7,a:i+1,n:k.name,plant:k})).concat([{t:8,n:'Clear plants',i:ICON.clear}]);
+  S.toolList=[...T,...land,...elem,...plants];
+  const btn=t=>{const i=S.toolList.indexOf(t);return `<button class="tool" data-i="${i}" aria-pressed="${i===0}" title="${t.n}">${t.i||(t.sw?`<span class="sw" style="background:${t.sw}"></span>`:`<canvas data-plant="${i}" width="52" height="52"></canvas>`)}<span>${t.n}</span></button>`};
+  $('tools').innerHTML=`<div class="grid">${btn(T[0])}</div><h4>Land</h4><div class="grid">${land.map(btn).join('')}</div><h4>Water, heat and soil</h4><div class="grid">${elem.map(btn).join('')}</div><h4>Plants</h4><div class="grid">${plants.map(btn).join('')}</div>`;
+  for(const cv of $('tools').querySelectorAll('canvas[data-plant]')){const k=S.toolList[+cv.dataset.plant].plant,g=k.g,c=cv.getContext('2d'),s=sprite(form(g[0],g[1],g[2],g[3]),k.rgb,1,false)[0];c.imageSmoothingQuality='high';c.drawImage(s,0,0,SW,SH,-4,-10,60,67)}
+  S.tool=S.toolList[0];help();
   $('lens').innerHTML=LENSES.map((n,i)=>`<button data-i="${i}" aria-pressed="${i===S.lens}">${n}</button>`).join('');
 }
 function press(group,el){[...group.querySelectorAll('button')].forEach(b=>b.setAttribute('aria-pressed',b===el))}
-$('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tool=S.toolList[+b.dataset.i];press($('tools'),b);$('seedpick').value='';hint()});
-$('tools').addEventListener('change',e=>{if(e.target.id!=='seedpick'||!e.target.value)return;S.tool={t:7,a:+e.target.value,n:'Plant'};press($('tools'),null);hint()});
+function pick(i){S.tool=S.toolList[i];press($('tools'),$('tools').querySelector(`[data-i="${i}"]`));help()}
+$('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
 $('lens').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.lens=+b.dataset.i;press($('lens'),b)});
-$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.speed=+b.dataset.s;press($('speed'),b)});
-function hint(){$('hint').textContent=S.tool.id==='look'?'Drag to move, scroll to zoom, click to look closely.':S.tool.once?'Click to strike.':'Hold and drag to paint. Scroll to zoom.'}
+function setSpeed(s){S.speed=s;press($('speed'),$('speed').querySelector(`[data-s="${s}"]`))}
+$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.s)});
+function help(){const t=S.tool;$('help').innerHTML=(t.id==='look'?'Drag to move. Click to look closely.':t.once?'Click to strike.':'Hold and drag to paint.')+'<br>Scroll to zoom. Right-drag or hold Space to move. [ and ] change size.'}
 
 function buildDials(){
   const w=S.target;
-  $('p-dials').innerHTML=(S.fork?`<div class="seg" id="target" style="margin-bottom:12px"><button data-w="0" aria-pressed="${w===0}">World A</button><button data-w="1" aria-pressed="${w===1}">World B</button></div>`:'')+
-    DIALS.map((d,i)=>`<div class="dial"><div><b>${d[0]}</b><span id="dv${i}">${(+S.dials[w][i]).toFixed(2)}</span></div><input type="range" id="d${i}" data-i="${i}" min="${d[1]}" max="${d[2]}" step="${d[3]}" value="${S.dials[w][i]}"><span class="dim">${DIAL_HELP[i]}</span></div>`).join('')+
-    '<p class="dim">Dials act on the lowest layer. Everything above reacts with no special rules.</p>';
+  $('p-dials').innerHTML=(S.fork?`<div class="chips" id="target" style="margin-bottom:10px"><button data-w="0" aria-pressed="${w===0}">World A</button><button data-w="1" aria-pressed="${w===1}">World B</button></div>`:'')+
+    DIALS.map((d,i)=>`<div class="dial"><div><b>${d[0]}</b><span id="dv${i}">${(+S.dials[w][i]).toFixed(2)}</span></div><input type="range" id="d${i}" data-i="${i}" min="${d[1]}" max="${d[2]}" step="${d[3]}" value="${S.dials[w][i]}"><span class="dim">${DIAL_HELP[i]}</span></div>`).join('');
 }
 $('p-dials').addEventListener('input',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const v=+e.target.value;S.dials[S.target][i]=v;X.fk_dial(S.target,i,v);$('dv'+i).textContent=v.toFixed(2)});
 $('p-dials').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;S.target=+b.dataset.w;buildDials()});
-
 $('fork').onclick=()=>{
-  if(!S.fork){X.fk_fork(0);S.fork=true;S.dials[1]=S.dials[0].slice();$('viewB').hidden=false;$('tagA').hidden=false;S.views[1]=view(1,$('cv1'));$('fork').textContent='End the fork';S.target=1}
-  else{X.fk_drop_last();S.fork=false;S.views.length=1;S.dials.length=1;$('viewB').hidden=true;$('tagA').hidden=true;$('fork').textContent='Fork this world';S.target=0}
-  buildDials();sizeCanvases();fit();
+  if(!S.fork){X.fk_fork(0);S.fork=true;S.dials[1]=S.dials[0].slice();$('viewB').hidden=false;$('tagA').hidden=false;S.views[1]=view(1,$('cv1'));$('fork').textContent='End fork';S.target=1;$('tabs').children[1].click()}
+  else{X.fk_drop_last();S.fork=false;S.views.length=1;S.dials.length=1;$('viewB').hidden=true;$('tagA').hidden=true;$('fork').textContent='Fork';S.target=0;if(S.here&&S.here.w)S.here=null}
+  buildDials();sizeCanvases();
 };
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('tabs').children].forEach(x=>{x.setAttribute('aria-selected',x===b);$('p-'+x.dataset.p).hidden=x!==b})});
+$('toggleRead').onclick=()=>{const h=!$('read').hidden;$('read').hidden=h;$('toggleRead').setAttribute('aria-pressed',!h)};
 
 const pct=v=>Math.round(v*100)+'%';
 function renderWorld(){
   const st=S.views.map(v=>json(X.fk_stats(v.id))),a=st[0],two=st.length>1;
-  $('year').textContent=Math.floor(a.year);
-  const d=a.day;$('season').textContent=d<90?'Spring':d<180?'Summer':d<270?'Autumn':'Winter';
-  const rows=[['Land',s=>pct(s.land)],['Rivers and lakes',s=>s.fresh+' cells'],['Ice and snow',s=>s.ice+' cells'],['Dry land',s=>pct(s.dry)],['Wet land',s=>pct(s.wet)],['Land with plants',s=>pct(s.planted)],['Plant kinds alive',s=>s.kinds],['Kinds that arose here',s=>s.newKinds],['Burning now',s=>s.burning+' cells'],['Burnt so far',s=>s.burnt+' cells'],['Mean temperature',s=>s.heat.toFixed(1)+'°']];
-  let h=`<table><tr><th></th>${two?'<th class="a">A</th><th class="b">B</th>':'<th></th>'}</tr>`+rows.map(r=>`<tr><td>${r[0]}</td>${st.map(s=>`<td>${r[1](s)}</td>`).join('')}</tr>`).join('')+'</table>';
+  $('year').textContent=Math.floor(a.year);const d=a.day;$('season').textContent=d<90?'Spring':d<180?'Summer':d<270?'Autumn':'Winter';
+  if($('read').hidden||$('p-world').hidden)return;
+  const rows=[['Land',s=>pct(s.land)],['Rivers and lakes',s=>s.fresh],['Ice and snow',s=>s.ice],['Dry land',s=>pct(s.dry)],['Wet land',s=>pct(s.wet)],['Land with plants',s=>pct(s.planted)],['Plant kinds alive',s=>s.kinds],['Kinds that arose here',s=>s.newKinds],['Burning now',s=>s.burning],['Burnt so far',s=>s.burnt],['Mean temperature',s=>s.heat.toFixed(1)+'°']];
+  let h=`<table>${two?'<tr><th></th><th class="a">A</th><th class="b">B</th></tr>':''}`+rows.map(r=>`<tr><td>${r[0]}</td>${st.map(s=>`<td>${r[1](s)}</td>`).join('')}</tr>`).join('')+'</table>';
   st.forEach((s,k)=>{h+=`<h4>What grows${two?' in '+'AB'[k]:''}</h4>`+(s.regions.length?s.regions.map(r=>`<div class="reg ${k?'b':''}"><span>${r[0]}</span><i><b style="width:${Math.min(100,r[1]*200)}%"></b></i><span>${pct(r[1])}</span></div>`).join(''):'<p class="dim">Nothing covers 2% of the land.</p>')});
-  h+=`<h4>The books</h4><p class="dim">Water off by ${a.waterErr.toFixed(4)}%, nutrients by ${a.nutrErr.toFixed(4)}%. Nothing should appear or vanish.</p>`;
   $('p-world').innerHTML=h;
 }
 function renderHere(){
   if(!S.here)return;const p=json(X.fk_probe(S.here.w,S.here.x,S.here.y));if(p.x==null)return;
-  const wet=p.water>0.006;
   let h=`<h4>The ground${S.fork?' in '+'AB'[S.here.w]:''}</h4><table>
    <tr><td>Made of</td><td>${p.ground}</td></tr><tr><td>Height above sea</td><td>${p.above.toFixed(3)}</td></tr>
-   <tr><td>Temperature</td><td>${p.heat.toFixed(1)}°</td></tr><tr><td>Standing water</td><td>${p.water.toFixed(4)}${wet&&p.heat<-1?' (frozen)':''}</td></tr>
+   <tr><td>Temperature</td><td>${p.heat.toFixed(1)}°</td></tr><tr><td>Standing water</td><td>${p.water.toFixed(4)}${p.water>.0015&&p.heat<-1?' (frozen)':''}</td></tr>
    <tr><td>Soil moisture</td><td>${pct(p.moist)}</td></tr><tr><td>Nutrients</td><td>${p.nutr.toFixed(3)}</td></tr>
-   <tr><td>Water in the air</td><td>${p.vapor.toFixed(4)}</td></tr><tr><td>Raining</td><td>${p.rain>0.0001?'yes':'no'}</td></tr></table>`;
+   <tr><td>Raining</td><td>${p.rain>0.0001?'yes':'no'}</td></tr></table>`;
   if(p.plant){const q=p.plant,lim=[['temperature',q.tempFit],['water',q.waterFit],['nutrients',q.foodFit]].sort((a,b)=>a[1]-b[1])[0];
     const G=['Best temperature','Tolerance','Wants wet','Height','Wood','Seed size','Defence','Lives in water'];
     h+=`<h4>What grows here</h4><p><b>${q.name}</b>${q.new?`, a kind that arose here ${q.age} years ago`:', a founding kind'}.</p>
@@ -217,52 +355,93 @@ function renderHere(){
   $('p-here').innerHTML=h;
 }
 
+/* ---------- input ---------- */
 function cell(v,e){const r=v.cv.getBoundingClientRect();return[(e.clientX-r.left-S.ox)/S.z,(e.clientY-r.top-S.oy)/S.z]}
-function zoomAt(v,cx,cy,f){const r=v.cv.getBoundingClientRect(),x=cx-r.left,y=cy-r.top,z=Math.max(1,Math.min(24,S.z*f));S.ox=x-(x-S.ox)*z/S.z;S.oy=y-(y-S.oy)*z/S.z;S.z=z}
+function zoomAt(v,cx,cy,f){const r=v.cv.getBoundingClientRect(),x=cx-r.left,y=cy-r.top,z=clamp(S.z*f,S.fitZ*.7,96);S.ox=x-(x-S.ox)*z/S.z;S.oy=y-(y-S.oy)*z/S.z;S.z=z}
 function wire(k){
-  const cv=$('cv'+k),pts=new Map();let moved=0;
+  const cv=$('cv'+k),pts=new Map();let moved=0,panning=false;
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
   cv.addEventListener('pointerdown',e=>{const v=S.views[k];if(!v)return;pts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);moved=0;[v.px,v.py]=cell(v,e);
-    if(pts.size===1&&S.tool.id!=='look'){if(S.tool.once)X.fk_brush(v.id,S.tool.t,0,v.px,v.py,1,1);else v.down=true}});
+    panning=e.button!==0||S.space||S.tool.id==='look';
+    if(pts.size===1&&!panning){if(S.tool.once)X.fk_brush(v.id,S.tool.t,0,v.px,v.py,1,1);else v.down=true}});
   cv.addEventListener('pointermove',e=>{const v=S.views[k];if(!v)return;[v.px,v.py]=cell(v,e);v.hover=true;if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);
     if(pts.size===2){v.down=false;const o=[...pts.entries()].find(q=>q[0]!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);
       if(d0>0)zoomAt(v,(e.clientX+o[0])/2,(e.clientY+o[1])/2,d1/d0);S.ox+=(e.clientX-p[0])/2;S.oy+=(e.clientY-p[1])/2;moved=99}
-    else if(S.tool.id==='look'||e.buttons===4){S.ox+=e.clientX-p[0];S.oy+=e.clientY-p[1];moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1])}
+    else if(panning){S.ox+=e.clientX-p[0];S.oy+=e.clientY-p[1];moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1])}
     pts.set(e.pointerId,[e.clientX,e.clientY])});
   const up=e=>{const v=S.views[k];pts.delete(e.pointerId);if(!v)return;v.down=false;
-    if(e.type==='pointerup'&&S.tool.id==='look'&&moved<6){const[x,y]=cell(v,e);if(x>=0&&y>=0&&x<S.W&&y<S.H){S.here={w:v.id,x:Math.floor(x),y:Math.floor(y)};renderHere();$('tabs').children[2].click()}}};
+    if(e.type==='pointerup'&&e.button===0&&S.tool.id==='look'&&moved<6){const[x,y]=cell(v,e);if(x>=0&&y>=0&&x<S.W&&y<S.H){S.here={w:v.id,x:Math.floor(x),y:Math.floor(y)};$('read').hidden=false;$('toggleRead').setAttribute('aria-pressed',true);$('tabs').children[2].click();renderHere()}}};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{const v=S.views[k];if(v)v.hover=false});
-  cv.addEventListener('wheel',e=>{e.preventDefault();const v=S.views[k];if(v)zoomAt(v,e.clientX,e.clientY,e.deltaY<0?1.15:0.87)},{passive:false});
+  cv.addEventListener('wheel',e=>{e.preventDefault();const v=S.views[k];if(v)zoomAt(v,e.clientX,e.clientY,Math.exp(-e.deltaY*.0016))},{passive:false});
+  cv.addEventListener('dblclick',e=>{const v=S.views[k];if(v&&S.tool.id==='look')zoomAt(v,e.clientX,e.clientY,2)});
 }
 wire(0);wire(1);
-new ResizeObserver(()=>{if(S.views.length){sizeCanvases()}}).observe($('stage'));
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='text')return;const k=e.key;
+  if(k===' '){S.space=true;e.preventDefault()}else if(k==='Escape')pick(0);else if(k==='p'||k==='P')setSpeed(S.speed?0:4);
+  else if(k==='1')setSpeed(1);else if(k==='2')setSpeed(4);else if(k==='3')setSpeed(16);
+  else if(k==='['){$('size').value=+$('size').value-1}else if(k===']'){$('size').value=+$('size').value+1}
+  else if(k==='0'&&S.views.length)fit()});
+addEventListener('keyup',e=>{if(e.key===' ')S.space=false});
+new ResizeObserver(()=>{if(S.views.length)sizeCanvases()}).observe($('map'));
+const mm=$('mm'),mctx=mm.getContext('2d'),moff=document.createElement('canvas');let mimg=null;
+function jump(e){if(!S.views.length)return;const r=mm.getBoundingClientRect(),gx=(e.clientX-r.left)/r.width*S.W,gy=(e.clientY-r.top)/r.height*S.H,cv=$('cv0');S.ox=cv.clientWidth/2-gx*S.z;S.oy=cv.clientHeight/2-gy*S.z}
+mm.addEventListener('pointerdown',e=>{mm.setPointerCapture(e.pointerId);jump(e)});mm.addEventListener('pointermove',e=>{if(e.buttons)jump(e)});
+function drawMini(){
+  if(!mimg){moff.width=S.W;moff.height=S.H;mimg=new ImageData(S.W,S.H)}
+  const ptr=X.fk_draw(0,S.lens,1,0,0,S.W,S.H);mimg.data.set(new Uint8ClampedArray(X.memory.buffer,ptr,S.W*S.H*4));moff.getContext('2d').putImageData(mimg,0,0);
+  mctx.imageSmoothingEnabled=true;mctx.drawImage(moff,0,0,mm.width,mm.height);
+  const cv=$('cv0'),kx=mm.width/S.W,ky=mm.height/S.H;mctx.strokeStyle='#fff';mctx.lineWidth=1.5;mctx.strokeRect(-S.ox/S.z*kx,-S.oy/S.z*ky,cv.clientWidth/S.z*kx,cv.clientHeight/S.z*ky);
+}
 
+/* ---------- frame ---------- */
 const BUDGET=175000; // picture elements drawn per frame across all views
-let last=0,ui=0,msPerDay=1;
+let last=0,ui=0,msPerDay=1.5,clock=0;
 function frame(ts){
-  const dt=Math.min(100,ts-last);last=ts;
+  const dt=Math.min(100,ts-last);last=ts;clock+=dt/1000;
   if(S.views.length){
-    const r=+$('size').value;
-    for(const v of S.views)if(v.down)X.fk_brush(v.id,S.tool.t,S.tool.a||0,v.px,v.py,r,1);
-    if(S.speed){const n=Math.max(1,Math.min(S.speed,Math.floor(12/(msPerDay*S.views.length))));const t0=performance.now();for(const v of S.views)X.fk_step(v.id,n);msPerDay=msPerDay*.9+(performance.now()-t0)/(n*S.views.length)*.1}
+    const r=+$('size').value,pw=+$('power').value;
+    for(const v of S.views)if(v.down)X.fk_brush(v.id,S.tool.t,S.tool.a||0,v.px,v.py,r,pw);
+    if(S.speed){const n=Math.max(1,Math.min(S.speed,Math.floor(11/(msPerDay*S.views.length))));const t0=performance.now();for(const v of S.views)X.fk_step(v.id,n);msPerDay=msPerDay*.9+(performance.now()-t0)/(n*S.views.length)*.1}
     for(const v of S.views){
-      // Draw only the cells in view, and as finely as a fixed budget of picture elements allows.
-      const vw=v.cv.clientWidth,vh=v.cv.clientHeight,x0=Math.max(0,Math.floor(-S.ox/S.z)),y0=Math.max(0,Math.floor(-S.oy/S.z)),x1=Math.min(S.W,Math.ceil((vw-S.ox)/S.z)),y1=Math.min(S.H,Math.ceil((vh-S.oy)/S.z));
-      if(x1<=x0||y1<=y0)continue;
-      const cw=x1-x0,ch=y1-y0,K=Math.max(1,Math.min(4,Math.floor(Math.sqrt(BUDGET/(cw*ch*S.views.length))),Math.ceil(S.z*v.d)));
-      if(!v.img||v.img.width!==cw*K||v.img.height!==ch*K){v.off.width=cw*K;v.off.height=ch*K;v.img=new ImageData(cw*K,ch*K)}
-      const ptr=X.fk_draw(v.id,S.lens,K,x0,y0,cw,ch);v.img.data.set(new Uint8ClampedArray(X.memory.buffer,ptr,cw*K*ch*K*4));v.octx.putImageData(v.img,0,0);
-      const c=v.ctx;c.setTransform(v.d,0,0,v.d,0,0);c.fillStyle='#070b14';c.fillRect(0,0,v.cv.clientWidth,v.cv.clientHeight);c.imageSmoothingEnabled=S.z*v.d<K;c.drawImage(v.off,S.ox+x0*S.z,S.oy+y0*S.z,cw*S.z,ch*S.z);
-      if(S.tool.id!=='look'&&v.hover){c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.5;c.beginPath();c.arc(S.ox+v.px*S.z,S.oy+v.py*S.z,(S.tool.once?1:r)*S.z,0,7);c.stroke()}
-      if(S.here&&S.here.w===v.id){c.strokeStyle='#ffc857';c.lineWidth=2;c.strokeRect(S.ox+S.here.x*S.z,S.oy+S.here.y*S.z,S.z,S.z)}
+      const c=v.ctx,vw=v.cv.clientWidth,vh=v.cv.clientHeight;c.setTransform(v.d,0,0,v.d,0,0);c.fillStyle='#06090f';c.fillRect(0,0,vw,vh);
+      const x0=Math.max(0,Math.floor(-S.ox/S.z)),y0=Math.max(0,Math.floor(-S.oy/S.z)),x1=Math.min(S.W,Math.ceil((vw-S.ox)/S.z)),y1=Math.min(S.H,Math.ceil((vh-S.oy)/S.z));
+      if(x1>x0&&y1>y0){
+        const cw=x1-x0,ch=y1-y0,near=S.lens===0&&S.z>=NEAR&&cw*ch<4300,a=near?clamp((S.z-NEAR)/(FULL-NEAR),0,1):0;
+        const K=Math.max(1,Math.min(4,Math.floor(Math.sqrt(BUDGET/(cw*ch*S.views.length))),Math.ceil(S.z*v.d)));
+        if(!v.img||v.img.width!==cw*K||v.img.height!==ch*K){v.off.width=cw*K;v.off.height=ch*K;v.img=new ImageData(cw*K,ch*K)}
+        const ptr=X.fk_draw(v.id,a>=1?7:S.lens,K,x0,y0,cw,ch);v.img.data.set(new Uint8ClampedArray(X.memory.buffer,ptr,cw*K*ch*K*4));v.octx.putImageData(v.img,0,0);
+        c.imageSmoothingEnabled=S.z*v.d>K*1.4;c.imageSmoothingQuality='high';c.drawImage(v.off,S.ox+x0*S.z,S.oy+y0*S.z,cw*S.z,ch*S.z);
+        if(a>0){
+          // Plants are drawn one by one onto their own layer a few times a second. Between
+          // redraws the layer is moved and scaled with the view, so moving around stays smooth.
+          const L=v.layer||(v.layer={cv:document.createElement('canvas'),st:null});
+          if(!L.st||ts-L.st.t>170||L.cv.width!==v.cv.width||L.cv.height!==v.cv.height){
+            if(L.cv.width!==v.cv.width||L.cv.height!==v.cv.height){L.cv.width=v.cv.width;L.cv.height=v.cv.height}
+            const lc=L.cv.getContext('2d');lc.setTransform(v.d,0,0,v.d,0,0);lc.clearRect(0,0,vw,vh);
+            // Fine grain over the ground, fixed to the world so it does not swim when you move.
+            if(!S.grain){const g=document.createElement('canvas');g.width=g.height=256;const gc=g.getContext('2d'),id=gc.createImageData(256,256);
+              for(let i=0;i<65536;i++){const n=h2(i&255,i>>8,5),m=h2((i&255)>>2,(i>>8)>>2,9),t=(n*.6+m*.4);id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=t>.5?255:0;id.data[i*4+3]=Math.abs(t-.5)*150}
+              gc.putImageData(id,0,0);S.grain=lc.createPattern(g,'repeat')}
+            const gs=S.z/40;S.grain.setTransform(new DOMMatrix([gs,0,0,gs,S.ox,S.oy]));lc.globalAlpha=.5;lc.fillStyle=S.grain;lc.fillRect(S.ox+x0*S.z,S.oy+y0*S.z,cw*S.z,ch*S.z);lc.globalAlpha=1;
+            // One extra ring of cells, so crowns that lean in from off screen are not cut off.
+            const px0=Math.max(0,x0-1),py0=Math.max(0,y0-1),px1=Math.min(S.W,x1+1),py1=Math.min(S.H,y1+2);
+            drawPlants(v,lc,px0,py0,px1-px0,py1-py0,1,clock);
+            L.st={t:ts,z:S.z,ox:S.ox,oy:S.oy};
+          }
+          const k=S.z/L.st.z;c.globalAlpha=a;c.imageSmoothingEnabled=true;c.drawImage(L.cv,S.ox-L.st.ox*k,S.oy-L.st.oy*k,vw*k,vh*k);c.globalAlpha=1;
+        }else if(v.layer)v.layer.st=null;
+      }
+      if(S.tool.id!=='look'&&v.hover&&!S.space){const rr=(S.tool.once?1:r)*S.z,bx=S.ox+v.px*S.z,by=S.oy+v.py*S.z;c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.45)';c.beginPath();c.arc(bx,by,rr,0,7);c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff';c.beginPath();c.arc(bx,by,rr,0,7);c.stroke()}
+      if(S.here&&S.here.w===v.id){c.strokeStyle='#f2b84b';c.lineWidth=2;c.strokeRect(S.ox+S.here.x*S.z,S.oy+S.here.y*S.z,S.z,S.z)}
     }
-    ui+=dt;if(ui>450){ui=0;renderWorld();if(!$('p-here').hidden)renderHere()}
+    ui+=dt;if(ui>500){ui=0;renderWorld();if(!$('read').hidden&&!$('p-here').hidden)renderHere();drawMini()}
   }
   requestAnimationFrame(frame);
 }
 $('seed').value=Math.floor(Math.random()*900000+100000);
 $('begin').disabled=false;$('begin').textContent='Begin';$('begin').onclick=start;
 requestAnimationFrame(frame);
-window.__fickle={X,S,start};
+window.__fickle={X,S,start,fit};
 })();
 </script>
 <!--/page-->

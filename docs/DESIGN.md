@@ -88,6 +88,25 @@ plant, not as an invention.
 same time everywhere means dictated)? Do worlds end up the same? Do they converge only where the
 real world did? Does removing one ingredient change anything?
 
+## Fire
+
+Fire has no rule of its own beyond heat on fuel. Three things keep it from burning everything:
+
+- Wet ground means wet fuel, which needs far more heat to light. Thin growth cannot carry a fire,
+  and nothing lights in the rain.
+- A fire can only heat its neighbours as hot as it burns itself. A grass fire lights dry grass and
+  nothing else; only a big fire in heavy fuel can light damp fuel.
+- A fire takes the dry share of what stands there, not all of it. Dry grass burns nearly to the
+  ground; a damp wood loses its understorey and stands.
+
+## Drawing
+
+The picture is finer than the simulation. Far out, each cell is drawn as up to 16 picture elements
+with blended edges and grain. Close in (a cell 16 or more screen pixels wide), plants are drawn one
+by one from the same eight numbers: the observer's shape decides the kind of drawing, cover decides
+how many and how large, and the plant's own colour is used. Nothing is drawn that the simulation
+does not hold.
+
 ## Known gaps in stage 1
 
 - The sea is held level by rule: any ground clearly below sea level is treated as sea, so a pit dug
@@ -96,3 +115,6 @@ real world did? Does removing one ingredient change anything?
 - No erosion: water does not cut valleys. World creation fills closed hollows instead.
 - Plant regions are reported as a share of land, which overstates plants that live in water.
 - Native and browser builds are each repeatable, but have not been checked against each other.
+- The regrowth check counts a seedling of a tall kind as tall the moment it sprouts. It should
+  measure plant mass.
+- Worlds are too alike: the same few kinds lead in most of them.
