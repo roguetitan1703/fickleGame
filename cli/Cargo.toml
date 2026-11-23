@@ -1,0 +1,7 @@
+[package]
+name = "fickle"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+fickle-core = { path = "../core" }

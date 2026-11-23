@@ -1,0 +1,192 @@
+//! Browser bindings. Plain exported functions and shared memory, with no binding generator, so the
+//! build needs nothing but the compiler.
+#![allow(static_mut_refs)]
+
+use fickle_core::brush::{self, Tool};
+use fickle_core::gen::{new_world, Options};
+use fickle_core::observe;
+use fickle_core::plants::suits;
+use fickle_core::render::{self, Lens};
+use fickle_core::world::{MATERIALS, YEAR};
+use fickle_core::{Dials, World};
+
+static mut WORLDS: Vec<World> = Vec::new();
+static mut TEXT: String = String::new();
+
+fn world(id: u32) -> Option<&'static mut World> {
+    unsafe { WORLDS.get_mut(id as usize) }
+}
+
+fn text(s: String) -> *const u8 {
+    unsafe {
+        TEXT = s;
+        TEXT.as_ptr()
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn fk_text_len() -> u32 {
+    unsafe { TEXT.len() as u32 }
+}
+
+/// Throw away every world.
+#[no_mangle]
+pub extern "C" fn fk_reset() {
+    unsafe { WORLDS.clear() }
+}
+
+#[no_mangle]
+pub extern "C" fn fk_new(seed: f64, bare: u32, sun: f32, radiation: f32, oxygen: f32, sea: f32, tilt: f32) -> u32 {
+    let wd = new_world(Options { seed: seed as u64, bare: bare != 0, dials: Dials { sun, radiation, oxygen, sea, tilt }, ..Options::default() });
+    unsafe {
+        WORLDS.push(wd);
+        WORLDS.len() as u32 - 1
+    }
+}
+
+/// Copy a world exactly. The copy then lives its own life.
+#[no_mangle]
+pub extern "C" fn fk_fork(id: u32) -> u32 {
+    unsafe {
+        match WORLDS.get(id as usize) {
+            Some(w) => {
+                let copy = w.clone();
+                WORLDS.push(copy);
+                WORLDS.len() as u32 - 1
+            }
+            None => u32::MAX,
+        }
+    }
+}
+
+/// Drop the newest world (used to end a fork).
+#[no_mangle]
+pub extern "C" fn fk_drop_last() {
+    unsafe {
+        if WORLDS.len() > 1 {
+            WORLDS.pop();
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn fk_w(id: u32) -> u32 {
+    world(id).map(|w| w.w as u32).unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "C" fn fk_h(id: u32) -> u32 {
+    world(id).map(|w| w.h as u32).unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "C" fn fk_step(id: u32, days: u32) {
+    if let Some(w) = world(id) {
+        w.run(days as u64);
+    }
+}
+
+/// Draw the world through a lens. Returns a pointer to width * height * 4 bytes of RGBA.
+#[no_mangle]
+pub extern "C" fn fk_draw(id: u32, lens: u32) -> *const u8 {
+    match world(id) {
+        Some(w) => {
+            render::draw(w, Lens::from_index(lens));
+            w.pixels.as_ptr()
+        }
+        None => std::ptr::null(),
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn fk_brush(id: u32, tool: u32, arg: u32, x: f32, y: f32, radius: f32, strength: f32) {
+    let t = match tool {
+        0 => Tool::Raise,
+        1 => Tool::Lower,
+        2 => Tool::Water,
+        3 => Tool::Drain,
+        4 => Tool::Heat,
+        5 => Tool::Cold,
+        6 => Tool::Material(arg as u8),
+        7 => Tool::Seed(arg as u16),
+        8 => Tool::Clear,
+        9 => Tool::Feed,
+        _ => Tool::Lightning,
+    };
+    if let Some(w) = world(id) {
+        brush::apply(w, t, x, y, radius, strength);
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn fk_dial(id: u32, which: u32, v: f32) {
+    if let Some(w) = world(id) {
+        match which {
+            0 => w.dials.sun = v,
+            1 => w.dials.radiation = v,
+            2 => w.dials.oxygen = v,
+            3 => w.dials.sea = v,
+            _ => w.dials.tilt = v,
+        }
+    }
+}
+
+/// The names an observer gives the founder kinds, as a JSON array.
+#[no_mangle]
+pub extern "C" fn fk_founders(id: u32) -> *const u8 {
+    let mut s = String::from("[");
+    if let Some(w) = world(id) {
+        let names: Vec<String> = w.species.iter().skip(1).filter(|s| s.founder).map(|s| format!("\"{}\"", observe::name(s))).collect();
+        s.push_str(&names.join(","));
+    }
+    s.push(']');
+    text(s)
+}
+
+/// A summary of the world as JSON.
+#[no_mangle]
+pub extern "C" fn fk_stats(id: u32) -> *const u8 {
+    let s = match world(id) {
+        Some(w) => {
+            let st = observe::stats(w);
+            let regions: Vec<String> = st.regions.iter().map(|(n, f)| format!("[\"{}\",{:.4}]", n, f)).collect();
+            let season = w.season();
+            let day = (w.tick % YEAR) as u32;
+            format!(
+                "{{\"year\":{:.2},\"day\":{},\"season\":{:.2},\"land\":{:.4},\"fresh\":{},\"ice\":{},\"dry\":{:.4},\"wet\":{:.4},\"planted\":{:.4},\"kinds\":{},\"newKinds\":{},\"burning\":{},\"burnt\":{},\"heat\":{:.2},\"waterErr\":{:.6},\"nutrErr\":{:.6},\"mutations\":{},\"wind\":[{:.3},{:.3}],\"regions\":[{}]}}",
+                st.year, day, season, st.land, st.fresh, st.ice, st.dry, st.wet, st.planted, st.kinds, st.new_kinds, st.burning, st.burnt, st.mean_heat, st.water_err * 100.0, st.nutr_err * 100.0, w.ledger.mutations, w.wind.0, w.wind.1, regions.join(",")
+            )
+        }
+        None => String::from("{}"),
+    };
+    text(s)
+}
+
+/// Everything about one cell as JSON, for looking closely.
+#[no_mangle]
+pub extern "C" fn fk_probe(id: u32, x: u32, y: u32) -> *const u8 {
+    let s = match world(id) {
+        Some(w) if (x as usize) < w.w && (y as usize) < w.h => {
+            let i = y as usize * w.w + x as usize;
+            let p = w.plant[i] as usize;
+            let plant = if p != 0 {
+                let sp = &w.species[p];
+                let (tf, mf) = suits(w, sp, i);
+                let nf = w.nutr[i] / (w.nutr[i] + 0.15);
+                let genes: Vec<String> = sp.g.iter().map(|v| format!("{:.2}", v)).collect();
+                format!(
+                    ",\"plant\":{{\"name\":\"{}\",\"bio\":{:.3},\"max\":{:.3},\"tempFit\":{:.2},\"waterFit\":{:.2},\"foodFit\":{:.2},\"best\":{:.1},\"range\":{:.1},\"new\":{},\"age\":{:.0},\"genes\":[{}]}}",
+                    observe::name(sp), w.bio[i], sp.max_bio(), tf, mf, nf, sp.t_opt(), sp.t_wid(), !sp.founder, (w.tick - sp.born) as f32 / YEAR as f32, genes.join(",")
+                )
+            } else {
+                String::new()
+            };
+            format!(
+                "{{\"x\":{},\"y\":{},\"height\":{:.3},\"above\":{:.3},\"water\":{:.4},\"heat\":{:.1},\"moist\":{:.2},\"nutr\":{:.3},\"vapor\":{:.4},\"rain\":{:.5},\"ground\":\"{}\",\"burning\":{}{}}}",
+                x, y, w.height[i], w.height[i] - w.dials.sea, w.water[i], w.heat[i], w.moist[i], w.nutr[i], w.vapor[i], w.rain[i], MATERIALS[w.mat[i] as usize].name, w.burn[i] > 0.0, plant
+            )
+        }
+        _ => String::from("{}"),
+    };
+    text(s)
+}
