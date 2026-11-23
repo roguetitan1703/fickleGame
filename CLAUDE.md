@@ -7,8 +7,18 @@ stage must clear. Update it in the same commit when the design changes.
 
 - Keep thinking, planning, design and anything with stakes for yourself. Do not hand those to a
   smaller model.
-- A smaller model (Sonnet) may be used for cheap mechanical work such as writing out text, and
-  only when that is actually more efficient. The cost the owner cares about is output volume.
+- Delegate the execution. The owner said plainly (24 Nov 2026) that the lead should command the
+  creative direction and the logic and not work like a labourer: write the spec, the expected
+  results and the checks yourself, hand the building and running to a smaller model (Sonnet),
+  then read the numbers and decide. The cost the owner cares about is the lead's output volume.
+- Give a worker the decisions already made, what it must not change, and what to report back.
+  Ask for numbers, not interpretation.
+
+## Seeing what happened
+
+The lead must be able to see events, metrics over time and by area, and infer loops and problems
+without watching the screen. Use `fickle observe` and `fickle dials` (see `core/src/telemetry.rs`)
+and write expectations down before running, so a mismatch is visible.
 
 ## Working rules
 
