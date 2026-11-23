@@ -1774,6 +1774,75 @@
     3...
     ..3.`);
 
+
+  // ───────────────────────── Ground cover: what low plants do to the ground itself ─────────────────────────
+  // Moss, grass and herbs turn the ground green; tufts and flowers are then drawn on top. These are
+  // opaque ground tiles drawn with the plant's leaf ramp and dithered against the bare ground by cover.
+  const TURF = `
+    2222322222222232
+    2232222223222222
+    2222221222232222
+    2322222222222122
+    2222232222222222
+    2122222232222322
+    2222222222122222
+    2223222222222224
+    2222222322223222
+    2222122222222221
+    2322222222322222
+    2222223222222232
+    2212222224212222
+    2222232222222222
+    2222222212223222
+    2322222222222222`;
+  T('turf_g0', 8, 15, 'leaf', TURF);
+  T('turf_g1', 8, 15, 'leaf', slide(TURF, 5, 7));
+  T('turf_c0', 4, 7, 'leaf', `
+    22322222
+    22222232
+    21222222
+    22223222
+    32222212
+    22222222
+    22322322
+    22212222`);
+  T('turf_m0', 2, 3, 'leaf', `
+    2232
+    2222
+    3221
+    2222`);
+  T('turf_m1', 2, 3, 'leaf', `
+    2222
+    2322
+    2223
+    1222`);
+  // Woods seen from far off: a solid canopy, not single trees.
+  T('canopy_m0', 2, 3, 'leaf', `
+    2343
+    3432
+    2321
+    1211`);
+  T('canopy_m1', 2, 3, 'leaf', `
+    3432
+    4322
+    3213
+    2121`);
+  T('needle_m0', 2, 3, 'leaf', `
+    2142
+    1321
+    4213
+    3121`);
+  T('needle_m1', 2, 3, 'leaf', `
+    1421
+    3212
+    2142
+    1321`);
+  T('scrub_m0', 2, 3, 'leaf', `
+    2232
+    2341
+    1322
+    2212`);
+
   const ART = { pal, ramps, tiles };
   if (typeof window !== 'undefined') window.FICKLE_ART = ART;
   if (typeof module !== 'undefined') module.exports = ART;
