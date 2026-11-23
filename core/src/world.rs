@@ -99,6 +99,8 @@ pub struct World {
     pub burn: Vec<f32>,
     /// Recently burnt ground (decays). For drawing.
     pub char: Vec<f32>,
+    /// Times each cell has caught fire since the world began (saturating). For observers only.
+    pub fires: Vec<u16>,
     pub species: Vec<Species>,
     pub burning: Vec<u32>,
     /// Slots in `species` that no cell uses any more and can be reused.

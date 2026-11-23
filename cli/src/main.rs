@@ -4,6 +4,7 @@ use fickle_core::brush::{self, Tool};
 use fickle_core::gen::{new_world, Options};
 use fickle_core::observe::{self, Stats};
 use fickle_core::render::{self, Lens};
+use fickle_core::telemetry::{self, Recorder, NAMES, SEASONS};
 use fickle_core::world::YEAR;
 use fickle_core::{Dials, World};
 use std::io::Write;
@@ -201,11 +202,315 @@ fn regrowth(wd: &mut World) -> (u32, u32) {
     (short_at, tall_at)
 }
 
+
+fn csv_num(v: f64) -> String {
+    format!("{:.6}", v)
+}
+
+/// Watch one world for a long time and write what happened, in numbers and pictures.
+fn observe_cmd(args: &[String]) {
+    let seed: u64 = arg(args, "--seed", 1);
+    let years: u64 = arg(args, "--years", 50);
+    let out: String = arg(args, "--out", format!("out/obs-{}", seed));
+    std::fs::create_dir_all(&out).unwrap();
+    let mut wd = new_world(Options { seed, dials: dials(args), bare: args.iter().any(|a| a == "--bare"), ..Options::default() });
+    let mut rec = Recorder::new(&wd);
+    let t0 = std::time::Instant::now();
+    let last = years.saturating_sub(1) * YEAR;
+    rec.advance(&mut wd, last);
+    let mut pics = Vec::new();
+    for (si, nm) in SEASONS.iter().enumerate() {
+        let want = last + telemetry::SAMPLE_AT + si as u64 * telemetry::SAMPLE_EVERY;
+        let now = wd.tick;
+        rec.advance(&mut wd, want - now);
+        for (lens, ln) in [(Lens::Natural, "natural"), (Lens::Heat, "heat")] {
+            let p = format!("{}/{}-y{}-{}-{}", out, seed, years, nm, ln);
+            save(&mut wd, lens, &format!("{}.ppm", p));
+            pics.push(p);
+        }
+    }
+    let rest = years * YEAR - wd.tick;
+    rec.advance(&mut wd, rest);
+    rec.finish(&wd);
+    // Convert pictures to png at twice the saved size.
+    let script = "import sys\nfrom PIL import Image\nimport os\nfor p in sys.argv[1:]:\n    im=Image.open(p+'.ppm')\n    im=im.resize((im.width*2,im.height*2),Image.NEAREST)\n    im.save(p+'.png')\n    os.remove(p+'.ppm')\n";
+    let st = std::process::Command::new("python3").arg("-c").arg(script).args(&pics).status();
+    if !matches!(st, Ok(s) if s.success()) {
+        eprintln!("picture conversion failed");
+    }
+    let findings = telemetry::diagnose(&rec);
+
+    // Files.
+    let mut series = String::from("year,season,tick");
+    for n in NAMES {
+        series.push_str(&format!(",{}", n));
+    }
+    series.push('\n');
+    let mut areas = String::from("year,season,ax,ay");
+    for n in NAMES {
+        areas.push_str(&format!(",{}", n));
+    }
+    areas.push('\n');
+    for s in &rec.samples {
+        series.push_str(&format!("{},{},{}", s.year + 1, SEASONS[s.season], s.tick));
+        for v in s.whole.all() {
+            series.push_str(&format!(",{}", csv_num(v)));
+        }
+        series.push('\n');
+        for (a, m) in s.areas.iter().enumerate() {
+            areas.push_str(&format!("{},{},{},{}", s.year + 1, SEASONS[s.season], a % telemetry::AX, a / telemetry::AX));
+            for v in m.all() {
+                areas.push_str(&format!(",{}", csv_num(v)));
+            }
+            areas.push('\n');
+        }
+    }
+    let mut events = String::from("kind,year,season,area_x,area_y,a,b,text\n");
+    for e in &rec.events {
+        let (ax, ay) = e.area.map(|a| ((a % telemetry::AX).to_string(), (a / telemetry::AX).to_string())).unwrap_or_default();
+        events.push_str(&format!("{},{},{},{},{},{},{},\"{}\"\n", e.kind, e.year, SEASONS[e.season], ax, ay, csv_num(e.a), csv_num(e.b), e.text));
+    }
+    std::fs::write(format!("{}/series.csv", out), series).unwrap();
+    std::fs::write(format!("{}/areas.csv", out), areas).unwrap();
+    std::fs::write(format!("{}/events.csv", out), events).unwrap();
+
+    let mut r = format!("# Observatory: seed {}, {} years\n\n## Findings\n\n", seed, years);
+    for fd in &findings {
+        let nums: Vec<String> = fd.nums.iter().filter(|n| !n.0.contains("_border_") && !n.0.contains("_rows_") && !n.0.starts_with("ratio_")).map(|n| format!("{}={:.4}", n.0, n.1)).collect();
+        if fd.text.contains('\n') {
+            r.push_str(&format!("- **{}** ({}):\n\n{}\n\n", fd.kind, fd.place, fd.text));
+        } else {
+            r.push_str(&format!("- **{}** ({}): {} [{}]\n", fd.kind, fd.place, fd.text, nums.join(", ")));
+        }
+    }
+    r.push_str(&format!("\n## Events ({})\n\n", rec.events.len()));
+    for e in &rec.events {
+        r.push_str(&format!("- year {} {}: {} - {}\n", e.year, SEASONS[e.season], e.kind, e.text));
+    }
+    r.push_str("\n## Year by year (summer sample)\n\n| year |");
+    for n in NAMES {
+        r.push_str(&format!(" {} |", n));
+    }
+    r.push_str("\n|---|");
+    for _ in NAMES {
+        r.push_str("---|");
+    }
+    r.push('\n');
+    for s in rec.samples.iter().filter(|s| s.season == 1) {
+        r.push_str(&format!("| {} |", s.year + 1));
+        for v in s.whole.all() {
+            r.push_str(&format!(" {:.4} |", v));
+        }
+        r.push('\n');
+    }
+    std::fs::write(format!("{}/report.md", out), &r).unwrap();
+    println!("seed {} observed for {} years in {:.1}s into {} ({} findings, {} events, fingerprint {:016x})", seed, years, t0.elapsed().as_secs_f32(), out, findings.len(), rec.events.len(), observe::fingerprint(&wd));
+}
+
+struct Case {
+    name: String,
+    d: Dials,
+}
+
+struct CaseResult {
+    land: f64,
+    heat: f64,
+    swing: f64,
+    w_ice: f64,
+    s_ice: f64,
+    fresh: f64,
+    dry: f64,
+    wet: f64,
+    planted: f64,
+    tall: f64,
+    mass: f64,
+    fires_total: f64,
+    fires_decade: f64,
+    kinds: u32,
+    new_kinds: u32,
+    books: f64,
+    nonfinite: usize,
+}
+
+fn run_case(seed: u64, years: u64, d: Dials) -> CaseResult {
+    let mut wd = new_world(Options { seed, dials: d, ..Options::default() });
+    let mut rec = Recorder::new(&wd);
+    rec.advance(&mut wd, years * YEAR);
+    rec.finish(&wd);
+    let st = rec.final_stats.clone().unwrap();
+    let ly = |k: usize| *rec.yearly_mean(k).last().unwrap_or(&0.0);
+    let fires_total: f64 = rec.yearly_sum(telemetry::M_FIRES).iter().sum();
+    CaseResult {
+        land: st.land as f64,
+        heat: ly(telemetry::M_HEAT),
+        swing: rec.swing(telemetry::M_HEAT),
+        w_ice: rec.last_season(3).map(|s| s.whole.ice).unwrap_or(0.0),
+        s_ice: rec.last_season(1).map(|s| s.whole.ice).unwrap_or(0.0),
+        fresh: ly(telemetry::M_FRESH),
+        dry: st.dry as f64,
+        wet: st.wet as f64,
+        planted: ly(telemetry::M_PLANTED),
+        tall: ly(telemetry::M_TALL),
+        mass: ly(telemetry::M_MASS),
+        fires_total,
+        fires_decade: fires_total / (years as f64 / 10.0),
+        kinds: st.kinds,
+        new_kinds: st.new_kinds,
+        books: st.water_err.abs().max(st.nutr_err.abs()),
+        nonfinite: rec.nonfinite,
+    }
+}
+
+/// Run each dial extreme from world creation and compare with what was written down beforehand.
+fn dials_cmd(args: &[String]) {
+    let seed: u64 = arg(args, "--seed", 21);
+    let years: u64 = arg(args, "--years", 40);
+    let b = Dials::default();
+    let mk = |sun: Option<f32>, rad: Option<f32>, oxy: Option<f32>, sea: Option<f32>, tilt: Option<f32>| Dials {
+        sun: sun.unwrap_or(b.sun),
+        radiation: rad.unwrap_or(b.radiation),
+        oxygen: oxy.unwrap_or(b.oxygen),
+        sea: sea.unwrap_or(b.sea),
+        tilt: tilt.unwrap_or(b.tilt),
+    };
+    let n = None;
+    let cases: Vec<Case> = vec![
+        ("baseline", mk(n, n, n, n, n)),
+        ("1 sun 0.5", mk(Some(0.5), n, n, n, n)),
+        ("2 sun 1.6", mk(Some(1.6), n, n, n, n)),
+        ("3 radiation 2.0", mk(n, Some(2.0), n, n, n)),
+        ("4 oxygen 0.0", mk(n, n, Some(0.0), n, n)),
+        ("5 oxygen 0.40", mk(n, n, Some(0.40), n, n)),
+        ("6 sea 0.25", mk(n, n, n, Some(0.25), n)),
+        ("7 sea 0.60", mk(n, n, n, Some(0.60), n)),
+        ("8 tilt 0", mk(n, n, n, n, Some(0.0))),
+        ("9 tilt 2", mk(n, n, n, n, Some(2.0))),
+        ("10 sun 1.6 oxy 0.40", mk(Some(1.6), n, Some(0.40), n, n)),
+        ("11 sun 0.5 tilt 2", mk(Some(0.5), n, n, n, Some(2.0))),
+        ("12 sun 1.6 sea 0.60", mk(Some(1.6), n, n, Some(0.60), n)),
+        ("13 rad 2.0 sun 1.6", mk(Some(1.6), Some(2.0), n, n, n)),
+        ("14 oxy 0.0 sun 1.6", mk(Some(1.6), n, Some(0.0), n, n)),
+        ("15 sea 0.25 sun 0.5", mk(Some(0.5), n, n, Some(0.25), n)),
+    ]
+    .into_iter()
+    .map(|(nm, d)| Case { name: nm.to_string(), d })
+    .collect();
+
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let results: std::sync::Mutex<Vec<Option<CaseResult>>> = std::sync::Mutex::new((0..cases.len()).map(|_| None).collect());
+    std::thread::scope(|sc| {
+        for _ in 0..4 {
+            sc.spawn(|| loop {
+                let k = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                if k >= cases.len() {
+                    break;
+                }
+                let r = run_case(seed, years, cases[k].d.clone());
+                eprintln!("done: {}", cases[k].name);
+                results.lock().unwrap()[k] = Some(r);
+            });
+        }
+    });
+    let r: Vec<CaseResult> = results.into_inner().unwrap().into_iter().map(|x| x.unwrap()).collect();
+
+    println!("Dial extremes, seed {}, {} years each from world creation\n", seed, years);
+    println!("| case | land % | heat | swing | w.ice | s.ice | fresh | dry % | wet % | planted % | tall % | mass | fires/decade | kinds | new | books % | nonfinite |");
+    println!("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+    for (c, x) in cases.iter().zip(r.iter()) {
+        println!(
+            "| {} | {:.1} | {:.2} | {:.2} | {:.0} | {:.0} | {:.1} | {:.1} | {:.1} | {:.1} | {:.2} | {:.0} | {:.1} | {} | {} | {:.4} | {} |",
+            c.name, x.land * 100.0, x.heat, x.swing, x.w_ice, x.s_ice, x.fresh, x.dry * 100.0, x.wet * 100.0, x.planted * 100.0, x.tall * 100.0, x.mass, x.fires_decade, x.kinds, x.new_kinds, x.books * 100.0, x.nonfinite
+        );
+    }
+    println!();
+    let mut mism = 0;
+    let mut say = |label: &str, ok: bool, detail: String| {
+        if !ok {
+            mism += 1;
+        }
+        println!("{} {} ({})", if ok { "PASS    " } else { "MISMATCH" }, label, detail);
+    };
+    let b0 = &r[0];
+    let diff = |x: &CaseResult| x.w_ice - x.s_ice;
+    // 1
+    let c = &r[1];
+    say("1 sun 0.5: heat mean lower by at least 10", c.heat <= b0.heat - 10.0, format!("{:.2} vs baseline {:.2}", c.heat, b0.heat));
+    say("1 sun 0.5: winter ice at least 3x", c.w_ice >= 3.0 * b0.w_ice, format!("{:.0} vs baseline {:.0}", c.w_ice, b0.w_ice));
+    say("1 sun 0.5: planted share lower", c.planted < b0.planted, format!("{:.3} vs {:.3}", c.planted, b0.planted));
+    say("1 sun 0.5: tall share lower", c.tall < b0.tall, format!("{:.3} vs {:.3}", c.tall, b0.tall));
+    say("1 sun 0.5: fires per decade lower", c.fires_decade < b0.fires_decade, format!("{:.1} vs {:.1}", c.fires_decade, b0.fires_decade));
+    // 2
+    let c = &r[2];
+    say("2 sun 1.6: heat mean higher by at least 10", c.heat >= b0.heat + 10.0, format!("{:.2} vs baseline {:.2}", c.heat, b0.heat));
+    say("2 sun 1.6: summer ice under 50 cells", c.s_ice < 50.0, format!("{:.0} vs 50", c.s_ice));
+    say("2 sun 1.6: dry share higher", c.dry > b0.dry, format!("{:.3} vs {:.3}", c.dry, b0.dry));
+    say("2 sun 1.6: fresh lower", c.fresh < b0.fresh, format!("{:.1} vs {:.1}", c.fresh, b0.fresh));
+    say("2 sun 1.6: fires per decade higher", c.fires_decade > b0.fires_decade, format!("{:.1} vs {:.1}", c.fires_decade, b0.fires_decade));
+    // 3
+    let c = &r[3];
+    say("3 radiation 2.0: new kinds at least 5x", c.new_kinds as f64 >= 5.0 * b0.new_kinds as f64, format!("{} vs baseline {}", c.new_kinds, b0.new_kinds));
+    say("3 radiation 2.0: plant mass lower by at least 30%", c.mass <= 0.7 * b0.mass, format!("{:.0} vs baseline {:.0}", c.mass, b0.mass));
+    // 4
+    say("4 oxygen 0.0: fires started exactly 0", r[4].fires_total == 0.0, format!("{:.0} vs 0", r[4].fires_total));
+    // 5
+    let c = &r[5];
+    say("5 oxygen 0.40: fires per decade at least 2x", c.fires_decade >= 2.0 * b0.fires_decade, format!("{:.1} vs baseline {:.1}", c.fires_decade, b0.fires_decade));
+    say("5 oxygen 0.40: tall share lower", c.tall < b0.tall, format!("{:.3} vs {:.3}", c.tall, b0.tall));
+    // 6
+    let c = &r[6];
+    say("6 sea 0.25: land share higher by at least 15 points", c.land >= b0.land + 0.15, format!("{:.3} vs baseline {:.3}", c.land, b0.land));
+    say("6 sea 0.25: dry share higher", c.dry > b0.dry, format!("{:.3} vs {:.3}", c.dry, b0.dry));
+    // 7
+    let c = &r[7];
+    say("7 sea 0.60: land share lower by at least 15 points", c.land <= b0.land - 0.15, format!("{:.3} vs baseline {:.3}", c.land, b0.land));
+    say("7 sea 0.60: wet share higher", c.wet > b0.wet, format!("{:.3} vs {:.3}", c.wet, b0.wet));
+    // 8
+    let c = &r[8];
+    say("8 tilt 0: yearly heat swing under 1 degree", c.swing < 1.0, format!("{:.2} vs 1", c.swing));
+    say("8 tilt 0: (winter ice - summer ice) under 10% of baseline's", diff(c) < 0.1 * diff(b0), format!("{:.0} vs 10% of {:.0}", diff(c), diff(b0)));
+    // 9
+    let c = &r[9];
+    say("9 tilt 2: heat swing between 1.6x and 2.4x baseline", c.swing >= 1.6 * b0.swing && c.swing <= 2.4 * b0.swing, format!("{:.2} vs baseline {:.2} (ratio {:.2})", c.swing, b0.swing, c.swing / b0.swing.max(1e-9)));
+    say("9 tilt 2: (winter ice - summer ice) higher", diff(c) > diff(b0), format!("{:.0} vs {:.0}", diff(c), diff(b0)));
+    // 10
+    let c = &r[10];
+    say("10 sun 1.6 + oxy 0.40: fires per decade higher than case 2", c.fires_decade > r[2].fires_decade, format!("{:.1} vs {:.1}", c.fires_decade, r[2].fires_decade));
+    say("10 sun 1.6 + oxy 0.40: fires per decade higher than case 5", c.fires_decade > r[5].fires_decade, format!("{:.1} vs {:.1}", c.fires_decade, r[5].fires_decade));
+    let (mi, mv) = r.iter().enumerate().fold((0, f64::MAX), |a, (i, x)| if x.tall < a.1 { (i, x.tall) } else { a });
+    say("10 sun 1.6 + oxy 0.40: tall share the lowest of all cases", mi == 10, format!("{:.3} vs lowest overall {:.3} ({})", c.tall, mv, cases[mi].name));
+    // 11
+    let c = &r[11];
+    let (mi, mv) = r.iter().enumerate().fold((0, -1.0f64), |a, (i, x)| if x.w_ice > a.1 { (i, x.w_ice) } else { a });
+    say("11 sun 0.5 + tilt 2: winter ice the highest of all cases", mi == 11, format!("{:.0} vs highest overall {:.0} ({})", c.w_ice, mv, cases[mi].name));
+    say("11 sun 0.5 + tilt 2: planted share lower than case 1", c.planted < r[1].planted, format!("{:.3} vs {:.3}", c.planted, r[1].planted));
+    // 12
+    say("12 sun 1.6 + sea 0.60: dry share lower than case 2", r[12].dry < r[2].dry, format!("{:.3} vs {:.3}", r[12].dry, r[2].dry));
+    // 13
+    let c = &r[13];
+    say("13 rad 2.0 + sun 1.6: new kinds at least 5x baseline", c.new_kinds as f64 >= 5.0 * b0.new_kinds as f64, format!("{} vs baseline {}", c.new_kinds, b0.new_kinds));
+    say("13 rad 2.0 + sun 1.6: plant mass lower than case 2", c.mass < r[2].mass, format!("{:.0} vs {:.0}", c.mass, r[2].mass));
+    say("13 rad 2.0 + sun 1.6: plant mass lower than case 3", c.mass < r[3].mass, format!("{:.0} vs {:.0}", c.mass, r[3].mass));
+    // 14
+    say("14 oxy 0.0 + sun 1.6: fires exactly 0", r[14].fires_total == 0.0, format!("{:.0} vs 0", r[14].fires_total));
+    say("14 oxy 0.0 + sun 1.6: tall share higher than case 2", r[14].tall > r[2].tall, format!("{:.3} vs {:.3}", r[14].tall, r[2].tall));
+    // 15
+    say("15 sea 0.25 + sun 0.5: winter ice higher than case 1", r[15].w_ice > r[1].w_ice, format!("{:.0} vs {:.0}", r[15].w_ice, r[1].w_ice));
+    say("15 sea 0.25 + sun 0.5: dry share higher than case 1", r[15].dry > r[1].dry, format!("{:.3} vs {:.3}", r[15].dry, r[1].dry));
+    // Every case.
+    for (c, x) in cases.iter().zip(r.iter()) {
+        say(&format!("{}: no NaN or infinite value", c.name), x.nonfinite == 0, format!("{} found", x.nonfinite));
+        say(&format!("{}: books error under 0.5%", c.name), x.books < 0.005, format!("{:.4}%", x.books * 100.0));
+    }
+    println!("\n{} MISMATCH lines", mism);
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(|s| s.as_str()) {
         Some("run") => run(&args),
         Some("check") => check(&args),
-        _ => println!("usage:\n  fickle run   [--seed N] [--years N] [--every N] [--out DIR] [--bare] [--sun F] [--radiation F] [--oxygen F] [--sea F] [--tilt F]\n  fickle check [--worlds N] [--years N]"),
+        Some("observe") => observe_cmd(&args),
+        Some("dials") => dials_cmd(&args),
+        _ => println!("usage:\n  fickle run   [--seed N] [--years N] [--every N] [--out DIR] [--bare] [--sun F] [--radiation F] [--oxygen F] [--sea F] [--tilt F]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--seed N] [--years N] [--out DIR] [dial flags]\n  fickle dials [--seed N] [--years N]"),
     }
 }
