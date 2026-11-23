@@ -13,8 +13,8 @@ pub const AX: usize = 8;
 pub const AY: usize = 5;
 pub const SEASONS: [&str; 4] = ["spring", "summer", "autumn", "winter"];
 
-pub const NAMES: [&str; 16] = [
-    "land", "heat", "heat_min", "heat_max", "ice", "fresh", "sea", "moist", "nutr", "planted", "tall", "mass", "burning", "fires", "rain", "vapor",
+pub const NAMES: [&str; 17] = [
+    "land", "heat", "heat_min", "heat_max", "ice", "fresh", "sea", "moist", "nutr", "planted", "tall", "mass", "burning", "fires", "rain", "vapor", "land_ice_volume",
 ];
 pub const M_LAND: usize = 0;
 pub const M_HEAT: usize = 1;
@@ -43,13 +43,15 @@ pub struct Metrics {
     pub fires: f64,
     pub rain: f64,
     pub vapor: f64,
+    /// Depth of frozen standing water summed over cells that are not sea.
+    pub land_ice_volume: f64,
 }
 
 impl Metrics {
-    pub fn all(&self) -> [f64; 16] {
+    pub fn all(&self) -> [f64; 17] {
         [
             self.land, self.heat, self.heat_min, self.heat_max, self.ice, self.fresh, self.sea, self.moist, self.nutr, self.planted, self.tall, self.mass,
-            self.burning, self.fires, self.rain, self.vapor,
+            self.burning, self.fires, self.rain, self.vapor, self.land_ice_volume,
         ]
     }
 }
@@ -141,6 +143,9 @@ fn measure(wd: &World, r: (usize, usize, usize, usize)) -> (Metrics, u64) {
             let wat = wd.water[i];
             if wat > 0.0015 && wd.heat[i] < crate::flows::FREEZE {
                 m.ice += 1.0;
+            }
+            if wat > 0.0 && wd.heat[i] < crate::flows::FREEZE && wd.height[i] >= sea - 0.004 {
+                m.land_ice_volume += wat as f64;
             }
             if wat > 0.004 && wd.heat[i] >= crate::flows::FREEZE && wd.height[i] + wat > sea + 0.01 {
                 m.fresh += 1.0;
@@ -460,7 +465,7 @@ pub fn diagnose(rec: &Recorder) -> Vec<Finding> {
 
     // Trend.
     let mut any_trend = false;
-    for k in 0..16 {
+    for k in 0..NAMES.len() {
         let ym = rec.yearly_mean(k);
         let m = mean(&ym);
         if m.abs() < 1e-12 {
@@ -551,7 +556,7 @@ pub fn diagnose(rec: &Recorder) -> Vec<Finding> {
     {
         let mut lines = Vec::new();
         let mut nums = Vec::new();
-        for k in 0..16 {
+        for k in 0..NAMES.len() {
             let (mut o, mut i) = (Vec::new(), Vec::new());
             for s in &rec.samples {
                 for a in 0..ns {
@@ -582,7 +587,7 @@ pub fn diagnose(rec: &Recorder) -> Vec<Finding> {
 
     // Stuck.
     let mut stuck = Vec::new();
-    for k in 0..16 {
+    for k in 0..NAMES.len() {
         let ym = rec.yearly_mean(k);
         let m = mean(&ym);
         if m.abs() < 1e-12 {
