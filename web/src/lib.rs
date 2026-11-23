@@ -86,12 +86,13 @@ pub extern "C" fn fk_step(id: u32, days: u32) {
     }
 }
 
-/// Draw the world through a lens. Returns a pointer to width * height * 4 bytes of RGBA.
+/// Draw part of the world through a lens, `scale` picture elements per cell each way.
+/// Returns a pointer to (cw * scale) * (ch * scale) * 4 bytes of RGBA.
 #[no_mangle]
-pub extern "C" fn fk_draw(id: u32, lens: u32) -> *const u8 {
+pub extern "C" fn fk_draw(id: u32, lens: u32, scale: u32, x0: u32, y0: u32, cw: u32, ch: u32) -> *const u8 {
     match world(id) {
         Some(w) => {
-            render::draw(w, Lens::from_index(lens));
+            render::draw_region(w, Lens::from_index(lens), scale as usize, x0 as usize, y0 as usize, cw as usize, ch as usize);
             w.pixels.as_ptr()
         }
         None => std::ptr::null(),

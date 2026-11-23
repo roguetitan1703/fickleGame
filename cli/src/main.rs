@@ -13,9 +13,10 @@ fn arg<T: std::str::FromStr>(args: &[String], key: &str, default: T) -> T {
 }
 
 fn save(wd: &mut World, lens: Lens, path: &str) {
-    render::draw(wd, lens);
-    let mut out = Vec::with_capacity(wd.w * wd.h * 3 + 32);
-    write!(out, "P6\n{} {}\n255\n", wd.w, wd.h).unwrap();
+    const SCALE: usize = 3;
+    render::draw_scaled(wd, lens, SCALE);
+    let mut out = Vec::with_capacity(wd.w * wd.h * 3 * SCALE * SCALE + 32);
+    write!(out, "P6\n{} {}\n255\n", wd.w * SCALE, wd.h * SCALE).unwrap();
     for px in wd.pixels.chunks(4) {
         out.extend_from_slice(&px[..3]);
     }
