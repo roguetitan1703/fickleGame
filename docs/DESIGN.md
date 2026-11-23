@@ -109,6 +109,16 @@ does not hold.
 
 ## Known gaps in stage 1
 
+- The sea never runs low. Whatever the sun lifts off it is put back at once, so a hotter world
+  gets more rain without limit (sun 1.6: sea evaporation 1.8 times, rain 1.65 times, more lakes even
+  though the soil is drier). Believable in direction, unbounded in size.
+- Snow on land only ever piles up. Frozen water neither flows nor evaporates, so land ice grew from
+  88 to 225 over 40 years in the test world and was still growing. Ice needs to creep downhill and
+  slowly return to the air.
+- Radiation harms plants through a flat cut in growth (40% of normal at radiation 2.0), which is
+  what collapses plant cover; the extra copying errors only raise the number of kinds. A hotter sun
+  offsets the cut, which is why hot plus radioactive keeps more plants than radioactive alone.
+  The flat cut is a stand-in: damage should come from the errors themselves.
 - The sea is held level by rule: any ground clearly below sea level is treated as sea, so a pit dug
   below sea level far inland fills by itself.
 - Nutrients carried off by running water leave the world instead of settling downstream.
