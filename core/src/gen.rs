@@ -34,6 +34,12 @@ fn fbm(x: f32, y: f32, seed: u32) -> f32 {
     total / norm
 }
 
+fn fbm2(x: f32, y: f32, seed: u32) -> f32 {
+    let a = value_noise(x, y, seed);
+    let b = value_noise(x * 2.0, y * 2.0, seed.wrapping_add(131));
+    (a + 0.5 * b) / 1.5
+}
+
 pub struct Options {
     pub w: usize,
     pub h: usize,
@@ -69,6 +75,7 @@ pub fn new_world(o: Options) -> World {
         vapor: vec![0.0; n],
         rain: vec![0.0; n],
         mat: vec![0; n],
+        lat: vec![0.0; n],
         plant: vec![0; n],
         bio: vec![0.0; n],
         burn: vec![0.0; n],
@@ -119,6 +126,17 @@ pub fn new_world(o: Options) -> World {
             } else {
                 0 // soil
             };
+        }
+    }
+
+    // Latitude for sunlight: the row fraction, bent by a fixed smooth field so the cold line wanders.
+    let lscale = 3.0 / o.w as f32;
+    let lseed = s32 ^ 0x1A7C_0DE5;
+    for y in 0..o.h {
+        for x in 0..o.w {
+            let nz = fbm2(x as f32 * lscale, y as f32 * lscale, lseed);
+            let row = y as f32 / (o.h - 1) as f32;
+            wd.lat[y * o.w + x] = (row + 0.11 * (nz - 0.5) * 2.0).clamp(0.0, 1.0);
         }
     }
 

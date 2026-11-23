@@ -5,9 +5,10 @@ use crate::observe::{self, Stats};
 use crate::plants::HEIGHT;
 use crate::world::World;
 
-/// Days between samples. Samples fall on day 45, 135, 225 and 315 of each year.
+/// Days between samples. Samples fall on day 0, 90, 180 and 270 of each year (spring, summer, autumn, winter);
+/// day 90 is the warmest and day 270 the coldest. The sample is taken before that day's step.
 pub const SAMPLE_EVERY: u64 = 90;
-pub const SAMPLE_AT: u64 = 45;
+pub const SAMPLE_AT: u64 = 0;
 pub const AX: usize = 8;
 pub const AY: usize = 5;
 pub const SEASONS: [&str; 4] = ["spring", "summer", "autumn", "winter"];
@@ -198,10 +199,10 @@ impl Recorder {
     /// Run the world forward, sampling on the way.
     pub fn advance(&mut self, wd: &mut World, ticks: u64) {
         for _ in 0..ticks {
-            wd.step();
             if wd.tick % SAMPLE_EVERY == SAMPLE_AT {
                 self.sample(wd);
             }
+            wd.step();
         }
     }
 

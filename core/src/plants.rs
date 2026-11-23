@@ -196,7 +196,7 @@ fn plant(wd: &mut World, i: usize, x: usize, y: usize) {
     // Growth is set by whichever of water and nutrients is scarcer.
     let nf = wd.nutr[i] / (wd.nutr[i] + 0.15);
     let rad = wd.dials.radiation.min(2.0);
-    let rate = 0.09 * wd.insolation(y) * tf * mf.min(nf) * (1.0 - 0.30 * g[WOOD]) * (1.0 - 0.35 * g[DEFENCE]) * (1.0 - 0.3 * rad);
+    let rate = 0.09 * wd.insolation(i) * tf * mf.min(nf) * (1.0 - 0.30 * g[WOOD]) * (1.0 - 0.35 * g[DEFENCE]) * (1.0 - 0.3 * rad);
     let mut gain = rate * bio * (1.0 - bio / max_bio).max(0.0) + 0.002 * rate;
     let take = gain * NC;
     if take > wd.nutr[i] {
