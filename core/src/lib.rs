@@ -10,6 +10,7 @@ pub mod observe;
 pub mod plants;
 pub mod render;
 pub mod rng;
+pub mod telemetry;
 pub mod world;
 
 pub use world::{Dials, World};

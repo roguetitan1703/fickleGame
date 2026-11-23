@@ -333,6 +333,7 @@ pub fn light(wd: &mut World, i: usize, budget: f32) {
         wd.burn[i] = budget;
         wd.burning.push(i as u32);
         wd.ledger.burnt += 1;
+        wd.fires[i] = wd.fires[i].saturating_add(1);
     }
 }
 

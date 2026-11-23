@@ -73,6 +73,7 @@ pub fn new_world(o: Options) -> World {
         bio: vec![0.0; n],
         burn: vec![0.0; n],
         char: vec![0.0; n],
+        fires: vec![0; n],
         species: vec![Species::none()],
         burning: Vec::new(),
         free: Vec::new(),
