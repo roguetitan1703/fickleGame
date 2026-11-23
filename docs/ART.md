@@ -64,3 +64,31 @@ at 1x; 16 and up use Ground art at 1x, 2x, 3x, 4x.
 Whoever builds this must save screenshots at each level, on desktop and at phone width, and the
 lead must look at them and reject anything that reads as blurry, muddy or generic before the owner
 sees it.
+
+## Second pass: animals and the things between animals, plants and ground
+
+Decided before any animal exists in the simulation, so the art and the rules grow together.
+
+**How an animal gets its picture.** Same law as plants: the simulation holds only numbers (size,
+number and length of legs, body length, shell, wings, fins, upright or not, coat colour, marking
+colour, horn and tusk size). The observer names a body shape from those numbers and the picture is
+looked up by that name. The shapes drawn so far: crawler, beetle, hopper, slim walker (two sizes),
+stout walker (two sizes), giant, shelled, flyer, swimmer, biped. Colours are never drawn in: steps
+1 to 4 take the animal's coat colour and steps 5 to 8 its marking colour, so two herds of the same
+shape can look nothing alike. Horns, antlers, tusks, crests and spines are separate small pieces
+pinned to the head or back and shown only when the animal's numbers call for them.
+
+**Frames.** Two walking frames each; the slim walker also has a feeding frame. Animals face right
+and are mirrored for left.
+
+**What animals leave behind** (each one drawn only when the simulation holds it): carcass, bones,
+eggs, nest, burrow, dung, tracks, a worn path, grazed-down grass, fruit on a plant, and loose
+stones, sticks and bones that a clever animal could later pick up.
+
+**Standards raised in this pass.** Every tall plant and every animal has a one-pixel edge, dark on
+the lower right and softer on the lit side, so it stands off the ground. Tall plants cast a
+dithered shadow. Canopies are built from clumps of leaves, not bands. Three variants of each tree.
+A leafless tree, a burnt trunk and a stump.
+
+**Still to draw** when the simulation needs them: young and old versions, sleeping and fighting
+poses, swimming poses for land animals, a flock at map level, and anything made by hands.
