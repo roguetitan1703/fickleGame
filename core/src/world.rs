@@ -89,6 +89,8 @@ pub struct World {
     /// Rain that fell here recently (decays). Used for drawing and for checks.
     pub rain: Vec<f32>,
     pub mat: Vec<u8>,
+    /// Latitude of each cell for sunlight: 0 pole (top), 1 warm (bottom). The row fraction bent by a fixed smooth field, set at generation.
+    pub lat: Vec<f32>,
 
     // Life, one stand of plants per cell.
     /// Index into `species`. 0 means bare.
@@ -131,18 +133,16 @@ impl World {
 
     /// How much sunlight reaches a row, 0..~1.3. The top of the map is the pole, the bottom the equator.
     #[inline]
-    pub fn insolation(&self, y: usize) -> f32 {
-        let lat = y as f32 / (self.h - 1) as f32;
-        self.dials.sun * (0.40 + 0.60 * lat)
+    pub fn insolation(&self, i: usize) -> f32 {
+        self.dials.sun * (0.40 + 0.60 * self.lat[i])
     }
 
     /// The temperature a cell would settle at with no fire and no painting.
     #[inline]
     pub fn equilibrium(&self, i: usize, season: f32) -> f32 {
-        let y = i / self.w;
-        let lat = y as f32 / (self.h - 1) as f32;
+        let lat = self.lat[i];
         let above = (self.height[i] - self.dials.sea).max(0.0);
-        -15.0 + 45.0 * self.insolation(y) + season * (1.0 - 0.6 * lat) - 55.0 * above
+        -15.0 + 45.0 * self.insolation(i) + season * (1.0 - 0.6 * lat) - 55.0 * above
     }
 
     /// Season signal in degrees: positive in summer, negative in winter.
