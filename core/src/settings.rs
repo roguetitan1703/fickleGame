@@ -156,7 +156,8 @@ settings! {
     seep_spread: "m2/day", 240000.0, 0.0, 5000000.0, "How fast soil water spreads sideways from wet soil to dry.";
     leach: "/day", 0.0002, 0.0, 0.01, "Share of soil nutrients standing or running water dissolves per day.";
     leach_depth: "m", 0.08, 0.0, 2.0, "Water must be at least this deep to dissolve nutrients.";
-    settle_out: "/day", 0.02, 0.0, 1.0, "Share of dissolved nutrients that settle into the ground per day.";
+    settle_out: "/day", 0.02, 0.0, 1.0, "Share of dissolved nutrients that settle into the ground per day in still water.";
+    settle_speed: "m/day", 1000.0, 10.0, 100000.0, "Water running this fast or faster lets nothing settle; settling falls in a straight line from still water to this speed.";
     scorch_fade: "/day", 0.00375, 0.0, 0.1, "How fast the look of burnt ground fades.";
 }
 "plants" {

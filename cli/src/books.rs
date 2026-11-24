@@ -274,8 +274,8 @@ pub fn verify(args: &[String]) {
             if STOCKS[s].group == Group::Heat {
                 continue;
             }
-            let worst = ys.iter().take(60).map(|y| y.err[s].abs()).fold(0.0f64, f64::max);
-            let worst_all = ys.iter().map(|y| y.err[s].abs()).fold(0.0f64, f64::max);
+            let worst = ys.iter().take(60).map(|y| if y.err[s].is_nan() { f64::INFINITY } else { y.err[s].abs() }).fold(0.0f64, f64::max);
+            let worst_all = ys.iter().map(|y| if y.err[s].is_nan() { f64::INFINITY } else { y.err[s].abs() }).fold(0.0f64, f64::max);
             let ok = worst <= 1e-4;
             if !ok {
                 mism += 1;

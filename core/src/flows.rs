@@ -140,7 +140,9 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
         let cond = c.cond[m];
         let hold = c.hold[m];
 
-        // Standing water dissolves soil nutrients; dissolved nutrients settle where the water goes.
+        // Standing water dissolves soil nutrients. Dissolved nutrients settle out of slow or still
+        // water, less the faster it runs (its speed in the last water sub-step), and all of them
+        // where no water is left (what evaporates leaves its load behind, see `evaporate`).
         let wat = c.water.r(i);
         let l = c.nutr.r(i) * share(s.leach, dt) * ramp(wat, 0.0, s.leach_depth) * thaw * land;
         if l > 0.0 {
@@ -148,8 +150,16 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
         }
         let d = c.diss.r(i);
         if d > 0.0 {
-            let st = d * share(s.settle_out, dt).max(1.0 - ramp(wat, 0.0, 0.01)) * land;
-            c.mv(acc, F_SETTLE, i, st);
+            let st = if wat <= 0.0 {
+                d * land
+            } else {
+                let speed = if c.water_sub > 0 { c.wsum.r(i) * c.water_sub as f32 / c.dt_water * c.cell_m / wat } else { 0.0 };
+                let slow = (1.0 - speed / s.settle_speed).clamp(0.0, 1.0);
+                d * share(s.settle_out * slow, dt) * land
+            };
+            if st > 0.0 {
+                c.mv(acc, if wat <= 0.0 { F_DRY_LEAVE } else { F_SETTLE }, i, st);
+            }
         }
 
         // Soaking in: as fast as the ground passes water, faster under plants, hardly at all
@@ -302,7 +312,9 @@ pub fn run_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
             let total = sum8(&want);
             let allowed = movable * (1.0 - 1e-6);
             let scale = if total > allowed && total > 0.0 { allowed / total } else { 1.0 };
+            // (A vanishing depth can make the share overflow; then nothing dissolved leaves.)
             let dis = c.diss.r(i) / wa;
+            let dis = if dis.is_finite() { dis } else { 0.0 };
             let mut f8 = [0.0f32; 8];
             let mut d8 = [0.0f32; 8];
             for d in 0..8 {
@@ -407,6 +419,7 @@ pub fn gw_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
             let allowed = g * 0.2;
             let scale = if total > allowed && total > 0.0 { allowed / total } else { 1.0 };
             let dis = c.gdiss.r(i) / g;
+            let dis = if dis.is_finite() { dis } else { 0.0 };
             let mut f8 = [0.0f32; 8];
             let mut d8 = [0.0f32; 8];
             for d in 0..8 {
@@ -539,7 +552,12 @@ pub fn evaporate(c: &Ctx, band: usize, y0: usize, y1: usize) {
                     c.mv(acc, F_EVAP_SEA, i, e);
                 } else {
                     let e = e.min(wat);
+                    // What the water carried stays behind in the ground, in proportion.
+                    let dk = c.diss.r(i) * (e / wat);
                     c.mv(acc, if thaw < 0.5 { F_EVAP_ICE } else { F_EVAP_FRESH }, i, e);
+                    if dk > 0.0 {
+                        c.mv(acc, F_DRY_LEAVE, i, dk);
+                    }
                     left -= e;
                 }
             }

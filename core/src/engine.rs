@@ -146,7 +146,8 @@ pub const F_GW_TO_FLOOR: usize = 42;
 pub const F_DISS_SOAK: usize = 43;
 pub const F_LAB_SOIL: usize = 44;
 pub const F_LAB_VAPOUR: usize = 45;
-pub const NF: usize = 46;
+pub const F_DRY_LEAVE: usize = 46;
+pub const NF: usize = 47;
 
 pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "rain on land", from: W_VAPOUR, to: W_STANDING },
@@ -192,9 +193,10 @@ pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "carried by groundwater between areas", from: N_GWDISS, to: N_GWDISS },
     FlowDef { name: "coming up with springs and seepage", from: N_GWDISS, to: N_DISS },
     FlowDef { name: "groundwater to the sea floor", from: N_GWDISS, to: N_FLOOR },
-    FlowDef { name: "soaking in with water", from: N_DISS, to: N_SOIL },
+    FlowDef { name: "soaking in with water", from: N_DISS, to: N_GWDISS },
     FlowDef { name: "soil water set by the lab", from: W_HAND, to: W_SOIL },
     FlowDef { name: "water in the air set by the lab", from: W_HAND, to: W_VAPOUR },
+    FlowDef { name: "left behind where water dries", from: N_DISS, to: N_SOIL },
 ];
 
 /// A band's tally for one year: flow totals per area (in per-cell units: metres or kg/m2 summed
