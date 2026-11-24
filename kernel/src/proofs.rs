@@ -108,11 +108,12 @@ pub struct MainOut {
     pub p9: Vec<(u64, usize, usize)>,
     pub note: String,
     pub late_band: (usize, usize),
+    pub early_band: (usize, usize),
 }
 
 /// The shared long run for proofs 1, 2, 3, 5 and 9.
 pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bool) -> MainOut {
-    let mut out = MainOut { code, reached_gen: 0.0, years: 0, p1: None, p2_groups: vec![], p2_incomes: 0, p3a: (0.0, 0.0, 0), p3b: vec![], p5: ((0.0, 0), (0.0, 0)), p9: vec![], note: String::new(), late_band: (280, 300) };
+    let mut out = MainOut { code, reached_gen: 0.0, years: 0, p1: None, p2_groups: vec![], p2_incomes: 0, p3a: (0.0, 0.0, 0), p3b: vec![], p5: ((0.0, 0), (0.0, 0)), p9: vec![], note: String::new(), late_band: (280, 300), early_band: (1, 20) };
     let mut w = match sim::build(code, s) {
         Some(w) => w,
         None => {
@@ -274,9 +275,10 @@ pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bo
     // when generation 280 was not reached in the years allowed, the late band is the last 21
     // generations with deaths recorded (reported as such)
     let top = gs.len().saturating_sub(1);
-    let (lo, hi) = if top >= 300 { (280, 300) } else { (top.saturating_sub(20).max(21), top) };
+    let (e0, e1, lo, hi) = if top >= 300 { (1, 20, 280, 300) } else if top >= 41 { (1, 20, top - 20, top) } else { (1, (top / 2).max(1), top / 2 + 1, top) };
     out.late_band = (lo, hi);
-    out.p1 = Some((agg(1, 20, true), agg(lo, hi, true), agg(1, 20, false), agg(lo, hi, false)));
+    out.early_band = (e0, e1);
+    out.p1 = Some((agg(e0, e1, true), agg(lo, hi, true), agg(e0, e1, false), agg(lo, hi, false)));
     // 3a
     let n = early_late.len();
     if n > 0 {
@@ -458,7 +460,9 @@ pub fn proof4(code: u64, s: &Settings, settle_years: u64, years: u64) -> String 
     smelly.sort_by(|&a, &b| ch.comp[b].start.partial_cmp(&ch.comp[a].start).unwrap());
     let y = if airy { None } else { smelly.first().copied() };
     // harsh dose: half the thickness of the thickest lined part (SPEC GAP 46)
-    let dose = 0.5 * lining_thick.max(0.001) / (ch.comp[x].bulk.harsh * s.harsh_damage).max(1e-12);
+    // (a first version dosed for half the lining's thickness: 10 mol, a lump too big for any mouth;
+    // the dose is now what fits: 2 g of the compound)
+    let dose = (0.5 * lining_thick.max(0.001) / (ch.comp[x].bulk.harsh * s.harsh_damage).max(1e-12)).min(0.002 / ch.comp[x].kg_per_mol);
     let mut lumps = 0;
     let place = |w: &mut World, n: usize, salt: u64| {
         let size = w.size_m();
@@ -536,8 +540,8 @@ pub fn proof4(code: u64, s: &Settings, settle_years: u64, years: u64) -> String 
     let mean = |v: &Vec<f64>| if v.is_empty() { f64::NAN } else { v.iter().sum::<f64>() / v.len() as f64 };
     let (a, b) = (mean(&case_rates), mean(&kin_rates));
     format!(
-        "world {}: harsh compound {} (harshness {:.2}){}, smell class {}, {} lumps placed; movers ever harmed by one: {}, takes of that smell in all: {}; harmed and lived 5+ days: {}, their later rate of taking that smell {:.4}/day; same-age kin never harmed: {} with rate {:.4}/day; ratio {:.2} -> {}",
-        code, ch.comp_name(x), ch.comp[x].bulk.harsh, if let Some(y) = y { format!(" with airy {} for smell", ch.comp_name(y)) } else { String::new() }, smell, lumps,
+        "world {}: harsh compound {} (harshness {:.2}){}, smell class {} (0 = no smell: the roll has no airy compound), dose {:.4} mol doing {:.2e} m of damage undisarmed against a lining {:.3} m thick, {} lumps placed; movers ever harmed by one: {}, takes of that smell in all: {}; harmed and lived 5+ days: {}, their later rate of taking that smell {:.4}/day; same-age kin never harmed: {} with rate {:.4}/day; ratio {:.2} -> {}",
+        code, ch.comp_name(x), ch.comp[x].bulk.harsh, if let Some(y) = y { format!(" with airy {} for smell", ch.comp_name(y)) } else { String::new() }, smell, dose, dose * ch.comp[x].bulk.harsh * s.harsh_damage, lining_thick, lumps,
         total_harsh, total_takes, case_rates.len(), a, kin_rates.len(), b, a / b, if a / b < 1.0 / 3.0 { "PASS" } else { "MISMATCH" }
     )
 }
@@ -832,8 +836,8 @@ pub fn run_all(s: &Settings, which: &[u32], nworlds: usize, threads: usize, max_
                         pass += 1;
                     }
                     println!(
-                        "world {}: reached mean generation {:.0} in {} years{}. light-feeders gen1-20: n {} {:.3} kJ/day parts {:.2} weight {:.4} kg; gen{}-{}: n {} {:.3} kJ/day parts {:.2} weight {:.4} kg; change {:+.0}%. movers gen1-20: n {} {:.3} kJ/day parts {:.2} weight {:.4}; late band: n {} {:.3} parts {:.2} weight {:.4}; change {:+.0}% -> {}",
-                        r.code, r.reached_gen, r.years, if r.note.is_empty() { String::new() } else { format!(" ({})", r.note) }, a[0], a[1], a[2], a[3], r.late_band.0, r.late_band.1, b[0], b[1], b[2], b[3], 100.0 * lf_up, c[0], c[1], c[2], c[3], d[0], d[1], d[2], d[3], 100.0 * mv_up, if ok { "PASS" } else { "MISMATCH" }
+                        "world {}: reached mean generation {:.0} in {} years{}. light-feeders gen{}-{}: n {} {:.3} kJ/day parts {:.2} weight {:.4} kg; gen{}-{}: n {} {:.3} kJ/day parts {:.2} weight {:.4} kg; change {:+.0}%. movers early band: n {} {:.3} kJ/day parts {:.2} weight {:.4}; late band: n {} {:.3} parts {:.2} weight {:.4}; change {:+.0}% -> {}",
+                        r.code, r.reached_gen, r.years, if r.note.is_empty() { String::new() } else { format!(" ({})", r.note) }, r.early_band.0, r.early_band.1, a[0], a[1], a[2], a[3], r.late_band.0, r.late_band.1, b[0], b[1], b[2], b[3], 100.0 * lf_up, c[0], c[1], c[2], c[3], d[0], d[1], d[2], d[3], 100.0 * mv_up, if ok { "PASS" } else { "MISMATCH" }
                     );
                 }
             }
