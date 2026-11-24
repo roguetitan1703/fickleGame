@@ -400,7 +400,7 @@ const bay=(x,y)=>BAY[(x&3)|(y&3)<<2];
 // Surface keys: 0..7 ground (material*2 + wet), 8..10 open water shallow/mid/deep, 11 ice.
 const isWater=k=>k>=8;
 const WATER_MIN=0.004,RAIN_MIN=0.002;
-const STEP_H=0.035,NO_STEP=-32768; // one height step, in the units of fk_field 0 (height above sea)
+const STEP_H=0.06,NO_STEP=-32768; // one height step, in the units of fk_field 0 (height above sea)
 const LIGHT_K=9; // slope shading strength (A)
 // Higher things sit nearer the eye: a land cell's contents are drawn this many art pixels higher.
 const liftPx=(A,step)=>step<=0||A<8?0:A===16?Math.min(step,8):Math.min(step,8)>>1;
