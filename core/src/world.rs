@@ -513,6 +513,18 @@ fn plan(c: &Ctx) -> Vec<Phase> {
     p
 }
 
+/// The profiling clock. The browser build has no clock (`Instant::now` panics there), so it times nothing.
+fn prof_now() -> Option<std::time::Instant> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        None
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        Some(std::time::Instant::now())
+    }
+}
+
 fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: &Slot) {
     for _ in 0..steps {
         if me == 0 {
@@ -528,7 +540,7 @@ fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: 
         let p = plan(&c);
         let mut sub = 0;
         for ph in p.iter() {
-            let t0 = if me == 0 { Some(std::time::Instant::now()) } else { None };
+            let t0 = if me == 0 { prof_now() } else { None };
             let mut b = me;
             while b < nb {
                 let (y0, y1) = c.bands.r(b);
@@ -558,10 +570,12 @@ fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: 
             }
         }
         if me == 0 {
-            let t0 = std::time::Instant::now();
+            let t0 = prof_now();
             let wd = unsafe { &mut *wp.0 };
             wd.end_step(&c);
-            PROF[15].fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+            if let Some(t0) = t0 {
+                PROF[15].fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+            }
         }
     }
 }
