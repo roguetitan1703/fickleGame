@@ -122,14 +122,17 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
                 // readiness to breed: store against level, and the scarcest element against need
                 if let Some(b) = &l.plan.brood {
                     if !b.mate {
-                        let mut r = (l.e / (b.level * l.pr.ecap).max(1e-12)).min(1.0);
+                        // store share times the mean over living elements of pool against need
+                        let re = (l.e / (b.level * l.pr.ecap).max(1e-12)).min(1.0);
                         let need = b.number as f64 * b.young_kg / w.ch.living_kg_per_mol;
+                        let (mut sum, mut k) = (0.0f64, 0.0f64);
                         for e in 0..w.ch.ne {
                             if w.ch.living[e] > 0 {
-                                r = r.min(l.pool[e] / (need * w.ch.living[e] as f64).max(1e-12));
+                                sum += (l.pool[e] / (need * w.ch.living[e] as f64).max(1e-12)).min(1.0);
+                                k += 1.0;
                             }
                         }
-                        out.ready = out.ready.max(r.min(1.0));
+                        out.ready = out.ready.max(re * sum / k.max(1.0));
                     }
                 }
                 true
@@ -337,9 +340,9 @@ pub fn evolve(code: u64, s: &Settings, ch: &Chem, mover: bool, food: Option<[f64
             // catcher and staying alive break ties. Per kg, because selecting on energy alone grew
             // ever larger newborns living off their endowment.
             let shaped = if mover {
-                (if t.mover { 1e6 * t.kids as f64 + 1e4 * t.ready + t.food / t.mass0.max(1e-9) + 1e-3 } else { 0.0 }) + 1e-4 * (t.alive as u8 as f64)
+                (if t.mover { 1e12 * t.kids as f64 + 1e9 * t.ready + t.food / t.mass0.max(1e-9) + 1e-3 } else { 0.0 }) + 1e-4 * (t.alive as u8 as f64)
             } else {
-                1e6 * t.kids as f64 + 1e4 * t.ready + (t.light + t.food) / t.mass0.max(1e-9) * (0.5 + 0.5 * t.alive as u8 as f64) + 1e-3 * (t.catcher as u8 as f64)
+                1e12 * t.kids as f64 + 1e9 * t.ready + (t.light + t.food) / t.mass0.max(1e-9) * (0.5 + 0.5 * t.alive as u8 as f64) + 1e-3 * (t.catcher as u8 as f64)
             };
             scored.push((shaped, k, t));
         }

@@ -90,14 +90,14 @@ settings! {
     lethal_hours = 48.0, "h", 1.0, 10000.0, "set", "Hours beyond the band before death.";
     heal = 0.002, "m/h", 0.0, 1.0, "trial", "Damage depth healed per hour (costs build energy of frame for the healed volume).";
     pool_buffer = 3.0, "x", 0.0, 100.0, "set", "A body keeps elements for this many times its own living mass; more is passed out as loose matter.";
-    intake = 20000.0, "m3 per m3 lining per h", 0.0, 1e7, "trial", "First tried 2000: the scarcest living element came in too slowly for any young within 30 days. Volume of cell matter a lined part draws in per hour, per unit of lining volume.";
+    intake = 2.0, "m3 per m2 of lining surface per h", 0.0, 1e5, "trial", "Cell matter drawn in per hour per m2 of lining surface. Built first per m3 of lining volume (2000, then 20000): too slow for gram-scale bodies, then absurd for 4 cm ones.";
     harsh_damage = 0.02, "m per (mol x harshness)", 0.0, 100.0, "trial", "Damage depth per mol of harsh matter taken in, times its harshness.";
     run_keep = 0.5, "share", 0.0, 1.0, "set", "Share of energy given off by a run reaction that the body keeps.";
     strike_eff = 0.25, "share", 0.01, 1.0, "set", "Share of spent energy that is delivered by a strike.";
     meeting_cost = 1.0, "x", 0.0, 100.0, "set", "Energy cost of a strike or push, in units of its delivered energy divided by strike_eff.";
     // ---- recipe and copying ----
     err_rate = 0.03, "per instruction per copy", 0.0, 1.0, "trial", "Chance of a copying error per instruction per copy.";
-    instr_cost = 2.0, "kJ", 0.0, 1e5, "set", "Energy cost at birth per instruction.";
+    instr_cost = 0.01, "kJ", 0.0, 1e5, "trial", "First tried 2 kJ: a 64-instruction recipe cost 128 kJ per young, more than a gram-scale body holds. Energy cost at birth per instruction.";
     max_parts = 8.0, "count", 1.0, 64.0, "set", "Dish size: parts per thing.";
     max_instr = 64.0, "count", 1.0, 1000.0, "set", "Dish size: instructions per recipe.";
     // ---- mind ----

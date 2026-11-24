@@ -84,6 +84,7 @@ pub struct PartProps {
     pub hard: f64,
     pub area: f64,
     pub lining_vol: f64,
+    pub lining_area: f64,
     pub present: bool,
     pub similar: Vec<usize>, // other parts, most similar first
 }
@@ -529,6 +530,7 @@ impl World {
             pp.hard = p.hardness(ch);
             pp.area = cross;
             pp.lining_vol = sh(T_LINING) * p.len * p.wid * p.thick;
+            pp.lining_area = sh(T_LINING) * surf;
             // reach: length along the chain to the body
             let mut r = 0.0;
             let mut j = k;

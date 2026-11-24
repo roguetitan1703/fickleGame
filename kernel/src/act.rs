@@ -1060,8 +1060,9 @@ impl World {
                 self.things[j].gone = true;
             }
             None => {
-                // a mouthful of the cell and of the air (SPEC GAP 38)
-                let v = pp.lining_vol * self.s.intake;
+                // a mouthful of the cell and of the air (SPEC GAP 38): volume = lining surface x intake
+                // per hour (first built per lining volume: a 4 cm blob drew 30 m3 of ground an hour)
+                let v = pp.lining_area * self.s.intake;
                 let (src_vol, pond) = if self.f.pond[cell] { (crate::field::Field::pond_vol(&self.s), true) } else { (crate::field::Field::ground_vol(&self.s), false) };
                 let fr = (v / src_vol).min(0.5);
                 let fa = (v / self.f.air_vol()).min(0.5);
