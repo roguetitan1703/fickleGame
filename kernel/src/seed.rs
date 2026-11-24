@@ -25,6 +25,8 @@ pub struct Trial {
     pub fitness: f64,
     pub cause: usize,
     pub ready: f64,
+    pub tissue: f64,
+    pub mover_tissue: bool,
 }
 
 pub fn random_recipe(d: &mut Draw, ch: &Chem, len: usize) -> Recipe {
@@ -50,11 +52,6 @@ fn young_kg(r: &Recipe) -> f64 {
 /// With `food`, lumps of dead living matter (tissue mix `food`) are scattered within 15 m.
 pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt: u64) -> Trial {
     let mut w = World::new_sized(code, s.clone(), 4);
-    let rid = w.add_recipe(r.clone());
-    let plan = w.recipes[rid].as_ref().unwrap().1.clone();
-    if plan.parts.is_empty() {
-        return Trial::default();
-    }
     // a land cell
     let n = w.f.n;
     let mut cell = 0;
@@ -66,27 +63,6 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
     }
     let x = ((cell % n) as f64 + 0.5) * 10.0;
     let y = ((cell / n) as f64 + 0.5) * 10.0;
-    let yk = young_kg(r);
-    let e0 = yk * START_KJ_PER_KG;
-    let wat = match w.ch.liquid {
-        Some(l) => s.water_cap * yk / w.ch.comp[l].kg_per_mol,
-        None => 0.0,
-    };
-    let id = w.newborn(rid, x, y, yk, e0, wat, 0, 0, 0);
-    // SPEC GAP 41: a tested newborn starts like a newborn in the dish: root tissue, energy, liquid,
-    // and an empty pool (a first version gave it a pool for doubling; evolution then threw away
-    // every helper and lived off that gift).
-    if false {
-        let j = w.get(id).unwrap();
-        let ne = w.ch.ne;
-        let mol = yk / w.ch.living_kg_per_mol;
-        let living = w.ch.living.clone();
-        let l = w.things[j].life.as_mut().unwrap();
-        for e in 0..ne {
-            l.pool[e] = mol * living[e] as f64;
-        }
-    }
-    // the sandbox books must include what we just added: re-take them
     if let Some(mix) = food {
         let mut d = Draw::new(code, salt, 0, p::SEED * 7);
         for _ in 0..40 {
@@ -100,12 +76,37 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
             w.add_thing(th);
         }
     }
+    trial_in(w, s, r, x, y)
+}
+
+/// Grow one recipe as a newborn at (x, y) in a given world for TRIAL_DAYS.
+pub fn trial_in(mut w: World, s: &Settings, r: &Recipe, x: f64, y: f64) -> Trial {
+    let rid = w.add_recipe(r.clone());
+    let plan = w.recipes[rid].as_ref().unwrap().1.clone();
+    if plan.parts.is_empty() {
+        return Trial::default();
+    }
+    let yk = young_kg(r);
+    let e0 = yk * START_KJ_PER_KG;
+    let wat = match w.ch.liquid {
+        Some(l) => s.water_cap * yk / w.ch.comp[l].kg_per_mol,
+        None => 0.0,
+    };
+    // SPEC GAP 41: a tested newborn starts like a newborn in the dish: root tissue, energy,
+    // liquid, and an empty pool.
+    let id = w.newborn(rid, x, y, yk, e0, wat, 0, 0, 0);
     w.books0 = w.books();
+    w.light_in = 0.0;
+    w.heat_out = 0.0;
+    w.source_en = 0.0;
+    for v in w.source_el.iter_mut() {
+        *v = 0.0;
+    }
+    w.hooks.keep_dead = true;
     let j0 = w.get(id).unwrap();
     let mass0 = w.things[j0].life.as_ref().unwrap().pr.mass;
     let e0 = w.things[j0].life.as_ref().unwrap().e.min(w.things[j0].life.as_ref().unwrap().pr.ecap);
     let mut out = Trial { mass0, e0, ..Default::default() };
-    let dbg = std::env::var("KDEBUG").is_ok();
     let snap = |w: &World, out: &mut Trial| -> bool {
         match w.get(id).and_then(|j| w.things[j].life.as_ref()) {
             Some(l) => {
@@ -113,37 +114,36 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
                 out.mass1 = l.pr.mass;
                 out.light = l.gained - l.gained_food;
                 out.food = l.gained_food;
+                out.tissue = l.gained_tissue;
                 out.mover = out.mover || is_mover(&l.pr);
+                out.mover_tissue = out.mover_tissue || l.pr.mover_kg > 0.0;
                 out.catcher = out.catcher || l.pr.catcher_area > 0.0;
-                // readiness to breed: store against level, and the scarcest element against need
                 if let Some(b) = &l.plan.brood {
-                    if true {
-                        // store share times the mean over living elements of pool against need
-                        let re = (l.e / (b.level * l.pr.ecap).max(1e-12)).min(1.0);
-                        let need = b.number as f64 * b.young_kg / w.ch.living_kg_per_mol;
-                        let (mut sum, mut k) = (0.0f64, 0.0f64);
-                        for e in 0..w.ch.ne {
-                            if w.ch.living[e] > 0 {
-                                sum += (l.pool[e] / (need * w.ch.living[e] as f64).max(1e-12)).min(1.0);
-                                k += 1.0;
-                            }
+                    // readiness: store share times the mean over living elements of pool against need
+                    let re = (l.e / (b.level * l.pr.ecap).max(1e-12)).min(1.0);
+                    let need = b.number as f64 * b.young_kg / w.ch.living_kg_per_mol;
+                    let (mut sum, mut k) = (0.0f64, 0.0f64);
+                    for e in 0..w.ch.ne {
+                        if w.ch.living[e] > 0 {
+                            sum += (l.pool[e] / (need * w.ch.living[e] as f64).max(1e-12)).min(1.0);
+                            k += 1.0;
                         }
-                        out.ready = out.ready.max(re * sum / k.max(1.0));
                     }
+                    out.ready = out.ready.max(re * sum / k.max(1.0));
                 }
                 true
             }
             None => false,
         }
     };
+    let dbg = std::env::var("KDEBUG").is_ok();
     for h in 0..TRIAL_DAYS * 24 {
-        if dbg {
+        if dbg && h % 3 == 0 {
             if let Some(j) = w.get(id) {
                 if let Some(l) = &w.things[j].life {
-                    let lv = l.plan.brood.as_ref().map(|b| b.level).unwrap_or(9.0);
-                    let need: Vec<String> = (0..w.ch.ne).filter(|&e| w.ch.living[e] > 0).map(|e| format!("{:.4}/{:.4}", l.pool[e], l.plan.brood.as_ref().map(|b| b.number as f64 * b.young_kg / w.ch.living_kg_per_mol * w.ch.living[e] as f64).unwrap_or(0.0))).collect();
-                    println!("   breed: e/level {:.3}/{:.3} pool/need {:?}", l.e, lv * l.pr.ecap, need);
-                    println!("h{} x {:.1} y {:.1} seen {} pic {}/{} gained {:.3} light-area {:.6} e {:.3}/{:.3} water {:.4}/{:.4} mass {:.5} tb {:.2} act {:?} pool {:?}", h, w.things[j].x, w.things[j].y, l.seen.len(), l.pic.entries.len(), l.pic.cap, l.gained, l.pr.catcher_area, l.e, l.pr.ecap, l.water, l.pr.wcap, l.pr.mass, l.tb, l.cur.as_ref().map(|c| c.act), l.pool.iter().map(|x| (x * 1000.0).round() / 1000.0).collect::<Vec<_>>());
+                    let lv = w.levels(l, &w.things[j].parts);
+                    println!("h{} e {:.3}/{:.3} light {:.3} food {:.3} water {:.4}/{:.4} mass {:.5} pool {:?} levels {:?} act {:?} dmg {:.4}", h, l.e, l.pr.ecap, l.gained - l.gained_food, l.gained_food, l.water, l.pr.wcap, l.pr.mass,
+                        l.pool.iter().map(|x| (x * 1e4).round() / 1e4).collect::<Vec<_>>(), lv.iter().map(|x| (x * 100.0).round() / 100.0).collect::<Vec<_>>(), l.cur.as_ref().map(|c| c.act), w.things[j].parts[0].damage);
                 }
             }
         }
@@ -153,11 +153,8 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
         w.step();
     }
     out.alive = snap(&w, &mut out);
-    if dbg {
-        println!("deaths {:?}", w.ys.deaths);
-    }
     out.fitness = out.light + out.food;
-    out.cause = (0..9).max_by_key(|&k| w.ys.deaths[k]).filter(|&k| w.ys.deaths[k] > 0).unwrap_or(99);
+    out.cause = w.hooks.dead.iter().find(|d| d.id == id).map(|d| d.cause).unwrap_or(if out.alive { 99 } else { 8 });
     out
 }
 

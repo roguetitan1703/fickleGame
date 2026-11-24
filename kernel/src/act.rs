@@ -1278,11 +1278,13 @@ impl World {
             self.heat_out += full - g;
             life.e += g;
             gained += g;
+            life.gained_tissue += g;
             if t == T_STORE && extra_e > 0.0 {
                 let ee = extra_e * s;
                 extra_e -= ee;
                 life.e += ee;
                 gained += ee;
+                life.gained_tissue += ee;
             }
         }
         // compounds

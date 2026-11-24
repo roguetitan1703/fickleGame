@@ -184,6 +184,7 @@ pub struct Life {
     // statistics
     pub gained: f64,
     pub gained_food: f64,
+    pub gained_tissue: f64,
     pub meets: u32,
     pub meet_fell: Vec<(f32, bool, u8)>,
     pub harsh_meals: Vec<(u64, u8)>, // tick, smell class of a harsh thing taken in
@@ -347,6 +348,35 @@ pub fn hue_class(c: &[f64; 3]) -> u8 {
 }
 
 impl World {
+    /// A copy for trials (hooks are not copied).
+    pub fn copy(&self) -> World {
+        World {
+            code: self.code,
+            s: self.s.clone(),
+            ch: self.ch.clone(),
+            f: self.f.clone(),
+            things: self.things.clone(),
+            index: self.index.clone(),
+            recipes: self.recipes.clone(),
+            free_recipes: self.free_recipes.clone(),
+            clusters: self.clusters.clone(),
+            cluster_first: self.cluster_first.clone(),
+            tick: self.tick,
+            next_id: self.next_id,
+            books0: self.books0.clone(),
+            light_in: self.light_in,
+            heat_out: self.heat_out,
+            grid: self.grid.clone(),
+            ys: self.ys.clone(),
+            hooks: Hooks::default(),
+            living: self.living,
+            vent_cells: self.vent_cells.clone(),
+            source_el: self.source_el.clone(),
+            source_en: self.source_en,
+            watchers: self.watchers,
+        }
+    }
+
     pub fn new(code: u64, s: Settings) -> World {
         Self::new_sized(code, s, 64)
     }
@@ -796,6 +826,7 @@ impl World {
             hurt_now: false,
             gained: 0.0,
             gained_food: 0.0,
+            gained_tissue: 0.0,
             meets: 0,
             meet_fell: vec![],
             harsh_meals: vec![],

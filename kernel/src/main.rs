@@ -9,6 +9,7 @@ mod rng;
 mod seed;
 mod settings;
 mod world;
+mod evo;
 mod png;
 mod proofs;
 mod sim;
@@ -235,6 +236,48 @@ fn main() {
             println!("(a) anchor part 5x5 cm, 1 mm thick, half catcher, a quarter lining, a quarter frame: weight {:.2} g, resting {:.4} W; catch share for 4x its resting cost over a day: {:.4}", dens * 2.5e-6 * 1000.0, w_leaf, catch);
             println!("(b) newborn 1 cm cube of equal tissue shares: weight {:.2} g, resting {:.5} W; store_base for 3 days of reserve: {:.0} kJ/kg", dens * 1e-6 * 1000.0, w_new, base);
             println!("current settings: catch_share {} store_base {}", s.catch_share, s.store_base);
+        }
+        "lf-search" => {
+            let from = arg(&args, "--from", 1u64);
+            let to = arg(&args, "--to", 100u64);
+            let secs = arg(&args, "--secs", 300u64);
+            let th = arg(&args, "--threads", 4usize);
+            println!("Lead's expectation: a light-feeder in at least 40 of 100 worlds.");
+            println!("Search: from the rule-defined first ancestor (12.4); population 60, best 12 kept, rounds until found or {} s per world.", secs);
+            let codes: Vec<u64> = (from..=to).collect();
+            let s2 = s.clone();
+            let res = proofs::par_map(&codes, th, move |c| {
+                let ch = Chem::roll(c, &s2);
+                let anc = evo::ancestor(&ch, &s2);
+                let s3 = s2.clone();
+                let out = evo::evolve_from(c, &s2, &ch, &anc, 10_000_000, 1_000_000, secs, |r, salt| seed::trial(c, &s3, r, None, salt), evo::workable_lf);
+                let dir = format!("{}/seeds", sim::OUT);
+                let _ = std::fs::create_dir_all(&dir);
+                if let Some(r) = &out.found {
+                    let _ = std::fs::write(format!("{}/world-{}-lf.txt", dir, c), sim::recipe_to_text(r));
+                } else if let Some(r) = &out.best_last {
+                    let _ = std::fs::write(format!("{}/world-{}-lf-best.txt", dir, c), sim::recipe_to_text(r));
+                }
+                let cause = (0..10).max_by_key(|&k| out.last_causes[k]).unwrap_or(9);
+                (c, out.found.is_some(), out.samples, out.rounds, out.secs, cause, out.last_causes)
+            });
+            let mut n = 0;
+            let mut causes = [0usize; 10];
+            for (c, f, smp, rounds, secs, cause, lc) in &res {
+                if *f { n += 1; } else { causes[*cause] += 1; }
+                println!("world {:3}: {} after {} samples, {} rounds, {:.0} s{}", c, if *f { "FOUND" } else { "not found" }, smp, rounds, secs,
+                    if *f { String::new() } else { format!("; last generation deaths by cause {:?} (commonest: {})", &lc[..9], if *cause < 9 { world::DEATH_NAMES[*cause] } else { "alive at the end" }) });
+            }
+            println!("\nLight-feeder found in {} of {} worlds. Failures by commonest cause of death in the last generation: {}", n, res.len(),
+                (0..10).filter(|&k| causes[k] > 0).map(|k| format!("{} {}", if k < 9 { world::DEATH_NAMES[k] } else { "alive (no young)" }, causes[k])).collect::<Vec<_>>().join(", "));
+        }
+        "ancestor" => {
+            let code = arg(&args, "--world", 3u64);
+            let ch = Chem::roll(code, &s);
+            let r = evo::ancestor(&ch, &s);
+            println!("{}", recipe::describe(&r, &ch));
+            let t = seed::trial(code, &s, &r, None, 0);
+            println!("{:?}", t);
         }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {
