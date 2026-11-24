@@ -42,8 +42,8 @@ engine, **later** if it needs a part of the game not built yet.
 | Pull of the ground | B/L, engine | gravity | body shapes, flight, tree height, how steeply rivers cut |
 | Spin | L, engine | strength of the turning of winds | bands of wet and dry, storm tracks |
 | Inner heat | L, later | how active the ground is | volcanoes, new land, hot springs, quakes |
-| Land shape | B, soon | the ten controls of the land generator (TERRAIN) | everything downstream |
-| Sea level | L, now | how much water the world holds | land bridges, drowned coasts |
+| Land shape | B, now | the ten controls of the land generator (settings group "land (birth)") | everything downstream |
+| Sea level | L, now | metres above or below the coasts the land generator drew | land bridges, drowned coasts |
 
 ### Air and water
 | Control | | What it is | What should follow |

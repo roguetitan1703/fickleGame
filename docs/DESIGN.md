@@ -119,7 +119,8 @@ in palette steps.
 - The new engine (see `docs/ENGINE.md`, "Step 1 as built") keeps the old rules' numbers, converted
   to real units. Some of those numbers are far from real and are now visible as such in the
   settings table: wind about 1 km a day (real: about 400), air holding about 15 times the water
-  real air holds, cooling with height about three times the real rate, rivers moving 4 km a day.
+  real air holds, rivers moving 4 km a day. Cooling with height is real since step 3. Real wind and
+  real air capacity together slow the engine about 30 times and dry out most land (step 3).
 - The sea is a finite ocean (50 times the map's own sea) but on seed 21 the map sends about 100 km3
   a year more out over its downwind edge than comes in over the upwind edge; the ocean pays for it.
   At that rate it would last some 50,000 years.
@@ -128,12 +129,14 @@ in palette steps.
 - Radiation no longer cuts growth. It raises copying errors, and 70% of errors lower the new kind's
   vigour. Selection removes the damaged kinds, so at radiation 2.0 plant mass does not fall (seed
   21: 1031 Mt against 948 at no radiation); only the number of kinds rises (1963 against 68).
-- Soil on land still grows richer for centuries: weathering slows as nutrients rise but dry land
-  has no way out for them except smoke.
+- Soil on land still grows richer for centuries (seed 21: about 17% a century, years 150-300),
+  even with settling only from slow water: lakes trap what rivers and groundwater bring them.
+- Burnt area depends on map size (+92% at 512 by 320 against 256 by 160, 6 seeds, 40 years).
 - The sea is held level by an explicit flow from the ocean, but which cells are sea is still a rule:
   the map border and any ground 12 m or more below sea level. A pit dug below sea level far inland
   fills by itself.
-- No erosion: water does not cut valleys. World creation fills closed hollows instead.
+- No erosion while a world runs: valleys are cut by the land generator before the world starts,
+  and its lake hints start lakes full.
 - Plant regions are reported as a share of land, which overstates plants that live in water.
 - Native and browser builds are each repeatable, but have not been checked against each other.
 - The regrowth check counts a seedling of a tall kind as tall the moment it sprouts. It should

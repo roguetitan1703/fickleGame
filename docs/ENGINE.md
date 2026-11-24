@@ -116,7 +116,7 @@ Found by measurement, not guessed:
 ## Step 1 as built (branch `engine`, Nov 2026)
 
 - Units: a cell is `cell_m` metres (reference 4000), a step `dt_days` days. Height and water in
-  metres (terrain 0 to 3000 m, sea level 1200 m), water in the air as metres in the column, soil
+  metres (terrain 0 to 3000 m, sea level 1200 m, until step 3), water in the air as metres in the column, soil
   water as a share of a stated depth, heat in degrees, plant mass and nutrients in kg per square
   metre. Terrain is sampled in metres, so 128, 256 and 512 cells across give the same continents.
 - Settings: `core/src/settings.rs`, printed by `fickle settings`, overridden by `--set name=value`.
@@ -147,6 +147,29 @@ Found by measurement, not guessed:
 - Flow uses 8 neighbours with weights 2/3 and 1/6; rules fade in over a range instead of
   switching at a line. Fire fronts move at a speed in metres a day.
 - The lab (`lab/`) runs on the engine through `lab/src/sim.rs`.
+
+## Step 3 as built: the new land, speed, nutrients
+
+- The land comes from the land generator (`terrain::Terrain::build`, a 1 km grid over 1024 by
+  640 km). A map of any size covers that whole extent: each cell takes the mean height and the
+  commonest material of the grid cells under it. Heights are metres relative to the generator's
+  sea level (the sea floor goes down to about -3800 m); the sea dial is an offset on top of that
+  (default 0, -600 to 600 m). Height and water are on one scale, real metres, in the engine and in
+  the lab. The ten land controls are settings rows (group "land (birth)", `--set` works on them).
+- Lakes start with the mean depth of the generator's lake hints under each cell, so every map
+  size starts with the same lake volume; the water then finds its level. The old basin-settling
+  step is gone. The generator's river hints are used only as a check (verify part i).
+- Speed: surface and ground outflows are eight planes of the map with each cell's totals beside
+  them; neighbours by fixed offsets inside the map; open sea (a cell and its neighbours held
+  fully by the ocean) is skipped by the flow phases; levelling margin 0.9 (was 0.8).
+- Nutrients: dissolved nutrients settle at `settle_out` times (1 - speed / `settle_speed`), so
+  running water keeps its load; evaporating water leaves its load in the soil ("left behind where
+  water dries"); dissolved nutrients soaking in go to the groundwater's load, which comes back up
+  with seepage and springs. Soil nutrients still climb (about 17% a century on seed 21).
+- Cooling with height is the real rate, 0.0065 C/m. Wind and the air's capacity for water are
+  still far from real: at real values the engine is about 30 times slower and most land is dry.
+- `fickle run --seasons` saves mid-summer and mid-winter pictures; `core/examples` holds the
+  step 3 measurements (calib, diag, fires, lakes, nancheck).
 
 ## How it is checked
 
