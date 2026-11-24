@@ -2,7 +2,7 @@
 //! telemetry column, every stock and every flow, whole world and per area; per-cell fields every
 //! year; plant kinds as vectors of numbers with their mass; an event stream, empty until animals),
 //! runs the detectors of `fickle_core::discover` on them and turns hits into findings with a plain
-//! sentence. Reads the world only (`&World`); the world is driven by the telemetry recorder.
+//! sentence. Reads the world only (`&World`); telemetry samples are taken as `telemetry::Recorder` takes them (`telemetry::measure_area`).
 
 use crate::archive::Finding;
 use fickle_core::discover as d;
@@ -10,7 +10,7 @@ use fickle_core::engine::{Place, Role, FLOWS, NA, STOCKS};
 use fickle_core::gen::{new_world, Options};
 use fickle_core::plants::GENES;
 use fickle_core::settings::{Settings as CS, TABLE};
-use fickle_core::telemetry::{Recorder, AX, AY, NAMES};
+use fickle_core::telemetry::{self, Metrics, AX, AY, NAMES, SAMPLE_AT, SAMPLE_EVERY};
 use fickle_core::{Dials, World};
 use std::time::Instant;
 
@@ -50,6 +50,47 @@ impl Spec {
 /// Settings the search may change: every row of the table except the machine and the periods.
 pub fn searchable() -> Vec<&'static fickle_core::settings::Meta> {
     TABLE.iter().filter(|(g, _)| *g != "machine" && *g != "periods").map(|(_, m)| m).collect()
+}
+
+/// The telemetry samples (whole map and each area, four times a year), taken exactly as
+/// `telemetry::Recorder` takes them but without its event list, which clones the world every summer.
+struct Sampler {
+    samples: Vec<(Metrics, Vec<Metrics>)>,
+    prev_fires: Vec<u64>,
+}
+
+impl Sampler {
+    fn new() -> Sampler {
+        Sampler { samples: Vec::new(), prev_fires: vec![0; AX * AY + 1] }
+    }
+    fn advance(&mut self, wd: &mut World, ticks: u64) {
+        let every = wd.steps_for_days(SAMPLE_EVERY as f64);
+        let mut left = ticks;
+        while left > 0 {
+            if wd.tick % every == SAMPLE_AT {
+                self.sample(wd);
+            }
+            let k = (every - wd.tick % every).min(left);
+            wd.run(k);
+            left -= k;
+        }
+    }
+    fn sample(&mut self, wd: &World) {
+        let (mut whole, fs) = telemetry::measure_area(wd, AX * AY);
+        whole.fires = (fs - self.prev_fires[AX * AY]) as f64;
+        self.prev_fires[AX * AY] = fs;
+        let mut areas = Vec::with_capacity(AX * AY);
+        for a in 0..AX * AY {
+            let (mut m, fs) = telemetry::measure_area(wd, a);
+            m.fires = (fs - self.prev_fires[a]) as f64;
+            self.prev_fires[a] = fs;
+            areas.push(m);
+        }
+        self.samples.push((whole, areas));
+    }
+    fn years(&self) -> usize {
+        self.samples.len() / 4
+    }
 }
 
 pub struct Ser {
@@ -273,7 +314,7 @@ impl Live {
 pub fn run_recorded(spec: &Spec, keep_pictures: bool) -> (World, Collected, f64) {
     let t0 = Instant::now();
     let mut wd = spec.make();
-    let mut rec = Recorder::new(&wd);
+    let mut rec = Sampler::new();
     let mut live = Live::new(&wd);
     let spy = wd.steps_per_year();
     let q = wd.steps_for_days(90.0);
@@ -306,7 +347,7 @@ pub fn run_plain(spec: &Spec) -> (World, f64) {
     (wd, t0.elapsed().as_secs_f64())
 }
 
-fn gather(wd: &World, rec: &Recorder, live: Live, years: usize) -> Collected {
+fn gather(wd: &World, rec: &Sampler, live: Live, years: usize) -> Collected {
     let mut series = Vec::new();
     // Telemetry: every column, whole map and per area; yearly means (fires: yearly sums).
     for (k, name) in NAMES.iter().enumerate() {
@@ -323,10 +364,10 @@ fn gather(wd: &World, rec: &Recorder, live: Live, years: usize) -> Collected {
                 })
                 .collect()
         };
-        let whole = yv(&|y, q| rec.samples[y * 4 + q].whole.all()[k]);
+        let whole = yv(&|y, q| rec.samples[y * 4 + q].0.all()[k]);
         series.push(Ser { key: format!("telemetry:{}", name), label: telemetry_label(name).to_string(), region: None, v: whole });
         for a in 0..AX * AY {
-            let v = yv(&|y, q| rec.samples[y * 4 + q].areas[a].all()[k]);
+            let v = yv(&|y, q| rec.samples[y * 4 + q].1[a].all()[k]);
             series.push(Ser { key: format!("telemetry:{}", name), label: telemetry_label(name).to_string(), region: Some(a), v });
         }
     }

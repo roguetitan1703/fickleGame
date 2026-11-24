@@ -56,8 +56,10 @@ change here.
    numbers). Empty until animals exist. The context vector (the actor's needs and surroundings) is
    an addition to the brief, used by the habit detector.
 
-The world is driven by the telemetry recorder (`Recorder::advance`) and read only through public
-fields and the books. The fingerprint of a world run with the recorder equals the fingerprint of
+The world is advanced in 90-day steps and read only through public fields, the books and
+`telemetry::measure_area` (a read-only accessor added at the end of `core/src/telemetry.rs`: the
+telemetry recorder's own measurement, without its event list, which cloned the world and named
+every plant kind each summer and cost about a tenth of the run). The fingerprint of a world run with the recorder equals the fingerprint of
 the same world run with plain `World::run` (checked with `discover --compare`).
 
 ## The detectors
