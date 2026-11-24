@@ -153,8 +153,10 @@ img.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-e
 .wdot i{display:block;width:8px;height:8px;background:var(--go)}
 .wsl{display:flex;align-items:center;gap:6px;height:40px}
 .wsl input[type=range]{flex:1;min-width:0;height:40px}
-.wlock{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:var(--btn);border:1px solid var(--btn-edge);color:var(--btn-ink);font-size:10.5px;font-weight:700;box-sizing:border-box;padding:0}
-.wlock[aria-pressed="true"]{background:var(--btn-on)}
+.wlock{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:transparent;border:2px solid transparent;color:var(--btn-ink);font-size:10.5px;font-weight:700;box-sizing:border-box;padding:0}
+.wlock img.ico{opacity:.45}
+.wlock[aria-pressed="true"]{border-color:var(--go)}
+.wlock[aria-pressed="true"] img.ico{opacity:1}
 #dice{width:40px;height:40px;flex:none}
 #dice span{font-size:10.5px;font-weight:700}
 #p-here td:last-child{white-space:nowrap}
@@ -1005,21 +1007,25 @@ async function make(seed,bare){
   X.fk_reset();
   for(const r of WROWS)if(r.i!=null)X.fk_pending_set(r.i,comb[r.n]);
   const mw=Math.round(comb.map_size);X.fk_map_size(mw,Math.round(mw*0.625));
-  // Stages: the land (one block, the longest), setting it up, then the two-year warm-up in chunks of about 60 ms.
+  // Stages: raising the land, carving rivers, setting the world up, then the two-year warm-up. Each call
+  // is sized from the clock to take about 70 ms (the land) or 60 ms (the warm-up) so the card keeps moving.
   X.fk_make_begin(seed,bare?1:0,comb.sun,comb.radiation,comb.oxygen,comb.sea_level,comb.tilt);
-  const blocks=[],W0=0.55,W1=0.01;let chunk=4;
-  const LINES=['Raising the land','Carving rivers','Letting the first two years pass'];
-  while(X.fk_make_stage()<3){
-    const st=X.fk_make_stage();
-    say(LINES[st],st===0?0:st===1?W0:W0+W1+(1-W0-W1)*(S.mk||0));
+  perf.bst=[];const blocks=[],LINES=['Raising the land','Carving rivers','Letting the first two years pass','Letting the first two years pass'];
+  // share of the bar each stage gets (set from measured times)
+  const WS=[0.13,0.42,0.01,0.44],W0=[0,WS[0],WS[0]+WS[1],WS[0]+WS[1]+WS[2]];
+  let landBudget=70,chunk=4,prog=0,st=0;
+  while((st=X.fk_make_stage())<4){
+    say(LINES[st],W0[st]+WS[st]*prog);
     await yieldFrame();
-    const a=performance.now(),prog=X.fk_make_step(chunk),dt=performance.now()-a;
-    blocks.push(dt);
-    if(st===2){S.mk=prog;chunk=clamp(Math.round(chunk*60/Math.max(dt,1)),1,400)}
-    S.mkProg=st===0?W0:st===1?W0+W1:W0+W1+(1-W0-W1)*prog;
-    say(LINES[Math.min(2,X.fk_make_stage()===3?2:X.fk_make_stage())],S.mkProg);
+    const a=performance.now(),p=X.fk_make_step(st<2?landBudget:chunk),dt=performance.now()-a;
+    blocks.push(dt);perf.bst.push([st,st<2?landBudget:chunk]);
+    if(st<2)landBudget=clamp(Math.round(landBudget*clamp(70/Math.max(dt,1),0.5,1.15)),20,2000);
+    else if(st===3)chunk=clamp(Math.round(chunk*60/Math.max(dt,1)),1,400);
+    const ns=X.fk_make_stage();
+    prog=ns===st?p:0;
+    S.mkProg=ns===st?W0[st]+WS[st]*p:ns>=4?1:W0[ns];
+    say(LINES[Math.min(3,ns)],S.mkProg);
   }
-  S.mk=0;
   const id=X.fk_make_id();
   perf.newMs=performance.now()-t0;perf.longestBlock=Math.max(...blocks);perf.blocks=blocks;
   S.W=X.fk_w(id);S.H=X.fk_h(id);S.fork=false;S.target=0;S.vals=[comb];S.born=birthOf(comb);S.forceNew=false;S.seed=seed;S.bare=bare;S.here=null;

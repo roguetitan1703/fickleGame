@@ -127,15 +127,17 @@ fn key_of(seed: u64, sh: &Shape) -> Key {
 /// replay) does not build its land again. The land depends only on the seed and the ten controls.
 static LANDS: Mutex<Vec<(Key, Arc<Terrain>)>> = Mutex::new(Vec::new());
 
-/// The land for a seed and shape (built once, then kept for reuse).
-pub fn land_for(seed: u64, sh: &Shape) -> Arc<Terrain> {
+/// The land for a seed and shape if it is already kept.
+pub fn land_kept(seed: u64, sh: &Shape) -> Option<Arc<Terrain>> {
     let k = key_of(seed, sh);
-    if let Ok(l) = LANDS.lock() {
-        if let Some((_, t)) = l.iter().find(|e| e.0 == k) {
-            return t.clone();
-        }
-    }
-    let t = Arc::new(Terrain::build(seed, sh));
+    let l = LANDS.lock().ok()?;
+    l.iter().find(|e| e.0 == k).map(|e| e.1.clone())
+}
+
+/// Keep a land built elsewhere (the browser builds it in pieces), so `land_for` finds it.
+pub fn keep_land(seed: u64, sh: &Shape, t: Terrain) -> Arc<Terrain> {
+    let k = key_of(seed, sh);
+    let t = Arc::new(t);
     if let Ok(mut l) = LANDS.lock() {
         l.retain(|e| e.0 != k);
         l.push((k, t.clone()));
@@ -144,6 +146,14 @@ pub fn land_for(seed: u64, sh: &Shape) -> Arc<Terrain> {
         }
     }
     t
+}
+
+/// The land for a seed and shape (built once, then kept for reuse).
+pub fn land_for(seed: u64, sh: &Shape) -> Arc<Terrain> {
+    if let Some(t) = land_kept(seed, sh) {
+        return t;
+    }
+    keep_land(seed, sh, Terrain::build(seed, sh))
 }
 
 /// What the land says about each cell of a map, by the fine-grid cells under the cell.
@@ -471,7 +481,9 @@ fn flat_land(wd: &mut World) {
     }
 }
 
-pub fn new_world(o: Options) -> World {
+/// A world as `new_world` makes it, up to the point where the warm-up weather would run. The browser
+/// runs the warm-up itself in small chunks and then calls `finish_world`; `new_world` does both.
+pub fn start_world(o: &Options) -> World {
     let n = o.w * o.h;
     let s32 = (o.seed ^ (o.seed >> 32)) as u32;
     let mut set = o.set.clone();
@@ -489,7 +501,7 @@ pub fn new_world(o: Options) -> World {
         tick: 0,
         seed: o.seed,
         rng: Rng::new(o.seed),
-        dials: o.dials,
+        dials: o.dials.clone(),
         set,
         height: vec![0.0; n],
         water: vec![0.0; n],
@@ -579,18 +591,28 @@ pub fn new_world(o: Options) -> World {
     wd.book.pool[engine::W_SEA] = sea_vol * wd.book.cell_area * wd.set.ocean_offmap as f64;
     wd.sea_t = if sea_n > 0.0 { (sea_t / sea_n) as f32 } else { 10.0 };
 
-    // Let weather run so that rivers, lakes and dry regions exist before anything grows.
-    let spin = wd.steps_for_days(o.spin_up_days as f64);
-    wd.run(spin);
+    wd
+}
+
+/// After the warm-up: the clock and the books start from zero, the plants are placed, the books are opened.
+pub fn finish_world(wd: &mut World, bare: bool) {
     wd.tick = 0;
     wd.ledger = Ledger::default();
 
-    if !o.bare {
-        plants::place_founders(&mut wd);
+    if !bare {
+        plants::place_founders(wd);
     } else {
-        plants::add_founders(&mut wd);
+        plants::add_founders(wd);
     }
-    engine::open_books(&mut wd);
-    crate::observe::census(&mut wd);
+    engine::open_books(wd);
+    crate::observe::census(wd);
+}
+
+pub fn new_world(o: Options) -> World {
+    let mut wd = start_world(&o);
+    // Let weather run so that rivers, lakes and dry regions exist before anything grows.
+    let spin = wd.steps_for_days(o.spin_up_days as f64);
+    wd.run(spin);
+    finish_world(&mut wd, o.bare);
     wd
 }

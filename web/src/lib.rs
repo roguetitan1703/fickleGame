@@ -332,8 +332,9 @@ pub extern "C" fn fk_probe(id: u32, x: u32, y: u32) -> *const u8 {
 
 // ---- Making a world in stages, so the page can stay alive and show progress ----
 // begin, then repeated `fk_make_step` calls. The result is the same world `fk_new` makes: the land
-// is built (one block), the world is set up with no warm-up, the warm-up runs in chunks, and then
-// the last steps of `new_world` (founders, opening the books, the census) are done in its order.
+// is built in small pieces (the skeleton, then the running water), the world is set up with no
+// warm-up, the warm-up runs in chunks, and then the last steps of `new_world` (founders, opening the
+// books, the census) are done in its order.
 
 struct Making {
     seed: u64,
@@ -341,7 +342,8 @@ struct Making {
     dials: Dials,
     set: Settings,
     size: (usize, usize),
-    stage: u32, // 0 land, 1 set up, 2 warm-up, 3 done
+    stage: u32, // 0 raising the land, 1 carving rivers, 2 set up, 3 warm-up, 4 done
+    land: Option<fickle_core::terrain::TerrainBuild>,
     wd: Option<World>,
     left: u64,
     total: u64,
@@ -358,47 +360,62 @@ pub extern "C" fn fk_make_begin(seed: f64, bare: u32, sun: f32, radiation: f32, 
     set.oxygen = oxygen;
     set.sea_level = sea;
     set.tilt = tilt;
-    unsafe { MAKING = Some(Making { seed: seed as u64, bare: bare != 0, dials, set, size, stage: 0, wd: None, left: 0, total: 1, id: 0 }) }
+    unsafe { MAKING = Some(Making { seed: seed as u64, bare: bare != 0, dials, set, size, stage: 0, land: None, wd: None, left: 0, total: 1, id: 0 }) }
 }
 
-/// The stage now under way: 0 raising the land, 1 setting it up, 2 the warm-up, 3 finished.
+/// The stage now under way: 0 raising the land, 1 carving rivers, 2 setting the world up, 3 the
+/// warm-up, 4 finished.
 #[no_mangle]
 pub extern "C" fn fk_make_stage() -> u32 {
-    unsafe { MAKING.as_ref().map(|m| m.stage).unwrap_or(3) }
+    unsafe { MAKING.as_ref().map(|m| m.stage).unwrap_or(4) }
 }
 
-/// The world's number once the stage is 3.
+/// The world's number once the stage is 4.
 #[no_mangle]
 pub extern "C" fn fk_make_id() -> u32 {
     unsafe { MAKING.as_ref().map(|m| m.id).unwrap_or(0) }
 }
 
-/// Do the next piece of work. `chunk` is how many steps of warm-up to run in this call (the page
-/// picks it from its own clock). Returns progress inside the current stage as 0..1 (1 at the end of
-/// the whole job), so the page can weigh the stages.
+/// Do the next piece of work. `chunk` is the budget of this call: for the land, cost units (about
+/// a millisecond on a desktop core each); for the warm-up, steps. The page picks it from its own
+/// clock. Returns progress inside the current stage as 0..1, so the page can weigh the stages.
 #[no_mangle]
 pub extern "C" fn fk_make_step(chunk: u32) -> f32 {
     let Some(m) = (unsafe { MAKING.as_mut() }) else { return 1.0 };
     match m.stage {
-        0 => {
-            fickle_core::gen::land_for(m.seed, &fickle_core::gen::shape_of(&m.set));
-            m.stage = 1;
-            1.0
-        }
-        1 => {
-            let wd = new_world(Options { w: m.size.0, h: m.size.1, seed: m.seed, bare: true, dials: m.dials.clone(), set: m.set.clone(), spin_up_days: 0, ..Options::default() });
-            let mut wd = wd;
-            wd.species.truncate(1); // as in `new_world`, founders come after the warm-up
-            wd.book.open = false;
-            // new_world always runs at least one step, even with no warm-up; carry on from there.
-            wd.tick = 1;
-            m.total = wd.steps_for_days(720.0).saturating_sub(1).max(1);
-            m.left = m.total;
-            m.wd = Some(wd);
-            m.stage = 2;
-            1.0
+        0 | 1 => {
+            let shape = fickle_core::gen::shape_of(&m.set);
+            if m.land.is_none() {
+                if fickle_core::gen::land_kept(m.seed, &shape).is_some() {
+                    m.stage = 2; // the same land again: nothing to build
+                    return 1.0;
+                }
+                m.land = Some(fickle_core::terrain::TerrainBuild::new(m.seed, &shape));
+            }
+            let b = m.land.as_mut().unwrap();
+            b.step(chunk as f32);
+            m.stage = b.stage();
+            let p = b.stage_progress();
+            if b.is_done() {
+                let t = b.take().unwrap();
+                fickle_core::gen::keep_land(m.seed, &shape, t);
+                m.land = None;
+                m.stage = 2;
+                return 1.0;
+            }
+            p
         }
         2 => {
+            // The world up to the point where `new_world` would run its warm-up; the warm-up follows in chunks.
+            let o = Options { w: m.size.0, h: m.size.1, seed: m.seed, bare: m.bare, dials: m.dials.clone(), set: m.set.clone(), ..Options::default() };
+            let wd = fickle_core::gen::start_world(&o);
+            m.total = wd.steps_for_days(o.spin_up_days as f64).max(1);
+            m.left = m.total;
+            m.wd = Some(wd);
+            m.stage = 3;
+            1.0
+        }
+        3 => {
             let n = (chunk as u64).max(1).min(m.left);
             if let Some(wd) = m.wd.as_mut() {
                 wd.run(n);
@@ -406,21 +423,12 @@ pub extern "C" fn fk_make_step(chunk: u32) -> f32 {
             m.left -= n;
             if m.left == 0 {
                 let mut wd = m.wd.take().unwrap();
-                wd.tick = 0;
-                wd.ledger = fickle_core::world::Ledger::default();
-                wd.species.truncate(1);
-                if m.bare {
-                    fickle_core::plants::add_founders(&mut wd);
-                } else {
-                    fickle_core::plants::place_founders(&mut wd);
-                }
-                fickle_core::engine::open_books(&mut wd);
-                observe::census(&mut wd);
+                fickle_core::gen::finish_world(&mut wd, m.bare);
                 unsafe {
                     WORLDS.push(wd);
                     m.id = WORLDS.len() as u32 - 1;
                 }
-                m.stage = 3;
+                m.stage = 4;
                 return 1.0;
             }
             1.0 - m.left as f32 / m.total as f32

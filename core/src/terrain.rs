@@ -589,6 +589,408 @@ fn dist_to(nx: usize, i: usize, r: usize) -> f32 {
     if (i % nx != r % nx) && (i / nx != r / nx) { 1.4142 } else { 1.0 }
 }
 
+/// Cost of each piece of the land build, in milliseconds as measured in Chromium (wasm) on a desktop
+/// core. The page hands `step` a budget in these units; they only need to be in proportion to each other.
+const COST_ROW: f32 = 2.1;
+const COST_PREP: f32 = 35.0;
+const COST_ROUTE: f32 = 41.0;
+const COST_CUT: f32 = 11.0;
+const COST_CREEP: f32 = 9.5;
+const COST_FINAL_ROUTE: f32 = 36.0;
+const COST_MATERIAL: f32 = 16.0;
+/// Rows of the skeleton raised by one piece of work (`build` raises them all in one, in threads).
+const BAND_ROWS: usize = 8;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Phase {
+    Skeleton,
+    Prep,
+    Route,
+    Cut,
+    Creep,
+    FinalRoute,
+    Material,
+    Done,
+}
+
+fn slope_at(h: &[f32], nx: usize, ny: usize, step: f64, i: usize) -> f32 {
+    let (x, y) = (i % nx, i / nx);
+    let at = |xx: usize, yy: usize| h[yy.min(ny - 1) * nx + xx.min(nx - 1)];
+    let sx = (at(x + 1, y) - at(x.saturating_sub(1), y)) / (2.0 * step as f32);
+    let sy = (at(x, y + 1) - at(x, y.saturating_sub(1))) / (2.0 * step as f32);
+    (sx * sx + sy * sy).sqrt()
+}
+
+/// The land build as resumable pieces. `Terrain::build` runs it to the end in one call; the browser
+/// calls `step` with a small budget between frames, so the page never waits long.
+/// The result does not depend on how the work is cut up.
+pub struct TerrainBuild {
+    seed: u64,
+    shape: Shape,
+    nx: usize,
+    ny: usize,
+    step_m: f64,
+    rows_per_piece: usize,
+    phase: Phase,
+    row: usize,
+    round: u32,
+    rounds: u32,
+    fs: Vec<Fields>,
+    h: Vec<f32>,
+    kc: Vec<f32>,
+    rock: Vec<f32>,
+    uplift: Vec<f32>,
+    creep: f32,
+    rt: Route,
+    area: Vec<f32>,
+    cuts: Vec<f32>,
+    h2: Vec<f32>,
+    lake: Vec<f32>,
+    mat: Vec<u8>,
+    done_cost: f32,
+    total_cost: f32,
+    result: Option<Terrain>,
+}
+
+impl TerrainBuild {
+    /// Start a build in small pieces (for the browser).
+    pub fn new(seed: u64, shape: &Shape) -> TerrainBuild {
+        let (nx, ny) = (GRID_NX, GRID_NY);
+        let n = nx * ny;
+        let rounds = (30.0 + 60.0 * shape.valley_depth).round() as u32;
+        let per_round = COST_ROUTE + COST_CUT + COST_CREEP;
+        TerrainBuild {
+            seed,
+            shape: shape.clone(),
+            nx,
+            ny,
+            step_m: WORLD_W_M / nx as f64,
+            rows_per_piece: BAND_ROWS,
+            phase: Phase::Skeleton,
+            row: 0,
+            round: 0,
+            rounds,
+            fs: vec![Fields::default(); n],
+            h: Vec::new(),
+            kc: Vec::new(),
+            rock: Vec::new(),
+            uplift: Vec::new(),
+            creep: 0.0,
+            rt: Route { filled: vec![0.0; n], recv: vec![NONE; n], order: Vec::with_capacity(n), seen: vec![false; n] },
+            area: vec![0f32; n],
+            cuts: vec![0f32; n],
+            h2: vec![0f32; n],
+            lake: Vec::new(),
+            mat: Vec::new(),
+            done_cost: 0.0,
+            total_cost: ny as f32 * COST_ROW + COST_PREP + rounds as f32 * per_round + COST_FINAL_ROUTE + COST_MATERIAL,
+            result: None,
+        }
+    }
+
+    /// 0 raising the land (the skeleton), 1 carving rivers (running water), 2 finished.
+    pub fn stage(&self) -> u32 {
+        match self.phase {
+            Phase::Skeleton | Phase::Prep => 0,
+            Phase::Done => 2,
+            _ => 1,
+        }
+    }
+
+    pub fn is_done(&self) -> bool {
+        self.phase == Phase::Done
+    }
+
+    /// Progress inside the current stage, 0..1 (1 once finished).
+    pub fn stage_progress(&self) -> f32 {
+        let a = ny_cost(self.ny) + COST_PREP;
+        match self.stage() {
+            0 => (self.done_cost / a).min(1.0),
+            1 => ((self.done_cost - a) / (self.total_cost - a)).clamp(0.0, 1.0),
+            _ => 1.0,
+        }
+    }
+
+    /// Progress of the whole build, 0..1.
+    pub fn progress(&self) -> f32 {
+        (self.done_cost / self.total_cost).min(1.0)
+    }
+
+    /// What the next piece costs.
+    fn next_cost(&self) -> f32 {
+        match self.phase {
+            Phase::Skeleton => (self.row + self.rows_per_piece).min(self.ny).saturating_sub(self.row) as f32 * COST_ROW,
+            Phase::Prep => COST_PREP,
+            Phase::Route => COST_ROUTE,
+            Phase::Cut => COST_CUT,
+            Phase::Creep => COST_CREEP,
+            Phase::FinalRoute => COST_FINAL_ROUTE,
+            Phase::Material => COST_MATERIAL,
+            Phase::Done => 0.0,
+        }
+    }
+
+    /// Do pieces of work while they fit in `budget` cost units (always at least one piece), or until
+    /// the build is finished. Returns the progress of the whole build.
+    pub fn step(&mut self, budget: f32) -> f32 {
+        let mut spent = 0.0f32;
+        while self.phase != Phase::Done && (spent <= 0.0 || spent + self.next_cost() <= budget) {
+            spent += self.piece();
+        }
+        self.progress()
+    }
+
+    /// The finished land (None until the build is done; callable once).
+    pub fn take(&mut self) -> Option<Terrain> {
+        self.result.take()
+    }
+
+    #[inline(never)]
+    fn piece(&mut self) -> f32 {
+        let (nx, ny) = (self.nx, self.ny);
+        let n = nx * ny;
+        let step = self.step_m;
+        let cost;
+        match self.phase {
+            Phase::Skeleton => {
+                let r0 = self.row;
+                let r1 = (r0 + self.rows_per_piece).min(ny);
+                let (seed, shape) = (self.seed, &self.shape);
+                let band = &mut self.fs[r0 * nx..r1 * nx];
+                let threads = std::thread::available_parallelism().map(|t| t.get()).unwrap_or(1).min(16);
+                let rows = r1 - r0;
+                if threads <= 1 || rows < threads * 2 {
+                    // No threads (the browser) or a thin band: the same values, one after another.
+                    for (idx, f) in band.iter_mut().enumerate() {
+                        let idx = r0 * nx + idx;
+                        *f = eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true);
+                    }
+                } else {
+                    let per = (rows + threads - 1) / threads;
+                    std::thread::scope(|sc| {
+                        for (ci, chunk) in band.chunks_mut(per * nx).enumerate() {
+                            sc.spawn(move || {
+                                for (i, f) in chunk.iter_mut().enumerate() {
+                                    let idx = r0 * nx + ci * per * nx + i;
+                                    *f = eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true);
+                                }
+                            });
+                        }
+                    });
+                }
+                self.row = r1;
+                if r1 == ny {
+                    self.phase = Phase::Prep;
+                }
+                cost = (r1 - r0) as f32 * COST_ROW;
+            }
+            Phase::Prep => {
+                let shape = &self.shape;
+                let mut h: Vec<f32> = self.fs.iter().map(|f| f.height_m).collect();
+                drop_small_land(&mut h, nx, ny);
+                // a metre of fixed per-cell jitter so flow on flats meanders instead of running in straight
+                // 8-direction lines (deterministic: a hash of the seed and the cell)
+                for (i, v) in h.iter_mut().enumerate() {
+                    if *v > 5.0 {
+                        *v += (lattice(i as i64, 7, self.seed ^ 0x51DE) as f32 - 0.5) * 1.5;
+                    }
+                }
+                // per-cell constants for the cut, from the skeleton's material
+                let rug = shape.ruggedness;
+                let vd = shape.valley_depth;
+                let k_all = CUT_K * (0.6 + 0.8 * vd);
+                let mut kc = vec![0f32; n];
+                let mut rock = vec![0f32; n];
+                let mut uplift = vec![0f32; n];
+                for i in 0..n {
+                    let m = material_from(&self.fs[i], h[i], slope_at(&h, nx, ny, step, i));
+                    kc[i] = (k_all as f32) * HARDNESS[m as usize] * (0.4 + 1.6 * self.fs[i].erosion) * (0.2 + 5.5 * (2.0 * self.fs[i].belt).min(1.0));
+                    rock[i] = if m == 2 { 1.0 } else { 0.0 };
+                    uplift[i] = self.fs[i].belt * (UPLIFT_M * 2.0 * shape.mountain_height) as f32;
+                }
+                self.creep = (CREEP_BASE + CREEP_ROUGH * (1.0 - rug)) as f32;
+                self.h = h;
+                self.kc = kc;
+                self.rock = rock;
+                self.uplift = uplift;
+                self.phase = if self.rounds > 0 { Phase::Route } else { Phase::FinalRoute };
+                cost = COST_PREP;
+            }
+            Phase::Route => {
+                let rt = &mut self.rt;
+                route(&self.h, nx, ny, rt);
+                let h: &mut [f32] = &mut self.h;
+                let area: &mut [f32] = &mut self.area;
+                let (order, recv, filled): (&[u32], &[u32], &[f32]) = (&rt.order, &rt.recv, &rt.filled);
+                // drainage area, upstream cells first
+                for i in 0..n {
+                    area[i] = if h[i] > 0.0 { 1.0 } else { 0.0 };
+                }
+                for k in (0..order.len()).rev() {
+                    let i = order[k] as usize;
+                    let r = recv[i];
+                    if r != NONE && h[r as usize] > 0.0 {
+                        area[r as usize] += area[i];
+                    }
+                }
+                // lakes silt up: pits slowly fill toward their spill level (deep ones stay lakes longer)
+                for &iu in order.iter() {
+                    let i = iu as usize;
+                    let d = filled[i] - h[i];
+                    if d > 2.0 {
+                        h[i] += LAKE_SILT * (d - 2.0);
+                    }
+                }
+                self.phase = Phase::Cut;
+                cost = COST_ROUTE;
+            }
+            Phase::Cut => {
+                let h: &mut [f32] = &mut self.h;
+                let cuts: &mut [f32] = &mut self.cuts;
+                let (area, kc): (&[f32], &[f32]) = (&self.area, &self.kc);
+                let (order, recv): (&[u32], &[u32]) = (&self.rt.order, &self.rt.recv);
+                // cut, downstream cells first so the receiver is already lowered
+                for c in cuts.iter_mut() {
+                    *c = 0.0;
+                }
+                for k in 0..order.len() {
+                    let i = order[k] as usize;
+                    let r = recv[i];
+                    if r == NONE {
+                        continue;
+                    }
+                    let r = r as usize;
+                    let hr = if h[r] <= 0.0 { 1.0 } else { h[r] };
+                    if h[i] <= hr {
+                        continue;
+                    }
+                    let slope = (h[i] - hr) / dist_to(nx, i, r) / step as f32;
+                    let c = (kc[i] * area[i].sqrt() * slope).min(h[i] - hr);
+                    h[i] -= c;
+                    cuts[i] = c;
+                }
+                // deposit, upstream cells first: flat reaches, river mouths and the shelf take part of the load
+                for k in (0..order.len()).rev() {
+                    let i = order[k] as usize;
+                    let r = recv[i];
+                    let mut q = cuts[i];
+                    let hr = if r == NONE { h[i] } else if h[r as usize] <= 0.0 { 1.0 } else { h[r as usize] };
+                    let slope = (h[i] - hr).max(0.0) / dist_to(nx, i, if r == NONE { i } else { r as usize }) / step as f32;
+                    if q > 0.0 && slope < DEPOSIT_SLOPE {
+                        let d = (DEPOSIT_SHARE * q).min(DEPOSIT_CAP_M);
+                        h[i] += d;
+                        q -= d;
+                    }
+                    if r != NONE {
+                        let r = r as usize;
+                        if h[r] > 0.0 {
+                            cuts[r] += q;
+                        } else if h[r] > -250.0 && q > 0.0 {
+                            h[r] = (h[r] + (0.4 * q).min(3.0)).min(-0.5); // builds the shelf out; never turns sea into land (that made grid-aligned lumps)
+                        }
+                    }
+                }
+                self.phase = Phase::Creep;
+                cost = COST_CUT;
+            }
+            Phase::Creep => {
+                let h: &mut [f32] = &mut self.h;
+                let h2: &mut [f32] = &mut self.h2;
+                let (rock, uplift, creep): (&[f32], &[f32], f32) = (&self.rock, &self.uplift, self.creep);
+                let order: &[u32] = &self.rt.order;
+                // creep: soft diffusion over land, weaker on rock
+                h2.copy_from_slice(h);
+                for k in 0..order.len() {
+                    let i = order[k] as usize;
+                    let (x, y) = (i % nx, i / nx);
+                    let (mut sum, mut wsum) = (0.0f32, 0.0f32);
+                    for dy in -1i64..=1 {
+                        for dx in -1i64..=1 {
+                            if dx == 0 && dy == 0 {
+                                continue;
+                            }
+                            let (xx, yy) = (x as i64 + dx, y as i64 + dy);
+                            if xx < 0 || yy < 0 || xx as usize >= nx || yy as usize >= ny {
+                                continue;
+                            }
+                            let j = yy as usize * nx + xx as usize;
+                            if h[j] > 0.0 {
+                                let w = if dx != 0 && dy != 0 { 0.7 } else { 1.0 };
+                                sum += w * h[j];
+                                wsum += w;
+                            }
+                        }
+                    }
+                    if wsum > 0.0 {
+                        h2[i] = h[i] + creep * (1.0 - 0.6 * rock[i]) * (sum / wsum - h[i]);
+                    }
+                }
+                // uplift in the belts
+                for i in 0..n {
+                    h[i] = if h2[i] > 0.0 { h2[i] + uplift[i] } else { h2[i] };
+                }
+                self.round += 1;
+                self.phase = if self.round < self.rounds { Phase::Route } else { Phase::FinalRoute };
+                cost = COST_CREEP;
+            }
+            Phase::FinalRoute => {
+                // final routing: drainage and lakes
+                route(&self.h, nx, ny, &mut self.rt);
+                let h: &[f32] = &self.h;
+                let area: &mut [f32] = &mut self.area;
+                let (order, recv, filled): (&[u32], &[u32], &[f32]) = (&self.rt.order, &self.rt.recv, &self.rt.filled);
+                for i in 0..n {
+                    area[i] = if h[i] > 0.0 { 1.0 } else { 0.0 };
+                }
+                for k in (0..order.len()).rev() {
+                    let i = order[k] as usize;
+                    let r = recv[i];
+                    if r != NONE && h[r as usize] > 0.0 {
+                        area[r as usize] += area[i];
+                    }
+                }
+                self.lake = (0..n).map(|i| if h[i] > 0.0 { (filled[i] - h[i]).max(0.0) } else { 0.0 }).collect();
+                self.phase = Phase::Material;
+                cost = COST_FINAL_ROUTE;
+            }
+            Phase::Material => {
+                // material from the worn land; rivers lay clay on their flat floors
+                let mut mat = vec![0u8; n];
+                for i in 0..n {
+                    let sl = slope_at(&self.h, nx, ny, step, i);
+                    let mut m = material_from(&self.fs[i], self.h[i], sl);
+                    if self.h[i] > 0.0 && m != 2 && self.area[i] > RIVER_KM2 && sl < 0.02 {
+                        m = 3;
+                    }
+                    mat[i] = m;
+                }
+                self.mat = mat;
+                self.result = Some(Terrain {
+                    nx,
+                    ny,
+                    h: std::mem::take(&mut self.h),
+                    mat: std::mem::take(&mut self.mat),
+                    area: std::mem::take(&mut self.area),
+                    recv: std::mem::take(&mut self.rt.recv),
+                    lake: std::mem::take(&mut self.lake),
+                    rounds: self.rounds,
+                });
+                self.fs = Vec::new();
+                self.phase = Phase::Done;
+                cost = COST_MATERIAL;
+            }
+            Phase::Done => return 0.0,
+        }
+        self.done_cost += cost;
+        cost
+    }
+}
+
+fn ny_cost(ny: usize) -> f32 {
+    ny as f32 * COST_ROW
+}
+
+
 /// The built world: height, material and drainage on the reference grid, sampled smoothly.
 pub struct Terrain {
     nx: usize,
@@ -604,187 +1006,15 @@ pub struct Terrain {
 
 impl Terrain {
     /// Build the world for a seed and shape: noise skeleton on the 1024x640 grid, then running water.
+    /// This runs the same staged builder the browser steps through, to the end in one call (the
+    /// skeleton in parallel by rows; the result does not depend on the thread count or the pieces).
     pub fn build(seed: u64, shape: &Shape) -> Terrain {
-        let (nx, ny) = (GRID_NX, GRID_NY);
-        let n = nx * ny;
-        let step = WORLD_W_M / nx as f64;
-        // stage A, in parallel by rows (the result does not depend on the thread count)
-        let mut fs: Vec<Fields> = vec![Fields::default(); n];
-        let threads = std::thread::available_parallelism().map(|t| t.get()).unwrap_or(1).min(16);
-        let rows = (ny + threads - 1) / threads;
-        if threads <= 1 {
-            // No threads (the browser): the same values, one after another.
-            for (idx, f) in fs.iter_mut().enumerate() {
-                *f = eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true);
-            }
-        } else {
-        std::thread::scope(|sc| {
-            for (ci, chunk) in fs.chunks_mut(rows * nx).enumerate() {
-                sc.spawn(move || {
-                    for (i, f) in chunk.iter_mut().enumerate() {
-                        let idx = ci * rows * nx + i;
-                        *f = eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true);
-                    }
-                });
-            }
-        });
-        }
-        let mut h: Vec<f32> = fs.iter().map(|f| f.height_m).collect();
-        drop_small_land(&mut h, nx, ny);
-        // a metre of fixed per-cell jitter so flow on flats meanders instead of running in straight
-        // 8-direction lines (deterministic: a hash of the seed and the cell)
-        for (i, v) in h.iter_mut().enumerate() {
-            if *v > 5.0 {
-                *v += (lattice(i as i64, 7, seed ^ 0x51DE) as f32 - 0.5) * 1.5;
-            }
-        }
-
-        // per-cell constants for the cut, from the skeleton's material
-        let slope_of = |h: &[f32], i: usize| -> f32 {
-            let (x, y) = (i % nx, i / nx);
-            let at = |xx: usize, yy: usize| h[yy.min(ny - 1) * nx + xx.min(nx - 1)];
-            let sx = (at(x + 1, y) - at(x.saturating_sub(1), y)) / (2.0 * step as f32);
-            let sy = (at(x, y + 1) - at(x, y.saturating_sub(1))) / (2.0 * step as f32);
-            (sx * sx + sy * sy).sqrt()
-        };
-        let rug = shape.ruggedness;
-        let vd = shape.valley_depth;
-        let k_all = CUT_K * (0.6 + 0.8 * vd);
-        let mut kc = vec![0f32; n];
-        let mut rock = vec![0f32; n];
-        let mut uplift = vec![0f32; n];
-        for i in 0..n {
-            let m = material_from(&fs[i], h[i], slope_of(&h, i));
-            kc[i] = (k_all as f32) * HARDNESS[m as usize] * (0.4 + 1.6 * fs[i].erosion) * (0.2 + 5.5 * (2.0 * fs[i].belt).min(1.0));
-            rock[i] = if m == 2 { 1.0 } else { 0.0 };
-            uplift[i] = fs[i].belt * (UPLIFT_M * 2.0 * shape.mountain_height) as f32;
-        }
-        let rounds = (30.0 + 60.0 * vd).round() as u32;
-        let creep = (CREEP_BASE + CREEP_ROUGH * (1.0 - rug)) as f32;
-
-        let mut rt = Route { filled: vec![0.0; n], recv: vec![NONE; n], order: Vec::with_capacity(n), seen: vec![false; n] };
-        let mut area = vec![0f32; n];
-        let mut cuts = vec![0f32; n];
-        let mut h2 = vec![0f32; n];
-        for _ in 0..rounds {
-            route(&h, nx, ny, &mut rt);
-            // drainage area, upstream cells first
-            for i in 0..n {
-                area[i] = if h[i] > 0.0 { 1.0 } else { 0.0 };
-            }
-            for k in (0..rt.order.len()).rev() {
-                let i = rt.order[k] as usize;
-                let r = rt.recv[i];
-                if r != NONE && h[r as usize] > 0.0 {
-                    area[r as usize] += area[i];
-                }
-            }
-            // lakes silt up: pits slowly fill toward their spill level (deep ones stay lakes longer)
-            for &iu in rt.order.iter() {
-                let i = iu as usize;
-                let d = rt.filled[i] - h[i];
-                if d > 2.0 {
-                    h[i] += LAKE_SILT * (d - 2.0);
-                }
-            }
-            // cut, downstream cells first so the receiver is already lowered
-            for c in cuts.iter_mut() {
-                *c = 0.0;
-            }
-            for k in 0..rt.order.len() {
-                let i = rt.order[k] as usize;
-                let r = rt.recv[i];
-                if r == NONE {
-                    continue;
-                }
-                let r = r as usize;
-                let hr = if h[r] <= 0.0 { 1.0 } else { h[r] };
-                if h[i] <= hr {
-                    continue;
-                }
-                let slope = (h[i] - hr) / dist_to(nx, i, r) / step as f32;
-                let c = (kc[i] * area[i].sqrt() * slope).min(h[i] - hr);
-                h[i] -= c;
-                cuts[i] = c;
-            }
-            // deposit, upstream cells first: flat reaches, river mouths and the shelf take part of the load
-            for k in (0..rt.order.len()).rev() {
-                let i = rt.order[k] as usize;
-                let r = rt.recv[i];
-                let mut q = cuts[i];
-                let hr = if r == NONE { h[i] } else if h[r as usize] <= 0.0 { 1.0 } else { h[r as usize] };
-                let slope = (h[i] - hr).max(0.0) / dist_to(nx, i, if r == NONE { i } else { r as usize }) / step as f32;
-                if q > 0.0 && slope < DEPOSIT_SLOPE {
-                    let d = (DEPOSIT_SHARE * q).min(DEPOSIT_CAP_M);
-                    h[i] += d;
-                    q -= d;
-                }
-                if r != NONE {
-                    let r = r as usize;
-                    if h[r] > 0.0 {
-                        cuts[r] += q;
-                    } else if h[r] > -250.0 && q > 0.0 {
-                        h[r] = (h[r] + (0.4 * q).min(3.0)).min(-0.5); // builds the shelf out; never turns sea into land (that made grid-aligned lumps)
-                    }
-                }
-            }
-            // creep: soft diffusion over land, weaker on rock
-            h2.copy_from_slice(&h);
-            for k in 0..rt.order.len() {
-                let i = rt.order[k] as usize;
-                let (x, y) = (i % nx, i / nx);
-                let (mut sum, mut wsum) = (0.0f32, 0.0f32);
-                for dy in -1i64..=1 {
-                    for dx in -1i64..=1 {
-                        if dx == 0 && dy == 0 {
-                            continue;
-                        }
-                        let (xx, yy) = (x as i64 + dx, y as i64 + dy);
-                        if xx < 0 || yy < 0 || xx as usize >= nx || yy as usize >= ny {
-                            continue;
-                        }
-                        let j = yy as usize * nx + xx as usize;
-                        if h[j] > 0.0 {
-                            let w = if dx != 0 && dy != 0 { 0.7 } else { 1.0 };
-                            sum += w * h[j];
-                            wsum += w;
-                        }
-                    }
-                }
-                if wsum > 0.0 {
-                    h2[i] = h[i] + creep * (1.0 - 0.6 * rock[i]) * (sum / wsum - h[i]);
-                }
-            }
-            // uplift in the belts
-            for i in 0..n {
-                h[i] = if h2[i] > 0.0 { h2[i] + uplift[i] } else { h2[i] };
-            }
-        }
-        // final routing: drainage and lakes
-        route(&h, nx, ny, &mut rt);
-        for i in 0..n {
-            area[i] = if h[i] > 0.0 { 1.0 } else { 0.0 };
-        }
-        for k in (0..rt.order.len()).rev() {
-            let i = rt.order[k] as usize;
-            let r = rt.recv[i];
-            if r != NONE && h[r as usize] > 0.0 {
-                area[r as usize] += area[i];
-            }
-        }
-        let lake: Vec<f32> = (0..n).map(|i| if h[i] > 0.0 { (rt.filled[i] - h[i]).max(0.0) } else { 0.0 }).collect();
-        // material from the worn land; rivers lay clay on their flat floors
-        let mut mat = vec![0u8; n];
-        for i in 0..n {
-            let sl = slope_of(&h, i);
-            let mut m = material_from(&fs[i], h[i], sl);
-            if h[i] > 0.0 && m != 2 && area[i] > RIVER_KM2 && sl < 0.02 {
-                m = 3;
-            }
-            mat[i] = m;
-        }
-        Terrain { nx, ny, h, mat, area, recv: rt.recv.clone(), lake, rounds }
+        let mut b = TerrainBuild::new(seed, shape);
+        b.rows_per_piece = GRID_NY;
+        b.step(f32::INFINITY);
+        b.take().expect("finished build")
     }
+
 
     /// Metres relative to sea level (negative under the sea) at a world position: bicubic (Catmull-Rom)
     /// through the reference grid, so any resolution sees the same land.
@@ -812,6 +1042,22 @@ impl Terrain {
         self.mat[iy * self.nx + ix]
     }
 
+    /// A fingerprint of every grid array (height, material, drainage area, downstream, lake), to show
+    /// two ways of building the land agree bit for bit.
+    pub fn fingerprint(&self) -> u64 {
+        let mut hs: u64 = 0xcbf29ce484222325;
+        let mut eat = |b: u64| {
+            hs ^= b;
+            hs = hs.wrapping_mul(0x100000001b3);
+        };
+        for v in &self.h { eat(v.to_bits() as u64); }
+        for v in &self.mat { eat(*v as u64); }
+        for v in &self.area { eat(v.to_bits() as u64); }
+        for v in &self.recv { eat(*v as u64); }
+        for v in &self.lake { eat(v.to_bits() as u64); }
+        eat(self.rounds as u64);
+        hs
+    }
     /// Grid size (1024 x 640).
     pub fn dims(&self) -> (usize, usize) {
         (self.nx, self.ny)
