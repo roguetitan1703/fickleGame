@@ -1843,6 +1843,55 @@
     1322
     2212`);
 
+
+  // ───────────────────────── Height: ledges and cliff faces ─────────────────────────
+  // Land is drawn in steps of height. Where a cell stands a step higher than the cell below it on
+  // screen, the lower cell shows a cliff face along its top; a two-step drop stacks two faces.
+  // The higher cell gets a lit rim along its upper and left edges and a dark line on its right.
+  T('cliff_g0', 8, 5, 'ground', `
+    1111111111111111
+    2121221212212122
+    1212112121121211
+    1121211212112121
+    1111111111111111
+    .1.1.1.1.1.1.1.1`);
+  T('cliff_g1', 8, 5, 'ground', `
+    1111111111111111
+    2212121221212121
+    1121212112121212
+    1212121121211211
+    1111111111111111
+    1.1.1.1.1.1.1.1.`);
+  T('rim_g0', 8, 0, 'ground', `
+    3343333433334333`);
+  T('side_g0', 0, 15, 'ground', `
+    1
+    1
+    1
+    1
+    1
+    1
+    1
+    1
+    1
+    1
+    1
+    1
+    1
+    1
+    1
+    1`);
+  T('cliff_c0', 4, 2, 'ground', `
+    11111111
+    21212121
+    .1.1.1.1`);
+  T('rim_c0', 4, 0, 'ground', `
+    33433343`);
+  T('cliff_m0', 2, 0, 'ground', `
+    1111`);
+  T('rim_m0', 2, 0, 'ground', `
+    3343`);
+
   const ART = { pal, ramps, tiles };
   if (typeof window !== 'undefined') window.FICKLE_ART = ART;
   if (typeof module !== 'undefined') module.exports = ART;

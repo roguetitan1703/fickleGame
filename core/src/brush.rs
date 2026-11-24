@@ -47,8 +47,18 @@ pub fn apply(wd: &mut World, tool: Tool, cx: f32, cy: f32, radius: f32, strength
             let i = y * wd.w + x;
             let nc = wd.set.nutr_content;
             match tool {
-                Tool::Raise => wd.height[i] = (wd.height[i] + 18.0 * k).min(HEIGHT_SCALE),
-                Tool::Lower => wd.height[i] = (wd.height[i] - 18.0 * k).max(0.0),
+                Tool::Raise => {
+                    // Ground pushed up under water displaces it: the surface stays where it was and
+                    // the depth shrinks, so land raised from the sea floor comes up dry at the top.
+                    // The displaced water leaves through the hand, so the books still balance.
+                    let dh = (36.0 * k).min(HEIGHT_SCALE - wd.height[i]).max(0.0);
+                    wd.height[i] += dh;
+                    let out = wd.water[i].min(dh);
+                    if out > 0.0 {
+                        wd.mv(F_HAND_W_OUT, i, out);
+                    }
+                }
+                Tool::Lower => wd.height[i] = (wd.height[i] - 36.0 * k).max(0.0),
                 Tool::Water => wd.mv(F_HAND_W_IN, i, 0.08 * k),
                 Tool::Drain => {
                     let take = wd.water[i].min(0.4 * k);
