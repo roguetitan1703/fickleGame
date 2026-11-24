@@ -397,3 +397,48 @@ not the building. Decisions, by the lead:
 ### 11.5 Still accepted from the first build
 One living formula per world with a build cost per tissue; breaking when one strike's depth
 passes the thickness; the frame as the hard tissue; mating without a special act.
+
+## 12. Changes after the second dish (24 Nov 2026). These override sections 1 to 11.
+
+The second build could not start life at all: both ways of life were found in 0 of 30 worlds.
+The lead over-corrected in section 11. Three of its rules made a world where nothing can pay
+its way: building blocks priced against the dearest compound in the world, every compound
+somewhat poisonous, and movers sought from nothing in a dish with nothing to eat.
+
+1. **Building blocks are priced against living matter, not against the dearest compound.**
+   The pool's energy for an element is that element's share of the stored energy of the world's
+   living formula. Taking up a compound costs the gap up to living matter, if there is one, and
+   is free if the compound is already as rich or richer. It still never gives energy (11.1 item 3
+   stands): a richer compound only pays if a Run helper carries out a reaction on it first.
+2. **Harshness is worked out, not rolled.** A compound is harsh if the world's reaction list has
+   an energy-giving reaction between it and living matter, and as harsh as that reaction is fast
+   at body warmth. Most compounds are then harmless to life and a few attack it, differently in
+   each world. The rolled per-element harshness number is removed. (Flammable is already defined
+   this way against air.)
+3. **A lining is selective toward the field.** From ground, liquid and air, a lined part takes in
+   only compounds it holds a Take-up, Run or Keep helper for, and only as fast as the pool has
+   room. Swallowing a thing is different: everything in the thing comes in. So a root is not
+   poisoned by the soil it sits in, and a mouth can be poisoned by what it bites.
+4. **The first ancestor is defined by rule, the same rule in every world.** One small round part
+   with equal shares of every tissue; one Take-up helper for each living element, aimed at the
+   commonest field compound that holds it; default head. The search for a workable light-feeder
+   starts from this, by the game's own copying errors under selection, as before. If the rule's
+   ancestor cannot live, that is a dead world.
+5. **Movers come from light-feeders, in a living dish.** No mover is sought from nothing. The
+   world's light-feeder is first let fill the dish. The search for a mover then starts from that
+   light-feeder's own recipe, in that dish, selecting as before, and counts as found when a line
+   with mover tissue gains more than half its energy from breaking down tissue it took in.
+   Every step on that road can pay: moving toward light, taking in dead matter as well as
+   catching light, then giving up the catcher.
+6. **The energy scale is anchored, then left alone.** Constants are set once so that, in a world
+   of typical roll: (a) a thin part that is half catcher, in full light with free building
+   blocks, earns four times its own resting cost over a day; (b) a newborn's reserve lasts at
+   least three days at rest. The builder reports, over 100 rolls, how many days of that surplus
+   it takes to build a body's own weight from that world's ground. Worlds where it is under 1 or
+   over 60 are reported as too easy or dead, not adjusted.
+7. **Sections 11.2, 11.3 and 11.4 stand,** except 11.4 item 22, replaced by items 4 and 5 here.
+
+What I expect now, stated before the run: a light-feeder in at least 40 of 100 worlds, a mover in
+at least a third of those, and a light-feeder dish that holds its numbers within a factor of
+three from year 2 to year 5 with deaths spread across starving, cold, wear and being eaten, not
+one cause. If fewer than 10 worlds give both, the proofs run on what there is.
