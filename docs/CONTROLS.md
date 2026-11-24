@@ -115,3 +115,7 @@ Starting points, each only a set of control values:
 Every control added here is automatically swept by the lab (seven values, alone and in pairs with
 the others) and its outcomes tabled, so we learn what each one really does and catch any that do
 nothing, do the opposite of what its row says, or flip the world suddenly at one value.
+
+## Where the controls are on the page
+
+The World tab has two places. **This world** holds the controls that act on the running world at once (sun, tilt, sea level, oxygen, air wetness and the rest), with a short line under any row that was moved saying what should follow. **Next world** holds the birth rows (map size, land shape) and the one button, "Make this world". Experiments (top bar) are cards that set live controls, pick a view and follow one number from start to now; Stop puts the controls back.

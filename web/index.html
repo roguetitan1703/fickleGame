@@ -84,7 +84,7 @@ h4{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--di
 
 /* tool dock: bottom drawer on a phone */
 #dock{left:0;right:0;bottom:0;border-width:1px 0 0;padding:0 calc(var(--safe-r)) var(--safe-b) calc(var(--safe-l));display:flex;flex-direction:column;z-index:6}
-#handle{display:flex;align-items:center;justify-content:center;height:20px;width:100%;color:var(--dim);font-size:11px;gap:8px}
+#handle{touch-action:none;display:flex;align-items:center;justify-content:center;height:20px;width:100%;color:var(--dim);font-size:11px;gap:8px}
 #handle i{display:block;width:40px;height:4px;border-radius:2px;background:var(--line)}
 #handle span{display:none}
 #cats{display:none;gap:4px;padding:0 8px 6px;overflow-x:auto;scrollbar-width:none}
@@ -1226,7 +1226,13 @@ function help(){const t=S.tool,touch=matchMedia('(pointer:coarse)').matches;
   $('help').textContent=(t.id==='look'?(touch?'Drag to move. Tap to look closely.':'Drag to move. Click to look closely.'):t.once?(touch?'Tap to strike.':'Click to strike.'):(touch?'Drag to paint.':'Hold and drag to paint.'))+(touch?' Two fingers move and zoom.':' Scroll to zoom. Right-drag or hold Space to move. [ and ] change size.')}
 const dock=$('dock');
 function dockH(){document.documentElement.style.setProperty('--dockh',(matchMedia('(min-width:761px) and (min-height:500px)').matches?0:dock.offsetHeight)+'px')}
-$('handle').onclick=()=>{const o=dock.classList.toggle('open');$('handle').setAttribute('aria-expanded',o);dockH()};
+const setDock=o=>{dock.classList.toggle('open',o);$('handle').setAttribute('aria-expanded',o);dockH()};
+$('handle').onclick=()=>{if(swiped){swiped=false;return}setDock(!dock.classList.contains('open'))};
+// The drawer also follows a finger: drag the handle up to open it, down to close it.
+let swiped=false,dragY=null;
+$('handle').addEventListener('pointerdown',e=>{dragY=e.clientY;swiped=false;$('handle').setPointerCapture(e.pointerId)});
+$('handle').addEventListener('pointermove',e=>{if(dragY==null)return;const d=e.clientY-dragY;if(d<-14){setDock(true);swiped=true;dragY=null}else if(d>14){setDock(false);swiped=true;dragY=null}});
+$('handle').addEventListener('pointerup',()=>{dragY=null});$('handle').addEventListener('pointercancel',()=>{dragY=null});
 $('dockClose').onclick=()=>{dock.hidden=true;$('dockTab').hidden=false};
 $('dockTab').onclick=()=>{dock.hidden=false;$('dockTab').hidden=true};
 
@@ -1297,15 +1303,17 @@ function renderExps(){
 function expTick(force){
   const E=S.exp,open=!$('expList').hidden;if(!S.views.length||!(E||open||force))return;
   const id=E?E.id:S.target,b=metrics(id);
+  // Seasons swing ice and temperature a lot inside one year, so after the first year the numbers shown are the ones taken on the day of the year the experiment began.
+  let d=b;if(E){const n=Math.floor(((S.days||0)-E.d0)/360);if(n>(E.n||0)){E.n=n;E.ann=b}if(n>=1&&E.ann)d=E.ann}
   if(E){E.last=b;E.samples.push({year:b.year,burnt:b.burnt});if(E.samples.length>400)E.samples.splice(1,100)}
-  if(open)[...$('exps').children].forEach((c,i)=>{c.querySelector('.trk').textContent=EXPS[i].text(E&&E.i===i?E:null,b)});
-  const bar=$('expBar');bar.hidden=!E;if(E){$('expTrack').innerHTML='<b></b> <span></span>';$('expTrack').firstChild.textContent=EXPS[E.i].title+'.';$('expTrack').lastChild.textContent=EXPS[E.i].text(E,b)}}
+  if(open)[...$('exps').children].forEach((c,i)=>{c.querySelector('.trk').textContent=EXPS[i].text(E&&E.i===i?E:null,E&&E.i===i?d:b)});
+  const bar=$('expBar');bar.hidden=!E;if(E){$('expTrack').innerHTML='<b></b> <span></span>';$('expTrack').firstChild.textContent=EXPS[E.i].title+'.';$('expTrack').lastChild.textContent=EXPS[E.i].text(E,d)}}
 function setLive(id,n,v){const r=WBY[n];if(!S.vals[id])return;S.vals[id][n]=clamp(v,r.min,r.max);X.fk_set(id,r.i,S.vals[id][n])}
 function startExp(i){
   if(S.exp)stopExp();
   const e=EXPS[i],id=S.target,cur=S.vals[id],set=e.set(cur),prev={};
   for(const n in set){prev[n]=cur[n];setLive(id,n,set[n])}
-  const a=metrics(id);S.exp={i,id,prev,a,last:a,samples:[{year:a.year,burnt:a.burnt}],ridge:null};
+  const a=metrics(id);S.exp={i,id,prev,a,d0:S.days||0,n:0,last:a,samples:[{year:a.year,burnt:a.burnt}],ridge:null};
   if(e.lens!=null)setLens(e.lens);
   if(e.tool!=null)pickBy(t=>t.t===e.tool&&t.id!=='look');
   lastSpeed=16;setSpeed(16);
@@ -1463,7 +1471,7 @@ function frame(ts){
     if(S.speed){ // speed 1: one day a frame; 2: as many days as fit in 8 ms; 3: in 24 ms (never fewer than one)
       const budget=S.speed===1?0:S.speed===4?8:24,t0=performance.now();let days=0;
       do{const n=Math.max(1,Math.floor((budget-(performance.now()-t0))/(msPerDay*S.views.length)));const a=performance.now();for(const v of S.views)X.fk_step(v.id,n);days+=n;msPerDay=msPerDay*.7+(performance.now()-a)/(n*S.views.length)*.3}while(performance.now()-t0<budget);
-      S.days=(S.days||0)+days}
+      S.days=(S.days||0)+days;if(S.exp&&Math.floor((S.days-S.exp.d0)/360)>S.exp.n)expTick(true)}
     const z=Z(),A=STEPS[S.zi]<8?4:STEPS[S.zi]<16?8:16,sc=z/A;
     for(const v of S.views){
       const c=v.ctx,w=v.cv.width,h=v.cv.height;c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.fillStyle=CSS[UI.dark];c.fillRect(0,0,w,h);
