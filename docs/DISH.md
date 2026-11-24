@@ -217,3 +217,37 @@ says what happened at the first value tried. None was tuned for one world.
   mean generation 6 after 40 years, because the 2,000 limit leaves births waiting on deaths.
 - The proofs ran on world 4 only, far short of 300 generations; see the worker's report and
   `out/dish/proofs-main-w4.txt`.
+
+## Second build (KERNEL-SPEC section 11), 24 Nov 2026
+
+Built: 48 compounds; the ash step; pool energy = highest energy per atom of any compound holding
+the element (take-up never gives energy); breaking down tissue returns `tissue_return` of its
+build cost; two vents; tissue smells of itself; harshness scaled; fixed recipe head (brood,
+nine needs, habits) and a list of Part, Repeat, Helper, Sketch; the rare new-instruction error;
+Keep helpers; helper upkeep 5% of the lining's per a_half; liquid store by volume, lost through
+surface and by use; brood pressure (ninth need); move on (tenth act); entries store the change of
+each need, weighed against the levels now; four grains; onward value (chains by bootstrapping);
+look-ahead budget; watching at four grains feeding the onward value; no population limit (stops
+loudly above 50,000); things with no mover and no nerve make no decisions.
+
+New and revised gaps (marked in the code):
+
+| # | What | What was done |
+|---|---|---|
+| 22d | Paying for building blocks | Take-up is paid only from energy above 30% of capacity, as growth is; paying down to nothing starved every newborn before dawn. |
+| 39 (revised) | Pool limit | A helper takes up only while a living element it brings has room in the pool (buffer x body formula plus one brood); the first version took up regardless and threw the surplus away after paying for it. |
+| 55 | Where a Keep helper acts | On what any lined part takes in; lays the compound down in its part field, up to the part's room for inclusions (the Part instruction's old inclusion compound is gone, its share kept as room). |
+| 56 | Blending grains | weight tries/(tries+3) on the finest grain tried 3+ times, the rest on the next coarser; with none tried 3 times, the finest entry that exists. A part with no part-grain entries borrows a similar part's at half (spec 4.3). |
+| 57 | How a thing with no mover and no nerve feeds | Each hour every lined part takes in from its own cell; no choosing, no learning. |
+| 58 | What an imagined step does | Spent on the best-scoring options whose entry predicts a world change; replaces the option's onward value by the discounted best known value at the predicted state when higher; each step adds step_cost of a decision's nerve cost. |
+| 59 | "Lost by use" for liquid | water_use kg per kJ of upkeep paid. |
+| 60 | Drift of "move on" | A sideways nudge of up to a quarter of the heading per hour; no heading: a direction from the hash; turns back at the dish's edge. |
+| 61 | Yardstick for harshness | One mouthful = 2 g of the compound (what fits a 1 cm lined part), harshness 0.5: 2 mm, a fifth of a 1 cm lining. A mouthful of ground at mean concentration as the yardstick (first try, 0.5) killed every root within hours. |
+| 62 | The ash step | Only the energy-giving direction of a reaction is run; on the dish's totals (compartments ignored); "unaided" = speed factor at least ash_speed (0.01) at usual warmth. |
+| 63 | Which reaction feeds the vents | The most energetic energy-giving reaction not run by the ash step, whether or not its reactants were exhausted; two ground cells from the hash; vent_rate per reactant per day. |
+| 64 | Tissue smell | Tissue counts with readiness tissue_airy; airy compounds by their own readiness; the largest contributor names the smell. |
+| 65 | Like levels (proof 3a) | Four bands of discomfort D at the time (under 0.001, 0.01, 0.1, above). |
+| 66 | Generation length | The parent's age in days at each birth. |
+
+State: the seed search by item 22 found both ways of life in none of world codes 1 to 30 (a
+light-feeder in 3, 5, 10; a mover in 2). The proofs could not run. See the worker's report.

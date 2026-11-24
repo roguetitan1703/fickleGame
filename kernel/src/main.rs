@@ -183,6 +183,48 @@ fn main() {
                 100.0 * g(0) / tot, 100.0 * g(1) / tot, 100.0 * g(7) / tot, 100.0 * g(6) / tot, 100.0 * g(5) / tot, 100.0 * (tot - g(0) - g(6) - g(7) - g(5)) / tot);
             println!("  living-hours of things with no mover and no nerve: {:.0}%; their cost {:.0} ns per hour each (physiology share not split)", 100.0 * g(8) / (g(8) + g(9)).max(1.0), g(6) / g(8).max(1.0));
         }
+        "lf-only" => {
+            // a dish of the evolved light-feeder alone (when no mover was found), for pace and cost
+            let code = arg(&args, "--world", 3u64);
+            let years = arg(&args, "--years", 3u64);
+            let ch = Chem::roll(code, &s);
+            let (r, n) = seed::evolve(code, &s, &ch, false, None, false);
+            let r = match r { Some(r) => r, None => { println!("no light-feeder"); return; } };
+            println!("light-feeder found after {} samples:\n{}", n, recipe::describe(&r, &ch));
+            let mut w = world::World::new(code, s.clone());
+            let rid = w.add_recipe(r);
+            let mut d = rng::Draw::new(code, 0, 0, rng::p::SEED * 31);
+            let size = w.size_m();
+            for _ in 0..sim::START_LF {
+                let x = d.range(0.0, size - 0.01);
+                let y = d.range(0.0, size - 0.01);
+                sim::place_seed(&mut w, rid, x, y, 0);
+            }
+            w.books0 = w.books();
+            w.hooks.keep_meetings = false;
+            crate::rng::prof::ON.store(true, std::sync::atomic::Ordering::Relaxed);
+            let t0 = std::time::Instant::now();
+            let mut lh = 0u64;
+            let mut rows = vec![];
+            sim::print_header();
+            for _ in 0..years {
+                for _ in 0..proofs::YEAR {
+                    lh += proofs::living(&w) as u64;
+                    w.step();
+                }
+                w.check_books();
+                rows.push(proofs::census_row(&w));
+                let (nl, mv, fd, cl, parts, nerve, pic, mg, dead) = sim::census(&w);
+                println!("year {} living {} movers {} feeders {} clusters {} parts {:.2} nerve {:.2}% pic {:.1} max gen {} dead things {} births {} deaths {:?}", w.tick / proofs::YEAR, nl, mv, fd, cl.len(), parts, 100.0 * nerve, pic, mg, dead, w.ys.births, &w.ys.deaths[..7]);
+                w.ys = world::YearStats::default();
+                if nl == 0 { break; }
+            }
+            let tot = t0.elapsed().as_nanos() as f64;
+            let g = |k| crate::rng::prof::get(k) as f64;
+            println!("{} ns per living thing per hour; physiology {:.0}%, mind of deciding things {:.0}%, passive things' meetings {:.0}%, field {:.0}%; share of living-hours with no mover and no nerve {:.0}%", tot / lh.max(1) as f64, 100.0 * g(0) / tot, 100.0 * g(7) / tot, 100.0 * g(6) / tot, 100.0 * g(5) / tot, 100.0 * g(8) / (g(8) + g(9)).max(1.0));
+            println!("  of which props {:.0}%, breed+grow {:.0}%", 100.0 * g(2) / tot, 100.0 * g(3) / tot);
+            println!("{}", proofs::pace(&w, &rows));
+        }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {
                 println!("| {} | {} | {} | {}..{} | {} | {} |", n, v, u, lo, hi, how, say);

@@ -1209,12 +1209,12 @@ impl World {
         let mut gained = 0.0;
         let mut harmed = false;
         // tissues: take up
-        let parts_snapshot = self.things[i].parts.clone();
+        let lined = k < self.things[i].parts.len() && self.things[i].parts[k].tissue[T_LINING] > 0.0;
         for t in 0..NT {
             if tissue[t] <= 0.0 {
                 continue;
             }
-            let s = self.helper(&plan, &parts_snapshot, k, H_TAKE, nc + t);
+            let s = if lined { life.pr.take.get(k).and_then(|v| v.get(nc + t)).copied().unwrap_or(0.0) } else { 0.0 };
             if s <= 0.0 {
                 continue;
             }
@@ -1246,7 +1246,7 @@ impl World {
             if amt[c] <= 0.0 {
                 continue;
             }
-            let s = self.helper(&plan, &parts_snapshot, k, H_TAKE, c);
+            let s = if lined { life.pr.take.get(k).and_then(|v| v.get(c)).copied().unwrap_or(0.0) } else { 0.0 };
             if s <= 0.0 {
                 continue;
             }
@@ -1286,7 +1286,7 @@ impl World {
         }
         // run reactions (the energy-giving direction)
         for (kind, r, a) in plan.parts.get(k).map(|p| p.helpers.clone()).unwrap_or_default() {
-            if kind != H_RUN || parts_snapshot[k].tissue[T_LINING] <= 0.0 {
+            if kind != H_RUN || !lined {
                 continue;
             }
             let s = a / (a + self.s.helper_half);
@@ -1321,13 +1321,12 @@ impl World {
             if hz <= 0.0 {
                 continue;
             }
-            let dis = self.helper(&plan, &parts_snapshot, k, H_DISARM, c);
+            let dis = if lined { life.pr.dis.get(k).and_then(|v| v.get(c)).copied().unwrap_or(0.0) } else { 0.0 };
             dmg += amt[c] * hz * (1.0 - dis) * self.s.harsh_damage;
         }
         if dmg > 0.0 {
             self.things[i].parts[k].damage += dmg;
             life.last_harsh = true;
-            life.dirty = true;
             harmed = dmg > 1e-4 * self.things[i].parts[k].thick.max(1e-9);
         }
         // retention: the body's liquid store fills from intake (SPEC GAP 9 as settled by 11.2 item 11)
@@ -1389,7 +1388,7 @@ impl World {
     /// Watching (4.6 with 11.3 item 18): others in sight write the watched world change at all
     /// four grains, the value only weakly, and the onward value from what they already know.
     fn watch(&mut self, i: usize, life: &Life, act: u8, k: usize, tfb: u32, change: u8, revealed: u32) {
-        if k == NOPART || k >= self.things[i].parts.len() {
+        if k == NOPART || k >= self.things[i].parts.len() || self.watchers == 0 {
             return;
         }
         let (x, y) = (self.things[i].x, self.things[i].y);

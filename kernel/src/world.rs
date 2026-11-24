@@ -110,6 +110,9 @@ pub struct Props {
     pub parts: Vec<PartProps>,
     pub rest_w: f64,
     pub upkeep_w: f64,
+    /// per part: take-up strength for each compound and tissue, disarm strength per compound
+    pub take: Vec<Vec<f64>>,
+    pub dis: Vec<Vec<f64>>,
     pub pic_cap: usize,
 }
 
@@ -242,6 +245,8 @@ pub struct World {
     pub vent_cells: Vec<usize>,
     pub source_el: Vec<f64>,
     pub source_en: f64,
+    /// living things that can learn by watching (picture room and trust), counted each day
+    pub watchers: usize,
 }
 
 /// Recording hooks for the meeting log and the proofs.
@@ -372,6 +377,7 @@ impl World {
             vent_cells: vec![],
             source_el: vec![],
             source_en: 0.0,
+            watchers: usize::MAX,
         };
         // two vent cells on ground (11.1 item 4)
         if w.ch.vent.is_some() {
@@ -657,6 +663,33 @@ impl World {
                 up += a / s.helper_half * 0.05 * parts[part].tissue[T_LINING] * upkeep(s, T_LINING);
             }
         }
+        // helper strengths cached per part (a/(a+a_half), summed amounts)
+        let nsub = ch.nc + NT;
+        for (k, pp) in plan.parts.iter().enumerate() {
+            let mut t = vec![];
+            let mut dv = vec![];
+            for &(kind, tgt, a) in &pp.helpers {
+                if kind == crate::recipe::H_TAKE {
+                    if t.is_empty() {
+                        t = vec![0.0; nsub];
+                    }
+                    t[tgt] += a;
+                } else if kind == crate::recipe::H_DISARM {
+                    if dv.is_empty() {
+                        dv = vec![0.0; ch.nc];
+                    }
+                    if tgt < ch.nc {
+                        dv[tgt] += a;
+                    }
+                }
+            }
+            for x in t.iter_mut().chain(dv.iter_mut()) {
+                *x = *x / (*x + s.helper_half);
+            }
+            let _ = k;
+            pr.take.push(t);
+            pr.dis.push(dv);
+        }
         pr.rest_w = s.rest_b * p075(pr.mass);
         pr.upkeep_w = up;
         pr.pic_cap = ((s.picture_per_kg * pr.nerve_kg).floor() as usize).min(s.picture_max as usize);
@@ -857,6 +890,7 @@ impl World {
     }
 
     fn day(&mut self) {
+        self.watchers = self.things.iter().filter(|t| !t.gone && t.life.as_ref().map(|l| l.pic.cap > 0 && l.plan.habit.trust > 0.0).unwrap_or(false)).count();
         let heat = self.f.day(&self.ch, &self.s, self.tick);
         self.heat_out += heat;
         // vents: a declared source of matter and energy
@@ -1019,7 +1053,11 @@ impl World {
         let s = self.s.clone();
         life.age += 1.0;
         if life.dirty {
+            let tp = std::time::Instant::now();
             life.pr = self.props(&self.things[i].parts, &life.plan);
+            if crate::rng::prof::on() {
+                crate::rng::prof::add(2, tp);
+            }
             life.pic.cap = life.pr.pic_cap;
             while life.pic.entries.len() > life.pic.cap {
                 // shrinking nerve forgets
@@ -1105,8 +1143,12 @@ impl World {
                 life.brood_p = (life.brood_p + s.brood_rise).min(1.0);
             }
         }
+        let tg = std::time::Instant::now();
         self.breed_alone(i, life);
         self.grow(i, life);
+        if crate::rng::prof::on() {
+            crate::rng::prof::add(3, tg);
+        }
         self.feed_young(i, life);
         // a gripped living thing may break free by its own push
         if self.things[i].held_by != 0 {
@@ -1204,22 +1246,22 @@ impl World {
     /// Make young. SPEC GAP 23: each young gets young_kg of root tissue built from the parent's
     /// pool, and half of the parent's energy above half its breeding level, split evenly.
     pub fn bear(&mut self, i: usize, life: &mut Life, rid: usize, mate_rid: Option<usize>, b: &Brood) {
-        let chc = self.ch.clone();
-        let ch = &chc;
-        let kpm = ch.living_kg_per_mol;
+        let kpm = self.ch.living_kg_per_mol;
         let n = b.number as usize;
-        let root_cost: f64 = (0..NT).map(|t| life.plan.parts.first().map(|p| p.tissue[t]).unwrap_or(0.0) * build_cost(&self.s, t)).sum();
         let mol_each = b.young_kg / kpm;
-        for e in 0..ch.ne {
-            if life.pool[e] < n as f64 * mol_each * ch.living[e] as f64 {
+        for e in 0..self.ch.ne {
+            if life.pool[e] < n as f64 * mol_each * self.ch.living[e] as f64 {
                 return;
             }
         }
+        let root_cost: f64 = (0..NT).map(|t| life.plan.parts.first().map(|p| p.tissue[t]).unwrap_or(0.0) * build_cost(&self.s, t)).sum();
         let build = n as f64 * (b.young_kg * root_cost + self.s.instr_cost * life.plan.n_instr as f64);
         let give = 0.5 * (life.e - 0.5 * b.level * life.pr.ecap - build);
         if give <= 0.0 {
             return;
         }
+        let chc = self.ch.clone();
+        let ch = &chc;
         // 11.4 item 19: no limit on numbers; stop loudly above 50,000 (the limits are not working)
         if self.living + n > 50_000 {
             panic!("more than 50,000 living things at tick {}: light, vents and elements are not limiting life", self.tick);
