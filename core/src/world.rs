@@ -151,9 +151,15 @@ pub struct World {
     /// Length of the last water sub-step, days (for reading speeds from `out8`).
     pub water_sub_days: f32,
     pub(crate) out8: Vec<f32>,
-    pub(crate) dout8: Vec<f32>,
+    /// Per cell, in three planes of n: total water sent, total dissolved sent, dissolved per metre of water.
+    pub(crate) wsum: Vec<f32>,
     pub(crate) gout8: Vec<f32>,
-    pub(crate) gdout8: Vec<f32>,
+    pub(crate) gsum: Vec<f32>,
+    /// How firmly the ocean holds each cell (see `sea_hold`), refreshed by the ground phase.
+    pub(crate) seahold: Vec<f32>,
+    /// 1 where the cell and all its neighbours are held fully by the ocean: no water or
+    /// groundwater moves there, so the flow phases skip it.
+    pub(crate) open: Vec<u8>,
     /// Test switches for lab checks. Never set by a rule.
     pub hooks: Hooks,
     pub trace_run: Vec<f32>,
@@ -207,8 +213,7 @@ impl World {
         if wa <= 0.0 {
             return 0.0;
         }
-        let o = &self.out8[i * 8..i * 8 + 8];
-        let out = crate::flows::sum8(&[o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7]]);
+        let out = self.wsum[i];
         if self.water_sub_days <= 0.0 {
             return 0.0;
         }
@@ -342,9 +347,11 @@ impl World {
             area_of: P::of(&mut self.book.area_of),
             species: P::of(&mut self.species),
             out8: P::of(&mut self.out8),
-            dout8: P::of(&mut self.dout8),
+            wsum: P::of(&mut self.wsum),
             gout8: P::of(&mut self.gout8),
-            gdout8: P::of(&mut self.gdout8),
+            gsum: P::of(&mut self.gsum),
+            seahold: P::of(&mut self.seahold),
+            open: P::of(&mut self.open),
             no_rain: self.hooks.no_rain,
             fixed_heat: self.hooks.fixed_heat.unwrap_or(f32::NAN),
             trace_run: P::of(&mut self.trace_run),

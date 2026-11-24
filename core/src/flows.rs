@@ -41,12 +41,15 @@ pub fn neighbour8(w: usize, h: usize, i: usize, d: usize) -> Option<usize> {
 }
 
 /// How many sub-steps the water needs so that neither levelling nor running overshoots.
+/// Levelling a share k * W8_SUM of a drop per sub-step overshoots only past 1; the margin is
+/// `LEVEL_MARGIN` (0.8 until step 3, which cost a fifth sub-step at 512 by 320).
 pub fn water_substeps(c: &Ctx) -> u32 {
     let s = c.s();
     let k = s.level_spread * c.dt_water / (c.cell_m * c.cell_m) * W8_SUM;
     let mob = s.river_speed * c.dt_water / c.cell_m;
-    ((k / 0.8).ceil().max((mob / s.run_share_max).ceil()).max(1.0)) as u32
+    ((k / LEVEL_MARGIN).ceil().max((mob / s.run_share_max).ceil()).max(1.0)) as u32
 }
+pub const LEVEL_MARGIN: f32 = 0.9;
 
 /// Sub-steps for the wind so that air never moves more than nine tenths of a cell per sub-step.
 pub fn air_substeps(c: &Ctx) -> u32 {
@@ -74,6 +77,23 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
     let acc = c.acc(band);
     let dt = c.dt_water;
     let nc_hold = s.nutr_hold_depth;
+    // First how firmly the ocean holds each cell, and which cells lie in open sea (held fully,
+    // with every neighbour held fully too).
+    let (w, h) = (c.w, c.h);
+    let full = |x: usize, y: usize| x == 0 || y == 0 || x + 1 == w || y + 1 == h || c.sea - c.height.r(y * w + x) >= s.sea_margin;
+    // Column by column: is the cell held fully together with the cells above and below it.
+    let mut col = vec![false; w];
+    for y in y0..y1 {
+        for (x, v) in col.iter_mut().enumerate() {
+            *v = full(x, y) && (y == 0 || full(x, y - 1)) && (y + 1 == h || full(x, y + 1));
+        }
+        for x in 0..w {
+            let i = y * w + x;
+            c.seahold.w(i, c.sea_hold_at(i, x, y));
+            let open = col[x] && (x == 0 || col[x - 1]) && (x + 1 == w || col[x + 1]);
+            c.open.w(i, open as u8);
+        }
+    }
     for i in y0 * c.w..y1 * c.w {
         let hold_w = c.sea_hold(i);
         let m = c.mat.r(i) as usize;
@@ -202,42 +222,79 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
     }
 }
 
+/// Offsets of the eight neighbours in a row-major map `w` wide, in the order of `DX`/`DY`.
+#[inline(always)]
+fn offsets(w: usize) -> [isize; 8] {
+    let w = w as isize;
+    [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]
+}
+
+/// The neighbours of cell (x, y): their indices and whether each is on the map. Inside the map
+/// (the common case) no bounds are checked.
+#[inline(always)]
+fn around(w: usize, h: usize, x: usize, y: usize, i: usize, off: &[isize; 8]) -> ([usize; 8], u8) {
+    let mut j = [0usize; 8];
+    if x > 0 && y > 0 && x + 1 < w && y + 1 < h {
+        for d in 0..8 {
+            j[d] = (i as isize + off[d]) as usize;
+        }
+        return (j, 0xFF);
+    }
+    let mut ok = 0u8;
+    for d in 0..8 {
+        let (nx, ny) = (x as isize + DX[d], y as isize + DY[d]);
+        if nx >= 0 && ny >= 0 && nx < w as isize && ny < h as isize {
+            j[d] = ny as usize * w + nx as usize;
+            ok |= 1 << d;
+        }
+    }
+    (j, ok)
+}
+
 /// Each cell works out how much of its standing water runs to each lower neighbour: a share of the
 /// drop in the water surface (levelling), never more than the water can travel in the time
 /// (running). Ice and snow move at a small share of that, and only the part above `ice_stays`,
-/// fading in over a degree either side of freezing.
+/// fading in over a degree either side of freezing. Nothing runs into or out of open sea, which
+/// the ocean holds level anyway.
+///
+/// The eight outflows are kept as eight planes of the map (`out8[d * n + i]`), with each cell's
+/// total sent, total dissolved sent and dissolved share in `wsum`, so `run_in` reads neighbours'
+/// outflows from contiguous rows.
 pub fn run_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
     let s = c.s();
+    let n = c.n();
     let dt = c.dt_water / c.water_sub as f32;
     let k = s.level_spread * dt / (c.cell_m * c.cell_m);
     let mob = (s.river_speed * dt / c.cell_m).min(s.run_share_max);
-    let (w, h) = (c.w as isize, c.h as isize);
-    for y in y0 as isize..y1 as isize {
+    let (w, h) = (c.w, c.h);
+    let off = offsets(w);
+    for y in y0..y1 {
         for x in 0..w {
-            let i = (y * w + x) as usize;
-            let o = i * 8;
+            let i = y * w + x;
             let wa = c.water.r(i);
-            if wa <= 0.0 {
-                for d in 0..8 {
-                    c.out8.w(o + d, 0.0);
-                    c.dout8.w(o + d, 0.0);
-                }
+            if wa <= 0.0 || c.open.r(i) != 0 {
+                // Only the total: the planes of a cell that sends nothing are never read.
+                c.wsum.w(i, 0.0);
                 continue;
             }
             let thaw = ramp(c.heat.r(i), s.freeze - 1.0, s.freeze + 1.0);
             let ice = 1.0 - thaw;
             let kk = k * (thaw + ice * s.ice_creep);
             let movable = (thaw * wa + ice * s.ice_creep * (wa - s.ice_stays).max(0.0)) * mob;
+            let hi = c.height.r(i);
+            let (js, ok) = around(w, h, x, y, i, &off);
             let mut want = [0.0f32; 8];
             for d in 0..8 {
-                let (nx, ny) = (x + DX[d], y + DY[d]);
-                if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                if ok & (1 << d) == 0 {
                     continue;
                 }
-                let j = (ny * w + nx) as usize;
+                let j = js[d];
+                if c.open.r(j) != 0 {
+                    continue;
+                }
                 // Ground and water are compared separately, so the drop keeps the precision of the
                 // water depths instead of the rounding of a surface hundreds of metres up.
-                let drop = (c.height.r(i) - c.height.r(j)) + (wa - c.water.r(j));
+                let drop = (hi - c.height.r(j)) + (wa - c.water.r(j));
                 if drop > 0.0 {
                     want[d] = kk * W8[d] * drop;
                 }
@@ -246,11 +303,17 @@ pub fn run_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
             let allowed = movable * (1.0 - 1e-6);
             let scale = if total > allowed && total > 0.0 { allowed / total } else { 1.0 };
             let dis = c.diss.r(i) / wa;
+            let mut f8 = [0.0f32; 8];
+            let mut d8 = [0.0f32; 8];
             for d in 0..8 {
                 let f = want[d] * scale;
-                c.out8.w(o + d, f);
-                c.dout8.w(o + d, f * dis);
+                f8[d] = f;
+                d8[d] = f * dis;
+                c.out8.w(d * n + i, f);
             }
+            c.wsum.w(i, sum8(&f8));
+            c.wsum.w(n + i, sum8(&d8));
+            c.wsum.w(2 * n + i, dis);
         }
     }
 }
@@ -259,31 +322,36 @@ pub fn run_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
 /// with the water in proportion.
 pub fn run_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
     let acc = c.acc(band);
-    let (w, h) = (c.w as isize, c.h as isize);
-    for y in y0 as isize..y1 as isize {
+    let n = c.n();
+    let (w, h) = (c.w, c.h);
+    let off = offsets(w);
+    for y in y0..y1 {
         for x in 0..w {
-            let i = (y * w + x) as usize;
-            let o = i * 8;
-            let (mut ow, mut od, mut iw, mut id) = ([0.0f32; 8], [0.0f32; 8], [0.0f32; 8], [0.0f32; 8]);
+            let i = y * w + x;
+            if c.open.r(i) != 0 {
+                continue;
+            }
+            let (js, ok) = around(w, h, x, y, i, &off);
+            let (mut iw, mut id) = ([0.0f32; 8], [0.0f32; 8]);
             for d in 0..8 {
-                ow[d] = c.out8.r(o + d);
-                od[d] = c.dout8.r(o + d);
-                let (nx, ny) = (x + DX[d], y + DY[d]);
-                if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                if ok & (1 << d) == 0 {
                     continue;
                 }
-                let j = (ny * w + nx) as usize;
-                let f = c.out8.r(j * 8 + OPP[d]);
+                let j = js[d];
+                if c.wsum.r(j) <= 0.0 {
+                    continue;
+                }
+                let f = c.out8.r(OPP[d] * n + j);
                 if f > 0.0 {
                     iw[d] = f;
                     c.cross(acc, F_RUN, j, i, f);
-                    id[d] = c.dout8.r(j * 8 + OPP[d]);
+                    id[d] = f * c.wsum.r(2 * n + j);
                     c.cross(acc, F_CARRY, j, i, id[d]);
                 }
             }
             // Sums taken in mirror-symmetric pairs, so a world and its mirror image round alike.
-            let wv = (c.water.r(i) - sum8(&ow)) + sum8(&iw);
-            let dv = (c.diss.r(i) - sum8(&od)) + sum8(&id);
+            let wv = (c.water.r(i) - c.wsum.r(i)) + sum8(&iw);
+            let dv = (c.diss.r(i) - if c.wsum.r(i) > 0.0 { c.wsum.r(n + i) } else { 0.0 }) + sum8(&id);
             if c.trace_run.1 > 0 {
                 c.trace_run.add(i, wv.max(0.0) - c.water.r(i));
             }
@@ -295,33 +363,35 @@ pub fn run_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
 
 /// Groundwater moves by Darcy's rule toward lower water tables: flow proportional to the drop in
 /// the table, the ground's conductivity (the lower of two layers in series, as the harmonic mean)
-/// and the mean wet thickness. It is slow, so it runs with soil and plants.
+/// and the mean wet thickness. It is slow, so it runs with soil and plants. Laid out like the
+/// surface flow (`gout8` in planes, sums in `gsum`), and skipped in open sea.
 pub fn gw_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
     let dt = c.dt_life;
+    let n = c.n();
     let inv_a = 1.0 / (c.cell_m * c.cell_m);
-    let (w, h) = (c.w as isize, c.h as isize);
-    for y in y0 as isize..y1 as isize {
+    let (w, h) = (c.w, c.h);
+    let off = offsets(w);
+    for y in y0..y1 {
         for x in 0..w {
-            let i = (y * w + x) as usize;
-            let o = i * 8;
+            let i = y * w + x;
             let g = c.gw.r(i);
-            if g <= 0.0 {
-                for d in 0..8 {
-                    c.gout8.w(o + d, 0.0);
-                    c.gdout8.w(o + d, 0.0);
-                }
+            if g <= 0.0 || c.open.r(i) != 0 {
+                c.gsum.w(i, 0.0);
                 continue;
             }
             let (bi, ri) = c.gw_base(i);
             let ti = bi + g / ri;
             let ki = c.cond[c.mat.r(i) as usize];
+            let (js, ok) = around(w, h, x, y, i, &off);
             let mut want = [0.0f32; 8];
             for d in 0..8 {
-                let (nx, ny) = (x + DX[d], y + DY[d]);
-                if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                if ok & (1 << d) == 0 {
                     continue;
                 }
-                let j = (ny * w + nx) as usize;
+                let j = js[d];
+                if c.open.r(j) != 0 {
+                    continue;
+                }
                 let (bj, rj) = c.gw_base(j);
                 let gj = c.gw.r(j);
                 let drop = ti - (bj + gj / rj);
@@ -337,47 +407,57 @@ pub fn gw_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
             let allowed = g * 0.2;
             let scale = if total > allowed && total > 0.0 { allowed / total } else { 1.0 };
             let dis = c.gdiss.r(i) / g;
+            let mut f8 = [0.0f32; 8];
+            let mut d8 = [0.0f32; 8];
             for d in 0..8 {
                 let f = want[d] * scale;
-                c.gout8.w(o + d, f);
-                c.gdout8.w(o + d, f * dis);
+                f8[d] = f;
+                d8[d] = f * dis;
+                c.gout8.w(d * n + i, f);
             }
+            c.gsum.w(i, sum8(&f8));
+            c.gsum.w(n + i, sum8(&d8));
+            c.gsum.w(2 * n + i, dis);
         }
     }
 }
 
 pub fn gw_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
     let acc = c.acc(band);
-    let (w, h) = (c.w as isize, c.h as isize);
-    for y in y0 as isize..y1 as isize {
+    let n = c.n();
+    let (w, h) = (c.w, c.h);
+    let off = offsets(w);
+    for y in y0..y1 {
         for x in 0..w {
-            let i = (y * w + x) as usize;
-            let o = i * 8;
-            let (mut ow, mut od, mut iw, mut id) = ([0.0f32; 8], [0.0f32; 8], [0.0f32; 8], [0.0f32; 8]);
+            let i = y * w + x;
+            if c.open.r(i) != 0 {
+                continue;
+            }
+            let (js, ok) = around(w, h, x, y, i, &off);
+            let (mut iw, mut id) = ([0.0f32; 8], [0.0f32; 8]);
             for d in 0..8 {
-                ow[d] = c.gout8.r(o + d);
-                od[d] = c.gdout8.r(o + d);
-                let (nx, ny) = (x + DX[d], y + DY[d]);
-                if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                if ok & (1 << d) == 0 {
                     continue;
                 }
-                let j = (ny * w + nx) as usize;
-                let f = c.gout8.r(j * 8 + OPP[d]);
+                let j = js[d];
+                if c.gsum.r(j) <= 0.0 {
+                    continue;
+                }
+                let f = c.gout8.r(OPP[d] * n + j);
                 if f > 0.0 {
                     iw[d] = f;
                     c.cross(acc, F_GW_RUN, j, i, f);
-                    id[d] = c.gdout8.r(j * 8 + OPP[d]);
+                    id[d] = f * c.gsum.r(2 * n + j);
                     c.cross(acc, F_GW_CARRY, j, i, id[d]);
                 }
             }
-            let gv = (c.gw.r(i) - sum8(&ow)) + sum8(&iw);
-            let dv = (c.gdiss.r(i) - sum8(&od)) + sum8(&id);
+            let gv = (c.gw.r(i) - c.gsum.r(i)) + sum8(&iw);
+            let dv = (c.gdiss.r(i) - if c.gsum.r(i) > 0.0 { c.gsum.r(n + i) } else { 0.0 }) + sum8(&id);
             c.gw.w(i, gv.max(0.0));
             c.gdiss.w(i, dv.max(0.0));
         }
     }
 }
-
 
 /// Heat settles toward what the sun, the season and the altitude give, and spreads to neighbours.
 /// Water changes temperature more slowly than land. The new values go to a spare buffer.

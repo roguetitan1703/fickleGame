@@ -496,9 +496,11 @@ pub struct Ctx {
     /// Scratch arrays: eight outflows per cell (surface water, its nutrients, groundwater, its
     /// nutrients), and spare buffers.
     pub out8: P<f32>,
-    pub dout8: P<f32>,
+    pub wsum: P<f32>,
     pub gout8: P<f32>,
-    pub gdout8: P<f32>,
+    pub gsum: P<f32>,
+    pub seahold: P<f32>,
+    pub open: P<u8>,
     pub tmp: P<f32>,
     pub tmp2: P<f32>,
     pub accs: P<Acc>,
@@ -555,10 +557,16 @@ impl Ctx {
     pub fn is_sea(&self, i: usize) -> bool {
         self.sea_hold(i) >= 0.5
     }
-    /// How firmly the ocean holds this cell at sea level, 0..1 (see `World::sea_hold`).
+    /// How firmly the ocean holds this cell at sea level, 0..1 (see `World::sea_hold`), as the
+    /// ground phase last worked it out.
     #[inline(always)]
     pub fn sea_hold(&self, i: usize) -> f32 {
-        if self.is_edge(i) { 1.0 } else { crate::shapes::ramp(self.sea - self.height.r(i), 0.0, self.s().sea_margin) }
+        self.seahold.r(i)
+    }
+    /// The same, worked out from the height, for the cell at column x of row y.
+    #[inline(always)]
+    pub fn sea_hold_at(&self, i: usize, x: usize, y: usize) -> f32 {
+        if x == 0 || y == 0 || x + 1 == self.w || y + 1 == self.h { 1.0 } else { crate::shapes::ramp(self.sea - self.height.r(i), 0.0, self.s().sea_margin) }
     }
     /// Bottom of the ground that can hold groundwater, and the share of it water can fill.
     #[inline(always)]

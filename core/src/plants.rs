@@ -157,8 +157,8 @@ pub fn seep(c: &Ctx, band: usize, y0: usize, y1: usize) {
         let mi = c.moist.r(i);
         let hi = c.hold(i);
         let mut depth = 0.0f32;
+        let (x, y) = (i % c.w, i / c.w);
         for d in 0..4 {
-            let (x, y) = (i % c.w, i / c.w);
             let j = match d {
                 0 if x > 0 => i - 1,
                 1 if x + 1 < c.w => i + 1,
