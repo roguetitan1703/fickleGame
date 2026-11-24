@@ -202,6 +202,60 @@ Found by measurement, not guessed:
   512 by 320; the step 3 code measured 408 and 95 in the same conditions, so the bars of 500
   and 100 are missed by the machine, not by step 4.
 
+## Speed, as measured (branch `fast`, 24 Nov 2026)
+
+How to measure: `web/bench.html` (driven headless by `node web/bench-run.cjs`, CPU throttle 1x
+and 4x) makes a world and steps it in the browser; `./build-web.sh prof` adds a second build that
+times every phase and every piece of the land build with the page's clock. `fickle fp` prints a
+fingerprint of every field after making a world and after 720 days (seeds 3 and 21, 128 and 256
+wide) with timings; every change below kept those fingerprints, the land fingerprints and the
+browser's `fk_hash` identical. All numbers were taken on a shared 4-core machine under load 7 to
+20, so compare only numbers taken back to back; the step numbers are the smallest of 12
+interleaved rounds (wasm, CPU time, seed 21).
+
+| wasm, one thread | before | after |
+|---|---|---|
+| ms per day, 96 by 60 | 0.95 | 0.83 |
+| ms per day, 128 by 80 | 1.60 | 1.38 |
+| ms per day, 256 by 160 | 7.36 | 6.27 |
+| land build, s (any map size) | 7.1 | 5.7 |
+| wasm memory, MB (peak = size; it never shrinks) | 68 | 50 |
+
+- Where a day goes at 256 by 160 (wasm, after): the surface water's two sub-steps (run out,
+  run in) about 40%, the ground phase about 20%, evaporation, heat and rain about 25%, the slow
+  phases (groundwater, seep, life, every 4 days) about 15%. The two water sub-steps come from
+  `river_speed` over a 4 km cell; at 128 and 96 there is one.
+- Gains, all bit-identical: which cells the ocean holds is worked out only when the ground or
+  the sea changes (it was every day); settings are copied once per phase instead of re-read after
+  every write; the books skip a bounds check and the area comparison inside an area; capacity is
+  shared by evaporation and rain; inside the map the eight neighbours are read directly; the
+  groundwater table is worked out once per cell; heat keeps its tallies in registers.
+- Build flags (one codegen unit, panic abort, wasm SIMD) changed nothing measurable in the step
+  or the land and are not used. Bulk memory is already on by default.
+- The land build (1024 by 640 km at 1 km, in wasm): skeleton noise 1.9-2.3 s, flood and drainage
+  2.3 s (was 3.5: a bucket queue that pops in exactly the binary heap's order), cut 0.7-1.0 s,
+  creep 0.4 s (was 0.7: row by row, each cell independent), the rest under 0.1 s. Every one of
+  the 60 erosion rounds floods the whole grid again.
+- A 2 km land grid (`fickle land2km`, not used): builds in 1.3-1.4 s instead of 5.5-6.5 s
+  natively (4.3x). Land and sea differ on 0.2-0.4% of map cells at 96, 128 and 256 across; mean
+  height differs by 8-15 m (seeds 3, 21) and 64-75 m (seed 7, rugged); material differs on 2-6%
+  of land cells (16% on seed 7).
+- Periods (`fickle periods`, 30 years at 256 by 160, one thread): heat and air every 2 days saves
+  about 10% but fires nearly stop (burnt cells -99%); water every 2 days saves almost nothing (its
+  sub-steps double) and moves evaporation from fresh water +22%, soaking in -11%; life every 7 or
+  8 days saves about 5-6%, springs +22 to +29%, plant uptake +2%. Defaults are unchanged.
+- At 4x throttle in headless Chromium (a stand-in for a mid phone; load 17), 96 by 60: 4.8 ms a
+  day at best (about 200 days a second, no drawing); making a world 42 s (was 53), of which the
+  land 32 s and the warm-up 9 s. Without load, four times the 1x numbers above gives about 3.3 ms
+  a day and about 27 s to make a world. The land is what a phone waits for.
+- Headroom at 4x, 20 days a second, simulation alone in the 16 ms frame (48 ms per day): about
+  44 ms a day left at 96 by 60 and 42 at 128 by 80; at about 0.6 and 1.1 ms a day per extra
+  field costing what the nutrient field costs today (an estimate from the phase split), that is
+  room for about 70 and 38 such fields, or about 44,000 animals at an assumed 1 microsecond each.
+  Drawing on the same thread (about 10 ms a frame at 1x) leaves nothing at 4x: the step belongs
+  in a Web Worker that sends the page the few fields it draws (13 numbers per cell from
+  `fk_cells` and 3 from `fk_field`, about 370 KB for a whole 96 by 60 map, every 200 ms).
+
 ## How it is checked
 
 - Books balance for every stock, every year.
