@@ -471,6 +471,29 @@ pub fn fields(seed: u64, shape: &Shape, x_m: f64, y_m: f64) -> Fields {
 
 /// Same rule when the fields are already known. `slope` is rise over run (0.2 is 20%).
 pub fn material_from(f: &Fields, height: f32, slope: f32) -> u8 {
+    material_of(&Kept::from(f), height, slope)
+}
+
+/// The fields the land build still needs after the skeleton (the material rule, the cut and the
+/// uplift), kept per grid cell: about half the memory of all of `Fields`.
+#[derive(Clone, Copy, Debug, Default)]
+struct Kept {
+    erosion: f32,
+    belt: f32,
+    base_m: f32,
+    riser: f32,
+    sand_noise: f32,
+    clay_noise: f32,
+    height_m: f32,
+}
+
+impl From<&Fields> for Kept {
+    fn from(f: &Fields) -> Kept {
+        Kept { erosion: f.erosion, belt: f.belt, base_m: f.base_m, riser: f.riser, sand_noise: f.sand_noise, clay_noise: f.clay_noise, height_m: f.height_m }
+    }
+}
+
+fn material_of(f: &Kept, height: f32, slope: f32) -> u8 {
     if slope > 0.30 || height > 1500.0 || f.riser > 0.5 {
         return 2;
     }
@@ -751,18 +774,19 @@ pub struct TerrainBuild {
     row: usize,
     round: u32,
     rounds: u32,
-    fs: Vec<Fields>,
+    fs: Vec<Kept>,
     h: Vec<f32>,
     kc: Vec<f32>,
-    rock: Vec<f32>,
+    /// 1 on rock (creep is weaker there).
+    rock: Vec<u8>,
     uplift: Vec<f32>,
     creep: f32,
     /// Square kilometres per grid cell (1 on the reference grid).
     cell_km2: f32,
     rt: Route,
     area: Vec<f32>,
+    /// Scratch for one round: what each cell's stream cut (the cut), then the new heights (creep).
     cuts: Vec<f32>,
-    h2: Vec<f32>,
     lake: Vec<f32>,
     mat: Vec<u8>,
     done_cost: f32,
@@ -795,7 +819,7 @@ impl TerrainBuild {
             row: 0,
             round: 0,
             rounds,
-            fs: vec![Fields::default(); n],
+            fs: vec![Kept::default(); n],
             h: Vec::new(),
             kc: Vec::new(),
             rock: Vec::new(),
@@ -805,7 +829,6 @@ impl TerrainBuild {
             rt: Route { filled: vec![0.0; n], recv: vec![NONE; n], order: Vec::with_capacity(n), seen: vec![false; n], member: vec![0; n], queue: FloodQueue::new(n) },
             area: vec![0f32; n],
             cuts: vec![0f32; n],
-            h2: vec![0f32; n],
             lake: Vec::new(),
             mat: Vec::new(),
             done_cost: 0.0,
@@ -898,7 +921,7 @@ impl TerrainBuild {
                     // No threads (the browser) or a thin band: the same values, one after another.
                     for (idx, f) in band.iter_mut().enumerate() {
                         let idx = r0 * nx + idx;
-                        *f = eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true);
+                        *f = Kept::from(&eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true));
                     }
                 } else {
                     let per = (rows + threads - 1) / threads;
@@ -907,7 +930,7 @@ impl TerrainBuild {
                             sc.spawn(move || {
                                 for (i, f) in chunk.iter_mut().enumerate() {
                                     let idx = r0 * nx + ci * per * nx + i;
-                                    *f = eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true);
+                                    *f = Kept::from(&eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true));
                                 }
                             });
                         }
@@ -935,12 +958,12 @@ impl TerrainBuild {
                 let vd = shape.valley_depth;
                 let k_all = CUT_K * (0.6 + 0.8 * vd);
                 let mut kc = vec![0f32; n];
-                let mut rock = vec![0f32; n];
+                let mut rock = vec![0u8; n];
                 let mut uplift = vec![0f32; n];
                 for i in 0..n {
-                    let m = material_from(&self.fs[i], h[i], slope_at(&h, nx, ny, step, i));
+                    let m = material_of(&self.fs[i], h[i], slope_at(&h, nx, ny, step, i));
                     kc[i] = (k_all as f32) * HARDNESS[m as usize] * (0.4 + 1.6 * self.fs[i].erosion) * (0.2 + 5.5 * (2.0 * self.fs[i].belt).min(1.0));
-                    rock[i] = if m == 2 { 1.0 } else { 0.0 };
+                    rock[i] = (m == 2) as u8;
                     uplift[i] = self.fs[i].belt * (UPLIFT_M * 2.0 * shape.mountain_height) as f32;
                 }
                 self.creep = (CREEP_BASE + CREEP_ROUGH * (1.0 - rug)) as f32 / self.cell_km2;
@@ -1033,8 +1056,8 @@ impl TerrainBuild {
             }
             Phase::Creep => {
                 let h: &mut [f32] = &mut self.h;
-                let h2: &mut [f32] = &mut self.h2;
-                let (rock, uplift, creep): (&[f32], &[f32], f32) = (&self.rock, &self.uplift, self.creep);
+                let h2: &mut [f32] = &mut self.cuts;
+                let (rock, uplift, creep): (&[u8], &[f32], f32) = (&self.rock, &self.uplift, self.creep);
                 // creep: soft diffusion over land, weaker on rock. Each cell reads only `h` and writes
                 // only its own `h2`, so it goes row by row over the cells in `order` (the same values
                 // as in flood order), with no bounds checks inside the grid.
@@ -1072,7 +1095,7 @@ impl TerrainBuild {
                             }
                         }
                         if wsum > 0.0 {
-                            h2[i] = h[i] + creep * (1.0 - 0.6 * rock[i]) * (sum / wsum - h[i]);
+                            h2[i] = h[i] + creep * (1.0 - 0.6 * rock[i] as f32) * (sum / wsum - h[i]);
                         }
                     }
                 }
@@ -1109,7 +1132,7 @@ impl TerrainBuild {
                 let mut mat = vec![0u8; n];
                 for i in 0..n {
                     let sl = slope_at(&self.h, nx, ny, step, i);
-                    let mut m = material_from(&self.fs[i], self.h[i], sl);
+                    let mut m = material_of(&self.fs[i], self.h[i], sl);
                     if self.h[i] > 0.0 && m != 2 && self.area[i] > RIVER_KM2 && sl < 0.02 {
                         m = 3;
                     }
