@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fickle speed bench</title>
+<style>
+  :root { --bg: #111; --fg: #ddd; --dim: #888; --line: #333; }
+  body { background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; margin: 0; padding: 16px; }
+  table { border-collapse: collapse; margin: 8px 0 16px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 2px 10px 2px 0; text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  .dim { color: var(--dim); }
+  button, input { font: inherit; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Fickle speed bench</h1>
+<p class="dim">Makes a world, steps it and times each part. Parameters in the address:
+<code>?sizes=96x60,128x80&amp;seed=21&amp;days=360&amp;wasm=fickle.wasm&amp;prof=fickle-prof.wasm&amp;auto=1</code>.
+The per-phase split needs <code>fickle-prof.wasm</code> (built with <code>./build-web.sh prof</code>).</p>
+<p><button id="go">Run</button> <span id="status" class="dim"></span></p>
+<div id="out"></div>
+<script src="bench.js"></script>
+</body>
+</html>

@@ -5,3 +5,7 @@ edition = "2021"
 
 [lib]
 path = "src/lib.rs"
+
+[features]
+# Time the phases in the browser build too (imports the page's clock as env.fk_clock_ms).
+prof = []

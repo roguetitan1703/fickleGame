@@ -1107,3 +1107,189 @@ pub fn verify_j(base: &dyn Fn() -> Options, mism: &mut u32) {
         );
     }
 }
+
+/// A fingerprint of every per-cell field, the books' pools, the wind, the ocean and the plant table:
+/// any change to a result shows here. Used to prove a speed change leaves the world bit for bit alone.
+pub fn fingerprint_all(wd: &World) -> u64 {
+    let mut h: u64 = 0xCBF2_9CE4_8422_2325;
+    let mut eat = |v: u64| {
+        h ^= v;
+        h = h.wrapping_mul(0x0000_0100_0000_01B3);
+    };
+    for v in [&wd.height, &wd.water, &wd.heat, &wd.moist, &wd.nutr, &wd.diss, &wd.gw, &wd.gdiss, &wd.bed, &wd.vapor, &wd.rain, &wd.lat, &wd.bio, &wd.burn, &wd.char] {
+        for x in v.iter() {
+            eat(x.to_bits() as u64);
+        }
+    }
+    for x in wd.plant.iter() {
+        eat(*x as u64);
+    }
+    for x in wd.mat.iter() {
+        eat(*x as u64);
+    }
+    for x in wd.fires.iter() {
+        eat(*x as u64);
+    }
+    for p in wd.book.pool.iter() {
+        eat(p.to_bits());
+    }
+    eat(wd.species.len() as u64);
+    eat(wd.tick);
+    eat(wd.sea_t.to_bits() as u64);
+    eat(wd.wind.0.to_bits() as u64);
+    eat(wd.wind.1.to_bits() as u64);
+    eat(wd.ledger.burnt);
+    eat(wd.ledger.mutations);
+    h
+}
+
+/// `fickle fp [--days N] [--threads N]`: for seeds 3 and 21 at 128 and 256 cells across, the land's
+/// fingerprint, the world's after it is made, and after N more days (default 720), with timings.
+pub fn fp(args: &[String]) {
+    use fickle_core::world::{PROF, PROF_NAMES};
+    use std::sync::atomic::Ordering::Relaxed;
+    let days: u64 = crate::arg(args, "--days", 720);
+    let seeds: Vec<u64> = crate::arg(args, "--seeds", String::from("3,21")).split(',').filter_map(|s| s.parse().ok()).collect();
+    let cells: Vec<usize> = crate::arg(args, "--sizes", String::from("128,256")).split(',').filter_map(|s| s.parse().ok()).collect();
+    for &seed in &seeds {
+        let o = Options { seed, ..crate::base(args) };
+        use fickle_core::terrain::{LAND_PROF, LAND_PROF_NAMES};
+        for p in LAND_PROF.iter() {
+            p.store(0, Relaxed);
+        }
+        let t0 = std::time::Instant::now();
+        let land = fickle_core::gen::land_for(seed, &fickle_core::gen::shape_of(&o.set));
+        let land_s = t0.elapsed().as_secs_f64();
+        let parts: Vec<String> = (0..7).map(|k| format!("{} {:.2}", LAND_PROF_NAMES[k], LAND_PROF[k].load(Relaxed) as f64 / 1e9)).collect();
+        println!("seed {:>3} land {:016x} built in {:.2}s ({})", seed, land.fingerprint(), land_s, parts.join(", "));
+        for &c in &cells {
+            let o = Options { seed, ..crate::base(args).sized(c) };
+            let t0 = std::time::Instant::now();
+            let mut wd = new_world(o);
+            let make_s = t0.elapsed().as_secs_f64();
+            let made = fingerprint_all(&wd);
+            for k in 0..16 {
+                PROF[k].store(0, Relaxed);
+            }
+            let t0 = std::time::Instant::now();
+            wd.run(days * wd.steps_per_year() / 360);
+            let secs = t0.elapsed().as_secs_f64();
+            let parts: Vec<String> = (0..16)
+                .filter(|&k| !PROF_NAMES[k].is_empty())
+                .map(|k| format!("{} {:.3}", PROF_NAMES[k], PROF[k].swap(0, Relaxed) as f64 / 1e6 / days as f64))
+                .collect();
+            println!(
+                "seed {:>3} {:>4}x{:<4} made {:016x} ({:.2}s warm-up and set-up)  +{}d {:016x}  {:.3} ms/day",
+                seed, wd.w, wd.h, made, make_s, days, fingerprint_all(&wd), secs * 1e3 / days as f64
+            );
+            println!("    ms/day by phase: {}", parts.join(", "));
+        }
+    }
+}
+
+/// `fickle land2km [--seeds 3,21]`: build the land on the 1 km grid and on a 2 km grid over the
+/// same extent (one thread each, timed), and compare the maps they give at 96, 128 and 256 cells
+/// across: share of cells whose land or sea differs, mean height difference, materials.
+pub fn land2km(args: &[String]) {
+    use fickle_core::gen::{footprint, shape_of};
+    use fickle_core::terrain::{TerrainBuild, GRID_NX, GRID_NY};
+    let seeds: Vec<u64> = crate::arg(args, "--seeds", String::from("3,21")).split(',').filter_map(|s| s.parse().ok()).collect();
+    let sh = shape_of(&crate::settings_of(args));
+    for &seed in &seeds {
+        let mut lands = Vec::new();
+        for k in [1usize, 2] {
+            let t0 = std::time::Instant::now();
+            let mut b = TerrainBuild::sized(seed, &sh, GRID_NX / k, GRID_NY / k);
+            b.step(f32::INFINITY);
+            let t = b.take().unwrap();
+            println!("seed {:>3} {} km grid ({}x{}): built in {:.2}s on one thread", seed, k, GRID_NX / k, GRID_NY / k, t0.elapsed().as_secs_f64());
+            lands.push(t);
+        }
+        for w in [96usize, 128, 256] {
+            let h = w * 5 / 8;
+            let (a, b) = (footprint(&lands[0], w, h), footprint(&lands[1], w, h));
+            let n = w * h;
+            let (mut flip, mut dh, mut dh_land, mut nland, mut mat, mut lake) = (0usize, 0.0f64, 0.0f64, 0usize, 0usize, 0.0f64);
+            let (mut land_a, mut land_b) = (0usize, 0usize);
+            for i in 0..n {
+                let (la, lb) = (a.height[i] > 0.0, b.height[i] > 0.0);
+                land_a += la as usize;
+                land_b += lb as usize;
+                if la != lb {
+                    flip += 1;
+                }
+                let d = (a.height[i] - b.height[i]).abs() as f64;
+                dh += d;
+                if la || lb {
+                    dh_land += d;
+                    nland += 1;
+                    if a.mat[i] != b.mat[i] {
+                        mat += 1;
+                    }
+                }
+                lake += (a.lake[i] - b.lake[i]) as f64;
+            }
+            println!(
+                "  {}x{}: land/sea differs {:.2}% of cells (land {:.1}% vs {:.1}%); mean |height diff| {:.1} m over all cells, {:.1} m over land; material differs on {:.1}% of land; mean lake depth diff {:+.3} m",
+                w, h, 100.0 * flip as f64 / n as f64, 100.0 * land_a as f64 / n as f64, 100.0 * land_b as f64 / n as f64, dh / n as f64, dh_land / nland.max(1) as f64, 100.0 * mat as f64 / nland.max(1) as f64, lake / n as f64
+            );
+        }
+    }
+}
+
+/// `fickle periods [--years N] [--cells W] [--seed S]`: the same world with water, air and life on
+/// different periods. For each, ms per day (one thread, by phase) and the yearly totals of the
+/// main flows and stocks over the last ten years, against the first configuration.
+pub fn periods(args: &[String]) {
+    use engine::*;
+    use fickle_core::world::{PROF, PROF_NAMES};
+    use std::sync::atomic::Ordering::Relaxed;
+    let seed: u64 = crate::arg(args, "--seed", 21);
+    let years: u64 = crate::arg(args, "--years", 30);
+    let configs: Vec<(u32, u32, u32)> = crate::arg(args, "--configs", String::from("1/1/4,1/1/7,1/1/8,2/1/4,1/2/4,2/2/8"))
+        .split(',')
+        .filter_map(|c| {
+            let v: Vec<u32> = c.split('/').filter_map(|x| x.parse().ok()).collect();
+            if v.len() == 3 { Some((v[0], v[1], v[2])) } else { None }
+        })
+        .collect();
+    let flows = [F_RAIN_LAND, F_EVAP_SEA, F_EVAP_FRESH, F_EVAP_SOIL, F_SOAK, F_SEA_DRAIN, F_DRAIN, F_BASEFLOW, F_SPRING, F_UPTAKE, F_DECAY, F_WEATHER, F_LEACH, F_TO_FLOOR, F_ASH];
+    let stocks = [W_STANDING, W_SOIL, W_GROUND, N_SOIL, N_LIVING];
+    let mut first: Option<Vec<f64>> = None;
+    for &(pw, pa, pl) in &configs {
+        let mut o = Options { seed, ..crate::base(args) };
+        o.set.period_water = pw as f32;
+        o.set.period_air = pa as f32;
+        o.set.period_life = pl as f32;
+        o.set.threads = 1.0;
+        let mut wd = new_world(o);
+        for p in PROF.iter() {
+            p.store(0, Relaxed);
+        }
+        let t0 = std::time::Instant::now();
+        wd.run(years * wd.steps_per_year());
+        let days = (years * 360) as f64;
+        let ms = t0.elapsed().as_secs_f64() * 1e3 / days;
+        let ph: Vec<String> = (0..16).filter(|&k| !PROF_NAMES[k].is_empty()).map(|k| format!("{} {:.3}", PROF_NAMES[k], PROF[k].load(Relaxed) as f64 / 1e6 / days)).collect();
+        let ys = &wd.book.years;
+        let last = &ys[ys.len().saturating_sub(10)..];
+        let mut vals = Vec::new();
+        for &f in &flows {
+            vals.push(last.iter().map(|y| y.flow(f)).sum::<f64>() / last.len() as f64);
+        }
+        for &s in &stocks {
+            vals.push(last.iter().map(|y| y.held(s)).sum::<f64>() / last.len() as f64);
+        }
+        let st = observe::stats(&mut wd);
+        vals.push(st.planted as f64);
+        vals.push(st.fresh as f64);
+        vals.push(wd.ledger.burnt as f64);
+        let names: Vec<&str> = flows.iter().map(|&f| FLOWS[f].name).chain(stocks.iter().map(|&s| STOCKS[s].name)).chain(["share of land planted (end)", "fresh water cells (end)", "cells burnt"]).collect();
+        println!("periods water {} air {} life {}: {:.3} ms/day on one thread ({})", pw, pa, pl, ms, ph.join(", "));
+        let base = first.get_or_insert_with(|| vals.clone()).clone();
+        for (k, n) in names.iter().enumerate() {
+            let d = if base[k] != 0.0 { (vals[k] - base[k]) / base[k].abs() * 100.0 } else { 0.0 };
+            println!("    {:<40} {:>14.6e}  {:+7.2}%", n, vals[k], d);
+        }
+    }
+}

@@ -4,6 +4,7 @@
 //! on any number of threads, which is what makes forking a world and sharing a world code possible.
 
 pub mod brush;
+pub mod clock;
 pub mod engine;
 pub mod flows;
 pub mod gen;

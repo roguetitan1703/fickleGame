@@ -462,3 +462,24 @@ pub extern "C" fn fk_hash(id: u32) -> f64 {
     eat(w.sea_t.to_bits());
     (h & 0x1F_FFFF_FFFF_FFFF) as f64
 }
+
+// ---- Timings, for web/bench.html (zero unless built with `--features prof`) ----
+
+/// Milliseconds spent so far: 0..16 the step's phases (`world::PROF_NAMES`), 16..24 the land
+/// build's pieces (`terrain::LAND_PROF_NAMES`).
+#[no_mangle]
+pub extern "C" fn fk_prof(k: u32) -> f64 {
+    use std::sync::atomic::Ordering::Relaxed;
+    let k = k as usize;
+    let ns = if k < 16 { fickle_core::world::PROF[k].load(Relaxed) } else if k < 24 { fickle_core::terrain::LAND_PROF[k - 16].load(Relaxed) } else { 0 };
+    ns as f64 / 1e6
+}
+
+/// Set every timing back to zero.
+#[no_mangle]
+pub extern "C" fn fk_prof_reset() {
+    use std::sync::atomic::Ordering::Relaxed;
+    for p in fickle_core::world::PROF.iter().chain(fickle_core::terrain::LAND_PROF.iter()) {
+        p.store(0, Relaxed);
+    }
+}

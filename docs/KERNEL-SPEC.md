@@ -13,10 +13,10 @@ the simulation: only + − × ÷, `sqrt`, and a cube root done by a fixed number
 ## 1. Chemistry, rolled per world
 
 ### 1.1 Elements and compounds
-- **8 elements**, e = 0..7. Each gets, from the world code: an own energy `h[e]`, and a share of
+- **8 elements** (a setting), e = 0..7. Each gets, from the world code: an own energy `h[e]`, and a share of
   the world's matter.
 - A symmetric table of **pair energies** `J[e][f]` (negative means the pair binds strongly).
-- **24 compounds.** A compound is a count of each element (0 to 3 of each, 2 to 6 atoms in all).
+- **48 compounds** (a setting; see 11.1). A compound is a count of each element (0 to 3 of each, 2 to 6 atoms in all).
   Rolled so that every element is in at least three compounds.
 - **Stored energy of a compound:** `H = Σ count[e]·h[e] + Σ over pairs count[e]·count[f]·J[e][f]`.
   Because H depends only on makeup, energy around any loop of reactions sums to zero. Nothing can
@@ -285,3 +285,115 @@ thing, without being told any of those words.
 - **Looking ahead is too dear to evolve.** Then tools never appear and the dish says so. That
   would be a finding about the cost model, to be argued, not patched.
 - **It works and is dull.** The recorder's curve of new things per century is the judge.
+
+## 10. What the plant trial taught (24 Nov 2026)
+
+A trial of plants with real bodies on the old engine (branch `plants`, parked, not merged) ran
+to a thousand years and was measured. Its lessons bind the kernel.
+
+- **Bodies do evolve from costs.** From under 1 m, canopies reached about 25 m in 300 years and
+  wood appeared unasked because tall stems do not pay without it. Then nothing changed for 700
+  years: one hill, climbed once. Height alone is not an open road.
+- **A cost that scales with a dial must be most of the bill, or the dial does nothing.** Gravity
+  changed height by 20%, then by 4% after other costs were added; the plants answered with more
+  or less wood instead. Fixed upkeep per kilogram and wind swamped the term that read gravity.
+  In the kernel every mechanical cost goes through weight × pull.
+- **Anything a living thing uses must leave a stock.** Growth used no water at all: wetness only
+  scaled it. Fires vanished and forests stood on dry land. In the kernel nothing is "scaled by"
+  a resource; it is taken, through the books.
+- **Without an absolute effect of warmth, adaptation erases climate.** A tree at −2 C on a
+  4,000 m peak grew as well as one in the tropics once its preferred temperature had drifted.
+  Reaction speed must depend on warmth for everything (section 1.2 does this).
+- **Selection inside one place makes noise, not kinds.** Letting each patch replace itself with
+  its own mutant gave 1,400 kinds in 1,300 groups. With two parents and pollen from nearby the
+  20 largest groups held 35 to 39% of the land. Kinds need mixing over distance and failure to
+  breed when far apart (section 2.4), and errors rare enough for mixing to keep up.
+- **A gain that only begins at a threshold cannot be evolved toward.** Roots never deepened
+  because groundwater paid nothing until almost reached. Every gain in the kernel must have a
+  slope from the first step.
+- **A real-world number charged on the wrong base starves the world.** Water per kilogram was a
+  figure for growth kept, charged on growth made; only 36% is kept. Units must say which.
+- **Expectations must be posed where the answer is not built in.** "Soil under tall stands is
+  dry" was measured where only wet ground has tall stands.
+
+## 11. Changes after the first dish (24 Nov 2026). These override the sections above.
+
+The first build ran. Books balanced and runs repeated exactly, but one world of the four tried
+could start both ways of life, its movers lived by eating the ground, light-feeders died out,
+generations took over a year each, and nothing chained two acts. The causes are in the design,
+not the building. Decisions, by the lead:
+
+### 11.1 Chemistry
+1. **Default is 8 elements and 48 compounds.** Measured: 8 with 24 gives about 2 reactions a world
+   and 70% of compounds inert; 8 with 48 gives 37 reactions and 84% of compounds linked. The
+   lead's guess of three compounds per element was wrong; it takes about six.
+2. **The ground is ash, not food.** Before life is placed, every reaction whose barrier is low
+   enough to run unaided at the world's usual warmth is run to exhaustion across the field. What
+   is left can only react with help.
+3. **Taking up never gives energy.** The pool energy of each element is set, per world, to the
+   highest energy per atom of any compound containing it. Take-up of a field compound therefore
+   costs energy or is free. Energy comes from three places only: light on catcher tissue; a
+   **Run** helper carrying out a reaction on what is in the lined part and keeping a share; and
+   breaking down tissue, which gives back a share of what it cost to build.
+4. **Vents.** Two cells of the dish steadily release the two reactants of the world's most
+   energetic helped-only reaction, a declared source in the books. This is the second free
+   income after light, and it is local.
+5. **Everything smells of itself.** Tissue has a small fixed readiness to go into the air, so
+   every living thing has a smell from its own formula and inclusions even in a world with no
+   airy compound.
+6. **Harshness must bite.** Its scale is tuned so one mouthful of an undisarmed harsh compound
+   does damage of about a fifth of a lining's thickness.
+
+### 11.2 Recipe
+7. **Every recipe has a fixed head:** one Brood block, the block of Needs, the block of Habits of
+   mind. Their numbers vary by copying error; the blocks cannot be lost or duplicated. The list
+   that follows holds only Part, Repeat, Helper and Sketch instructions.
+8. **A fifth copying error, rarest: a new instruction** of one of those four kinds with small
+   random values. Without it nothing can ever gain a kind of helper its ancestors lacked.
+9. **A fourth helper kind, Keep X in part P:** what is taken in and matches is laid down in that
+   part as an inclusion. This is how inclusions arise.
+10. **Helper upkeep is real:** an amount equal to the half-effect amount costs 5% of the upkeep of
+    the lining it sits in. Piling up copies then stops paying.
+11. **Bodies hold liquid:** a store in proportion to volume, lost through surface and by use.
+
+### 11.3 Mind
+12. **A ninth need: brood pressure,** rising when store is above the breeding level. With a mate,
+    breeding happens in a touch meeting between two ready, compatible bodies, and relieves it.
+13. **A tenth primitive act: move on.** Keep going, with drift, when nothing sensed is worth
+    going to. It has entries and is learned like any act.
+14. **The picture stores what happened to each need, not one number.** An entry's value is the
+    usual change in each of the nine levels. When choosing, those changes are weighed by how far
+    each need is from comfort now. "Worst need" leaves the key. A thing learned while calm then
+    applies when desperate, and a thing watched while calm applies when hungry.
+15. **Entries at several grains.** Each experience updates four entries: (act, part, full
+    features, held), (act, part, size and feel only, held), (act, part, held), (act). Lookup uses
+    the finest grain that has been tried at least three times, blended with the next coarser.
+    This is how "a thing like this" generalises.
+16. **Chains without planning.** After an act, the entry also takes on a discounted share of the
+    value of the best act known in the situation that resulted. Carrying a stone becomes worth
+    doing because striking with it became worth doing because eating what was inside is worth
+    doing, one link learned at a time. The two-acts-back credit of section 4.3 is dropped.
+17. **Looking ahead is a budget, not a depth.** A habit of mind gives a number of extra
+    imagined steps per decision; each costs a little nerve energy when used. From zero, each
+    added step can pay a little. (The old depth multiplied cost and paid nothing until a whole
+    chain existed: a threshold nothing could evolve across.)
+18. **Watching** writes the watched world change at all four grains and feeds rule 16, so a
+    watcher who already values the food values the act that exposes it.
+
+### 11.4 Dish
+19. **No limit on numbers.** Light, vents and elements are what limit life. The program stops
+    loudly above 50,000 living things, which would mean the limits are not working.
+20. **Pace.** Constants marked tune are set so the median generation is at most 20 days for
+    light-feeders and 30 for movers. Aging by creeping upkeep is the lever, not a lifespan.
+21. **Cost.** A thing with no mover and no nerve makes no decisions and must cost almost
+    nothing. Target: 3 microseconds per living thing per hour on average.
+22. **Starting recipes** are found the way the first build ended up doing it, and that is now the
+    method: single-part things grown by the game's own copying errors, selected first on young
+    made, then on readiness to breed, then on energy gained per weight.
+23. **Proofs 1 and 2 run to generation 100**, proof 9 to 300. Proof 3a compares the share of
+    meetings after which discomfort fell only among meetings made while the creature's needs
+    were at a like level, early life against late.
+
+### 11.5 Still accepted from the first build
+One living formula per world with a build cost per tissue; breaking when one strike's depth
+passes the thickness; the frame as the hard tissue; mating without a special act.

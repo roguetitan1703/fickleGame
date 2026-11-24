@@ -8,3 +8,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 fickle-core = { path = "../core" }
+
+[features]
+prof = ["fickle-core/prof"]
