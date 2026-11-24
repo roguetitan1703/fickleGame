@@ -67,7 +67,7 @@ settings! {
     insol_lat: "x", 0.60, 0.0, 1.5, "Extra sunlight from pole to equator as a share of the sun dial.";
     eq_base: "C", -15.0, -40.0, 10.0, "Settling temperature with no sunlight at sea level.";
     eq_sun: "C", 45.0, 10.0, 80.0, "Degrees of settling temperature per unit of sunlight.";
-    lapse: "C/m", 0.01833, 0.004, 0.03, "Cooling with height above the sea (real air: about 0.0065).";
+    lapse: "C/m", 0.0065, 0.004, 0.03, "Cooling with height above the sea (the real rate; it was 0.01833 until step 3).";
     season_amp: "C", 11.0, 0.0, 30.0, "Summer-to-mean temperature swing at tilt 1, before the latitude cut.";
     season_lat: "x", 0.6, 0.0, 1.0, "How much weaker the seasons are at the equator than at the pole.";
     settle_land: "/day", 0.04, 0.005, 0.5, "Share of the gap to the settling temperature closed per day on land.";
