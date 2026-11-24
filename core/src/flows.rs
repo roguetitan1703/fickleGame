@@ -32,7 +32,7 @@ pub fn water_substeps(c: &Ctx) -> u32 {
     let s = c.s();
     let k = s.level_spread * c.dt_water / (c.cell_m * c.cell_m);
     let mob = s.river_speed * c.dt_water / c.cell_m;
-    ((k / 0.25).ceil().max((mob / 1.0).ceil()).max(1.0)) as u32
+    ((k / 0.25).ceil().max((mob / s.run_share_max).ceil()).max(1.0)) as u32
 }
 
 /// Sub-steps for the wind so that air never moves more than nine tenths of a cell per sub-step.
@@ -340,8 +340,10 @@ pub fn turn_wind(wd: &mut World) {
         return;
     }
     let (mut wx, mut wy) = wd.wind;
-    let r0 = randf(wd.seed, Purpose::Wind, 0, wd.tick, 0);
-    let r1 = randf(wd.seed, Purpose::Wind, 0, wd.tick, 1);
+    // Keyed by the day, not the step, so the same world at a different step length has the same weather.
+    let day = wd.day().round() as u64;
+    let r0 = randf(wd.seed, Purpose::Wind, 0, day, 0);
+    let r1 = randf(wd.seed, Purpose::Wind, 0, day, 1);
     wx += (r0 - 0.5) * s.wind_jitter + (wd.prevailing.0 - wx) * s.wind_pull;
     wy += (r1 - 0.5) * s.wind_jitter + (wd.prevailing.1 - wy) * s.wind_pull;
     let total = wx.abs() + wy.abs();

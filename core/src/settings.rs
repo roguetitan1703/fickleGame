@@ -71,6 +71,7 @@ settings! {
     freeze: "C", -1.0, -5.0, 2.0, "Standing water colder than this is ice or snow.";
     level_spread: "m2/day", 4000000.0, 10000.0, 40000000.0, "How fast standing water levels out between neighbours.";
     river_speed: "m/day", 4000.0, 100.0, 100000.0, "Farthest standing water travels in a day (real rivers: about 80000).";
+    run_share_max: "share", 1.0, 0.05, 1.0, "Most of a cell's water that may leave in one water sub-step; smaller is more accurate and slower.";
     ice_creep: "x", 0.04, 0.0, 1.0, "Ice and snow move at this share of the liquid rate.";
     ice_stays: "m", 0.4, 0.0, 5.0, "Depth of ice that stays where it fell; only the part above slides.";
     sea_margin: "m", 12.0, 0.0, 200.0, "Ground this far below sea level counts as open sea, held level by the ocean.";
