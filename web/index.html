@@ -400,7 +400,7 @@ const bay=(x,y)=>BAY[(x&3)|(y&3)<<2];
 // Surface keys: 0..7 ground (material*2 + wet), 8..10 open water shallow/mid/deep, 11 ice.
 const isWater=k=>k>=8;
 const WATER_MIN=0.004,RAIN_MIN=0.002;
-const STEP_H=0.06,NO_STEP=-32768; // one height step, in the units of fk_field 0 (height above sea)
+const STEP_H=0.06; // one height step, in the units of fk_field 0 (height above sea)
 const LIGHT_K=9; // slope shading strength (A)
 // Higher things sit nearer the eye: a land cell's contents are drawn this many art pixels higher.
 const liftPx=(A,step)=>step<=0||A<8?0:A===16?Math.min(step,8):Math.min(step,8)>>1;
@@ -430,14 +430,18 @@ function startCompose(v,R,clock){
     else if(!frozen&&wat>WATER_MIN)key[i]=wat<0.03?8:wat<0.15?9:10;
     else key[i]=mat*2;
     snow[i]=frozen&&key[i]!==11&&wat>0.0015?Math.min(1,(wat-0.0015)/0.0045):0}
-  // Wet ground: soil, sand and clay drop one step only when soaked and within a cell of open
-  // water. Rock never darkens.
-  for(let i=0;i<n;i++){const k=key[i];if(k>=8||k>>1===2||MO[i]<=0.97)continue;const x=i%fw,y=i/fw|0;let near=false;
-    for(let dy=-1;dy<=1&&!near;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=fw||yy>=fh)continue;const kk=key[yy*fw+xx];if(kk>=8&&kk<11){near=true;break}}
-    if(near)key[i]=k|1}
-  // Height steps: land (and ice lying on land) stands at floor(height above sea / STEP_H); water has none.
-  const stp=new Int16Array(n).fill(NO_STEP),lf=new Uint8Array(n);
-  for(let i=0;i<n;i++)if(key[i]<8||(key[i]===11&&HT[i]>0)){stp[i]=Math.floor(HT[i]/STEP_H);lf[i]=liftPx(A,stp[i])}
+  // Puddles: a thin sheet of standing water, between a third of the water threshold and the threshold.
+  const pud=new Uint8Array(n);
+  for(let i=0;i<n;i++){const wat=F[i*NF+8];if(key[i]<8&&F[i*NF+9]>=FREEZE&&wat>WATER_MIN/3&&wat<=WATER_MIN)pud[i]=1}
+  // Height steps. Land stands at floor(height above sea / STEP_H). Standing water (lake, river, pond,
+  // and ice on it) has a surface at ground height plus depth and is stepped and lifted the same way.
+  // The sea (ground at or below sea level) stays at lift 0; for comparing cliffs it counts as step 1,
+  // so a beach of one step is not a cliff.
+  const stp=new Int16Array(n),lf=new Uint8Array(n),sea=new Uint8Array(n);
+  for(let i=0;i<n;i++){
+    if(key[i]<8){stp[i]=Math.floor(HT[i]/STEP_H);lf[i]=liftPx(A,stp[i])}
+    else if(HT[i]<=0){sea[i]=1;stp[i]=1}
+    else{stp[i]=Math.floor((HT[i]+F[i*NF+8])/STEP_H);lf[i]=liftPx(A,stp[i])}}
   const wf=Math.floor(clock*4),R0=ART.ramps,WR=[R0.shallow,R0.mid,R0.deep];
   const surf=(k,gx,gy)=>{const hsh=h2(gx,gy,1);
     if(k<8){const r=R0[MATN[k>>1]];return tileFor(MATN[k>>1],L,hsh,k&1?wetRamp(r):r,0)}
@@ -455,7 +459,7 @@ function startCompose(v,R,clock){
     const low=!TALL[fm];
     if(low||L==='c'){turfV[i]=Math.min(1,cover*1.6);turfT[i]=tileFor('turf',L,h2(gx,gy,90),ramp,0)}
     if(!low&&L==='m'){canV[i]=Math.min(1,cover*2.2);canT[i]=tileFor(fm==='broadleaf'?'canopy':fm==='conifer'?'needle':'scrub',L,h2(gx,gy,91),ramp,0)}}
-  return{v,R,A,L,BW,BH,x0,y0,x1,y1,fx0,fy0,fx1,fy1,fw,F,RA,key,stp,lf,HT,fh:new Uint8Array(n),snow,snowv,char,ct,turfV,turfT,canV,canT,ctw:new Array(n),surf,wf,ff:Math.floor(clock*8),row:y0,t0:performance.now(),work:0};
+  return{v,R,A,L,BW,BH,x0,y0,x1,y1,fx0,fy0,fx1,fy1,fw,F,RA,key,stp,lf,sea,pud,MO,HT,fh:new Uint8Array(n),snow,snowv,char,ct,turfV,turfT,canV,canT,ctw:new Array(n),surf,wf,ff:Math.floor(clock*8),row:y0,t0:performance.now(),work:0};
 }
 function runCompose(J,budget){
   const t0=performance.now();
@@ -501,18 +505,16 @@ function groundRow(J,gy){
             src=pick===k?c:pick===k1?cH:pick===k2?cV:cD;
             // Snow-covered land meeting ice: ice takes the edge, so no bare ground shows between them.
             if(other===11&&pick<8&&J.snow[src]>0){pick=11;src=key[c]===11?c:key[cH]===11?cH:key[cV]===11?cV:cD}
-            // land meeting open water is darkened, as wet ground, along the shore
-            if(other>=8&&other<11&&pick<8&&share>0.12){if(!ctw[src])ctw[src]=surf(pick|1,J.fx0+src%J.fw,J.fy0+(src/J.fw|0));const t=ctw[src];if(t){buf[row+bx+lx]=t.px[ly*t.w+lx];lay[row+bx+lx]=0;continue}}
           }
           const t=ct[src];if(t){const p=t.px[ly*t.w+lx];if(p)buf[row+bx+lx]=p}lay[row+bx+lx]=pick>=8?3:0}}}
   }
   // Foam: an authored strip along each side of open water that touches land, turned to face it.
   for(let gx=x0;gx<x1;gx++){
-    const k=key[at(J,gx,gy)];if(k<8||k>10)continue;const bx=(gx-x0)*A,by=(gy-y0)*A;
+    const k=key[at(J,gx,gy)];if(k<8||k>10)continue;const bx=(gx-x0)*A,by=(gy-y0)*A-J.lf[at(J,gx,gy)];
     for(let s=0;s<4;s++){const nk=key[at(J,gx+[0,0,-1,1][s],gy+[-1,1,0,0][s])];if(nk>=8)continue;
       const f=tileFor('foam',J.L,h2(gx,gy,60+s),R0.shallow,J.wf>>1);if(!f)continue;
       for(let r=0;r<f.h;r++)for(let q=0;q<f.w&&q<A;q++){const p=f.px[r*f.w+q];if(!p)continue;
-        const lx=s===0?q:s===1?A-1-q:s===2?r:A-1-r,ly=s===0?r:s===1?A-1-r:s===2?A-1-q:q;buf[(by+ly)*BW+bx+lx]=p}}
+        const lx=s===0?q:s===1?A-1-q:s===2?r:A-1-r,ly=s===0?r:s===1?A-1-r:s===2?A-1-q:q;if(by+ly>=0&&by+ly<J.BH)buf[(by+ly)*BW+bx+lx]=p}}
   }
   // Turf over the ground where low plants grow; at map level, canopy over that where tall ones do.
   const near=(V,gx)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(V[at(J,gx+dx,gy+dy)]>0)return true;return false};
@@ -523,18 +525,33 @@ function groundRow(J,gy){
   for(let gx=x0;gx<x1;gx++){const c=at(J,gx,gy);if(key[c]>=8)continue;
     let any=false;for(let dy=-1;dy<=1&&!any;dy++)for(let dx=-1;dx<=1;dx++)if(J.char[at(J,gx+dx,gy+dy)]>0){any=true;break}
     if(!any)continue;const t=tileFor('scorch',J.L,h2(gx,gy,3),R0.ash,0);if(t)smooth(J,t,gx,gy,J.char,false)}
+  // Puddles: the shallow-water tile over the ground by ordered dither at mix 0.35.
+  for(let gx=x0;gx<x1;gx++){const c=at(J,gx,gy);if(!J.pud[c])continue;
+    const t=surf(8,gx,gy);if(!t)continue;const bx=(gx-x0)*A,by=(gy-y0)*A-J.lf[c],ox=x0*A,oy=y0*A;
+    for(let ly=0;ly<A;ly++){const Y=by+ly;if(Y<0||Y>=J.BH)continue;
+      for(let lx=0;lx<A;lx++){const XX=bx+lx,i=Y*BW+XX;if(BAY[((XX+ox)&3)|((Y+oy)&3)<<2]>=.35)continue;
+        const p=t.px[(ly%t.h)*t.w+(lx%t.w)];if(p){buf[i]=p;lay[i]=3}}}}
   // Shade by slope and altitude (ground and turf alike): a face looking at the light (upper left) is
   // one ramp step lighter, one looking away one step darker, by ordered dither. High ground is lighter.
-  if(A>=8)for(let gx=x0;gx<x1;gx++){
-    const c=at(J,gx,gy);if(key[c]>=8||J.stp[c]===NO_STEP)continue;
-    const H=J.HT,hh=i=>Math.max(0,H[i]),st=J.stp[c],B=st>=9?.5:st>=5?.25:0,
+  // Damp ground (soil moisture over 0.6, not rock) and the bank beside water of the same height are
+  // one step darker by a second dither. Together never more than one step darker.
+  const band=A>=16?3:A>=8?2:1;
+  for(let gx=x0;gx<x1;gx++){
+    const c=at(J,gx,gy);if(key[c]>=8)continue;
+    const H=J.HT,hh=i=>Math.max(0,H[i]),st=J.stp[c];let light=0,dark=0;
+    if(A>=8){const B=st>=9?.5:st>=5?.25:0,
       sl=hh(at(J,gx-1,gy))+hh(at(J,gx,gy-1))-hh(at(J,gx+1,gy))-hh(at(J,gx,gy+1)),
       a=sl<0?clamp(-sl*LIGHT_K,0,.75):-clamp(sl*LIGHT_K,0,.75),net=B+a;
-    if(net>-.06&&net<.06)continue;
-    const light=net>0?Math.min(1,net):0,dark=net<0?-net:0,bx=(gx-x0)*A,by=(gy-y0)*A-J.lf[c],ox=x0*A,oy=y0*A;
+      if(net>=.06)light=Math.min(1,net);else if(net<=-.06)dark=-net}
+    const mo=J.MO[c],damp=(key[c]>>1)!==2&&mo>.6?clamp((mo-.6)*1.5,0,.5):0;
+    const sh=[-1,1,0,0].map((dx,q)=>{const m=at(J,gx+dx,gy+[0,0,-1,1][q]);return key[m]>=8&&(J.sea[m]?st<=1:J.stp[m]===st)});
+    if(!light&&!dark&&!damp&&!sh[0]&&!sh[1]&&!sh[2]&&!sh[3])continue;
+    const bx=(gx-x0)*A,by=(gy-y0)*A-J.lf[c],ox=x0*A,oy=y0*A;
     for(let ly=0;ly<A;ly++){const Y=by+ly;if(Y<0||Y>=J.BH)continue;
       for(let lx=0;lx<A;lx++){const XX=bx+lx,i=Y*BW+XX;if(lay[i]===3)continue;const m=SHADE.get(buf[i]);if(!m)continue;
-        const r=BAY[((XX+ox)&3)|((Y+oy)&3)<<2];if(r<light)buf[i]=m[1];else if(r<dark)buf[i]=m[0]}}
+        const near=(sh[0]&&lx<band)||(sh[1]&&A-1-lx<band)||(sh[2]&&ly<band)||(sh[3]&&A-1-ly<band),dp=near?.5:damp;
+        const r=BAY[((XX+ox)&3)|((Y+oy)&3)<<2];
+        if(r<dark||(dp>0&&BAY[((XX+ox+2)&3)|((Y+oy+1)&3)<<2]<dp))buf[i]=m[0];else if(r<light)buf[i]=m[1]}}
   }
 }
 /* Height. Where a land cell stands below the land cell on its north side, the lower cell shows a cliff
@@ -549,29 +566,33 @@ function faceRow(J,gy){
     const X=vert?X0:X0+q%t.w,Y=vert?Y0+q:Y0+((q/t.w)|0);if(X<0||X>=BW||Y<0||Y>=BH||(from&&vert&&q<from))continue;buf[Y*BW+X]=p;lay[Y*BW+X]=4}};
   const dark=(X,Y,col)=>{if(X<0||X>=BW||Y<0||Y>=BH||((X+Y)&1)||lay[Y*BW+X]>=3)return;buf[Y*BW+X]=col};
   for(let gx=x0;gx<x1;gx++){
-    const c=at(J,gx,gy),s=stp[c],land=s!==NO_STEP,n=at(J,gx,gy-1),sn=stp[n];
+    const c=at(J,gx,gy),s=stp[c],wat=key[c]>=8,n=at(J,gx,gy-1),sn=stp[n],nsea=J.sea[n];
     const bx=(gx-x0)*A,by=(gy-y0)*A,top=by-lf[c];
     // The face under the cell to the north: from that cell's lifted bottom edge, the larger of the
     // steps' drop and the gap lifting opens. A water cell below gets only the gap (the shore cliff).
     let H=0,d=0;
-    if(sn!==NO_STEP&&gy>J.fy0){
-      d=land?(sn>s?Math.min(3,sn-s):0):Math.max(0,Math.min(3,sn-1));H=Math.max(d*per,lf[n]-lf[c]);H=Math.min(H,A+lf[n]-lf[c]);
+    if(!nsea&&gy>J.fy0){
+      d=sn>s?Math.min(3,sn-s):0;H=Math.max(d*per,lf[n]-lf[c]);H=Math.min(H,A+lf[n]-lf[c]);
+      // Water south of water has no bank: its surface just carries on, so the gap that lifting opens is
+      // filled with the water below (a gently sloping sheet of water steps down without ledges).
+      if(wat&&key[n]>=8){const g=lf[n]-lf[c],t=J.ct[c];H=0;d=0;
+        if(g>0&&t)for(let r=0;r<g;r++)for(let q=0;q<A;q++){const p=t.px[(r%t.h)*t.w+q%t.w],X=bx+q,Y=by-lf[n]+r;if(p&&X<BW&&Y>=0&&Y<BH){buf[Y*BW+X]=p;lay[Y*BW+X]=3}}}
       if(H>0){const rp=ramp(n),hh=h2(gx,gy,100),y0f=by-lf[n];
         for(let r=0;r<H;r++){const t=tileFor('cliff',L,hh+((r/per)|0),rp,0);if(!t)continue;const tr=r%t.h;
           for(let q=0;q<t.w;q++){const p=t.px[tr*t.w+q];if(!p)continue;const X=bx+q,Y=y0f+r;if(X<0||X>=BW||Y<0||Y>=BH)continue;buf[Y*BW+X]=p;lay[Y*BW+X]=4}}
         // Shore cliff: the foam sits at the foot of a face that stands over open water.
-        if(!land&&key[c]<11){const f=tileFor('foam',L,h2(gx,gy,60),R0.shallow,J.wf>>1);
+        if(wat&&key[c]<11){const f=tileFor('foam',L,h2(gx,gy,60),R0.shallow,J.wf>>1);
           if(f)for(let r=0;r<f.h;r++)for(let q=0;q<f.w&&q<A;q++){const p=f.px[r*f.w+q],X=bx+q,Y=y0f+H+r;if(!p||X>=BW||Y<0||Y>=BH||lay[Y*BW+X]!==3)continue;buf[Y*BW+X]=p}}
         // shadow thrown by the cliff on the ground below and to its right (not at map level)
         if(d&&L!=='m'){const len=d*(A===16?4:2),off=d*(A===16?2:1),col=PX[ramp(c)[0]],ys=y0f+H;
           for(let r=0;r<len;r++)for(let q=0;q<A;q++)dark(bx+q+off,ys+r,col)}}}
-    if(!land)continue;
-    const fhIn=Math.max(0,H-(lf[n]-lf[c]));J.fh[c]=sn!==NO_STEP?Math.min(255,H>0?fhIn:0):0;
+    if(wat)continue;
+    const fhIn=Math.max(0,H-(lf[n]-lf[c]));J.fh[c]=!nsea?Math.min(255,H>0?fhIn:0):0;
     const sl=stp[at(J,gx-1,gy)],sr=stp[at(J,gx+1,gy)],rp=ramp(c);
-    if((sn!==NO_STEP?sn<s:s>=2)&&gy>J.fy0){const t=tileFor('rim',L,h2(gx,gy,101),rp,0);if(t)put(t,bx,top,false,0)}
-    if(sl!==NO_STEP?sl<s:s>=2){const t=tileFor('rim',L,h2(gx,gy,102),rp,0);if(t)put(t,bx,top,true,J.fh[c]);
-      if(L!=='m'&&sl!==NO_STEP){const w=Math.min(3,s-sl)*(A===16?4:2),col=PX[rp[0]];for(let r=J.fh[c];r<A;r++)for(let q=1;q<=w;q++)dark(bx+q,top+r,col)}}
-    if(L==='g'&&(sr!==NO_STEP?sr<s:s>=2)){const t=tileFor('side',L,h2(gx,gy,103),rp,0);if(t)put(t,bx+A-1,top,true,J.fh[c])}
+    if(sn<s&&gy>J.fy0){const t=tileFor('rim',L,h2(gx,gy,101),rp,0);if(t)put(t,bx,top,false,0)}
+    if(sl<s){const t=tileFor('rim',L,h2(gx,gy,102),rp,0);if(t)put(t,bx,top,true,J.fh[c]);
+      if(L!=='m'&&!J.sea[at(J,gx-1,gy)]){const w=Math.min(3,s-sl)*(A===16?4:2),col=PX[rp[0]];for(let r=J.fh[c];r<A;r++)for(let q=1;q<=w;q++)dark(bx+q,top+r,col)}}
+    if(L==='g'&&sr<s){const t=tileFor('side',L,h2(gx,gy,103),rp,0);if(t)put(t,bx+A-1,top,true,J.fh[c])}
   }
 }
 // An opaque cover tile (turf, canopy) over the ground of one cell. The amount V is read between the
@@ -863,8 +884,8 @@ const artSize=()=>STEPS[S.zi]<8?4:STEPS[S.zi]<16?8:16;
 function liftAt(id,x,y){
   if(x<0||y<0||x>=S.W||y>=S.H)return 0;const A=artSize();if(A<8)return 0;
   const h=field(id,0,x,y,1,1)[0],w=field(id,1,x,y,1,1)[0],t=field(id,2,x,y,1,1)[0],fr=t<FREEZE;
-  if(fr?w>0.03&&h<=0:!fr&&w>WATER_MIN)return 0;
-  return liftPx(A,Math.floor(h/STEP_H));
+  const wl=fr?w>0.03:w>WATER_MIN;
+  return liftPx(A,Math.floor((wl?(h>0?h+w:0):h)/STEP_H)); // water: its surface, ground plus depth; sea 0
 }
 // Pointer to cell. Cells are drawn lifted, so test the cell under the pointer and the two below it
 // and take the nearest whose lifted rectangle holds the point; the returned position is in that cell.
