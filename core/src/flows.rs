@@ -73,7 +73,9 @@ fn cover(c: &Ctx, i: usize) -> f32 {
 /// streams where the water table stands above them, and comes out as springs where it stands above
 /// the ground. A cell part way between land and sea does each in proportion.
 pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
-    let s = c.s();
+    // A copy of the settings: read through the shared pointer, every setting would be loaded again
+    // after each write to the map (the compiler cannot tell they do not overlap).
+    let s = &c.s().clone();
     let acc = c.acc(band);
     let dt = c.dt_water;
     let nc_hold = s.nutr_hold_depth;
@@ -81,6 +83,7 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
     // before the step (`World::refresh_sea`), only when the ground or the sea had changed.
     for i in y0 * c.w..y1 * c.w {
         let hold_w = c.sea_hold(i);
+        let ar = c.area_of.r(i) as usize;
         let m = c.mat.r(i) as usize;
         let (base, room) = c.gw_base(i);
         let depth = c.gw_depth[m];
@@ -88,15 +91,15 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
             // The sea dissolves what the ground under it weathers, and it settles on the sea floor.
             let l = c.nutr.r(i) * share(s.leach, dt) * hold_w;
             if l > 0.0 {
-                c.mv(acc, F_LEACH, i, l);
+                c.mv_in(acc, ar, F_LEACH, i, l);
             }
             let d = c.diss.r(i) * hold_w;
             if d > 0.0 {
-                c.mv(acc, F_TO_FLOOR, i, d);
+                c.mv_in(acc, ar, F_TO_FLOOR, i, d);
             }
             let gd = c.gdiss.r(i) * hold_w;
             if gd > 0.0 {
-                c.mv(acc, F_GW_TO_FLOOR, i, gd);
+                c.mv_in(acc, ar, F_GW_TO_FLOOR, i, gd);
             }
             let want = (c.sea - c.height.r(i)).max(0.0);
             let have = c.water.r(i);
@@ -105,16 +108,16 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
                 c.trace_sea.add(i, -d);
             }
             if d > 0.0 {
-                c.mv(acc, F_SEA_FILL, i, d);
+                c.mv_in(acc, ar, F_SEA_FILL, i, d);
             } else if d < 0.0 {
-                c.mv(acc, F_SEA_DRAIN, i, -d);
+                c.mv_in(acc, ar, F_SEA_DRAIN, i, -d);
             }
             let gwant = room * (c.sea - base).clamp(0.0, depth);
             let gd = (gwant - c.gw.r(i)) * hold_w;
             if gd > 0.0 {
-                c.mv(acc, F_SEA_GW_IN, i, gd);
+                c.mv_in(acc, ar, F_SEA_GW_IN, i, gd);
             } else if gd < 0.0 {
-                c.mv(acc, F_SEA_GW_OUT, i, -gd);
+                c.mv_in(acc, ar, F_SEA_GW_OUT, i, -gd);
             }
         }
         let land = 1.0 - hold_w;
@@ -131,7 +134,7 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
         let wat = c.water.r(i);
         let l = c.nutr.r(i) * share(s.leach, dt) * ramp(wat, 0.0, s.leach_depth) * thaw * land;
         if l > 0.0 {
-            c.mv(acc, F_LEACH, i, l);
+            c.mv_in(acc, ar, F_LEACH, i, l);
         }
         let d = c.diss.r(i);
         if d > 0.0 {
@@ -144,15 +147,15 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
             };
             if st > 0.0 {
                 if wat <= 0.0 {
-                    c.mv(acc, F_DRY_LEAVE, i, st);
+                    c.mv_in(acc, ar, F_DRY_LEAVE, i, st);
                 } else {
                     // Under deep water it is laid down on the lake bed, not in the soil.
                     let deep = ramp(wat, 0.75 * s.bed_depth, 1.25 * s.bed_depth);
                     if deep < 1.0 {
-                        c.mv(acc, F_SETTLE, i, st * (1.0 - deep));
+                        c.mv_in(acc, ar, F_SETTLE, i, st * (1.0 - deep));
                     }
                     if deep > 0.0 {
-                        c.mv(acc, F_TO_BED, i, st * deep);
+                        c.mv_in(acc, ar, F_TO_BED, i, st * deep);
                     }
                 }
             }
@@ -163,7 +166,7 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
             let shallow = 1.0 - ramp(wat, 0.75 * s.bed_depth, 1.25 * s.bed_depth);
             let r = b * share(s.bed_return, dt) * shallow;
             if r > 0.0 {
-                c.mv(acc, F_BED_RETURN, i, r);
+                c.mv_in(acc, ar, F_BED_RETURN, i, r);
             }
         }
 
@@ -178,9 +181,9 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
             let sk = wat.min(k * dt).min(space + pass) * land;
             if sk > 0.0 {
                 let dk = c.diss.r(i) * (sk / wat);
-                c.mv(acc, F_SOAK, i, sk);
+                c.mv_in(acc, ar, F_SOAK, i, sk);
                 if dk > 0.0 {
-                    c.mv(acc, F_DISS_SOAK, i, dk);
+                    c.mv_in(acc, ar, F_DISS_SOAK, i, dk);
                 }
             }
         }
@@ -195,11 +198,11 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
             let over = (mo - 1.0).max(0.0) * hold;
             let dr = excess.min(gw_left).min(pace.max(over));
             if dr > 0.0 {
-                c.mv(acc, F_DRAIN, i, dr);
+                c.mv_in(acc, ar, F_DRAIN, i, dr);
                 // The water draining through takes a share of the soil's nutrients with it.
                 let ln = c.nutr.r(i).max(0.0) * saturating(dr, nc_hold);
                 if ln > 0.0 {
-                    c.mv(acc, F_LEACH_DOWN, i, ln);
+                    c.mv_in(acc, ar, F_LEACH_DOWN, i, ln);
                 }
             }
         }
@@ -225,12 +228,12 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
             if out > 0.0 {
                 let gn = c.gdiss.r(i) * (out / g);
                 if table > ground_h {
-                    c.mv(acc, F_SPRING, i, out);
+                    c.mv_in(acc, ar, F_SPRING, i, out);
                 } else {
-                    c.mv(acc, F_BASEFLOW, i, out);
+                    c.mv_in(acc, ar, F_BASEFLOW, i, out);
                 }
                 if gn > 0.0 {
-                    c.mv(acc, F_GW_EMERGE, i, gn);
+                    c.mv_in(acc, ar, F_GW_EMERGE, i, gn);
                 }
             }
         }
@@ -296,7 +299,9 @@ fn around(w: usize, h: usize, x: usize, y: usize, i: usize, off: &[isize; 8]) ->
 /// total sent, total dissolved sent and dissolved share in `wsum`, so `run_in` reads neighbours'
 /// outflows from contiguous rows.
 pub fn run_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
-    let s = c.s();
+    // A copy of the settings: read through the shared pointer, every setting would be loaded again
+    // after each write to the map (the compiler cannot tell they do not overlap).
+    let s = &c.s().clone();
     let n = c.n();
     let dt = c.dt_water / c.water_sub as f32;
     let k = s.level_spread * dt / (c.cell_m * c.cell_m);
@@ -317,21 +322,44 @@ pub fn run_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
             let kk = k * (thaw + ice * s.ice_creep);
             let movable = (thaw * wa + ice * s.ice_creep * (wa - s.ice_stays).max(0.0)) * mob;
             let hi = c.height.r(i);
-            let (js, ok) = around(w, h, x, y, i, &off);
             let mut want = [0.0f32; 8];
-            for d in 0..8 {
-                if ok & (1 << d) == 0 {
-                    continue;
+            if x > 0 && y > 0 && x + 1 < w && y + 1 < h {
+                // Inside the map (most cells): the same, with every neighbour read straight.
+                macro_rules! to {
+                    ($d:expr) => {{
+                        let j = (i as isize + off[$d]) as usize;
+                        if c.open.r(j) == 0 {
+                            let drop = (hi - c.height.r(j)) + (wa - c.water.r(j));
+                            if drop > 0.0 {
+                                want[$d] = kk * W8[$d] * drop;
+                            }
+                        }
+                    }};
                 }
-                let j = js[d];
-                if c.open.r(j) != 0 {
-                    continue;
-                }
-                // Ground and water are compared separately, so the drop keeps the precision of the
-                // water depths instead of the rounding of a surface hundreds of metres up.
-                let drop = (hi - c.height.r(j)) + (wa - c.water.r(j));
-                if drop > 0.0 {
-                    want[d] = kk * W8[d] * drop;
+                to!(0);
+                to!(1);
+                to!(2);
+                to!(3);
+                to!(4);
+                to!(5);
+                to!(6);
+                to!(7);
+            } else {
+                let (js, ok) = around(w, h, x, y, i, &off);
+                for d in 0..8 {
+                    if ok & (1 << d) == 0 {
+                        continue;
+                    }
+                    let j = js[d];
+                    if c.open.r(j) != 0 {
+                        continue;
+                    }
+                    // Ground and water are compared separately, so the drop keeps the precision of the
+                    // water depths instead of the rounding of a surface hundreds of metres up.
+                    let drop = (hi - c.height.r(j)) + (wa - c.water.r(j));
+                    if drop > 0.0 {
+                        want[d] = kk * W8[d] * drop;
+                    }
                 }
             }
             let total = sum8(&want);
@@ -368,8 +396,42 @@ pub fn run_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
             if c.open.r(i) != 0 {
                 continue;
             }
-            let (js, ok) = around(w, h, x, y, i, &off);
+            let border = c.area_inner.r(i) == 0;
             let (mut iw, mut id) = ([0.0f32; 8], [0.0f32; 8]);
+            if !border && x > 0 && y > 0 && x + 1 < w && y + 1 < h {
+                // Inside the map and inside one area (most cells): the same sums with every
+                // neighbour read straight, and nothing to write in the books.
+                macro_rules! from {
+                    ($d:expr) => {{
+                        let j = (i as isize + off[$d]) as usize;
+                        if c.wsum.r(j) > 0.0 {
+                            let f = c.out8.r(OPP[$d] * n + j);
+                            if f > 0.0 {
+                                iw[$d] = f;
+                                id[$d] = f * c.wsum.r(2 * n + j);
+                            }
+                        }
+                    }};
+                }
+                from!(0);
+                from!(1);
+                from!(2);
+                from!(3);
+                from!(4);
+                from!(5);
+                from!(6);
+                from!(7);
+                let ws = c.wsum.r(i);
+                let wv = (c.water.r(i) - ws) + sum8(&iw);
+                let dv = (c.diss.r(i) - if ws > 0.0 { c.wsum.r(n + i) } else { 0.0 }) + sum8(&id);
+                if c.trace_run.1 > 0 {
+                    c.trace_run.add(i, wv.max(0.0) - c.water.r(i));
+                }
+                c.water.w(i, wv.max(0.0));
+                c.diss.w(i, dv.max(0.0));
+                continue;
+            }
+            let (js, ok) = around(w, h, x, y, i, &off);
             for d in 0..8 {
                 if ok & (1 << d) == 0 {
                     continue;
@@ -381,9 +443,11 @@ pub fn run_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
                 let f = c.out8.r(OPP[d] * n + j);
                 if f > 0.0 {
                     iw[d] = f;
-                    c.cross(acc, F_RUN, j, i, f);
                     id[d] = f * c.wsum.r(2 * n + j);
-                    c.cross(acc, F_CARRY, j, i, id[d]);
+                    if border {
+                        c.cross(acc, F_RUN, j, i, f);
+                        c.cross(acc, F_CARRY, j, i, id[d]);
+                    }
                 }
             }
             // Sums taken in mirror-symmetric pairs, so a world and its mirror image round alike.
@@ -473,6 +537,7 @@ pub fn gw_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
             }
             let (js, ok) = around(w, h, x, y, i, &off);
             let (mut iw, mut id) = ([0.0f32; 8], [0.0f32; 8]);
+            let border = c.area_inner.r(i) == 0;
             for d in 0..8 {
                 if ok & (1 << d) == 0 {
                     continue;
@@ -484,9 +549,11 @@ pub fn gw_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
                 let f = c.gout8.r(OPP[d] * n + j);
                 if f > 0.0 {
                     iw[d] = f;
-                    c.cross(acc, F_GW_RUN, j, i, f);
                     id[d] = f * c.gsum.r(2 * n + j);
-                    c.cross(acc, F_GW_CARRY, j, i, id[d]);
+                    if border {
+                        c.cross(acc, F_GW_RUN, j, i, f);
+                        c.cross(acc, F_GW_CARRY, j, i, id[d]);
+                    }
                 }
             }
             let gv = (c.gw.r(i) - c.gsum.r(i)) + sum8(&iw);
@@ -500,7 +567,9 @@ pub fn gw_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
 /// Heat settles toward what the sun, the season and the altitude give, and spreads to neighbours.
 /// Water changes temperature more slowly than land. The new values go to a spare buffer.
 pub fn heat_spread(c: &Ctx, band: usize, y0: usize, y1: usize) {
-    let s = c.s();
+    // A copy of the settings: read through the shared pointer, every setting would be loaded again
+    // after each write to the map (the compiler cannot tell they do not overlap).
+    let s = &c.s().clone();
     let acc = c.acc(band);
     let dt = c.dt_air;
     let r = (s.heat_spread * dt / (c.cell_m * c.cell_m)).min(0.2);
@@ -549,13 +618,18 @@ pub fn air_capacity(wd: &World, i: usize) -> f32 {
 
 /// Take the new temperatures, then let water evaporate into the air.
 pub fn evaporate(c: &Ctx, band: usize, y0: usize, y1: usize) {
-    let s = c.s();
+    // A copy of the settings: read through the shared pointer, every setting would be loaded again
+    // after each write to the map (the compiler cannot tell they do not overlap).
+    let s = &c.s().clone();
     let acc = c.acc(band);
     let dt = c.dt_air;
     for i in y0 * c.w..y1 * c.w {
         c.heat.w(i, c.tmp2.r(i));
         let t = c.heat.r(i);
-        let room = (capacity(s, t, c.height.r(i) - c.sea) - c.vapor.r(i)).max(0.0);
+        // What the air can hold stays the same until the next heat phase, so rain reads it from tmp2.
+        let cap = capacity(s, t, c.height.r(i) - c.sea);
+        c.tmp2.w(i, cap);
+        let room = (cap - c.vapor.r(i)).max(0.0);
         if room <= 0.0 {
             continue;
         }
@@ -604,7 +678,9 @@ pub fn evaporate(c: &Ctx, band: usize, y0: usize, y1: usize) {
 /// The wind carries water in the air one sub-step: each cell keeps what does not leave and takes
 /// a share from its upwind neighbours. Air from beyond the map edge carries `edge_vapour`.
 pub fn blow(c: &Ctx, band: usize, y0: usize, y1: usize, _sub: usize) {
-    let s = c.s();
+    // A copy of the settings: read through the shared pointer, every setting would be loaded again
+    // after each write to the map (the compiler cannot tell they do not overlap).
+    let s = &c.s().clone();
     let acc = c.acc(band);
     let dt = c.dt_air / c.air_sub as f32;
     let (wx, wy) = c.wind;
@@ -619,11 +695,14 @@ pub fn blow(c: &Ctx, band: usize, y0: usize, y1: usize, _sub: usize) {
             let i = (y * w + x) as usize;
             let here = c.vapor.r(i);
             let a = c.area_of.r(i) as usize;
+            let border = c.area_inner.r(i) == 0;
             let (ux, uy) = (x + sx, y + sy);
             let from_x = if ux >= 0 && ux < w {
                 let j = (y * w + ux) as usize;
                 let v = c.vapor.r(j);
-                c.cross(acc, F_WIND, j, i, v * ax);
+                if border {
+                    c.cross(acc, F_WIND, j, i, v * ax);
+                }
                 v
             } else {
                 acc.pool[W_EDGE] -= (edge * ax) as f64;
@@ -633,7 +712,9 @@ pub fn blow(c: &Ctx, band: usize, y0: usize, y1: usize, _sub: usize) {
             let from_y = if uy >= 0 && uy < h {
                 let j = (uy * w + x) as usize;
                 let v = c.vapor.r(j);
-                c.cross(acc, F_WIND, j, i, v * ay);
+                if border {
+                    c.cross(acc, F_WIND, j, i, v * ay);
+                }
                 v
             } else {
                 acc.pool[W_EDGE] -= (edge * ay) as f64;
@@ -659,13 +740,16 @@ pub fn blow(c: &Ctx, band: usize, y0: usize, y1: usize, _sub: usize) {
 /// (rain on the windward side of high ground); humid air below its limit drizzles as it travels,
 /// so rain thins out with distance from the sea.
 pub fn rain(c: &Ctx, band: usize, y0: usize, y1: usize) {
-    let s = c.s();
+    // A copy of the settings: read through the shared pointer, every setting would be loaded again
+    // after each write to the map (the compiler cannot tell they do not overlap).
+    let s = &c.s().clone();
     let acc = c.acc(band);
     let dt = c.dt_air / c.air_sub as f32;
     let forget = share(s.rain_memory, dt);
     for i in y0 * c.w..y1 * c.w {
         c.vapor.w(i, c.tmp.r(i));
-        let cap = capacity(s, c.heat.r(i), c.height.r(i) - c.sea);
+        // What the air can hold, as `evaporate` worked it out this step (the heat has not changed since).
+        let cap = c.tmp2.r(i);
         let v = c.vapor.r(i);
         let humid = v / cap;
         let mut fall = 0.0;

@@ -262,6 +262,9 @@ impl YearBook {
 #[derive(Clone)]
 pub struct Book {
     pub area_of: Vec<u8>,
+    /// 1 where the cell and its eight neighbours (those on the map) are all in one area, so a
+    /// sideways move to or from a neighbour never crosses areas and is not written.
+    pub area_inner: Vec<u8>,
     /// Square metres per cell.
     pub cell_area: f64,
     /// Pools, in m3 or kg.
@@ -287,11 +290,25 @@ impl Book {
                 area_of[y * w + x] = ((y * AY / h) * AX + x * AX / w) as u8;
             }
         }
+        let mut area_inner = vec![0u8; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                let a = area_of[y * w + x];
+                let mut same = true;
+                for yy in y.saturating_sub(1)..(y + 2).min(h) {
+                    for xx in x.saturating_sub(1)..(x + 2).min(w) {
+                        same &= area_of[yy * w + xx] == a;
+                    }
+                }
+                area_inner[y * w + x] = same as u8;
+            }
+        }
         // Bands of about four rows, fixed by the map size alone.
         let nb = (h / 4).max(1);
         let bands: Vec<(usize, usize)> = (0..nb).map(|b| (b * h / nb, (b + 1) * h / nb)).collect();
         Book {
             area_of,
+            area_inner,
             cell_area: cell_m as f64 * cell_m as f64,
             pool: [0.0; NS],
             accs: (0..=nb).map(|_| Acc::new()).collect(),
@@ -508,6 +525,7 @@ pub struct Ctx {
     pub burn: P<f32>,
     pub char: P<f32>,
     pub area_of: P<u8>,
+    pub area_inner: P<u8>,
     pub species: P<Species>,
     /// Scratch arrays: eight outflows per cell (surface water, its nutrients, groundwater, its
     /// nutrients), and spare buffers.
@@ -639,6 +657,16 @@ impl Ctx {
         self.take(acc, fd.from, i, amt);
         self.put(acc, fd.to, i, amt);
         acc.rec(f, self.area_of.r(i) as usize, amt);
+    }
+
+    /// The same, with the cell's area already read (`area_of[i]`).
+    #[inline(always)]
+    pub fn mv_in(&self, acc: &mut Acc, area: usize, f: usize, i: usize, amt: f32) {
+        debug_assert!(area == self.area_of.r(i) as usize);
+        let fd = FLOWS[f];
+        self.take(acc, fd.from, i, amt);
+        self.put(acc, fd.to, i, amt);
+        acc.rec(f, area, amt);
     }
 
     /// Note a sideways move from cell `i` to cell `j` that has already been applied. Only moves

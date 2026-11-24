@@ -351,6 +351,7 @@ impl World {
             burn: P::of(&mut self.burn),
             char: P::of(&mut self.char),
             area_of: P::of(&mut self.book.area_of),
+            area_inner: P::of(&mut self.book.area_inner),
             species: P::of(&mut self.species),
             out8: P::of(&mut self.out8),
             wsum: P::of(&mut self.wsum),
