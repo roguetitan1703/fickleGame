@@ -279,6 +279,44 @@ fn main() {
             let t = seed::trial(code, &s, &r, None, 0);
             println!("{:?}", t);
         }
+        "lf-dish" => {
+            // step 4: fill the dish with the world's light-feeder for N years
+            let code = arg(&args, "--world", 1u64);
+            let years = arg(&args, "--years", 5u64);
+            let path = format!("{}/seeds/world-{}-lf.txt", sim::OUT, code);
+            let r = match std::fs::read_to_string(&path) { Ok(t) => sim::recipe_from_text(&t), Err(_) => { println!("world {}: no light-feeder", code); return; } };
+            let (w, rows, deaths) = lf_dish(code, &s, &r, years, true);
+            let tot: u64 = deaths.iter().sum();
+            let lv: Vec<String> = rows.iter().map(|x| format!("y{}:{}", x.0, x.1)).collect();
+            let top = (0..9).max_by_key(|&k| deaths[k]).unwrap();
+            let ratio = if rows.len() >= 5 && rows[1].1 > 0 { let v: Vec<f64> = rows[1..].iter().map(|x| x.1 as f64).collect(); v.iter().cloned().fold(0.0, f64::max) / v.iter().cloned().fold(f64::MAX, f64::min).max(1.0) } else { f64::INFINITY };
+            println!("world {}: living by year {}; deaths {} ({}); largest cause {} {:.0}%; max/min living years 2-5 {:.1} -> {}",
+                code, lv.join(" "), tot, (0..9).filter(|&k| deaths[k] > 0).map(|k| format!("{} {}", world::DEATH_NAMES[k], deaths[k])).collect::<Vec<_>>().join(", "),
+                world::DEATH_NAMES[top], 100.0 * deaths[top] as f64 / tot.max(1) as f64, ratio,
+                if ratio <= 3.0 && (deaths[top] as f64) <= 0.7 * tot as f64 { "AS EXPECTED" } else { "MISMATCH" });
+            println!("{}", proofs::pace(&w, &rows));
+        }
+        "mover-search" => {
+            let code = arg(&args, "--world", 1u64);
+            let secs = arg(&args, "--secs", 600u64);
+            let path = format!("{}/seeds/world-{}-lf.txt", sim::OUT, code);
+            let lf = match std::fs::read_to_string(&path) { Ok(t) => sim::recipe_from_text(&t), Err(_) => { println!("world {}: no light-feeder", code); return; } };
+            let (big, _, _) = lf_dish(code, &s, &lf, 1, false);
+            let win = evo::window(&big);
+            let nliving = win.things.iter().filter(|t| t.life.is_some()).count();
+            let ch = big.ch.clone();
+            let s2 = s.clone();
+            let out = evo::evolve_from(code, &s, &ch, &lf, 20_000_000, 1_000_000, secs, |r, _salt| seed::trial_in(win.copy(), &s2, r, 20.0, 20.0), evo::workable_mover);
+            println!("world {}: living dish window of 4x4 cells holds {} living; mover {} after {} rounds ({} samples, {:.0} s); last generation deaths {:?}", code, nliving, if out.found.is_some() { "FOUND" } else { "not found" }, out.rounds, out.samples, out.secs, &out.last_causes[..9]);
+            if let Some(r) = &out.found {
+                let _ = std::fs::write(format!("{}/seeds/world-{}-mover.txt", sim::OUT, code), sim::recipe_to_text(r));
+                println!("road from the light-feeder:");
+                for l in &out.road { println!("  {}", l); }
+                println!("{}", recipe::describe(r, &ch));
+            } else if let Some(r) = &out.best_last {
+                let _ = std::fs::write(format!("{}/seeds/world-{}-mover-best.txt", sim::OUT, code), sim::recipe_to_text(r));
+            }
+        }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {
                 println!("| {} | {} | {} | {}..{} | {} | {} |", n, v, u, lo, hi, how, say);
@@ -288,6 +326,40 @@ fn main() {
             println!("fickle-kernel roll|survey|seed-search|run|log|picture|proofs|settings  [--world N] [--set k=v]");
         }
     }
+}
+
+/// A dish of 300 of one light-feeder, run for `years`; living by year and deaths by cause.
+pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose: bool) -> (world::World, Vec<(u64, usize, usize, usize)>, [u64; 9]) {
+    let mut w = world::World::new(code, s.clone());
+    let rid = w.add_recipe(r.clone());
+    let mut d = rng::Draw::new(code, 0, 0, rng::p::SEED * 31);
+    let size = w.size_m();
+    for _ in 0..sim::START_LF {
+        let x = d.range(0.0, size - 0.01);
+        let y = d.range(0.0, size - 0.01);
+        sim::place_seed(&mut w, rid, x, y, 0);
+    }
+    w.books0 = w.books();
+    let mut rows = vec![];
+    let mut deaths = [0u64; 9];
+    for _ in 0..years {
+        w.ys = world::YearStats::default();
+        for _ in 0..proofs::YEAR {
+            w.step();
+        }
+        w.check_books();
+        for k in 0..9 {
+            deaths[k] += w.ys.deaths[k];
+        }
+        rows.push(proofs::census_row(&w));
+        if verbose {
+            println!("  year {}: living {}, births {}, deaths {:?}", w.tick / proofs::YEAR, proofs::living(&w), w.ys.births, &w.ys.deaths[..7]);
+        }
+        if proofs::living(&w) == 0 {
+            break;
+        }
+    }
+    (w, rows, deaths)
 }
 
 /// The anchor part's catch share for (a) and the store_base for (b) at a given living density.
