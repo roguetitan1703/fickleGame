@@ -244,6 +244,7 @@ settings! {
     fire_reach: "C", 130.0, 0.0, 1000.0, "Hottest a weak fire can make a neighbour.";
     fire_reach_hot: "C", 280.0, 0.0, 2000.0, "Extra a strong fire can make a neighbour.";
     fire_speed: "m/day", 1600.0, 0.0, 100000.0, "How fast a fire front moves into fuel hot and dry enough to light.";
+    fire_depth: "m", 4000.0, 100.0, 100000.0, "Width of ground that burns at the stated burning rates; a cell wider than this burns for longer in proportion (the front takes longer to cross it), a narrower one for less.";
     fire_full: "kg/m2/day", 0.7, 0.01, 10.0, "Burning rate counted as a full-strength fire.";
     fire_done: "kg/m2", 0.1, 0.0, 2.0, "A fire with less than this left to burn goes out.";
     scorch_heat: "C", 400.0, 100.0, 2000.0, "Bare ground heated above this shows as scorched.";

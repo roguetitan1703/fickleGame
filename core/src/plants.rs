@@ -474,14 +474,19 @@ pub fn fire(wd: &mut World) {
         // Standing water or heavy rain puts it out.
         let mut out = left <= 0.0 || p == 0 || wd.water[i] > s.fire_wet || wd.rain[i] > s.fire_rain_out;
         if !out {
-            let c = ((s.burn_base + s.burn_rate * left) * dt).min(left).min(fuel);
+            // A cell burns for as long as the front takes to cross it: the stated rates are for a
+            // cell `fire_depth` wide. (Without this a finer map passed fires on more surely and
+            // burnt about twice the share of land at 512 by 320 as at 256 by 160.)
+            let across = s.fire_depth / wd.cell_m;
+            let rate = (s.burn_base + s.burn_rate * left) * dt;
+            let c = (rate * across).min(left).min(fuel);
             wd.mv(F_ASH, i, c * nc * s.ash_keep);
             wd.mv(F_SMOKE, i, c * nc * (1.0 - s.ash_keep));
             wd.burn[i] = left - c;
             hot.push((iu, s.fire_heat, u32::MAX));
             wd.char[i] = 1.0;
             // A fire can only heat its neighbours as hot as it burns itself.
-            let intensity = (c / dt / s.fire_full).min(2.0) * 0.5;
+            let intensity = (rate.min(left).min(fuel) / dt / s.fire_full).min(2.0) * 0.5;
             let push = s.fire_push * dt * (s.fire_floor_push + intensity) * o2;
             let cap = (s.fire_reach + s.fire_reach_hot * intensity) * o2.min(s.rich_air_reach);
             let x = (i % wd.w) as isize;

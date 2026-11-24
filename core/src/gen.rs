@@ -22,8 +22,6 @@ pub const REF_HEIGHT_M: f32 = crate::terrain::WORLD_H_M as f32;
 pub const MAX_HEIGHT: f32 = 9000.0;
 /// Deepest ground a brush can lower, metres.
 pub const MIN_HEIGHT: f32 = -6000.0;
-/// Share of a cell's footprint that must be a terrain lake hint for the cell to count as hinted.
-const LAKE_HINT_SHARE: f32 = 0.25;
 
 fn smooth(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
@@ -153,7 +151,7 @@ pub struct Footprint {
     pub height: Vec<f32>,
     /// Commonest material.
     pub mat: Vec<u8>,
-    /// Share of the footprint that is a terrain lake hint.
+    /// Mean depth of the land's lake hints over the footprint (0 where none), metres.
     pub lake: Vec<f32>,
     /// Whether any part of the footprint is a terrain river hint.
     pub river: Vec<bool>,
@@ -184,9 +182,7 @@ pub fn footprint(t: &Terrain, w: usize, h: usize) -> Footprint {
                         continue;
                     }
                     hs += wgt * t.cell_height_m(gx, gy) as f64;
-                    if t.lake_depth_m(gx, gy) > 0.0 {
-                        ls += wgt;
-                    }
+                    ls += wgt * t.lake_depth_m(gx, gy) as f64;
                     ms[t.material_at((gx as f64 + 0.5) * 1000.0, (gy as f64 + 0.5) * 1000.0) as usize] += wgt;
                     river |= t.is_river(gx, gy);
                     ws += wgt;
@@ -214,51 +210,18 @@ pub fn footprint(t: &Terrain, w: usize, h: usize) -> Footprint {
 }
 
 /// Give the world the generated land. Returns the depth of lake water to start with in each cell:
-/// every closed hollow of the map that a terrain lake hint touches starts full to its brim.
+/// the mean depth of the land's lake hints under the cell, so every map size starts with the same
+/// volume of lake water (the water then finds its own level on the map's ground).
 fn shape_land(wd: &mut World) -> Vec<f32> {
     let t = land_for(wd.seed, &shape_of(&wd.set));
     let f = footprint(&t, wd.w, wd.h);
     let n = wd.w * wd.h;
+    let mut lake = vec![0.0f32; n];
     for i in 0..n {
         wd.height[i] = f.height[i];
         wd.mat[i] = f.mat[i];
-    }
-    let fill = spill_levels(wd);
-    // Hollows: groups of touching cells standing below their spill level.
-    let (w, h) = (wd.w, wd.h);
-    let mut lake = vec![0.0f32; n];
-    let mut seen = vec![false; n];
-    let mut stack = Vec::new();
-    let mut group = Vec::new();
-    for s0 in 0..n {
-        if seen[s0] || fill[s0] - wd.height[s0] <= 0.01 {
-            continue;
-        }
-        seen[s0] = true;
-        stack.push(s0);
-        group.clear();
-        let mut hinted = false;
-        while let Some(i) = stack.pop() {
-            group.push(i);
-            hinted |= f.lake[i] >= LAKE_HINT_SHARE;
-            let (x, y) = (i % w, i / w);
-            for d in 0..8 {
-                let (dx, dy) = ([-1isize, 1, 0, 0, -1, 1, -1, 1][d], [0isize, 0, -1, 1, -1, -1, 1, 1][d]);
-                let (nx, ny) = (x as isize + dx, y as isize + dy);
-                if nx < 0 || ny < 0 || nx >= w as isize || ny >= h as isize {
-                    continue;
-                }
-                let j = ny as usize * w + nx as usize;
-                if !seen[j] && fill[j] - wd.height[j] > 0.01 {
-                    seen[j] = true;
-                    stack.push(j);
-                }
-            }
-        }
-        if hinted {
-            for &i in &group {
-                lake[i] = fill[i] - wd.height[i];
-            }
+        if f.height[i] > wd.dials.sea {
+            lake[i] = f.lake[i];
         }
     }
     lake
