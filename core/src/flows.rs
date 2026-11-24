@@ -46,9 +46,14 @@ pub fn air_substeps(c: &Ctx) -> u32 {
 pub fn sea_and_soil(c: &Ctx, band: usize, y0: usize, y1: usize) {
     let s = c.s();
     let acc = c.acc(band);
-    let dt = c.dt_water;
+    let dt = c.dt_water / c.water_sub as f32;
     for i in y0 * c.w..y1 * c.w {
         if c.is_sea(i) {
+            // The sea dissolves what the ground under it weathers, and it settles on the sea floor.
+            let l = c.nutr.r(i) * share(s.leach, dt);
+            if l > 0.0 {
+                c.mv(acc, F_LEACH, i, l);
+            }
             let d = c.diss.r(i);
             if d > 0.0 {
                 c.mv(acc, F_TO_FLOOR, i, d);

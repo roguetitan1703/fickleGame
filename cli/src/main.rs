@@ -10,6 +10,8 @@ use fickle_core::world::YEAR_DAYS as YEAR;
 use fickle_core::{Dials, World};
 use std::io::Write;
 
+mod books;
+
 fn arg<T: std::str::FromStr>(args: &[String], key: &str, default: T) -> T {
     args.iter().position(|a| a == key).and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(default)
 }
@@ -371,7 +373,10 @@ struct CaseResult {
 }
 
 fn run_case(seed: u64, years: u64, d: Dials, args: &[String]) -> CaseResult {
-    let mut wd = new_world(Options { seed, dials: d, ..base(args) });
+    // Four cases run side by side, so each world gets one thread.
+    let mut o = Options { seed, dials: d, ..base(args) };
+    o.set.threads = 1.0;
+    let mut wd = new_world(o);
     let mut rec = Recorder::new(&wd);
     let n = years * wd.steps_per_year();
     rec.advance(&mut wd, n);
@@ -550,6 +555,10 @@ fn main() {
         Some("check") => check(&args),
         Some("observe") => observe_cmd(&args),
         Some("dials") => dials_cmd(&args),
-        _ => println!("usage:\n  fickle run   [--seed N] [--years N] [--every N] [--out DIR] [--bare] [--sun F] [--radiation F] [--oxygen F] [--sea F] [--tilt F]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--seed N] [--years N] [--out DIR] [dial flags]\n  fickle dials [--seed N] [--years N]"),
+        Some("settings") => print!("{}", settings::table_text()),
+        Some("budget") => books::budget(&args),
+        Some("verify") => books::verify(&args),
+        Some("speed") => books::speed(&args),
+        _ => println!("usage (common flags: --seed N, --cells W (map width, same extent), --dt DAYS, --set name=value (repeatable), --threads N, --sun F --radiation F --oxygen F --sea METRES --tilt F):\n  fickle run   [--years N] [--every N] [--out DIR] [--bare]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--years N] [--out DIR]\n  fickle dials [--years N]\n  fickle settings\n  fickle budget [--years N] [--stock water|nutrients|heat] [--block N] [--area X,Y]\n  fickle verify [--skip abcde] [--still-years N]\n  fickle speed"),
     }
 }

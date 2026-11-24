@@ -540,6 +540,41 @@ impl Ctx {
     }
 }
 
+/// A barrier that spins briefly before yielding: phases are short, so waking sleeping threads
+/// would cost more than the work.
+pub struct Spin {
+    n: usize,
+    count: std::sync::atomic::AtomicUsize,
+    gen: std::sync::atomic::AtomicUsize,
+}
+
+impl Spin {
+    pub fn new(n: usize) -> Spin {
+        Spin { n, count: std::sync::atomic::AtomicUsize::new(0), gen: std::sync::atomic::AtomicUsize::new(0) }
+    }
+    pub fn wait(&self) {
+        use std::sync::atomic::Ordering::*;
+        if self.n <= 1 {
+            return;
+        }
+        let g = self.gen.load(Acquire);
+        if self.count.fetch_add(1, AcqRel) + 1 == self.n {
+            self.count.store(0, Relaxed);
+            self.gen.fetch_add(1, Release);
+            return;
+        }
+        let mut spins = 0u32;
+        while self.gen.load(Acquire) == g {
+            if spins < 20000 {
+                std::hint::spin_loop();
+                spins += 1;
+            } else {
+                std::thread::yield_now();
+            }
+        }
+    }
+}
+
 /// A slot for the context, written by the main thread between barriers and read by all.
 pub struct Slot(pub std::cell::UnsafeCell<Option<Ctx>>);
 unsafe impl Sync for Slot {}

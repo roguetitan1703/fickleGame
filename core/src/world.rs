@@ -210,7 +210,7 @@ impl World {
             return;
         }
         let t = self.threads();
-        let bar = std::sync::Barrier::new(t);
+        let bar = engine::Spin::new(t);
         let slot = Slot(std::cell::UnsafeCell::new(None));
         let wp = WPtr(self as *mut World);
         if t == 1 {
@@ -376,8 +376,8 @@ enum Phase {
 fn plan(c: &Ctx) -> Vec<Phase> {
     let mut p = Vec::with_capacity(16);
     if c.water_sub > 0 {
-        p.push(Phase::SeaAndSoil);
         for _ in 0..c.water_sub {
+            p.push(Phase::SeaAndSoil);
             p.push(Phase::RunOut);
             p.push(Phase::RunIn);
         }
@@ -397,7 +397,7 @@ fn plan(c: &Ctx) -> Vec<Phase> {
     p
 }
 
-fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &std::sync::Barrier, slot: &Slot) {
+fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: &Slot) {
     for _ in 0..steps {
         if me == 0 {
             let wd = unsafe { &mut *wp.0 };

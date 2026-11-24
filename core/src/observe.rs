@@ -216,6 +216,10 @@ pub fn fingerprint(wd: &World) -> u64 {
         eat(wd.heat[i].to_bits());
         eat(wd.bio[i].to_bits());
         eat(wd.plant[i] as u32);
+        eat(wd.moist[i].to_bits());
+        eat(wd.nutr[i].to_bits());
+        eat(wd.vapor[i].to_bits());
+        eat(wd.diss[i].to_bits());
     }
     h
 }
