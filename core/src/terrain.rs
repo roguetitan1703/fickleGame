@@ -757,6 +757,8 @@ pub struct TerrainBuild {
     rock: Vec<f32>,
     uplift: Vec<f32>,
     creep: f32,
+    /// Square kilometres per grid cell (1 on the reference grid).
+    cell_km2: f32,
     rt: Route,
     area: Vec<f32>,
     cuts: Vec<f32>,
@@ -771,7 +773,14 @@ pub struct TerrainBuild {
 impl TerrainBuild {
     /// Start a build in small pieces (for the browser).
     pub fn new(seed: u64, shape: &Shape) -> TerrainBuild {
-        let (nx, ny) = (GRID_NX, GRID_NY);
+        TerrainBuild::sized(seed, shape, GRID_NX, GRID_NY)
+    }
+
+    /// A build on a grid of `nx` by `ny` cells over the same extent (for measuring what a coarser
+    /// grid would save and change; the world always uses GRID_NX by GRID_NY). Drainage areas count
+    /// each cell's square kilometres and creep is scaled to the same spread per metre, so at 1 km
+    /// this is exactly `new`.
+    pub fn sized(seed: u64, shape: &Shape, nx: usize, ny: usize) -> TerrainBuild {
         let n = nx * ny;
         let rounds = (30.0 + 60.0 * shape.valley_depth).round() as u32;
         let per_round = COST_ROUTE + COST_CUT + COST_CREEP;
@@ -792,6 +801,7 @@ impl TerrainBuild {
             rock: Vec::new(),
             uplift: Vec::new(),
             creep: 0.0,
+            cell_km2: ((WORLD_W_M / nx as f64) * (WORLD_W_M / nx as f64) / 1e6) as f32,
             rt: Route { filled: vec![0.0; n], recv: vec![NONE; n], order: Vec::with_capacity(n), seen: vec![false; n], member: vec![0; n], queue: FloodQueue::new(n) },
             area: vec![0f32; n],
             cuts: vec![0f32; n],
@@ -874,6 +884,7 @@ impl TerrainBuild {
         let (nx, ny) = (self.nx, self.ny);
         let n = nx * ny;
         let step = self.step_m;
+        let cell_km2 = self.cell_km2;
         let cost;
         match self.phase {
             Phase::Skeleton => {
@@ -911,7 +922,7 @@ impl TerrainBuild {
             Phase::Prep => {
                 let shape = &self.shape;
                 let mut h: Vec<f32> = self.fs.iter().map(|f| f.height_m).collect();
-                drop_small_land(&mut h, nx, ny);
+                drop_small_land(&mut h, nx, ny, self.cell_km2);
                 // a metre of fixed per-cell jitter so flow on flats meanders instead of running in straight
                 // 8-direction lines (deterministic: a hash of the seed and the cell)
                 for (i, v) in h.iter_mut().enumerate() {
@@ -932,7 +943,7 @@ impl TerrainBuild {
                     rock[i] = if m == 2 { 1.0 } else { 0.0 };
                     uplift[i] = self.fs[i].belt * (UPLIFT_M * 2.0 * shape.mountain_height) as f32;
                 }
-                self.creep = (CREEP_BASE + CREEP_ROUGH * (1.0 - rug)) as f32;
+                self.creep = (CREEP_BASE + CREEP_ROUGH * (1.0 - rug)) as f32 / self.cell_km2;
                 self.h = h;
                 self.kc = kc;
                 self.rock = rock;
@@ -948,7 +959,7 @@ impl TerrainBuild {
                 let (order, recv, filled): (&[u32], &[u32], &[f32]) = (&rt.order, &rt.recv, &rt.filled);
                 // drainage area, upstream cells first
                 for i in 0..n {
-                    area[i] = if h[i] > 0.0 { 1.0 } else { 0.0 };
+                    area[i] = if h[i] > 0.0 { cell_km2 } else { 0.0 };
                 }
                 for k in (0..order.len()).rev() {
                     let i = order[k] as usize;
@@ -1080,7 +1091,7 @@ impl TerrainBuild {
                 let area: &mut [f32] = &mut self.area;
                 let (order, recv, filled): (&[u32], &[u32], &[f32]) = (&self.rt.order, &self.rt.recv, &self.rt.filled);
                 for i in 0..n {
-                    area[i] = if h[i] > 0.0 { 1.0 } else { 0.0 };
+                    area[i] = if h[i] > 0.0 { cell_km2 } else { 0.0 };
                 }
                 for k in (0..order.len()).rev() {
                     let i = order[k] as usize;
@@ -1228,7 +1239,7 @@ impl Terrain {
 }
 
 /// Drop land patches under 150 km2 that touch the outer 15% of the world (no fringe specks).
-fn drop_small_land(h: &mut [f32], nx: usize, ny: usize) {
+fn drop_small_land(h: &mut [f32], nx: usize, ny: usize, cell_km2: f32) {
     let n = nx * ny;
     let mut seen = vec![false; n];
     let mut stack: Vec<usize> = Vec::new();
@@ -1260,7 +1271,7 @@ fn drop_small_land(h: &mut [f32], nx: usize, ny: usize) {
                 }
             }
         }
-        if outer && cells.len() < 150 {
+        if outer && (cells.len() as f32 * cell_km2) < 150.0 {
             for &i in &cells {
                 h[i] = -20.0;
             }

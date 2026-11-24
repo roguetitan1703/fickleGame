@@ -186,6 +186,8 @@ pub fn footprint(t: &Terrain, w: usize, h: usize) -> Footprint {
     let n = w * h;
     let mut f = Footprint { height: vec![0.0; n], mat: vec![0; n], lake: vec![0.0; n], river: vec![false; n], lake_share: vec![0.0; n], stem_km2: vec![0.0; n], recv: vec![NONE_CELL; n] };
     let (sx, sy) = (nx as f64 / w as f64, ny as f64 / h as f64);
+    // Metres per grid cell (1000 on the reference grid).
+    let (gw_m, gh_m) = (crate::terrain::WORLD_W_M / nx as f64, crate::terrain::WORLD_H_M / ny as f64);
     // The map cell holding a grid cell's centre.
     let cell_of = |gx: usize, gy: usize| -> usize {
         let mx = (((gx as f64 + 0.5) / sx) as usize).min(w - 1);
@@ -249,7 +251,7 @@ pub fn footprint(t: &Terrain, w: usize, h: usize) -> Footprint {
                     if ld > 0.0 {
                         lk += wgt;
                     }
-                    ms[t.material_at((gx as f64 + 0.5) * 1000.0, (gy as f64 + 0.5) * 1000.0) as usize] += wgt;
+                    ms[t.material_at((gx as f64 + 0.5) * gw_m, (gy as f64 + 0.5) * gh_m) as usize] += wgt;
                     river |= t.is_river(gx, gy);
                     ws += wgt;
                 }
