@@ -80,7 +80,17 @@ pub fn recipe_from_text(t: &str) -> Recipe {
 
 /// Seeds for a world, from the cache or by searching (and then cached).
 pub fn seeds(code: u64, s: &Settings) -> Option<(Recipe, Recipe, u64, u64)> {
+    // 12.4-12.5: the light-feeder and the mover found by lf-search and mover-search
     let tag = settings_tag(s);
+    {
+        let lf = std::fs::read_to_string(format!("{}/seeds/world-{}{}-lf.txt", OUT, code, tag));
+        let mv = std::fs::read_to_string(format!("{}/seeds/world-{}{}-mover.txt", OUT, code, tag));
+        return match (lf, mv) {
+            (Ok(a), Ok(b)) => Some((recipe_from_text(&a), recipe_from_text(&b), 0, 0)),
+            _ => None,
+        };
+    }
+    #[allow(unreachable_code)]
     let dir = format!("{}/seeds", OUT);
     let _ = std::fs::create_dir_all(&dir);
     let path = format!("{}/world-{}{}.txt", dir, code, tag);

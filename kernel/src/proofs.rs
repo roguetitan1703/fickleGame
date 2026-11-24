@@ -144,6 +144,89 @@ pub struct MainOut {
     pub pace: String,
 }
 
+fn fl(v: &[f64]) -> String {
+    v.iter().map(|x| format!("{:?}", x)).collect::<Vec<_>>().join(",")
+}
+fn pf(s: &str) -> Vec<f64> {
+    s.split(',').filter(|x| !x.is_empty()).filter_map(|x| x.parse().ok()).collect()
+}
+
+impl MainOut {
+    /// One file per world, so a restart loses little (resumable runs).
+    pub fn to_text(&self) -> String {
+        let mut t = String::new();
+        t.push_str(&format!("code {}\nreached {:?}\nyears {}\nincomes {}\nnote {}\nbands {} {} {} {}\n", self.code, self.reached_gen, self.years, self.p2_incomes, self.note.replace('\n', " "), self.early_band.0, self.early_band.1, self.late_band.0, self.late_band.1));
+        if let Some((a, b, c, d)) = &self.p1 {
+            t.push_str(&format!("p1 {} {} {} {}\n", fl(a), fl(b), fl(c), fl(d)));
+        }
+        for (k, v) in &self.p2_groups {
+            t.push_str(&format!("p2 {} {:?}\n", if k.is_empty() { "-" } else { k }, v));
+        }
+        t.push_str(&format!("p3a {:?} {:?} {}\n", self.p3a.0, self.p3a.1, self.p3a.2));
+        for x in &self.p3b {
+            t.push_str(&format!("p3b {} {} {:?} {} {}\n", x.0, x.1, x.2, x.3, x.4));
+        }
+        t.push_str(&format!("p5 {:?} {} {:?} {}\n", self.p5.0 .0, self.p5.0 .1, self.p5.1 .0, self.p5.1 .1));
+        for x in &self.p9 {
+            t.push_str(&format!("p9 {} {} {}\n", x.0, x.1, x.2));
+        }
+        t.push_str(&format!("pace {}\n", self.pace.replace('\n', " ")));
+        t
+    }
+    pub fn from_text(t: &str) -> MainOut {
+        let mut o = MainOut { code: 0, reached_gen: 0.0, years: 0, p1: None, p2_groups: vec![], p2_incomes: 0, p3a: (0.0, 0.0, 0), p3b: vec![], p5: ((0.0, 0), (0.0, 0)), p9: vec![], note: String::new(), late_band: (0, 0), early_band: (0, 0), pace: String::new() };
+        for l in t.lines() {
+            let (k, rest) = l.split_once(' ').unwrap_or((l, ""));
+            let w: Vec<&str> = rest.split_whitespace().collect();
+            match k {
+                "code" => o.code = rest.trim().parse().unwrap_or(0),
+                "reached" => o.reached_gen = rest.trim().parse().unwrap_or(0.0),
+                "years" => o.years = rest.trim().parse().unwrap_or(0),
+                "incomes" => o.p2_incomes = rest.trim().parse().unwrap_or(0),
+                "note" => o.note = rest.to_string(),
+                "bands" if w.len() == 4 => {
+                    o.early_band = (w[0].parse().unwrap_or(0), w[1].parse().unwrap_or(0));
+                    o.late_band = (w[2].parse().unwrap_or(0), w[3].parse().unwrap_or(0));
+                }
+                "p1" if w.len() == 4 => {
+                    let a = |s: &str| -> [f64; 4] {
+                        let v = pf(s);
+                        [v.first().copied().unwrap_or(0.0), v.get(1).copied().unwrap_or(0.0), v.get(2).copied().unwrap_or(0.0), v.get(3).copied().unwrap_or(0.0)]
+                    };
+                    o.p1 = Some((a(w[0]), a(w[1]), a(w[2]), a(w[3])));
+                }
+                "p2" if w.len() == 2 => o.p2_groups.push((if w[0] == "-" { String::new() } else { w[0].to_string() }, w[1].parse().unwrap_or(0.0))),
+                "p3a" if w.len() == 3 => o.p3a = (w[0].parse().unwrap_or(0.0), w[1].parse().unwrap_or(0.0), w[2].parse().unwrap_or(0)),
+                "p3b" if w.len() == 5 => o.p3b.push((w[0].parse().unwrap_or(0), w[1].parse().unwrap_or(0), w[2].parse().unwrap_or(0.0), w[3].parse().unwrap_or(0), w[4].parse().unwrap_or(0))),
+                "p5" if w.len() == 4 => o.p5 = ((w[0].parse().unwrap_or(0.0), w[1].parse().unwrap_or(0)), (w[2].parse().unwrap_or(0.0), w[3].parse().unwrap_or(0))),
+                "p9" if w.len() == 3 => o.p9.push((w[0].parse().unwrap_or(0), w[1].parse().unwrap_or(0), w[2].parse().unwrap_or(0))),
+                "pace" => o.pace = rest.to_string(),
+                _ => {}
+            }
+        }
+        o
+    }
+}
+
+pub fn pdir() -> String {
+    let d = format!("{}/proofs", sim::OUT);
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
+/// Run `f` for a world unless its result file exists; the result text is kept in that file.
+pub fn cached(name: &str, code: u64, f: impl FnOnce() -> String) -> String {
+    let p = format!("{}/{}-world-{}.txt", pdir(), name, code);
+    if let Ok(t) = std::fs::read_to_string(&p) {
+        if !t.is_empty() {
+            return t;
+        }
+    }
+    let t = f();
+    let _ = std::fs::write(&p, &t);
+    t
+}
+
 /// The shared long run for proofs 1, 2, 3, 5 and 9.
 pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bool) -> MainOut {
     let mut out = MainOut { code, reached_gen: 0.0, years: 0, p1: None, p2_groups: vec![], p2_incomes: 0, p3a: (0.0, 0.0, 0), p3b: vec![], p5: ((0.0, 0), (0.0, 0)), p9: vec![], note: String::new(), late_band: (80, 100), early_band: (1, 20), pace: String::new() };
@@ -894,10 +977,13 @@ pub fn run_all(s: &Settings, which: &[u32], nworlds: usize, threads: usize, max_
         let p9_codes: Vec<u64> = codes.iter().take(3).cloned().collect();
         let p9c = p9_codes.clone();
         let target_hi = if want(9) { 300.0 } else { 100.0 };
-        let mut res = par_map(&codes, threads, move |c| {
+        let mut res: Vec<MainOut> = par_map(&codes, threads, move |c| {
             let tg = if p9c.contains(&c) { target_hi } else { 100.0 };
-            main_run(c, &s2, tg, max_years, p9c.contains(&c))
-        });
+            cached("main", c, || main_run(c, &s2, tg, max_years, p9c.contains(&c)).to_text())
+        })
+        .iter()
+        .map(|t| MainOut::from_text(t))
+        .collect();
         res.sort_by_key(|r| r.code);
         if want(1) {
             print_expect(1, "mean energy gained per individual per day rises by at least 30% from generations 1-20 to 80-100 (11.4 item 23), light-feeders and movers separately, in at least 6 of 10 worlds; part count and weight reported at both ends.");
@@ -967,7 +1053,7 @@ pub fn run_all(s: &Settings, which: &[u32], nworlds: usize, threads: usize, max_
     if want(4) {
         print_expect(4, "movers that took in a harsh thing once and lived later take in things with that smell at under one third of the rate of same-age kin that never did.");
         let s2 = s.clone();
-        let res = par_map(&codes, threads, move |c| proof4(c, &s2, 1, 2));
+        let res = par_map(&codes, threads, move |c| cached("p4", c, || proof4(c, &s2, 1, 2)));
         let mut pass = 0;
         for r in &res {
             println!("{}", r);
@@ -981,7 +1067,7 @@ pub fn run_all(s: &Settings, which: &[u32], nworlds: usize, threads: usize, max_
         print_expect(6, "within one generation over 30% of movers that spent time in sensing range of a performer perform the chain; adoption correlates more with time in range than with descent. Control (trust in watching 0): no performers after the seeded individual dies.");
         print_expect(7, "after every performer is removed, no performers in the next generation; reinvention within 20 generations reported.");
         let s2 = s.clone();
-        let res = par_map(&codes, threads, move |c| format!("{}\n  {}", proof67(c, &s2, false), proof67(c, &s2, true)));
+        let res = par_map(&codes, threads, move |c| cached("p67", c, || format!("{}\n  {}", proof67(c, &s2, false), proof67(c, &s2, true))));
         for r in &res {
             println!("{}", r);
         }
@@ -989,13 +1075,13 @@ pub fn run_all(s: &Settings, which: &[u32], nworlds: usize, threads: usize, max_
     if want(8) {
         print_expect(8, "no expectation; report in how many worlds any mover opens a case by striking it with a held thing, the first generation, whether held things are carried more than 3 cells to a case, and whether any joined thing was used in a meeting.");
         let s2 = s.clone();
-        let res = par_map(&codes, threads, move |c| proof8(c, &s2, 300.0, max_years));
+        let res = par_map(&codes, threads, move |c| cached("p8", c, || proof8(c, &s2, 300.0, max_years)));
         for r in &res {
             println!("{}", r);
         }
     }
     if want(10) {
         print_expect(10, "none fixed; nanoseconds per living thing per simulated hour at 200, 1000 and 2000, and bytes per individual.");
-        println!("{}", proof10(codes[0], s));
+        println!("{}", cached("p10", codes[0], || proof10(codes[0], s)));
     }
 }
