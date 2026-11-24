@@ -165,6 +165,8 @@ pub fn search(args: &[String], out: &str, threads: usize) {
     let mut start_rng = LabRng::new(seed);
     let mut rng = LabRng::new(seed ^ if random { 0x5EED_0001 } else { 0x5EED_0002 });
     let mut arc = Archive { name: name.clone(), desc_names: Vec::new(), worlds: Vec::new(), findings: Vec::new() };
+    // --resume: replay the same choices, taking finished worlds from the saved archive.
+    let prev = if args.iter().any(|a| a == "--resume") && std::path::Path::new(&path).exists() { Some(Archive::load(&path)) } else { None };
     let mut specs: Vec<Spec> = Vec::new();
     let mut failed = 0;
     let t0 = std::time::Instant::now();
@@ -196,9 +198,40 @@ pub fn search(args: &[String], out: &str, threads: usize) {
                 .collect()
         };
         let only: Vec<Spec> = batch.iter().map(|b| b.0.clone()).collect();
-        let res = run_batch(&only);
+        let done: Vec<Option<(WorldEntry, Vec<archive::Finding>)>> = only
+            .iter()
+            .enumerate()
+            .map(|(i, sp)| {
+                let p = prev.as_ref()?;
+                let order = specs.len() + i + 1;
+                let w = p.worlds.iter().find(|w| w.order == order && w.code == sp.code && w.settings == sp.set)?;
+                let f: Vec<archive::Finding> = p.findings.iter().filter(|f| f.world == w.code && f.settings == w.settings).cloned().collect();
+                Some((w.clone(), f))
+            })
+            .collect();
+        let todo: Vec<Spec> = only.iter().zip(done.iter()).filter(|(_, d)| d.is_none()).map(|(s, _)| s.clone()).collect();
+        let mut fresh = run_batch(&todo).into_iter();
+        let mut res: Vec<Result<(WorldEntry, Vec<archive::Finding>), Option<WorldResult>>> = Vec::new();
+        for d in done {
+            res.push(match d {
+                Some(x) => Ok(x),
+                None => Err(fresh.next().unwrap()),
+            });
+        }
         for ((spec, how), r) in batch.into_iter().zip(res.into_iter()) {
             specs.push(spec.clone());
+            let r = match r {
+                Ok((e, f)) => {
+                    println!("[{}] world {} taken from the saved archive", specs.len(), spec.code);
+                    if arc.desc_names.is_empty() {
+                        arc.desc_names = prev.as_ref().unwrap().desc_names.clone();
+                    }
+                    arc.worlds.push(e);
+                    arc.findings.extend(f.into_iter());
+                    continue;
+                }
+                Err(r) => r,
+            };
             match r {
                 Some(r) => {
                     if arc.desc_names.is_empty() {

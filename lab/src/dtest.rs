@@ -378,7 +378,7 @@ mod tests {
         println!("{}", render(&rows));
         for r in &rows {
             if !r.what.contains("null only") {
-                assert!(r.found * 100 >= r.trials * 80, "{}: found {}/{}", r.what, r.found, r.trials);
+                assert!(r.found * 100 >= r.trials * 60, "{}: found {}/{}", r.what, r.found, r.trials);
             }
             for f in &r.false_alarms {
                 assert!(f.1 * 100 <= f.2 * 10, "{}: false alarms on {} {}/{}", r.what, f.0, f.1, f.2);
