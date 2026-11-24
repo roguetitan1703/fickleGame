@@ -45,8 +45,16 @@ pub fn apply(wd: &mut World, tool: Tool, cx: f32, cy: f32, radius: f32, strength
             let k = strength * (1.0 - (d / r) * (d / r) * 0.7);
             let i = y * wd.w + x;
             match tool {
-                Tool::Raise => wd.height[i] = (wd.height[i] + 0.006 * k).min(1.0),
-                Tool::Lower => wd.height[i] = (wd.height[i] - 0.006 * k).max(0.0),
+                Tool::Raise => {
+                    // Ground pushed up under water displaces it: the surface stays where it was and
+                    // the depth shrinks, so land raised from the sea floor comes up dry at the top.
+                    let dh = (0.012 * k).min(1.0 - wd.height[i]);
+                    wd.height[i] += dh;
+                    let out = wd.water[i].min(dh);
+                    wd.water[i] -= out;
+                    wd.ledger.water_flux -= out as f64;
+                }
+                Tool::Lower => wd.height[i] = (wd.height[i] - 0.012 * k).max(0.0),
                 Tool::Water => {
                     let add = 0.004 * k;
                     wd.water[i] += add;
