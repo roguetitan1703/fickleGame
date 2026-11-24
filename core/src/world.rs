@@ -81,6 +81,14 @@ pub struct Ledger {
     pub burnt: u64,
     /// New plant kinds that arose by copying error.
     pub mutations: u64,
+    /// Seedlings that took ground.
+    pub takes: u64,
+    /// Seed crops cast, at home and away.
+    pub casts: u64,
+    /// New kinds that arose among their own kind and outgrew their parents in place.
+    pub in_place: u64,
+    /// New kinds that arose among their own kind, whether or not they outgrew their parents.
+    pub in_place_tries: u64,
 }
 
 #[derive(Clone)]
@@ -170,6 +178,11 @@ pub struct World {
     pub trace_sea: Vec<f32>,
     pub(crate) tmp: Vec<f32>,
     pub(crate) tmp2: Vec<f32>,
+    /// Each cell's canopy, height times cover (m), as the last plant step saw it.
+    pub canopy: Vec<f32>,
+    /// The driest the soil has been lately (0..1 of full): follows the soil down at once and back
+    /// up at `dry_memory`. A quantity of the place, like recent rain.
+    pub dry: Vec<f32>,
     pub pixels: Vec<u8>,
 }
 
@@ -362,6 +375,8 @@ impl World {
             trace_sea: P::of(&mut self.trace_sea),
             tmp: P::of(&mut self.tmp),
             tmp2: P::of(&mut self.tmp2),
+            canopy: P::of(&mut self.canopy),
+            dry: P::of(&mut self.dry),
             accs: P::of(&mut self.book.accs),
             outs: P::of(&mut self.book.outs),
             bands: P::of(&mut self.book.bands),

@@ -46,10 +46,17 @@ pub fn neighbour8(w: usize, h: usize, i: usize, d: usize) -> Option<usize> {
 pub fn water_substeps(c: &Ctx) -> u32 {
     let s = c.s();
     let k = s.level_spread * c.dt_water / (c.cell_m * c.cell_m) * W8_SUM;
-    let mob = s.river_speed * c.dt_water / c.cell_m;
+    let mob = river_speed(s) * c.dt_water / c.cell_m;
     ((k / LEVEL_MARGIN).ceil().max((mob / s.run_share_max).ceil()).max(1.0)) as u32
 }
 pub const LEVEL_MARGIN: f32 = 0.9;
+
+/// Farthest standing water travels in a day: the speed limit setting, scaled by the square root of
+/// gravity against Earth's (water running down a slope goes as the root of gravity times slope).
+#[inline]
+pub fn river_speed(s: &crate::settings::Settings) -> f32 {
+    s.river_speed * (s.gravity / crate::plants::G_EARTH).sqrt()
+}
 
 /// Sub-steps for the wind so that air never moves more than nine tenths of a cell per sub-step.
 pub fn air_substeps(c: &Ctx) -> u32 {
@@ -295,7 +302,7 @@ pub fn run_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
     let n = c.n();
     let dt = c.dt_water / c.water_sub as f32;
     let k = s.level_spread * dt / (c.cell_m * c.cell_m);
-    let mob = (s.river_speed * dt / c.cell_m).min(s.run_share_max);
+    let mob = (river_speed(s) * dt / c.cell_m).min(s.run_share_max);
     let (w, h) = (c.w, c.h);
     let off = offsets(w);
     for y in y0..y1 {
@@ -585,8 +592,10 @@ pub fn evaporate(c: &Ctx, band: usize, y0: usize, y1: usize) {
         if !sea && film < 1.0 && t > 0.0 {
             let m = c.moist.r(i);
             let hold = c.hold(i);
-            // Plants pull water up and breathe it out, so planted ground dries faster.
-            let leaf = 1.0 + (c.bio.r(i) / s.leaf_mass).min(1.0);
+            // Plants pull water up and breathe it out through their leaves, so planted ground dries
+            // faster: more with more leaf area, less through thick leaves.
+            let p = c.plant.r(i) as usize;
+            let leaf = if p == 0 { 1.0 } else { let sp = c.sp(p); 1.0 + crate::plants::cover_of(sp, c.bio.r(i)) * sp.breathe };
             let wet = ramp(m, 0.0, 2.0 * s.soil_dry_line);
             let e = (s.evap_soil * leaf * m * wet * t * (1.0 - film) * dt).min(m * hold).min(left);
             if e > 0.0 {

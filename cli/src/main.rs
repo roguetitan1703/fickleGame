@@ -11,6 +11,7 @@ use fickle_core::{Dials, World};
 use std::io::Write;
 
 mod books;
+mod plantcheck;
 
 fn arg<T: std::str::FromStr>(args: &[String], key: &str, default: T) -> T {
     args.iter().position(|a| a == key).and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(default)
@@ -210,7 +211,7 @@ fn regrowth(wd: &mut World) -> (u32, u32) {
             for y in cy - r..=cy + r {
                 for x in cx - r..=cx + r {
                     let p = wd.plant[y * w + x] as usize;
-                    if p != 0 && wd.species[p].g[3] > 0.6 {
+                    if p != 0 && observe::is_tall(&wd.species[p]) {
                         tall += 1;
                     }
                 }
@@ -236,7 +237,7 @@ fn regrowth(wd: &mut World) -> (u32, u32) {
                 let p = wd.plant[y * w + x] as usize;
                 if p != 0 {
                     any += 1.0;
-                    if wd.species[p].g[3] > 0.6 {
+                    if observe::is_tall(&wd.species[p]) {
                         tall += 1.0;
                     }
                 }
@@ -325,6 +326,11 @@ fn observe_cmd(args: &[String]) {
     std::fs::write(format!("{}/series.csv", out), series).unwrap();
     std::fs::write(format!("{}/areas.csv", out), areas).unwrap();
     std::fs::write(format!("{}/events.csv", out), events).unwrap();
+    let mut tall = String::from("year,kind,cells,genes\n");
+    for (y, k, c, g) in &rec.tallest {
+        tall.push_str(&format!("{},{},{},\"{}\"\n", y, k, c, g));
+    }
+    std::fs::write(format!("{}/tallest.csv", out), tall).unwrap();
 
     let mut r = format!("# Observatory: seed {}, {} years\n\n## Findings\n\n", seed, years);
     for fd in &findings {
@@ -354,6 +360,10 @@ fn observe_cmd(args: &[String]) {
             r.push_str(&format!(" {:.4} |", v));
         }
         r.push('\n');
+    }
+    r.push_str("\n## Tallest kind alive (summer sample)\n\n| year | kind | cells | genes |\n|---|---|---|---|\n");
+    for (y, k, c, g) in &rec.tallest {
+        r.push_str(&format!("| {} | {} | {} | {} |\n", y, k, c, g));
     }
     std::fs::write(format!("{}/report.md", out), &r).unwrap();
     println!("seed {} observed for {} years in {:.1}s into {} ({} findings, {} events, fingerprint {:016x})", seed, years, t0.elapsed().as_secs_f32(), out, findings.len(), rec.events.len(), observe::fingerprint(&wd));
@@ -571,6 +581,8 @@ fn main() {
         Some("budget") => books::budget(&args),
         Some("verify") => books::verify(&args),
         Some("speed") => books::speed(&args),
-        _ => println!("usage (common flags: --seed N, --cells W (map width, same extent), --dt DAYS, --set name=value (repeatable), --threads N, --sun F --radiation F --oxygen F --sea METRES --tilt F):\n  fickle run   [--years N] [--every N] [--out DIR [--seasons]] [--bare]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--years N] [--out DIR]\n  fickle dials [--years N]\n  fickle settings\n  fickle budget [--years N] [--stock water|nutrients|heat] [--block N] [--area X,Y]\n  fickle verify [--skip abcde] [--still-years N]\n  fickle speed"),
+        Some("plants-check") => plantcheck::check(&args),
+        Some("plants-probe") => plantcheck::probe(&args),
+        _ => println!("usage (common flags: --seed N, --cells W (map width, same extent), --dt DAYS, --set name=value (repeatable), --threads N, --sun F --radiation F --oxygen F --sea METRES --tilt F):\n  fickle run   [--years N] [--every N] [--out DIR [--seasons]] [--bare]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--years N] [--out DIR]\n  fickle dials [--years N]\n  fickle settings\n  fickle budget [--years N] [--stock water|nutrients|heat] [--block N] [--area X,Y]\n  fickle verify [--skip abcde] [--still-years N]\n  fickle speed\n  fickle plants-check [--years N] [--parts abcde] [--seeds 3,9,14,21] [--curve-seed N] [--curve-years N] [--fire-oxygen F] [--fire-lightning F]\n  fickle plants-probe [--years N] [--every N]"),
     }
 }

@@ -6,7 +6,8 @@ use fickle_core::brush::{self, Tool};
 use fickle_core::flows::air_capacity;
 use fickle_core::gen::{new_world, Options};
 use fickle_core::observe;
-use fickle_core::plants::suits;
+use fickle_core::observe::height_index;
+use fickle_core::plants::{suits, HEIGHT, LEAF, ROOT, SEED, STORE, THICK, T_OPT, WATER, WOOD};
 use fickle_core::render::{self, Lens};
 use fickle_core::settings::{Settings, TABLE};
 use fickle_core::world::{MATERIALS, YEAR};
@@ -24,7 +25,7 @@ static mut SIZE: (usize, usize) = (256, 160);
 const BIRTH: &[&str] = &[
     "sea_share", "continent_size", "fragmentation", "mountain_height", "mountain_share", "ruggedness", "valley_depth",
     "plateau_share", "coast_raggedness", "island_scatter", "gw_start", "soil_fertile", "sand_fertile", "rock_fertile",
-    "clay_fertile", "found_fit", "found_start", "ocean_offmap", "wind_prevail",
+    "clay_fertile", "found_fit", "found_start", "found_rich", "ocean_offmap", "wind_prevail",
 ];
 const DIAL_ROWS: &[&str] = &["sun", "radiation", "oxygen", "sea_level", "tilt"];
 
@@ -210,8 +211,9 @@ pub extern "C" fn fk_dial(id: u32, which: u32, v: f32) {
 }
 
 /// What stands on each cell of a rectangle, for drawing plants one by one. Returns a pointer to
-/// cw * ch * 13 numbers: height gene (-1 if bare), wood, water gene, cover 0..1, red, green, blue,
-/// burning, water depth, temperature, scorch, best-temperature gene, ground material.
+/// cw * ch * 13 numbers: height index (-1 if bare; 0..1 on the old height gene's scale, see
+/// `observe::height_index`; the height in metres is `fk_field` 8), wood, water gene, cover 0..1,
+/// red, green, blue, burning, water depth, temperature, scorch, best-temperature gene, ground material.
 #[no_mangle]
 pub extern "C" fn fk_cells(id: u32, x0: u32, y0: u32, cw: u32, ch: u32) -> *const f32 {
     let Some(w) = world(id) else { return std::ptr::null() };
@@ -227,11 +229,11 @@ pub extern "C" fn fk_cells(id: u32, x0: u32, y0: u32, cw: u32, ch: u32) -> *cons
                 if p != 0 {
                     let sp = &w.species[p];
                     let c = render::plant_color(&sp.g);
-                    CELLS.extend_from_slice(&[sp.g[3], sp.g[4], sp.g[7], (w.bio[i] / sp.max_bio()).min(1.0), c[0], c[1], c[2]]);
+                    CELLS.extend_from_slice(&[height_index(sp.g[HEIGHT]), sp.g[WOOD], sp.g[WATER], (w.bio[i] / sp.max_bio()).min(1.0), c[0], c[1], c[2]]);
                 } else {
                     CELLS.extend_from_slice(&[-1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
                 }
-                let topt = if p != 0 { w.species[p].g[0] } else { 0.0 };
+                let topt = if p != 0 { w.species[p].g[T_OPT] } else { 0.0 };
                 CELLS.extend_from_slice(&[w.burn[i], w.water[i], w.heat[i], w.char[i], topt, w.mat[i] as f32]);
             }
         }
@@ -242,7 +244,9 @@ pub extern "C" fn fk_cells(id: u32, x0: u32, y0: u32, cw: u32, ch: u32) -> *cons
 /// One quantity for every cell of a rectangle, row by row, for the pixel-art page and its lenses.
 /// Returns a pointer to cw * ch numbers. `which`: 0 height above sea level, 1 standing water,
 /// 2 temperature, 3 soil moisture 0..1, 4 nutrients, 5 how full the air is (water in the air over
-/// what it can hold), 6 recent rain, 7 plant kind number (0 if bare). Read only.
+/// what it can hold), 6 recent rain, 7 plant kind number (0 if bare), 8 the standing kind's stem
+/// height in metres (0 if bare), 9 canopy: that height times how full the stand is (m), 10 the
+/// standing kind's root depth in metres (0 if bare). Read only.
 #[no_mangle]
 pub extern "C" fn fk_field(id: u32, which: u32, x0: u32, y0: u32, cw: u32, ch: u32) -> *const f32 {
     let Some(w) = world(id) else { return std::ptr::null() };
@@ -262,6 +266,19 @@ pub extern "C" fn fk_field(id: u32, which: u32, x0: u32, y0: u32, cw: u32, ch: u
                     4 => w.nutr[i],
                     5 => w.vapor[i] / air_capacity(w, i),
                     6 => w.rain[i],
+                    8 | 9 | 10 => {
+                        let p = w.plant[i] as usize;
+                        if p == 0 {
+                            0.0
+                        } else {
+                            let sp = &w.species[p];
+                            match which {
+                                8 => sp.g[HEIGHT],
+                                9 => sp.g[HEIGHT] * (w.bio[i] / sp.max_bio()).min(1.0),
+                                _ => sp.g[ROOT],
+                            }
+                        }
+                    }
                     _ => w.plant[i] as f32,
                 });
             }
@@ -275,7 +292,7 @@ pub extern "C" fn fk_field(id: u32, which: u32, x0: u32, y0: u32, cw: u32, ch: u
 pub extern "C" fn fk_founders(id: u32) -> *const u8 {
     let mut s = String::from("[");
     if let Some(w) = world(id) {
-        let names: Vec<String> = w.species.iter().skip(1).filter(|s| s.founder).map(|s| { let c = render::plant_color(&s.g); format!("{{\"name\":\"{}\",\"rgb\":[{:.0},{:.0},{:.0}],\"g\":[{:.2},{:.2},{:.2},{:.2}]}}", observe::name(s), c[0], c[1], c[2], s.g[3], s.g[4], s.g[7], s.g[0]) }).collect();
+        let names: Vec<String> = w.species.iter().skip(1).filter(|s| s.founder).map(|s| { let c = render::plant_color(&s.g); format!("{{\"name\":\"{}\",\"rgb\":[{:.0},{:.0},{:.0}],\"g\":[{:.2},{:.2},{:.2},{:.2}]}}", observe::name(s), c[0], c[1], c[2], height_index(s.g[HEIGHT]), s.g[WOOD], s.g[WATER], s.g[T_OPT]) }).collect();
         s.push_str(&names.join(","));
     }
     s.push(']');
@@ -314,8 +331,9 @@ pub extern "C" fn fk_probe(id: u32, x: u32, y: u32) -> *const u8 {
                 let nf = w.nutr[i] / (w.nutr[i] + 0.15);
                 let genes: Vec<String> = sp.g.iter().map(|v| format!("{:.2}", v)).collect();
                 format!(
-                    ",\"plant\":{{\"name\":\"{}\",\"bio\":{:.3},\"max\":{:.3},\"tempFit\":{:.2},\"waterFit\":{:.2},\"foodFit\":{:.2},\"best\":{:.1},\"range\":{:.1},\"new\":{},\"age\":{:.0},\"genes\":[{}]}}",
-                    observe::name(sp), w.bio[i], sp.max_bio(), tf, mf, nf, sp.t_opt(), sp.t_wid(), !sp.founder, (w.tick - sp.born) as f32 / YEAR as f32, genes.join(",")
+                    ",\"plant\":{{\"name\":\"{}\",\"bio\":{:.3},\"max\":{:.3},\"tempFit\":{:.2},\"waterFit\":{:.2},\"foodFit\":{:.2},\"best\":{:.1},\"range\":{:.1},\"new\":{},\"age\":{:.0},\"genes\":[{}],\"heightM\":{:.3},\"rootM\":{:.3},\"leafMm\":{:.3},\"leafArea\":{:.3},\"store\":{:.4},\"seedKg\":{:.3e},\"wood\":{:.3}}}",
+                    observe::name(sp), w.bio[i], sp.max_bio(), tf, mf, nf, sp.t_opt(), sp.t_wid(), !sp.founder, (w.tick - sp.born) as f32 / YEAR as f32, genes.join(","),
+                    sp.g[HEIGHT], sp.g[ROOT], sp.g[THICK], sp.g[LEAF], sp.g[STORE], sp.g[SEED], sp.g[WOOD]
                 )
             } else {
                 String::new()

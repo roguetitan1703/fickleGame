@@ -1,9 +1,12 @@
 //! Plants, soil and fire.
 //!
-//! A plant kind is eight numbers and a vigour. Nothing here knows what a "tree" or "grass" is.
-//! Height, wood and the rest each help in one way and cost in another, and the sun, water and
-//! nutrients decide who wins. Plant mass is kg/m2 and moves only with its nutrients, through the
-//! books: a kilogram of plant holds `nutr_content` kilograms of nutrients.
+//! A plant kind is a body in real units: stem height in metres and the share of it that is wood,
+//! leaf area per ground area and leaf thickness, root depth, a store held back, seed size, and its
+//! climate genes. Nothing here knows what a "tree" or "grass" is. Each part helps in one way and
+//! costs in another, the costs coming from physics (holding a stem up and lifting water get dearer
+//! with height and with gravity), and the sun, water, nutrients and the neighbours decide who
+//! wins. Plant mass is kg/m2 and moves only with its nutrients, through the books: a kilogram of
+//! plant holds `nutr_content` kilograms of nutrients.
 
 use crate::engine::*;
 use crate::rng::{rand, randf, Purpose};
@@ -11,15 +14,25 @@ use crate::settings::Settings;
 use crate::shapes::{bell, ramp, room, saturating, share};
 use crate::world::World;
 
+// Genes that are shares, 0..1.
 pub const T_OPT: usize = 0; // temperature it grows best at
 pub const T_WID: usize = 1; // how wide a range it tolerates (wide costs peak growth)
 pub const M_OPT: usize = 2; // how wet it wants the soil
-pub const HEIGHT: usize = 3; // tall plants take the light and displace short ones, but cost upkeep
-pub const WOOD: usize = 4; // makes height cheap to hold up and survives fire, but grows slowly
-pub const SEED: usize = 5; // 0: many small seeds that travel; 1: few large seeds that establish well
+pub const WOOD: usize = 4; // share of the stem that is wood: holds height up cheaply, resists fire, slow to make
 pub const DEFENCE: usize = 6; // costs growth; will matter once something eats plants
 pub const WATER: usize = 7; // 0: land plant; 1: lives under water
-pub const GENES: usize = 8;
+// Genes that are sizes in real units, open upward: they stop where their cost stops them.
+pub const HEIGHT: usize = 3; // stem height, m
+pub const SEED: usize = 5; // seed size, kg
+pub const ROOT: usize = 8; // root depth, m
+pub const LEAF: usize = 9; // leaf area per ground area, m2/m2
+pub const THICK: usize = 10; // leaf thickness, mm
+pub const STORE: usize = 11; // food and water held back, kg/m2
+pub const GENES: usize = 12;
+/// The genes that are sizes. A copying error changes them by a share of themselves.
+pub const SIZES: [usize; 6] = [HEIGHT, SEED, ROOT, LEAF, THICK, STORE];
+/// Earth's gravity, m/s2. The costs that gravity scales are stated at this value.
+pub const G_EARTH: f32 = 9.8;
 
 #[derive(Clone, Debug)]
 pub struct Species {
@@ -31,18 +44,47 @@ pub struct Species {
     pub cells: u32,
     /// Multiplies growth. Copying errors mostly lower it; it is inherited.
     pub vigour: f32,
-    /// Largest mass, kg/m2, best temperature and tolerance width, C. Worked out from the genes
-    /// and the settings when the kind arises.
+    /// Mass of a full stand, kg/m2: the low growth plus stems, roots, leaves and store.
     pub cap: f32,
+    /// Best temperature and tolerance width, C.
     pub topt: f32,
     pub twid: f32,
+    /// Everything below is worked out from the genes and the settings when the kind arises.
+    /// Growth multiplier from the light its leaves catch, how thick they are, wood and defence.
+    pub earn: f32,
+    /// Upkeep of a full stand's tissues that does not depend on the place, kg/m2/day.
+    pub keep: f32,
+    /// Share of losses to drought, frost and heat that thick leaves and the store take away.
+    pub hardy: f32,
+    /// How much food a seed carries, 0..1 (seed size against `seed_big`): the seedling's start
+    /// mass and how well it does on poor ground.
+    pub reserve: f32,
+    /// Share of the extra reach and drift of the smallest seeds (seed size).
+    pub small: f32,
+    /// Mass of a seedling stand, kg/m2.
+    pub start: f32,
+    /// Water breathed out through the leaves of a full stand, as a multiple of soil evaporation.
+    pub breathe: f32,
 }
 
 impl Species {
     pub fn none() -> Self {
-        Species { g: [0.0; GENES], parent: 0, born: 0, founder: true, cells: 0, vigour: 1.0, cap: 1.0, topt: 0.0, twid: 1.0 }
+        Species { g: [0.0; GENES], parent: 0, born: 0, founder: true, cells: 0, vigour: 1.0, cap: 1.0, topt: 0.0, twid: 1.0, earn: 0.0, keep: 0.0, hardy: 0.0, reserve: 0.0, small: 0.0, start: 0.0, breathe: 0.0 }
     }
     pub fn new(g: [f32; GENES], s: &Settings, parent: u16, born: u64, founder: bool, vigour: f32) -> Self {
+        let leaf = g[LEAF] * g[THICK] * s.leaf_kg;
+        let stem = g[HEIGHT] * s.stem_kg;
+        let root = g[ROOT] * s.root_kg;
+        let store = g[STORE];
+        let cap = s.mass_min + stem + root + leaf + store;
+        // Leaves catch light with diminishing returns; thick leaves earn more slowly.
+        let earn = saturating(g[LEAF], s.lai_half) / (1.0 + g[THICK] / s.leaf_slow) * (1.0 - s.wood_cost * g[WOOD]) * (1.0 - s.defence_cost * g[DEFENCE]);
+        let keep = s.upkeep * s.mass_min + s.leaf_keep * leaf + (s.stem_keep + s.wood_keep * g[WOOD]) * stem + s.root_keep * root + s.store_keep * store;
+        let hardy = 1.0 - (1.0 - saturating(g[THICK], s.leaf_hardy)) * (1.0 - saturating(store, s.store_half));
+        let reserve = saturating(g[SEED], s.seed_big);
+        let small = 1.0 - saturating(g[SEED], s.seed_small);
+        let start = s.seed_mass + s.seed_mass_big * reserve;
+        let breathe = g[LEAF] / s.lai_ref * (1.0 - saturating(g[THICK], s.leaf_seal));
         Species {
             g,
             parent,
@@ -50,9 +92,16 @@ impl Species {
             founder,
             cells: 0,
             vigour,
-            cap: s.mass_min + s.mass_tall * g[HEIGHT],
+            cap,
             topt: s.t_opt_low + s.t_opt_span * g[T_OPT],
             twid: s.t_wid_low + s.t_wid_span * g[T_WID],
+            earn,
+            keep,
+            hardy,
+            reserve,
+            small,
+            start,
+            breathe,
         }
     }
     #[inline]
@@ -63,21 +112,36 @@ impl Species {
     pub fn t_wid(&self) -> f32 {
         self.twid
     }
-    /// Largest mass, kg/m2.
+    /// Mass of a full stand, kg/m2.
     #[inline]
     pub fn max_bio(&self) -> f32 {
         self.cap
     }
+    /// Stem height, m.
+    #[inline]
+    pub fn height(&self) -> f32 {
+        self.g[HEIGHT]
+    }
+}
+
+/// How wet a cell is for a plant: the soil's fullness, or more where the ground is flooded.
+#[inline]
+pub fn wetness(s: &Settings, water: f32, moist: f32) -> f32 {
+    if water > s.wet_line { 1.0 + (water / s.wet_full).min(1.0) } else { moist }
+}
+
+/// How wet a kind wants the ground.
+#[inline]
+pub fn wants(s: &Settings, sp: &Species) -> f32 {
+    let a = sp.g[WATER];
+    sp.g[M_OPT] * (1.0 - a) + s.water_wants * a
 }
 
 /// How well temperature and wetness suit a kind, 0..1 each.
 #[inline]
 pub fn fit(s: &Settings, sp: &Species, heat: f32, water: f32, moist: f32) -> (f32, f32) {
     let tf = bell((heat - sp.topt) / sp.twid) * (1.0 - s.width_cost * sp.g[T_WID]);
-    let wet = if water > s.wet_line { 1.0 + (water / s.wet_full).min(1.0) } else { moist };
-    let a = sp.g[WATER];
-    let want = sp.g[M_OPT] * (1.0 - a) + s.water_wants * a;
-    let mf = bell((wet - want) / s.wet_width);
+    let mf = bell((wetness(s, water, moist) - wants(s, sp)) / s.wet_width);
     (tf, mf)
 }
 
@@ -87,24 +151,56 @@ pub fn suits(wd: &World, sp: &Species, i: usize) -> (f32, f32) {
     fit(&wd.set, sp, wd.heat[i], wd.water[i], wd.moist[i])
 }
 
-/// The starting kinds. They are only starting points: every one of them can drift.
+/// Cost per day of a full stand standing up and drinking, kg/m2/day: holding the stem up (grows
+/// with height squared, eased by wood), lifting water (grows with height and leaf area, dearer from
+/// dry soil), both times gravity; and breakage by wind (grows with height, more on high ground).
+/// Standing water carries the part of a stem below its surface.
+#[inline]
+pub fn stand_cost(s: &Settings, sp: &Species, water: f32, wet: f32, windy: f32) -> f32 {
+    let gx = s.gravity / G_EARTH;
+    let h = sp.g[HEIGHT];
+    let ha = (h - water.max(0.0)).max(0.0);
+    let hold = s.support * gx * ha * ha * (1.0 - s.wood_props * sp.g[WOOD]);
+    let lift = s.lift * gx * ha * sp.g[LEAF] * (1.0 + s.lift_dry) / (wet.max(0.0) + s.lift_dry);
+    hold + lift + s.wind_cost * windy * h
+}
+
+/// The starting kinds. They are only starting points: every one of them can drift. Every one is
+/// under a metre tall with shallow roots, so any forest has to evolve.
 pub fn founders() -> Vec<[f32; GENES]> {
     vec![
-        //  t_opt t_wid m_opt height wood seed  def  water
-        [0.55, 0.60, 0.40, 0.10, 0.00, 0.10, 0.10, 0.00], // short, fast, tolerant
-        [0.10, 0.45, 0.45, 0.04, 0.00, 0.15, 0.20, 0.00], // cold ground cover
-        [0.75, 0.50, 0.14, 0.14, 0.25, 0.40, 0.60, 0.00], // hot and dry
-        [0.60, 0.50, 0.90, 0.30, 0.05, 0.20, 0.10, 0.45], // wet margins
-        [0.60, 0.40, 0.62, 0.90, 0.90, 0.70, 0.20, 0.00], // tall, warm, wet
-        [0.28, 0.45, 0.50, 0.85, 0.90, 0.55, 0.40, 0.00], // tall, cold
-        [0.55, 0.60, 0.50, 0.08, 0.00, 0.10, 0.00, 1.00], // under water
-        [0.55, 0.45, 0.50, 0.42, 0.55, 0.60, 0.35, 0.00], // mid height
-        [0.85, 0.40, 0.05, 0.10, 0.10, 0.50, 0.90, 0.00], // very hot, very dry
+        //  t_opt t_wid m_opt height wood  seed     def   water root  leaf thick store
+        [0.55, 0.60, 0.40, 0.30, 0.00, 2e-6, 0.10, 0.00, 0.30, 2.0, 0.25, 0.05], // short, fast, tolerant
+        [0.10, 0.45, 0.45, 0.08, 0.00, 1e-6, 0.20, 0.00, 0.15, 1.5, 0.40, 0.10], // cold ground cover
+        [0.75, 0.50, 0.14, 0.40, 0.25, 2e-5, 0.60, 0.00, 0.60, 1.0, 0.60, 0.30], // hot and dry
+        [0.60, 0.50, 0.90, 0.80, 0.05, 5e-6, 0.10, 0.45, 0.30, 3.0, 0.20, 0.05], // wet margins
+        [0.60, 0.40, 0.62, 0.60, 0.10, 2e-5, 0.20, 0.00, 0.40, 3.0, 0.20, 0.05], // warm, wet
+        [0.28, 0.45, 0.50, 0.50, 0.10, 1e-5, 0.40, 0.00, 0.30, 2.0, 0.35, 0.10], // cold
+        [0.55, 0.60, 0.50, 0.20, 0.00, 1e-6, 0.00, 1.00, 0.10, 2.0, 0.10, 0.02], // under water
+        [0.55, 0.45, 0.50, 0.70, 0.20, 5e-5, 0.35, 0.00, 0.50, 2.5, 0.30, 0.10], // middling
+        [0.85, 0.40, 0.05, 0.20, 0.10, 3e-5, 0.90, 0.00, 0.80, 0.8, 0.80, 0.40], // very hot, very dry
+    ]
+}
+
+/// The old rich mix, tall woods included, for quick tests (`found_rich` = 1).
+pub fn rich_founders() -> Vec<[f32; GENES]> {
+    vec![
+        //  t_opt t_wid m_opt height wood  seed     def   water root  leaf thick store
+        [0.55, 0.60, 0.40, 0.50, 0.00, 2e-6, 0.10, 0.00, 0.30, 2.0, 0.25, 0.05], // short, fast, tolerant
+        [0.10, 0.45, 0.45, 0.10, 0.00, 1e-6, 0.20, 0.00, 0.15, 1.5, 0.40, 0.10], // cold ground cover
+        [0.75, 0.50, 0.14, 1.00, 0.25, 2e-5, 0.60, 0.00, 1.50, 1.0, 0.60, 0.30], // hot and dry
+        [0.60, 0.50, 0.90, 2.00, 0.05, 5e-6, 0.10, 0.45, 0.30, 3.0, 0.20, 0.05], // wet margins
+        [0.60, 0.40, 0.62, 25.0, 0.90, 2e-3, 0.20, 0.00, 3.00, 4.0, 0.25, 0.30], // tall, warm, wet
+        [0.28, 0.45, 0.50, 20.0, 0.90, 5e-4, 0.40, 0.00, 2.00, 4.0, 0.60, 0.30], // tall, cold
+        [0.55, 0.60, 0.50, 0.20, 0.00, 1e-6, 0.00, 1.00, 0.10, 2.0, 0.10, 0.02], // under water
+        [0.55, 0.45, 0.50, 5.00, 0.55, 2e-4, 0.35, 0.00, 1.50, 3.0, 0.35, 0.20], // mid height
+        [0.85, 0.40, 0.05, 0.50, 0.10, 3e-5, 0.90, 0.00, 2.00, 0.8, 0.80, 0.50], // very hot, very dry
     ]
 }
 
 pub fn add_founders(wd: &mut World) {
-    for g in founders() {
+    let list = if wd.set.found_rich >= 0.5 { rich_founders() } else { founders() };
+    for g in list {
         let sp = Species::new(g, &wd.set, 0, 0, true, 1.0);
         wd.species.push(sp);
     }
@@ -145,15 +241,26 @@ pub struct Cast {
     pub to: u32,
     pub from: u32,
     pub kind: u16,
+    /// Seeds the parent made per square metre per day.
+    pub n: f32,
+}
+
+/// How much of its full mass a stand has, 0..1.
+#[inline]
+pub fn cover_of(sp: &Species, bio: f32) -> f32 {
+    (bio / sp.cap).min(1.0)
 }
 
 /// Soil water spreads from wet soil to drier soil beside it, which is what greens a river bank.
-/// New values go to a spare buffer.
+/// New values go to a spare buffer. Each cell's canopy (height times cover, m) is noted for the
+/// neighbours' light in the next phase.
 pub fn seep(c: &Ctx, band: usize, y0: usize, y1: usize) {
     let s = c.s();
     let acc = c.acc(band);
     let k = (s.seep_spread * c.dt_life / (c.cell_m * c.cell_m)).min(0.24);
     for i in y0 * c.w..y1 * c.w {
+        let p = c.plant.r(i) as usize;
+        c.canopy.w(i, if p == 0 { 0.0 } else { let sp = c.sp(p); sp.g[HEIGHT] * cover_of(sp, c.bio.r(i)) });
         let mi = c.moist.r(i);
         let hi = c.hold(i);
         let mut depth = 0.0f32;
@@ -186,7 +293,10 @@ pub fn life(c: &Ctx, band: usize, y0: usize, y1: usize) {
     let dt = c.dt_life;
     let fade = 1.0 - share(s.scorch_fade, dt);
     for i in y0 * c.w..y1 * c.w {
-        c.moist.w(i, c.tmp.r(i));
+        let m = c.tmp.r(i);
+        c.moist.w(i, m);
+        let d = c.dry.r(i);
+        c.dry.w(i, if m < d { m } else { d + (m - d) * share(s.dry_memory, dt) });
         let m = c.mat.r(i) as usize;
         // Rock slowly weathers into nutrients, more slowly as the soil fills with them.
         let wr = c.weather[m] * (s.weather_half / (s.weather_half + c.nutr.r(i).max(0.0))) * dt;
@@ -201,45 +311,128 @@ pub fn life(c: &Ctx, band: usize, y0: usize, y1: usize) {
     }
 }
 
+/// Mean canopy (height times cover, m) of the four side neighbours, as the seep phase noted it.
+#[inline]
+fn neighbour_canopy(c: &Ctx, i: usize) -> f32 {
+    let (x, y) = (i % c.w, i / c.w);
+    let mut sum = 0.0f32;
+    let mut n = 0.0f32;
+    if x > 0 {
+        sum += c.canopy.r(i - 1);
+        n += 1.0;
+    }
+    if x + 1 < c.w {
+        sum += c.canopy.r(i + 1);
+        n += 1.0;
+    }
+    if y > 0 {
+        sum += c.canopy.r(i - c.w);
+        n += 1.0;
+    }
+    if y + 1 < c.h {
+        sum += c.canopy.r(i + c.w);
+        n += 1.0;
+    }
+    if n > 0.0 { sum / n } else { 0.0 }
+}
+
+/// How windy a place is: the wind against the reference wind, more on high ground.
+#[inline]
+pub fn windiness(s: &Settings, wind: (f32, f32), above_sea: f32) -> f32 {
+    (wind.0.abs() + wind.1.abs()) / s.wind_ref * (1.0 + above_sea.max(0.0) / s.wind_rise)
+}
+
+/// What a place offers a plant: the numbers its growth and costs are worked out from.
+#[derive(Clone, Copy, Debug)]
+pub struct Place {
+    pub insol: f32,
+    pub heat: f32,
+    pub water: f32,
+    pub moist: f32,
+    pub nutr: f32,
+    /// Mean canopy of the neighbours, m.
+    pub shade: f32,
+    pub windy: f32,
+    /// How far down the water table stands, m.
+    pub below: f32,
+}
+
+/// A full stand's economy in a place: what it makes per day (kg/m2/day) and what it loses per day
+/// as a share of its mass.
+///
+/// Making: sunlight, times how well temperature and wetness suit it, times the scarcer of water
+/// and nutrients, times the water there is (saturating), times the light it wins (leaf area, and height against the neighbours' canopy:
+/// 1 among equals, up to 2 with none, toward 0 under much taller ones), times what thick leaves,
+/// wood and defence cost it, times vigour. Roots that reach below the water table make the ground
+/// as wet to the plant as the groundwater they reach. Losing: tissue upkeep, standing up and
+/// drinking (see `stand_cost`), harsh heat or cold and drought (eased by thick leaves and store),
+/// and drowning.
+#[inline]
+pub fn economy(s: &Settings, sp: &Species, pl: &Place) -> (f32, f32, f32) {
+    let g = &sp.g;
+    let reach = ramp(g[ROOT] - pl.below, 0.0, s.root_fade);
+    let moist = pl.moist + (1.0 - pl.moist).max(0.0) * reach * s.table_wet;
+    let (tf, mf) = fit(s, sp, pl.heat, pl.water, moist);
+    let h = g[HEIGHT];
+    let comp = (2.0 * h + s.shade_floor) / (h + pl.shade + s.shade_floor);
+    let nf = saturating(pl.nutr, s.nutr_half);
+    let wet = wetness(s, pl.water, moist);
+    // Leaves take in air only as fast as they can afford to lose water, so dry ground makes less
+    // whatever the plant prefers.
+    let make = s.grow * pl.insol * tf * mf.min(nf) * saturating(wet, s.water_half) * sp.earn * comp * sp.vigour;
+    let mut lr = (sp.keep + stand_cost(s, sp, pl.water, wet, pl.windy)) / sp.cap;
+    // Hard frost or heat far outside its range kills tissue, fading in over a width either side.
+    // Thick leaves and a store carry a stand through.
+    let z = (pl.heat - sp.topt).abs() / sp.twid;
+    lr += s.harsh_loss * ramp(z, s.harsh_z - 0.5, s.harsh_z + 0.5) * (1.0 - sp.hardy);
+    // Drowned or parched far beyond what it can stand; thick leaves and a store ease thirst only.
+    let thirst = if wet < wants(s, sp) { 1.0 - sp.hardy } else { 1.0 };
+    lr += s.drown_loss * (1.0 - ramp(mf, 0.0, s.drown_fit)) * thirst;
+    (make, lr, reach)
+}
+
+/// What a full stand of this kind would have left over per day here, kg/m2/day.
+#[inline]
+pub fn surplus(s: &Settings, sp: &Species, pl: &Place) -> f32 {
+    let (make, lr, _) = economy(s, sp, pl);
+    make - lr * sp.cap
+}
+
 fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
     let s = c.s();
     let p = c.plant.r(i) as usize;
     let sp = c.sp(p);
-    let g = sp.g;
     let cap = sp.cap;
-    let (tf, mf) = fit(s, sp, c.heat.r(i), c.water.r(i), c.moist.r(i));
+    let water = c.water.r(i);
+    let moist = c.moist.r(i);
     let nc = s.nutr_content;
     let bio = c.bio.r(i);
-
-    // Growth is set by whichever of water and nutrients is scarcer. Vigour carries the damage
-    // that copying errors have done to the kind.
-    let nf = saturating(c.nutr.r(i), s.nutr_half);
-    let rate = s.grow * c.insolation(i) * tf * mf.min(nf) * (1.0 - s.wood_cost * g[WOOD]) * (1.0 - s.defence_cost * g[DEFENCE]) * sp.vigour;
-    let gain = dt * rate * (bio * room(bio, cap) + s.sprout);
+    let pl = Place {
+        insol: c.insolation(i),
+        heat: c.heat.r(i),
+        water,
+        moist,
+        nutr: c.nutr.r(i),
+        shade: neighbour_canopy(c, i),
+        windy: windiness(s, c.wind, c.height.r(i) - c.sea),
+        below: c.height.r(i) - c.table(i),
+    };
+    let (make, lr, reach) = economy(s, sp, &pl);
+    // What the stand makes grows with how full it is; it adds to the stand less as the stand
+    // nears its full mass. A share of it goes to seed and does not add to the stand.
+    let made = make * ((bio + s.sprout) / cap).min(1.0);
+    let gain = dt * made * room(bio, cap) * (1.0 - s.seed_spend);
     let take = (gain * nc).min(c.nutr.r(i).max(0.0));
     if take > 0.0 {
         c.mv(acc, F_UPTAKE, i, take);
     }
-
-    // Upkeep. Height is expensive to hold up unless it is wood.
-    // Deep roots (the water gene stands in for them) cost upkeep.
-    let mut lr = s.upkeep + s.height_upkeep * g[HEIGHT] * (1.0 - s.wood_props * g[WOOD]) - s.wood_keeps * g[WOOD] + s.root_cost * g[WATER];
-    // Hard frost or heat far outside its range kills tissue, fading in over a width either side.
-    let z = (c.heat.r(i) - sp.topt).abs() / sp.twid;
-    lr += s.harsh_loss * ramp(z, s.harsh_z - 0.5, s.harsh_z + 0.5);
-    // Drowned or parched far beyond what it can stand.
-    lr += s.drown_loss * (1.0 - ramp(mf, 0.0, s.drown_fit));
-    // Deep roots lift groundwater into the soil when the table is near enough the surface.
-    if g[WATER] > 0.0 {
-        let gwv = c.gw.r(i);
-        let below = c.height.r(i) - c.table(i);
-        let reach = ramp(s.root_depth - below, 0.0, s.root_depth);
-        if gwv > 0.0 && reach > 0.0 {
-            let space = (1.0 - c.moist.r(i)).max(0.0) * c.hold(i);
-            let lift = (s.root_draw * g[WATER] * (bio / cap).min(1.0) * reach * dt).min(space).min(gwv * 0.5);
-            if lift > 0.0 {
-                c.mv(acc, F_ROOTS, i, lift);
-            }
+    // Roots that reach below the water table lift groundwater into the soil.
+    let gwv = c.gw.r(i);
+    if gwv > 0.0 && reach > 0.0 {
+        let space = (1.0 - moist).max(0.0) * c.hold(i);
+        let lift = (s.root_draw * cover_of(sp, bio) * reach * dt).min(space).min(gwv * 0.5);
+        if lift > 0.0 {
+            c.mv(acc, F_ROOTS, i, lift);
         }
     }
     let bio = c.bio.r(i);
@@ -258,16 +451,20 @@ fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
     }
 
     // Enough heat on dry fuel, with enough oxygen in the air, and it burns.
-    if let Some(budget) = ignites(s, c.oxygen, sp, bio, c.burn.r(i), c.water.r(i), c.rain.r(i), c.moist.r(i), c.heat.r(i)) {
+    if let Some(budget) = ignites(s, c.oxygen, sp, bio, c.burn.r(i), water, c.rain.r(i), moist, c.heat.r(i)) {
         out.lit.push((i as u32, budget));
     }
 
-    // Seeding.
-    if bio > s.seed_ripe * cap && randf(c.seed, Purpose::Seed, i as u64, c.tick, 0) < share(s.seed_chance * (1.0 - s.big_seed_fewer * g[SEED]), dt) {
-        let reach = (s.seed_reach + (1.0 - g[SEED]) * s.seed_reach_small) / c.cell_m;
-        let drift = (1.0 - g[SEED]) * s.seed_drift / c.cell_m;
+    // Seeding: a share of what the stand makes goes to seed; small seeds are many, large ones few.
+    // The more seeds, the likelier some reach another place.
+    let count = s.seed_spend * made / sp.g[SEED];
+    if bio > s.seed_ripe * cap && randf(c.seed, Purpose::Seed, i as u64, c.tick, 0) < share(s.seed_chance * saturating(count, s.seed_half_n), dt) {
+        let reach = (s.seed_reach + sp.small * s.seed_reach_small) / c.cell_m;
+        let drift = sp.small * s.seed_drift / c.cell_m;
         // From the cell's centre, so seed lands as often on either side (truncating from the corner sent
         // near seed only up and to the left).
+        // Most of a crop falls at home, among the parent's own kind.
+        out.seeds.push(Cast { to: i as u32, from: i as u32, kind: p as u16, n: count });
         let (x, y) = ((i % c.w) as f32 + 0.5, (i / c.w) as f32 + 0.5);
         let rx = randf(c.seed, Purpose::SeedWhere, i as u64, c.tick, 0);
         let ry = randf(c.seed, Purpose::SeedWhere, i as u64, c.tick, 1);
@@ -276,7 +473,7 @@ fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
         if tx >= 1.0 && ty >= 1.0 && tx < (c.w - 1) as f32 && ty < (c.h - 1) as f32 {
             let j = ty as usize * c.w + tx as usize;
             if j != i {
-                out.seeds.push(Cast { to: j as u32, from: i as u32, kind: p as u16 });
+                out.seeds.push(Cast { to: j as u32, from: i as u32, kind: p as u16, n: count });
             }
         }
     }
@@ -286,21 +483,22 @@ fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
 ///
 /// Enough heat on dry fuel, with enough oxygen in the air, and it burns. Wet ground means wet fuel,
 /// which takes far more heat to light. Thin growth has too little fuel to carry a fire, and nothing
-/// lights in the rain.
+/// lights in the rain. Wood resists: a grown woody stand has bark, and wood keeps its share on wet
+/// ground. Tall stems with no wood carry the fire up into the crown.
 #[inline]
 pub fn ignites(s: &Settings, oxygen: f32, sp: &Species, bio: f32, burn: f32, water: f32, rain: f32, moist: f32, heat: f32) -> Option<f32> {
     if burn > 0.0 || bio <= s.fuel_min || water >= s.fire_wet || rain >= s.fire_rain || oxygen <= s.burn_line {
         return None;
     }
     let g = &sp.g;
-    // Tall wood holds its crown above a ground fire and has thick bark.
-    let bark = if bio > s.bark_grown * sp.cap { s.bark * g[WOOD] * g[HEIGHT] } else { 0.0 };
+    let bark = if bio > s.bark_grown * sp.cap { s.bark * g[WOOD] } else { 0.0 };
     let need = (s.light_heat + s.light_wet * moist + bark) * (s.oxygen_ref / oxygen).min(s.thin_air_max);
     if heat <= need {
         return None;
     }
     // A fire takes the dry part of what is there, not all of it.
-    let sh = (s.burn_least + s.burn_dry * (1.0 - moist) - s.wood_shelter * g[WOOD] * moist).clamp(s.burn_share_min, s.burn_share_max);
+    let crown = s.crown_fire * (1.0 - g[WOOD]) * g[HEIGHT] / (g[HEIGHT] + s.crown_h);
+    let sh = (s.burn_least + s.burn_dry * (1.0 - moist) - s.wood_shelter * g[WOOD] * moist + crown).clamp(s.burn_share_min, s.burn_share_max);
     Some(bio * sh)
 }
 
@@ -343,6 +541,7 @@ pub fn after_life(wd: &mut World) {
         return;
     }
     casts.sort_by_key(|c| (c.to, c.from));
+    wd.ledger.casts += casts.len() as u64;
     let s = wd.set.clone();
     let mut won: Vec<Cast> = Vec::new();
     let mut k = 0;
@@ -359,22 +558,47 @@ pub fn after_life(wd: &mut World) {
             if wd.burn[j] > 0.0 || wd.plant[i] as usize != p {
                 continue;
             }
-            let (tf, mf) = suits(wd, &wd.species[p], j);
-            if tf * mf < s.take_fit {
-                continue;
-            }
             let q = wd.plant[j] as usize;
             if q == p {
+                // Seed falling among its own kind. Copying is imperfect: if a seedling is a new
+                // kind, it outgrows its parents there in proportion to how much more a full stand
+                // of it would have left over in that place, (a - b) / (|a| + |b|). A crop falling
+                // at home is a whole crop, N seeds (n per square metre per day over the cell and the
+                // plant step): a new kind is among them with chance N mu / (1 + N mu), which on a
+                // cell of kilometres is all but certain. A seed cast to another stand of its kind is one.
+                let mu = s.copy_error * (1.0 + s.copy_error_rad * wd.dials.radiation);
+                let crop = cst.n * wd.cell_m * wd.cell_m * wd.dt_days * s.period_life;
+                let mu = if i == j { mu * crop / (1.0 + mu * crop) } else { mu };
+                if randf(wd.seed, Purpose::CopyError, j as u64, wd.tick, 1) < mu && (wd.species.len() < 60000 || !wd.free.is_empty()) {
+                    let kid = variant(wd, p, j);
+                    wd.ledger.in_place_tries += 1;
+                    let (a, b) = (year_surplus(wd, &kid, j), year_surplus(wd, &wd.species[p], j));
+                    let chance = ((a - b) / (a.abs() + b.abs()).max(1e-12)).max(0.0);
+                    if randf(wd.seed, Purpose::SeedTake, j as u64, wd.tick, u64::MAX) < chance {
+                        let kind = insert(wd, kid);
+                        wd.plant[j] = kind as u16;
+                        wd.ledger.in_place += 1;
+                        done = true;
+                    }
+                }
+                continue;
+            }
+            let sp = &wd.species[p];
+            let (tf, mf) = suits(wd, sp, j);
+            // Large seeds carry their own food, so they can start on poorer ground.
+            if tf * mf < s.take_fit * (1.0 - s.seed_poor * sp.reserve) {
                 continue;
             }
             if q != 0 {
                 let other = &wd.species[q];
                 let weak = wd.bio[j] < s.weak_stand * other.cap;
-                let g = wd.species[p].g;
-                let overtop = g[HEIGHT] > other.g[HEIGHT] + s.overtop;
-                // A seedling takes ground only from a weak stand, or by growing over a shorter one.
-                // Large seeds are better at establishing in shade.
-                let chance = if overtop { s.overtop_chance * (0.3 + g[SEED]) } else if weak { s.weak_chance } else { 0.0 };
+                // A seedling takes ground from a weak stand, or by growing over a shorter one: the
+                // more it outgrows it, the likelier. It starts in the stand's shade, which large
+                // seeds carry it through better; the deeper the canopy, the larger the seed it takes.
+                let (hp, hq) = (sp.g[HEIGHT], other.g[HEIGHT]);
+                let est = sp.g[SEED] / (sp.g[SEED] + s.seed_shade * wd.canopy[j]);
+                let over = s.overtop_chance * ((hp - hq) / (hp + hq)).max(0.0) * est;
+                let chance = if weak { over.max(s.weak_chance) } else { over };
                 if randf(wd.seed, Purpose::SeedTake, j as u64, wd.tick, i as u64) >= chance {
                     continue;
                 }
@@ -396,9 +620,9 @@ pub fn after_life(wd: &mut World) {
             wd.mv(F_DECAY, j, b * nc);
             wd.bio[j] = 0.0;
         }
+        wd.ledger.takes += 1;
         // The seed's substance comes out of the parent.
-        let g = wd.species[p].g;
-        let start = (s.seed_mass + s.seed_mass_big * g[SEED]).min(wd.bio[i] * s.seed_from_parent);
+        let start = wd.species[p].start.min(wd.bio[i] * s.seed_from_parent);
         wd.bio[i] -= start;
         wd.bio[j] = start;
         let (a, b) = (wd.book.area_of[i] as usize, wd.book.area_of[j] as usize);
@@ -414,12 +638,68 @@ pub fn after_life(wd: &mut World) {
     }
 }
 
-/// A copying error: a new kind with one or two genes changed. Most errors also do harm: they lower
-/// the kind's vigour, which every descendant inherits.
+/// A copying error: a new kind with one or two genes changed. A gene that is a share moves by a
+/// small step and stays within 0..1; a size moves by a share of itself, up or down alike, with no
+/// upper end. Most errors also do harm: they lower the kind's vigour, which every descendant inherits.
 fn mutate(wd: &mut World, p: usize, j: usize) -> usize {
     if wd.species.len() >= 60000 && wd.free.is_empty() {
         return p;
     }
+    let kid = variant(wd, p, j);
+    insert(wd, kid)
+}
+
+/// What a place offers, read from the world between steps (the canopy as the last plant step saw it).
+pub fn place_at(wd: &World, i: usize) -> Place {
+    let (x, y) = (i % wd.w, i / wd.w);
+    let mut sum = 0.0f32;
+    let mut n = 0.0f32;
+    for (ok, j) in [(x > 0, i.wrapping_sub(1)), (x + 1 < wd.w, i + 1), (y > 0, i.wrapping_sub(wd.w)), (y + 1 < wd.h, i + wd.w)] {
+        if ok {
+            sum += wd.canopy[j];
+            n += 1.0;
+        }
+    }
+    Place {
+        insol: wd.insolation(i),
+        heat: wd.heat[i],
+        water: wd.water[i],
+        moist: wd.moist[i],
+        nutr: wd.nutr[i],
+        shade: if n > 0.0 { sum / n } else { 0.0 },
+        windy: windiness(&wd.set, wd.wind, wd.height[i] - wd.dials.sea),
+        below: wd.height[i] - wd.table(i),
+    }
+}
+
+/// What a full stand of this kind would have left over per day at cell `i` through its year, kg/m2/day:
+/// the mean of four readings, as the place is now, at the coldest and at the warmest time of the
+/// year (the season's swing applied to the temperature now), and with the soil as dry as it has
+/// lately been. So thick leaves, stores and deep roots are judged on the hard times they are for.
+pub fn year_surplus(wd: &World, sp: &Species, i: usize) -> f32 {
+    let s = &wd.set;
+    let pl = place_at(wd, i);
+    let swing = s.season_amp * wd.dials.tilt * (1.0 - s.season_lat * wd.lat[i]);
+    let now = wd.season() * (1.0 - s.season_lat * wd.lat[i]);
+    let cold = Place { heat: pl.heat - swing - now, ..pl };
+    let warm = Place { heat: pl.heat + swing - now, ..pl };
+    let dry = Place { moist: wd.dry[i].min(pl.moist), ..pl };
+    (surplus(s, sp, &pl) + surplus(s, sp, &cold) + surplus(s, sp, &warm) + surplus(s, sp, &dry)) * 0.25
+}
+
+/// Add a new kind to the table, reusing a free slot if there is one. Returns its number.
+fn insert(wd: &mut World, kind: Species) -> usize {
+    wd.ledger.mutations += 1;
+    if let Some(slot) = wd.free.pop() {
+        wd.species[slot as usize] = kind;
+        return slot as usize;
+    }
+    wd.species.push(kind);
+    wd.species.len() - 1
+}
+
+/// A copy of kind `p` with a copying error, made at cell `j` this step (not yet in the table).
+fn variant(wd: &World, p: usize, j: usize) -> Species {
     let (seed, tick) = (wd.seed, wd.tick);
     let r = |d: u64| randf(seed, Purpose::Genes, j as u64, tick, d);
     let mut g = wd.species[p].g;
@@ -427,7 +707,13 @@ fn mutate(wd: &mut World, p: usize, j: usize) -> usize {
     for c in 0..changes {
         let k = (rand(seed, Purpose::Genes, j as u64, tick, 200 + c) % GENES as u64) as usize;
         let normal = (r(10 * c) + r(10 * c + 1) + r(10 * c + 2) + r(10 * c + 3) - 2.0) * 1.732;
-        g[k] = (g[k] + normal * wd.set.gene_step).clamp(0.0, 1.0);
+        if SIZES.contains(&k) {
+            // Grow by 1 + x or shrink by 1 / (1 + x): even steps up and down on a ratio scale.
+            let x = normal.abs() * wd.set.size_step;
+            g[k] = if normal >= 0.0 { g[k] * (1.0 + x) } else { g[k] / (1.0 + x) };
+        } else {
+            g[k] = (g[k] + normal * wd.set.gene_step).clamp(0.0, 1.0);
+        }
     }
     let s = &wd.set;
     let mut vigour = wd.species[p].vigour;
@@ -436,16 +722,10 @@ fn mutate(wd: &mut World, p: usize, j: usize) -> usize {
     if v < s.harm_chance {
         vigour *= 1.0 - size * s.harm_max;
     } else if v < s.harm_chance + s.help_chance {
-        vigour *= 1.0 + size * s.help_max;
+        // A helpful error mends damage done before; an undamaged kind has vigour 1 and stays there.
+        vigour = (vigour * (1.0 + size * s.help_max)).min(1.0);
     }
-    wd.ledger.mutations += 1;
-    let kind = Species::new(g, s, p as u16, tick, false, vigour);
-    if let Some(slot) = wd.free.pop() {
-        wd.species[slot as usize] = kind;
-        return slot as usize;
-    }
-    wd.species.push(kind);
-    wd.species.len() - 1
+    Species::new(g, s, p as u16, tick, false, vigour)
 }
 
 /// Burning cells eat their fuel, return part of it to the soil as ash, and heat their neighbours.

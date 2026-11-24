@@ -2,7 +2,8 @@
 
 use crate::flows::air_capacity;
 use crate::observe::{SNOW_SEEN, WET_CELL};
-use crate::plants::{HEIGHT, M_OPT, WATER, WOOD};
+use crate::observe::{height_index, TALL_M};
+use crate::plants::{GENES, HEIGHT, M_OPT, WATER, WOOD};
 use crate::rng::hash2;
 use crate::world::{World, MATERIALS};
 
@@ -55,7 +56,7 @@ fn ramp(stops: &[(f32, [f32; 3])], v: f32) -> [f32; 3] {
 }
 
 /// The colour of a plant kind comes from its numbers, so a new kind looks like what it is.
-pub fn plant_color(g: &[f32; 8]) -> [f32; 3] {
+pub fn plant_color(g: &[f32; GENES]) -> [f32; 3] {
     if g[WATER] > 0.6 {
         return [40.0, 132.0, 118.0];
     }
@@ -64,7 +65,7 @@ pub fn plant_color(g: &[f32; 8]) -> [f32; 3] {
     let mut c = [118.0, 176.0, 78.0];
     c = mix(c, [176.0, 168.0, 96.0], dry);
     c = mix(c, [134.0, 168.0, 148.0], cold * 0.8);
-    let dark = 0.15 + 0.55 * g[HEIGHT] * (0.5 + 0.5 * g[WOOD]);
+    let dark = 0.15 + 0.55 * height_index(g[HEIGHT]) * (0.5 + 0.5 * g[WOOD]);
     c = mix(c, [22.0, 62.0, 44.0], dark);
     if g[WATER] > 0.3 {
         c = mix(c, [150.0, 172.0, 84.0], 0.6);
@@ -152,7 +153,7 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
                     if p != 0 {
                         let sp = &wd.species[p];
                         let cover = (wd.bio[i] / (sp.max_bio() * 0.5)).min(1.0);
-                        let tall = sp.g[HEIGHT] > 0.5;
+                        let tall = sp.g[HEIGHT] >= TALL_M;
                         // Tall woody stands get crowns and gaps; low plants get a light tuft texture.
                         let tex = if fine {
                             if tall {
@@ -229,7 +230,8 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
                     } else if p == 0 {
                         [52.0 * shade, 48.0 * shade, 46.0 * shade]
                     } else {
-                        ramp(&[(0.0, [226.0, 226.0, 150.0]), (0.25, [150.0, 200.0, 96.0]), (0.6, [50.0, 140.0, 90.0]), (1.0, [16.0, 60.0, 80.0])], wd.species[p].g[HEIGHT])
+                        // Canopy height in metres.
+                        ramp(&[(0.0, [236.0, 232.0, 160.0]), (1.0, [190.0, 214.0, 110.0]), (5.0, [110.0, 180.0, 90.0]), (15.0, [40.0, 130.0, 90.0]), (30.0, [20.0, 72.0, 90.0]), (50.0, [70.0, 30.0, 110.0])], wd.species[p].g[HEIGHT])
                     }
                 }
                 Lens::Kinds => {

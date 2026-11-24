@@ -3,6 +3,28 @@
 
 use crate::engine::{Group, NA, NS, N_DISS, N_LIVING, N_SOIL, STOCKS, W_SOIL, W_STANDING, W_VAPOUR};
 use crate::plants::{Species, HEIGHT, M_OPT, WATER, WOOD};
+
+/// Stands at least this tall (m) are counted as tall by the observer. The rules never read it.
+pub const TALL_M: f32 = 5.0;
+
+/// Is this kind tall, as the observer counts it?
+#[inline]
+pub fn is_tall(s: &Species) -> bool {
+    s.g[HEIGHT] >= TALL_M
+}
+
+/// A height in metres as a 0..1 index for drawing, on the scale of the old height gene: 0.1 m is
+/// 0.07, 1 m is 0.22, 5 m is 0.6 and 40 m or more is 1. Straight between those points.
+pub fn height_index(h: f32) -> f32 {
+    let pts = [(0.0f32, 0.0f32), (0.1, 0.07), (1.0, 0.22), (5.0, 0.6), (40.0, 1.0)];
+    for k in 1..pts.len() {
+        if h <= pts[k].0 {
+            let (a, b) = (pts[k - 1], pts[k]);
+            return a.1 + (b.1 - a.1) * (h.max(0.0) - a.0) / (b.0 - a.0);
+        }
+    }
+    1.0
+}
 use crate::world::World;
 
 /// Standing water deeper than this makes a cell count as water, not land (m).
@@ -63,11 +85,11 @@ pub fn form(s: &Species) -> &'static str {
         "waterweed"
     } else if g[WATER] > 0.3 {
         "reed"
-    } else if g[HEIGHT] < 0.07 {
+    } else if g[HEIGHT] < 0.1 {
         "moss"
-    } else if g[HEIGHT] < 0.22 {
+    } else if g[HEIGHT] < 1.0 {
         "grass"
-    } else if g[HEIGHT] < 0.6 {
+    } else if g[HEIGHT] < TALL_M {
         if g[WOOD] > 0.3 { "shrub" } else { "herb" }
     } else if g[WOOD] > 0.5 {
         "tree"

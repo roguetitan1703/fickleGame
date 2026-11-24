@@ -2,7 +2,6 @@
 //! points out loops, drifts and odd patterns. Read-only: nothing here changes the simulation.
 
 use crate::observe::{self, Stats, SNOW_SEEN, WATER_CELL, WET_CELL};
-use crate::plants::HEIGHT;
 use crate::world::World;
 
 /// Days between samples (the recorder converts to steps). Samples fall on day 0, 90, 180 and 270 of each year (spring, summer, autumn, winter);
@@ -13,8 +12,9 @@ pub const AX: usize = 8;
 pub const AY: usize = 5;
 pub const SEASONS: [&str; 4] = ["spring", "summer", "autumn", "winter"];
 
-pub const NAMES: [&str; 17] = [
+pub const NAMES: [&str; 24] = [
     "land", "heat", "heat_min", "heat_max", "ice", "fresh", "sea", "moist", "nutr", "planted", "tall", "mass", "burning", "fires", "rain", "vapor", "land_ice_volume",
+    "canopy_m", "canopy_p90_m", "roots_m", "leaf_mm", "seed_kg", "wood", "kinds",
 ];
 pub const M_LAND: usize = 0;
 pub const M_HEAT: usize = 1;
@@ -45,15 +45,119 @@ pub struct Metrics {
     pub vapor: f64,
     /// Frozen standing water on cells that are not sea, km3.
     pub land_ice_volume: f64,
+    /// Plant bodies, each weighted by plant mass (see `Body`).
+    pub canopy_m: f64,
+    pub canopy_p90_m: f64,
+    pub roots_m: f64,
+    pub leaf_mm: f64,
+    pub seed_kg: f64,
+    pub wood: f64,
+    pub kinds: f64,
 }
 
 impl Metrics {
-    pub fn all(&self) -> [f64; 17] {
+    pub fn all(&self) -> [f64; 24] {
         [
             self.land, self.heat, self.heat_min, self.heat_max, self.ice, self.fresh, self.sea, self.moist, self.nutr, self.planted, self.tall, self.mass,
-            self.burning, self.fires, self.rain, self.vapor, self.land_ice_volume,
+            self.burning, self.fires, self.rain, self.vapor, self.land_ice_volume, self.canopy_m, self.canopy_p90_m, self.roots_m, self.leaf_mm, self.seed_kg,
+            self.wood, self.kinds,
         ]
     }
+}
+
+/// The plant bodies standing on a set of cells, each cell weighted by its plant mass: mean and
+/// 90th percentile height (m), mean root depth (m), leaf thickness (mm), seed size (kg), wood
+/// share, leaf area and store, and the number of kinds present.
+#[derive(Clone, Debug, Default)]
+pub struct Body {
+    /// Plant mass on the cells, kg/m2 summed over cells.
+    pub mass: f64,
+    pub cells: usize,
+    pub planted: usize,
+    pub height: f64,
+    pub height_p90: f64,
+    pub roots: f64,
+    pub thick: f64,
+    pub seed: f64,
+    pub wood: f64,
+    pub leaf: f64,
+    pub store: f64,
+    pub kinds: usize,
+}
+
+/// Measure the plant bodies on the cells `pick` says yes to.
+pub fn body(wd: &World, pick: impl Fn(usize) -> bool) -> Body {
+    use crate::plants::{HEIGHT, LEAF, ROOT, SEED, STORE, THICK, WOOD};
+    let mut b = Body::default();
+    let mut hs: Vec<(f32, f32)> = Vec::new();
+    let mut seen: Vec<u16> = Vec::new();
+    for i in 0..wd.w * wd.h {
+        if !pick(i) {
+            continue;
+        }
+        b.cells += 1;
+        let p = wd.plant[i] as usize;
+        if p == 0 {
+            continue;
+        }
+        b.planted += 1;
+        seen.push(p as u16);
+        let m = wd.bio[i] as f64;
+        let g = &wd.species[p].g;
+        b.mass += m;
+        b.height += m * g[HEIGHT] as f64;
+        b.roots += m * g[ROOT] as f64;
+        b.thick += m * g[THICK] as f64;
+        b.seed += m * g[SEED] as f64;
+        b.wood += m * g[WOOD] as f64;
+        b.leaf += m * g[LEAF] as f64;
+        b.store += m * g[STORE] as f64;
+        hs.push((g[HEIGHT], wd.bio[i]));
+    }
+    if b.mass > 0.0 {
+        for v in [&mut b.height, &mut b.roots, &mut b.thick, &mut b.seed, &mut b.wood, &mut b.leaf, &mut b.store] {
+            *v /= b.mass;
+        }
+        hs.sort_by(|a, c| a.0.partial_cmp(&c.0).unwrap());
+        let want = 0.9 * b.mass;
+        let mut run = 0.0f64;
+        for (h, m) in &hs {
+            run += *m as f64;
+            if run >= want {
+                b.height_p90 = *h as f64;
+                break;
+            }
+        }
+    }
+    seen.sort_unstable();
+    seen.dedup();
+    b.kinds = seen.len();
+    b
+}
+
+/// The tallest kind alive: its id and the cells it holds.
+pub fn tallest(wd: &World) -> Option<(usize, u32)> {
+    let mut cells = vec![0u32; wd.species.len()];
+    for &p in &wd.plant {
+        cells[p as usize] += 1;
+    }
+    let mut best: Option<(usize, u32)> = None;
+    for k in 1..wd.species.len() {
+        if cells[k] > 0 && best.map_or(true, |b| wd.species[k].g[crate::plants::HEIGHT] > wd.species[b.0].g[crate::plants::HEIGHT]) {
+            best = Some((k, cells[k]));
+        }
+    }
+    best
+}
+
+/// A kind's genes in words and units, for reports.
+pub fn genes_text(sp: &crate::plants::Species) -> String {
+    use crate::plants::*;
+    let g = &sp.g;
+    format!(
+        "height {:.2} m, wood {:.2}, leaf area {:.2}, leaf {:.2} mm, roots {:.2} m, store {:.3} kg/m2, seed {:.2e} kg, best {:.1} C, width {:.1} C, wants wet {:.2}, defence {:.2}, water {:.2}, vigour {:.2}",
+        g[HEIGHT], g[WOOD], g[LEAF], g[THICK], g[ROOT], g[STORE], g[SEED], sp.topt, sp.twid, g[M_OPT], g[DEFENCE], g[WATER], sp.vigour
+    )
 }
 
 #[derive(Clone, Debug)]
@@ -112,6 +216,8 @@ pub struct Recorder {
     pub last_winter: Option<Snapshot>,
     pub last_summer: Option<Snapshot>,
     pub final_stats: Option<Stats>,
+    /// Once a year (summer sample): year, the tallest kind alive, the cells it holds, its genes.
+    pub tallest: Vec<(usize, usize, u32, String)>,
     /// Count of non-finite values found in the world at the end.
     pub nonfinite: usize,
     prev_fires: Vec<u64>,
@@ -165,7 +271,7 @@ fn measure(wd: &World, r: (usize, usize, usize, usize)) -> (Metrics, u64) {
                 let p = wd.plant[i] as usize;
                 if p != 0 {
                     planted += 1.0;
-                    if wd.species[p].g[HEIGHT] > 0.6 {
+                    if observe::is_tall(&wd.species[p]) {
                         tall += 1.0;
                     }
                 }
@@ -186,6 +292,17 @@ fn measure(wd: &World, r: (usize, usize, usize, usize)) -> (Metrics, u64) {
     m.planted = if land > 0.0 { planted / land } else { 0.0 };
     m.tall = if land > 0.0 { tall / land } else { 0.0 };
     m.vapor /= n;
+    let b = body(wd, |i| {
+        let (x, y) = (i % wd.w, i / wd.w);
+        x >= x0 && x < x1 && y >= y0 && y < y1
+    });
+    m.canopy_m = b.height;
+    m.canopy_p90_m = b.height_p90;
+    m.roots_m = b.roots;
+    m.leaf_mm = b.thick;
+    m.seed_kg = b.seed;
+    m.wood = b.wood;
+    m.kinds = b.kinds as f64;
     (m, fsum)
 }
 
@@ -199,6 +316,7 @@ impl Recorder {
             last_winter: None,
             last_summer: None,
             final_stats: None,
+            tallest: Vec::new(),
             nonfinite: 0,
             prev_fires: vec![0; AX * AY + 1],
             open_fire: None,
@@ -233,6 +351,11 @@ impl Recorder {
             m.fires = (fs - self.prev_fires[a]) as f64;
             self.prev_fires[a] = fs;
             areas.push(m);
+        }
+        if season == 1 {
+            if let Some((k, c)) = tallest(wd) {
+                self.tallest.push((year + 1, k, c, genes_text(&wd.species[k])));
+            }
         }
         let s = Sample { tick: wd.tick, year, season, whole, areas };
         self.detect(&s, wd);

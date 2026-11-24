@@ -14,7 +14,7 @@ use fickle_core::brush::{self, Tool};
 use fickle_core::engine::{self, Group};
 use fickle_core::gen::{new_world, Options};
 use fickle_core::observe;
-use fickle_core::plants::{HEIGHT, M_OPT};
+use fickle_core::plants::M_OPT;
 use fickle_core::render::{self, Lens};
 use fickle_core::world::{MATERIALS, YEAR_DAYS};
 use fickle_core::{Dials, World};
@@ -402,7 +402,7 @@ impl Sim {
             "lat" => sc(&wd.lat, 1.0),
             "mat" => wd.mat.iter().map(|x| *x as f64).collect(),
             "plant" => wd.plant.iter().map(|x| *x as f64).collect(),
-            "tall" => wd.plant.iter().map(|p| if *p != 0 && wd.species[*p as usize].g[HEIGHT] > 0.6 { 1.0 } else { 0.0 }).collect(),
+            "tall" => wd.plant.iter().map(|p| if *p != 0 && observe::is_tall(&wd.species[*p as usize]) { 1.0 } else { 0.0 }).collect(),
             "wants_wet" => wd.plant.iter().map(|p| if *p != 0 { wd.species[*p as usize].g[M_OPT] as f64 } else { 0.0 }).collect(),
             _ => panic!("no field {}", name),
         }
@@ -573,7 +573,7 @@ impl Sim {
                 }
                 r = wd.species[r].parent as usize;
             }
-            out.push(Kind { id: k, root: r, form: observe::form(s), name: observe::name(s), tall: s.g[HEIGHT] > 0.6, wants_wet: s.g[M_OPT], cells: cells[k] });
+            out.push(Kind { id: k, root: r, form: observe::form(s), name: observe::name(s), tall: observe::is_tall(s), wants_wet: s.g[M_OPT], cells: cells[k] });
         }
         out
     }

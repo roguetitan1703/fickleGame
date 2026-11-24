@@ -46,6 +46,7 @@ fn fbm2(x: f32, y: f32, seed: u32) -> f32 {
     (a + 0.5 * b) / 1.5
 }
 
+#[derive(Clone)]
 pub struct Options {
     pub w: usize,
     pub h: usize,
@@ -542,6 +543,8 @@ pub fn start_world(o: &Options) -> World {
         trace_sea: Vec::new(),
         tmp: vec![0.0; n],
         tmp2: vec![0.0; n],
+        canopy: vec![0.0; n],
+        dry: vec![0.3; n],
         pixels: vec![0; n * 4],
     };
 

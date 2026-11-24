@@ -516,6 +516,10 @@ pub struct Ctx {
     pub open: P<u8>,
     pub tmp: P<f32>,
     pub tmp2: P<f32>,
+    /// Each cell's canopy, height times cover (m), noted by the seep phase for the neighbours' light.
+    pub canopy: P<f32>,
+    /// The driest the soil has been lately, see `World::dry`.
+    pub dry: P<f32>,
     pub accs: P<Acc>,
     pub outs: P<BandOut>,
     pub bands: P<(usize, usize)>,
