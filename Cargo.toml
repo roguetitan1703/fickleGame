@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "cli", "web"]
+members = ["core", "cli", "web", "lab"]
 
 [profile.release]
 opt-level = 3

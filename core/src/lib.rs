@@ -14,6 +14,7 @@ pub mod rng;
 pub mod settings;
 pub mod shapes;
 pub mod telemetry;
+pub mod terrain;
 pub mod world;
 
 pub use world::{Dials, World};
