@@ -253,6 +253,52 @@ settings! {
     fire_done: "kg/m2", 0.1, 0.0, 2.0, "A fire with less than this left to burn goes out.";
     scorch_heat: "C", 400.0, 100.0, 2000.0, "Bare ground heated above this shows as scorched.";
 }
+"animals" {
+    plant_eaters: "count", 200.0, 0.0, 3000.0, "Plant-eaters placed when a world is made, in herds near fresh water in green lowland.";
+    flesh_eaters: "count", 12.0, 0.0, 500.0, "Flesh-eaters placed when a world is made, near the plant-eaters.";
+    stand_for: "animals", 20000.0, 1.0, 1000000.0, "Real animals each creature on the map stands for: what it eats, drinks, drops and leaves when it dies is this many times its own; its life, choices and genes are one.";
+    rest_cost: "MJ/day", 0.3, 0.05, 2.0, "Energy a body of 1 kg uses at rest per day; it grows as mass to the power 3/4.";
+    leg_upkeep: "x", 0.3, 0.0, 2.0, "Extra upkeep of the longest legs, as a share of the energy used at rest.";
+    bite_upkeep: "x", 0.3, 0.0, 2.0, "Extra upkeep of the strongest jaws and claws, as a share of the energy used at rest.";
+    sense_upkeep: "x", 0.15, 0.0, 2.0, "Extra upkeep of the sharpest eyes, and again of the keenest nose.";
+    move_cost: "J/kg/m", 3.0, 0.5, 20.0, "Energy to carry one kilogram one metre on the flat.";
+    climb_eff: "x", 0.25, 0.05, 1.0, "Share of the energy spent climbing that lifts the body.";
+    swim_cost: "x", 8.0, 1.0, 50.0, "How many times dearer moving is in water deeper than the legs are long.";
+    walk_speed: "m/h", 3000.0, 300.0, 20000.0, "Walking speed of a 100 kg body with middling legs.";
+    run_speed: "x", 4.0, 1.0, 10.0, "How many times faster than walking a body runs in a chase.";
+    fat_store: "MJ/kg", 6.0, 0.5, 30.0, "Most energy a body can store, per kilogram.";
+    water_store: "kg/kg", 0.15, 0.02, 0.5, "Most water a body can lose before it dies, per kilogram.";
+    water_loss: "kg/day", 0.12, 0.01, 1.0, "Water a 1 kg body loses per day in mild air; grows as mass to the power 3/4.";
+    heat_water: "/C", 0.08, 0.0, 1.0, "Extra share of water lost per degree above what the coat suits.";
+    gut_size: "kg/day", 0.16, 0.01, 0.5, "Most food (dry plant or flesh) a 1 kg body takes in a day; grows as mass to the power 3/4.";
+    plant_energy: "MJ/kg", 9.0, 1.0, 20.0, "Energy a gut made only for plants gets from a kilogram of plant.";
+    flesh_energy: "MJ/kg", 6.5, 1.0, 20.0, "Energy a gut made only for flesh gets from a kilogram of flesh.";
+    edible_share: "share", 0.7, 0.0, 1.0, "Share of a plant stand above ground that an animal can reach, before wood.";
+    edible_wood: "x", 0.8, 0.0, 1.0, "Share of the reachable mass that wood makes useless as food.";
+    defence_eff: "x", 0.4, 0.0, 1.0, "Share of a plant's food value lost to the best-defended kind.";
+    body_nutr: "kg/kg", 0.03, 0.005, 0.1, "Nutrients locked in each kilogram of animal body.";
+    comfort: "C", 24.0, 0.0, 40.0, "Air temperature a body with no coat needs no extra energy in.";
+    coat_warm: "C", 40.0, 0.0, 80.0, "Degrees of cold the thickest coat keeps out.";
+    coat_hot: "x", 0.5, 0.0, 1.0, "Share of the coat's warmth that also lowers the heat a body can bear.";
+    thermo_cost: "MJ/day/C", 0.035, 0.0, 0.5, "Energy per day per degree of cold beyond what the coat suits, for a body of 1 kg; grows as mass to the power 2/3.";
+    thermo_max: "x", 4.0, 1.0, 20.0, "Most heat a body can make, as a multiple of its energy use at rest; beyond it the body chills.";
+    sun_coat: "C", 5.0, 0.0, 20.0, "Warming of a dark coat in full sun.";
+    day_swing: "C", 8.0, 0.0, 30.0, "Air temperature difference between the coldest hour of night and the warmest of the day.";
+    tissue_energy: "MJ/kg", 10.0, 1.0, 40.0, "Energy to build a kilogram of body, young or own.";
+    grow_rate: "/day", 0.05, 0.001, 0.5, "Growth of the young per day, per kilogram to the power 3/4, slowing as adult size nears.";
+    gestation: "days", 60.0, 5.0, 300.0, "Days a 1 kg mother carries young; grows as mass to the power 1/4.";
+    wean_share: "share", 0.3, 0.05, 0.9, "Share of adult size at which the young stop feeding from the mother.";
+    milk_eff: "x", 0.6, 0.1, 1.0, "Share of the mother's energy that reaches the young as milk.";
+    mature_share: "share", 0.85, 0.3, 1.0, "Share of adult size at which a body can breed.";
+    life_span: "years", 5.0, 0.5, 30.0, "Typical life of a 1 kg body; grows as mass to the power 1/4.";
+    age_hazard: "/day", 0.02, 0.0, 1.0, "Chance of dying of age per day at the typical life span; rises as age to the power 8.";
+    rot_rate: "/day", 0.05, 0.001, 1.0, "Share of a carcass that rots into the soil per day.";
+    hunt_injury: "x", 0.3, 0.0, 1.0, "Chance a failed attack injures the attacker, against a prey as strong as itself.";
+    heal: "/day", 0.03, 0.0, 1.0, "Share of an injury that heals per day.";
+    mate_like: "x", 0.12, 0.01, 1.0, "Difference between two genomes at which mating succeeds half the time.";
+    gene_sd: "x", 0.03, 0.0, 0.3, "Typical copying error of a gene, as a share of its range, at the plants' copying-error setting.";
+    drink_min: "m", 0.02, 0.0, 1.0, "Standing fresh water at least this deep over a cell can be drunk.";
+}
 }
 
 impl Settings {

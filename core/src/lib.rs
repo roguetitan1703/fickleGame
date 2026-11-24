@@ -3,7 +3,9 @@
 //! No dependencies and no graphics. The same seed and the same inputs always give the same world,
 //! on any number of threads, which is what makes forking a world and sharing a world code possible.
 
+pub mod animals;
 pub mod brush;
+pub mod chronicle;
 pub mod engine;
 pub mod flows;
 pub mod gen;
