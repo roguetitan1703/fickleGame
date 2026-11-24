@@ -385,7 +385,9 @@ pub fn economy(s: &Settings, sp: &Species, pl: &Place) -> (f32, f32, f32) {
     // Leaves take in air only as fast as they can afford to lose water, so dry ground makes less
     // whatever the plant prefers.
     // Thick leaves lose less water for what they take in, so they need less water to make as much.
-    let make = s.grow * pl.insol * tf * mf.min(nf) * saturating(wet, sp.thirsty) * sp.earn * comp * sp.vigour;
+    // Water over the top of a plant takes the light: half is gone under `water_light` metres.
+    let sunk = (pl.water - h).max(0.0);
+    let make = s.grow * pl.insol * tf * mf.min(nf) * saturating(wet, sp.thirsty) * sp.earn * comp * sp.vigour / (1.0 + sunk / s.water_light);
     let mut lr = (sp.keep + stand_cost(s, sp, pl.water, wet, pl.windy)) / sp.cap;
     // Hard frost or heat far outside its range kills tissue, fading in over a width either side.
     // Thick leaves and a store carry a stand through.

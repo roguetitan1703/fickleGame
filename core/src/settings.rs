@@ -197,6 +197,7 @@ settings! {
     lift_dry: "share", 0.25, 0.01, 10.0, "Lifting from soil this full costs about twice what it costs from full soil (dry soil holds its water tighter).";
     wind_cost: "kg/m2/day/m", 0.00005, 0.0, 0.01, "Breakage by wind per metre of height, at the reference wind on ground at sea level.";
     wind_rise: "m", 1000.0, 10.0, 10000.0, "Height above the sea at which the wind breaks twice what it breaks at sea level.";
+    water_light: "m", 3.0, 0.1, 100.0, "Depth of standing water over a plant's top that halves the light reaching it (and so what it makes).";
     lai_half: "m2/m2", 1.5, 0.05, 20.0, "Leaf area per ground area at which a stand catches half the light it could.";
     shade_floor: "m", 0.05, 0.001, 5.0, "Height added to both sides when a stand's height is weighed against its neighbours' for light.";
     leaf_slow: "mm", 3.0, 0.01, 10.0, "Leaf thickness at which growth runs at half the rate of a paper-thin leaf.";

@@ -20,7 +20,8 @@ Settings on the lowest layer. Everything above reacts with no special cases.
 | Oxygen | yes | Below about 0.16 nothing burns; more oxygen, fiercer fire |
 | Sea level | yes | Where the sea stands |
 | Seasons (tilt) | yes | Strength of summer and winter |
-| Gravity, life chemistry (carbon or silicon) | no | Planned as profiles on the life layer |
+| Gravity | yes | Plants pay more to hold a stem up and lift water (in proportion); surface water runs faster (as the square root) |
+| Life chemistry (carbon or silicon) | no | Planned as a profile on the life layer |
 
 A dial only has effects as deep as the layers that exist.
 
@@ -29,7 +30,7 @@ A dial only has effects as deep as the layers that exist.
 | Layer | What exists there | Status |
 |---|---|---|
 | Matter and energy | Height, water, heat, soil moisture, nutrients, water in the air, ground material by its properties | built |
-| Life: plants | Kinds as eight numbers, each with a benefit and a cost | built |
+| Life: plants | Kinds as bodies in real units (height, wood, leaf area and thickness, roots, store, seed size, climate genes), costs from physics | built |
 | Life: animals | Bodies paying an energy bill set by size; senses; drives as quantities; heredity | next |
 | Minds | Levels: reacts, learns, tries options in the head, copies and teaches, explains, tests | later |
 | Bonds | What individuals feel, owe and teach each other | later |
@@ -109,7 +110,7 @@ The browser view is pixel art (see `docs/ART.md`). The pictures are authored by 
 whole-number scale for cell sizes 4, 8, 16, 32, 48 and 64 screen pixels. Ground, water depth, ice
 and lying snow change from cell to cell through an ordered dither on the mix of the four nearest
 cells, never by blending. Low plants also green the ground with turf by the same dither, and at the
-farthest level woods are drawn as dithered canopy. Plants are drawn from the same eight numbers: the observer's shape picks
+farthest level woods are drawn as dithered canopy. Plants are drawn from their genes: the observer's shape picks
 the picture, cover decides how many, and the kind's own colour picks the nearest leaf ramp (frost
 ramp below freezing). Nothing is drawn that the simulation does not hold. The lenses are flat maps
 in palette steps.

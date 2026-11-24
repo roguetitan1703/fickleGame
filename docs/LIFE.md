@@ -140,6 +140,75 @@ kept), store (water or food), seed (size, number, coat), and how seed and pollen
 **Level for this stage:** the six parts, four ways of travel, three defences, about 30 growth
 genes. Plants stay as cover per cell (not one object per plant) except tall ones near the camera.
 
+### Plants as built (branch `plants`, Nov 2026)
+
+One kind holds a cell at a time, as before; what a kind is has changed. A kind is a body in real
+units, written by twelve genes (`core/src/plants.rs`):
+
+| Gene | Unit | Range | Changed by a copying error |
+|---|---|---|---|
+| stem height | m | above 0, no upper end | times or divided by 1 + x, x about `size_step` (0.2) |
+| wood share of the stem | 0..1 | 0..1 | plus or minus about `gene_step` (0.07) |
+| leaf area per ground area | m2/m2 | above 0, open | ratio step |
+| leaf thickness | mm | above 0, open | ratio step |
+| root depth | m | above 0, open | ratio step |
+| store | kg/m2 | above 0, open | ratio step |
+| seed size | kg | above 0, open | ratio step |
+| best temperature, tolerance width, wanted wetness, defence, lives in water | 0..1 | 0..1 | as before |
+
+Sizes stop where their cost stops them; nothing caps them. Founders are all under 1 m (0.08 to
+0.8 m) with roots 0.1 to 0.8 m. `found_rich` = 1 starts with the old mix instead (25 m and 20 m
+woods), for quick tests.
+
+**A full stand.** Mass = low growth (`mass_min`) + stems (`stem_kg` x height) + roots (`root_kg` x
+depth) + leaves (area x thickness x `leaf_kg`) + store. A stand grows toward that mass as before.
+
+**What it makes, kg/m2/day** (`economy`): `grow` x sunlight x temperature fit x the scarcer of
+wetness fit and nutrients x water (wetness over wetness + `thirsty`, where thick leaves need less
+water) x light caught (leaf area over leaf area + `lai_half`) x thick-leaf slowness
+(1 / (1 + thickness / `leaf_slow`)) x (1 - `wood_cost` x wood) x (1 - `defence_cost` x defence) x
+the light it wins against the neighbours, (2h + f) / (h + H + f) with H the neighbours' mean
+canopy (height times cover) and f `shade_floor`: 1 among equals, up to 2 with no neighbours,
+toward 0 under much taller ones, over 1 + (water over the plant's top) / `water_light`. Roots reaching below the water table make the soil seem fuller
+by `table_wet` of the gap. A tenth (`seed_spend`) goes to seed.
+
+**What it pays, kg/m2/day for a full stand** (`Species::new`, `stand_cost`): upkeep of each tissue
+by its mass (low growth, leaves, stems, wood, roots, store); a fixed upkeep per square metre of
+leaf; holding the stem up, `support` x g / 9.8 x h² x (1 - `wood_props` x wood); lifting water,
+`lift` x g / 9.8 x h x leaf area x (1 + `lift_dry`) / (wetness + `lift_dry`); wind breakage,
+`wind_cost` x windiness x h, windiness rising with the wind and with height above the sea. The
+part of a stem under standing water is carried by the water. Harsh heat or cold and thirst
+take mass as before, less for thick leaves and a store (`leaf_hardy`, `store_half`).
+
+**Fire.** A grown stand needs `bark` x wood more heat to light; a fire takes an extra
+`crown_fire` x (1 - wood) x h / (h + `crown_h`) of a tall stand with no wood.
+
+**Seed.** Seeds made per square metre per day = what goes to seed over seed size. A ripe stand
+casts with chance `seed_chance` x n / (n + `seed_half_n`); small seeds go further
+(`seed_small`); large seeds start bigger, do without part of the fit needed on poor ground
+(`seed_big`, `seed_poor`) and take ground under a canopy better: seed / (seed + `seed_shade` x
+canopy). A seedling grows over a stand with chance `overtop_chance` x (h1 - h2) / (h1 + h2) x
+that, or takes a weak stand as before.
+
+**Selection within a stand.** Every cast also drops a crop at home. A crop of N seeds holds a new
+kind with chance N mu / (1 + N mu), all but certain on a cell of kilometres. The new kind takes
+the stand over with chance d / (1 + d), d = `select` x (a - b) / (|a| + |b|), where a and b are
+what full stands of the new kind and the parent would have left over there, averaged over four
+readings of the year: now, the coldest and warmest time of year, and the soil as dry as it has
+lately been (`World::dry`). This is where heights, wood, roots and leaves are worked out; the
+seed cast elsewhere still spreads them and still finds dispersal and shade traits. A helpful
+copying error now only mends earlier damage: vigour stays at or below 1.
+
+**Gravity** is read in two places only: `stand_cost` (holding up and lifting, in proportion) and
+`flows::river_speed` (the speed limit of surface water, as its square root).
+
+**Seeing it.** `fickle observe` adds to series.csv and areas.csv, per area and sample: mean and 90th
+percentile height (weighted by plant mass), mean roots, leaf thickness, seed size, wood, and
+kinds present, and writes tallest.csv (tallest kind alive each summer with its genes).
+`fickle plants-check` runs the written expectations; `fickle plants-probe` prints one world by
+region. The browser's `fk_field` 8, 9, 10 give the standing kind's height (m), canopy (m) and
+root depth (m); `fk_probe` adds heightM, rootM, leafMm, leafArea, store, seedKg, wood.
+
 ## 6. Living together
 
 Nothing here is a special rule; each is two bodies meeting.

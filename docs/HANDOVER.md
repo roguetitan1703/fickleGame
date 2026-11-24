@@ -20,7 +20,7 @@ game) were dropped; do not revive them.
 
 ## What exists (all on `main`)
 
-- `core/`: land, water cycle, heat, soil, nutrients, plants as eight numbers, fire, dials, brushes,
+- `core/`: land, water cycle, heat, soil, nutrients, plants as bodies in real units (see LIFE.md, "Plants as built"), fire, dials, brushes,
   lenses, observer names, ledger. Repeatable from a world code.
 - `cli/`: `run` (pictures), `check` (report card). Last card: 9 of 10 bars pass on 6 worlds.
 - `web/`: browser viewer with brushes, lenses, dials, fork, overview map, and plants drawn one by
