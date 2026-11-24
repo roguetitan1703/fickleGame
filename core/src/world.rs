@@ -148,6 +148,8 @@ pub struct World {
     pub sea_t: f32,
     pub ledger: Ledger,
     pub book: Book,
+    /// Length of the last water sub-step, days (for reading speeds from `out8`).
+    pub water_sub_days: f32,
     pub(crate) out8: Vec<f32>,
     pub(crate) dout8: Vec<f32>,
     pub(crate) gout8: Vec<f32>,
@@ -197,6 +199,20 @@ impl World {
         let s = &self.set;
         let (room, depth) = ([s.soil_gw_room, s.sand_gw_room, s.rock_gw_room, s.clay_gw_room][m], [s.soil_gw_depth, s.sand_gw_depth, s.rock_gw_depth, s.clay_gw_depth][m]);
         self.height[i] - depth + self.gw[i] / room
+    }
+    /// How fast standing water was leaving the cell in the last water sub-step, metres a day
+    /// (the depth leaving per day, times the cell width, over the depth). 0 where dry.
+    pub fn water_speed(&self, i: usize) -> f32 {
+        let wa = self.water[i];
+        if wa <= 0.0 {
+            return 0.0;
+        }
+        let o = &self.out8[i * 8..i * 8 + 8];
+        let out = crate::flows::sum8(&[o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7]]);
+        if self.water_sub_days <= 0.0 {
+            return 0.0;
+        }
+        out / self.water_sub_days * self.cell_m / wa
     }
     pub fn steps_per_year(&self) -> u64 {
         (YEAR_DAYS as f64 / self.dt_days as f64).round() as u64
@@ -356,6 +372,7 @@ impl World {
         if self.tick % pw == 0 {
             c.dt_water = pw as f32 * self.dt_days;
             c.water_sub = crate::flows::water_substeps(&c);
+            self.water_sub_days = c.dt_water / c.water_sub as f32;
         }
         if self.tick % pa == 0 && !self.hooks.no_weather {
             c.dt_air = pa as f32 * self.dt_days;

@@ -425,16 +425,16 @@ fn dials_cmd(args: &[String]) {
         ("3 radiation 2.0", mk(n, Some(2.0), n, n, n)),
         ("4 oxygen 0.0", mk(n, n, Some(0.0), n, n)),
         ("5 oxygen 0.40", mk(n, n, Some(0.40), n, n)),
-        ("6 sea 750 m", mk(n, n, n, Some(750.0), n)),
-        ("7 sea 1800 m", mk(n, n, n, Some(1800.0), n)),
+        ("6 sea -450 m", mk(n, n, n, Some(-450.0), n)),
+        ("7 sea +600 m", mk(n, n, n, Some(600.0), n)),
         ("8 tilt 0", mk(n, n, n, n, Some(0.0))),
         ("9 tilt 2", mk(n, n, n, n, Some(2.0))),
         ("10 sun 1.6 oxy 0.40", mk(Some(1.6), n, Some(0.40), n, n)),
         ("11 sun 0.5 tilt 2", mk(Some(0.5), n, n, n, Some(2.0))),
-        ("12 sun 1.6 sea 1800 m", mk(Some(1.6), n, n, Some(1800.0), n)),
+        ("12 sun 1.6 sea +600 m", mk(Some(1.6), n, n, Some(600.0), n)),
         ("13 rad 2.0 sun 1.6", mk(Some(1.6), Some(2.0), n, n, n)),
         ("14 oxy 0.0 sun 1.6", mk(Some(1.6), n, Some(0.0), n, n)),
-        ("15 sea 750 m sun 0.5", mk(Some(0.5), n, n, Some(750.0), n)),
+        ("15 sea -450 m sun 0.5", mk(Some(0.5), n, n, Some(-450.0), n)),
     ]
     .into_iter()
     .map(|(nm, d)| Case { name: nm.to_string(), d })
@@ -502,12 +502,12 @@ fn dials_cmd(args: &[String]) {
     say("5 oxygen 0.40: tall share lower", c.tall < b0.tall, format!("{:.3} vs {:.3}", c.tall, b0.tall));
     // 6
     let c = &r[6];
-    say("6 sea 750 m: land share higher by at least 15 points", c.land >= b0.land + 0.15, format!("{:.3} vs baseline {:.3}", c.land, b0.land));
-    say("6 sea 750 m: dry share higher", c.dry > b0.dry, format!("{:.3} vs {:.3}", c.dry, b0.dry));
+    say("6 sea -450 m: land share higher by at least 15 points", c.land >= b0.land + 0.15, format!("{:.3} vs baseline {:.3}", c.land, b0.land));
+    say("6 sea -450 m: dry share higher", c.dry > b0.dry, format!("{:.3} vs {:.3}", c.dry, b0.dry));
     // 7
     let c = &r[7];
-    say("7 sea 1800 m: land share lower by at least 15 points", c.land <= b0.land - 0.15, format!("{:.3} vs baseline {:.3}", c.land, b0.land));
-    say("7 sea 1800 m: wet share higher", c.wet > b0.wet, format!("{:.3} vs {:.3}", c.wet, b0.wet));
+    say("7 sea +600 m: land share lower by at least 15 points", c.land <= b0.land - 0.15, format!("{:.3} vs baseline {:.3}", c.land, b0.land));
+    say("7 sea +600 m: wet share higher", c.wet > b0.wet, format!("{:.3} vs {:.3}", c.wet, b0.wet));
     // 8
     let c = &r[8];
     say("8 tilt 0: yearly heat swing under 1 degree", c.swing < 1.0, format!("{:.2} vs 1", c.swing));
@@ -528,7 +528,7 @@ fn dials_cmd(args: &[String]) {
     say("11 sun 0.5 + tilt 2: winter ice the highest of all cases", mi == 11, format!("{:.0} vs highest overall {:.0} ({})", c.w_ice, mv, cases[mi].name));
     say("11 sun 0.5 + tilt 2: planted share lower than case 1", c.planted < r[1].planted, format!("{:.3} vs {:.3}", c.planted, r[1].planted));
     // 12
-    say("12 sun 1.6 + sea 1800 m: dry share lower than case 2", r[12].dry < r[2].dry, format!("{:.3} vs {:.3}", r[12].dry, r[2].dry));
+    say("12 sun 1.6 + sea +600 m: dry share lower than case 2", r[12].dry < r[2].dry, format!("{:.3} vs {:.3}", r[12].dry, r[2].dry));
     // 13
     let c = &r[13];
     say("13 rad 2.0 + sun 1.6: new kinds at least 5x baseline", c.new_kinds as f64 >= 5.0 * b0.new_kinds as f64, format!("{} vs baseline {}", c.new_kinds, b0.new_kinds));
@@ -538,8 +538,8 @@ fn dials_cmd(args: &[String]) {
     say("14 oxy 0.0 + sun 1.6: fires exactly 0", r[14].fires_total == 0.0, format!("{:.0} vs 0", r[14].fires_total));
     say("14 oxy 0.0 + sun 1.6: tall share higher than case 2", r[14].tall > r[2].tall, format!("{:.3} vs {:.3}", r[14].tall, r[2].tall));
     // 15
-    say("15 sea 750 m + sun 0.5: winter ice higher than case 1", r[15].w_ice > r[1].w_ice, format!("{:.0} vs {:.0}", r[15].w_ice, r[1].w_ice));
-    say("15 sea 750 m + sun 0.5: dry share higher than case 1", r[15].dry > r[1].dry, format!("{:.3} vs {:.3}", r[15].dry, r[1].dry));
+    say("15 sea -450 m + sun 0.5: winter ice higher than case 1", r[15].w_ice > r[1].w_ice, format!("{:.0} vs {:.0}", r[15].w_ice, r[1].w_ice));
+    say("15 sea -450 m + sun 0.5: dry share higher than case 1", r[15].dry > r[1].dry, format!("{:.3} vs {:.3}", r[15].dry, r[1].dry));
     // Every case.
     for (c, x) in cases.iter().zip(r.iter()) {
         say(&format!("{}: no NaN or infinite value", c.name), x.nonfinite == 0, format!("{} found", x.nonfinite));

@@ -1,10 +1,10 @@
 //! The one door between the lab and the world engine. Everything else in the lab goes through this
 //! file, so moving the lab onto a new engine means rewriting this file and nothing else.
 //!
-//! This version drives the stock-and-flow engine (branch `engine`). The rest of the lab was
-//! written for the old engine's units, so this adapter speaks them: heights in units of 3000 m,
-//! water, soil water, vapour and rain fallen in units of 20 m, plant mass in units of 10 kg/m2,
-//! nutrients as kg/m2 (the old unit). Amounts summed over cells are in those units per cell.
+//! This version drives the stock-and-flow engine (branch `engine`).
+//! Heights, water depths, soil water, vapour and rain are all real metres, one scale for all (the
+//! old adapter kept the old engine's separate height and water scales; that is gone). Plant mass is in
+//! units of 10 kg/m2, nutrients kg/m2. Amounts summed over cells are in those units per cell.
 //!
 //! Lab controls are the engine's test hooks (`World::hooks`): no rain, fixed temperature, held
 //! wind, plus lab rain and the no-rain vapour removal, which go through the engine's books as flows
@@ -19,9 +19,9 @@ use fickle_core::render::{self, Lens};
 use fickle_core::world::{MATERIALS, YEAR_DAYS};
 use fickle_core::{Dials, World};
 
-/// Metres per lab height unit, per lab water unit, kg/m2 per lab plant-mass unit.
-const HU: f32 = 3000.0;
-const WU: f32 = 20.0;
+/// Lab units: heights and water are metres (both 1); kg/m2 per lab plant-mass unit.
+const HU: f32 = 1.0;
+const WU: f32 = 1.0;
 const BU: f32 = 10.0;
 
 /// Days in a year.
@@ -30,7 +30,7 @@ pub const DAYS_PER_YEAR: u64 = YEAR_DAYS;
 /// Below this temperature standing water counts as ice.
 pub const FREEZE: f64 = fickle_core::flows::FREEZE as f64;
 
-/// The dials (sea in lab height units) and any other settings from the engine's table.
+/// The dials (sea in metres) and any other settings from the engine's table.
 #[derive(Clone, Debug)]
 pub struct Settings {
     pub sun: f32,
@@ -212,7 +212,7 @@ impl Sim {
     /// air and soil, no groundwater, no plants. Cells are 4000 m.
     pub fn blank(w: usize, h: usize, seed: u64, s: &Settings, base: f32) -> Sim {
         let o = s.options();
-        let mut wd = new_world(Options { w, h, seed, bare: true, spin_up_days: 0, cell_m: 4000.0, ..o });
+        let mut wd = new_world(Options { w, h, seed, bare: true, spin_up_days: 0, cell_m: 4000.0, land: false, ..o });
         let n = w * h;
         let fert = fickle_core::gen::fertile(&wd.set, 0);
         for i in 0..n {

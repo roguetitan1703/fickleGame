@@ -39,8 +39,20 @@ settings! {
     sun: "x Earth", 1.0, 0.3, 2.0, "Strength of the star; heat and light everywhere scale with it.";
     radiation: "x", 0.0, 0.0, 3.0, "Hard radiation from the star; raises the copying-error rate of plants.";
     oxygen: "share of air", 0.21, 0.0, 0.5, "Oxygen in the air; below about 0.16 nothing burns, above 0.21 fire is fiercer.";
-    sea_level: "m", 1200.0, 300.0, 2400.0, "Height of the sea surface above the lowest possible ground.";
+    sea_level: "m", 0.0, -600.0, 600.0, "Height of the sea surface above the land generator's own sea level (0: the coasts it drew).";
     tilt: "x Earth", 1.0, 0.0, 3.0, "Strength of the seasons.";
+}
+"land (birth)" {
+    sea_share: "0..1", 0.5, 0.0, 1.0, "How much of the world is sea when it is made (moves the coast on the continent field).";
+    continent_size: "0..1", 0.5, 0.0, 1.0, "Size of the big lands, from about 300 km (0) to 1100 km (1).";
+    fragmentation: "0..1", 0.5, 0.0, 1.0, "From a few big lands (0) to many islands and sea channels (1).";
+    mountain_height: "0..1", 0.5, 0.0, 1.0, "Peak relief of the mountains; 0.5 is about 2500 m.";
+    mountain_share: "0..1", 0.5, 0.0, 1.0, "How much of the land is mountainous.";
+    ruggedness: "0..1", 0.5, 0.0, 1.0, "Sharpness of ridges and roughness of plains.";
+    valley_depth: "0..1", 0.5, 0.0, 1.0, "How deeply side valleys cut, and how long running water wears the land.";
+    plateau_share: "0..1", 0.5, 0.0, 1.0, "How much of the land is flat-topped table-land with steep edges.";
+    coast_raggedness: "0..1", 0.5, 0.0, 1.0, "How ragged coastlines are.";
+    island_scatter: "0..1", 0.5, 0.0, 1.0, "Island groups and arcs on the shallow shelf.";
 }
 "machine" {
     threads: "count", 0.0, 0.0, 256.0, "Worker threads for the per-cell rules; 0 means all cores. Never changes the result.";

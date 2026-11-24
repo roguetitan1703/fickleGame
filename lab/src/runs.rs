@@ -52,18 +52,18 @@ pub fn sample(sim: &Sim) -> Sample {
     let mut kinds = std::collections::HashSet::new();
     for i in 0..h.len() {
         let w = wat[i];
-        if w > 0.004 {
+        if w > 0.08 {
             if heat[i] < FREEZE {
                 s.ice += 1.0;
-            } else if h[i] + w > sea + 0.01 {
+            } else if h[i] + w > sea + 30.0 {
                 s.fresh += 1.0;
             }
         }
-        if h[i] >= sea - 0.004 {
+        if h[i] >= sea - 12.0 {
             tsum += heat[i];
             tn += 1.0;
         }
-        if w < 0.006 {
+        if w < 0.12 {
             land += 1.0;
             if moist[i] < 0.15 {
                 s.dry += 1.0;
@@ -96,7 +96,7 @@ impl Tracker {
     pub fn new(sim: &Sim) -> Tracker {
         let h = sim.read("height");
         let sea = sim.sea_level();
-        let land = h.iter().filter(|x| **x >= sea - 0.004).count() as f64;
+        let land = h.iter().filter(|x| **x >= sea - 12.0).count() as f64;
         Tracker { samples: Vec::new(), rain_year: Vec::new(), lit_year: Vec::new(), outbreaks_year: Vec::new(), rain_acc: 0.0, lit0: sim.burnt_ever(), outbreaks: 0.0, was_burning: false, land_cells: land, forms_year: Vec::new() }
     }
     /// Call before each day's step.
@@ -112,7 +112,7 @@ impl Tracker {
             let h = sim.read("height");
             let sea = sim.sea_level();
             for i in 0..r.len() {
-                if h[i] >= sea - 0.004 {
+                if h[i] >= sea - 12.0 {
                     self.rain_acc += r[i];
                 }
             }
@@ -165,7 +165,7 @@ impl Tracker {
 
 pub fn form_shares(sim: &Sim) -> Vec<f64> {
     let wat = sim.read("water");
-    let land = wat.iter().filter(|w| **w < 0.006).count().max(1) as f64;
+    let land = wat.iter().filter(|w| **w < 0.12).count().max(1) as f64;
     let mut v = vec![0.0; FORMS.len()];
     for k in sim.kinds() {
         if let Some(p) = FORMS.iter().position(|f| *f == k.form) {
@@ -201,7 +201,7 @@ pub const EVENTS: [&str; 5] = ["mountains", "flood", "drought", "firestorm", "cl
 fn apply_event(sim: &mut Sim, e: &Event, rng: &mut LabRng) {
     match e.kind.as_str() {
         "mountains" => {
-            // A range 80 cells long through (x, y), running at a slant; raised 0.12 along its spine.
+            // A range 80 cells long through (x, y), running at a slant; raised about 360 m along its spine.
             for k in 0..27 {
                 let t = k as f32 * 3.0 - 40.0;
                 let (x, y) = (e.x + t * 0.8, e.y + t * 0.6);
@@ -267,7 +267,7 @@ pub fn sweep_values(dial: &str) -> Vec<f32> {
         "sun" => vec![0.7, 0.85, 1.0, 1.15, 1.3, 1.45, 1.6],
         "radiation" => vec![0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5],
         "oxygen" => vec![0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40],
-        "sea" => vec![0.31, 0.34, 0.37, 0.40, 0.43, 0.46, 0.49],
+        "sea" => vec![-270.0, -180.0, -90.0, 0.0, 90.0, 180.0, 270.0],
         "tilt" => vec![0.0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8],
         other => crate::sim::table_sweep(other),
     }
@@ -465,11 +465,11 @@ pub fn describe(seed: u64, st: &Settings, event: Option<Event>, years: u64, idx:
         for x in 0..w {
             let i = y * w + x;
             let a = (y * 5 / h) * 8 + x * 8 / w;
-            if hgt[i] >= sea - 0.004 {
+            if hgt[i] >= sea - 12.0 {
                 ar[a][0] += heat[i];
                 ar[a][4] += 1.0;
             }
-            if wat[i] < 0.006 {
+            if wat[i] < 0.12 {
                 ar[a][1] += moist[i];
                 ar[a][2] += if plant[i] > 0.0 { 1.0 } else { 0.0 };
                 ar[a][3] += tall[i];
@@ -482,7 +482,7 @@ pub fn describe(seed: u64, st: &Settings, event: Option<Event>, years: u64, idx:
             let mut c = 0.0;
             for y in y0..y1 {
                 for x in x0..x1 {
-                    if wat[y * w + x] < 0.006 {
+                    if wat[y * w + x] < 0.12 {
                         c += 1.0;
                     }
                 }
@@ -497,14 +497,14 @@ pub fn describe(seed: u64, st: &Settings, event: Option<Event>, years: u64, idx:
             .collect();
         feats.push(sd(&v));
     }
-    let fresh: Vec<bool> = (0..w * h).map(|i| wat[i] > 0.004 && heat[i] >= FREEZE && hgt[i] + wat[i] > sea + 0.01).collect();
+    let fresh: Vec<bool> = (0..w * h).map(|i| wat[i] > 0.08 && heat[i] >= FREEZE && hgt[i] + wat[i] > sea + 30.0).collect();
     let comps = components(&fresh, w, h);
     feats.push(comps.iter().filter(|c| c.0 >= 5).count() as f64);
     let largest = comps.iter().map(|c| c.0).max().unwrap_or(0) as f64;
     feats.push(largest);
     feats.push(comps.iter().map(|c| c.1).max().unwrap_or(0) as f64);
     let kinds = sim.kinds();
-    let land = wat.iter().filter(|x| **x < 0.006).count().max(1) as f64;
+    let land = wat.iter().filter(|x| **x < 0.12).count().max(1) as f64;
     let mut groups: Vec<(String, f64)> = Vec::new();
     for k in &kinds {
         match groups.iter_mut().find(|g| g.0 == k.name) {
@@ -540,13 +540,13 @@ pub fn describe(seed: u64, st: &Settings, event: Option<Event>, years: u64, idx:
             for x in 0..w {
                 let i = y * w + x;
                 c += 1.0;
-                if wat[i] > 0.004 && heat[i] < FREEZE {
+                if wat[i] > 0.08 && heat[i] < FREEZE {
                     ice += 1.0;
-                    if hgt[i] < sea - 0.004 {
+                    if hgt[i] < sea - 12.0 {
                         sea_ice += 1.0;
                     }
                 }
-                if wat[i] < 0.006 {
+                if wat[i] < 0.12 {
                     ld += 1.0;
                     tl += tall[i];
                 }
@@ -563,10 +563,10 @@ pub fn describe(seed: u64, st: &Settings, event: Option<Event>, years: u64, idx:
     for y in 1..h - 1 {
         for x in 1..w - 1 {
             let i = y * w + x;
-            if hgt[i] < sea - 0.004 || wat[i] >= 0.006 {
+            if hgt[i] < sea - 12.0 || wat[i] >= 0.12 {
                 continue;
             }
-            let near_sea = [i - 1, i + 1, i - w, i + w].iter().any(|j| hgt[*j] < sea - 0.004);
+            let near_sea = [i - 1, i + 1, i - w, i + w].iter().any(|j| hgt[*j] < sea - 12.0);
             if near_sea {
                 coast += 1.0;
                 if moist[i] < 0.1 && plant[i] == 0.0 {
@@ -575,7 +575,7 @@ pub fn describe(seed: u64, st: &Settings, event: Option<Event>, years: u64, idx:
             }
         }
     }
-    let sea_cells = hgt.iter().filter(|x| **x < sea - 0.004).count().max(1) as f64;
+    let sea_cells = hgt.iter().filter(|x| **x < sea - 12.0).count().max(1) as f64;
     let ice_all: Vec<f64> = tr.samples.iter().map(|s| s.ice).collect();
     let burnt_max = tr.lit_year.iter().cloned().fold(0.0, f64::max) / land;
     let f0 = tr.forms_year.first().cloned().unwrap_or_default();
@@ -635,7 +635,7 @@ pub fn random_world(k: usize, rng: &mut LabRng, years: u64) -> (u64, Settings, O
         sun: rng.range(0.75, 1.35) as f32,
         radiation: rng.range(0.0, 1.5) as f32,
         oxygen: rng.range(0.12, 0.35) as f32,
-        sea: rng.range(0.32, 0.48) as f32,
+        sea: rng.range(-240.0, 240.0) as f32,
         tilt: rng.range(0.0, 1.8) as f32,
         ..Settings::default()
     };
@@ -704,7 +704,7 @@ pub fn explore(n: usize, years: u64, threads: usize, out: &str) -> ExploreResult
         .collect();
     lone.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
     let mut md = format!(
-        "{} worlds, {} years each (256 by 160). Settings drawn at random: sun 0.75-1.35, radiation 0-1.5, oxygen 0.12-0.35, sea 0.32-0.48, tilt 0-1.8. Every second world gets one intervention at a random year between 5 and {}: mountains (a slanted range 80 cells long raised 0.12), flood (water brush radius 20, 50 times: about 0.2 deep), drought (LAB: no rain for 10 years), firestorm (40 lightning strikes on planted cells), clear (all plants removed in radius 25). Each end state is described by {} features, standardised; distance to a world's 5 nearest neighbours measures how unusual it is.\n\n",
+        "{} worlds, {} years each (256 by 160). Settings drawn at random: sun 0.75-1.35, radiation 0-1.5, oxygen 0.12-0.35, sea -240 to 240 m, tilt 0-1.8. Every second world gets one intervention at a random year between 5 and {}: mountains (a slanted range 80 cells long raised about 360 m), flood (water brush radius 20, 50 times: about 0.2 deep), drought (LAB: no rain for 10 years), firestorm (40 lightning strikes on planted cells), clear (all plants removed in radius 25). Each end state is described by {} features, standardised; distance to a world's 5 nearest neighbours measures how unusual it is.\n\n",
         n,
         years,
         years.saturating_sub(10),

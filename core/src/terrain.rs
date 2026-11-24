@@ -573,6 +573,12 @@ impl Terrain {
         let mut fs: Vec<Fields> = vec![Fields::default(); n];
         let threads = std::thread::available_parallelism().map(|t| t.get()).unwrap_or(1).min(16);
         let rows = (ny + threads - 1) / threads;
+        if threads <= 1 {
+            // No threads (the browser): the same values, one after another.
+            for (idx, f) in fs.iter_mut().enumerate() {
+                *f = eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true);
+            }
+        } else {
         std::thread::scope(|sc| {
             for (ci, chunk) in fs.chunks_mut(rows * nx).enumerate() {
                 sc.spawn(move || {
@@ -583,6 +589,7 @@ impl Terrain {
                 });
             }
         });
+        }
         let mut h: Vec<f32> = fs.iter().map(|f| f.height_m).collect();
         drop_small_land(&mut h, nx, ny);
         // a metre of fixed per-cell jitter so flow on flats meanders instead of running in straight

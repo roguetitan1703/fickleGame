@@ -1,7 +1,7 @@
 //! Your hand in the world. Brushes change quantities, never outcomes: you add heat, not "desert".
 
 use crate::engine::*;
-use crate::gen::HEIGHT_SCALE;
+use crate::gen::{MAX_HEIGHT, MIN_HEIGHT};
 use crate::world::{mat_hold, World, MATERIALS};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -51,14 +51,14 @@ pub fn apply(wd: &mut World, tool: Tool, cx: f32, cy: f32, radius: f32, strength
                     // Ground pushed up under water displaces it: the surface stays where it was and
                     // the depth shrinks, so land raised from the sea floor comes up dry at the top.
                     // The displaced water leaves through the hand, so the books still balance.
-                    let dh = (36.0 * k).min(HEIGHT_SCALE - wd.height[i]).max(0.0);
+                    let dh = (36.0 * k).min(MAX_HEIGHT - wd.height[i]).max(0.0);
                     wd.height[i] += dh;
                     let out = wd.water[i].min(dh);
                     if out > 0.0 {
                         wd.mv(F_HAND_W_OUT, i, out);
                     }
                 }
-                Tool::Lower => wd.height[i] = (wd.height[i] - 36.0 * k).max(0.0),
+                Tool::Lower => wd.height[i] = (wd.height[i] - 36.0 * k).max(MIN_HEIGHT.min(wd.height[i])),
                 Tool::Water => wd.mv(F_HAND_W_IN, i, 0.08 * k),
                 Tool::Drain => {
                     let take = wd.water[i].min(0.4 * k);

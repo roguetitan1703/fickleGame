@@ -343,6 +343,9 @@ pub fn verify(args: &[String]) {
     if !skip.contains('h') {
         verify_h(&base, &mut mism);
     }
+    if !skip.contains('i') {
+        verify_i(&base, &mut mism);
+    }
     if !skip.contains('d') {
         let mut one = Options { ..base() };
         one.set.threads = 1.0;
@@ -367,9 +370,10 @@ pub fn verify(args: &[String]) {
     println!("\n{} MISMATCH lines", mism);
 }
 
-/// Total water held on the map plus the ocean, m3.
+/// Total water held on the map (standing, soil, air and groundwater) plus the ocean, m3. (Before
+/// step 3 this left groundwater out; the huge ocean of a generated world hid that.)
 fn water_all(wd: &World) -> f64 {
-    observe::total_water(wd) + wd.book.pool[engine::W_SEA]
+    observe::total_water(wd) + wd.gw.iter().map(|v| *v as f64).sum::<f64>() * wd.book.cell_area + wd.book.pool[engine::W_SEA]
 }
 
 /// Part f: pour 0.5 m of water on flat dry ground of one material with the weather off.
@@ -383,6 +387,7 @@ fn pour(base: Options, mat: u8) -> (u32, f64, f64, u32, Vec<f64>) {
     o.dt_days = 1.0;
     o.bare = true;
     o.spin_up_days = 0;
+    o.land = false;
     let mut wd = new_world(o);
     wd.hooks.no_weather = true;
     let n = wd.w * wd.h;
@@ -553,6 +558,7 @@ fn flat(base: Options, w: usize, h: usize, mat: u8) -> World {
     o.dt_days = 1.0;
     o.bare = true;
     o.spin_up_days = 0;
+    o.land = false;
     let mut wd = new_world(o);
     let sea = wd.dials.sea;
     for i in 0..w * h {
@@ -897,4 +903,62 @@ pub fn verify_h(base: &dyn Fn() -> Options, mism: &mut u32) {
         let share = v.iter().filter(|r| **r >= wd.set.fire_rain).count() as f64 / v.len().max(1) as f64;
         say(mism, med >= 0.3 * wd.set.fire_rain && share > 0.05 && share < 0.95, format!("6. recent rain on land (m/day, slowly forgetting): median {:.5} against the no-lighting line {:.5} ({:.0}% of land is above it)", med, wd.set.fire_rain, share * 100.0));
     }
+}
+
+/// A river cell of the simulation: land, not frozen, standing water at least `RIVER_DEPTH` deep
+/// and leaving at `RIVER_SPEED` or faster.
+pub const RIVER_DEPTH: f32 = 0.05;
+pub const RIVER_SPEED: f32 = 200.0;
+
+#[allow(dead_code)]
+pub fn is_river(wd: &World, i: usize) -> bool {
+    !wd.is_sea(i) && wd.height[i] > wd.dials.sea && wd.heat[i] >= wd.set.freeze && wd.water[i] >= RIVER_DEPTH && wd.water_speed(i) >= RIVER_SPEED
+}
+
+/// Part i: the simulation's rivers against the land generator's drainage, after three years
+/// (two of spin-up and one more).
+pub fn verify_i(base: &dyn Fn() -> Options, mism: &mut u32) {
+    let mut wd = new_world(base());
+    let spy = wd.steps_per_year();
+    wd.run(spy);
+    let hint = fickle_core::gen::river_hints(&wd);
+    let (w, h) = (wd.w, wd.h);
+    let near = |i: usize| {
+        let (x, y) = ((i % w) as isize, (i / w) as isize);
+        for dy in -1..=1 {
+            for dx in -1..=1 {
+                let (nx, ny) = (x + dx, y + dy);
+                if nx >= 0 && ny >= 0 && nx < w as isize && ny < h as isize && hint[ny as usize * w + nx as usize] {
+                    return true;
+                }
+            }
+        }
+        false
+    };
+    let land_ok = |i: usize| !wd.is_sea(i) && wd.height[i] > wd.dials.sea;
+    println!("i. Rivers against the land's drainage, day {} (river cell: land, unfrozen, standing water at least {} m deep leaving at {} m a day or more)", 3 * 360, RIVER_DEPTH, RIVER_SPEED);
+    for (d, v) in [(0.02f32, 100.0f32), (0.05, 200.0), (0.1, 500.0), (0.05, 0.0)] {
+        let rv: Vec<usize> = (0..w * h).filter(|&i| land_ok(i) && wd.heat[i] >= wd.set.freeze && wd.water[i] >= d && wd.water_speed(i) >= v).collect();
+        let on = rv.iter().filter(|&&i| hint[i]).count();
+        let nb = rv.iter().filter(|&&i| near(i)).count();
+        let share = nb as f64 / rv.len().max(1) as f64;
+        let main = d == RIVER_DEPTH && v == RIVER_SPEED;
+        let ok = share >= 0.6;
+        if main && !ok {
+            *mism += 1;
+        }
+        println!(
+            "  {} depth >= {} m, speed >= {} m/day: {} cells, {:.0}% on a hint cell, {:.0}% on or next to one (want at least 60%)",
+            if !main { "        " } else if ok { "PASS    " } else { "MISMATCH" },
+            d,
+            v,
+            rv.len(),
+            100.0 * on as f64 / rv.len().max(1) as f64,
+            share * 100.0
+        );
+    }
+    let land = (0..w * h).filter(|&i| land_ok(i)).count();
+    let hinted = (0..w * h).filter(|&i| hint[i] && land_ok(i)).count();
+    let near_land = (0..w * h).filter(|&i| land_ok(i) && near(i)).count();
+    println!("  for scale: {} land cells, {} carry a river hint ({:.0}%), {:.0}% of land is on or next to one", land, hinted, 100.0 * hinted as f64 / land.max(1) as f64, 100.0 * near_land as f64 / land.max(1) as f64);
 }

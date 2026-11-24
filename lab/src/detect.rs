@@ -54,24 +54,24 @@ pub fn weight(a: &Anomaly) -> f64 {
 
 /// Physical ranges (low, high). Below and above are both reported.
 pub const RANGES: [(&str, f64, f64); 7] = [
-    ("water", -1e-6, 2.0),
+    ("water", -1e-6, 6000.0),
     ("heat", -80.0, 1500.0),
     ("moist", -1e-6, 1.0001),
     ("nutr", -1e-6, 50.0),
-    ("vapour", -1e-6, 0.2),
+    ("vapour", -1e-6, 4.0),
     ("bio", -1e-6, 2.01),
     ("rain", -1e-6, 1.0),
 ];
 
 /// Fields watched in space and for stuck/runaway, with the smallest difference that counts.
-pub const SPATIAL: [(&str, f64); 6] = [("water", 1e-6), ("moist", 1e-4), ("heat", 0.05), ("nutr", 1e-4), ("bio", 1e-3), ("vapour", 1e-6)];
+pub const SPATIAL: [(&str, f64); 6] = [("water", 2e-5), ("moist", 1e-4), ("heat", 0.05), ("nutr", 1e-4), ("bio", 1e-3), ("vapour", 2e-5)];
 
 /// Fields watched for alternation in time: (name, field read, smallest daily change that counts,
 /// whether the field read is already the daily change). "water" is the net daily change of standing
 /// water; "water_flow" is the change made by the flow rule alone that day (no rain, evaporation or
 /// soaking), which separates bouncing in the flow from the two-day rhythm of the air step.
 /// Map-edge cells and cells held as sea are skipped: the engine resets their water every day.
-pub const TEMPORAL: [(&str, &str, f64, bool); 3] = [("water", "water", 1e-7, false), ("water_flow", "flow_change", 1e-7, true), ("moist", "moist", 1e-6, false)];
+pub const TEMPORAL: [(&str, &str, f64, bool); 3] = [("water", "water", 2e-6, false), ("water_flow", "flow_change", 2e-6, true), ("moist", "moist", 1e-6, false)];
 
 /// Fields searched for straight lines; `true` means the field is a yes/no map.
 pub const LINE_FIELDS: [(&str, bool); 7] = [("water", false), ("moist", false), ("heat", false), ("nutr", false), ("bio", false), ("planted", true), ("tall", true)];
@@ -473,7 +473,7 @@ impl Watch {
                     let mut seac = 0;
                     for y in y0..y1 {
                         for x in x0..x1 {
-                            if hgt[y * self.w + x] < sea - 0.004 {
+                            if hgt[y * self.w + x] < sea - 12.0 {
                                 seac += 1;
                             }
                         }
@@ -575,7 +575,7 @@ fn skip_cells(sim: &Sim) -> Vec<bool> {
     let (w, h) = (sim.w(), sim.h());
     let sea = sim.sea_level();
     let hg = sim.read("height");
-    (0..w * h).map(|i| i % w == 0 || i / w == 0 || i % w == w - 1 || i / w == h - 1 || hg[i] < sea - 0.004).collect()
+    (0..w * h).map(|i| i % w == 0 || i / w == 0 || i % w == w - 1 || i / w == h - 1 || hg[i] < sea - 12.0).collect()
 }
 
 /// Straight boundaries of more than 20 cells along a row or column, away from the map edge.
@@ -592,7 +592,7 @@ pub fn find_lines(sim: &Sim) -> Vec<Line> {
         } else {
             let spread = percentile(&v, 0.95) - percentile(&v, 0.05);
             let floor = match *f {
-                "water" => 1e-3,
+                "water" => 0.02,
                 "heat" => 1.0,
                 _ => 1e-3,
             };

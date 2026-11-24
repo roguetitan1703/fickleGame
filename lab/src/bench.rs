@@ -11,8 +11,13 @@ use crate::util::{field_png, g, pct, LabRng};
 
 pub const W: usize = 48;
 pub const H: usize = 32;
-/// Sea dial for bench worlds: just under the lowest ground, so the map edge drains but nothing is sea.
-pub const BENCH_SEA: f32 = 0.29;
+/// Sea dial for bench worlds (metres): the land generator's sea level. Bench ground lies 30 m above it
+/// at its lowest (`LOW`), so the map edge drains but nothing is sea. Heights and depths are metres.
+pub const BENCH_SEA: f32 = 0.0;
+/// Bench ground: lowest, highest, and the walls that keep water in.
+pub const LOW: f64 = 30.0;
+pub const HIGH: f64 = 330.0;
+pub const WALL: f64 = 2130.0;
 
 pub struct Check {
     pub exp: String,
@@ -63,15 +68,15 @@ pub enum Ground {
     Ridge,
 }
 
-/// A 48 by 32 bench world of one material. Flat: every edge drains. Slope: falls from 0.40 at the
-/// left to 0.30 at the right; top, bottom and left edges are walls, the right edge drains. Bowl:
-/// 0.30 in the middle rising to 0.40, walls all round. Ridge: 0.40 along the middle column falling to
-/// 0.30 at left and right, which drain; top and bottom are walls. Soil starts dry, latitude 0.6.
+/// A 48 by 32 bench world of one material. Flat: every edge drains. Slope: falls from HIGH (330 m) at
+/// the left to LOW (30 m) at the right; top, bottom and left edges are walls, the right edge drains.
+/// Bowl: LOW in the middle rising to HIGH, walls all round. Ridge: HIGH along the middle column
+/// falling to LOW at left and right, which drain; top and bottom are walls. Soil starts dry, latitude 0.6.
 pub fn bench_world(ground: Ground, mat: &str) -> Sim {
     let s = Settings { sea: BENCH_SEA, ..Settings::default() };
-    let mut sim = Sim::blank(W, H, 1, &s, 0.30);
+    let mut sim = Sim::blank(W, H, 1, &s, LOW as f32);
     let m = Sim::material_index(mat) as f64;
-    let mut hgt = vec![0.30; W * H];
+    let mut hgt = vec![LOW; W * H];
     let (cx, cy) = ((W as f64 - 1.0) / 2.0, (H as f64 - 1.0) / 2.0);
     for y in 0..H {
         for x in 0..W {
@@ -79,27 +84,27 @@ pub fn bench_world(ground: Ground, mat: &str) -> Sim {
             let edge_x = x == 0 || x == W - 1;
             let edge_y = y == 0 || y == H - 1;
             hgt[i] = match ground {
-                Ground::Flat => 0.30,
+                Ground::Flat => LOW,
                 Ground::Slope => {
                     if edge_y || x == 0 {
-                        1.0
+                        WALL
                     } else {
-                        0.40 - 0.10 * x as f64 / (W - 1) as f64
+                        HIGH - (HIGH - LOW) * x as f64 / (W - 1) as f64
                     }
                 }
                 Ground::Bowl => {
                     if edge_x || edge_y {
-                        1.0
+                        WALL
                     } else {
                         let r = (((x as f64 - cx).powi(2) + (y as f64 - cy).powi(2)).sqrt() / 15.0).min(1.0);
-                        0.30 + 0.10 * r * r
+                        LOW + (HIGH - LOW) * r * r
                     }
                 }
                 Ground::Ridge => {
                     if edge_y {
-                        1.0
+                        WALL
                     } else {
-                        0.40 - 0.10 * (x as f64 - cx).abs() / cx
+                        HIGH - (HIGH - LOW) * (x as f64 - cx).abs() / cx
                     }
                 }
             };
@@ -172,7 +177,7 @@ pub const EXPERIMENTS: [Exp; 15] = [
     ("mirror", "Mirror test: a generated world and its mirror image, 5 years", mirror),
 ];
 
-const POUR: f64 = 1.0;
+const POUR: f64 = 20.0;
 
 fn engine_match(c: &mut Ctx) {
     let s = Settings::default();
@@ -212,10 +217,10 @@ fn water_ground(c: &mut Ctx) {
                 gone = Some(d);
             }
             if d == 1 || d == 10 || d == 60 {
-                snap.push(((t.soil - soil0) / POUR, t.standing_land / POUR, edge_total(&sim) / POUR, wet_radius(&sim), standing_cells(&sim, 1e-4)));
+                snap.push(((t.soil - soil0) / POUR, t.standing_land / POUR, edge_total(&sim) / POUR, wet_radius(&sim), standing_cells(&sim, 2e-3)));
             }
             if d == 10 {
-                field_png(&format!("{}/bench/water-ground-{}-day10-soilwater.png", c.out, m), &sim.read("soilwater"), W, H, 6, 0.0, 0.026);
+                field_png(&format!("{}/bench/water-ground-{}-day10-soilwater.png", c.out, m), &sim.read("soilwater"), W, H, 6, 0.0, 0.52);
             }
         }
         let t = sim.totals();
@@ -235,7 +240,7 @@ fn water_ground(c: &mut Ctx) {
         ]);
         c.done(&mut w, &sim);
     }
-    c.table(&["ground", "soaked day 1", "soaked day 10", "soaked day 60", "standing day 60", "left by map edge day 60", "wet patch radius d1/d10/d60 (cells)", "cells with standing water > 1e-4 d1/d10/d60", "day standing < 1%"], &rows);
+    c.table(&["ground", "soaked day 1", "soaked day 10", "soaked day 60", "standing day 60", "left by map edge day 60", "wet patch radius d1/d10/d60 (cells)", "cells with standing water > 0.002 m d1/d10/d60", "day standing < 1%"], &rows);
     // Same on soil at +20 with evaporation.
     let mut sim = bench_world(Ground::Flat, "soil");
     sim.ctl.no_rain = true;
@@ -257,7 +262,7 @@ fn water_ground(c: &mut Ctx) {
     c.expect("on soil at least half soaked in within 10 days", soil >= 0.5, format!("soil {}", pct(soil)));
     c.expect("standing water on dry soil does not persist 60 days (< 1% of the pour)", stand60[1] < 0.01, format!("standing at day 60 {}", pct(stand60[1])));
     let worst = books.iter().cloned().fold(0.0, f64::max);
-    c.expect("soaked + standing + left by edge = poured", worst < 1e-4, format!("worst gap {:.2e}", worst));
+    c.expect("soaked + standing + left by edge = poured", worst < 2e-3, format!("worst gap {:.2e}", worst));
 }
 
 struct SlopeRun {
@@ -357,7 +362,7 @@ const SLOPE_HEAD: [&str; 12] = [
 ];
 
 fn water_slope(c: &mut Ctx) {
-    c.say(&format!("Uniform slope 0.40 to 0.30 over 48 cells (drop 0.0021 per cell), dry ground. Pour {} on a disc of radius 3 at x = 6. Bottom (right) edge drains, other edges are walls. LAB: fixed -0.5, no rain. 120 days.", POUR));
+    c.say(&format!("Uniform slope 330 m to 30 m over 48 cells (drop 6.4 m per cell), dry ground. Pour {} m (depth summed over cells) on a disc of radius 3 at x = 6. Bottom (right) edge drains, other edges are walls. LAB: fixed -0.5, no rain. 120 days.", POUR));
     let mut rows = Vec::new();
     let mut res = Vec::new();
     for m in ["sand", "soil", "clay", "rock"] {
@@ -392,7 +397,7 @@ fn water_saturated(c: &mut Ctx) {
 }
 
 fn water_rest(c: &mut Ctx) {
-    c.say("Bowl 0.30 to 0.40, walls all round, soil set full (so nothing soaks). A lake filled to 0.34 with its surface tilted by +-0.01 across the bowl. LAB: fixed -0.5 (no evaporation), no rain. 360 days as specified, then continued to 1800 days to see whether it ever stops. Movement is the daily sum over cells of |change in water depth|, divided by the lake volume.");
+    c.say("Bowl 30 m to 330 m, walls all round, soil set full (so nothing soaks). A lake filled to 150 m with its surface tilted by +-30 m across the bowl. LAB: fixed -0.5 (no evaporation), no rain. 360 days as specified, then continued to 1800 days to see whether it ever stops. Movement is the daily sum over cells of |change in water depth|, divided by the lake volume.");
     let mut sim = bench_world(Ground::Bowl, "soil");
     sim.ctl.no_rain = true;
     sim.ctl.fixed_temp = Some(-0.5);
@@ -402,7 +407,7 @@ fn water_rest(c: &mut Ctx) {
     let mut wat = vec![0.0; n];
     for i in 0..n {
         let x = (i % W) as f64;
-        let level = 0.34 + 0.01 * (x - 23.5) / 15.0;
+        let level = 150.0 + 30.0 * (x - 23.5) / 15.0;
         wat[i] = (level - hgt[i]).max(0.0);
     }
     sim.write("water", &wat);
@@ -411,7 +416,7 @@ fn water_rest(c: &mut Ctx) {
     let mut w = c.watch(&sim, "bowl");
     let spread = |s: &Sim| {
         let (h, v) = (s.read("height"), s.read("water"));
-        let lv: Vec<f64> = (0..h.len()).filter(|i| v[*i] > 1e-3).map(|i| h[i] + v[i]).collect();
+        let lv: Vec<f64> = (0..h.len()).filter(|i| v[*i] > 0.02).map(|i| h[i] + v[i]).collect();
         let lo = lv.iter().cloned().fold(f64::MAX, f64::min);
         let hi = lv.iter().cloned().fold(f64::MIN, f64::max);
         hi - lo
@@ -462,7 +467,7 @@ fn water_rest(c: &mut Ctx) {
     let rows: Vec<Vec<String>> = [1usize, 2, 5, 10, 30, 60, 90, 180, 270, 360, 540, 720, 1080, 1440, 1800].iter().map(|d| vec![d.to_string(), format!("{:.3e}", mv[d - 1]), w.flips_water[d - 1].to_string()]).collect();
     c.table(&["day", "movement / volume", "cells whose change flipped sign vs the day before"], &rows);
     c.say(&format!(
-        "Lake volume {:.4}. Surface spread (highest minus lowest surface of cells deeper than 1e-3) by day: {}. Last 30 days: movement/volume min {:.3e} max {:.3e}; flipping cells per day min {} max {}. Picture: out/lab/bench/water-rest-day1800-log10-change.png (log10 of |change| on day 1800; blue 1e-15, red 1e-5).",
+        "Lake volume {:.4}. Surface spread (highest minus lowest surface of cells deeper than 0.02 m) by day: {}. Last 30 days: movement/volume min {:.3e} max {:.3e}; flipping cells per day min {} max {}. Picture: out/lab/bench/water-rest-day1800-log10-change.png (log10 of |change| on day 1800; blue 1e-15, red 1e-5).",
         vol,
         spreads.iter().map(|(d, s)| format!("day {} {:.2e}", d, s)).collect::<Vec<_>>().join(", "),
         tail.iter().cloned().fold(f64::MAX, f64::min),
@@ -490,13 +495,13 @@ fn water_rest(c: &mut Ctx) {
         format!("first below on day {:?}; days below 1e-6 out of 1800: {}; day 1800 value {:.3e}", first_all, below_days, mv[1799]),
     );
     let s360 = spreads.iter().find(|s| s.0 == 360).unwrap().1;
-    c.expect("surface becomes level (spread < 1e-4 by day 360)", s360 < 1e-4, format!("day 360 {:.3e}, day 1800 {:.3e}", s360, spreads.last().unwrap().1));
+    c.expect("surface becomes level (spread < 0.3 m by day 360)", s360 < 0.3, format!("day 360 {:.3e}, day 1800 {:.3e}", s360, spreads.last().unwrap().1));
     c.expect("no alternation in time (no cell flipping more than 10 days running)", w.alt_count(0) == 0 && w.alt_count(1) == 0, format!("net change: {} episodes, longest {} days; flow rule alone: {} episodes, longest {} days", w.alt_count(0), w.alt_longest(0), w.alt_count(1), w.alt_longest(1)));
     c.expect("no checkerboard in water", w.checker_count(0) == 0, format!("{} samples with a checkerboard", w.checker_count(0)));
 }
 
 fn water_heat(c: &mut Ctx) {
-    c.say("(a) The bowl lake (level 0.34, flat surface) with full soil. LAB: no rain (air dried each day, which makes evaporation as fast as the engine allows), temperature fixed. 120 days.");
+    c.say("(a) The bowl lake (level 150 m, flat surface) with full soil. LAB: no rain (air dried each day, which makes evaporation as fast as the engine allows), temperature fixed. 120 days.");
     let mut rows = Vec::new();
     let mut rate = Vec::new();
     for t in [30.0f32, 10.0, -0.5, -10.0] {
@@ -506,7 +511,7 @@ fn water_heat(c: &mut Ctx) {
         let n = W * H;
         sim.write("moist", &vec![1.0; n]);
         let hgt = sim.read("height");
-        let wat: Vec<f64> = hgt.iter().map(|h| (0.34 - h).max(0.0)).collect();
+        let wat: Vec<f64> = hgt.iter().map(|h| (150.0 - h).max(0.0)).collect();
         sim.write("water", &wat);
         sim.open_books();
         let v0 = sim.totals().standing_land;
@@ -780,7 +785,7 @@ fn fire(c: &mut Ctx) {
 
 /// A bench world with other dials: same ground and fields, new settings.
 fn rebuild_with(old: Sim, s: &Settings) -> Sim {
-    let mut sim = Sim::blank(W, H, 1, s, 0.30);
+    let mut sim = Sim::blank(W, H, 1, s, LOW as f32);
     for f in ["height", "mat"] {
         sim.write(f, &old.read(f));
     }
@@ -849,14 +854,14 @@ fn nutrients(c: &mut Ctx) {
 }
 
 fn ice(c: &mut Ctx) {
-    c.say("The slope, dry soil. LAB: no rain. Days 1-30 fixed at -10 with 0.03 of snow (water depth) laid on every inner cell of the upper half (x 1..23). Days 31-210 fixed at +10.");
+    c.say("The slope, dry soil. LAB: no rain. Days 1-30 fixed at -10 with 0.6 m of snow (water depth) laid on every inner cell of the upper half (x 1..23). Days 31-210 fixed at +10.");
     let mut sim = bench_world(Ground::Slope, "soil");
     sim.ctl.no_rain = true;
     sim.ctl.fixed_temp = Some(-10.0);
     let wat = sim.read("water");
     for y in 1..H - 1 {
         for x in 1..24 {
-            sim.set("water", y * W + x, wat[y * W + x] + 0.03);
+            sim.set("water", y * W + x, wat[y * W + x] + 0.6);
         }
     }
     sim.open_books();
@@ -886,7 +891,7 @@ fn ice(c: &mut Ctx) {
 }
 
 fn ridge(c: &mut Ctx) {
-    c.say("Symmetric ridge: 0.40 along the middle falling to 0.30 at the left and right edges, which both drain. Rock, dry. Pour 1.0 on a disc of radius 3 centred exactly on the crest (23.5, 15.5), a mirror-symmetric set of cells. LAB: fixed -0.5, no rain. 120 days.");
+    c.say("Symmetric ridge: 330 m along the middle falling to 30 m at the left and right edges, which both drain. Rock, dry. Pour 20 m (depth summed over cells) on a disc of radius 3 centred exactly on the crest (23.5, 15.5), a mirror-symmetric set of cells. LAB: fixed -0.5, no rain. 120 days.");
     let mut sim = bench_world(Ground::Ridge, "rock");
     sim.ctl.no_rain = true;
     sim.ctl.fixed_temp = Some(-0.5);
@@ -929,7 +934,7 @@ fn land_water(c: &mut Ctx) {
         let hgt = sim.read("height");
         let sea = sim.sea_level();
         let (wd, hd) = (sim.w(), sim.h());
-        let land: Vec<bool> = (0..wd * hd).map(|i| hgt[i] >= sea - 0.004 && i % wd != 0 && i / wd != 0 && i % wd != wd - 1 && i / wd != hd - 1).collect();
+        let land: Vec<bool> = (0..wd * hd).map(|i| hgt[i] >= sea - 12.0 && i % wd != 0 && i / wd != 0 && i % wd != wd - 1 && i / wd != hd - 1).collect();
         let nland = land.iter().filter(|b| **b).count() as f64;
         for y in 1..=5u64 {
             let (r0, s0, e0) = (sim.rain_land, sim.soaked_land, sim.evaporated_land);
@@ -947,9 +952,9 @@ fn land_water(c: &mut Ctx) {
                     continue;
                 }
                 standing += wat[i];
-                if wat[i] > 1e-4 && heat[i] >= crate::sim::FREEZE {
+                if wat[i] > 2e-3 && heat[i] >= crate::sim::FREEZE {
                     wet_cells += 1.0;
-                    if wat[i] < 0.004 {
+                    if wat[i] < 0.08 {
                         puddle += 1.0;
                     }
                     if moist[i] >= 0.99 {
@@ -968,8 +973,8 @@ fn land_water(c: &mut Ctx) {
         c.done(&mut w, &sim);
     }
     c.table(&["seed", "year", "rain on land per cell per day", "soaked into soil (share of rain)", "evaporated from land (share of rain)", "lost to the sea (rain - evaporation - change in land storage, share of rain)", "standing water on land at year end (total depth)", "soil water, whole map"], &rows);
-    c.say("Evaporation includes soil water and plants' breathing, so it can exceed what soaked in during the year when the soil was already wet. Where the standing water is at the end of each year (liquid, deeper than 1e-4):");
-    c.table(&["seed", "year", "land cells with standing water", "share of land", "of them shallower than 0.004", "of them on soil that is full (>= 0.99)", "cells with standing water on soil not yet full", "mean fullness under those", "ground under those"], &rows2);
+    c.say("Evaporation includes soil water and plants' breathing, so it can exceed what soaked in during the year when the soil was already wet. Where the standing water is at the end of each year (liquid, deeper than 0.002 m):");
+    c.table(&["seed", "year", "land cells with standing water", "share of land", "of them shallower than 0.08 m", "of them on soil that is full (>= 0.99)", "cells with standing water on soil not yet full", "mean fullness under those", "ground under those"], &rows2);
     let ms = crate::util::mean(&soak_share);
     c.expect("land soaks up a real part of its rain (more than 25% of the rain on land enters the soil)", ms > 0.25, format!("mean over 10 world-years {}", pct(ms)));
     let mf = crate::util::mean(&full_share);
