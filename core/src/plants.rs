@@ -471,8 +471,25 @@ fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
         let drift = sp.small * s.seed_drift / c.cell_m;
         // From the cell's centre, so seed lands as often on either side (truncating from the corner sent
         // near seed only up and to the left).
-        // Most of a crop falls at home, among the parent's own kind.
-        out.seeds.push(Cast { to: i as u32, from: i as u32, kind: p as u16, n: count });
+        // Most of a crop falls at home, among the parent's own kind. A crop of N seeds (n per square
+        // metre per day over the cell and the plant step) holds a new kind with chance
+        // N mu / (1 + N mu), all but certain on a cell of kilometres. The new kind outgrows its
+        // parents there with chance d / (1 + d), d = `select` x (a - b) / (|a| + |b|), a and b what
+        // full stands of each would have left over there through the year.
+        let mu = s.copy_error * (1.0 + s.copy_error_rad * c.radiation);
+        let crop = count * c.cell_m * c.cell_m * dt;
+        if randf(c.seed, Purpose::CopyError, i as u64, c.tick, 1) < mu * crop / (1.0 + mu * crop) {
+            out.tries += 1;
+            let kid = variant_of(s, sp, p, i, c.seed, c.tick);
+            let k = 1.0 - s.season_lat * c.lat.r(i);
+            let (dry, swing, now) = (c.dry.r(i), s.season_amp * c.tilt * k, c.season * k);
+            let a = year_surplus_at(s, &kid, &pl, dry, swing, now);
+            let b = year_surplus_at(s, sp, &pl, dry, swing, now);
+            let d = s.select * ((a - b) / (a.abs() + b.abs()).max(1e-12)).max(0.0);
+            if randf(c.seed, Purpose::SeedTake, i as u64, c.tick, u64::MAX) < d / (1.0 + d) {
+                out.kinds.push((i as u32, kid));
+            }
+        }
         let (x, y) = ((i % c.w) as f32 + 0.5, (i / c.w) as f32 + 0.5);
         let rx = randf(c.seed, Purpose::SeedWhere, i as u64, c.tick, 0);
         let ry = randf(c.seed, Purpose::SeedWhere, i as u64, c.tick, 1);
@@ -538,12 +555,27 @@ pub fn light(wd: &mut World, i: usize, budget: f32) {
 pub fn after_life(wd: &mut World) {
     let mut lit = Vec::new();
     let mut casts = Vec::new();
+    let mut kinds = Vec::new();
     for o in wd.book.outs.iter_mut() {
         lit.append(&mut o.lit);
         casts.append(&mut o.seeds);
+        kinds.append(&mut o.kinds);
+        wd.ledger.in_place_tries += o.tries;
+        o.tries = 0;
     }
     for (i, b) in lit {
         light(wd, i as usize, b);
+    }
+    // New kinds that outgrew their parents at home, in cell order. A cell whose kind changed this
+    // way sends no seed of the old kind this step.
+    kinds.sort_by_key(|k| k.0);
+    for (i, kid) in kinds {
+        if wd.species.len() >= 60000 && wd.free.is_empty() {
+            break;
+        }
+        let kind = insert(wd, kid);
+        wd.plant[i as usize] = kind as u16;
+        wd.ledger.in_place += 1;
     }
     if casts.is_empty() {
         return;
@@ -568,17 +600,11 @@ pub fn after_life(wd: &mut World) {
             }
             let q = wd.plant[j] as usize;
             if q == p {
-                // Seed falling among its own kind. Copying is imperfect: if a seedling is a new
-                // kind, it outgrows its parents there in proportion to how much more a full stand
-                // of it would have left over in that place through its year: with d = k (a - b) / (|a| + |b|)
-                // and k = `select`, the chance is d / (1 + d). A crop falling
-                // at home is a whole crop, N seeds (n per square metre per day over the cell and the
-                // plant step): a new kind is among them with chance N mu / (1 + N mu), which on a
-                // cell of kilometres is all but certain. A seed cast to another stand of its kind is one.
+                // A seed cast onto another stand of its own kind. Copying is imperfect: if it is a
+                // new kind, it outgrows that stand as a crop at home would (see `plant`), with
+                // d = `select` x (a - b) / (|a| + |b|) over the year and chance d / (1 + d).
                 let mu = s.copy_error * (1.0 + s.copy_error_rad * wd.dials.radiation);
                 let select = s.select;
-                let crop = cst.n * wd.cell_m * wd.cell_m * wd.dt_days * s.period_life;
-                let mu = if i == j { mu * crop / (1.0 + mu * crop) } else { mu };
                 if randf(wd.seed, Purpose::CopyError, j as u64, wd.tick, 1) < mu && (wd.species.len() < 60000 || !wd.free.is_empty()) {
                     let kid = variant(wd, p, j);
                     wd.ledger.in_place_tries += 1;
@@ -689,13 +715,17 @@ pub fn place_at(wd: &World, i: usize) -> Place {
 /// lately been. So thick leaves, stores and deep roots are judged on the hard times they are for.
 pub fn year_surplus(wd: &World, sp: &Species, i: usize) -> f32 {
     let s = &wd.set;
-    let pl = place_at(wd, i);
-    let swing = s.season_amp * wd.dials.tilt * (1.0 - s.season_lat * wd.lat[i]);
-    let now = wd.season() * (1.0 - s.season_lat * wd.lat[i]);
-    let cold = Place { heat: pl.heat - swing - now, ..pl };
-    let warm = Place { heat: pl.heat + swing - now, ..pl };
-    let dry = Place { moist: wd.dry[i].min(pl.moist), ..pl };
-    (surplus(s, sp, &pl) + surplus(s, sp, &cold) + surplus(s, sp, &warm) + surplus(s, sp, &dry)) * 0.25
+    let k = 1.0 - s.season_lat * wd.lat[i];
+    year_surplus_at(s, sp, &place_at(wd, i), wd.dry[i], s.season_amp * wd.dials.tilt * k, wd.season() * k)
+}
+
+/// The same from a place: `dry` the driest soil lately, `swing` the season's swing in temperature
+/// there, `now` how far the season has moved the temperature now.
+pub fn year_surplus_at(s: &Settings, sp: &Species, pl: &Place, dry: f32, swing: f32, now: f32) -> f32 {
+    let cold = Place { heat: pl.heat - swing - now, ..*pl };
+    let warm = Place { heat: pl.heat + swing - now, ..*pl };
+    let dry = Place { moist: dry.min(pl.moist), ..*pl };
+    (surplus(s, sp, pl) + surplus(s, sp, &cold) + surplus(s, sp, &warm) + surplus(s, sp, &dry)) * 0.25
 }
 
 /// Add a new kind to the table, reusing a free slot if there is one. Returns its number.
@@ -711,23 +741,26 @@ fn insert(wd: &mut World, kind: Species) -> usize {
 
 /// A copy of kind `p` with a copying error, made at cell `j` this step (not yet in the table).
 fn variant(wd: &World, p: usize, j: usize) -> Species {
-    let (seed, tick) = (wd.seed, wd.tick);
+    variant_of(&wd.set, &wd.species[p], p, j, wd.seed, wd.tick)
+}
+
+/// A copy of `parent` (number `p`) with a copying error, made at cell `j` at step `tick`.
+fn variant_of(s: &Settings, parent: &Species, p: usize, j: usize, seed: u64, tick: u64) -> Species {
     let r = |d: u64| randf(seed, Purpose::Genes, j as u64, tick, d);
-    let mut g = wd.species[p].g;
+    let mut g = parent.g;
     let changes = 1 + (rand(seed, Purpose::Genes, j as u64, tick, 100) % 2) as u64;
     for c in 0..changes {
         let k = (rand(seed, Purpose::Genes, j as u64, tick, 200 + c) % GENES as u64) as usize;
         let normal = (r(10 * c) + r(10 * c + 1) + r(10 * c + 2) + r(10 * c + 3) - 2.0) * 1.732;
         if SIZES.contains(&k) {
             // Grow by 1 + x or shrink by 1 / (1 + x): even steps up and down on a ratio scale.
-            let x = normal.abs() * wd.set.size_step;
+            let x = normal.abs() * s.size_step;
             g[k] = if normal >= 0.0 { g[k] * (1.0 + x) } else { g[k] / (1.0 + x) };
         } else {
-            g[k] = (g[k] + normal * wd.set.gene_step).clamp(0.0, 1.0);
+            g[k] = (g[k] + normal * s.gene_step).clamp(0.0, 1.0);
         }
     }
-    let s = &wd.set;
-    let mut vigour = wd.species[p].vigour;
+    let mut vigour = parent.vigour;
     let v = randf(seed, Purpose::Vigour, j as u64, tick, 0);
     let size = randf(seed, Purpose::Vigour, j as u64, tick, 1);
     if v < s.harm_chance {

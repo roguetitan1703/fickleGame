@@ -234,6 +234,10 @@ impl Acc {
 pub struct BandOut {
     pub lit: Vec<(u32, f32)>,
     pub seeds: Vec<crate::plants::Cast>,
+    /// New kinds that outgrew their parents in their own stand: (cell, the new kind).
+    pub kinds: Vec<(u32, crate::plants::Species)>,
+    /// New kinds tried in their own stands this step.
+    pub tries: u64,
 }
 
 /// One year's books.
