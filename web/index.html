@@ -299,8 +299,8 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
    Every number the picture uses to decide what to draw from a quantity of the world is here.
    Heights in metres above the sea, water depths in metres, rain in metres a day, fire in kg per m2
    left to burn, temperature in degrees C. (Old scale: height 1.0 = 3000 m, water 1.0 = 20 m.) */
-const STEP_H=150;        // m: one contour step of the ground (old 0.06 = 180 m)
-const CLIFF_STEPS=0.6;   // steps: a face needs an edge steeper than this many steps between two cells (unchanged, it is in steps)
+const STEP_H=300;        // m: one contour step of the ground (was 150; old 0.06 = 180 m)
+const CLIFF_STEPS=3;     // steps: a face (ledge line) needs a height difference of at least this many steps (900 m) between two neighbouring cells (was 0.6 of 150 m = 90 m; tightened so ledge lines stay under 2% of land at 32 px a cell)
 const LIGHT_K=0.003;     // per m: slope light strength (old 9 per 1.0 of height = 0.003 per m)
 const ALT_LIGHT_HI=1620; // m: ground at or above this is lit half a ramp step more (old 9 steps of 180 m)
 const ALT_LIGHT_MID=900; // m: and a quarter step above this (old 5 steps of 180 m)
@@ -323,6 +323,14 @@ const FREEZE_C=-1;       // C: water colder than this is ice or snow (unchanged)
 const LENS_WATER=0.12;   // m: the lenses show standing water at least this deep as water (old 0.006)
 const LENS_SEA_NUTR=0.4; // m: the nutrient lens shows sea only where water is at least this deep (old 0.02)
 const LENS_RAIN=RAIN_MIN;// m a day: the air lens shows rain above this
+const WANDER=0.35;       // cells: fixed wander of the lookup position for material, turf, snow and scorch borders
+const WANDER_WATER=0.2;  // cells: and for the edges of water and ice
+const WATER_EDGE=0.4;    // share of open-water cells around a pixel above which it is water (a little under a half, so a diagonal chain joins)
+const DEPTH_WANDER=0.3;  // depth classes: wander of the class border (in classes), so a deep pool is not a block
+const BAND=2;            // art pixels: dither band each side of a border at ground level (at most 3)
+const SNOW_BAND=3;       // art pixels: the same for the edge of snow
+const TURF_ON=0.45;      // read cover (cover x 1.6) above which turf is drawn flat
+const SPARSE_COVER=0.15; // cover below which low plants stand as scattered tufts
 const FROZEN_NOTE=0.03;  // m: the readout calls standing water frozen above this depth when below freezing (old 0.0015)
 
 /* ================= art =================
@@ -524,7 +532,7 @@ const WROWS=[],WBY={};
     const r={n:t.name,i:t.i,unit:t.unit,def:t.def,min:t.min,max:t.max,birth:t.birth,say,group:g,name:NAMES[t.name]||t.name,int:/^period_/.test(t.name)};
     r.main=(MAIN[g]||[]).includes(t.name);WROWS.push(r);WBY[r.n]=r;
   });
-  const ms={n:'map_size',i:null,unit:'cells across',def:256,min:128,max:384,step:64,birth:true,group:'Land',name:'Map size',main:true,
+  const ms={n:'map_size',i:null,unit:'cells across',def:128,min:96,max:384,step:32,birth:true,group:'Land',name:'Map size',main:true,
     say:'How many cells wide the map is. A bigger map holds more separate histories and takes longer to make and to run.'};
   WROWS.unshift(ms);WBY.map_size=ms;
 })();
@@ -691,11 +699,35 @@ function startCompose(v,R,clock){
   let PH=null,FD=EMPTY8,FP=EMPTY8;
   if(A>=8){const N=BW*BH,b=v.back;if(!b.ph||b.ph.length!==N){b.ph=new Int16Array(N);b.fd=new Uint8Array(N);b.fp=new Uint8Array(N)}b.fd.fill(0);b.fp.fill(0);PH=b.ph;FD=b.fd;FP=b.fp}
   const wf=Math.floor(clock*4),R0=ART.ramps,WR=[R0.shallow,R0.mid,R0.deep];
-  const surf=(k,gx,gy)=>{const hsh=h2(gx,gy,1);
-    if(k<8){const r=R0[MATN[k>>1]];return tileFor(MATN[k>>1],L,hsh,k&1?wetRamp(r):r,0)}
-    if(k<11)return tileFor('water',L,hsh,WR[k-8],wf);
-    return tileFor('ice',L,hsh,R0.ice||R0.snow,0)};
-  const ct=new Array(n);for(let i=0;i<n;i++)ct[i]=surf(key[i],fx0+i%fw,fy0+(i/fw|0));
+  // One tile per surface (variant 0), sampled by world pixel position, so neighbouring cells of one
+  // material join without a seam.
+  const GT=MATN.map(m=>tileFor(m,L,0,R0[m],0)),WT=WR.map(r=>tileFor('water',L,0,r,wf)),IT=tileFor('ice',L,0,R0.ice||R0.snow,0);
+  // Per-cell quantities that classifyRow reads per art pixel between cell centres: material, open water
+  // (1 or 0), ice (1 or 0), depth class (0..3: shallow below 1, mid below 2), light (altitude + slope,
+  // in ramp steps) and dampness (0..1).
+  const matc=new Uint8Array(n),wv=new Float32Array(n),iv=new Float32Array(n),dv=new Float32Array(n),tone=new Float32Array(n),damp=new Float32Array(n),foamC=new Uint8Array(n);
+  for(let i=0;i<n;i++){const o=i*NF,k=key[i];matc[i]=(F[o+12]|0)&3;
+    if(k===11)iv[i]=1;
+    else if(k>=8){wv[i]=1;const d=F[o+8],sa=HT[i]<=0,s1=sa?SEA_SHALLOW:WATER_SHALLOW,s2=sa?SEA_MID:WATER_MID;dv[i]=d<s1?d/s1:d<s2?1+(d-s1)/(s2-s1):2+Math.min(1,(d-s2)/s2)}}
+  for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){const i=y*fw+x,hh=j=>Math.max(0,HT[j]);
+    const sl=hh(x>0?i-1:i)+hh(y>0?i-fw:i)-hh(x<fw-1?i+1:i)-hh(y<fh-1?i+fw:i),H=HT[i];
+    tone[i]=clamp((H-ALT_LIGHT_MID*.5)/(ALT_LIGHT_HI-ALT_LIGHT_MID*.5),0,1)*.5+clamp(-sl*LIGHT_K,-.75,.75);
+    const mo=MO[i];damp[i]=matc[i]!==2&&mo>DAMP_FROM?clamp((mo-DAMP_FROM)*4,0,1):0}
+  // Foam only on the sea and on fresh water bodies: a fresh cell counts when it lies in a 2 by 2 block
+  // of water (a river one cell wide never does) and such cells join into a body of more than 3.
+  for(let i=0;i<n;i++)if(key[i]>=8&&key[i]<=10&&HT[i]<=0)foamC[i]=1;
+  {const lk=new Uint8Array(n),wt=i=>key[i]>=8;
+    for(let y=0;y<fh-1;y++)for(let x=0;x<fw-1;x++){const i=y*fw+x;if(wt(i)&&wt(i+1)&&wt(i+fw)&&wt(i+fw+1))lk[i]=lk[i+1]=lk[i+fw]=lk[i+fw+1]=1}
+    const seen=new Uint8Array(n),stack=[],comp=[];
+    for(let s=0;s<n;s++){if(!lk[s]||seen[s]||HT[s]<=0)continue;comp.length=0;stack.push(s);seen[s]=1;
+      while(stack.length){const i=stack.pop(),x=i%fw;comp.push(i);
+        for(const j of[x>0?i-1:-1,x<fw-1?i+1:-1,i-fw,i+fw])if(j>=0&&j<n&&lk[j]&&!seen[j]&&HT[j]>0){seen[j]=1;stack.push(j)}}
+      if(comp.length>3)for(const i of comp)if(key[i]<=10)foamC[i]=1}}
+  // The fixed wander of the lookup position: smooth noise on a lattice one cell apart, offset from the
+  // cell centres, in cell units (-1..1, scaled where used). Same every frame, so it holds still.
+  const LX0=fx0-2,LY0=fy0-2,LW=fw+5,LH=fh+5,WX=new Float32Array(LW*LH),WY=new Float32Array(LW*LH);
+  for(let j=0;j<LH;j++)for(let i=0;i<LW;i++){WX[j*LW+i]=hf(LX0+i,LY0+j,301)*2-1;WY[j*LW+i]=hf(LX0+i,LY0+j,302)*2-1}
+  {const b=v.back;if(!b.sf||b.sf.length!==BW*BH){b.sf=new Uint8Array(BW*BH);b.src=new Int32Array(BW*BH);b.cl=new Uint8Array(BH)}b.cl.fill(0)}
   const snowv=new Float32Array(n),char=new Float32Array(n);
   for(let i=0;i<n;i++){snowv[i]=key[i]===11?1:snow[i];const s=F[i*NF+10];char[i]=s>0.05&&key[i]<8?Math.min(1,s*1.6):0}
   // Green cover over the ground. Turf: low plants (and, at country level, the floor under tall
@@ -705,9 +737,12 @@ function startCompose(v,R,clock){
     const fm=form(hg,F[o+1],F[o+2],F[o+11]);if(fm==='reed'||fm==='waterweed')continue;
     const gx=fx0+i%fw,gy=fy0+(i/fw|0),cover=F[o+3],ramp=F[o+9]<FREEZE&&R0.frost?R0.frost:leafRamp(F[o+4],F[o+5],F[o+6]);
     const low=!TALL[fm];
-    if(low||L==='c'){turfV[i]=Math.min(1,cover*1.6);turfT[i]=tileFor('turf',L,h2(gx,gy,90),ramp,0)}
+    if(low||L==='c'){turfV[i]=Math.min(1,cover*1.6);turfT[i]=tileFor('turf',L,0,ramp,0)}
     if(!low&&L==='m'){canV[i]=Math.min(1,cover*2.2);canT[i]=tileFor(fm==='broadleaf'?'canopy':fm==='conifer'?'needle':'scrub',L,h2(gx,gy,91),ramp,0)}}
-  return{v,R,A,L,BW,BH,x0,y0,x1,y1,fx0,fy0,fx1,fy1,fw,F,RA,key,stp,sea,pud,MO,HT,HS,steep,fcell,PH,FD,FP,per:A===16?6:3,ctile:{},nl:{j:-1},snow,snowv,char,ct,turfV,turfT,canV,canT,ctw:new Array(n),surf,wf,ff:Math.floor(clock*8),row:y0,t0:performance.now(),work:0};
+  const b=v.back;
+  return{v,R,A,L,BW,BH,x0,y0,x1,y1,fx0,fy0,fx1,fy1,fw,F,RA,key,stp,sea,pud,MO,HT,HS,steep,fcell,PH,FD,FP,per:A===16?6:3,ctile:{},nl:{j:-1},snow,snowv,char,turfV,turfT,canV,canT,wf,ff:Math.floor(clock*8),row:y0,t0:performance.now(),work:0,
+    GT,WT,IT,matc,wv,iv,dv,tone,damp,foamC,WX,WY,LX0,LY0,LW,sf:b.sf,src:b.src,cl:b.cl,mw:new Float32Array(4),bandM:A>=16?BAND:A>=8?1.5:1,
+    puddles:A===16&&STEPS[S.zi]>=32};
 }
 function runCompose(J,budget){
   const t0=performance.now();
@@ -724,84 +759,92 @@ function runCompose(J,budget){
   return false;
 }
 const at=(J,gx,gy)=>(clamp(gy,J.fy0,J.fy1-1)-J.fy0)*J.fw+(clamp(gx,J.fx0,J.fx1-1)-J.fx0);
+/* Ground and water, per art pixel. No cell shows as a square: every per-cell quantity is read between
+   the four nearest cell centres (bilinear), at a lookup position moved by a fixed smooth wander (WANDER
+   of a cell for materials, turf, snow and scorch; WANDER_WATER for water and ice), so borders curve.
+   - Water: a pixel is open water where the share of open-water cells around it exceeds WATER_EDGE, so a
+     diagonal chain of wet cells joins into one band. Depth colour from the depth read the same way.
+   - Material: the material with most weight; within BAND art pixels of the border (distance taken from
+     the weight gradient) the other one shows by ordered dither, fading out. Nowhere else is dithered.
+   - Tone: light (altitude and slope) and dampness are read between cell centres and rounded to a whole
+     ramp step, so tone changes run along smooth curves; damp ground is one step darker, no pattern.
+   - Turf: drawn flat where the read cover passes TURF_ON, with the same narrow dither band.
+   classifyRow decides each pixel once (cached for the compose) so neighbours can be looked at for the
+   foam and bank lines. */
+function classifyRow(J,Y){
+  if(Y<0||Y>=J.BH||J.cl[Y])return;J.cl[Y]=1;
+  const{A,BW,fx0,fy0,fx1,fy1,fw,matc,wv,iv,dv,tone,damp,foamC,turfV,turfT,WX,WY,LW,LX0,LY0,sf,src,mw,bandM}=J,ox=J.x0*A,oy=J.y0*A,inv=1/A,fxm=fx1-1,fym=fy1-1;
+  const wy=Y+oy,vR=(wy+.5)*inv-.5,tv_=vR-.25,lj=Math.floor(tv_),fyw=tv_-lj,syw=fyw*fyw*(3-2*fyw),rowL=(lj-LY0)*LW-LX0,yb=(wy&3)<<2,yb2=((wy+1)&3)<<2;
+  for(let X=0;X<BW;X++){
+    const wx=X+ox,uR=(wx+.5)*inv-.5,tu=uR-.25,li=Math.floor(tu),fxw=tu-li,sxw=fxw*fxw*(3-2*fxw),k0=rowL+li;
+    const nx=(WX[k0]*(1-sxw)+WX[k0+1]*sxw)*(1-syw)+(WX[k0+LW]*(1-sxw)+WX[k0+LW+1]*sxw)*syw;
+    const ny=(WY[k0]*(1-sxw)+WY[k0+1]*sxw)*(1-syw)+(WY[k0+LW]*(1-sxw)+WY[k0+LW+1]*sxw)*syw;
+    const i=Y*BW+X;
+    // water and ice
+    let u=uR+nx*WANDER_WATER,v=vR+ny*WANDER_WATER,i0=Math.floor(u),j0=Math.floor(v),fx=u-i0,fy=v-j0;
+    let ca=(i0<fx0?fx0:i0>fxm?fxm:i0)-fx0,cb=(i0+1<fx0?fx0:i0+1>fxm?fxm:i0+1)-fx0,ra=((j0<fy0?fy0:j0>fym?fym:j0)-fy0)*fw,rb=((j0+1<fy0?fy0:j0+1>fym?fym:j0+1)-fy0)*fw;
+    let c00=ra+ca,c10=ra+cb,c01=rb+ca,c11=rb+cb,w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;
+    if(iv[c00]*w00+iv[c10]*w10+iv[c01]*w01+iv[c11]*w11>.5){sf[i]=11;src[i]=c00;continue}
+    {const a00=wv[c00]*w00,a10=wv[c10]*w10,a01=wv[c01]*w01,a11=wv[c11]*w11,sw=a00+a10+a01+a11;
+      if(sw>WATER_EDGE){const d=(dv[c00]*a00+dv[c10]*a10+dv[c01]*a01+dv[c11]*a11)/sw+nx*DEPTH_WANDER,m=a00>=a10&&a00>=a01&&a00>=a11?c00:a10>=a01&&a10>=a11?c10:a01>=a11?c01:c11;
+        sf[i]=(d<1?8:d<2?9:10)|(foamC[m]?16:0);src[i]=m;continue}}
+    const tq=tone[c00]*w00+tone[c10]*w10+tone[c01]*w01+tone[c11]*w11,dq=damp[c00]*w00+damp[c10]*w10+damp[c01]*w01+damp[c11]*w11;
+    let sh=(tq>=.5?1:tq<=-.5?-1:0)-(dq>=.5?1:0);if(sh<-1)sh=-1;
+    // material and turf
+    u=uR+nx*WANDER;v=vR+ny*WANDER;i0=Math.floor(u);j0=Math.floor(v);fx=u-i0;fy=v-j0;
+    ca=(i0<fx0?fx0:i0>fxm?fxm:i0)-fx0;cb=(i0+1<fx0?fx0:i0+1>fxm?fxm:i0+1)-fx0;ra=((j0<fy0?fy0:j0>fym?fym:j0)-fy0)*fw;rb=((j0+1<fy0?fy0:j0+1>fym?fym:j0+1)-fy0)*fw;
+    c00=ra+ca;c10=ra+cb;c01=rb+ca;c11=rb+cb;w00=(1-fx)*(1-fy);w10=fx*(1-fy);w01=(1-fx)*fy;w11=fx*fy;
+    const m00=matc[c00],m10=matc[c10],m01=matc[c01],m11=matc[c11];let pick=m00;
+    if(m00!==m10||m00!==m01||m00!==m11){
+      mw[0]=mw[1]=mw[2]=mw[3]=0;mw[m00]+=w00;mw[m10]+=w10;mw[m01]+=w01;mw[m11]+=w11;
+      let a=0;for(let q=1;q<4;q++)if(mw[q]>mw[a])a=q;let b=-1;for(let q=0;q<4;q++)if(q!==a&&mw[q]>0&&(b<0||mw[q]>mw[b]))b=q;
+      pick=a;
+      if(b>=0){const q00=(m00===a)-(m00===b),q10=(m10===a)-(m10===b),q01=(m01===a)-(m01===b),q11=(m11===a)-(m11===b);
+        const gx=((q10-q00)*(1-fy)+(q11-q01)*fy)*inv,gy=((q01-q00)*(1-fx)+(q11-q10)*fx)*inv,g=Math.sqrt(gx*gx+gy*gy);
+        if(g>0){const dd=(mw[a]-mw[b])/g;if(dd<bandM&&BAY[(wx&3)|yb]<.5*(1-dd/bandM))pick=b}}}
+    let code=pick|(sh+1)<<6,s=c00;
+    const t00=turfV[c00],t10=turfV[c10],t01=turfV[c01],t11=turfV[c11],tv=t00*w00+t10*w10+t01*w01+t11*w11;
+    if(tv>0){let on=tv>=TURF_ON;
+      const gx=((t10-t00)*(1-fy)+(t11-t01)*fy)*inv,gy=((t01-t00)*(1-fx)+(t11-t10)*fx)*inv,g=Math.sqrt(gx*gx+gy*gy);
+      if(g>0){const dd=Math.abs(tv-TURF_ON)/g;if(dd<bandM&&BAY[((wx+2)&3)|yb2]<.5*(1-dd/bandM))on=!on}
+      if(on){const b00=t00*w00,b10=t10*w10,b01=t01*w01,b11=t11*w11,m=b00>=b10&&b00>=b01&&b00>=b11?c00:b10>=b01&&b10>=b11?c10:b01>=b11?c01:c11;if(turfT[m]){code|=32;s=m}}}
+    sf[i]=code;src[i]=s}
+}
+const BLOBS=[[[0,0],[1,0]],[[0,0],[0,1],[1,1]],[[1,0],[0,1],[1,1],[2,1]],[[0,0],[1,0],[2,0],[1,1],[2,1]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1]]];
 function groundRow(J,gy){
-  const{A,BW,x0,x1,y0,key,ct,ctw,surf}=J,buf=J.v.back.buf,lay=J.v.back.lay,S2=A===4?1.6:A===8?2.2:3,R0=ART.ramps;
-  for(let gx=x0;gx<x1;gx++){
-    const c=at(J,gx,gy),k=key[c],bx=(gx-x0)*A,by=(gy-y0)*A,own=ct[c];if(!own)continue;
-    let mixed=false;for(let dy=-1;dy<=1&&!mixed;dy++)for(let dx=-1;dx<=1;dx++)if(key[at(J,gx+dx,gy+dy)]!==k){mixed=true;break}
-    if(!mixed&&own.opaque&&own.w===A&&own.h===A){for(let r=0;r<A;r++){if(by+r<0||by+r>=J.BH)continue;buf.set(own.px.subarray(r*A,r*A+A),(by+r)*BW+bx);lay.fill(k>=8?3:0,(by+r)*BW+bx,(by+r)*BW+bx+A)}continue}
-    // A mixed cell: each picture element weighs the four nearest cell centres and picks a surface
-    // by ordered dither on that mix, so edges are broken up and never blended.
-    const h=A>>1;
-    for(let qy=0;qy<2;qy++)for(let qx=0;qx<2;qx++){
-      const sx=qx?1:-1,sy=qy?1:-1,cH=at(J,gx+sx,gy),cV=at(J,gx,gy+sy),cD=at(J,gx+sx,gy+sy),k1=key[cH],k2=key[cV],k3=key[cD];
-      for(let ly=qy*h;ly<qy*h+h;ly++){const ty=Math.abs((ly+.5)/A-.5),Y=by+ly,row=Y*BW,gyy=(gy*A+ly&3)<<2;
-        for(let lx=qx*h;lx<qx*h+h;lx++){
-          let src=c,pick=k;
-          if(k1!==k||k2!==k||k3!==k){
-            const tx=Math.abs((lx+.5)/A-.5),w0=(1-tx)*(1-ty),w1=tx*(1-ty),w2=(1-tx)*ty,w3=tx*ty;
-            let ka=k,wa=w0,kb=-1,wb=0,kc=-1,wc=0;
-            if(k1===ka)wa+=w1;else{kb=k1;wb=w1}
-            if(k2===ka)wa+=w2;else if(k2===kb)wb+=w2;else if(kb<0){kb=k2;wb=w2}else{kc=k2;wc=w2}
-            if(k3===ka)wa+=w3;else if(k3===kb)wb+=w3;else if(kb<0){kb=k3;wb=w3}else if(k3===kc)wc+=w3;else if(kc<0){kc=k3;wc=w3}
-            if(wc>wb){kb=kc;wb=wc}
-            if(wb>wa){const t=ka,u=wa;ka=kb;wa=wb;kb=t;wb=u}
-            pick=ka;let other=kb,share=0;
-            if(kb>=0){
-              // wet and dry of one ground meet with a narrow edge; everything else with a wider one
-              const s2=(ka<8&&kb<8&&ka>>1===kb>>1)?S2*2.5:S2;
-              share=clamp((wb/(wa+wb)-.5)*s2+.5,0,.5);if(BAY[((gx*A+lx)&3)|gyy]<share){pick=kb;other=ka}}
-            src=pick===k?c:pick===k1?cH:pick===k2?cV:cD;
-            // Snow-covered land meeting ice: ice takes the edge, so no bare ground shows between them.
-            if(other===11&&pick<8&&J.snow[src]>0){pick=11;src=key[c]===11?c:key[cH]===11?cH:key[cV]===11?cV:cD}
-          }
-          const t=ct[src];if(t){const p=t.px[ly*t.w+lx];if(p)buf[row+bx+lx]=p}lay[row+bx+lx]=pick>=8?3:0}}}
-  }
-  // Foam: an authored strip along each side of open water that touches land, turned to face it.
-  for(let gx=x0;gx<x1;gx++){
-    const k=key[at(J,gx,gy)];if(k<8||k>10)continue;const bx=(gx-x0)*A,by=(gy-y0)*A;
-    for(let s=0;s<4;s++){const nk=key[at(J,gx+[0,0,-1,1][s],gy+[-1,1,0,0][s])];if(nk>=8)continue;
-      const f=tileFor('foam',J.L,h2(gx,gy,60+s),R0.shallow,J.wf>>1);if(!f)continue;
-      for(let r=0;r<f.h;r++)for(let q=0;q<f.w&&q<A;q++){const p=f.px[r*f.w+q];if(!p)continue;
-        const lx=s===0?q:s===1?A-1-q:s===2?r:A-1-r,ly=s===0?r:s===1?A-1-r:s===2?A-1-q:q;if(by+ly>=0&&by+ly<J.BH)buf[(by+ly)*BW+bx+lx]=p}}
-  }
-  // Turf over the ground where low plants grow; at map level, canopy over that where tall ones do.
+  const{A,L,BW,BH,x0,x1,y0,sf,src,GT,WT,IT,turfT}=J,buf=J.v.back.buf,lay=J.v.back.lay,R0=ART.ramps,ox=x0*A,oy=y0*A,by=(gy-y0)*A;
+  for(let Y=by-2;Y<by+A+2;Y++)classifyRow(J,Y);
+  for(let ly=0;ly<A;ly++){const Y=by+ly;if(Y<0||Y>=BH)continue;const wy=Y+oy,row=Y*BW;
+    for(let X=0;X<BW;X++){const i=row+X,code=sf[i],s=code&15,wx=X+ox;let p=0;
+      if(s>=8){const t=s===11?IT:WT[s-8];if(t)p=t.px[(wy%t.h)*t.w+wx%t.w];if(p)buf[i]=p;lay[i]=3;continue}
+      const g=GT[s];if(g)p=g.px[(wy%g.h)*g.w+wx%g.w];
+      if(code&32){const t=turfT[src[i]];if(t){const q=t.px[(wy%t.h)*t.w+wx%t.w];if(q)p=q}}
+      const sh=(code>>6)-1;if(sh&&p){const m=SHADE.get(p);if(m)p=sh<0?m[0]:m[1]}
+      if(p)buf[i]=p;lay[i]=0}}
+  // Edges of open water. Sea and lakes: a bright foam line on the water pixel next to land, and foam
+  // specks one pixel further out. Rivers and ponds: no foam, the land pixel beside them one step darker.
+  if(L!=='m'){const foamP=PX[R0.shallow[3]],ft=tileFor('foam',L,0,R0.shallow,J.wf>>1);
+    const land=q=>(sf[q]&15)<8,still=q=>{const t=sf[q]&15;return t>=8&&t<=10&&!(sf[q]&16)};
+    for(let ly=0;ly<A;ly++){const Y=by+ly;if(Y<0||Y>=BH)continue;const row=Y*BW;
+      for(let X=0;X<BW;X++){const i=row+X,s=sf[i]&15;
+        if(s>=8&&s<=10){if(!(sf[i]&16))continue;
+          let d1=false;for(let dy=-1;dy<=1&&!d1;dy++){const YY=Y+dy;if(YY<0||YY>=BH)continue;for(let dx=-1;dx<=1;dx++){const XX=X+dx;if(XX>=0&&XX<BW&&land(YY*BW+XX)){d1=true;break}}}
+          if(d1){buf[i]=foamP;continue}
+          if(ft&&((X>1&&land(i-2))||(X<BW-2&&land(i+2))||(Y>1&&land(i-2*BW))||(Y<BH-2&&land(i+2*BW)))){const p=ft.px[2*ft.w+(X+ox)%ft.w]||ft.px[3*ft.w+(X+ox)%ft.w];if(p)buf[i]=p}}
+        else if(s<8&&((X>0&&still(i-1))||(X<BW-1&&still(i+1))||(Y>0&&still(i-BW))||(Y<BH-1&&still(i+BW)))){const m=SHADE.get(buf[i]);if(m)buf[i]=m[0]}}}}
+  // Map level only: canopy over the ground where tall plants grow.
   const near=(V,gx)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(V[at(J,gx+dx,gy+dy)]>0)return true;return false};
-  for(let gx=x0;gx<x1;gx++){if(key[at(J,gx,gy)]>=8)continue;
-    if(near(J.turfV,gx))coverPass(J,gx,gy,J.turfV,J.turfT);
-    if(J.L==='m'&&near(J.canV,gx))coverPass(J,gx,gy,J.canV,J.canT)}
-  // Scorched ground, blended between cells by dither like snow, so a burn has no square edges.
-  for(let gx=x0;gx<x1;gx++){const c=at(J,gx,gy);if(key[c]>=8)continue;
-    let any=false;for(let dy=-1;dy<=1&&!any;dy++)for(let dx=-1;dx<=1;dx++)if(J.char[at(J,gx+dx,gy+dy)]>0){any=true;break}
-    if(!any)continue;const t=tileFor('scorch',J.L,h2(gx,gy,3),R0.ash,0);if(t)smooth(J,t,gx,gy,J.char,false)}
-  // Puddles: the shallow-water tile over the ground by ordered dither at mix 0.35.
-  for(let gx=x0;gx<x1;gx++){const c=at(J,gx,gy);if(!J.pud[c])continue;
-    const t=surf(8,gx,gy);if(!t)continue;const bx=(gx-x0)*A,by=(gy-y0)*A,ox=x0*A,oy=y0*A;
-    for(let ly=0;ly<A;ly++){const Y=by+ly;if(Y<0||Y>=J.BH)continue;
-      for(let lx=0;lx<A;lx++){const XX=bx+lx,i=Y*BW+XX;if(BAY[((XX+ox)&3)|((Y+oy)&3)<<2]>=.35)continue;
-        const p=t.px[(ly%t.h)*t.w+(lx%t.w)];if(p){buf[i]=p;lay[i]=3}}}}
-  // Shade by slope and altitude (ground and turf alike): a face looking at the light (upper left) is
-  // one ramp step lighter, one looking away one step darker, by ordered dither. High ground is lighter.
-  // Damp ground (soil moisture over 0.6, not rock) and the bank beside water of the same height are
-  // one step darker by a second dither. Together never more than one step darker.
-  const band=A>=16?3:A>=8?2:1;
-  for(let gx=x0;gx<x1;gx++){
-    const c=at(J,gx,gy);if(key[c]>=8)continue;
-    const H=J.HT,hh=i=>Math.max(0,H[i]),st=J.stp[c];let light=0,dark=0;
-    {const B=H[c]>=ALT_LIGHT_HI?.5:H[c]>=ALT_LIGHT_MID?.25:0,
-      sl=hh(at(J,gx-1,gy))+hh(at(J,gx,gy-1))-hh(at(J,gx+1,gy))-hh(at(J,gx,gy+1)),
-      a=sl<0?clamp(-sl*LIGHT_K,0,.75):-clamp(sl*LIGHT_K,0,.75),net=B+a;
-      if(net>=.06)light=Math.min(1,net);else if(net<=-.06)dark=-net}
-    const mo=J.MO[c],damp=(key[c]>>1)!==2&&mo>DAMP_FROM?clamp((mo-DAMP_FROM)*1.5,0,.5):0;
-    const sh=[-1,1,0,0].map((dx,q)=>{const m=at(J,gx+dx,gy+[0,0,-1,1][q]);return key[m]>=8&&(J.sea[m]?st<=1:J.stp[m]===st)});
-    if(!light&&!dark&&!damp&&!sh[0]&&!sh[1]&&!sh[2]&&!sh[3])continue;
-    const bx=(gx-x0)*A,by=(gy-y0)*A,ox=x0*A,oy=y0*A;
-    for(let ly=0;ly<A;ly++){const Y=by+ly;if(Y<0||Y>=J.BH)continue;
-      for(let lx=0;lx<A;lx++){const XX=bx+lx,i=Y*BW+XX;if(lay[i]===3)continue;const m=SHADE.get(buf[i]);if(!m)continue;
-        const near=(sh[0]&&lx<band)||(sh[1]&&A-1-lx<band)||(sh[2]&&ly<band)||(sh[3]&&A-1-ly<band),dp=near?.5:damp;
-        const r=BAY[((XX+ox)&3)|((Y+oy)&3)<<2];
-        if(r<dark||(dp>0&&BAY[((XX+ox+2)&3)|((Y+oy+1)&3)<<2]<dp))buf[i]=m[0];else if(r<light)buf[i]=m[1]}}
-  }
+  if(L==='m')for(let gx=x0;gx<x1;gx++){if(J.key[at(J,gx,gy)]<8&&near(J.canV,gx))coverPass(J,gx,gy,J.canV,J.canT)}
+  // Scorched ground, with the same narrow border as snow.
+  for(let gx=x0;gx<x1;gx++){let any=false;for(let dy=-1;dy<=1&&!any;dy++)for(let dx=-1;dx<=1;dx++)if(J.char[at(J,gx+dx,gy+dy)]>0){any=true;break}
+    if(!any)continue;const t=tileFor('scorch',J.L,0,R0.ash,0);if(t)smooth(J,t,gx,gy,J.char,false,J.bandM)}
+  // Puddles, at 32 px a cell and closer, only where a thin sheet of water lies: up to 3 small blobs
+  // of 2 to 5 pixels a cell, placed by a fixed hash of the place.
+  if(J.puddles){const body=PX[R0.shallow[1]],hi=PX[R0.shallow[2]];
+    for(let gx=x0;gx<x1;gx++){const c=at(J,gx,gy);if(!J.pud[c])continue;
+      const wat=J.F[c*NF+8],cnt=Math.min(3,1+Math.floor(clamp((wat-PUDDLE_MIN)/(WATER_SHOW-PUDDLE_MIN),0,1)*2.99)),bx=(gx-x0)*A;
+      for(let j=0;j<cnt;j++){const sh=BLOBS[h2(gx,gy,410+j)%BLOBS.length],px=bx+2+Math.floor(hf(gx,gy,420+j)*(A-5)),py=by+2+Math.floor(hf(gx,gy,430+j)*(A-5));
+        sh.forEach((o,k)=>{const XX=px+o[0],YY=py+o[1];if(XX<0||XX>=BW||YY<0||YY>=BH)return;const i=YY*BW+XX;if(lay[i]!==0||(sf[i]&15)>=8)return;buf[i]=k?body:hi})}}}
 }
 /* Height, per art pixel. Each pixel gets a height from the four nearest cell centres (land height, or the
    surface of standing water, sea 0) plus a small fixed wander (smooth noise of the world pixel position,
@@ -858,7 +901,7 @@ function shadeSides(J,gy){
   for(let gx=x0;gx<x1;gx++){const c=at(J,gx,gy);if(!J.steep[c])continue;const bx=(gx-x0)*A,ln=PX[R0[MATN[F[c*NF+12]|0]][0]];
     for(let ly=0;ly<A;ly++){const Y=row0+ly;
       for(let lx=0;lx<A;lx++){const X=bx+lx,i=Y*BW+X;if(lay[i]>=3)continue;const p=PH[i];
-        if(X+1<BW&&PH[i+1]<p){buf[i]=ln;continue}
+        if(X+1<BW&&PH[i+1]<p){buf[i]=ln;lay[i]=5;continue}
         if(X>0&&PH[i-1]>p||X>1&&PH[i-2]>p){const m=SHADE.get(buf[i]);if(m)buf[i]=m[0]}}}}
 }
 // An opaque cover tile (turf, canopy) over the ground of one cell. The amount V is read between the
@@ -877,14 +920,22 @@ function coverPass(J,gx,gy,V,T){
 }
 // Draw a cell-sized tile where a per-cell amount (0..1), read between cell centres, passes the dither.
 // With `onPlants`, tall plants only take it on their top edges (snow settling on crowns).
-function smooth(J,t,gx,gy,val,onPlants){
-  const{A,BW,x0,y0}=J,buf=J.v.back.buf,lay=J.v.back.lay,S2=A===4?1.6:A===8?2.2:3,top=A>=16?2:1,ox=x0*A,oy=y0*A,bx=(gx-x0)*A,c=at(J,gx,gy),by=(gy-y0)*A;
-  for(let ly=0;ly<A;ly++){const fy=(ly+.5)/A-.5,sy=fy<0?-1:1,ty=Math.abs(fy),Y=by+ly,row=Y*BW,cV=at(J,gx,gy+sy);
-    for(let lx=0;lx<A;lx++){const fx=(lx+.5)/A-.5,sx=fx<0?-1:1,tx=Math.abs(fx);
-      const sv=val[c]*(1-tx)*(1-ty)+val[at(J,gx+sx,gy)]*tx*(1-ty)+val[cV]*(1-tx)*ty+val[at(J,gx+sx,gy+sy)]*tx*ty;
-      const m=clamp((sv-.5)*S2+.5,0,1),XX=bx+lx;if(BAY[((XX+ox)&3)|((Y+oy)&3)<<2]>=m||lay[row+XX]===4)continue;
-      const p=t.px[(ly%t.h)*t.w+(lx%t.w)];if(!p)continue;
-      if(onPlants&&lay[row+XX]===1){let edge=false;for(let u=1;u<=top;u++){const YY=Y-u;if(YY<0||lay[YY*BW+XX]!==1){edge=true;break}}if(!edge)continue}
+function smooth(J,t,gx,gy,val,onPlants,band){
+  // A per-cell amount (0..1) read between cell centres at the wandered position; drawn flat where it is
+  // over a half, with an ordered-dither band at most `band` art pixels wide each side of that line.
+  const{A,BW,BH,x0,y0,fx0,fy0,fx1,fy1,fw,WX,WY,LW,LX0,LY0}=J,buf=J.v.back.buf,lay=J.v.back.lay,top=A>=16?2:1,ox=x0*A,oy=y0*A,bx=(gx-x0)*A,by=(gy-y0)*A,inv=1/A,fxm=fx1-1,fym=fy1-1;
+  for(let ly=0;ly<A;ly++){const Y=by+ly;if(Y<0||Y>=BH)continue;const row=Y*BW,wy=Y+oy,yb=(wy&3)<<2,vR=(wy+.5)*inv-.5,tv_=vR-.25,lj=Math.floor(tv_),fyw=tv_-lj,syw=fyw*fyw*(3-2*fyw),rowL=(lj-LY0)*LW-LX0;
+    for(let lx=0;lx<A;lx++){const XX=bx+lx,l=lay[row+XX];if(l===4||l===3)continue;
+      const wx=XX+ox,uR=(wx+.5)*inv-.5,tu=uR-.25,li=Math.floor(tu),fxw=tu-li,sxw=fxw*fxw*(3-2*fxw),k0=rowL+li;
+      const u=uR+WANDER*((WX[k0]*(1-sxw)+WX[k0+1]*sxw)*(1-syw)+(WX[k0+LW]*(1-sxw)+WX[k0+LW+1]*sxw)*syw),v=vR+WANDER*((WY[k0]*(1-sxw)+WY[k0+1]*sxw)*(1-syw)+(WY[k0+LW]*(1-sxw)+WY[k0+LW+1]*sxw)*syw);
+      const i0=Math.floor(u),j0=Math.floor(v),fx=u-i0,fy=v-j0;
+      const ca=(i0<fx0?fx0:i0>fxm?fxm:i0)-fx0,cb=(i0+1<fx0?fx0:i0+1>fxm?fxm:i0+1)-fx0,ra=((j0<fy0?fy0:j0>fym?fym:j0)-fy0)*fw,rb=((j0+1<fy0?fy0:j0+1>fym?fym:j0+1)-fy0)*fw;
+      const v00=val[ra+ca],v10=val[ra+cb],v01=val[rb+ca],v11=val[rb+cb],sv=(v00*(1-fx)+v10*fx)*(1-fy)+(v01*(1-fx)+v11*fx)*fy;
+      let on=sv>=.5;const gxx=((v10-v00)*(1-fy)+(v11-v01)*fy)*inv,gyy=((v01-v00)*(1-fx)+(v11-v10)*fx)*inv,g=Math.sqrt(gxx*gxx+gyy*gyy);
+      if(g>0){const dd=Math.abs(sv-.5)/g;if(dd<band&&BAY[(wx&3)|yb]<.5*(1-dd/band))on=!on}
+      if(!on)continue;
+      const p=t.px[(wy%t.h)*t.w+(wx%t.w)];if(!p)continue;
+      if(onPlants&&l===1){let edge=false;for(let q=1;q<=top;q++){const YY=Y-q;if(YY<0||lay[YY*BW+XX]!==1){edge=true;break}}if(!edge)continue}
       buf[row+XX]=p}}
 }
 function blit(J,b,x,y,lv,mask){ // x,y: where the anchor goes, in art pixels
@@ -919,15 +970,17 @@ function plantRow(J,gy){
     if(L==='g'&&k<8&&(fm==='broadleaf'||fm==='conifer')&&cover>.5){const lt=tileFor('litter',L,h2(gx,gy,77),ramp,0);if(lt)for(let j=0;j<1+(h2(gx,gy,78)&1);j++){const px=bx+3+(hf(gx,gy,79+j)*(A-6)|0),py=by+3+(hf(gx,gy,81+j)*(A-4)|0);if(!onFace(px,py))blit(J,lt,px,py,2)}}
     // How many: up to CAP at full cover, rounded up or down by a fixed hash so density follows cover.
     // At country level a wood closes up: round(cover * 5) trees, at most 4.
-    const want=L==='c'&&(fm==='broadleaf'||fm==='conifer')?Math.min(4,Math.round(cover*5)):(CAP[fm]||3)*Math.min(1,.12+cover*1.15),nn=Math.floor(want)+(hf(gx,gy,9)<want%1?1:0),lv=TALL[fm]?1:2;
+    // Sparse low plants on mostly bare ground: under 15% cover at most one tuft per two cells, rising with cover.
+    const want=L==='c'&&(fm==='broadleaf'||fm==='conifer')?Math.min(4,Math.round(cover*5)):!TALL[fm]&&cover<SPARSE_COVER?.2+.3*cover/SPARSE_COVER:(CAP[fm]||3)*Math.min(1,.12+cover*1.15),nn=Math.floor(want)+(hf(gx,gy,9)<want%1?1:0),lv=TALL[fm]?1:2;
     if(!nn)continue;
     const cols=Math.ceil(Math.sqrt(nn)),rows=Math.ceil(nn/cols),sh=L==='g'&&k<8?SHADOW[fm]:null;
     for(let j=0;j<nn;j++){const tj=tileFor(fm2,L,h2(gx,gy,20+j),ramp,0),col=j%cols,row=(j/cols)|0;
       // Spread over a jittered grid so plants do not clump; alternate columns stand further back.
-      const px=bx+Math.round(A*(col+.5)/cols+(hf(gx,gy,j+12)-.5)*A/(cols*2)),
-            py0=by+Math.min(A-1,Math.round(A*(row+1)/rows-1-(col&1)*A*.3/rows-hf(gx,gy,j+16)*A*.15)),
-            py=py0;
+      // One or two plants: anywhere in the cell by a fixed hash of the place, so sparse plants keep off a lattice.
+      const free=nn<=2,px=free?bx+1+Math.floor(hf(gx,gy,j+12)*(A-2)):bx+Math.round(A*(col+.5)/cols+(hf(gx,gy,j+12)-.5)*A/(cols*2)),
+            py=free?by+1+Math.floor(hf(gx,gy,j+16)*(A-1)):by+Math.min(A-1,Math.round(A*(row+1)/rows-1-(col&1)*A*.3/rows-hf(gx,gy,j+16)*A*.15));
       if(onFace(px,py))continue;
+      if(!water&&fm!=='reed'&&fm!=='waterweed'&&J.v.back.lay[Math.min(J.BH-1,py)*J.BW+Math.min(J.BW-1,px)]===3)continue; // the water edge reaches into this cell here
       if(lv===1){tall.push([py,px,tj]);if(sh){const r=R0[MATN[k>>1]];shadows.push([px,py,tileFor(sh,L,0,k&1?wetRamp(r):r,0)])}}
       else blit(J,tj,px,py,2)}
   }
@@ -942,7 +995,7 @@ function topRow(J,gy){
     // Ice cells count as fully covered for the blend, so snow runs right up to the ice; snow is not
     // drawn on the ice itself.
     let any=false;if(key[c]!==11)for(let dy=-1;dy<=1&&!any;dy++)for(let dx=-1;dx<=1;dx++)if(snow[at(J,gx+dx,gy+dy)]>0){any=true;break}
-    if(any){const t=tileFor('snow',L,h2(gx,gy,2),R0.snow,0);if(t)smooth(J,t,gx,gy,J.snowv,true)}
+    if(any){const t=tileFor('snow',L,0,R0.snow,0);if(t)smooth(J,t,gx,gy,J.snowv,true,A>=16?SNOW_BAND:J.bandM)}
     // Fire, embers and rain on top.
     if(F[o+7]>0){const nfl=A===4?1:2+(F[o+7]>FIRE_BIG?1:0);for(let j=0;j<nfl;j++){const t=tileFor('fire',L,h2(gx,gy,30+j),R0.fire,J.ff+j*3+(h2(gx,gy,31)&3));if(t)blit(J,t,nfl===1?bx+(A>>1):bx+Math.round(A*(.2+.6*hf(gx,gy,j+32))),nfl===1?by+A-1:by+Math.round(A*(.55+.44*hf(gx,gy,j+34))),1)}}
     else if(F[o+10]>0.3&&F[o]<0&&key[c]<8){const t=tileFor('ember',L,h2(gx,gy,41),R0.fire,(J.ff>>1)+(h2(gx,gy,42)&3));
@@ -1288,7 +1341,21 @@ requestAnimationFrame(frame);
 // Share of land cells that carry any face, composing the whole world at country level; for checking the threshold.
 function faceStat(t,A){if(t!=null)FACE_T=t;const tv={id:0,mini:true,art:null,back:null,R:null},J=startCompose(tv,{A:A||8,x0:0,y0:0,x1:S.W,y1:S.H},clock);runCompose(J,1e9);
   let land=0,face=0,steep=0;for(let i=0;i<J.key.length;i++)if(J.key[i]<8&&J.HT[i]>0){land++;if(J.fcell[i])face++;if(J.steep[i])steep++}return{land,face,share:face/land,steepShare:steep/land}}
-window.__fickle={perf,make,openWorld,renderWorldTab,WROWS,PRESETS,faceStat,brush,heightRead,STEP_H,X,S,setSpeed,start,fit,setZoom,setLens,toggleFork,perf,ART,showRead,addEvent,pick,showMaking:on=>{$('making').hidden=!on}};
+// Busyness: the share of horizontally adjacent pixel pairs of different colour in the visible part of the
+// map bitmap, land pixels only (both pixels of the pair not water). The visible region is composed afresh
+// so the picture and its water mask match. For checking how calm the ground is.
+function busyness(){const v=S.views[0],R=v&&v.R;if(!R)return null;const tv={id:v.id,mini:true,art:null,back:null,R:null},J=startCompose(tv,R,clock);runCompose(J,1e9);
+  const A=R.A,z=Z(),sc=z/A,cv=v.cv,w=J.BW,h=J.BH,d=tv.back.buf,lay=tv.back.lay;
+  const ax0=Math.max(0,Math.floor(-S.ox/sc-R.x0*A)),ay0=Math.max(0,Math.floor(-S.oy/sc-R.y0*A)),ax1=Math.min(w,Math.ceil((cv.width-S.ox)/sc-R.x0*A)),ay1=Math.min(h,Math.ceil((cv.height-S.oy)/sc-R.y0*A));
+  let n=0,dif=0;for(let Y=ay0;Y<ay1;Y++)for(let X=ax0;X<ax1-1;X++){const i=Y*w+X;if(lay[i]===3||lay[i+1]===3)continue;n++;if(d[i]!==d[i+1])dif++}
+  return{busy:n?dif/n:0,pairs:n}}
+// Ledge pixels (cliff faces, their rims and the dark side lines) as a share of land pixels, composing the
+// whole world at ground level in blocks at the present zoom.
+function ledgeStat(){let land=0,ledge=0;const tv={id:0,mini:true,art:null,back:null,R:null};
+  for(let y=0;y<S.H;y+=40)for(let x=0;x<S.W;x+=64){const J=startCompose(tv,{A:16,x0:x,y0:y,x1:Math.min(S.W,x+64),y1:Math.min(S.H,y+40)},clock);runCompose(J,1e9);
+    const l=tv.back.lay;for(let i=0;i<l.length;i++){if(l[i]===3)continue;land++;if(l[i]>=4)ledge++}}
+  return{land,ledge,share:ledge/land}}
+window.__fickle={busyness,ledgeStat,perf,make,openWorld,renderWorldTab,WROWS,PRESETS,faceStat,brush,heightRead,STEP_H,X,S,setSpeed,start,fit,setZoom,setLens,toggleFork,perf,ART,showRead,addEvent,pick,showMaking:on=>{$('making').hidden=!on}};
 })();
 </script>
 <!--/page-->

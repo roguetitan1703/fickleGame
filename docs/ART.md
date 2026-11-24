@@ -92,3 +92,29 @@ A leafless tree, a burnt trunk and a stump.
 
 **Still to draw** when the simulation needs them: young and old versions, sleeping and fighting
 poses, swimming poses for land animals, a flock at map level, and anything made by hands.
+
+## Calm ground and water (November 2026)
+
+The owner found the ground too busy close up: checker-dithered damp patches, a quilt of square
+cells, staircase borders, ledge lines on gentle hills, grass on a grid, and rivers as stairs of
+squares with foam round each. What the page does now (`web/index.html`, `classifyRow` and
+`groundRow`):
+
+- **No cell shows as a square.** Material, water, ice, depth, light, dampness, cover and snow are
+  read per art pixel between the four nearest cell centres. Borders also read at a position moved
+  by a fixed, smooth wander of the place (a third of a cell for ground, a fifth for water), so they
+  curve and hold still when the map moves.
+- **Dither only at borders.** Each side of a border, at most 2 art pixels of ordered dither (3 for
+  the edge of snow), fading out. Everywhere else a tile is drawn flat. No 50% checker anywhere.
+- **One tile per material** (the `_g0` tile), laid by world position so neighbouring cells join.
+- **Tone:** lighter or darker by whole ramp steps, from light (height, slope) and dampness read
+  between cell centres and rounded, so tone changes follow smooth curves. Damp ground is one step
+  darker with no pattern. Thin water below the drawing depth shows no teal at all; from 32 px a
+  cell, up to three puddles of 2 to 5 pixels a cell mark it.
+- **Water:** a pixel is water where most of the cells around it are; a diagonal chain of wet
+  cells joins into one band. Bright foam only on the sea and on lakes (fresh water that fills 2 by
+  2 blocks, in a body of more than 3 cells); rivers and ponds get a one-pixel darker bank instead.
+- **Height steps** are 300 m, and a ledge is drawn only where neighbouring cells differ by three
+  steps (900 m) or more. A gentle step shows only as a tone change.
+- **Sparse plants:** under 15% cover, low plants stand at most one to two cells, each anywhere in
+  its cell by a fixed hash, never on a lattice.
