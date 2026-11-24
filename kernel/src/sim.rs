@@ -125,12 +125,6 @@ pub fn place_seed(w: &mut World, rid: usize, x: f64, y: f64, lineage: u64) -> u6
     };
     let id = w.newborn(rid, x, y, yk, yk * seed::START_KJ_PER_KG, wat, 0, 0, lineage);
     let j = w.get(id).unwrap();
-    let mol = yk / w.ch.living_kg_per_mol;
-    let living = w.ch.living.clone();
-    let l = w.things[j].life.as_mut().unwrap();
-    for e in 0..living.len() {
-        l.pool[e] = mol * living[e] as f64;
-    }
     if lineage == 0 {
         w.things[j].life.as_mut().unwrap().lineage = id;
     }

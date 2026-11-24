@@ -1023,8 +1023,10 @@ impl World {
             life.water = life.pr.wcap;
             self.comp_to_cell(cell, l, extra);
         }
-        self.grow(i, life);
+        // SPEC GAP 22b: breeding is tried before growing, so that a body still growing can breed
+        // once its store passes the level (growth first starved breeding of building blocks).
         self.breed_alone(i, life);
+        self.grow(i, life);
         self.feed_young(i, life);
         // a gripped living thing may break free by its own push
         if self.things[i].held_by != 0 {
@@ -1066,11 +1068,12 @@ impl World {
                 continue;
             }
             let mut dm = (pp.rate * target).min(target - m);
-            // pool limit
+            // pool limit. SPEC GAP 22c: growth leaves in the pool what one brood needs.
+            let brood_mol = plan.brood.as_ref().map(|b| b.number as f64 * b.young_kg / kpm).unwrap_or(0.0);
             for e in 0..ch.ne {
                 let c = ch.living[e] as f64;
                 if c > 0.0 {
-                    dm = dm.min(life.pool[e] / c * kpm);
+                    dm = dm.min(((life.pool[e] - brood_mol * c).max(0.0)) / c * kpm);
                 }
             }
             let cost_per_kg: f64 = (0..NT).map(|t| pp.tissue[t] * build_cost(s, t)).sum();

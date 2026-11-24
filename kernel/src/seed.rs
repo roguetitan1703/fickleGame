@@ -24,6 +24,7 @@ pub struct Trial {
     pub catcher: bool,
     pub fitness: f64,
     pub cause: usize,
+    pub ready: f64,
 }
 
 pub fn random_recipe(d: &mut Draw, ch: &Chem, len: usize) -> Recipe {
@@ -76,8 +77,10 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
         None => 0.0,
     };
     let id = w.newborn(rid, x, y, yk, e0, wat, 0, 0, 0);
-    // the pool starts with enough for the body to double (SPEC GAP 41)
-    {
+    // SPEC GAP 41: a tested newborn starts like a newborn in the dish: root tissue, energy, liquid,
+    // and an empty pool (a first version gave it a pool for doubling; evolution then threw away
+    // every helper and lived off that gift).
+    if false {
         let j = w.get(id).unwrap();
         let ne = w.ch.ne;
         let mol = yk / w.ch.living_kg_per_mol;
@@ -116,6 +119,19 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
                 out.food = l.gained_food;
                 out.mover = out.mover || is_mover(&l.pr);
                 out.catcher = out.catcher || l.pr.catcher_area > 0.0;
+                // readiness to breed: store against level, and the scarcest element against need
+                if let Some(b) = &l.plan.brood {
+                    if !b.mate {
+                        let mut r = (l.e / (b.level * l.pr.ecap).max(1e-12)).min(1.0);
+                        let need = b.number as f64 * b.young_kg / w.ch.living_kg_per_mol;
+                        for e in 0..w.ch.ne {
+                            if w.ch.living[e] > 0 {
+                                r = r.min(l.pool[e] / (need * w.ch.living[e] as f64).max(1e-12));
+                            }
+                        }
+                        out.ready = out.ready.max(r.min(1.0));
+                    }
+                }
                 true
             }
             None => false,
@@ -125,6 +141,9 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
         if dbg {
             if let Some(j) = w.get(id) {
                 if let Some(l) = &w.things[j].life {
+                    let lv = l.plan.brood.as_ref().map(|b| b.level).unwrap_or(9.0);
+                    let need: Vec<String> = (0..w.ch.ne).filter(|&e| w.ch.living[e] > 0).map(|e| format!("{:.4}/{:.4}", l.pool[e], l.plan.brood.as_ref().map(|b| b.number as f64 * b.young_kg / w.ch.living_kg_per_mol * w.ch.living[e] as f64).unwrap_or(0.0))).collect();
+                    println!("   breed: e/level {:.3}/{:.3} pool/need {:?}", l.e, lv * l.pr.ecap, need);
                     println!("h{} x {:.1} y {:.1} seen {} pic {}/{} gained {:.3} light-area {:.6} e {:.3}/{:.3} water {:.4}/{:.4} mass {:.5} tb {:.2} act {:?} pool {:?}", h, w.things[j].x, w.things[j].y, l.seen.len(), l.pic.entries.len(), l.pic.cap, l.gained, l.pr.catcher_area, l.e, l.pr.ecap, l.water, l.pr.wcap, l.pr.mass, l.tb, l.cur.as_ref().map(|c| c.act), l.pool.iter().map(|x| (x * 1000.0).round() / 1000.0).collect::<Vec<_>>());
                 }
             }
@@ -268,13 +287,30 @@ pub fn evolve(code: u64, s: &Settings, ch: &Chem, mover: bool, food: Option<[f64
     let mut popv: Vec<Recipe> = Vec::new();
     for k in 0..pop {
         let mut d = Draw::new(code, 1_000_000 + k as u64 + if mover { 500_000 } else { 0 }, 0, p::SEED);
-        // a single part plus a few instructions that are not parts
+        // a single part plus one instruction of each other kind that says how to live
+        // (need, habit, brood) and a few random helpers and sketches. SPEC GAP 42: copying errors
+        // cannot add a kind of instruction a recipe lacks, so every starting candidate carries one
+        // of each; their contents are random.
         let mut r: Recipe = vec![Gene { mark: new_mark(&mut d), ins: random_part(&mut d, ch, 1) }];
-        let extra = 2 + d.below(6);
-        for _ in 0..extra {
+        let mut want: Vec<usize> = vec![3, 5, 6]; // need, habit, brood
+        for _ in 0..(2 + d.below(4)) {
+            want.push(2); // helper
+        }
+        for _ in 0..d.below(3) {
+            want.push(4); // sketch
+        }
+        for k in want {
             loop {
                 let ins = random_ins(&mut d, ch, 1, &[r[0].mark]);
-                if !matches!(ins, Ins::Part { .. } | Ins::Repeat { .. }) {
+                let kind = match ins {
+                    Ins::Need { .. } => 3,
+                    Ins::Habit { .. } => 5,
+                    Ins::Brood { .. } => 6,
+                    Ins::Helper { .. } => 2,
+                    Ins::Sketch { .. } => 4,
+                    _ => 99,
+                };
+                if kind == k {
                     r.push(Gene { mark: new_mark(&mut d), ins });
                     break;
                 }
@@ -295,12 +331,15 @@ pub fn evolve(code: u64, s: &Settings, ch: &Chem, mover: bool, food: Option<[f64
                 return (Some(r.clone()), samples);
             }
             // selection on what the trial measured: energy gathered, kept alive longer
-            // SPEC GAP 42: selection on energy gathered (food for movers; light, food and growth
-            // for light-feeders); being a mover / having catcher and staying alive break ties.
+            // SPEC GAP 42: selection first on young made, then on readiness to breed (store against
+            // level, scarcest element against need), then on energy gathered per kg of starting
+            // body (food for movers; light and food for light-feeders); being a mover / having
+            // catcher and staying alive break ties. Per kg, because selecting on energy alone grew
+            // ever larger newborns living off their endowment.
             let shaped = if mover {
-                (if t.mover { t.food + 1e-3 + 20.0 * t.kids as f64 } else { 0.0 }) + 1e-4 * (t.alive as u8 as f64)
+                (if t.mover { 1e6 * t.kids as f64 + 1e4 * t.ready + t.food / t.mass0.max(1e-9) + 1e-3 } else { 0.0 }) + 1e-4 * (t.alive as u8 as f64)
             } else {
-                (t.light + t.food + 20.0 * t.kids as f64) * (0.5 + 0.5 * t.alive as u8 as f64) + 1e-3 * (t.catcher as u8 as f64)
+                1e6 * t.kids as f64 + 1e4 * t.ready + (t.light + t.food) / t.mass0.max(1e-9) * (0.5 + 0.5 * t.alive as u8 as f64) + 1e-3 * (t.catcher as u8 as f64)
             };
             scored.push((shaped, k, t));
         }
@@ -312,9 +351,13 @@ pub fn evolve(code: u64, s: &Settings, ch: &Chem, mover: bool, food: Option<[f64
                 causes[x.2.cause.min(9)] += 1;
             }
             let b = &scored[0].2;
-            println!("    round {:2}: alive {:2}/{}  best: alive {} light {:.2} food {:.2} mass {:.5}->{:.5} kids {} mover {} catcher {} causes {:?}", round, alive, pop, b.alive, b.light, b.food, b.mass0, b.mass1, b.kids, b.mover, b.catcher, causes);
+            println!("    round {:2}: alive {:2}/{}  best: alive {} light {:.2} food {:.2} mass {:.5}->{:.5} kids {} ready {:.3} mover {} catcher {} causes {:?}", round, alive, pop, b.alive, b.light, b.food, b.mass0, b.mass1, b.kids, b.ready, b.mover, b.catcher, causes);
         }
         let parents: Vec<Recipe> = scored.iter().take(keep).map(|x| popv[x.1].clone()).collect();
+        if verbose && round % 50 == 49 {
+            println!("{}", describe(&parents[0], ch));
+            let _ = std::fs::write(format!("/tmp/claude-0/-home-user/faa15cf0-270d-50e9-a0b6-1f82953bdaac/scratchpad/k/best-{}-{}.txt", code, mover as u8), crate::sim::recipe_to_text(&parents[0]));
+        }
         let mut next: Vec<Recipe> = parents.clone();
         let mut k = 0u64;
         while next.len() < pop {

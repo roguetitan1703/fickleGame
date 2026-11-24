@@ -51,6 +51,14 @@ fn main() {
         "seed-search" => {
             let w = arg(&args, "--world", 1u64);
             let b = arg(&args, "--budget", 20000u64);
+            if let Some(i) = args.iter().position(|a| a == "--kind") {
+                let ch = Chem::roll(w, &s);
+                let mover = args.get(i + 1).map(|x| x == "mover").unwrap_or(false);
+                let food = if mover { Some(seed::default_food()) } else { None };
+                let (r, n) = seed::evolve(w, &s, &ch, mover, food, true);
+                println!("{} after {} samples", if r.is_some() { "found" } else { "NOT found" }, n);
+                return;
+            }
             let f = seed::search(w, &s, b, true);
             println!("world {}: light-feeder {} after {} samples{}; mover {} after {} samples{}", w,
                 if f.lf.is_some() { "found" } else { "NOT found" }, f.lf_samples, if f.evolved_lf { " (evolved from single parts)" } else { "" },
@@ -164,6 +172,16 @@ fn main() {
                 hs.push((sim::state_hash(&w), proofs::living(&w)));
             }
             println!("world {} after {} years: run 1 hash {:016x} living {}, run 2 hash {:016x} living {} -> {}", code, years, hs[0].0, hs[0].1, hs[1].0, hs[1].1, if hs[0] == hs[1] { "bit-identical" } else { "DIFFERENT" });
+        }
+        "trial-file" => {
+            let w = arg(&args, "--world", 1u64);
+            let f: String = args.iter().position(|a| a == "--file").and_then(|i| args.get(i + 1).cloned()).unwrap();
+            let r = sim::recipe_from_text(&std::fs::read_to_string(f).unwrap());
+            let ch = Chem::roll(w, &s);
+            println!("{}", recipe::describe(&r, &ch));
+            let food = if args.iter().any(|a| a == "--food") { Some(seed::default_food()) } else { None };
+            let t = seed::trial(w, &s, &r, food, 0);
+            println!("{:?}", t);
         }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {

@@ -1242,7 +1242,7 @@ impl World {
             self.grid[cell].push(jj as u32);
         }
         // elements beyond the buffer pass out as loose matter (SPEC GAP 39)
-        let body_mol = life.pr.mass / kpm;
+        let body_mol = life.pr.mass / kpm + plan.brood.as_ref().map(|b| b.number as f64 * b.young_kg / kpm / self.s.pool_buffer.max(1e-9)).unwrap_or(0.0);
         let mut el = vec![0.0; ch_ne];
         let mut en = 0.0;
         for e in 0..ch_ne {
