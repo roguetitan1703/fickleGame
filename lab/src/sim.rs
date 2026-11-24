@@ -145,6 +145,11 @@ pub struct Sim {
     /// Change in each cell's water made by the flow rule alone on the last day.
     pub flow_change: Vec<f32>,
     flow_prev: Vec<f32>,
+    /// When set, the land water budget below is kept (costs a few passes over the map per day).
+    pub trace_land: bool,
+    pub rain_land: f64,
+    pub soaked_land: f64,
+    pub evaporated_land: f64,
 }
 
 fn mk(wd: World) -> Sim {
@@ -164,6 +169,10 @@ fn mk(wd: World) -> Sim {
         lab_rain_removed: 0.0,
         flow_change: vec![0.0; n],
         flow_prev: vec![0.0; n],
+        trace_land: false,
+        rain_land: 0.0,
+        soaked_land: 0.0,
+        evaporated_land: 0.0,
     };
     s.open_books();
     s
@@ -285,6 +294,30 @@ impl Sim {
         }
     }
 
+    /// Standing plus soil water on cells that are not sea and not the map edge.
+    pub fn ground_water_land(&self) -> f64 {
+        let wd = &self.wd;
+        let sea = wd.dials.sea;
+        let mut t = 0.0f64;
+        for i in 0..wd.w * wd.h {
+            if wd.height[i] >= sea - 0.004 && !wd.is_edge(i) {
+                t += wd.water[i] as f64 + (wd.moist[i] * MATERIALS[wd.mat[i] as usize].hold) as f64;
+            }
+        }
+        t
+    }
+    fn soil_land(&self) -> f64 {
+        let wd = &self.wd;
+        let sea = wd.dials.sea;
+        let mut t = 0.0f64;
+        for i in 0..wd.w * wd.h {
+            if wd.height[i] >= sea - 0.004 && !wd.is_edge(i) {
+                t += (wd.moist[i] * MATERIALS[wd.mat[i] as usize].hold) as f64;
+            }
+        }
+        t
+    }
+
     fn ground_water(&self) -> f64 {
         let wd = &self.wd;
         let mut t = 0.0f64;
@@ -337,8 +370,21 @@ impl Sim {
             }
             self.rain_prev.copy_from_slice(&self.wd.rain);
             let s0 = self.ground_water();
+            let l0 = if self.trace_land { self.ground_water_land() } else { 0.0 };
             fickle_core::flows::air(&mut self.wd);
             let s1 = self.ground_water();
+            if self.trace_land {
+                let l1 = self.ground_water_land();
+                let sea = self.wd.dials.sea;
+                let mut fell_land = 0.0f64;
+                for i in 0..self.wd.w * self.wd.h {
+                    if self.wd.height[i] >= sea - 0.004 && !self.wd.is_edge(i) {
+                        fell_land += (self.wd.rain[i] - 0.9 * self.rain_prev[i]).max(0.0) as f64;
+                    }
+                }
+                self.rain_land += fell_land;
+                self.evaporated_land += l0 - l1 + fell_land;
+            }
             let mut fell = 0.0f64;
             let mut removed = 0.0f64;
             for i in 0..self.wd.w * self.wd.h {
@@ -364,7 +410,13 @@ impl Sim {
             }
         }
         fickle_core::plants::fire(&mut self.wd);
+        let g0 = if self.trace_land { self.soil_land() } else { 0.0 };
         fickle_core::plants::grow(&mut self.wd);
+        if self.trace_land {
+            // Only the soil step changes soil water inside grow; seeping between cells conserves it,
+            // so this is what soaked in today (on land, not counting the map edge).
+            self.soaked_land += self.soil_land() - g0;
+        }
         self.wd.tick += 1;
         if self.ctl.no_rain {
             self.wd.wind = (0.0, 0.0);

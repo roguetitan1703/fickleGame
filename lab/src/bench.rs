@@ -154,7 +154,7 @@ fn centroid_x(sim: &Sim) -> f64 {
 
 pub type Exp = (&'static str, &'static str, fn(&mut Ctx));
 
-pub const EXPERIMENTS: [Exp; 14] = [
+pub const EXPERIMENTS: [Exp; 15] = [
     ("engine-match", "The adapter's step with no controls is the engine's step", engine_match),
     ("water-ground", "Water x ground: a pour on flat dry ground of each material", water_ground),
     ("water-slope", "Water x slope: a pour at the top of a uniform slope of each material", water_slope),
@@ -168,6 +168,7 @@ pub const EXPERIMENTS: [Exp; 14] = [
     ("nutrients", "Nutrients: half of a planted plain is fed; 20 years", nutrients),
     ("ice", "Ice: snow on a slope at -10, then warmed to +10", ice),
     ("ridge", "Ridge: a pour on the crest of a symmetric ridge; does it split evenly", ridge),
+    ("land-water", "Standing water in real worlds: the land water budget of generated worlds, 5 years, weather on", land_water),
     ("mirror", "Mirror test: a generated world and its mirror image, 5 years", mirror),
 ];
 
@@ -912,6 +913,67 @@ fn ridge(c: &mut Ctx) {
     let d = (sim.edge_out[0] - sim.edge_out[1]).abs() / POUR;
     c.expect("splits evenly (left and right outflow within 5% of the pour)", d < 0.05, format!("left {} right {}", pct(sim.edge_out[0] / POUR), pct(sim.edge_out[1] / POUR)));
     c.expect("splits exactly (difference below 1e-6)", d < 1e-6, format!("difference {:.3e}", d));
+}
+
+fn land_water(c: &mut Ctx) {
+    c.say("Generated worlds seed 1 and seed 7 (256 by 160, default dials, plants on), no lab controls. Land = cells not held as sea and not on the map edge. Per year: rain that fell on land; water that soaked into land soil (measured as the change in soil water made by the soil step, exact); water that left land ground and standing water for the air (evaporation and plants' breathing); water lost from the land to the sea, as the remainder of the land budget (rain minus evaporation minus the change in standing and soil water on land). At the end of each year: standing water on land, and where it stands.");
+    let mut rows = Vec::new();
+    let mut rows2 = Vec::new();
+    let mut soak_share = Vec::new();
+    let mut full_share = Vec::new();
+    for seed in [1u64, 7] {
+        let mut sim = Sim::generated(256, 160, seed, &Settings::default(), false);
+        sim.ctl = Default::default();
+        sim.trace_land = true;
+        let mut w = Watch::new(&sim, &format!("bench land-water [seed {}]", seed), "fickle-lab bench --only land-water", 90);
+        let hgt = sim.read("height");
+        let sea = sim.sea_level();
+        let (wd, hd) = (sim.w(), sim.h());
+        let land: Vec<bool> = (0..wd * hd).map(|i| hgt[i] >= sea - 0.004 && i % wd != 0 && i / wd != 0 && i % wd != wd - 1 && i / wd != hd - 1).collect();
+        let nland = land.iter().filter(|b| **b).count() as f64;
+        for y in 1..=5u64 {
+            let (r0, s0, e0) = (sim.rain_land, sim.soaked_land, sim.evaporated_land);
+            let st0 = sim.ground_water_land();
+            detect::run(&mut sim, &mut w, 360, |_| {});
+            let (r, s, e) = (sim.rain_land - r0, sim.soaked_land - s0, sim.evaporated_land - e0);
+            let o = r - e - (sim.ground_water_land() - st0);
+            soak_share.push(s / r);
+            let (wat, moist, heat, mat) = (sim.read("water"), sim.read("moist"), sim.read("heat"), sim.read("mat"));
+            let mut by_mat = [0.0f64; 4];
+            let mut standing = 0.0f64;
+            let (mut wet_cells, mut on_full, mut on_unfull, mut unfull_fill, mut puddle) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
+            for i in 0..wd * hd {
+                if !land[i] {
+                    continue;
+                }
+                standing += wat[i];
+                if wat[i] > 1e-4 && heat[i] >= crate::sim::FREEZE {
+                    wet_cells += 1.0;
+                    if wat[i] < 0.004 {
+                        puddle += 1.0;
+                    }
+                    if moist[i] >= 0.99 {
+                        on_full += 1.0;
+                    } else {
+                        on_unfull += 1.0;
+                        by_mat[mat[i] as usize] += 1.0;
+                        unfull_fill += moist[i];
+                    }
+                }
+            }
+            full_share.push(on_full / wet_cells.max(1.0));
+            rows.push(vec![seed.to_string(), y.to_string(), format!("{:.3e}", r / nland / 360.0), pct(s / r), pct(e / r), pct(o / r), format!("{:.2}", standing), format!("{:.2}", sim.totals().soil)]);
+            rows2.push(vec![seed.to_string(), y.to_string(), format!("{}", wet_cells), pct(wet_cells / nland), pct(puddle / wet_cells.max(1.0)), pct(on_full / wet_cells.max(1.0)), format!("{}", on_unfull), format!("{:.2}", unfull_fill / on_unfull.max(1.0)), Sim::materials().iter().map(|m| format!("{} {:.0}%", m.1, 100.0 * by_mat[m.0] / on_unfull.max(1.0))).collect::<Vec<_>>().join(", ")]);
+        }
+        c.done(&mut w, &sim);
+    }
+    c.table(&["seed", "year", "rain on land per cell per day", "soaked into soil (share of rain)", "evaporated from land (share of rain)", "lost to the sea (rain - evaporation - change in land storage, share of rain)", "standing water on land at year end (total depth)", "soil water, whole map"], &rows);
+    c.say("Evaporation includes soil water and plants' breathing, so it can exceed what soaked in during the year when the soil was already wet. Where the standing water is at the end of each year (liquid, deeper than 1e-4):");
+    c.table(&["seed", "year", "land cells with standing water", "share of land", "of them shallower than 0.004", "of them on soil that is full (>= 0.99)", "cells with standing water on soil not yet full", "mean fullness under those", "ground under those"], &rows2);
+    let ms = crate::util::mean(&soak_share);
+    c.expect("land soaks up a real part of its rain (more than 25% of the rain on land enters the soil)", ms > 0.25, format!("mean over 10 world-years {}", pct(ms)));
+    let mf = crate::util::mean(&full_share);
+    c.expect("water that stands on land stands on full soil (> 90% of wet cells), as it would if soaking worked", mf > 0.9, format!("mean {}", pct(mf)));
 }
 
 fn mirror(c: &mut Ctx) {
