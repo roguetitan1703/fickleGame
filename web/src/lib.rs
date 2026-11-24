@@ -329,3 +329,128 @@ pub extern "C" fn fk_probe(id: u32, x: u32, y: u32) -> *const u8 {
     };
     text(s)
 }
+
+// ---- Making a world in stages, so the page can stay alive and show progress ----
+// begin, then repeated `fk_make_step` calls. The result is the same world `fk_new` makes: the land
+// is built (one block), the world is set up with no warm-up, the warm-up runs in chunks, and then
+// the last steps of `new_world` (founders, opening the books, the census) are done in its order.
+
+struct Making {
+    seed: u64,
+    bare: bool,
+    dials: Dials,
+    set: Settings,
+    size: (usize, usize),
+    stage: u32, // 0 land, 1 set up, 2 warm-up, 3 done
+    wd: Option<World>,
+    left: u64,
+    total: u64,
+    id: u32,
+}
+static mut MAKING: Option<Making> = None;
+
+#[no_mangle]
+pub extern "C" fn fk_make_begin(seed: f64, bare: u32, sun: f32, radiation: f32, oxygen: f32, sea: f32, tilt: f32) {
+    let (mut set, size) = unsafe { (PENDING.clone().unwrap_or_default(), SIZE) };
+    let dials = Dials { sun, radiation, oxygen, sea, tilt };
+    set.sun = sun;
+    set.radiation = radiation;
+    set.oxygen = oxygen;
+    set.sea_level = sea;
+    set.tilt = tilt;
+    unsafe { MAKING = Some(Making { seed: seed as u64, bare: bare != 0, dials, set, size, stage: 0, wd: None, left: 0, total: 1, id: 0 }) }
+}
+
+/// The stage now under way: 0 raising the land, 1 setting it up, 2 the warm-up, 3 finished.
+#[no_mangle]
+pub extern "C" fn fk_make_stage() -> u32 {
+    unsafe { MAKING.as_ref().map(|m| m.stage).unwrap_or(3) }
+}
+
+/// The world's number once the stage is 3.
+#[no_mangle]
+pub extern "C" fn fk_make_id() -> u32 {
+    unsafe { MAKING.as_ref().map(|m| m.id).unwrap_or(0) }
+}
+
+/// Do the next piece of work. `chunk` is how many steps of warm-up to run in this call (the page
+/// picks it from its own clock). Returns progress inside the current stage as 0..1 (1 at the end of
+/// the whole job), so the page can weigh the stages.
+#[no_mangle]
+pub extern "C" fn fk_make_step(chunk: u32) -> f32 {
+    let Some(m) = (unsafe { MAKING.as_mut() }) else { return 1.0 };
+    match m.stage {
+        0 => {
+            fickle_core::gen::land_for(m.seed, &fickle_core::gen::shape_of(&m.set));
+            m.stage = 1;
+            1.0
+        }
+        1 => {
+            let wd = new_world(Options { w: m.size.0, h: m.size.1, seed: m.seed, bare: true, dials: m.dials.clone(), set: m.set.clone(), spin_up_days: 0, ..Options::default() });
+            let mut wd = wd;
+            wd.species.truncate(1); // as in `new_world`, founders come after the warm-up
+            wd.book.open = false;
+            // new_world always runs at least one step, even with no warm-up; carry on from there.
+            wd.tick = 1;
+            m.total = wd.steps_for_days(720.0).saturating_sub(1).max(1);
+            m.left = m.total;
+            m.wd = Some(wd);
+            m.stage = 2;
+            1.0
+        }
+        2 => {
+            let n = (chunk as u64).max(1).min(m.left);
+            if let Some(wd) = m.wd.as_mut() {
+                wd.run(n);
+            }
+            m.left -= n;
+            if m.left == 0 {
+                let mut wd = m.wd.take().unwrap();
+                wd.tick = 0;
+                wd.ledger = fickle_core::world::Ledger::default();
+                wd.species.truncate(1);
+                if m.bare {
+                    fickle_core::plants::add_founders(&mut wd);
+                } else {
+                    fickle_core::plants::place_founders(&mut wd);
+                }
+                fickle_core::engine::open_books(&mut wd);
+                observe::census(&mut wd);
+                unsafe {
+                    WORLDS.push(wd);
+                    m.id = WORLDS.len() as u32 - 1;
+                }
+                m.stage = 3;
+                return 1.0;
+            }
+            1.0 - m.left as f32 / m.total as f32
+        }
+        _ => 1.0,
+    }
+}
+
+/// A fingerprint of a world's main fields, to show two ways of making a world agree.
+#[no_mangle]
+pub extern "C" fn fk_hash(id: u32) -> f64 {
+    let Some(w) = world(id) else { return -1.0 };
+    let mut h: u64 = 0xcbf29ce484222325;
+    let mut eat = |b: u32| {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    };
+    for v in [&w.height, &w.water, &w.heat, &w.moist, &w.nutr, &w.vapor, &w.rain, &w.gw, &w.bio, &w.burn, &w.char] {
+        for x in v.iter() {
+            eat(x.to_bits());
+        }
+    }
+    for x in w.plant.iter() {
+        eat(*x as u32);
+    }
+    for x in w.mat.iter() {
+        eat(*x as u32);
+    }
+    eat(w.species.len() as u32);
+    eat(w.tick as u32);
+    eat(w.sea_t.to_bits());
+    (h & 0x1F_FFFF_FFFF_FFFF) as f64
+}

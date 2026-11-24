@@ -141,17 +141,27 @@ p{margin:0 0 8px}
 .wbar .chips button,#wtarget button{flex:none;min-height:40px;white-space:nowrap}
 .wgh{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;text-align:left;color:var(--dim);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700}
 .wgh b{font-weight:700}.wgh span{flex:1;letter-spacing:0;text-transform:none;font-weight:400}.wgh em{font-style:normal;width:24px;text-align:center;font-size:16px}
-.wrow{padding:2px 0 6px;border-top:1px solid var(--line)}
-.wl{display:flex;align-items:center;gap:4px}
-.wname{flex:1;min-width:0;min-height:40px;text-align:left;font-weight:600;line-height:1.25;padding:0}
-.wtag{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:var(--well);color:var(--go);font-size:10px;font-weight:700;white-space:nowrap;vertical-align:1px}
-.wval{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;max-width:46%;line-height:1.25}
-.wdot{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+img.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-edges;flex:none;display:block}
+.wrow{border-top:1px solid var(--line);position:relative}
+.wl{display:flex;align-items:center;gap:2px;height:18px;line-height:18px}
+.wname{flex:1;min-width:0;height:18px;text-align:left;font-weight:600;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;overflow:visible}
+.wname::before{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-4px}
+.wtag{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:var(--well);color:var(--go);font-size:10px;font-weight:700;white-space:nowrap;line-height:14px;vertical-align:1px}
+.wval{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;flex:none}
+.wdot{flex:none;width:18px;height:18px;display:flex;align-items:center;justify-content:center;position:relative}
+.wdot::before{content:"";position:absolute;left:-10px;right:-6px;top:-12px;bottom:-10px}
 .wdot i{display:block;width:8px;height:8px;background:var(--go)}
-.wlock{flex:none;min-width:40px;height:40px;padding:0 6px;border-radius:4px;background:var(--well);color:var(--dim);font-size:10.5px;font-weight:700}
-.wlock[aria-pressed="true"]{background:var(--go);color:var(--go-ink)}
-.wrow input[type=range]{height:40px}
-.wmean{margin:0 0 4px;color:var(--dim);font-size:12px;-webkit-user-select:text;user-select:text}
+.wsl{display:flex;align-items:center;gap:6px;height:40px}
+.wsl input[type=range]{flex:1;min-width:0;height:40px}
+.wlock{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:var(--btn);border:1px solid var(--btn-edge);color:var(--btn-ink);font-size:10.5px;font-weight:700;box-sizing:border-box;padding:0}
+.wlock[aria-pressed="true"]{background:var(--btn-on)}
+#dice{width:40px;height:40px;flex:none}
+#dice span{font-size:10.5px;font-weight:700}
+#p-here td:last-child{white-space:nowrap}
+#making .bar{height:10px;background:var(--well);border-radius:2px;margin:14px 0 8px;overflow:hidden}
+#making .bar i{display:block;height:100%;width:0;background:var(--go)}
+#making #makestage{margin:0;color:var(--ink)}
+.wmean{margin:0 0 6px;color:var(--dim);font-size:12px;-webkit-user-select:text;user-select:text}
 .wall{display:flex;width:100%;min-height:44px;margin-top:8px;justify-content:space-between;align-items:center;padding:0 12px}
 .wall b{color:var(--dim)}.wall[aria-checked="true"] b{color:var(--go)}
 #making .sheet{text-align:center}
@@ -260,7 +270,8 @@ p{margin:0 0 8px}
 <div class="veil" id="making" hidden>
   <div class="sheet" role="status" aria-live="polite">
     <h2>Making the world…</h2>
-    <p>Raising the land, letting the rivers find their way and running two years of weather. This takes a few seconds.</p>
+    <div class="bar"><i id="makebar"></i></div>
+    <p id="makestage">Raising the land</p>
   </div>
 </div>
 
@@ -527,7 +538,11 @@ const defsOf=()=>{const o={};for(const r of WROWS)o[r.n]=r.def;return o};
 const kOf=r=>{if(r.k!=null)return r.k;const sh=(r.def-r.min)/(r.max-r.min);let k=1;if(sh>0)while(k<5&&Math.pow(sh,1/k)<0.25)k++;return r.k=k};
 const toPos=(r,v)=>Math.round(1000*Math.pow(clamp((v-r.min)/(r.max-r.min),0,1),1/kOf(r)));
 const fromPos=(r,p)=>{let v=r.min+(r.max-r.min)*Math.pow(p/1000,kOf(r));if(r.step)v=Math.round(v/r.step)*r.step;if(r.int)v=Math.round(v);return clamp(v,r.min,r.max)};
-function numText(v){const a=Math.abs(v);if(a===0)return'0';if(a>=1000)return Math.round(v).toLocaleString('en');if(a>=100)return v.toFixed(0);if(a>=10)return v.toFixed(1);if(a>=1)return v.toFixed(2);if(a>=0.01)return v.toFixed(3);return v.toExponential(1)}
+function numText(v){
+  const a=Math.abs(v);if(a===0)return'0';if(a>=1000)return Math.round(v).toLocaleString('en');
+  const d=Math.min(12,Math.max(0,3-Math.floor(Math.log10(a))));
+  return v.toFixed(d).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+}
 function valText(r,v){
   const u=r.unit;
   switch(u){
@@ -535,10 +550,10 @@ function valText(r,v){
     case'C/m':return numText(v*1000)+' °C per km';
     case'C/day':return numText(v)+' °C a day';
     case'm2/day':return numText(v/1e6)+' km² a day';
-    case'm/day':return Math.abs(v)>=1000?numText(v/1000)+' km a day':numText(v)+' m a day';
+    case'm/day':return Math.abs(v)>=1000?numText(v/1000)+' km a day':Math.abs(v)<0.1&&v!==0?numText(v*1000)+' mm a day':numText(v)+' m a day';
     case'm':return Math.abs(v)>=1000?numText(v/1000)+' km':numText(v)+' m';
     case'm/C':return numText(v)+' m per °C';
-    case'm/day/C':return numText(v)+' m a day per °C';
+    case'm/day/C':return Math.abs(v)<0.1&&v!==0?numText(v*1000)+' mm a day per °C':numText(v)+' m a day per °C';
     case'/day':return numText(v)+' per day';
     case'/km2/day':return numText(v)+' per km² a day';
     case'kg/m2':return numText(v)+' kg per m²';
@@ -567,19 +582,23 @@ function setVal(r,v){
 }
 function presetTarget(p){const o=defsOf();for(const k in p.rows)o[k]=p.rows[k];return o}
 function presetActive(){return PRESETS.findIndex(p=>{const t=presetTarget(p);return WROWS.every(r=>Math.abs((r.birth?S.vals[0]:S.vals[S.target])[r.n]-t[r.n])<=(r.max-r.min)*1e-6)})}
+const ICON_URL={};
+function iconURL(name){if(name in ICON_URL)return ICON_URL[name];let u=null;try{const c=iconCanvas(name);if(c&&c.toDataURL)u=c.toDataURL()}catch(e){}return ICON_URL[name]=u}
+const icoImg=(name,fallback)=>{const u=iconURL(name);return u?`<img class="ico" src="${u}" alt="" width="32" height="32">`:fallback};
+const lockInner=on=>on?icoImg('lock','Locked'):icoImg('unlock','Lock');
 function rowHTML(r){
   const v=rowVal(r),on=S.openSay[r.n],lk=!!S.locks[r.n];
   return`<div class="wrow" data-n="${r.n}"><div class="wl"><button class="wname" aria-expanded="${!!on}">${r.name}${r.birth?'<span class="wtag">new world</span>':''}</button>`+
-    `<span class="wval">${valText(r,v)}</span><button class="wdot" aria-label="Back to the usual value" title="Back to the usual value"${differs(r,v)?'':' style="visibility:hidden"'}><i></i></button>`+
-    `<button class="wlock" aria-pressed="${lk}" aria-label="Keep ${r.name} fixed" title="Keep this fixed when rolling the dice or choosing a preset">${lk?'Locked':'Lock'}</button></div>`+
-    `<input type="range" min="0" max="1000" step="1" value="${toPos(r,v)}" aria-label="${r.name}"><p class="wmean"${on?'':' hidden'}>${r.say}</p></div>`;
+    `<button class="wdot" aria-label="Back to the usual value" title="Back to the usual value"${differs(r,v)?'':' style="visibility:hidden"'}><i></i></button><span class="wval">${valText(r,v)}</span></div>`+
+    `<div class="wsl"><input type="range" min="0" max="1000" step="1" value="${toPos(r,v)}" aria-label="${r.name}">`+
+    `<button class="wlock" aria-pressed="${lk}" aria-label="Keep ${r.name} fixed" title="Keep this fixed when rolling the dice or choosing a preset">${lockInner(lk)}</button></div><p class="wmean"${on?'':' hidden'}>${r.say}</p></div>`;
 }
 function renderWorldTab(){
   const el=$('wtab'),top=el.scrollTop,ap=presetActive();
   let h='';
   if(S.fork)h+=`<div class="chips" id="wtarget" style="margin-bottom:8px"><button data-w="0" aria-pressed="${S.target===0}">World A</button><button data-w="1" aria-pressed="${S.target===1}">World B</button></div>`;
   h+=`<button class="primary wmake" id="wmake"${birthDirty()?'':' hidden'}>Make this world</button>`;
-  h+=`<div class="wbar"><button class="tb" id="dice" title="Roll every unlocked row to a random value near the middle of its range"><span>Dice</span></button><div class="chips" id="presets">${PRESETS.map((p,i)=>`<button data-p="${i}" aria-pressed="${i===ap}">${p.n}</button>`).join('')}</div></div>`;
+  h+=`<div class="wbar"><button class="ib" id="dice" aria-label="Roll the dice" title="Roll every unlocked row to a random value near the middle of its range">${icoImg('dice','<span>Dice</span>')}</button><div class="chips" id="presets">${PRESETS.map((p,i)=>`<button data-p="${i}" aria-pressed="${i===ap}">${p.n}</button>`).join('')}</div></div>`;
   for(const g of WGROUPS){
     const rows=WROWS.filter(r=>r.group===g);if(!rows.length)continue;
     const shown=rows.filter(r=>S.all||r.main),open=!S.openGrp[g];
@@ -605,7 +624,7 @@ $('wtab').addEventListener('click',e=>{
   const t=e.target,btn=t.closest('button');if(!btn)return;const row=btn.closest('.wrow'),r=row&&WBY[row.dataset.n];
   if(btn.classList.contains('wname')){S.openSay[r.n]=!S.openSay[r.n];btn.setAttribute('aria-expanded',!!S.openSay[r.n]);row.querySelector('.wmean').hidden=!S.openSay[r.n]}
   else if(btn.classList.contains('wdot')){setVal(r,r.def);row.querySelector('input').value=toPos(r,r.def);updRow(r);updBar()}
-  else if(btn.classList.contains('wlock')){S.locks[r.n]=!S.locks[r.n];btn.setAttribute('aria-pressed',!!S.locks[r.n]);btn.textContent=S.locks[r.n]?'Locked':'Lock'}
+  else if(btn.classList.contains('wlock')){S.locks[r.n]=!S.locks[r.n];btn.setAttribute('aria-pressed',!!S.locks[r.n]);btn.innerHTML=lockInner(!!S.locks[r.n])}
   else if(btn.dataset.p!=null){setMany(presetTarget(PRESETS[+btn.dataset.p]));renderWorldTab()}
   else if(btn.id==='dice'){const o={};for(const q of WROWS)if(q.n!=='map_size'){let v=q.min+(0.2+0.6*Math.random())*(q.max-q.min);if(q.int)v=Math.round(v);o[q.n]=v}setMany(o);S.forceNew=true;renderWorldTab()}
   else if(btn.dataset.g){S.openGrp[btn.dataset.g]=!S.openGrp[btn.dataset.g];renderWorldTab()}
@@ -977,15 +996,33 @@ function keepOnScreen(){const v=S.views[0];if(!v)return;const z=Z(),w=v.cv.width
 // Making a world takes seconds: show the card, let it paint, then build (the build blocks the page).
 async function make(seed,bare){
   S.busy=true;$('start').hidden=true;$('making').hidden=false;
+  const bar=$('makebar'),stage=$('makestage'),yieldFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+  const say=(t,f)=>{stage.textContent=t;bar.style.width=Math.round(f*100)+'%'};
+  say('Raising the land',0);
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,30))));
   const t0=performance.now(),live=S.vals[S.target],comb={};
   for(const r of WROWS)comb[r.n]=r.birth?S.vals[0][r.n]:live[r.n];
   X.fk_reset();
   for(const r of WROWS)if(r.i!=null)X.fk_pending_set(r.i,comb[r.n]);
   const mw=Math.round(comb.map_size);X.fk_map_size(mw,Math.round(mw*0.625));
-  X.fk_new(seed,bare?1:0,comb.sun,comb.radiation,comb.oxygen,comb.sea_level,comb.tilt);
-  perf.newMs=performance.now()-t0;
-  S.W=X.fk_w(0);S.H=X.fk_h(0);S.fork=false;S.target=0;S.vals=[comb];S.born=birthOf(comb);S.forceNew=false;S.seed=seed;S.bare=bare;S.here=null;
+  // Stages: the land (one block, the longest), setting it up, then the two-year warm-up in chunks of about 60 ms.
+  X.fk_make_begin(seed,bare?1:0,comb.sun,comb.radiation,comb.oxygen,comb.sea_level,comb.tilt);
+  const blocks=[],W0=0.55,W1=0.01;let chunk=4;
+  const LINES=['Raising the land','Carving rivers','Letting the first two years pass'];
+  while(X.fk_make_stage()<3){
+    const st=X.fk_make_stage();
+    say(LINES[st],st===0?0:st===1?W0:W0+W1+(1-W0-W1)*(S.mk||0));
+    await yieldFrame();
+    const a=performance.now(),prog=X.fk_make_step(chunk),dt=performance.now()-a;
+    blocks.push(dt);
+    if(st===2){S.mk=prog;chunk=clamp(Math.round(chunk*60/Math.max(dt,1)),1,400)}
+    S.mkProg=st===0?W0:st===1?W0+W1:W0+W1+(1-W0-W1)*prog;
+    say(LINES[Math.min(2,X.fk_make_stage()===3?2:X.fk_make_stage())],S.mkProg);
+  }
+  S.mk=0;
+  const id=X.fk_make_id();
+  perf.newMs=performance.now()-t0;perf.longestBlock=Math.max(...blocks);perf.blocks=blocks;
+  S.W=X.fk_w(id);S.H=X.fk_h(id);S.fork=false;S.target=0;S.vals=[comb];S.born=birthOf(comb);S.forceNew=false;S.seed=seed;S.bare=bare;S.here=null;
   $('viewB').hidden=true;$('tagA').hidden=true;document.body.classList.remove('fork');
   S.views=[view(0,$('cv0'))];$('code').textContent=seed;buildTools();renderWorldTab();buildMenu();sizeCanvases();fit();
   $('mm').width=S.W;$('mm').height=S.H;miniV.art=null;miniV.job=null;miniV.t=-1e9;
@@ -1199,7 +1236,10 @@ function frame(ts){
   if(S.views.length&&$('start').hidden&&!S.busy){
     const r=+$('size').value,pw=+$('power').value;
     for(const v of S.views)if(v.down)brush(v,S.tool.t,S.tool.a||0,v.px,v.py,r,pw);
-    if(S.speed){const n=Math.max(1,Math.min(S.speed,Math.floor(10/(msPerDay*S.views.length))));const t0=performance.now();for(const v of S.views)X.fk_step(v.id,n);msPerDay=msPerDay*.9+(performance.now()-t0)/(n*S.views.length)*.1}
+    if(S.speed){ // speed 1: one day a frame; 2: as many days as fit in 8 ms; 3: in 24 ms (never fewer than one)
+      const budget=S.speed===1?0:S.speed===4?8:24,t0=performance.now();let days=0;
+      do{const n=Math.max(1,Math.floor((budget-(performance.now()-t0))/(msPerDay*S.views.length)));const a=performance.now();for(const v of S.views)X.fk_step(v.id,n);days+=n;msPerDay=msPerDay*.7+(performance.now()-a)/(n*S.views.length)*.3}while(performance.now()-t0<budget);
+      S.days=(S.days||0)+days}
     const z=Z(),A=STEPS[S.zi]<8?4:STEPS[S.zi]<16?8:16,sc=z/A;
     for(const v of S.views){
       const c=v.ctx,w=v.cv.width,h=v.cv.height;c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.fillStyle=CSS[UI.dark];c.fillRect(0,0,w,h);
@@ -1214,7 +1254,7 @@ function frame(ts){
         if(!inside){v.job=startCompose(v,region(),clock);runCompose(v.job,1e9);v.job=null;v.lastC=ts}
         else{
           if(!v.job&&(ts-v.lastC>200||S.dirty)){v.job=startCompose(v,region(),clock);v.lastC=ts;v.since=null}
-          if(v.job&&runCompose(v.job,S.views.length>1?3:5)){v.job=null;if(v.since){patch(v,v.since,A);v.since=null}} // strokes made while it ran are drawn again over it
+          if(v.job&&runCompose(v.job,S.speed===16?1.5:S.views.length>1?3:5)){v.job=null;if(v.since){patch(v,v.since,A);v.since=null}} // strokes made while it ran are drawn again over it
         }
         c.drawImage(v.art.cv,S.ox+v.R.x0*z,S.oy+v.R.y0*z,v.art.w*sc,v.art.h*sc);
       }else{
@@ -1227,7 +1267,7 @@ function frame(ts){
     }
     S.dirty=false;heightRead();
     ui+=dt;if(ui>500){ui=0;renderWorld();if(!$('read').hidden&&!$('p-here').hidden)renderHere()}
-    miniTick(ts);
+    if(S.speed!==16)miniTick(ts);
     perf.frame.push(performance.now()-f0);if(perf.frame.length>240)perf.frame.shift();
   }
   requestAnimationFrame(frame);
