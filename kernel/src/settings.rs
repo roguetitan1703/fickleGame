@@ -27,13 +27,15 @@ macro_rules! settings {
 settings! {
     // ---- world roll ----
     elements = 8.0, "count", 2.0, 16.0, "set", "Number of elements a world has (spec 1.1; lead's addition: a setting).";
-    compounds = 24.0, "count", 4.0, 96.0, "set", "Number of compounds a world has.";
+    compounds = 48.0, "count", 4.0, 96.0, "set", "Number of compounds a world has (11.1 item 1: default 48).";
     h_lo = -150.0, "kJ/mol", -1000.0, 0.0, "set", "Lowest own energy of an element.";
     h_hi = 150.0, "kJ/mol", 0.0, 1000.0, "set", "Highest own energy of an element.";
     j_lo = -80.0, "kJ/mol", -1000.0, 0.0, "set", "Strongest pair binding (most negative pair energy).";
     j_hi = 30.0, "kJ/mol", -100.0, 1000.0, "set", "Most repulsive pair energy.";
-    ref_lo = -60.0, "kJ/mol", -1000.0, 0.0, "trial", "First tried -120: nearly every compound was food. Pool's own energy of an element, low end of its offset from the element's own energy.";
-    ref_hi = 20.0, "kJ/mol", -1000.0, 1000.0, "trial", "High end of that offset.";
+    ash_speed = 0.01, "speed factor", 0.0, 1.0, "set", "A reaction runs unaided at usual warmth (and is exhausted by the ash step) when warmth^2/(warmth^2+B^2) is at least this, i.e. a barrier under about ten times the warmth.";
+    vent_rate = 50.0, "mol/day", 0.0, 1e9, "trial", "Each vent releases this much of each reactant of the world's most energetic helped-only reaction per day.";
+    tissue_airy = 0.05, "0..1", 0.0, 1.0, "set", "Readiness of living tissue to go into the air (11.1 item 5): everything living smells of itself.";
+    tissue_return = 0.5, "share", 0.0, 1.0, "set", "Share of a tissue's build cost given back when another body breaks it down (11.1 item 3); the rest is heat.";
     barrier_hi = 200.0, "kJ/mol", 1.0, 2000.0, "set", "Highest extra barrier rolled for a reaction (uniform from 0).";
     warmth_lo = 8.0, "kJ/mol", 0.1, 100.0, "set", "Usual warmth of a world, low end of the roll (same scale as barriers).";
     warmth_hi = 14.0, "kJ/mol", 0.1, 100.0, "set", "Usual warmth, high end.";
@@ -64,14 +66,13 @@ settings! {
     build_other = 600.0, "kJ/kg", 0.0, 1e6, "trial", "Energy to build 1 kg of any other tissue.";
     store_density = 3000.0, "kJ/kg", 1.0, 1e6, "trial", "Free energy one kg of store tissue can hold.";
     store_base = 300.0, "kJ/kg", 0.0, 1e5, "trial", "First tried 200 (with resting cost 3.4): every small thing died in its first night; then 2000, more than store tissue itself. Free energy any kg of body can hold besides store tissue.";
-    water_cap = 0.5, "share of weight", 0.0, 5.0, "set", "Liquid a body can hold, as a share of its weight.";
+    water_cap = 0.5, "share of volume", 0.0, 5.0, "set", "Liquid a body can hold, as a share of its volume (11.2 item 11).";
     water_loss = 0.0005, "kg/(m2 h)", 0.0, 1.0, "trial", "First tried 0.002: thin leaves died of thirst within a week. Liquid lost per m2 of surface per hour out of the liquid.";
     rest_b = 0.3, "W/kg^0.75", 0.0, 100.0, "trial", "First tried 3.4 (warm-blooded animal): no thin leaf could pay for itself. Base resting cost b in b*weight^0.75.";
     upkeep_nerve = 4.0, "W/kg", 0.0, 1000.0, "set", "Upkeep of nerve tissue.";
     upkeep_mover = 2.0, "W/kg", 0.0, 1000.0, "set", "Upkeep of mover tissue.";
     upkeep_other = 0.5, "W/kg", 0.0, 1000.0, "set", "Upkeep of lining, cover, catcher, senses, sound-maker.";
     upkeep_cheap = 0.1, "W/kg", 0.0, 1000.0, "set", "Upkeep of frame and store.";
-    helper_upkeep = 0.0001, "W per unit", 0.0, 100.0, "trial", "First tried 0.02, then 0.001: a dozen helpers cost a 2 g body ten times its resting cost. Upkeep of one unit of helper.";
     helper_half = 1.0, "units", 0.001, 1000.0, "set", "Helper amount at which its effect is half (a/(a+a_half)).";
     wear = 0.0002, "1/h", 0.0, 1.0, "trial", "Upkeep of every tissue creeps up by this share per hour of age.";
     push_per_m2 = 200000.0, "N/m2", 0.0, 1e9, "set", "Push of a part per m2 of mover cross-section.";
@@ -91,7 +92,7 @@ settings! {
     heal = 0.002, "m/h", 0.0, 1.0, "trial", "Damage depth healed per hour (costs build energy of frame for the healed volume).";
     pool_buffer = 3.0, "x", 0.0, 100.0, "set", "A body keeps elements for this many times its own living mass; more is passed out as loose matter.";
     intake = 2.0, "m3 per m2 of lining surface per h", 0.0, 1e5, "trial", "Cell matter drawn in per hour per m2 of lining surface. Built first per m3 of lining volume (2000, then 20000): too slow for gram-scale bodies, then absurd for 4 cm ones.";
-    harsh_damage = 0.02, "m per (mol x harshness)", 0.0, 100.0, "trial", "Damage depth per mol of harsh matter taken in, times its harshness.";
+    harsh_damage = 0.5, "m per (mol x harshness)", 0.0, 100.0, "set", "Damage depth per mol of harsh matter taken in, times its harshness. Set by 11.1 item 6 (SPEC GAP 61 for the yardstick): one hourly mouthful (intake x 1e-3 m2 of lining) of ground holding a harshness-0.5 compound at the mean per-compound stock does 2 mm, a fifth of a 1 cm lining. First build: 0.02.";
     run_keep = 0.5, "share", 0.0, 1.0, "set", "Share of energy given off by a run reaction that the body keeps.";
     strike_eff = 0.25, "share", 0.01, 1.0, "set", "Share of spent energy that is delivered by a strike.";
     meeting_cost = 1.0, "x", 0.0, 100.0, "set", "Energy cost of a strike or push, in units of its delivered energy divided by strike_eff.";
@@ -106,9 +107,7 @@ settings! {
     others_size = 8.0, "entries", 0.0, 1000.0, "set", "Size of the table of others.";
     places_size = 8.0, "entries", 0.0, 1000.0, "set", "Size of the table of places.";
     decide_cost = 2.0, "kJ per kg nerve", 0.0, 1e6, "trial", "Energy of one decision per kg of nerve at depth 0.";
-    depth_mult = 3.0, "x", 1.0, 100.0, "set", "Each level of looking ahead multiplies the cost of a decision by this.";
     discount = 0.8, "", 0.0, 1.0, "set", "Discount of what looking ahead finds, per step.";
-    credit_fade = 0.5, "", 0.0, 1.0, "set", "Credit given to the act before, per step back (two steps).";
     calm_scale = 0.05, "D units", 1e-6, 1e6, "trial", "calm = max(0, 1 - worst weighted need / this).";
     watch_in = 0.01, "D units", 0.0, 10.0, "set", "Value given to a watched act whose actor took something in (mildly good).";
     watch_hurt = 0.05, "D units", 0.0, 10.0, "set", "Value given to a watched act whose actor was hurt (bad).";
@@ -120,8 +119,10 @@ settings! {
     tired_rest = 0.1, "1/h", 0.0, 10.0, "set", "Tiredness falls per hour of rest.";
     rest_hours = 3.0, "h", 1.0, 100.0, "set", "A rest act lasts this long unless something salient happens.";
     mate_like = 0.67, "share", 0.0, 1.0, "set", "Share of look features that must match for 'like me' (company) to count.";
+    water_use = 0.0002, "kg per kJ", 0.0, 1.0, "trial", "Liquid used per kJ of upkeep paid (11.2 item 11, lost by use).";
+    brood_rise = 0.02, "1/h", 0.0, 1.0, "set", "Brood pressure (ninth need) rises by this per hour while the store is above the breeding level.";
+    step_cost = 0.5, "x", 0.0, 100.0, "set", "Each imagined step adds this share of a decision's base nerve cost (11.3 item 17).";
     emit_cost = 0.1, "h of resting cost", 0.0, 100.0, "trial", "A signal costs this many hours of the body's resting cost. First tried a flat 0.1 kJ: small things that signalled at random starved.";
     feed_share = 0.05, "1/h", 0.0, 1.0, "set", "Share of the parent's spare energy given per hour to each young being fed.";
     // ---- world size ----
-    max_living = 2000.0, "count", 1.0, 1e6, "set", "Dish size: up to about 2000 living things (a birth beyond it fails; reported).";
 }

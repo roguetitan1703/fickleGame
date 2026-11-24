@@ -87,6 +87,24 @@ pub mod p {
     pub const SKETCHPART: u64 = 11;
 }
 
+/// Profiling counters (ns): physiology, perceive, choose, act, learn, field day, other step work.
+pub mod prof {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    pub static T: [AtomicU64; 10] = [const { AtomicU64::new(0) }; 10];
+    pub static ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    #[inline]
+    pub fn on() -> bool {
+        ON.load(Ordering::Relaxed)
+    }
+    #[inline]
+    pub fn add(k: usize, t: std::time::Instant) {
+        T[k].fetch_add(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
+    }
+    pub fn get(k: usize) -> u64 {
+        T[k].load(Ordering::Relaxed)
+    }
+}
+
 /// Cube root by a fixed number of Newton steps (no `pow`).
 pub fn cbrt(x: f64) -> f64 {
     if x <= 0.0 {

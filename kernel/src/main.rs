@@ -67,51 +67,6 @@ fn main() {
             if let Some(r) = &f.lf { println!("light-feeder recipe:\n{}", recipe::describe(r, &ch)); }
             if let Some(r) = &f.mover { println!("mover recipe:\n{}", recipe::describe(r, &ch)); }
         }
-        "debug-trial" => {
-            let w = arg(&args, "--world", 1u64);
-            let k = arg(&args, "--k", 0u64);
-            let ch = Chem::roll(w, &s);
-            let mut d = rng::Draw::new(w, k, 0, rng::p::SEED);
-            let len = 1 + d.below(24);
-            let r = seed::random_recipe(&mut d, &ch, len);
-            println!("{}", recipe::describe(&r, &ch));
-            let t = seed::trial(w, &s, &r, None, k);
-            println!("{:?}", t);
-        }
-        "debug-hand" => {
-            // a hand-made light-feeder, ONLY to test that the physics allows one; never a seed
-            let w = arg(&args, "--world", 1u64);
-            let ch = Chem::roll(w, &s);
-            let mut t = [0.0; chem::NT];
-            t[chem::T_CATCHER] = 0.4; t[chem::T_LINING] = 0.2; t[chem::T_FRAME] = 0.2; t[chem::T_STORE] = 0.2;
-            let mut r: recipe::Recipe = vec![recipe::Gene { mark: 1, ins: recipe::Ins::Part { parent: 0, mirror: false, len: 0.05, wid: 0.05, thick: 0.0005, edge: 0.0, joint: 0.0, tissue: t, incl: u16::MAX, incl_share: 0.0, start: 0.0, rate: 0.02 } }];
-            for c in 0..ch.nc {
-                if ch.uptake_gain(c) > 0.0 && (0..ch.ne).any(|e| ch.comp[c].count[e] > 0 && ch.living[e] > 0) {
-                    r.push(recipe::Gene { mark: 100 + c as u32, ins: recipe::Ins::Helper { kind: 0, target: c as u16, amount: 1.0, part: 0 } });
-                }
-            }
-            r.push(recipe::Gene { mark: 3, ins: recipe::Ins::Brood { level: 0.8, young_kg: 0.002, number: 2, feed_h: 0.0, mate: false } });
-            println!("{}", recipe::describe(&r, &ch));
-            let t = seed::trial(w, &s, &r, None, 0);
-            println!("{:?}", t);
-        }
-        "debug-hand-mover" => {
-            // a hand-made mover, ONLY to test that the physics allows one; never a seed
-            let w = arg(&args, "--world", 1u64);
-            let ch = Chem::roll(w, &s);
-            let mut t = [0.0; chem::NT];
-            t[chem::T_MOVER] = 0.3; t[chem::T_LINING] = 0.3; t[chem::T_SLIGHT] = 0.1; t[chem::T_FRAME] = 0.2; t[chem::T_NERVE] = 0.1;
-            let mut r: recipe::Recipe = vec![recipe::Gene { mark: 1, ins: recipe::Ins::Part { parent: 0, mirror: false, len: 0.06, wid: 0.04, thick: 0.02, edge: 0.0, joint: 0.5, tissue: t, incl: u16::MAX, incl_share: 0.0, start: 0.0, rate: 0.02 } }];
-            for tt in 0..chem::NT {
-                r.push(recipe::Gene { mark: 200 + tt as u32, ins: recipe::Ins::Helper { kind: 0, target: (ch.nc + tt) as u16, amount: 1.0, part: 0 } });
-            }
-            r.push(recipe::Gene { mark: 3, ins: recipe::Ins::Brood { level: 0.8, young_kg: 0.01, number: 2, feed_h: 0.0, mate: false } });
-            r.push(recipe::Gene { mark: 4, ins: recipe::Ins::Need { need: 0, comfort: 0.1, weight: 1.0 } });
-            r.push(recipe::Gene { mark: 5, ins: recipe::Ins::Habit { lr: 0.3, curiosity: 0.01, depth: 0, trust: 0.5, mate: 0 } });
-            println!("{}", recipe::describe(&r, &ch));
-            let t = seed::trial(w, &s, &r, Some(seed::default_food()), 0);
-            println!("{:?}", t);
-        }
         "run" => {
             let code = arg(&args, "--world", 1u64);
             let years = arg(&args, "--years", 10u64);
@@ -208,6 +163,26 @@ fn main() {
                 println!("{}/{}: both found in {} of {} worlds; light-feeder in {} (mean samples {:.0}); mover in {} (mean samples {:.0})", ne, nc, both, codes, lf, mean_l, mv, mean_m);
             }
         }
+        "profile" => {
+            let code = arg(&args, "--world", 4u64);
+            let secs = arg(&args, "--seconds", 600u64);
+            let mut w = match sim::build(code, &s) { Some(w) => w, None => { println!("no seeds"); return; } };
+            crate::rng::prof::ON.store(true, std::sync::atomic::Ordering::Relaxed);
+            let t0 = std::time::Instant::now();
+            let mut hours = 0u64;
+            let mut lh = 0u64;
+            while t0.elapsed().as_secs() < secs {
+                lh += proofs::living(&w) as u64;
+                w.step();
+                hours += 1;
+            }
+            let tot = t0.elapsed().as_nanos() as f64;
+            let g = |k| crate::rng::prof::get(k) as f64;
+            println!("world {}: {} simulated hours, {} living-hours, {:.0} ns per living thing per hour in all", code, hours, lh, tot / lh as f64);
+            println!("  physiology {:.0}%, perceive {:.0}%, rest of mind for things with mover or nerve {:.0}% (perceive included), mind for things with neither {:.0}%, field day {:.0}%, other {:.0}%",
+                100.0 * g(0) / tot, 100.0 * g(1) / tot, 100.0 * g(7) / tot, 100.0 * g(6) / tot, 100.0 * g(5) / tot, 100.0 * (tot - g(0) - g(6) - g(7) - g(5)) / tot);
+            println!("  living-hours of things with no mover and no nerve: {:.0}%; their cost {:.0} ns per hour each (physiology share not split)", 100.0 * g(8) / (g(8) + g(9)).max(1.0), g(6) / g(8).max(1.0));
+        }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {
                 println!("| {} | {} | {} | {}..{} | {} | {} |", n, v, u, lo, hi, how, say);
@@ -283,7 +258,13 @@ pub fn roll(world: u64, s: &Settings) {
     let fl: Vec<String> = (0..ch.nc).filter(|&c| ch.comp[c].flammable).map(|c| ch.comp_name(c)).collect();
     println!("\nFlammable: {}", if fl.is_empty() { "nothing".to_string() } else { fl.join(", ") });
     let (t, r) = ch.incomes();
-    println!("Energy incomes on offer: {} by taking up, {} by running a reaction", t.len(), r.len());
+    println!("Energy incomes on offer: {} by taking up (must be 0), {} helped-only reactions by running", t.len(), r.len());
+    println!("Ash step: {} of {} reactions ran unaided; released {:.3e} kJ ({:.4} of |stored|)", ch.unaided.len(), ch.reac.len(), ch.ash_released, ch.ash_released / ch.stored_before.abs().max(1e-9));
+    if let Some(v) = ch.vent {
+        let l: Vec<String> = ch.reac[v].left.iter().map(|&c| ch.comp_name(c)).collect();
+        println!("Vents release: {} (reaction gives {:.1}, barrier {:.1})", l.join(" + "), ch.reac[v].q, ch.reac[v].b);
+    }
+    println!("Living matter smells of class {}", ch.living_smell);
 }
 
 pub struct RollStats {
@@ -295,6 +276,10 @@ pub struct RollStats {
     pub none: f64,
     pub biggest: f64,
     pub incomes: usize,
+    pub unaided_share: f64,
+    pub ash_share: f64,
+    pub helped_left: usize,
+    pub airy: bool,
 }
 
 pub fn roll_stats(ch: &Chem, s: &Settings) -> RollStats {
@@ -309,18 +294,36 @@ pub fn roll_stats(ch: &Chem, s: &Settings) -> RollStats {
     };
     let (none, biggest) = ch.graph_stats();
     let (t, r) = ch.incomes();
-    RollStats { exo, reac: ch.reac.len(), hspread: var.sqrt(), fast, liquid: ch.liquid.is_some(), none, biggest, incomes: t.len() + r.len() }
+    let airy = (0..ch.nc).any(|c| ch.comp[c].bulk.volatile >= s.volatile_air && ch.comp[c].start > 0.0);
+    RollStats {
+        exo,
+        reac: ch.reac.len(),
+        hspread: var.sqrt(),
+        fast,
+        liquid: ch.liquid.is_some(),
+        none,
+        biggest,
+        incomes: t.len() + r.len(),
+        unaided_share: ch.unaided_share,
+        ash_share: if ch.stored_before != 0.0 { ch.ash_released / ch.stored_before.abs() } else { 0.0 },
+        helped_left: r.len(),
+        airy,
+    }
 }
 
 pub fn survey(n: u64, s: &Settings, sweep: bool) {
     println!("Roll survey, {} worlds at {} elements / {} compounds", n, s.elements, s.compounds);
-    println!("world  reactions  energy-giving  H-spread  fast-share  liquid  incomes");
+    println!("world  reactions  energy-giving  H-spread  fast-share  unaided-before-ash  ash-released/|stored|  helped-only-left  liquid  airy");
     let mut acc = (0.0, 0.0, 0.0, 0.0, 0usize, 0.0);
+    let mut acc2 = (0.0, 0.0, 0usize);
     let mut exos = vec![];
     for w in 1..=n {
         let ch = Chem::roll(w, s);
         let st = roll_stats(&ch, s);
-        println!("{:5}  {:9}  {:13}  {:8.1}  {:10.2}  {:6}  {:7}", w, st.reac, st.exo, st.hspread, st.fast, if st.liquid { "yes" } else { "no" }, st.incomes);
+        println!("{:5}  {:9}  {:13}  {:8.1}  {:10.2}  {:18.2}  {:21.4}  {:16}  {:6}  {}", w, st.reac, st.exo, st.hspread, st.fast, st.unaided_share, st.ash_share, st.helped_left, if st.liquid { "yes" } else { "no" }, if st.airy { "yes" } else { "no" });
+        acc2.0 += st.unaided_share;
+        acc2.1 += st.ash_share;
+        acc2.2 += st.airy as usize;
         acc.0 += st.reac as f64;
         acc.1 += st.exo as f64;
         acc.2 += st.hspread;
@@ -335,6 +338,7 @@ pub fn survey(n: u64, s: &Settings, sweep: bool) {
         "\nSummary: mean reactions {:.1}, mean energy-giving {:.1} (median {}, none in {} worlds), mean H spread {:.1}, mean share fast at usual warmth {:.2}, worlds with a liquid {} of {}, mean energy incomes {:.1}",
         acc.0 / nf, acc.1 / nf, exos[exos.len() / 2], exos.iter().filter(|&&x| x == 0).count(), acc.2 / nf, acc.3 / nf, acc.4, n, acc.5 / nf
     );
+    println!("Mean share of reactions fast enough to run unaided (before the ash step) {:.3}; mean energy released by the ash step as a share of the field's |stored energy| {:.4}; mean helped-only energy-giving reactions left (incl. vented) {:.1}; worlds with at least one airy compound {} of {}", acc2.0 / nf, acc2.1 / nf, acc.5 / nf, acc2.2, n);
     if sweep {
         sweep_table(s);
     }

@@ -90,6 +90,12 @@ pub struct Chem {
     pub living_kg_per_mol: f64,
     pub leftover: Vec<f64>, // atoms per element not in any compound at the start (loose matter)
     pub air_common: Vec<usize>,
+    pub unaided: Vec<usize>,
+    pub unaided_share: f64,
+    pub stored_before: f64,
+    pub ash_released: f64,
+    pub vent: Option<usize>,
+    pub living_smell: u8,
 }
 
 fn energy(c: &[u8], el: &[Element], j: &[Vec<f64>]) -> f64 {
@@ -166,7 +172,7 @@ impl Chem {
             el.push(Element {
                 h,
                 share: d.range(0.2, 1.0),
-                refe: h + d.range(s.ref_lo, s.ref_hi),
+                refe: h, // set below from the compounds (11.1 item 3)
                 density: d.range(300.0, 5000.0),
                 hardness: d.range(1e4, 2e7), // tune: uniform; atom-weighted means of decades were all set by the hardest element
                 sticky: d.f() * d.f(),
@@ -210,6 +216,20 @@ impl Chem {
         // SPEC GAP 3: when the counts make "every element in at least three compounds" impossible
         // (few compounds, many elements) the roll keeps the best it reached and goes on.
         let living = roll_makeup(&mut d, ne, &cover, false);
+        // 11.1 item 3: an element's pool energy is the highest energy per atom of any compound
+        // holding it, so taking up a compound never gives energy.
+        for e in 0..ne {
+            let mut best = f64::MIN;
+            for c in makeups.iter() {
+                if c[e] > 0 {
+                    let atoms: f64 = c.iter().map(|&x| x as f64).sum();
+                    best = best.max(energy(c, &el, &j) / atoms);
+                }
+            }
+            if best > f64::MIN {
+                el[e].refe = best;
+            }
+        }
         let mut comp = Vec::new();
         for c in makeups {
             let atoms: u32 = c.iter().map(|&x| x as u32).sum();
@@ -256,15 +276,6 @@ impl Chem {
                 leftover[e] += alloc[c][e] - amt * comp[c].count[e] as f64;
             }
         }
-        // the world's liquid
-        let mut liquid = None;
-        let mut best = 0.0;
-        for (i, c) in comp.iter().enumerate() {
-            if c.bulk.melt < warmth && c.bulk.volatile < s.liquid_volatile_max && c.start > best {
-                best = c.start;
-                liquid = Some(i);
-            }
-        }
         // reactions, found by listing
         let mut sides: BTreeMap<Vec<u16>, Vec<Vec<usize>>> = BTreeMap::new();
         for a in 0..nc {
@@ -294,6 +305,54 @@ impl Chem {
                 }
             }
         }
+        // 11.1 item 2: the ground is ash. Every energy-giving reaction fast enough to run unaided
+        // at usual warmth (speed factor >= ash_speed) is run to exhaustion on the dish's stocks.
+        let unaided: Vec<usize> = (0..reac.len()).filter(|&r| reac[r].q > 0.0 && Chem::speed(warmth, reac[r].b) >= s.ash_speed).collect();
+        let unaided_share = if reac.is_empty() { 0.0 } else { unaided.len() as f64 / reac.len() as f64 };
+        let stored_before: f64 = comp.iter().map(|c| c.start * c.h).sum();
+        let mut released = 0.0;
+        let mut order = unaided.clone();
+        order.sort_by(|&a, &b| reac[b].q.partial_cmp(&reac[a].q).unwrap().then(a.cmp(&b)));
+        for _pass in 0..1000 {
+            let mut changed = false;
+            for &r in &order {
+                let mut x = f64::MAX;
+                for (k, &c) in reac[r].left.iter().enumerate() {
+                    let need = if k == 1 && reac[r].left[0] == c { 2.0 } else { 1.0 };
+                    x = x.min(comp[c].start / need);
+                }
+                if x > 1e-9 {
+                    for &c in reac[r].left.iter() {
+                        comp[c].start -= x;
+                    }
+                    for &c in reac[r].right.iter() {
+                        comp[c].start += x;
+                    }
+                    released += x * reac[r].q;
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        for c in comp.iter_mut() {
+            if c.start < 1e-9 {
+                c.start = 0.0;
+            }
+        }
+        // the world's liquid
+        let mut liquid = None;
+        let mut best = 0.0;
+        for (i, c) in comp.iter().enumerate() {
+            if c.bulk.melt < warmth && c.bulk.volatile < s.liquid_volatile_max && c.start > best {
+                best = c.start;
+                liquid = Some(i);
+            }
+        }
+        // 11.1 item 4: vents release the reactants of the most energetic helped-only reaction
+        let vent = (0..reac.len()).filter(|&r| reac[r].q > 0.0 && !unaided.contains(&r)).max_by(|&a, &b| reac[a].q.partial_cmp(&reac[b].q).unwrap().then(b.cmp(&a)));
+        let living_smell = 1 + d.below(7) as u8;
         let living_bulk = bulk_of(&living, &el);
         let living_ref: f64 = living.iter().enumerate().map(|(e, &k)| k as f64 * el[e].refe).sum();
         let la: u32 = living.iter().map(|&x| x as u32).sum();
@@ -312,6 +371,12 @@ impl Chem {
             living_kg_per_mol: la as f64 * s.atom_kg,
             leftover,
             air_common: vec![],
+            unaided,
+            unaided_share,
+            stored_before,
+            ash_released: released,
+            vent,
+            living_smell,
         };
         // common air compounds and flammability
         let mut air: Vec<usize> = (0..nc).filter(|&c| ch.comp[c].bulk.volatile >= s.volatile_air && ch.comp[c].start > 0.0).collect();
@@ -345,12 +410,14 @@ impl Chem {
         self.comp[c].h - self.comp[c].refe
     }
 
-    /// Energy incomes usable by the starting stocks: compounds with H-ref>0, and energy-giving
-    /// reactions whose reactants all exist at the start.
+    /// Energy incomes usable by the starting stocks (after the ash step, with the vents):
+    /// helped-only energy-giving reactions whose reactants all exist or are vented. Taking up
+    /// never gives energy (11.1 item 3), so the first list is empty by construction.
     pub fn incomes(&self) -> (Vec<usize>, Vec<usize>) {
-        let take: Vec<usize> = (0..self.nc).filter(|&c| self.comp[c].start > 0.0 && self.uptake_gain(c) > 0.0).collect();
+        let take: Vec<usize> = (0..self.nc).filter(|&c| self.comp[c].start > 0.0 && self.uptake_gain(c) > 1e-9).collect();
+        let vented: Vec<usize> = self.vent.map(|v| self.reac[v].left.clone()).unwrap_or_default();
         let run: Vec<usize> = (0..self.reac.len())
-            .filter(|&r| self.reac[r].q > 0.0 && self.reac[r].left.iter().all(|&c| self.comp[c].start > 0.0))
+            .filter(|&r| self.reac[r].q > 0.0 && !self.unaided.contains(&r) && self.reac[r].left.iter().all(|&c| self.comp[c].start > 0.0 || vented.contains(&c)))
             .collect();
         (take, run)
     }

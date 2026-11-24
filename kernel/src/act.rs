@@ -206,54 +206,56 @@ impl World {
         }
     }
 
-    /// Expected change in D for a key: own entry, or the most similar part's at half trust.
-    fn expect(&self, i: usize, life: &Life, key: &Key, part: usize) -> (f64, f64, u8, u32, Option<f64>) {
-        if let Some(k) = life.pic.find(key) {
-            let e = &life.pic.entries[k];
-            return (e.value, e.tries, e.usual_change(), e.revealed, None);
+    /// Marks of this body's parts most like part k (for borrowing at half trust).
+    fn alt_marks(&self, i: usize, life: &Life, k: usize) -> Vec<u32> {
+        if k == NOPART || k >= life.pr.parts.len() {
+            return vec![];
         }
-        if key.part != 0 && part != NOPART && part < life.pr.parts.len() {
-            for &sim in &life.pr.parts[part].similar {
-                let mk = self.things[i].parts[sim].mark;
-                if mk == key.part {
-                    continue;
-                }
-                let k2 = Key { part: mk, ..*key };
-                if let Some(k) = life.pic.find(&k2) {
-                    let e = &life.pic.entries[k];
-                    return (0.5 * e.value, 0.0, e.usual_change(), e.revealed, Some(0.5 * e.value));
-                }
-            }
-        }
-        (0.0, 0.0, W_NOTHING, 0, None)
+        let mk = self.things[i].parts[k].mark;
+        life.pr.parts[k].similar.iter().map(|&j| self.things[i].parts[j].mark).filter(|&m| m != mk).collect()
     }
 
-    /// Best score reachable from a predicted state, by running the picture forward.
-    fn ahead(pic: &Picture, held: u32, avail: &[u32], worst: u8, depth: u8, disc: f64) -> f64 {
-        if depth == 0 {
-            return 0.0;
+    /// Change in D if each need level moved by dl, from the levels now (11.3 item 14).
+    pub fn delta_d(plan: &crate::recipe::Plan, lv: &[f64; NN], dl: &[f64; NN]) -> f64 {
+        let mut d = 0.0;
+        for k in 0..NN {
+            let (c, w) = plan.needs[k];
+            let g0 = (lv[k] - c).max(0.0);
+            let g1 = (lv[k] + dl[k] - c).max(0.0);
+            d += w * (g1 * g1 - g0 * g0);
         }
-        let mut best = 0.0f64; // SPEC GAP 26: doing nothing more scores 0
-        for e in &pic.entries {
-            if e.key.held != held || e.key.worst != worst || !is_meeting(e.key.act) {
+        d
+    }
+
+    /// Value of an option without curiosity: the D-fall the picture predicts, plus onward value.
+    fn value_of(&self, life: &Life, ix: &[(u64, u16)], lv: &[f64; NN], ks: &[Key; 4], alt: &[u32]) -> (f64, Pred) {
+        let p = life.pic.predict_ix(ix, ks, alt);
+        (-World::delta_d(&life.plan, lv, &p.dl) + p.onward, p)
+    }
+
+    /// Best value among meeting options on the given targets, holding `held` (for chains).
+    fn best_known(&self, i: usize, life: &Life, lv: &[f64; NN], held: u32, avail: &[u32]) -> f64 {
+        let ix = life.pic.index();
+        let mut best = 0.0f64; // SPEC GAP 26: doing nothing more is worth 0
+        for (k, p) in self.things[i].parts.iter().enumerate() {
+            if k >= life.pr.parts.len() || !life.pr.parts[k].present {
                 continue;
             }
-            if !avail.contains(&e.key.target) {
-                continue;
-            }
-            let mut s = -e.value;
-            let ch = e.usual_change();
-            if depth > 1 {
-                if let Some((h2, a2)) = World::predict(held, avail, e.key.target, ch, e.revealed) {
-                    s += disc * World::ahead(pic, h2, &a2, worst, depth - 1, disc);
+            for &t in avail {
+                for a in [A_STRIKE, A_GRIP, A_TAKEIN] {
+                    let ks = keys(a, p.mark, t, held);
+                    if life.pic.find_in(&ix, &ks[0]).is_none() && life.pic.find_in(&ix, &ks[1]).is_none() && life.pic.find_in(&ix, &ks[2]).is_none() {
+                        continue;
+                    }
+                    let (v, _) = self.value_of(life, &ix, lv, &ks, &[]);
+                    best = best.max(v);
                 }
             }
-            best = best.max(s);
         }
         best
     }
 
-    fn predict(held: u32, avail: &[u32], target: u32, change: u8, revealed: u32) -> Option<(u32, Vec<u32>)> {
+    fn predict_state(held: u32, avail: &[u32], target: u32, change: u8, revealed: u32) -> Option<(u32, Vec<u32>)> {
         let mut a: Vec<u32> = avail.to_vec();
         let rm = |a: &mut Vec<u32>, t: u32| {
             if let Some(k) = a.iter().position(|&x| x == t) {
@@ -266,11 +268,9 @@ impl World {
                 Some((held, a))
             }
             W_OPENED => {
-                rm(&mut a, target);
                 if revealed != 0 {
                     a.push(revealed);
                 }
-                a.push(target);
                 Some((held, a))
             }
             W_HELD => {
@@ -287,10 +287,31 @@ impl World {
         }
     }
 
-    /// SPEC GAP 50: a meeting or a signal lasts one hour, a rest `rest_hours`, a move up to
-    /// `move_hours_max` or until arrival; only being hurt counts as a salient change that cuts an
-    /// act short.
+    pub fn levels(&self, life: &Life, parts: &[Part]) -> [f64; NN] {
+        let mut lv = self.needs(life);
+        let mut dmg: f64 = 0.0;
+        for p in parts {
+            if p.thick > 0.0 && p.tissue_kg() > 0.0 {
+                dmg = dmg.max(p.damage / p.thick);
+            }
+        }
+        lv[4] = dmg;
+        lv
+    }
+
     pub fn mind_hour(&mut self, i: usize, life: &mut Life) {
+        // 11.4 item 21: a thing with no mover and no nerve makes no decisions. SPEC GAP 57: it
+        // takes in from its own cell with each lined part every hour (the only meeting it can
+        // make in place), with no choosing and no learning.
+        if life.pr.mover_kg <= 0.0 && life.pr.nerve_kg <= 0.0 {
+            let c = self.f.idx(self.things[i].x, self.things[i].y);
+            for k in 0..life.pr.parts.len() {
+                if life.pr.parts[k].present && life.pr.parts[k].lining_area > 0.0 {
+                    self.meet(i, life, A_TAKEIN, k, Tgt::Cell(c), 0);
+                }
+            }
+            return;
+        }
         if life.hurt_now {
             life.hurt_now = false;
             if let Some(c) = life.cur.as_mut() {
@@ -319,14 +340,18 @@ impl World {
     }
 
     fn decide(&mut self, i: usize, life: &mut Life) {
+        let t0 = std::time::Instant::now();
         self.perceive(i, life);
-        let (d, worst, wv) = self.discomfort(life, &self.things[i].parts);
+        if crate::rng::prof::on() {
+            crate::rng::prof::add(1, t0);
+        }
+        let lv = self.levels(life, &self.things[i].parts);
+        let (d, _, wv) = self.discomfort(life, &self.things[i].parts);
         let calm = (1.0 - wv / self.s.calm_scale).max(0.0);
         let held = self.held_fb(i, life);
         let hab = life.plan.habit.clone();
         let mut opts: Vec<Opt> = Vec::new();
         let moving = life.pr.v_ground > 0.0 || life.pr.v_liquid > 0.0 || life.pr.v_air > 0.0;
-        // distinct marks of present parts
         let mut marks: Vec<(usize, u32)> = Vec::new();
         for (k, p) in self.things[i].parts.iter().enumerate() {
             if life.pr.parts[k].present && !marks.iter().any(|m| m.1 == p.mark) {
@@ -359,82 +384,109 @@ impl World {
         }
         opts.push(Opt { act: A_REST, part: NOPART, mark: 0, tgt: Tgt::None, tfb: 0 });
         if moving {
+            opts.push(Opt { act: A_MOVEON, part: NOPART, mark: 0, tgt: Tgt::None, tfb: 0 });
             for r in life.places.rows.iter() {
                 opts.push(Opt { act: A_PLACE, part: NOPART, mark: 0, tgt: Tgt::Place(r.0), tfb: r.3 });
             }
         }
         // signals (SPEC GAP 27: colour by exposing a part needs nothing; smell needs an airy inclusion)
         let airy = self.things[i].parts.iter().any(|p| p.comp.iter().any(|&(c, m)| m > 0.0 && self.ch.comp[c].bulk.volatile >= self.s.volatile_air));
-        for ch in 0..3u8 {
-            let ok = match ch {
+        for chn in 0..3u8 {
+            let ok = match chn {
                 0 => life.pr.soundmaker > 0.0,
                 1 => true,
                 _ => airy,
             };
             if ok {
                 for pat in 0..8u8 {
-                    opts.push(Opt { act: A_EMIT + ch * 8 + pat, part: NOPART, mark: 0, tgt: Tgt::None, tfb: 0 });
+                    opts.push(Opt { act: A_EMIT + chn * 8 + pat, part: NOPART, mark: 0, tgt: Tgt::None, tfb: 0 });
                 }
             }
         }
         let avail: Vec<u32> = life.seen.iter().map(|s| s.fb).collect();
-        let mut cache: Vec<((u8, u32, u32), f64)> = Vec::new();
-        let mut best = 0usize;
-        let mut bs = f64::MIN;
-        let mut bb: Option<f64> = None;
+        let ix = life.pic.index();
+        let mut scored: Vec<(f64, f64, usize, Pred)> = Vec::with_capacity(opts.len()); // score, value, opt, pred
+        let mut best_value = f64::MIN;
         for (oi, o) in opts.iter().enumerate() {
-            let key = Key { act: o.act, part: o.mark, target: o.tfb, held, worst };
-            let (v, tries, chg, rev, borrowed) = self.expect(i, life, &key, o.part);
-            let mut sc = -v + hab.curiosity * calm / (1.0 + tries);
-            if hab.depth > 0 && is_meeting(o.act) {
-                if let Some((h2, a2)) = World::predict(held, &avail, o.tfb, chg, rev) {
-                    let ck = (chg, o.tfb, rev);
-                    let la = match cache.iter().find(|c| c.0 == ck) {
-                        Some(c) => c.1,
-                        None => {
-                            let x = World::ahead(&life.pic, h2, &a2, worst, hab.depth, self.s.discount);
-                            cache.push((ck, x));
-                            x
-                        }
-                    };
-                    sc += self.s.discount * la;
+            let held_k = if is_meeting(o.act) || o.act == A_RELEASE { held } else { 0 };
+            let ks = keys(o.act, o.mark, o.tfb, held_k);
+            let alt = self.alt_marks(i, life, o.part);
+            let (v, p) = self.value_of(life, &ix, &lv, &ks, &alt);
+            best_value = best_value.max(v);
+            let mut sc = v + hab.curiosity * calm / (1.0 + p.tries0);
+            sc += (h4(self.code, self.things[i].id, self.tick, p::TIE * 100 + oi as u64) >> 40) as f64 * 1e-18;
+            scored.push((sc, v, oi, p));
+        }
+        // 11.3 item 16: the act just finished takes on a discounted share of the best value known
+        // in the situation that resulted.
+        if let Some((ks, r)) = life.pending_onward.take() {
+            let target = self.s.discount * best_value.max(0.0);
+            for k in ks.iter() {
+                if let Some(x) = life.pic.find(k) {
+                    let e = &mut life.pic.entries[x];
+                    e.onward += (r * (target - e.onward as f64)) as f32;
                 }
             }
-            sc += (h4(self.code, self.things[i].id, self.tick, p::TIE * 100 + oi as u64) >> 40) as f64 * 1e-18;
-            if sc > bs {
-                bs = sc;
-                best = oi;
-                bb = borrowed;
+        }
+        // 11.3 item 17: looking ahead is a budget of imagined steps, spent on the best options
+        // whose entries predict a change in the world. SPEC GAP 58: an imagined step replaces the
+        // option's onward value by the discounted best value at the predicted state, if higher;
+        // each step costs step_cost x nerve weight.
+        let mut spent = 0u8;
+        if hab.budget > 0 {
+            let mut order: Vec<usize> = (0..scored.len()).collect();
+            order.sort_by(|&a, &b| scored[b].0.partial_cmp(&scored[a].0).unwrap().then(a.cmp(&b)));
+            for &k in order.iter() {
+                if spent >= hab.budget {
+                    break;
+                }
+                let o = &opts[scored[k].2];
+                if !is_meeting(o.act) {
+                    continue;
+                }
+                let p = scored[k].3.clone();
+                if let Some((h2, a2)) = World::predict_state(held, &avail, o.tfb, p.change, p.revealed) {
+                    spent += 1;
+                    let nb = self.s.discount * self.best_known(i, life, &lv, h2, &a2);
+                    if nb > p.onward {
+                        scored[k].0 += nb - p.onward;
+                    }
+                }
             }
         }
-        // a decision costs food in proportion to nerve, multiplied per level of looking ahead
-        let mut mult = 1.0;
-        for _ in 0..hab.depth {
-            mult *= self.s.depth_mult;
+        let mut best = 0usize;
+        let mut bs = f64::MIN;
+        for (k, x) in scored.iter().enumerate() {
+            if x.0 > bs {
+                bs = x.0;
+                best = k;
+            }
         }
-        let cost = (self.s.decide_cost * life.pr.nerve_kg * mult).min(life.e.max(0.0));
+        let cost = (self.s.decide_cost * life.pr.nerve_kg * (1.0 + self.s.step_cost * spent as f64)).min(life.e.max(0.0));
         life.e -= cost;
         self.heat_out += cost;
-        let o = &opts[best];
+        let o = &opts[scored[best].2];
         let hours = match o.act {
-            A_TOWARD | A_AWAY | A_ALONG | A_PLACE => self.s.move_hours_max,
+            A_TOWARD | A_AWAY | A_ALONG | A_PLACE | A_MOVEON => self.s.move_hours_max,
             A_REST => self.s.rest_hours,
             _ => 1.0,
         };
+        let held_k = if is_meeting(o.act) || o.act == A_RELEASE { held } else { 0 };
         life.cur = Some(Cur {
             act: o.act,
             part: o.part,
             tgt: o.tgt,
-            key: Key { act: o.act, part: o.mark, target: o.tfb, held, worst },
+            key: Key { act: o.act, part: o.mark, target: o.tfb, held: held_k, grain: 0 },
             d_before: d,
+            lv_before: lv,
+            pred_dd: -scored[best].1 + scored[best].3.onward,
             hours_left: hours,
-            borrowed: bb,
             interrupted: false,
             change: W_NOTHING,
             revealed: 0,
             tfb: o.tfb,
         });
-        let a = (o.act as usize).min(9);
+        let a = (o.act as usize).min(10);
         self.ys.acts[a] += 1;
     }
 
@@ -532,6 +584,63 @@ impl World {
                     }
                 }
             }
+            A_MOVEON => {
+                // 11.3 item 13: keep going, with drift. SPEC GAP 60: the drift is a sideways
+                // nudge of up to a quarter of the heading per hour; with no heading, a direction
+                // is drawn from the hash.
+                let (x, y) = (self.things[i].x, self.things[i].y);
+                let mut d = crate::rng::Draw::new(self.code, self.things[i].id, self.tick, p::MEET * 3);
+                let (mut hx, mut hy) = life.heading;
+                if hx * hx + hy * hy < 1e-12 {
+                    loop {
+                        let a = d.range(-1.0, 1.0);
+                        let b = d.range(-1.0, 1.0);
+                        if a * a + b * b > 1e-6 && a * a + b * b <= 1.0 {
+                            hx = a;
+                            hy = b;
+                            break;
+                        }
+                    }
+                }
+                let side = d.range(-0.25, 0.25);
+                let (nx0, ny0) = (hx - side * hy, hy + side * hx);
+                let n = (nx0 * nx0 + ny0 * ny0).sqrt().max(1e-12);
+                hx = nx0 / n;
+                hy = ny0 / n;
+                let cell = self.f.idx(x, y);
+                let pr = &life.pr;
+                let mut v = if self.f.pond[cell] { if pr.v_liquid > 0.0 { pr.v_liquid } else if pr.sinks { pr.v_ground } else { 0.0 } } else { pr.v_ground };
+                let flying = pr.v_air > v;
+                if flying {
+                    v = pr.v_air;
+                }
+                if v > 0.0 {
+                    let size = self.size_m() - 0.01;
+                    let want = v * 3600.0;
+                    let nx = (x + hx * want).max(0.0).min(size);
+                    let ny = (y + hy * want).max(0.0).min(size);
+                    // at the edge of the dish the heading turns back
+                    if nx <= 0.0 || nx >= size {
+                        hx = -hx;
+                    }
+                    if ny <= 0.0 || ny >= size {
+                        hy = -hy;
+                    }
+                    let moved = ((nx - x) * (nx - x) + (ny - y) * (ny - y)).sqrt();
+                    let secs = moved / v;
+                    let pneed = if flying || self.f.pond[cell] { pr.power } else { (pr.drag * pr.mass * self.s.pull * v).min(pr.power) };
+                    let cost = (pneed * secs / 1000.0).min(life.e.max(0.0));
+                    life.e -= cost;
+                    self.heat_out += cost;
+                    life.tired += self.s.tired_rate * pneed / pr.mass.max(1e-9) * secs / 3600.0;
+                    self.f.compaction[cell] += (pr.mass * moved) as f32;
+                    self.things[i].x = nx;
+                    self.things[i].y = ny;
+                    self.things[i].vx = nx - x;
+                    self.things[i].vy = ny - y;
+                }
+                life.heading = (hx, hy);
+            }
             A_REST => {
                 life.tired = (life.tired - self.s.tired_rest).max(0.0);
             }
@@ -575,48 +684,45 @@ impl World {
             Some(c) => c,
             None => return,
         };
+        let lv = self.levels(life, &self.things[i].parts);
         let (d_after, _, wv) = self.discomfort(life, &self.things[i].parts);
         let dd = d_after - cur.d_before;
+        let mut dl = [0.0f64; NN];
+        for k in 0..NN {
+            dl[k] = lv[k] - cur.lv_before[k];
+        }
         let tick = self.tick;
         let lr = life.plan.habit.lr;
-        let mut rate_used = 0.0;
+        let ks = keys(cur.key.act, cur.key.part, cur.key.target, cur.key.held);
         let mut was_new = false;
-        if let Some(k) = life.pic.slot(cur.key, tick) {
-            let e = &mut life.pic.entries[k];
-            if e.tries == 0.0 && !e.watched && !e.sketch {
-                was_new = true;
-                if let Some(b) = cur.borrowed {
-                    e.value = b;
-                    e.conf = 0.5;
+        let mut rate0 = 0.0;
+        // 11.3 item 15: each experience updates the entry at all four grains
+        for (g, k) in ks.iter().enumerate() {
+            if let Some(x) = life.pic.slot(*k, tick) {
+                let e = &mut life.pic.entries[x];
+                if g == 0 && e.tries == 0.0 && !e.watched && !e.sketch {
+                    was_new = true;
+                }
+                let surprise = if e.var > 0.0 { ((dd - cur.pred_dd).abs() / e.var as f64).min(10.0) } else { 0.0 };
+                let r = (lr.max(1.0 / (e.tries as f64 + 1.0)) * (1.0 + surprise)).min(1.0); // SPEC GAP 30
+                for n in 0..NN {
+                    e.dl[n] += (r * (dl[n] - e.dl[n] as f64)) as f32;
+                }
+                e.var += (r * ((dd - cur.pred_dd).abs() - e.var as f64)) as f32;
+                e.tries += 1.0;
+                e.change[cur.change as usize] += 1.0;
+                if cur.change == W_OPENED && cur.revealed != 0 {
+                    e.revealed = cur.revealed;
+                }
+                e.last = tick;
+                e.conf = (e.conf + 0.1).min(1.0);
+                if g == 0 {
+                    rate0 = r;
                 }
             }
-            let surprise = if e.var > 0.0 { ((dd - e.value).abs() / e.var).min(10.0) } else { 0.0 };
-            let r = (lr.max(1.0 / (e.tries + 1.0)) * (1.0 + surprise)).min(1.0); // SPEC GAP 30
-            let old = e.value;
-            e.value += r * (dd - e.value);
-            e.var += r * ((dd - old).abs() - e.var);
-            e.tries += 1.0;
-            e.change[cur.change as usize] += 1.0;
-            if cur.change == W_OPENED && cur.revealed != 0 {
-                e.revealed = cur.revealed;
-            }
-            e.last = tick;
-            e.conf = (e.conf + 0.1).min(1.0);
-            rate_used = r;
         }
-        // credit, fading, to the two acts before (SPEC GAP 31: an added share of this change)
-        let fade = self.s.credit_fade;
-        let mut f = fade;
-        for k in 0..2 {
-            if let Some((key, r)) = life.recent[k] {
-                if let Some(x) = life.pic.find(&key) {
-                    life.pic.entries[x].value += r * f * dd;
-                }
-            }
-            f *= fade;
-        }
-        life.recent[1] = life.recent[0];
-        life.recent[0] = Some((cur.key, rate_used));
+        // onward value is filled in at the next decision, from what is known then (item 16)
+        life.pending_onward = Some((ks, rate0));
         if was_new {
             life.unfam = (life.unfam - self.s.unfam_drop).max(0.0);
         }
@@ -643,7 +749,8 @@ impl World {
             life.meets += 1;
             let mover = is_mover(&life.pr);
             if mover && life.meet_fell.len() < 4000 {
-                life.meet_fell.push((life.age as f32, dd < 0.0));
+                // 11.4 item 23: with the needs' level at the time (weighted worst need, bucketed)
+                life.meet_fell.push((life.age as f32, dd < 0.0, crate::proofs::level_bucket(cur.d_before)));
             }
             let rec = MeetRec {
                 tick,
@@ -747,7 +854,7 @@ impl World {
             let c = self.f.idx(x, y);
             self.f.loosened[c] += 1.0;
         }
-        self.watch(i, life, act, k, tfb, out.0);
+        self.watch(i, life, act, k, tfb, out.0, out.1);
         out
     }
 
@@ -1117,7 +1224,10 @@ impl World {
             for e in 0..ch_ne {
                 life.pool[e] += mol * self.ch.living[e] as f64;
             }
-            let g = kg * build_cost(&self.s, t);
+            // 11.1 item 3: breaking down tissue gives back a share of its build cost; the rest is heat
+            let full = kg * build_cost(&self.s, t);
+            let g = full * self.s.tissue_return;
+            self.heat_out += full - g;
             life.e += g;
             gained += g;
             if t == T_STORE && extra_e > 0.0 {
@@ -1201,32 +1311,28 @@ impl World {
             life.dirty = true;
             harmed = dmg > 1e-4 * self.things[i].parts[k].thick.max(1e-9);
         }
-        // retention (SPEC GAP 8: an inclusion is kept from what was taken in and not taken up,
-        // never built from the pool; SPEC GAP 9: the body holds the world's liquid as a store,
-        // filled from intake up to a share of its weight, lost through the surface out of the liquid)
+        // retention: the body's liquid store fills from intake (SPEC GAP 9 as settled by 11.2 item 11)
         if let Some(l) = self.ch.liquid {
             let room = (life.pr.wcap - life.water).max(0.0);
             let kept = amt[l].min(room);
             amt[l] -= kept;
             life.water += kept;
         }
-        let dens = self.ch.living_bulk.density;
-        for (q, pp) in plan.parts.iter().enumerate() {
-            if let Some(c) = pp.incl {
-                if amt[c] <= 0.0 || q >= self.things[i].parts.len() {
-                    continue;
-                }
-                let p = &self.things[i].parts[q];
-                let vol = p.len * p.wid * p.thick;
-                let want = vol * pp.incl_share * self.ch.comp[c].bulk.density / self.ch.comp[c].kg_per_mol;
-                let have: f64 = p.comp.iter().filter(|x| x.0 == c).map(|x| x.1).sum();
-                let kept = (want - have).max(0.0).min(amt[c]);
-                if kept > 0.0 {
-                    amt[c] -= kept;
-                    self.things[i].parts[q].add_comp(c, kept);
-                    life.dirty = true;
-                }
-                let _ = dens;
+        // 11.2 item 9: Keep helpers lay down matching intake in their part, up to its room
+        for &(c, q, a) in plan.keeps.iter() {
+            if amt[c] <= 0.0 || q >= self.things[i].parts.len() || q >= plan.parts.len() {
+                continue;
+            }
+            let room = plan.parts[q].incl_share;
+            let p = &self.things[i].parts[q];
+            let vol = p.len * p.wid * p.thick;
+            let filled: f64 = p.comp.iter().map(|x| x.1 * self.ch.comp[x.0].kg_per_mol / self.ch.comp[x.0].bulk.density.max(1.0)).sum();
+            let free_mol = ((vol * room - filled).max(0.0)) * self.ch.comp[c].bulk.density / self.ch.comp[c].kg_per_mol;
+            let kept = (amt[c] * a / (a + self.s.helper_half)).min(free_mol);
+            if kept > 0.0 {
+                amt[c] -= kept;
+                self.things[i].parts[q].add_comp(c, kept);
+                life.dirty = true;
             }
         }
         // the rest passes out as it was
@@ -1261,8 +1367,9 @@ impl World {
         (gained, harmed)
     }
 
-    /// Watching (4.6): others in sight update their own entries.
-    fn watch(&mut self, i: usize, life: &Life, act: u8, k: usize, tfb: u32, change: u8) {
+    /// Watching (4.6 with 11.3 item 18): others in sight write the watched world change at all
+    /// four grains, the value only weakly, and the onward value from what they already know.
+    fn watch(&mut self, i: usize, life: &Life, act: u8, k: usize, tfb: u32, change: u8, revealed: u32) {
         if k == NOPART || k >= self.things[i].parts.len() {
             return;
         }
@@ -1285,9 +1392,14 @@ impl World {
                 }
             }
         }
-        let tf = Fb::unpack(tfb);
-        let hf = Fb::unpack(held);
-        let value = if change == W_TAKEN { -self.s.watch_in } else if change == W_HURT { self.s.watch_hurt } else { 0.0 };
+        // weak value: it took something in (mildly good for energy); it was hurt (bad)
+        let mut wdl = [0.0f64; NN];
+        if change == W_TAKEN {
+            wdl[0] = -self.s.watch_in;
+        }
+        if change == W_HURT {
+            wdl[4] = self.s.watch_hurt;
+        }
         let tick = self.tick;
         let force0 = self.hooks.force_trust_zero;
         for j in obs {
@@ -1300,7 +1412,6 @@ impl World {
                 self.things[j].life = Some(l);
                 continue;
             }
-            // my most similar part
             let mut best = None;
             let mut bs = 0.5;
             for (q, p) in self.things[j].parts.iter().enumerate() {
@@ -1316,25 +1427,37 @@ impl World {
                 let like = ((hue_class(&ol.colour) == hue_class(&actor_look.colour)) as u8 as f64 + (ol.smell == actor_look.smell) as u8 as f64 + (size_class(actor_look.mass / ol.mass.max(1e-12)) == 3) as u8 as f64) / 3.0;
                 let w = trust * like;
                 if w > 0.0 {
-                    // SPEC GAP 40: the observer keys the entry with the features as the actor saw them
-                    let t2 = tf;
-                    let h2 = hf;
-                    let worst = self.discomfort(&l, &self.things[j].parts).1;
-                    let key = Key { act, part: self.things[j].parts[q].mark, target: t2.pack(), held: h2.pack(), worst };
-                    if let Some(e) = l.pic.slot(key, tick) {
-                        let en = &mut l.pic.entries[e];
-                        if en.tries == 0.0 && !en.watched {
-                            en.conf = 0.5 * w;
+                    // SPEC GAP 40: keyed with the features as the actor saw them
+                    let ks = keys(act, self.things[j].parts[q].mark, tfb, held);
+                    // onward: the best act this watcher knows in the situation that followed
+                    let lv = self.levels(&l, &self.things[j].parts);
+                    let after = World::predict_state(held, &[], tfb, change, revealed).map(|(h2, a2)| self.discount_best(j, &l, &lv, h2, &a2)).unwrap_or(0.0);
+                    let r = w * l.plan.habit.lr.max(0.1);
+                    for key in ks.iter() {
+                        if let Some(e) = l.pic.slot(*key, tick) {
+                            let en = &mut l.pic.entries[e];
+                            if en.tries == 0.0 && !en.watched {
+                                en.conf = (0.5 * w) as f32;
+                            }
+                            en.watched = true;
+                            en.change[change as usize] += 1.0;
+                            if change == W_OPENED && revealed != 0 {
+                                en.revealed = revealed;
+                            }
+                            for n in 0..NN {
+                                en.dl[n] += (r * (wdl[n] - en.dl[n] as f64)) as f32;
+                            }
+                            en.onward += (r * (after - en.onward as f64)) as f32;
+                            en.last = tick;
                         }
-                        en.watched = true;
-                        en.change[change as usize] += 1.0;
-                        let r = w * l.plan.habit.lr.max(0.1);
-                        en.value += r * (value - en.value);
-                        en.last = tick;
                     }
                 }
             }
             self.things[j].life = Some(l);
         }
+    }
+
+    fn discount_best(&self, j: usize, l: &Life, lv: &[f64; NN], held: u32, avail: &[u32]) -> f64 {
+        self.s.discount * self.best_known(j, l, lv, held, avail)
     }
 }

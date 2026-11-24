@@ -14,19 +14,20 @@ pub const START_MOVER: usize = 30;
 
 // ---------- recipes as text (exact: f64 Debug round-trips) ----------
 pub fn recipe_to_text(r: &Recipe) -> String {
-    let mut s = String::new();
-    for g in r {
+    let h = &r.head;
+    let mut s = format!("B {:?} {:?} {} {:?} {}\n", h.brood.level, h.brood.young_kg, h.brood.number, h.brood.feed_h, h.brood.mate as u8);
+    let nd: Vec<String> = h.needs.iter().map(|(c, w)| format!("{:?},{:?}", c, w)).collect();
+    s.push_str(&format!("N {}\n", nd.join(" ")));
+    s.push_str(&format!("A {:?} {:?} {} {:?} {}\n", h.habit.lr, h.habit.curiosity, h.habit.budget, h.habit.trust, h.habit.mate));
+    for g in &r.genes {
         let line = match &g.ins {
-            Ins::Part { parent, mirror, len, wid, thick, edge, joint, tissue, incl, incl_share, start, rate } => {
+            Ins::Part { parent, mirror, len, wid, thick, edge, joint, tissue, incl_share, start, rate } => {
                 let t: Vec<String> = tissue.iter().map(|x| format!("{:?}", x)).collect();
-                format!("P {} {} {:?} {:?} {:?} {:?} {:?} {} {} {:?} {:?} {:?}", parent, *mirror as u8, len, wid, thick, edge, joint, t.join(","), incl, incl_share, start, rate)
+                format!("P {} {} {:?} {:?} {:?} {:?} {:?} {} {:?} {:?} {:?}", parent, *mirror as u8, len, wid, thick, edge, joint, t.join(","), incl_share, start, rate)
             }
             Ins::Repeat { k, n, scale } => format!("R {} {} {:?}", k, n, scale),
             Ins::Helper { kind, target, amount, part } => format!("H {} {} {:?} {}", kind, target, amount, part),
-            Ins::Need { need, comfort, weight } => format!("N {} {:?} {:?}", need, comfort, weight),
-            Ins::Sketch { act, part, target, held, worst, value, conf, change } => format!("S {} {} {} {} {} {:?} {:?} {}", act, part, target, held, worst, value, conf, change),
-            Ins::Habit { lr, curiosity, depth, trust, mate } => format!("A {:?} {:?} {} {:?} {}", lr, curiosity, depth, trust, mate),
-            Ins::Brood { level, young_kg, number, feed_h, mate } => format!("B {:?} {:?} {} {:?} {}", level, young_kg, number, feed_h, *mate as u8),
+            Ins::Sketch { act, part, target, held, need, value, conf, change } => format!("S {} {} {} {} {} {:?} {:?} {}", act, part, target, held, need, value, conf, change),
         };
         s.push_str(&format!("{} {}\n", g.mark, line));
     }
@@ -34,34 +35,47 @@ pub fn recipe_to_text(r: &Recipe) -> String {
 }
 
 pub fn recipe_from_text(t: &str) -> Recipe {
-    let mut r = Vec::new();
+    let mut genes = Vec::new();
+    let mut head = Head { brood: Brood { level: 0.5, young_kg: 0.005, number: 1, feed_h: 0.0, mate: false }, needs: [(0.0, 0.0); NNEED], habit: Habit::default() };
     for line in t.lines() {
         let w: Vec<&str> = line.split_whitespace().collect();
-        if w.len() < 2 {
+        if w.is_empty() {
             continue;
         }
-        let mark: u32 = w[0].parse().unwrap();
         let f = |i: usize| -> f64 { w[i].parse().unwrap() };
         let u = |i: usize| -> u64 { w[i].parse().unwrap() };
-        let ins = match w[1] {
-            "P" => {
-                let mut tissue = [0.0; NT];
-                for (k, x) in w[9].split(',').enumerate() {
-                    tissue[k] = x.parse().unwrap();
+        match w[0] {
+            "B" => head.brood = Brood { level: f(1), young_kg: f(2), number: u(3) as u8, feed_h: f(4), mate: u(5) == 1 },
+            "N" => {
+                for (k, x) in w[1..].iter().enumerate() {
+                    let (a, b) = x.split_once(',').unwrap();
+                    head.needs[k] = (a.parse().unwrap(), b.parse().unwrap());
                 }
-                Ins::Part { parent: u(2) as u8, mirror: u(3) == 1, len: f(4), wid: f(5), thick: f(6), edge: f(7), joint: f(8), tissue, incl: u(10) as u16, incl_share: f(11), start: f(12), rate: f(13) }
             }
-            "R" => Ins::Repeat { k: u(2) as u8, n: u(3) as u8, scale: f(4) },
-            "H" => Ins::Helper { kind: u(2) as u8, target: u(3) as u16, amount: f(4), part: u(5) as u8 },
-            "N" => Ins::Need { need: u(2) as u8, comfort: f(3), weight: f(4) },
-            "S" => Ins::Sketch { act: u(2) as u8, part: u(3) as u32, target: u(4) as u32, held: u(5) as u32, worst: u(6) as u8, value: f(7), conf: f(8), change: u(9) as u8 },
-            "A" => Ins::Habit { lr: f(2), curiosity: f(3), depth: u(4) as u8, trust: f(5), mate: u(6) as u8 },
-            "B" => Ins::Brood { level: f(2), young_kg: f(3), number: u(4) as u8, feed_h: f(5), mate: u(6) == 1 },
-            _ => continue,
-        };
-        r.push(Gene { mark, ins });
+            "A" => head.habit = Habit { lr: f(1), curiosity: f(2), budget: u(3) as u8, trust: f(4), mate: u(5) as u8 },
+            _ => {
+                if w.len() < 2 {
+                    continue;
+                }
+                let mark: u32 = w[0].parse().unwrap();
+                let ins = match w[1] {
+                    "P" => {
+                        let mut tissue = [0.0; NT];
+                        for (k, x) in w[9].split(',').enumerate() {
+                            tissue[k] = x.parse().unwrap();
+                        }
+                        Ins::Part { parent: u(2) as u8, mirror: u(3) == 1, len: f(4), wid: f(5), thick: f(6), edge: f(7), joint: f(8), tissue, incl_share: f(10), start: f(11), rate: f(12) }
+                    }
+                    "R" => Ins::Repeat { k: u(2) as u8, n: u(3) as u8, scale: f(4) },
+                    "H" => Ins::Helper { kind: u(2) as u8, target: u(3) as u16, amount: f(4), part: u(5) as u8 },
+                    "S" => Ins::Sketch { act: u(2) as u8, part: u(3) as u32, target: u(4) as u32, held: u(5) as u32, need: u(6) as u8, value: f(7), conf: f(8), change: u(9) as u8 },
+                    _ => continue,
+                };
+                genes.push(Gene { mark, ins });
+            }
+        }
     }
-    r
+    Recipe { head, genes }
 }
 
 /// Seeds for a world, from the cache or by searching (and then cached).
@@ -102,7 +116,7 @@ pub fn settings_tag(s: &Settings) -> String {
     let d = Settings::default();
     let mut tag = String::new();
     for (a, b) in s.rows().iter().zip(d.rows().iter()) {
-        if a.1 != b.1 && !matches!(a.0, "max_living") {
+        if a.1 != b.1 {
             tag.push_str(&format!("-{}={}", a.0, a.1));
         }
     }
@@ -110,12 +124,7 @@ pub fn settings_tag(s: &Settings) -> String {
 }
 
 pub fn young_kg(r: &Recipe) -> f64 {
-    for g in r.iter().rev() {
-        if let Ins::Brood { young_kg, .. } = g.ins {
-            return young_kg.max(1e-4);
-        }
-    }
-    0.005
+    r.head.brood.young_kg.max(1e-5)
 }
 
 /// A newborn like the seed-search ones (endowment and pool: SPEC GAP 41).
@@ -150,6 +159,8 @@ pub fn build(code: u64, s: &Settings) -> Option<World> {
     }
     w.books0 = w.books();
     w.light_in = 0.0;
+    w.source_en = 0.0;
+    for x in w.source_el.iter_mut() { *x = 0.0; }
     w.heat_out = 0.0;
     Some(w)
 }
@@ -256,7 +267,8 @@ pub fn state_hash(w: &World) -> u64 {
             add(l.e.to_bits());
             add(l.pic.entries.len() as u64);
             for e in &l.pic.entries {
-                add(e.value.to_bits());
+                add(e.dl[0].to_bits() as u64);
+                add(e.onward.to_bits() as u64);
             }
         }
     }

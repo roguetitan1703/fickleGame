@@ -128,8 +128,9 @@ pub struct Cur {
     pub tgt: Tgt,
     pub key: Key,
     pub d_before: f64,
+    pub lv_before: [f64; NNEED],
+    pub pred_dd: f64,
     pub hours_left: f64,
-    pub borrowed: Option<f64>,
     pub interrupted: bool,
     pub change: u8,
     pub revealed: u32,
@@ -171,7 +172,9 @@ pub struct Life {
     pub places: Places,
     pub held: u64,
     pub cur: Option<Cur>,
-    pub recent: [Option<(Key, f64)>; 2],
+    pub pending_onward: Option<([Key; 4], f64)>,
+    pub brood_p: f64,
+    pub heading: (f64, f64),
     pub young: Vec<(u64, u64)>,
     pub seen: Vec<Seen>,
     pub hurt_now: bool,
@@ -179,7 +182,7 @@ pub struct Life {
     pub gained: f64,
     pub gained_food: f64,
     pub meets: u32,
-    pub meet_fell: Vec<(f32, bool)>,
+    pub meet_fell: Vec<(f32, bool, u8)>,
     pub harsh_meals: Vec<(u64, u8)>, // tick, smell class of a harsh thing taken in
     pub takes_by_smell: Vec<(u64, u8)>,
     pub kids: u32,
@@ -218,7 +221,7 @@ pub const DEATH_NAMES: [&str; 9] = ["starved", "wear", "thirst", "heat/cold", "s
 
 pub struct World {
     pub code: u64,
-    pub s: Settings,
+    pub s: Rc<Settings>,
     pub ch: Chem,
     pub f: Field,
     pub things: Vec<Thing>,
@@ -236,6 +239,9 @@ pub struct World {
     pub ys: YearStats,
     pub hooks: Hooks,
     pub living: usize,
+    pub vent_cells: Vec<usize>,
+    pub source_el: Vec<f64>,
+    pub source_en: f64,
 }
 
 /// Recording hooks for the meeting log and the proofs.
@@ -294,7 +300,7 @@ pub struct DeadRec {
     pub parts: usize,
     pub mass: f64,
     pub nerve_share: f64,
-    pub meet_fell: Vec<(f32, bool)>,
+    pub meet_fell: Vec<(f32, bool, u8)>,
     pub harsh_meals: Vec<(u64, u8)>,
     pub takes_by_smell: Vec<(u64, u8)>,
     pub kids: u32,
@@ -344,7 +350,7 @@ impl World {
         let f = Field::new(code, &ch, &s, n);
         let mut w = World {
             code,
-            s,
+            s: Rc::new(s),
             ch,
             f,
             things: vec![],
@@ -362,7 +368,24 @@ impl World {
             ys: YearStats::default(),
             hooks: Hooks::default(),
             living: 0,
+            vent_cells: vec![],
+            source_el: vec![],
+            source_en: 0.0,
         };
+        // two vent cells on ground (11.1 item 4)
+        if w.ch.vent.is_some() {
+            let mut d = Draw::new(code, 0, 0, p::MAP * 77);
+            let cells = n * n;
+            let mut tries = 0;
+            while w.vent_cells.len() < 2 && tries < 10000 {
+                tries += 1;
+                let c = d.below(cells);
+                if !w.f.pond[c] && !w.vent_cells.contains(&c) {
+                    w.vent_cells.push(c);
+                }
+            }
+        }
+        w.source_el = vec![0.0; w.ch.ne];
         w.books0 = w.books();
         w
     }
@@ -464,13 +487,18 @@ impl World {
             for i in 0..3 {
                 col[i] += tk * ch.living_bulk.colour[i];
             }
+            // 11.1 item 5: tissue goes into the air a little, so living matter smells of itself
+            if tk * self.s.tissue_airy > best_smell {
+                best_smell = tk * self.s.tissue_airy;
+                l.smell = ch.living_smell;
+            }
             for &(c, mol) in &p.comp {
                 let kg = mol * ch.comp[c].kg_per_mol;
                 for i in 0..3 {
                     col[i] += kg * ch.comp[c].bulk.colour[i];
                 }
-                if ch.comp[c].bulk.volatile >= self.s.volatile_air && kg > best_smell {
-                    best_smell = kg;
+                if ch.comp[c].bulk.volatile >= self.s.volatile_air && kg * ch.comp[c].bulk.volatile > best_smell {
+                    best_smell = kg * ch.comp[c].bulk.volatile;
                     l.smell = ch.comp[c].smell;
                 }
             }
@@ -576,8 +604,10 @@ impl World {
         // SPEC GAP 51: free energy is one number per body, held up to store tissue x store_density
         // + weight x store_base; tissue holds the energy spent building it (eaten back by take-up).
         pr.ecap = tis[T_STORE] * s.store_density + pr.mass * s.store_base;
+        // 11.2 item 11: a liquid store in proportion to volume
+        let vol: f64 = parts.iter().filter(|p| p.tissue_kg() > 0.0).map(|p| p.len * p.wid * p.thick).sum();
         pr.wcap = match ch.liquid {
-            Some(l) => s.water_cap * pr.mass / ch.comp[l].kg_per_mol,
+            Some(l) => s.water_cap * vol * ch.comp[l].bulk.density / ch.comp[l].kg_per_mol,
             None => 0.0,
         };
         for k in 0..4 {
@@ -612,11 +642,18 @@ impl World {
         for t in 0..NT {
             up += tis[t] * upkeep(s, t);
         }
+        // 11.2 item 10: a helper amount equal to a_half costs 5% of the upkeep of its part's lining
         for (k, p) in plan.parts.iter().enumerate() {
             if k < np && pr.parts[k].present {
+                let lining_w = parts[k].tissue[T_LINING] * upkeep(s, T_LINING);
                 for &(_, _, a) in &p.helpers {
-                    up += a * s.helper_upkeep;
+                    up += a / s.helper_half * 0.05 * lining_w;
                 }
+            }
+        }
+        for &(_, part, a) in &plan.keeps {
+            if part < np && pr.parts[part].present {
+                up += a / s.helper_half * 0.05 * parts[part].tissue[T_LINING] * upkeep(s, T_LINING);
             }
         }
         pr.rest_w = s.rest_b * p075(pr.mass);
@@ -647,6 +684,7 @@ impl World {
         lv[5] = life.tired.max(0.0);
         lv[6] = life.alone.max(0.0);
         lv[7] = life.unfam.max(0.0);
+        lv[8] = life.brood_p.max(0.0);
         lv
     }
 
@@ -716,7 +754,9 @@ impl World {
             places: Places { rows: vec![], cap: s.places_size as usize },
             held: 0,
             cur: None,
-            recent: [None, None],
+            pending_onward: None,
+            brood_p: 0.0,
+            heading: (0.0, 0.0),
             young: vec![],
             seen: vec![],
             hurt_now: false,
@@ -733,12 +773,12 @@ impl World {
         life.pic.cap = life.pr.pic_cap;
         // instinct: sketches fill entries at birth with their confidence (tries = 5*conf, SPEC GAP 21)
         for sk in plan.sketches.iter() {
-            let key = Key { act: sk.act, part: if is_meeting(sk.act) { sk.part } else { 0 }, target: sk.target, held: sk.held, worst: sk.worst };
+            let key = Key { act: sk.act, part: if is_meeting(sk.act) { sk.part } else { 0 }, target: sk.target, held: sk.held, grain: 0 };
             if let Some(i) = life.pic.slot(key, self.tick) {
                 let en = &mut life.pic.entries[i];
-                en.value = sk.value;
-                en.conf = sk.conf;
-                en.tries = 5.0 * sk.conf;
+                en.dl[sk.need as usize % NNEED] = sk.value as f32;
+                en.conf = sk.conf as f32;
+                en.tries = (5.0 * sk.conf) as f32;
                 en.change[sk.change as usize] += 1.0;
                 en.sketch = true;
             }
@@ -803,7 +843,11 @@ impl World {
             }
         }
         if self.tick % 24 == 23 {
+            let t0 = std::time::Instant::now();
             self.day();
+            if crate::rng::prof::on() {
+                crate::rng::prof::add(5, t0);
+            }
         }
         self.tick += 1;
         if self.tick % (24 * 64) == 0 {
@@ -814,6 +858,20 @@ impl World {
     fn day(&mut self) {
         let heat = self.f.day(&self.ch, &self.s, self.tick);
         self.heat_out += heat;
+        // vents: a declared source of matter and energy
+        if let Some(v) = self.ch.vent {
+            let left = self.ch.reac[v].left.clone();
+            for vc in self.vent_cells.clone() {
+                for &c in &left {
+                    let mol = self.s.vent_rate;
+                    self.comp_to_cell(vc, c, mol);
+                    for e in 0..self.ch.ne {
+                        self.source_el[e] += mol * self.ch.comp[c].count[e] as f64;
+                    }
+                    self.source_en += mol * self.ch.comp[c].h;
+                }
+            }
+        }
         // rot dead tissue (SPEC GAP 7: one rate, not the world's reactions)
         let rot = self.s.rot;
         let kpm = self.ch.living_kg_per_mol;
@@ -919,13 +977,25 @@ impl World {
 
     fn live_hour(&mut self, i: usize) {
         let mut life = self.things[i].life.take().unwrap();
+        let pf = crate::rng::prof::on();
+        let t0 = std::time::Instant::now();
         let alive = self.physiology(i, &mut life);
+        if pf {
+            crate::rng::prof::add(0, t0);
+            let simple = life.pr.mover_kg <= 0.0 && life.pr.nerve_kg <= 0.0;
+            crate::rng::prof::T[if simple { 8 } else { 9 }].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
         if !alive.0 {
             self.things[i].life = Some(life);
             self.kill(i, alive.1);
             return;
         }
+        let t1 = std::time::Instant::now();
         self.mind_hour(i, &mut life);
+        if pf {
+            let simple = life.pr.mover_kg <= 0.0 && life.pr.nerve_kg <= 0.0;
+            crate::rng::prof::add(if simple { 6 } else { 7 }, t1);
+        }
         if self.things[i].gone {
             // could not happen to self, but keep the life consistent
             self.things[i].life = Some(life);
@@ -953,7 +1023,7 @@ impl World {
             while life.pic.entries.len() > life.pic.cap {
                 // shrinking nerve forgets
                 let k = life.pic.entries.len() - 1;
-                life.pic.entries.swap_remove(k.min(life.pic.entries.len() - 1));
+                life.pic.remove(k.min(life.pic.entries.len() - 1));
             }
             life.dirty = false;
             self.things[i].look_dirty = true;
@@ -980,7 +1050,8 @@ impl World {
         // liquid lost through the surface out of the liquid
         if let Some(l) = self.ch.liquid {
             if !in_liquid {
-                let want = s.water_loss * life.pr.surface / self.ch.comp[l].kg_per_mol;
+                // lost through the surface and by use (SPEC GAP 59: use = water_use kg per kJ spent)
+                let want = (s.water_loss * life.pr.surface + s.water_use * cost) / self.ch.comp[l].kg_per_mol;
                 let mol = want.min(life.water.max(0.0));
                 life.water -= mol;
                 self.comp_to_cell(cell, l, mol);
@@ -1027,6 +1098,12 @@ impl World {
         }
         // SPEC GAP 22b: breeding is tried before growing, so that a body still growing can breed
         // once its store passes the level (growth first starved breeding of building blocks).
+        // 11.3 item 12: brood pressure rises while the store is above the breeding level
+        if let Some(b) = &life.plan.brood {
+            if life.e >= b.level * life.pr.ecap && life.pr.ecap > 0.0 {
+                life.brood_p = (life.brood_p + s.brood_rise).min(1.0);
+            }
+        }
         self.breed_alone(i, life);
         self.grow(i, life);
         self.feed_young(i, life);
@@ -1102,8 +1179,12 @@ impl World {
         if changed {
             let mut parts = std::mem::take(&mut self.things[i].parts);
             self.reshape(&plan, &mut parts);
+            let m: f64 = parts.iter().map(|p| p.mass(&self.ch)).sum();
             self.things[i].parts = parts;
-            life.dirty = true;
+            // worked-out properties are redone when the body has grown by 2% (an age band)
+            if (m - life.pr.mass).abs() > 0.02 * life.pr.mass.max(1e-12) || life.pr.mass <= 0.0 {
+                life.dirty = true;
+            }
         }
     }
 
@@ -1138,10 +1219,9 @@ impl World {
         if give <= 0.0 {
             return;
         }
-        // SPEC GAP 49: the dish holds about 2000 living things; a birth beyond that fails.
-        if self.living + n > self.s.max_living as usize {
-            self.ys.births_failed_full += n as u64;
-            return;
+        // 11.4 item 19: no limit on numbers; stop loudly above 50,000 (the limits are not working)
+        if self.living + n > 50_000 {
+            panic!("more than 50,000 living things at tick {}: light, vents and elements are not limiting life", self.tick);
         }
         life.e -= build + give;
         self.heat_out += n as f64 * self.s.instr_cost * life.plan.n_instr as f64;
@@ -1175,7 +1255,7 @@ impl World {
             let (r, errs, dups) = copy_with_dups(&base, &mut d, &self.ch, &self.s);
             if self.hooks.track_dups {
                 for (nm, om) in dups {
-                    if let Some(Ins::Part { .. }) = base.iter().find(|g| g.mark == om).map(|g| &g.ins) {
+                    if let Some(Ins::Part { .. }) = base.genes.iter().find(|g| g.mark == om).map(|g| &g.ins) {
                         let root = self.hooks.dup_origin.get(&om).map(|x| x.0).unwrap_or(om);
                         let _ = root;
                         self.hooks.dup_origin.insert(nm, (om, self.tick, life.gen + 1));
@@ -1210,6 +1290,7 @@ impl World {
                 life.young.push((id, self.tick + b.feed_h as u64));
             }
             life.kids += 1;
+            life.brood_p = 0.0;
             self.ys.births += 1;
         }
     }
@@ -1388,11 +1469,11 @@ impl World {
         let (el, en) = self.books();
         let mut worst_el: f64 = 0.0;
         for e in 0..self.ch.ne {
-            let a = self.books0.0[e];
+            let a = self.books0.0[e] + self.source_el[e];
             let rel = (el[e] - a).abs() / a.abs().max(1.0);
             worst_el = worst_el.max(rel);
         }
-        let expect = self.books0.1 + self.light_in - self.heat_out;
+        let expect = self.books0.1 + self.light_in - self.heat_out + self.source_en;
         let scale = self.books0.1.abs().max(self.light_in).max(1.0);
         let rel_en = (en - expect).abs() / scale;
         if worst_el > 1e-6 || rel_en > 1e-6 {

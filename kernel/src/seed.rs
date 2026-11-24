@@ -28,7 +28,8 @@ pub struct Trial {
 }
 
 pub fn random_recipe(d: &mut Draw, ch: &Chem, len: usize) -> Recipe {
-    let mut r: Recipe = Vec::new();
+    let head = random_head(d);
+    let mut genes: Vec<Gene> = Vec::new();
     let mut marks: Vec<u32> = Vec::new();
     for _ in 0..len {
         let ins = random_ins(d, ch, marks.len().max(1), &marks);
@@ -36,18 +37,13 @@ pub fn random_recipe(d: &mut Draw, ch: &Chem, len: usize) -> Recipe {
         if matches!(ins, Ins::Part { .. }) {
             marks.push(m);
         }
-        r.push(Gene { mark: m, ins });
+        genes.push(Gene { mark: m, ins });
     }
-    r
+    Recipe { head, genes }
 }
 
 fn young_kg(r: &Recipe) -> f64 {
-    for g in r.iter().rev() {
-        if let Ins::Brood { young_kg, .. } = g.ins {
-            return young_kg.max(1e-4);
-        }
-    }
-    0.005
+    r.head.brood.young_kg.max(1e-5)
 }
 
 /// Grow one recipe alone in a small sandbox (4x4 cells of the same world) for TRIAL_DAYS.
@@ -121,7 +117,7 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
                 out.catcher = out.catcher || l.pr.catcher_area > 0.0;
                 // readiness to breed: store against level, and the scarcest element against need
                 if let Some(b) = &l.plan.brood {
-                    if !b.mate {
+                    if true {
                         // store share times the mean over living elements of pool against need
                         let re = (l.e / (b.level * l.pr.ecap).max(1e-12)).min(1.0);
                         let need = b.number as f64 * b.young_kg / w.ch.living_kg_per_mol;
@@ -290,35 +286,18 @@ pub fn evolve(code: u64, s: &Settings, ch: &Chem, mover: bool, food: Option<[f64
     let mut popv: Vec<Recipe> = Vec::new();
     for k in 0..pop {
         let mut d = Draw::new(code, 1_000_000 + k as u64 + if mover { 500_000 } else { 0 }, 0, p::SEED);
-        // a single part plus one instruction of each other kind that says how to live
-        // (need, habit, brood) and a few random helpers and sketches. SPEC GAP 42: copying errors
-        // cannot add a kind of instruction a recipe lacks, so every starting candidate carries one
-        // of each; their contents are random.
-        let mut r: Recipe = vec![Gene { mark: new_mark(&mut d), ins: random_part(&mut d, ch, 1) }];
-        let mut want: Vec<usize> = vec![3, 5, 6]; // need, habit, brood
-        for _ in 0..(2 + d.below(4)) {
-            want.push(2); // helper
-        }
-        for _ in 0..d.below(3) {
-            want.push(4); // sketch
-        }
-        for k in want {
-            loop {
-                let ins = random_ins(&mut d, ch, 1, &[r[0].mark]);
-                let kind = match ins {
-                    Ins::Need { .. } => 3,
-                    Ins::Habit { .. } => 5,
-                    Ins::Brood { .. } => 6,
-                    Ins::Helper { .. } => 2,
-                    Ins::Sketch { .. } => 4,
-                    _ => 99,
-                };
-                if kind == k {
-                    r.push(Gene { mark: new_mark(&mut d), ins });
-                    break;
-                }
+        // 11.4 item 22: a single part, the fixed head, and a few random helpers and sketches
+        let head = random_head(&mut d);
+        let pm = new_mark(&mut d);
+        let mut genes: Vec<Gene> = vec![Gene { mark: pm, ins: random_part(&mut d, ch, 1) }];
+        let n = 2 + d.below(4) + d.below(3);
+        while genes.len() < 1 + n {
+            let ins = random_ins(&mut d, ch, 1, &[pm]);
+            if matches!(ins, Ins::Helper { .. } | Ins::Sketch { .. }) {
+                genes.push(Gene { mark: new_mark(&mut d), ins });
             }
         }
+        let r = Recipe { head, genes };
         popv.push(r);
     }
     for round in 0..rounds {
@@ -367,7 +346,7 @@ pub fn evolve(code: u64, s: &Settings, ch: &Chem, mover: bool, food: Option<[f64
             let par = &parents[(k as usize) % parents.len()];
             let mut d = Draw::new(code, 2_000_000 + round as u64 * 1000 + k, 0, p::COPY);
             let (c, _) = copy_with_errors(par, &mut d, ch, s);
-            next.push(if c.is_empty() { par.clone() } else { c });
+            next.push(if c.genes.is_empty() { par.clone() } else { c });
             k += 1;
         }
         popv = next;

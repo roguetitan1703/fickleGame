@@ -10,6 +10,19 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 pub const YEAR: u64 = 24 * 64;
 
+/// Proof 3a (11.4 item 23): meetings are compared only within a like level of discomfort.
+pub fn level_bucket(d: f64) -> u8 {
+    if d < 0.001 {
+        0
+    } else if d < 0.01 {
+        1
+    } else if d < 0.1 {
+        2
+    } else {
+        3
+    }
+}
+
 /// Run `f` for each code on up to `threads` threads; results in code order.
 pub fn par_map<T: Send + 'static>(codes: &[u64], threads: usize, f: impl Fn(u64) -> T + Send + Sync + 'static) -> Vec<T> {
     let f = std::sync::Arc::new(f);
@@ -138,7 +151,8 @@ pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bo
     let mut seen_clusters: HashSet<u32> = HashSet::new();
     let mut win_clusters = 0usize;
     let mut window = 0u64;
-    let mut early_late: Vec<(f32, f32)> = vec![];
+    let mut lv3 = [[0.0f64; 4]; 4];
+    let mut movers3a = 0usize;
     let mut snapshot_done = false;
     let calm_thr = s.calm_scale;
     for year in 0..max_years {
@@ -179,26 +193,24 @@ pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bo
                 }
             }
         }
-        // dead records: proof 3a
+        // dead records: proof 3a (11.4 item 23: within like levels of discomfort)
         for d in std::mem::take(&mut w.hooks.dead) {
             if d.mover && d.meet_fell.len() >= 10 {
                 let life = (d.death - d.birth) as f32;
-                let (mut e1, mut e0, mut l1, mut l0) = (0, 0, 0, 0);
-                for &(age, fell) in &d.meet_fell {
+                movers3a += 1;
+                for &(age, fell, b) in &d.meet_fell {
+                    let b = b as usize;
                     if age < 0.1 * life {
-                        e0 += 1;
+                        lv3[b][0] += 1.0;
                         if fell {
-                            e1 += 1;
+                            lv3[b][1] += 1.0;
                         }
                     } else if age >= 0.9 * life {
-                        l0 += 1;
+                        lv3[b][2] += 1.0;
                         if fell {
-                            l1 += 1;
+                            lv3[b][3] += 1.0;
                         }
                     }
-                }
-                if e0 > 0 && l0 > 0 {
-                    early_late.push((e1 as f32 / e0 as f32, l1 as f32 / l0 as f32));
                 }
             }
         }
@@ -279,10 +291,19 @@ pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bo
     out.late_band = (lo, hi);
     out.early_band = (e0, e1);
     out.p1 = Some((agg(e0, e1, true), agg(lo, hi, true), agg(e0, e1, false), agg(lo, hi, false)));
-    // 3a
-    let n = early_late.len();
-    if n > 0 {
-        out.p3a = (early_late.iter().map(|x| x.0 as f64).sum::<f64>() / n as f64, early_late.iter().map(|x| x.1 as f64).sum::<f64>() / n as f64, n);
+    // 3a: per level bucket with 10+ meetings early and late, weighted by the smaller count
+    let (mut we, mut wl, mut wt) = (0.0, 0.0, 0.0);
+    for b in 0..4 {
+        let r = lv3[b];
+        if r[0] >= 10.0 && r[2] >= 10.0 {
+            let wgt = r[0].min(r[2]);
+            we += wgt * r[1] / r[0];
+            wl += wgt * r[3] / r[2];
+            wt += wgt;
+        }
+    }
+    if wt > 0.0 {
+        out.p3a = (we / wt, wl / wt, movers3a);
     }
     // 3b: total variation distance between duplicate and original usage
     for (&nm, &(om, _, _)) in w.hooks.dup_origin.iter() {
@@ -411,6 +432,8 @@ pub fn scatter(w: &mut World, pr: &Prep, n_cases: usize, n_stones: usize, salt: 
     // matter was brought in from outside the dish: a declared source in the books
     w.books0 = w.books();
     w.light_in = 0.0;
+    w.source_en = 0.0;
+    for x in w.source_el.iter_mut() { *x = 0.0; }
     w.heat_out = 0.0;
 }
 
@@ -480,6 +503,8 @@ pub fn proof4(code: u64, s: &Settings, settle_years: u64, years: u64) -> String 
         }
         w.books0 = w.books();
         w.light_in = 0.0;
+        w.source_en = 0.0;
+        for x in w.source_el.iter_mut() { *x = 0.0; }
         w.heat_out = 0.0;
     };
     place(&mut w, 300, 1);
@@ -641,7 +666,8 @@ pub fn proof67(code: u64, s: &Settings, control: bool) -> String {
         let mut put = |key: Key, value: f64, change: u8, revealed: u32| {
             if let Some(i) = l.pic.slot(key, tick) {
                 let e = &mut l.pic.entries[i];
-                e.value = value;
+                e.dl = [0.0; NN];
+                e.dl[0] = value as f32; // change in the energy need's level
                 e.tries = 5.0;
                 e.conf = 1.0;
                 e.change = [0.0; 7];
@@ -649,14 +675,15 @@ pub fn proof67(code: u64, s: &Settings, control: bool) -> String {
                 e.revealed = revealed;
             }
         };
-        // SPEC GAP 47: the entries are written for the worst need "energy"
-        put(Key { act: A_GRIP, part: gm, target: stone_fb, held: 0, worst: 0 }, 0.0, W_HELD, 0);
-        put(Key { act: A_STRIKE, part: gm, target: case_fb, held: stone_fb, worst: 0 }, 0.0, W_OPENED, inner_fb);
-        put(Key { act: A_TAKEIN, part: lm, target: inner_fb, held: 0, worst: 0 }, -0.05, W_TAKEN, 0);
+        // 11.4: the three entries at the finest grain. SPEC GAP 47: eating what was inside is
+        // written as lowering the energy need's level by 0.2; the first two links change no need.
+        put(Key { act: A_GRIP, part: gm, target: stone_fb, held: 0, grain: 0 }, 0.0, W_HELD, 0);
+        put(Key { act: A_STRIKE, part: gm, target: case_fb, held: stone_fb, grain: 0 }, 0.0, W_OPENED, inner_fb);
+        put(Key { act: A_TAKEIN, part: lm, target: inner_fb, held: 0, grain: 0 }, -0.2, W_TAKEN, 0);
     }
     let (depth, grip, push) = {
         let l = w.things[bi].life.as_ref().unwrap();
-        (l.plan.habit.depth, l.pr.parts[gp].grip, l.pr.parts[gp].push)
+        (l.plan.habit.budget, l.pr.parts[gp].grip, l.pr.parts[gp].push)
     };
     let gen0 = mean_gen(&w);
     let mut performers: HashSet<u64> = HashSet::new();
@@ -724,7 +751,7 @@ pub fn proof67(code: u64, s: &Settings, control: bool) -> String {
     let kinv: Vec<f64> = ids.iter().map(|&id| kin(id)).collect();
     let share = if in_range.is_empty() { f64::NAN } else { adopted as f64 / in_range.len() as f64 };
     let mut txt = format!(
-        "world {}{}: seeded mover (picture {} entries, looks ahead {} step(s), grip {:.3} N, push {:.3} N, stone weighs {:.3} N); performers {} (seeded one performed: {}); movers in range of a performer {}, of whom performed {} ({:.0}%); corr(adoption, hours in range) {:.2}, corr(adoption, descent from the seeded one) {:.2}; seeded one died: {}; new performers after its death {}; ran {:.2} years",
+        "world {}{}: seeded mover (picture {} entries, look-ahead budget {}, grip {:.3} N, push {:.3} N, stone weighs {:.3} N); performers {} (seeded one performed: {}); movers in range of a performer {}, of whom performed {} ({:.0}%); corr(adoption, hours in range) {:.2}, corr(adoption, descent from the seeded one) {:.2}; seeded one died: {}; new performers after its death {}; ran {:.2} years",
         code, if control { " CONTROL (trust 0)" } else { "" }, w.get(seeded).and_then(|j| w.things[j].life.as_ref().map(|l| l.pic.cap)).unwrap_or(0), depth, grip, push,
         stone.parts[0].mass(&w.ch) * w.s.pull, performers.len(), performers.contains(&seeded), in_range.len(), adopted, 100.0 * share, pearson(&adopt, &near), pearson(&adopt, &kinv), seeded_died_tick.is_some(), perf_after_death, years
     );
@@ -737,6 +764,8 @@ pub fn proof67(code: u64, s: &Settings, control: bool) -> String {
         }
         w.books0 = w.books();
         w.light_in = 0.0;
+        w.source_en = 0.0;
+        for x in w.source_el.iter_mut() { *x = 0.0; }
         w.heat_out = 0.0;
         let g0 = mean_gen(&w);
         let mut next_gen = 0;
@@ -769,37 +798,49 @@ pub fn proof67(code: u64, s: &Settings, control: bool) -> String {
 
 // ---------------- proof 10: cost ----------------
 pub fn proof10(code: u64, s: &Settings) -> String {
-    let mut out = String::new();
-    for &cap in &[200.0, 1000.0, 2000.0] {
-        let mut s2 = s.clone();
-        s2.max_living = cap;
-        let mut w = match sim::build(code, &s2) {
-            Some(w) => w,
-            None => return format!("world {}: no seeds", code),
-        };
-        let mut y = 0;
-        while living(&w) < (0.9 * cap) as usize && y < 3 * 4 {
-            for _ in 0..YEAR / 4 {
-                w.step();
-            }
-            y += 1;
-        }
+    // no cap any more (11.4 item 19): time each simulated day and file it by the number living
+    let mut w = match sim::build(code, s) {
+        Some(w) => w,
+        None => return format!("world {}: no seeds", code),
+    };
+    let bins = [200.0f64, 1000.0, 2000.0, 5000.0, 10000.0];
+    let mut acc = vec![(0.0f64, 0.0f64); bins.len()];
+    let mut all = (0.0, 0.0);
+    let mut bytes = 0usize;
+    let mut nb = 0usize;
+    for _day in 0..(4 * 64) {
+        let n0 = living(&w) as f64;
         let t0 = std::time::Instant::now();
-        let mut lh = 0.0;
-        for _ in 0..YEAR / 2 {
-            lh += living(&w) as f64;
+        for _ in 0..24 {
             w.step();
         }
-        let ns = t0.elapsed().as_nanos() as f64 / lh.max(1.0);
-        let mut bytes = 0usize;
-        let mut n = 0usize;
-        for t in &w.things {
-            if let Some(l) = &t.life {
-                n += 1;
-                bytes += std::mem::size_of::<Thing>() + std::mem::size_of::<Life>() + t.parts.capacity() * std::mem::size_of::<Part>() + l.pic.entries.capacity() * std::mem::size_of::<Entry>() + l.seen.capacity() * std::mem::size_of::<Seen>() + l.pr.parts.capacity() * std::mem::size_of::<PartProps>() + l.meet_fell.capacity() * 8 + l.takes_by_smell.capacity() * 16 + l.pool.capacity() * 8 + l.others.rows.capacity() * 32 + l.places.rows.capacity() * 40;
+        let ns = t0.elapsed().as_nanos() as f64;
+        let n = 0.5 * (n0 + living(&w) as f64);
+        all.0 += ns;
+        all.1 += n * 24.0;
+        for (k, &b) in bins.iter().enumerate() {
+            if n > 0.8 * b && n < 1.25 * b {
+                acc[k].0 += ns;
+                acc[k].1 += n * 24.0;
             }
         }
-        out.push_str(&format!("  cap {}: living about {:.0}, {:.0} ns per living thing per simulated hour, {} bytes per individual (recipes shared, not counted)\n", cap, lh / (YEAR / 2) as f64, ns, if n > 0 { bytes / n } else { 0 }));
+        if living(&w) == 0 {
+            break;
+        }
+    }
+    for t in &w.things {
+        if let Some(l) = &t.life {
+            nb += 1;
+            bytes += std::mem::size_of::<Thing>() + std::mem::size_of::<Life>() + t.parts.capacity() * std::mem::size_of::<Part>() + l.pic.entries.capacity() * std::mem::size_of::<Entry>() + l.seen.capacity() * std::mem::size_of::<Seen>() + l.pr.parts.capacity() * std::mem::size_of::<PartProps>() + l.meet_fell.capacity() * 12 + l.takes_by_smell.capacity() * 16 + l.pool.capacity() * 8 + l.others.rows.capacity() * 32 + l.places.rows.capacity() * 40;
+        }
+    }
+    let mut out = format!("  world {} over 4 years: {:.0} ns per living thing per simulated hour on average; {} bytes per individual at the end ({} living)\n", code, all.0 / all.1.max(1.0), if nb > 0 { bytes / nb } else { 0 }, nb);
+    for (k, &b) in bins.iter().enumerate() {
+        if acc[k].1 > 0.0 {
+            out.push_str(&format!("  near {} living: {:.0} ns per living thing per hour\n", b, acc[k].0 / acc[k].1));
+        } else {
+            out.push_str(&format!("  near {} living: not reached\n", b));
+        }
     }
     out
 }
