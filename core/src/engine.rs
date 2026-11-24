@@ -143,7 +143,7 @@ pub const F_SPRING: usize = 34;
 pub const F_GW_RUN: usize = 35;
 pub const F_SEA_GW_IN: usize = 36;
 pub const F_SEA_GW_OUT: usize = 37;
-pub const F_ROOTS: usize = 38;
+pub const F_BREATHE_GW: usize = 38;
 pub const F_LEACH_DOWN: usize = 39;
 pub const F_GW_CARRY: usize = 40;
 pub const F_GW_EMERGE: usize = 41;
@@ -154,7 +154,8 @@ pub const F_LAB_VAPOUR: usize = 45;
 pub const F_DRY_LEAVE: usize = 46;
 pub const F_TO_BED: usize = 47;
 pub const F_BED_RETURN: usize = 48;
-pub const NF: usize = 49;
+pub const F_BREATHE: usize = 49;
+pub const NF: usize = 50;
 
 pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "rain on land", from: W_VAPOUR, to: W_STANDING },
@@ -195,7 +196,7 @@ pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "groundwater flowing between areas", from: W_GROUND, to: W_GROUND },
     FlowDef { name: "sea fills ground under the sea", from: W_SEA, to: W_GROUND },
     FlowDef { name: "ground under the sea drains to it", from: W_GROUND, to: W_SEA },
-    FlowDef { name: "deep roots lift groundwater", from: W_GROUND, to: W_SOIL },
+    FlowDef { name: "plants breathe out groundwater", from: W_GROUND, to: W_VAPOUR },
     FlowDef { name: "washed down with draining water", from: N_SOIL, to: N_GWDISS },
     FlowDef { name: "carried by groundwater between areas", from: N_GWDISS, to: N_GWDISS },
     FlowDef { name: "coming up with springs and seepage", from: N_GWDISS, to: N_DISS },
@@ -206,6 +207,7 @@ pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "left behind where water dries", from: N_DISS, to: N_SOIL },
     FlowDef { name: "settling on a lake bed", from: N_DISS, to: N_BED },
     FlowDef { name: "lake bed back to soil", from: N_BED, to: N_SOIL },
+    FlowDef { name: "plants breathe out", from: W_SOIL, to: W_VAPOUR },
 ];
 
 /// A band's tally for one year: flow totals per area (in per-cell units: metres or kg/m2 summed
@@ -234,10 +236,13 @@ impl Acc {
 pub struct BandOut {
     pub lit: Vec<(u32, f32)>,
     pub seeds: Vec<crate::plants::Cast>,
-    /// New kinds that outgrew their parents in their own stand: (cell, the new kind).
-    pub kinds: Vec<(u32, crate::plants::Species)>,
-    /// New kinds tried in their own stands this step.
-    pub tries: u64,
+    /// Crops that outgrew their parents' stand at home: (cell, existing kind or `NEW_KIND`, index
+    /// into `crops` for a new one).
+    pub kinds: Vec<(u32, u16, u32)>,
+    /// New kinds made by crops this step (crossing or copying errors), referred to by index.
+    pub crops: Vec<crate::plants::Species>,
+    /// Crops that failed because their parents were too unlike.
+    pub fails: u64,
 }
 
 /// One year's books.
@@ -524,6 +529,9 @@ pub struct Ctx {
     pub canopy: P<f32>,
     /// The driest the soil has been lately, see `World::dry`.
     pub dry: P<f32>,
+    /// Each cell's kind and plant mass as the seep phase saw them, for pollen.
+    pub kind_seen: P<u16>,
+    pub mass_seen: P<f32>,
     pub accs: P<Acc>,
     pub outs: P<BandOut>,
     pub bands: P<(usize, usize)>,

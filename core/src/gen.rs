@@ -545,6 +545,8 @@ pub fn start_world(o: &Options) -> World {
         tmp2: vec![0.0; n],
         canopy: vec![0.0; n],
         dry: vec![0.3; n],
+        kind_seen: vec![0; n],
+        mass_seen: vec![0.0; n],
         pixels: vec![0; n * 4],
     };
 

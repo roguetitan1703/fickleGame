@@ -111,7 +111,7 @@ settings! {
     evap_ice: "m/day", 0.0000375, 0.0, 0.001, "Ice and snow returning to the air, times sunlight.";
     evap_soil: "m/day/C", 0.00015, 0.0, 0.002, "Evaporation from full soil per degree above zero.";
     soil_dry_line: "share", 0.02, 0.0, 0.5, "Soil drier than this gives nothing to the air.";
-    lai_ref: "m2/m2", 3.0, 0.1, 20.0, "Leaf area per ground area at which a full stand of paper-thin leaves doubles soil evaporation (thick leaves breathe out less, see leaf_seal).";
+    cover_shade: "share", 0.7, 0.0, 1.0, "Share of soil evaporation a full stand's cover shades away.";
     rain_over: "/day", 0.175, 0.0, 1.0, "Share of the water above what the air can hold that falls per day.";
     rain_humid: "share", 0.3, 0.0, 1.0, "Air fuller than this share drizzles as it travels.";
     rain_drizzle: "/day", 0.002, 0.0, 0.05, "Share of carried water that drizzles out per day from full air.";
@@ -141,9 +141,8 @@ settings! {
     stream_gap: "m", 1000.0, 100.0, 10000.0, "Spacing of the small streams inside a cell that groundwater seeps out into.";
     stream_cut: "m", 8.0, 0.0, 50.0, "How far those small streams lie below the cell's ground.";
     nutr_hold_depth: "m", 10.0, 0.1, 1000.0, "How strongly soil holds nutrients against water draining through: the depth of drained water that takes half.";
-    root_fade: "m", 2.0, 0.1, 30.0, "Roots reach the water table in full once they go this far below it (none at the table itself).";
-    root_draw: "m/day", 0.002, 0.0, 0.05, "Water roots lift from groundwater per day at full cover where they reach the table in full.";
-    table_wet: "share", 0.6, 0.0, 1.0, "Share of the gap between its soil and full soil that groundwater within full reach of its roots makes up, for the plant.";
+    root_fade: "m", 2.0, 0.1, 30.0, "Roots reach groundwater in full once they go this far below the water table (none at the table itself).";
+    root_half: "m", 0.5, 0.01, 20.0, "Root depth that reaches half of the soil's water (roots of depth r reach r / (r + this) of it).";
     soil_hold: "m", 0.4, 0.01, 2.0, "Water a full soil holds.";
     sand_hold: "m", 0.14, 0.01, 2.0, "Water a full sand holds.";
     rock_hold: "m", 0.04, 0.01, 2.0, "Water a full rock surface holds.";
@@ -170,6 +169,10 @@ settings! {
 "plants" {
     grow: "kg/m2/day", 0.2, 0.0, 2.0, "Most a full stand can make per day per square metre of ground, in full sun, with leaves catching all the light, among neighbours of its own height.";
     nutr_half: "kg/m2", 0.15, 0.001, 5.0, "Soil nutrients at which growth runs at half speed.";
+    water_per_kg: "m/(kg/m2)", 0.3, 0.05, 1.0, "Water a plant breathes out for each kilogram per square metre it makes, with paper-thin leaves (see leaf_water_save); a stand makes no more than the water its roots reach allows.";
+    leaf_water_save: "share", 0.5, 0.0, 1.0, "Share of that water that very thick leaves save (half of it at leaf_seal thickness).";
+    grow_cold: "C", 0.0, -20.0, 20.0, "Below this temperature no plant takes up water or makes anything, whatever it is adapted to.";
+    grow_best: "C", 25.0, 5.0, 50.0, "Temperature at which making runs fastest for any plant (the engine's warmth curve from grow_cold); a kind's own best temperature applies on top.";
     water_half: "share", 0.25, 0.01, 5.0, "Wetness (soil fullness, with groundwater the roots reach) at which a kind with leaves leaf_seal thick grows at half speed (paper-thin leaves: twice this): plants take in air only as fast as they can afford to lose water.";
     nutr_content: "kg/kg", 0.012, 0.001, 0.1, "Nutrients locked in each kilogram of plant mass.";
     sprout: "kg/m2", 0.08, 0.0, 2.0, "Growth from nothing: a stand grows as if it had this much more mass.";
@@ -231,11 +234,14 @@ settings! {
     seed_mass: "kg/m2", 0.3, 0.0, 5.0, "Mass of a seedling stand from the smallest seeds.";
     seed_mass_big: "kg/m2", 0.7, 0.0, 5.0, "Extra mass of a seedling stand from the largest seeds.";
     seed_from_parent: "x", 0.3, 0.0, 1.0, "Largest share of the parent's mass a seedling can take.";
-    copy_error: "x", 0.012, 0.0, 1.0, "Chance a seedling is a new kind, with no radiation. A crop falling at home holds N seeds (seeds per m2 per day times the cell area times the plant step), and a new kind among them with chance N x this / (1 + N x this).";
+    copy_error: "x", 0.012, 0.0, 1.0, "Chance a seed crop carries a copying error, with no radiation.";
     copy_error_rad: "x", 10.0, 0.0, 100.0, "Extra copying errors per unit of radiation, as a multiple.";
     gene_step: "x", 0.07, 0.0, 0.5, "Typical size of a copying error in a gene that is a share (climate, wood, defence, water).";
     size_step: "x", 0.2, 0.0, 2.0, "Typical size of a copying error in a size gene (height, roots, leaf area, leaf thickness, store, seed), as a share of the size.";
-    select: "x", 100.0, 0.0, 10000.0, "How surely a new kind that does better than its parents in their own stand takes it over: with d = this x (a - b) / (|a| + |b|), a and b what full stands of each would have left over there through the year, the chance is d / (1 + d). Large because a stand is a huge population in which the same new kind arises again and again.";
+    pollen_range: "cells", 3.0, 0.0, 20.0, "How far pollen travels: a crop's second parent is drawn from stands within this many cells, nearer and heavier ones likelier (mass / (1 + distance squared)), its own stand included.";
+    breed_gap: "x", 4.0, 0.0, 100.0, "Two parents further apart than this many steps of likeness (kin_size on each size gene, gene_step on each share gene) give no crop.";
+    kin_size: "share", 0.1, 0.0, 1.0, "One step of likeness on a size gene: sizes within this share of each other.";
+    select: "x", 100.0, 0.0, 10000.0, "How surely a crop unlike the stand it falls on (at home, or on another stand of its home kind) takes it over: with d = this x (a - b) / (|a| + |b|), a and b what full stands of each would have left over there through the year, the chance is d / (1 + d). Large because a stand is a huge population in which the same new kind arises again and again.";
     harm_chance: "x", 0.70, 0.0, 1.0, "Chance a copying error damages the kind's vigour.";
     harm_max: "x", 0.15, 0.0, 1.0, "Largest share of vigour one damaging error takes.";
     help_chance: "x", 0.05, 0.0, 1.0, "Chance a copying error raises vigour.";

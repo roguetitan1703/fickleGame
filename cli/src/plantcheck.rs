@@ -13,6 +13,12 @@ pub struct Clim {
     pub heat: Vec<f32>,
     pub rain: Vec<f32>,
     pub table: Vec<f32>,
+    /// Land more than 200 km from the nearest sea cell (counted in steps of one cell, corners too).
+    pub inland: Vec<bool>,
+    /// Mean rain on that land, m a year, for each year run (sampled every 10 days).
+    pub inland_rain: Vec<f32>,
+    /// The last year at spring, summer, autumn and winter (days 0, 90, 180, 270): soil fullness, kind.
+    pub quarters: Vec<(Vec<f32>, Vec<u16>)>,
 }
 
 /// Run a world to `years`, noting the climate over the last `span` years. Calls `at` with the
@@ -23,11 +29,36 @@ pub fn grow(o: Options, years: u64, span: u64, every: u64, mut at: impl FnMut(&W
     let spy = wd.steps_per_year();
     let step = wd.steps_for_days(10.0);
     let from = years.saturating_sub(span) * spy;
-    let mut c = Clim { heat: vec![0.0; n], rain: vec![0.0; n], table: vec![0.0; n] };
+    // Distance from the sea in cells, by steps to any of the eight neighbours.
+    let mut dist = vec![u32::MAX; n];
+    let mut queue: std::collections::VecDeque<usize> = (0..n).filter(|&i| wd.is_sea(i)).collect();
+    for &i in &queue {
+        dist[i] = 0;
+    }
+    while let Some(i) = queue.pop_front() {
+        let (x, y) = ((i % wd.w) as isize, (i / wd.w) as isize);
+        for dy in -1..=1isize {
+            for dx in -1..=1isize {
+                let (nx, ny) = (x + dx, y + dy);
+                if nx < 0 || ny < 0 || nx >= wd.w as isize || ny >= wd.h as isize {
+                    continue;
+                }
+                let j = ny as usize * wd.w + nx as usize;
+                if dist[j] == u32::MAX {
+                    dist[j] = dist[i] + 1;
+                    queue.push_back(j);
+                }
+            }
+        }
+    }
+    let inland: Vec<bool> = (0..n).map(|i| dist[i] != u32::MAX && dist[i] as f32 * wd.cell_m > 200_000.0).collect();
+    let ninland = inland.iter().filter(|b| **b).count().max(1) as f32;
+    let mut c = Clim { heat: vec![0.0; n], rain: vec![0.0; n], table: vec![0.0; n], inland, inland_rain: vec![0.0; years as usize], quarters: Vec::new() };
     let mut k = 0.0f32;
     if every > 0 {
         at(&wd, 0);
     }
+    let last = years.saturating_sub(1) * spy;
     let end = years * spy;
     while wd.tick < end {
         let mut next = (wd.tick + step).min(end);
@@ -36,6 +67,16 @@ pub fn grow(o: Options, years: u64, span: u64, every: u64, mut at: impl FnMut(&W
             next = next.min(ny);
         }
         wd.run(next - wd.tick);
+        if wd.tick % step == 0 && wd.tick > 0 {
+            let y = ((wd.tick - 1) / spy) as usize;
+            if y < c.inland_rain.len() {
+                let r: f32 = (0..n).filter(|&i| c.inland[i]).map(|i| wd.rain[i]).sum::<f32>() / ninland;
+                c.inland_rain[y] += r * 360.0 / (spy / step) as f32;
+            }
+        }
+        if wd.tick >= last && wd.tick < end && (wd.tick - last) % (spy / 4) == 0 && c.quarters.len() < 4 {
+            c.quarters.push((wd.moist.clone(), wd.plant.clone()));
+        }
         if wd.tick >= from && wd.tick % step == 0 {
             for i in 0..n {
                 c.heat[i] += wd.heat[i];
@@ -120,7 +161,7 @@ pub fn probe(args: &[String]) {
     let (wd, c) = grow(base(args, seed, &[]), years, 20.min(years.max(1)), every, |w, y| {
         let b = body(w, |i| !w.is_sea(i) && w.water[i] < WET_CELL);
         let t = tallest(w).map(|(k, n)| format!("tallest {:.2} m ({} cells)", w.species[k].g[fickle_core::plants::HEIGHT], n)).unwrap_or_default();
-        println!("year {:>5}: casts {} takes {} mutations {} (in place {} of {}) land height {:.2} m, p90 {:.2} m, roots {:.2} m, leaf {:.2} mm, seed {:.1e} kg, wood {:.2}, mass {:.0}, planted {}/{}, kinds {}, {}", y, w.ledger.casts, w.ledger.takes, w.ledger.mutations, w.ledger.in_place, w.ledger.in_place_tries, b.height, b.height_p90, b.roots, b.thick, b.seed, b.wood, b.mass, b.planted, b.cells, b.kinds, t);
+        println!("year {:>5}: casts {} takes {} mutations {} (took a stand of their home kind {}, failed for unlike parents {}) land height {:.2} m, p90 {:.2} m, roots {:.2} m, leaf {:.2} mm, seed {:.1e} kg, wood {:.2}, mass {:.0}, planted {}/{}, kinds {}, {}", y, w.ledger.casts, w.ledger.takes, w.ledger.mutations, w.ledger.in_place, w.ledger.crop_fails, b.height, b.height_p90, b.roots, b.thick, b.seed, b.wood, b.mass, b.planted, b.cells, b.kinds, t);
     });
     println!("seed {}, {} years, {:.0}s, map {}x{}\n{}", seed, years, t0.elapsed().as_secs_f32(), wd.w, wd.h, HEAD);
     for r in 0..REGIONS.len() {
@@ -147,12 +188,49 @@ pub fn probe(args: &[String]) {
     let tall = body(&wd, |i| wd.plant[i] != 0 && fickle_core::observe::is_tall(&wd.species[wd.plant[i] as usize]));
     println!("kinds 5 m or taller: {} cells, mass-weighted wood share {:.3}, burnt cells since year 0: {}", tall.planted, tall.wood, wd.ledger.burnt);
     clusters(&wd);
+    extras(&wd, &c);
+}
+
+/// The fix pass's extra readings: cold high ground, soil under tall stands by quarter, inland rain.
+pub fn extras(wd: &World, c: &Clim) {
+    let n = wd.w * wd.h;
+    let land = |i: usize| !wd.is_sea(i) && wd.water[i] < WET_CELL && !wd.is_edge(i);
+    let nland = (0..n).filter(|&i| land(i)).count().max(1);
+    let planted = (0..n).filter(|&i| land(i) && wd.plant[i] != 0).count();
+    println!("planted share of all land at the end: {:.3} ({} of {})", planted as f32 / nland as f32, planted, nland);
+    // Cold high ground: over 1500 m above sea, mean temperature under 0 C over the last 20 years.
+    let cold: Vec<usize> = (0..n).filter(|&i| land(i) && wd.height[i] - wd.dials.sea > 1500.0 && c.heat[i] < 0.0).collect();
+    if c.quarters.len() == 4 {
+        let winter = &c.quarters[3].1;
+        let pw = cold.iter().filter(|&&i| winter[i] != 0).count();
+        println!("cold high ground (over 1500 m, mean under 0 C): {} cells, planted in mid-winter of the last year {} ({:.3})", cold.len(), pw, pw as f32 / cold.len().max(1) as f32);
+        let names = ["spring", "summer", "autumn", "winter"];
+        let dry_land = |i: usize| land(i) && c.rain[i] < 0.25;
+        let mut best = (f32::MAX, 0usize);
+        for (q, (moist, plant)) in c.quarters.iter().enumerate() {
+            let mean_land: f32 = (0..n).filter(|&i| land(i)).map(|i| moist[i]).sum::<f32>() / nland as f32;
+            let tall_all: Vec<usize> = (0..n).filter(|&i| land(i) && plant[i] != 0 && wd.species[plant[i] as usize].g[fickle_core::plants::HEIGHT] >= 5.0).collect();
+            let tall_dry: Vec<usize> = tall_all.iter().cloned().filter(|&i| dry_land(i)).collect();
+            let m = |v: &Vec<usize>| v.iter().map(|&i| moist[i]).sum::<f32>() / v.len().max(1) as f32;
+            println!("  {} of the last year: land soil {:.3} full; under stands 5 m or taller {:.3} ({} cells), of those on dry land {:.3} ({} cells)", names[q], mean_land, m(&tall_all), tall_all.len(), m(&tall_dry), tall_dry.len());
+            if mean_land < best.0 {
+                best = (mean_land, q);
+            }
+        }
+        println!("  driest quarter by land soil: {}", names[best.1]);
+    }
+    let cb = body(wd, |i| cold.contains(&i));
+    println!("cold high ground at the end: p90 height {:.2} m, mean {:.2} m, {} planted of {}", cb.height_p90, cb.height, cb.planted, cb.cells);
+    let ni = c.inland.iter().filter(|b| **b).count();
+    let r = &c.inland_rain;
+    if r.len() >= 5 {
+        println!("rain on land more than 200 km from the sea ({} cells): year 5 {:.3} m, year {} {:.3} m", ni, r[4], r.len(), r[r.len() - 1]);
+    }
 }
 
 /// Kinds alive grouped greedily (largest first): a kind joins the first group whose founding kind is
 /// within 10% on every size gene and within one `gene_step` on every share gene.
 pub fn clusters(wd: &World) {
-    use fickle_core::plants::SIZES;
     let mut cells = vec![0u32; wd.species.len()];
     for &p in &wd.plant {
         cells[p as usize] += 1;
@@ -166,7 +244,8 @@ pub fn clusters(wd: &World) {
         let mut found = false;
         for h in heads.iter_mut() {
             let q = &wd.species[h.0].g;
-            let near = (0..g.len()).all(|n| if SIZES.contains(&n) { g[n].max(q[n]) <= 1.1 * g[n].min(q[n]) } else { (g[n] - q[n]).abs() <= step });
+            let _ = (g, q, step);
+            let near = fickle_core::plants::alike(&wd.set, &wd.species[k], &wd.species[h.0], 1.0);
             if near {
                 h.1 += cells[k];
                 found = true;
@@ -327,7 +406,7 @@ pub fn check(args: &[String]) {
         let mut burnt0 = 0u64;
         loop {
             // Climate over the last 20 years of this 25-year leg.
-            let mut c = Clim { heat: vec![0.0; n], rain: vec![0.0; n], table: vec![0.0; n] };
+            let mut c = Clim { heat: vec![0.0; n], rain: vec![0.0; n], table: vec![0.0; n], inland: vec![false; n], inland_rain: Vec::new(), quarters: Vec::new() };
             let mut k = 0.0f32;
             if y > 0 {
                 let leg_end = y * spy;

@@ -592,10 +592,10 @@ pub fn evaporate(c: &Ctx, band: usize, y0: usize, y1: usize) {
         if !sea && film < 1.0 && t > 0.0 {
             let m = c.moist.r(i);
             let hold = c.hold(i);
-            // Plants pull water up and breathe it out through their leaves, so planted ground dries
-            // faster: more with more leaf area, less through thick leaves.
+            // Plant cover shades the ground. What plants breathe out is spent by their growth (see
+            // `plants::plant`), not here.
             let p = c.plant.r(i) as usize;
-            let leaf = if p == 0 { 1.0 } else { let sp = c.sp(p); 1.0 + crate::plants::cover_of(sp, c.bio.r(i)) * sp.breathe };
+            let leaf = if p == 0 { 1.0 } else { 1.0 - s.cover_shade * crate::plants::cover_of(c.sp(p), c.bio.r(i)) };
             let wet = ramp(m, 0.0, 2.0 * s.soil_dry_line);
             let e = (s.evap_soil * leaf * m * wet * t * (1.0 - film) * dt).min(m * hold).min(left);
             if e > 0.0 {

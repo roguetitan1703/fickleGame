@@ -11,7 +11,7 @@
 use crate::engine::*;
 use crate::rng::{rand, randf, Purpose};
 use crate::settings::Settings;
-use crate::shapes::{bell, ramp, room, saturating, share};
+use crate::shapes::{bell, ramp, room, saturating, share, warmth};
 use crate::world::World;
 
 // Genes that are shares, 0..1.
@@ -63,8 +63,8 @@ pub struct Species {
     pub small: f32,
     /// Mass of a seedling stand, kg/m2.
     pub start: f32,
-    /// Water breathed out through the leaves of a full stand, as a multiple of soil evaporation.
-    pub breathe: f32,
+    /// Water breathed out per kilogram per square metre made, m (thick leaves save some).
+    pub drink: f32,
     /// Wetness at which it makes half what it could: `water_half` for leaves `leaf_seal` thick,
     /// twice that for paper-thin leaves, less for thicker ones.
     pub thirsty: f32,
@@ -72,7 +72,7 @@ pub struct Species {
 
 impl Species {
     pub fn none() -> Self {
-        Species { g: [0.0; GENES], parent: 0, born: 0, founder: true, cells: 0, vigour: 1.0, cap: 1.0, topt: 0.0, twid: 1.0, earn: 0.0, keep: 0.0, hardy: 0.0, reserve: 0.0, small: 0.0, start: 0.0, breathe: 0.0, thirsty: 1.0 }
+        Species { g: [0.0; GENES], parent: 0, born: 0, founder: true, cells: 0, vigour: 1.0, cap: 1.0, topt: 0.0, twid: 1.0, earn: 0.0, keep: 0.0, hardy: 0.0, reserve: 0.0, small: 0.0, start: 0.0, drink: 0.0, thirsty: 1.0 }
     }
     pub fn new(g: [f32; GENES], s: &Settings, parent: u16, born: u64, founder: bool, vigour: f32) -> Self {
         let leaf = g[LEAF] * g[THICK] * s.leaf_kg;
@@ -87,7 +87,7 @@ impl Species {
         let reserve = saturating(g[SEED], s.seed_big);
         let small = 1.0 - saturating(g[SEED], s.seed_small);
         let start = s.seed_mass + s.seed_mass_big * reserve;
-        let breathe = g[LEAF] / s.lai_ref * (1.0 - saturating(g[THICK], s.leaf_seal));
+        let drink = s.water_per_kg * (1.0 - s.leaf_water_save * saturating(g[THICK], s.leaf_seal));
         let thirsty = 2.0 * s.water_half * (1.0 - saturating(g[THICK], s.leaf_seal));
         Species {
             g,
@@ -105,7 +105,7 @@ impl Species {
             reserve,
             small,
             start,
-            breathe,
+            drink,
             thirsty,
         }
     }
@@ -158,7 +158,7 @@ pub fn suits(wd: &World, sp: &Species, i: usize) -> (f32, f32) {
 
 /// Cost per day of a full stand standing up and drinking, kg/m2/day: holding the stem up (grows
 /// with height squared, eased by wood), lifting water (grows with height and leaf area, dearer from
-/// dry soil), both times gravity; and breakage by wind (grows with height, more on high ground).
+/// dry soil), and breakage by wind (grows with height, more on high ground), all times gravity.
 /// Standing water carries the part of a stem below its surface.
 #[inline]
 pub fn stand_cost(s: &Settings, sp: &Species, water: f32, wet: f32, windy: f32) -> f32 {
@@ -167,7 +167,7 @@ pub fn stand_cost(s: &Settings, sp: &Species, water: f32, wet: f32, windy: f32) 
     let ha = (h - water.max(0.0)).max(0.0);
     let hold = s.support * gx * ha * ha * (1.0 - s.wood_props * sp.g[WOOD]);
     let lift = s.lift * gx * ha * sp.g[LEAF] * (1.0 + s.lift_dry) / (wet.max(0.0) + s.lift_dry);
-    hold + lift + s.wind_cost * windy * h
+    hold + lift + s.wind_cost * gx * windy * h
 }
 
 /// The starting kinds. They are only starting points: every one of them can drift. Every one is
@@ -246,8 +246,112 @@ pub struct Cast {
     pub to: u32,
     pub from: u32,
     pub kind: u16,
-    /// Seeds the parent made per square metre per day.
-    pub n: f32,
+    /// The crop's kind: an existing kind, or `NEW_KIND` with `new` its index among the band's crops
+    /// (made global in `after_life`).
+    pub like: u16,
+    pub new: u32,
+}
+
+/// Marks a crop that is a kind not yet in the table.
+pub const NEW_KIND: u16 = u16::MAX;
+
+/// Are two kinds within `k` steps of likeness on every gene: sizes within a share `kin_size` x k
+/// of each other, shares within `gene_step` x k?
+pub fn alike(s: &Settings, a: &Species, b: &Species, k: f32) -> bool {
+    (0..GENES).all(|n| {
+        if SIZES.contains(&n) {
+            a.g[n].max(b.g[n]) <= (1.0 + s.kin_size * k) * a.g[n].min(b.g[n])
+        } else {
+            (a.g[n] - b.g[n]).abs() <= s.gene_step * k
+        }
+    })
+}
+
+/// Draw the pollen stand for a crop at cell `i`: among stands within `pollen_range` cells (as the
+/// seep phase saw them), with weight mass / (1 + distance squared), the home stand included.
+fn pollen(c: &Ctx, i: usize, p: usize) -> usize {
+    let s = c.s();
+    let r = s.pollen_range.max(0.0) as isize;
+    let (x, y) = ((i % c.w) as isize, (i / c.w) as isize);
+    let mut total = 0.0f32;
+    for dy in -r..=r {
+        for dx in -r..=r {
+            let (nx, ny) = (x + dx, y + dy);
+            if nx < 0 || ny < 0 || nx >= c.w as isize || ny >= c.h as isize {
+                continue;
+            }
+            let j = ny as usize * c.w + nx as usize;
+            if c.kind_seen.r(j) != 0 {
+                total += c.mass_seen.r(j) / (1.0 + (dx * dx + dy * dy) as f32);
+            }
+        }
+    }
+    if total <= 0.0 {
+        return p;
+    }
+    let mut pick = randf(c.seed, Purpose::Pollen, i as u64, c.tick, 0) * total;
+    for dy in -r..=r {
+        for dx in -r..=r {
+            let (nx, ny) = (x + dx, y + dy);
+            if nx < 0 || ny < 0 || nx >= c.w as isize || ny >= c.h as isize {
+                continue;
+            }
+            let j = ny as usize * c.w + nx as usize;
+            let q = c.kind_seen.r(j) as usize;
+            if q != 0 {
+                pick -= c.mass_seen.r(j) / (1.0 + (dx * dx + dy * dy) as f32);
+                if pick <= 0.0 {
+                    return q;
+                }
+            }
+        }
+    }
+    p
+}
+
+/// Make a crop at cell `i` from kind `p` (home) and a pollen kind: each gene, and vigour, from one
+/// parent or the other; a copying error with the world's chance. Returns the crop's kind (existing,
+/// or `NEW_KIND` with its index in `out.crops`), or None if the parents are too unlike.
+fn make_crop(c: &Ctx, out: &mut BandOut, i: usize, p: usize) -> Option<(u16, u32)> {
+    let s = c.s();
+    let q = pollen(c, i, p);
+    let (a, b) = (c.sp(p), c.sp(q));
+    if q != p && !alike(s, a, b, s.breed_gap) {
+        out.fails += 1;
+        return None;
+    }
+    let mut g = a.g;
+    let mut vigour = a.vigour;
+    if q != p {
+        for n in 0..GENES {
+            if randf(c.seed, Purpose::Cross, i as u64, c.tick, n as u64) < 0.5 {
+                g[n] = b.g[n];
+            }
+        }
+        if randf(c.seed, Purpose::Cross, i as u64, c.tick, GENES as u64) < 0.5 {
+            vigour = b.vigour;
+        }
+    }
+    let mu = s.copy_error * (1.0 + s.copy_error_rad * c.radiation);
+    if randf(c.seed, Purpose::CopyError, i as u64, c.tick, 1) < mu {
+        let base = Species { g, vigour, ..a.clone() };
+        let kid = variant_of(s, &base, p, i, c.seed, c.tick);
+        out.crops.push(kid);
+        return Some((NEW_KIND, out.crops.len() as u32 - 1));
+    }
+    if g == a.g && vigour == a.vigour {
+        return Some((p as u16, 0));
+    }
+    if g == b.g && vigour == b.vigour {
+        return Some((q as u16, 0));
+    }
+    out.crops.push(Species::new(g, s, p as u16, c.tick, false, vigour));
+    Some((NEW_KIND, out.crops.len() as u32 - 1))
+}
+
+/// The species a crop is, for judging it.
+fn crop_species<'a>(c: &'a Ctx, out: &'a BandOut, crop: (u16, u32)) -> &'a Species {
+    if crop.0 == NEW_KIND { &out.crops[crop.1 as usize] } else { c.sp(crop.0 as usize) }
 }
 
 /// How much of its full mass a stand has, 0..1.
@@ -266,6 +370,8 @@ pub fn seep(c: &Ctx, band: usize, y0: usize, y1: usize) {
     for i in y0 * c.w..y1 * c.w {
         let p = c.plant.r(i) as usize;
         c.canopy.w(i, if p == 0 { 0.0 } else { let sp = c.sp(p); sp.g[HEIGHT] * cover_of(sp, c.bio.r(i)) });
+        c.kind_seen.w(i, p as u16);
+        c.mass_seen.w(i, c.bio.r(i));
         let mi = c.moist.r(i);
         let hi = c.hold(i);
         let mut depth = 0.0f32;
@@ -360,6 +466,20 @@ pub struct Place {
     pub windy: f32,
     /// How far down the water table stands, m.
     pub below: f32,
+    /// Water in the soil and groundwater, m, and the length of the plant step, days.
+    pub soil: f32,
+    pub gw: f32,
+    pub dt: f32,
+}
+
+/// Water a kind's roots reach here, m: its share of the soil's water (root / (root + `root_half`))
+/// and, as far as its roots go below the water table, the groundwater (half of it at most).
+#[inline]
+pub fn reachable(s: &Settings, sp: &Species, pl: &Place) -> (f32, f32) {
+    let r = sp.g[ROOT];
+    let soil = pl.soil.max(0.0) * r / (r + s.root_half);
+    let gw = pl.gw.max(0.0) * 0.5 * ramp(r - pl.below, 0.0, s.root_fade);
+    (soil, gw)
 }
 
 /// A full stand's economy in a place: what it makes per day (kg/m2/day) and what it loses per day
@@ -368,15 +488,14 @@ pub struct Place {
 /// Making: sunlight, times how well temperature and wetness suit it, times the scarcer of water
 /// and nutrients, times the water there is (saturating), times the light it wins (leaf area, and height against the neighbours' canopy:
 /// 1 among equals, up to 2 with none, toward 0 under much taller ones), times what thick leaves,
-/// wood and defence cost it, times vigour. Roots that reach below the water table make the ground
-/// as wet to the plant as the groundwater they reach. Losing: tissue upkeep, standing up and
+/// wood and defence cost it, times vigour, times the warmth curve of the place; and no more than
+/// the water its roots reach allows (see `reachable`, `Species::drink`). Losing: tissue upkeep, standing up and
 /// drinking (see `stand_cost`), harsh heat or cold and drought (eased by thick leaves and store),
 /// and drowning.
 #[inline]
 pub fn economy(s: &Settings, sp: &Species, pl: &Place) -> (f32, f32, f32) {
     let g = &sp.g;
-    let reach = ramp(g[ROOT] - pl.below, 0.0, s.root_fade);
-    let moist = pl.moist + (1.0 - pl.moist).max(0.0) * reach * s.table_wet;
+    let moist = pl.moist;
     let (tf, mf) = fit(s, sp, pl.heat, pl.water, moist);
     let h = g[HEIGHT];
     let comp = (2.0 * h + s.shade_floor) / (h + pl.shade + s.shade_floor);
@@ -387,7 +506,13 @@ pub fn economy(s: &Settings, sp: &Species, pl: &Place) -> (f32, f32, f32) {
     // Thick leaves lose less water for what they take in, so they need less water to make as much.
     // Water over the top of a plant takes the light: half is gone under `water_light` metres.
     let sunk = (pl.water - h).max(0.0);
-    let make = s.grow * pl.insol * tf * mf.min(nf) * saturating(wet, sp.thirsty) * sp.earn * comp * sp.vigour / (1.0 + sunk / s.water_light);
+    // Cold slows every plant: the engine's warmth curve of the cell's temperature, on top of the
+    // kind's own fit. Below `grow_cold` nothing takes up water or makes anything.
+    let cold = warmth(pl.heat, s.grow_cold, s.grow_best);
+    let make = s.grow * pl.insol * tf * cold * mf.min(nf) * saturating(wet, sp.thirsty) * sp.earn * comp * sp.vigour / (1.0 + sunk / s.water_light);
+    // Making spends water: no more than the water the roots reach allows over the plant step.
+    let (ws, wg) = reachable(s, sp, pl);
+    let make = make.min((ws + wg) / (pl.dt.max(1e-6) * sp.drink));
     let mut lr = (sp.keep + stand_cost(s, sp, pl.water, wet, pl.windy)) / sp.cap;
     // Hard frost or heat far outside its range kills tissue, fading in over a width either side.
     // Thick leaves and a store carry a stand through.
@@ -396,7 +521,7 @@ pub fn economy(s: &Settings, sp: &Species, pl: &Place) -> (f32, f32, f32) {
     // Drowned or parched far beyond what it can stand; thick leaves and a store ease thirst only.
     let thirst = if wet < wants(s, sp) { 1.0 - sp.hardy } else { 1.0 };
     lr += s.drown_loss * (1.0 - ramp(mf, 0.0, s.drown_fit)) * thirst;
-    (make, lr, reach)
+    (make, lr, 0.0)
 }
 
 /// What a full stand of this kind would have left over per day here, kg/m2/day.
@@ -424,24 +549,34 @@ fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
         shade: neighbour_canopy(c, i),
         windy: windiness(s, c.wind, c.height.r(i) - c.sea),
         below: c.height.r(i) - c.table(i),
+        soil: moist.max(0.0) * c.hold(i),
+        gw: c.gw.r(i),
+        dt,
     };
-    let (make, lr, reach) = economy(s, sp, &pl);
+    let (make, lr, _) = economy(s, sp, &pl);
     // What the stand makes grows with how full it is; it adds to the stand less as the stand
     // nears its full mass. A share of it goes to seed and does not add to the stand.
-    let made = make * ((bio + s.sprout) / cap).min(1.0);
+    let mut made = make * ((bio + s.sprout) / cap).min(1.0);
+    // Making spends water, breathed out: from the soil the roots reach first, then from groundwater.
+    let need = dt * made * sp.drink;
+    if need > 0.0 {
+        let (ws, wg) = reachable(s, sp, &pl);
+        let from_soil = need.min(ws);
+        let from_gw = (need - from_soil).min(wg);
+        if from_soil + from_gw < need {
+            made *= (from_soil + from_gw) / need;
+        }
+        if from_soil > 0.0 {
+            c.mv(acc, F_BREATHE, i, from_soil);
+        }
+        if from_gw > 0.0 {
+            c.mv(acc, F_BREATHE_GW, i, from_gw);
+        }
+    }
     let gain = dt * made * room(bio, cap) * (1.0 - s.seed_spend);
     let take = (gain * nc).min(c.nutr.r(i).max(0.0));
     if take > 0.0 {
         c.mv(acc, F_UPTAKE, i, take);
-    }
-    // Roots that reach below the water table lift groundwater into the soil.
-    let gwv = c.gw.r(i);
-    if gwv > 0.0 && reach > 0.0 {
-        let space = (1.0 - moist).max(0.0) * c.hold(i);
-        let lift = (s.root_draw * cover_of(sp, bio) * reach * dt).min(space).min(gwv * 0.5);
-        if lift > 0.0 {
-            c.mv(acc, F_ROOTS, i, lift);
-        }
     }
     let bio = c.bio.r(i);
     let loss = (bio * share(lr.max(0.0), dt)).min(bio);
@@ -471,23 +606,20 @@ fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
         let drift = sp.small * s.seed_drift / c.cell_m;
         // From the cell's centre, so seed lands as often on either side (truncating from the corner sent
         // near seed only up and to the left).
-        // Most of a crop falls at home, among the parent's own kind. A crop of N seeds (n per square
-        // metre per day over the cell and the plant step) holds a new kind with chance
-        // N mu / (1 + N mu), all but certain on a cell of kilometres. The new kind outgrows its
-        // parents there with chance d / (1 + d), d = `select` x (a - b) / (|a| + |b|), a and b what
-        // full stands of each would have left over there through the year.
-        let mu = s.copy_error * (1.0 + s.copy_error_rad * c.radiation);
-        let crop = count * c.cell_m * c.cell_m * dt;
-        if randf(c.seed, Purpose::CopyError, i as u64, c.tick, 1) < mu * crop / (1.0 + mu * crop) {
-            out.tries += 1;
-            let kid = variant_of(s, sp, p, i, c.seed, c.tick);
+        // A crop has two parents: this stand and a pollen stand nearby. Too unlike, and it fails.
+        let Some(crop) = make_crop(c, out, i, p) else { return };
+        // Most of a crop falls at home. If it is unlike the stand, it outgrows it with chance
+        // d / (1 + d), d = `select` x (a - b) / (|a| + |b|), a and b what full stands of each would
+        // have left over there through the year.
+        if crop.0 != p as u16 {
+            let kid = crop_species(c, out, crop);
             let k = 1.0 - s.season_lat * c.lat.r(i);
             let (dry, swing, now) = (c.dry.r(i), s.season_amp * c.tilt * k, c.season * k);
-            let a = year_surplus_at(s, &kid, &pl, dry, swing, now);
+            let a = year_surplus_at(s, kid, &pl, dry, swing, now);
             let b = year_surplus_at(s, sp, &pl, dry, swing, now);
             let d = s.select * ((a - b) / (a.abs() + b.abs()).max(1e-12)).max(0.0);
             if randf(c.seed, Purpose::SeedTake, i as u64, c.tick, u64::MAX) < d / (1.0 + d) {
-                out.kinds.push((i as u32, kid));
+                out.kinds.push((i as u32, crop.0, crop.1));
             }
         }
         let (x, y) = ((i % c.w) as f32 + 0.5, (i / c.w) as f32 + 0.5);
@@ -498,7 +630,7 @@ fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
         if tx >= 1.0 && ty >= 1.0 && tx < (c.w - 1) as f32 && ty < (c.h - 1) as f32 {
             let j = ty as usize * c.w + tx as usize;
             if j != i {
-                out.seeds.push(Cast { to: j as u32, from: i as u32, kind: p as u16, n: count });
+                out.seeds.push(Cast { to: j as u32, from: i as u32, kind: p as u16, like: crop.0, new: crop.1 });
             }
         }
     }
@@ -554,28 +686,45 @@ pub fn light(wd: &mut World, i: usize, budget: f32) {
 /// which bands ran.
 pub fn after_life(wd: &mut World) {
     let mut lit = Vec::new();
-    let mut casts = Vec::new();
-    let mut kinds = Vec::new();
+    let mut casts: Vec<Cast> = Vec::new();
+    let mut kinds: Vec<(u32, u16, u32)> = Vec::new();
+    let mut crops: Vec<Option<Species>> = Vec::new();
     for o in wd.book.outs.iter_mut() {
+        let base = crops.len() as u32;
         lit.append(&mut o.lit);
-        casts.append(&mut o.seeds);
-        kinds.append(&mut o.kinds);
-        wd.ledger.in_place_tries += o.tries;
-        o.tries = 0;
+        for mut c in o.seeds.drain(..) {
+            c.new += base;
+            casts.push(c);
+        }
+        for (i, k, n) in o.kinds.drain(..) {
+            kinds.push((i, k, n + base));
+        }
+        crops.extend(o.crops.drain(..).map(Some));
+        wd.ledger.crop_fails += o.fails;
+        o.fails = 0;
     }
     for (i, b) in lit {
         light(wd, i as usize, b);
     }
-    // New kinds that outgrew their parents at home, in cell order. A cell whose kind changed this
-    // way sends no seed of the old kind this step.
-    kinds.sort_by_key(|k| k.0);
-    for (i, kid) in kinds {
-        if wd.species.len() >= 60000 && wd.free.is_empty() {
-            break;
+    // A crop's kind, put in the table the first time it takes ground.
+    fn kind_of(wd: &mut World, crops: &mut [Option<Species>], like: u16, new: u32) -> Option<usize> {
+        if like != NEW_KIND {
+            return Some(like as usize);
         }
-        let kind = insert(wd, kid);
-        wd.plant[i as usize] = kind as u16;
-        wd.ledger.in_place += 1;
+        if wd.species.len() >= 60000 && wd.free.is_empty() {
+            return None;
+        }
+        let sp = crops[new as usize].take()?;
+        Some(insert(wd, sp))
+    }
+    // Crops that outgrew their parents' stand at home, in cell order. A cell whose kind changed
+    // this way sends no seed of the old kind this step.
+    kinds.sort_by_key(|k| k.0);
+    for (i, like, new) in kinds {
+        if let Some(kind) = kind_of(wd, &mut crops, like, new) {
+            wd.plant[i as usize] = kind as u16;
+            wd.ledger.in_place += 1;
+        }
     }
     if casts.is_empty() {
         return;
@@ -599,20 +748,24 @@ pub fn after_life(wd: &mut World) {
                 continue;
             }
             let q = wd.plant[j] as usize;
+            if cst.like != NEW_KIND && q == cst.like as usize {
+                continue;
+            }
+            let crop: Species = if cst.like == NEW_KIND {
+                match &crops[cst.new as usize] {
+                    Some(sp) => sp.clone(),
+                    None => continue,
+                }
+            } else {
+                wd.species[cst.like as usize].clone()
+            };
             if q == p {
-                // A seed cast onto another stand of its own kind. Copying is imperfect: if it is a
-                // new kind, it outgrows that stand as a crop at home would (see `plant`), with
-                // d = `select` x (a - b) / (|a| + |b|) over the year and chance d / (1 + d).
-                let mu = s.copy_error * (1.0 + s.copy_error_rad * wd.dials.radiation);
-                let select = s.select;
-                if randf(wd.seed, Purpose::CopyError, j as u64, wd.tick, 1) < mu && (wd.species.len() < 60000 || !wd.free.is_empty()) {
-                    let kid = variant(wd, p, j);
-                    wd.ledger.in_place_tries += 1;
-                    let (a, b) = (year_surplus(wd, &kid, j), year_surplus(wd, &wd.species[p], j));
-                    let d = select * ((a - b) / (a.abs() + b.abs()).max(1e-12)).max(0.0);
-                    let chance = d / (1.0 + d);
-                    if randf(wd.seed, Purpose::SeedTake, j as u64, wd.tick, u64::MAX) < chance {
-                        let kind = insert(wd, kid);
+                // A crop falling on another stand of its home kind: as at home, it outgrows the stand
+                // with chance d / (1 + d), d = `select` x (a - b) / (|a| + |b|) over the year.
+                let (a, b) = (year_surplus(wd, &crop, j), year_surplus(wd, &wd.species[p], j));
+                let d = s.select * ((a - b) / (a.abs() + b.abs()).max(1e-12)).max(0.0);
+                if randf(wd.seed, Purpose::SeedTake, j as u64, wd.tick, u64::MAX) < d / (1.0 + d) {
+                    if let Some(kind) = kind_of(wd, &mut crops, cst.like, cst.new) {
                         wd.plant[j] = kind as u16;
                         wd.ledger.in_place += 1;
                         done = true;
@@ -620,10 +773,9 @@ pub fn after_life(wd: &mut World) {
                 }
                 continue;
             }
-            let sp = &wd.species[p];
-            let (tf, mf) = suits(wd, sp, j);
+            let (tf, mf) = suits(wd, &crop, j);
             // Large seeds carry their own food, so they can start on poorer ground.
-            if tf * mf < s.take_fit * (1.0 - s.seed_poor * sp.reserve) {
+            if tf * mf < s.take_fit * (1.0 - s.seed_poor * crop.reserve) {
                 continue;
             }
             if q != 0 {
@@ -632,8 +784,8 @@ pub fn after_life(wd: &mut World) {
                 // A seedling takes ground from a weak stand, or by growing over a shorter one: the
                 // more it outgrows it, the likelier. It starts in the stand's shade, which large
                 // seeds carry it through better; the deeper the canopy, the larger the seed it takes.
-                let (hp, hq) = (sp.g[HEIGHT], other.g[HEIGHT]);
-                let est = sp.g[SEED] / (sp.g[SEED] + s.seed_shade * wd.canopy[j]);
+                let (hp, hq) = (crop.g[HEIGHT], other.g[HEIGHT]);
+                let est = crop.g[SEED] / (crop.g[SEED] + s.seed_shade * wd.canopy[j]);
                 let over = s.overtop_chance * ((hp - hq) / (hp + hq)).max(0.0) * est;
                 let chance = if weak { over.max(s.weak_chance) } else { over };
                 if randf(wd.seed, Purpose::SeedTake, j as u64, wd.tick, i as u64) >= chance {
@@ -651,7 +803,8 @@ pub fn after_life(wd: &mut World) {
         if taken.binary_search(&cst.from).is_ok() {
             continue;
         }
-        let (j, i, p) = (cst.to as usize, cst.from as usize, cst.kind as usize);
+        let (j, i) = (cst.to as usize, cst.from as usize);
+        let Some(kind) = kind_of(wd, &mut crops, cst.like, cst.new) else { continue };
         if wd.plant[j] != 0 && wd.bio[j] > 0.0 {
             let b = wd.bio[j];
             wd.mv(F_DECAY, j, b * nc);
@@ -659,7 +812,7 @@ pub fn after_life(wd: &mut World) {
         }
         wd.ledger.takes += 1;
         // The seed's substance comes out of the parent.
-        let start = wd.species[p].start.min(wd.bio[i] * s.seed_from_parent);
+        let start = wd.species[kind].start.min(wd.bio[i] * s.seed_from_parent);
         wd.bio[i] -= start;
         wd.bio[j] = start;
         let (a, b) = (wd.book.area_of[i] as usize, wd.book.area_of[j] as usize);
@@ -668,22 +821,8 @@ pub fn after_life(wd: &mut World) {
             acc.rec(F_SEED, a, -start * nc);
             acc.rec(F_SEED, b, start * nc);
         }
-        // Copying is imperfect. Hard radiation makes it more so.
-        let mu = s.copy_error * (1.0 + s.copy_error_rad * wd.dials.radiation);
-        let kind = if randf(wd.seed, Purpose::CopyError, j as u64, wd.tick, 0) < mu { mutate(wd, p, j) } else { p };
         wd.plant[j] = kind as u16;
     }
-}
-
-/// A copying error: a new kind with one or two genes changed. A gene that is a share moves by a
-/// small step and stays within 0..1; a size moves by a share of itself, up or down alike, with no
-/// upper end. Most errors also do harm: they lower the kind's vigour, which every descendant inherits.
-fn mutate(wd: &mut World, p: usize, j: usize) -> usize {
-    if wd.species.len() >= 60000 && wd.free.is_empty() {
-        return p;
-    }
-    let kid = variant(wd, p, j);
-    insert(wd, kid)
 }
 
 /// What a place offers, read from the world between steps (the canopy as the last plant step saw it).
@@ -706,6 +845,9 @@ pub fn place_at(wd: &World, i: usize) -> Place {
         shade: if n > 0.0 { sum / n } else { 0.0 },
         windy: windiness(&wd.set, wd.wind, wd.height[i] - wd.dials.sea),
         below: wd.height[i] - wd.table(i),
+        soil: wd.moist[i].max(0.0) * wd.hold(i),
+        gw: wd.gw[i],
+        dt: wd.dt_days * wd.set.period_life,
     }
 }
 
@@ -737,11 +879,6 @@ fn insert(wd: &mut World, kind: Species) -> usize {
     }
     wd.species.push(kind);
     wd.species.len() - 1
-}
-
-/// A copy of kind `p` with a copying error, made at cell `j` this step (not yet in the table).
-fn variant(wd: &World, p: usize, j: usize) -> Species {
-    variant_of(&wd.set, &wd.species[p], p, j, wd.seed, wd.tick)
 }
 
 /// A copy of `parent` (number `p`) with a copying error, made at cell `j` at step `tick`.
