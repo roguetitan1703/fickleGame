@@ -171,6 +171,8 @@ pub struct World {
     pub trace_rain: Vec<f32>,
     /// Net water each cell gave the ocean (positive) or took from it, when tracing.
     pub trace_sea: Vec<f32>,
+    /// Animals: individuals stepped once an hour, and the observer's chronicle of them.
+    pub animals: crate::animals::Animals,
     pub(crate) tmp: Vec<f32>,
     pub(crate) tmp2: Vec<f32>,
     pub pixels: Vec<u8>,
@@ -297,6 +299,8 @@ impl World {
 
     /// Build the view the phases work through, and do the small whole-world jobs that come first.
     fn begin_step(&mut self) -> Ctx {
+        // The animals live this day's hours in the world as it stands at the start of the day.
+        crate::animals::catch_up(self);
         self.book.settle_pools();
         crate::flows::turn_wind(self);
         if self.hooks.hold_wind {

@@ -543,6 +543,7 @@ pub fn start_world(o: &Options) -> World {
         trace_run: Vec::new(),
         trace_rain: Vec::new(),
         trace_sea: Vec::new(),
+        animals: crate::animals::Animals::default(),
         tmp: vec![0.0; n],
         tmp2: vec![0.0; n],
         pixels: vec![0; n * 4],
@@ -607,6 +608,7 @@ pub fn finish_world(wd: &mut World, bare: bool) {
     } else {
         plants::add_founders(wd);
     }
+    crate::animals::seed(wd);
     engine::open_books(wd);
     crate::observe::census(wd);
 }
