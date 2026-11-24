@@ -238,15 +238,18 @@ fn main() {
             println!("current settings: catch_share {} store_base {}", s.catch_share, s.store_base);
         }
         "lf-search" => {
+            // one result line per world, appended as each finishes; worlds already in the file are skipped
             let from = arg(&args, "--from", 1u64);
             let to = arg(&args, "--to", 100u64);
             let secs = arg(&args, "--secs", 300u64);
             let th = arg(&args, "--threads", 4usize);
-            println!("Lead's expectation: a light-feeder in at least 40 of 100 worlds.");
-            println!("Search: from the rule-defined first ancestor (12.4); population 60, best 12 kept, rounds until found or {} s per world.", secs);
-            let codes: Vec<u64> = (from..=to).collect();
+            let file = format!("{}/lf-search-results.tsv", sim::OUT);
+            let _ = std::fs::create_dir_all(sim::OUT);
+            let done: Vec<u64> = std::fs::read_to_string(&file).unwrap_or_default().lines().filter_map(|l| l.split('\t').next().and_then(|x| x.parse().ok())).collect();
+            let codes: Vec<u64> = (from..=to).filter(|c| !done.contains(c)).collect();
             let s2 = s.clone();
-            let res = proofs::par_map(&codes, th, move |c| {
+            let f2 = file.clone();
+            proofs::par_map(&codes, th, move |c| {
                 let ch = Chem::roll(c, &s2);
                 let anc = evo::ancestor(&ch, &s2);
                 let s3 = s2.clone();
@@ -258,26 +261,32 @@ fn main() {
                 } else if let Some(r) = &out.best_last {
                     let _ = std::fs::write(format!("{}/world-{}-lf-best.txt", dir, c), sim::recipe_to_text(r));
                 }
-                let cause = (0..10).max_by_key(|&k| out.last_causes[k]).unwrap_or(9);
-                (c, out.found.is_some(), out.samples, out.rounds, out.secs, cause, out.last_causes)
+                let lc: Vec<String> = out.last_causes.iter().map(|x| x.to_string()).collect();
+                let line = format!("{}\t{}\t{}\t{}\t{:.0}\t{}\n", c, out.found.is_some() as u8, out.samples, out.rounds, out.secs, lc.join(","));
+                use std::io::Write;
+                if let Ok(mut fh) = std::fs::OpenOptions::new().create(true).append(true).open(&f2) {
+                    let _ = fh.write_all(line.as_bytes());
+                }
             });
+            // summary of everything in the file
+            println!("Lead's expectation: a light-feeder in at least 40 of 100 worlds.");
+            println!("Search: from the rule-defined first ancestor (12.4); population 60, best 12 kept, rounds until found or {} s per world.", secs);
+            let mut rows: Vec<(u64, bool, u64, u64, f64, Vec<usize>)> = std::fs::read_to_string(&file).unwrap_or_default().lines().filter_map(|l| {
+                let w: Vec<&str> = l.split('\t').collect();
+                if w.len() < 6 { return None; }
+                Some((w[0].parse().ok()?, w[1] == "1", w[2].parse().ok()?, w[3].parse().ok()?, w[4].parse().ok()?, w[5].split(',').filter_map(|x| x.parse().ok()).collect()))
+            }).collect();
+            rows.sort_by_key(|r| r.0);
             let mut n = 0;
             let mut causes = [0usize; 10];
-            for (c, f, smp, rounds, secs, cause, lc) in &res {
-                if *f { n += 1; } else { causes[*cause] += 1; }
+            for (c, f, smp, rounds, secs, lc) in &rows {
+                let cause = (0..lc.len()).max_by_key(|&k| lc[k]).unwrap_or(9);
+                if *f { n += 1; } else { causes[cause.min(9)] += 1; }
                 println!("world {:3}: {} after {} samples, {} rounds, {:.0} s{}", c, if *f { "FOUND" } else { "not found" }, smp, rounds, secs,
-                    if *f { String::new() } else { format!("; last generation deaths by cause {:?} (commonest: {})", &lc[..9], if *cause < 9 { world::DEATH_NAMES[*cause] } else { "alive at the end" }) });
+                    if *f { String::new() } else { format!("; last generation by cause {:?} (commonest: {})", &lc[..9.min(lc.len())], if cause < 9 { world::DEATH_NAMES[cause] } else { "alive at the end, no young" }) });
             }
-            println!("\nLight-feeder found in {} of {} worlds. Failures by commonest cause of death in the last generation: {}", n, res.len(),
-                (0..10).filter(|&k| causes[k] > 0).map(|k| format!("{} {}", if k < 9 { world::DEATH_NAMES[k] } else { "alive (no young)" }, causes[k])).collect::<Vec<_>>().join(", "));
-        }
-        "ancestor" => {
-            let code = arg(&args, "--world", 3u64);
-            let ch = Chem::roll(code, &s);
-            let r = evo::ancestor(&ch, &s);
-            println!("{}", recipe::describe(&r, &ch));
-            let t = seed::trial(code, &s, &r, None, 0);
-            println!("{:?}", t);
+            println!("\nLight-feeder found in {} of {} worlds. Failures by commonest cause in the last generation: {}", n, rows.len(),
+                (0..10).filter(|&k| causes[k] > 0).map(|k| format!("{} {}", if k < 9 { world::DEATH_NAMES[k] } else { "alive, no young" }, causes[k])).collect::<Vec<_>>().join(", "));
         }
         "lf-dish" => {
             // step 4: fill the dish with the world's light-feeder for N years
