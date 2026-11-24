@@ -471,6 +471,29 @@ pub fn fields(seed: u64, shape: &Shape, x_m: f64, y_m: f64) -> Fields {
 
 /// Same rule when the fields are already known. `slope` is rise over run (0.2 is 20%).
 pub fn material_from(f: &Fields, height: f32, slope: f32) -> u8 {
+    material_of(&Kept::from(f), height, slope)
+}
+
+/// The fields the land build still needs after the skeleton (the material rule, the cut and the
+/// uplift), kept per grid cell: about half the memory of all of `Fields`.
+#[derive(Clone, Copy, Debug, Default)]
+struct Kept {
+    erosion: f32,
+    belt: f32,
+    base_m: f32,
+    riser: f32,
+    sand_noise: f32,
+    clay_noise: f32,
+    height_m: f32,
+}
+
+impl From<&Fields> for Kept {
+    fn from(f: &Fields) -> Kept {
+        Kept { erosion: f.erosion, belt: f.belt, base_m: f.base_m, riser: f.riser, sand_noise: f.sand_noise, clay_noise: f.clay_noise, height_m: f.height_m }
+    }
+}
+
+fn material_of(f: &Kept, height: f32, slope: f32) -> u8 {
     if slope > 0.30 || height > 1500.0 || f.riser > 0.5 {
         return 2;
     }
@@ -521,65 +544,177 @@ struct Route {
     recv: Vec<u32>,
     order: Vec<u32>,
     seen: Vec<bool>,
+    /// 1 for the cells in `order` (the land when the flood ran), for loops whose cells do not
+    /// depend on each other and can go row by row instead of in flood order.
+    member: Vec<u8>,
+    queue: FloodQueue,
+}
+
+/// The flood's queue. Cells come out by (height step, cell index), lowest first: exactly the order
+/// of a binary heap keyed `step << 32 | index`, which is what the flood used before. Height steps
+/// (1/128 m) never go below the step last taken out, so the steps are buckets visited in rising
+/// order (linked lists through `next`, with a bitmap of the ones in use), and only the bucket being
+/// emptied is a small heap by cell index.
+struct FloodQueue {
+    head: Vec<u32>,
+    next: Vec<u32>,
+    bits: Vec<u64>,
+    base: u64,
+    cur: usize,
+    heap: std::collections::BinaryHeap<std::cmp::Reverse<u32>>,
+}
+
+impl FloodQueue {
+    fn new(n: usize) -> FloodQueue {
+        FloodQueue { head: Vec::new(), next: vec![NONE; n], bits: Vec::new(), base: 0, cur: usize::MAX, heap: std::collections::BinaryHeap::new() }
+    }
+    /// Empty the queue; steps from `base` up can be pushed.
+    fn reset(&mut self, base: u64, span: usize) {
+        self.base = base;
+        self.cur = usize::MAX;
+        self.heap.clear();
+        self.head.clear();
+        self.head.resize(span, NONE);
+        self.bits.clear();
+        self.bits.resize(span / 64 + 1, 0);
+    }
+    #[inline(always)]
+    fn push(&mut self, step: u64, i: u32) {
+        let b = (step - self.base) as usize;
+        if b == self.cur {
+            self.heap.push(std::cmp::Reverse(i));
+            return;
+        }
+        debug_assert!(self.cur == usize::MAX || b > self.cur);
+        if b >= self.head.len() {
+            self.head.resize(b + 1 + b / 4, NONE);
+            self.bits.resize(self.head.len() / 64 + 1, 0);
+        }
+        self.next[i as usize] = self.head[b];
+        self.head[b] = i;
+        self.bits[b / 64] |= 1 << (b % 64);
+    }
+    #[inline(always)]
+    fn pop(&mut self) -> Option<u32> {
+        if let Some(std::cmp::Reverse(i)) = self.heap.pop() {
+            return Some(i);
+        }
+        // the next bucket in use above the current one
+        let from = if self.cur == usize::MAX { 0 } else { self.cur + 1 };
+        let mut w = from / 64;
+        if w >= self.bits.len() {
+            return None;
+        }
+        let mut word = self.bits[w] & (!0u64 << (from % 64));
+        while word == 0 {
+            w += 1;
+            if w >= self.bits.len() {
+                return None;
+            }
+            word = self.bits[w];
+        }
+        let b = w * 64 + word.trailing_zeros() as usize;
+        self.bits[w] &= !(1 << (b % 64));
+        self.cur = b;
+        let mut c = self.head[b];
+        self.head[b] = NONE;
+        if self.next[c as usize] == NONE {
+            return Some(c); // the common case: one cell on this step
+        }
+        while c != NONE {
+            self.heap.push(std::cmp::Reverse(c));
+            c = self.next[c as usize];
+        }
+        self.heap.pop().map(|std::cmp::Reverse(i)| i)
+    }
 }
 
 /// Priority-flood from the sea (and the grid border) with a tiny slope across pits, so every land cell
 /// has a downstream neighbour among its 8. `order` lists land cells from the sea inland, and
 /// `recv` is each cell's downstream neighbour (NONE for an outlet at the border).
 fn route(h: &[f32], nx: usize, ny: usize, r: &mut Route) {
-    use std::cmp::Reverse;
     const EPS: f32 = 0.01;
     let n = nx * ny;
+    assert!(h.len() == n && r.seen.len() == n && r.recv.len() == n && r.filled.len() == n && nx >= 3 && ny >= 3);
     r.order.clear();
     for i in 0..n {
         r.seen[i] = h[i] <= 0.0;
+        r.member[i] = 0;
         r.recv[i] = NONE;
         r.filled[i] = h[i];
     }
-    let key = |v: f32| (((v + 6000.0) * 128.0) as u64) << 32;
-    let mut heap = std::collections::BinaryHeap::new();
-    for i in 0..n {
-        let (x, y) = (i % nx, i / nx);
-        let border = x == 0 || y == 0 || x + 1 == nx || y + 1 == ny;
-        if h[i] > 0.0 {
-            if border {
-                r.seen[i] = true;
-                heap.push(Reverse(key(h[i]) | i as u64));
-            }
-            continue;
-        }
-        let mut coastal = false;
-        for dy in -1i64..=1 {
-            for dx in -1i64..=1 {
-                let (xx, yy) = (x as i64 + dx, y as i64 + dy);
-                if xx >= 0 && yy >= 0 && (xx as usize) < nx && (yy as usize) < ny && h[yy as usize * nx + xx as usize] > 0.0 {
-                    coastal = true;
+    // The height step of the key the flood has always used: (step << 32 | cell), lowest first.
+    let step = |v: f32| ((v + 6000.0) * 128.0) as u64;
+    let land = |i: usize| h[i] > 0.0;
+    // First the cells the flood starts from (land on the grid border, sea beside land); the order
+    // of pushes never matters, only the keys.
+    let mut start: Vec<u32> = Vec::new();
+    for y in 0..ny {
+        let border_row = y == 0 || y + 1 == ny;
+        for x in 0..nx {
+            let i = y * nx + x;
+            let border = border_row || x == 0 || x + 1 == nx;
+            if land(i) {
+                if border {
+                    r.seen[i] = true;
+                    start.push(i as u32);
                 }
+                continue;
             }
-        }
-        if coastal {
-            heap.push(Reverse(key(h[i]) | i as u64));
+            let coastal = if !border {
+                land(i - nx - 1) || land(i - nx) || land(i - nx + 1) || land(i - 1) || land(i + 1) || land(i + nx - 1) || land(i + nx) || land(i + nx + 1)
+            } else {
+                let mut c = false;
+                for dy in -1i64..=1 {
+                    for dx in -1i64..=1 {
+                        let (xx, yy) = (x as i64 + dx, y as i64 + dy);
+                        if xx >= 0 && yy >= 0 && (xx as usize) < nx && (yy as usize) < ny && land(yy as usize * nx + xx as usize) {
+                            c = true;
+                        }
+                    }
+                }
+                c
+            };
+            if coastal {
+                start.push(i as u32);
+            }
         }
     }
-    while let Some(Reverse(v)) = heap.pop() {
-        let i = (v & 0xFFFF_FFFF) as usize;
+    let lo = start.iter().map(|&i| step(h[i as usize])).min().unwrap_or(0);
+    let hi = h.iter().fold(0.0f32, |m, &v| m.max(v));
+    let heap = &mut r.queue;
+    heap.reset(lo, (step(hi + 1.0).saturating_sub(lo) as usize).max(1));
+    for &i in start.iter() {
+        heap.push(step(h[i as usize]), i);
+    }
+    // Neighbours in the order the flood has always visited them: rows above to below, left to right.
+    let off: [isize; 8] = [-(nx as isize) - 1, -(nx as isize), -(nx as isize) + 1, -1, 1, nx as isize - 1, nx as isize, nx as isize + 1];
+    const DXY: [(i64, i64); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
+    while let Some(v) = heap.pop() {
+        let i = v as usize;
         let (x, y) = (i % nx, i / nx);
         if h[i] > 0.0 {
             r.order.push(i as u32);
+            r.member[i] = 1;
         }
-        for dy in -1i64..=1 {
-            for dx in -1i64..=1 {
-                let (xx, yy) = (x as i64 + dx, y as i64 + dy);
+        let fi = r.filled[i] + EPS;
+        let inner = x > 0 && y > 0 && x + 1 < nx && y + 1 < ny;
+        for d in 0..8 {
+            let j = if inner {
+                (i as isize + off[d]) as usize
+            } else {
+                let (xx, yy) = (x as i64 + DXY[d].0, y as i64 + DXY[d].1);
                 if xx < 0 || yy < 0 || xx as usize >= nx || yy as usize >= ny {
                     continue;
                 }
-                let j = yy as usize * nx + xx as usize;
-                if !r.seen[j] {
-                    r.seen[j] = true;
-                    r.filled[j] = h[j].max(r.filled[i] + EPS);
-                    r.recv[j] = i as u32;
-                    heap.push(Reverse(key(r.filled[j]) | j as u64));
-                }
+                yy as usize * nx + xx as usize
+            };
+            if !r.seen[j] {
+                r.seen[j] = true;
+                let f = h[j].max(fi);
+                r.filled[j] = f;
+                r.recv[j] = i as u32;
+                heap.push(step(f), j as u32);
             }
         }
     }
@@ -600,6 +735,10 @@ const COST_FINAL_ROUTE: f32 = 36.0;
 const COST_MATERIAL: f32 = 16.0;
 /// Rows of the skeleton raised by one piece of work (`build` raises them all in one, in threads).
 const BAND_ROWS: usize = 8;
+
+/// Time spent in each piece of the land build, nanoseconds, by phase (see `LAND_PROF_NAMES`).
+pub static LAND_PROF: [std::sync::atomic::AtomicU64; 8] = [const { std::sync::atomic::AtomicU64::new(0) }; 8];
+pub const LAND_PROF_NAMES: [&str; 8] = ["skeleton", "prep", "route", "cut", "creep", "final route", "material", ""];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Phase {
@@ -635,16 +774,19 @@ pub struct TerrainBuild {
     row: usize,
     round: u32,
     rounds: u32,
-    fs: Vec<Fields>,
+    fs: Vec<Kept>,
     h: Vec<f32>,
     kc: Vec<f32>,
-    rock: Vec<f32>,
+    /// 1 on rock (creep is weaker there).
+    rock: Vec<u8>,
     uplift: Vec<f32>,
     creep: f32,
+    /// Square kilometres per grid cell (1 on the reference grid).
+    cell_km2: f32,
     rt: Route,
     area: Vec<f32>,
+    /// Scratch for one round: what each cell's stream cut (the cut), then the new heights (creep).
     cuts: Vec<f32>,
-    h2: Vec<f32>,
     lake: Vec<f32>,
     mat: Vec<u8>,
     done_cost: f32,
@@ -655,7 +797,14 @@ pub struct TerrainBuild {
 impl TerrainBuild {
     /// Start a build in small pieces (for the browser).
     pub fn new(seed: u64, shape: &Shape) -> TerrainBuild {
-        let (nx, ny) = (GRID_NX, GRID_NY);
+        TerrainBuild::sized(seed, shape, GRID_NX, GRID_NY)
+    }
+
+    /// A build on a grid of `nx` by `ny` cells over the same extent (for measuring what a coarser
+    /// grid would save and change; the world always uses GRID_NX by GRID_NY). Drainage areas count
+    /// each cell's square kilometres and creep is scaled to the same spread per metre, so at 1 km
+    /// this is exactly `new`.
+    pub fn sized(seed: u64, shape: &Shape, nx: usize, ny: usize) -> TerrainBuild {
         let n = nx * ny;
         let rounds = (30.0 + 60.0 * shape.valley_depth).round() as u32;
         let per_round = COST_ROUTE + COST_CUT + COST_CREEP;
@@ -670,16 +819,16 @@ impl TerrainBuild {
             row: 0,
             round: 0,
             rounds,
-            fs: vec![Fields::default(); n],
+            fs: vec![Kept::default(); n],
             h: Vec::new(),
             kc: Vec::new(),
             rock: Vec::new(),
             uplift: Vec::new(),
             creep: 0.0,
-            rt: Route { filled: vec![0.0; n], recv: vec![NONE; n], order: Vec::with_capacity(n), seen: vec![false; n] },
+            cell_km2: ((WORLD_W_M / nx as f64) * (WORLD_W_M / nx as f64) / 1e6) as f32,
+            rt: Route { filled: vec![0.0; n], recv: vec![NONE; n], order: Vec::with_capacity(n), seen: vec![false; n], member: vec![0; n], queue: FloodQueue::new(n) },
             area: vec![0f32; n],
             cuts: vec![0f32; n],
-            h2: vec![0f32; n],
             lake: Vec::new(),
             mat: Vec::new(),
             done_cost: 0.0,
@@ -747,9 +896,18 @@ impl TerrainBuild {
 
     #[inline(never)]
     fn piece(&mut self) -> f32 {
+        let t0 = crate::clock::now_ns();
+        let ph = self.phase as usize;
+        let cost = self.piece_inner();
+        crate::clock::lap(t0, &LAND_PROF[ph]);
+        cost
+    }
+
+    fn piece_inner(&mut self) -> f32 {
         let (nx, ny) = (self.nx, self.ny);
         let n = nx * ny;
         let step = self.step_m;
+        let cell_km2 = self.cell_km2;
         let cost;
         match self.phase {
             Phase::Skeleton => {
@@ -763,7 +921,7 @@ impl TerrainBuild {
                     // No threads (the browser) or a thin band: the same values, one after another.
                     for (idx, f) in band.iter_mut().enumerate() {
                         let idx = r0 * nx + idx;
-                        *f = eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true);
+                        *f = Kept::from(&eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true));
                     }
                 } else {
                     let per = (rows + threads - 1) / threads;
@@ -772,7 +930,7 @@ impl TerrainBuild {
                             sc.spawn(move || {
                                 for (i, f) in chunk.iter_mut().enumerate() {
                                     let idx = r0 * nx + ci * per * nx + i;
-                                    *f = eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true);
+                                    *f = Kept::from(&eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true));
                                 }
                             });
                         }
@@ -787,7 +945,7 @@ impl TerrainBuild {
             Phase::Prep => {
                 let shape = &self.shape;
                 let mut h: Vec<f32> = self.fs.iter().map(|f| f.height_m).collect();
-                drop_small_land(&mut h, nx, ny);
+                drop_small_land(&mut h, nx, ny, self.cell_km2);
                 // a metre of fixed per-cell jitter so flow on flats meanders instead of running in straight
                 // 8-direction lines (deterministic: a hash of the seed and the cell)
                 for (i, v) in h.iter_mut().enumerate() {
@@ -800,15 +958,15 @@ impl TerrainBuild {
                 let vd = shape.valley_depth;
                 let k_all = CUT_K * (0.6 + 0.8 * vd);
                 let mut kc = vec![0f32; n];
-                let mut rock = vec![0f32; n];
+                let mut rock = vec![0u8; n];
                 let mut uplift = vec![0f32; n];
                 for i in 0..n {
-                    let m = material_from(&self.fs[i], h[i], slope_at(&h, nx, ny, step, i));
+                    let m = material_of(&self.fs[i], h[i], slope_at(&h, nx, ny, step, i));
                     kc[i] = (k_all as f32) * HARDNESS[m as usize] * (0.4 + 1.6 * self.fs[i].erosion) * (0.2 + 5.5 * (2.0 * self.fs[i].belt).min(1.0));
-                    rock[i] = if m == 2 { 1.0 } else { 0.0 };
+                    rock[i] = (m == 2) as u8;
                     uplift[i] = self.fs[i].belt * (UPLIFT_M * 2.0 * shape.mountain_height) as f32;
                 }
-                self.creep = (CREEP_BASE + CREEP_ROUGH * (1.0 - rug)) as f32;
+                self.creep = (CREEP_BASE + CREEP_ROUGH * (1.0 - rug)) as f32 / self.cell_km2;
                 self.h = h;
                 self.kc = kc;
                 self.rock = rock;
@@ -824,7 +982,7 @@ impl TerrainBuild {
                 let (order, recv, filled): (&[u32], &[u32], &[f32]) = (&rt.order, &rt.recv, &rt.filled);
                 // drainage area, upstream cells first
                 for i in 0..n {
-                    area[i] = if h[i] > 0.0 { 1.0 } else { 0.0 };
+                    area[i] = if h[i] > 0.0 { cell_km2 } else { 0.0 };
                 }
                 for k in (0..order.len()).rev() {
                     let i = order[k] as usize;
@@ -833,12 +991,15 @@ impl TerrainBuild {
                         area[r as usize] += area[i];
                     }
                 }
-                // lakes silt up: pits slowly fill toward their spill level (deep ones stay lakes longer)
-                for &iu in order.iter() {
-                    let i = iu as usize;
-                    let d = filled[i] - h[i];
-                    if d > 2.0 {
-                        h[i] += LAKE_SILT * (d - 2.0);
+                // lakes silt up: pits slowly fill toward their spill level (deep ones stay lakes longer).
+                // Each cell on its own, so row by row over the cells in `order`.
+                let member: &[u8] = &rt.member;
+                for i in 0..n {
+                    if member[i] != 0 {
+                        let d = filled[i] - h[i];
+                        if d > 2.0 {
+                            h[i] += LAKE_SILT * (d - 2.0);
+                        }
                     }
                 }
                 self.phase = Phase::Cut;
@@ -895,34 +1056,47 @@ impl TerrainBuild {
             }
             Phase::Creep => {
                 let h: &mut [f32] = &mut self.h;
-                let h2: &mut [f32] = &mut self.h2;
-                let (rock, uplift, creep): (&[f32], &[f32], f32) = (&self.rock, &self.uplift, self.creep);
-                let order: &[u32] = &self.rt.order;
-                // creep: soft diffusion over land, weaker on rock
+                let h2: &mut [f32] = &mut self.cuts;
+                let (rock, uplift, creep): (&[u8], &[f32], f32) = (&self.rock, &self.uplift, self.creep);
+                // creep: soft diffusion over land, weaker on rock. Each cell reads only `h` and writes
+                // only its own `h2`, so it goes row by row over the cells in `order` (the same values
+                // as in flood order), with no bounds checks inside the grid.
+                let member: &[u8] = &self.rt.member;
                 h2.copy_from_slice(h);
-                for k in 0..order.len() {
-                    let i = order[k] as usize;
-                    let (x, y) = (i % nx, i / nx);
-                    let (mut sum, mut wsum) = (0.0f32, 0.0f32);
-                    for dy in -1i64..=1 {
-                        for dx in -1i64..=1 {
-                            if dx == 0 && dy == 0 {
-                                continue;
+                const DXY: [(i64, i64, f32); 8] = [(-1, -1, 0.7), (0, -1, 1.0), (1, -1, 0.7), (-1, 0, 1.0), (1, 0, 1.0), (-1, 1, 0.7), (0, 1, 1.0), (1, 1, 0.7)];
+                for y in 0..ny {
+                    for x in 0..nx {
+                        let i = y * nx + x;
+                        if member[i] == 0 {
+                            continue;
+                        }
+                        let (mut sum, mut wsum) = (0.0f32, 0.0f32);
+                        if x > 0 && y > 0 && x + 1 < nx && y + 1 < ny {
+                            let rows = [&h[i - nx - 1..i - nx + 2], &h[i - 1..i + 2], &h[i + nx - 1..i + nx + 2]];
+                            for &(dx, dy, w) in DXY.iter() {
+                                
+                                let v = rows[(dy + 1) as usize][(dx + 1) as usize];
+                                if v > 0.0 {
+                                    sum += w * v;
+                                    wsum += w;
+                                }
                             }
-                            let (xx, yy) = (x as i64 + dx, y as i64 + dy);
-                            if xx < 0 || yy < 0 || xx as usize >= nx || yy as usize >= ny {
-                                continue;
-                            }
-                            let j = yy as usize * nx + xx as usize;
-                            if h[j] > 0.0 {
-                                let w = if dx != 0 && dy != 0 { 0.7 } else { 1.0 };
-                                sum += w * h[j];
-                                wsum += w;
+                        } else {
+                            for &(dx, dy, w) in DXY.iter() {
+                                let (xx, yy) = (x as i64 + dx, y as i64 + dy);
+                                if xx < 0 || yy < 0 || xx as usize >= nx || yy as usize >= ny {
+                                    continue;
+                                }
+                                let v = h[yy as usize * nx + xx as usize];
+                                if v > 0.0 {
+                                    sum += w * v;
+                                    wsum += w;
+                                }
                             }
                         }
-                    }
-                    if wsum > 0.0 {
-                        h2[i] = h[i] + creep * (1.0 - 0.6 * rock[i]) * (sum / wsum - h[i]);
+                        if wsum > 0.0 {
+                            h2[i] = h[i] + creep * (1.0 - 0.6 * rock[i] as f32) * (sum / wsum - h[i]);
+                        }
                     }
                 }
                 // uplift in the belts
@@ -940,7 +1114,7 @@ impl TerrainBuild {
                 let area: &mut [f32] = &mut self.area;
                 let (order, recv, filled): (&[u32], &[u32], &[f32]) = (&self.rt.order, &self.rt.recv, &self.rt.filled);
                 for i in 0..n {
-                    area[i] = if h[i] > 0.0 { 1.0 } else { 0.0 };
+                    area[i] = if h[i] > 0.0 { cell_km2 } else { 0.0 };
                 }
                 for k in (0..order.len()).rev() {
                     let i = order[k] as usize;
@@ -958,7 +1132,7 @@ impl TerrainBuild {
                 let mut mat = vec![0u8; n];
                 for i in 0..n {
                     let sl = slope_at(&self.h, nx, ny, step, i);
-                    let mut m = material_from(&self.fs[i], self.h[i], sl);
+                    let mut m = material_of(&self.fs[i], self.h[i], sl);
                     if self.h[i] > 0.0 && m != 2 && self.area[i] > RIVER_KM2 && sl < 0.02 {
                         m = 3;
                     }
@@ -1088,7 +1262,7 @@ impl Terrain {
 }
 
 /// Drop land patches under 150 km2 that touch the outer 15% of the world (no fringe specks).
-fn drop_small_land(h: &mut [f32], nx: usize, ny: usize) {
+fn drop_small_land(h: &mut [f32], nx: usize, ny: usize, cell_km2: f32) {
     let n = nx * ny;
     let mut seen = vec![false; n];
     let mut stack: Vec<usize> = Vec::new();
@@ -1120,7 +1294,7 @@ fn drop_small_land(h: &mut [f32], nx: usize, ny: usize) {
                 }
             }
         }
-        if outer && cells.len() < 150 {
+        if outer && (cells.len() as f32 * cell_km2) < 150.0 {
             for &i in &cells {
                 h[i] = -20.0;
             }

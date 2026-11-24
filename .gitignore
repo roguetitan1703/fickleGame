@@ -2,3 +2,4 @@ target/
 out/
 web/fickle.wasm
 .claude/
+web/fickle-prof.wasm
