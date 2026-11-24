@@ -76,7 +76,7 @@ pub struct World {
 
     // Matter and energy, one value per cell.
     pub height: Vec<f32>,
-    /// Depth of water standing on the cell. Below freezing it is ice or snow and does not flow.
+    /// Depth of water standing on the cell. Below freezing it is ice or snow: it creeps slowly and evaporates slowly.
     pub water: Vec<f32>,
     /// Temperature in degrees. Stored, so it persists, spreads and can be painted.
     pub heat: Vec<f32>,

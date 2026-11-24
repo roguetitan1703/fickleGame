@@ -116,9 +116,11 @@ in palette steps.
 - The sea never runs low. Whatever the sun lifts off it is put back at once, so a hotter world
   gets more rain without limit (sun 1.6: sea evaporation 1.8 times, rain 1.65 times, more lakes even
   though the soil is drier). Believable in direction, unbounded in size.
-- Snow on land only ever piles up. Frozen water neither flows nor evaporates, so land ice grew from
-  88 to 225 over 40 years in the test world and was still growing. Ice needs to creep downhill and
-  slowly return to the air.
+- Ice now creeps downhill (1/25 of the liquid rate, only the part deeper than 0.02) and evaporates
+  (1/6 of the open-water rate with the temperature term floored at 1 degree, times insolation).
+  Seed 21 land ice volume at winter now levels off at about 85 instead of climbing past 600 in 120
+  years. Open: summer ice on seed 7 rose from 2351 to 2751 cells, and the burnt-patch regrowth bar
+  dropped from 3/4 to 0/4.
 - Radiation harms plants through a flat cut in growth (40% of normal at radiation 2.0), which is
   what collapses plant cover; the extra copying errors only raise the number of kinds. A hotter sun
   offsets the cut, which is why hot plus radioactive keeps more plants than radioactive alone.

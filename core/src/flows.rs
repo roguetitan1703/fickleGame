@@ -2,8 +2,11 @@
 
 use crate::world::World;
 
-/// Water colder than this does not flow or evaporate. It is ice or snow.
+/// Water colder than this is ice or snow. It creeps at 1/25 of the liquid rate and evaporates slowly.
 pub const FREEZE: f32 = -1.0;
+
+/// Depth of frozen water that stays where it fell. Only ice deeper than this creeps downhill.
+const ICE_STAYS: f32 = 0.02;
 
 /// The sea is held at sea level. It is the one place water enters or leaves the world.
 pub fn sea_edge(wd: &mut World) {
@@ -65,20 +68,27 @@ fn exchange(wd: &mut World, a: usize, b: usize) {
     }
     let d = (wd.height[a] + wa) - (wd.height[b] + wb);
     if d > 0.0 {
-        if wd.heat[a] < FREEZE {
-            return;
-        }
-        let f = (d * 0.25).min(wa);
+        let f = (d * rate(wd.heat[a])).min(movable(wd.heat[a], wa));
         wd.water[a] = wa - f;
         wd.water[b] = wb + f;
     } else if d < 0.0 {
-        if wd.heat[b] < FREEZE {
-            return;
-        }
-        let f = (-d * 0.25).min(wb);
+        let f = (-d * rate(wd.heat[b])).min(movable(wd.heat[b], wb));
         wd.water[b] = wb - f;
         wd.water[a] = wa + f;
     }
+}
+
+/// Share of a height difference that moves in one exchange. Ice creeps at 1/25 of the liquid rate.
+#[inline]
+fn rate(heat: f32) -> f32 {
+    if heat < FREEZE { 0.25 / 25.0 } else { 0.25 }
+}
+
+/// How much of a cell's water can leave it. Liquid can all go. Only the part of ice deeper than
+/// `ICE_STAYS` slides, so thin snow stays put.
+#[inline]
+fn movable(heat: f32, depth: f32) -> f32 {
+    if heat < FREEZE { (depth - ICE_STAYS).max(0.0) } else { depth }
 }
 
 /// Heat settles toward what the sun, the season and the altitude give, and spreads to neighbours.
@@ -141,6 +151,15 @@ pub fn air(wd: &mut World) {
     // Evaporation.
     for i in 0..w * h {
         let t = wd.heat[i];
+        if t < FREEZE && wd.water[i] > 0.0 {
+            // Ice returns to the air: 1/6 of the open-water rate, with the temperature term floored
+            // at 1 degree, scaled by the sun the cell gets.
+            let room = (air_capacity(wd, i) - wd.vapor[i]).max(0.0);
+            let e = (0.00045 * 1.0 / 20.0 / 6.0 * wd.insolation(i)).min(wd.water[i]).min(room);
+            wd.water[i] -= e;
+            wd.vapor[i] += e;
+            continue;
+        }
         if t <= 0.0 {
             continue;
         }
