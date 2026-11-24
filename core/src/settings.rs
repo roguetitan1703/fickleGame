@@ -71,10 +71,10 @@ settings! {
     freeze: "C", -1.0, -5.0, 2.0, "Standing water colder than this is ice or snow.";
     level_spread: "m2/day", 4000000.0, 10000.0, 40000000.0, "How fast standing water levels out between neighbours.";
     river_speed: "m/day", 4000.0, 100.0, 100000.0, "Farthest standing water travels in a day (real rivers: about 80000).";
-    run_share_max: "share", 1.0, 0.05, 1.0, "Most of a cell's water that may leave in one water sub-step; smaller is more accurate and slower.";
+    run_share_max: "share", 0.5, 0.05, 1.0, "Most of a cell's water that may leave in one water sub-step; smaller is more accurate and slower.";
     ice_creep: "x", 0.04, 0.0, 1.0, "Ice and snow move at this share of the liquid rate.";
     ice_stays: "m", 0.4, 0.0, 5.0, "Depth of ice that stays where it fell; only the part above slides.";
-    sea_margin: "m", 12.0, 0.0, 200.0, "Ground this far below sea level counts as open sea, held level by the ocean.";
+    sea_margin: "m", 12.0, 0.1, 200.0, "Ground this far below sea level is held level by the ocean in full; shallower, the hold fades to none at sea level.";
     ocean_offmap: "x", 50.0, 1.0, 1000.0, "Ocean beyond the map, as a multiple of the map's own sea volume.";
 }
 "air" {
@@ -106,10 +106,28 @@ settings! {
     storm_dry: "m", 0.08, 0.0, 1.0, "Strikes only land on ground with less standing water than this.";
 }
 "ground" {
-    soil_porosity: "m/day", 0.02, 0.0, 1.0, "How fast standing water soaks into soil.";
-    sand_porosity: "m/day", 0.06, 0.0, 1.0, "How fast standing water soaks into sand.";
-    rock_porosity: "m/day", 0.002, 0.0, 1.0, "How fast standing water soaks into rock.";
-    clay_porosity: "m/day", 0.006, 0.0, 1.0, "How fast standing water soaks into clay.";
+    soil_cond: "m/day", 0.3, 0.0, 10.0, "How fast water passes through soil (soaking in, draining down, flowing underground).";
+    sand_cond: "m/day", 2.0, 0.0, 50.0, "Same for sand.";
+    rock_cond: "m/day", 0.0004, 0.0, 1.0, "Same for rock.";
+    clay_cond: "m/day", 0.0025, 0.0, 1.0, "Same for clay.";
+    root_open: "x", 2.0, 0.0, 10.0, "Full plant cover multiplies soaking in by 1 + this (roots and litter open the ground).";
+    frozen_soak: "x", 0.02, 0.0, 1.0, "Share of the soaking rate left in frozen ground.";
+    field_share: "share", 0.5, 0.05, 0.95, "Share of a full soil that it holds against draining; only water above this drains down.";
+    soil_gw_room: "share", 0.15, 0.01, 0.5, "Share of the ground below soil that groundwater can fill, soil.";
+    sand_gw_room: "share", 0.25, 0.01, 0.5, "Same for sand.";
+    rock_gw_room: "share", 0.02, 0.001, 0.5, "Same for rock.";
+    clay_gw_room: "share", 0.05, 0.01, 0.5, "Same for clay.";
+    soil_gw_depth: "m", 30.0, 1.0, 200.0, "Thickness of ground below the surface that can hold groundwater, soil.";
+    sand_gw_depth: "m", 30.0, 1.0, 200.0, "Same for sand.";
+    rock_gw_depth: "m", 5.0, 1.0, 200.0, "Same for rock.";
+    clay_gw_depth: "m", 30.0, 1.0, 200.0, "Same for clay.";
+    gw_start: "share", 0.3, 0.0, 1.0, "How full the ground below is with groundwater when a world is made.";
+    stream_gap: "m", 1000.0, 100.0, 10000.0, "Spacing of the small streams inside a cell that groundwater seeps out into.";
+    stream_cut: "m", 8.0, 0.0, 50.0, "How far those small streams lie below the cell's ground.";
+    nutr_hold_depth: "m", 10.0, 0.1, 1000.0, "How strongly soil holds nutrients against water draining through: the depth of drained water that takes half.";
+    root_depth: "m", 5.0, 0.0, 30.0, "Plants with deep roots reach groundwater no deeper than this below the surface.";
+    root_draw: "m/day", 0.002, 0.0, 0.05, "Water deep roots lift from groundwater per day at full cover and full depth gene.";
+    root_cost: "/day", 0.001, 0.0, 0.05, "Extra upkeep per day of the deepest-rooted kind.";
     soil_hold: "m", 0.4, 0.01, 2.0, "Water a full soil holds.";
     sand_hold: "m", 0.14, 0.01, 2.0, "Water a full sand holds.";
     rock_hold: "m", 0.04, 0.01, 2.0, "Water a full rock surface holds.";
@@ -212,7 +230,7 @@ settings! {
     fire_push: "C/day", 60.0, 0.0, 500.0, "Heat a fire gives each neighbour per day, at low intensity.";
     fire_reach: "C", 130.0, 0.0, 1000.0, "Hottest a weak fire can make a neighbour.";
     fire_reach_hot: "C", 280.0, 0.0, 2000.0, "Extra a strong fire can make a neighbour.";
-    fire_catch: "/day", 0.4, 0.0, 1.0, "Chance per day a hot neighbour is tested for lighting.";
+    fire_speed: "m/day", 1600.0, 0.0, 100000.0, "How fast a fire front moves into fuel hot and dry enough to light.";
     fire_full: "kg/m2/day", 0.7, 0.01, 10.0, "Burning rate counted as a full-strength fire.";
     fire_done: "kg/m2", 0.1, 0.0, 2.0, "A fire with less than this left to burn goes out.";
     scorch_heat: "C", 400.0, 100.0, 2000.0, "Bare ground heated above this shows as scorched.";

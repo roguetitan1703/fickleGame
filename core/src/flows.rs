@@ -6,33 +6,40 @@
 
 use crate::engine::*;
 use crate::rng::{randf, Purpose};
-use crate::shapes::{ramp, share};
+use crate::shapes::{ramp, saturating, share};
 use crate::world::World;
 
 /// The default freezing line, for observers that have no world at hand. Rules use the setting.
 pub const FREEZE: f32 = -1.0;
 
-/// Directions: left, right, up, down. `OPP[d]` is the direction back.
-const OPP: [usize; 4] = [1, 0, 3, 2];
+/// The eight neighbours: west, east, north, south, then the corners. `OPP[d]` is the way back.
+const DX: [isize; 8] = [-1, 1, 0, 0, -1, 1, -1, 1];
+const DY: [isize; 8] = [0, 0, -1, 1, -1, -1, 1, 1];
+const OPP: [usize; 8] = [1, 0, 3, 2, 7, 6, 5, 4];
+/// Weights of the eight neighbours in a spreading rule. Sides 2/3 and corners 1/6 is the
+/// neighbourhood that spreads alike in every direction, so a pool grows round, not square or
+/// diamond. A spreading rate per day of D m2/day moves D * dt / cell^2 * weight * difference.
+pub const W8: [f32; 8] = [2.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0, 1.0 / 6.0, 1.0 / 6.0, 1.0 / 6.0, 1.0 / 6.0];
+/// The sum of the weights: a spreading share k is stable and never overshoots while k * W8_SUM <= 1.
+pub const W8_SUM: f32 = 10.0 / 3.0;
 
 #[inline(always)]
-fn neighbour(c: &Ctx, i: usize, d: usize) -> Option<usize> {
-    let (x, y) = (i % c.w, i / c.w);
-    match d {
-        0 if x > 0 => Some(i - 1),
-        1 if x + 1 < c.w => Some(i + 1),
-        2 if y > 0 => Some(i - c.w),
-        3 if y + 1 < c.h => Some(i + c.w),
-        _ => None,
+pub fn neighbour8(w: usize, h: usize, i: usize, d: usize) -> Option<usize> {
+    let x = (i % w) as isize + DX[d];
+    let y = (i / w) as isize + DY[d];
+    if x < 0 || y < 0 || x >= w as isize || y >= h as isize {
+        None
+    } else {
+        Some(y as usize * w + x as usize)
     }
 }
 
 /// How many sub-steps the water needs so that neither levelling nor running overshoots.
 pub fn water_substeps(c: &Ctx) -> u32 {
     let s = c.s();
-    let k = s.level_spread * c.dt_water / (c.cell_m * c.cell_m);
+    let k = s.level_spread * c.dt_water / (c.cell_m * c.cell_m) * W8_SUM;
     let mob = s.river_speed * c.dt_water / c.cell_m;
-    ((k / 0.25).ceil().max((mob / s.run_share_max).ceil()).max(1.0)) as u32
+    ((k / 0.8).ceil().max((mob / s.run_share_max).ceil()).max(1.0)) as u32
 }
 
 /// Sub-steps for the wind so that air never moves more than nine tenths of a cell per sub-step.
@@ -41,114 +48,326 @@ pub fn air_substeps(c: &Ctx) -> u32 {
     ((speed * c.dt_air / c.cell_m / 0.9).ceil().max(1.0)) as u32
 }
 
-/// The sea is held level by the ocean, through an explicit two-way flow. Dissolved nutrients that
-/// reach the sea settle on the sea floor. On land, water dissolves nutrients and lets them settle.
-pub fn sea_and_soil(c: &Ctx, band: usize, y0: usize, y1: usize) {
+/// Plant cover of a cell, 0..1.
+#[inline(always)]
+fn cover(c: &Ctx, i: usize) -> f32 {
+    let p = c.plant.r(i) as usize;
+    if p == 0 { 0.0 } else { (c.bio.r(i) / c.sp(p).cap).min(1.0) }
+}
+
+/// Water between the surface and the ground, one cell at a time.
+///
+/// The ocean holds sea cells level, and the ground under them full, through explicit flows; what
+/// is dissolved in sea water settles on the sea floor. On land, standing water soaks into the soil
+/// as fast as the ground lets it through; soil wetter than it can hold drains down to the
+/// groundwater, taking a share of its nutrients; groundwater seeps out into the cell's small
+/// streams where the water table stands above them, and comes out as springs where it stands above
+/// the ground. A cell part way between land and sea does each in proportion.
+pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
     let s = c.s();
     let acc = c.acc(band);
-    let dt = c.dt_water / c.water_sub as f32;
+    let dt = c.dt_water;
+    let nc_hold = s.nutr_hold_depth;
     for i in y0 * c.w..y1 * c.w {
-        if c.is_sea(i) {
+        let hold_w = c.sea_hold(i);
+        let m = c.mat.r(i) as usize;
+        let (base, room) = c.gw_base(i);
+        let depth = c.gw_depth[m];
+        if hold_w > 0.0 {
             // The sea dissolves what the ground under it weathers, and it settles on the sea floor.
-            let l = c.nutr.r(i) * share(s.leach, dt);
+            let l = c.nutr.r(i) * share(s.leach, dt) * hold_w;
             if l > 0.0 {
                 c.mv(acc, F_LEACH, i, l);
             }
-            let d = c.diss.r(i);
+            let d = c.diss.r(i) * hold_w;
             if d > 0.0 {
                 c.mv(acc, F_TO_FLOOR, i, d);
             }
+            let gd = c.gdiss.r(i) * hold_w;
+            if gd > 0.0 {
+                c.mv(acc, F_GW_TO_FLOOR, i, gd);
+            }
             let want = (c.sea - c.height.r(i)).max(0.0);
             let have = c.water.r(i);
-            if want > have {
-                c.mv(acc, F_SEA_FILL, i, want - have);
-            } else if have > want {
-                c.mv(acc, F_SEA_DRAIN, i, have - want);
+            let d = (want - have) * hold_w;
+            if d > 0.0 {
+                c.mv(acc, F_SEA_FILL, i, d);
+            } else if d < 0.0 {
+                c.mv(acc, F_SEA_DRAIN, i, -d);
             }
-        } else {
-            let wat = c.water.r(i);
-            if wat > s.leach_depth && c.heat.r(i) > s.freeze {
-                let l = c.nutr.r(i) * share(s.leach, dt);
-                if l > 0.0 {
-                    c.mv(acc, F_LEACH, i, l);
+            let gwant = room * (c.sea - base).clamp(0.0, depth);
+            let gd = (gwant - c.gw.r(i)) * hold_w;
+            if gd > 0.0 {
+                c.mv(acc, F_SEA_GW_IN, i, gd);
+            } else if gd < 0.0 {
+                c.mv(acc, F_SEA_GW_OUT, i, -gd);
+            }
+        }
+        let land = 1.0 - hold_w;
+        if land <= 0.0 {
+            continue;
+        }
+        let thaw = ramp(c.heat.r(i), s.freeze - 1.0, s.freeze + 1.0);
+        let cond = c.cond[m];
+        let hold = c.hold[m];
+
+        // Standing water dissolves soil nutrients; dissolved nutrients settle where the water goes.
+        let wat = c.water.r(i);
+        let l = c.nutr.r(i) * share(s.leach, dt) * ramp(wat, 0.0, s.leach_depth) * thaw * land;
+        if l > 0.0 {
+            c.mv(acc, F_LEACH, i, l);
+        }
+        let d = c.diss.r(i);
+        if d > 0.0 {
+            let st = d * share(s.settle_out, dt).max(1.0 - ramp(wat, 0.0, 0.01)) * land;
+            c.mv(acc, F_SETTLE, i, st);
+        }
+
+        // Soaking in: as fast as the ground passes water, faster under plants, hardly at all
+        // when frozen; no more than the soil has room for plus what can drain on through it.
+        let wat = c.water.r(i);
+        let gw_left = (room * depth - c.gw.r(i)).max(0.0);
+        if wat > 0.0 {
+            let k = cond * (1.0 + s.root_open * cover(c, i)) * (s.frozen_soak + (1.0 - s.frozen_soak) * thaw);
+            let space = (1.0 - c.moist.r(i)).max(0.0) * hold;
+            let pass = (cond * dt).min(gw_left);
+            let sk = wat.min(k * dt).min(space + pass) * land;
+            if sk > 0.0 {
+                let dk = c.diss.r(i) * (sk / wat);
+                c.mv(acc, F_SOAK, i, sk);
+                if dk > 0.0 {
+                    c.mv(acc, F_DISS_SOAK, i, dk);
                 }
             }
-            let d = c.diss.r(i);
-            if d > 0.0 {
-                // Where the water has gone, everything it carried is left behind.
-                let st = if wat <= 1e-6 { d } else { d * share(s.settle_out, dt) };
-                c.mv(acc, F_SETTLE, i, st);
+        }
+
+        // Draining down: only water above what the soil holds on to, at the ground's own pace,
+        // and all of any excess over a full soil.
+        let mo = c.moist.r(i);
+        let fc = s.field_share;
+        if mo > fc && gw_left > 0.0 {
+            let excess = (mo - fc) * hold;
+            let pace = cond * dt * thaw.max(s.frozen_soak) * ((mo - fc) / (1.0 - fc));
+            let over = (mo - 1.0).max(0.0) * hold;
+            let dr = excess.min(gw_left).min(pace.max(over));
+            if dr > 0.0 {
+                c.mv(acc, F_DRAIN, i, dr);
+                // The water draining through takes a share of the soil's nutrients with it.
+                let ln = c.nutr.r(i).max(0.0) * saturating(dr, nc_hold);
+                if ln > 0.0 {
+                    c.mv(acc, F_LEACH_DOWN, i, ln);
+                }
+            }
+        }
+
+        // Groundwater coming out: into the cell's small streams where the table stands above
+        // them (Darcy's rule over half the stream spacing), and as springs above the ground.
+        let g = c.gw.r(i);
+        if g > 0.0 {
+            let table = base + g / room;
+            let ground_h = c.height.r(i);
+            let mut out = 0.0;
+            if table > ground_h {
+                out += (table - ground_h) * room;
+            }
+            let drain_h = ground_h - s.stream_cut;
+            let top = table.min(ground_h);
+            if top > drain_h {
+                let t = cond * (g / room);
+                let q = 4.0 * t * (top - drain_h) / (s.stream_gap * s.stream_gap) * dt;
+                out += q.min((top - drain_h) * room * 0.5);
+            }
+            let out = out.min(g) * land;
+            if out > 0.0 {
+                let gn = c.gdiss.r(i) * (out / g);
+                if table > ground_h {
+                    c.mv(acc, F_SPRING, i, out);
+                } else {
+                    c.mv(acc, F_BASEFLOW, i, out);
+                }
+                if gn > 0.0 {
+                    c.mv(acc, F_GW_EMERGE, i, gn);
+                }
             }
         }
     }
 }
 
-/// Each cell works out how much of its water runs to each lower neighbour: a share of the drop
-/// in the water surface (levelling), never more than the water can travel in the time (running).
-/// Ice and snow move at a small share of that, and only the part above `ice_stays`.
+/// Each cell works out how much of its standing water runs to each lower neighbour: a share of the
+/// drop in the water surface (levelling), never more than the water can travel in the time
+/// (running). Ice and snow move at a small share of that, and only the part above `ice_stays`,
+/// fading in over a degree either side of freezing.
 pub fn run_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
     let s = c.s();
     let dt = c.dt_water / c.water_sub as f32;
     let k = s.level_spread * dt / (c.cell_m * c.cell_m);
-    let mob = (s.river_speed * dt / c.cell_m).min(1.0);
-    for i in y0 * c.w..y1 * c.w {
-        let wa = c.water.r(i);
-        let o = i * 4;
-        if wa <= 0.0 {
-            for d in 0..4 {
-                c.out4.w(o + d, 0.0);
-                c.dout4.w(o + d, 0.0);
+    let mob = (s.river_speed * dt / c.cell_m).min(s.run_share_max);
+    let (w, h) = (c.w as isize, c.h as isize);
+    for y in y0 as isize..y1 as isize {
+        for x in 0..w {
+            let i = (y * w + x) as usize;
+            let o = i * 8;
+            let wa = c.water.r(i);
+            if wa <= 0.0 {
+                for d in 0..8 {
+                    c.out8.w(o + d, 0.0);
+                    c.dout8.w(o + d, 0.0);
+                }
+                continue;
             }
-            continue;
-        }
-        let ha = c.height.r(i) + wa;
-        let frozen = c.heat.r(i) < s.freeze;
-        let (kk, movable) = if frozen { (k * s.ice_creep, (wa - s.ice_stays).max(0.0) * mob * s.ice_creep) } else { (k, wa * mob) };
-        let mut want = [0.0f32; 4];
-        let mut total = 0.0f32;
-        for d in 0..4 {
-            if let Some(j) = neighbour(c, i, d) {
+            let ha = c.height.r(i) + wa;
+            let thaw = ramp(c.heat.r(i), s.freeze - 1.0, s.freeze + 1.0);
+            let ice = 1.0 - thaw;
+            let kk = k * (thaw + ice * s.ice_creep);
+            let movable = (thaw * wa + ice * s.ice_creep * (wa - s.ice_stays).max(0.0)) * mob;
+            let mut want = [0.0f32; 8];
+            let mut total = 0.0f32;
+            for d in 0..8 {
+                let (nx, ny) = (x + DX[d], y + DY[d]);
+                if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                    continue;
+                }
+                let j = (ny * w + nx) as usize;
                 let drop = ha - (c.height.r(j) + c.water.r(j));
                 if drop > 0.0 {
-                    want[d] = kk * drop;
+                    want[d] = kk * W8[d] * drop;
                     total += want[d];
                 }
             }
-        }
-        let allowed = movable * (1.0 - 1e-6);
-        let scale = if total > allowed && total > 0.0 { allowed / total } else { 1.0 };
-        let dis = c.diss.r(i);
-        for d in 0..4 {
-            let f = want[d] * scale;
-            c.out4.w(o + d, f);
-            c.dout4.w(o + d, if f > 0.0 { dis * (f / wa) } else { 0.0 });
+            let allowed = movable * (1.0 - 1e-6);
+            let scale = if total > allowed && total > 0.0 { allowed / total } else { 1.0 };
+            let dis = c.diss.r(i) / wa;
+            for d in 0..8 {
+                let f = want[d] * scale;
+                c.out8.w(o + d, f);
+                c.dout8.w(o + d, f * dis);
+            }
         }
     }
 }
 
-/// Each cell gives what it sends and takes what its neighbours send it.
+/// Each cell gives what it sends and takes what its neighbours send it; dissolved nutrients go
+/// with the water in proportion.
 pub fn run_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
     let acc = c.acc(band);
-    for i in y0 * c.w..y1 * c.w {
-        let o = i * 4;
-        let mut wv = c.water.r(i) - (c.out4.r(o) + c.out4.r(o + 1) + c.out4.r(o + 2) + c.out4.r(o + 3));
-        let mut dv = c.diss.r(i) - (c.dout4.r(o) + c.dout4.r(o + 1) + c.dout4.r(o + 2) + c.dout4.r(o + 3));
-        for d in 0..4 {
-            if let Some(j) = neighbour(c, i, d) {
-                let f = c.out4.r(j * 4 + OPP[d]);
+    let (w, h) = (c.w as isize, c.h as isize);
+    for y in y0 as isize..y1 as isize {
+        for x in 0..w {
+            let i = (y * w + x) as usize;
+            let o = i * 8;
+            let (mut wv, mut dv) = (c.water.r(i), c.diss.r(i));
+            for d in 0..8 {
+                wv -= c.out8.r(o + d);
+                dv -= c.dout8.r(o + d);
+            }
+            for d in 0..8 {
+                let (nx, ny) = (x + DX[d], y + DY[d]);
+                if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                    continue;
+                }
+                let j = (ny * w + nx) as usize;
+                let f = c.out8.r(j * 8 + OPP[d]);
                 if f > 0.0 {
                     wv += f;
                     c.cross(acc, F_RUN, j, i, f);
-                    let df = c.dout4.r(j * 4 + OPP[d]);
+                    let df = c.dout8.r(j * 8 + OPP[d]);
                     dv += df;
                     c.cross(acc, F_CARRY, j, i, df);
                 }
             }
+            c.water.w(i, wv.max(0.0));
+            c.diss.w(i, dv.max(0.0));
         }
-        c.water.w(i, wv.max(0.0));
-        c.diss.w(i, dv.max(0.0));
     }
 }
+
+/// Groundwater moves by Darcy's rule toward lower water tables: flow proportional to the drop in
+/// the table, the ground's conductivity (the lower of two layers in series, as the harmonic mean)
+/// and the mean wet thickness. It is slow, so it runs with soil and plants.
+pub fn gw_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
+    let dt = c.dt_life;
+    let inv_a = 1.0 / (c.cell_m * c.cell_m);
+    let (w, h) = (c.w as isize, c.h as isize);
+    for y in y0 as isize..y1 as isize {
+        for x in 0..w {
+            let i = (y * w + x) as usize;
+            let o = i * 8;
+            let g = c.gw.r(i);
+            if g <= 0.0 {
+                for d in 0..8 {
+                    c.gout8.w(o + d, 0.0);
+                    c.gdout8.w(o + d, 0.0);
+                }
+                continue;
+            }
+            let (bi, ri) = c.gw_base(i);
+            let ti = bi + g / ri;
+            let ki = c.cond[c.mat.r(i) as usize];
+            let mut want = [0.0f32; 8];
+            let mut total = 0.0f32;
+            for d in 0..8 {
+                let (nx, ny) = (x + DX[d], y + DY[d]);
+                if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                    continue;
+                }
+                let j = (ny * w + nx) as usize;
+                let (bj, rj) = c.gw_base(j);
+                let gj = c.gw.r(j);
+                let drop = ti - (bj + gj / rj);
+                if drop > 0.0 {
+                    let kj = c.cond[c.mat.r(j) as usize];
+                    let kh = 2.0 * ki * kj / (ki + kj).max(1e-12);
+                    let thick = 0.5 * (g / ri + gj / rj);
+                    want[d] = kh * thick * drop * dt * inv_a * W8[d];
+                    total += want[d];
+                }
+            }
+            // Never more than a fifth of the water, and never past level with a neighbour.
+            let allowed = g * 0.2;
+            let scale = if total > allowed && total > 0.0 { allowed / total } else { 1.0 };
+            let dis = c.gdiss.r(i) / g;
+            for d in 0..8 {
+                let f = want[d] * scale;
+                c.gout8.w(o + d, f);
+                c.gdout8.w(o + d, f * dis);
+            }
+        }
+    }
+}
+
+pub fn gw_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
+    let acc = c.acc(band);
+    let (w, h) = (c.w as isize, c.h as isize);
+    for y in y0 as isize..y1 as isize {
+        for x in 0..w {
+            let i = (y * w + x) as usize;
+            let o = i * 8;
+            let (mut gv, mut dv) = (c.gw.r(i), c.gdiss.r(i));
+            for d in 0..8 {
+                gv -= c.gout8.r(o + d);
+                dv -= c.gdout8.r(o + d);
+            }
+            for d in 0..8 {
+                let (nx, ny) = (x + DX[d], y + DY[d]);
+                if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                    continue;
+                }
+                let j = (ny * w + nx) as usize;
+                let f = c.gout8.r(j * 8 + OPP[d]);
+                if f > 0.0 {
+                    gv += f;
+                    c.cross(acc, F_GW_RUN, j, i, f);
+                    let df = c.gdout8.r(j * 8 + OPP[d]);
+                    dv += df;
+                    c.cross(acc, F_GW_CARRY, j, i, df);
+                }
+            }
+            c.gw.w(i, gv.max(0.0));
+            c.gdiss.w(i, dv.max(0.0));
+        }
+    }
+}
+
 
 /// Heat settles toward what the sun, the season and the altitude give, and spreads to neighbours.
 /// Water changes temperature more slowly than land. The new values go to a spare buffer.
@@ -214,37 +433,35 @@ pub fn evaporate(c: &Ctx, band: usize, y0: usize, y1: usize) {
         }
         let sea = c.is_sea(i);
         let wat = c.water.r(i);
-        if t < s.freeze {
-            if wat > 0.0 {
-                // Ice returns to the air slowly, more where the sun is strong.
-                let e = (s.evap_ice * c.insolation(i) * dt).min(room);
+        // Ice and open water blend over a degree either side of freezing, open water and bare
+        // soil over the first centimetre of standing water, so no cell switches from one to the
+        // other at a line.
+        let thaw = ramp(t, s.freeze - 1.0, s.freeze + 1.0);
+        let film = if sea { 1.0 } else { ramp(wat, 0.0, 0.01) };
+        let mut left = room;
+        if wat > 0.0 || sea {
+            // Ice returns to the air slowly, more where the sun is strong; open water by warmth.
+            let e = ((1.0 - thaw) * s.evap_ice * c.insolation(i) + thaw * s.evap_water * t.max(0.0)) * film * dt;
+            let e = e.min(left);
+            if e > 0.0 {
                 if sea {
+                    // What the sun lifts off the sea comes out of the ocean.
                     c.mv(acc, F_EVAP_SEA, i, e);
                 } else {
                     let e = e.min(wat);
-                    c.mv(acc, F_EVAP_ICE, i, e);
+                    c.mv(acc, if thaw < 0.5 { F_EVAP_ICE } else { F_EVAP_FRESH }, i, e);
+                    left -= e;
                 }
             }
-            continue;
         }
-        if t <= 0.0 {
-            continue;
-        }
-        if wat > 0.0 {
-            let e = (s.evap_water * t * dt).min(room);
-            if sea {
-                // What the sun lifts off the sea comes out of the ocean.
-                c.mv(acc, F_EVAP_SEA, i, e);
-            } else {
-                c.mv(acc, F_EVAP_FRESH, i, e.min(wat));
-            }
-        } else {
+        if !sea && film < 1.0 && t > 0.0 {
             let m = c.moist.r(i);
-            if m > s.soil_dry_line {
-                let hold = c.hold(i);
-                // Plants pull water up and breathe it out, so planted ground dries faster.
-                let leaf = 1.0 + (c.bio.r(i) / s.leaf_mass).min(1.0);
-                let e = (s.evap_soil * leaf * m * t * dt).min(m * hold).min(room);
+            let hold = c.hold(i);
+            // Plants pull water up and breathe it out, so planted ground dries faster.
+            let leaf = 1.0 + (c.bio.r(i) / s.leaf_mass).min(1.0);
+            let wet = ramp(m, 0.0, 2.0 * s.soil_dry_line);
+            let e = (s.evap_soil * leaf * m * wet * t * (1.0 - film) * dt).min(m * hold).min(left);
+            if e > 0.0 {
                 c.mv(acc, F_EVAP_SOIL, i, e);
             }
         }
@@ -324,6 +541,9 @@ pub fn rain(c: &Ctx, band: usize, y0: usize, y1: usize) {
         }
         if humid > s.rain_humid {
             fall += v * share(s.rain_drizzle, dt) * ramp(humid, s.rain_humid, 1.0);
+        }
+        if c.no_rain {
+            fall = 0.0;
         }
         if fall > 0.0 {
             c.mv(acc, if c.is_sea(i) { F_RAIN_SEA } else { F_RAIN_LAND }, i, fall);

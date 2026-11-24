@@ -58,6 +58,15 @@ pub const MATERIALS: [Material; 4] = [
     Material { name: "clay", color: [168, 112, 78] },
 ];
 
+/// Switches used only by lab checks (`fickle verify`), never by the rules themselves.
+#[derive(Clone, Debug, Default)]
+pub struct Hooks {
+    /// No rain falls: what would fall stays in the air.
+    pub no_rain: bool,
+    /// Heat and air do not run at all.
+    pub no_weather: bool,
+}
+
 /// Counts kept for observers.
 #[derive(Clone, Debug, Default)]
 pub struct Ledger {
@@ -95,6 +104,11 @@ pub struct World {
     pub nutr: Vec<f32>,
     /// Nutrients dissolved in the standing water, kg/m2.
     pub diss: Vec<f32>,
+    /// Groundwater: metres of water held in the ground below the soil. The water table stands at
+    /// (ground - thickness) + groundwater / room, see `World::table`.
+    pub gw: Vec<f32>,
+    /// Nutrients dissolved in the groundwater, kg/m2.
+    pub gdiss: Vec<f32>,
     /// Water carried in the air above the cell, metres.
     pub vapor: Vec<f32>,
     /// Recent rain, metres per day (a slowly forgetting average). For drawing and for fire.
@@ -127,8 +141,12 @@ pub struct World {
     pub sea_t: f32,
     pub ledger: Ledger,
     pub book: Book,
-    pub(crate) out4: Vec<f32>,
-    pub(crate) dout4: Vec<f32>,
+    pub(crate) out8: Vec<f32>,
+    pub(crate) dout8: Vec<f32>,
+    pub(crate) gout8: Vec<f32>,
+    pub(crate) gdout8: Vec<f32>,
+    /// Test switches for lab checks. Never set by a rule.
+    pub hooks: Hooks,
     pub(crate) tmp: Vec<f32>,
     pub(crate) tmp2: Vec<f32>,
     pub pixels: Vec<u8>,
@@ -153,7 +171,21 @@ impl World {
     /// Cells held level by the ocean: the map's border, and ground well below sea level.
     #[inline]
     pub fn is_sea(&self, i: usize) -> bool {
-        self.is_edge(i) || self.height[i] < self.dials.sea - self.set.sea_margin
+        self.sea_hold(i) >= 0.5
+    }
+    /// How firmly the ocean holds this cell at sea level, 0..1: fully on the map border and on
+    /// ground `sea_margin` or more below sea level, fading to nothing at sea level.
+    #[inline]
+    pub fn sea_hold(&self, i: usize) -> f32 {
+        if self.is_edge(i) { 1.0 } else { crate::shapes::ramp(self.dials.sea - self.height[i], 0.0, self.set.sea_margin) }
+    }
+    /// Height of the water table, metres.
+    #[inline]
+    pub fn table(&self, i: usize) -> f32 {
+        let m = self.mat[i] as usize;
+        let s = &self.set;
+        let (room, depth) = ([s.soil_gw_room, s.sand_gw_room, s.rock_gw_room, s.clay_gw_room][m], [s.soil_gw_depth, s.sand_gw_depth, s.rock_gw_depth, s.clay_gw_depth][m]);
+        self.height[i] - depth + self.gw[i] / room
     }
     pub fn steps_per_year(&self) -> u64 {
         (YEAR_DAYS as f64 / self.dt_days as f64).round() as u64
@@ -253,6 +285,8 @@ impl World {
             moist: P::of(&mut self.moist),
             nutr: P::of(&mut self.nutr),
             diss: P::of(&mut self.diss),
+            gw: P::of(&mut self.gw),
+            gdiss: P::of(&mut self.gdiss),
             vapor: P::of(&mut self.vapor),
             rain: P::of(&mut self.rain),
             mat: P::of(&mut self.mat),
@@ -263,15 +297,20 @@ impl World {
             char: P::of(&mut self.char),
             area_of: P::of(&mut self.book.area_of),
             species: P::of(&mut self.species),
-            out4: P::of(&mut self.out4),
-            dout4: P::of(&mut self.dout4),
+            out8: P::of(&mut self.out8),
+            dout8: P::of(&mut self.dout8),
+            gout8: P::of(&mut self.gout8),
+            gdout8: P::of(&mut self.gdout8),
+            no_rain: self.hooks.no_rain,
             tmp: P::of(&mut self.tmp),
             tmp2: P::of(&mut self.tmp2),
             accs: P::of(&mut self.book.accs),
             outs: P::of(&mut self.book.outs),
             bands: P::of(&mut self.book.bands),
             hold: [s.soil_hold, s.sand_hold, s.rock_hold, s.clay_hold],
-            porosity: [s.soil_porosity, s.sand_porosity, s.rock_porosity, s.clay_porosity],
+            cond: [s.soil_cond, s.sand_cond, s.rock_cond, s.clay_cond],
+            gw_room: [s.soil_gw_room, s.sand_gw_room, s.rock_gw_room, s.clay_gw_room],
+            gw_depth: [s.soil_gw_depth, s.sand_gw_depth, s.rock_gw_depth, s.clay_gw_depth],
             weather: [s.soil_weather, s.sand_weather, s.rock_weather, s.clay_weather],
             water_sub: 0,
             dt_water: 0.0,
@@ -286,7 +325,7 @@ impl World {
             c.dt_water = pw as f32 * self.dt_days;
             c.water_sub = crate::flows::water_substeps(&c);
         }
-        if self.tick % pa == 0 {
+        if self.tick % pa == 0 && !self.hooks.no_weather {
             c.dt_air = pa as f32 * self.dt_days;
             c.air_sub = crate::flows::air_substeps(&c);
         }
@@ -327,6 +366,8 @@ impl World {
                 engine::W_VAPOUR => self.vapor[i] += v,
                 engine::N_SOIL => self.nutr[i] += v,
                 engine::N_DISS => self.diss[i] += v,
+                engine::W_GROUND => self.gw[i] += v,
+                engine::N_GWDISS => self.gdiss[i] += v,
                 engine::N_LIVING => self.bio[i] += v / nc,
                 _ => pool(s, v, &mut self.book),
             }
@@ -360,6 +401,10 @@ pub fn season_at(s: &Settings, tilt: f32, day: f64) -> f32 {
     s.season_amp * tilt * tri
 }
 
+/// Time spent in each phase by the main thread, nanoseconds (index: phase; 15: whole-world jobs).
+pub static PROF: [std::sync::atomic::AtomicU64; 16] = [const { std::sync::atomic::AtomicU64::new(0) }; 16];
+pub const PROF_NAMES: [&str; 16] = ["ground", "run out", "run in", "heat", "evaporate", "blow", "rain", "seep", "gw out", "gw in", "life", "", "", "", "", "serial"];
+
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
     SeaAndSoil,
@@ -370,14 +415,16 @@ enum Phase {
     Blow,
     Rain,
     Seep,
+    GwOut,
+    GwIn,
     Life,
 }
 
 fn plan(c: &Ctx) -> Vec<Phase> {
     let mut p = Vec::with_capacity(16);
     if c.water_sub > 0 {
+        p.push(Phase::SeaAndSoil);
         for _ in 0..c.water_sub {
-            p.push(Phase::SeaAndSoil);
             p.push(Phase::RunOut);
             p.push(Phase::RunIn);
         }
@@ -391,6 +438,8 @@ fn plan(c: &Ctx) -> Vec<Phase> {
         }
     }
     if c.dt_life > 0.0 {
+        p.push(Phase::GwOut);
+        p.push(Phase::GwIn);
         p.push(Phase::Seep);
         p.push(Phase::Life);
     }
@@ -412,11 +461,12 @@ fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: 
         let p = plan(&c);
         let mut sub = 0;
         for ph in p.iter() {
+            let t0 = if me == 0 { Some(std::time::Instant::now()) } else { None };
             let mut b = me;
             while b < nb {
                 let (y0, y1) = c.bands.r(b);
                 match ph {
-                    Phase::SeaAndSoil => crate::flows::sea_and_soil(&c, b, y0, y1),
+                    Phase::SeaAndSoil => crate::flows::ground(&c, b, y0, y1),
                     Phase::RunOut => crate::flows::run_out(&c, b, y0, y1),
                     Phase::RunIn => crate::flows::run_in(&c, b, y0, y1),
                     Phase::HeatSpread => crate::flows::heat_spread(&c, b, y0, y1),
@@ -424,9 +474,14 @@ fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: 
                     Phase::Blow => crate::flows::blow(&c, b, y0, y1, sub),
                     Phase::Rain => crate::flows::rain(&c, b, y0, y1),
                     Phase::Seep => crate::plants::seep(&c, b, y0, y1),
+                    Phase::GwOut => crate::flows::gw_out(&c, b, y0, y1),
+                    Phase::GwIn => crate::flows::gw_in(&c, b, y0, y1),
                     Phase::Life => crate::plants::life(&c, b, y0, y1),
                 }
                 b += t;
+            }
+            if let Some(t0) = t0 {
+                PROF[*ph as usize].fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
             }
             if *ph == Phase::Rain {
                 sub += 1;
@@ -436,8 +491,10 @@ fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: 
             }
         }
         if me == 0 {
+            let t0 = std::time::Instant::now();
             let wd = unsafe { &mut *wp.0 };
             wd.end_step(&c);
+            PROF[15].fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
         }
     }
 }

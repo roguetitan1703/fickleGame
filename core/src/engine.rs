@@ -71,7 +71,9 @@ pub const N_HAND: usize = 12;
 pub const H_CELLS: usize = 13;
 pub const H_SUN: usize = 14;
 pub const H_SPACE: usize = 15;
-pub const NS: usize = 16;
+pub const W_GROUND: usize = 16;
+pub const N_GWDISS: usize = 17;
+pub const NS: usize = 18;
 
 use Group::*;
 use Place::*;
@@ -94,6 +96,8 @@ pub const STOCKS: [StockDef; NS] = [
     StockDef { name: "heat in cells", unit: "C*m2", group: Heat, place: Cells, role: Store },
     StockDef { name: "sun", unit: "C*m2", group: Heat, place: Pool, role: Boundary },
     StockDef { name: "space", unit: "C*m2", group: Heat, place: Pool, role: Boundary },
+    StockDef { name: "groundwater", unit: "m3", group: Water, place: Cells, role: Store },
+    StockDef { name: "nutrients in groundwater", unit: "kg", group: Nutrients, place: Cells, role: Store },
 ];
 
 pub const F_RAIN_LAND: usize = 0;
@@ -128,7 +132,19 @@ pub const F_HAND_N_PLANT: usize = 28;
 pub const F_HAND_N_OUT: usize = 29;
 pub const F_WARM: usize = 30;
 pub const F_COOL: usize = 31;
-pub const NF: usize = 32;
+pub const F_DRAIN: usize = 32;
+pub const F_BASEFLOW: usize = 33;
+pub const F_SPRING: usize = 34;
+pub const F_GW_RUN: usize = 35;
+pub const F_SEA_GW_IN: usize = 36;
+pub const F_SEA_GW_OUT: usize = 37;
+pub const F_ROOTS: usize = 38;
+pub const F_LEACH_DOWN: usize = 39;
+pub const F_GW_CARRY: usize = 40;
+pub const F_GW_EMERGE: usize = 41;
+pub const F_GW_TO_FLOOR: usize = 42;
+pub const F_DISS_SOAK: usize = 43;
+pub const NF: usize = 44;
 
 pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "rain on land", from: W_VAPOUR, to: W_STANDING },
@@ -163,6 +179,18 @@ pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "cleared by hand", from: N_LIVING, to: N_HAND },
     FlowDef { name: "warming by sun and season", from: H_SUN, to: H_CELLS },
     FlowDef { name: "cooling to space", from: H_CELLS, to: H_SPACE },
+    FlowDef { name: "draining down", from: W_SOIL, to: W_GROUND },
+    FlowDef { name: "groundwater seeping into streams", from: W_GROUND, to: W_STANDING },
+    FlowDef { name: "springs (table above ground)", from: W_GROUND, to: W_STANDING },
+    FlowDef { name: "groundwater flowing between areas", from: W_GROUND, to: W_GROUND },
+    FlowDef { name: "sea fills ground under the sea", from: W_SEA, to: W_GROUND },
+    FlowDef { name: "ground under the sea drains to it", from: W_GROUND, to: W_SEA },
+    FlowDef { name: "deep roots lift groundwater", from: W_GROUND, to: W_SOIL },
+    FlowDef { name: "washed down with draining water", from: N_SOIL, to: N_GWDISS },
+    FlowDef { name: "carried by groundwater between areas", from: N_GWDISS, to: N_GWDISS },
+    FlowDef { name: "coming up with springs and seepage", from: N_GWDISS, to: N_DISS },
+    FlowDef { name: "groundwater to the sea floor", from: N_GWDISS, to: N_FLOOR },
+    FlowDef { name: "soaking in with water", from: N_DISS, to: N_SOIL },
 ];
 
 /// A band's tally for one year: flow totals per area (in per-cell units: metres or kg/m2 summed
@@ -288,6 +316,8 @@ pub fn holdings(wd: &World) -> Vec<f64> {
         held[N_DISS * NA + a] += wd.diss[i] as f64;
         held[N_LIVING * NA + a] += (wd.bio[i] * nc) as f64;
         held[H_CELLS * NA + a] += wd.heat[i] as f64;
+        held[W_GROUND * NA + a] += wd.gw[i] as f64;
+        held[N_GWDISS * NA + a] += wd.gdiss[i] as f64;
     }
     for v in held.iter_mut() {
         *v *= ca;
@@ -417,6 +447,8 @@ pub struct Ctx {
     pub moist: P<f32>,
     pub nutr: P<f32>,
     pub diss: P<f32>,
+    pub gw: P<f32>,
+    pub gdiss: P<f32>,
     pub vapor: P<f32>,
     pub rain: P<f32>,
     pub mat: P<u8>,
@@ -427,16 +459,22 @@ pub struct Ctx {
     pub char: P<f32>,
     pub area_of: P<u8>,
     pub species: P<Species>,
-    /// Scratch arrays: four outflows per cell, and spare buffers.
-    pub out4: P<f32>,
-    pub dout4: P<f32>,
+    /// Scratch arrays: eight outflows per cell (surface water, its nutrients, groundwater, its
+    /// nutrients), and spare buffers.
+    pub out8: P<f32>,
+    pub dout8: P<f32>,
+    pub gout8: P<f32>,
+    pub gdout8: P<f32>,
     pub tmp: P<f32>,
     pub tmp2: P<f32>,
     pub accs: P<Acc>,
     pub outs: P<BandOut>,
     pub bands: P<(usize, usize)>,
+    pub no_rain: bool,
     pub hold: [f32; 4],
-    pub porosity: [f32; 4],
+    pub cond: [f32; 4],
+    pub gw_room: [f32; 4],
+    pub gw_depth: [f32; 4],
     pub weather: [f32; 4],
     /// Water runs this step in this many sub-steps (0: not this step), each of dt_water / water_sub days.
     pub water_sub: u32,
@@ -477,7 +515,23 @@ impl Ctx {
     /// Cells held level by the ocean: the map's border, and ground well below sea level.
     #[inline(always)]
     pub fn is_sea(&self, i: usize) -> bool {
-        self.is_edge(i) || self.height.r(i) < self.sea - self.s().sea_margin
+        self.sea_hold(i) >= 0.5
+    }
+    /// How firmly the ocean holds this cell at sea level, 0..1 (see `World::sea_hold`).
+    #[inline(always)]
+    pub fn sea_hold(&self, i: usize) -> f32 {
+        if self.is_edge(i) { 1.0 } else { crate::shapes::ramp(self.sea - self.height.r(i), 0.0, self.s().sea_margin) }
+    }
+    /// Bottom of the ground that can hold groundwater, and the share of it water can fill.
+    #[inline(always)]
+    pub fn gw_base(&self, i: usize) -> (f32, f32) {
+        let m = self.mat.r(i) as usize;
+        (self.height.r(i) - self.gw_depth[m], self.gw_room[m])
+    }
+    #[inline(always)]
+    pub fn table(&self, i: usize) -> f32 {
+        let (b, r) = self.gw_base(i);
+        b + self.gw.r(i) / r
     }
     #[inline(always)]
     pub fn insolation(&self, i: usize) -> f32 {
@@ -494,6 +548,8 @@ impl Ctx {
             N_SOIL => self.nutr.add(i, -amt),
             N_DISS => self.diss.add(i, -amt),
             N_LIVING => self.bio.add(i, -amt / self.s().nutr_content),
+            W_GROUND => self.gw.add(i, -amt),
+            N_GWDISS => self.gdiss.add(i, -amt),
             _ => acc.pool[stock] -= amt as f64,
         }
     }
@@ -506,6 +562,8 @@ impl Ctx {
             N_SOIL => self.nutr.add(i, amt),
             N_DISS => self.diss.add(i, amt),
             N_LIVING => self.bio.add(i, amt / self.s().nutr_content),
+            W_GROUND => self.gw.add(i, amt),
+            N_GWDISS => self.gdiss.add(i, amt),
             _ => acc.pool[stock] += amt as f64,
         }
     }

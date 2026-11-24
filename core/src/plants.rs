@@ -8,7 +8,7 @@
 use crate::engine::*;
 use crate::rng::{rand, randf, Purpose};
 use crate::settings::Settings;
-use crate::shapes::{bell, room, saturating, share};
+use crate::shapes::{bell, ramp, room, saturating, share};
 use crate::world::World;
 
 pub const T_OPT: usize = 0; // temperature it grows best at
@@ -188,16 +188,6 @@ pub fn life(c: &Ctx, band: usize, y0: usize, y1: usize) {
     for i in y0 * c.w..y1 * c.w {
         c.moist.w(i, c.tmp.r(i));
         let m = c.mat.r(i) as usize;
-        // Standing water soaks in.
-        let wat = c.water.r(i);
-        if wat > 0.0 && c.heat.r(i) > s.freeze {
-            let hold = c.hold[m];
-            let space = (1.0 - c.moist.r(i)).max(0.0) * hold;
-            let sk = wat.min(c.porosity[m] * dt).min(space);
-            if sk > 0.0 {
-                c.mv(acc, F_SOAK, i, sk);
-            }
-        }
         // Rock slowly weathers into nutrients, more slowly as the soil fills with them.
         let wr = c.weather[m] * (s.weather_half / (s.weather_half + c.nutr.r(i).max(0.0))) * dt;
         c.mv(acc, F_WEATHER, i, wr);
@@ -232,14 +222,25 @@ fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
     }
 
     // Upkeep. Height is expensive to hold up unless it is wood.
-    let mut lr = s.upkeep + s.height_upkeep * g[HEIGHT] * (1.0 - s.wood_props * g[WOOD]) - s.wood_keeps * g[WOOD];
-    // Hard frost or heat far outside its range kills tissue.
-    if (c.heat.r(i) - sp.topt).abs() / sp.twid > s.harsh_z {
-        lr += s.harsh_loss;
-    }
+    // Deep roots (the water gene stands in for them) cost upkeep.
+    let mut lr = s.upkeep + s.height_upkeep * g[HEIGHT] * (1.0 - s.wood_props * g[WOOD]) - s.wood_keeps * g[WOOD] + s.root_cost * g[WATER];
+    // Hard frost or heat far outside its range kills tissue, fading in over a width either side.
+    let z = (c.heat.r(i) - sp.topt).abs() / sp.twid;
+    lr += s.harsh_loss * ramp(z, s.harsh_z - 0.5, s.harsh_z + 0.5);
     // Drowned or parched far beyond what it can stand.
-    if mf < s.drown_fit {
-        lr += s.drown_loss;
+    lr += s.drown_loss * (1.0 - ramp(mf, 0.0, 2.0 * s.drown_fit));
+    // Deep roots lift groundwater into the soil when the table is near enough the surface.
+    if g[WATER] > 0.0 {
+        let gwv = c.gw.r(i);
+        let below = c.height.r(i) - c.table(i);
+        let reach = ramp(s.root_depth - below, 0.0, s.root_depth);
+        if gwv > 0.0 && reach > 0.0 {
+            let space = (1.0 - c.moist.r(i)).max(0.0) * c.hold(i);
+            let lift = (s.root_draw * g[WATER] * (bio / cap).min(1.0) * reach * dt).min(space).min(gwv * 0.5);
+            if lift > 0.0 {
+                c.mv(acc, F_ROOTS, i, lift);
+            }
+        }
     }
     let bio = c.bio.r(i);
     let loss = (bio * share(lr.max(0.0), dt)).min(bio);
@@ -521,13 +522,20 @@ pub fn fire(wd: &mut World) {
             wd.heat[n] = cand;
         }
     }
-    // The neighbour is tested while it is hot. It does not always catch on the first day. Cells
-    // lit today start burning tomorrow, so a fire moves at most one cell a day.
-    let catch = share(s.fire_catch, dt);
+    // The neighbour is tested while it is hot. A fire front moves at `fire_speed` metres a day:
+    // a cell lit this step burns from the next, so with a chance v * dt / distance per step of
+    // catching, the expected time to cross to a neighbour is distance / v at any cell size (as
+    // long as v * dt is less than a cell).
     let mut fresh: Vec<(usize, f32)> = Vec::new();
     for &(n, _, src) in &hot {
         let n = n as usize;
-        if src != u32::MAX && wd.burn[n] == 0.0 && randf(wd.seed, Purpose::FireCatch, n as u64, wd.tick, src as u64) < catch {
+        if src == u32::MAX {
+            continue;
+        }
+        let diag = (n % wd.w != src as usize % wd.w) && (n / wd.w != src as usize / wd.w);
+        let dist = if diag { wd.cell_m * 1.4142135 } else { wd.cell_m };
+        let catch = (s.fire_speed * dt / dist).min(1.0);
+        if wd.burn[n] == 0.0 && randf(wd.seed, Purpose::FireCatch, n as u64, wd.tick, src as u64) < catch {
             if let Some(budget) = ignition(wd, n) {
                 fresh.push((n, budget));
             }

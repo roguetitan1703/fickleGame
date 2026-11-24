@@ -84,6 +84,10 @@ impl Options {
     }
 }
 
+pub fn gw_room(s: &Settings, m: u8) -> f32 {
+    [s.soil_gw_room, s.sand_gw_room, s.rock_gw_room, s.clay_gw_room][m as usize]
+}
+
 pub fn fertile(s: &Settings, m: u8) -> f32 {
     match m {
         0 => s.soil_fertile,
@@ -135,8 +139,13 @@ pub fn new_world(o: Options) -> World {
         sea_t: 0.0,
         ledger: Ledger::default(),
         book: Book::new(o.w, o.h, o.cell_m),
-        out4: vec![0.0; n * 4],
-        dout4: vec![0.0; n * 4],
+        gw: vec![0.0; n],
+        gdiss: vec![0.0; n],
+        out8: vec![0.0; n * 8],
+        dout8: vec![0.0; n * 8],
+        gout8: vec![0.0; n * 8],
+        gdout8: vec![0.0; n * 8],
+        hooks: Default::default(),
         tmp: vec![0.0; n],
         tmp2: vec![0.0; n],
         pixels: vec![0; n * 4],
@@ -206,6 +215,11 @@ pub fn new_world(o: Options) -> World {
         wd.water[i] = (wd.dials.sea - wd.height[i]).max(0.0);
         wd.heat[i] = wd.equilibrium(i, season);
         wd.vapor[i] = 0.2;
+        // Groundwater: the ground below starts part full, and never below sea level near the sea.
+        let base = wd.table(i) - wd.gw[i] / gw_room(&wd.set, wd.mat[i]);
+        let depth = wd.height[i] - base;
+        let t0 = (base + wd.set.gw_start * depth).max(wd.dials.sea.min(wd.height[i]));
+        wd.gw[i] = gw_room(&wd.set, wd.mat[i]) * (t0 - base).clamp(0.0, depth);
         if wd.is_sea(i) {
             sea_vol += wd.water[i] as f64;
             sea_t += wd.heat[i] as f64;
@@ -258,24 +272,21 @@ fn settle_basins(wd: &mut World) {
         let level = f32::from_bits(bits);
         let i = i as usize;
         let (x, y) = (i % w, i / w);
-        let mut visit = |j: usize, heap: &mut BinaryHeap<Reverse<(u32, u32)>>| {
+        // Eight neighbours, the corners a diagonal step away, so filled plains slope out in
+        // rounded fans rather than diamonds.
+        for d in 0..8 {
+            let (dx, dy) = ([-1isize, 1, 0, 0, -1, 1, -1, 1][d], [0isize, 0, -1, 1, -1, -1, 1, 1][d]);
+            let (nx, ny) = (x as isize + dx, y as isize + dy);
+            if nx < 0 || ny < 0 || nx >= w as isize || ny >= h as isize {
+                continue;
+            }
+            let j = ny as usize * w + nx as usize;
             if !seen[j] {
                 seen[j] = true;
-                fill[j] = wd.height[j].max(level + rise);
+                let step = if d < 4 { rise } else { rise * 1.4142135 };
+                fill[j] = wd.height[j].max(level + step);
                 heap.push(Reverse((fill[j].to_bits(), j as u32)));
             }
-        };
-        if x > 0 {
-            visit(i - 1, &mut heap);
-        }
-        if x + 1 < w {
-            visit(i + 1, &mut heap);
-        }
-        if y > 0 {
-            visit(i - w, &mut heap);
-        }
-        if y + 1 < h {
-            visit(i + w, &mut heap);
         }
     }
     let keep = 1.0 - BASIN_DIP;
