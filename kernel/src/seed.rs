@@ -300,7 +300,17 @@ pub fn evolve(code: u64, s: &Settings, ch: &Chem, mover: bool, food: Option<[f64
         let r = Recipe { head, genes };
         popv.push(r);
     }
+    // time limit per kind per world (wall clock; affects only when the search gives up, never
+    // what it finds: the search is a deterministic sequence of rounds)
+    let limit = std::env::var("KSEED_SECS").ok().and_then(|x| x.parse::<u64>().ok()).unwrap_or(600);
+    let t0 = std::time::Instant::now();
     for round in 0..rounds {
+        if t0.elapsed().as_secs() > limit {
+            if verbose {
+                println!("  time limit reached after round {}", round);
+            }
+            break;
+        }
         let mut scored: Vec<(f64, usize, Trial)> = Vec::new();
         for (k, r) in popv.iter().enumerate() {
             let t = trial(code, s, r, food, (round * 1000 + k) as u64);

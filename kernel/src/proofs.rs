@@ -10,6 +10,25 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 pub const YEAR: u64 = 24 * 64;
 
+/// Pace and numbers (11.4 items 19, 20), printed with every proof.
+pub fn pace(w: &World, living_by_year: &[(u64, usize, usize, usize)]) -> String {
+    let med = |mv: bool| -> String {
+        let mut v: Vec<f32> = w.hooks.gen_len.iter().filter(|x| x.1 == mv).map(|x| x.0).collect();
+        if v.is_empty() {
+            return "none".into();
+        }
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        format!("{:.1} d (n {})", v[v.len() / 2], v.len())
+    };
+    let lv: Vec<String> = living_by_year.iter().map(|x| format!("y{}:{}({}m/{}f)", x.0, x.1, x.2, x.3)).collect();
+    format!("    pace: median generation length light-feeders {}, movers {}; living by year {}", med(false), med(true), lv.join(" "))
+}
+
+pub fn census_row(w: &World) -> (u64, usize, usize, usize) {
+    let (n, mv, fd, ..) = sim::census(w);
+    (w.tick / YEAR, n, mv, fd)
+}
+
 /// Proof 3a (11.4 item 23): meetings are compared only within a like level of discomfort.
 pub fn level_bucket(d: f64) -> u8 {
     if d < 0.001 {
@@ -122,11 +141,12 @@ pub struct MainOut {
     pub note: String,
     pub late_band: (usize, usize),
     pub early_band: (usize, usize),
+    pub pace: String,
 }
 
 /// The shared long run for proofs 1, 2, 3, 5 and 9.
 pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bool) -> MainOut {
-    let mut out = MainOut { code, reached_gen: 0.0, years: 0, p1: None, p2_groups: vec![], p2_incomes: 0, p3a: (0.0, 0.0, 0), p3b: vec![], p5: ((0.0, 0), (0.0, 0)), p9: vec![], note: String::new(), late_band: (280, 300), early_band: (1, 20) };
+    let mut out = MainOut { code, reached_gen: 0.0, years: 0, p1: None, p2_groups: vec![], p2_incomes: 0, p3a: (0.0, 0.0, 0), p3b: vec![], p5: ((0.0, 0), (0.0, 0)), p9: vec![], note: String::new(), late_band: (80, 100), early_band: (1, 20), pace: String::new() };
     let mut w = match sim::build(code, s) {
         Some(w) => w,
         None => {
@@ -154,6 +174,7 @@ pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bo
     let mut lv3 = [[0.0f64; 4]; 4];
     let mut movers3a = 0usize;
     let mut snapshot_done = false;
+    let mut lby: Vec<(u64, usize, usize, usize)> = vec![];
     let calm_thr = s.calm_scale;
     for year in 0..max_years {
         for _ in 0..YEAR {
@@ -161,6 +182,7 @@ pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bo
         }
         w.check_books();
         out.years = year + 1;
+        lby.push(census_row(&w));
         // drain meetings
         let recs = std::mem::take(&mut w.hooks.meetings);
         for m in recs.iter() {
@@ -239,7 +261,7 @@ pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bo
                 window += 1;
             }
         }
-        if !snapshot_done && (g >= target_gen.min(300.0) || living(&w) == 0 || year + 1 == max_years) {
+        if !snapshot_done && (g >= target_gen.min(100.0) || living(&w) == 0 || year + 1 == max_years) {
             snapshot_done = true;
             let mut sets: BTreeMap<String, usize> = BTreeMap::new();
             let mut n = 0;
@@ -287,7 +309,7 @@ pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bo
     // when generation 280 was not reached in the years allowed, the late band is the last 21
     // generations with deaths recorded (reported as such)
     let top = gs.len().saturating_sub(1);
-    let (e0, e1, lo, hi) = if top >= 300 { (1, 20, 280, 300) } else if top >= 41 { (1, 20, top - 20, top) } else { (1, (top / 2).max(1), top / 2 + 1, top) };
+    let (e0, e1, lo, hi) = if top >= 100 { (1, 20, 80, 100) } else if top >= 41 { (1, 20, top - 20, top) } else { (1, (top / 2).max(1), top / 2 + 1, top) };
     out.late_band = (lo, hi);
     out.early_band = (e0, e1);
     out.p1 = Some((agg(e0, e1, true), agg(lo, hi, true), agg(e0, e1, false), agg(lo, hi, false)));
@@ -323,6 +345,7 @@ pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bo
         }
     }
     out.p5 = (entropy(&calm), entropy(&need));
+    out.pace = pace(&w, &lby);
     out
 }
 
@@ -514,6 +537,7 @@ pub fn proof4(code: u64, s: &Settings, settle_years: u64, years: u64) -> String 
         w.compute_look(t).smell
     };
     w.hooks.keep_dead = true;
+    let mut lby4: Vec<(u64, usize, usize, usize)> = vec![];
     let mut recs: Vec<(u64, u64, u64, Vec<(u64, u8)>, Vec<(u64, u8)>, u64)> = vec![]; // id, lineage, birth, harsh, takes, end
     for k in 0..years * 4 {
         for _ in 0..YEAR / 4 {
@@ -521,6 +545,7 @@ pub fn proof4(code: u64, s: &Settings, settle_years: u64, years: u64) -> String 
         }
         place(&mut w, 75, 10 + k);
         lumps += 75;
+        lby4.push(census_row(&w));
         for d in std::mem::take(&mut w.hooks.dead) {
             if d.mover {
                 recs.push((d.id, d.lineage, d.birth, d.harsh_meals, d.takes_by_smell, d.death));
@@ -564,11 +589,12 @@ pub fn proof4(code: u64, s: &Settings, settle_years: u64, years: u64) -> String 
     }
     let mean = |v: &Vec<f64>| if v.is_empty() { f64::NAN } else { v.iter().sum::<f64>() / v.len() as f64 };
     let (a, b) = (mean(&case_rates), mean(&kin_rates));
+    let pc = pace(&w, &lby4);
     format!(
         "world {}: harsh compound {} (harshness {:.2}){}, smell class {} (0 = no smell: the roll has no airy compound), dose {:.4} mol doing {:.2e} m of damage undisarmed against a lining {:.3} m thick, {} lumps placed; movers ever harmed by one: {}, takes of that smell in all: {}; harmed and lived 5+ days: {}, their later rate of taking that smell {:.4}/day; same-age kin never harmed: {} with rate {:.4}/day; ratio {:.2} -> {}",
         code, ch.comp_name(x), ch.comp[x].bulk.harsh, if let Some(y) = y { format!(" with airy {} for smell", ch.comp_name(y)) } else { String::new() }, smell, dose, dose * ch.comp[x].bulk.harsh * s.harsh_damage, lining_thick, lumps,
         total_harsh, total_takes, case_rates.len(), a, kin_rates.len(), b, a / b, if a / b < 1.0 / 3.0 { "PASS" } else { "MISMATCH" }
-    )
+    ) + "\n" + &pc
 }
 
 // ---------------- proof 8: things ----------------
@@ -583,6 +609,7 @@ pub fn proof8(code: u64, s: &Settings, target_gen: f64, max_years: u64) -> Strin
     let pr = prep_sizes(&w);
     scatter(&mut w, &pr, 150, 300, 1);
     let mut years = 0;
+    let mut lby8: Vec<(u64, usize, usize, usize)> = vec![];
     for y in 0..max_years {
         for _ in 0..YEAR {
             w.step();
@@ -591,6 +618,7 @@ pub fn proof8(code: u64, s: &Settings, target_gen: f64, max_years: u64) -> Strin
         years = y + 1;
         // the dish is resupplied with cases and stones each year
         scatter(&mut w, &pr, 50, 50, 100 + y);
+        lby8.push(census_row(&w));
         if living(&w) == 0 || mean_gen(&w) >= target_gen {
             break;
         }
@@ -598,10 +626,11 @@ pub fn proof8(code: u64, s: &Settings, target_gen: f64, max_years: u64) -> Strin
     let opens = &w.hooks.strike_open_with_held;
     let first = opens.iter().map(|x| x.1).min();
     let far = opens.iter().filter(|x| x.2 > 30.0).count();
+    let pc = pace(&w, &lby8);
     format!(
         "world {}: {} years, mean generation {:.0}; cases opened by a strike with a held thing: {} (first generation {:?}); of those, held thing carried more than 3 cells: {}; joined things used in a meeting: {}  [case {:.4} m thick of {}, stone {:.3}x{:.4} m of {}, bare strike depth {:.2e} m, with stone {:.2e} m, grip enough: {}{}]",
         code, years, mean_gen(&w), opens.len(), first, far, w.hooks.joined_used, pr.case_thick, w.ch.comp_name(pr.case_c), pr.stone_len, pr.stone_w, w.ch.comp_name(pr.stone_c), pr.bare_depth, pr.stone_depth, pr.grip_ok, if pr.note.is_empty() { String::new() } else { format!("; {}", pr.note) }
-    )
+    ) + "\n" + &pc
 }
 
 // ---------------- proof 6 and 7: custom ----------------
@@ -686,6 +715,7 @@ pub fn proof67(code: u64, s: &Settings, control: bool) -> String {
         (l.plan.habit.budget, l.pr.parts[gp].grip, l.pr.parts[gp].push)
     };
     let gen0 = mean_gen(&w);
+    let mut lby6: Vec<(u64, usize, usize, usize)> = vec![];
     let mut performers: HashSet<u64> = HashSet::new();
     let mut hours_near: HashMap<u64, f64> = HashMap::new();
     let mut seeded_died_tick: Option<u64> = None;
@@ -720,6 +750,9 @@ pub fn proof67(code: u64, s: &Settings, control: bool) -> String {
             }
         }
         years = h as f64 / YEAR as f64;
+        if h % (YEAR / 4) == 0 {
+            lby6.push(census_row(&w));
+        }
         if mean_gen(&w) >= gen0 + 1.0 || living(&w) == 0 {
             break;
         }
@@ -755,6 +788,7 @@ pub fn proof67(code: u64, s: &Settings, control: bool) -> String {
         code, if control { " CONTROL (trust 0)" } else { "" }, w.get(seeded).and_then(|j| w.things[j].life.as_ref().map(|l| l.pic.cap)).unwrap_or(0), depth, grip, push,
         stone.parts[0].mass(&w.ch) * w.s.pull, performers.len(), performers.contains(&seeded), in_range.len(), adopted, 100.0 * share, pearson(&adopt, &near), pearson(&adopt, &kinv), seeded_died_tick.is_some(), perf_after_death, years
     );
+    txt.push_str(&format!("\n{}", pace(&w, &lby6)));
     if !control && performers.len() >= 3 {
         for i in 0..w.things.len() {
             if performers.contains(&w.things[i].id) && w.things[i].life.is_some() && !w.things[i].gone {
@@ -859,14 +893,14 @@ pub fn run_all(s: &Settings, which: &[u32], nworlds: usize, threads: usize, max_
         let s2 = s.clone();
         let p9_codes: Vec<u64> = codes.iter().take(3).cloned().collect();
         let p9c = p9_codes.clone();
-        let target_hi = if want(9) { 1000.0 } else { 300.0 };
+        let target_hi = if want(9) { 300.0 } else { 100.0 };
         let mut res = par_map(&codes, threads, move |c| {
-            let tg = if p9c.contains(&c) { target_hi } else { 300.0 };
+            let tg = if p9c.contains(&c) { target_hi } else { 100.0 };
             main_run(c, &s2, tg, max_years, p9c.contains(&c))
         });
         res.sort_by_key(|r| r.code);
         if want(1) {
-            print_expect(1, "mean energy gained per individual per day rises by at least 30% from generations 1-20 to 280-300, light-feeders and movers separately, in at least 6 of 10 worlds; part count and weight reported at both ends.");
+            print_expect(1, "mean energy gained per individual per day rises by at least 30% from generations 1-20 to 80-100 (11.4 item 23), light-feeders and movers separately, in at least 6 of 10 worlds; part count and weight reported at both ends.");
             let mut pass = 0;
             for r in &res {
                 if let Some((a, b, c, d)) = r.p1 {
@@ -882,10 +916,13 @@ pub fn run_all(s: &Settings, which: &[u32], nworlds: usize, threads: usize, max_
                     );
                 }
             }
+            for r in &res {
+                println!("world {}:\n{}", r.code, r.pace);
+            }
             println!("Proof 1: {} of {} worlds rose 30% or more in both -> {}", pass, res.len(), if pass >= 6 { "PASS" } else { "MISMATCH" });
         }
         if want(2) {
-            print_expect(2, "in worlds whose roll offers at least two distinct energy incomes usable by the starting stocks, at generation 300 two recipe clusters that differ in which Take-up or Run helpers they carry each hold at least 10% of individuals; in at least 3 of 10.");
+            print_expect(2, "in worlds whose roll offers at least two distinct energy incomes usable by the starting stocks, at generation 100 (11.4 item 23) two recipe clusters that differ in which Take-up or Run helpers they carry each hold at least 10% of individuals; in at least 3 of 10.");
             let mut pass = 0;
             for r in &res {
                 let ok = r.p2_incomes >= 2 && r.p2_groups.len() >= 2;
@@ -897,7 +934,7 @@ pub fn run_all(s: &Settings, which: &[u32], nworlds: usize, threads: usize, max_
             println!("Proof 2: {} of {} -> {}", pass, res.len(), if pass >= 3 { "PASS" } else { "MISMATCH" });
         }
         if want(3) {
-            print_expect(3, "(a) share of a mover's meetings after which its discomfort fell is higher in the last tenth of life than the first, in at least 8 of 10 worlds. (b) a duplicated part's use over (mode, target features), 50+ generations after duplication, differs clearly from its original's (total variation distance >= 0.5, at least 20 meetings each) in at least one lineage in at least 3 worlds.");
+            print_expect(3, "(a) share of a mover's meetings after which its discomfort fell, compared only within like levels of discomfort (four bands), is higher in the last tenth of life than the first, in at least 8 of 10 worlds. (b) a duplicated part's use over (mode, target features), 50+ generations after duplication, differs clearly from its original's (total variation distance >= 0.5, at least 20 meetings each) in at least one lineage in at least 3 worlds.");
             let (mut pa, mut pb) = (0, 0);
             for r in &res {
                 let oka = r.p3a.2 > 0 && r.p3a.1 > r.p3a.0;
@@ -921,7 +958,7 @@ pub fn run_all(s: &Settings, which: &[u32], nworlds: usize, threads: usize, max_
             println!("Proof 5: {} of {} -> {}", pass, res.len(), if pass >= 8 { "PASS" } else { "MISMATCH" });
         }
         if want(9) {
-            print_expect(9, "no expectation fixed; per 25 generations over 1000 generations in 3 worlds: new recipe clusters, new recurring meeting sequences (2-3 meetings by one individual seen in 5+ individuals, not seen before). Reported whatever it shows.");
+            print_expect(9, "no expectation fixed; per 25 generations over 300 generations (11.4 item 23) in 3 worlds: new recipe clusters, new recurring meeting sequences (2-3 meetings by one individual seen in 5+ individuals, not seen before). Reported whatever it shows.");
             for r in res.iter().filter(|r| p9_codes.contains(&r.code)) {
                 println!("world {} (reached mean generation {:.0} in {} years): window-start-generation:new-clusters:new-sequences {:?}", r.code, r.reached_gen, r.years, r.p9.iter().map(|x| format!("{}:{}:{}", x.0, x.1, x.2)).collect::<Vec<_>>());
             }

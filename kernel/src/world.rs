@@ -213,7 +213,7 @@ pub struct YearStats {
     pub births: u64,
     pub births_failed_full: u64,
     pub deaths: [u64; 9],
-    pub acts: [u64; 10],
+    pub acts: [u64; 11],
     pub light_in: f64,
     pub food_in: f64,
 }
@@ -263,6 +263,7 @@ pub struct Hooks {
     pub parents: HashMap<u64, u64>,
     pub keep_parents: bool,
     pub opener_ids: Vec<u64>,
+    pub gen_len: Vec<(f32, bool)>, // parent's age in days at each birth, parent a mover
 }
 
 #[derive(Clone, Debug)]
@@ -1291,6 +1292,9 @@ impl World {
             }
             life.kids += 1;
             life.brood_p = 0.0;
+            if self.hooks.gen_len.len() < 2_000_000 {
+                self.hooks.gen_len.push(((life.age / 24.0) as f32, is_mover(&life.pr)));
+            }
             self.ys.births += 1;
         }
     }

@@ -8,7 +8,7 @@ use crate::seed;
 use crate::settings::Settings;
 use crate::world::*;
 
-pub const OUT: &str = "/home/user/ficklegame/out/dish";
+pub const OUT: &str = "/home/user/ficklegame/out/dish2";
 pub const START_LF: usize = 300; // SPEC GAP 44: starting numbers
 pub const START_MOVER: usize = 30;
 
@@ -97,15 +97,17 @@ pub fn seeds(code: u64, s: &Settings) -> Option<(Recipe, Recipe, u64, u64)> {
     if std::env::var("KCACHED").is_ok() {
         return None; // only worlds already searched
     }
-    let f = seed::search(code, s, 2000, false);
+    let t0 = std::time::Instant::now();
+    let f = seed::search(code, s, 0, false);
+    let secs = t0.elapsed().as_secs();
     match (f.lf, f.mover) {
         (Some(a), Some(b)) => {
-            let txt = format!("{} {}\n----\n{}----\n{}", f.lf_samples, f.mover_samples, recipe_to_text(&a), recipe_to_text(&b));
+            let txt = format!("{} {} {}\n----\n{}----\n{}", f.lf_samples, f.mover_samples, secs, recipe_to_text(&a), recipe_to_text(&b));
             let _ = std::fs::write(&path, txt);
             Some((a, b, f.lf_samples, f.mover_samples))
         }
         (a, b) => {
-            let _ = std::fs::write(&path, format!("NONE lf {} mover {} samples {} {}\n", a.is_some(), b.is_some(), f.lf_samples, f.mover_samples));
+            let _ = std::fs::write(&path, format!("NONE lf {} mover {} samples {} {} seconds {}\n", a.is_some(), b.is_some(), f.lf_samples, f.mover_samples, secs));
             None
         }
     }
@@ -231,7 +233,7 @@ pub fn run_years(w: &mut World, years: u64, mut each: impl FnMut(&mut World, &Ye
 }
 
 pub fn print_header() {
-    println!("year living movers feeders | top clusters (id:count) | births deaths(starved,wear,thirst,heat,struck,harsh,eaten) | parts nerve% pic | acts(toward,away,along,strike,grip,release,take-in,rest,place,emit) | maxgen | books(el,en)");
+    println!("year living movers feeders | top clusters (id:count) | births deaths(starved,wear,thirst,heat,struck,harsh,eaten) | parts nerve% pic | acts(toward,away,along,strike,grip,release,take-in,rest,place,move-on,emit) | maxgen | books(el,en)");
 }
 
 pub fn print_row(r: &YearRow) {
