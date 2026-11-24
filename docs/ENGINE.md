@@ -198,6 +198,9 @@ Found by measurement, not guessed:
   mostly hillside sheet flow under that day's rain (stems under 150 km2, rain 7-80 times the land
   median), which drainage cannot change. The speed of thin water is the cell's outflow spread
   over the whole cell width (a sheet, `World::water_speed`), not a channel.
+- Speed on this machine (4 threads, load about 1.6): 440 days a second at 256 by 160 and 98 at
+  512 by 320; the step 3 code measured 408 and 95 in the same conditions, so the bars of 500
+  and 100 are missed by the machine, not by step 4.
 
 ## How it is checked
 
