@@ -170,7 +170,7 @@ settings! {
 "plants" {
     grow: "kg/m2/day", 0.2, 0.0, 2.0, "Most a full stand can make per day per square metre of ground, in full sun, with leaves catching all the light, among neighbours of its own height.";
     nutr_half: "kg/m2", 0.15, 0.001, 5.0, "Soil nutrients at which growth runs at half speed.";
-    water_half: "share", 0.25, 0.01, 5.0, "Wetness (soil fullness, with groundwater the roots reach) at which growth runs at half speed: plants make sugar only as fast as they can afford to lose water.";
+    water_half: "share", 0.25, 0.01, 5.0, "Wetness (soil fullness, with groundwater the roots reach) at which a kind with leaves leaf_seal thick grows at half speed (paper-thin leaves: twice this): plants take in air only as fast as they can afford to lose water.";
     nutr_content: "kg/kg", 0.012, 0.001, 0.1, "Nutrients locked in each kilogram of plant mass.";
     sprout: "kg/m2", 0.08, 0.0, 2.0, "Growth from nothing: a stand grows as if it had this much more mass.";
     t_opt_low: "C", -10.0, -40.0, 20.0, "Best temperature of a kind whose temperature gene is 0.";
@@ -186,6 +186,7 @@ settings! {
     leaf_kg: "kg/m2/mm", 0.12, 0.0, 2.0, "Mass of leaf per square metre of leaf per millimetre of thickness.";
     upkeep: "/day", 0.0025, 0.0, 0.05, "Upkeep of the low growth (mass_min), per kilogram per day.";
     leaf_keep: "/day", 0.02, 0.0, 0.5, "Upkeep of leaf, per kilogram per day.";
+    leaf_area_keep: "kg/m2/day", 0.0015, 0.0, 0.05, "Upkeep of leaf per square metre of leaf per day, however thin (veins and skin).";
     stem_keep: "/day", 0.0001, 0.0, 0.05, "Upkeep of stem, per kilogram per day.";
     wood_keep: "/day", 0.0001, 0.0, 0.05, "Extra upkeep of stem that is all wood, per kilogram per day.";
     root_keep: "/day", 0.002, 0.0, 0.05, "Upkeep of root, per kilogram per day.";
@@ -198,7 +199,7 @@ settings! {
     wind_rise: "m", 1000.0, 10.0, 10000.0, "Height above the sea at which the wind breaks twice what it breaks at sea level.";
     lai_half: "m2/m2", 1.5, 0.05, 20.0, "Leaf area per ground area at which a stand catches half the light it could.";
     shade_floor: "m", 0.05, 0.001, 5.0, "Height added to both sides when a stand's height is weighed against its neighbours' for light.";
-    leaf_slow: "mm", 1.0, 0.01, 10.0, "Leaf thickness at which growth runs at half the rate of a paper-thin leaf.";
+    leaf_slow: "mm", 3.0, 0.01, 10.0, "Leaf thickness at which growth runs at half the rate of a paper-thin leaf.";
     leaf_hardy: "mm", 0.4, 0.01, 10.0, "Leaf thickness that halves losses to drought, frost and heat.";
     leaf_seal: "mm", 0.3, 0.01, 10.0, "Leaf thickness that halves the water breathed out through leaves.";
     store_half: "kg/m2", 0.5, 0.01, 20.0, "Store that halves losses to drought, frost and heat.";
@@ -233,6 +234,7 @@ settings! {
     copy_error_rad: "x", 10.0, 0.0, 100.0, "Extra copying errors per unit of radiation, as a multiple.";
     gene_step: "x", 0.07, 0.0, 0.5, "Typical size of a copying error in a gene that is a share (climate, wood, defence, water).";
     size_step: "x", 0.2, 0.0, 2.0, "Typical size of a copying error in a size gene (height, roots, leaf area, leaf thickness, store, seed), as a share of the size.";
+    select: "x", 100.0, 0.0, 10000.0, "How surely a new kind that does better than its parents in their own stand takes it over: with d = this x (a - b) / (|a| + |b|), a and b what full stands of each would have left over there through the year, the chance is d / (1 + d). Large because a stand is a huge population in which the same new kind arises again and again.";
     harm_chance: "x", 0.70, 0.0, 1.0, "Chance a copying error damages the kind's vigour.";
     harm_max: "x", 0.15, 0.0, 1.0, "Largest share of vigour one damaging error takes.";
     help_chance: "x", 0.05, 0.0, 1.0, "Chance a copying error raises vigour.";

@@ -65,11 +65,14 @@ pub struct Species {
     pub start: f32,
     /// Water breathed out through the leaves of a full stand, as a multiple of soil evaporation.
     pub breathe: f32,
+    /// Wetness at which it makes half what it could: `water_half` for leaves `leaf_seal` thick,
+    /// twice that for paper-thin leaves, less for thicker ones.
+    pub thirsty: f32,
 }
 
 impl Species {
     pub fn none() -> Self {
-        Species { g: [0.0; GENES], parent: 0, born: 0, founder: true, cells: 0, vigour: 1.0, cap: 1.0, topt: 0.0, twid: 1.0, earn: 0.0, keep: 0.0, hardy: 0.0, reserve: 0.0, small: 0.0, start: 0.0, breathe: 0.0 }
+        Species { g: [0.0; GENES], parent: 0, born: 0, founder: true, cells: 0, vigour: 1.0, cap: 1.0, topt: 0.0, twid: 1.0, earn: 0.0, keep: 0.0, hardy: 0.0, reserve: 0.0, small: 0.0, start: 0.0, breathe: 0.0, thirsty: 1.0 }
     }
     pub fn new(g: [f32; GENES], s: &Settings, parent: u16, born: u64, founder: bool, vigour: f32) -> Self {
         let leaf = g[LEAF] * g[THICK] * s.leaf_kg;
@@ -79,12 +82,13 @@ impl Species {
         let cap = s.mass_min + stem + root + leaf + store;
         // Leaves catch light with diminishing returns; thick leaves earn more slowly.
         let earn = saturating(g[LEAF], s.lai_half) / (1.0 + g[THICK] / s.leaf_slow) * (1.0 - s.wood_cost * g[WOOD]) * (1.0 - s.defence_cost * g[DEFENCE]);
-        let keep = s.upkeep * s.mass_min + s.leaf_keep * leaf + (s.stem_keep + s.wood_keep * g[WOOD]) * stem + s.root_keep * root + s.store_keep * store;
+        let keep = s.upkeep * s.mass_min + s.leaf_keep * leaf + s.leaf_area_keep * g[LEAF] + (s.stem_keep + s.wood_keep * g[WOOD]) * stem + s.root_keep * root + s.store_keep * store;
         let hardy = 1.0 - (1.0 - saturating(g[THICK], s.leaf_hardy)) * (1.0 - saturating(store, s.store_half));
         let reserve = saturating(g[SEED], s.seed_big);
         let small = 1.0 - saturating(g[SEED], s.seed_small);
         let start = s.seed_mass + s.seed_mass_big * reserve;
         let breathe = g[LEAF] / s.lai_ref * (1.0 - saturating(g[THICK], s.leaf_seal));
+        let thirsty = 2.0 * s.water_half * (1.0 - saturating(g[THICK], s.leaf_seal));
         Species {
             g,
             parent,
@@ -102,6 +106,7 @@ impl Species {
             small,
             start,
             breathe,
+            thirsty,
         }
     }
     #[inline]
@@ -379,7 +384,8 @@ pub fn economy(s: &Settings, sp: &Species, pl: &Place) -> (f32, f32, f32) {
     let wet = wetness(s, pl.water, moist);
     // Leaves take in air only as fast as they can afford to lose water, so dry ground makes less
     // whatever the plant prefers.
-    let make = s.grow * pl.insol * tf * mf.min(nf) * saturating(wet, s.water_half) * sp.earn * comp * sp.vigour;
+    // Thick leaves lose less water for what they take in, so they need less water to make as much.
+    let make = s.grow * pl.insol * tf * mf.min(nf) * saturating(wet, sp.thirsty) * sp.earn * comp * sp.vigour;
     let mut lr = (sp.keep + stand_cost(s, sp, pl.water, wet, pl.windy)) / sp.cap;
     // Hard frost or heat far outside its range kills tissue, fading in over a width either side.
     // Thick leaves and a store carry a stand through.
@@ -562,18 +568,21 @@ pub fn after_life(wd: &mut World) {
             if q == p {
                 // Seed falling among its own kind. Copying is imperfect: if a seedling is a new
                 // kind, it outgrows its parents there in proportion to how much more a full stand
-                // of it would have left over in that place, (a - b) / (|a| + |b|). A crop falling
+                // of it would have left over in that place through its year: with d = k (a - b) / (|a| + |b|)
+                // and k = `select`, the chance is d / (1 + d). A crop falling
                 // at home is a whole crop, N seeds (n per square metre per day over the cell and the
                 // plant step): a new kind is among them with chance N mu / (1 + N mu), which on a
                 // cell of kilometres is all but certain. A seed cast to another stand of its kind is one.
                 let mu = s.copy_error * (1.0 + s.copy_error_rad * wd.dials.radiation);
+                let select = s.select;
                 let crop = cst.n * wd.cell_m * wd.cell_m * wd.dt_days * s.period_life;
                 let mu = if i == j { mu * crop / (1.0 + mu * crop) } else { mu };
                 if randf(wd.seed, Purpose::CopyError, j as u64, wd.tick, 1) < mu && (wd.species.len() < 60000 || !wd.free.is_empty()) {
                     let kid = variant(wd, p, j);
                     wd.ledger.in_place_tries += 1;
                     let (a, b) = (year_surplus(wd, &kid, j), year_surplus(wd, &wd.species[p], j));
-                    let chance = ((a - b) / (a.abs() + b.abs()).max(1e-12)).max(0.0);
+                    let d = select * ((a - b) / (a.abs() + b.abs()).max(1e-12)).max(0.0);
+                    let chance = d / (1.0 + d);
                     if randf(wd.seed, Purpose::SeedTake, j as u64, wd.tick, u64::MAX) < chance {
                         let kind = insert(wd, kid);
                         wd.plant[j] = kind as u16;

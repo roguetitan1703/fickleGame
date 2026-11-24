@@ -83,9 +83,21 @@ fn run(args: &[String]) {
     let mut wd = new_world(Options { seed, bare: args.iter().any(|a| a == "--bare"), ..base(args) });
     println!("seed {} made in {:.2}s", seed, t0.elapsed().as_secs_f32());
     println!("{}", line(&observe::stats(&mut wd)));
+    // `--snap 0,100,300` saves the natural view and the plant height view at those years into --out.
+    let snaps: Vec<u64> = arg(args, "--snap", String::new()).split(',').filter_map(|v| v.parse().ok()).collect();
+    let snap = |wd: &mut World, y: u64| {
+        if snaps.contains(&y) && !out.is_empty() {
+            std::fs::create_dir_all(&out).unwrap();
+            for (lens, nm) in [(Lens::Natural, "natural"), (Lens::PlantHeight, "height")] {
+                save(wd, lens, &format!("{}/{}-y{}-{}.ppm", out, seed, y, nm));
+            }
+        }
+    };
+    snap(&mut wd, 0);
     let t1 = std::time::Instant::now();
     for y in 1..=years {
         wd.run(wd.steps_per_year());
+        snap(&mut wd, y);
         if y % every == 0 || y == years {
             println!("{}", line(&observe::stats(&mut wd)));
         }
@@ -583,6 +595,6 @@ fn main() {
         Some("speed") => books::speed(&args),
         Some("plants-check") => plantcheck::check(&args),
         Some("plants-probe") => plantcheck::probe(&args),
-        _ => println!("usage (common flags: --seed N, --cells W (map width, same extent), --dt DAYS, --set name=value (repeatable), --threads N, --sun F --radiation F --oxygen F --sea METRES --tilt F):\n  fickle run   [--years N] [--every N] [--out DIR [--seasons]] [--bare]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--years N] [--out DIR]\n  fickle dials [--years N]\n  fickle settings\n  fickle budget [--years N] [--stock water|nutrients|heat] [--block N] [--area X,Y]\n  fickle verify [--skip abcde] [--still-years N]\n  fickle speed\n  fickle plants-check [--years N] [--parts abcde] [--seeds 3,9,14,21] [--curve-seed N] [--curve-years N] [--fire-oxygen F] [--fire-lightning F]\n  fickle plants-probe [--years N] [--every N]"),
+        _ => println!("usage (common flags: --seed N, --cells W (map width, same extent), --dt DAYS, --set name=value (repeatable), --threads N, --sun F --radiation F --oxygen F --sea METRES --tilt F):\n  fickle run   [--years N] [--every N] [--out DIR [--seasons] [--snap Y1,Y2,..]] [--bare]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--years N] [--out DIR]\n  fickle dials [--years N]\n  fickle settings\n  fickle budget [--years N] [--stock water|nutrients|heat] [--block N] [--area X,Y]\n  fickle verify [--skip abcde] [--still-years N]\n  fickle speed\n  fickle plants-check [--years N] [--parts abcde] [--seeds 3,9,14,21] [--curve-seed N] [--curve-years N] [--fire-oxygen F] [--fire-lightning F]\n  fickle plants-probe [--years N] [--every N]"),
     }
 }
