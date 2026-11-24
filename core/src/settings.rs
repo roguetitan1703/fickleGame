@@ -53,6 +53,9 @@ settings! {
     plateau_share: "0..1", 0.5, 0.0, 1.0, "How much of the land is flat-topped table-land with steep edges.";
     coast_raggedness: "0..1", 0.5, 0.0, 1.0, "How ragged coastlines are.";
     island_scatter: "0..1", 0.5, 0.0, 1.0, "Island groups and arcs on the shallow shelf.";
+    drain_fit: "0..1", 1.0, 0.0, 1.0, "How far map heights are lowered to keep the land's drainage (0: plain means of the ground under each cell).";
+    drain_slope: "m/m", 0.0001, 0.0, 0.01, "Least fall from a cell to the cell its main stream flows into, per metre of cell width.";
+    lake_keep: "share", 0.2, 0.0, 1.0, "A map cell this much under the land's lake hints may hold a lake: it is filled, never carved.";
 }
 "machine" {
     threads: "count", 0.0, 0.0, 256.0, "Worker threads for the per-cell rules; 0 means all cores. Never changes the result.";
@@ -144,15 +147,17 @@ settings! {
     sand_hold: "m", 0.14, 0.01, 2.0, "Water a full sand holds.";
     rock_hold: "m", 0.04, 0.01, 2.0, "Water a full rock surface holds.";
     clay_hold: "m", 0.52, 0.01, 2.0, "Water a full clay holds.";
-    soil_weather: "kg/m2/day", 0.00001, 0.0, 0.001, "Nutrients soil releases from its minerals per day, on bare-poor ground.";
-    sand_weather: "kg/m2/day", 0.000004, 0.0, 0.001, "Same for sand.";
-    rock_weather: "kg/m2/day", 0.000016, 0.0, 0.001, "Same for rock.";
-    clay_weather: "kg/m2/day", 0.000008, 0.0, 0.001, "Same for clay.";
+    soil_weather: "kg/m2/day", 0.0000154, 0.0, 0.001, "Nutrients soil releases from its minerals per day, on ground whose soil holds no nutrients yet (halved at weather_half).";
+    sand_weather: "kg/m2/day", 0.00000616, 0.0, 0.001, "Same for sand.";
+    rock_weather: "kg/m2/day", 0.0000246, 0.0, 0.001, "Same for rock.";
+    clay_weather: "kg/m2/day", 0.0000123, 0.0, 0.001, "Same for clay.";
     soil_fertile: "kg/m2", 0.5, 0.0, 5.0, "Nutrients a new soil starts with.";
     sand_fertile: "kg/m2", 0.12, 0.0, 5.0, "Nutrients a new sand starts with.";
     rock_fertile: "kg/m2", 0.04, 0.0, 5.0, "Nutrients a new rock surface starts with.";
     clay_fertile: "kg/m2", 0.4, 0.0, 5.0, "Nutrients a new clay starts with.";
-    weather_half: "kg/m2", 1.0, 0.01, 20.0, "Soil nutrients at which weathering runs at half speed.";
+    weather_half: "kg/m2", 0.3, 0.01, 20.0, "Soil nutrients at which weathering runs at half speed (0.3: the typical land soil of a 150 to 200 year old world).";
+    bed_depth: "m", 2.0, 0.1, 50.0, "What settles under standing water deeper than this is laid down on the lake bed (a sink), not in the soil (fading in from three quarters to five quarters of it).";
+    bed_return: "/day", 0.000278, 0.0, 0.01, "Share of a lake bed's nutrients that returns to the soil per day where the water above is shallower than bed_depth (0.000278 is 10% a year).";
     seep_spread: "m2/day", 240000.0, 0.0, 5000000.0, "How fast soil water spreads sideways from wet soil to dry.";
     leach: "/day", 0.0002, 0.0, 0.01, "Share of soil nutrients standing or running water dissolves per day.";
     leach_depth: "m", 0.08, 0.0, 2.0, "Water must be at least this deep to dissolve nutrients.";

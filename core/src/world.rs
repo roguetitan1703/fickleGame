@@ -116,6 +116,8 @@ pub struct World {
     pub gw: Vec<f32>,
     /// Nutrients dissolved in the groundwater, kg/m2.
     pub gdiss: Vec<f32>,
+    /// Nutrients laid down on the bed under deep standing water, kg/m2 (a sink; see `flows::ground`).
+    pub bed: Vec<f32>,
     /// Water carried in the air above the cell, metres.
     pub vapor: Vec<f32>,
     /// Recent rain, metres per day (a slowly forgetting average). For drawing and for fire.
@@ -336,6 +338,7 @@ impl World {
             diss: P::of(&mut self.diss),
             gw: P::of(&mut self.gw),
             gdiss: P::of(&mut self.gdiss),
+            bed: P::of(&mut self.bed),
             vapor: P::of(&mut self.vapor),
             rain: P::of(&mut self.rain),
             mat: P::of(&mut self.mat),
@@ -431,6 +434,7 @@ impl World {
                 engine::N_DISS => self.diss[i] += v,
                 engine::W_GROUND => self.gw[i] += v,
                 engine::N_GWDISS => self.gdiss[i] += v,
+                engine::N_BED => self.bed[i] += v,
                 engine::N_LIVING => self.bio[i] += v / nc,
                 _ => pool(s, v, &mut self.book),
             }

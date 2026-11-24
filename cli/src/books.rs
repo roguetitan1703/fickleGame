@@ -81,7 +81,11 @@ pub fn budget_text(wd: &World, g: Group, block: usize, area: Option<usize>) -> S
             let last = pick(&ys[b1 - 1].held, s);
             let change = first.map(|f| (last - f) / n);
             let err = ys[b0..b1].iter().map(|y| y.err[s].abs()).fold(0.0f64, f64::max);
-            let kind = if STOCKS[s].role == Role::Boundary { " (outside)" } else { "" };
+            let kind = match STOCKS[s].role {
+                Role::Boundary => " (outside)",
+                Role::Sink => " (sink)",
+                Role::Store => "",
+            };
             out.push_str(&format!(
                 "  {:<34} {:>16.3} {:>11} {:>10.2e}\n",
                 format!("{}{}", STOCKS[s].name, kind),
@@ -291,12 +295,16 @@ pub fn verify(args: &[String]) {
                 let mean = |a: usize, b: usize| ys[a..b].iter().map(|y| y.held(s)).sum::<f64>() / (b - a) as f64;
                 let (m1, m2) = (mean(150, 200), mean(250, 300));
                 let d = if m1.abs() > 0.0 { (m2 - m1) / m1.abs() } else { 0.0 };
-                let outside = STOCKS[s].role == Role::Boundary;
+                let outside = STOCKS[s].role != Role::Store;
                 let ok = outside || d.abs() <= 0.05 || (m1 == 0.0 && m2 == 0.0);
                 if !ok {
                     mism += 1;
                 }
-                let tag = if outside { " (outside the world: a running count, not judged)" } else { "" };
+                let tag = match STOCKS[s].role {
+                    Role::Boundary => " (outside the world: a running count, not judged)",
+                    Role::Sink => " (a sink: laid down and kept, not judged)",
+                    Role::Store => "",
+                };
                 let mark = if outside { "n/a     " } else if ok { "PASS    " } else { "MISMATCH" };
                 println!("  {} {:<28} {:>16.6e} -> {:>16.6e}  {:+.2}%{}", mark, STOCKS[s].name, m1, m2, d * 100.0, tag);
             }
@@ -345,6 +353,9 @@ pub fn verify(args: &[String]) {
     }
     if !skip.contains('i') {
         verify_i(&base, &mut mism);
+    }
+    if !skip.contains('j') {
+        verify_j(&base, &mut mism);
     }
     if !skip.contains('d') {
         let mut one = Options { ..base() };
@@ -943,12 +954,12 @@ pub fn verify_i(base: &dyn Fn() -> Options, mism: &mut u32) {
         let nb = rv.iter().filter(|&&i| near(i)).count();
         let share = nb as f64 / rv.len().max(1) as f64;
         let main = d == RIVER_DEPTH && v == RIVER_SPEED;
-        let ok = share >= 0.6;
+        let ok = share >= 0.75;
         if main && !ok {
             *mism += 1;
         }
         println!(
-            "  {} depth >= {} m, speed >= {} m/day: {} cells, {:.0}% on a hint cell, {:.0}% on or next to one (want at least 60%)",
+            "  {} depth >= {} m, speed >= {} m/day: {} cells, {:.0}% on a hint cell, {:.0}% on or next to one (want at least 75%)",
             if !main { "        " } else if ok { "PASS    " } else { "MISMATCH" },
             d,
             v,
@@ -961,4 +972,138 @@ pub fn verify_i(base: &dyn Fn() -> Options, mism: &mut u32) {
     let hinted = (0..w * h).filter(|&i| hint[i] && land_ok(i)).count();
     let near_land = (0..w * h).filter(|&i| land_ok(i) && near(i)).count();
     println!("  for scale: {} land cells, {} carry a river hint ({:.0}%), {:.0}% of land is on or next to one", land, hinted, 100.0 * hinted as f64 / land.max(1) as f64, 100.0 * near_land as f64 / land.max(1) as f64);
+}
+
+/// Fresh water: share of land cells under unfrozen standing water deeper than
+/// `observe::WATER_CELL`, the count of such patches (8-connected) of one and of two cells, and
+/// the number of land cells.
+pub fn ponds(wd: &World) -> (f64, usize, usize, usize) {
+    let (w, h) = (wd.w, wd.h);
+    let n = w * h;
+    let land = |i: usize| !wd.is_sea(i) && wd.height[i] > wd.dials.sea;
+    let wet = |i: usize| land(i) && wd.water[i] > observe::WATER_CELL && wd.heat[i] >= wd.set.freeze;
+    let nl = (0..n).filter(|&i| land(i)).count();
+    let nw = (0..n).filter(|&i| wet(i)).count();
+    let mut seen = vec![false; n];
+    let (mut one, mut two) = (0usize, 0usize);
+    let mut stack = Vec::new();
+    for s0 in 0..n {
+        if seen[s0] || !wet(s0) {
+            continue;
+        }
+        seen[s0] = true;
+        stack.push(s0);
+        let mut size = 0;
+        while let Some(i) = stack.pop() {
+            size += 1;
+            let (x, y) = ((i % w) as isize, (i / w) as isize);
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    let (xx, yy) = (x + dx, y + dy);
+                    if xx < 0 || yy < 0 || xx >= w as isize || yy >= h as isize {
+                        continue;
+                    }
+                    let j = yy as usize * w + xx as usize;
+                    if !seen[j] && wet(j) {
+                        seen[j] = true;
+                        stack.push(j);
+                    }
+                }
+            }
+        }
+        if size == 1 {
+            one += 1;
+        } else if size == 2 {
+            two += 1;
+        }
+    }
+    (nw as f64 / nl.max(1) as f64, one, two, nl)
+}
+
+/// Part j: the map keeps the land's drainage.
+pub fn verify_j(base: &dyn Fn() -> Options, mism: &mut u32) {
+    use fickle_core::gen::{drain_heights, footprint, land_for, pit_share, shape_of, REF_WIDTH_M};
+    let args: Vec<String> = std::env::args().collect();
+    let seeds: Vec<u64> = crate::arg(&args, "--j-seeds", "3,9,14,21".to_string()).split(',').map(|v| v.parse().unwrap()).collect();
+    let b = base();
+    let s = &b.set;
+    let sea = b.dials.sea;
+    println!("j. Drainage of the map (seeds 3, 9, 14, 21)");
+    println!("  pits: land cells with no lower neighbour among 8, not on a lake hint (want under 1%); mean land height change from plain averaging (want under 3%)");
+    for wcells in [128usize, 256, 512] {
+        let hcells = wcells * 5 / 8;
+        let cell_m = REF_WIDTH_M / wcells as f32;
+        for &seed in &seeds {
+            let t = land_for(seed, &shape_of(s));
+            let f = footprint(&t, wcells, hcells);
+            let z = drain_heights(&f, wcells, hcells, sea, s.drain_slope * cell_m, s.lake_keep);
+            let (p0, l0) = pit_share(&f.height, &f, wcells, hcells, sea, s.lake_keep);
+            let (p1, l1) = pit_share(&z, &f, wcells, hcells, sea, s.lake_keep);
+            let (mut m0, mut m1, mut k) = (0.0f64, 0.0f64, 0.0f64);
+            for i in 0..wcells * hcells {
+                if f.height[i] > sea {
+                    m0 += (f.height[i] - sea) as f64;
+                    m1 += (z[i] - sea).max(0.0) as f64;
+                    k += 1.0;
+                }
+            }
+            let dm = (m1 - m0) / m0.max(1e-9);
+            let pit = p1 as f64 / l1.max(1) as f64;
+            let ok = pit < 0.01 && dm.abs() < 0.03;
+            if !ok {
+                *mism += 1;
+            }
+            println!(
+                "  {} {}x{} seed {:>2}: pits {:.2}% -> {:.2}% of land ({} -> {}), mean land height {:.1} -> {:.1} m ({:+.2}%)",
+                if ok { "PASS    " } else { "MISMATCH" },
+                wcells,
+                hcells,
+                seed,
+                100.0 * p0 as f64 / l0.max(1) as f64,
+                pit * 100.0,
+                p0,
+                p1,
+                m0 / k.max(1.0),
+                m1 / k.max(1.0),
+                dm * 100.0
+            );
+        }
+    }
+    if std::env::args().any(|a| a == "--j-static") {
+        return;
+    }
+    println!("  year 40, mid-summer, 256x160: land under standing fresh water (want 2% to 8%); ponds of 1 and 2 cells per 1000 land cells, plain means against kept drainage (want a fall of at least 3 times)");
+    for &seed in &seeds {
+        let mut res = Vec::new();
+        for fit in [if args.iter().any(|a| a == "--j-after") { 1.0f32 } else { 0.0 }, 1.0] {
+            let mut o = base().sized(256);
+            o.seed = seed;
+            o.set.drain_fit = fit;
+            let mut wd = new_world(o);
+            wd.run(40 * wd.steps_per_year());
+            wd.run(wd.steps_for_days(90.0));
+            res.push(ponds(&wd));
+        }
+        let small = |r: &(f64, usize, usize, usize)| (r.1 + r.2) as f64 * 1000.0 / r.3.max(1) as f64;
+        let (a, b2) = (small(&res[0]), small(&res[1]));
+        let fresh = res[1].0;
+        let ok = fresh >= 0.02 && fresh <= 0.08 && (a >= 3.0 * b2);
+        if !ok {
+            *mism += 1;
+        }
+        println!(
+            "  {} seed {:>2}: fresh water {:.1}% -> {:.1}% of land; ponds per 1000 land cells {:.1} (1-cell {}, 2-cell {}) -> {:.1} (1-cell {}, 2-cell {}), fall {:.1} times",
+            if ok { "PASS    " } else { "MISMATCH" },
+            seed,
+            res[0].0 * 100.0,
+            fresh * 100.0,
+            a,
+            res[0].1,
+            res[0].2,
+            b2,
+            res[1].1,
+            res[1].2,
+            a / b2.max(1e-9)
+        );
+    }
 }

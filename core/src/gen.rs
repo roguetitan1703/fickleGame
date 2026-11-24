@@ -4,8 +4,9 @@
 //! relative to its sea level, ground materials, and hints of where lakes and rivers lie, all on a
 //! fixed 1 km grid over the whole 1024 km by 640 km extent. A map of any size covers that whole
 //! extent; each cell takes the mean height and the commonest material of the grid cells under it,
-//! so the same seed gives the same land at any cell size. World generation keeps its own stream of
-//! random numbers.
+//! so the same seed gives the same land at any cell size. The mean heights are then lowered where
+//! needed so the map keeps the land's drainage (`drain_heights`). World generation keeps its own
+//! stream of random numbers.
 
 use crate::engine::{self, Book};
 use crate::plants::{self, Species};
@@ -155,7 +156,17 @@ pub struct Footprint {
     pub lake: Vec<f32>,
     /// Whether any part of the footprint is a terrain river hint.
     pub river: Vec<bool>,
+    /// Share of the footprint under a lake hint.
+    pub lake_share: Vec<f32>,
+    /// Main stem: the drainage (km2) of the grid cell draining most inside the footprint (0 where
+    /// there is no land), and the map cell that stem flows into when it leaves (NONE_CELL at the
+    /// border or where there is no land).
+    pub stem_km2: Vec<f32>,
+    pub recv: Vec<u32>,
 }
+
+/// No receiving map cell.
+pub const NONE_CELL: u32 = u32::MAX;
 
 /// Sample the land over a map of `w` by `h` cells covering its whole extent: area-weighted means
 /// over the 1 km grid cells each map cell covers (bicubic at the cell centre when the cell is
@@ -163,14 +174,55 @@ pub struct Footprint {
 pub fn footprint(t: &Terrain, w: usize, h: usize) -> Footprint {
     let (nx, ny) = t.dims();
     let n = w * h;
-    let mut f = Footprint { height: vec![0.0; n], mat: vec![0; n], lake: vec![0.0; n], river: vec![false; n] };
+    let mut f = Footprint { height: vec![0.0; n], mat: vec![0; n], lake: vec![0.0; n], river: vec![false; n], lake_share: vec![0.0; n], stem_km2: vec![0.0; n], recv: vec![NONE_CELL; n] };
     let (sx, sy) = (nx as f64 / w as f64, ny as f64 / h as f64);
+    // The map cell holding a grid cell's centre.
+    let cell_of = |gx: usize, gy: usize| -> usize {
+        let mx = (((gx as f64 + 0.5) / sx) as usize).min(w - 1);
+        let my = (((gy as f64 + 0.5) / sy) as usize).min(h - 1);
+        my * w + mx
+    };
+    let mut stem = vec![(0.0f32, usize::MAX); n];
+    for gy in 0..ny {
+        for gx in 0..nx {
+            if t.cell_height_m(gx, gy) <= 0.0 {
+                continue;
+            }
+            let c = cell_of(gx, gy);
+            let a = t.drainage_km2(gx, gy);
+            if a > stem[c].0 {
+                stem[c] = (a, gy * nx + gx);
+            }
+        }
+    }
+    for c in 0..n {
+        let (a, g) = stem[c];
+        if g == usize::MAX {
+            continue;
+        }
+        f.stem_km2[c] = a;
+        let (mut gx, mut gy) = (g % nx, g / nx);
+        loop {
+            match t.downstream(gx, gy) {
+                None => break,
+                Some((x2, y2)) => {
+                    let c2 = cell_of(x2, y2);
+                    if c2 != c {
+                        f.recv[c] = c2 as u32;
+                        break;
+                    }
+                    gx = x2;
+                    gy = y2;
+                }
+            }
+        }
+    }
     for y in 0..h {
         let (y0, y1) = (y as f64 * sy, (y + 1) as f64 * sy);
         for x in 0..w {
             let i = y * w + x;
             let (x0, x1) = (x as f64 * sx, (x + 1) as f64 * sx);
-            let (mut hs, mut ls, mut ws) = (0.0f64, 0.0f64, 0.0f64);
+            let (mut hs, mut ls, mut ws, mut lk) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
             let mut ms = [0.0f64; 4];
             let mut river = false;
             for gy in (y0.floor() as usize)..(y1.ceil() as usize).min(ny) {
@@ -182,7 +234,11 @@ pub fn footprint(t: &Terrain, w: usize, h: usize) -> Footprint {
                         continue;
                     }
                     hs += wgt * t.cell_height_m(gx, gy) as f64;
-                    ls += wgt * t.lake_depth_m(gx, gy) as f64;
+                    let ld = t.lake_depth_m(gx, gy) as f64;
+                    ls += wgt * ld;
+                    if ld > 0.0 {
+                        lk += wgt;
+                    }
                     ms[t.material_at((gx as f64 + 0.5) * 1000.0, (gy as f64 + 0.5) * 1000.0) as usize] += wgt;
                     river |= t.is_river(gx, gy);
                     ws += wgt;
@@ -196,6 +252,7 @@ pub fn footprint(t: &Terrain, w: usize, h: usize) -> Footprint {
                 (hs / ws) as f32
             };
             f.lake[i] = (ls / ws) as f32;
+            f.lake_share[i] = (lk / ws) as f32;
             let mut best = 0;
             for m in 1..4 {
                 if ms[m] > ms[best] {
@@ -209,6 +266,132 @@ pub fn footprint(t: &Terrain, w: usize, h: usize) -> Footprint {
     f
 }
 
+/// Heights for a map that keep the land's drainage. Starts from the mean heights and only ever
+/// lowers them:
+/// 1. Along the main stems: each map cell's main stem leaves it into a receiving cell; cells are
+///    taken from the smallest stem to the largest (a stem only grows downstream, so every cell is
+///    settled before its receiver) and the receiver is lowered to `drop` metres below the cell,
+///    unless the receiver is a lake (lake hints cover at least `keep` of it) or the cell itself is
+///    one (a lake's outflow leaves from its surface, not its bed).
+/// 2. Any pit left that is not a lake is carved to an outlet: a priority flood from the sea and
+///    the border; where it reaches a cell no higher than the cell it came from, the path back
+///    toward the outlet is lowered in steps of `drop` until it is below that cell. Lake cells are
+///    filled to their spill level by the flood instead, never carved.
+pub fn drain_heights(f: &Footprint, w: usize, h: usize, sea: f32, drop: f32, keep: f32) -> Vec<f32> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    let n = w * h;
+    let mut z = f.height.clone();
+    let lake = |i: usize| f.lake_share[i] >= keep;
+    let edge = |i: usize| {
+        let (x, y) = (i % w, i / w);
+        x == 0 || y == 0 || x + 1 == w || y + 1 == h
+    };
+    // 1. main stems, smallest drainage first (ties by index, so the order is fixed)
+    let mut order: Vec<usize> = (0..n).filter(|&i| f.stem_km2[i] > 0.0).collect();
+    order.sort_by(|&a, &b| f.stem_km2[a].partial_cmp(&f.stem_km2[b]).unwrap().then(a.cmp(&b)));
+    for &c in &order {
+        let r = f.recv[c];
+        if r == NONE_CELL || z[c] <= sea || lake(c) {
+            continue;
+        }
+        let r = r as usize;
+        if lake(r) || edge(r) || z[r] <= sea {
+            continue;
+        }
+        let want = (z[c] - drop).max(sea + 0.01);
+        if z[r] > want {
+            z[r] = want;
+        }
+    }
+    // 2. carve remaining pits to an outlet
+    let key = |v: f32| (v + 20000.0).to_bits();
+    let mut level = z.clone();
+    let mut seen = vec![false; n];
+    let mut seed = vec![false; n];
+    let mut parent = vec![usize::MAX; n];
+    let mut heap: BinaryHeap<Reverse<(u32, u32)>> = BinaryHeap::new();
+    for i in 0..n {
+        if edge(i) || z[i] <= sea {
+            seen[i] = true;
+            seed[i] = true;
+            level[i] = z[i].max(sea);
+            heap.push(Reverse((key(level[i]), i as u32)));
+        }
+    }
+    while let Some(Reverse((_, iu))) = heap.pop() {
+        let i = iu as usize;
+        let li = level[i];
+        let (x, y) = (i % w, i / w);
+        for d in 0..8 {
+            let (dx, dy) = ([-1isize, 1, 0, 0, -1, 1, -1, 1][d], [0isize, 0, -1, 1, -1, -1, 1, 1][d]);
+            let (xx, yy) = (x as isize + dx, y as isize + dy);
+            if xx < 0 || yy < 0 || xx >= w as isize || yy >= h as isize {
+                continue;
+            }
+            let j = yy as usize * w + xx as usize;
+            if seen[j] {
+                continue;
+            }
+            seen[j] = true;
+            parent[j] = i;
+            if lake(j) {
+                level[j] = z[j].max(li);
+            } else {
+                if z[j] <= li {
+                    // a pit: lower the way out until it runs downhill from here
+                    let mut target = z[j] - drop;
+                    let mut cur = i;
+                    while !seed[cur] && !lake(cur) && z[cur] > target {
+                        let v = target.max(sea + 0.01);
+                        z[cur] = v;
+                        level[cur] = v;
+                        if v <= sea + 0.01 {
+                            break;
+                        }
+                        target = v - drop;
+                        cur = parent[cur];
+                    }
+                }
+                level[j] = z[j];
+            }
+            heap.push(Reverse((key(level[j]), j as u32)));
+        }
+    }
+    z
+}
+
+/// Land cells (above `sea`, off the border) with no lower neighbour among their 8 and less than
+/// `keep` of them under a lake hint, as a share of land cells.
+pub fn pit_share(z: &[f32], f: &Footprint, w: usize, h: usize, sea: f32, keep: f32) -> (usize, usize) {
+    let (mut pits, mut land) = (0usize, 0usize);
+    for y in 1..h - 1 {
+        for x in 1..w - 1 {
+            let i = y * w + x;
+            if z[i] <= sea {
+                continue;
+            }
+            land += 1;
+            if f.lake_share[i] >= keep {
+                continue;
+            }
+            let mut lower = false;
+            for dy in -1isize..=1 {
+                for dx in -1isize..=1 {
+                    let j = (y as isize + dy) as usize * w + (x as isize + dx) as usize;
+                    if j != i && z[j] < z[i] {
+                        lower = true;
+                    }
+                }
+            }
+            if !lower {
+                pits += 1;
+            }
+        }
+    }
+    (pits, land)
+}
+
 /// Give the world the generated land. Returns the depth of lake water to start with in each cell:
 /// the mean depth of the land's lake hints under the cell, so every map size starts with the same
 /// volume of lake water (the water then finds its own level on the map's ground).
@@ -216,9 +399,12 @@ fn shape_land(wd: &mut World) -> Vec<f32> {
     let t = land_for(wd.seed, &shape_of(&wd.set));
     let f = footprint(&t, wd.w, wd.h);
     let n = wd.w * wd.h;
+    let s = &wd.set;
+    let z = drain_heights(&f, wd.w, wd.h, wd.dials.sea, s.drain_slope * wd.cell_m, s.lake_keep);
+    let fit = s.drain_fit.clamp(0.0, 1.0);
     let mut lake = vec![0.0f32; n];
     for i in 0..n {
-        wd.height[i] = f.height[i];
+        wd.height[i] = f.height[i] + fit * (z[i] - f.height[i]);
         wd.mat[i] = f.mat[i];
         if f.height[i] > wd.dials.sea {
             lake[i] = f.lake[i];
@@ -330,6 +516,7 @@ pub fn new_world(o: Options) -> World {
         book: Book::new(o.w, o.h, cell_m),
         gw: vec![0.0; n],
         gdiss: vec![0.0; n],
+        bed: vec![0.0; n],
         water_sub_days: 0.0,
         out8: vec![0.0; n * 8],
         wsum: vec![0.0; n * 3],

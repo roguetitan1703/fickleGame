@@ -158,7 +158,27 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
                 d * share(s.settle_out * slow, dt) * land
             };
             if st > 0.0 {
-                c.mv(acc, if wat <= 0.0 { F_DRY_LEAVE } else { F_SETTLE }, i, st);
+                if wat <= 0.0 {
+                    c.mv(acc, F_DRY_LEAVE, i, st);
+                } else {
+                    // Under deep water it is laid down on the lake bed, not in the soil.
+                    let deep = ramp(wat, 0.75 * s.bed_depth, 1.25 * s.bed_depth);
+                    if deep < 1.0 {
+                        c.mv(acc, F_SETTLE, i, st * (1.0 - deep));
+                    }
+                    if deep > 0.0 {
+                        c.mv(acc, F_TO_BED, i, st * deep);
+                    }
+                }
+            }
+        }
+        // Where the water over a lake bed is shallow, the bed slowly returns to the soil.
+        let b = c.bed.r(i);
+        if b > 0.0 {
+            let shallow = 1.0 - ramp(wat, 0.75 * s.bed_depth, 1.25 * s.bed_depth);
+            let r = b * share(s.bed_return, dt) * shallow;
+            if r > 0.0 {
+                c.mv(acc, F_BED_RETURN, i, r);
             }
         }
 

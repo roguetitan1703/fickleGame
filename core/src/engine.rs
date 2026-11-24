@@ -37,6 +37,9 @@ pub enum Role {
     Store,
     /// Outside the world: things come from it or go to it, and it keeps a running count.
     Boundary,
+    /// Inside the world, but where things are laid down and kept for a long time (the sea floor,
+    /// lake beds). The books check it; it is not expected to level off.
+    Sink,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -73,7 +76,8 @@ pub const H_SUN: usize = 14;
 pub const H_SPACE: usize = 15;
 pub const W_GROUND: usize = 16;
 pub const N_GWDISS: usize = 17;
-pub const NS: usize = 18;
+pub const N_BED: usize = 18;
+pub const NS: usize = 19;
 
 use Group::*;
 use Place::*;
@@ -90,7 +94,7 @@ pub const STOCKS: [StockDef; NS] = [
     StockDef { name: "dissolved nutrients", unit: "kg", group: Nutrients, place: Cells, role: Store },
     StockDef { name: "nutrients in plants", unit: "kg", group: Nutrients, place: Cells, role: Store },
     StockDef { name: "rock", unit: "kg", group: Nutrients, place: Pool, role: Boundary },
-    StockDef { name: "sea floor", unit: "kg", group: Nutrients, place: Pool, role: Store },
+    StockDef { name: "sea floor", unit: "kg", group: Nutrients, place: Pool, role: Sink },
     StockDef { name: "smoke", unit: "kg", group: Nutrients, place: Pool, role: Boundary },
     StockDef { name: "hand (nutrients)", unit: "kg", group: Nutrients, place: Pool, role: Boundary },
     StockDef { name: "heat in cells", unit: "C*m2", group: Heat, place: Cells, role: Store },
@@ -98,6 +102,7 @@ pub const STOCKS: [StockDef; NS] = [
     StockDef { name: "space", unit: "C*m2", group: Heat, place: Pool, role: Boundary },
     StockDef { name: "groundwater", unit: "m3", group: Water, place: Cells, role: Store },
     StockDef { name: "nutrients in groundwater", unit: "kg", group: Nutrients, place: Cells, role: Store },
+    StockDef { name: "lake bed", unit: "kg", group: Nutrients, place: Cells, role: Sink },
 ];
 
 pub const F_RAIN_LAND: usize = 0;
@@ -147,7 +152,9 @@ pub const F_DISS_SOAK: usize = 43;
 pub const F_LAB_SOIL: usize = 44;
 pub const F_LAB_VAPOUR: usize = 45;
 pub const F_DRY_LEAVE: usize = 46;
-pub const NF: usize = 47;
+pub const F_TO_BED: usize = 47;
+pub const F_BED_RETURN: usize = 48;
+pub const NF: usize = 49;
 
 pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "rain on land", from: W_VAPOUR, to: W_STANDING },
@@ -197,6 +204,8 @@ pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "soil water set by the lab", from: W_HAND, to: W_SOIL },
     FlowDef { name: "water in the air set by the lab", from: W_HAND, to: W_VAPOUR },
     FlowDef { name: "left behind where water dries", from: N_DISS, to: N_SOIL },
+    FlowDef { name: "settling on a lake bed", from: N_DISS, to: N_BED },
+    FlowDef { name: "lake bed back to soil", from: N_BED, to: N_SOIL },
 ];
 
 /// A band's tally for one year: flow totals per area (in per-cell units: metres or kg/m2 summed
@@ -327,6 +336,7 @@ pub fn holdings(wd: &World) -> Vec<f64> {
         held[H_CELLS * NA + a] += wd.heat[i] as f64;
         held[W_GROUND * NA + a] += wd.gw[i] as f64;
         held[N_GWDISS * NA + a] += wd.gdiss[i] as f64;
+        held[N_BED * NA + a] += wd.bed[i] as f64;
     }
     for v in held.iter_mut() {
         *v *= ca;
@@ -485,6 +495,7 @@ pub struct Ctx {
     pub diss: P<f32>,
     pub gw: P<f32>,
     pub gdiss: P<f32>,
+    pub bed: P<f32>,
     pub vapor: P<f32>,
     pub rain: P<f32>,
     pub mat: P<u8>,
@@ -598,6 +609,7 @@ impl Ctx {
             N_LIVING => self.bio.add(i, -amt / self.s().nutr_content),
             W_GROUND => self.gw.add(i, -amt),
             N_GWDISS => self.gdiss.add(i, -amt),
+            N_BED => self.bed.add(i, -amt),
             _ => acc.pool[stock] -= amt as f64,
         }
     }
@@ -612,6 +624,7 @@ impl Ctx {
             N_LIVING => self.bio.add(i, amt / self.s().nutr_content),
             W_GROUND => self.gw.add(i, amt),
             N_GWDISS => self.gdiss.add(i, amt),
+            N_BED => self.bed.add(i, amt),
             _ => acc.pool[stock] += amt as f64,
         }
     }

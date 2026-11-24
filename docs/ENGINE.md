@@ -171,6 +171,34 @@ Found by measurement, not guessed:
 - `fickle run --seasons` saves mid-summer and mid-winter pictures; `core/examples` holds the
   step 3 measurements (calib, diag, fires, lakes, nancheck).
 
+## Step 4 as built: drainage, nutrient sinks, outlines
+
+- The map keeps the land's drainage (`gen::drain_heights`). Mean heights stay the base and are
+  only lowered. Each map cell's main stem (the 1 km cell draining most inside it) leaves it into
+  a receiving cell; taken from the smallest stem to the largest, the receiver is lowered to
+  `drain_slope` x cell width below the cell (default 1e-4: 0.4 m at 4 km), except into or out of
+  a lake cell (lake hints cover at least `lake_keep`, 0.2, of it). Then a flood from the sea and
+  the border carves any pit left to an outlet in the same steps; lake cells are filled, never
+  carved. `drain_fit` (0 to 1) blends back to plain means for comparison. Verify part j measures
+  it. Pits fall from 0.3-2.3% of land to 0-0.3%; mean land height falls 0.04-1.9%.
+- Weathering halves at `weather_half` 0.3 kg/m2 (the median land soil of seed 21 in years
+  150-200; it was 1.0), and the base rates are 1.54 times step 3's, so the typical soil and a
+  young world (mean factor 0.750 against 0.751) weather as before and richer soil much less.
+- What settles under water deeper than `bed_depth` (2 m, fading in over 1.5-2.5 m) goes to a new
+  stock, the lake bed (a sink, like the sea floor; the books check it, stillness does not). Where
+  the water over it is shallower, it returns to the soil at `bed_return` (10% a year).
+- Continents sit inside a seed's own outline instead of the frame (`terrain::outline`): an
+  ellipse (radii 50-55% of width and height, centre up to 6% and 5% off, turned up to about 19
+  degrees) seen through a 520 km warp of 70 km and a 220 km warp of 45 km, its radius swelling by
+  up to a fifth with a 300 km noise; sea_share also scales it. Open sea is forced only in the
+  outer 2% of the frame (plus a shallow push over the outer 10%), measured at a warped position.
+  Land over the bounding box of land, 24 seeds: median 0.445 (was 0.564), largest 0.686; border
+  cells that are sea 99.0%.
+- Rivers are still judged on a snapshot: the simulation's river cells that lie off the hints are
+  mostly hillside sheet flow under that day's rain (stems under 150 km2, rain 7-80 times the land
+  median), which drainage cannot change. The speed of thin water is the cell's outflow spread
+  over the whole cell width (a sheet, `World::water_speed`), not a channel.
+
 ## How it is checked
 
 - Books balance for every stock, every year.

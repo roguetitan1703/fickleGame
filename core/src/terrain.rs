@@ -5,7 +5,8 @@
 //!
 //! Fields (all smooth value-noise fbm, each seen through its own domain warp):
 //!   continent: two scales (about 700 km and 250 km) against a FIXED sea threshold, so worlds vary
-//!     by seed from one big land to an archipelago;
+//!     by seed from one big land to an archipelago, held inside a warped, off-centre outline of
+//!     the seed's own (not the frame), so coasts do not run along the map border;
 //!   erosion (~250 km): high is worn flat, low is mountainous;
 //!   belt (~400 km): a folded noise whose crest lines are long curving mountain belts, strongest a
 //!     little inland of the coast; inside a belt the relief is a ridged multifractal (60 km down to
@@ -249,25 +250,63 @@ fn continent_total(seed: u64, s: &Shape, x: f64, y: f64) -> Cont {
     // fragmentation also cuts sea channels along crest lines of another noise
     let chn = stretch(fbm(qx / (300e3 / fmul) + 31.0, qy / (300e3 / fmul), field_seed(seed, 13), 3, 0.5, 9, 1.0), 2.2);
     let chan = smoothstep(0.7, 0.95, 1.0 - (2.0 * chn - 1.0).abs()) * 0.6 * ((fr - 0.3) / 0.7).max(0.0);
-    // Edge: a gentle bias from 20% of the world in, then a strong push to deep sea inside 12%, so land
-    // visibly ends before the frame. The distance is measured at the warped position (the warp fades
-    // out at the very edge) and scaled by a wandering noise, so the contour bends.
-    let dist = |xx: f64, yy: f64, f: f64| (xx.min(WORLD_W_M - xx) / (f * WORLD_W_M)).min(yy.min(WORLD_H_M - yy) / (f * WORLD_H_M));
-    let t_true = dist(x, y, 0.12);
-    let fade = smoothstep(0.25, 0.9, t_true);
-    let (ex0, ey0) = warp(seed, 41, x, y, 120e3, 35e3); // its own warp, so the falloff contour bends a lot
-    let (wx, wy) = (x + (ex0 - x) * fade, y + (ey0 - y) * fade);
-    let tw = dist(wx, wy, 0.12);
+    // Edge (step 4): land is held inside a warped, off-centre outline that depends on the seed, not
+    // inside the frame, so coasts do not run parallel to the map border. The outline is an ellipse
+    // (centre, radii and a slight turn from the seed) measured at a position pushed about by a
+    // large slow warp, its radius swelling and shrinking with a slow noise (lobes and bights).
+    // Inside it the continent field alone decides; across its rim a penalty pushes to sea. Only the outermost few per cent of
+    // the frame still force open sea (`guard`, itself measured at a warped position), and the
+    // outline seldom reaches them. sea_share also scales the outline.
+    let r_out = outline(seed, x, y, s.sea_share);
     let wob = stretch(fbm(px / 40e3, py / 40e3, field_seed(seed, 11), 3, 0.5, 9, 1.0), 2.2);
-    let e = smoothstep(0.0, 1.0, (tw * (0.7 + 0.3 * wob)).clamp(0.0, 1.0));
+    let rr = r_out * (0.9 + 0.2 * wob);
+    let e = 1.0 - smoothstep(OUTLINE_IN, OUTLINE_OUT, rr);
     let pen = 3.0 * (1.0 - e) * (1.0 - e);
-    let bias = 0.3 * (1.0 - smoothstep(0.0, 1.0, dist(wx, wy, 0.2).clamp(0.0, 1.0)));
+    let bias = 0.3 * smoothstep(0.7, OUTLINE_OUT, rr);
     let fine = stretch(fbm(px / 14e3, py / 14e3, field_seed(seed, 12), 3, 0.55, 9, 1.0), 2.2) - 0.5;
-    let rough = fine * 4.0 * e * (1.0 - e);
-    let guard = 3.0 * (1.0 - smoothstep(0.0, 0.5, t_true));
-    // deep water ramps up over a wider, wandering band so there is no rectangle of shelf inside the frame
-    let e_deep = smoothstep(0.0, 1.0, (tw * (0.7 + 0.3 * wob) / 1.8).clamp(0.0, 1.0));
+    let rough = fine * 8.0 * e * (1.0 - e);
+    let (gx, gy) = warp(seed, 46, x, y, 150e3, 40e3);
+    let edge_d = (gx.min(WORLD_W_M - gx) / WORLD_W_M).min(gy.min(WORLD_H_M - gy) / WORLD_H_M);
+    // a shallow push over the outer tenth (so the coast it makes wanders with the continent field), and
+    // a hard one over the last 2%
+    let guard = 0.6 * (1.0 - smoothstep(0.0, 0.1, edge_d)) + 3.0 * (1.0 - smoothstep(0.0, GUARD, edge_d));
+    // deep water ramps up over a wider band beyond the outline, so the shelf follows it too
+    let e_deep = 1.0 - smoothstep(OUTLINE_IN, OUTLINE_OUT + 0.5, rr);
     Cont { c, a_big, total: c - chan - pen - bias - guard + rough, e: e_deep }
+}
+
+/// The outline's rim, in its own radius units: land fades out between these.
+const OUTLINE_IN: f64 = 0.8;
+const OUTLINE_OUT: f64 = 1.1;
+/// Open sea is forced only this close to the frame (share of the world's width or height).
+const GUARD: f64 = 0.02;
+
+fn unit(seed: u64, salt: u64) -> f64 {
+    (mix64(seed ^ mix64(salt)) >> 11) as f64 / 9_007_199_254_740_992.0
+}
+
+/// Distance from the seed's outline centre in outline radii (1 on the rim) at a world position,
+/// after the large slow warp and the swelling of the radius.
+fn outline(seed: u64, x: f64, y: f64, sea_share: f64) -> f64 {
+    // off-centre: up to 6% of the width and 5% of the height either way
+    let cx = WORLD_W_M * (0.5 + 0.12 * (unit(seed, 0x0C1) - 0.5));
+    let cy = WORLD_H_M * (0.5 + 0.10 * (unit(seed, 0x0C2) - 0.5));
+    // radii, and a turn of up to about 19 degrees either way (as a unit vector, no trigonometry)
+    let rx = WORLD_W_M * (0.50 + 0.05 * unit(seed, 0x0C3));
+    let ry = WORLD_H_M * (0.50 + 0.05 * unit(seed, 0x0C4));
+    let (ax, ay) = (1.0, 0.7 * (unit(seed, 0x0C6) - 0.5));
+    let al = (ax * ax + ay * ay).sqrt();
+    let (ux, uy) = (ax / al, ay / al);
+    // large low-frequency warp, then a smaller one
+    let (wx, wy) = warp(seed, 43, x, y, 520e3, 70e3);
+    let (wx, wy) = warp(seed, 44, wx, wy, 220e3, 45e3);
+    let (dx, dy) = (wx - cx, wy - cy);
+    let (u, v) = (dx * ux + dy * uy, -dx * uy + dy * ux);
+    // more sea, a smaller outline
+    let r = ((u / rx) * (u / rx) + (v / ry) * (v / ry)).sqrt() / (1.0 + 0.5 * (0.5 - sea_share));
+    // the radius swells and shrinks by up to a fifth with a slow noise (about 300 km): lobes
+    let lobe = stretch(fbm(wx / 300e3 + 5.0, wy / 300e3, field_seed(seed, 45), 2, 0.5, 9, 1.0), 1.8);
+    r / (0.8 + 0.4 * lobe)
 }
 
 /// Ridge sharpness: (1-|2n-1|) raised to 1.5 (smooth) through 2.5 (default) to 3.5 (rugged) (integer powers and sqrt only).

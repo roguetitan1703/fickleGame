@@ -129,8 +129,14 @@ in palette steps.
 - Radiation no longer cuts growth. It raises copying errors, and 70% of errors lower the new kind's
   vigour. Selection removes the damaged kinds, so at radiation 2.0 plant mass does not fall (seed
   21: 1031 Mt against 948 at no radiation); only the number of kinds rises (1963 against 68).
-- Soil on land still grows richer for centuries (seed 21: about 17% a century, years 150-300),
-  even with settling only from slow water: lakes trap what rivers and groundwater bring them.
+- Nutrients do not yet level off (step 4, seed 21, years 151-200 against 251-300): soil +8.6%,
+  dissolved +20%, groundwater +24%, even with weathering that slows on rich soil and lake beds
+  that keep what settles under deep water (a sink, about 200 kt a year net).
+- Rivers on the map follow the land's drainage better (step 4) but the check on a single day is
+  spoiled by sheet flow on rainy hillsides: 60-79% of river cells lie on or next to a river hint
+  (seeds 21, 14, 9, 3), against 75% wanted. Thin water moves as a sheet across the whole cell.
+- Some continents still reach the outer 5% of the frame, where the last open-sea push makes a few
+  short straight coasts (terrain preview: 0.90% of coast in straight runs, want under 0.7%).
 - Burnt area depends on map size (+92% at 512 by 320 against 256 by 160, 6 seeds, 40 years).
 - The sea is held level by an explicit flow from the ocean, but which cells are sea is still a rule:
   the map border and any ground 12 m or more below sea level. A pit dug below sea level far inland

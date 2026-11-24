@@ -612,6 +612,7 @@ impl Sim {
         flip(&mut wd.diss, w, h);
         flip(&mut wd.gw, w, h);
         flip(&mut wd.gdiss, w, h);
+        flip(&mut wd.bed, w, h);
         flip(&mut wd.vapor, w, h);
         flip(&mut wd.rain, w, h);
         flip(&mut wd.mat, w, h);
