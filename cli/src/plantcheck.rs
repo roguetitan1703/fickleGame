@@ -144,6 +144,45 @@ pub fn probe(args: &[String]) {
     if let Some((k, n)) = tallest(&wd) {
         println!("tallest kind alive: #{} on {} cells: {}", k, n, genes_text(&wd.species[k]));
     }
+    let tall = body(&wd, |i| wd.plant[i] != 0 && fickle_core::observe::is_tall(&wd.species[wd.plant[i] as usize]));
+    println!("kinds 5 m or taller: {} cells, mass-weighted wood share {:.3}, burnt cells since year 0: {}", tall.planted, tall.wood, wd.ledger.burnt);
+    clusters(&wd);
+}
+
+/// Kinds alive grouped greedily (largest first): a kind joins the first group whose founding kind is
+/// within 10% on every size gene and within one `gene_step` on every share gene.
+pub fn clusters(wd: &World) {
+    use fickle_core::plants::SIZES;
+    let mut cells = vec![0u32; wd.species.len()];
+    for &p in &wd.plant {
+        cells[p as usize] += 1;
+    }
+    let mut alive: Vec<usize> = (1..wd.species.len()).filter(|&k| cells[k] > 0).collect();
+    alive.sort_by(|a, b| cells[*b].cmp(&cells[*a]).then(a.cmp(b)));
+    let step = wd.set.gene_step;
+    let mut heads: Vec<(usize, u32)> = Vec::new();
+    for &k in &alive {
+        let g = &wd.species[k].g;
+        let mut found = false;
+        for h in heads.iter_mut() {
+            let q = &wd.species[h.0].g;
+            let near = (0..g.len()).all(|n| if SIZES.contains(&n) { g[n].max(q[n]) <= 1.1 * g[n].min(q[n]) } else { (g[n] - q[n]).abs() <= step });
+            if near {
+                h.1 += cells[k];
+                found = true;
+                break;
+            }
+        }
+        if !found {
+            heads.push((k, cells[k]));
+        }
+    }
+    let total: u32 = alive.iter().map(|&k| cells[k]).sum();
+    let big = heads.iter().filter(|h| h.1 as f32 >= 0.01 * total as f32).count();
+    let mut sorted: Vec<u32> = heads.iter().map(|h| h.1).collect();
+    sorted.sort_unstable_by(|a, b| b.cmp(a));
+    let top: u32 = sorted.iter().take(20).sum();
+    println!("clusters: {} kinds alive form {} clusters; {} clusters hold at least 1% of planted cells each; the largest 20 hold {:.1}% of planted cells; largest sizes {:?}", alive.len(), heads.len(), big, 100.0 * top as f32 / total.max(1) as f32, &sorted[..sorted.len().min(10)]);
 }
 
 struct Res {
@@ -276,7 +315,7 @@ pub fn check(args: &[String]) {
     }
     if parts.contains('a') && curve_years > 0 {
         println!("\nHeight curve, seed {}, every 25 years: warm wet lowland and all land (mass-weighted), climate of the 20 years before each reading", curve_seed);
-        println!("| year | lowland p90 m | lowland mean m | land p90 m | land mean m | roots m | leaf mm | seed kg | wood | kinds | tallest m |\n|---|---|---|---|---|---|---|---|---|---|---|");
+        println!("| year | lowland p90 m | lowland mean m | land p90 m | land mean m | roots m | leaf mm | seed kg | wood | kinds | tallest m | planted share of land | cells burnt since last row |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         let o = base(args, curve_seed, &[]);
         let mut rows: Vec<(u64, f64)> = Vec::new();
         // The region needs the climate of the years before each reading, so run in 25-year legs.
@@ -285,6 +324,7 @@ pub fn check(args: &[String]) {
         let n = wd.w * wd.h;
         let step = wd.steps_for_days(10.0);
         let mut y = 0u64;
+        let mut burnt0 = 0u64;
         loop {
             // Climate over the last 20 years of this 25-year leg.
             let mut c = Clim { heat: vec![0.0; n], rain: vec![0.0; n], table: vec![0.0; n] };
@@ -321,7 +361,8 @@ pub fn check(args: &[String]) {
             let wl = region_body(&wd, &c, 0);
             let land = body(&wd, |i| !wd.is_sea(i) && wd.water[i] < WET_CELL);
             let t = tallest(&wd).map(|(k, _)| wd.species[k].g[fickle_core::plants::HEIGHT]).unwrap_or(0.0);
-            println!("| {} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {:.1e} | {:.2} | {} | {:.2} |", y, wl.height_p90, wl.height, land.height_p90, land.height, land.roots, land.thick, land.seed, land.wood, land.kinds, t);
+            println!("| {} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {:.1e} | {:.2} | {} | {:.2} | {:.3} | {} |", y, wl.height_p90, wl.height, land.height_p90, land.height, land.roots, land.thick, land.seed, land.wood, land.kinds, t, land.planted as f32 / land.cells.max(1) as f32, wd.ledger.burnt - burnt0);
+            burnt0 = wd.ledger.burnt;
             rows.push((y, wl.height_p90));
             if y >= curve_years {
                 break;
