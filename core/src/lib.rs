@@ -11,6 +11,7 @@ pub mod plants;
 pub mod render;
 pub mod rng;
 pub mod telemetry;
+pub mod terrain;
 pub mod world;
 
 pub use world::{Dials, World};

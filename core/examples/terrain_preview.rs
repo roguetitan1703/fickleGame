@@ -1,0 +1,664 @@
+//! Preview and checks for the terrain prototype.
+//! `cargo run --release --example terrain_preview -- --out out/terrain`
+
+use fickle_core::terrain::{self, Fields, Shape, WORLD_H_M, WORLD_W_M};
+use std::collections::BinaryHeap;
+use std::cmp::Reverse;
+use std::fmt::Write as _;
+use std::fs;
+
+// ---------------------------------------------------------------- PNG (stored deflate)
+
+fn crc32(data: &[u8], table: &[u32; 256]) -> u32 {
+    let mut c = 0xFFFF_FFFFu32;
+    for &b in data {
+        c = table[((c ^ b as u32) & 0xFF) as usize] ^ (c >> 8);
+    }
+    c ^ 0xFFFF_FFFF
+}
+
+struct Img {
+    w: usize,
+    h: usize,
+    px: Vec<u8>,
+}
+
+impl Img {
+    fn new(w: usize, h: usize) -> Img {
+        Img { w, h, px: vec![0; w * h * 3] }
+    }
+    fn png(&self) -> Vec<u8> {
+        let mut table = [0u32; 256];
+        for n in 0..256u32 {
+            let mut c = n;
+            for _ in 0..8 {
+                c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
+            }
+            table[n as usize] = c;
+        }
+        let mut raw = Vec::with_capacity((self.w * 3 + 1) * self.h);
+        for y in 0..self.h {
+            raw.push(0);
+            raw.extend_from_slice(&self.px[y * self.w * 3..(y + 1) * self.w * 3]);
+        }
+        let mut z = vec![0x78, 0x01];
+        let chunks: Vec<&[u8]> = raw.chunks(65535).collect();
+        for (i, ch) in chunks.iter().enumerate() {
+            z.push(if i + 1 == chunks.len() { 1 } else { 0 });
+            z.extend_from_slice(&(ch.len() as u16).to_le_bytes());
+            z.extend_from_slice(&(!(ch.len() as u16)).to_le_bytes());
+            z.extend_from_slice(ch);
+        }
+        let (mut a, mut b) = (1u32, 0u32);
+        for &v in &raw {
+            a = (a + v as u32) % 65521;
+            b = (b + a) % 65521;
+        }
+        z.extend_from_slice(&((b << 16) | a).to_be_bytes());
+        let mut out = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+        let mut chunk = |kind: &[u8; 4], data: &[u8]| {
+            out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+            let mut body = kind.to_vec();
+            body.extend_from_slice(data);
+            out.extend_from_slice(&body);
+            out.extend_from_slice(&crc32(&body, &table).to_be_bytes());
+        };
+        let mut ihdr = Vec::new();
+        ihdr.extend_from_slice(&(self.w as u32).to_be_bytes());
+        ihdr.extend_from_slice(&(self.h as u32).to_be_bytes());
+        ihdr.extend_from_slice(&[8, 2, 0, 0, 0]);
+        chunk(b"IHDR", &ihdr);
+        chunk(b"IDAT", &z);
+        chunk(b"IEND", &[]);
+        out
+    }
+    fn save(&self, path: &str) {
+        fs::write(path, self.png()).expect("write png");
+    }
+    /// Halve by averaging 2x2 blocks.
+    fn half(&self) -> Img {
+        let mut o = Img::new(self.w / 2, self.h / 2);
+        for y in 0..o.h {
+            for x in 0..o.w {
+                for c in 0..3 {
+                    let s: u32 = [(0, 0), (1, 0), (0, 1), (1, 1)]
+                        .iter()
+                        .map(|(dx, dy)| self.px[((y * 2 + dy) * self.w + x * 2 + dx) * 3 + c] as u32)
+                        .sum();
+                    o.px[(y * o.w + x) * 3 + c] = (s / 4) as u8;
+                }
+            }
+        }
+        o
+    }
+}
+
+fn sheet(imgs: &[Img], cols: usize) -> Img {
+    let (w, h) = (imgs[0].w, imgs[0].h);
+    let rows = (imgs.len() + cols - 1) / cols;
+    let mut o = Img::new(cols * (w + 4), rows * (h + 4));
+    for p in o.px.iter_mut() {
+        *p = 255;
+    }
+    for (i, im) in imgs.iter().enumerate() {
+        let (ox, oy) = ((i % cols) * (w + 4), (i / cols) * (h + 4));
+        for y in 0..h {
+            let src = &im.px[y * w * 3..(y + 1) * w * 3];
+            let d = ((oy + y) * o.w + ox) * 3;
+            o.px[d..d + w * 3].copy_from_slice(src);
+        }
+    }
+    o
+}
+
+// ---------------------------------------------------------------- sampling
+
+/// Half-width of the baseline for slope: slope is rise over 500 m, whatever the picture resolution.
+const SLOPE_BASE_M: f64 = 250.0;
+
+struct Grid {
+    nx: usize,
+    ny: usize,
+    step: f64,
+    h: Vec<f32>,
+    slope: Vec<f32>,
+    sx: Vec<f32>,
+    sy: Vec<f32>,
+    mat: Vec<u8>,
+    fs: Vec<Fields>,
+}
+
+fn sample(seed: u64, shape: &Shape, nx: usize, ny: usize) -> Grid {
+    let step = WORLD_W_M / nx as f64;
+    let mut fs: Vec<Fields> = vec![Fields::default(); nx * ny];
+    let mut slope = vec![0.0f32; nx * ny];
+    let mut mat = vec![0u8; nx * ny];
+    let sh = shape;
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(16);
+    let rows_per = (ny + threads - 1) / threads;
+    std::thread::scope(|sc| {
+        let it = fs.chunks_mut(rows_per * nx).zip(slope.chunks_mut(rows_per * nx)).zip(mat.chunks_mut(rows_per * nx));
+        for (ci, ((chunk, sl), mt)) in it.enumerate() {
+            sc.spawn(move || {
+                for (i, f) in chunk.iter_mut().enumerate() {
+                    let idx = ci * rows_per * nx + i;
+                    let (x, y) = (idx % nx, idx / nx);
+                    let (wx, wy) = ((x as f64 + 0.5) * step, (y as f64 + 0.5) * (WORLD_H_M / ny as f64));
+                    *f = terrain::fields(seed, sh, wx, wy);
+                    // Slope over a fixed 500 m baseline, so it does not depend on the picture's resolution.
+                    let d = SLOPE_BASE_M;
+                    let gx = (terrain::height_m(seed, sh, wx + d, wy) - terrain::height_m(seed, sh, wx - d, wy)) as f64 / (2.0 * d);
+                    let gy = (terrain::height_m(seed, sh, wx, wy + d) - terrain::height_m(seed, sh, wx, wy - d)) as f64 / (2.0 * d);
+                    sl[i] = (gx * gx + gy * gy).sqrt() as f32;
+                    mt[i] = terrain::material_from(f, f.height_m, sl[i]);
+                }
+            });
+        }
+    });
+    let h: Vec<f32> = fs.iter().map(|f| f.height_m).collect();
+    let at = |x: i64, y: i64| h[(y.clamp(0, ny as i64 - 1) as usize) * nx + x.clamp(0, nx as i64 - 1) as usize];
+    let mut sxv = vec![0.0; nx * ny];
+    let mut syv = vec![0.0; nx * ny];
+    for y in 0..ny {
+        for x in 0..nx {
+            let (xi, yi) = (x as i64, y as i64);
+            let sx = (at(xi + 1, yi) - at(xi - 1, yi)) as f64 / (2.0 * step);
+            let sy = (at(xi, yi + 1) - at(xi, yi - 1)) as f64 / (2.0 * step);
+            let i = y * nx + x;
+            sxv[i] = sx as f32;
+            syv[i] = sy as f32;
+        }
+    }
+    Grid { nx, ny, step, h, slope, sx: sxv, sy: syv, mat, fs }
+}
+
+// ---------------------------------------------------------------- pictures
+
+fn lerp3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+}
+
+fn band_colour(h: f32) -> [f32; 3] {
+    if h <= 0.0 {
+        let t = (-h / 3000.0).clamp(0.0, 1.0).sqrt();
+        return lerp3([70.0, 150.0, 205.0], [8.0, 20.0, 80.0], t);
+    }
+    const STOPS: &[(f32, [f32; 3])] = &[
+        (0.0, [60.0, 135.0, 60.0]),
+        (200.0, [110.0, 165.0, 80.0]),
+        (500.0, [195.0, 175.0, 115.0]),
+        (1000.0, [160.0, 135.0, 95.0]),
+        (1600.0, [135.0, 135.0, 135.0]),
+        (2200.0, [245.0, 245.0, 250.0]),
+    ];
+    for w in STOPS.windows(2) {
+        if h <= w[1].0 {
+            return lerp3(w[0].1, w[1].1, (h - w[0].0) / (w[1].0 - w[0].0));
+        }
+    }
+    STOPS[STOPS.len() - 1].1
+}
+
+fn relief_picture(g: &Grid) -> Img {
+    let mut im = Img::new(g.nx, g.ny);
+    // light from the upper left; picture y points down
+    let (lx, ly, lz) = (-0.6f32, -0.6f32, 0.55f32);
+    let ll = (lx * lx + ly * ly + lz * lz).sqrt();
+    let flat = lz / ll;
+    for i in 0..g.nx * g.ny {
+        let c = band_colour(g.h[i]);
+        let lum = if g.h[i] > 0.0 {
+            let (nx, ny) = (-5.0 * g.sx[i], -5.0 * g.sy[i]);
+            let nl = (nx * nx + ny * ny + 1.0).sqrt();
+            let d = (nx * lx + ny * ly + lz) / (nl * ll);
+            (0.35 + 0.65 * d / flat).clamp(0.3, 1.35)
+        } else {
+            1.0
+        };
+        for k in 0..3 {
+            im.px[i * 3 + k] = (c[k] * lum).clamp(0.0, 255.0) as u8;
+        }
+    }
+    im
+}
+
+fn material_picture(g: &Grid) -> Img {
+    let mut im = Img::new(g.nx, g.ny);
+    for i in 0..g.nx * g.ny {
+        let c: [u8; 3] = if g.h[i] <= 0.0 {
+            [30, 70, 140]
+        } else {
+            match g.mat[i] {
+                0 => [105, 150, 75],
+                1 => [232, 212, 140],
+                2 => [125, 125, 130],
+                _ => [190, 110, 80],
+            }
+        };
+        im.px[i * 3..i * 3 + 3].copy_from_slice(&c);
+    }
+    im
+}
+
+// ---------------------------------------------------------------- statistics
+
+#[derive(Default, Clone)]
+struct Stats {
+    land: f64,
+    flat: f64,
+    gentle: f64,
+    steep: f64,
+    cliff: f64,
+    p10: f64,
+    p50: f64,
+    p90: f64,
+    p99: f64,
+    masses: usize,
+    largest: f64, // largest landmass as share of land
+    isl200: usize,
+    lakes: usize,
+    coast_ratio: f64,
+    mat: [f64; 4],
+    straight: f64,
+    above1000: f64,
+    /// Land-weighted mean length (km) of unbroken land along a row: the width of land a land cell sits in.
+    run_km: f64,
+}
+
+fn components(mask: &[bool], nx: usize, ny: usize) -> Vec<usize> {
+    let mut seen = vec![false; nx * ny];
+    let mut sizes = Vec::new();
+    let mut stack = Vec::new();
+    for s in 0..nx * ny {
+        if !mask[s] || seen[s] {
+            continue;
+        }
+        seen[s] = true;
+        stack.push(s);
+        let mut n = 0;
+        while let Some(i) = stack.pop() {
+            n += 1;
+            let (x, y) = (i % nx, i / nx);
+            let mut nb = [usize::MAX; 4];
+            if x > 0 { nb[0] = i - 1; }
+            if x + 1 < nx { nb[1] = i + 1; }
+            if y > 0 { nb[2] = i - nx; }
+            if y + 1 < ny { nb[3] = i + nx; }
+            for j in nb {
+                if j != usize::MAX && mask[j] && !seen[j] {
+                    seen[j] = true;
+                    stack.push(j);
+                }
+            }
+        }
+        sizes.push(n);
+    }
+    sizes
+}
+
+fn lakes(g: &Grid) -> usize {
+    let (nx, ny) = (g.nx, g.ny);
+    let n = nx * ny;
+    let mut filled = vec![f32::NAN; n];
+    let mut heap = BinaryHeap::new();
+    let key = |h: f32| (h as f64 * 100.0) as i64;
+    for i in 0..n {
+        let (x, y) = (i % nx, i / nx);
+        if g.h[i] <= 0.0 || x == 0 || y == 0 || x + 1 == nx || y + 1 == ny {
+            filled[i] = g.h[i].max(0.0);
+            heap.push(Reverse((key(filled[i]), i)));
+        }
+    }
+    while let Some(Reverse((_, i))) = heap.pop() {
+        let (x, y) = (i % nx, i / nx);
+        let mut nb = [usize::MAX; 4];
+        if x > 0 { nb[0] = i - 1; }
+        if x + 1 < nx { nb[1] = i + 1; }
+        if y > 0 { nb[2] = i - nx; }
+        if y + 1 < ny { nb[3] = i + nx; }
+        for j in nb {
+            if j != usize::MAX && filled[j].is_nan() {
+                filled[j] = g.h[j].max(filled[i]);
+                heap.push(Reverse((key(filled[j]), j)));
+            }
+        }
+    }
+    let basin: Vec<bool> = (0..n).map(|i| g.h[i] > 0.0 && filled[i] - g.h[i] > 1.0).collect();
+    let cell_km2 = (g.step / 1000.0) * (g.step / 1000.0) * (WORLD_H_M / ny as f64 / g.step);
+    components(&basin, nx, ny).iter().filter(|&&s| s as f64 * cell_km2 > 50.0).count()
+}
+
+/// Coastline length by marching squares on the sign of height between sample centres.
+fn coast_length(g: &Grid) -> f64 {
+    let (nx, ny) = (g.nx, g.ny);
+    let mut len = 0.0;
+    for y in 0..ny - 1 {
+        for x in 0..nx - 1 {
+            // corners: 0 tl, 1 tr, 2 br, 3 bl
+            let c = [
+                (0.0, 0.0, g.h[y * nx + x]),
+                (1.0, 0.0, g.h[y * nx + x + 1]),
+                (1.0, 1.0, g.h[(y + 1) * nx + x + 1]),
+                (0.0, 1.0, g.h[(y + 1) * nx + x]),
+            ];
+            let mut pts: Vec<(f64, f64)> = Vec::new();
+            for k in 0..4 {
+                let (a, b) = (c[k], c[(k + 1) % 4]);
+                if (a.2 > 0.0) != (b.2 > 0.0) {
+                    let t = (a.2 / (a.2 - b.2)) as f64;
+                    pts.push((a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t));
+                }
+            }
+            let d = |p: (f64, f64), q: (f64, f64)| ((p.0 - q.0).powi(2) + (p.1 - q.1).powi(2)).sqrt();
+            if pts.len() == 2 {
+                len += d(pts[0], pts[1]);
+            } else if pts.len() == 4 {
+                len += d(pts[0], pts[1]) + d(pts[2], pts[3]);
+            }
+        }
+    }
+    len * g.step
+}
+
+fn straight_cells(g: &Grid) -> (f64, Vec<bool>) {
+    let (nx, ny) = (g.nx, g.ny);
+    let land = |x: i64, y: i64| x >= 0 && y >= 0 && (x as usize) < nx && (y as usize) < ny && g.h[y as usize * nx + x as usize] > 0.0;
+    let sea = |x: i64, y: i64| x >= 0 && y >= 0 && (x as usize) < nx && (y as usize) < ny && g.h[y as usize * nx + x as usize] <= 0.0;
+    let mut marked = vec![false; nx * ny];
+    let mut total = 0usize;
+    for y in 0..ny as i64 {
+        for x in 0..nx as i64 {
+            if land(x, y) && (sea(x - 1, y) || sea(x + 1, y) || sea(x, y - 1) || sea(x, y + 1)) {
+                total += 1;
+            }
+        }
+    }
+    // (dx,dy) is the direction of the sea neighbour; (rx,ry) the direction a run extends.
+    for &(dx, dy, rx, ry) in &[(0i64, -1i64, 1i64, 0i64), (0, 1, 1, 0), (-1, 0, 0, 1), (1, 0, 0, 1)] {
+        for y in 0..ny as i64 {
+            for x in 0..nx as i64 {
+                if land(x - rx, y - ry) && sea(x - rx + dx, y - ry + dy) {
+                    continue; // not the start of a run
+                }
+                if !(land(x, y) && sea(x + dx, y + dy)) {
+                    continue;
+                }
+                let (mut n, mut cx, mut cy) = (0, x, y);
+                while land(cx, cy) && sea(cx + dx, cy + dy) {
+                    n += 1;
+                    cx += rx;
+                    cy += ry;
+                }
+                if n > 12 {
+                    for k in 0..n {
+                        marked[((y + ry * k) as usize) * nx + (x + rx * k) as usize] = true;
+                    }
+                }
+            }
+        }
+    }
+    let share = if total == 0 { 0.0 } else { marked.iter().filter(|&&m| m).count() as f64 / total as f64 };
+    (share, marked)
+}
+
+fn stats(g: &Grid) -> Stats {
+    let n = g.nx * g.ny;
+    let cell_km2 = (g.step / 1000.0) * (WORLD_H_M / g.ny as f64 / 1000.0);
+    let mut s = Stats::default();
+    let mut lh: Vec<f32> = Vec::new();
+    let mut mc = [0usize; 4];
+    for i in 0..n {
+        if g.h[i] > 0.0 {
+            lh.push(g.h[i]);
+            let sl = g.slope[i];
+            if sl < 0.01 { s.flat += 1.0 } else if sl < 0.05 { s.gentle += 1.0 } else if sl < 0.20 { s.steep += 1.0 } else { s.cliff += 1.0 }
+            mc[g.mat[i] as usize] += 1;
+            if g.h[i] > 1000.0 { s.above1000 += 1.0 }
+        }
+    }
+    let nl = lh.len().max(1) as f64;
+    s.land = lh.len() as f64 / n as f64;
+    for v in [&mut s.flat, &mut s.gentle, &mut s.steep, &mut s.cliff, &mut s.above1000] {
+        *v /= nl;
+    }
+    for k in 0..4 {
+        s.mat[k] = mc[k] as f64 / nl;
+    }
+    lh.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let pct = |p: f64| if lh.is_empty() { 0.0 } else { lh[((lh.len() - 1) as f64 * p) as usize] as f64 };
+    s.p10 = pct(0.10);
+    s.p50 = pct(0.50);
+    s.p90 = pct(0.90);
+    s.p99 = pct(0.99);
+    let mask: Vec<bool> = g.h.iter().map(|&h| h > 0.0).collect();
+    let sizes = components(&mask, g.nx, g.ny);
+    s.masses = sizes.iter().filter(|&&c| c as f64 * cell_km2 > 2000.0).count();
+    s.isl200 = sizes.iter().filter(|&&c| c as f64 * cell_km2 > 200.0).count();
+    s.largest = sizes.iter().cloned().max().unwrap_or(0) as f64 / lh.len().max(1) as f64;
+    s.lakes = lakes(g);
+    let area = lh.len() as f64 * cell_km2 * 1e6;
+    s.coast_ratio = if area > 0.0 { coast_length(g) / (2.0 * (std::f64::consts::PI * area).sqrt()) } else { 0.0 };
+    s.straight = straight_cells(g).0;
+    // land-weighted mean run: the width of land a land cell sits in
+    let (mut sq, mut cells) = (0.0f64, 0.0f64);
+    for y in 0..g.ny {
+        let mut run = 0usize;
+        for x in 0..=g.nx {
+            if x < g.nx && g.h[y * g.nx + x] > 0.0 {
+                run += 1;
+            } else {
+                sq += (run * run) as f64;
+                cells += run as f64;
+                run = 0;
+            }
+        }
+    }
+    s.run_km = if cells == 0.0 { 0.0 } else { sq / cells * g.step / 1000.0 };
+    s
+}
+
+fn report_line(name: &str, s: &Stats) -> String {
+    format!(
+        "{:<24} land {:5.1}% | flat {:5.1}% 1-5% {:5.1}% 5-20% {:5.1}% cliff {:5.1}% | p10 {:6.0} p50 {:6.0} p90 {:6.0} p99 {:6.0} m | masses>2000km2 {:3} (>200km2 {:3}, largest {:4.0}% of land) | lakes {:3} | coast ratio {:5.2} | soil {:4.1}% sand {:4.1}% rock {:4.1}% clay {:4.1}% | >1000m {:4.1}% | run {:4.0} km | straight {:.2}%\n",
+        name, s.land * 100.0, s.flat * 100.0, s.gentle * 100.0, s.steep * 100.0, s.cliff * 100.0,
+        s.p10, s.p50, s.p90, s.p99, s.masses, s.isl200, s.largest * 100.0, s.lakes, s.coast_ratio,
+        s.mat[0] * 100.0, s.mat[1] * 100.0, s.mat[2] * 100.0, s.mat[3] * 100.0, s.above1000 * 100.0, s.run_km, s.straight * 100.0
+    )
+}
+
+// ---------------------------------------------------------------- main
+
+type Setter = fn(&mut Shape, f64);
+
+const CONTROLS: &[(&str, Setter)] = &[
+    ("sea_share", |s, v| s.sea_share = v),
+    ("continent_size", |s, v| s.continent_size = v),
+    ("fragmentation", |s, v| s.fragmentation = v),
+    ("mountain_height", |s, v| s.mountain_height = v),
+    ("mountain_share", |s, v| s.mountain_share = v),
+    ("ruggedness", |s, v| s.ruggedness = v),
+    ("valley_depth", |s, v| s.valley_depth = v),
+    ("plateau_share", |s, v| s.plateau_share = v),
+    ("coast_raggedness", |s, v| s.coast_raggedness = v),
+    ("island_scatter", |s, v| s.island_scatter = v),
+];
+
+fn verdict(ok: bool) -> &'static str {
+    if ok { "PASS" } else { "MISMATCH" }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let mut out = "out/terrain".to_string();
+    let mut quick = false;
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--out" => { out = args[i + 1].clone(); i += 1; }
+            "--quick" => quick = true, // statistics only, no pictures
+            _ => {}
+        }
+        i += 1;
+    }
+    fs::create_dir_all(&out).expect("make out dir");
+    let pics = !quick;
+    let mut report = String::new();
+    let t0 = std::time::Instant::now();
+    let def = Shape::default();
+
+    // (a) 12 seeds at the default shape
+    let mut seed_stats = Vec::new();
+    let mut thumbs = Vec::new();
+    report.push_str("== (a) 12 seeds, default shape, 512x320 (2 km per sample) ==\n");
+    for seed in 1..=12u64 {
+        let g = sample(seed, &def, 512, 320);
+        let s = stats(&g);
+        report.push_str(&report_line(&format!("seed_{:02}", seed), &s));
+        if pics {
+            let im = relief_picture(&g);
+            im.save(&format!("{}/seed_{:02}.png", out, seed));
+            material_picture(&g).save(&format!("{}/seed_{:02}_material.png", out, seed));
+            thumbs.push(im.half());
+        }
+        seed_stats.push(s);
+    }
+    if pics {
+        sheet(&thumbs, 3).save(&format!("{}/sheet_seeds.png", out));
+    }
+
+    // (b) seed 21, each control at 0.1 and 0.9
+    report.push_str("\n== (b) seed 21, one control at 0.1 / 0.9, others default, 512x320 ==\n");
+    let mut sweep: Vec<(String, f64, Stats)> = Vec::new();
+    let mut thumbs = Vec::new();
+    for (name, set) in CONTROLS {
+        for v in [0.1, 0.9] {
+            let mut sh = Shape::default();
+            set(&mut sh, v);
+            let g = sample(21, &sh, 512, 320);
+            let s = stats(&g);
+            report.push_str(&report_line(&format!("{}_{}", name, v), &s));
+            if pics {
+                let im = relief_picture(&g);
+                im.save(&format!("{}/{}_{}.png", out, name, v));
+                thumbs.push(im.half());
+            }
+            sweep.push((name.to_string(), v, s));
+        }
+    }
+    if pics {
+        sheet(&thumbs, 4).save(&format!("{}/sheet_controls.png", out));
+    }
+    let base21 = stats(&sample(21, &def, 512, 320));
+    report.push_str(&report_line("seed_21 (default)", &base21));
+
+    // (c) resolution
+    report.push_str("\n== (c) seed 21, default shape, other resolutions ==\n");
+    let g_hi = sample(21, &def, 1024, 640);
+    let s_hi = stats(&g_hi);
+    report.push_str(&report_line("res_1024x640", &s_hi));
+    if pics {
+        relief_picture(&g_hi).save(&format!("{}/res_1024x640.png", out));
+        // debug: coast cells that sit in a straight run, in red, on every seed
+        let mut ims = Vec::new();
+        for seed in [3u64, 5, 10, 21] {
+            let g = sample(seed, &def, 512, 320);
+            let mut im = relief_picture(&g);
+            for (i, m) in straight_cells(&g).1.iter().enumerate() {
+                if *m {
+                    im.px[i * 3..i * 3 + 3].copy_from_slice(&[255, 0, 0]);
+                }
+            }
+            ims.push(im);
+        }
+        sheet(&ims, 2).save(&format!("{}/debug_straight.png", out));
+        let mut im = relief_picture(&g_hi);
+        for (i, m) in straight_cells(&g_hi).1.iter().enumerate() {
+            if *m {
+                im.px[i * 3..i * 3 + 3].copy_from_slice(&[255, 0, 0]);
+            }
+        }
+        im.save(&format!("{}/debug_straight_1024.png", out));
+    }
+    let g_lo = sample(21, &def, 256, 160);
+    let s_lo = stats(&g_lo);
+    report.push_str(&report_line("res_256x160", &s_lo));
+    if pics {
+        relief_picture(&g_lo).save(&format!("{}/res_256x160.png", out));
+    }
+
+    // debug: the intermediate fields of seed 21 side by side (grey; sea shown as the lowest value)
+    if pics {
+        let g = sample(21, &def, 512, 320);
+        let names: [(&str, Box<dyn Fn(&Fields) -> f32>); 8] = [
+            ("continent u", Box::new(|f| (f.u + 0.5).clamp(0.0, 1.0))),
+            ("erosion", Box::new(|f| f.erosion)),
+            ("ridges", Box::new(|f| f.ridges)),
+            ("weird", Box::new(|f| f.weird)),
+            ("valley", Box::new(|f| f.valley)),
+            ("plateau", Box::new(|f| f.plateau)),
+            ("relief", Box::new(|f| (f.relief_m / 2500.0).clamp(0.0, 1.0))),
+            ("detail", Box::new(|f| (0.5 + f.detail_m / 200.0).clamp(0.0, 1.0))),
+        ];
+        let mut ims = Vec::new();
+        for (_, f) in names.iter() {
+            let mut im = Img::new(g.nx, g.ny);
+            for i in 0..g.nx * g.ny {
+                let v = (f(&g.fs[i]) * 255.0) as u8;
+                im.px[i * 3..i * 3 + 3].copy_from_slice(&[v, v, v]);
+            }
+            ims.push(im.half());
+        }
+        sheet(&ims, 4).save(&format!("{}/debug_fields_seed21.png", out));
+        report.push_str("\ndebug_fields_seed21.png panels, left to right, top to bottom: continent u, erosion, ridges, weird, valley, plateau, relief, detail\n");
+    }
+
+    // (d) expectations
+    let get = |name: &str, v: f64| sweep.iter().find(|(n, x, _)| n == name && *x == v).map(|(_, _, s)| s.clone()).unwrap();
+    let mut ex = String::new();
+    let mean = |f: &dyn Fn(&Stats) -> f64| seed_stats.iter().map(|s| f(s)).sum::<f64>() / seed_stats.len() as f64;
+    let mut all_pass = true;
+    let mut check = |ex: &mut String, label: &str, detail: String, ok: bool| {
+        all_pass &= ok;
+        let _ = writeln!(ex, "{:<9} {} | {}", verdict(ok), label, detail);
+    };
+
+    let lm = mean(&|s| s.land);
+    let (mn, mx) = (seed_stats.iter().map(|s| s.land).fold(1.0, f64::min), seed_stats.iter().map(|s| s.land).fold(0.0, f64::max));
+    check(&mut ex, "1 land share, 12 seeds", format!("mean {:.1}% (want 38-48), min {:.1}% (>=25), max {:.1}% (<=60)", lm * 100.0, mn * 100.0, mx * 100.0),
+        lm >= 0.38 && lm <= 0.48 && mn >= 0.25 && mx <= 0.60);
+    let (fm, cm) = (mean(&|s| s.flat), mean(&|s| s.cliff));
+    check(&mut ex, "2 flat and cliff share of land, mean of 12 seeds", format!("flat {:.1}% (want >=40), cliff {:.1}% (want 3-12)", fm * 100.0, cm * 100.0),
+        fm >= 0.40 && cm >= 0.03 && cm <= 0.12);
+
+    let (a, b) = (get("sea_share", 0.1), get("sea_share", 0.9));
+    check(&mut ex, "3a sea_share 0.1 -> 0.9, land share", format!("{:.1}% -> {:.1}% (drop {:.1} points, want >=30)", a.land * 100.0, b.land * 100.0, (a.land - b.land) * 100.0), a.land - b.land >= 0.30);
+    let (a, b) = (get("mountain_height", 0.1), get("mountain_height", 0.9));
+    check(&mut ex, "3b mountain_height, p99 land height", format!("{:.0} m -> {:.0} m (x{:.1}, want >=2)", a.p99, b.p99, b.p99 / a.p99.max(1.0)), b.p99 >= 2.0 * a.p99);
+    let (a, b) = (get("fragmentation", 0.1), get("fragmentation", 0.9));
+    check(&mut ex, "3c fragmentation, landmasses >2000 km2", format!("{} -> {} (x{:.1}, want >=3)", a.masses, b.masses, b.masses as f64 / a.masses.max(1) as f64), b.masses as f64 >= 3.0 * a.masses.max(1) as f64);
+    let (a, b) = (get("plateau_share", 0.1), get("plateau_share", 0.9));
+    check(&mut ex, "3d plateau_share, cliff share of land", format!("{:.1}% -> {:.1}%", a.cliff * 100.0, b.cliff * 100.0), b.cliff > a.cliff);
+    let (a, b) = (get("valley_depth", 0.1), get("valley_depth", 0.9));
+    check(&mut ex, "3e valley_depth, p10 land height", format!("{:.1} m -> {:.1} m (must fall)", a.p10, b.p10), b.p10 < a.p10);
+    let (a, b) = (get("continent_size", 0.1), get("continent_size", 0.9));
+    check(&mut ex, "3f continent_size, landmasses >2000 km2 (bigger continents, fewer pieces)", format!("{} -> {} (must fall; land-weighted run along a row {:.0} -> {:.0} km hardly moves, largest landmass {:.0}% -> {:.0}% of land)", a.masses, b.masses, a.run_km, b.run_km, a.largest * 100.0, b.largest * 100.0), b.masses < a.masses);
+    let (a, b) = (get("mountain_share", 0.1), get("mountain_share", 0.9));
+    check(&mut ex, "3g mountain_share, share of land above 1000 m", format!("{:.1}% -> {:.1}% (must rise)", a.above1000 * 100.0, b.above1000 * 100.0), b.above1000 > a.above1000);
+    let (a, b) = (get("ruggedness", 0.1), get("ruggedness", 0.9));
+    check(&mut ex, "3h ruggedness, share of land with slope over 5%", format!("{:.1}% -> {:.1}% (must rise)", (a.steep + a.cliff) * 100.0, (b.steep + b.cliff) * 100.0), b.steep + b.cliff > a.steep + a.cliff);
+    let (a, b) = (get("coast_raggedness", 0.1), get("coast_raggedness", 0.9));
+    check(&mut ex, "3i coast_raggedness, coastline ratio", format!("{:.2} -> {:.2} (must rise)", a.coast_ratio, b.coast_ratio), b.coast_ratio > a.coast_ratio);
+    let (a, b) = (get("island_scatter", 0.1), get("island_scatter", 0.9));
+    check(&mut ex, "3j island_scatter, landmasses >200 km2", format!("{} -> {} (must rise)", a.isl200, b.isl200), b.isl200 > a.isl200);
+
+    check(&mut ex, "4 resolution, land share 256x160 vs 1024x640", format!("{:.2}% vs {:.2}% (diff {:.2} points, want <=1)", s_lo.land * 100.0, s_hi.land * 100.0, (s_lo.land - s_hi.land).abs() * 100.0), (s_lo.land - s_hi.land).abs() <= 0.01);
+    let worst = seed_stats.iter().map(|s| s.straight).fold(0.0, f64::max).max(s_hi.straight);
+    let avg = mean(&|s| s.straight);
+    check(&mut ex, "5 straight coast runs >12 cells", format!("mean {:.2}%, worst picture {:.2}% (want <0.5)", avg * 100.0, worst * 100.0), worst < 0.005);
+
+    let _ = writeln!(ex, "\nAll pass: {}   (took {:.0} s)", all_pass, t0.elapsed().as_secs_f64());
+    report.push_str("\n== expectations ==\n");
+    report.push_str(&ex);
+    fs::write(format!("{}/report.txt", out), &report).expect("write report");
+    print!("{}", report);
+}
