@@ -1,120 +1,143 @@
-//! The world's state: a grid of quantities, the dials, and the table of plant kinds.
+//! The world's state: a grid of quantities in real units, the settings, and the table of plant kinds.
+//!
+//! Units: a cell is `cell_m` metres across, a step is `dt_days` days. Height, standing water and
+//! water in the air are metres; soil moisture is a share of what the ground holds (metres, see the
+//! settings); heat is degrees C; plant mass and nutrients are kilograms per square metre.
 
+use crate::engine::{self, Book, Ctx, Slot, P};
 use crate::plants::Species;
 use crate::rng::Rng;
+use crate::settings::Settings;
 
-/// Ticks in a year. One tick is one day.
+/// Days in a year.
+pub const YEAR_DAYS: u64 = 360;
+/// Steps in a year at the reference step of one day. Prefer `World::steps_per_year`.
 pub const YEAR: u64 = 360;
 
-/// The world's settings. Everything above reacts to these with no special cases.
+/// The world's dials. Everything above reacts to these with no special cases. They are entries in
+/// the settings table and are copied out of it when a world is made; the running world reads them
+/// here, so they can be turned while it runs.
 #[derive(Clone, Debug)]
 pub struct Dials {
     /// Strength of the star. 1.0 is Earth-like.
     pub sun: f32,
-    /// Hard radiation from the star. 0 is none. Raises copying errors and slows growth.
+    /// Hard radiation from the star. 0 is none. Raises copying errors.
     pub radiation: f32,
     /// Share of oxygen in the air. 0.21 is Earth-like. Below about 0.16 nothing burns.
     pub oxygen: f32,
-    /// Sea level, in the same units as ground height (0..1).
+    /// Sea level, in metres above the lowest possible ground.
     pub sea: f32,
     /// Strength of the seasons. 0 is none, 1 is Earth-like.
     pub tilt: f32,
 }
 
-impl Default for Dials {
-    fn default() -> Self {
-        Dials { sun: 1.0, radiation: 0.0, oxygen: 0.21, sea: 0.40, tilt: 1.0 }
+impl Dials {
+    pub fn from_settings(s: &Settings) -> Dials {
+        Dials { sun: s.sun, radiation: s.radiation, oxygen: s.oxygen, sea: s.sea_level, tilt: s.tilt }
     }
 }
 
-/// Ground materials are rows of properties. Rules read the properties, never the name.
+impl Default for Dials {
+    fn default() -> Self {
+        Dials::from_settings(&Settings::default())
+    }
+}
+
+/// Ground materials. The rules read their properties (porosity, hold, weathering, fertility) from
+/// the settings table; this is only the name and the colour.
 #[derive(Clone, Copy, Debug)]
 pub struct Material {
     pub name: &'static str,
-    /// How fast standing water soaks in (depth per tick).
-    pub porosity: f32,
-    /// How much water the soil can hold (depth).
-    pub hold: f32,
-    /// Nutrients released by weathering, per tick.
-    pub weather: f32,
-    /// Nutrients it starts with.
-    pub fertile: f32,
     pub color: [u8; 3],
 }
 
 pub const MATERIALS: [Material; 4] = [
-    Material { name: "soil", porosity: 0.0010, hold: 0.020, weather: 0.000010, fertile: 0.50, color: [122, 102, 72] },
-    Material { name: "sand", porosity: 0.0030, hold: 0.007, weather: 0.000004, fertile: 0.12, color: [214, 196, 142] },
-    Material { name: "rock", porosity: 0.0001, hold: 0.002, weather: 0.000016, fertile: 0.04, color: [134, 134, 140] },
-    Material { name: "clay", porosity: 0.0003, hold: 0.026, weather: 0.000008, fertile: 0.40, color: [168, 112, 78] },
+    Material { name: "soil", color: [122, 102, 72] },
+    Material { name: "sand", color: [214, 196, 142] },
+    Material { name: "rock", color: [134, 134, 140] },
+    Material { name: "clay", color: [168, 112, 78] },
 ];
 
-/// Running totals that let us check that nothing appears or vanishes.
+/// Counts kept for observers.
 #[derive(Clone, Debug, Default)]
 pub struct Ledger {
-    /// Water that entered through the sea edge or was painted in, minus water that left.
-    pub water_flux: f64,
-    /// Nutrients released by weathering or painted in, minus nutrients lost to air and sea.
-    pub nutr_flux: f64,
     /// Cells that caught fire since the world began.
     pub burnt: u64,
     /// New plant kinds that arose by copying error.
     pub mutations: u64,
-    /// Totals when the ledger was opened, to check against.
-    pub water0: f64,
-    pub nutr0: f64,
 }
 
 #[derive(Clone)]
 pub struct World {
     pub w: usize,
     pub h: usize,
+    /// Metres across one cell.
+    pub cell_m: f32,
+    /// Days per step.
+    pub dt_days: f32,
+    /// Steps taken.
     pub tick: u64,
     pub seed: u64,
+    /// Used only while a world is being made. The step itself draws numbers from the place and time.
     pub rng: Rng,
     pub dials: Dials,
+    pub set: Settings,
 
-    // Matter and energy, one value per cell.
+    /// Ground height, metres.
     pub height: Vec<f32>,
-    /// Depth of water standing on the cell. Below freezing it is ice or snow: it creeps slowly and evaporates slowly.
+    /// Standing water, metres. Below freezing it is ice or snow.
     pub water: Vec<f32>,
-    /// Temperature in degrees. Stored, so it persists, spreads and can be painted.
+    /// Temperature, degrees C.
     pub heat: Vec<f32>,
-    /// How full the soil is with water, 0..1 of what the material can hold.
+    /// How full the soil is with water, 0..1 of what the material holds.
     pub moist: Vec<f32>,
-    /// Nutrients in the soil.
+    /// Nutrients in the soil, kg/m2.
     pub nutr: Vec<f32>,
-    /// Water carried in the air above the cell, as an equivalent depth.
+    /// Nutrients dissolved in the standing water, kg/m2.
+    pub diss: Vec<f32>,
+    /// Water carried in the air above the cell, metres.
     pub vapor: Vec<f32>,
-    /// Rain that fell here recently (decays). Used for drawing and for checks.
+    /// Recent rain, metres per day (a slowly forgetting average). For drawing and for fire.
     pub rain: Vec<f32>,
     pub mat: Vec<u8>,
-    /// Latitude of each cell for sunlight: 0 pole (top), 1 warm (bottom). The row fraction bent by a fixed smooth field, set at generation.
+    /// Latitude of each cell for sunlight: 0 pole (top), 1 warm (bottom).
     pub lat: Vec<f32>,
 
-    // Life, one stand of plants per cell.
     /// Index into `species`. 0 means bare.
     pub plant: Vec<u16>,
-    /// Living plant mass on the cell.
+    /// Living plant mass, kg/m2.
     pub bio: Vec<f32>,
-    /// How strongly the cell is burning. 0 means not burning.
+    /// Plant mass still to burn on a burning cell, kg/m2. 0 means not burning.
     pub burn: Vec<f32>,
     /// Recently burnt ground (decays). For drawing.
     pub char: Vec<f32>,
     /// Times each cell has caught fire since the world began (saturating). For observers only.
     pub fires: Vec<u16>,
     pub species: Vec<Species>,
+    /// Burning cells, kept sorted.
     pub burning: Vec<u32>,
     /// Slots in `species` that no cell uses any more and can be reused.
     pub free: Vec<u16>,
 
+    /// Wind, metres per day (east, south).
     pub wind: (f32, f32),
     /// The direction the wind returns to. Set once per world.
     pub prevailing: (f32, f32),
+    /// Mean temperature of the open ocean beyond the map.
+    pub sea_t: f32,
     pub ledger: Ledger,
-    pub(crate) scratch: Vec<f32>,
+    pub book: Book,
+    pub(crate) out4: Vec<f32>,
+    pub(crate) dout4: Vec<f32>,
+    pub(crate) tmp: Vec<f32>,
+    pub(crate) tmp2: Vec<f32>,
     pub pixels: Vec<u8>,
 }
+
+/// A pointer to the world handed to the threads of a run.
+struct WPtr(*mut World);
+unsafe impl Send for WPtr {}
+unsafe impl Sync for WPtr {}
 
 impl World {
     #[inline]
@@ -127,50 +150,294 @@ impl World {
         let y = i / self.w;
         x == 0 || y == 0 || x == self.w - 1 || y == self.h - 1
     }
+    /// Cells held level by the ocean: the map's border, and ground well below sea level.
+    #[inline]
+    pub fn is_sea(&self, i: usize) -> bool {
+        self.is_edge(i) || self.height[i] < self.dials.sea - self.set.sea_margin
+    }
+    pub fn steps_per_year(&self) -> u64 {
+        (YEAR_DAYS as f64 / self.dt_days as f64).round() as u64
+    }
+    pub fn steps_for_days(&self, days: f64) -> u64 {
+        (days / self.dt_days as f64).round().max(1.0) as u64
+    }
+    /// Days since the world began.
+    pub fn day(&self) -> f64 {
+        self.tick as f64 * self.dt_days as f64
+    }
     pub fn year(&self) -> f32 {
-        self.tick as f32 / YEAR as f32
+        (self.day() / YEAR_DAYS as f64) as f32
+    }
+    /// Water a full soil holds here, metres.
+    #[inline]
+    pub fn hold(&self, i: usize) -> f32 {
+        mat_hold(&self.set, self.mat[i])
     }
 
-    /// How much sunlight reaches a row, 0..~1.3. The top of the map is the pole, the bottom the equator.
+    /// How much sunlight reaches a cell, 0..~1.3. The top of the map is the pole, the bottom the equator.
     #[inline]
     pub fn insolation(&self, i: usize) -> f32 {
-        self.dials.sun * (0.40 + 0.60 * self.lat[i])
+        self.dials.sun * (self.set.insol_base + self.set.insol_lat * self.lat[i])
     }
 
     /// The temperature a cell would settle at with no fire and no painting.
     #[inline]
     pub fn equilibrium(&self, i: usize, season: f32) -> f32 {
-        let lat = self.lat[i];
-        let above = (self.height[i] - self.dials.sea).max(0.0);
-        -15.0 + 45.0 * self.insolation(i) + season * (1.0 - 0.6 * lat) - 55.0 * above
+        equilibrium(&self.set, self.insolation(i), self.lat[i], self.height[i] - self.dials.sea, season)
     }
 
     /// Season signal in degrees: positive in summer, negative in winter.
     #[inline]
     pub fn season(&self) -> f32 {
-        // A year starts in spring.
-        let phase = ((self.tick + YEAR / 4) % YEAR) as f32 / YEAR as f32;
-        // Triangle wave instead of a sine, so results match bit for bit on every platform.
-        let tri = 1.0 - 4.0 * (phase - 0.5).abs();
-        11.0 * self.dials.tilt * tri
+        season_at(&self.set, self.dials.tilt, self.day())
     }
 
-    /// Advance the world by one day.
+    fn threads(&self) -> usize {
+        let t = self.set.threads as usize;
+        let t = if t == 0 { std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) } else { t };
+        t.clamp(1, self.book.bands.len().max(1))
+    }
+
+    /// Advance the world by one step.
     pub fn step(&mut self) {
-        crate::flows::sea_edge(self);
-        crate::flows::water(self);
-        if self.tick % 2 == 0 {
-            crate::flows::heat(self);
-            crate::flows::air(self);
+        self.run(1);
+    }
+
+    /// Advance the world by `steps` steps, on as many threads as the settings say. The result is
+    /// the same for any number of threads.
+    pub fn run(&mut self, steps: u64) {
+        if steps == 0 {
+            return;
+        }
+        let t = self.threads();
+        let bar = std::sync::Barrier::new(t);
+        let slot = Slot(std::cell::UnsafeCell::new(None));
+        let wp = WPtr(self as *mut World);
+        if t == 1 {
+            worker(&wp, 0, 1, steps, &bar, &slot);
+            return;
+        }
+        std::thread::scope(|sc| {
+            for me in 1..t {
+                let (wp, bar, slot) = (&wp, &bar, &slot);
+                sc.spawn(move || worker(wp, me, t, steps, bar, slot));
+            }
+            worker(&wp, 0, t, steps, &bar, &slot);
+        });
+    }
+
+    /// Build the view the phases work through, and do the small whole-world jobs that come first.
+    fn begin_step(&mut self) -> Ctx {
+        self.book.settle_pools();
+        crate::flows::turn_wind(self);
+        let s = &self.set;
+        let mut c = Ctx {
+            w: self.w,
+            h: self.h,
+            cell_m: self.cell_m,
+            dt: self.dt_days,
+            tick: self.tick,
+            seed: self.seed,
+            set: &self.set as *const Settings,
+            sun: self.dials.sun,
+            radiation: self.dials.radiation,
+            oxygen: self.dials.oxygen,
+            sea: self.dials.sea,
+            tilt: self.dials.tilt,
+            season: self.season(),
+            wind: self.wind,
+            sea_t: self.sea_t,
+            height: P::of(&mut self.height),
+            water: P::of(&mut self.water),
+            heat: P::of(&mut self.heat),
+            moist: P::of(&mut self.moist),
+            nutr: P::of(&mut self.nutr),
+            diss: P::of(&mut self.diss),
+            vapor: P::of(&mut self.vapor),
+            rain: P::of(&mut self.rain),
+            mat: P::of(&mut self.mat),
+            lat: P::of(&mut self.lat),
+            plant: P::of(&mut self.plant),
+            bio: P::of(&mut self.bio),
+            burn: P::of(&mut self.burn),
+            char: P::of(&mut self.char),
+            area_of: P::of(&mut self.book.area_of),
+            species: P::of(&mut self.species),
+            out4: P::of(&mut self.out4),
+            dout4: P::of(&mut self.dout4),
+            tmp: P::of(&mut self.tmp),
+            tmp2: P::of(&mut self.tmp2),
+            accs: P::of(&mut self.book.accs),
+            outs: P::of(&mut self.book.outs),
+            bands: P::of(&mut self.book.bands),
+            hold: [s.soil_hold, s.sand_hold, s.rock_hold, s.clay_hold],
+            porosity: [s.soil_porosity, s.sand_porosity, s.rock_porosity, s.clay_porosity],
+            weather: [s.soil_weather, s.sand_weather, s.rock_weather, s.clay_weather],
+            water_sub: 0,
+            dt_water: 0.0,
+            dt_air: 0.0,
+            dt_life: 0.0,
+            air_sub: 1,
+        };
+        let pw = (s.period_water.max(1.0)) as u64;
+        let pa = (s.period_air.max(1.0)) as u64;
+        let pl = (s.period_life.max(1.0)) as u64;
+        if self.tick % pw == 0 {
+            c.dt_water = pw as f32 * self.dt_days;
+            c.water_sub = crate::flows::water_substeps(&c);
+        }
+        if self.tick % pa == 0 {
+            c.dt_air = pa as f32 * self.dt_days;
+            c.air_sub = crate::flows::air_substeps(&c);
+        }
+        if self.tick % pl == 0 {
+            c.dt_life = pl as f32 * self.dt_days;
+        }
+        c
+    }
+
+    /// The whole-world jobs that come last: lightning, fire, seeds, the census and the books.
+    fn end_step(&mut self, c: &Ctx) {
+        if c.dt_air > 0.0 {
+            crate::flows::follow_sea(self, c.dt_air);
+            crate::flows::lightning(self, c.dt_air);
+        }
+        if c.dt_life > 0.0 {
+            crate::plants::after_life(self);
         }
         crate::plants::fire(self);
-        crate::plants::grow(self);
         self.tick += 1;
+        if self.tick % self.steps_per_year() == 0 {
+            crate::observe::census(self);
+            engine::close_year(self);
+        }
     }
 
-    pub fn run(&mut self, ticks: u64) {
-        for _ in 0..ticks {
-            self.step();
+    /// Move an amount along a flow at one cell, outside the step (brushes, fire, world making).
+    pub fn mv(&mut self, f: usize, i: usize, amt: f32) {
+        let fd = engine::FLOWS[f];
+        let nc = self.set.nutr_content;
+        let hold = self.hold(i);
+        let pool = |s: usize, v: f32, book: &mut Book| book.serial().pool[s] += v as f64;
+        for (s, sign) in [(fd.from, -1.0f32), (fd.to, 1.0f32)] {
+            let v = amt * sign;
+            match s {
+                engine::W_STANDING => self.water[i] += v,
+                engine::W_SOIL => self.moist[i] += v / hold,
+                engine::W_VAPOUR => self.vapor[i] += v,
+                engine::N_SOIL => self.nutr[i] += v,
+                engine::N_DISS => self.diss[i] += v,
+                engine::N_LIVING => self.bio[i] += v / nc,
+                _ => pool(s, v, &mut self.book),
+            }
+        }
+        let a = self.book.area_of[i] as usize;
+        self.book.serial().rec(f, a, amt);
+    }
+}
+
+#[inline]
+pub fn mat_hold(s: &Settings, m: u8) -> f32 {
+    match m {
+        0 => s.soil_hold,
+        1 => s.sand_hold,
+        2 => s.rock_hold,
+        _ => s.clay_hold,
+    }
+}
+
+#[inline]
+pub fn equilibrium(s: &Settings, insol: f32, lat: f32, above_sea: f32, season: f32) -> f32 {
+    s.eq_base + s.eq_sun * insol + season * (1.0 - s.season_lat * lat) - s.lapse * above_sea.max(0.0)
+}
+
+#[inline]
+pub fn season_at(s: &Settings, tilt: f32, day: f64) -> f32 {
+    // A year starts in spring. Triangle wave instead of a sine, so results match bit for bit.
+    let d = (day + YEAR_DAYS as f64 / 4.0) % YEAR_DAYS as f64;
+    let phase = (d / YEAR_DAYS as f64) as f32;
+    let tri = 1.0 - 4.0 * (phase - 0.5).abs();
+    s.season_amp * tilt * tri
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Phase {
+    SeaAndSoil,
+    RunOut,
+    RunIn,
+    HeatSpread,
+    Evaporate,
+    Blow,
+    Rain,
+    Seep,
+    Life,
+}
+
+fn plan(c: &Ctx) -> Vec<Phase> {
+    let mut p = Vec::with_capacity(16);
+    if c.water_sub > 0 {
+        p.push(Phase::SeaAndSoil);
+        for _ in 0..c.water_sub {
+            p.push(Phase::RunOut);
+            p.push(Phase::RunIn);
+        }
+    }
+    if c.dt_air > 0.0 {
+        p.push(Phase::HeatSpread);
+        p.push(Phase::Evaporate);
+        for _ in 0..c.air_sub {
+            p.push(Phase::Blow);
+            p.push(Phase::Rain);
+        }
+    }
+    if c.dt_life > 0.0 {
+        p.push(Phase::Seep);
+        p.push(Phase::Life);
+    }
+    p
+}
+
+fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &std::sync::Barrier, slot: &Slot) {
+    for _ in 0..steps {
+        if me == 0 {
+            let wd = unsafe { &mut *wp.0 };
+            let c = wd.begin_step();
+            unsafe { *slot.0.get() = Some(c) };
+        }
+        if t > 1 {
+            bar.wait();
+        }
+        let c = unsafe { (*slot.0.get()).unwrap() };
+        let nb = c.bands.1;
+        let p = plan(&c);
+        let mut sub = 0;
+        for ph in p.iter() {
+            let mut b = me;
+            while b < nb {
+                let (y0, y1) = c.bands.r(b);
+                match ph {
+                    Phase::SeaAndSoil => crate::flows::sea_and_soil(&c, b, y0, y1),
+                    Phase::RunOut => crate::flows::run_out(&c, b, y0, y1),
+                    Phase::RunIn => crate::flows::run_in(&c, b, y0, y1),
+                    Phase::HeatSpread => crate::flows::heat_spread(&c, b, y0, y1),
+                    Phase::Evaporate => crate::flows::evaporate(&c, b, y0, y1),
+                    Phase::Blow => crate::flows::blow(&c, b, y0, y1, sub),
+                    Phase::Rain => crate::flows::rain(&c, b, y0, y1),
+                    Phase::Seep => crate::plants::seep(&c, b, y0, y1),
+                    Phase::Life => crate::plants::life(&c, b, y0, y1),
+                }
+                b += t;
+            }
+            if *ph == Phase::Rain {
+                sub += 1;
+            }
+            if t > 1 {
+                bar.wait();
+            }
+        }
+        if me == 0 {
+            let wd = unsafe { &mut *wp.0 };
+            wd.end_step(&c);
         }
     }
 }

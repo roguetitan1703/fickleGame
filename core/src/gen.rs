@@ -1,8 +1,19 @@
 //! Making a new world from a seed.
+//!
+//! Terrain noise is sampled in world coordinates (metres), so the same seed gives the same
+//! continents at any cell size. World generation keeps its own stream of random numbers.
 
+use crate::engine::{self, Book};
 use crate::plants::{self, Species};
 use crate::rng::{hash2, Rng};
-use crate::world::{Dials, Ledger, World, MATERIALS};
+use crate::settings::Settings;
+use crate::world::{Dials, Ledger, World};
+
+/// Metres per unit of the height noise: the terrain spans about 0 to 3000 m.
+pub const HEIGHT_SCALE: f32 = 3000.0;
+/// Extent of the reference map (256 by 160 cells of 4000 m), metres.
+pub const REF_WIDTH_M: f32 = 1_024_000.0;
+pub const REF_HEIGHT_M: f32 = 640_000.0;
 
 fn smooth(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
@@ -43,35 +54,70 @@ fn fbm2(x: f32, y: f32, seed: u32) -> f32 {
 pub struct Options {
     pub w: usize,
     pub h: usize,
+    /// Metres across a cell. The reference world is 256 by 160 cells of 4000 m.
+    pub cell_m: f32,
+    /// Days per step.
+    pub dt_days: f32,
     pub seed: u64,
+    /// The dials. They override the dial entries of `set`.
     pub dials: Dials,
+    pub set: Settings,
     /// Start with no plants at all.
     pub bare: bool,
     /// Days of weather to run before plants are placed, so rivers and lakes exist.
-    pub spin_up: u64,
+    pub spin_up_days: u64,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { w: 256, h: 160, seed: 1, dials: Dials::default(), bare: false, spin_up: 720 }
+        Options { w: 256, h: 160, cell_m: 4000.0, dt_days: 1.0, seed: 1, dials: Dials::default(), set: Settings::default(), bare: false, spin_up_days: 720 }
+    }
+}
+
+impl Options {
+    /// A map of the reference extent with `w` cells across.
+    pub fn sized(mut self, w: usize) -> Self {
+        self.w = w;
+        self.h = (w * 5 / 8).max(8);
+        self.cell_m = REF_WIDTH_M / w as f32;
+        self
+    }
+}
+
+pub fn fertile(s: &Settings, m: u8) -> f32 {
+    match m {
+        0 => s.soil_fertile,
+        1 => s.sand_fertile,
+        2 => s.rock_fertile,
+        _ => s.clay_fertile,
     }
 }
 
 pub fn new_world(o: Options) -> World {
     let n = o.w * o.h;
     let s32 = (o.seed ^ (o.seed >> 32)) as u32;
+    let mut set = o.set.clone();
+    set.sun = o.dials.sun;
+    set.radiation = o.dials.radiation;
+    set.oxygen = o.dials.oxygen;
+    set.sea_level = o.dials.sea;
+    set.tilt = o.dials.tilt;
     let mut wd = World {
         w: o.w,
         h: o.h,
+        cell_m: o.cell_m,
+        dt_days: o.dt_days,
         tick: 0,
         seed: o.seed,
         rng: Rng::new(o.seed),
         dials: o.dials,
+        set,
         height: vec![0.0; n],
         water: vec![0.0; n],
         heat: vec![0.0; n],
         moist: vec![0.3; n],
         nutr: vec![0.0; n],
+        diss: vec![0.0; n],
         vapor: vec![0.0; n],
         rain: vec![0.0; n],
         mat: vec![0; n],
@@ -84,35 +130,44 @@ pub fn new_world(o: Options) -> World {
         species: vec![Species::none()],
         burning: Vec::new(),
         free: Vec::new(),
-        wind: (0.45, 0.12),
-        prevailing: (0.45, 0.12),
+        wind: (0.0, 0.0),
+        prevailing: (0.0, 0.0),
+        sea_t: 0.0,
         ledger: Ledger::default(),
-        scratch: vec![0.0; n],
+        book: Book::new(o.w, o.h, o.cell_m),
+        out4: vec![0.0; n * 4],
+        dout4: vec![0.0; n * 4],
+        tmp: vec![0.0; n],
+        tmp2: vec![0.0; n],
         pixels: vec![0; n * 4],
     };
 
     // Each world has its own prevailing wind.
     let a = wd.rng.f();
     let b = wd.rng.f() * 0.5 - 0.25;
-    wd.prevailing = (if a < 0.5 { 0.5 } else { -0.5 }, b);
+    let pw = wd.set.wind_prevail;
+    wd.prevailing = (if a < 0.5 { pw } else { -pw }, b * 2.0 * pw);
     wd.wind = wd.prevailing;
-    let scale = 3.4 / o.h as f32;
+    let sea_u = wd.dials.sea / HEIGHT_SCALE;
+    // 3.4 waves of the coarsest noise across the reference map's height.
+    let per_m = 3.4 / REF_HEIGHT_M;
     for y in 0..o.h {
         for x in 0..o.w {
             let i = y * o.w + x;
-            let fx = x as f32 * scale;
-            let fy = y as f32 * scale;
+            let fx = (x as f32 + 0.5) * o.cell_m * per_m;
+            let fy = (y as f32 + 0.5) * o.cell_m * per_m;
             let base = fbm(fx, fy, s32);
             let ridge = 1.0 - (fbm(fx * 0.8 + 9.0, fy * 0.8 + 4.0, s32 ^ 0x51) * 2.0 - 1.0).abs();
             let mut e = base * 0.70 + ridge * ridge * ridge * 0.36 + 0.03;
-            let dx = (x as f32 / (o.w - 1) as f32 - 0.5).abs() * 2.0;
-            let dy = (y as f32 / (o.h - 1) as f32 - 0.5).abs() * 2.0;
+            let dx = ((x as f32 + 0.5) / o.w as f32 - 0.5).abs() * 2.0;
+            let dy = ((y as f32 + 0.5) / o.h as f32 - 0.5).abs() * 2.0;
             let d = dx.max(dy);
             e -= d * d * d * 0.34;
-            wd.height[i] = e.clamp(0.0, 1.0);
+            let e = e.clamp(0.0, 1.0);
+            wd.height[i] = e * HEIGHT_SCALE;
 
             let m = fbm(fx * 1.7 + 31.0, fy * 1.7 + 17.0, s32 ^ 0xA7);
-            let above = e - wd.dials.sea;
+            let above = e - sea_u;
             wd.mat[i] = if above > 0.30 {
                 2 // rock
             } else if above < 0.02 {
@@ -130,12 +185,14 @@ pub fn new_world(o: Options) -> World {
     }
 
     // Latitude for sunlight: the row fraction, bent by a fixed smooth field so the cold line wanders.
-    let lscale = 3.0 / o.w as f32;
+    let lper_m = 3.0 / REF_WIDTH_M;
     let lseed = s32 ^ 0x1A7C_0DE5;
     for y in 0..o.h {
         for x in 0..o.w {
-            let nz = fbm2(x as f32 * lscale, y as f32 * lscale, lseed);
-            let row = y as f32 / (o.h - 1) as f32;
+            let xm = (x as f32 + 0.5) * o.cell_m;
+            let ym = (y as f32 + 0.5) * o.cell_m;
+            let nz = fbm2(xm * lper_m, ym * lper_m, lseed);
+            let row = (y as f32 + 0.5) / o.h as f32;
             wd.lat[y * o.w + x] = (row + 0.11 * (nz - 0.5) * 2.0).clamp(0.0, 1.0);
         }
     }
@@ -143,25 +200,25 @@ pub fn new_world(o: Options) -> World {
     settle_basins(&mut wd);
 
     let season = wd.season();
+    let (mut sea_vol, mut sea_t, mut sea_n) = (0.0f64, 0.0f64, 0.0f64);
     for i in 0..n {
-        let mat = MATERIALS[wd.mat[i] as usize];
-        wd.nutr[i] = mat.fertile;
+        wd.nutr[i] = fertile(&wd.set, wd.mat[i]);
         wd.water[i] = (wd.dials.sea - wd.height[i]).max(0.0);
         wd.heat[i] = wd.equilibrium(i, season);
-        wd.vapor[i] = 0.01;
+        wd.vapor[i] = 0.2;
+        if wd.is_sea(i) {
+            sea_vol += wd.water[i] as f64;
+            sea_t += wd.heat[i] as f64;
+            sea_n += 1.0;
+        }
     }
+    // The ocean beyond the map: a finite body of water with its own mean temperature.
+    wd.book.pool[engine::W_SEA] = sea_vol * wd.book.cell_area * wd.set.ocean_offmap as f64;
+    wd.sea_t = if sea_n > 0.0 { (sea_t / sea_n) as f32 } else { 10.0 };
 
     // Let weather run so that rivers, lakes and dry regions exist before anything grows.
-    for _ in 0..o.spin_up {
-        crate::flows::sea_edge(&mut wd);
-        crate::flows::water(&mut wd);
-        if wd.tick % 2 == 0 {
-            crate::flows::heat(&mut wd);
-            crate::flows::air(&mut wd);
-        }
-        crate::plants::soil_only(&mut wd);
-        wd.tick += 1;
-    }
+    let spin = wd.steps_for_days(o.spin_up_days as f64);
+    wd.run(spin);
     wd.tick = 0;
     wd.ledger = Ledger::default();
 
@@ -170,8 +227,7 @@ pub fn new_world(o: Options) -> World {
     } else {
         plants::add_founders(&mut wd);
     }
-    wd.ledger.water0 = crate::observe::total_water(&wd);
-    wd.ledger.nutr0 = crate::observe::total_nutr(&wd);
+    engine::open_books(&mut wd);
     crate::observe::census(&mut wd);
     wd
 }
@@ -187,6 +243,8 @@ fn settle_basins(wd: &mut World) {
     let n = w * h;
     let mut fill = vec![0.0f32; n];
     let mut seen = vec![false; n];
+    // Filled plains still fall gently toward their outlet: 0.19 m per km.
+    let rise = 0.0001875 * wd.cell_m;
     // Heights are never negative, so their bit patterns sort the same way the numbers do.
     let mut heap: BinaryHeap<Reverse<(u32, u32)>> = BinaryHeap::new();
     for i in 0..n {
@@ -203,7 +261,7 @@ fn settle_basins(wd: &mut World) {
         let mut visit = |j: usize, heap: &mut BinaryHeap<Reverse<(u32, u32)>>| {
             if !seen[j] {
                 seen[j] = true;
-                fill[j] = wd.height[j].max(level + 0.00025);
+                fill[j] = wd.height[j].max(level + rise);
                 heap.push(Reverse((fill[j].to_bits(), j as u32)));
             }
         };
@@ -220,9 +278,13 @@ fn settle_basins(wd: &mut World) {
             visit(i + w, &mut heap);
         }
     }
+    let keep = 1.0 - BASIN_DIP;
     for i in 0..n {
-        if wd.height[i] >= wd.dials.sea - 0.01 && fill[i] > wd.height[i] {
-            wd.height[i] += (fill[i] - wd.height[i]) * 0.93;
+        if wd.height[i] >= wd.dials.sea - 0.01 * HEIGHT_SCALE && fill[i] > wd.height[i] {
+            wd.height[i] += (fill[i] - wd.height[i]) * keep;
         }
     }
 }
+
+/// Share of each hollow's depth left unfilled, to hold lakes.
+pub const BASIN_DIP: f32 = 0.07;

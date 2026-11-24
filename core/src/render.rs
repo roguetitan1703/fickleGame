@@ -1,6 +1,7 @@
 //! Turning the quantities into a picture. Each lens shows the same world through one quantity.
 
-use crate::flows::{air_capacity, FREEZE};
+use crate::flows::air_capacity;
+use crate::observe::{SNOW_SEEN, WET_CELL};
 use crate::plants::{HEIGHT, M_OPT, WATER, WOOD};
 use crate::rng::hash2;
 use crate::world::{World, MATERIALS};
@@ -138,7 +139,7 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
             let u = between(&wd.height, w, h, fx, fy - 1.0);
             let d = between(&wd.height, w, h, fx, fy + 1.0);
             let grain = if fine { (n1 - 0.5) * 0.07 } else { 0.0 };
-            let shade = (1.0 + ((l - r) + (u - d)) * 7.0 + grain).clamp(0.62, 1.32);
+            let shade = (1.0 + ((l - r) + (u - d)) * (7.0 / 3000.0) + grain).clamp(0.62, 1.32);
             let wat = between(&wd.water, w, h, fx, fy);
             let m = MATERIALS[wd.mat[i] as usize];
             let ground = [m.color[0] as f32, m.color[1] as f32, m.color[2] as f32];
@@ -172,14 +173,14 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
                     }
                     c = mix(c, [34.0, 28.0, 26.0], wd.char[i] * 0.75);
                     c = [c[0] * shade, c[1] * shade, c[2] * shade];
-                    if wat > 0.0015 {
-                        if wd.heat[i] < FREEZE {
+                    if wat > SNOW_SEEN {
+                        if wd.heat[i] < wd.set.freeze {
                             let snow = [236.0 * shade.min(1.1), 242.0 * shade.min(1.1), 250.0];
-                            c = mix(c, snow, (wat / 0.006).min(1.0));
+                            c = mix(c, snow, (wat / 0.12).min(1.0));
                         } else {
-                            let deep = ramp(&[(0.0, [96.0, 176.0, 208.0]), (0.03, [52.0, 128.0, 190.0]), (0.15, [28.0, 74.0, 140.0]), (0.4, [16.0, 42.0, 96.0])], wat);
+                            let deep = ramp(&[(0.0, [96.0, 176.0, 208.0]), (1.0, [52.0, 128.0, 190.0]), (150.0, [28.0, 74.0, 140.0]), (1200.0, [16.0, 42.0, 96.0])], wat);
                             let ripple = if fine { 1.0 + (n2 - 0.5) * 0.05 } else { 1.0 };
-                            c = mix(c, [deep[0] * ripple, deep[1] * ripple, deep[2] * ripple], (wat / 0.008).min(1.0));
+                            c = mix(c, [deep[0] * ripple, deep[1] * ripple, deep[2] * ripple], (wat / 0.16).min(1.0));
                         }
                     }
                     if wd.burn[i] > 0.0 && !soft {
@@ -200,7 +201,7 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
                     [c[0] * shade, c[1] * shade, c[2] * shade]
                 }
                 Lens::Moisture => {
-                    if wat > 0.006 {
+                    if wat > WET_CELL {
                         [24.0, 60.0, 130.0]
                     } else {
                         let c = ramp(&[(0.0, [226.0, 200.0, 140.0]), (0.3, [150.0, 190.0, 130.0]), (0.7, [60.0, 150.0, 170.0]), (1.0, [40.0, 96.0, 180.0])], between(&wd.moist, w, h, fx, fy));
@@ -208,7 +209,7 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
                     }
                 }
                 Lens::Nutrients => {
-                    if wat > 0.02 && wd.height[i] < sea {
+                    if wat > WET_CELL && wd.height[i] < sea {
                         [30.0, 40.0, 60.0]
                     } else {
                         let c = ramp(&[(0.0, [60.0, 48.0, 60.0]), (0.15, [150.0, 90.0, 80.0]), (0.4, [220.0, 170.0, 80.0]), (0.8, [250.0, 240.0, 150.0])], between(&wd.nutr, w, h, fx, fy));
@@ -217,13 +218,13 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
                 }
                 Lens::Air => {
                     let full = (between(&wd.vapor, w, h, fx, fy) / air_capacity(wd, i)).min(1.2);
-                    let base = if wat > 0.006 { [30.0, 50.0, 90.0] } else { [70.0 * shade, 72.0 * shade, 66.0 * shade] };
+                    let base = if wat > WET_CELL { [30.0, 50.0, 90.0] } else { [70.0 * shade, 72.0 * shade, 66.0 * shade] };
                     let c = mix(base, [236.0, 240.0, 250.0], full * 0.75);
                     mix(c, [90.0, 150.0, 255.0], (between(&wd.rain, w, h, fx, fy) * 500.0).min(0.9))
                 }
                 Lens::PlantHeight => {
                     let p = wd.plant[i] as usize;
-                    if wat > 0.006 && p == 0 {
+                    if wat > WET_CELL && p == 0 {
                         [24.0, 44.0, 84.0]
                     } else if p == 0 {
                         [52.0 * shade, 48.0 * shade, 46.0 * shade]
@@ -234,7 +235,7 @@ pub fn draw_region(wd: &mut World, lens: Lens, k: usize, x0: usize, y0: usize, c
                 Lens::Kinds => {
                     let p = wd.plant[i] as u32;
                     if p == 0 {
-                        if wat > 0.006 { [24.0, 44.0, 84.0] } else { [52.0 * shade, 48.0 * shade, 46.0 * shade] }
+                        if wat > WET_CELL { [24.0, 44.0, 84.0] } else { [52.0 * shade, 48.0 * shade, 46.0 * shade] }
                     } else {
                         // A stable, well-spread colour per kind.
                         let hsh = p.wrapping_mul(2654435761);

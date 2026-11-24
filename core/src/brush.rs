@@ -1,7 +1,8 @@
 //! Your hand in the world. Brushes change quantities, never outcomes: you add heat, not "desert".
 
-use crate::plants::NC;
-use crate::world::{World, MATERIALS};
+use crate::engine::*;
+use crate::gen::HEIGHT_SCALE;
+use crate::world::{mat_hold, World, MATERIALS};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Tool {
@@ -44,52 +45,47 @@ pub fn apply(wd: &mut World, tool: Tool, cx: f32, cy: f32, radius: f32, strength
             // Soft edge.
             let k = strength * (1.0 - (d / r) * (d / r) * 0.7);
             let i = y * wd.w + x;
+            let nc = wd.set.nutr_content;
             match tool {
-                Tool::Raise => wd.height[i] = (wd.height[i] + 0.006 * k).min(1.0),
-                Tool::Lower => wd.height[i] = (wd.height[i] - 0.006 * k).max(0.0),
-                Tool::Water => {
-                    let add = 0.004 * k;
-                    wd.water[i] += add;
-                    wd.ledger.water_flux += add as f64;
-                }
+                Tool::Raise => wd.height[i] = (wd.height[i] + 18.0 * k).min(HEIGHT_SCALE),
+                Tool::Lower => wd.height[i] = (wd.height[i] - 18.0 * k).max(0.0),
+                Tool::Water => wd.mv(F_HAND_W_IN, i, 0.08 * k),
                 Tool::Drain => {
-                    let take = wd.water[i].min(0.02 * k);
-                    wd.water[i] -= take;
-                    wd.ledger.water_flux -= take as f64;
+                    let take = wd.water[i].min(0.4 * k);
+                    wd.mv(F_HAND_W_OUT, i, take);
                 }
                 Tool::Heat => wd.heat[i] += 14.0 * k,
                 Tool::Cold => wd.heat[i] -= 10.0 * k,
                 Tool::Material(m) => {
-                    let m = (m as usize).min(MATERIALS.len() - 1);
-                    if wd.mat[i] as usize != m {
+                    let m = (m as usize).min(MATERIALS.len() - 1) as u8;
+                    if wd.mat[i] != m {
                         // Keep the same depth of water in the soil when the soil itself changes.
-                        let depth = wd.moist[i] * MATERIALS[wd.mat[i] as usize].hold;
-                        let hold = MATERIALS[m].hold;
-                        let kept = depth.min(hold);
-                        wd.water[i] += depth - kept;
+                        let depth = wd.moist[i] * wd.hold(i);
+                        let hold = mat_hold(&wd.set, m);
+                        let spill = (depth - hold).max(0.0);
+                        if spill > 0.0 {
+                            wd.mv(F_SPILL, i, spill);
+                        }
+                        let kept = wd.moist[i] * wd.hold(i);
                         wd.moist[i] = kept / hold;
-                        wd.mat[i] = m as u8;
+                        wd.mat[i] = m;
                     }
                 }
                 Tool::Seed(s) => {
                     if (s as usize) < wd.species.len() && s != 0 && wd.plant[i] == 0 && wd.burn[i] == 0.0 {
                         wd.plant[i] = s;
-                        wd.bio[i] = 0.06;
-                        wd.ledger.nutr_flux += (0.06 * NC) as f64;
+                        wd.mv(F_HAND_N_PLANT, i, 0.6 * nc);
                     }
                 }
                 Tool::Clear => {
                     if wd.plant[i] != 0 {
-                        wd.ledger.nutr_flux -= (wd.bio[i] * NC) as f64;
+                        let b = wd.bio[i];
+                        wd.mv(F_HAND_N_OUT, i, b * nc);
                         wd.bio[i] = 0.0;
                         wd.plant[i] = 0;
                     }
                 }
-                Tool::Feed => {
-                    let add = 0.02 * k;
-                    wd.nutr[i] += add;
-                    wd.ledger.nutr_flux += add as f64;
-                }
+                Tool::Feed => wd.mv(F_HAND_N_SOIL, i, 0.02 * k),
                 Tool::Lightning => {}
             }
         }

@@ -1,23 +1,40 @@
 //! The observer. The simulation never knows the words used here: it only has numbers. This layer
 //! watches the numbers and gives names to the patterns, the way a naturalist would.
 
-use crate::plants::{Species, HEIGHT, M_OPT, NC, WATER, WOOD};
-use crate::world::{World, MATERIALS};
+use crate::engine::{Group, NA, NS, N_DISS, N_LIVING, N_SOIL, STOCKS, W_SOIL, W_STANDING, W_VAPOUR};
+use crate::plants::{Species, HEIGHT, M_OPT, WATER, WOOD};
+use crate::world::World;
 
+/// Standing water deeper than this makes a cell count as water, not land (m).
+pub const WET_CELL: f32 = 0.12;
+/// Standing water deeper than this counts as a river, lake or ice cell (m).
+pub const WATER_CELL: f32 = 0.08;
+/// Frozen water deeper than this shows as snow or ice (m).
+pub const SNOW_SEEN: f32 = 0.03;
+
+/// Water held on the map (standing, in the soil, in the air), m3. The sea reservoir is not included.
 pub fn total_water(wd: &World) -> f64 {
-    let mut t = 0.0f64;
-    for i in 0..wd.w * wd.h {
-        t += wd.water[i] as f64 + wd.vapor[i] as f64 + (wd.moist[i] * MATERIALS[wd.mat[i] as usize].hold) as f64;
-    }
-    t
+    let h = crate::engine::holdings(wd);
+    [W_STANDING, W_SOIL, W_VAPOUR].iter().map(|&s| h[s * NA..(s + 1) * NA].iter().sum::<f64>()).sum()
 }
 
+/// Nutrients held on the map (soil, dissolved, in plants), kg.
 pub fn total_nutr(wd: &World) -> f64 {
-    let mut t = 0.0f64;
-    for i in 0..wd.w * wd.h {
-        t += wd.nutr[i] as f64 + (wd.bio[i] * NC) as f64;
+    let h = crate::engine::holdings(wd);
+    [N_SOIL, N_DISS, N_LIVING].iter().map(|&s| h[s * NA..(s + 1) * NA].iter().sum::<f64>()).sum()
+}
+
+/// Largest yearly book error so far (as a share of the stock) among the stocks of a group.
+pub fn book_error(wd: &World, g: Group) -> f64 {
+    let mut worst = 0.0f64;
+    for y in &wd.book.years {
+        for s in 0..NS {
+            if STOCKS[s].group == g && y.err[s].abs() > worst.abs() {
+                worst = y.err[s];
+            }
+        }
     }
-    t
+    worst
 }
 
 /// Count the cells each plant kind holds, and free the slots of kinds that have died out.
@@ -110,7 +127,8 @@ pub struct Stats {
     pub burning: u32,
     pub burnt: u64,
     pub mean_heat: f32,
-    /// How far the books are off, as a share of the total. Should stay near zero.
+    /// The worst yearly book error so far among the stocks of each group, as a share of the stock.
+    /// Should stay near zero.
     pub water_err: f64,
     pub nutr_err: f64,
 }
@@ -119,19 +137,20 @@ pub fn stats(wd: &mut World) -> Stats {
     census(wd);
     let n = wd.w * wd.h;
     let sea = wd.dials.sea;
+    let freeze = wd.set.freeze;
     let (mut land, mut fresh, mut ice, mut dry, mut wet, mut planted) = (0u32, 0u32, 0u32, 0u32, 0u32, 0u32);
     let mut heat = 0.0f64;
     for i in 0..n {
         heat += wd.heat[i] as f64;
         let wat = wd.water[i];
-        if wat > 0.004 {
-            if wd.heat[i] < crate::flows::FREEZE {
+        if wat > WATER_CELL {
+            if wd.heat[i] < freeze {
                 ice += 1;
-            } else if wd.height[i] + wat > sea + 0.01 {
+            } else if !wd.is_sea(i) && wd.height[i] > sea {
                 fresh += 1;
             }
         }
-        if wat < 0.006 {
+        if wat < WET_CELL {
             land += 1;
             if wd.moist[i] < 0.15 {
                 dry += 1;
@@ -165,8 +184,6 @@ pub fn stats(wd: &mut World) -> Stats {
     groups.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     let l = land.max(1) as f32;
     let regions = groups.into_iter().map(|(nm, c)| (nm, c as f32 / l)).filter(|g| g.1 >= 0.02).collect();
-    let tw = total_water(wd);
-    let tn = total_nutr(wd);
     Stats {
         year: wd.year(),
         land: land as f32 / n as f32,
@@ -181,8 +198,8 @@ pub fn stats(wd: &mut World) -> Stats {
         burning: wd.burning.len() as u32,
         burnt: wd.ledger.burnt,
         mean_heat: (heat / n as f64) as f32,
-        water_err: (tw - (wd.ledger.water0 + wd.ledger.water_flux)) / tw.max(1e-9),
-        nutr_err: (tn - (wd.ledger.nutr0 + wd.ledger.nutr_flux)) / tn.max(1e-9),
+        water_err: book_error(wd, Group::Water),
+        nutr_err: book_error(wd, Group::Nutrients),
     }
 }
 

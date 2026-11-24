@@ -1,0 +1,545 @@
+//! The engine under the rules: named stocks, flows between them, and the books.
+//!
+//! Every change to a conserved stock goes through `Ctx::mv` (or `World::mv` outside the step),
+//! which moves the amount and adds it to a table indexed by flow and area. The books are then
+//! checked by the engine once a year for every conserved stock, not by hand-kept ledgers.
+//!
+//! The step runs as phases. In a parallel phase each thread works on whole horizontal bands of
+//! rows; it writes only cells in its own bands and reads neighbours only from arrays nobody writes
+//! in that phase. Each band keeps its own tally, and tallies are merged in band order, so the
+//! result never depends on the number of threads.
+
+use crate::plants::Species;
+use crate::settings::Settings;
+use crate::world::World;
+
+pub const AX: usize = 8;
+pub const AY: usize = 5;
+pub const NA: usize = AX * AY;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Group {
+    Water,
+    Nutrients,
+    Heat,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Place {
+    /// One value per cell, in the unit given per square metre.
+    Cells,
+    /// A single reservoir for the whole world.
+    Pool,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Role {
+    Store,
+    /// Outside the world: things come from it or go to it, and it keeps a running count.
+    Boundary,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct StockDef {
+    pub name: &'static str,
+    pub unit: &'static str,
+    pub group: Group,
+    pub place: Place,
+    pub role: Role,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct FlowDef {
+    pub name: &'static str,
+    pub from: usize,
+    pub to: usize,
+}
+
+pub const W_STANDING: usize = 0;
+pub const W_SOIL: usize = 1;
+pub const W_VAPOUR: usize = 2;
+pub const W_SEA: usize = 3;
+pub const W_EDGE: usize = 4;
+pub const W_HAND: usize = 5;
+pub const N_SOIL: usize = 6;
+pub const N_DISS: usize = 7;
+pub const N_LIVING: usize = 8;
+pub const N_ROCK: usize = 9;
+pub const N_FLOOR: usize = 10;
+pub const N_SMOKE: usize = 11;
+pub const N_HAND: usize = 12;
+pub const H_CELLS: usize = 13;
+pub const H_SUN: usize = 14;
+pub const H_SPACE: usize = 15;
+pub const NS: usize = 16;
+
+use Group::*;
+use Place::*;
+use Role::*;
+
+pub const STOCKS: [StockDef; NS] = [
+    StockDef { name: "standing water", unit: "m3", group: Water, place: Cells, role: Store },
+    StockDef { name: "soil water", unit: "m3", group: Water, place: Cells, role: Store },
+    StockDef { name: "water in the air", unit: "m3", group: Water, place: Cells, role: Store },
+    StockDef { name: "sea reservoir", unit: "m3", group: Water, place: Pool, role: Store },
+    StockDef { name: "edge air", unit: "m3", group: Water, place: Pool, role: Boundary },
+    StockDef { name: "hand (water)", unit: "m3", group: Water, place: Pool, role: Boundary },
+    StockDef { name: "soil nutrients", unit: "kg", group: Nutrients, place: Cells, role: Store },
+    StockDef { name: "dissolved nutrients", unit: "kg", group: Nutrients, place: Cells, role: Store },
+    StockDef { name: "nutrients in plants", unit: "kg", group: Nutrients, place: Cells, role: Store },
+    StockDef { name: "rock", unit: "kg", group: Nutrients, place: Pool, role: Boundary },
+    StockDef { name: "sea floor", unit: "kg", group: Nutrients, place: Pool, role: Store },
+    StockDef { name: "smoke", unit: "kg", group: Nutrients, place: Pool, role: Boundary },
+    StockDef { name: "hand (nutrients)", unit: "kg", group: Nutrients, place: Pool, role: Boundary },
+    StockDef { name: "heat in cells", unit: "C*m2", group: Heat, place: Cells, role: Store },
+    StockDef { name: "sun", unit: "C*m2", group: Heat, place: Pool, role: Boundary },
+    StockDef { name: "space", unit: "C*m2", group: Heat, place: Pool, role: Boundary },
+];
+
+pub const F_RAIN_LAND: usize = 0;
+pub const F_RAIN_SEA: usize = 1;
+pub const F_EVAP_SEA: usize = 2;
+pub const F_EVAP_FRESH: usize = 3;
+pub const F_EVAP_ICE: usize = 4;
+pub const F_EVAP_SOIL: usize = 5;
+pub const F_SOAK: usize = 6;
+pub const F_SPILL: usize = 7;
+pub const F_SEA_FILL: usize = 8;
+pub const F_SEA_DRAIN: usize = 9;
+pub const F_EDGE_IN: usize = 10;
+pub const F_EDGE_OUT: usize = 11;
+pub const F_HAND_W_IN: usize = 12;
+pub const F_HAND_W_OUT: usize = 13;
+pub const F_RUN: usize = 14;
+pub const F_SEEP: usize = 15;
+pub const F_WIND: usize = 16;
+pub const F_WEATHER: usize = 17;
+pub const F_UPTAKE: usize = 18;
+pub const F_DECAY: usize = 19;
+pub const F_ASH: usize = 20;
+pub const F_SMOKE: usize = 21;
+pub const F_LEACH: usize = 22;
+pub const F_SETTLE: usize = 23;
+pub const F_TO_FLOOR: usize = 24;
+pub const F_CARRY: usize = 25;
+pub const F_SEED: usize = 26;
+pub const F_HAND_N_SOIL: usize = 27;
+pub const F_HAND_N_PLANT: usize = 28;
+pub const F_HAND_N_OUT: usize = 29;
+pub const F_WARM: usize = 30;
+pub const F_COOL: usize = 31;
+pub const NF: usize = 32;
+
+pub const FLOWS: [FlowDef; NF] = [
+    FlowDef { name: "rain on land", from: W_VAPOUR, to: W_STANDING },
+    FlowDef { name: "rain on sea", from: W_VAPOUR, to: W_STANDING },
+    FlowDef { name: "evaporation from sea", from: W_SEA, to: W_VAPOUR },
+    FlowDef { name: "evaporation from fresh water", from: W_STANDING, to: W_VAPOUR },
+    FlowDef { name: "ice and snow to air", from: W_STANDING, to: W_VAPOUR },
+    FlowDef { name: "evaporation from soil and leaves", from: W_SOIL, to: W_VAPOUR },
+    FlowDef { name: "soaking in", from: W_STANDING, to: W_SOIL },
+    FlowDef { name: "soil water spilled (brush)", from: W_SOIL, to: W_STANDING },
+    FlowDef { name: "ocean fills sea cells", from: W_SEA, to: W_STANDING },
+    FlowDef { name: "sea cells drain to ocean", from: W_STANDING, to: W_SEA },
+    FlowDef { name: "air blowing in at the edge", from: W_EDGE, to: W_VAPOUR },
+    FlowDef { name: "air blowing out at the edge", from: W_VAPOUR, to: W_EDGE },
+    FlowDef { name: "water painted in", from: W_HAND, to: W_STANDING },
+    FlowDef { name: "water drained by hand", from: W_STANDING, to: W_HAND },
+    FlowDef { name: "running water between areas", from: W_STANDING, to: W_STANDING },
+    FlowDef { name: "soil water seeping between areas", from: W_SOIL, to: W_SOIL },
+    FlowDef { name: "wind carrying water between areas", from: W_VAPOUR, to: W_VAPOUR },
+    FlowDef { name: "rock weathering", from: N_ROCK, to: N_SOIL },
+    FlowDef { name: "plant uptake", from: N_SOIL, to: N_LIVING },
+    FlowDef { name: "decay and death", from: N_LIVING, to: N_SOIL },
+    FlowDef { name: "ash", from: N_LIVING, to: N_SOIL },
+    FlowDef { name: "smoke", from: N_LIVING, to: N_SMOKE },
+    FlowDef { name: "dissolved by water", from: N_SOIL, to: N_DISS },
+    FlowDef { name: "settling out", from: N_DISS, to: N_SOIL },
+    FlowDef { name: "washed to the sea floor", from: N_DISS, to: N_FLOOR },
+    FlowDef { name: "carried by water between areas", from: N_DISS, to: N_DISS },
+    FlowDef { name: "seeds between areas", from: N_LIVING, to: N_LIVING },
+    FlowDef { name: "fed by hand", from: N_HAND, to: N_SOIL },
+    FlowDef { name: "planted by hand", from: N_HAND, to: N_LIVING },
+    FlowDef { name: "cleared by hand", from: N_LIVING, to: N_HAND },
+    FlowDef { name: "warming by sun and season", from: H_SUN, to: H_CELLS },
+    FlowDef { name: "cooling to space", from: H_CELLS, to: H_SPACE },
+];
+
+/// A band's tally for one year: flow totals per area (in per-cell units: metres or kg/m2 summed
+/// over cells) and changes to the pools.
+#[derive(Clone)]
+pub struct Acc {
+    pub tab: Vec<f64>,
+    pub pool: [f64; NS],
+    /// Sum and count of sea-cell temperatures, for the open ocean's temperature.
+    pub sea_sum: f64,
+    pub sea_n: f64,
+}
+
+impl Acc {
+    fn new() -> Acc {
+        Acc { tab: vec![0.0; NF * NA], pool: [0.0; NS], sea_sum: 0.0, sea_n: 0.0 }
+    }
+    #[inline(always)]
+    pub fn rec(&mut self, f: usize, area: usize, amt: f32) {
+        self.tab[f * NA + area] += amt as f64;
+    }
+}
+
+/// What a band hands back besides its tally: cells that caught fire and seeds that were cast.
+#[derive(Clone, Default)]
+pub struct BandOut {
+    pub lit: Vec<(u32, f32)>,
+    pub seeds: Vec<crate::plants::Cast>,
+}
+
+/// One year's books.
+#[derive(Clone)]
+pub struct YearBook {
+    /// Flow totals, NF x NA, in m3 or kg.
+    pub flows: Vec<f64>,
+    /// Holdings at the end of the year, NS x NA (pools are put in area 0).
+    pub held: Vec<f64>,
+    /// For each stock: (change held) - (flows in - flows out), relative to the larger holding.
+    pub err: [f64; NS],
+}
+
+impl YearBook {
+    pub fn flow(&self, f: usize) -> f64 {
+        self.flows[f * NA..(f + 1) * NA].iter().sum()
+    }
+    pub fn held(&self, s: usize) -> f64 {
+        self.held[s * NA..(s + 1) * NA].iter().sum()
+    }
+}
+
+#[derive(Clone)]
+pub struct Book {
+    pub area_of: Vec<u8>,
+    /// Square metres per cell.
+    pub cell_area: f64,
+    /// Pools, in m3 or kg.
+    pub pool: [f64; NS],
+    /// One tally per band, plus one last for work done outside the step (brushes, fire).
+    pub accs: Vec<Acc>,
+    pub outs: Vec<BandOut>,
+    /// Holdings per stock and area when the current year began.
+    pub held0: Vec<f64>,
+    pub years: Vec<YearBook>,
+    /// Bands as row ranges.
+    pub bands: Vec<(usize, usize)>,
+    pub open: bool,
+}
+
+impl Book {
+    pub fn new(w: usize, h: usize, cell_m: f32) -> Book {
+        let mut area_of = vec![0u8; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                area_of[y * w + x] = ((y * AY / h) * AX + x * AX / w) as u8;
+            }
+        }
+        // Bands of about four rows, fixed by the map size alone.
+        let nb = (h / 4).max(1);
+        let bands: Vec<(usize, usize)> = (0..nb).map(|b| (b * h / nb, (b + 1) * h / nb)).collect();
+        Book {
+            area_of,
+            cell_area: cell_m as f64 * cell_m as f64,
+            pool: [0.0; NS],
+            accs: (0..=nb).map(|_| Acc::new()).collect(),
+            outs: (0..nb).map(|_| BandOut::default()).collect(),
+            held0: vec![0.0; NS * NA],
+            years: Vec::new(),
+            bands,
+            open: false,
+        }
+    }
+
+    /// The tally used for work outside the step.
+    pub fn serial(&mut self) -> &mut Acc {
+        self.accs.last_mut().unwrap()
+    }
+
+    /// Apply the pool changes every band has gathered, in band order.
+    pub fn settle_pools(&mut self) {
+        let ca = self.cell_area;
+        for a in self.accs.iter_mut() {
+            for s in 0..NS {
+                if a.pool[s] != 0.0 {
+                    self.pool[s] += a.pool[s] * ca;
+                    a.pool[s] = 0.0;
+                }
+            }
+        }
+    }
+}
+
+/// Holdings per stock and area, in m3 or kg.
+pub fn holdings(wd: &World) -> Vec<f64> {
+    let mut held = vec![0.0f64; NS * NA];
+    let ca = wd.book.cell_area;
+    let nc = wd.set.nutr_content;
+    for i in 0..wd.w * wd.h {
+        let a = wd.book.area_of[i] as usize;
+        held[W_STANDING * NA + a] += wd.water[i] as f64;
+        held[W_SOIL * NA + a] += (wd.moist[i] * wd.hold(i)) as f64;
+        held[W_VAPOUR * NA + a] += wd.vapor[i] as f64;
+        held[N_SOIL * NA + a] += wd.nutr[i] as f64;
+        held[N_DISS * NA + a] += wd.diss[i] as f64;
+        held[N_LIVING * NA + a] += (wd.bio[i] * nc) as f64;
+        held[H_CELLS * NA + a] += wd.heat[i] as f64;
+    }
+    for v in held.iter_mut() {
+        *v *= ca;
+    }
+    for s in 0..NS {
+        if STOCKS[s].place == Pool {
+            held[s * NA] = wd.book.pool[s];
+        }
+    }
+    held
+}
+
+/// Open the books: from now on every year is checked.
+pub fn open_books(wd: &mut World) {
+    wd.book.settle_pools();
+    for a in wd.book.accs.iter_mut() {
+        a.tab.iter_mut().for_each(|v| *v = 0.0);
+    }
+    wd.book.held0 = holdings(wd);
+    wd.book.years.clear();
+    wd.book.open = true;
+}
+
+/// Close the year: merge the band tallies in band order, take holdings, check every stock.
+pub fn close_year(wd: &mut World) {
+    wd.book.settle_pools();
+    let ca = wd.book.cell_area;
+    let mut flows = vec![0.0f64; NF * NA];
+    for a in wd.book.accs.iter_mut() {
+        for k in 0..NF * NA {
+            flows[k] += a.tab[k];
+            a.tab[k] = 0.0;
+        }
+    }
+    for v in flows.iter_mut() {
+        *v *= ca;
+    }
+    let held = holdings(wd);
+    let mut err = [0.0f64; NS];
+    for s in 0..NS {
+        if STOCKS[s].group == Heat {
+            continue;
+        }
+        let sum = |h: &Vec<f64>| h[s * NA..(s + 1) * NA].iter().sum::<f64>();
+        let (h0, h1) = (sum(&wd.book.held0), sum(&held));
+        let mut net = 0.0;
+        for f in 0..NF {
+            let fd = FLOWS[f];
+            if fd.from == fd.to {
+                continue;
+            }
+            let t: f64 = flows[f * NA..(f + 1) * NA].iter().sum();
+            if fd.to == s {
+                net += t;
+            }
+            if fd.from == s {
+                net -= t;
+            }
+        }
+        let scale = h0.abs().max(h1.abs()).max(1e-30);
+        err[s] = ((h1 - h0) - net) / scale;
+    }
+    if wd.book.open {
+        wd.book.years.push(YearBook { flows, held: held.clone(), err });
+    }
+    wd.book.held0 = held;
+}
+
+/// A raw view of one array, shared by the threads of a step. Each phase writes only cells of its
+/// own bands and reads neighbours only from arrays no one writes in that phase.
+pub struct P<T>(pub *mut T, pub usize);
+impl<T> Clone for P<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+impl<T> Copy for P<T> {}
+unsafe impl<T> Send for P<T> {}
+unsafe impl<T> Sync for P<T> {}
+impl<T> P<T> {
+    pub fn of(v: &mut Vec<T>) -> P<T> {
+        P(v.as_mut_ptr(), v.len())
+    }
+}
+impl<T: Copy> P<T> {
+    #[inline(always)]
+    pub fn r(self, i: usize) -> T {
+        debug_assert!(i < self.1);
+        unsafe { *self.0.add(i) }
+    }
+    #[inline(always)]
+    pub fn w(self, i: usize, v: T) {
+        debug_assert!(i < self.1);
+        unsafe { *self.0.add(i) = v }
+    }
+    #[inline(always)]
+    pub fn add(self, i: usize, v: T)
+    where
+        T: std::ops::Add<Output = T>,
+    {
+        self.w(i, self.r(i) + v)
+    }
+}
+
+/// Everything a phase needs, as raw views and copied numbers. Built by the main thread before
+/// each step; the world is not touched any other way while phases run.
+#[derive(Clone, Copy)]
+pub struct Ctx {
+    pub w: usize,
+    pub h: usize,
+    pub cell_m: f32,
+    pub dt: f32,
+    pub tick: u64,
+    pub seed: u64,
+    pub set: *const Settings,
+    pub sun: f32,
+    pub radiation: f32,
+    pub oxygen: f32,
+    pub sea: f32,
+    pub tilt: f32,
+    pub season: f32,
+    pub wind: (f32, f32),
+    pub sea_t: f32,
+    pub height: P<f32>,
+    pub water: P<f32>,
+    pub heat: P<f32>,
+    pub moist: P<f32>,
+    pub nutr: P<f32>,
+    pub diss: P<f32>,
+    pub vapor: P<f32>,
+    pub rain: P<f32>,
+    pub mat: P<u8>,
+    pub lat: P<f32>,
+    pub plant: P<u16>,
+    pub bio: P<f32>,
+    pub burn: P<f32>,
+    pub char: P<f32>,
+    pub area_of: P<u8>,
+    pub species: P<Species>,
+    /// Scratch arrays: four outflows per cell, and spare buffers.
+    pub out4: P<f32>,
+    pub dout4: P<f32>,
+    pub tmp: P<f32>,
+    pub tmp2: P<f32>,
+    pub accs: P<Acc>,
+    pub outs: P<BandOut>,
+    pub bands: P<(usize, usize)>,
+    pub hold: [f32; 4],
+    pub porosity: [f32; 4],
+    pub weather: [f32; 4],
+    /// Water runs this step in this many sub-steps (0: not this step), each of dt_water / water_sub days.
+    pub water_sub: u32,
+    pub dt_water: f32,
+    /// Heat and air run this step if dt_air > 0, the wind in air_sub sub-steps.
+    pub dt_air: f32,
+    pub air_sub: u32,
+    /// Soil and plants run this step if dt_life > 0.
+    pub dt_life: f32,
+}
+unsafe impl Send for Ctx {}
+unsafe impl Sync for Ctx {}
+
+impl Ctx {
+    #[inline(always)]
+    pub fn s(&self) -> &Settings {
+        unsafe { &*self.set }
+    }
+    #[inline(always)]
+    pub fn n(&self) -> usize {
+        self.w * self.h
+    }
+    #[inline(always)]
+    pub fn hold(&self, i: usize) -> f32 {
+        self.hold[self.mat.r(i) as usize]
+    }
+    #[inline(always)]
+    pub fn sp(&self, p: usize) -> &Species {
+        debug_assert!(p < self.species.1);
+        unsafe { &*self.species.0.add(p) }
+    }
+    #[inline(always)]
+    pub fn is_edge(&self, i: usize) -> bool {
+        let x = i % self.w;
+        let y = i / self.w;
+        x == 0 || y == 0 || x == self.w - 1 || y == self.h - 1
+    }
+    /// Cells held level by the ocean: the map's border, and ground well below sea level.
+    #[inline(always)]
+    pub fn is_sea(&self, i: usize) -> bool {
+        self.is_edge(i) || self.height.r(i) < self.sea - self.s().sea_margin
+    }
+    #[inline(always)]
+    pub fn insolation(&self, i: usize) -> f32 {
+        let s = self.s();
+        self.sun * (s.insol_base + s.insol_lat * self.lat.r(i))
+    }
+
+    #[inline(always)]
+    fn take(&self, acc: &mut Acc, stock: usize, i: usize, amt: f32) {
+        match stock {
+            W_STANDING => self.water.add(i, -amt),
+            W_SOIL => self.moist.add(i, -amt / self.hold(i)),
+            W_VAPOUR => self.vapor.add(i, -amt),
+            N_SOIL => self.nutr.add(i, -amt),
+            N_DISS => self.diss.add(i, -amt),
+            N_LIVING => self.bio.add(i, -amt / self.s().nutr_content),
+            _ => acc.pool[stock] -= amt as f64,
+        }
+    }
+    #[inline(always)]
+    fn put(&self, acc: &mut Acc, stock: usize, i: usize, amt: f32) {
+        match stock {
+            W_STANDING => self.water.add(i, amt),
+            W_SOIL => self.moist.add(i, amt / self.hold(i)),
+            W_VAPOUR => self.vapor.add(i, amt),
+            N_SOIL => self.nutr.add(i, amt),
+            N_DISS => self.diss.add(i, amt),
+            N_LIVING => self.bio.add(i, amt / self.s().nutr_content),
+            _ => acc.pool[stock] += amt as f64,
+        }
+    }
+
+    /// Move `amt` (per square metre of cell `i`) along flow `f`, and write it in the books.
+    #[inline(always)]
+    pub fn mv(&self, acc: &mut Acc, f: usize, i: usize, amt: f32) {
+        let fd = FLOWS[f];
+        self.take(acc, fd.from, i, amt);
+        self.put(acc, fd.to, i, amt);
+        acc.rec(f, self.area_of.r(i) as usize, amt);
+    }
+
+    /// Note a sideways move from cell `i` to cell `j` that has already been applied. Only moves
+    /// between areas are written, as an outflow from one and an inflow to the other.
+    #[inline(always)]
+    pub fn cross(&self, acc: &mut Acc, f: usize, i: usize, j: usize, amt: f32) {
+        let (a, b) = (self.area_of.r(i), self.area_of.r(j));
+        if a != b {
+            acc.rec(f, a as usize, -amt);
+            acc.rec(f, b as usize, amt);
+        }
+    }
+
+    #[inline(always)]
+    pub fn acc(&self, band: usize) -> &mut Acc {
+        unsafe { &mut *self.accs.0.add(band) }
+    }
+    #[inline(always)]
+    pub fn out(&self, band: usize) -> &mut BandOut {
+        unsafe { &mut *self.outs.0.add(band) }
+    }
+}
+
+/// A slot for the context, written by the main thread between barriers and read by all.
+pub struct Slot(pub std::cell::UnsafeCell<Option<Ctx>>);
+unsafe impl Sync for Slot {}

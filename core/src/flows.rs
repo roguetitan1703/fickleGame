@@ -1,248 +1,384 @@
 //! The flows that run all the time: water over the ground, heat, and water through the air.
+//!
+//! Each function named after a phase works on the rows y0..y1 of one band (see `engine`). It
+//! writes only cells in those rows and reads neighbours only from arrays nobody writes in the
+//! same phase, so the order in which bands run cannot change the result.
 
+use crate::engine::*;
+use crate::rng::{randf, Purpose};
+use crate::shapes::{ramp, share};
 use crate::world::World;
 
-/// Water colder than this is ice or snow. It creeps at 1/25 of the liquid rate and evaporates slowly.
+/// The default freezing line, for observers that have no world at hand. Rules use the setting.
 pub const FREEZE: f32 = -1.0;
 
-/// Depth of frozen water that stays where it fell. Only ice deeper than this creeps downhill.
-const ICE_STAYS: f32 = 0.02;
+/// Directions: left, right, up, down. `OPP[d]` is the direction back.
+const OPP: [usize; 4] = [1, 0, 3, 2];
 
-/// The sea is held at sea level. It is the one place water enters or leaves the world.
-pub fn sea_edge(wd: &mut World) {
-    let (w, h) = (wd.w, wd.h);
-    let sea = wd.dials.sea;
-    let mut flux = 0.0f64;
-    let mut fix = |i: usize, wd: &mut World| {
-        let want = (sea - wd.height[i]).max(0.0);
-        flux += (want - wd.water[i]) as f64;
-        wd.water[i] = want;
-    };
-    for x in 0..w {
-        fix(x, wd);
-        fix((h - 1) * w + x, wd);
+#[inline(always)]
+fn neighbour(c: &Ctx, i: usize, d: usize) -> Option<usize> {
+    let (x, y) = (i % c.w, i / c.w);
+    match d {
+        0 if x > 0 => Some(i - 1),
+        1 if x + 1 < c.w => Some(i + 1),
+        2 if y > 0 => Some(i - c.w),
+        3 if y + 1 < c.h => Some(i + c.w),
+        _ => None,
     }
-    for y in 1..h - 1 {
-        fix(y * w, wd);
-        fix(y * w + w - 1, wd);
-    }
-    // The sea is one level surface. Flow between cells is too slow to keep a whole ocean level by
-    // itself, so any ground clearly below sea level is treated as part of it.
-    // TODO: this also fills a pit dug below sea level far inland. Replace with a real test of
-    // whether the cell is connected to the open sea.
-    for i in 0..w * h {
-        if wd.height[i] < sea - 0.004 {
-            fix(i, wd);
+}
+
+/// How many sub-steps the water needs so that neither levelling nor running overshoots.
+pub fn water_substeps(c: &Ctx) -> u32 {
+    let s = c.s();
+    let k = s.level_spread * c.dt_water / (c.cell_m * c.cell_m);
+    let mob = s.river_speed * c.dt_water / c.cell_m;
+    ((k / 0.25).ceil().max((mob / 1.0).ceil()).max(1.0)) as u32
+}
+
+/// Sub-steps for the wind so that air never moves more than nine tenths of a cell per sub-step.
+pub fn air_substeps(c: &Ctx) -> u32 {
+    let speed = c.wind.0.abs() + c.wind.1.abs();
+    ((speed * c.dt_air / c.cell_m / 0.9).ceil().max(1.0)) as u32
+}
+
+/// The sea is held level by the ocean, through an explicit two-way flow. Dissolved nutrients that
+/// reach the sea settle on the sea floor. On land, water dissolves nutrients and lets them settle.
+pub fn sea_and_soil(c: &Ctx, band: usize, y0: usize, y1: usize) {
+    let s = c.s();
+    let acc = c.acc(band);
+    let dt = c.dt_water;
+    for i in y0 * c.w..y1 * c.w {
+        if c.is_sea(i) {
+            let d = c.diss.r(i);
+            if d > 0.0 {
+                c.mv(acc, F_TO_FLOOR, i, d);
+            }
+            let want = (c.sea - c.height.r(i)).max(0.0);
+            let have = c.water.r(i);
+            if want > have {
+                c.mv(acc, F_SEA_FILL, i, want - have);
+            } else if have > want {
+                c.mv(acc, F_SEA_DRAIN, i, have - want);
+            }
+        } else {
+            let wat = c.water.r(i);
+            if wat > s.leach_depth && c.heat.r(i) > s.freeze {
+                let l = c.nutr.r(i) * share(s.leach, dt);
+                if l > 0.0 {
+                    c.mv(acc, F_LEACH, i, l);
+                }
+            }
+            let d = c.diss.r(i);
+            if d > 0.0 {
+                // Where the water has gone, everything it carried is left behind.
+                let st = if wat <= 1e-6 { d } else { d * share(s.settle_out, dt) };
+                c.mv(acc, F_SETTLE, i, st);
+            }
         }
     }
-    wd.ledger.water_flux += flux;
 }
 
-/// Water runs downhill. Each pair of neighbours moves a quarter of the way toward a level surface,
-/// so the total is conserved exactly and the flow cannot overshoot.
-pub fn water(wd: &mut World) {
-    let (w, h) = (wd.w, wd.h);
-    // Alternate the sweep direction so that flow has no built-in drift.
-    let flip = wd.tick % 2 == 1;
-    for yy in 0..h {
-        let y = if flip { h - 1 - yy } else { yy };
-        for xx in 0..w {
-            let x = if flip { w - 1 - xx } else { xx };
-            let i = y * w + x;
-            if x + 1 < w {
-                exchange(wd, i, i + 1);
+/// Each cell works out how much of its water runs to each lower neighbour: a share of the drop
+/// in the water surface (levelling), never more than the water can travel in the time (running).
+/// Ice and snow move at a small share of that, and only the part above `ice_stays`.
+pub fn run_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
+    let s = c.s();
+    let dt = c.dt_water / c.water_sub as f32;
+    let k = s.level_spread * dt / (c.cell_m * c.cell_m);
+    let mob = (s.river_speed * dt / c.cell_m).min(1.0);
+    for i in y0 * c.w..y1 * c.w {
+        let wa = c.water.r(i);
+        let o = i * 4;
+        if wa <= 0.0 {
+            for d in 0..4 {
+                c.out4.w(o + d, 0.0);
+                c.dout4.w(o + d, 0.0);
             }
-            if y + 1 < h {
-                exchange(wd, i, i + w);
+            continue;
+        }
+        let ha = c.height.r(i) + wa;
+        let frozen = c.heat.r(i) < s.freeze;
+        let (kk, movable) = if frozen { (k * s.ice_creep, (wa - s.ice_stays).max(0.0) * mob * s.ice_creep) } else { (k, wa * mob) };
+        let mut want = [0.0f32; 4];
+        let mut total = 0.0f32;
+        for d in 0..4 {
+            if let Some(j) = neighbour(c, i, d) {
+                let drop = ha - (c.height.r(j) + c.water.r(j));
+                if drop > 0.0 {
+                    want[d] = kk * drop;
+                    total += want[d];
+                }
             }
+        }
+        let allowed = movable * (1.0 - 1e-6);
+        let scale = if total > allowed && total > 0.0 { allowed / total } else { 1.0 };
+        let dis = c.diss.r(i);
+        for d in 0..4 {
+            let f = want[d] * scale;
+            c.out4.w(o + d, f);
+            c.dout4.w(o + d, if f > 0.0 { dis * (f / wa) } else { 0.0 });
         }
     }
 }
 
-#[inline]
-fn exchange(wd: &mut World, a: usize, b: usize) {
-    let wa = wd.water[a];
-    let wb = wd.water[b];
-    if wa <= 0.0 && wb <= 0.0 {
-        return;
+/// Each cell gives what it sends and takes what its neighbours send it.
+pub fn run_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
+    let acc = c.acc(band);
+    for i in y0 * c.w..y1 * c.w {
+        let o = i * 4;
+        let mut wv = c.water.r(i) - (c.out4.r(o) + c.out4.r(o + 1) + c.out4.r(o + 2) + c.out4.r(o + 3));
+        let mut dv = c.diss.r(i) - (c.dout4.r(o) + c.dout4.r(o + 1) + c.dout4.r(o + 2) + c.dout4.r(o + 3));
+        for d in 0..4 {
+            if let Some(j) = neighbour(c, i, d) {
+                let f = c.out4.r(j * 4 + OPP[d]);
+                if f > 0.0 {
+                    wv += f;
+                    c.cross(acc, F_RUN, j, i, f);
+                    let df = c.dout4.r(j * 4 + OPP[d]);
+                    dv += df;
+                    c.cross(acc, F_CARRY, j, i, df);
+                }
+            }
+        }
+        c.water.w(i, wv.max(0.0));
+        c.diss.w(i, dv.max(0.0));
     }
-    let d = (wd.height[a] + wa) - (wd.height[b] + wb);
-    if d > 0.0 {
-        let f = (d * rate(wd.heat[a])).min(movable(wd.heat[a], wa));
-        wd.water[a] = wa - f;
-        wd.water[b] = wb + f;
-    } else if d < 0.0 {
-        let f = (-d * rate(wd.heat[b])).min(movable(wd.heat[b], wb));
-        wd.water[b] = wb - f;
-        wd.water[a] = wa + f;
-    }
-}
-
-/// Share of a height difference that moves in one exchange. Ice creeps at 1/25 of the liquid rate.
-#[inline]
-fn rate(heat: f32) -> f32 {
-    if heat < FREEZE { 0.25 / 25.0 } else { 0.25 }
-}
-
-/// How much of a cell's water can leave it. Liquid can all go. Only the part of ice deeper than
-/// `ICE_STAYS` slides, so thin snow stays put.
-#[inline]
-fn movable(heat: f32, depth: f32) -> f32 {
-    if heat < FREEZE { (depth - ICE_STAYS).max(0.0) } else { depth }
 }
 
 /// Heat settles toward what the sun, the season and the altitude give, and spreads to neighbours.
-/// Water changes temperature more slowly than land.
-pub fn heat(wd: &mut World) {
-    let (w, h) = (wd.w, wd.h);
-    let season = wd.season();
-    wd.scratch.copy_from_slice(&wd.heat);
-    for y in 0..h {
+/// Water changes temperature more slowly than land. The new values go to a spare buffer.
+pub fn heat_spread(c: &Ctx, band: usize, y0: usize, y1: usize) {
+    let s = c.s();
+    let acc = c.acc(band);
+    let dt = c.dt_air;
+    let r = (s.heat_spread * dt / (c.cell_m * c.cell_m)).min(0.2);
+    let (w, h) = (c.w, c.h);
+    for y in y0..y1 {
         for x in 0..w {
             let i = y * w + x;
-            let here = wd.scratch[i];
-            let l = if x > 0 { wd.scratch[i - 1] } else { here };
-            let r = if x + 1 < w { wd.scratch[i + 1] } else { here };
-            let u = if y > 0 { wd.scratch[i - w] } else { here };
-            let d = if y + 1 < h { wd.scratch[i + w] } else { here };
-            let avg = (l + r + u + d) * 0.25;
-            let eq = wd.equilibrium(i, season);
-            let deep = wd.water[i] > 0.02;
-            let settle = if deep { 0.03 } else { 0.08 };
-            // Very hot cells shed heat faster, so fire heat does not linger for seasons.
-            let shed = if here > 60.0 { 0.25 } else { settle };
-            wd.heat[i] = here + (eq - here) * shed + (avg - here) * 0.18;
+            let here = c.heat.r(i);
+            let l = if x > 0 { c.heat.r(i - 1) } else { here };
+            let rr = if x + 1 < w { c.heat.r(i + 1) } else { here };
+            let u = if y > 0 { c.heat.r(i - w) } else { here };
+            let d = if y + 1 < h { c.heat.r(i + w) } else { here };
+            let eq = crate::world::equilibrium(s, c.insolation(i), c.lat.r(i), c.height.r(i) - c.sea, c.season);
+            let deep = c.water.r(i) > s.water_deep;
+            let settle = if here > s.hot_line { s.shed_hot } else if deep { s.settle_water } else { s.settle_land };
+            let relax = (eq - here) * share(settle, dt);
+            let mut v = here + relax + r * ((l + rr + u + d) - 4.0 * here);
+            let a = c.area_of.r(i) as usize;
+            if relax > 0.0 {
+                acc.rec(F_WARM, a, relax);
+            } else {
+                acc.rec(F_COOL, a, -relax);
+            }
+            if c.is_sea(i) {
+                v += (c.sea_t - here) * share(s.sea_mix, dt);
+                acc.sea_sum += here as f64;
+                acc.sea_n += 1.0;
+            }
+            c.tmp2.w(i, v);
         }
     }
 }
 
-/// How much water the air above a cell can carry. Warm air carries more; air forced up over high
-/// ground carries less, which is why rain falls on the windward side of mountains.
-#[inline]
+/// How much water the air above a place can carry, metres. Warm air carries more; air forced up
+/// over high ground carries less, which is why rain falls on the windward side of mountains.
+#[inline(always)]
+pub fn capacity(s: &crate::settings::Settings, heat: f32, above_sea: f32) -> f32 {
+    let t = heat.clamp(s.cap_tmin, s.cap_tmax);
+    ((s.cap_base + s.cap_per_deg * (t - s.cap_tmin)) * (1.0 - above_sea.max(0.0) / s.cap_height)).max(s.cap_min)
+}
+
+/// The same, for observers and the browser.
 pub fn air_capacity(wd: &World, i: usize) -> f32 {
-    let t = wd.heat[i].clamp(-10.0, 45.0);
-    let above = (wd.height[i] - wd.dials.sea).max(0.0);
-    ((0.010 + 0.0009 * (t + 10.0)) * (1.0 - 1.5 * above)).max(0.002)
+    capacity(&wd.set, wd.heat[i], wd.height[i] - wd.dials.sea)
 }
 
-/// Water evaporates into the air, the wind carries it, and it falls where the air can hold no more.
-pub fn air(wd: &mut World) {
-    let (w, h) = (wd.w, wd.h);
-
-    // Wind turns slowly. It is driven by the world's own generator, so it replays exactly.
-    if wd.tick % 60 == 0 {
-        let (mut wx, mut wy) = wd.wind;
-        wx += (wd.rng.f() - 0.5) * 0.16 + (wd.prevailing.0 - wx) * 0.12;
-        wy += (wd.rng.f() - 0.5) * 0.16 + (wd.prevailing.1 - wy) * 0.12;
-        // Keep the total under one cell per step so the transport below stays stable.
-        let total = wx.abs() + wy.abs();
-        if total > 0.85 {
-            wx *= 0.85 / total;
-            wy *= 0.85 / total;
+/// Take the new temperatures, then let water evaporate into the air.
+pub fn evaporate(c: &Ctx, band: usize, y0: usize, y1: usize) {
+    let s = c.s();
+    let acc = c.acc(band);
+    let dt = c.dt_air;
+    for i in y0 * c.w..y1 * c.w {
+        c.heat.w(i, c.tmp2.r(i));
+        let t = c.heat.r(i);
+        let room = (capacity(s, t, c.height.r(i) - c.sea) - c.vapor.r(i)).max(0.0);
+        if room <= 0.0 {
+            continue;
         }
-        if total < 0.25 {
-            wx += 0.1;
-        }
-        wd.wind = (wx, wy);
-    }
-    let (wx, wy) = wd.wind;
-    let (ax, ay) = (wx.abs(), wy.abs());
-
-    // Evaporation.
-    for i in 0..w * h {
-        let t = wd.heat[i];
-        if t < FREEZE && wd.water[i] > 0.0 {
-            // Ice returns to the air: 1/6 of the open-water rate, with the temperature term floored
-            // at 1 degree, scaled by the sun the cell gets.
-            let room = (air_capacity(wd, i) - wd.vapor[i]).max(0.0);
-            let e = (0.00045 * 1.0 / 20.0 / 6.0 * wd.insolation(i)).min(wd.water[i]).min(room);
-            wd.water[i] -= e;
-            wd.vapor[i] += e;
+        let sea = c.is_sea(i);
+        let wat = c.water.r(i);
+        if t < s.freeze {
+            if wat > 0.0 {
+                // Ice returns to the air slowly, more where the sun is strong.
+                let e = (s.evap_ice * c.insolation(i) * dt).min(room);
+                if sea {
+                    c.mv(acc, F_EVAP_SEA, i, e);
+                } else {
+                    let e = e.min(wat);
+                    c.mv(acc, F_EVAP_ICE, i, e);
+                }
+            }
             continue;
         }
         if t <= 0.0 {
             continue;
         }
-        let room = (air_capacity(wd, i) - wd.vapor[i]).max(0.0);
-        if room <= 0.0 {
-            continue;
-        }
-        if wd.water[i] > 0.0 && t > FREEZE {
-            let e = (0.00045 * t / 20.0).min(wd.water[i]).min(room);
-            wd.water[i] -= e;
-            wd.vapor[i] += e;
-        } else if wd.moist[i] > 0.02 {
-            let hold = crate::world::MATERIALS[wd.mat[i] as usize].hold;
-            // Plants pull water up and breathe it out, so planted ground dries faster.
-            let leaf = 1.0 + wd.bio[i].min(1.0);
-            let e = (0.00030 * leaf * wd.moist[i] * t / 20.0).min(wd.moist[i] * hold).min(room);
-            wd.moist[i] -= e / hold;
-            wd.vapor[i] += e;
+        if wat > 0.0 {
+            let e = (s.evap_water * t * dt).min(room);
+            if sea {
+                // What the sun lifts off the sea comes out of the ocean.
+                c.mv(acc, F_EVAP_SEA, i, e);
+            } else {
+                c.mv(acc, F_EVAP_FRESH, i, e.min(wat));
+            }
+        } else {
+            let m = c.moist.r(i);
+            if m > s.soil_dry_line {
+                let hold = c.hold(i);
+                // Plants pull water up and breathe it out, so planted ground dries faster.
+                let leaf = 1.0 + (c.bio.r(i) / s.leaf_mass).min(1.0);
+                let e = (s.evap_soil * leaf * m * t * dt).min(m * hold).min(room);
+                c.mv(acc, F_EVAP_SOIL, i, e);
+            }
         }
     }
+}
 
-    // Transport by wind. Each cell hands a share to its downwind neighbours, so the total is conserved.
-    wd.scratch.copy_from_slice(&wd.vapor);
+/// The wind carries water in the air one sub-step: each cell keeps what does not leave and takes
+/// a share from its upwind neighbours. Air from beyond the map edge carries `edge_vapour`.
+pub fn blow(c: &Ctx, band: usize, y0: usize, y1: usize, _sub: usize) {
+    let s = c.s();
+    let acc = c.acc(band);
+    let dt = c.dt_air / c.air_sub as f32;
+    let (wx, wy) = c.wind;
+    let ax = wx.abs() * dt / c.cell_m;
+    let ay = wy.abs() * dt / c.cell_m;
     let sx: isize = if wx >= 0.0 { -1 } else { 1 };
     let sy: isize = if wy >= 0.0 { -1 } else { 1 };
-    let mut flux = 0.0f64;
-    for y in 0..h {
+    let (w, h) = (c.w as isize, c.h as isize);
+    let edge = s.edge_vapour;
+    for y in y0 as isize..y1 as isize {
         for x in 0..w {
-            let i = y * w + x;
-            let here = wd.scratch[i];
-            let ux = x as isize + sx;
-            let uy = y as isize + sy;
-            // Air arriving from outside the map carries sea air.
-            let from_x = if ux >= 0 && (ux as usize) < w { wd.scratch[y * w + ux as usize] } else { flux += (0.012 * ax) as f64; 0.012 };
-            let from_y = if uy >= 0 && (uy as usize) < h { wd.scratch[uy as usize * w + x] } else { flux += (0.012 * ay) as f64; 0.012 };
+            let i = (y * w + x) as usize;
+            let here = c.vapor.r(i);
+            let a = c.area_of.r(i) as usize;
+            let (ux, uy) = (x + sx, y + sy);
+            let from_x = if ux >= 0 && ux < w {
+                let j = (y * w + ux) as usize;
+                let v = c.vapor.r(j);
+                c.cross(acc, F_WIND, j, i, v * ax);
+                v
+            } else {
+                acc.pool[W_EDGE] -= (edge * ax) as f64;
+                acc.rec(F_EDGE_IN, a, edge * ax);
+                edge
+            };
+            let from_y = if uy >= 0 && uy < h {
+                let j = (uy * w + x) as usize;
+                let v = c.vapor.r(j);
+                c.cross(acc, F_WIND, j, i, v * ay);
+                v
+            } else {
+                acc.pool[W_EDGE] -= (edge * ay) as f64;
+                acc.rec(F_EDGE_IN, a, edge * ay);
+                edge
+            };
             // Air leaving the map takes its water with it.
-            let dx = x as isize - sx;
-            let dy = y as isize - sy;
-            if dx < 0 || dx as usize >= w {
-                flux -= (here * ax) as f64;
+            let (dx, dy) = (x - sx, y - sy);
+            if dx < 0 || dx >= w {
+                acc.pool[W_EDGE] += (here * ax) as f64;
+                acc.rec(F_EDGE_OUT, a, here * ax);
             }
-            if dy < 0 || dy as usize >= h {
-                flux -= (here * ay) as f64;
+            if dy < 0 || dy >= h {
+                acc.pool[W_EDGE] += (here * ay) as f64;
+                acc.rec(F_EDGE_OUT, a, here * ay);
             }
-            wd.vapor[i] = here * (1.0 - ax - ay) + from_x * ax + from_y * ay;
+            c.tmp.w(i, here * (1.0 - ax - ay) + from_x * ax + from_y * ay);
         }
     }
-    wd.ledger.water_flux += flux;
+}
 
-    // Rain and snow.
-    for i in 0..w * h {
-        wd.rain[i] *= 0.9;
-        let cap = air_capacity(wd, i);
-        let v = wd.vapor[i];
-        // Air that is forced over its limit drops the excess quickly: this is rain on the windward
-        // side of high ground. Humid air below its limit still rains a little as it travels, so
-        // rain thins out with distance from the sea.
+/// Take the carried air, then rain and snow: air forced over its limit drops the excess quickly
+/// (rain on the windward side of high ground); humid air below its limit drizzles as it travels,
+/// so rain thins out with distance from the sea.
+pub fn rain(c: &Ctx, band: usize, y0: usize, y1: usize) {
+    let s = c.s();
+    let acc = c.acc(band);
+    let dt = c.dt_air / c.air_sub as f32;
+    let forget = share(s.rain_memory, dt);
+    for i in y0 * c.w..y1 * c.w {
+        c.vapor.w(i, c.tmp.r(i));
+        let cap = capacity(s, c.heat.r(i), c.height.r(i) - c.sea);
+        let v = c.vapor.r(i);
         let humid = v / cap;
         let mut fall = 0.0;
         if humid > 1.0 {
-            fall += (v - cap) * 0.35;
+            fall += (v - cap) * share(s.rain_over, dt);
         }
-        if humid > 0.3 {
-            fall += v * 0.004 * ((humid - 0.3) / 0.7).min(1.0);
+        if humid > s.rain_humid {
+            fall += v * share(s.rain_drizzle, dt) * ramp(humid, s.rain_humid, 1.0);
         }
         if fall > 0.0 {
-            wd.vapor[i] = v - fall;
-            wd.water[i] += fall;
-            wd.rain[i] += fall;
+            c.mv(acc, if c.is_sea(i) { F_RAIN_SEA } else { F_RAIN_LAND }, i, fall);
+        }
+        let r = c.rain.r(i);
+        c.rain.w(i, r + (fall / dt - r) * forget);
+    }
+}
+
+/// The wind turns every so often, toward the prevailing wind with a random push.
+pub fn turn_wind(wd: &mut World) {
+    let s = &wd.set;
+    if wd.tick % wd.steps_for_days(s.wind_turn as f64) != 0 {
+        return;
+    }
+    let (mut wx, mut wy) = wd.wind;
+    let r0 = randf(wd.seed, Purpose::Wind, 0, wd.tick, 0);
+    let r1 = randf(wd.seed, Purpose::Wind, 0, wd.tick, 1);
+    wx += (r0 - 0.5) * s.wind_jitter + (wd.prevailing.0 - wx) * s.wind_pull;
+    wy += (r1 - 0.5) * s.wind_jitter + (wd.prevailing.1 - wy) * s.wind_pull;
+    let total = wx.abs() + wy.abs();
+    if total > s.wind_max {
+        wx *= s.wind_max / total;
+        wy *= s.wind_max / total;
+    }
+    if total < s.wind_min {
+        wx += 0.4 * s.wind_min;
+    }
+    wd.wind = (wx, wy);
+}
+
+/// Storms throw lightning. A strike is nothing but a spike of heat; whether it starts a fire
+/// depends on fuel, dryness and oxygen, like any other heat.
+pub fn lightning(wd: &mut World, dt: f32) {
+    let n = wd.w * wd.h;
+    let km2 = n as f64 * wd.book.cell_area / 1e6;
+    let p = (wd.set.lightning as f64 * km2 * dt as f64) as f32;
+    if randf(wd.seed, Purpose::Lightning, 0, wd.tick, 0) >= p {
+        return;
+    }
+    let i = (crate::rng::rand(wd.seed, Purpose::Lightning, 0, wd.tick, 1) % n as u64) as usize;
+    if wd.vapor[i] > wd.set.storm_humid * air_capacity(wd, i) && wd.water[i] < wd.set.storm_dry {
+        wd.heat[i] += wd.set.strike_heat;
+        if let Some(budget) = crate::plants::ignition(wd, i) {
+            crate::plants::light(wd, i, budget);
         }
     }
+}
 
-    // Storms throw lightning. A strike is nothing but a spike of heat; whether it starts a fire
-    // depends on fuel, dryness and oxygen, like any other heat.
-    if wd.rng.f() < 0.02 {
-        let i = wd.rng.below(w * h);
-        // Storms need some water in the air. Whether a strike starts a fire is decided by the
-        // fuel it lands on, like any other heat.
-        if wd.vapor[i] > 0.3 * air_capacity(wd, i) && wd.water[i] < 0.004 {
-            wd.heat[i] += 450.0;
-            if let Some(budget) = crate::plants::ignition(wd, i) {
-                crate::plants::light(wd, i, budget);
-            }
-        }
+/// The open ocean's temperature follows the map's sea cells slowly.
+pub fn follow_sea(wd: &mut World, dt: f32) {
+    let (mut sum, mut n) = (0.0f64, 0.0f64);
+    for a in wd.book.accs.iter_mut() {
+        sum += a.sea_sum;
+        n += a.sea_n;
+        a.sea_sum = 0.0;
+        a.sea_n = 0.0;
+    }
+    if n > 0.0 {
+        let mean = (sum / n) as f32;
+        wd.sea_t += (mean - wd.sea_t) * share(1.0 / wd.set.sea_heat_memory, dt);
     }
 }

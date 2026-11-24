@@ -1,11 +1,11 @@
 //! The observatory. Samples a world four times a year, whole map and by area, notes events, and
 //! points out loops, drifts and odd patterns. Read-only: nothing here changes the simulation.
 
-use crate::observe::{self, Stats};
+use crate::observe::{self, Stats, SNOW_SEEN, WATER_CELL, WET_CELL};
 use crate::plants::HEIGHT;
 use crate::world::World;
 
-/// Days between samples. Samples fall on day 0, 90, 180 and 270 of each year (spring, summer, autumn, winter);
+/// Days between samples (the recorder converts to steps). Samples fall on day 0, 90, 180 and 270 of each year (spring, summer, autumn, winter);
 /// day 90 is the warmest and day 270 the coldest. The sample is taken before that day's step.
 pub const SAMPLE_EVERY: u64 = 90;
 pub const SAMPLE_AT: u64 = 0;
@@ -43,7 +43,7 @@ pub struct Metrics {
     pub fires: f64,
     pub rain: f64,
     pub vapor: f64,
-    /// Depth of frozen standing water summed over cells that are not sea.
+    /// Frozen standing water on cells that are not sea, km3.
     pub land_ice_volume: f64,
 }
 
@@ -132,6 +132,9 @@ fn measure(wd: &World, r: (usize, usize, usize, usize)) -> (Metrics, u64) {
     let (mut n, mut land) = (0.0f64, 0.0f64);
     let (mut heat, mut moist, mut nutr, mut planted, mut tall) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
     let mut fsum = 0u64;
+    // Cubic kilometres per metre of water on one cell; megatonnes per kg/m2 on one cell.
+    let km3 = wd.book.cell_area / 1e9;
+    let mt = wd.book.cell_area / 1e9;
     for y in y0..y1 {
         for x in x0..x1 {
             let i = y * wd.w + x;
@@ -141,19 +144,21 @@ fn measure(wd: &World, r: (usize, usize, usize, usize)) -> (Metrics, u64) {
             m.heat_min = m.heat_min.min(t);
             m.heat_max = m.heat_max.max(t);
             let wat = wd.water[i];
-            if wat > 0.0015 && wd.heat[i] < crate::flows::FREEZE {
+            let frozen = wd.heat[i] < wd.set.freeze;
+            let sea_cell = wd.is_sea(i);
+            if wat > SNOW_SEEN && frozen {
                 m.ice += 1.0;
             }
-            if wat > 0.0 && wd.heat[i] < crate::flows::FREEZE && wd.height[i] >= sea - 0.004 {
-                m.land_ice_volume += wat as f64;
+            if wat > 0.0 && frozen && !sea_cell {
+                m.land_ice_volume += wat as f64 * km3;
             }
-            if wat > 0.004 && wd.heat[i] >= crate::flows::FREEZE && wd.height[i] + wat > sea + 0.01 {
+            if wat > WATER_CELL && !frozen && !sea_cell && wd.height[i] > sea {
                 m.fresh += 1.0;
             }
-            if wd.height[i] < sea - 0.004 {
+            if sea_cell {
                 m.sea += 1.0;
             }
-            if wat < 0.006 {
+            if wat < WET_CELL {
                 land += 1.0;
                 moist += wd.moist[i] as f64;
                 nutr += wd.nutr[i] as f64;
@@ -165,7 +170,7 @@ fn measure(wd: &World, r: (usize, usize, usize, usize)) -> (Metrics, u64) {
                     }
                 }
             }
-            m.mass += wd.bio[i] as f64;
+            m.mass += wd.bio[i] as f64 * mt;
             if wd.burn[i] > 0.0 {
                 m.burning += 1.0;
             }
@@ -203,11 +208,15 @@ impl Recorder {
 
     /// Run the world forward, sampling on the way.
     pub fn advance(&mut self, wd: &mut World, ticks: u64) {
-        for _ in 0..ticks {
-            if wd.tick % SAMPLE_EVERY == SAMPLE_AT {
+        let every = wd.steps_for_days(SAMPLE_EVERY as f64);
+        let mut left = ticks;
+        while left > 0 {
+            if wd.tick % every == SAMPLE_AT {
                 self.sample(wd);
             }
-            wd.step();
+            let k = (every - wd.tick % every).min(left);
+            wd.run(k);
+            left -= k;
         }
     }
 
@@ -636,7 +645,7 @@ fn bands(label: &str, sn: &Snapshot) -> Finding {
             let i = y * w + x;
             let d = x.min(y).min(w - 1 - x).min(h - 1 - y);
             let b = dist_bands.iter().position(|r| d >= r.0 && d <= r.1).unwrap();
-            let ice = if sn.water[i] > 0.0015 && sn.heat[i] < crate::flows::FREEZE { 1.0 } else { 0.0 };
+            let ice = if sn.water[i] > SNOW_SEEN && sn.heat[i] < crate::flows::FREEZE { 1.0 } else { 0.0 };
             d_ice[b] += ice;
             d_heat[b] += sn.heat[i] as f64;
             d_n[b] += 1.0;

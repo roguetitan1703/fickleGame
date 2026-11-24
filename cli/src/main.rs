@@ -5,7 +5,8 @@ use fickle_core::gen::{new_world, Options};
 use fickle_core::observe::{self, Stats};
 use fickle_core::render::{self, Lens};
 use fickle_core::telemetry::{self, Recorder, NAMES, SEASONS};
-use fickle_core::world::YEAR;
+use fickle_core::settings::{self, Settings};
+use fickle_core::world::YEAR_DAYS as YEAR;
 use fickle_core::{Dials, World};
 use std::io::Write;
 
@@ -32,8 +33,41 @@ fn line(s: &Stats) -> String {
     )
 }
 
-fn dials(args: &[String]) -> Dials {
-    let d = Dials::default();
+/// Settings from `--set name=value` (repeatable) and `--threads N`.
+fn settings_of(args: &[String]) -> Settings {
+    let mut st = Settings::default();
+    let mut pairs = Vec::new();
+    for (k, a) in args.iter().enumerate() {
+        if a == "--set" {
+            if let Some(v) = args.get(k + 1) {
+                pairs.push(v.clone());
+            }
+        }
+    }
+    if let Some(t) = args.iter().position(|a| a == "--threads").and_then(|i| args.get(i + 1)) {
+        pairs.push(format!("threads={}", t));
+    }
+    if let Err(e) = st.apply(&pairs) {
+        eprintln!("{}", e);
+        std::process::exit(2);
+    }
+    st
+}
+
+/// The world options every command shares: `--cells W` (map width in cells at the reference
+/// extent; height follows), `--dt DAYS`, `--set`, `--threads` and the dial flags.
+fn base(args: &[String]) -> Options {
+    let set = settings_of(args);
+    let o = Options { dials: dials(args, &set), set, ..Options::default() };
+    let o = match args.iter().position(|a| a == "--cells").and_then(|i| args.get(i + 1)).and_then(|v| v.parse::<usize>().ok()) {
+        Some(w) => o.sized(w),
+        None => o,
+    };
+    Options { dt_days: arg(args, "--dt", 1.0f32), ..o }
+}
+
+fn dials(args: &[String], set: &Settings) -> Dials {
+    let d = Dials::from_settings(set);
     Dials { sun: arg(args, "--sun", d.sun), radiation: arg(args, "--radiation", d.radiation), oxygen: arg(args, "--oxygen", d.oxygen), sea: arg(args, "--sea", d.sea), tilt: arg(args, "--tilt", d.tilt) }
 }
 
@@ -43,12 +77,12 @@ fn run(args: &[String]) {
     let every: u64 = arg(args, "--every", 10);
     let out: String = arg(args, "--out", String::new());
     let t0 = std::time::Instant::now();
-    let mut wd = new_world(Options { seed, dials: dials(args), bare: args.iter().any(|a| a == "--bare"), ..Options::default() });
+    let mut wd = new_world(Options { seed, bare: args.iter().any(|a| a == "--bare"), ..base(args) });
     println!("seed {} made in {:.2}s", seed, t0.elapsed().as_secs_f32());
     println!("{}", line(&observe::stats(&mut wd)));
     let t1 = std::time::Instant::now();
     for y in 1..=years {
-        wd.run(YEAR);
+        wd.run(wd.steps_per_year());
         if y % every == 0 || y == years {
             println!("{}", line(&observe::stats(&mut wd)));
         }
@@ -96,9 +130,9 @@ fn check(args: &[String]) {
     let mut tops: Vec<String> = Vec::new();
     for k in 0..worlds {
         let seed = 1000 + k * 7919;
-        let mut wd = new_world(Options { seed, ..Options::default() });
+        let mut wd = new_world(Options { seed, ..base(args) });
         let start = observe::stats(&mut wd);
-        wd.run(years * YEAR);
+        wd.run(years * wd.steps_per_year());
         let s = observe::stats(&mut wd);
         score(&mut bars, 0, s.fresh >= 60);
         score(&mut bars, 1, s.dry > 0.04 && s.wet > 0.04);
@@ -106,15 +140,16 @@ fn check(args: &[String]) {
         score(&mut bars, 3, s.planted > 0.45 && (s.planted - start.planted).abs() < 0.5);
         score(&mut bars, 4, s.new_kinds >= 5);
         score(&mut bars, 5, s.burnt > 20 && (s.burning as f32) < 0.02 * (wd.w * wd.h) as f32);
-        score(&mut bars, 7, s.water_err.abs() < 0.005 && s.nutr_err.abs() < 0.005);
+        score(&mut bars, 7, s.water_err.abs() < 1e-4 && s.nutr_err.abs() < 1e-4);
         tops.push(s.regions.iter().take(3).map(|r| r.0.clone()).collect::<Vec<_>>().join(" / "));
 
         // Replay.
         if k < 3 {
-            let mut a = new_world(Options { seed, ..Options::default() });
-            let mut b = new_world(Options { seed, ..Options::default() });
-            a.run(3 * YEAR);
-            b.run(3 * YEAR);
+            let mut a = new_world(Options { seed, ..base(args) });
+            let mut b = new_world(Options { seed, ..base(args) });
+            let n = 3 * a.steps_per_year();
+            a.run(n);
+            b.run(n);
             score(&mut bars, 8, observe::fingerprint(&a) == observe::fingerprint(&b));
         }
         // Burn a patch and watch what comes back.
@@ -125,8 +160,10 @@ fn check(args: &[String]) {
         }
         // The same world with thin air.
         if k < 3 {
-            let mut thin = new_world(Options { seed, dials: Dials { oxygen: 0.12, ..Dials::default() }, ..Options::default() });
-            thin.run(20 * YEAR);
+            let b = base(args);
+            let mut thin = new_world(Options { seed, dials: Dials { oxygen: 0.12, ..b.dials.clone() }, ..b });
+            let n = 20 * thin.steps_per_year();
+            thin.run(n);
             score(&mut bars, 9, thin.ledger.burnt == 0);
         }
         eprint!(".");
@@ -178,7 +215,7 @@ fn regrowth(wd: &mut World) -> (u32, u32) {
     let cells = ((2 * r + 1) * (2 * r + 1)) as f32;
     let (mut short_at, mut tall_at) = (0u32, 0u32);
     for year in 1..=120u32 {
-        wd.run(YEAR);
+        wd.run(wd.steps_per_year());
         let (mut any, mut tall) = (0f32, 0f32);
         for y in cy - r..=cy + r {
             for x in cx - r..=cx + r {
@@ -213,14 +250,15 @@ fn observe_cmd(args: &[String]) {
     let years: u64 = arg(args, "--years", 50);
     let out: String = arg(args, "--out", format!("out/obs-{}", seed));
     std::fs::create_dir_all(&out).unwrap();
-    let mut wd = new_world(Options { seed, dials: dials(args), bare: args.iter().any(|a| a == "--bare"), ..Options::default() });
+    let mut wd = new_world(Options { seed, bare: args.iter().any(|a| a == "--bare"), ..base(args) });
+    let spy = wd.steps_per_year();
     let mut rec = Recorder::new(&wd);
     let t0 = std::time::Instant::now();
-    let last = years.saturating_sub(1) * YEAR;
+    let last = years.saturating_sub(1) * spy;
     rec.advance(&mut wd, last);
     let mut pics = Vec::new();
     for (si, nm) in SEASONS.iter().enumerate() {
-        let want = last + telemetry::SAMPLE_AT + si as u64 * telemetry::SAMPLE_EVERY;
+        let want = last + telemetry::SAMPLE_AT + si as u64 * spy / 4;
         let now = wd.tick;
         rec.advance(&mut wd, want - now);
         for (lens, ln) in [(Lens::Natural, "natural"), (Lens::Heat, "heat")] {
@@ -229,7 +267,7 @@ fn observe_cmd(args: &[String]) {
             pics.push(p);
         }
     }
-    let rest = years * YEAR - wd.tick;
+    let rest = years * spy - wd.tick;
     rec.advance(&mut wd, rest);
     rec.finish(&wd);
     // Convert pictures to png at twice the saved size.
@@ -332,10 +370,11 @@ struct CaseResult {
     nonfinite: usize,
 }
 
-fn run_case(seed: u64, years: u64, d: Dials) -> CaseResult {
-    let mut wd = new_world(Options { seed, dials: d, ..Options::default() });
+fn run_case(seed: u64, years: u64, d: Dials, args: &[String]) -> CaseResult {
+    let mut wd = new_world(Options { seed, dials: d, ..base(args) });
     let mut rec = Recorder::new(&wd);
-    rec.advance(&mut wd, years * YEAR);
+    let n = years * wd.steps_per_year();
+    rec.advance(&mut wd, n);
     rec.finish(&wd);
     let st = rec.final_stats.clone().unwrap();
     let ly = |k: usize| *rec.yearly_mean(k).last().unwrap_or(&0.0);
@@ -365,7 +404,7 @@ fn run_case(seed: u64, years: u64, d: Dials) -> CaseResult {
 fn dials_cmd(args: &[String]) {
     let seed: u64 = arg(args, "--seed", 21);
     let years: u64 = arg(args, "--years", 40);
-    let b = Dials::default();
+    let b = base(args).dials;
     let mk = |sun: Option<f32>, rad: Option<f32>, oxy: Option<f32>, sea: Option<f32>, tilt: Option<f32>| Dials {
         sun: sun.unwrap_or(b.sun),
         radiation: rad.unwrap_or(b.radiation),
@@ -381,16 +420,16 @@ fn dials_cmd(args: &[String]) {
         ("3 radiation 2.0", mk(n, Some(2.0), n, n, n)),
         ("4 oxygen 0.0", mk(n, n, Some(0.0), n, n)),
         ("5 oxygen 0.40", mk(n, n, Some(0.40), n, n)),
-        ("6 sea 0.25", mk(n, n, n, Some(0.25), n)),
-        ("7 sea 0.60", mk(n, n, n, Some(0.60), n)),
+        ("6 sea 750 m", mk(n, n, n, Some(750.0), n)),
+        ("7 sea 1800 m", mk(n, n, n, Some(1800.0), n)),
         ("8 tilt 0", mk(n, n, n, n, Some(0.0))),
         ("9 tilt 2", mk(n, n, n, n, Some(2.0))),
         ("10 sun 1.6 oxy 0.40", mk(Some(1.6), n, Some(0.40), n, n)),
         ("11 sun 0.5 tilt 2", mk(Some(0.5), n, n, n, Some(2.0))),
-        ("12 sun 1.6 sea 0.60", mk(Some(1.6), n, n, Some(0.60), n)),
+        ("12 sun 1.6 sea 1800 m", mk(Some(1.6), n, n, Some(1800.0), n)),
         ("13 rad 2.0 sun 1.6", mk(Some(1.6), Some(2.0), n, n, n)),
         ("14 oxy 0.0 sun 1.6", mk(Some(1.6), n, Some(0.0), n, n)),
-        ("15 sea 0.25 sun 0.5", mk(Some(0.5), n, n, Some(0.25), n)),
+        ("15 sea 750 m sun 0.5", mk(Some(0.5), n, n, Some(750.0), n)),
     ]
     .into_iter()
     .map(|(nm, d)| Case { name: nm.to_string(), d })
@@ -405,7 +444,7 @@ fn dials_cmd(args: &[String]) {
                 if k >= cases.len() {
                     break;
                 }
-                let r = run_case(seed, years, cases[k].d.clone());
+                let r = run_case(seed, years, cases[k].d.clone(), args);
                 eprintln!("done: {}", cases[k].name);
                 results.lock().unwrap()[k] = Some(r);
             });
@@ -458,12 +497,12 @@ fn dials_cmd(args: &[String]) {
     say("5 oxygen 0.40: tall share lower", c.tall < b0.tall, format!("{:.3} vs {:.3}", c.tall, b0.tall));
     // 6
     let c = &r[6];
-    say("6 sea 0.25: land share higher by at least 15 points", c.land >= b0.land + 0.15, format!("{:.3} vs baseline {:.3}", c.land, b0.land));
-    say("6 sea 0.25: dry share higher", c.dry > b0.dry, format!("{:.3} vs {:.3}", c.dry, b0.dry));
+    say("6 sea 750 m: land share higher by at least 15 points", c.land >= b0.land + 0.15, format!("{:.3} vs baseline {:.3}", c.land, b0.land));
+    say("6 sea 750 m: dry share higher", c.dry > b0.dry, format!("{:.3} vs {:.3}", c.dry, b0.dry));
     // 7
     let c = &r[7];
-    say("7 sea 0.60: land share lower by at least 15 points", c.land <= b0.land - 0.15, format!("{:.3} vs baseline {:.3}", c.land, b0.land));
-    say("7 sea 0.60: wet share higher", c.wet > b0.wet, format!("{:.3} vs {:.3}", c.wet, b0.wet));
+    say("7 sea 1800 m: land share lower by at least 15 points", c.land <= b0.land - 0.15, format!("{:.3} vs baseline {:.3}", c.land, b0.land));
+    say("7 sea 1800 m: wet share higher", c.wet > b0.wet, format!("{:.3} vs {:.3}", c.wet, b0.wet));
     // 8
     let c = &r[8];
     say("8 tilt 0: yearly heat swing under 1 degree", c.swing < 1.0, format!("{:.2} vs 1", c.swing));
@@ -484,7 +523,7 @@ fn dials_cmd(args: &[String]) {
     say("11 sun 0.5 + tilt 2: winter ice the highest of all cases", mi == 11, format!("{:.0} vs highest overall {:.0} ({})", c.w_ice, mv, cases[mi].name));
     say("11 sun 0.5 + tilt 2: planted share lower than case 1", c.planted < r[1].planted, format!("{:.3} vs {:.3}", c.planted, r[1].planted));
     // 12
-    say("12 sun 1.6 + sea 0.60: dry share lower than case 2", r[12].dry < r[2].dry, format!("{:.3} vs {:.3}", r[12].dry, r[2].dry));
+    say("12 sun 1.6 + sea 1800 m: dry share lower than case 2", r[12].dry < r[2].dry, format!("{:.3} vs {:.3}", r[12].dry, r[2].dry));
     // 13
     let c = &r[13];
     say("13 rad 2.0 + sun 1.6: new kinds at least 5x baseline", c.new_kinds as f64 >= 5.0 * b0.new_kinds as f64, format!("{} vs baseline {}", c.new_kinds, b0.new_kinds));
@@ -494,12 +533,12 @@ fn dials_cmd(args: &[String]) {
     say("14 oxy 0.0 + sun 1.6: fires exactly 0", r[14].fires_total == 0.0, format!("{:.0} vs 0", r[14].fires_total));
     say("14 oxy 0.0 + sun 1.6: tall share higher than case 2", r[14].tall > r[2].tall, format!("{:.3} vs {:.3}", r[14].tall, r[2].tall));
     // 15
-    say("15 sea 0.25 + sun 0.5: winter ice higher than case 1", r[15].w_ice > r[1].w_ice, format!("{:.0} vs {:.0}", r[15].w_ice, r[1].w_ice));
-    say("15 sea 0.25 + sun 0.5: dry share higher than case 1", r[15].dry > r[1].dry, format!("{:.3} vs {:.3}", r[15].dry, r[1].dry));
+    say("15 sea 750 m + sun 0.5: winter ice higher than case 1", r[15].w_ice > r[1].w_ice, format!("{:.0} vs {:.0}", r[15].w_ice, r[1].w_ice));
+    say("15 sea 750 m + sun 0.5: dry share higher than case 1", r[15].dry > r[1].dry, format!("{:.3} vs {:.3}", r[15].dry, r[1].dry));
     // Every case.
     for (c, x) in cases.iter().zip(r.iter()) {
         say(&format!("{}: no NaN or infinite value", c.name), x.nonfinite == 0, format!("{} found", x.nonfinite));
-        say(&format!("{}: books error under 0.5%", c.name), x.books < 0.005, format!("{:.4}%", x.books * 100.0));
+        say(&format!("{}: books error under 0.01%", c.name), x.books < 1e-4, format!("{:.4}%", x.books * 100.0));
     }
     println!("\n{} MISMATCH lines", mism);
 }
