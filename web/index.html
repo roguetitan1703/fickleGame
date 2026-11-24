@@ -1536,7 +1536,7 @@ function drawCreatures(v,c,z,A){
       if(a[o]===CR.card){c.strokeStyle=CSS[UI.go];c.lineWidth=2*S.P;c.strokeRect(S.ox+(ax-s.ax-1)*sc,S.oy+(ay-s.ay-1)*sc,(s.w+2)*sc,(s.h+2)*sc)}
     }else{
       const g=a[o+7],ch_=g<0.35?(PX.x?'x':'w'):g<0.65?'F':(PX.Z?'Z':'Y'),n=a[o+6]>0.5?2:1;
-      const px=Math.floor(x*A),py=Math.floor(y*A);c.fillStyle=CSS[ch_];c.fillRect(S.ox+px*sc,S.oy+py*sc,n*sc,n*sc);
+      const px=Math.floor(x*A),py=Math.floor(y*A);c.fillStyle=CSS["#"]||"#121016";c.fillRect(S.ox+px*sc+sc,S.oy+py*sc+sc,n*sc,n*sc);c.fillStyle=CSS[ch_];c.fillRect(S.ox+px*sc,S.oy+py*sc,n*sc,n*sc);
       if(a[o]===CR.card){c.strokeStyle=CSS[UI.go];c.lineWidth=S.P;c.strokeRect(S.ox+(px-1)*sc,S.oy+(py-1)*sc,(n+2)*sc,(n+2)*sc)}
     }
   }

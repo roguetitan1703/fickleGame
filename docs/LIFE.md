@@ -189,3 +189,53 @@ Level for this stage (minds come later, see DESIGN.md):
 5. **Arms-race check:** with hunters present, prey speed or armour rises; remove the hunters and it
    falls again.
 6. **No-cheating check:** no rule anywhere reads the name of a shape or a habit.
+
+## Animals, first slice as built (November 2026)
+
+A thin first slice on the engine: individuals that live hour by hour, two starting stocks that
+differ only in their numbers, the books carrying everything they eat, drink, drop and leave
+behind, and an observer that names them and keeps a chronicle. Code: `core/src/animals.rs`
+(rules), `core/src/chronicle.rs` (observer: names, sentences, cards), `cli/src/creatures.rs`
+(`fickle creatures` trace and `fickle creatures-check`), exports at the end of `web/src/lib.rs`,
+page functions in the "animals" block of `web/index.html`.
+
+**A creature** is an id, a position in metres (not snapped to cells), birth hour, sex, mother,
+father, its mother's founding line, mass, an energy store (MJ), a water store (kg), nutrients
+held (kg), tiredness, chill or heat stress, wounds, what it is doing and why, a heading, a
+pregnancy (with the father's genes) and twenty genes:
+
+| Gene | Range | Benefit | Cost |
+|---|---|---|---|
+| adult mass | 1-5000 kg | slower energy use per kg, range, strength, fewer losses to cold | more food in total, slower growth and breeding |
+| leg length | 0-1 | walking and running speed, wading depth | upkeep |
+| gut | 0 plants .. 1 flesh | food value is (1-gut)^2 for plants and gut^2 for flesh | a mixed gut does both poorly |
+| bite | 0-1 | strength in a fight | upkeep |
+| coat thickness | 0-1 | lowers the cold it feels and how much | lowers the heat it can bear |
+| eye range | 0-1 | 300-3000 m by day | upkeep |
+| nose range | 0-1 | 100-1500 m day and night | upkeep |
+| young per birth | 1-8 | more young | the mother pays for each |
+| size at birth | 0.01-0.3 of adult | young start larger | the mother pays for each kilogram |
+| nine behaviour weights | 0-3 | hunger, thirst, tiredness, fear, urge to breed, near others like itself, near kin, boldness toward smaller bodies, liking for cover | each pulls its choices one way |
+| active by night | 0-1 | which hours it is awake; night eyes | cold nights |
+| coat colour | 0 pale .. 1 dark | a dark coat warms in sun | and overheats in heat |
+
+A child takes each gene from one parent with a copying error of `gene_sd` times the plants'
+copying-error setting (and radiation), mass by ratio.
+
+**Scale.** Each creature stands for `stand_for` (default 20,000) real animals of its body: its
+life, genes and choices are one; what it takes from the plants, drinks, drops and leaves as a
+carcass is that many times its own. Without this, at real proportions a few hundred animals could
+never dent the plants of 64 km2 cells (the map makes about a billion tonnes of plant a year), and
+nothing would limit them short of millions. This is a scale choice, stated as a setting, not a cap.
+
+**Time.** Animals step once an hour; the rest of the world daily. The world's step runs the
+animals' hours for the day first (`animals::catch_up`), so watching hour by hour
+(`animals::advance_hour`, the page's Watch speed) gives exactly the same world as day steps.
+
+**Books.** Three stocks and nine flows were added to the engine: nutrients in animals, nutrients
+in carcasses, water in animals; plants eaten by animals, dung, animal deaths, flesh eaten,
+carcasses rotting, drunk by animals, breathed and sweated out, and animals carrying nutrients and
+water between areas. Plants are touched only through `plants::edible` and `plants::graze`.
+
+**What still does not work** (measured, see the report of `fickle creatures-check`): see the
+section below on results.

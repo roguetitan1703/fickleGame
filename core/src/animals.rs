@@ -73,7 +73,7 @@ pub const GENES: [GeneDef; NG] = [
 
 /// The two starting stocks. They differ only in these numbers; the rules are the same.
 pub const PLANT_EATER: [f32; NG] = [120.0, 0.5, 0.05, 0.2, 0.5, 0.6, 0.4, 1.2, 0.07, 1.0, 1.0, 1.0, 1.5, 0.8, 0.9, 0.8, 0.1, 0.3, 0.15, 0.3];
-pub const FLESH_EATER: [f32; NG] = [80.0, 0.6, 0.92, 0.85, 0.5, 0.7, 0.7, 2.6, 0.03, 1.2, 1.0, 1.0, 0.6, 0.8, 0.3, 0.6, 1.0, 0.6, 0.55, 0.6];
+pub const FLESH_EATER: [f32; NG] = [50.0, 0.6, 0.92, 0.85, 0.5, 0.7, 0.7, 2.6, 0.03, 1.2, 1.0, 1.0, 0.6, 0.8, 0.3, 0.6, 1.0, 0.6, 0.55, 0.6];
 
 /// What a creature is doing this hour.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
@@ -793,7 +793,7 @@ fn sense(wd: &World, c: &Creature, k: usize, light: f32, range: f32, _now: u64, 
                     // a body very like itself is a possible mate, not food
                     let gd = gene_distance(&c.g, &o.g) / s.mate_like;
                     let unlike = gd * gd / (1.0 + gd * gd);
-                    let sc = (p * (0.3 + c.g[G_BOLD]) - 2.0 * risk) * ramp(food, 0.0, 0.5 * c.mass) * (1.0 - 0.5 * d / range) * hide * unlike;
+                    let sc = (p * (0.3 + c.g[G_BOLD]) - 2.0 * risk) * ramp(food, 0.0, 2.0 * c.mass) * (1.0 - 0.5 * d / range) * hide * unlike;
                     if out.prey.map_or(true, |q| sc > q.1) && sc > 0.0 {
                         out.prey = Some((j, sc, d));
                     }
@@ -812,25 +812,38 @@ fn sense(wd: &World, c: &Creature, k: usize, light: f32, range: f32, _now: u64, 
     } else {
         out.like_n = 0.0;
     }
-    // where bodies unlike itself are, two cells round: a flesh-eater follows the herds by their trail
+    // where bodies unlike itself are, up to four cells round: a flesh-eater follows the herds by their trail;
+    // it follows the strongest trail, weakened by distance (the cell with most such bodies for
+    // its distance), not the middle of all trails
     if hungry_flesh {
-        for dy in -2..=2 {
-            for dx in -2..=2 {
+        let mut best = 0.0f32;
+        // the hungrier, the further it casts about for a trail: four cells round, up to twelve
+        let tr = 4 + (8.0 * (1.0 - (c.energy / (s.fat_store * c.mass)).clamp(0.0, 1.0))) as i32;
+        for dy in -tr..=tr {
+            for dx in -tr..=tr {
                 let (x, y) = (cx + dx, cy + dy);
                 if x < 0 || y < 0 || x >= wd.w as i32 || y >= wd.h as i32 || an.agg.is_empty() {
                     continue;
                 }
                 let ag = &an.agg[y as usize * wd.w + x as usize];
-                out.game_n += b * ag[0] + a * ag[1];
-                out.game_x += b * ag[2] + a * ag[4];
-                out.game_y += b * ag[3] + a * ag[5];
+                let mut n = b * ag[0] + a * ag[1];
+                let (mut sx, mut sy) = (b * ag[2] + a * ag[4], b * ag[3] + a * ag[5]);
+                if dx == 0 && dy == 0 {
+                    // not itself
+                    let own = b * (1.0 - c.g[G_GUT]) + a * c.g[G_GUT];
+                    n -= own;
+                    sx -= own * c.x;
+                    sy -= own * c.y;
+                }
+                let v = n / (1.0 + (dx * dx + dy * dy) as f32);
+                if n > 0.5 && v > best {
+                    best = v;
+                    out.game_n = n;
+                    out.game_x = sx;
+                    out.game_y = sy;
+                }
             }
         }
-        // not itself
-        let own = b * (1.0 - c.g[G_GUT]) + a * c.g[G_GUT];
-        out.game_n -= own;
-        out.game_x -= own * c.x;
-        out.game_y -= own * c.y;
     }
     if out.game_n > 0.5 {
         out.game_x /= out.game_n;
@@ -1063,7 +1076,7 @@ fn live(wd: &mut World, c: &mut Creature, k: usize, now: u64, light: f32) {
             best = (a, n, v);
         }
     };
-    let rest_v = c.g[G_TIRED] * urg(c.tired) + 2.0 * ramp(1.0 - act_now, 0.4, 0.9);
+    let rest_v = c.g[G_TIRED] * urg(c.tired) + 2.0 * ramp(1.0 - act_now, 0.5, 0.9);
     pick(Act::Rest, if c.tired > 0.5 { Need::Tired } else { Need::Night }, rest_v);
     pick(Act::Drink, Need::Thirst, c.g[G_THIRST] * urg(thirst) * 2.0);
     let eat_scale = c.g[G_HUNGER] * urg(hunger) * 2.0;
@@ -1079,16 +1092,16 @@ fn live(wd: &mut World, c: &mut Creature, k: usize, now: u64, light: f32) {
             pick(Act::Scavenge, Need::Hunger, c.g[G_HUNGER] * (urg(hunger) + near * (hunger - 0.05).max(0.0)) * 2.0 * (flesh_v / 6.0).min(1.2) * (1.0 - 0.3 * d / range));
         }
         if let Some((_, sc, _)) = sn.prey {
-            pick(Act::Hunt, Need::Hunger, eat_scale * (flesh_v / 6.0).min(1.2) * (sc / 0.25).min(1.1));
+            pick(Act::Hunt, Need::Hunger, eat_scale * (flesh_v / 6.0).min(1.2) * (sc / 0.15).min(1.1) * ramp(hunger, 0.2, 0.45)); // a fed body does not hunt
         } else if sn.game_n > 0.0 {
             // nothing in sight: follow the trail of the herds
-            pick(Act::Hunt, Need::Hunger, eat_scale * (flesh_v / 6.0).min(1.2) * 0.6);
+            pick(Act::Hunt, Need::Hunger, eat_scale * (flesh_v / 6.0).min(1.2) * 0.6 * crate::shapes::saturating(sn.game_n, 4.0)); // a lone body leaves a faint trail
         }
     }
     pick(Act::Flee, Need::Fear, c.g[G_FEAR] * fear * 2.5);
     // hungry with nothing to eat in reach: go and look
     if !dependent {
-        pick(Act::Wander, Need::Hunger, eat_scale * 0.45);
+        pick(Act::Wander, Need::Hunger, eat_scale * 0.45 * if sn.game_n > 0.0 || food_v > 0.0 { 0.3 } else { 1.0 }); // a trail or food in reach is better than blind search
     }
     if urge > 0.0 {
         pick(Act::Mate, Need::Breed, c.g[G_BREED] * urge * if sn.mate.is_some() { 1.2 } else { 0.5 });
@@ -1219,7 +1232,7 @@ fn live(wd: &mut World, c: &mut Creature, k: usize, now: u64, light: f32) {
                     let o_fat = o.fat_cap(&s);
                     let o_urge = condition(o.energy / o_fat) * o.g[G_BREED];
                     let gd = gene_distance(&c.g, &o.g) / s.mate_like;
-                    let like = 1.0 / (1.0 + gd * gd);
+                    let like = 1.0 / (1.0 + gd * gd * gd * gd); // falls steeply: unlike bodies hardly ever have young together
                     if rnd(13) < like * o_urge.min(1.0) {
                         let (mother, father) = if c.sex == 0 { (None, j) } else { (Some(j), usize::MAX) };
                         match mother {
@@ -1369,6 +1382,13 @@ fn wander(wd: &mut World, c: &mut Creature, walk: f32, cost: &mut f32, r: f32) {
     let (hx, hy) = (hx / n, hy / n);
     let d = walk * 0.5;
     let before = (c.x, c.y);
+    // it does not wander into water deeper than its legs: it turns back instead
+    let ahead = cell_of(wd, c.x + hx * d, c.y + hy * d);
+    if wade(wd.water[ahead], c.leg_height()) > 0.5 && ahead != cell_of(wd, c.x, c.y) {
+        c.hx = -hx;
+        c.hy = -hy;
+        return;
+    }
     *cost += go(wd, c, c.x + hx * d, c.y + hy * d, d);
     if (c.x, c.y) == before {
         // blocked by the sea: turn round
@@ -1497,13 +1517,15 @@ fn eat_flesh(wd: &mut World, c: &mut Creature, q: usize, fat: f32, val: f32) {
 /// An attack: caught by speed, won by weight and weapons. A failed attack may wound the attacker.
 fn attack(wd: &mut World, c: &mut Creature, j: usize, now: u64, r1: f32, r2: f32) -> f32 {
     let s = wd.set.clone();
-    let (prey_str, prey_run, cov, prey_bite) = {
+    let (prey_str, prey_run, cov, prey_bite, aware) = {
         let o = &wd.animals.list[j];
-        (o.strength(), o.walk(&s) * s.run_speed, if o.act == Act::Rest { cover(wd, cell_of(wd, o.x, o.y)) } else { 0.0 }, o.g[G_BITE])
+        (o.strength(), o.walk(&s) * s.run_speed, if o.act == Act::Rest { cover(wd, cell_of(wd, o.x, o.y)) } else { 0.0 }, o.g[G_BITE], o.act == Act::Flee)
     };
     let my_str = c.strength();
     let my_run = c.walk(&s) * s.run_speed;
-    let p_catch = my_run * my_run / (my_run * my_run + prey_run * prey_run) * (1.0 - 0.4 * cov);
+    // a prey that has not seen it coming is caught more easily
+    let run = my_run * my_run / (my_run * my_run + prey_run * prey_run);
+    let p_catch = if aware { run } else { 0.5 + 0.5 * run } * (1.0 - 0.4 * cov);
     let p_over = my_str / (my_str + prey_str);
     let cost = 0.02 * c.rest_day(&s);
     if r1 < p_catch * p_over {

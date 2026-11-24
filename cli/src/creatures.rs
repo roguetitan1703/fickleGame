@@ -122,6 +122,11 @@ pub fn trace(args: &[String]) {
     let _ = G_COAT;
     let th: Vec<String> = wd.animals.chron.events.iter().filter(|e| e.kind == chronicle::Kind::Died && e.text.contains("thirst")).take(8).map(|e| e.a.to_string()).collect();
     println!("died of thirst (ids): {}", th.join(" "));
+    if args.iter().any(|a| a == "--hunters") {
+        for e in wd.animals.chron.events.iter().filter(|e| e.text.contains("hunter")).take(80) {
+            println!("H {}", e.text);
+        }
+    }
     let ev = chronicle::all(&wd);
     for e in ev.iter().rev().take(25) {
         println!("  {}{}", if e.first { "* " } else { "  " }, e.text);
