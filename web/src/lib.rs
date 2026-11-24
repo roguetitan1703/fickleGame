@@ -8,12 +8,25 @@ use fickle_core::gen::{new_world, Options};
 use fickle_core::observe;
 use fickle_core::plants::suits;
 use fickle_core::render::{self, Lens};
+use fickle_core::settings::{Settings, TABLE};
 use fickle_core::world::{MATERIALS, YEAR};
 use fickle_core::{Dials, World};
 
 static mut WORLDS: Vec<World> = Vec::new();
 static mut TEXT: String = String::new();
 static mut CELLS: Vec<f32> = Vec::new();
+/// The settings and map size the next `fk_new` builds with (set by `fk_pending_set` and `fk_map_size`).
+static mut PENDING: Option<Settings> = None;
+static mut SIZE: (usize, usize) = (256, 160);
+
+/// Settings that are read only when a world is made. Changing one on a running world does nothing,
+/// so the page marks them "new world". Everything else in the table is read while the world runs.
+const BIRTH: &[&str] = &[
+    "sea_share", "continent_size", "fragmentation", "mountain_height", "mountain_share", "ruggedness", "valley_depth",
+    "plateau_share", "coast_raggedness", "island_scatter", "gw_start", "soil_fertile", "sand_fertile", "rock_fertile",
+    "clay_fertile", "found_fit", "found_start", "ocean_offmap", "wind_prevail",
+];
+const DIAL_ROWS: &[&str] = &["sun", "radiation", "oxygen", "sea_level", "tilt"];
 
 /// Numbers handed over per cell by `fk_cells`.
 pub const CELL_FIELDS: usize = 13;
@@ -42,11 +55,70 @@ pub extern "C" fn fk_reset() {
 
 #[no_mangle]
 pub extern "C" fn fk_new(seed: f64, bare: u32, sun: f32, radiation: f32, oxygen: f32, sea: f32, tilt: f32) -> u32 {
-    let wd = new_world(Options { seed: seed as u64, bare: bare != 0, dials: Dials { sun, radiation, oxygen, sea, tilt }, ..Options::default() });
+    let (set, (w, h)) = unsafe { (PENDING.clone().unwrap_or_default(), SIZE) };
+    let wd = new_world(Options { w, h, seed: seed as u64, bare: bare != 0, dials: Dials { sun, radiation, oxygen, sea, tilt }, set, ..Options::default() });
     unsafe {
         WORLDS.push(wd);
         WORLDS.len() as u32 - 1
     }
+}
+
+/// Map size in cells for the next `fk_new` (width, height).
+#[no_mangle]
+pub extern "C" fn fk_map_size(w: u32, h: u32) {
+    unsafe { SIZE = (w.clamp(32, 1024) as usize, h.clamp(20, 640) as usize) }
+}
+
+/// The settings table as a JSON array, in table order: index, name, unit, default, min, max, group,
+/// one sentence, and whether the row is read only when a world is made ("birth").
+#[no_mangle]
+pub extern "C" fn fk_table() -> *const u8 {
+    let rows: Vec<String> = TABLE
+        .iter()
+        .enumerate()
+        .map(|(i, (g, m))| {
+            format!(
+                "{{\"i\":{},\"name\":\"{}\",\"unit\":\"{}\",\"def\":{},\"min\":{},\"max\":{},\"group\":\"{}\",\"meaning\":\"{}\",\"birth\":{}}}",
+                i, m.name, m.unit, m.default, m.min, m.max, g, m.meaning.replace('"', "'"), BIRTH.contains(&m.name)
+            )
+        })
+        .collect();
+    text(format!("[{}]", rows.join(",")))
+}
+
+/// A setting's value in one world, by table index. NaN if there is no such world or row.
+#[no_mangle]
+pub extern "C" fn fk_get(id: u32, idx: u32) -> f32 {
+    match (world(id), TABLE.get(idx as usize)) {
+        (Some(w), Some((_, m))) => w.set.get(m.name).unwrap_or(f32::NAN),
+        _ => f32::NAN,
+    }
+}
+
+/// Set a setting in one running world, by table index. Returns 1 if it was set. The five dial rows
+/// also go to the world's dials. Birth rows can be set but do nothing until a new world is made.
+#[no_mangle]
+pub extern "C" fn fk_set(id: u32, idx: u32, v: f32) -> u32 {
+    let (Some(w), Some((_, m))) = (world(id), TABLE.get(idx as usize)) else { return 0 };
+    if !w.set.set(m.name, v) {
+        return 0;
+    }
+    match DIAL_ROWS.iter().position(|n| *n == m.name) {
+        Some(0) => w.dials.sun = v,
+        Some(1) => w.dials.radiation = v,
+        Some(2) => w.dials.oxygen = v,
+        Some(3) => w.dials.sea = v,
+        Some(4) => w.dials.tilt = v,
+        _ => {}
+    }
+    1
+}
+
+/// Set a setting for the NEXT world made by `fk_new`, by table index.
+#[no_mangle]
+pub extern "C" fn fk_pending_set(idx: u32, v: f32) -> u32 {
+    let Some((_, m)) = TABLE.get(idx as usize) else { return 0 };
+    unsafe { PENDING.get_or_insert_with(Settings::default).set(m.name, v) as u32 }
 }
 
 /// Copy a world exactly. The copy then lives its own life.

@@ -130,8 +130,37 @@ p{margin:0 0 8px}
 .sheet input[type=text]{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;margin-bottom:12px;font-size:16px}
 .primary{background:var(--go);color:var(--go-ink);border-radius:4px;padding:11px 20px;font-weight:700}
 
+/* World tab in the dock */
+#wtab{display:none;overflow:auto;padding:0 8px 10px;min-height:0;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
+#dock.wt.open #wtab{display:block;max-height:min(54vh,470px)}
+#dock.wt.open #tools,#dock.wt.open #brush{display:none!important}
+.wmake{display:block;width:100%;min-height:44px;margin:0 0 8px}
+.wbar{display:flex;gap:6px;align-items:center;margin:0 0 4px}
+.wbar>.tb{flex:none;min-height:40px;height:40px;padding:0 12px}
+.wbar .chips{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.wbar .chips button,#wtarget button{flex:none;min-height:40px;white-space:nowrap}
+.wgh{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;text-align:left;color:var(--dim);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700}
+.wgh b{font-weight:700}.wgh span{flex:1;letter-spacing:0;text-transform:none;font-weight:400}.wgh em{font-style:normal;width:24px;text-align:center;font-size:16px}
+.wrow{padding:2px 0 6px;border-top:1px solid var(--line)}
+.wl{display:flex;align-items:center;gap:4px}
+.wname{flex:1;min-width:0;min-height:40px;text-align:left;font-weight:600;line-height:1.25;padding:0}
+.wtag{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:var(--well);color:var(--go);font-size:10px;font-weight:700;white-space:nowrap;vertical-align:1px}
+.wval{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;max-width:46%;line-height:1.25}
+.wdot{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+.wdot i{display:block;width:8px;height:8px;background:var(--go)}
+.wlock{flex:none;min-width:40px;height:40px;padding:0 6px;border-radius:4px;background:var(--well);color:var(--dim);font-size:10.5px;font-weight:700}
+.wlock[aria-pressed="true"]{background:var(--go);color:var(--go-ink)}
+.wrow input[type=range]{height:40px}
+.wmean{margin:0 0 4px;color:var(--dim);font-size:12px;-webkit-user-select:text;user-select:text}
+.wall{display:flex;width:100%;min-height:44px;margin-top:8px;justify-content:space-between;align-items:center;padding:0 12px}
+.wall b{color:var(--dim)}.wall[aria-checked="true"] b{color:var(--go)}
+#making .sheet{text-align:center}
+#making h2{margin-bottom:6px}
 /* desktop */
 @media (min-width:761px) and (min-height:500px){
+  #dock.wt{width:340px}
+  #dock.wt #wtab{display:block;flex:1;max-height:none}
+  #dock.wt #tools,#dock.wt #brush{display:none!important}
   #dock{left:calc(var(--safe-l) + 8px);right:auto;top:52px;bottom:8px;width:226px;border:1px solid var(--line);border-radius:6px;padding:0}
   #handle{display:none}
   #dockClose{display:flex;position:absolute;right:4px;top:4px;width:28px;height:28px;align-items:center;justify-content:center;color:var(--dim);font-size:16px;border-radius:4px}
@@ -200,6 +229,7 @@ p{margin:0 0 8px}
   <button id="dockClose" title="Hide tools" aria-label="Hide tools">‹</button>
   <div id="cats" role="tablist"></div>
   <div id="tools"></div>
+  <div id="wtab" aria-label="Controls for the whole world"></div>
   <div id="brush">
     <label for="size">Size</label><input type="range" id="size" min="1" max="20" value="5">
     <label for="power">Strength</label><input type="range" id="power" min="0.1" max="1" step="0.05" value="0.6">
@@ -211,15 +241,13 @@ p{margin:0 0 8px}
 <aside class="hud" id="read" hidden>
   <div class="rhead">
     <div id="tabs" role="tablist">
-      <button role="tab" data-p="world" aria-selected="true">World</button>
-      <button role="tab" data-p="dials" aria-selected="false">Dials</button>
+      <button role="tab" data-p="world" aria-selected="true">Overview</button>
       <button role="tab" data-p="here" aria-selected="false">Here</button>
       <button role="tab" data-p="events" aria-selected="false">Events</button>
     </div>
     <button id="readClose" title="Close" aria-label="Close readout">×</button>
   </div>
   <div class="pane" id="p-world"></div>
-  <div class="pane" id="p-dials" hidden></div>
   <div class="pane" id="p-here" hidden><p class="dim">Choose Look, then tap the map to see what is there and what is holding it back.</p></div>
   <div class="pane" id="p-events" hidden><div id="events"><p class="dim">Notable events will be listed here: fires, new kinds, lakes that dry. Tap one to go there.</p></div></div>
 </aside>
@@ -228,6 +256,13 @@ p{margin:0 0 8px}
 <div class="hud" id="hgt" hidden></div>
 <div class="hud" id="zoom"><button id="zin" title="Zoom in (+)" aria-label="Zoom in">+</button><div id="zlvl">4</div><button id="zout" title="Zoom out (-)" aria-label="Zoom out">−</button></div>
 <div class="hud" id="mini"><canvas id="mm" width="256" height="160"></canvas></div>
+
+<div class="veil" id="making" hidden>
+  <div class="sheet" role="status" aria-live="polite">
+    <h2>Making the world…</h2>
+    <p>Raising the land, letting the rivers find their way and running two years of weather. This takes a few seconds.</p>
+  </div>
+</div>
 
 <div class="veil" id="start">
   <div class="sheet">
@@ -246,6 +281,36 @@ p{margin:0 0 8px}
 (async()=>{
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* ================= drawing thresholds, in real units =================
+   Every number the picture uses to decide what to draw from a quantity of the world is here.
+   Heights in metres above the sea, water depths in metres, rain in metres a day, fire in kg per m2
+   left to burn, temperature in degrees C. (Old scale: height 1.0 = 3000 m, water 1.0 = 20 m.) */
+const STEP_H=150;        // m: one contour step of the ground (old 0.06 = 180 m)
+const CLIFF_STEPS=0.6;   // steps: a face needs an edge steeper than this many steps between two cells (unchanged, it is in steps)
+const LIGHT_K=0.003;     // per m: slope light strength (old 9 per 1.0 of height = 0.003 per m)
+const ALT_LIGHT_HI=1620; // m: ground at or above this is lit half a ramp step more (old 9 steps of 180 m)
+const ALT_LIGHT_MID=900; // m: and a quarter step above this (old 5 steps of 180 m)
+const WATER_SHOW=0.08;   // m: standing water at least this deep is drawn as water (old 0.004)
+const PUDDLE_MIN=WATER_SHOW/3; // m: a puddle is a thin sheet between this and WATER_SHOW (old 0.0013)
+const WATER_SHALLOW=0.6; // m: lake or river water shallower than this is drawn shallow (old 0.03)
+const WATER_MID=3;       // m: mid water down to this depth, deeper is deep (old 0.15)
+const SEA_SHALLOW=60;    // m: sea (ground at or below sea level) shallower than this is drawn shallow (new: the sea is now thousands of metres deep, so the lake depths would paint all of it deep; median depth beside a coast is 137 m)
+const SEA_MID=600;       // m: sea mid water down to this depth, deeper is deep (new, as above)
+const PADS_MAX=3;        // m: water pads (waterweed) are drawn only in water shallower than this (old 0.15)
+const ICE_MIN=0.6;       // m: frozen water at least this deep is an ice sheet (old 0.03)
+const SNOW_MIN=0.03;     // m: frozen water above this lies as snow (old 0.0015)
+const SNOW_FULL=0.12;    // m: and covers the ground fully at this depth (old 0.006)
+const RAIN_MIN=0.002;    // m a day: rain is drawn above this (converted from the old 0.002 it was 0.04, which only 0.03% of cells reach: adjusted)
+const RAIN_FULL=0.008;   // m a day: and drawn fully strong at this rate (converted it was 0.085: adjusted with RAIN_MIN)
+const FIRE_BIG=5;        // kg per m2 left to burn: a fire with more than this shows a third flame (old 0.5)
+const DAMP_FROM=0.6;     // share: ground wetter than this is drawn darker (soil moisture 0..1, unchanged)
+const BARE_TREE_C=-6;    // C: a broadleaf colder than this stands bare (unchanged)
+const FREEZE_C=-1;       // C: water colder than this is ice or snow (unchanged)
+const LENS_WATER=0.12;   // m: the lenses show standing water at least this deep as water (old 0.006)
+const LENS_SEA_NUTR=0.4; // m: the nutrient lens shows sea only where water is at least this deep (old 0.02)
+const LENS_RAIN=RAIN_MIN;// m a day: the air lens shows rain above this
+const FROZEN_NOTE=0.03;  // m: the readout calls standing water frozen above this depth when below freezing (old 0.0015)
 
 /* ================= art =================
    All pictures come from window.FICKLE_ART (web/art.js): { pal, ramps, tiles }.
@@ -382,15 +447,173 @@ const json=p=>JSON.parse(dec.decode(new Uint8Array(X.memory.buffer,p,X.fk_text_l
 // Ask first, keep the pointer, then read memory: a call can grow memory and replace the buffer.
 const cells=(id,x,y,w,h)=>{const p=X.fk_cells(id,x,y,w,h);return new Float32Array(X.memory.buffer,p,w*h*NF).slice()};
 const field=(id,k,x,y,w,h)=>{const p=X.fk_field(id,k,x,y,w,h);return new Float32Array(X.memory.buffer,p,w*h).slice()};
-const NF=13,FREEZE=-1;
+const NF=13,FREEZE=FREEZE_C;
 
 const LENSES=['Natural','Heat','Moisture','Nutrients','Air','Plant height','Kinds'];
-const DIALS=[['Sun',0.5,1.6,0.01,1],['Radiation',0,2,0.01,0],['Oxygen',0,0.4,0.005,0.21],['Sea level',0.25,0.6,0.005,0.4],['Seasons',0,2,0.05,1]];
-const DIAL_HELP=['Strength of the star.','Hard radiation. More copying errors, slower growth.','Share of the air. Below 0.16 nothing burns.','How high the sea stands.','How strong summer and winter are.'];
 const STEPS=[4,8,16,32,48,64]; // screen pixels per cell
 const MATN=['soil','sand','rock','clay'];
-let S={views:[],lens:0,tool:null,speed:4,zi:0,ox:0,oy:0,W:0,H:0,fork:false,dials:[],here:null,target:0,space:false,P:1,dirty:true};
-const perf={frame:[],compose:[],lvl:{}};
+let S={views:[],lens:0,tool:null,speed:4,zi:0,ox:0,oy:0,W:0,H:0,fork:false,here:null,target:0,space:false,P:1,dirty:true,busy:false};
+const perf={frame:[],compose:[],lvl:{},newMs:0};
+/* ================= the World tab =================
+   The engine's one settings table (fk_table) drives this tab. Rows marked birth are read only when a
+   world is made; the rest are live. Plain names, groups and the few rows shown by default are kept
+   here; the sentence under a row is the table's own, cleaned of internal names. */
+const TABLE=json(X.fk_table());
+const NAMES={sun:'Sun strength',radiation:'Hard radiation',oxygen:'Oxygen in the air',sea_level:'Sea level',tilt:'Strength of the seasons',
+sea_share:'Share of the world that is sea',continent_size:'Size of the big lands',fragmentation:'Broken-up lands',mountain_height:'Mountain height',mountain_share:'Share of land that is mountains',ruggedness:'Roughness of the land',valley_depth:'Valley depth',plateau_share:'Share of table-land',coast_raggedness:'Ragged coasts',island_scatter:'Scattered islands',
+period_water:'Water update interval',period_air:'Air update interval',period_life:'Soil and plant update interval',
+insol_base:'Sunlight at the poles',insol_lat:'Extra sunlight at the equator',eq_base:'Temperature with no sun',eq_sun:'Warming from sunlight',lapse:'Cooling with height',season_amp:'Summer to winter swing',season_lat:'Seasons at the equator',settle_land:'Land warming and cooling speed',settle_water:'Standing water warming speed',water_deep:'Depth that counts as deep water',shed_hot:'Fire heat loss',hot_line:'Heat that counts as fire-hot',heat_spread:'Heat spreading sideways',sea_mix:'Sea mixing with the open ocean',sea_heat_memory:'Open ocean heat memory',
+freeze:'Freezing point',level_spread:'Water levelling out',river_speed:'River speed',run_share_max:'Most water moved in a sub-step',ice_creep:'Ice flow',ice_stays:'Ice that stays put',sea_margin:'Depth the ocean holds level',ocean_offmap:'Ocean beyond the map',
+wind_turn:'Days between wind changes',wind_jitter:'Wind shifts',wind_pull:'Pull back to the usual wind',wind_max:'Strongest wind',wind_min:'Weakest wind',wind_prevail:'Usual wind',cap_base:'Water cold air can hold',cap_per_deg:'Extra water per degree of warmth',cap_tmin:'Coldest air that holds less',cap_tmax:'Hottest air that holds more',cap_height:'Height where air holds nothing',cap_min:'Least water the air holds',edge_vapour:'Dampness of incoming air',evap_water:'Evaporation from water',evap_ice:'Ice and snow turning to vapour',evap_soil:'Evaporation from soil',soil_dry_line:'Soil too dry to give water',leaf_mass:'Plant mass that doubles evaporation',rain_over:'Rain from overfull air',rain_humid:'Air fullness where drizzle starts',rain_drizzle:'Drizzle',rain_memory:'How fast recent rain is forgotten',lightning:'Lightning strikes',strike_heat:'Heat of a lightning strike',storm_humid:'Air fullness for strikes',storm_dry:'Dryness needed for a strike',
+soil_cond:'Water speed through soil',sand_cond:'Water speed through sand',rock_cond:'Water speed through rock',clay_cond:'Water speed through clay',root_open:'Roots opening the ground',frozen_soak:'Soaking into frozen ground',field_share:'Water soil holds against draining',
+soil_gw_room:'Groundwater room in soil',sand_gw_room:'Groundwater room in sand',rock_gw_room:'Groundwater room in rock',clay_gw_room:'Groundwater room in clay',soil_gw_depth:'Groundwater layer under soil',sand_gw_depth:'Groundwater layer under sand',rock_gw_depth:'Groundwater layer under rock',clay_gw_depth:'Groundwater layer under clay',
+gw_start:'Groundwater when made',stream_gap:'Spacing of small streams',stream_cut:'Depth of small streams',nutr_hold_depth:'Soil grip on nutrients',root_depth:'Root reach',root_draw:'Deep root water lift',root_cost:'Upkeep of deep roots',
+soil_hold:'Water held by soil',sand_hold:'Water held by sand',rock_hold:'Water held by rock',clay_hold:'Water held by clay',soil_weather:'Nutrients freed from soil',sand_weather:'Nutrients freed from sand',rock_weather:'Nutrients freed from rock',clay_weather:'Nutrients freed from clay',
+soil_fertile:'Starting richness of soil',sand_fertile:'Starting richness of sand',rock_fertile:'Starting richness of rock',clay_fertile:'Starting richness of clay',weather_half:'Nutrient level that halves weathering',seep_spread:'Soil water spreading sideways',leach:'Nutrients washed out',leach_depth:'Water depth that washes nutrients',settle_out:'Nutrients settling from still water',settle_speed:'Water speed that stops settling',scorch_fade:'Burn scars fading',
+grow:'Plant growth rate',nutr_half:'Nutrients for half growth',nutr_content:'Nutrients in plant matter',sprout:'Growth from nothing',t_opt_low:'Coldest best temperature',t_opt_span:'Spread of best temperatures',t_wid_low:'Narrowest tolerance',t_wid_span:'Spread of tolerances',width_cost:'Cost of wide tolerance',wood_cost:'Cost of wood',defence_cost:'Cost of defence',upkeep:'Plant upkeep',height_upkeep:'Upkeep of height',wood_props:'Wood saving height upkeep',wood_keeps:'Upkeep wood saves',harsh_z:'Extreme that kills tissue',harsh_loss:'Loss to harsh cold or heat',drown_fit:'Fit below which plants drown or wither',drown_loss:'Loss from drowning or thirst',die_mass:'Mass below which a stand is gone',mass_min:'Mass of the smallest plants',mass_tall:'Extra mass of the tallest',wet_line:'Depth that counts as flooded',wet_full:'Depth of full flooding',wet_width:'Wetness plants tolerate',water_wants:'Wetness water plants want',seed_ripe:'Size before seeding',seed_chance:'Seeding chance',big_seed_fewer:'Fewer seedings for big seeds',seed_reach:'Reach of big seeds',seed_reach_small:'Extra reach of small seeds',seed_drift:'Days small seeds ride the wind',take_fit:'Least fit to take ground',weak_stand:'Size of a weak stand',overtop:'Height lead to overgrow',overtop_chance:'Chance to overgrow',weak_chance:'Chance to take from a weak stand',seed_mass:'Seedling size, small seeds',seed_mass_big:'Extra seedling size, big seeds',seed_from_parent:'Most a seedling takes from its parent',copy_error:'Copying error rate',copy_error_rad:'Extra errors from radiation',gene_step:'Size of a copying error',harm_chance:'Chance an error harms',harm_max:'Largest harm',help_chance:'Chance an error helps',help_max:'Largest help',found_fit:'Least fit for starting plants',found_start:'Starting plant size',
+fuel_min:'Least fuel that carries fire',fire_wet:'Water depth that stops fire',fire_rain:'Rain that stops lighting',fire_rain_out:'Rain that puts fire out',burn_line:'Oxygen below which nothing burns',light_heat:'Heat that lights dry fuel',light_wet:'Extra heat for wet fuel',bark:'Extra heat for old woods',bark_grown:'Size at which a stand has bark',oxygen_ref:'Oxygen for normal lighting',thin_air_max:'Hardest lighting in thin air',rich_air_max:'Fiercest fire in rich air',burn_dry:'Extra burnt on dry ground',burn_least:'Least burnt on wet ground',wood_shelter:'Shelter wood gives',burn_share_min:'Least share burnt',burn_share_max:'Most share burnt',fire_floor_push:'Spread of a weak fire',fire_wind:'Wind stretching the heat',fire_wind_push:'Wind pushing the fire',fire_diag:'Spread to corners',wind_ref:'Wind that counts as one',rich_air_reach:'Reach in rich air',fire_dies:'Mass at which a fire dies',burn_base:'Fuel eaten each day, at least',burn_rate:'Share of fuel eaten',ash_keep:'Share kept as ash',fire_heat:'Heat of a burning cell',fire_push:'Heat given to neighbours',fire_reach:'Hottest a weak fire makes a neighbour',fire_reach_hot:'Extra for a strong fire',fire_speed:'Fire front speed',fire_full:'Rate of a full fire',fire_done:'Fuel left when a fire goes out',scorch_heat:'Heat that scorches ground',
+map_size:'Map size'};
+const WGROUPS=['Sky','Land','Sea','Air and water','Ground','Life','Fire','Time'];
+const WG_BY_NAME={sun:'Sky',radiation:'Sky',tilt:'Sky',oxygen:'Air and water',sea_level:'Sea',sea_share:'Sea',
+  settle_water:'Sea',water_deep:'Sea',sea_mix:'Sea',sea_heat_memory:'Sea',sea_margin:'Sea',ocean_offmap:'Sea',
+  lightning:'Fire',strike_heat:'Fire',storm_humid:'Fire',storm_dry:'Fire',scorch_fade:'Fire',root_depth:'Life',root_draw:'Life',root_cost:'Life'};
+const WG_BY_TABLE={'land (birth)':'Land','periods':'Time','sun and heat':'Sky','water on the ground':'Air and water','air':'Air and water','ground':'Ground','plants':'Life','fire':'Fire'};
+// The rows each group shows before "Everything" is switched on.
+const MAIN={Sky:['sun','tilt','radiation','season_amp'],Land:['map_size','continent_size','mountain_height','mountain_share'],Sea:['sea_level','sea_share'],
+  'Air and water':['oxygen','edge_vapour','wind_prevail','rain_over'],Ground:['soil_cond','soil_hold','soil_weather'],Life:['grow','copy_error','upkeep','seed_chance'],
+  Fire:['lightning','fire_speed','fuel_min'],Time:['period_water','period_air','period_life']};
+const SAY={ // sentences that name an internal row or do not stand alone
+  settle_water:'How fast standing water that is deep enough changes temperature; much slower than land.',
+  lapse:'How much cooler it gets for each kilometre of height above the sea (the real rate is about 6.5 degrees).',
+  shed_hot:'How fast anything fire-hot loses its heat; fire heat leaves quickly.',
+  hot_line:'Above this temperature a cell counts as fire-hot and loses heat at the fast rate.',
+  insol_base:'Sunlight at the pole as a share of the sun strength.',insol_lat:'Extra sunlight from pole to equator as a share of the sun strength.',
+  fire_floor_push:'How hard a weak fire pushes heat to its neighbours, as a share of a strong one.',
+  settle_out:'Share of dissolved nutrients that settle into the ground each day in still water.',
+  settle_speed:'Water running at least this fast lets no nutrients settle; below it, settling grows steadily as the water slows.',
+  nutr_hold_depth:'How strongly soil holds on to nutrients while water drains through: the depth of drained water that carries away half.',
+  seep_spread:'How fast soil water spreads sideways from wet soil to dry.',
+  ocean_offmap:'The ocean beyond the map, as a multiple of the map\'s own sea. A bigger ocean changes temperature more slowly.',
+  threads:''};
+const MAT={sand:'sand',rock:'rock',clay:'clay'};
+const WROWS=[],WBY={};
+(function(){
+  const prevBase={};
+  TABLE.forEach((t,ix)=>{
+    if(t.name==='threads')return; // worker threads: the browser runs one, so there is nothing to turn
+    let say=SAY[t.name];
+    if(say==null){say=t.meaning;
+      if(/^Same/.test(say)){const base=prevBase.m||'',mat=MAT[t.name.split('_')[0]];say=base.replace(/, soil\.$/,'.').replace(/\bsoil\b/g,mat||'soil')}
+      else prevBase.m=t.meaning;
+      say=say.replace(/, soil\.$/,'.').replace(/\s*\([^)]*real rate[^)]*\)/,'').replace(/\bsun dial\b/g,'sun strength');
+      say=say.replace(/\b[a-z]+(?:_[a-z0-9]+)+\b/g,m=>(NAMES[m]||m).toLowerCase())}
+    const g=WG_BY_NAME[t.name]||WG_BY_TABLE[t.group]||(t.group==='dials'?'Sky':'Air and water');
+    const r={n:t.name,i:t.i,unit:t.unit,def:t.def,min:t.min,max:t.max,birth:t.birth,say,group:g,name:NAMES[t.name]||t.name,int:/^period_/.test(t.name)};
+    r.main=(MAIN[g]||[]).includes(t.name);WROWS.push(r);WBY[r.n]=r;
+  });
+  const ms={n:'map_size',i:null,unit:'cells across',def:256,min:128,max:384,step:64,birth:true,group:'Land',name:'Map size',main:true,
+    say:'How many cells wide the map is. A bigger map holds more separate histories and takes longer to make and to run.'};
+  WROWS.unshift(ms);WBY.map_size=ms;
+})();
+// Presets: only rows that exist; everything else goes back to its default first.
+const PRESETS=[
+  {n:'Home',rows:{}},
+  {n:'Hothouse',rows:{sun:1.35,sea_level:150}},
+  {n:'Snowball',rows:{sun:0.75,sea_level:-150,tilt:2}},
+  {n:'Mostly sea',rows:{sea_share:0.8,island_scatter:0.7,continent_size:0.35}},
+  {n:'Dry world',rows:{edge_vapour:0.08}},
+  {n:'Rugged',rows:{mountain_height:0.85,mountain_share:0.75,ruggedness:0.8,valley_depth:0.8}}];
+const defsOf=()=>{const o={};for(const r of WROWS)o[r.n]=r.def;return o};
+const kOf=r=>{if(r.k!=null)return r.k;const sh=(r.def-r.min)/(r.max-r.min);let k=1;if(sh>0)while(k<5&&Math.pow(sh,1/k)<0.25)k++;return r.k=k};
+const toPos=(r,v)=>Math.round(1000*Math.pow(clamp((v-r.min)/(r.max-r.min),0,1),1/kOf(r)));
+const fromPos=(r,p)=>{let v=r.min+(r.max-r.min)*Math.pow(p/1000,kOf(r));if(r.step)v=Math.round(v/r.step)*r.step;if(r.int)v=Math.round(v);return clamp(v,r.min,r.max)};
+function numText(v){const a=Math.abs(v);if(a===0)return'0';if(a>=1000)return Math.round(v).toLocaleString('en');if(a>=100)return v.toFixed(0);if(a>=10)return v.toFixed(1);if(a>=1)return v.toFixed(2);if(a>=0.01)return v.toFixed(3);return v.toExponential(1)}
+function valText(r,v){
+  const u=r.unit;
+  switch(u){
+    case'C':return numText(v)+' °C';
+    case'C/m':return numText(v*1000)+' °C per km';
+    case'C/day':return numText(v)+' °C a day';
+    case'm2/day':return numText(v/1e6)+' km² a day';
+    case'm/day':return Math.abs(v)>=1000?numText(v/1000)+' km a day':numText(v)+' m a day';
+    case'm':return Math.abs(v)>=1000?numText(v/1000)+' km':numText(v)+' m';
+    case'm/C':return numText(v)+' m per °C';
+    case'm/day/C':return numText(v)+' m a day per °C';
+    case'/day':return numText(v)+' per day';
+    case'/km2/day':return numText(v)+' per km² a day';
+    case'kg/m2':return numText(v)+' kg per m²';
+    case'kg/m2/day':return numText(v)+' kg per m² a day';
+    case'kg/kg':return numText(v)+' kg per kg';
+    case'x Earth':return numText(v)+' × Earth';
+    case'x':return numText(v)+'×';
+    case'share':return numText(v*100)+' %';
+    case'share of air':return numText(v*100)+' % of air';
+    case'0..1':return v.toFixed(2);
+    case'steps':return Math.round(v)+(Math.round(v)===1?' step':' steps');
+    case'cells across':return numText(v)+' cells across';
+    case'widths':return numText(v)+' widths';
+    default:return numText(v)+(u?' '+u:'');
+  }
+}
+S.vals=[defsOf()];S.born=null;S.locks={};S.openSay={};S.openGrp={};S.all=false;S.forceNew=false;
+const birthOf=v=>{const o={};for(const r of WROWS)if(r.birth)o[r.n]=v[r.n];return o};
+const store=r=>r.birth?S.vals[0]:S.vals[S.target];
+const rowVal=r=>store(r)[r.n];
+const differs=(r,v)=>Math.abs(v-r.def)>(r.max-r.min)*1e-6;
+function birthDirty(){if(S.forceNew)return true;if(!S.born)return false;for(const r of WROWS)if(r.birth&&Math.abs(S.vals[0][r.n]-S.born[r.n])>(r.max-r.min)*1e-6)return true;return false}
+function setVal(r,v){
+  store(r)[r.n]=v;
+  if(!r.birth&&S.views.length)X.fk_set(S.target,r.i,v); // a live row acts on the active world only
+}
+function presetTarget(p){const o=defsOf();for(const k in p.rows)o[k]=p.rows[k];return o}
+function presetActive(){return PRESETS.findIndex(p=>{const t=presetTarget(p);return WROWS.every(r=>Math.abs((r.birth?S.vals[0]:S.vals[S.target])[r.n]-t[r.n])<=(r.max-r.min)*1e-6)})}
+function rowHTML(r){
+  const v=rowVal(r),on=S.openSay[r.n],lk=!!S.locks[r.n];
+  return`<div class="wrow" data-n="${r.n}"><div class="wl"><button class="wname" aria-expanded="${!!on}">${r.name}${r.birth?'<span class="wtag">new world</span>':''}</button>`+
+    `<span class="wval">${valText(r,v)}</span><button class="wdot" aria-label="Back to the usual value" title="Back to the usual value"${differs(r,v)?'':' style="visibility:hidden"'}><i></i></button>`+
+    `<button class="wlock" aria-pressed="${lk}" aria-label="Keep ${r.name} fixed" title="Keep this fixed when rolling the dice or choosing a preset">${lk?'Locked':'Lock'}</button></div>`+
+    `<input type="range" min="0" max="1000" step="1" value="${toPos(r,v)}" aria-label="${r.name}"><p class="wmean"${on?'':' hidden'}>${r.say}</p></div>`;
+}
+function renderWorldTab(){
+  const el=$('wtab'),top=el.scrollTop,ap=presetActive();
+  let h='';
+  if(S.fork)h+=`<div class="chips" id="wtarget" style="margin-bottom:8px"><button data-w="0" aria-pressed="${S.target===0}">World A</button><button data-w="1" aria-pressed="${S.target===1}">World B</button></div>`;
+  h+=`<button class="primary wmake" id="wmake"${birthDirty()?'':' hidden'}>Make this world</button>`;
+  h+=`<div class="wbar"><button class="tb" id="dice" title="Roll every unlocked row to a random value near the middle of its range"><span>Dice</span></button><div class="chips" id="presets">${PRESETS.map((p,i)=>`<button data-p="${i}" aria-pressed="${i===ap}">${p.n}</button>`).join('')}</div></div>`;
+  for(const g of WGROUPS){
+    const rows=WROWS.filter(r=>r.group===g);if(!rows.length)continue;
+    const shown=rows.filter(r=>S.all||r.main),open=!S.openGrp[g];
+    h+=`<div class="wgrp"><button class="wgh" data-g="${g}" aria-expanded="${open}"><b>${g}</b><span>${S.all?rows.length:shown.length} of ${rows.length}</span><em>${open?'−':'+'}</em></button>${open?shown.map(rowHTML).join(''):''}</div>`;
+  }
+  h+=`<button class="tb wall" id="wall" role="switch" aria-checked="${S.all}"><span>Everything</span><b>${S.all?'On':'Off'}</b></button>`;
+  el.innerHTML=h;el.scrollTop=top;
+}
+function updRow(r){
+  const el=$('wtab').querySelector(`.wrow[data-n="${r.n}"]`);if(!el)return;const v=rowVal(r);
+  el.querySelector('.wval').textContent=valText(r,v);el.querySelector('.wdot').style.visibility=differs(r,v)?'':'hidden';
+}
+function updBar(){
+  $('wmake').hidden=!birthDirty();const ap=presetActive();
+  [...$('presets').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===ap));
+}
+function setMany(vals){for(const r of WROWS)if(!S.locks[r.n]&&vals[r.n]!=null&&vals[r.n]!==rowVal(r))setVal(r,vals[r.n])}
+$('wtab').addEventListener('input',e=>{
+  const row=e.target.closest('.wrow');if(!row||e.target.type!=='range')return;const r=WBY[row.dataset.n];
+  setVal(r,fromPos(r,+e.target.value));updRow(r);updBar();
+});
+$('wtab').addEventListener('click',e=>{
+  const t=e.target,btn=t.closest('button');if(!btn)return;const row=btn.closest('.wrow'),r=row&&WBY[row.dataset.n];
+  if(btn.classList.contains('wname')){S.openSay[r.n]=!S.openSay[r.n];btn.setAttribute('aria-expanded',!!S.openSay[r.n]);row.querySelector('.wmean').hidden=!S.openSay[r.n]}
+  else if(btn.classList.contains('wdot')){setVal(r,r.def);row.querySelector('input').value=toPos(r,r.def);updRow(r);updBar()}
+  else if(btn.classList.contains('wlock')){S.locks[r.n]=!S.locks[r.n];btn.setAttribute('aria-pressed',!!S.locks[r.n]);btn.textContent=S.locks[r.n]?'Locked':'Lock'}
+  else if(btn.dataset.p!=null){setMany(presetTarget(PRESETS[+btn.dataset.p]));renderWorldTab()}
+  else if(btn.id==='dice'){const o={};for(const q of WROWS)if(q.n!=='map_size'){let v=q.min+(0.2+0.6*Math.random())*(q.max-q.min);if(q.int)v=Math.round(v);o[q.n]=v}setMany(o);S.forceNew=true;renderWorldTab()}
+  else if(btn.dataset.g){S.openGrp[btn.dataset.g]=!S.openGrp[btn.dataset.g];renderWorldTab()}
+  else if(btn.id==='wall'){S.all=!S.all;renderWorldTab()}
+  else if(btn.id==='wmake'){newWorld()}
+  else if(btn.dataset.w!=null){S.target=+btn.dataset.w;renderWorldTab()}
+});
+
 
 /* ================= the picture ================= */
 function h2(x,y,k){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(k,1274126177);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return h>>>0}
@@ -399,11 +622,8 @@ const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bay=(x,y)=>BAY[(x&3)|(y&3)<<2];
 // Surface keys: 0..7 ground (material*2 + wet), 8..10 open water shallow/mid/deep, 11 ice.
 const isWater=k=>k>=8;
-const WATER_MIN=0.004,RAIN_MIN=0.002;
-const STEP_H=0.06; // one height step, in the units of fk_field 0 (height above sea)
-const LIGHT_K=9; // slope shading strength (A)
 // Higher things sit nearer the eye: a land cell's contents are drawn this many art pixels higher.
-let FACE_T=0.6; // a face needs an edge steeper than this many steps between two cells
+let FACE_T=CLIFF_STEPS;
 const SM5=[0,1,2,3,4].map(k=>{const t=(k+.5)/5;return t*t*(3-2*t)}); // smoothstep weights of the contour noise, lattice every 5 art pixels
 const EMPTY8=new Uint8Array(0);
 // One ramp step lighter or darker of any ramp colour, for shading ground and turf alike.
@@ -428,13 +648,13 @@ function startCompose(v,R,clock){
   const F=cells(v.id,fx0,fy0,fw,fh),MO=field(v.id,3,fx0,fy0,fw,fh),RA=field(v.id,6,fx0,fy0,fw,fh),HT=field(v.id,0,fx0,fy0,fw,fh);
   const key=new Int8Array(n),snow=new Float32Array(n);
   for(let i=0;i<n;i++){const o=i*NF,wat=F[o+8],t=F[o+9],mat=F[o+12]|0,frozen=t<FREEZE;
-    if(frozen&&wat>0.03)key[i]=11;
-    else if(!frozen&&wat>WATER_MIN)key[i]=wat<0.03?8:wat<0.15?9:10;
+    if(frozen&&wat>ICE_MIN)key[i]=11;
+    else if(!frozen&&wat>WATER_SHOW){const sea=HT[i]<=0;key[i]=wat<(sea?SEA_SHALLOW:WATER_SHALLOW)?8:wat<(sea?SEA_MID:WATER_MID)?9:10}
     else key[i]=mat*2;
-    snow[i]=frozen&&key[i]!==11&&wat>0.0015?Math.min(1,(wat-0.0015)/0.0045):0}
+    snow[i]=frozen&&key[i]!==11&&wat>SNOW_MIN?Math.min(1,(wat-SNOW_MIN)/(SNOW_FULL-SNOW_MIN)):0}
   // Puddles: a thin sheet of standing water, between a third of the water threshold and the threshold.
   const pud=new Uint8Array(n);
-  for(let i=0;i<n;i++){const wat=F[i*NF+8];if(key[i]<8&&F[i*NF+9]>=FREEZE&&wat>WATER_MIN/3&&wat<=WATER_MIN)pud[i]=1}
+  for(let i=0;i<n;i++){const wat=F[i*NF+8];if(key[i]<8&&F[i*NF+9]>=FREEZE&&wat>PUDDLE_MIN&&wat<=WATER_SHOW)pud[i]=1}
   // Height steps. Land stands at floor(height above sea / STEP_H). Standing water (lake, river, pond,
   // and ice on it) has a surface at ground height plus depth and is stepped and lifted the same way.
   // The sea (ground at or below sea level) stays at lift 0; for comparing cliffs it counts as step 1,
@@ -547,11 +767,11 @@ function groundRow(J,gy){
   for(let gx=x0;gx<x1;gx++){
     const c=at(J,gx,gy);if(key[c]>=8)continue;
     const H=J.HT,hh=i=>Math.max(0,H[i]),st=J.stp[c];let light=0,dark=0;
-    {const B=st>=9?.5:st>=5?.25:0,
+    {const B=H[c]>=ALT_LIGHT_HI?.5:H[c]>=ALT_LIGHT_MID?.25:0,
       sl=hh(at(J,gx-1,gy))+hh(at(J,gx,gy-1))-hh(at(J,gx+1,gy))-hh(at(J,gx,gy+1)),
       a=sl<0?clamp(-sl*LIGHT_K,0,.75):-clamp(sl*LIGHT_K,0,.75),net=B+a;
       if(net>=.06)light=Math.min(1,net);else if(net<=-.06)dark=-net}
-    const mo=J.MO[c],damp=(key[c]>>1)!==2&&mo>.6?clamp((mo-.6)*1.5,0,.5):0;
+    const mo=J.MO[c],damp=(key[c]>>1)!==2&&mo>DAMP_FROM?clamp((mo-DAMP_FROM)*1.5,0,.5):0;
     const sh=[-1,1,0,0].map((dx,q)=>{const m=at(J,gx+dx,gy+[0,0,-1,1][q]);return key[m]>=8&&(J.sea[m]?st<=1:J.stp[m]===st)});
     if(!light&&!dark&&!damp&&!sh[0]&&!sh[1]&&!sh[2]&&!sh[3])continue;
     const bx=(gx-x0)*A,by=(gy-y0)*A,ox=x0*A,oy=y0*A;
@@ -665,7 +885,7 @@ function plantRow(J,gy){
       if(L==='g'&&F[o+10]>0.6&&hf(gx,gy,74)<.45){const s=tileFor('snag',L,h2(gx,gy,75),R0.ash,0);if(s)tall.push([by+A-2,bx+4+(hf(gx,gy,76)*(A-8)|0),s])}}continue}
     const fm=form(hg,F[o+1],F[o+2],F[o+11]),wat=F[o+8],frozen=F[o+9]<FREEZE,water=k>=8&&k<11;
     if(water&&fm!=='waterweed'&&fm!=='reed')continue; // drowned: nothing shows above the water
-    if(fm==='waterweed'&&(!water||wat>0.15))continue; // pads need water, and not too deep to reach the top
+    if(fm==='waterweed'&&(!water||wat>PADS_MAX))continue; // pads need water, and not too deep to reach the top
     // A plant standing in frost takes the frost ramp; otherwise the leaf ramp nearest its own colour.
     const cover=F[o+3],ramp=frozen&&R0.frost?R0.frost:leafRamp(F[o+4],F[o+5],F[o+6]);
     if(L==='m'&&fm!=='reed'&&fm!=='waterweed')continue; // drawn as turf or canopy in the ground pass
@@ -673,7 +893,7 @@ function plantRow(J,gy){
     // Map level: one whole tile per cell, the variant by a fixed hash; partial cover leaves some cells bare.
     if(t.w>=A&&t.h<=A){if(hf(gx,gy,9)<.4+cover*2)overlay(J,t,bx,by,1,2);continue}
     // A broadleaf in hard frost stands bare.
-    const fm2=L==='g'&&fm==='broadleaf'&&F[o+9]<-6&&variants('bare',L).length?'bare':fm;
+    const fm2=L==='g'&&fm==='broadleaf'&&F[o+9]<BARE_TREE_C&&variants('bare',L).length?'bare':fm;
     // Fallen leaves and needles under a dense wood.
     if(L==='g'&&k<8&&(fm==='broadleaf'||fm==='conifer')&&cover>.5){const lt=tileFor('litter',L,h2(gx,gy,77),ramp,0);if(lt)for(let j=0;j<1+(h2(gx,gy,78)&1);j++){const px=bx+3+(hf(gx,gy,79+j)*(A-6)|0),py=by+3+(hf(gx,gy,81+j)*(A-4)|0);if(!onFace(px,py))blit(J,lt,px,py,2)}}
     // How many: up to CAP at full cover, rounded up or down by a fixed hash so density follows cover.
@@ -703,11 +923,11 @@ function topRow(J,gy){
     let any=false;if(key[c]!==11)for(let dy=-1;dy<=1&&!any;dy++)for(let dx=-1;dx<=1;dx++)if(snow[at(J,gx+dx,gy+dy)]>0){any=true;break}
     if(any){const t=tileFor('snow',L,h2(gx,gy,2),R0.snow,0);if(t)smooth(J,t,gx,gy,J.snowv,true)}
     // Fire, embers and rain on top.
-    if(F[o+7]>0){const nfl=A===4?1:2+(F[o+7]>0.5?1:0);for(let j=0;j<nfl;j++){const t=tileFor('fire',L,h2(gx,gy,30+j),R0.fire,J.ff+j*3+(h2(gx,gy,31)&3));if(t)blit(J,t,nfl===1?bx+(A>>1):bx+Math.round(A*(.2+.6*hf(gx,gy,j+32))),nfl===1?by+A-1:by+Math.round(A*(.55+.44*hf(gx,gy,j+34))),1)}}
+    if(F[o+7]>0){const nfl=A===4?1:2+(F[o+7]>FIRE_BIG?1:0);for(let j=0;j<nfl;j++){const t=tileFor('fire',L,h2(gx,gy,30+j),R0.fire,J.ff+j*3+(h2(gx,gy,31)&3));if(t)blit(J,t,nfl===1?bx+(A>>1):bx+Math.round(A*(.2+.6*hf(gx,gy,j+32))),nfl===1?by+A-1:by+Math.round(A*(.55+.44*hf(gx,gy,j+34))),1)}}
     else if(F[o+10]>0.3&&F[o]<0&&key[c]<8){const t=tileFor('ember',L,h2(gx,gy,41),R0.fire,(J.ff>>1)+(h2(gx,gy,42)&3));
       if(t){if(t.w>=A)overlay(J,t,bx,by,Math.min(1,(F[o+10]-.3)*1.6),0);else if(hf(gx,gy,40)<F[o+10]*.6)blit(J,t,bx+Math.round(A*(.2+.6*hf(gx,gy,43))),by+Math.round(A*(.3+.6*hf(gx,gy,44))),0)}}
     // Rain only at ground level, only where it is really raining, and sparse.
-    const rain=RA[c];if(A===16&&rain>RAIN_MIN){const t=tileFor('rain',L,h2(gx,gy,50),R0.snow,J.wf+(h2(gx,gy,51)&3));if(t)overlay(J,t,bx,by,Math.min(1,(rain-RAIN_MIN)/0.003+.25)/3,0)}
+    const rain=RA[c];if(A===16&&rain>RAIN_MIN){const t=tileFor('rain',L,h2(gx,gy,50),R0.snow,J.wf+(h2(gx,gy,51)&3));if(t)overlay(J,t,bx,by,Math.min(1,(rain-RAIN_MIN)/(RAIN_FULL-RAIN_MIN)+.25)/3,0)}
   }
 }
 
@@ -732,11 +952,11 @@ function drawLens(v){
   const u=new Uint32Array(v.limg.data.buffer),wat=field(v.id,1,0,0,W,H),T=field(v.id,2,0,0,W,H),l=S.lens;
   const water=PX[LS.water],bare=PX[LS.bare];
   if(l===1){for(let i=0;i<n;i++)u[i]=stepOf(LS.heat,T[i])}
-  else if(l===2){const m=field(v.id,3,0,0,W,H);for(let i=0;i<n;i++)u[i]=wat[i]>0.006&&T[i]>FREEZE?water:stepOf(LS.moist,m[i])}
-  else if(l===3){const m=field(v.id,4,0,0,W,H),hh=field(v.id,0,0,0,W,H);for(let i=0;i<n;i++)u[i]=wat[i]>0.02&&hh[i]<0?water:stepOf(LS.nutr,m[i])}
-  else if(l===4){const m=field(v.id,5,0,0,W,H),r=field(v.id,6,0,0,W,H),rc=PX[LS.rain];for(let i=0;i<n;i++)u[i]=r[i]>0.002?rc:stepOf(LS.air,m[i])}
-  else if(l===5){const F=cells(v.id,0,0,W,H);for(let i=0;i<n;i++){const hg=F[i*NF];u[i]=hg<0?(wat[i]>0.006?water:bare):stepOf(LS.height,hg)}}
-  else{const k=field(v.id,7,0,0,W,H);for(let i=0;i<n;i++){const p=k[i];u[i]=p?PX[LS.kinds[(Math.imul(p|0,2654435761)>>>8)%LS.kinds.length]]:wat[i]>0.006?water:bare}}
+  else if(l===2){const m=field(v.id,3,0,0,W,H);for(let i=0;i<n;i++)u[i]=wat[i]>LENS_WATER&&T[i]>FREEZE?water:stepOf(LS.moist,m[i])}
+  else if(l===3){const m=field(v.id,4,0,0,W,H),hh=field(v.id,0,0,0,W,H);for(let i=0;i<n;i++)u[i]=wat[i]>LENS_SEA_NUTR&&hh[i]<0?water:stepOf(LS.nutr,m[i])}
+  else if(l===4){const m=field(v.id,5,0,0,W,H),r=field(v.id,6,0,0,W,H),rc=PX[LS.rain];for(let i=0;i<n;i++)u[i]=r[i]>LENS_RAIN?rc:stepOf(LS.air,m[i])}
+  else if(l===5){const F=cells(v.id,0,0,W,H);for(let i=0;i<n;i++){const hg=F[i*NF];u[i]=hg<0?(wat[i]>LENS_WATER?water:bare):stepOf(LS.height,hg)}}
+  else{const k=field(v.id,7,0,0,W,H);for(let i=0;i<n;i++){const p=k[i];u[i]=p?PX[LS.kinds[(Math.imul(p|0,2654435761)>>>8)%LS.kinds.length]]:wat[i]>LENS_WATER?water:bare}}
   v.lens.getContext('2d').putImageData(v.limg,0,0);
 }
 
@@ -754,18 +974,30 @@ function setZoom(zi,cx,cy,centre){
 function keepOnScreen(){const v=S.views[0];if(!v)return;const z=Z(),w=v.cv.width,h=v.cv.height,mw=S.W*z,mh=S.H*z;
   S.ox=Math.round(mw<=w?clamp(S.ox,0,w-mw):clamp(S.ox,w-mw-w*.3,w*.3));S.oy=Math.round(mh<=h?clamp(S.oy,0,h-mh):clamp(S.oy,h-mh-h*.3,h*.3))}
 
-function start(){
-  const seed=parseInt($('seed').value,10)||1;X.fk_reset();const d=DIALS.map(x=>x[4]);
-  X.fk_new(seed,$('bare').checked?1:0,d[0],d[1],d[2],d[3],d[4]);
-  S.W=X.fk_w(0);S.H=X.fk_h(0);S.dials=[d.slice()];S.fork=false;$('viewB').hidden=true;$('tagA').hidden=true;document.body.classList.remove('fork');
-  S.views=[view(0,$('cv0'))];$('code').textContent=seed;buildTools();buildDials();buildMenu();sizeCanvases();fit();$('start').hidden=true;
-  $('mm').width=S.W;$('mm').height=S.H;
+// Making a world takes seconds: show the card, let it paint, then build (the build blocks the page).
+async function make(seed,bare){
+  S.busy=true;$('start').hidden=true;$('making').hidden=false;
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,30))));
+  const t0=performance.now(),live=S.vals[S.target],comb={};
+  for(const r of WROWS)comb[r.n]=r.birth?S.vals[0][r.n]:live[r.n];
+  X.fk_reset();
+  for(const r of WROWS)if(r.i!=null)X.fk_pending_set(r.i,comb[r.n]);
+  const mw=Math.round(comb.map_size);X.fk_map_size(mw,Math.round(mw*0.625));
+  X.fk_new(seed,bare?1:0,comb.sun,comb.radiation,comb.oxygen,comb.sea_level,comb.tilt);
+  perf.newMs=performance.now()-t0;
+  S.W=X.fk_w(0);S.H=X.fk_h(0);S.fork=false;S.target=0;S.vals=[comb];S.born=birthOf(comb);S.forceNew=false;S.seed=seed;S.bare=bare;S.here=null;
+  $('viewB').hidden=true;$('tagA').hidden=true;document.body.classList.remove('fork');
+  S.views=[view(0,$('cv0'))];$('code').textContent=seed;buildTools();renderWorldTab();buildMenu();sizeCanvases();fit();
+  $('mm').width=S.W;$('mm').height=S.H;miniV.art=null;miniV.job=null;miniV.t=-1e9;
+  $('making').hidden=true;S.busy=false;
 }
+const start=()=>make(parseInt($('seed').value,10)||1,$('bare').checked);
+const newWorld=()=>make(S.seed,S.bare);
 
 /* ================= tools ================= */
 // Look leads every row, so it needs no tab of its own.
-const CATS=[['land','Land'],['elem','Water and heat'],['plants','Plants']];
-let cat='land';
+const CATS=[['land','Land'],['elem','Water and heat'],['plants','Plants'],['world','World']];
+let cat='land',toolCat='land';
 function buildTools(){
   const kinds=json(X.fk_founders(0));
   const L=[{id:'look',n:'Look',ic:'look',c:'look'}];
@@ -777,11 +1009,11 @@ function buildTools(){
   renderTools();help();
 }
 function renderTools(){
-  const box=$('tools');box.textContent='';
+  const box=$('tools');box.textContent='';dock.classList.toggle('wt',cat==='world');if(cat!=='world')toolCat=cat;const cat1=cat==='world'?toolCat:cat;
   const wide=matchMedia('(min-width:761px) and (min-height:500px)').matches;
   S.toolList.forEach((t,i)=>{
     // On a phone the row shows one category; Look stays first so moving the map is always one tap away.
-    if(!wide&&t.c!==cat&&t.id!=='look')return;if(wide&&t.c!==cat&&t.id!=='look')return;
+    if(t.c!==cat1&&t.id!=='look')return;
     const b=document.createElement('button');b.className='tool';b.dataset.i=i;b.title=t.n;b.setAttribute('aria-pressed',t===S.tool);
     let ic=null;
     if(t.tile){const tb=tileFor(t.tile[0],'g',0,t.tile[1],0);if(tb)ic=tileCanvas(tb,Math.max(tb.w,tb.h))}
@@ -789,9 +1021,9 @@ function renderTools(){
     if(ic)b.append(ic);const s=document.createElement('span');s.textContent=t.n;b.append(s);box.append(b);
   });
 }
-function pick(i){S.tool=S.toolList[i];if(S.tool.c&&S.tool.c!==cat&&S.tool.id!=='look'){cat=S.tool.c;[...$('cats').children].forEach(x=>x.setAttribute('aria-selected',x.dataset.c===cat))}renderTools();help()}
+function pick(i){S.tool=S.toolList[i];if(S.tool.c&&S.tool.c!==cat&&S.tool.id!=='look'&&cat!=='world'){cat=S.tool.c;[...$('cats').children].forEach(x=>x.setAttribute('aria-selected',x.dataset.c===cat))}renderTools();help()}
 $('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
-$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;[...$('cats').children].forEach(x=>x.setAttribute('aria-selected',x===b));renderTools();$('tools').scrollLeft=0});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;if(cat==='world')renderWorldTab();[...$('cats').children].forEach(x=>x.setAttribute('aria-selected',x===b));renderTools();$('tools').scrollLeft=0});
 function help(){const t=S.tool,touch=matchMedia('(pointer:coarse)').matches;
   $('help').textContent=(t.id==='look'?(touch?'Drag to move. Tap to look closely.':'Drag to move. Click to look closely.'):t.once?(touch?'Tap to strike.':'Click to strike.'):(touch?'Drag to paint.':'Hold and drag to paint.'))+(touch?' Two fingers move and zoom.':' Scroll to zoom. Right-drag or hold Space to move. [ and ] change size.')}
 const dock=$('dock');
@@ -823,11 +1055,12 @@ $('mFork').onclick=()=>{toggleFork();closePops()};
 const TRIES=[
   ['Raise a ridge across the wind and watch the far side dry out.',()=>{pickBy(t=>t.t===0);setLens(2)}],
   ['Paint heat on a snowfield and watch the valley below it flood.',()=>{pickBy(t=>t.t===4)}],
-  ['Set oxygen to zero in Dials, then strike a wood with lightning.',()=>{showRead(true,'dials');pickBy(t=>t.t===10)}],
-  ['Fork the world and raise the sun in one copy only.',()=>{if(!S.fork)toggleFork();showRead(true,'dials')}],
+  ['Take the oxygen to zero in the World tab, then strike a wood with lightning.',()=>{openWorld();pickBy(t=>t.t===10)}],
+  ['Fork the world and raise the sun in one copy only.',()=>{if(!S.fork)toggleFork();openWorld()}],
   ['Clear a wood and watch which plants grow back first.',()=>{pickBy(t=>t.t===8)}]];
 $('tries').innerHTML=TRIES.map((t,i)=>`<li><button data-i="${i}">${t[0]}</button></li>`).join('');
 $('tries').addEventListener('click',e=>{const b=e.target.closest('button');if(b){TRIES[+b.dataset.i][1]();closePops()}});
+function openWorld(){cat='world';[...$('cats').children].forEach(x=>x.setAttribute('aria-selected',x.dataset.c===cat));renderTools();renderWorldTab();if(!matchMedia('(min-width:761px) and (min-height:500px)').matches){dock.classList.add('open');$('handle').setAttribute('aria-expanded',true);dockH()}else{dock.hidden=false;$('dockTab').hidden=true}}
 function pickBy(f){const i=S.toolList.findIndex(f);if(i>=0)pick(i)}
 
 /* ================= readout ================= */
@@ -835,24 +1068,17 @@ function showRead(on,tab){$('read').hidden=!on;$('readTab').style.visibility=on?
 $('readClose').onclick=()=>showRead(false);
 $('readTab').onclick=()=>showRead(true);
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('tabs').children].forEach(x=>{x.setAttribute('aria-selected',x===b);$('p-'+x.dataset.p).hidden=x!==b})});
-function buildDials(){
-  const w=S.target;
-  $('p-dials').innerHTML=(S.fork?`<div class="chips" id="target" style="margin-bottom:10px"><button data-w="0" aria-pressed="${w===0}">World A</button><button data-w="1" aria-pressed="${w===1}">World B</button></div>`:'')+
-    DIALS.map((d,i)=>`<div class="dial"><div><b>${d[0]}</b><span id="dv${i}">${(+S.dials[w][i]).toFixed(2)}</span></div><input type="range" id="d${i}" data-i="${i}" min="${d[1]}" max="${d[2]}" step="${d[3]}" value="${S.dials[w][i]}"><span class="dim">${DIAL_HELP[i]}</span></div>`).join('');
-}
-$('p-dials').addEventListener('input',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const v=+e.target.value;S.dials[S.target][i]=v;X.fk_dial(S.target,i,v);$('dv'+i).textContent=v.toFixed(2)});
-$('p-dials').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;S.target=+b.dataset.w;buildDials()});
 function toggleFork(){
-  if(!S.fork){X.fk_fork(0);S.fork=true;S.dials[1]=S.dials[0].slice();$('viewB').hidden=false;$('tagA').hidden=false;S.views[1]=view(1,$('cv1'));S.target=1}
-  else{X.fk_drop_last();S.fork=false;S.views.length=1;S.dials.length=1;$('viewB').hidden=true;$('tagA').hidden=true;S.target=0;if(S.here&&S.here.w)S.here=null}
-  document.body.classList.toggle('fork',S.fork);buildDials();buildMenu();sizeCanvases();keepOnScreen();
+  if(!S.fork){X.fk_fork(0);S.fork=true;S.vals[1]=Object.assign({},S.vals[0]);$('viewB').hidden=false;$('tagA').hidden=false;S.views[1]=view(1,$('cv1'));S.target=1}
+  else{X.fk_drop_last();S.fork=false;S.views.length=1;S.vals.length=1;$('viewB').hidden=true;$('tagA').hidden=true;S.target=0;if(S.here&&S.here.w)S.here=null}
+  document.body.classList.toggle('fork',S.fork);renderWorldTab();buildMenu();sizeCanvases();keepOnScreen();
 }
 const pct=v=>Math.round(v*100)+'%';
 function renderWorld(force){
   const st=S.views.map(v=>json(X.fk_stats(v.id))),a=st[0],two=st.length>1;
   $('year').textContent=Math.floor(a.year);const d=a.day;$('season').textContent=d<90?'Spring':d<180?'Summer':d<270?'Autumn':'Winter';
   if($('read').hidden||$('p-world').hidden)return;
-  const rows=[['Land',s=>pct(s.land)],['Rivers and lakes',s=>s.fresh],['Ice and snow',s=>s.ice],['Dry land',s=>pct(s.dry)],['Wet land',s=>pct(s.wet)],['Land with plants',s=>pct(s.planted)],['Plant kinds alive',s=>s.kinds],['Kinds that arose here',s=>s.newKinds],['Burning now',s=>s.burning],['Burnt so far',s=>s.burnt],['Mean temperature',s=>s.heat.toFixed(1)+'°']];
+  const rows=[['Land',s=>pct(s.land)],['Rivers and lakes',s=>s.fresh],['Ice and snow',s=>s.ice],['Dry land',s=>pct(s.dry)],['Wet land',s=>pct(s.wet)],['Land with plants',s=>pct(s.planted)],['Plant kinds alive',s=>s.kinds],['Kinds that arose here',s=>s.newKinds],['Burning now',s=>s.burning],['Burnt so far',s=>s.burnt],['Mean temperature',s=>s.heat.toFixed(1)+' °C']];
   let h=`<table>${two?'<tr><th></th><th class="a">A</th><th class="b">B</th></tr>':''}`+rows.map(r=>`<tr><td>${r[0]}</td>${st.map(s=>`<td>${r[1](s)}</td>`).join('')}</tr>`).join('')+'</table>';
   st.forEach((s,k)=>{h+=`<h4>What grows${two?' in '+'AB'[k]:''}</h4>`+(s.regions.length?s.regions.map(r=>`<div class="reg ${k?'b':''}"><span>${r[0]}</span><i><b style="width:${Math.min(100,r[1]*200)}%"></b></i><span>${pct(r[1])}</span></div>`).join(''):'<p class="dim">Nothing covers 2% of the land.</p>')});
   $('p-world').innerHTML=h;
@@ -860,14 +1086,14 @@ function renderWorld(force){
 function renderHere(){
   if(!S.here)return;const p=json(X.fk_probe(S.here.w,S.here.x,S.here.y));if(p.x==null)return;
   let h=`<h4>The ground${S.fork?' in '+'AB'[S.here.w]:''}</h4><table>
-   <tr><td>Made of</td><td>${p.ground}</td></tr><tr><td>Height above sea</td><td>${p.above.toFixed(3)}</td></tr>
-   <tr><td>Temperature</td><td>${p.heat.toFixed(1)}°</td></tr><tr><td>Standing water</td><td>${p.water.toFixed(4)}${p.water>.0015&&p.heat<-1?' (frozen)':''}</td></tr>
-   <tr><td>Soil moisture</td><td>${pct(p.moist)}</td></tr><tr><td>Nutrients</td><td>${p.nutr.toFixed(3)}</td></tr>
-   <tr><td>Raining</td><td>${p.rain>0.0001?'yes':'no'}</td></tr></table>`;
+   <tr><td>Made of</td><td>${p.ground}</td></tr><tr><td>Height above sea</td><td>${Math.round(p.above).toLocaleString('en')} m</td></tr>
+   <tr><td>Temperature</td><td>${p.heat.toFixed(1)} °C</td></tr><tr><td>Standing water</td><td>${p.water<10?p.water.toFixed(2):Math.round(p.water).toLocaleString('en')} m deep${p.water>FROZEN_NOTE&&p.heat<FREEZE_C?' (frozen)':''}</td></tr>
+   <tr><td>Soil moisture</td><td>${pct(p.moist)}</td></tr><tr><td>Water in the air</td><td>${(p.vapor*1000).toFixed(0)} mm</td></tr><tr><td>Nutrients</td><td>${p.nutr.toFixed(2)} kg per m²</td></tr>
+   <tr><td>Recent rain</td><td>${(p.rain*1000).toFixed(p.rain<0.01?2:1)} mm a day</td></tr></table>`;
   if(p.plant){const q=p.plant,lim=[['temperature',q.tempFit],['water',q.waterFit],['nutrients',q.foodFit]].sort((a,b)=>a[1]-b[1])[0];
     const G=['Best temperature','Tolerance','Wants wet','Height','Wood','Seed size','Defence','Lives in water'];
     h+=`<h4>What grows here</h4><p><b>${q.name}</b>${q.new?`, a kind that arose here ${q.age} years ago`:', a founding kind'}.</p>
-    <table><tr><td>Mass</td><td>${q.bio.toFixed(2)} of ${q.max.toFixed(2)}</td></tr><tr><td>Grows best at</td><td>${q.best.toFixed(0)}° ± ${q.range.toFixed(0)}</td></tr>
+    <table><tr><td>Mass</td><td>${q.bio.toFixed(1)} of ${q.max.toFixed(1)} kg per m²</td></tr><tr><td>Grows best at</td><td>${q.best.toFixed(0)} ± ${q.range.toFixed(0)} °C</td></tr>
     <tr><td>Suited by temperature</td><td>${pct(q.tempFit)}</td></tr><tr><td>Suited by water</td><td>${pct(q.waterFit)}</td></tr><tr><td>Fed by soil</td><td>${pct(q.foodFit)}</td></tr></table>
     <p class="dim">Held back most by <b style="color:var(--ink)">${lim[0]}</b>.${p.burning?' It is on fire.':''}</p>
     <h4>Its eight numbers</h4><table>${G.map((n,i)=>`<tr><td>${n}</td><td>${q.genes[i].toFixed(2)}</td></tr>`).join('')}</table>`}
@@ -902,8 +1128,8 @@ function patch(v,b,A){
 function heightRead(){
   const el=$('hgt'),v=S.views.find(q=>q.hover||q.down)||S.views[0],on=S.tool&&(S.tool.t===0||S.tool.t===1)&&S.tool.id!=='look'&&v&&v.px>=0&&v.py>=0&&v.px<S.W&&v.py<S.H&&S.views.length;
   if(!on){el.hidden=true;return}
-  const h=field(v.id,0,Math.floor(v.px),Math.floor(v.py),1,1)[0],st=Math.floor(h/STEP_H);
-  el.textContent=h<0?'Height: below sea':'Height: '+st+(st===1?' step':' steps');el.hidden=false;
+  const h=field(v.id,0,Math.floor(v.px),Math.floor(v.py),1,1)[0];
+  el.textContent=h<0?'Below sea: '+Math.round(-h).toLocaleString('en')+' m deep':'Height: '+Math.round(h).toLocaleString('en')+' m';el.hidden=false;
 }
 const artSize=()=>STEPS[S.zi]<8?4:STEPS[S.zi]<16?8:16;
 // Pointer to cell: the plain cell under the pointer.
@@ -970,7 +1196,7 @@ let last=0,ui=0,msPerDay=1.5,clock=0;
 function frame(ts){
   const f0=performance.now();
   const dt=Math.min(100,ts-last);last=ts;clock+=dt/1000;
-  if(S.views.length&&$('start').hidden){
+  if(S.views.length&&$('start').hidden&&!S.busy){
     const r=+$('size').value,pw=+$('power').value;
     for(const v of S.views)if(v.down)brush(v,S.tool.t,S.tool.a||0,v.px,v.py,r,pw);
     if(S.speed){const n=Math.max(1,Math.min(S.speed,Math.floor(10/(msPerDay*S.views.length))));const t0=performance.now();for(const v of S.views)X.fk_step(v.id,n);msPerDay=msPerDay*.9+(performance.now()-t0)/(n*S.views.length)*.1}
@@ -1016,7 +1242,7 @@ requestAnimationFrame(frame);
 // Share of land cells that carry any face, composing the whole world at country level; for checking the threshold.
 function faceStat(t,A){if(t!=null)FACE_T=t;const tv={id:0,mini:true,art:null,back:null,R:null},J=startCompose(tv,{A:A||8,x0:0,y0:0,x1:S.W,y1:S.H},clock);runCompose(J,1e9);
   let land=0,face=0,steep=0;for(let i=0;i<J.key.length;i++)if(J.key[i]<8&&J.HT[i]>0){land++;if(J.fcell[i])face++;if(J.steep[i])steep++}return{land,face,share:face/land,steepShare:steep/land}}
-window.__fickle={faceStat,brush,heightRead,STEP_H,X,S,setSpeed,start,fit,setZoom,setLens,toggleFork,perf,ART,showRead,addEvent,pick};
+window.__fickle={perf,make,openWorld,renderWorldTab,WROWS,PRESETS,faceStat,brush,heightRead,STEP_H,X,S,setSpeed,start,fit,setZoom,setLens,toggleFork,perf,ART,showRead,addEvent,pick,showMaking:on=>{$('making').hidden=!on}};
 })();
 </script>
 <!--/page-->
