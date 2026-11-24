@@ -57,10 +57,29 @@ canvas.ico.s{width:32px;height:32px}
 .pop .row[aria-checked="true"]{background:var(--well);box-shadow:inset 3px 0 0 var(--go)}
 .pop .row i{display:block;width:14px;height:14px;flex:none;image-rendering:pixelated}
 .pop hr{border:0;border-top:1px solid var(--line);margin:6px 0}
-#tryList ol{margin:0;padding:0;list-style:none;counter-reset:t}
-#tryList li button{display:block;width:100%;text-align:left;padding:9px 8px 9px 34px;border-radius:4px;position:relative;line-height:1.35}
-#tryList li button::before{counter-increment:t;content:counter(t);position:absolute;left:8px;top:9px;width:18px;height:18px;border-radius:3px;background:var(--go);color:var(--go-ink);font-weight:800;text-align:center;line-height:18px;font-size:11px}
-#tryList li button:hover{background:var(--well)}
+#expList{width:340px;max-height:calc(100% - 100px)}
+.card{background:var(--well);border-radius:5px;padding:9px 10px;margin:0 0 6px}
+.card.on{box-shadow:inset 3px 0 0 var(--go)}
+.card b{display:block;font-size:13.5px}
+.card p{margin:2px 0 6px;color:var(--dim)}
+.card .trk{color:var(--ink);font-variant-numeric:tabular-nums;font-size:12px;margin:0 0 6px;min-height:16px}
+.card .go{background:var(--go);color:var(--go-ink);border-radius:4px;padding:0 14px;min-height:36px;font-weight:700}
+.card .go.stop{background:var(--line);color:var(--ink)}
+#strip{position:fixed;z-index:4;left:calc(var(--safe-l) + 8px);right:calc(var(--safe-r) + 8px);top:calc(var(--safe-t) + 50px);display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none}
+#strip>div{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 10px;max-width:100%;box-sizing:border-box;font-size:12px;line-height:1.35}
+#expBar{display:flex;align-items:center;gap:8px}
+#expBar .t{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+#expBar .t b{color:var(--go)}
+#expBar button{flex:none;min-height:32px;padding:0 12px;border-radius:4px;background:var(--line);color:var(--ink);font-weight:700}
+#lensCap{color:var(--ink)}
+#lensCap b{color:var(--go)}
+#lensHelp{width:30px;height:36px;flex:none;border-radius:4px;background:var(--well);color:var(--dim);font-weight:800;font-size:14px}
+#lensHelp[aria-pressed="true"]{background:var(--go);color:var(--go-ink)}
+#legend{left:calc(var(--safe-l) + 8px);bottom:calc(var(--dockh,84px) + 10px);max-width:calc(100vw - 128px);padding:6px 10px;border-radius:6px;z-index:4;font-size:11.5px;line-height:1.35;pointer-events:none;box-sizing:border-box}
+#legend .sw{display:flex;align-items:center;gap:6px;margin-bottom:3px;white-space:nowrap}
+#legend .sw i{display:block;width:22px;height:8px;flex:none}
+#legend .sw span{color:var(--dim)}
+#legend p{margin:0;color:var(--ink)}
 h4{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin:12px 0 6px;font-weight:700}
 
 /* tool dock: bottom drawer on a phone */
@@ -131,6 +150,11 @@ p{margin:0 0 8px}
 .primary{background:var(--go);color:var(--go-ink);border-radius:4px;padding:11px 20px;font-weight:700}
 
 /* World tab in the dock */
+.wseg{width:100%;margin:0 0 8px}.wseg button{flex:1;height:40px;font-size:13px}
+.wnote{margin:0 0 8px;color:var(--dim);font-size:12px}
+.weff{margin:0;color:var(--go);font-size:11.5px;line-height:1.3;padding:0 0 4px}
+.wmakebar{position:sticky;bottom:0;background:var(--panel);padding:8px 0 4px;margin-top:6px;z-index:2}
+.wmakebar .wmake{margin:0}
 #wtab{display:none;overflow:auto;padding:0 8px 10px;min-height:0;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
 #dock.wt.open #wtab{display:block;max-height:min(54vh,470px)}
 #dock.wt.open #tools,#dock.wt.open #brush{display:none!important}
@@ -187,6 +211,8 @@ img.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-e
   .edge{display:block;position:fixed;top:60px;background:var(--panel);border:1px solid var(--line);padding:10px 6px;writing-mode:vertical-rl;border-radius:0 6px 6px 0}
   #dockTab{left:0;border-left:0}
   #readTab{right:0;border-right:0;border-radius:6px 0 0 6px}
+  #strip{left:360px;right:330px}
+  #legend{left:360px;bottom:16px;max-width:calc(100vw - 760px)}
   #zoom{bottom:16px;right:calc(var(--safe-r) + 282px)}
   #hgt{bottom:16px;right:calc(var(--safe-r) + 334px)}
   #mini{display:block;right:calc(var(--safe-r) + 8px);bottom:8px;padding:4px;line-height:0;border-radius:6px}
@@ -198,7 +224,9 @@ img.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-e
   .tag{top:calc(var(--safe-t) + 50px)}
   .view+.view .tag{top:6px}
 }
-@media (max-width:420px){ .stat .season{display:none} .tb{padding:0 8px;font-size:12px} #top{gap:4px} .seg button{min-width:28px;padding:0 6px} }
+#expBtn .short{display:none}
+@media (max-width:520px){ #expBtn .long{display:none} #expBtn .short{display:inline} #expBtn{padding:0 8px} #lensName{max-width:84px;overflow:hidden;text-overflow:ellipsis} }
+@media (max-width:420px){ .stat .season{display:none} .tb{padding:0 8px;font-size:12px} #top{gap:4px} .seg button{min-width:28px;padding:0 6px} #lensName{max-width:70px} #lensHelp{width:26px} }
 </style>
 <!--/page-->
 </head>
@@ -218,8 +246,9 @@ img.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-e
   </div>
   <div class="stat">Year <b id="year">0</b><span class="season"> · <span id="season">Spring</span></span></div>
   <div class="grow"></div>
-  <button class="tb" id="tryBtn" aria-expanded="false" title="Things to try"><span>Try this</span></button>
+  <button class="tb" id="expBtn" aria-expanded="false" title="Experiments" aria-label="Experiments"><span class="long">Experiments</span><span class="short">Try</span></button>
   <button class="tb" id="viewBtn" aria-expanded="false" title="What to show (L)"><span id="lensName">Natural</span></button>
+  <button id="lensHelp" aria-pressed="false" title="What does this view show?" aria-label="What does this view show?">?</button>
 </header>
 
 <div class="hud pop" id="viewMenu" hidden role="menu">
@@ -231,10 +260,13 @@ img.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-e
   <p class="dim" style="padding:4px 8px 0;margin:0">World code <b id="code" style="color:var(--ink)"></b></p>
 </div>
 
-<div class="hud pop" id="tryList" hidden>
-  <h4>Try this</h4>
-  <ol id="tries"></ol>
+<div class="hud pop" id="expList" hidden>
+  <h4>Experiments</h4>
+  <div id="exps"></div>
 </div>
+
+<div id="strip"><div id="expBar" hidden><div class="t" id="expTrack"></div><button id="expStop">Stop</button></div><div id="lensCap" hidden></div></div>
+<div class="hud" id="legend" hidden></div>
 
 <aside class="hud" id="dock" aria-label="Your hand in the world">
   <button id="handle" aria-expanded="false" aria-label="Open or close the tools"><i></i><span>Tools</span></button>
@@ -470,7 +502,17 @@ const cells=(id,x,y,w,h)=>{const p=X.fk_cells(id,x,y,w,h);return new Float32Arra
 const field=(id,k,x,y,w,h)=>{const p=X.fk_field(id,k,x,y,w,h);return new Float32Array(X.memory.buffer,p,w*h).slice()};
 const NF=13,FREEZE=FREEZE_C;
 
-const LENSES=['Natural','Heat','Moisture','Nutrients','Air','Plant height','Kinds'];
+const LENSES=['Natural','Heat','Moisture','Nutrients','Wind and rain','Plant height','Kinds'];
+// One line for each view: what the colours mean, and one thing to look for. Written from what drawLens
+// and the ground picture really draw.
+const LENSTXT=[
+  'The land as it looks from above. Darker blue is deeper water, white is ice and snow, green is plants. Look for shaded patches where rain is falling now.',
+  'Dark blue is below freezing, pale blue is cool, sand is mild, yellow to dark red is warm to hot. Look for cold on high ground and warmth far from the poles.',
+  'Tan is dry soil, green is moist, blue is soaked ground or standing water. Look for dry land on the far side of high ground from the sea.',
+  'Dark grey and brown is poor ground, orange and yellow is richer, pale is richest. Blue is deep water. Compare the ground under plants with bare ground.',
+  'Arrows point where the air is going. Their colour shows how full of water the air is. Pale blue cells are raining now. Look for rain where air meets high ground.',
+  'Sand is bare or very low, green is higher, dark blue-green is the tallest. Grey is bare ground, blue is water. Look for tall woods beside low grassland.',
+  'Each kind of plant has its own colour. Grey is bare ground, blue is water. Look for where one kind gives way to another.'];
 const STEPS=[4,8,16,32,48,64]; // screen pixels per cell
 const MATN=['soil','sand','rock','clay'];
 let S={views:[],lens:0,tool:null,speed:4,zi:0,ox:0,oy:0,W:0,H:0,fork:false,here:null,target:0,space:false,P:1,dirty:true,busy:false};
@@ -485,7 +527,7 @@ sea_share:'Share of the world that is sea',continent_size:'Size of the big lands
 period_water:'Water update interval',period_air:'Air update interval',period_life:'Soil and plant update interval',
 insol_base:'Sunlight at the poles',insol_lat:'Extra sunlight at the equator',eq_base:'Temperature with no sun',eq_sun:'Warming from sunlight',lapse:'Cooling with height',season_amp:'Summer to winter swing',season_lat:'Seasons at the equator',settle_land:'Land warming and cooling speed',settle_water:'Standing water warming speed',water_deep:'Depth that counts as deep water',shed_hot:'Fire heat loss',hot_line:'Heat that counts as fire-hot',heat_spread:'Heat spreading sideways',sea_mix:'Sea mixing with the open ocean',sea_heat_memory:'Open ocean heat memory',
 freeze:'Freezing point',level_spread:'Water levelling out',river_speed:'River speed',run_share_max:'Most water moved in a sub-step',ice_creep:'Ice flow',ice_stays:'Ice that stays put',sea_margin:'Depth the ocean holds level',ocean_offmap:'Ocean beyond the map',
-wind_turn:'Days between wind changes',wind_jitter:'Wind shifts',wind_pull:'Pull back to the usual wind',wind_max:'Strongest wind',wind_min:'Weakest wind',wind_prevail:'Usual wind',cap_base:'Water cold air can hold',cap_per_deg:'Extra water per degree of warmth',cap_tmin:'Coldest air that holds less',cap_tmax:'Hottest air that holds more',cap_height:'Height where air holds nothing',cap_min:'Least water the air holds',edge_vapour:'Dampness of incoming air',evap_water:'Evaporation from water',evap_ice:'Ice and snow turning to vapour',evap_soil:'Evaporation from soil',soil_dry_line:'Soil too dry to give water',leaf_mass:'Plant mass that doubles evaporation',rain_over:'Rain from overfull air',rain_humid:'Air fullness where drizzle starts',rain_drizzle:'Drizzle',rain_memory:'How fast recent rain is forgotten',lightning:'Lightning strikes',strike_heat:'Heat of a lightning strike',storm_humid:'Air fullness for strikes',storm_dry:'Dryness needed for a strike',
+wind_turn:'Days between wind changes',wind_jitter:'Wind shifts',wind_pull:'Pull back to the usual wind',wind_max:'Strongest wind',wind_min:'Weakest wind',wind_prevail:'Usual wind',cap_base:'Water cold air can hold',cap_per_deg:'Extra water per degree of warmth',cap_tmin:'Coldest air that holds less',cap_tmax:'Hottest air that holds more',cap_height:'Height where air holds nothing',cap_min:'Least water the air holds',edge_vapour:'Wetness of incoming air',evap_water:'Evaporation from water',evap_ice:'Ice and snow turning to vapour',evap_soil:'Evaporation from soil',soil_dry_line:'Soil too dry to give water',leaf_mass:'Plant mass that doubles evaporation',rain_over:'Rain from overfull air',rain_humid:'Air fullness where drizzle starts',rain_drizzle:'Drizzle',rain_memory:'How fast recent rain is forgotten',lightning:'Lightning strikes',strike_heat:'Heat of a lightning strike',storm_humid:'Air fullness for strikes',storm_dry:'Dryness needed for a strike',
 soil_cond:'Water speed through soil',sand_cond:'Water speed through sand',rock_cond:'Water speed through rock',clay_cond:'Water speed through clay',root_open:'Roots opening the ground',frozen_soak:'Soaking into frozen ground',field_share:'Water soil holds against draining',
 soil_gw_room:'Groundwater room in soil',sand_gw_room:'Groundwater room in sand',rock_gw_room:'Groundwater room in rock',clay_gw_room:'Groundwater room in clay',soil_gw_depth:'Groundwater layer under soil',sand_gw_depth:'Groundwater layer under sand',rock_gw_depth:'Groundwater layer under rock',clay_gw_depth:'Groundwater layer under clay',
 gw_start:'Groundwater when made',stream_gap:'Spacing of small streams',stream_cut:'Depth of small streams',nutr_hold_depth:'Soil grip on nutrients',root_depth:'Root reach',root_draw:'Deep root water lift',root_cost:'Upkeep of deep roots',
@@ -537,13 +579,27 @@ const WROWS=[],WBY={};
   WROWS.unshift(ms);WBY.map_size=ms;
 })();
 // Presets: only rows that exist; everything else goes back to its default first.
+// Each preset belongs to one side of the World tab: "now" presets only set rows that act on the
+// running world; "next" presets only set rows that need a new world.
 const PRESETS=[
-  {n:'Home',rows:{}},
-  {n:'Hothouse',rows:{sun:1.35,sea_level:150}},
-  {n:'Snowball',rows:{sun:0.75,sea_level:-150,tilt:2}},
-  {n:'Mostly sea',rows:{sea_share:0.8,island_scatter:0.7,continent_size:0.35}},
-  {n:'Dry world',rows:{edge_vapour:0.08}},
-  {n:'Rugged',rows:{mountain_height:0.85,mountain_share:0.75,ruggedness:0.8,valley_depth:0.8}}];
+  {n:'Home',seg:'now',rows:{}},
+  {n:'Hothouse',seg:'now',rows:{sun:1.35,sea_level:150}},
+  {n:'Snowball',seg:'now',rows:{sun:0.75,sea_level:-150,tilt:2}},
+  {n:'Dry world',seg:'now',rows:{edge_vapour:0.08}},
+  {n:'Home',seg:'next',rows:{}},
+  {n:'Mostly sea',seg:'next',rows:{sea_share:0.8,island_scatter:0.7,continent_size:0.35}},
+  {n:'Rugged',seg:'next',rows:{mountain_height:0.85,mountain_share:0.75,ruggedness:0.8,valley_depth:0.8}}];
+// One short line of what should follow, shown under a live row that has been moved.
+const EFFECT={
+  sun:['More heat, more evaporation, less ice','Less heat, less evaporation, more ice'],
+  tilt:['Stronger summers and winters','Gentler summers and winters'],
+  sea_level:['Coasts drown or land bridges appear','Coasts drown or land bridges appear'],
+  oxygen:['Fires start and spread more easily; none at all near zero','Fires start and spread less easily; none at all near zero'],
+  edge_vapour:['Wetter or drier everywhere downwind of the sea','Wetter or drier everywhere downwind of the sea'],
+  radiation:['More copying errors in plants; growth suffers','More copying errors in plants; growth suffers'],
+  lightning:['More fires started','Fewer fires started']};
+const effectOf=(r,v)=>{const e=EFFECT[r.n];return e&&differs(r,v)?e[v>r.def?0:1]:''};
+const rowSeg=r=>r.birth?'next':'now';
 const defsOf=()=>{const o={};for(const r of WROWS)o[r.n]=r.def;return o};
 const kOf=r=>{if(r.k!=null)return r.k;const sh=(r.def-r.min)/(r.max-r.min);let k=1;if(sh>0)while(k<5&&Math.pow(sh,1/k)<0.25)k++;return r.k=k};
 const toPos=(r,v)=>Math.round(1000*Math.pow(clamp((v-r.min)/(r.max-r.min),0,1),1/kOf(r)));
@@ -580,52 +636,55 @@ function valText(r,v){
     default:return numText(v)+(u?' '+u:'');
   }
 }
-S.vals=[defsOf()];S.born=null;S.locks={};S.openSay={};S.openGrp={};S.all=false;S.forceNew=false;
+S.vals=[defsOf()];S.born=null;S.locks={};S.openSay={};S.openGrp={};S.all=false;S.seg='now';
 const birthOf=v=>{const o={};for(const r of WROWS)if(r.birth)o[r.n]=v[r.n];return o};
 const store=r=>r.birth?S.vals[0]:S.vals[S.target];
 const rowVal=r=>store(r)[r.n];
 const differs=(r,v)=>Math.abs(v-r.def)>(r.max-r.min)*1e-6;
-function birthDirty(){if(S.forceNew)return true;if(!S.born)return false;for(const r of WROWS)if(r.birth&&Math.abs(S.vals[0][r.n]-S.born[r.n])>(r.max-r.min)*1e-6)return true;return false}
 function setVal(r,v){
   store(r)[r.n]=v;
   if(!r.birth&&S.views.length)X.fk_set(S.target,r.i,v); // a live row acts on the active world only
 }
 function presetTarget(p){const o=defsOf();for(const k in p.rows)o[k]=p.rows[k];return o}
-function presetActive(){return PRESETS.findIndex(p=>{const t=presetTarget(p);return WROWS.every(r=>Math.abs((r.birth?S.vals[0]:S.vals[S.target])[r.n]-t[r.n])<=(r.max-r.min)*1e-6)})}
+function presetActive(){return PRESETS.findIndex(p=>{if(p.seg!==S.seg)return false;const t=presetTarget(p);return WROWS.every(r=>rowSeg(r)!==p.seg||Math.abs((r.birth?S.vals[0]:S.vals[S.target])[r.n]-t[r.n])<=(r.max-r.min)*1e-6)})}
 const ICON_URL={};
 function iconURL(name){if(name in ICON_URL)return ICON_URL[name];let u=null;try{const c=iconCanvas(name);if(c&&c.toDataURL)u=c.toDataURL()}catch(e){}return ICON_URL[name]=u}
 const icoImg=(name,fallback)=>{const u=iconURL(name);return u?`<img class="ico" src="${u}" alt="" width="32" height="32">`:fallback};
 const lockInner=on=>on?icoImg('lock','Locked'):icoImg('unlock','Lock');
 function rowHTML(r){
   const v=rowVal(r),on=S.openSay[r.n],lk=!!S.locks[r.n];
-  return`<div class="wrow" data-n="${r.n}"><div class="wl"><button class="wname" aria-expanded="${!!on}">${r.name}${r.birth?'<span class="wtag">new world</span>':''}</button>`+
+  return`<div class="wrow" data-n="${r.n}"><div class="wl"><button class="wname" aria-expanded="${!!on}">${r.name}</button>`+
     `<button class="wdot" aria-label="Back to the usual value" title="Back to the usual value"${differs(r,v)?'':' style="visibility:hidden"'}><i></i></button><span class="wval">${valText(r,v)}</span></div>`+
-    `<div class="wsl"><input type="range" min="0" max="1000" step="1" value="${toPos(r,v)}" aria-label="${r.name}">`+
+    `<p class="weff"${effectOf(r,v)?'':' hidden'}>${effectOf(r,v)}</p><div class="wsl"><input type="range" min="0" max="1000" step="1" value="${toPos(r,v)}" aria-label="${r.name}">`+
     `<button class="wlock" aria-pressed="${lk}" aria-label="Keep ${r.name} fixed" title="Keep this fixed when rolling the dice or choosing a preset">${lockInner(lk)}</button></div><p class="wmean"${on?'':' hidden'}>${r.say}</p></div>`;
 }
 function renderWorldTab(){
-  const el=$('wtab'),top=el.scrollTop,ap=presetActive();
-  let h='';
-  if(S.fork)h+=`<div class="chips" id="wtarget" style="margin-bottom:8px"><button data-w="0" aria-pressed="${S.target===0}">World A</button><button data-w="1" aria-pressed="${S.target===1}">World B</button></div>`;
-  h+=`<button class="primary wmake" id="wmake"${birthDirty()?'':' hidden'}>Make this world</button>`;
-  h+=`<div class="wbar"><button class="ib" id="dice" aria-label="Roll the dice" title="Roll every unlocked row to a random value near the middle of its range">${icoImg('dice','<span>Dice</span>')}</button><div class="chips" id="presets">${PRESETS.map((p,i)=>`<button data-p="${i}" aria-pressed="${i===ap}">${p.n}</button>`).join('')}</div></div>`;
+  const el=$('wtab'),top=el.scrollTop,ap=presetActive(),now=S.seg==='now';
+  let h=`<div class="seg wseg" id="wseg" role="group" aria-label="Which world the controls act on"><button data-seg="now" aria-pressed="${now}">This world</button><button data-seg="next" aria-pressed="${!now}">Next world</button></div>`;
+  if(now){
+    if(S.fork)h+=`<div class="chips" id="wtarget" style="margin-bottom:8px"><button data-w="0" aria-pressed="${S.target===0}">World A</button><button data-w="1" aria-pressed="${S.target===1}">World B</button></div>`;
+    h+=`<p class="wnote">These act on the running world at once.</p>`;
+  }else h+=`<p class="wnote">These need a new world. Set them, then press Make this world.</p>`;
+  h+=`<div class="wbar">${now?'':`<button class="ib" id="dice" aria-label="Roll the dice" title="Roll every unlocked row to a random value near the middle of its range">${icoImg('dice','<span>Dice</span>')}</button>`}<div class="chips" id="presets">${PRESETS.map((p,i)=>p.seg===S.seg?`<button data-p="${i}" aria-pressed="${i===ap}">${p.n}</button>`:'').join('')}</div></div>`;
   for(const g of WGROUPS){
-    const rows=WROWS.filter(r=>r.group===g);if(!rows.length)continue;
+    const rows=WROWS.filter(r=>r.group===g&&rowSeg(r)===S.seg);if(!rows.length)continue;
     const shown=rows.filter(r=>S.all||r.main),open=!S.openGrp[g];
     h+=`<div class="wgrp"><button class="wgh" data-g="${g}" aria-expanded="${open}"><b>${g}</b><span>${S.all?rows.length:shown.length} of ${rows.length}</span><em>${open?'−':'+'}</em></button>${open?shown.map(rowHTML).join(''):''}</div>`;
   }
   h+=`<button class="tb wall" id="wall" role="switch" aria-checked="${S.all}"><span>Everything</span><b>${S.all?'On':'Off'}</b></button>`;
+  if(!now)h+=`<div class="wmakebar"><button class="primary wmake" id="wmake">Make this world</button></div>`;
   el.innerHTML=h;el.scrollTop=top;
 }
 function updRow(r){
   const el=$('wtab').querySelector(`.wrow[data-n="${r.n}"]`);if(!el)return;const v=rowVal(r);
   el.querySelector('.wval').textContent=valText(r,v);el.querySelector('.wdot').style.visibility=differs(r,v)?'':'hidden';
+  const fx=el.querySelector('.weff');if(fx){const t=effectOf(r,v);fx.textContent=t;fx.hidden=!t}
 }
 function updBar(){
-  $('wmake').hidden=!birthDirty();const ap=presetActive();
-  [...$('presets').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===ap));
+  const ap=presetActive();
+  [...$('presets').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===ap));
 }
-function setMany(vals){for(const r of WROWS)if(!S.locks[r.n]&&vals[r.n]!=null&&vals[r.n]!==rowVal(r))setVal(r,vals[r.n])}
+function setMany(vals,seg){for(const r of WROWS)if(rowSeg(r)===seg&&!S.locks[r.n]&&vals[r.n]!=null&&vals[r.n]!==rowVal(r))setVal(r,vals[r.n])}
 $('wtab').addEventListener('input',e=>{
   const row=e.target.closest('.wrow');if(!row||e.target.type!=='range')return;const r=WBY[row.dataset.n];
   setVal(r,fromPos(r,+e.target.value));updRow(r);updBar();
@@ -635,8 +694,9 @@ $('wtab').addEventListener('click',e=>{
   if(btn.classList.contains('wname')){S.openSay[r.n]=!S.openSay[r.n];btn.setAttribute('aria-expanded',!!S.openSay[r.n]);row.querySelector('.wmean').hidden=!S.openSay[r.n]}
   else if(btn.classList.contains('wdot')){setVal(r,r.def);row.querySelector('input').value=toPos(r,r.def);updRow(r);updBar()}
   else if(btn.classList.contains('wlock')){S.locks[r.n]=!S.locks[r.n];btn.setAttribute('aria-pressed',!!S.locks[r.n]);btn.innerHTML=lockInner(!!S.locks[r.n])}
-  else if(btn.dataset.p!=null){setMany(presetTarget(PRESETS[+btn.dataset.p]));renderWorldTab()}
-  else if(btn.id==='dice'){const o={};for(const q of WROWS)if(q.n!=='map_size'){let v=q.min+(0.2+0.6*Math.random())*(q.max-q.min);if(q.int)v=Math.round(v);o[q.n]=v}setMany(o);S.forceNew=true;renderWorldTab()}
+  else if(btn.dataset.seg){S.seg=btn.dataset.seg;renderWorldTab();$('wtab').scrollTop=0}
+  else if(btn.dataset.p!=null){const p=PRESETS[+btn.dataset.p];setMany(presetTarget(p),p.seg);renderWorldTab()}
+  else if(btn.id==='dice'){const o={};for(const q of WROWS)if(q.birth&&q.n!=='map_size'){let v=q.min+(0.2+0.6*Math.random())*(q.max-q.min);if(q.int)v=Math.round(v);o[q.n]=v}setMany(o,'next');renderWorldTab()}
   else if(btn.dataset.g){S.openGrp[btn.dataset.g]=!S.openGrp[btn.dataset.g];renderWorldTab()}
   else if(btn.id==='wall'){S.all=!S.all;renderWorldTab()}
   else if(btn.id==='wmake'){newWorld()}
@@ -739,8 +799,12 @@ function startCompose(v,R,clock){
     const low=!TALL[fm];
     if(low||L==='c'){turfV[i]=Math.min(1,cover*1.6);turfT[i]=tileFor('turf',L,0,ramp,0)}
     if(!low&&L==='m'){canV[i]=Math.min(1,cover*2.2);canT[i]=tileFor(fm==='broadleaf'?'canopy':fm==='conifer'?'needle':'scrub',L,h2(gx,gy,91),ramp,0)}}
+  // Cloud shadow: where it rains now, read between cell centres like the other fields. The value is
+  // half at RAIN_MIN, so the border of the shade follows the smooth rain field.
+  const rainV=new Float32Array(n);let anyRain=false;
+  for(let i=0;i<n;i++){const q=Math.min(1,RA[i]/(2*RAIN_MIN));rainV[i]=q;if(q>=.35)anyRain=true}
   const b=v.back;
-  return{v,R,A,L,BW,BH,x0,y0,x1,y1,fx0,fy0,fx1,fy1,fw,F,RA,key,stp,sea,pud,MO,HT,HS,steep,fcell,PH,FD,FP,per:A===16?6:3,ctile:{},nl:{j:-1},snow,snowv,char,turfV,turfT,canV,canT,wf,ff:Math.floor(clock*8),row:y0,t0:performance.now(),work:0,
+  return{v,R,A,L,BW,BH,rainV,anyRain,x0,y0,x1,y1,fx0,fy0,fx1,fy1,fw,F,RA,key,stp,sea,pud,MO,HT,HS,steep,fcell,PH,FD,FP,per:A===16?6:3,ctile:{},nl:{j:-1},snow,snowv,char,turfV,turfT,canV,canT,wf,ff:Math.floor(clock*8),row:y0,t0:performance.now(),work:0,
     GT,WT,IT,matc,wv,iv,dv,tone,damp,foamC,WX,WY,LX0,LY0,LW,sf:b.sf,src:b.src,cl:b.cl,mw:new Float32Array(4),bandM:A>=16?BAND:A>=8?1.5:1,
     puddles:A===16&&STEPS[S.zi]>=32};
 }
@@ -838,6 +902,11 @@ function groundRow(J,gy){
   // Scorched ground, with the same narrow border as snow.
   for(let gx=x0;gx<x1;gx++){let any=false;for(let dy=-1;dy<=1&&!any;dy++)for(let dx=-1;dx<=1;dx++)if(J.char[at(J,gx+dx,gy+dy)]>0){any=true;break}
     if(!any)continue;const t=tileFor('scorch',J.L,0,R0.ash,0);if(t)smooth(J,t,gx,gy,J.char,false,J.bandM)}
+  // Cloud shadow where it is raining now, at every zoom: the ground one ramp step darker, with a
+  // dithered edge (see smooth, called with no tile).
+  if(J.anyRain){const rv=J.rainV;
+    for(let gx=x0;gx<x1;gx++){let any=false;for(let dy=-1;dy<=1&&!any;dy++)for(let dx=-1;dx<=1;dx++)if(rv[at(J,gx+dx,gy+dy)]>=.35){any=true;break}
+      if(any)smooth(J,null,gx,gy,rv,false,J.bandM)}}
   // Puddles, at 32 px a cell and closer, only where a thin sheet of water lies: up to 3 small blobs
   // of 2 to 5 pixels a cell, placed by a fixed hash of the place.
   if(J.puddles){const body=PX[R0.shallow[0]],hi=body;
@@ -925,7 +994,7 @@ function smooth(J,t,gx,gy,val,onPlants,band){
   // over a half, with an ordered-dither band at most `band` art pixels wide each side of that line.
   const{A,BW,BH,x0,y0,fx0,fy0,fx1,fy1,fw,WX,WY,LW,LX0,LY0}=J,buf=J.v.back.buf,lay=J.v.back.lay,top=A>=16?2:1,ox=x0*A,oy=y0*A,bx=(gx-x0)*A,by=(gy-y0)*A,inv=1/A,fxm=fx1-1,fym=fy1-1;
   for(let ly=0;ly<A;ly++){const Y=by+ly;if(Y<0||Y>=BH)continue;const row=Y*BW,wy=Y+oy,yb=(wy&3)<<2,vR=(wy+.5)*inv-.5,tv_=vR-.25,lj=Math.floor(tv_),fyw=tv_-lj,syw=fyw*fyw*(3-2*fyw),rowL=(lj-LY0)*LW-LX0;
-    for(let lx=0;lx<A;lx++){const XX=bx+lx,l=lay[row+XX];if(l===4||l===3)continue;
+    for(let lx=0;lx<A;lx++){const XX=bx+lx,l=lay[row+XX];if(l===4||(t&&l===3)||(!t&&l===5))continue;
       const wx=XX+ox,uR=(wx+.5)*inv-.5,tu=uR-.25,li=Math.floor(tu),fxw=tu-li,sxw=fxw*fxw*(3-2*fxw),k0=rowL+li;
       const u=uR+WANDER*((WX[k0]*(1-sxw)+WX[k0+1]*sxw)*(1-syw)+(WX[k0+LW]*(1-sxw)+WX[k0+LW+1]*sxw)*syw),v=vR+WANDER*((WY[k0]*(1-sxw)+WY[k0+1]*sxw)*(1-syw)+(WY[k0+LW]*(1-sxw)+WY[k0+LW+1]*sxw)*syw);
       const i0=Math.floor(u),j0=Math.floor(v),fx=u-i0,fy=v-j0;
@@ -934,6 +1003,7 @@ function smooth(J,t,gx,gy,val,onPlants,band){
       let on=sv>=.5;const gxx=((v10-v00)*(1-fy)+(v11-v01)*fy)*inv,gyy=((v01-v00)*(1-fx)+(v11-v10)*fx)*inv,g=Math.sqrt(gxx*gxx+gyy*gyy);
       if(g>0){const dd=Math.abs(sv-.5)/g;if(dd<band&&BAY[(wx&3)|yb]<.5*(1-dd/band))on=!on}
       if(!on)continue;
+      if(!t){const m=SHADE.get(buf[row+XX]);if(m)buf[row+XX]=m[0];continue}
       const p=t.px[(wy%t.h)*t.w+(wx%t.w)];if(!p)continue;
       if(onPlants&&l===1){let edge=false;for(let q=1;q<=top;q++){const YY=Y-q;if(YY<0||lay[YY*BW+XX]!==1){edge=true;break}}if(!edge)continue}
       buf[row+XX]=p}}
@@ -1028,10 +1098,42 @@ function drawLens(v){
   if(l===1){for(let i=0;i<n;i++)u[i]=stepOf(LS.heat,T[i])}
   else if(l===2){const m=field(v.id,3,0,0,W,H);for(let i=0;i<n;i++)u[i]=wat[i]>LENS_WATER&&T[i]>FREEZE?water:stepOf(LS.moist,m[i])}
   else if(l===3){const m=field(v.id,4,0,0,W,H),hh=field(v.id,0,0,0,W,H);for(let i=0;i<n;i++)u[i]=wat[i]>LENS_SEA_NUTR&&hh[i]<0?water:stepOf(LS.nutr,m[i])}
-  else if(l===4){const m=field(v.id,5,0,0,W,H),r=field(v.id,6,0,0,W,H),rc=PX[LS.rain];for(let i=0;i<n;i++)u[i]=r[i]>LENS_RAIN?rc:stepOf(LS.air,m[i])}
+  else if(l===4){const m=field(v.id,5,0,0,W,H),r=field(v.id,6,0,0,W,H),rc=PX[LS.rain];for(let i=0;i<n;i++)u[i]=r[i]>LENS_RAIN?rc:stepOf(LS.air,m[i]);v.full=m;v.wind=json(X.fk_stats(v.id)).wind}
   else if(l===5){const F=cells(v.id,0,0,W,H);for(let i=0;i<n;i++){const hg=F[i*NF];u[i]=hg<0?(wat[i]>LENS_WATER?water:bare):stepOf(LS.height,hg)}}
   else{const k=field(v.id,7,0,0,W,H);for(let i=0;i<n;i++){const p=k[i];u[i]=p?PX[LS.kinds[(Math.imul(p|0,2654435761)>>>8)%LS.kinds.length]]:wat[i]>LENS_WATER?water:bare}}
   v.lens.getContext('2d').putImageData(v.limg,0,0);
+}
+
+/* Wind arrows, for the Wind and rain view. A regular grid of arrows on the screen, 32 px apart at every
+   zoom, anchored to the map so they keep still when it is moved. Direction: where the air is going.
+   Length: 3 steps by wind speed. Colour: 4 steps by how full of water the air is under the arrow.
+   Each slides a few pixels along its direction. Sprites are cached, one per colour and slide step. */
+const WCOL=[['sand',1],['sand',3],['shallow',2],['mid',1]].map(([n,i])=>PX[ART.ramps[n][i]]);
+const WCUT=[.4,.7,.9]; // fullness: below .4 dry, below .7 middling, below .9 damp, else about to rain
+const wstep=f=>f<WCUT[0]?0:f<WCUT[1]?1:f<WCUT[2]?2:3;
+const arrowSprites=new Map();
+function arrowSprite(dx,dy,len,ci,sh,u){
+  const key=[dx.toFixed(2),dy.toFixed(2),len,ci,sh,u].join('/');let s=arrowSprites.get(key);if(s)return s;
+  if(arrowSprites.size>300)arrowSprites.clear();
+  const n=(len+8)*u,cv=document.createElement('canvas');cv.width=cv.height=n;const g=cv.getContext('2d'),m=n/2;
+  const pts=[],tip=len/2+sh;
+  for(let i=0;i<len;i++){const t=i-len/2+sh;pts.push([dx*t,dy*t])}
+  for(const sg of[1,-1]){const bx=-.707*dx-sg*.707*dy,by=sg*.707*dx-.707*dy;for(let j=1;j<=3;j++)pts.push([dx*tip+bx*j,dy*tip+by*j])}
+  const sn=(x)=>Math.round(x/u)*u,dark=CSS[UI.dark];
+  g.fillStyle=dark;for(const[x,y]of pts)for(const[ox,oy]of[[-1,0],[1,0],[0,-1],[0,1],[1,1]])g.fillRect(sn(m+x*u+ox*u),sn(m+y*u+oy*u),u,u);
+  const col=WCOL[ci];g.fillStyle='rgb('+(col&255)+','+(col>>8&255)+','+(col>>16&255)+')';for(const[x,y]of pts)g.fillRect(sn(m+x*u),sn(m+y*u),u,u);
+  s={cv,n};arrowSprites.set(key,s);return s;
+}
+function drawArrows(v,c){
+  if(!v.full||!v.wind)return;
+  const[wx,wy]=v.wind,sp=Math.abs(wx)+Math.abs(wy),mn=WBY.wind_min.def,mx=WBY.wind_max.def,len=sp<mn+(mx-mn)/3?6:sp<mn+2*(mx-mn)/3?9:12;
+  const L=Math.hypot(wx,wy)||1,dx=wx/L,dy=wy/L,k=v.k||1,P=Math.round(32*k),u=Math.max(2,Math.round(2*k)),z=Z();
+  const x1=S.ox+S.W*z,y1=S.oy+S.H*z,w=v.cv.width,h=v.cv.height,sh=(Math.floor(clock*5)%4)-1;
+  const nx0=Math.max(0,Math.ceil((-S.ox-P/2)/P)),ny0=Math.max(0,Math.ceil((-S.oy-P/2)/P));
+  for(let ny=ny0;;ny++){const y=S.oy+P/2+ny*P;if(y>h+P||y>y1)break;
+    for(let nx=nx0;;nx++){const x=S.ox+P/2+nx*P;if(x>w+P||x>x1)break;
+      const cx=clamp(Math.floor((x-S.ox)/z),0,S.W-1),cy=clamp(Math.floor((y-S.oy)/z),0,S.H-1),sp2=arrowSprite(dx,dy,len,wstep(v.full[cy*S.W+cx]),sh,u);
+      c.drawImage(sp2.cv,Math.round(x-sp2.n/2),Math.round(y-sp2.n/2))}}
 }
 
 /* ================= views ================= */
@@ -1081,7 +1183,7 @@ async function make(seed,bare){
   }
   const id=X.fk_make_id();
   perf.newMs=performance.now()-t0;perf.longestBlock=Math.max(...blocks);perf.blocks=blocks;
-  S.W=X.fk_w(id);S.H=X.fk_h(id);S.fork=false;S.target=0;S.vals=[comb];S.born=birthOf(comb);S.forceNew=false;S.seed=seed;S.bare=bare;S.here=null;
+  S.W=X.fk_w(id);S.H=X.fk_h(id);S.fork=false;S.target=0;S.vals=[comb];S.born=birthOf(comb);S.exp=null;$('expBar').hidden=true;S.seed=seed;S.bare=bare;S.here=null;
   $('viewB').hidden=true;$('tagA').hidden=true;document.body.classList.remove('fork');
   S.views=[view(0,$('cv0'))];$('code').textContent=seed;buildTools();renderWorldTab();buildMenu();sizeCanvases();fit();
   $('mm').width=S.W;$('mm').height=S.H;miniV.art=null;miniV.job=null;miniV.t=-1e9;
@@ -1133,11 +1235,17 @@ function setSpeed(s){S.speed=s;[...$('speed').children].forEach(b=>b.setAttribut
 let lastSpeed=4;
 $('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lastSpeed=+b.dataset.s;setSpeed(lastSpeed)}});
 $('play').onclick=()=>setSpeed(S.speed?0:lastSpeed);
-function closePops(except){for(const id of['viewMenu','tryList'])if(id!==except){$(id).hidden=true}$('viewBtn').setAttribute('aria-expanded',!$('viewMenu').hidden);$('tryBtn').setAttribute('aria-expanded',!$('tryList').hidden)}
+function closePops(except){for(const id of['viewMenu','expList'])if(id!==except){$(id).hidden=true}$('viewBtn').setAttribute('aria-expanded',!$('viewMenu').hidden);$('expBtn').setAttribute('aria-expanded',!$('expList').hidden)}
 $('viewBtn').onclick=e=>{e.stopPropagation();$('viewMenu').hidden=!$('viewMenu').hidden;closePops('viewMenu')};
-$('tryBtn').onclick=e=>{e.stopPropagation();$('tryList').hidden=!$('tryList').hidden;closePops('tryList')};
-addEventListener('pointerdown',e=>{if(!e.target.closest('.pop,#viewBtn,#tryBtn'))closePops()});
-function setLens(i){S.lens=i;$('lensName').textContent=LENSES[i];[...$('lensList').children].forEach((b,k)=>b.setAttribute('aria-checked',k===i));for(const v of S.views)v.lensT=0}
+$('expBtn').onclick=e=>{e.stopPropagation();$('expList').hidden=!$('expList').hidden;closePops('expList');if(!$('expList').hidden)expTick(true)};
+addEventListener('pointerdown',e=>{if(!e.target.closest('.pop,#viewBtn,#expBtn'))closePops()});
+function setLens(i,quiet){S.lens=i;$('lensName').textContent=LENSES[i];[...$('lensList').children].forEach((b,k)=>b.setAttribute('aria-checked',k===i));for(const v of S.views)v.lensT=0;$('legend').hidden=i!==4;if(!quiet)showCap()}
+// The one-line caption of the view: shown for 6 seconds when a view is chosen, and again from the ? button.
+let capTimer=0;
+function showCap(){const el=$('lensCap');el.innerHTML='<b></b> <span></span>';el.firstChild.textContent=LENSES[S.lens]+'.';el.lastChild.textContent=LENSTXT[S.lens];el.hidden=false;$('lensHelp').setAttribute('aria-pressed',true);
+  clearTimeout(capTimer);capTimer=setTimeout(()=>{el.hidden=true;$('lensHelp').setAttribute('aria-pressed',false)},6000)}
+$('lensHelp').onclick=()=>{if(!$('lensCap').hidden){clearTimeout(capTimer);$('lensCap').hidden=true;$('lensHelp').setAttribute('aria-pressed',false)}else showCap()};
+$('legend').innerHTML='<div class="sw"><span>dry air</span>'+WCOL.map(c=>`<i style="background:rgb(${c&255},${c>>8&255},${c>>16&255})"></i>`).join('')+'<span>about to rain</span></div><p>Air picks up water over the sea and drops it where it rises over high ground or cools.</p>';
 function buildMenu(){
   const sw=i=>{if(!i)return'';const s=[LS.heat,LS.heat,LS.moist,LS.nutr,LS.air,LS.height][i]||{c:LS.kinds};return`<i style="background:linear-gradient(90deg,${s.c.slice(0,6).map((c,k,a)=>`${CSS[c]} ${k/a.length*100}% ${(k+1)/a.length*100}%`).join(',')})"></i>`};
   $('lensList').innerHTML=LENSES.map((n,i)=>`<button class="row" role="menuitemradio" data-i="${i}" aria-checked="${i===S.lens}">${i?sw(i):'<i></i>'}${n}</button>`).join('');
@@ -1148,14 +1256,70 @@ $('mRead').onclick=()=>{showRead(!!$('read').hidden);closePops()};
 $('mFit').onclick=()=>{fit();closePops()};
 $('mNew').onclick=()=>{closePops();$('start').hidden=false};
 $('mFork').onclick=()=>{toggleFork();closePops()};
-const TRIES=[
-  ['Raise a ridge across the wind and watch the far side dry out.',()=>{pickBy(t=>t.t===0);setLens(2)}],
-  ['Paint heat on a snowfield and watch the valley below it flood.',()=>{pickBy(t=>t.t===4)}],
-  ['Take the oxygen to zero in the World tab, then strike a wood with lightning.',()=>{openWorld();pickBy(t=>t.t===10)}],
-  ['Fork the world and raise the sun in one copy only.',()=>{if(!S.fork)toggleFork();openWorld()}],
-  ['Clear a wood and watch which plants grow back first.',()=>{pickBy(t=>t.t===8)}]];
-$('tries').innerHTML=TRIES.map((t,i)=>`<li><button data-i="${i}">${t[0]}</button></li>`).join('');
-$('tries').addEventListener('click',e=>{const b=e.target.closest('button');if(b){TRIES[+b.dataset.i][1]();closePops()}});
+/* ================= experiments =================
+   Each card sets some controls on the running world, picks a view and sets speed 3, then follows one or
+   two numbers as start -> now. Stop puts the controls back. The numbers come from fk_stats and fk_field. */
+const fp=v=>{const p=v*100;return(p>0&&p<10?p.toFixed(1):Math.round(p))+'%'};
+const fmm=v=>v<10?v.toFixed(2):v.toFixed(1);
+function metrics(id){
+  const s=json(X.fk_stats(id)),W=S.W,H=S.H,n=W*H,r=field(id,6,0,0,W,H),w=field(id,1,0,0,W,H);
+  let land=0,rn=0,rs=0;for(let i=0;i<n;i++)if(w[i]<.12){land++;rs+=r[i];if(r[i]>RAIN_MIN)rn++}
+  return{year:s.year,ice:s.ice/n,heat:s.heat,land:s.land,planted:s.planted,dry:s.dry,burnt:s.burnt,burning:s.burning,landCells:Math.max(1,s.land*n),rainShare:land?rn/land:0,rainMm:land?rs/land*1000:0,wind:s.wind}}
+// Rain (mm a day) on the two sides of the last ridge raised: a strip of cells 2 to 8 cells beyond its
+// edge, upwind and downwind, as wide as the brush.
+function sides(id,rd,wind){
+  const L=Math.hypot(wind[0],wind[1])||1,dx=wind[0]/L,dy=wind[1]/L,px=-dy,py=dx,m=Math.ceil(rd.r*1.5+10);
+  const x0=clamp(Math.floor(rd.x-m),0,S.W-1),y0=clamp(Math.floor(rd.y-m),0,S.H-1),x1=clamp(Math.ceil(rd.x+m),x0+1,S.W),y1=clamp(Math.ceil(rd.y+m),y0+1,S.H),w=x1-x0,F=field(id,6,x0,y0,w,y1-y0),out=[];
+  for(const sg of[-1,1]){let sum=0,n=0;
+    for(let d=rd.r+2;d<=rd.r+8;d++)for(let q=-rd.r;q<=rd.r;q++){const x=Math.round(rd.x+sg*dx*d+px*q)-x0,y=Math.round(rd.y+sg*dy*d+py*q)-y0;if(x<0||y<0||x>=w||y>=y1-y0)continue;sum+=F[y*w+x];n++}
+    out.push(n?sum/n*1000:0)}
+  return{up:out[0],down:out[1]}}
+const pair=(a,b,f)=>a?f(a)+' → '+f(b):f(b);
+const yearOf=(E,b,e)=>E?`, year ${Math.floor(b.year-E.a.year)} of about ${e.years}`:'';
+function burntYear(E,b){const sm=E.samples;let k=sm[0];for(const q of sm)if(q.year<=b.year-1)k=q;return Math.max(0,b.burnt-k.burnt)/b.landCells}
+const EXPS=[
+ {id:'ice',title:'Start an ice age',what:'Turn the sun down to 90 percent and watch the ice grow.',years:40,lens:0,set:()=>({sun:0.9}),
+  text:(E,b)=>`Ice: ${pair(E&&E.a,b,m=>fp(m.ice))} of the world. Mean temperature ${pair(E&&E.a,b,m=>m.heat.toFixed(1))} °C${yearOf(E,b,EXPS[0])}`},
+ {id:'end',title:'End the ice age',what:'Put the sun back to full strength and watch the ice melt.',years:10,lens:0,set:()=>({sun:1}),
+  text:(E,b)=>`Ice: ${pair(E&&E.a,b,m=>fp(m.ice))} of the world${yearOf(E,b,EXPS[1])}`},
+ {id:'drown',title:'Drown the coasts',what:'Raise the sea by 100 metres and watch low land go under.',years:10,lens:0,set:c=>({sea_level:c.sea_level+100}),
+  text:(E,b)=>`Land: ${pair(E&&E.a,b,m=>fp(m.land))} of the world${yearOf(E,b,EXPS[2])}`},
+ {id:'dry',title:'Dry the world',what:'Cut the wetness of the air coming in from beyond the map to a third.',years:30,lens:2,set:()=>({edge_vapour:WBY.edge_vapour.def/3}),
+  text:(E,b)=>`Land with plants: ${pair(E&&E.a,b,m=>fp(m.planted))}. Rain on land: ${pair(E&&E.a,b,m=>fmm(m.rainMm))} mm a day${yearOf(E,b,EXPS[3])}`},
+ {id:'fire',title:'Set it alight',what:'Raise the oxygen and the lightning and watch fires run through the plants.',years:5,lens:0,set:()=>({oxygen:0.3,lightning:1e-7}),
+  text:(E,b)=>E?`Land burnt in the last year: ${fp(burntYear(E,b))}. Land with plants: ${pair(E.a,b,m=>fp(m.planted))}${yearOf(E,b,EXPS[4])}`:`Burning now: ${b.burning} cells. Land with plants: ${fp(b.planted)}`},
+ {id:'shadow',title:'Make a rain shadow',what:'Raise a ridge with the Raise brush across the wind, then compare the rain on its two sides.',years:10,lens:4,tool:0,set:()=>({}),
+  text:(E,b)=>{const rd=E&&E.ridge;if(!rd)return(E?'Raise a ridge across the wind. ':'')+`Rain on land: ${fmm(b.rainMm)} mm a day`;
+    const n=sides(E.id,rd,b.wind),a=rd.base,f=x=>fmm(x);return`Rain before the ridge: ${f(a.up)} → ${f(n.up)} mm a day. After it: ${f(a.down)} → ${f(n.down)} mm a day${yearOf(E,b,EXPS[5])}`}}];
+function renderExps(){
+  $('exps').innerHTML=EXPS.map((e,i)=>{const on=S.exp&&S.exp.i===i;return`<div class="card${on?' on':''}" data-i="${i}"><b>${e.title}</b><p>${e.what}</p><div class="trk"></div><button class="go${on?' stop':''}">${on?'Stop':'Start'}</button></div>`}).join('');
+  expTick(true)}
+function expTick(force){
+  const E=S.exp,open=!$('expList').hidden;if(!S.views.length||!(E||open||force))return;
+  const id=E?E.id:S.target,b=metrics(id);
+  if(E){E.last=b;E.samples.push({year:b.year,burnt:b.burnt});if(E.samples.length>400)E.samples.splice(1,100)}
+  if(open)[...$('exps').children].forEach((c,i)=>{c.querySelector('.trk').textContent=EXPS[i].text(E&&E.i===i?E:null,b)});
+  const bar=$('expBar');bar.hidden=!E;if(E){$('expTrack').innerHTML='<b></b> <span></span>';$('expTrack').firstChild.textContent=EXPS[E.i].title+'.';$('expTrack').lastChild.textContent=EXPS[E.i].text(E,b)}}
+function setLive(id,n,v){const r=WBY[n];if(!S.vals[id])return;S.vals[id][n]=clamp(v,r.min,r.max);X.fk_set(id,r.i,S.vals[id][n])}
+function startExp(i){
+  if(S.exp)stopExp();
+  const e=EXPS[i],id=S.target,cur=S.vals[id],set=e.set(cur),prev={};
+  for(const n in set){prev[n]=cur[n];setLive(id,n,set[n])}
+  const a=metrics(id);S.exp={i,id,prev,a,last:a,samples:[{year:a.year,burnt:a.burnt}],ridge:null};
+  if(e.lens!=null)setLens(e.lens);
+  if(e.tool!=null)pickBy(t=>t.t===e.tool&&t.id!=='look');
+  lastSpeed=16;setSpeed(16);
+  renderWorldTab();renderExps();
+}
+function stopExp(){const E=S.exp;if(!E)return;S.exp=null;for(const n in E.prev)setLive(E.id,n,E.prev[n]);$('expBar').hidden=true;renderWorldTab();if(!$('expList').hidden)renderExps()}
+$('exps').addEventListener('click',e=>{const b=e.target.closest('button'),c=b&&b.closest('.card');if(!c)return;const i=+c.dataset.i;if(S.exp&&S.exp.i===i)stopExp();else startExp(i);closePops()});
+$('expStop').onclick=stopExp;
+// The Raise brush, while the rain shadow experiment runs: remember where the ridge is and the rain on its two sides before it went up.
+function ridgeNote(v,x,y,r){const E=S.exp;if(!E||EXPS[E.i].id!=='shadow'||v.id!==E.id)return;
+  if(E.ridge&&Math.hypot(E.ridge.x-x,E.ridge.y-y)<=2*r+4)return;
+  const rd={x,y,r:Math.max(2,Math.round(r))};rd.base=sides(E.id,rd,(E.last||E.a).wind);E.ridge=rd}
+renderExps();
+
 function openWorld(){cat='world';[...$('cats').children].forEach(x=>x.setAttribute('aria-selected',x.dataset.c===cat));renderTools();renderWorldTab();if(!matchMedia('(min-width:761px) and (min-height:500px)').matches){dock.classList.add('open');$('handle').setAttribute('aria-expanded',true);dockH()}else{dock.hidden=false;$('dockTab').hidden=true}}
 function pickBy(f){const i=S.toolList.findIndex(f);if(i>=0)pick(i)}
 
@@ -1166,7 +1330,7 @@ $('readTab').onclick=()=>showRead(true);
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('tabs').children].forEach(x=>{x.setAttribute('aria-selected',x===b);$('p-'+x.dataset.p).hidden=x!==b})});
 function toggleFork(){
   if(!S.fork){X.fk_fork(0);S.fork=true;S.vals[1]=Object.assign({},S.vals[0]);$('viewB').hidden=false;$('tagA').hidden=false;S.views[1]=view(1,$('cv1'));S.target=1}
-  else{X.fk_drop_last();S.fork=false;S.views.length=1;S.vals.length=1;$('viewB').hidden=true;$('tagA').hidden=true;S.target=0;if(S.here&&S.here.w)S.here=null}
+  else{if(S.exp&&S.exp.id===1){S.exp=null;$('expBar').hidden=true}X.fk_drop_last();S.fork=false;S.views.length=1;S.vals.length=1;$('viewB').hidden=true;$('tagA').hidden=true;S.target=0;if(S.here&&S.here.w)S.here=null}
   document.body.classList.toggle('fork',S.fork);renderWorldTab();buildMenu();sizeCanvases();keepOnScreen();
 }
 const pct=v=>Math.round(v*100)+'%';
@@ -1205,6 +1369,7 @@ function addEvent(ev){}
 // frame draws them, v.since until the background rebuild that was running has been shown), so the
 // picture changes at once instead of waiting for the row-by-row rebuild.
 function brush(v,tool,arg,x,y,r,p){
+  if(tool===0&&S.exp)ridgeNote(v,x,y,r);
   X.fk_brush(v.id,tool,arg,x,y,r,p);S.dirty=true;const m=Math.ceil(r)+1,b=[Math.floor(x-m),Math.floor(y-m),Math.ceil(x+m),Math.ceil(y+m)];
   for(const k of['pend','since']){const q=v[k];v[k]=q?[Math.min(q[0],b[0]),Math.min(q[1],b[1]),Math.max(q[2],b[2]),Math.max(q[3],b[3])]:b.slice()}
   miniV.t=-1e9;
@@ -1318,21 +1483,20 @@ function frame(ts){
         c.drawImage(v.art.cv,S.ox+v.R.x0*z,S.oy+v.R.y0*z,v.art.w*sc,v.art.h*sc);
       }else{
         if(ts-v.lensT>300){drawLens(v);v.lensT=ts}
-        c.drawImage(v.lens,S.ox,S.oy,S.W*z,S.H*z);
+        c.drawImage(v.lens,S.ox,S.oy,S.W*z,S.H*z);if(S.lens===4)drawArrows(v,c);
       }
       if(S.tool.id!=='look'&&v.hover&&!S.space){const rr=Math.max(z/2,(S.tool.once?1:r)*z),bx=v.sx,by=v.sy;
         c.lineWidth=3*S.P;c.strokeStyle=CSS[UI.dark];c.beginPath();c.arc(bx,by,rr,0,7);c.stroke();c.lineWidth=S.P;c.strokeStyle=CSS[UI.ink];c.beginPath();c.arc(bx,by,rr,0,7);c.stroke()}
       if(S.here&&S.here.w===v.id){c.strokeStyle=CSS[UI.go];c.lineWidth=2*S.P;c.strokeRect(S.ox+S.here.x*z,S.oy+S.here.y*z,z,z)}
     }
     S.dirty=false;heightRead();
-    ui+=dt;if(ui>500){ui=0;renderWorld();if(!$('read').hidden&&!$('p-here').hidden)renderHere()}
+    ui+=dt;if(ui>500){ui=0;renderWorld();expTick();if(!$('read').hidden&&!$('p-here').hidden)renderHere()}
     if(S.speed!==16)miniTick(ts);
     perf.frame.push(performance.now()-f0);if(perf.frame.length>240)perf.frame.shift();
   }
   requestAnimationFrame(frame);
 }
 setSpeed(4);
-putIcon($('tryBtn'),'try');$('tryBtn').insertAdjacentHTML('beforeend','<span>Try this</span>');
 putIcon($('viewBtn'),'view');$('viewBtn').insertAdjacentHTML('beforeend','<span id="lensName">Natural</span>');
 $('seed').value=Math.floor(Math.random()*900000+100000);
 $('begin').disabled=false;$('begin').textContent='Begin';$('begin').onclick=start;
