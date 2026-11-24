@@ -149,3 +149,21 @@ in palette steps.
 - The regrowth check counts a seedling of a tall kind as tall the moment it sprouts. It should
   measure plant mass.
 - Worlds are too alike: the same few kinds lead in most of them.
+- Plants as bodies (branch `plants`, see LIFE.md "Plants as built"), measured at 128 by 80 with
+  the run cut short: seed 9 warm wet lowland 90th-percentile height 0.8 m at year 0, 8.9 m at 100,
+  21.4 m at 300, 18.1 m at 375 (land 25.6 m at 300, 27.9 m at 350 and 375); wood share of land
+  plants 0.09 to 0.97 by year 350. Not yet measured on the final code: gravity at 19.6 and 4.9,
+  frequent fire, seeds 3, 14 and 21, years past 375, `fickle check`.
+- Land with under 0.25 m of rain a year is not dry for plants in this engine: its soil was half
+  to two thirds full (seeds 9 and 21, year 300), the water table 6 to 9 m down, so plants there
+  grow as tall as on wet land (p90 over 20 m against the wanted under 3 m).
+- Deep roots do not evolve where the water table is 5 to 20 m down (roots 0.6 m there against
+  0.5 m on wet land, seed 21, year 300): roots gain nothing until they are within 2 m
+  (`root_fade`) of the table, and they cost in proportion to depth, so there is no path up.
+  The soil is one bucket that any root drinks from in full.
+- Selection within a stand judges a new kind by what it would have left over in four readings of
+  the year; seed size and spread are judged only by seed cast elsewhere, which is far rarer.
+- Fires are rarer: 15 cells burnt in 100 years on seed 9 at 128 by 80 against 349 on main;
+  plants now cover 97% of land (66% on main), mountains included.
+- The regrowth check and the observer's "tall" read 5 m or more; at year 60 few stands are that
+  tall, so the regrowth bar measures little.
