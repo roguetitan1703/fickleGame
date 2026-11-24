@@ -63,7 +63,7 @@ settings! {
 "periods" {
     period_water: "steps", 1.0, 1.0, 8.0, "Water flow runs every this many steps (its time step grows to match).";
     period_air: "steps", 1.0, 1.0, 8.0, "Heat and air run every this many steps.";
-    period_life: "steps", 4.0, 1.0, 16.0, "Soil and plants run every this many steps.";
+    period_life: "steps", 8.0, 1.0, 16.0, "Soil, plants and groundwater flow run every this many steps (8 since the speed work; it was 4).";
 }
 "sun and heat" {
     insol_base: "x", 0.40, 0.0, 1.0, "Sunlight at the pole as a share of the sun dial.";

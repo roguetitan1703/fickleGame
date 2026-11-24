@@ -243,7 +243,12 @@ interleaved rounds (wasm, CPU time, seed 21).
 - Periods (`fickle periods`, 30 years at 256 by 160, one thread): heat and air every 2 days saves
   about 10% but fires nearly stop (burnt cells -99%); water every 2 days saves almost nothing (its
   sub-steps double) and moves evaporation from fresh water +22%, soaking in -11%; life every 7 or
-  8 days saves about 5-6%, springs +22 to +29%, plant uptake +2%. Defaults are unchanged.
+  8 days saves about 5-6%, springs +22 to +29%, plant uptake +2%. With `period_life` 8,
+  `fickle verify` gives 76 PASS and 13 MISMATCH against 74 and 15 at 4 (the day-to-day flipping
+  of wet cells, h1, falls from 1.46% to 0.14% of them; the dry-season river check moves from 30%
+  to 31%), so by the rule set for this work the default is now 8, in its own commit. Fires drop:
+  burnt area at 256 by 160 in years 21-30 of the verify run falls from 0.15% to 0.02% of land a
+  year (fires are rare and this number is noisy). Revert that commit to go back to 4.
 - At 4x throttle in headless Chromium (a stand-in for a mid phone; load 17), 96 by 60: 4.8 ms a
   day at best (about 200 days a second, no drawing); making a world 42 s (was 53), of which the
   land 32 s and the warm-up 9 s. Without load, four times the 1x numbers above gives about 3.3 ms
