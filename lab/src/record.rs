@@ -278,16 +278,20 @@ pub fn run_recorded(spec: &Spec, keep_pictures: bool) -> (World, Collected, f64)
     let spy = wd.steps_per_year();
     let q = wd.steps_for_days(90.0);
     let mut t_look = 0.0;
+    let c_start = thread_cpu();
+    let mut c_look = 0.0;
     for y in 0..spec.years {
         rec.advance(&mut wd, q);
         let tl = Instant::now();
+        let cl = thread_cpu();
         live.look(&wd, y, keep_pictures);
         t_look += tl.elapsed().as_secs_f64();
+        c_look += thread_cpu() - cl;
         rec.advance(&mut wd, spy - q);
     }
     let secs = t0.elapsed().as_secs_f64();
     if std::env::var("DISCOVER_PROFILE").is_ok() {
-        eprintln!("profile: whole run {:.1}s, of which yearly look {:.1}s", secs, t_look);
+        eprintln!("profile: whole run {:.1}s, of which yearly look {:.1}s; CPU: run {:.1}s, look {:.1}s", secs, t_look, thread_cpu() - c_start, c_look);
     }
     let col = gather(&wd, &rec, live, spec.years);
     (wd, col, secs)
@@ -432,6 +436,21 @@ fn where_of(r: Option<usize>) -> String {
 
 pub const SCORE_CAP: f64 = 20.0;
 
+/// CPU seconds used by the calling thread (Linux), for profiling under a shared machine.
+pub fn thread_cpu() -> f64 {
+    let t = std::fs::read_to_string("/proc/thread-self/stat").unwrap_or_default();
+    let rest = t.rsplit_once(')').map(|x| x.1).unwrap_or("");
+    let f: Vec<&str> = rest.split_whitespace().collect();
+    if f.len() > 13 {
+        (f[11].parse::<f64>().unwrap_or(0.0) + f[12].parse::<f64>().unwrap_or(0.0)) / 100.0
+    } else {
+        0.0
+    }
+}
+fn prof() -> bool {
+    std::env::var("DISCOVER_PROFILE").is_ok()
+}
+
 fn base_finding(spec: &Spec, h: &d::Hit) -> Finding {
     Finding {
         world: spec.code,
@@ -479,12 +498,22 @@ fn series_sentence(spec: &Spec, s: &Ser, h: &d::Hit) -> String {
 /// Run every detector on what was gathered and write the findings.
 pub fn detect(spec: &Spec, c: &Collected) -> Vec<Finding> {
     let mut out = Vec::new();
+    let mut pc = [0.0f64; 8];
     // Series detectors.
     for s in &c.series {
+        let c0 = thread_cpu();
         let mut hits = d::out_of_range(&s.v);
+        let c1 = thread_cpu();
         hits.extend(d::regime(&s.v));
+        let c2 = thread_cpu();
         hits.extend(d::rhythm(&s.v));
+        let c3 = thread_cpu();
         hits.extend(d::forecast(&s.v));
+        let c4 = thread_cpu();
+        pc[0] += c1 - c0;
+        pc[1] += c2 - c1;
+        pc[2] += c3 - c2;
+        pc[3] += c4 - c3;
         for h in hits {
             let mut f = base_finding(spec, &h);
             f.region = s.region;
@@ -498,6 +527,7 @@ pub fn detect(spec: &Spec, c: &Collected) -> Vec<Finding> {
             out.push(f);
         }
     }
+    let c5 = thread_cpu();
     // Links: whole-map series with each other, and within each area the telemetry columns.
     let mut groups: Vec<Vec<usize>> = vec![c.series.iter().enumerate().filter(|(_, s)| s.region.is_none()).map(|(i, _)| i).collect()];
     for a in 0..AX * AY {
@@ -539,6 +569,8 @@ pub fn detect(spec: &Spec, c: &Collected) -> Vec<Finding> {
             }
         }
     }
+    pc[4] = thread_cpu() - c5;
+    let c6 = thread_cpu();
     // Shapes on the map.
     for ft in &c.fields {
         for (k, stat) in d::SHAPE_STATS.iter().enumerate() {
@@ -585,6 +617,8 @@ pub fn detect(spec: &Spec, c: &Collected) -> Vec<Finding> {
             }
         }
     }
+    pc[5] = thread_cpu() - c6;
+    let c7 = thread_cpu();
     // Populations.
     for p in &c.pops {
         let (hits, _) = d::kinds(&p.snaps);
@@ -621,6 +655,10 @@ pub fn detect(spec: &Spec, c: &Collected) -> Vec<Finding> {
             );
             out.push(f);
         }
+    }
+    pc[6] = thread_cpu() - c7;
+    if prof() {
+        eprintln!("profile CPU s: out of range {:.2}, regime {:.2}, rhythm {:.2}, forecast {:.2}, links {:.2}, shapes {:.2}, populations {:.2}; {} series", pc[0], pc[1], pc[2], pc[3], pc[4], pc[5], pc[6], c.series.len());
     }
     // Events (empty until animals).
     for h in d::interactions(&c.events).into_iter().chain(d::habits(&c.events)) {

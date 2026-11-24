@@ -819,6 +819,8 @@ pub fn forecast(v: &[f64]) -> Vec<Hit> {
     let fl = res_floor(v);
     let mut z: Vec<(usize, f64)> = Vec::new();
     let mut info: Vec<(usize, f64, f64, usize)> = Vec::new();
+    let qv = quantum(v);
+    let mut hist: Vec<f64> = Vec::with_capacity(n);
     for t in SETTLE + fit..=n - blk {
         let past = &v[t - fit..t];
         // A past with fewer than FORECAST_DISTINCT different values (a count that sat still, a
@@ -834,13 +836,8 @@ pub fn forecast(v: &[f64]) -> Vec<Hit> {
         let p = if cs >= RHYTHM_ON && cp > 3 { cp } else { 0 };
         let lags = if p > 0 { p } else { 3 };
         let k = if p > 0 { 5 } else { 4 };
-        let feat = |i: usize| -> Vec<f64> {
-            let mut f = vec![1.0, v[i - 1], v[i - 2], v[i - 3]];
-            if p > 0 {
-                f.push(v[i - p]);
-            }
-            f
-        };
+        // Fixed-size, so predicting does not allocate (it runs over the whole history per origin).
+        let feat = |i: usize| -> [f64; 5] { [1.0, v[i - 1], v[i - 2], v[i - 3], if p > 0 { v[i - p] } else { 0.0 }] };
         let start = t - fit + lags;
         let m = t - start;
         if m < k + 5 {
@@ -880,11 +877,21 @@ pub fn forecast(v: &[f64]) -> Vec<Hit> {
         // The same frozen predictor over all the history since settling: if the past already had
         // misses this large now and then (rare spikes), they are not news.
         // If it already missed this badly twice (the second-largest past miss), it is not news.
-        let mut hist: Vec<f64> = (SETTLE + lags..t).map(|i| (v[i] - pred(i)).abs()).collect();
-        let q95 = if hist.len() >= 20 { quantile(&mut hist.clone(), 0.95) / 1.96 } else { 0.0 };
-        hist.sort_by(|a, b| b.partial_cmp(a).unwrap());
-        let q95 = q95.max(hist.get(1).copied().unwrap_or(0.0) / 3.0);
-        let sig = (rss / (m - k) as f64).sqrt().max(0.05 * sd(past)).max(fl).max(q95).max(quantum(v));
+        hist.clear();
+        hist.extend((SETTLE + lags..t).map(|i| (v[i] - pred(i)).abs()));
+        let (mut m1, mut m2) = (f64::MIN, f64::MIN);
+        for &e in hist.iter() {
+            if e > m1 {
+                m2 = m1;
+                m1 = e;
+            } else if e > m2 {
+                m2 = e;
+            }
+        }
+        let second = if hist.len() >= 2 { m2 } else { 0.0 };
+        let q95 = if hist.len() >= 20 { quantile(&mut hist, 0.95) / 1.96 } else { 0.0 };
+        let q95 = q95.max(second / 3.0);
+        let sig = (rss / (m - k) as f64).sqrt().max(0.05 * sd(past)).max(fl).max(q95).max(qv);
         let r: f64 = (t..t + blk).map(|i| ((v[i] - pred(i)) / sig).powi(2)).sum::<f64>() / blk as f64;
         z.push((t, r));
         info.push((t, r, sig, p));
