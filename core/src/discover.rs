@@ -802,6 +802,8 @@ pub const FORECAST_BLOCK: usize = 8;
 /// Mean squared forecast error over the block, in units of the fit's own error, that counts as
 /// failing badly.
 pub const FORECAST_R: f64 = 6.0;
+/// Least number of different values in the fit window.
+pub const FORECAST_DISTINCT: usize = 8;
 
 /// A predictor fitted on the past of the series (yesterday's value, the two before it, a constant
 /// for the trend, and the value one cycle ago if the past cycles) and frozen; its errors over the
@@ -819,6 +821,15 @@ pub fn forecast(v: &[f64]) -> Vec<Hit> {
     let mut info: Vec<(usize, f64, f64, usize)> = Vec::new();
     for t in SETTLE + fit..=n - blk {
         let past = &v[t - fit..t];
+        // A past with fewer than FORECAST_DISTINCT different values (a count that sat still, a
+        // "how often" share that stayed at zero) cannot train a predictor; leaving such a past is
+        // the out-of-range detector's business.
+        let mut dv: Vec<f64> = past.to_vec();
+        dv.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        dv.dedup();
+        if dv.len() < FORECAST_DISTINCT {
+            continue;
+        }
         let (cs, cp, _) = cycle_strength(past);
         let p = if cs >= RHYTHM_ON && cp > 3 { cp } else { 0 };
         let lags = if p > 0 { p } else { 3 };
@@ -873,7 +884,7 @@ pub fn forecast(v: &[f64]) -> Vec<Hit> {
         let q95 = if hist.len() >= 20 { quantile(&mut hist.clone(), 0.95) / 1.96 } else { 0.0 };
         hist.sort_by(|a, b| b.partial_cmp(a).unwrap());
         let q95 = q95.max(hist.get(1).copied().unwrap_or(0.0) / 3.0);
-        let sig = (rss / (m - k) as f64).sqrt().max(0.05 * sd(past)).max(fl).max(q95).max(0.5 * quantum(v));
+        let sig = (rss / (m - k) as f64).sqrt().max(0.05 * sd(past)).max(fl).max(q95).max(quantum(v));
         let r: f64 = (t..t + blk).map(|i| ((v[i] - pred(i)) / sig).powi(2)).sum::<f64>() / blk as f64;
         z.push((t, r));
         info.push((t, r, sig, p));
@@ -884,7 +895,8 @@ pub fn forecast(v: &[f64]) -> Vec<Hit> {
         // sign cheaply from the block's mean against the past window's mean.
         let after = mean(&v[t..t + blk]);
         let before = mean(&v[t - blk..t]);
-        let mut h = Hit::new("broken forecast", "", t, r / FORECAST_R, if after >= before { 1 } else { -1 });
+        // Score linear in the size of the miss, like the other detectors' z-scores.
+        let mut h = Hit::new("broken forecast", "", t, (r / FORECAST_R).sqrt(), if after >= before { 1 } else { -1 });
         h.size = r.sqrt();
         h.timescale = blk as f64;
         h.nums = vec![("error over fit error (squared)", r), ("fit error", i.2), ("cycle used (years, 0 none)", i.3 as f64)];
