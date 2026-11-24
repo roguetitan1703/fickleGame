@@ -272,7 +272,7 @@ fn one(seed: u64, hunters: Option<f32>, years: u64, cells: usize) -> Run {
         }
         if let Some(b) = wd.book.years.last() {
             for s in 0..engine::NS {
-                if engine::STOCKS[s].group != engine::Group::Heat {
+                if engine::STOCKS[s].group != engine::Group::Heat && b.held(s).abs() > 1.0 { // an emptied stock (all animals dead) has no scale to judge an error against
                     r.books = r.books.max(b.err[s].abs());
                 }
             }
