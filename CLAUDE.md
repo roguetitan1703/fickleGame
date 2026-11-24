@@ -1,6 +1,6 @@
 # Fickle: notes for Claude
 
-Read `docs/DESIGN.md`, `docs/ENGINE.md`, `docs/LIFE.md`, `docs/VERTICALS.md`, `docs/WANTS.md` and `docs/KERNEL.md` (the single design; it wins where files disagree) before changing anything. It holds the laws, layers, stages and the bars each
+Read `docs/DESIGN.md`, `docs/ENGINE.md`, `docs/LIFE.md`, `docs/VERTICALS.md`, `docs/WANTS.md` and `docs/KERNEL.md` with `docs/KERNEL-SPEC.md` (the single design and its worked-out rules; they win where files disagree) before changing anything. It holds the laws, layers, stages and the bars each
 stage must clear. Update it in the same commit when the design changes.
 
 ## How the owner wants work split (said 23 Nov 2026)
@@ -14,6 +14,9 @@ stage must clear. Update it in the same commit when the design changes.
 - The creative side is the lead's own work, not a worker's (said 23 Nov 2026: "I want the creative
   side of Fable, not any worker"). The lead draws the pixel art (`web/art.js`), designs the
   interface and judges every screenshot. Workers build the engine that shows it and run things.
+- Design choices are never a worker's (owner, 24 Nov 2026: "you do the thinking work, don't ask an agent
+  to do the thinking work"). Rules, formulas' shapes, what a body or mind is made of: the lead
+  writes them down first. A worker may pick data layouts and tune marked constants.
 - Give a worker the decisions already made, what it must not change, and what to report back.
   Ask for numbers, not interpretation.
 

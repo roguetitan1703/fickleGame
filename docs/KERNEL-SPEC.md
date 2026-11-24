@@ -1,0 +1,287 @@
+# The kernel, worked out
+
+KERNEL.md says what the single design is. This file is the thinking behind it carried down to
+rules a builder can follow without making design choices. The lead wrote it (owner, 24 Nov 2026:
+"you do the thinking work, don't ask an agent to do the thinking work"). A builder may choose
+data layouts and the values of constants marked *tune*; everything else here is decided.
+
+Two rules hold for every formula below. No rule reads a name. And no `sin`, `exp` or `pow` in
+the simulation: only + − × ÷, `sqrt`, and a cube root done by a fixed number of Newton steps.
+
+---
+
+## 1. Chemistry, rolled per world
+
+### 1.1 Elements and compounds
+- **8 elements**, e = 0..7. Each gets, from the world code: an own energy `h[e]`, and a share of
+  the world's matter.
+- A symmetric table of **pair energies** `J[e][f]` (negative means the pair binds strongly).
+- **24 compounds.** A compound is a count of each element (0 to 3 of each, 2 to 6 atoms in all).
+  Rolled so that every element is in at least three compounds.
+- **Stored energy of a compound:** `H = Σ count[e]·h[e] + Σ over pairs count[e]·count[f]·J[e][f]`.
+  Because H depends only on makeup, energy around any loop of reactions sums to zero. Nothing can
+  be a free energy machine, in any rolled world.
+
+### 1.2 Reactions
+- Every exchange `A + B → C + D` (one or two on each side) whose element counts match is a
+  reaction. They are found by listing, not rolled.
+- Energy given off: `Q = H(A)+H(B) − H(C)−H(D)`.
+- **Barrier** `B`: rolled per reaction, never less than the energy it must take in.
+- **Speed:** `rate = k · amount_A · amount_B · θ² / (θ² + B_eff²)`, where θ is the warmth of the
+  place and `B_eff = B · (1 − help)`. Warm goes faster; a helper (1.4) lowers the barrier.
+- Burning, rusting, rotting, souring and a leaf building food are not written anywhere. They are
+  whichever reactions this world's roll happens to make fast, slow, or possible only with help.
+
+### 1.3 What a compound is like in bulk
+Each property is the atom-weighted mean of a rolled per-element number, so like makeups behave
+alike: **density, hardness, stickiness, melting point, how well it dissolves, how readily it
+goes into the air, colour (three numbers), harshness** (how it attacks living tissue).
+- **Smell** is not a property: a thing smells of whatever in it goes readily into the air.
+- **Flammable** is not a property: it is true if the world's list has a reaction between this
+  compound and a common air compound that gives off energy over a low barrier.
+- **The world's liquid** is the commonest compound that is liquid at the world's usual warmth.
+  A roll with none is a dry world and is kept only if the lab finds life can start in it.
+
+### 1.4 Helpers (what a living lining can do)
+A lining holds amounts of helpers. A helper is one of three kinds, each aimed at one target:
+- **Take up** compound or tissue X: its elements enter the body's pool. Energy `H(X) − ref`
+  comes with it, where `ref` is the pool's own energy for those elements (rolled). Positive: the
+  body gains (food). Negative: the body must pay (building blocks).
+- **Run** reaction R on what is in the lined part, and keep a share of what it gives off.
+- **Disarm** compound X: its harshness does no damage while the helper lasts.
+Effect of an amount `a` of helper saturates: `a / (a + a_half)`. Each helper costs upkeep.
+What a creature can eat, breathe or survive is therefore a list in its recipe that copying errors
+can re-aim at any compound in the world, and nobody chose which ones matter.
+
+### 1.5 Light
+A **catcher** tissue turns light falling on its area into stored energy at a set share. That is
+the only free income of energy in a world. A light-feeder is a thing with catcher area and
+take-up helpers for building blocks. Nothing says it must be green or still.
+
+---
+
+## 2. Things
+
+### 2.1 A part
+- **Shape:** length, width, thickness, edge (0 blunt to 1 keen), where it joins its parent, and
+  how freely that joint bends.
+- **Living makeup:** shares of twelve tissues: frame, mover, nerve, store, lining, cover, catcher,
+  and four senses (light, sound, smell, touch) plus a sound-maker.
+- **Dead makeup:** shares of compounds.
+- **Inclusions:** any living part may also hold a share of any compound the body has taken up
+  and not broken down. It then takes on that compound's properties in proportion. This single
+  rule is shell and bone (a hard compound in the frame), poison (a harsh one in the cover), scent
+  and bait (an airy one), colour from diet, and a store of something burnable.
+
+### 2.2 What is worked out, per part and per body
+Cached once per distinct recipe and age band.
+| Worked out | From |
+|---|---|
+| Weight | volume × density of its makeup |
+| Breaking strength | frame share × cross-section × hardness of frame and inclusions |
+| Push | mover share × cross-section |
+| Power | mover weight × a constant |
+| Swing speed at the tip | `sqrt(2 · push · stroke / moving weight)`; a longer lever is faster and weaker |
+| Reach | length along the chain of parts from the body |
+| Grip | push of the gripping part, times how far it can close (joint freedom) |
+| Flatness | width ÷ thickness; flat mover-driven parts are paddles and wings |
+| Surface | sum of part surfaces |
+| Sense range | `k · sqrt(sense tissue area)` for each sense |
+| Resting cost | `b · weight^0.75`, as `sqrt(sqrt(w))³`, plus upkeep of each tissue (nerve and mover dearest, frame and store cheapest) |
+| Heat lost | surface × difference from the surroundings ÷ (1 + cover thickness) ; the liquid steals heat many times faster than air |
+
+### 2.3 Moving, three media, one body
+The body has one power budget P. Its speed is whatever these give:
+- **On ground:** `v = min(P / (drag_g · weight · pull), stride)`. Stride is leg length × step
+  rate; `drag_g` is low on long framed parts under the body and high with none (crawling).
+- **In liquid:** thrust needs flat area; `v = cuberoot(2P·share / (density · front area))`,
+  share rising with paddle area. A body lighter than the liquid floats, heavier sinks, and
+  holding a depth costs power in proportion to the mismatch.
+- **In air:** staying up needs `P ≥ weight·pull · sqrt(weight·pull / (2 · air density · wing area))`.
+  Short of that, a body with wing area glides: falls slowly and travels far. Otherwise it drops.
+`pull` is the world's gravity. Nothing here mentions legs, fins or wings; they are what long
+framed parts, flat driven parts and large flat parts do.
+
+### 2.4 Growing, breeding, dying
+- A part grows toward its recipe size from its start age, as fast as pool and energy allow.
+- A body with store above its breeding level (in its recipe) makes young: each young is a small
+  thing with the recipe and a share of store. Many small or few large, by the recipe.
+- Breeding alone or with a mate is in the recipe. With a mate, the young's recipe takes each
+  section from one parent, matched by ancestry marks; the share of sections with no match is the
+  chance the young fails. Kinds that have drifted apart stop being able to breed. No rule
+  compares "species".
+- Death: no energy, no liquid, too hot or cold for too long, damage beyond the frame's strength,
+  harshness taken in, or wear: every tissue's upkeep creeps up with age (*tune*), so nothing is
+  given a lifespan and long life can be bought with cheaper upkeep.
+- A dead body is a dead thing: its tissues stay as matter others may take up, and break down
+  into field compounds by the world's own slow reactions.
+
+---
+
+## 3. The recipe
+
+A list of instructions, each with an **ancestry mark** (a number that copies inherit and
+duplications renew). Length is not capped: each instruction is one more chance of a copying
+error and a small cost at birth.
+
+| Instruction | Says |
+|---|---|
+| Part | grow a part on an earlier part: where, mirrored or not, shape, tissue shares, inclusion, start age, growth rate |
+| Repeat | grow the next k instructions n times, each scaled by a factor |
+| Helper | put this much of this helper in that part's lining |
+| Need | where one need sits comfortably and how much it weighs |
+| Sketch | one inborn entry of the picture (section 4.3) |
+| Habit of mind | learning rate, curiosity, how far to look ahead, how much to trust watching, what features attract in a mate |
+| Brood | breeding level, size and number of young, how long young are fed, alone or with a mate |
+
+**Copying errors**, each instruction, each copy, at a rate set by the world (*tune*):
+nudge a number (most), shift a timing, re-aim (a helper at a different compound, a part at a
+different parent, a sketch at a different feature), duplicate an instruction or a run of them
+(new marks), delete.
+
+Duplicate then re-aim is the engine of new things: a second helper drifts onto a new food; a
+second pair of limbs drifts flat; a second sketch entry attaches an old response to a new signal.
+
+---
+
+## 4. The mind
+
+### 4.1 Needs and comfort
+Eight levels read off the body: energy, liquid, too cold, too hot, damage, tiredness, being
+alone, unfamiliarity (falls when new things are tried, creeps up otherwise). For each, the
+recipe gives a comfortable level and a weight. **Discomfort** `D = Σ weight · gap²`.
+A creature never sees a reward chosen by the designer. Good means D fell.
+
+### 4.2 What it perceives
+For up to eight things in range, most salient first (near, moving, unfamiliar): a bundle of
+coarse features: size against its own (5 steps), motion (still, slow, fast, coming at me),
+colour (6), smell (8, from the airy compounds in it), last sound heard from it (8), feel if
+touched (soft, firm, hard), and **how this one has treated me** (unknown, good, bad: 4.5).
+Plus two facts about itself: what it is holding (a feature bundle or nothing) and which need
+is worst.
+
+### 4.3 The picture
+A bounded table. Size is a constant times nerve weight.
+- **Key:** (act, which of my parts by ancestry mark, features of the target, what I hold, worst need).
+- **Value:** the usual change in D after doing it; how variable that is; how often tried; what
+  usually changed in the world (target taken in, broken open, moved, now held, gone; or nothing).
+- **Learning:** after each act the entry moves toward what happened, by `max(learning rate,
+  1/times tried)`. Credit also goes, fading, to the two acts before, so that walking to water
+  earns from drinking.
+- **Not knowing the body:** entries are keyed by the part's mark. A part with a new mark (a
+  duplicate, or simply a part not yet used) has no entries. When trying it, the creature starts
+  from what it knows about its most similar parts, at half trust. So a new limb is first tried
+  the way the old ones are used, and then diverges if it is better at something else.
+- **Forgetting:** when the table is full, the entry that is weakest, rarest and oldest goes.
+- **Instinct:** Sketch instructions fill entries at birth with a stated confidence. Experience
+  overwrites them at the ordinary rate. An instinct can therefore be unlearned, and a learned
+  thing cannot be inherited.
+
+### 4.4 Choosing
+Considered: each perceived thing × each act × each of its parts able to do that act, plus rest,
+plus going to a remembered place.
+`score = −(expected change in D) + curiosity · calm / (1 + times tried)`, where `calm` falls to
+zero as the worst need grows. A calm animal explores; a desperate one does what it knows.
+**Looking ahead:** with depth d > 0 (a habit of mind; each level multiplies the nerve cost of a
+decision), an act's score adds the best score reachable from the world change its entry
+predicts, discounted. "Pick up hard thing" scores well only because the picture says holding a
+hard thing makes "strike case" open the case, which makes "take in" good. That is planning,
+carrying, and using one thing on another, with no notion of tool.
+A decision is made only when the current act ends or something salient changes.
+
+### 4.5 Others and places
+- **Others:** a small table keyed by an individual's own look and smell: has D tended to fall or
+  rise around this one. It feeds the "how this one treated me" feature, so the same act toward a
+  friend and toward a cheat are different entries in the picture.
+- **Places:** a small table of coarse places: what was found there and how D changed. "Go to
+  remembered place" is an act like any other.
+
+### 4.6 Watching
+When another in range acts, I see: its act, the part it used (matched to my most similar part;
+if I have nothing similar, I learn nothing), its target's features, and what visibly changed
+(target opened, taken in, the actor hurt or recoiling). I update **my own** entry for that key
+with the world change in full, and with value only weakly (it took something in: mildly good;
+it was hurt: bad), all scaled by my trust-in-watching and by how like me the actor looks.
+- Sequences spread because world changes are what is copied, and looking ahead strings them.
+- Nothing spreads to a body that cannot do it.
+- A trick seen once is held weakly and lost unless tried.
+
+### 4.7 Signals
+Emit is an act: one of eight patterns on a channel (sound from a sound-maker; colour shown by
+exposing a part; smell by releasing an airy inclusion). Receivers get it as the "last sound
+heard" feature of the emitter, or as a feature of the scene. No pattern has a meaning. One
+acquires meaning for a receiver when outcomes after hearing it differ from outcomes without,
+and for a sender when emitting changes what others then do to it. Alarm, threat, courtship,
+begging and lying are all that, if they pay.
+
+### 4.8 Surprise
+`surprise = |what happened − what the entry said| ÷ its usual variability`. It multiplies the
+learning rate, raises the salience of that target, and is the hook for explanation later.
+
+---
+
+## 5. Meetings, resolved
+
+A meeting is (actor part, mode, target thing or cell, effort). Modes: push or strike, grip,
+release, take in. Outcomes are computed in this order.
+1. **Reach.** The part must reach the target or nothing happens.
+2. **Strike or push.** Energy delivered `= ½ · moving weight · tip speed²` (a held thing adds its
+   weight and its length to the lever, so a stone on a stick hits harder than either: this is
+   the handle, by arithmetic). Depth of damage `= energy · (1 + edge) / (target hardness ×
+   contact area)`. A part or thing breaks when damage passes its thickness. The striker takes
+   damage too if softer than what it hit. A push that does not break moves the target if push
+   beats its weight and hold.
+3. **Grip.** Holds if grip ≥ weight × pull. A gripped living thing may break free by its own push.
+4. **Take in.** The part must have lining. What fits (smaller than the part's width) goes in.
+   Then helpers act: taken up, run, disarmed; anything harsh and not disarmed damages; anything
+   untouched passes out as it was.
+5. **Release.** The thing falls, floats or stays. **Released against another thing it joins it**
+   if the contact is sticky enough for the load (stickiness of either surface × area), or if a
+   keen hard part is pushed into a softer one (holds by depth × friction). The joined thing is
+   one thing; its properties are worked out afresh.
+6. **Heat and reaction** between what is now in contact, by section 1.
+7. **Marks.** Every meeting with the ground changes the cell: compaction where weight passes,
+   loosening where it is dug, matter added where things are dropped or die.
+
+---
+
+## 6. The four loops, in terms of the above
+
+- **Heredity:** recipes, copied at birth with the errors of section 3.
+- **Learning:** picture entries, changed by 4.3, gone at death.
+- **Custom:** picture entries that exist in many heads because of 4.6. The recorder finds a
+  custom as a run of acts and world changes that recurs across individuals who were near each
+  other, and can follow its line of descent the way it follows a recipe's.
+- **Things:** joined and shaped things persist by section 2 and are remade by those who watched
+  one being made or used. A kind of tool is a cluster of things with like parts.
+
+## 7. What the recorder gets
+Every meeting is logged as (time, place, actor's recipe cluster, part features, mode, target
+features, what changed, change in the actor's D). From that alone it can find who eats whom,
+partners, riders, new habits, new uses of a part, customs and their spread, and kinds of made
+thing, without being told any of those words.
+
+## 8. The dish, exactly
+- 64 × 64 cells of 10 m. One hour a step, 24 hours a day, 64 days a year with a mild season in
+  light and warmth. A pond of the world's liquid covering about a tenth; ground elsewhere.
+- Field per cell: amounts of the 24 compounds in ground and in liquid; one shared box of air.
+  Slow spreading between neighbours. Books for all 8 elements and for energy, checked yearly.
+- Up to about 2000 living things, each an individual, plants included.
+- Start: recipes found by search (random recipes grown and tested for making a living), never
+  written by hand. At least one light-feeder and one mover that feeds on other matter.
+- Ten proofs: KERNEL.md section 7. Each has its measure fixed before it is run.
+
+## 9. What I expect to go wrong, and what I would change
+- **Random recipes rarely live.** Expected: under 1 in 10,000. If far worse, the search starts
+  from single-part things and grows them by the game's own copying errors under selection.
+- **Rolled chemistry too flat or too violent.** If energy differences are small nothing is worth
+  eating; if barriers are low everything reacts at once and the world is ash. Both show in the
+  roll survey. The fix is in the ranges of `h`, `J` and barriers, never in a special case.
+- **The picture explodes in size.** Keys are a product of several features. If creatures cannot
+  learn within a life, features are coarsened before the table is enlarged.
+- **Watching copies noise.** If customs never hold, trust-in-watching is too low or sequences too
+  long to survive one-trial holding; if everything is copied, there is no selection on customs.
+  Proof 6 and its control separate these.
+- **Looking ahead is too dear to evolve.** Then tools never appear and the dish says so. That
+  would be a finding about the cost model, to be argued, not patched.
+- **It works and is dull.** The recorder's curve of new things per century is the judge.
