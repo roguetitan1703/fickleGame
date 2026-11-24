@@ -1,0 +1,10 @@
+[package]
+name = "fickle-kernel"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "fickle-kernel"
+path = "src/main.rs"
+
+[dependencies]
