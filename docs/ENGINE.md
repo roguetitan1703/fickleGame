@@ -113,6 +113,21 @@ Found by measurement, not guessed:
    settings that meet written targets (rain reaches inland, forests take decades, fires return
    every so many years, soil levels off). Tuning stops being guesswork.
 
+## Step 1 as built (branch `engine`, Nov 2026)
+
+- Units: a cell is `cell_m` metres (reference 4000), a step `dt_days` days. Height and water in
+  metres (terrain 0 to 3000 m, sea level 1200 m), water in the air as metres in the column, soil
+  water as a share of a stated depth, heat in degrees, plant mass and nutrients in kg per square
+  metre. Terrain is sampled in metres, so 128, 256 and 512 cells across give the same continents.
+- Settings: `core/src/settings.rs`, printed by `fickle settings`, overridden by `--set name=value`.
+- Stocks and flows: `core/src/engine.rs`. Every move of water or nutrients goes through one
+  function that moves and records it by flow and by area (8 by 5). `fickle budget` prints the books.
+- Random numbers in the step come from (seed, purpose, cell, step); the wind's from the day.
+- Phases read the previous state and run over bands of rows on threads. One thread and four give
+  the same world bit for bit.
+- Periods: water every step, heat and air every 2, soil and plants every 4, census yearly.
+- `fickle verify` runs the five checks below (all but the browser comparison).
+
 ## How it is checked
 
 - Books balance for every stock, every year.

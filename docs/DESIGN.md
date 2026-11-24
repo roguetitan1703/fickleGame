@@ -16,7 +16,7 @@ Settings on the lowest layer. Everything above reacts with no special cases.
 | Dial | Built | Effect so far |
 |---|---|---|
 | Sun strength | yes | Heat and light everywhere |
-| Radiation | yes | More copying errors, slower growth |
+| Radiation | yes | More copying errors; most errors lower the new kind's inherited vigour |
 | Oxygen | yes | Below about 0.16 nothing burns; more oxygen, fiercer fire |
 | Sea level | yes | Where the sea stands |
 | Seasons (tilt) | yes | Strength of summer and winter |
@@ -37,8 +37,11 @@ A dial only has effects as deep as the layers that exist.
 
 ## Three engines that run through every layer
 
-1. **The ledger.** Nothing appears or vanishes; the sun is the only income. The sea is the one
-   place water enters or leaves, and the books are checked every run.
+1. **The ledger.** Nothing appears or vanishes; the sun is the only income. Every change to water
+   or nutrients is a flow between named stocks, written in the engine's books by flow and area;
+   the engine checks every stock every year (`fickle budget`, `fickle verify`). Things enter or
+   leave only through stocks outside the world: the ocean beyond the map, the air beyond its edge,
+   rock, smoke and the player's hand.
 2. **Copy with errors, keep what works.** Genes now; later skills and the designs of made things.
    This replaces any tech tree.
 3. **Living things reshape what shapes them.** Plants already dry the soil they stand on and return
@@ -113,21 +116,23 @@ in palette steps.
 
 ## Known gaps in stage 1
 
-- The sea never runs low. Whatever the sun lifts off it is put back at once, so a hotter world
-  gets more rain without limit (sun 1.6: sea evaporation 1.8 times, rain 1.65 times, more lakes even
-  though the soil is drier). Believable in direction, unbounded in size.
-- Ice now creeps downhill (1/25 of the liquid rate, only the part deeper than 0.02) and evaporates
-  (1/6 of the open-water rate with the temperature term floored at 1 degree, times insolation).
-  Seed 21 land ice volume at winter now levels off at about 85 instead of climbing past 600 in 120
-  years. Open: summer ice on seed 7 rose from 2351 to 2751 cells, and the burnt-patch regrowth bar
-  dropped from 3/4 to 0/4.
-- Radiation harms plants through a flat cut in growth (40% of normal at radiation 2.0), which is
-  what collapses plant cover; the extra copying errors only raise the number of kinds. A hotter sun
-  offsets the cut, which is why hot plus radioactive keeps more plants than radioactive alone.
-  The flat cut is a stand-in: damage should come from the errors themselves.
-- The sea is held level by rule: any ground clearly below sea level is treated as sea, so a pit dug
-  below sea level far inland fills by itself.
-- Nutrients carried off by running water leave the world instead of settling downstream.
+- The new engine (see `docs/ENGINE.md`, "Step 1 as built") keeps the old rules' numbers, converted
+  to real units. Some of those numbers are far from real and are now visible as such in the
+  settings table: wind about 1 km a day (real: about 400), air holding about 15 times the water
+  real air holds, cooling with height about three times the real rate, rivers moving 4 km a day.
+- The sea is a finite ocean (50 times the map's own sea) but on seed 21 the map sends about 100 km3
+  a year more out over its downwind edge than comes in over the upwind edge; the ocean pays for it.
+  At that rate it would last some 50,000 years.
+- Ice creeps downhill (1/25 of the liquid rate, only the part deeper than 0.4 m) and evaporates
+  slowly. The burnt-patch regrowth bar is still 0/4.
+- Radiation no longer cuts growth. It raises copying errors, and 70% of errors lower the new kind's
+  vigour. Selection removes the damaged kinds, so at radiation 2.0 plant mass does not fall (seed
+  21: 1031 Mt against 948 at no radiation); only the number of kinds rises (1963 against 68).
+- Soil on land still grows richer for centuries: weathering slows as nutrients rise but dry land
+  has no way out for them except smoke.
+- The sea is held level by an explicit flow from the ocean, but which cells are sea is still a rule:
+  the map border and any ground 12 m or more below sea level. A pit dug below sea level far inland
+  fills by itself.
 - No erosion: water does not cut valleys. World creation fills closed hollows instead.
 - Plant regions are reported as a share of land, which overstates plants that live in water.
 - Native and browser builds are each repeatable, but have not been checked against each other.
