@@ -1,0 +1,11 @@
+[package]
+name = "fickle-lab"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "fickle-lab"
+path = "src/main.rs"
+
+[dependencies]
+fickle-core = { path = "../core" }
