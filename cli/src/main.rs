@@ -93,8 +93,20 @@ fn run(args: &[String]) {
     println!("{} years in {:.2}s ({:.0} days per second), fingerprint {:016x}", years, secs, (years * YEAR) as f32 / secs, observe::fingerprint(&wd));
     if !out.is_empty() {
         std::fs::create_dir_all(&out).unwrap();
-        for (lens, nm) in [(Lens::Natural, "natural"), (Lens::Heat, "heat"), (Lens::Moisture, "moisture"), (Lens::Nutrients, "nutrients"), (Lens::Air, "air"), (Lens::PlantHeight, "height"), (Lens::Kinds, "kinds")] {
-            save(&mut wd, lens, &format!("{}/{}-{}.ppm", out, seed, nm));
+        let lenses = [(Lens::Natural, "natural"), (Lens::Heat, "heat"), (Lens::Moisture, "moisture"), (Lens::Nutrients, "nutrients"), (Lens::Air, "air"), (Lens::PlantHeight, "height"), (Lens::Kinds, "kinds")];
+        if args.iter().any(|a| a == "--seasons") {
+            // Mid-summer is day 90 of a year and mid-winter day 270 (a year starts in spring).
+            for (days, tag) in [(90.0, "summer"), (180.0, "winter")] {
+                let n = wd.steps_for_days(days);
+                wd.run(n);
+                for (lens, nm) in lenses {
+                    save(&mut wd, lens, &format!("{}/{}-{}-{}.ppm", out, seed, tag, nm));
+                }
+            }
+        } else {
+            for (lens, nm) in lenses {
+                save(&mut wd, lens, &format!("{}/{}-{}.ppm", out, seed, nm));
+            }
         }
     }
 }
@@ -559,6 +571,6 @@ fn main() {
         Some("budget") => books::budget(&args),
         Some("verify") => books::verify(&args),
         Some("speed") => books::speed(&args),
-        _ => println!("usage (common flags: --seed N, --cells W (map width, same extent), --dt DAYS, --set name=value (repeatable), --threads N, --sun F --radiation F --oxygen F --sea METRES --tilt F):\n  fickle run   [--years N] [--every N] [--out DIR] [--bare]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--years N] [--out DIR]\n  fickle dials [--years N]\n  fickle settings\n  fickle budget [--years N] [--stock water|nutrients|heat] [--block N] [--area X,Y]\n  fickle verify [--skip abcde] [--still-years N]\n  fickle speed"),
+        _ => println!("usage (common flags: --seed N, --cells W (map width, same extent), --dt DAYS, --set name=value (repeatable), --threads N, --sun F --radiation F --oxygen F --sea METRES --tilt F):\n  fickle run   [--years N] [--every N] [--out DIR [--seasons]] [--bare]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--years N] [--out DIR]\n  fickle dials [--years N]\n  fickle settings\n  fickle budget [--years N] [--stock water|nutrients|heat] [--block N] [--area X,Y]\n  fickle verify [--skip abcde] [--still-years N]\n  fickle speed"),
     }
 }

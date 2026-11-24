@@ -474,12 +474,11 @@ pub fn fire(wd: &mut World) {
         // Standing water or heavy rain puts it out.
         let mut out = left <= 0.0 || p == 0 || wd.water[i] > s.fire_wet || wd.rain[i] > s.fire_rain_out;
         if !out {
-            // A cell burns for as long as the front takes to cross it: the stated rates are for a
-            // cell `fire_depth` wide. (Without this a finer map passed fires on more surely and
-            // burnt about twice the share of land at 512 by 320 as at 256 by 160.)
-            let across = s.fire_depth / wd.cell_m;
+            // Burnt area still depends on cell size (6 seeds, 40 years: +92% at 512 by 320, +13% at
+            // 128 by 80). Burning for as long as the front takes to cross the cell (rates times
+            // 4000 m / cell width) overcorrected it (-59% and +91%) and was taken out again.
             let rate = (s.burn_base + s.burn_rate * left) * dt;
-            let c = (rate * across).min(left).min(fuel);
+            let c = rate.min(left).min(fuel);
             wd.mv(F_ASH, i, c * nc * s.ash_keep);
             wd.mv(F_SMOKE, i, c * nc * (1.0 - s.ash_keep));
             wd.burn[i] = left - c;
