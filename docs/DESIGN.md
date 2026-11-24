@@ -105,7 +105,8 @@ The browser view is pixel art (see `docs/ART.md`). The pictures are authored by 
 `web/art.js`; the page only places them. Each cell is drawn at 4, 8 or 16 art pixels, shown at a
 whole-number scale for cell sizes 4, 8, 16, 32, 48 and 64 screen pixels. Ground, water depth, ice
 and lying snow change from cell to cell through an ordered dither on the mix of the four nearest
-cells, never by blending. Plants are drawn from the same eight numbers: the observer's shape picks
+cells, never by blending. Low plants also green the ground with turf by the same dither, and at the
+farthest level woods are drawn as dithered canopy. Plants are drawn from the same eight numbers: the observer's shape picks
 the picture, cover decides how many, and the kind's own colour picks the nearest leaf ramp (frost
 ramp below freezing). Nothing is drawn that the simulation does not hold. The lenses are flat maps
 in palette steps.
