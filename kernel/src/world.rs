@@ -1182,6 +1182,19 @@ impl World {
                     }
                 }
             }
+            if expand(&r, &self.ch, &self.s).parts.is_empty() {
+                // a recipe that grows no part: the young fails, its matter returns
+                let cell = self.f.idx(px, py);
+                let mut el = vec![0.0; self.ch.ne];
+                for e in 0..self.ch.ne {
+                    el[e] = mol_each * self.ch.living[e] as f64;
+                    life.pool[e] -= el[e];
+                }
+                let en = mol_each * self.ch.living_ref;
+                self.f.add_loose(cell, &el, en);
+                self.heat_out += b.young_kg * root_cost + give / n as f64;
+                continue;
+            }
             let crid = if errs == 0 && mate_rid.is_none() { rid } else { self.add_recipe(r) };
             for e in 0..self.ch.ne {
                 life.pool[e] -= mol_each * self.ch.living[e] as f64;

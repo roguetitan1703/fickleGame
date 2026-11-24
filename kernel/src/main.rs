@@ -183,6 +183,31 @@ fn main() {
             let t = seed::trial(w, &s, &r, food, 0);
             println!("{:?}", t);
         }
+        "sweep-seeds" => {
+            // per (elements, compounds): share of world codes where both ways of life are found,
+            // and samples needed. --combos "4/12,8/24" limits the set.
+            let codes = arg(&args, "--codes", 20u64);
+            let th = arg(&args, "--threads", 4usize);
+            let combos: Vec<(f64, f64)> = args.iter().position(|a| a == "--combos").and_then(|i| args.get(i + 1)).map(|x| x.split(',').filter_map(|c| c.split_once('/').map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap()))).collect()).unwrap_or_else(|| {
+                let mut v = vec![];
+                for ne in [2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0] { for m in [1.5, 3.0, 6.0] { v.push((ne, ((ne * m) as f64).round().max(4.0).min(96.0))); } }
+                v
+            });
+            for (ne, nc) in combos {
+                let mut s2 = s.clone();
+                s2.elements = ne;
+                s2.compounds = nc;
+                let list: Vec<u64> = (1..=codes).collect();
+                let s3 = s2.clone();
+                let res = proofs::par_map(&list, th, move |c| { let f = seed::search(c, &s3, 500, false); (f.lf.is_some(), f.mover.is_some(), f.lf_samples, f.mover_samples) });
+                let both = res.iter().filter(|r| r.0 && r.1).count();
+                let lf = res.iter().filter(|r| r.0).count();
+                let mv = res.iter().filter(|r| r.1).count();
+                let mean_l: f64 = res.iter().filter(|r| r.0).map(|r| r.2 as f64).sum::<f64>() / lf.max(1) as f64;
+                let mean_m: f64 = res.iter().filter(|r| r.1).map(|r| r.3 as f64).sum::<f64>() / mv.max(1) as f64;
+                println!("{}/{}: both found in {} of {} worlds; light-feeder in {} (mean samples {:.0}); mover in {} (mean samples {:.0})", ne, nc, both, codes, lf, mean_l, mv, mean_m);
+            }
+        }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {
                 println!("| {} | {} | {} | {}..{} | {} | {} |", n, v, u, lo, hi, how, say);

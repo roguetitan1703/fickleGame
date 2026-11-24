@@ -80,6 +80,9 @@ pub fn seeds(code: u64, s: &Settings) -> Option<(Recipe, Recipe, u64, u64)> {
             return Some((recipe_from_text(parts[1]), recipe_from_text(parts[2]), hdr.first().copied().unwrap_or(0), hdr.get(1).copied().unwrap_or(0)));
         }
     }
+    if std::env::var("KCACHED").is_ok() {
+        return None; // only worlds already searched
+    }
     let f = seed::search(code, s, 2000, false);
     match (f.lf, f.mover) {
         (Some(a), Some(b)) => {

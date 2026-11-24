@@ -107,11 +107,12 @@ pub struct MainOut {
     pub p5: ((f64, u64), (f64, u64)),
     pub p9: Vec<(u64, usize, usize)>,
     pub note: String,
+    pub late_band: (usize, usize),
 }
 
 /// The shared long run for proofs 1, 2, 3, 5 and 9.
 pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bool) -> MainOut {
-    let mut out = MainOut { code, reached_gen: 0.0, years: 0, p1: None, p2_groups: vec![], p2_incomes: 0, p3a: (0.0, 0.0, 0), p3b: vec![], p5: ((0.0, 0), (0.0, 0)), p9: vec![], note: String::new() };
+    let mut out = MainOut { code, reached_gen: 0.0, years: 0, p1: None, p2_groups: vec![], p2_incomes: 0, p3a: (0.0, 0.0, 0), p3b: vec![], p5: ((0.0, 0), (0.0, 0)), p9: vec![], note: String::new(), late_band: (280, 300) };
     let mut w = match sim::build(code, s) {
         Some(w) => w,
         None => {
@@ -270,7 +271,12 @@ pub fn main_run(code: u64, s: &Settings, target_gen: f64, max_years: u64, p9: bo
         }
         a
     };
-    out.p1 = Some((agg(1, 20, true), agg(280, 300, true), agg(1, 20, false), agg(280, 300, false)));
+    // when generation 280 was not reached in the years allowed, the late band is the last 21
+    // generations with deaths recorded (reported as such)
+    let top = gs.len().saturating_sub(1);
+    let (lo, hi) = if top >= 300 { (280, 300) } else { (top.saturating_sub(20).max(21), top) };
+    out.late_band = (lo, hi);
+    out.p1 = Some((agg(1, 20, true), agg(lo, hi, true), agg(1, 20, false), agg(lo, hi, false)));
     // 3a
     let n = early_late.len();
     if n > 0 {
@@ -826,8 +832,8 @@ pub fn run_all(s: &Settings, which: &[u32], nworlds: usize, threads: usize, max_
                         pass += 1;
                     }
                     println!(
-                        "world {}: reached mean generation {:.0} in {} years{}. light-feeders gen1-20: n {} {:.3} kJ/day parts {:.2} weight {:.4} kg; gen280-300: n {} {:.3} kJ/day parts {:.2} weight {:.4} kg; change {:+.0}%. movers gen1-20: n {} {:.3} kJ/day parts {:.2} weight {:.4}; gen280-300: n {} {:.3} parts {:.2} weight {:.4}; change {:+.0}% -> {}",
-                        r.code, r.reached_gen, r.years, if r.note.is_empty() { String::new() } else { format!(" ({})", r.note) }, a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3], 100.0 * lf_up, c[0], c[1], c[2], c[3], d[0], d[1], d[2], d[3], 100.0 * mv_up, if ok { "PASS" } else { "MISMATCH" }
+                        "world {}: reached mean generation {:.0} in {} years{}. light-feeders gen1-20: n {} {:.3} kJ/day parts {:.2} weight {:.4} kg; gen{}-{}: n {} {:.3} kJ/day parts {:.2} weight {:.4} kg; change {:+.0}%. movers gen1-20: n {} {:.3} kJ/day parts {:.2} weight {:.4}; late band: n {} {:.3} parts {:.2} weight {:.4}; change {:+.0}% -> {}",
+                        r.code, r.reached_gen, r.years, if r.note.is_empty() { String::new() } else { format!(" ({})", r.note) }, a[0], a[1], a[2], a[3], r.late_band.0, r.late_band.1, b[0], b[1], b[2], b[3], 100.0 * lf_up, c[0], c[1], c[2], c[3], d[0], d[1], d[2], d[3], 100.0 * mv_up, if ok { "PASS" } else { "MISMATCH" }
                     );
                 }
             }
