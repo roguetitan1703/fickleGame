@@ -285,3 +285,33 @@ thing, without being told any of those words.
 - **Looking ahead is too dear to evolve.** Then tools never appear and the dish says so. That
   would be a finding about the cost model, to be argued, not patched.
 - **It works and is dull.** The recorder's curve of new things per century is the judge.
+
+## 10. What the plant trial taught (24 Nov 2026)
+
+A trial of plants with real bodies on the old engine (branch `plants`, parked, not merged) ran
+to a thousand years and was measured. Its lessons bind the kernel.
+
+- **Bodies do evolve from costs.** From under 1 m, canopies reached about 25 m in 300 years and
+  wood appeared unasked because tall stems do not pay without it. Then nothing changed for 700
+  years: one hill, climbed once. Height alone is not an open road.
+- **A cost that scales with a dial must be most of the bill, or the dial does nothing.** Gravity
+  changed height by 20%, then by 4% after other costs were added; the plants answered with more
+  or less wood instead. Fixed upkeep per kilogram and wind swamped the term that read gravity.
+  In the kernel every mechanical cost goes through weight × pull.
+- **Anything a living thing uses must leave a stock.** Growth used no water at all: wetness only
+  scaled it. Fires vanished and forests stood on dry land. In the kernel nothing is "scaled by"
+  a resource; it is taken, through the books.
+- **Without an absolute effect of warmth, adaptation erases climate.** A tree at −2 C on a
+  4,000 m peak grew as well as one in the tropics once its preferred temperature had drifted.
+  Reaction speed must depend on warmth for everything (section 1.2 does this).
+- **Selection inside one place makes noise, not kinds.** Letting each patch replace itself with
+  its own mutant gave 1,400 kinds in 1,300 groups. With two parents and pollen from nearby the
+  20 largest groups held 35 to 39% of the land. Kinds need mixing over distance and failure to
+  breed when far apart (section 2.4), and errors rare enough for mixing to keep up.
+- **A gain that only begins at a threshold cannot be evolved toward.** Roots never deepened
+  because groundwater paid nothing until almost reached. Every gain in the kernel must have a
+  slope from the first step.
+- **A real-world number charged on the wrong base starves the world.** Water per kilogram was a
+  figure for growth kept, charged on growth made; only 36% is kept. Units must say which.
+- **Expectations must be posed where the answer is not built in.** "Soil under tall stands is
+  dry" was measured where only wet ground has tall stands.
