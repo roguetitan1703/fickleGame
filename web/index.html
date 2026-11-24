@@ -7,85 +7,155 @@
 <title>Fickle</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* Layout: the map fills the screen. Controls float over it as game panels: time and view along the top, the hand (tools) down the left, the readout down the right, a small map bottom right. */
+/* The map fills the screen. Phone first: a top bar (pause, speed, view), a bottom tool drawer that
+   collapses to one row, and a readout sheet that slides over the map. On a wide screen the drawer
+   becomes a left dock and the readout a right panel, both collapsible to an edge tab.
+   Every colour is set from the art palette at start (see uiColours in the script). */
 :root{
   color-scheme:dark;
-  --bg:#06090f; --panel:rgba(17,22,31,.94); --panel-solid:#11161f; --well:#1b2230; --line:rgba(255,255,255,.09);
-  --ink:#eef2f8; --dim:#93a0b4; --go:#f2b84b; --go-ink:#241a04; --a:#7fd1ff; --b:#ff9db0;
+  --bg:#14121a; --panel:#221e28; --well:#332d38; --line:#433b46; --ink:#ece4d6; --dim:#a39a92;
+  --go:#f0b44c; --go-ink:#14121a; --a:#86bcd0; --b:#d4788a;
   --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
 }
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:13px;line-height:1.4;overflow:hidden;-webkit-user-select:none;user-select:none}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:13px;line-height:1.4;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 button,select,input{font:inherit;color:inherit}
-button{cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--go);outline-offset:1px}
-#map{position:fixed;inset:0;display:flex;gap:2px;background:#000}
-.view{position:relative;flex:1;min-width:0}
-.view canvas{display:block;width:100%;height:100%;touch-action:none}
-.tag{position:absolute;left:50%;top:58px;transform:translateX(-50%);font-weight:700;padding:2px 10px;border-radius:999px;background:var(--panel)}
+button{cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--go);outline-offset:1px}
+canvas.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-edges;flex:none}
+canvas.ico.s{width:32px;height:32px}
+#map{position:fixed;inset:0;display:flex;gap:2px;background:var(--bg)}
+.view{position:relative;flex:1;min-width:0;min-height:0}
+.view canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+.tag{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--safe-t) + 54px);font-weight:700;padding:1px 8px;border-radius:4px;background:var(--panel);font-size:12px}
 .tag.a{color:var(--a)} .tag.b{color:var(--b)}
-.hud{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
-#top{top:max(10px,env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:6px 14px;padding:6px 10px;flex-wrap:wrap}
-#brand{font-weight:800;letter-spacing:.02em;font-size:15px}
-.stat{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
-.stat b{color:var(--ink);font-weight:600}
-.grow{flex:1}
-.chips{display:flex;gap:3px;flex-wrap:wrap}
-.chips button,.btn{background:var(--well);border:1px solid transparent;border-radius:7px;padding:5px 9px;color:var(--dim);white-space:nowrap}
-.chips button:hover,.btn:hover{color:var(--ink)}
-.chips button[aria-pressed="true"]{background:var(--go);color:var(--go-ink);font-weight:700}
-#hand{left:max(16px,env(safe-area-inset-left,0px));top:66px;bottom:max(16px,env(safe-area-inset-bottom,0px));width:212px;display:flex;flex-direction:column;overflow:hidden}
-#hand .scroll{overflow:auto;padding:10px;flex:1;min-height:0}
-#hand h4,#read h4{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin:12px 0 6px;font-weight:700}
-#hand h4:first-child,#read h4:first-child{margin-top:0}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.tool{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--well);border:1px solid transparent;border-radius:8px;padding:7px 2px 5px;color:var(--dim);font-size:11px;line-height:1.15;text-align:center;min-height:54px}
-.tool:hover{color:var(--ink);border-color:var(--line)}
-.tool[aria-pressed="true"]{background:var(--go);color:var(--go-ink);font-weight:700}
-.tool svg{width:22px;height:22px;flex:none}
-.tool .sw{width:22px;height:22px;border-radius:5px;flex:none;border:1px solid rgba(0,0,0,.35)}
-.tool canvas{width:26px;height:26px;flex:none}
-#hand .foot{padding:10px;border-top:1px solid var(--line);display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px 8px;align-items:center}
-#hand .foot label{color:var(--dim);font-size:11px}
-input[type=range]{accent-color:var(--go);width:100%;margin:0}
+.hud{position:fixed;background:var(--panel);border:1px solid var(--line);z-index:5}
+
+/* top bar: pause, speed, then Try this and the view menu */
+#top{top:0;left:0;right:0;height:44px;padding:calc(var(--safe-t)) calc(var(--safe-r) + 6px) 0 calc(var(--safe-l) + 6px);display:flex;align-items:center;gap:6px;border-width:0 0 1px}
+.ib{width:40px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:var(--btn);border:1px solid var(--btn-edge);color:var(--btn-ink);box-sizing:border-box}
+.ib:hover{filter:brightness(1.06)}
+.tb:hover{background:var(--line)}
+.ib[aria-pressed="true"]{background:var(--btn-on)}
+.seg{display:flex;background:var(--well);border-radius:4px;overflow:hidden}
+.seg button{min-width:32px;height:36px;padding:0 8px;color:var(--dim);font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--go);color:var(--go-ink)}
+.stat{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding-left:4px}
+.stat b{color:var(--ink)}
+.grow{flex:1;min-width:0}
+.tb{height:36px;display:flex;align-items:center;gap:6px;padding:0 10px 0 4px;border-radius:4px;background:var(--well);white-space:nowrap}
+.tb span{font-weight:600}
+
+/* drop-down sheets from the top bar */
+.pop{top:calc(var(--safe-t) + 48px);right:calc(var(--safe-r) + 6px);width:290px;max-width:calc(100vw - 12px);max-height:calc(100% - 120px);overflow:auto;border-radius:6px;padding:6px;z-index:9;box-sizing:border-box}
+.pop h4{margin:8px 6px 4px}
+.pop .row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px;border-radius:4px;min-height:36px;box-sizing:border-box}
+.pop .row:hover{background:var(--well)}
+.pop .row[aria-checked="true"]{background:var(--well);box-shadow:inset 3px 0 0 var(--go)}
+.pop .row i{display:block;width:14px;height:14px;flex:none;image-rendering:pixelated}
+.pop hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+#tryList ol{margin:0;padding:0;list-style:none;counter-reset:t}
+#tryList li button{display:block;width:100%;text-align:left;padding:9px 8px 9px 34px;border-radius:4px;position:relative;line-height:1.35}
+#tryList li button::before{counter-increment:t;content:counter(t);position:absolute;left:8px;top:9px;width:18px;height:18px;border-radius:3px;background:var(--go);color:var(--go-ink);font-weight:800;text-align:center;line-height:18px;font-size:11px}
+#tryList li button:hover{background:var(--well)}
+h4{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin:12px 0 6px;font-weight:700}
+
+/* tool dock: bottom drawer on a phone */
+#dock{left:0;right:0;bottom:0;border-width:1px 0 0;padding:0 calc(var(--safe-r)) var(--safe-b) calc(var(--safe-l));display:flex;flex-direction:column;z-index:6}
+#handle{display:flex;align-items:center;justify-content:center;height:20px;width:100%;color:var(--dim);font-size:11px;gap:8px}
+#handle i{display:block;width:40px;height:4px;border-radius:2px;background:var(--line)}
+#handle span{display:none}
+#cats{display:none;gap:4px;padding:0 8px 6px;overflow-x:auto;scrollbar-width:none}
+#cats button{padding:6px 12px;border-radius:4px;background:var(--well);color:var(--dim);font-weight:600;white-space:nowrap}
+#cats button[aria-selected="true"]{background:var(--go);color:var(--go-ink)}
+#tools{display:flex;gap:4px;padding:0 8px 8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.tool{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:60px;height:56px;border-radius:3px;background:var(--btn);border:1px solid var(--btn-edge);color:var(--btn-ink);font-size:10.5px;font-weight:600;line-height:1.1;text-align:center;overflow:hidden;box-sizing:border-box}
+.tool span{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool:hover{filter:brightness(1.06)}
+.tool[aria-pressed="true"]{background:var(--btn-on);box-shadow:inset 0 0 0 2px var(--btn-edge);font-weight:800}
+.tool .sep{display:none}
+#brush{display:none;grid-template-columns:62px minmax(0,1fr) 62px minmax(0,1fr);gap:6px 8px;align-items:center;padding:2px 12px 10px}
+#brush label{color:var(--dim);font-size:11px}
 #help{grid-column:1/-1;color:var(--dim);font-size:11px}
-#read{right:max(16px,env(safe-area-inset-right,0px));top:66px;width:286px;max-height:calc(100% - 232px);display:flex;flex-direction:column;overflow:hidden}
-#tabs{display:flex;border-bottom:1px solid var(--line)}
-#tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:8px;color:var(--dim);font-weight:600}
+input[type=range]{accent-color:var(--go);width:100%;margin:0;height:24px}
+#dock.open #cats{display:flex}
+#dock.open #brush{display:grid}
+#dockClose{display:none}
+
+/* zoom buttons */
+#zoom{right:calc(var(--safe-r) + 8px);bottom:calc(var(--dockh,84px) + 10px);display:flex;flex-direction:column;border-radius:6px;overflow:hidden;z-index:4}
+#zoom button{width:44px;height:40px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--ink)}
+#zoom button:hover{background:var(--well)}
+#zlvl{text-align:center;font-size:10px;color:var(--dim);padding:1px 0;border-block:1px solid var(--line)}
+
+/* readout: a sheet on a phone */
+#read{left:0;right:0;bottom:0;max-height:62%;border-width:1px 0 0;border-radius:10px 10px 0 0;display:flex;flex-direction:column;z-index:8;padding-bottom:var(--safe-b);box-shadow:0 -6px 0 rgba(0,0,0,.25)}
+.rhead{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+#tabs{display:flex;flex:1;min-width:0}
+#tabs button{flex:1;padding:11px 4px 9px;color:var(--dim);font-weight:600;border-bottom:3px solid transparent}
 #tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--go)}
-.pane{overflow:auto;padding:10px 12px;min-height:0;-webkit-user-select:text;user-select:text}
+#readClose{width:44px;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--dim)}
+.pane{overflow:auto;padding:10px 14px;min-height:0;-webkit-user-select:text;user-select:text}
+.edge{z-index:5;display:none;color:var(--ink);font-weight:600;font-size:12px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 td,th{padding:2px 0;text-align:right;font-weight:400}
 td:first-child,th:first-child{text-align:left;color:var(--dim)}
 th.a{color:var(--a)} th.b{color:var(--b)}
-.reg{display:grid;grid-template-columns:minmax(0,1fr) 62px 30px;gap:6px;align-items:center;margin:2px 0}
-.reg i{display:block;height:6px;border-radius:3px;background:var(--well);overflow:hidden}
+.reg{display:grid;grid-template-columns:minmax(0,1fr) 62px 34px;gap:6px;align-items:center;margin:2px 0}
+.reg i{display:block;height:6px;background:var(--well)}
 .reg i b{display:block;height:100%;background:var(--a)}
 .reg.b i b{background:var(--b)}
 .reg span:last-child{text-align:right;color:var(--dim)}
-.dial{margin:0 0 10px}
+.dial{margin:0 0 12px}
 .dial div{display:flex;justify-content:space-between}
 .dial span{color:var(--dim)}
 .dim{color:var(--dim)}
+.chips{display:flex;gap:4px}
+.chips button{background:var(--well);border-radius:4px;padding:6px 10px;color:var(--dim)}
+.chips button[aria-pressed="true"]{background:var(--go);color:var(--go-ink);font-weight:700}
 p{margin:0 0 8px}
-#mini{right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));padding:4px;line-height:0}
-#mini canvas{width:240px;height:150px;border-radius:6px;cursor:crosshair;touch-action:none}
-.veil{position:fixed;inset:0;background:rgba(4,7,12,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
-.sheet{background:var(--panel-solid);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:440px;width:100%;max-height:100%;overflow:auto;-webkit-user-select:text;user-select:text}
+#mini{display:none}
+
+/* start screen */
+.veil{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:22px;max-width:440px;width:100%;max-height:100%;overflow:auto;box-sizing:border-box;-webkit-user-select:text;user-select:text}
 .sheet h2{font-size:22px;line-height:1.2;margin:0 0 8px}
 .sheet p{color:var(--dim);margin:0 0 12px}
 .sheet p.lead{color:var(--ink);font-size:14px}
 .sheet label.f{display:block;font-size:11px;color:var(--dim);margin-bottom:4px}
-.sheet input[type=text]{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;margin-bottom:12px}
-.primary{background:var(--go);color:var(--go-ink);border:0;border-radius:9px;padding:10px 18px;font-weight:700}
-@media (max-width:860px){
-  #hand{top:auto;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));width:auto;height:178px}
-  .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
-  #read{top:auto;bottom:194px;right:max(8px,env(safe-area-inset-right,0px));left:max(8px,env(safe-area-inset-left,0px));width:auto;max-height:40%}
-  #mini{display:none}
-  #top{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
+.sheet input[type=text]{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;margin-bottom:12px;font-size:16px}
+.primary{background:var(--go);color:var(--go-ink);border-radius:4px;padding:11px 20px;font-weight:700}
+
+/* desktop */
+@media (min-width:761px) and (min-height:500px){
+  #dock{left:calc(var(--safe-l) + 8px);right:auto;top:52px;bottom:8px;width:226px;border:1px solid var(--line);border-radius:6px;padding:0}
+  #handle{display:none}
+  #dockClose{display:flex;position:absolute;right:4px;top:4px;width:28px;height:28px;align-items:center;justify-content:center;color:var(--dim);font-size:16px;border-radius:4px}
+  #dockClose:hover{background:var(--well)}
+  #cats{display:flex;flex-wrap:wrap;padding:8px 36px 8px 8px;border-bottom:1px solid var(--line)}
+  #cats button{padding:5px 8px;font-size:12px}
+  #tools{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;padding:8px;flex:1;min-height:0;align-content:flex-start}
+  .tool{width:66px;height:62px}
+  .tool span{max-width:64px;white-space:normal;max-height:2.3em}
+  #brush{display:grid;grid-template-columns:62px minmax(0,1fr);border-top:1px solid var(--line);padding:10px}
+  #read{left:auto;right:calc(var(--safe-r) + 8px);top:52px;bottom:auto;width:300px;max-height:calc(100% - 250px);border:1px solid var(--line);border-radius:6px;box-shadow:none}
+  .edge{display:block;position:fixed;top:60px;background:var(--panel);border:1px solid var(--line);padding:10px 6px;writing-mode:vertical-rl;border-radius:0 6px 6px 0}
+  #dockTab{left:0;border-left:0}
+  #readTab{right:0;border-right:0;border-radius:6px 0 0 6px}
+  #zoom{bottom:16px;right:calc(var(--safe-r) + 282px)}
+  #mini{display:block;right:calc(var(--safe-r) + 8px);bottom:8px;padding:4px;line-height:0;border-radius:6px}
+  #mini canvas{width:256px;height:160px;cursor:crosshair;touch-action:none;image-rendering:pixelated}
+  body.fork #map{flex-direction:row}
 }
+@media (max-width:760px),(max-height:499px){
+  body.fork #map{flex-direction:column}
+  .tag{top:calc(var(--safe-t) + 50px)}
+  .view+.view .tag{top:6px}
+}
+@media (max-width:420px){ .stat .season{display:none} .tb{padding:0 8px;font-size:12px} #top{gap:4px} .seg button{min-width:28px;padding:0 6px} }
 </style>
 <!--/page-->
 </head>
@@ -96,49 +166,71 @@ p{margin:0 0 8px}
   <div class="view" id="viewB" hidden><canvas id="cv1"></canvas><div class="tag b">World B</div></div>
 </div>
 
-<div class="hud" id="top">
-  <div id="brand">FICKLE</div>
-  <div class="stat">Year <b id="year">0</b> · <span id="season">Spring</span></div>
-  <div class="stat">World <b id="code"></b></div>
-  <div id="speed" class="chips" role="group" aria-label="Time">
-    <button data-s="0" aria-pressed="false" title="P">Pause</button>
-    <button data-s="1" aria-pressed="false" title="1">Slow</button>
-    <button data-s="4" aria-pressed="true" title="2">Normal</button>
-    <button data-s="16" aria-pressed="false" title="3">Fast</button>
+<header class="hud" id="top">
+  <button class="ib" id="play" title="Pause or play (P)" aria-label="Pause" aria-pressed="false"></button>
+  <div class="seg" id="speed" role="group" aria-label="Speed">
+    <button data-s="1" aria-pressed="false" title="Slow (1)">1</button>
+    <button data-s="4" aria-pressed="true" title="Normal (2)">2</button>
+    <button data-s="16" aria-pressed="false" title="Fast (3)">3</button>
   </div>
+  <div class="stat">Year <b id="year">0</b><span class="season"> · <span id="season">Spring</span></span></div>
   <div class="grow"></div>
-  <div id="lens" class="chips" role="group" aria-label="What to show"></div>
-  <button class="btn" id="fork">Fork</button>
-  <button class="btn" id="toggleRead" aria-pressed="true">Readout</button>
+  <button class="tb" id="tryBtn" aria-expanded="false" title="Things to try"><span>Try this</span></button>
+  <button class="tb" id="viewBtn" aria-expanded="false" title="What to show (L)"><span id="lensName">Natural</span></button>
+</header>
+
+<div class="hud pop" id="viewMenu" hidden role="menu">
+  <h4>Show</h4><div id="lensList"></div><hr>
+  <button class="row" id="mFork"></button>
+  <button class="row" id="mRead">Readout</button>
+  <button class="row" id="mFit">Fit the map (0)</button>
+  <button class="row" id="mNew">New world</button>
+  <p class="dim" style="padding:4px 8px 0;margin:0">World code <b id="code" style="color:var(--ink)"></b></p>
 </div>
 
-<div class="hud" id="hand" aria-label="Your hand in the world">
-  <div class="scroll" id="tools"></div>
-  <div class="foot">
+<div class="hud pop" id="tryList" hidden>
+  <h4>Try this</h4>
+  <ol id="tries"></ol>
+</div>
+
+<aside class="hud" id="dock" aria-label="Your hand in the world">
+  <button id="handle" aria-expanded="false" aria-label="Open or close the tools"><i></i><span>Tools</span></button>
+  <button id="dockClose" title="Hide tools" aria-label="Hide tools">‹</button>
+  <div id="cats" role="tablist"></div>
+  <div id="tools"></div>
+  <div id="brush">
     <label for="size">Size</label><input type="range" id="size" min="1" max="20" value="5">
     <label for="power">Strength</label><input type="range" id="power" min="0.1" max="1" step="0.05" value="0.6">
     <div id="help"></div>
   </div>
-</div>
+</aside>
+<button class="edge" id="dockTab" hidden>Tools</button>
 
-<div class="hud" id="read">
-  <div id="tabs" role="tablist">
-    <button role="tab" data-p="world" aria-selected="true">World</button>
-    <button role="tab" data-p="dials" aria-selected="false">Dials</button>
-    <button role="tab" data-p="here" aria-selected="false">Here</button>
+<aside class="hud" id="read" hidden>
+  <div class="rhead">
+    <div id="tabs" role="tablist">
+      <button role="tab" data-p="world" aria-selected="true">World</button>
+      <button role="tab" data-p="dials" aria-selected="false">Dials</button>
+      <button role="tab" data-p="here" aria-selected="false">Here</button>
+      <button role="tab" data-p="events" aria-selected="false">Events</button>
+    </div>
+    <button id="readClose" title="Close" aria-label="Close readout">×</button>
   </div>
   <div class="pane" id="p-world"></div>
   <div class="pane" id="p-dials" hidden></div>
-  <div class="pane" id="p-here" hidden><p class="dim">Choose Look and click the map to see what is there and what is holding it back.</p></div>
-</div>
+  <div class="pane" id="p-here" hidden><p class="dim">Choose Look, then tap the map to see what is there and what is holding it back.</p></div>
+  <div class="pane" id="p-events" hidden><div id="events"><p class="dim">Notable events will be listed here: fires, new kinds, lakes that dry. Tap one to go there.</p></div></div>
+</aside>
+<button class="edge" id="readTab">Readout</button>
 
-<div class="hud" id="mini"><canvas id="mm" width="240" height="150"></canvas></div>
+<div class="hud" id="zoom"><button id="zin" title="Zoom in (+)" aria-label="Zoom in">+</button><div id="zlvl">4</div><button id="zout" title="Zoom out (-)" aria-label="Zoom out">−</button></div>
+<div class="hud" id="mini"><canvas id="mm" width="256" height="160"></canvas></div>
 
 <div class="veil" id="start">
   <div class="sheet">
     <h2>Fickle</h2>
     <p class="lead">A world made of quantities. Height, water, heat, moisture and nutrients, and plants that are eight numbers each. Forests, deserts, rivers and fires are what those add up to.</p>
-    <p>Paint with your hand, switch the view to see why things happen, and zoom all the way in to see the plants themselves. Fork the world to change one thing and watch two versions drift apart.</p>
+    <p>Paint with your hand, change what the map shows to see why things happen, and zoom all the way in to see the plants themselves. Fork the world to change one thing and watch two versions drift apart.</p>
     <label class="f" for="seed">World code (the same code always makes the same world)</label>
     <input type="text" id="seed" maxlength="9" inputmode="numeric" autocomplete="off">
     <p><label><input type="checkbox" id="bare"> Start with no plants</label></p>
@@ -146,172 +238,491 @@ p{margin:0 0 8px}
   </div>
 </div>
 
+<script src="art.js"></script>
 <script>
 (async()=>{
 const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* ================= art =================
+   All pictures come from window.FICKLE_ART (web/art.js): { pal, ramps, tiles }.
+   pal: one character -> '#rrggbb'. ramps: name -> 4 palette characters, dark to highlight.
+   tiles: 'name_L' or 'name_Ln' (L = g 16 px, c 8 px, m 4 px; n = variant) -> {w,h,ax,ay,tint,frames}.
+   In a frame, '.' is clear, '1'..'4' are the steps of the ramp the tile is drawn with, and any
+   other character is that palette colour. Anything missing falls back to a flat stand-in below,
+   which is generated, not drawn: it only keeps the page working until the art arrives. */
+const ART=standinFill(window.FICKLE_ART||{});
+function standinFill(a){
+  const pal=Object.assign({},a.pal||{}),ramps=Object.assign({},a.ramps||{}),tiles=Object.assign({},a.tiles||{});
+  // Stand-in palette, used only for characters the art does not define.
+  const SP={'!':'#14121a','"':'#2b2531','#':'#45404a','$':'#646068','%':'#88838a','&':'#aea79f',"'":'#ece4d6',
+    'A':'#3d2c22','B':'#5a412e','C':'#77593d','D':'#94754f','E':'#8f7a52','F':'#b49c68','G':'#d2bb84','H':'#e8d6a4',
+    'I':'#5e3428','J':'#82492f','K':'#a5643f','L':'#c08155','M':'#162640','N':'#1d3555','O':'#24496b','P':'#2e6081',
+    'Q':'#3b7a93','R':'#5598a3','S':'#86bcb6','T':'#7f93ad','U':'#a9bdcf','V':'#d1dee6','W':'#f4f8f8',
+    'X':'#7a2418','Y':'#c4421f','Z':'#ec8a2e','a':'#fbd46a','b':'#1c302c','c':'#284838','d':'#3a6248','e':'#568062',
+    'f':'#2f4f20','g':'#46702c','h':'#66923a','i':'#92b852','j':'#4c5a1e','k':'#6e7c2a','l':'#96a03a','m':'#c0c25a',
+    'n':'#6e5e2a','o':'#988438','p':'#c0aa4c','q':'#e0cc72','r':'#d4788a'};
+  const SR={soil:'ABCD',sand:'EFGH',rock:'#$%&',clay:'IJKL',deep:'MNOP',mid:'NOPQ',shallow:'PQRS',snow:'TUVW',ice:'TUVW',ash:'"#$%',fire:'XYZa',
+    leaf_cold:'bcde',leaf_mild:'fghi',leaf_warm:'jklm',leaf_dry:'nopq'};
+  const usesStandin=!a.pal;
+  if(usesStandin){Object.assign(pal,SP);Object.assign(ramps,SR)}
+  else{for(const k in SR)if(!ramps[k]){for(const ch of SR[k])if(!pal[ch])pal[ch]=SP[ch];ramps[k]=SR[k]}}
+  if(!Object.keys(ramps).some(k=>k.startsWith('leaf_'))){for(const k of['leaf_cold','leaf_mild','leaf_warm','leaf_dry']){ramps[k]=SR[k];for(const ch of SR[k])pal[ch]=SP[ch]}}
+  return{pal,ramps,tiles,standin:usesStandin};
+}
+// Stand-in shapes, generated so that nothing is missing. Flat colour, on purpose.
+function standinTile(name,L){
+  const A={g:16,c:8,m:4}[L],full=(ch)=>Array(A).fill(ch.repeat(A)).join('\n');
+  const shape=(w,h,f)=>{const r=[];for(let y=0;y<h;y++){let s='';for(let x=0;x<w;x++)s+=f(x,y)||'.';r.push(s)}return r.join('\n')};
+  const T=(w,h,frames,tint,ax,ay)=>({w,h,ax:ax??(w>>1),ay:ay??(h-1),tint,frames});
+  switch(name){
+    case'soil':case'sand':case'rock':case'clay':return T(A,A,[full('2')],'ground');
+    case'water':return T(A,A,[0,1,2,3].map(f=>shape(A,A,(x,y)=>((x+y*3+f*2)%11===0&&A>4)?'3':'2')),'water');
+    case'ice':return T(A,A,[full('3')],'water');
+    case'snow':return T(A,A,[full('4')],'ground');
+    case'moss':return T(A,A,[shape(A,A,(x,y)=>(x*5+y*3)%7<3?'2':'')],'leaf');
+    case'grass':return T(A,A,[shape(A,A,(x,y)=>(x*3+y*5)%6<2?(y%2?'2':'3'):'')],'leaf');
+    case'herb':{const w=Math.max(2,A>>2);return T(w,w,[shape(w,w,(x,y)=>x===y>>1?'r':'3')],'leaf')}
+    case'shrub':{const w=Math.max(2,A>>1);return T(w,w,[shape(w,w,(x,y)=>{const d=(x-w/2+.5)**2+(y-w/2+.5)**2;return d<=w*w/4?(x+y<w-1?'3':'2'):''})],'leaf')}
+    case'broadleaf':{const w=A,h=Math.round(A*1.5);return T(w,h,[shape(w,h,(x,y)=>{if(y>=w-1)return Math.abs(x-w/2+.5)<Math.max(1,w/8)?'B':'';const d=(x-w/2+.5)**2+(y-w/2+.5)**2;return d<=w*w/4?(x+y<w-1?'3':'2'):''})],'leaf')}
+    case'conifer':{const w=Math.max(3,A*3>>2),h=Math.round(A*1.5);return T(w,h,[shape(w,h,(x,y)=>{if(y>=h-Math.max(1,A>>3))return Math.abs(x-w/2+.5)<1?'B':'';return Math.abs(x-w/2+.5)<=(y+1)*w/(2*h)?(x<w/2?'3':'2'):''})],'leaf')}
+    case'cane':case'reed':{const w=Math.max(2,A>>1),h=A;return T(w,h,[shape(w,h,(x,y)=>x%2===0?(name==='reed'&&y<2?'B':'2'):'')],'leaf')}
+    case'waterweed':{const w=Math.max(2,A>>1),h=Math.max(1,A>>2);return T(w,h,[shape(w,h,()=>'3')],'leaf')}
+    case'fire':{const w=Math.max(2,A>>1),h=Math.max(2,A*3>>2);return T(w,h,[0,1,2,3].map(f=>shape(w,h,(x,y)=>Math.abs(x-w/2+.5)<=(y+1+(f&1))*w/(2*h)?(y>h/2?'Y':'a'):'')),null)}
+    case'ember':return T(1,1,[0,1,2,3].map(f=>f&1?'Z':'Y'),null);
+    case'scorch':return T(A,A,[shape(A,A,(x,y)=>(x+y)%2?'"':'#')],null);
+    case'stump':{const w=Math.max(1,A>>3)+1,h=Math.max(1,A>>2);return T(w,h,[shape(w,h,()=>'!')],null)}
+    case'rain':return T(A,A,[0,1,2,3].map(f=>shape(A,A,(x,y)=>((x+y+f*A/4)%A===0&&(x*7+y)%5<2)?'U':'')),null);
+  }
+  return null;
+}
+const LEV={4:'m',8:'c',16:'g'};
+const variantCache=new Map();
+function variants(base,L){
+  const k=base+'_'+L;let v=variantCache.get(k);if(v)return v;
+  v=[];if(ART.tiles[k])v.push(ART.tiles[k]);
+  for(let n=0;n<10;n++)if(ART.tiles[k+n])v.push(ART.tiles[k+n]);
+  if(!v.length&&ART.standin&&!base.includes('_')){const s=standinTile(base,L);if(s)v.push(s)}
+  variantCache.set(k,v);return v;
+}
+// Palette characters to packed pixels (ABGR as the canvas stores them).
+const PX={},CSS={};
+for(const ch in ART.pal){const h=ART.pal[ch],r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);PX[ch]=(255<<24|b<<16|g<<8|r)>>>0;CSS[ch]=h}
+const rgbOf=ch=>{const p=PX[ch];return[p&255,p>>8&255,p>>16&255]};
+// Bake one frame of a tile with a ramp into packed pixels (0 = clear). Cached.
+const baked=new Map();
+// '1'..'4' are steps of the first ramp, '5'..'8' of a second (markings); with one ramp, both are it.
+function bake(t,ramp,f,ramp2){
+  const key=t;let m=baked.get(key);if(!m){m=new Map();baked.set(key,m)}
+  const r2=ramp2||ramp,k=(ramp||'')+'/'+(r2||'')+'/'+f;let b=m.get(k);if(b)return b;
+  const src=t.frames[f%t.frames.length],px=new Uint32Array(t.w*t.h);let i=0,opaque=true;
+  for(const ch of src){if(ch==='\n'||ch==='\r')continue;let p=0;
+    if(ch>='1'&&ch<='4')p=ramp?PX[ramp[ch.charCodeAt(0)-49]]||0:0;
+    else if(ch>='5'&&ch<='8')p=r2?PX[r2[ch.charCodeAt(0)-53]]||0:0;
+    else if(ch!=='.')p=PX[ch]||0;
+    if(!p)opaque=false;if(i<px.length)px[i++]=p}
+  b={w:t.w,h:t.h,ax:t.ax??(t.w>>1),ay:t.ay??(t.h-1),px,opaque:opaque&&i===px.length};m.set(k,b);return b;
+}
+function tileFor(base,L,hash,ramp,f,ramp2){const v=variants(base,L);if(!v.length)return null;const t=v[hash%v.length];return bake(t,ramp,f,ramp2)}
+// Animals are not in the simulation yet. When they are, a 'coat' tile is drawn with two coat_
+// ramps, body and markings: tileFor('walker','g',hash,ART.ramps.coat_brown,frame,ART.ramps.coat_dark).
+const COATS=Object.keys(ART.ramps).filter(k=>k.startsWith('coat_'));
+const frameCount=(base,L)=>{const v=variants(base,L);return v.length?v[0].frames.length:1};
+const wetRamp=r=>r[0]+r[0]+r[1]+r[2];
+// A plant's ramp: the leaf ramp whose third step is nearest the kind's own colour.
+const LEAF=Object.keys(ART.ramps).filter(k=>k.startsWith('leaf_'));
+const leafCache=new Map();
+function leafRamp(r,g,b){
+  const key=(r|0)<<16|(g|0)<<8|(b|0);let v=leafCache.get(key);if(v)return v;
+  let best=1e9;for(const n of LEAF){const q=rgbOf(ART.ramps[n][2]);if(!q)continue;const d=(q[0]-r)**2*.3+(q[1]-g)**2*.59+(q[2]-b)**2*.11;if(d<best){best=d;v=ART.ramps[n]}}
+  leafCache.set(key,v);return v;
+}
+const lum=ch=>{const c=rgbOf(ch);return(c[0]*.3+c[1]*.59+c[2]*.11)/255};
+
+/* Interface colours come from the same palette. */
+function uiColours(){
+  const chars=Object.keys(ART.pal).filter(c=>PX[c]);const sat=c=>{const q=rgbOf(c);return Math.max(...q)-Math.min(...q)};
+  const neutral=chars.filter(c=>sat(c)<28).sort((a,b)=>lum(a)-lum(b)),all=chars.slice().sort((a,b)=>lum(a)-lum(b));
+  const pick=(list,l)=>list.reduce((b,c)=>Math.abs(lum(c)-l)<Math.abs(lum(b)-l)?c:b,list[0]);
+  const N=neutral.length>4?neutral:all;
+  const fire=ART.ramps.fire||'';const go=fire[3]&&lum(fire[3])>.55?fire[3]:fire[2]||pick(all,.7);
+  const cool=chars.filter(c=>{const q=rgbOf(c);return q[2]>q[0]+30&&lum(c)>.45}),warm=chars.filter(c=>{const q=rgbOf(c);return q[0]>q[1]+40&&lum(c)>.35});
+  const set=(k,ch)=>{if(ch)document.documentElement.style.setProperty(k,CSS[ch])};
+  set('--bg',N[0]);set('--panel',pick(N,.1));set('--well',pick(N,.18));set('--line',pick(N,.26));set('--ink',N[N.length-1]);set('--dim',pick(N,.6));
+  set('--go',go);set('--go-ink',N[0]);
+  // Icon buttons: the art is drawn to sit on a light sand face with a one-pixel ink border.
+  const face=PX.w?'w':pick(all,.78),edge=PX['#']?'#':N[0];set('--btn',face);set('--btn-edge',edge);set('--btn-ink',edge);set('--btn-on',fire[2]&&PX[fire[2]]?fire[2]:go);set('--a',cool.length?pick(cool,.65):go);set('--b',warm.length?pick(warm,.55):go);
+  return{bg:PX[N[0]],ink:N[N.length-1],dark:N[0],go};
+}
+const UI=uiColours();
+
+/* Icons: 16 by 16 'icon_*' tiles drawn at twice size. Without one, a plain label stands. */
+function iconCanvas(name,cls='ico'){
+  const v=variants('icon_'+name,'g').length?variants('icon_'+name,'g'):ART.tiles['icon_'+name]?[ART.tiles['icon_'+name]]:[];
+  if(!v.length)return '';const t=v[0],b=bake(t,ART.ramps[t.tint]||ART.ramps.rock,0);
+  const cv=document.createElement('canvas');cv.width=t.w;cv.height=t.h;cv.className=cls;const id=new ImageData(t.w,t.h);new Uint32Array(id.data.buffer).set(b.px);cv.getContext('2d').putImageData(id,0,0);return cv;
+}
+function tileCanvas(b,box){ // a baked tile shown whole, centred in a box of art pixels
+  const cv=document.createElement('canvas');cv.width=box;cv.height=box;cv.className='ico';const id=new ImageData(box,box),u=new Uint32Array(id.data.buffer);
+  const ox=(box-b.w)>>1,oy=Math.max(0,(box-b.h)>>1);
+  for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){const p=b.px[y*b.w+x],X=x+ox,Y=y+oy;if(p&&X>=0&&Y>=0&&X<box&&Y<box)u[Y*box+X]=p}
+  cv.getContext('2d').putImageData(id,0,0);const k=Math.max(1,Math.floor(34/box));cv.style.width=cv.style.height=box*k+'px';return cv;
+}
+function putIcon(el,name,label){el.textContent='';const c=iconCanvas(name,'ico s');if(c)el.append(c);else if(label!=null){const s=document.createElement('b');s.textContent=label;el.append(s)}}
+
+/* ================= simulation ================= */
 let X;
 try{const r=await fetch('fickle.wasm');X=(await WebAssembly.instantiate(await r.arrayBuffer(),{})).instance.exports}
 catch(e){$('begin').textContent='Could not load the simulation';console.error(e);return}
 const dec=new TextDecoder();
 const json=p=>JSON.parse(dec.decode(new Uint8Array(X.memory.buffer,p,X.fk_text_len())));
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// Ask first, keep the pointer, then read memory: a call can grow memory and replace the buffer.
+const cells=(id,x,y,w,h)=>{const p=X.fk_cells(id,x,y,w,h);return new Float32Array(X.memory.buffer,p,w*h*NF).slice()};
+const field=(id,k,x,y,w,h)=>{const p=X.fk_field(id,k,x,y,w,h);return new Float32Array(X.memory.buffer,p,w*h).slice()};
+const NF=13,FREEZE=-1;
 
 const LENSES=['Natural','Heat','Moisture','Nutrients','Air','Plant height','Kinds'];
 const DIALS=[['Sun',0.5,1.6,0.01,1],['Radiation',0,2,0.01,0],['Oxygen',0,0.4,0.005,0.21],['Sea level',0.25,0.6,0.005,0.4],['Seasons',0,2,0.05,1]];
 const DIAL_HELP=['Strength of the star.','Hard radiation. More copying errors, slower growth.','Share of the air. Below 0.16 nothing burns.','How high the sea stands.','How strong summer and winter are.'];
-const NF=13, NEAR=16, FULL=22; // cell size on screen (px) at which single plants start to be drawn, and are fully drawn
-let S={views:[],lens:0,tool:null,speed:4,z:4,ox:0,oy:0,W:0,H:0,fork:false,dials:[],here:null,target:0,fitZ:4,space:false};
+const STEPS=[4,8,16,32,48,64]; // screen pixels per cell
+const MATN=['soil','sand','rock','clay'];
+let S={views:[],lens:0,tool:null,speed:4,zi:0,ox:0,oy:0,W:0,H:0,fork:false,dials:[],here:null,target:0,space:false,P:1,dirty:true};
+const perf={frame:[],compose:[],lvl:{}};
 
-/* ---------- icons ---------- */
-const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const ICON={
-  look:svg('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>'),
-  raise:svg('<path d="M3 20l6-9 4 5 3-4 5 8z"/><path d="M12 9V3M9.5 5.5L12 3l2.5 2.5"/>'),
-  lower:svg('<path d="M3 9c4 0 4 9 9 9s5-9 9-9"/><path d="M12 3v7M9.5 7.5L12 10l2.5-2.5"/>'),
-  water:svg('<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/>'),
-  drain:svg('<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/><path d="M4 4l16 16"/>'),
-  heat:svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'),
-  cold:svg('<path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/>'),
-  bolt:svg('<path d="M13 2L5 13h6l-1 9 8-12h-6z"/>'),
-  feed:svg('<path d="M12 21v-9"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 15c0-3 3-5 7-5 0 3-3 5-7 5z"/>'),
-  clear:svg('<path d="M5 5l14 14M19 5L5 19"/>')
-};
-const MATS=[['Soil','#7a6648'],['Sand','#d6c48e'],['Rock','#86868c'],['Clay','#a8704e']];
+/* ================= the picture ================= */
+function h2(x,y,k){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(k,1274126177);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return h>>>0}
+const hf=(x,y,k)=>h2(x,y,k)/4294967296;
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+const bay=(x,y)=>BAY[(x&3)|(y&3)<<2];
+// Surface keys: 0..7 ground (material*2 + wet), 8..10 open water shallow/mid/deep, 11 ice.
+const isWater=k=>k>=8;
+const WATER_MIN=0.004,RAIN_MIN=0.002;
+function form(hg,wood,wg,topt){return wg>.6?'waterweed':wg>.3?'reed':hg<.07?'moss':hg<.22?'grass':hg<.6?(wood>.3?'shrub':'herb'):wood>.5?(topt<.38?'conifer':'broadleaf'):'cane'}
+const TALL={shrub:1,broadleaf:1,conifer:1,cane:1,reed:1};
+const CAP={broadleaf:2,conifer:2,cane:3,reed:4,shrub:3,herb:3,grass:3,moss:3,waterweed:4}; // plants per cell at full cover; turf carries the colour of low ones
+const SHADOW={broadleaf:'shadow_g0',conifer:'shadow_g0',cane:'shadow_g0',shrub:'shadow_g1'};
 
-/* ---------- plants drawn one by one ---------- */
-function h2(x,y,k){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(k,1274126177);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296}
-const tone=(c,f)=>`rgb(${clamp(c[0]*f,0,255)|0},${clamp(c[1]*f,0,255)|0},${clamp(c[2]*f,0,255)|0})`;
-const U=48,SW=U*3.2,SH=U*3.6,AX=U*1.6,AY=U*3.1; // sprite canvas: unit, width, height, anchor (where it stands)
-const sprites=new Map();
-function form(hg,wood,wg,topt){return wg>.6?'pad':wg>.3?'reed':hg<.07?'moss':hg<.22?'tuft':hg<.6?(wood>.3?'shrub':'herb'):wood>.5?(topt<.38?'pine':'leaf'):'cane'}
-function ell(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,rx,ry,0,0,6.2832);c.fill()}
-function paint(kind,col,v,snow){
-  const cv=document.createElement('canvas');cv.width=SW;cv.height=SH;const c=cv.getContext('2d');c.translate(AX,AY);
-  const r=n=>h2(v*7+n,kind.length,91+v);
-  if(snow)col=[col[0]*.45+140,col[1]*.45+142,col[2]*.45+150];
-  const shadow=(rx,ry,dx)=>{c.fillStyle='rgba(8,14,22,.30)';ell(c,dx,ry*.15,rx,ry)};
-  if(kind==='leaf'){
-    const R=U;shadow(R*1.0,R*.5,R*.5);
-    c.fillStyle='#4a3324';c.fillRect(-R*.11,-R*.62,R*.22,R*.66);c.fillStyle='#6b4a34';c.fillRect(-R*.11,-R*.62,R*.09,R*.66);
-    const cy=-R*1.2,lobes=[[.05,.12,1,.62],[-.42,.2,.6,.78],[.46,.08,.58,.74],[-.1,-.3,.68,.92],[.3,-.42,.42,.86],[-.34,-.38,.36,1.12],[-.12,-.5,.24,1.3]];
-    for(const[lx,ly,lr,f]of lobes){c.fillStyle=tone(col,f);ell(c,R*(lx+(r(lx*9)-.5)*.12),cy+R*(ly+(r(ly*7)-.5)*.1),R*lr,R*lr*.94)}
-    c.fillStyle=tone(col,.52);for(let k=0;k<5;k++)ell(c,R*(r(k)-.4)*1.1,cy+R*(.2+r(k+9)*.5),R*.09,R*.07);
-  }else if(kind==='pine'){
-    const R=U*.86;shadow(R*.8,R*.42,R*.45);
-    c.fillStyle='#4a3324';c.fillRect(-R*.09,-R*.4,R*.18,R*.44);
-    for(let t=0;t<4;t++){const w=R*(1.02-.2*t),yb=-R*(.28+.6*t),yt=yb-R*.92;
-      c.fillStyle=tone(col,.6+.07*t);c.beginPath();c.moveTo(-w,yb);c.lineTo(w,yb);c.lineTo(0,yt);c.fill();
-      c.fillStyle=tone(col,.9+.09*t);c.beginPath();c.moveTo(-w,yb);c.lineTo(-w*.08,yb-R*.06);c.lineTo(0,yt);c.fill()}
-  }else if(kind==='shrub'||kind==='herb'){
-    const R=U*.62;shadow(R*1.0,R*.38,R*.3);const soft=kind==='herb'?1.12:1;
-    for(const[lx,ly,lr,f]of[[.1,-.38,.62,.64],[-.5,-.3,.46,.8],[.52,-.34,.44,.76],[-.1,-.62,.5,.98],[-.3,-.74,.28,1.22]]){c.fillStyle=tone(col,f*soft);ell(c,R*lx,R*ly,R*lr,R*lr*.86)}
-    if(kind==='herb'){c.fillStyle='rgba(255,236,170,.85)';for(let k=0;k<4;k++)ell(c,R*(r(k)-.5)*1.2,-R*(.4+r(k+4)*.6),R*.07,R*.07)}
-  }else if(kind==='tuft'){
-    const R=U*.9;c.lineCap='round';
-    for(let k=0;k<9;k++){const a=(k-4)*.2+(r(k)-.5)*.2,len=R*(.55+r(k+20)*.6);c.strokeStyle=tone(col,.7+r(k+40)*.6);c.lineWidth=R*.1;
-      c.beginPath();c.moveTo((k-4)*R*.05,0);c.quadraticCurveTo(Math.sin(a)*len*.5,-len*.6,Math.sin(a)*len*1.2,-Math.cos(a)*len);c.stroke()}
-  }else if(kind==='moss'){
-    for(let k=0;k<5;k++){c.fillStyle=tone(col,.8+r(k)*.4);ell(c,U*(r(k+3)-.5)*1.1,-U*r(k+7)*.5,U*(.25+r(k+11)*.25),U*(.14+r(k+13)*.1))}
-  }else if(kind==='reed'||kind==='cane'){
-    const R=U;c.lineCap='round';
-    for(let k=0;k<6;k++){const x=(k-2.5)*R*.16,len=R*(1.0+r(k)*.9),lean=(r(k+5)-.5)*R*.3;c.strokeStyle=tone(col,.72+r(k+9)*.4);c.lineWidth=R*.07;
-      c.beginPath();c.moveTo(x,0);c.quadraticCurveTo(x+lean*.3,-len*.6,x+lean,-len);c.stroke();
-      if(kind==='reed'){c.fillStyle='#6d4a2e';ell(c,x+lean,-len,R*.06,R*.18)}}
-  }else if(kind==='pad'){
-    for(let k=0;k<3;k++){const x=U*(r(k)-.5)*.9,y=-U*r(k+4)*.4,rr=U*(.2+r(k+8)*.14);c.fillStyle=tone(col,.74);ell(c,x,y,rr,rr*.62);c.fillStyle=tone(col,1.08);ell(c,x-rr*.12,y-rr*.08,rr*.74,rr*.44);
-      c.fillStyle='rgba(10,30,50,.5)';c.beginPath();c.moveTo(x,y);c.lineTo(x+rr,y+rr*.15);c.lineTo(x+rr,y-rr*.15);c.fill()}
-  }else if(kind==='stump'){
-    c.fillStyle='rgba(8,10,14,.35)';ell(c,U*.2,0,U*.5,U*.18);
-    for(let k=0;k<3;k++){const x=U*(k-1)*.34,hh=U*(.3+r(k)*.5);c.fillStyle='#17130f';c.fillRect(x-U*.06,-hh,U*.12,hh);c.fillStyle='#2e2620';c.fillRect(x-U*.06,-hh,U*.04,hh)}
+/* Composing a picture is a job done row by row into a back buffer, a few milliseconds per frame,
+   then shown all at once, so frames stay steady. A zoom or a jump outside the drawn area finishes
+   the job at once instead. Rows run in a pipeline: ground for row r+1, plants for row r (tall
+   plants reach up into row r-1), then snow, fire and rain for row r-1 once nothing more will be
+   drawn over it. */
+function startCompose(v,R,clock){
+  const {x0,y0,x1,y1,A}=R,L=LEV[A],cw=x1-x0,ch=y1-y0,BW=cw*A,BH=ch*A;
+  if(!v.back||v.back.w!==BW||v.back.h!==BH){const img=new ImageData(BW,BH);v.back={w:BW,h:BH,img,buf:new Uint32Array(img.data.buffer),lay:new Uint8Array(BW*BH)}}
+  v.back.buf.fill(UI.bg);v.back.lay.fill(0);
+  // Cells with a ring of one around them, so every cell can see its neighbours.
+  const fx0=Math.max(0,x0-1),fy0=Math.max(0,y0-1),fx1=Math.min(S.W,x1+1),fy1=Math.min(S.H,y1+1),fw=fx1-fx0,fh=fy1-fy0,n=fw*fh;
+  const F=cells(v.id,fx0,fy0,fw,fh),MO=field(v.id,3,fx0,fy0,fw,fh),RA=field(v.id,6,fx0,fy0,fw,fh);
+  const key=new Int8Array(n),snow=new Float32Array(n);
+  for(let i=0;i<n;i++){const o=i*NF,wat=F[o+8],t=F[o+9],mat=F[o+12]|0,frozen=t<FREEZE;
+    if(frozen&&wat>0.03)key[i]=11;
+    else if(!frozen&&wat>WATER_MIN)key[i]=wat<0.03?8:wat<0.15?9:10;
+    else key[i]=mat*2;
+    snow[i]=frozen&&key[i]!==11&&wat>0.0015?Math.min(1,(wat-0.0015)/0.0045):0}
+  // Wet ground: soil, sand and clay drop one step only when soaked and within a cell of open
+  // water. Rock never darkens.
+  for(let i=0;i<n;i++){const k=key[i];if(k>=8||k>>1===2||MO[i]<=0.97)continue;const x=i%fw,y=i/fw|0;let near=false;
+    for(let dy=-1;dy<=1&&!near;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=fw||yy>=fh)continue;const kk=key[yy*fw+xx];if(kk>=8&&kk<11){near=true;break}}
+    if(near)key[i]=k|1}
+  const wf=Math.floor(clock*4),R0=ART.ramps,WR=[R0.shallow,R0.mid,R0.deep];
+  const surf=(k,gx,gy)=>{const hsh=h2(gx,gy,1);
+    if(k<8){const r=R0[MATN[k>>1]];return tileFor(MATN[k>>1],L,hsh,k&1?wetRamp(r):r,0)}
+    if(k<11)return tileFor('water',L,hsh,WR[k-8],wf);
+    return tileFor('ice',L,hsh,R0.ice||R0.snow,0)};
+  const ct=new Array(n);for(let i=0;i<n;i++)ct[i]=surf(key[i],fx0+i%fw,fy0+(i/fw|0));
+  const snowv=new Float32Array(n),char=new Float32Array(n);
+  for(let i=0;i<n;i++){snowv[i]=key[i]===11?1:snow[i];const s=F[i*NF+10];char[i]=s>0.05&&key[i]<8?Math.min(1,s*1.6):0}
+  // Green cover over the ground. Turf: low plants (and, at country level, the floor under tall
+  // ones) in the kind's own ramp. Map level only: canopy, needles or scrub for tall kinds.
+  const turfV=new Float32Array(n),turfT=new Array(n),canV=new Float32Array(n),canT=new Array(n);
+  for(let i=0;i<n;i++){const o=i*NF,hg=F[o];if(hg<0||key[i]>=8)continue;
+    const fm=form(hg,F[o+1],F[o+2],F[o+11]);if(fm==='reed'||fm==='waterweed')continue;
+    const gx=fx0+i%fw,gy=fy0+(i/fw|0),cover=F[o+3],ramp=F[o+9]<FREEZE&&R0.frost?R0.frost:leafRamp(F[o+4],F[o+5],F[o+6]);
+    const low=!TALL[fm];
+    if(low||L==='c'){turfV[i]=Math.min(1,cover*1.6);turfT[i]=tileFor('turf',L,h2(gx,gy,90),ramp,0)}
+    if(!low&&L==='m'){canV[i]=Math.min(1,cover*2.2);canT[i]=tileFor(fm==='broadleaf'?'canopy':fm==='conifer'?'needle':'scrub',L,h2(gx,gy,91),ramp,0)}}
+  return{v,R,A,L,BW,BH,x0,y0,x1,y1,fx0,fy0,fx1,fy1,fw,F,RA,key,snow,snowv,char,ct,turfV,turfT,canV,canT,ctw:new Array(n),surf,wf,ff:Math.floor(clock*8),row:y0,t0:performance.now(),work:0};
+}
+function runCompose(J,budget){
+  const t0=performance.now();
+  while(J.row<=J.y1+1){
+    const r=J.row;if(r<J.y1)groundRow(J,r);if(r-1>=J.y0&&r-1<J.y1)plantRow(J,r-1);if(r-2>=J.y0&&r-2<J.y1)topRow(J,r-2);
+    J.row++;if(performance.now()-t0>budget)break}
+  J.work+=performance.now()-t0;
+  if(J.row>J.y1+1){const v=J.v;
+    if(!v.art||v.art.w!==J.BW||v.art.h!==J.BH){const cv=document.createElement('canvas');cv.width=J.BW;cv.height=J.BH;v.art={w:J.BW,h:J.BH,cv,ctx:cv.getContext('2d')}}
+    v.art.ctx.putImageData(v.back.img,0,0);v.R=J.R;
+    if(!v.mini){perf.compose.push(J.work);if(perf.compose.length>60)perf.compose.shift();(perf.lvl[J.A+'/'+STEPS[S.zi]]||(perf.lvl[J.A+'/'+STEPS[S.zi]]=[])).push(J.work)}
+    return true}
+  return false;
+}
+const at=(J,gx,gy)=>(clamp(gy,J.fy0,J.fy1-1)-J.fy0)*J.fw+(clamp(gx,J.fx0,J.fx1-1)-J.fx0);
+function groundRow(J,gy){
+  const{A,BW,x0,x1,y0,key,ct,ctw,surf}=J,buf=J.v.back.buf,lay=J.v.back.lay,S2=A===4?1.6:A===8?2.2:3,R0=ART.ramps;
+  for(let gx=x0;gx<x1;gx++){
+    const c=at(J,gx,gy),k=key[c],bx=(gx-x0)*A,by=(gy-y0)*A,own=ct[c];if(!own)continue;
+    let mixed=false;for(let dy=-1;dy<=1&&!mixed;dy++)for(let dx=-1;dx<=1;dx++)if(key[at(J,gx+dx,gy+dy)]!==k){mixed=true;break}
+    if(!mixed&&own.opaque&&own.w===A&&own.h===A){for(let r=0;r<A;r++){buf.set(own.px.subarray(r*A,r*A+A),(by+r)*BW+bx);if(k>=8)lay.fill(3,(by+r)*BW+bx,(by+r)*BW+bx+A)}continue}
+    // A mixed cell: each picture element weighs the four nearest cell centres and picks a surface
+    // by ordered dither on that mix, so edges are broken up and never blended.
+    const h=A>>1;
+    for(let qy=0;qy<2;qy++)for(let qx=0;qx<2;qx++){
+      const sx=qx?1:-1,sy=qy?1:-1,cH=at(J,gx+sx,gy),cV=at(J,gx,gy+sy),cD=at(J,gx+sx,gy+sy),k1=key[cH],k2=key[cV],k3=key[cD];
+      for(let ly=qy*h;ly<qy*h+h;ly++){const ty=Math.abs((ly+.5)/A-.5),Y=by+ly,row=Y*BW,gyy=(gy*A+ly&3)<<2;
+        for(let lx=qx*h;lx<qx*h+h;lx++){
+          let src=c,pick=k;
+          if(k1!==k||k2!==k||k3!==k){
+            const tx=Math.abs((lx+.5)/A-.5),w0=(1-tx)*(1-ty),w1=tx*(1-ty),w2=(1-tx)*ty,w3=tx*ty;
+            let ka=k,wa=w0,kb=-1,wb=0,kc=-1,wc=0;
+            if(k1===ka)wa+=w1;else{kb=k1;wb=w1}
+            if(k2===ka)wa+=w2;else if(k2===kb)wb+=w2;else if(kb<0){kb=k2;wb=w2}else{kc=k2;wc=w2}
+            if(k3===ka)wa+=w3;else if(k3===kb)wb+=w3;else if(kb<0){kb=k3;wb=w3}else if(k3===kc)wc+=w3;else if(kc<0){kc=k3;wc=w3}
+            if(wc>wb){kb=kc;wb=wc}
+            if(wb>wa){const t=ka,u=wa;ka=kb;wa=wb;kb=t;wb=u}
+            pick=ka;let other=kb,share=0;
+            if(kb>=0){
+              // wet and dry of one ground meet with a narrow edge; everything else with a wider one
+              const s2=(ka<8&&kb<8&&ka>>1===kb>>1)?S2*2.5:S2;
+              share=clamp((wb/(wa+wb)-.5)*s2+.5,0,.5);if(BAY[((gx*A+lx)&3)|gyy]<share){pick=kb;other=ka}}
+            src=pick===k?c:pick===k1?cH:pick===k2?cV:cD;
+            // Snow-covered land meeting ice: ice takes the edge, so no bare ground shows between them.
+            if(other===11&&pick<8&&J.snow[src]>0){pick=11;src=key[c]===11?c:key[cH]===11?cH:key[cV]===11?cV:cD}
+            // land meeting open water is darkened, as wet ground, along the shore
+            if(other>=8&&other<11&&pick<8&&share>0.12){if(!ctw[src])ctw[src]=surf(pick|1,J.fx0+src%J.fw,J.fy0+(src/J.fw|0));const t=ctw[src];if(t){buf[row+bx+lx]=t.px[ly*t.w+lx];continue}}
+          }
+          const t=ct[src];if(t){const p=t.px[ly*t.w+lx];if(p)buf[row+bx+lx]=p}if(pick>=8)lay[row+bx+lx]=3}}}
   }
-  return cv;
-}
-function sprite(kind,col,v,snow){
-  const key=kind+((col[0]>>4)<<8|(col[1]>>4)<<4|(col[2]>>4))+'/'+v+(snow?'s':'');
-  let s=sprites.get(key);
-  if(!s){if(sprites.size>700)sprites.clear();const t=[.92,1,1.09][v%3],full=paint(kind,[(col[0]&240|8)*t,(col[1]&240|8)*t,(col[2]&240|8)*t],v,snow);
-    // Smaller copies, so a tree drawn small is not squeezed down from a large picture every frame.
-    s=[full];for(let k=0;k<2;k++){const m=document.createElement('canvas');m.width=s[k].width>>1;m.height=s[k].height>>1;const mc=m.getContext('2d');mc.imageSmoothingQuality='high';mc.drawImage(s[k],0,0,m.width,m.height);s.push(m)}
-    sprites.set(key,s)}
-  return s;
-}
-const TALL={leaf:1,pine:1,shrub:1,herb:1,reed:1,cane:1};
-function drawPlants(v,c,x0,y0,cw,ch,alpha,clock){
-  // Ask first, then look at memory: the call can grow memory, which replaces the buffer.
-  const ptr=X.fk_cells(v.id,x0,y0,cw,ch),F=new Float32Array(X.memory.buffer,ptr,cw*ch*NF),z=S.z;
-  const dpr=v.d,put=(s,x,y,R)=>{const k=R/U,m=k*dpr>.55?0:k*dpr>.28?1:2;c.drawImage(s[m],x-AX*k,y-AY*k,SW*k,SH*k)};
-  c.globalAlpha=alpha;
-  // Stones and grit, so bare ground is not flat colour up close.
-  if(z>=FULL){c.fillStyle='rgba(0,0,0,.16)';c.beginPath();
-    for(let cy=0;cy<ch;cy++)for(let cx=0;cx<cw;cx++){const o=(cy*cw+cx)*NF;if(F[o+8]>.004)continue;const gx=x0+cx,gy=y0+cy,n=F[o+12]===2?5:3;
-      for(let k=0;k<n;k++){const px=S.ox+(gx+h2(gx,gy,k))*z,py=S.oy+(gy+h2(gx,gy,k+50))*z,r=z*(.012+h2(gx,gy,k+90)*.03)*(F[o+12]===2?2.4:1);c.moveTo(px+r,py);c.ellipse(px,py,r,r*.7,0,0,6.2832)}}
-    c.fill()}
-  // Light on the water, drifting slowly.
-  c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=Math.max(1,z*.035);c.lineCap='round';c.beginPath();
-  for(let cy=0;cy<ch;cy++)for(let cx=0;cx<cw;cx++){const o=(cy*cw+cx)*NF;if(F[o+8]<.008||F[o+9]<-1)continue;const gx=x0+cx,gy=y0+cy;
-    for(let k=0;k<2;k++){const ph=(clock*.12+h2(gx,gy,k+7))%1,px=S.ox+(gx+h2(gx,gy,k)+ph*.3)*z,py=S.oy+(gy+h2(gx,gy,k+3))*z,w=z*(.12+.14*h2(gx,gy,k+5))*Math.sin(ph*3.1416);c.moveTo(px-w,py);c.quadraticCurveTo(px,py-w*.25,px+w,py)}}
-  c.stroke();
-  const list=[];
-  for(let pass=0;pass<2;pass++)for(let cy=0;cy<ch;cy++){
-    list.length=0;
-    for(let cx=0;cx<cw;cx++){
-      const o=(cy*cw+cx)*NF,hg=F[o],gx=x0+cx,gy=y0+cy,sx=S.ox+gx*z,sy=S.oy+gy*z;
-      if(hg<0){if(pass&&F[o+10]>.45&&F[o+8]<.004)for(let k=0;k<2;k++)list.push([sy+(.3+h2(gx,gy,k)*.6)*z,sx+(.2+h2(gx,gy,k+5)*.6)*z,z*.3,sprite('stump',[40,34,30],k,false)]);continue}
-      const kind=form(hg,F[o+1],F[o+2],F[o+11]),tall=!!TALL[kind];if(tall!==!!pass)continue;
-      if(F[o+8]>.012&&kind!=='pad'&&kind!=='reed')continue; // flooded: nothing shows above the water
-      const cover=F[o+3],col=[F[o+4]|0,F[o+5]|0,F[o+6]|0],snow=F[o+9]<-1&&F[o+8]>.0015;
-      let n,R;
-      if(kind==='leaf'||kind==='pine'){n=cover>.6&&z>26?3:cover>.3?2:1;R=z*(.36+.22*hg)*(.6+.55*cover)}
-      else if(kind==='shrub'||kind==='herb'){n=2+Math.round(cover*2);R=z*(.26+.3*hg)}
-      else if(kind==='tuft'){n=2+Math.round(cover*5);R=z*(.16+.6*hg)}
-      else if(kind==='moss'){n=2+Math.round(cover*3);R=z*.3}
-      else if(kind==='pad'){n=1+Math.round(cover*3);R=z*.42}
-      else{n=2+Math.round(cover*3);R=z*(.24+.2*hg)}
-      for(let k=0;k<n;k++){const px=sx+(.12+h2(gx,gy,k)*.76)*z,py=sy+(.2+h2(gx,gy,k+31)*.76)*z,rr=R*(.82+h2(gx,gy,k+62)*.36);
-        if(tall)list.push([py,px,rr,sprite(kind,col,k%3,snow)]);else put(sprite(kind,col,k%3,snow),px,py,rr)}
-    }
-    if(pass){list.sort((a,b)=>a[0]-b[0]);for(const it of list)put(it[3],it[1],it[0],it[2])}
+  // Foam: an authored strip along each side of open water that touches land, turned to face it.
+  for(let gx=x0;gx<x1;gx++){
+    const k=key[at(J,gx,gy)];if(k<8||k>10)continue;const bx=(gx-x0)*A,by=(gy-y0)*A;
+    for(let s=0;s<4;s++){const nk=key[at(J,gx+[0,0,-1,1][s],gy+[-1,1,0,0][s])];if(nk>=8)continue;
+      const f=tileFor('foam',J.L,h2(gx,gy,60+s),R0.shallow,J.wf>>1);if(!f)continue;
+      for(let r=0;r<f.h;r++)for(let q=0;q<f.w&&q<A;q++){const p=f.px[r*f.w+q];if(!p)continue;
+        const lx=s===0?q:s===1?A-1-q:s===2?r:A-1-r,ly=s===0?r:s===1?A-1-r:s===2?A-1-q:q;buf[(by+ly)*BW+bx+lx]=p}}
   }
-  // Fire, drawn live so that it moves.
-  for(let cy=0;cy<ch;cy++)for(let cx=0;cx<cw;cx++){const o=(cy*cw+cx)*NF;if(F[o+7]<=0)continue;const gx=x0+cx,gy=y0+cy;
-    for(let k=0;k<4;k++){const px=S.ox+(gx+.15+h2(gx,gy,k)*.7)*z,py=S.oy+(gy+.5+h2(gx,gy,k+9)*.5)*z,t=clock*7+k*1.7+gx,hh=z*(.55+.25*Math.sin(t)),w=z*.2;
-      for(const[f,colr]of[[1,'#ff4b1f'],[.68,'#ffa51f'],[.36,'#fff2a8']]){c.fillStyle=colr;c.beginPath();c.moveTo(px-w*f,py);c.quadraticCurveTo(px-w*f*1.2,py-hh*f*.5,px+Math.sin(t*1.3)*w*.4,py-hh*f);c.quadraticCurveTo(px+w*f*1.2,py-hh*f*.5,px+w*f,py);c.fill()}}
-    const g=c.createRadialGradient(S.ox+(gx+.5)*z,S.oy+(gy+.5)*z,0,S.ox+(gx+.5)*z,S.oy+(gy+.5)*z,z*1.6);g.addColorStop(0,'rgba(255,150,40,.28)');g.addColorStop(1,'rgba(255,150,40,0)');c.fillStyle=g;c.fillRect(S.ox+(gx-1.1)*z,S.oy+(gy-1.1)*z,z*3.2,z*3.2)}
-  c.globalAlpha=1;
+  // Turf over the ground where low plants grow; at map level, canopy over that where tall ones do.
+  const near=(V,gx)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(V[at(J,gx+dx,gy+dy)]>0)return true;return false};
+  for(let gx=x0;gx<x1;gx++){if(key[at(J,gx,gy)]>=8)continue;
+    if(near(J.turfV,gx))coverPass(J,gx,gy,J.turfV,J.turfT);
+    if(J.L==='m'&&near(J.canV,gx))coverPass(J,gx,gy,J.canV,J.canT)}
+  // Scorched ground, blended between cells by dither like snow, so a burn has no square edges.
+  for(let gx=x0;gx<x1;gx++){const c=at(J,gx,gy);if(key[c]>=8)continue;
+    let any=false;for(let dy=-1;dy<=1&&!any;dy++)for(let dx=-1;dx<=1;dx++)if(J.char[at(J,gx+dx,gy+dy)]>0){any=true;break}
+    if(!any)continue;const t=tileFor('scorch',J.L,h2(gx,gy,3),R0.ash,0);if(t)smooth(J,t,gx,gy,J.char,false)}
+}
+// An opaque cover tile (turf, canopy) over the ground of one cell. The amount V is read between the
+// four nearest cell centres and drawn by ordered dither, as material borders are; each picture
+// element takes the tile and ramp of the cell that contributes most. Water stays water.
+function coverPass(J,gx,gy,V,T){
+  const{A,BW,x0,y0}=J,buf=J.v.back.buf,lay=J.v.back.lay,S2=A===4?1.6:A===8?2.2:3,ox=x0*A,oy=y0*A,bx=(gx-x0)*A,by=(gy-y0)*A,c=at(J,gx,gy),h=A>>1;
+  for(let qy=0;qy<2;qy++)for(let qx=0;qx<2;qx++){
+    const sx=qx?1:-1,sy=qy?1:-1,cH=at(J,gx+sx,gy),cV=at(J,gx,gy+sy),cD=at(J,gx+sx,gy+sy),v0=V[c],v1=V[cH],v2=V[cV],v3=V[cD];
+    for(let ly=qy*h;ly<qy*h+h;ly++){const ty=Math.abs((ly+.5)/A-.5),Y=by+ly,row=Y*BW,yb=((Y+oy)&3)<<2;
+      for(let lx=qx*h;lx<qx*h+h;lx++){const XX=bx+lx;if(lay[row+XX]===3)continue;
+        const tx=Math.abs((lx+.5)/A-.5),a0=(1-tx)*(1-ty)*v0,a1=tx*(1-ty)*v1,a2=(1-tx)*ty*v2,a3=tx*ty*v3,sv=a0+a1+a2+a3;
+        const m=clamp((sv-.5)*S2+.5,0,1);if(BAY[((XX+ox)&3)|yb]>=m)continue;
+        const src=a0>=a1&&a0>=a2&&a0>=a3?c:a1>=a2&&a1>=a3?cH:a2>=a3?cV:cD,t=T[src];if(!t)continue;
+        const p=t.px[(ly%t.h)*t.w+(lx%t.w)];if(p)buf[row+XX]=p}}}
+}
+// Draw a cell-sized tile where a per-cell amount (0..1), read between cell centres, passes the dither.
+// With `onPlants`, tall plants only take it on their top edges (snow settling on crowns).
+function smooth(J,t,gx,gy,val,onPlants){
+  const{A,BW,x0,y0}=J,buf=J.v.back.buf,lay=J.v.back.lay,S2=A===4?1.6:A===8?2.2:3,top=A>=16?2:1,ox=x0*A,oy=y0*A,bx=(gx-x0)*A,by=(gy-y0)*A,c=at(J,gx,gy);
+  for(let ly=0;ly<A;ly++){const fy=(ly+.5)/A-.5,sy=fy<0?-1:1,ty=Math.abs(fy),Y=by+ly,row=Y*BW,cV=at(J,gx,gy+sy);
+    for(let lx=0;lx<A;lx++){const fx=(lx+.5)/A-.5,sx=fx<0?-1:1,tx=Math.abs(fx);
+      const sv=val[c]*(1-tx)*(1-ty)+val[at(J,gx+sx,gy)]*tx*(1-ty)+val[cV]*(1-tx)*ty+val[at(J,gx+sx,gy+sy)]*tx*ty;
+      const m=clamp((sv-.5)*S2+.5,0,1),XX=bx+lx;if(BAY[((XX+ox)&3)|((Y+oy)&3)<<2]>=m)continue;
+      const p=t.px[(ly%t.h)*t.w+(lx%t.w)];if(!p)continue;
+      if(onPlants&&lay[row+XX]===1){let edge=false;for(let u=1;u<=top;u++){const YY=Y-u;if(YY<0||lay[YY*BW+XX]!==1){edge=true;break}}if(!edge)continue}
+      buf[row+XX]=p}}
+}
+function blit(J,b,x,y,lv,mask){ // x,y: where the anchor goes, in art pixels
+  const{BW,BH}=J,buf=J.v.back.buf,lay=J.v.back.lay,X0=x-b.ax,Y0=y-b.ay,ox=J.x0*J.A,oy=J.y0*J.A;
+  for(let r=0;r<b.h;r++){const Y=Y0+r;if(Y<0||Y>=BH)continue;const row=Y*BW;
+    for(let q=0;q<b.w;q++){const XX=X0+q;if(XX<0||XX>=BW)continue;const p=b.px[r*b.w+q];if(!p)continue;if(mask&&BAY[((XX+ox)&3)|((Y+oy)&3)<<2]>=mask)continue;buf[row+XX]=p;lay[row+XX]=lv}}}
+function overlay(J,b,bx,by,mask,lv){
+  const{A,BW}=J,buf=J.v.back.buf,lay=J.v.back.lay,ox=J.x0*A,oy=J.y0*A;
+  for(let r=0;r<A;r++){const Y=by+r,row=Y*BW,br=(r%b.h)*b.w,yb=((Y+oy)&3)<<2;for(let q=0;q<A;q++){const p=b.px[br+(q%b.w)];if(!p)continue;const XX=bx+q;if(BAY[((XX+ox)&3)|yb]>=mask)continue;buf[row+XX]=p;if(lv)lay[row+XX]=lv}}}
+function plantRow(J,gy){
+  const{A,L,x0,x1,y0,key,F}=J,R0=ART.ramps,tall=[],shadows=[];
+  for(let gx=x0;gx<x1;gx++){
+    const c=at(J,gx,gy),o=c*NF,k=key[c],bx=(gx-x0)*A,by=(gy-y0)*A,hg=F[o];
+    // A few loose stones on rock and sand.
+    if(L==='g'&&k<8&&(k>>1===1||k>>1===2)&&hf(gx,gy,70)<.3){const t=tileFor('pebble',L,h2(gx,gy,71),R0[MATN[k>>1]],0);if(t)blit(J,t,bx+2+(hf(gx,gy,72)*(A-4)|0),by+2+(hf(gx,gy,73)*(A-3)|0),0)}
+    // Freshly burnt ground that held a heavy stand: charred stumps, and a standing snag now and then.
+    if(hg<0){if(F[o+10]>0.45&&k<8&&A>4){const t=tileFor('stump',L,h2(gx,gy,4),R0.ash,0);if(t)for(let j=0;j<1+(h2(gx,gy,5)&1);j++)tall.push([by+(A*(.45+.5*hf(gx,gy,j+6)))|0,bx+(A*(.2+.6*hf(gx,gy,j+8)))|0,t]);
+      if(L==='g'&&F[o+10]>0.6&&hf(gx,gy,74)<.45){const s=tileFor('snag',L,h2(gx,gy,75),R0.ash,0);if(s)tall.push([by+A-2,bx+4+(hf(gx,gy,76)*(A-8)|0),s])}}continue}
+    const fm=form(hg,F[o+1],F[o+2],F[o+11]),wat=F[o+8],frozen=F[o+9]<FREEZE,water=k>=8&&k<11;
+    if(water&&fm!=='waterweed'&&fm!=='reed')continue; // drowned: nothing shows above the water
+    if(fm==='waterweed'&&(!water||wat>0.15))continue; // pads need water, and not too deep to reach the top
+    // A plant standing in frost takes the frost ramp; otherwise the leaf ramp nearest its own colour.
+    const cover=F[o+3],ramp=frozen&&R0.frost?R0.frost:leafRamp(F[o+4],F[o+5],F[o+6]);
+    if(L==='m'&&fm!=='reed'&&fm!=='waterweed')continue; // drawn as turf or canopy in the ground pass
+    const t=tileFor(fm,L,h2(gx,gy,7),ramp,0);if(!t)continue;
+    // Map level: one whole tile per cell, the variant by a fixed hash; partial cover leaves some cells bare.
+    if(t.w>=A&&t.h<=A){if(hf(gx,gy,9)<.4+cover*2)overlay(J,t,bx,by,1,2);continue}
+    // A broadleaf in hard frost stands bare.
+    const fm2=L==='g'&&fm==='broadleaf'&&F[o+9]<-6&&variants('bare',L).length?'bare':fm;
+    // Fallen leaves and needles under a dense wood.
+    if(L==='g'&&k<8&&(fm==='broadleaf'||fm==='conifer')&&cover>.5){const lt=tileFor('litter',L,h2(gx,gy,77),ramp,0);if(lt)for(let j=0;j<1+(h2(gx,gy,78)&1);j++)blit(J,lt,bx+3+(hf(gx,gy,79+j)*(A-6)|0),by+3+(hf(gx,gy,81+j)*(A-4)|0),2)}
+    // How many: up to CAP at full cover, rounded up or down by a fixed hash so density follows cover.
+    // At country level a wood closes up: round(cover * 5) trees, at most 4.
+    const want=L==='c'&&(fm==='broadleaf'||fm==='conifer')?Math.min(4,Math.round(cover*5)):(CAP[fm]||3)*Math.min(1,.12+cover*1.15),nn=Math.floor(want)+(hf(gx,gy,9)<want%1?1:0),lv=TALL[fm]?1:2;
+    if(!nn)continue;
+    const cols=Math.ceil(Math.sqrt(nn)),rows=Math.ceil(nn/cols),sh=L==='g'&&k<8?SHADOW[fm]:null;
+    for(let j=0;j<nn;j++){const tj=tileFor(fm2,L,h2(gx,gy,20+j),ramp,0),col=j%cols,row=(j/cols)|0;
+      // Spread over a jittered grid so plants do not clump; alternate columns stand further back.
+      const px=bx+Math.round(A*(col+.5)/cols+(hf(gx,gy,j+12)-.5)*A/(cols*2)),
+            py=by+Math.min(A-1,Math.round(A*(row+1)/rows-1-(col&1)*A*.3/rows-hf(gx,gy,j+16)*A*.15));
+      if(lv===1){tall.push([py,px,tj]);if(sh){const r=R0[MATN[k>>1]];shadows.push([px,py,tileFor(sh,L,0,k&1?wetRamp(r):r,0)])}}
+      else blit(J,tj,px,py,2)}
+  }
+  for(const s of shadows)if(s[2])blit(J,s[2],s[0],s[1],0);
+  tall.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);for(const s of tall)blit(J,s[2],s[1],s[0],1);
+}
+function topRow(J,gy){
+  const{A,L,BW,x0,x1,y0,F,RA,key,snow}=J,R0=ART.ramps,buf=J.v.back.buf,lay=J.v.back.lay,S2=A===4?1.6:A===8?2.2:3,top=A>=16?2:1,ox=x0*A,oy=y0*A;
+  for(let gx=x0;gx<x1;gx++){
+    const c=at(J,gx,gy),o=c*NF,bx=(gx-x0)*A,by=(gy-y0)*A;
+    // Lying snow over ground and low plants; on tall plants it settles on top edges only.
+    // Ice cells count as fully covered for the blend, so snow runs right up to the ice; snow is not
+    // drawn on the ice itself.
+    let any=false;if(key[c]!==11)for(let dy=-1;dy<=1&&!any;dy++)for(let dx=-1;dx<=1;dx++)if(snow[at(J,gx+dx,gy+dy)]>0){any=true;break}
+    if(any){const t=tileFor('snow',L,h2(gx,gy,2),R0.snow,0);if(t)smooth(J,t,gx,gy,J.snowv,true)}
+    // Fire, embers and rain on top.
+    if(F[o+7]>0){const nfl=A===4?1:2+(F[o+7]>0.5?1:0);for(let j=0;j<nfl;j++){const t=tileFor('fire',L,h2(gx,gy,30+j),R0.fire,J.ff+j*3+(h2(gx,gy,31)&3));if(t)blit(J,t,nfl===1?bx+(A>>1):bx+Math.round(A*(.2+.6*hf(gx,gy,j+32))),nfl===1?by+A-1:by+Math.round(A*(.55+.44*hf(gx,gy,j+34))),1)}}
+    else if(F[o+10]>0.3&&F[o]<0&&key[c]<8){const t=tileFor('ember',L,h2(gx,gy,41),R0.fire,(J.ff>>1)+(h2(gx,gy,42)&3));
+      if(t){if(t.w>=A)overlay(J,t,bx,by,Math.min(1,(F[o+10]-.3)*1.6),0);else if(hf(gx,gy,40)<F[o+10]*.6)blit(J,t,bx+Math.round(A*(.2+.6*hf(gx,gy,43))),by+Math.round(A*(.3+.6*hf(gx,gy,44))),0)}}
+    // Rain only at ground level, only where it is really raining, and sparse.
+    const rain=RA[c];if(A===16&&rain>RAIN_MIN){const t=tileFor('rain',L,h2(gx,gy,50),R0.snow,J.wf+(h2(gx,gy,51)&3));if(t)overlay(J,t,bx,by,Math.min(1,(rain-RAIN_MIN)/0.003+.25)/3,0)}
+  }
 }
 
-/* ---------- world and views ---------- */
-function view(id,cv){const off=document.createElement('canvas');return{id,cv,ctx:cv.getContext('2d'),off,octx:off.getContext('2d'),img:null,down:false,px:0,py:0,hover:false,d:1}}
-function sizeCanvases(){const d=Math.min(2,devicePixelRatio||1);for(const v of S.views){v.cv.width=Math.max(1,v.cv.clientWidth*d);v.cv.height=Math.max(1,v.cv.clientHeight*d);v.d=d}}
-function fit(){const cv=$('cv0'),w=cv.clientWidth,h=cv.clientHeight;S.fitZ=Math.min(w/S.W,h/S.H);S.z=Math.max(w/S.W,h/S.H)*.9;S.ox=(w-S.W*S.z)/2;S.oy=(h-S.H*S.z)/2}
+/* Lenses: one palette colour per cell from a ramp of palette colours, shown crisp. */
+function lensSteps(){
+  const R=ART.ramps,g=(n,i)=>(R[n]||'')[i],L=n=>R[n]?n:LEAF[0];
+  const q=a=>a.filter(Boolean);
+  return{
+    heat:{c:q([g('deep',1),g('deep',3),g('mid',2),g('mid',3),g('shallow',3),g('sand',3),g('fire',3),g('fire',2),g('fire',1),g('fire',0)]),t:[-20,-10,-4,0,4,10,17,24,31,40]},
+    moist:{c:q([g('sand',3),g('sand',2),g(L('leaf_dry'),2),g(L('leaf_mild'),2),g(L('leaf_mild'),1),g('shallow',2),g('mid',2)]),t:[0,.1,.25,.45,.65,.85,.97]},
+    nutr:{c:q([g('rock',0),g('clay',0),g('clay',1),g('clay',2),g('fire',2),g('fire',3),g('sand',3)]),t:[0,.05,.1,.2,.3,.42,.55]},
+    air:{c:q([g('rock',0),g('rock',1),g('rock',2),g('rock',3),g('snow',2),g('snow',3)]),t:[0,.35,.55,.7,.85,.97]},
+    height:{c:q([g('sand',3),g(L('leaf_dry'),3),g(L('leaf_mild'),3),g(L('leaf_mild'),2),g(L('leaf_cold'),1),g(L('leaf_cold'),0)]),t:[0,.07,.22,.4,.6,.8]},
+    water:g('deep',1),wet:g('mid',1),bare:g('rock',0),rain:g('shallow',3),
+    kinds:q([...LEAF.flatMap(n=>[R[n][2],R[n][3]]),g('fire',2),g('fire',3),g('clay',2),g('sand',3),g('shallow',3),g('snow',2),g('clay',3)])};
+}
+const LS=lensSteps();
+const stepOf=(s,v)=>{let i=0;while(i+1<s.t.length&&v>=s.t[i+1])i++;return PX[s.c[Math.min(i,s.c.length-1)]]};
+function drawLens(v){
+  const W=S.W,H=S.H,n=W*H;
+  if(!v.lens){v.lens=document.createElement('canvas');v.lens.width=W;v.lens.height=H;v.limg=new ImageData(W,H)}
+  const u=new Uint32Array(v.limg.data.buffer),wat=field(v.id,1,0,0,W,H),T=field(v.id,2,0,0,W,H),l=S.lens;
+  const water=PX[LS.water],bare=PX[LS.bare];
+  if(l===1){for(let i=0;i<n;i++)u[i]=stepOf(LS.heat,T[i])}
+  else if(l===2){const m=field(v.id,3,0,0,W,H);for(let i=0;i<n;i++)u[i]=wat[i]>0.006&&T[i]>FREEZE?water:stepOf(LS.moist,m[i])}
+  else if(l===3){const m=field(v.id,4,0,0,W,H),hh=field(v.id,0,0,0,W,H);for(let i=0;i<n;i++)u[i]=wat[i]>0.02&&hh[i]<0?water:stepOf(LS.nutr,m[i])}
+  else if(l===4){const m=field(v.id,5,0,0,W,H),r=field(v.id,6,0,0,W,H),rc=PX[LS.rain];for(let i=0;i<n;i++)u[i]=r[i]>0.002?rc:stepOf(LS.air,m[i])}
+  else if(l===5){const F=cells(v.id,0,0,W,H);for(let i=0;i<n;i++){const hg=F[i*NF];u[i]=hg<0?(wat[i]>0.006?water:bare):stepOf(LS.height,hg)}}
+  else{const k=field(v.id,7,0,0,W,H);for(let i=0;i<n;i++){const p=k[i];u[i]=p?PX[LS.kinds[(Math.imul(p|0,2654435761)>>>8)%LS.kinds.length]]:wat[i]>0.006?water:bare}}
+  v.lens.getContext('2d').putImageData(v.limg,0,0);
+}
+
+/* ================= views ================= */
+function view(id,cv){return{id,cv,ctx:cv.getContext('2d'),art:null,R:null,lastC:0,lens:null,lensT:0,down:false,px:0,py:0,hover:false}}
+function sizeCanvases(){const d=devicePixelRatio||1;S.P=Math.max(1,Math.round(d));for(const v of S.views){v.cv.width=Math.max(1,Math.round(v.cv.clientWidth*d));v.cv.height=Math.max(1,Math.round(v.cv.clientHeight*d));v.k=v.cv.width/Math.max(1,v.cv.clientWidth);v.R=null}}
+const Z=()=>STEPS[S.zi]*S.P;
+function fit(){const cv=$('cv0');let zi=0;for(let i=0;i<STEPS.length;i++)if(STEPS[i]*S.P*S.W<=cv.width&&STEPS[i]*S.P*S.H<=cv.height)zi=i;setZoom(zi,cv.width/2,cv.height/2,true)}
+function setZoom(zi,cx,cy,centre){
+  zi=clamp(zi,0,STEPS.length-1);const z0=Z();S.zi=zi;const z1=Z();
+  if(centre){S.ox=Math.round((S.views[0].cv.width-S.W*z1)/2);S.oy=Math.round((S.views[0].cv.height-S.H*z1)/2)}
+  else{S.ox=Math.round(cx-(cx-S.ox)*z1/z0);S.oy=Math.round(cy-(cy-S.oy)*z1/z0)}
+  keepOnScreen();$('zlvl').textContent=STEPS[zi];for(const v of S.views)v.R=null;
+}
+function keepOnScreen(){const v=S.views[0];if(!v)return;const z=Z(),w=v.cv.width,h=v.cv.height,mw=S.W*z,mh=S.H*z;
+  S.ox=Math.round(mw<=w?clamp(S.ox,0,w-mw):clamp(S.ox,w-mw-w*.3,w*.3));S.oy=Math.round(mh<=h?clamp(S.oy,0,h-mh):clamp(S.oy,h-mh-h*.3,h*.3))}
+
 function start(){
   const seed=parseInt($('seed').value,10)||1;X.fk_reset();const d=DIALS.map(x=>x[4]);
   X.fk_new(seed,$('bare').checked?1:0,d[0],d[1],d[2],d[3],d[4]);
-  S.W=X.fk_w(0);S.H=X.fk_h(0);S.dials=[d.slice()];S.fork=false;$('viewB').hidden=true;$('tagA').hidden=true;$('fork').textContent='Fork';
-  S.views=[view(0,$('cv0'))];$('code').textContent=seed;buildTools();buildDials();sizeCanvases();fit();$('start').hidden=true;
+  S.W=X.fk_w(0);S.H=X.fk_h(0);S.dials=[d.slice()];S.fork=false;$('viewB').hidden=true;$('tagA').hidden=true;document.body.classList.remove('fork');
+  S.views=[view(0,$('cv0'))];$('code').textContent=seed;buildTools();buildDials();buildMenu();sizeCanvases();fit();$('start').hidden=true;
+  $('mm').width=S.W;$('mm').height=S.H;
 }
 
+/* ================= tools ================= */
+// Look leads every row, so it needs no tab of its own.
+const CATS=[['land','Land'],['elem','Water and heat'],['plants','Plants']];
+let cat='land';
 function buildTools(){
   const kinds=json(X.fk_founders(0));
-  const T=[{id:'look',n:'Look',i:ICON.look,key:'Esc'}];
-  const land=[{t:0,n:'Raise',i:ICON.raise},{t:1,n:'Lower',i:ICON.lower},...MATS.map((m,k)=>({t:6,a:k,n:m[0],sw:m[1]}))];
-  const elem=[{t:2,n:'Water',i:ICON.water},{t:3,n:'Drain',i:ICON.drain},{t:4,n:'Heat',i:ICON.heat},{t:5,n:'Cold',i:ICON.cold},{t:10,n:'Lightning',i:ICON.bolt,once:1},{t:9,n:'Feed soil',i:ICON.feed}];
-  const plants=kinds.map((k,i)=>({t:7,a:i+1,n:k.name,plant:k})).concat([{t:8,n:'Clear plants',i:ICON.clear}]);
-  S.toolList=[...T,...land,...elem,...plants];
-  const btn=t=>{const i=S.toolList.indexOf(t);return `<button class="tool" data-i="${i}" aria-pressed="${i===0}" title="${t.n}">${t.i||(t.sw?`<span class="sw" style="background:${t.sw}"></span>`:`<canvas data-plant="${i}" width="52" height="52"></canvas>`)}<span>${t.n}</span></button>`};
-  $('tools').innerHTML=`<div class="grid">${btn(T[0])}</div><h4>Land</h4><div class="grid">${land.map(btn).join('')}</div><h4>Water, heat and soil</h4><div class="grid">${elem.map(btn).join('')}</div><h4>Plants</h4><div class="grid">${plants.map(btn).join('')}</div>`;
-  for(const cv of $('tools').querySelectorAll('canvas[data-plant]')){const k=S.toolList[+cv.dataset.plant].plant,g=k.g,c=cv.getContext('2d'),s=sprite(form(g[0],g[1],g[2],g[3]),k.rgb,1,false)[0];c.imageSmoothingQuality='high';c.drawImage(s,0,0,SW,SH,-4,-10,60,67)}
-  S.tool=S.toolList[0];help();
-  $('lens').innerHTML=LENSES.map((n,i)=>`<button data-i="${i}" aria-pressed="${i===S.lens}">${n}</button>`).join('');
+  const L=[{id:'look',n:'Look',ic:'look',c:'look'}];
+  const land=[{t:0,n:'Raise',ic:'raise'},{t:1,n:'Lower',ic:'lower'},...MATN.map((m,k)=>({t:6,a:k,n:m[0].toUpperCase()+m.slice(1),tile:[m,ART.ramps[m]]}))].map(x=>({...x,c:'land'}));
+  const elem=[{t:2,n:'Water',ic:'water'},{t:3,n:'Drain',ic:'drain'},{t:4,n:'Heat',ic:'heat'},{t:5,n:'Cold',ic:'cold'},{t:10,n:'Lightning',ic:'lightning',once:1},{t:9,n:'Feed soil',ic:'feed'}].map(x=>({...x,c:'elem'}));
+  const plants=kinds.map((k,i)=>({t:7,a:i+1,n:k.name,c:'plants',tile:[form(k.g[0],k.g[1],k.g[2],k.g[3]),leafRamp(...k.rgb)]})).concat([{t:8,n:'Clear plants',ic:'clear',c:'plants'}]);
+  S.toolList=[...L,...land,...elem,...plants];S.tool=S.toolList[0];
+  $('cats').innerHTML=CATS.map(([id,n])=>`<button role="tab" data-c="${id}" aria-selected="${id===cat}">${n}</button>`).join('');
+  renderTools();help();
 }
-function press(group,el){[...group.querySelectorAll('button')].forEach(b=>b.setAttribute('aria-pressed',b===el))}
-function pick(i){S.tool=S.toolList[i];press($('tools'),$('tools').querySelector(`[data-i="${i}"]`));help()}
+function renderTools(){
+  const box=$('tools');box.textContent='';
+  const wide=matchMedia('(min-width:761px) and (min-height:500px)').matches;
+  S.toolList.forEach((t,i)=>{
+    // On a phone the row shows one category; Look stays first so moving the map is always one tap away.
+    if(!wide&&t.c!==cat&&t.id!=='look')return;if(wide&&t.c!==cat&&t.id!=='look')return;
+    const b=document.createElement('button');b.className='tool';b.dataset.i=i;b.title=t.n;b.setAttribute('aria-pressed',t===S.tool);
+    let ic=null;
+    if(t.tile){const tb=tileFor(t.tile[0],'g',0,t.tile[1],0);if(tb)ic=tileCanvas(tb,Math.max(tb.w,tb.h))}
+    else ic=iconCanvas(t.ic);
+    if(ic)b.append(ic);const s=document.createElement('span');s.textContent=t.n;b.append(s);box.append(b);
+  });
+}
+function pick(i){S.tool=S.toolList[i];if(S.tool.c&&S.tool.c!==cat&&S.tool.id!=='look'){cat=S.tool.c;[...$('cats').children].forEach(x=>x.setAttribute('aria-selected',x.dataset.c===cat))}renderTools();help()}
 $('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
-$('lens').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.lens=+b.dataset.i;press($('lens'),b)});
-function setSpeed(s){S.speed=s;press($('speed'),$('speed').querySelector(`[data-s="${s}"]`))}
-$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.s)});
-function help(){const t=S.tool;$('help').innerHTML=(t.id==='look'?'Drag to move. Click to look closely.':t.once?'Click to strike.':'Hold and drag to paint.')+'<br>Scroll to zoom. Right-drag or hold Space to move. [ and ] change size.'}
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;[...$('cats').children].forEach(x=>x.setAttribute('aria-selected',x===b));renderTools();$('tools').scrollLeft=0});
+function help(){const t=S.tool,touch=matchMedia('(pointer:coarse)').matches;
+  $('help').textContent=(t.id==='look'?(touch?'Drag to move. Tap to look closely.':'Drag to move. Click to look closely.'):t.once?(touch?'Tap to strike.':'Click to strike.'):(touch?'Drag to paint.':'Hold and drag to paint.'))+(touch?' Two fingers move and zoom.':' Scroll to zoom. Right-drag or hold Space to move. [ and ] change size.')}
+const dock=$('dock');
+function dockH(){document.documentElement.style.setProperty('--dockh',(matchMedia('(min-width:761px) and (min-height:500px)').matches?0:dock.offsetHeight)+'px')}
+$('handle').onclick=()=>{const o=dock.classList.toggle('open');$('handle').setAttribute('aria-expanded',o);dockH()};
+$('dockClose').onclick=()=>{dock.hidden=true;$('dockTab').hidden=false};
+$('dockTab').onclick=()=>{dock.hidden=false;$('dockTab').hidden=true};
 
+/* ================= top bar, menus ================= */
+function setSpeed(s){S.speed=s;[...$('speed').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===s));$('play').setAttribute('aria-pressed',s===0);putIcon($('play'),s?'pause':'play',s?'❚❚':'▶');$('play').setAttribute('aria-label',s?'Pause':'Play')}
+let lastSpeed=4;
+$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lastSpeed=+b.dataset.s;setSpeed(lastSpeed)}});
+$('play').onclick=()=>setSpeed(S.speed?0:lastSpeed);
+function closePops(except){for(const id of['viewMenu','tryList'])if(id!==except){$(id).hidden=true}$('viewBtn').setAttribute('aria-expanded',!$('viewMenu').hidden);$('tryBtn').setAttribute('aria-expanded',!$('tryList').hidden)}
+$('viewBtn').onclick=e=>{e.stopPropagation();$('viewMenu').hidden=!$('viewMenu').hidden;closePops('viewMenu')};
+$('tryBtn').onclick=e=>{e.stopPropagation();$('tryList').hidden=!$('tryList').hidden;closePops('tryList')};
+addEventListener('pointerdown',e=>{if(!e.target.closest('.pop,#viewBtn,#tryBtn'))closePops()});
+function setLens(i){S.lens=i;$('lensName').textContent=LENSES[i];[...$('lensList').children].forEach((b,k)=>b.setAttribute('aria-checked',k===i));for(const v of S.views)v.lensT=0}
+function buildMenu(){
+  const sw=i=>{if(!i)return'';const s=[LS.heat,LS.heat,LS.moist,LS.nutr,LS.air,LS.height][i]||{c:LS.kinds};return`<i style="background:linear-gradient(90deg,${s.c.slice(0,6).map((c,k,a)=>`${CSS[c]} ${k/a.length*100}% ${(k+1)/a.length*100}%`).join(',')})"></i>`};
+  $('lensList').innerHTML=LENSES.map((n,i)=>`<button class="row" role="menuitemradio" data-i="${i}" aria-checked="${i===S.lens}">${i?sw(i):'<i></i>'}${n}</button>`).join('');
+  $('mFork').textContent=S.fork?'End the fork':'Fork into two worlds';
+}
+$('lensList').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setLens(+b.dataset.i);closePops()}});
+$('mRead').onclick=()=>{showRead(!!$('read').hidden);closePops()};
+$('mFit').onclick=()=>{fit();closePops()};
+$('mNew').onclick=()=>{closePops();$('start').hidden=false};
+$('mFork').onclick=()=>{toggleFork();closePops()};
+const TRIES=[
+  ['Raise a ridge across the wind and watch the far side dry out.',()=>{pickBy(t=>t.t===0);setLens(2)}],
+  ['Paint heat on a snowfield and watch the valley below it flood.',()=>{pickBy(t=>t.t===4)}],
+  ['Set oxygen to zero in Dials, then strike a wood with lightning.',()=>{showRead(true,'dials');pickBy(t=>t.t===10)}],
+  ['Fork the world and raise the sun in one copy only.',()=>{if(!S.fork)toggleFork();showRead(true,'dials')}],
+  ['Clear a wood and watch which plants grow back first.',()=>{pickBy(t=>t.t===8)}]];
+$('tries').innerHTML=TRIES.map((t,i)=>`<li><button data-i="${i}">${t[0]}</button></li>`).join('');
+$('tries').addEventListener('click',e=>{const b=e.target.closest('button');if(b){TRIES[+b.dataset.i][1]();closePops()}});
+function pickBy(f){const i=S.toolList.findIndex(f);if(i>=0)pick(i)}
+
+/* ================= readout ================= */
+function showRead(on,tab){$('read').hidden=!on;$('readTab').style.visibility=on?'hidden':'';if(on&&tab)[...$('tabs').children].find(b=>b.dataset.p===tab).click();if(on)renderWorld(true)}
+$('readClose').onclick=()=>showRead(false);
+$('readTab').onclick=()=>showRead(true);
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('tabs').children].forEach(x=>{x.setAttribute('aria-selected',x===b);$('p-'+x.dataset.p).hidden=x!==b})});
 function buildDials(){
   const w=S.target;
   $('p-dials').innerHTML=(S.fork?`<div class="chips" id="target" style="margin-bottom:10px"><button data-w="0" aria-pressed="${w===0}">World A</button><button data-w="1" aria-pressed="${w===1}">World B</button></div>`:'')+
@@ -319,16 +730,13 @@ function buildDials(){
 }
 $('p-dials').addEventListener('input',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const v=+e.target.value;S.dials[S.target][i]=v;X.fk_dial(S.target,i,v);$('dv'+i).textContent=v.toFixed(2)});
 $('p-dials').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;S.target=+b.dataset.w;buildDials()});
-$('fork').onclick=()=>{
-  if(!S.fork){X.fk_fork(0);S.fork=true;S.dials[1]=S.dials[0].slice();$('viewB').hidden=false;$('tagA').hidden=false;S.views[1]=view(1,$('cv1'));$('fork').textContent='End fork';S.target=1;$('tabs').children[1].click()}
-  else{X.fk_drop_last();S.fork=false;S.views.length=1;S.dials.length=1;$('viewB').hidden=true;$('tagA').hidden=true;$('fork').textContent='Fork';S.target=0;if(S.here&&S.here.w)S.here=null}
-  buildDials();sizeCanvases();
-};
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('tabs').children].forEach(x=>{x.setAttribute('aria-selected',x===b);$('p-'+x.dataset.p).hidden=x!==b})});
-$('toggleRead').onclick=()=>{const h=!$('read').hidden;$('read').hidden=h;$('toggleRead').setAttribute('aria-pressed',!h)};
-
+function toggleFork(){
+  if(!S.fork){X.fk_fork(0);S.fork=true;S.dials[1]=S.dials[0].slice();$('viewB').hidden=false;$('tagA').hidden=false;S.views[1]=view(1,$('cv1'));S.target=1}
+  else{X.fk_drop_last();S.fork=false;S.views.length=1;S.dials.length=1;$('viewB').hidden=true;$('tagA').hidden=true;S.target=0;if(S.here&&S.here.w)S.here=null}
+  document.body.classList.toggle('fork',S.fork);buildDials();buildMenu();sizeCanvases();keepOnScreen();
+}
 const pct=v=>Math.round(v*100)+'%';
-function renderWorld(){
+function renderWorld(force){
   const st=S.views.map(v=>json(X.fk_stats(v.id))),a=st[0],two=st.length>1;
   $('year').textContent=Math.floor(a.year);const d=a.day;$('season').textContent=d<90?'Spring':d<180?'Summer':d<270?'Autumn':'Winter';
   if($('read').hidden||$('p-world').hidden)return;
@@ -354,94 +762,116 @@ function renderHere(){
   else h+=`<h4>What grows here</h4><p class="dim">Nothing.</p>`;
   $('p-here').innerHTML=h;
 }
+/* Events feed. The observatory will call this with {text, x, y, world}; it is left empty on purpose
+   until then. The list goes in #events, in the readout's Events tab, and a tap should jump there. */
+function addEvent(ev){}
 
-/* ---------- input ---------- */
-function cell(v,e){const r=v.cv.getBoundingClientRect();return[(e.clientX-r.left-S.ox)/S.z,(e.clientY-r.top-S.oy)/S.z]}
-function zoomAt(v,cx,cy,f){const r=v.cv.getBoundingClientRect(),x=cx-r.left,y=cy-r.top,z=clamp(S.z*f,S.fitZ*.7,96);S.ox=x-(x-S.ox)*z/S.z;S.oy=y-(y-S.oy)*z/S.z;S.z=z}
-function wire(k){
-  const cv=$('cv'+k),pts=new Map();let moved=0,panning=false;
+/* ================= input ================= */
+function cellAt(v,e){const r=v.cv.getBoundingClientRect(),k=v.cv.width/r.width;return[((e.clientX-r.left)*k-S.ox)/Z(),((e.clientY-r.top)*k-S.oy)/Z()]}
+function canvasPt(v,x,y){const r=v.cv.getBoundingClientRect(),k=v.cv.width/r.width;return[(x-r.left)*k,(y-r.top)*k]}
+function wire(n){
+  const cv=$('cv'+n),pts=new Map();let moved=0,panning=false,pinch=null;
   cv.addEventListener('contextmenu',e=>e.preventDefault());
-  cv.addEventListener('pointerdown',e=>{const v=S.views[k];if(!v)return;pts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);moved=0;[v.px,v.py]=cell(v,e);
+  cv.addEventListener('pointerdown',e=>{const v=S.views[n];if(!v)return;closePops();pts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);moved=0;[v.px,v.py]=cellAt(v,e);
+    if(pts.size===2){v.down=false;const[a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])};return}
     panning=e.button!==0||S.space||S.tool.id==='look';
-    if(pts.size===1&&!panning){if(S.tool.once)X.fk_brush(v.id,S.tool.t,0,v.px,v.py,1,1);else v.down=true}});
-  cv.addEventListener('pointermove',e=>{const v=S.views[k];if(!v)return;[v.px,v.py]=cell(v,e);v.hover=true;if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);
-    if(pts.size===2){v.down=false;const o=[...pts.entries()].find(q=>q[0]!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);
-      if(d0>0)zoomAt(v,(e.clientX+o[0])/2,(e.clientY+o[1])/2,d1/d0);S.ox+=(e.clientX-p[0])/2;S.oy+=(e.clientY-p[1])/2;moved=99}
-    else if(panning){S.ox+=e.clientX-p[0];S.oy+=e.clientY-p[1];moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1])}
+    // Paint once at once, so a quick tap does something even if it ends before the next frame.
+    if(!panning){if(S.tool.once)X.fk_brush(v.id,S.tool.t,0,v.px,v.py,1,1);else{X.fk_brush(v.id,S.tool.t,S.tool.a||0,v.px,v.py,+$('size').value,+$('power').value);v.down=true}S.dirty=true}});
+  cv.addEventListener('pointermove',e=>{const v=S.views[n];if(!v)return;[v.px,v.py]=cellAt(v,e);v.hover=e.pointerType==='mouse';if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId),k=v.cv.width/v.cv.getBoundingClientRect().width;
+    if(pts.size>=2&&pinch){const o=[...pts.entries()].find(q=>q[0]!==e.pointerId)[1],d=Math.hypot(e.clientX-o[0],e.clientY-o[1]);
+      S.ox+=Math.round((e.clientX-p[0])/2*k);S.oy+=Math.round((e.clientY-p[1])/2*k);moved=99;
+      const[mx,my]=canvasPt(v,(e.clientX+o[0])/2,(e.clientY+o[1])/2);
+      if(d/pinch.d>1.45&&S.zi<STEPS.length-1){setZoom(S.zi+1,mx,my);pinch.d=d}else if(d/pinch.d<0.69&&S.zi>0){setZoom(S.zi-1,mx,my);pinch.d=d}
+      keepOnScreen()}
+    else if(panning&&pts.size===1){S.ox+=Math.round((e.clientX-p[0])*k);S.oy+=Math.round((e.clientY-p[1])*k);keepOnScreen();moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1])}
     pts.set(e.pointerId,[e.clientX,e.clientY])});
-  const up=e=>{const v=S.views[k];pts.delete(e.pointerId);if(!v)return;v.down=false;
-    if(e.type==='pointerup'&&e.button===0&&S.tool.id==='look'&&moved<6){const[x,y]=cell(v,e);if(x>=0&&y>=0&&x<S.W&&y<S.H){S.here={w:v.id,x:Math.floor(x),y:Math.floor(y)};$('read').hidden=false;$('toggleRead').setAttribute('aria-pressed',true);$('tabs').children[2].click();renderHere()}}};
-  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{const v=S.views[k];if(v)v.hover=false});
-  cv.addEventListener('wheel',e=>{e.preventDefault();const v=S.views[k];if(v)zoomAt(v,e.clientX,e.clientY,Math.exp(-e.deltaY*.0016))},{passive:false});
-  cv.addEventListener('dblclick',e=>{const v=S.views[k];if(v&&S.tool.id==='look')zoomAt(v,e.clientX,e.clientY,2)});
+  const up=e=>{const v=S.views[n];const had=pts.size;pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!v)return;v.down=false;
+    if(e.type==='pointerup'&&had===1&&e.button===0&&S.tool.id==='look'&&moved<8){const[x,y]=cellAt(v,e);if(x>=0&&y>=0&&x<S.W&&y<S.H){S.here={w:v.id,x:Math.floor(x),y:Math.floor(y)};showRead(true,'here');renderHere()}}
+    if(pts.size===1)panning=true;};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{const v=S.views[n];if(v)v.hover=false});
+  let wheel=0;cv.addEventListener('wheel',e=>{e.preventDefault();const v=S.views[n];if(!v)return;wheel+=e.deltaY*(e.deltaMode?40:1);if(Math.abs(wheel)>=60){const[x,y]=canvasPt(v,e.clientX,e.clientY);setZoom(S.zi+(wheel<0?1:-1),x,y);wheel=0}},{passive:false});
+  cv.addEventListener('dblclick',e=>{const v=S.views[n];if(v&&S.tool.id==='look'){const[x,y]=canvasPt(v,e.clientX,e.clientY);setZoom(S.zi+1,x,y)}});
 }
 wire(0);wire(1);
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='text')return;const k=e.key;
-  if(k===' '){S.space=true;e.preventDefault()}else if(k==='Escape')pick(0);else if(k==='p'||k==='P')setSpeed(S.speed?0:4);
-  else if(k==='1')setSpeed(1);else if(k==='2')setSpeed(4);else if(k==='3')setSpeed(16);
+const zoomBtn=d=>{const v=S.views[0];if(v)setZoom(S.zi+d,v.cv.width/2,v.cv.height/2)};
+$('zin').onclick=()=>zoomBtn(1);$('zout').onclick=()=>zoomBtn(-1);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='text')return;if(!S.views.length)return;const k=e.key;
+  if(k===' '){S.space=true;e.preventDefault()}else if(k==='Escape'){pick(0);closePops()}else if(k==='p'||k==='P')setSpeed(S.speed?0:lastSpeed);
+  else if(k==='1'||k==='2'||k==='3'){lastSpeed=[1,4,16][+k-1];setSpeed(lastSpeed)}
   else if(k==='['){$('size').value=+$('size').value-1}else if(k===']'){$('size').value=+$('size').value+1}
-  else if(k==='0'&&S.views.length)fit()});
+  else if(k==='+'||k==='=')zoomBtn(1);else if(k==='-'||k==='_')zoomBtn(-1);
+  else if(k==='l'||k==='L')setLens((S.lens+1)%LENSES.length);
+  else if(k==='0')fit();
+  else if(k.startsWith('Arrow')){const st=Z()*4;if(k==='ArrowLeft')S.ox+=st;if(k==='ArrowRight')S.ox-=st;if(k==='ArrowUp')S.oy+=st;if(k==='ArrowDown')S.oy-=st;keepOnScreen();e.preventDefault()}});
 addEventListener('keyup',e=>{if(e.key===' ')S.space=false});
-new ResizeObserver(()=>{if(S.views.length)sizeCanvases()}).observe($('map'));
-const mm=$('mm'),mctx=mm.getContext('2d'),moff=document.createElement('canvas');let mimg=null;
-function jump(e){if(!S.views.length)return;const r=mm.getBoundingClientRect(),gx=(e.clientX-r.left)/r.width*S.W,gy=(e.clientY-r.top)/r.height*S.H,cv=$('cv0');S.ox=cv.clientWidth/2-gx*S.z;S.oy=cv.clientHeight/2-gy*S.z}
+new ResizeObserver(()=>{if(S.views.length){sizeCanvases();keepOnScreen()}dockH()}).observe(document.body);
+new ResizeObserver(dockH).observe(dock);
+matchMedia('(min-width:761px) and (min-height:500px)').addEventListener('change',()=>{if(S.toolList)renderTools();dockH()});
+
+/* overview map (wide screens): one palette colour per cell */
+const mm=$('mm'),mctx=mm.getContext('2d');let mimg=null;
+function jump(e){if(!S.views.length)return;const r=mm.getBoundingClientRect(),gx=(e.clientX-r.left)/r.width*S.W,gy=(e.clientY-r.top)/r.height*S.H,cv=$('cv0');S.ox=Math.round(cv.width/2-gx*Z());S.oy=Math.round(cv.height/2-gy*Z());keepOnScreen()}
 mm.addEventListener('pointerdown',e=>{mm.setPointerCapture(e.pointerId);jump(e)});mm.addEventListener('pointermove',e=>{if(e.buttons)jump(e)});
-function drawMini(){
-  if(!mimg){moff.width=S.W;moff.height=S.H;mimg=new ImageData(S.W,S.H)}
-  const ptr=X.fk_draw(0,S.lens,1,0,0,S.W,S.H);mimg.data.set(new Uint8ClampedArray(X.memory.buffer,ptr,S.W*S.H*4));moff.getContext('2d').putImageData(mimg,0,0);
-  mctx.imageSmoothingEnabled=true;mctx.drawImage(moff,0,0,mm.width,mm.height);
-  const cv=$('cv0'),kx=mm.width/S.W,ky=mm.height/S.H;mctx.strokeStyle='#fff';mctx.lineWidth=1.5;mctx.strokeRect(-S.ox/S.z*kx,-S.oy/S.z*ky,cv.clientWidth/S.z*kx,cv.clientHeight/S.z*ky);
+// The overview is the Map-level picture of the whole world, built in the background a few
+// milliseconds per frame, and shown one picture element per cell (whole-pixel sampling).
+const miniV={id:0,mini:true,art:null,back:null,R:null,job:null,t:-1e9};
+function miniTick(ts){
+  if(getComputedStyle($('mini')).display==='none'||!S.views.length)return;
+  if(!miniV.job&&ts-miniV.t>1500){miniV.job=startCompose(miniV,{A:4,x0:0,y0:0,x1:S.W,y1:S.H},clock);miniV.t=ts}
+  if(miniV.job&&runCompose(miniV.job,2))miniV.job=null;
+  if(!miniV.art)return;
+  mctx.imageSmoothingEnabled=false;mctx.drawImage(miniV.art.cv,0,0,mm.width,mm.height);
+  const cv=$('cv0'),z=Z();mctx.strokeStyle=CSS[UI.ink];mctx.lineWidth=1;mctx.strokeRect(Math.round(-S.ox/z)+.5,Math.round(-S.oy/z)+.5,Math.round(cv.width/z),Math.round(cv.height/z));
 }
 
-/* ---------- frame ---------- */
-const BUDGET=175000; // picture elements drawn per frame across all views
+/* ================= frame ================= */
 let last=0,ui=0,msPerDay=1.5,clock=0;
 function frame(ts){
+  const f0=performance.now();
   const dt=Math.min(100,ts-last);last=ts;clock+=dt/1000;
-  if(S.views.length){
+  if(S.views.length&&$('start').hidden){
     const r=+$('size').value,pw=+$('power').value;
-    for(const v of S.views)if(v.down)X.fk_brush(v.id,S.tool.t,S.tool.a||0,v.px,v.py,r,pw);
-    if(S.speed){const n=Math.max(1,Math.min(S.speed,Math.floor(11/(msPerDay*S.views.length))));const t0=performance.now();for(const v of S.views)X.fk_step(v.id,n);msPerDay=msPerDay*.9+(performance.now()-t0)/(n*S.views.length)*.1}
+    for(const v of S.views)if(v.down){X.fk_brush(v.id,S.tool.t,S.tool.a||0,v.px,v.py,r,pw);S.dirty=true}
+    if(S.speed){const n=Math.max(1,Math.min(S.speed,Math.floor(10/(msPerDay*S.views.length))));const t0=performance.now();for(const v of S.views)X.fk_step(v.id,n);msPerDay=msPerDay*.9+(performance.now()-t0)/(n*S.views.length)*.1}
+    const z=Z(),A=STEPS[S.zi]<8?4:STEPS[S.zi]<16?8:16,sc=z/A;
     for(const v of S.views){
-      const c=v.ctx,vw=v.cv.clientWidth,vh=v.cv.clientHeight;c.setTransform(v.d,0,0,v.d,0,0);c.fillStyle='#06090f';c.fillRect(0,0,vw,vh);
-      const x0=Math.max(0,Math.floor(-S.ox/S.z)),y0=Math.max(0,Math.floor(-S.oy/S.z)),x1=Math.min(S.W,Math.ceil((vw-S.ox)/S.z)),y1=Math.min(S.H,Math.ceil((vh-S.oy)/S.z));
-      if(x1>x0&&y1>y0){
-        const cw=x1-x0,ch=y1-y0,near=S.lens===0&&S.z>=NEAR&&cw*ch<4300,a=near?clamp((S.z-NEAR)/(FULL-NEAR),0,1):0;
-        const K=Math.max(1,Math.min(4,Math.floor(Math.sqrt(BUDGET/(cw*ch*S.views.length))),Math.ceil(S.z*v.d)));
-        if(!v.img||v.img.width!==cw*K||v.img.height!==ch*K){v.off.width=cw*K;v.off.height=ch*K;v.img=new ImageData(cw*K,ch*K)}
-        const ptr=X.fk_draw(v.id,a>=1?7:S.lens,K,x0,y0,cw,ch);v.img.data.set(new Uint8ClampedArray(X.memory.buffer,ptr,cw*K*ch*K*4));v.octx.putImageData(v.img,0,0);
-        c.imageSmoothingEnabled=S.z*v.d>K*1.4;c.imageSmoothingQuality='high';c.drawImage(v.off,S.ox+x0*S.z,S.oy+y0*S.z,cw*S.z,ch*S.z);
-        if(a>0){
-          // Plants are drawn one by one onto their own layer a few times a second. Between
-          // redraws the layer is moved and scaled with the view, so moving around stays smooth.
-          const L=v.layer||(v.layer={cv:document.createElement('canvas'),st:null});
-          if(!L.st||ts-L.st.t>170||L.cv.width!==v.cv.width||L.cv.height!==v.cv.height){
-            if(L.cv.width!==v.cv.width||L.cv.height!==v.cv.height){L.cv.width=v.cv.width;L.cv.height=v.cv.height}
-            const lc=L.cv.getContext('2d');lc.setTransform(v.d,0,0,v.d,0,0);lc.clearRect(0,0,vw,vh);
-            // Fine grain over the ground, fixed to the world so it does not swim when you move.
-            if(!S.grain){const g=document.createElement('canvas');g.width=g.height=256;const gc=g.getContext('2d'),id=gc.createImageData(256,256);
-              for(let i=0;i<65536;i++){const n=h2(i&255,i>>8,5),m=h2((i&255)>>2,(i>>8)>>2,9),t=(n*.6+m*.4);id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=t>.5?255:0;id.data[i*4+3]=Math.abs(t-.5)*150}
-              gc.putImageData(id,0,0);S.grain=lc.createPattern(g,'repeat')}
-            const gs=S.z/40;S.grain.setTransform(new DOMMatrix([gs,0,0,gs,S.ox,S.oy]));lc.globalAlpha=.5;lc.fillStyle=S.grain;lc.fillRect(S.ox+x0*S.z,S.oy+y0*S.z,cw*S.z,ch*S.z);lc.globalAlpha=1;
-            // One extra ring of cells, so crowns that lean in from off screen are not cut off.
-            const px0=Math.max(0,x0-1),py0=Math.max(0,y0-1),px1=Math.min(S.W,x1+1),py1=Math.min(S.H,y1+2);
-            drawPlants(v,lc,px0,py0,px1-px0,py1-py0,1,clock);
-            L.st={t:ts,z:S.z,ox:S.ox,oy:S.oy};
-          }
-          const k=S.z/L.st.z;c.globalAlpha=a;c.imageSmoothingEnabled=true;c.drawImage(L.cv,S.ox-L.st.ox*k,S.oy-L.st.oy*k,vw*k,vh*k);c.globalAlpha=1;
-        }else if(v.layer)v.layer.st=null;
+      const c=v.ctx,w=v.cv.width,h=v.cv.height;c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.fillStyle=CSS[UI.dark];c.fillRect(0,0,w,h);
+      const vx0=Math.max(0,Math.floor(-S.ox/z)),vy0=Math.max(0,Math.floor(-S.oy/z)),vx1=Math.min(S.W,Math.ceil((w-S.ox)/z)),vy1=Math.min(S.H,Math.ceil((h-S.oy)/z));
+      if(vx1<=vx0||vy1<=vy0)continue;
+      if(S.lens===0){
+        const R=v.R,inside=R&&R.A===A&&vx0>=R.x0&&vy0>=R.y0&&vx1<=R.x1&&Math.min(S.H,vy1+1)<=R.y1;
+        // Draw only what is in view, with a margin so small moves need no redraw. Tall plants
+        // standing just below the view reach up into it, so two more rows below.
+        const region=()=>{const mx=Math.ceil((vx1-vx0)*.12)+2,my=Math.ceil((vy1-vy0)*.12)+2;return{A,x0:Math.max(0,vx0-mx),y0:Math.max(0,vy0-my),x1:Math.min(S.W,vx1+mx),y1:Math.min(S.H,vy1+my+2)}};
+        if(!inside){v.job=startCompose(v,region(),clock);runCompose(v.job,1e9);v.job=null;v.lastC=ts}
+        else{
+          if(!v.job&&(ts-v.lastC>200||S.dirty)){v.job=startCompose(v,region(),clock);v.lastC=ts}
+          if(v.job&&runCompose(v.job,S.views.length>1?3:5))v.job=null;
+        }
+        c.drawImage(v.art.cv,S.ox+v.R.x0*z,S.oy+v.R.y0*z,v.art.w*sc,v.art.h*sc);
+      }else{
+        if(ts-v.lensT>300){drawLens(v);v.lensT=ts}
+        c.drawImage(v.lens,S.ox,S.oy,S.W*z,S.H*z);
       }
-      if(S.tool.id!=='look'&&v.hover&&!S.space){const rr=(S.tool.once?1:r)*S.z,bx=S.ox+v.px*S.z,by=S.oy+v.py*S.z;c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.45)';c.beginPath();c.arc(bx,by,rr,0,7);c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff';c.beginPath();c.arc(bx,by,rr,0,7);c.stroke()}
-      if(S.here&&S.here.w===v.id){c.strokeStyle='#f2b84b';c.lineWidth=2;c.strokeRect(S.ox+S.here.x*S.z,S.oy+S.here.y*S.z,S.z,S.z)}
+      if(S.tool.id!=='look'&&v.hover&&!S.space){const rr=Math.max(z/2,(S.tool.once?1:r)*z),bx=S.ox+v.px*z,by=S.oy+v.py*z;
+        c.lineWidth=3*S.P;c.strokeStyle=CSS[UI.dark];c.beginPath();c.arc(bx,by,rr,0,7);c.stroke();c.lineWidth=S.P;c.strokeStyle=CSS[UI.ink];c.beginPath();c.arc(bx,by,rr,0,7);c.stroke()}
+      if(S.here&&S.here.w===v.id){c.strokeStyle=CSS[UI.go];c.lineWidth=2*S.P;c.strokeRect(S.ox+S.here.x*z,S.oy+S.here.y*z,z,z)}
     }
-    ui+=dt;if(ui>500){ui=0;renderWorld();if(!$('read').hidden&&!$('p-here').hidden)renderHere();drawMini()}
+    S.dirty=false;
+    ui+=dt;if(ui>500){ui=0;renderWorld();if(!$('read').hidden&&!$('p-here').hidden)renderHere()}
+    miniTick(ts);
+    perf.frame.push(performance.now()-f0);if(perf.frame.length>240)perf.frame.shift();
   }
   requestAnimationFrame(frame);
 }
+setSpeed(4);
+putIcon($('tryBtn'),'try');$('tryBtn').insertAdjacentHTML('beforeend','<span>Try this</span>');
+putIcon($('viewBtn'),'view');$('viewBtn').insertAdjacentHTML('beforeend','<span id="lensName">Natural</span>');
 $('seed').value=Math.floor(Math.random()*900000+100000);
 $('begin').disabled=false;$('begin').textContent='Begin';$('begin').onclick=start;
+dockH();
 requestAnimationFrame(frame);
-window.__fickle={X,S,start,fit};
+window.__fickle={X,S,setSpeed,start,fit,setZoom,setLens,toggleFork,perf,ART,showRead,addEvent,pick};
 })();
 </script>
 <!--/page-->

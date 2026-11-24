@@ -3,6 +3,7 @@
 #![allow(static_mut_refs)]
 
 use fickle_core::brush::{self, Tool};
+use fickle_core::flows::air_capacity;
 use fickle_core::gen::{new_world, Options};
 use fickle_core::observe;
 use fickle_core::plants::suits;
@@ -160,6 +161,37 @@ pub extern "C" fn fk_cells(id: u32, x0: u32, y0: u32, cw: u32, ch: u32) -> *cons
                 }
                 let topt = if p != 0 { w.species[p].g[0] } else { 0.0 };
                 CELLS.extend_from_slice(&[w.burn[i], w.water[i], w.heat[i], w.char[i], topt, w.mat[i] as f32]);
+            }
+        }
+        CELLS.as_ptr()
+    }
+}
+
+/// One quantity for every cell of a rectangle, row by row, for the pixel-art page and its lenses.
+/// Returns a pointer to cw * ch numbers. `which`: 0 height above sea level, 1 standing water,
+/// 2 temperature, 3 soil moisture 0..1, 4 nutrients, 5 how full the air is (water in the air over
+/// what it can hold), 6 recent rain, 7 plant kind number (0 if bare). Read only.
+#[no_mangle]
+pub extern "C" fn fk_field(id: u32, which: u32, x0: u32, y0: u32, cw: u32, ch: u32) -> *const f32 {
+    let Some(w) = world(id) else { return std::ptr::null() };
+    let (x0, y0) = ((x0 as usize).min(w.w - 1), (y0 as usize).min(w.h - 1));
+    let (cw, ch) = ((cw as usize).clamp(1, w.w - x0), (ch as usize).clamp(1, w.h - y0));
+    unsafe {
+        CELLS.clear();
+        CELLS.reserve(cw * ch);
+        for y in y0..y0 + ch {
+            for x in x0..x0 + cw {
+                let i = y * w.w + x;
+                CELLS.push(match which {
+                    0 => w.height[i] - w.dials.sea,
+                    1 => w.water[i],
+                    2 => w.heat[i],
+                    3 => w.moist[i],
+                    4 => w.nutr[i],
+                    5 => w.vapor[i] / air_capacity(w, i),
+                    6 => w.rain[i],
+                    _ => w.plant[i] as f32,
+                });
             }
         }
         CELLS.as_ptr()

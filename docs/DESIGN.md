@@ -101,11 +101,15 @@ Fire has no rule of its own beyond heat on fuel. Three things keep it from burni
 
 ## Drawing
 
-The picture is finer than the simulation. Far out, each cell is drawn as up to 16 picture elements
-with blended edges and grain. Close in (a cell 16 or more screen pixels wide), plants are drawn one
-by one from the same eight numbers: the observer's shape decides the kind of drawing, cover decides
-how many and how large, and the plant's own colour is used. Nothing is drawn that the simulation
-does not hold.
+The browser view is pixel art (see `docs/ART.md`). The pictures are authored by hand in
+`web/art.js`; the page only places them. Each cell is drawn at 4, 8 or 16 art pixels, shown at a
+whole-number scale for cell sizes 4, 8, 16, 32, 48 and 64 screen pixels. Ground, water depth, ice
+and lying snow change from cell to cell through an ordered dither on the mix of the four nearest
+cells, never by blending. Low plants also green the ground with turf by the same dither, and at the
+farthest level woods are drawn as dithered canopy. Plants are drawn from the same eight numbers: the observer's shape picks
+the picture, cover decides how many, and the kind's own colour picks the nearest leaf ramp (frost
+ramp below freezing). Nothing is drawn that the simulation does not hold. The lenses are flat maps
+in palette steps.
 
 ## Known gaps in stage 1
 
