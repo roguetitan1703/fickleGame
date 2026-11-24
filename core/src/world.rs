@@ -490,7 +490,7 @@ pub fn season_at(s: &Settings, tilt: f32, day: f64) -> f32 {
 
 /// Time spent in each phase by the main thread, nanoseconds (index: phase; 15: whole-world jobs).
 pub static PROF: [std::sync::atomic::AtomicU64; 16] = [const { std::sync::atomic::AtomicU64::new(0) }; 16];
-pub const PROF_NAMES: [&str; 16] = ["ground", "run out", "run in", "heat", "evaporate", "blow", "rain", "seep", "gw out", "gw in", "life", "", "", "", "", "serial"];
+pub const PROF_NAMES: [&str; 16] = ["ground", "run out", "run in", "heat", "evaporate", "blow", "rain", "seep", "gw out", "gw in", "life", "gw prep", "", "", "begin", "serial"];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
@@ -505,6 +505,7 @@ enum Phase {
     GwOut,
     GwIn,
     Life,
+    GwPrep,
 }
 
 fn plan(c: &Ctx) -> Vec<Phase> {
@@ -525,6 +526,7 @@ fn plan(c: &Ctx) -> Vec<Phase> {
         }
     }
     if c.dt_life > 0.0 {
+        p.push(Phase::GwPrep);
         p.push(Phase::GwOut);
         p.push(Phase::GwIn);
         p.push(Phase::Seep);
@@ -563,6 +565,7 @@ fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: 
                     Phase::Blow => crate::flows::blow(&c, b, y0, y1, sub),
                     Phase::Rain => crate::flows::rain(&c, b, y0, y1),
                     Phase::Seep => crate::plants::seep(&c, b, y0, y1),
+                    Phase::GwPrep => crate::flows::gw_prep(&c, b, y0, y1),
                     Phase::GwOut => crate::flows::gw_out(&c, b, y0, y1),
                     Phase::GwIn => crate::flows::gw_in(&c, b, y0, y1),
                     Phase::Life => crate::plants::life(&c, b, y0, y1),

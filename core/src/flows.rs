@@ -466,12 +466,29 @@ pub fn run_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
 /// the table, the ground's conductivity (the lower of two layers in series, as the harmonic mean)
 /// and the mean wet thickness. It is slow, so it runs with soil and plants. Laid out like the
 /// surface flow (`gout8` in planes, sums in `gsum`), and skipped in open sea.
+/// Before `gw_out`: each cell's water table (`tmp2`) and its groundwater over the room the ground
+/// has for it (`tmp`), worked out once instead of once for each neighbour that reads them.
+pub fn gw_prep(c: &Ctx, _band: usize, y0: usize, y1: usize) {
+    for i in y0 * c.w..y1 * c.w {
+        let (b, r) = c.gw_base(i);
+        let q = c.gw.r(i) / r;
+        c.tmp.w(i, q);
+        c.tmp2.w(i, b + q);
+    }
+}
+
 pub fn gw_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
     let dt = c.dt_life;
     let n = c.n();
     let inv_a = 1.0 / (c.cell_m * c.cell_m);
     let (w, h) = (c.w, c.h);
     let off = offsets(w);
+    // The ground's conductivity between two materials (the harmonic mean, layers in series).
+    let mut khs = [0.0f32; 16];
+    for (k, v) in khs.iter_mut().enumerate() {
+        let (ki, kj) = (c.cond[k / 4], c.cond[k % 4]);
+        *v = 2.0 * ki * kj / (ki + kj).max(1e-12);
+    }
     for y in y0..y1 {
         for x in 0..w {
             let i = y * w + x;
@@ -480,9 +497,10 @@ pub fn gw_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
                 c.gsum.w(i, 0.0);
                 continue;
             }
-            let (bi, ri) = c.gw_base(i);
-            let ti = bi + g / ri;
-            let ki = c.cond[c.mat.r(i) as usize];
+            // The table and the wet thickness over the room, as `gw_prep` left them.
+            let ti = c.tmp2.r(i);
+            let qi = c.tmp.r(i);
+            let mi = c.mat.r(i) as usize;
             let (js, ok) = around(w, h, x, y, i, &off);
             let mut want = [0.0f32; 8];
             for d in 0..8 {
@@ -493,13 +511,10 @@ pub fn gw_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
                 if c.open.r(j) != 0 {
                     continue;
                 }
-                let (bj, rj) = c.gw_base(j);
-                let gj = c.gw.r(j);
-                let drop = ti - (bj + gj / rj);
+                let drop = ti - c.tmp2.r(j);
                 if drop > 0.0 {
-                    let kj = c.cond[c.mat.r(j) as usize];
-                    let kh = 2.0 * ki * kj / (ki + kj).max(1e-12);
-                    let thick = 0.5 * (g / ri + gj / rj);
+                    let kh = khs[mi * 4 + c.mat.r(j) as usize];
+                    let thick = 0.5 * (qi + c.tmp.r(j));
                     want[d] = kh * thick * drop * dt * inv_a * W8[d];
                 }
             }

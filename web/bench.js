@@ -1,7 +1,7 @@
 // Fickle speed bench: makes a world, steps it, and times each part. Results go on the page and
 // into window.RESULT (for scripted runs, see out/fast/bench.cjs in the main checkout's notes).
 'use strict';
-const PHASES = ['ground', 'run out', 'run in', 'heat', 'evaporate', 'blow', 'rain', 'seep', 'gw out', 'gw in', 'life', '', '', '', 'begin', 'serial'];
+const PHASES = ['ground', 'run out', 'run in', 'heat', 'evaporate', 'blow', 'rain', 'seep', 'gw out', 'gw in', 'life', 'gw prep', '', '', 'begin', 'serial'];
 const LAND = ['skeleton', 'prep', 'route', 'cut', 'creep', 'final route', 'material'];
 const q = new URLSearchParams(location.search);
 const P = {
