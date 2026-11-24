@@ -92,7 +92,7 @@ settings! {
     heal = 0.002, "m/h", 0.0, 1.0, "trial", "Damage depth healed per hour (costs build energy of frame for the healed volume).";
     pool_buffer = 3.0, "x", 0.0, 100.0, "set", "A body keeps elements for this many times its own living mass; more is passed out as loose matter.";
     intake = 2.0, "m3 per m2 of lining surface per h", 0.0, 1e5, "trial", "Cell matter drawn in per hour per m2 of lining surface. Built first per m3 of lining volume (2000, then 20000): too slow for gram-scale bodies, then absurd for 4 cm ones.";
-    harsh_damage = 0.5, "m per (mol x harshness)", 0.0, 100.0, "set", "Damage depth per mol of harsh matter taken in, times its harshness. Set by 11.1 item 6 (SPEC GAP 61 for the yardstick): one hourly mouthful (intake x 1e-3 m2 of lining) of ground holding a harshness-0.5 compound at the mean per-compound stock does 2 mm, a fifth of a 1 cm lining. First build: 0.02.";
+    harsh_damage = 0.13, "m per (mol x harshness)", 0.0, 100.0, "set", "Damage depth per mol of harsh matter taken in, times its harshness. Set by 11.1 item 6 with the yardstick (SPEC GAP 61) one mouthful = 2 g of the compound (what fits a 1 cm lined part), harshness 0.5: 2 mm, a fifth of a 1 cm lining. First tried 0.5 with a mouthful of ground at mean concentration as the yardstick: every root died within hours. First build: 0.02.";
     run_keep = 0.5, "share", 0.0, 1.0, "set", "Share of energy given off by a run reaction that the body keeps.";
     strike_eff = 0.25, "share", 0.01, 1.0, "set", "Share of spent energy that is delivered by a strike.";
     meeting_cost = 1.0, "x", 0.0, 100.0, "set", "Energy cost of a strike or push, in units of its delivered energy divided by strike_eff.";

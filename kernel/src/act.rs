@@ -1251,10 +1251,29 @@ impl World {
                 continue;
             }
             let mut mol = amt[c] * s;
+            // SPEC GAP 39 (revised): the pool holds up to pool_buffer x the body's own formula
+            // (plus one brood); a helper takes up only while some living element it brings has
+            // room. A first version took up regardless and passed the surplus out, paying for
+            // elements it threw away.
+            let room_mol = {
+                let body_mol = life.pr.mass / kpm + plan.brood.as_ref().map(|b| b.number as f64 * b.young_kg / kpm / self.s.pool_buffer.max(1e-9)).unwrap_or(0.0);
+                let mut best = 0.0f64;
+                for e in 0..ch_ne {
+                    let lc = self.ch.living[e] as f64;
+                    let cc = self.ch.comp[c].count[e] as f64;
+                    if lc > 0.0 && cc > 0.0 {
+                        let keep = self.s.pool_buffer * body_mol * lc;
+                        best = best.max((keep - life.pool[e]).max(0.0) / cc);
+                    }
+                }
+                best
+            };
+            mol = mol.min(room_mol);
             let g = self.ch.uptake_gain(c);
             if g < 0.0 {
-                // building blocks must be paid for
-                mol = mol.min(life.e.max(0.0) / -g);
+                // building blocks must be paid for; SPEC GAP 22d: like growth, only from energy
+                // above 30% of capacity (paying down to nothing starved every newborn by dawn)
+                mol = mol.min((life.e - 0.3 * life.pr.ecap).max(0.0) / -g);
             }
             amt[c] -= mol;
             for e in 0..ch_ne {
