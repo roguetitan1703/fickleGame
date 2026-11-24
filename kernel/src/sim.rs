@@ -235,6 +235,39 @@ pub fn print_row(r: &YearRow) {
     );
 }
 
+/// A hash of the whole state, for the bit-identical check.
+pub fn state_hash(w: &World) -> u64 {
+    let mut h = 0u64;
+    let mut add = |x: u64| h = crate::rng::mix(h ^ x);
+    for v in w.f.ground.iter().chain(w.f.liquid.iter()).chain(w.f.air.iter()).chain(w.f.loose.iter()) {
+        add(v.to_bits());
+    }
+    for t in &w.things {
+        if t.gone {
+            continue;
+        }
+        add(t.id);
+        add(t.x.to_bits());
+        add(t.y.to_bits());
+        for p in &t.parts {
+            for x in p.tissue.iter() {
+                add(x.to_bits());
+            }
+            add(p.damage.to_bits());
+        }
+        if let Some(l) = &t.life {
+            add(l.e.to_bits());
+            add(l.pic.entries.len() as u64);
+            for e in &l.pic.entries {
+                add(e.value.to_bits());
+            }
+        }
+    }
+    add(w.light_in.to_bits());
+    add(w.heat_out.to_bits());
+    h
+}
+
 pub fn cluster_colour(c: u32) -> [u8; 3] {
     let h = crate::rng::mix(c as u64 + 7);
     [(64 + (h & 0xBF)) as u8, (64 + ((h >> 8) & 0xBF)) as u8, (64 + ((h >> 16) & 0xBF)) as u8]

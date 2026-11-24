@@ -10,6 +10,7 @@ mod seed;
 mod settings;
 mod world;
 mod png;
+mod proofs;
 mod sim;
 
 use chem::Chem;
@@ -137,6 +138,32 @@ fn main() {
             w.hooks.log = Some(bw);
             sim::run_years(&mut w, years, |_, r| sim::print_row(r));
             println!("wrote {}", out);
+        }
+        "seeds" => {
+            let n = arg(&args, "--n", 10usize);
+            let maxc = arg(&args, "--max-code", 40u64);
+            let th = arg(&args, "--threads", 4usize);
+            let v = proofs::passing_worlds(n, &s, th, maxc);
+            println!("passing worlds: {:?}", v);
+        }
+        "proofs" => {
+            let only: Vec<u32> = args.iter().position(|a| a == "--only").and_then(|i| args.get(i + 1)).map(|x| x.split(',').filter_map(|y| y.parse().ok()).collect()).unwrap_or_default();
+            let n = arg(&args, "--worlds", 10usize);
+            let th = arg(&args, "--threads", 4usize);
+            let my = arg(&args, "--max-years", 200u64);
+            let mc = arg(&args, "--max-code", 60u64);
+            proofs::run_all(&s, &only, n, th, my, mc);
+        }
+        "twice" => {
+            let code = arg(&args, "--world", 1u64);
+            let years = arg(&args, "--years", 2u64);
+            let mut hs = vec![];
+            for _ in 0..2 {
+                let mut w = match sim::build(code, &s) { Some(w) => w, None => { println!("no seeds"); return; } };
+                sim::run_years(&mut w, years, |_, _| {});
+                hs.push((sim::state_hash(&w), proofs::living(&w)));
+            }
+            println!("world {} after {} years: run 1 hash {:016x} living {}, run 2 hash {:016x} living {} -> {}", code, years, hs[0].0, hs[0].1, hs[1].0, hs[1].1, if hs[0] == hs[1] { "bit-identical" } else { "DIFFERENT" });
         }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {

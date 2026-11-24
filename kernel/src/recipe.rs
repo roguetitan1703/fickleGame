@@ -292,6 +292,13 @@ pub fn new_mark(d: &mut Draw) -> u32 {
 /// Copying errors (spec 3): nudge (most), shift a timing, re-aim, duplicate a run (new marks),
 /// delete. Shares of each kind: SPEC GAP 13.
 pub fn copy_with_errors(r: &Recipe, d: &mut Draw, ch: &Chem, s: &Settings) -> (Recipe, u32) {
+    let (a, b, _) = copy_with_dups(r, d, ch, s);
+    (a, b)
+}
+
+/// As `copy_with_errors`, also returning (new mark, original mark) of every duplicated instruction.
+pub fn copy_with_dups(r: &Recipe, d: &mut Draw, ch: &Chem, s: &Settings) -> (Recipe, u32, Vec<(u32, u32)>) {
+    let mut dups = Vec::new();
     let mut out: Recipe = Vec::with_capacity(r.len() + 2);
     let maxi = s.max_instr as usize;
     let nparts = r.iter().filter(|g| matches!(g.ins, Ins::Part { .. })).count();
@@ -332,7 +339,9 @@ pub fn copy_with_errors(r: &Recipe, d: &mut Draw, ch: &Chem, s: &Settings) -> (R
             }
             if out.len() + run <= maxi {
                 for j in 0..run {
-                    out.push(Gene { mark: new_mark(d), ins: r[i + j].ins.clone() });
+                    let m = new_mark(d);
+                    dups.push((m, r[i + j].mark));
+                    out.push(Gene { mark: m, ins: r[i + j].ins.clone() });
                 }
             }
             i += run;
@@ -341,7 +350,7 @@ pub fn copy_with_errors(r: &Recipe, d: &mut Draw, ch: &Chem, s: &Settings) -> (R
         }
     }
     out.truncate(maxi);
-    (out, errors)
+    (out, errors, dups)
 }
 
 fn nudge_ins(ins: &mut Ins, d: &mut Draw) {

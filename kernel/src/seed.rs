@@ -8,7 +8,7 @@ use crate::rng::{p, Draw};
 use crate::settings::Settings;
 use crate::world::*;
 
-pub const TRIAL_DAYS: u64 = 20;
+pub const TRIAL_DAYS: u64 = 30;
 pub const START_KJ_PER_KG: f64 = 2000.0; // SPEC GAP 41: endowment of a tested thing
 
 #[derive(Clone, Debug, Default)]
@@ -23,6 +23,7 @@ pub struct Trial {
     pub mover: bool,
     pub catcher: bool,
     pub fitness: f64,
+    pub cause: usize,
 }
 
 pub fn random_recipe(d: &mut Draw, ch: &Chem, len: usize) -> Recipe {
@@ -103,6 +104,7 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
     w.books0 = w.books();
     let j0 = w.get(id).unwrap();
     let mass0 = w.things[j0].life.as_ref().unwrap().pr.mass;
+    let e0 = w.things[j0].life.as_ref().unwrap().e.min(w.things[j0].life.as_ref().unwrap().pr.ecap);
     let mut out = Trial { mass0, e0, ..Default::default() };
     let dbg = std::env::var("KDEBUG").is_ok();
     let snap = |w: &World, out: &mut Trial| -> bool {
@@ -133,16 +135,20 @@ pub fn trial(code: u64, s: &Settings, r: &Recipe, food: Option<[f64; NT]>, salt:
         w.step();
     }
     out.alive = snap(&w, &mut out);
+    if dbg {
+        println!("deaths {:?}", w.ys.deaths);
+    }
     out.fitness = out.light + out.food;
+    out.cause = (0..9).max_by_key(|&k| w.ys.deaths[k]).filter(|&k| w.ys.deaths[k] > 0).unwrap_or(99);
     out
 }
 
 pub fn workable_lf(t: &Trial) -> bool {
-    t.alive && t.catcher && !t.mover && (t.kids > 0 || t.mass1 >= 2.0 * t.mass0)
+    t.alive && t.catcher && !t.mover && t.kids > 0
 }
 
 pub fn workable_mover(t: &Trial) -> bool {
-    t.alive && t.mover && t.food > t.e0
+    t.alive && t.mover && t.food > t.e0 && t.kids > 0
 }
 
 pub struct Found {
@@ -253,11 +259,11 @@ pub fn search(code: u64, s: &Settings, random_budget: u64, verbose: bool) -> Fou
 }
 
 /// Single-part things grown by the game's own copying errors under selection.
-/// SPEC GAP 42: population 60, best 12 kept, 200 rounds at most.
+/// SPEC GAP 42: population 60, best 12 kept, 400 rounds at most.
 pub fn evolve(code: u64, s: &Settings, ch: &Chem, mover: bool, food: Option<[f64; NT]>, verbose: bool) -> (Option<Recipe>, u64) {
     let pop = 60;
     let keep = 12;
-    let rounds = 200;
+    let rounds = 400;
     let mut samples = 0u64;
     let mut popv: Vec<Recipe> = Vec::new();
     for k in 0..pop {
@@ -292,17 +298,21 @@ pub fn evolve(code: u64, s: &Settings, ch: &Chem, mover: bool, food: Option<[f64
             // SPEC GAP 42: selection on energy gathered (food for movers; light, food and growth
             // for light-feeders); being a mover / having catcher and staying alive break ties.
             let shaped = if mover {
-                t.food + 1e-3 * (t.mover as u8 as f64) + 1e-4 * (t.alive as u8 as f64)
+                (if t.mover { t.food + 1e-3 + 20.0 * t.kids as f64 } else { 0.0 }) + 1e-4 * (t.alive as u8 as f64)
             } else {
-                (t.light + t.food + 500.0 * (t.mass1 - t.mass0).max(0.0) + 10.0 * t.kids as f64) * (0.5 + 0.5 * t.alive as u8 as f64) + 1e-3 * (t.catcher as u8 as f64)
+                (t.light + t.food + 20.0 * t.kids as f64) * (0.5 + 0.5 * t.alive as u8 as f64) + 1e-3 * (t.catcher as u8 as f64)
             };
             scored.push((shaped, k, t));
         }
         scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then(a.1.cmp(&b.1)));
         if verbose && (round % 5 == 0 || round == rounds - 1) {
             let alive = scored.iter().filter(|x| x.2.alive).count();
+            let mut causes = [0usize; 10];
+            for x in scored.iter() {
+                causes[x.2.cause.min(9)] += 1;
+            }
             let b = &scored[0].2;
-            println!("    round {:2}: alive {:2}/{}  best: alive {} light {:.2} food {:.2} mass {:.5}->{:.5} kids {} mover {} catcher {}", round, alive, pop, b.alive, b.light, b.food, b.mass0, b.mass1, b.kids, b.mover, b.catcher);
+            println!("    round {:2}: alive {:2}/{}  best: alive {} light {:.2} food {:.2} mass {:.5}->{:.5} kids {} mover {} catcher {} causes {:?}", round, alive, pop, b.alive, b.light, b.food, b.mass0, b.mass1, b.kids, b.mover, b.catcher, causes);
         }
         let parents: Vec<Recipe> = scored.iter().take(keep).map(|x| popv[x.1].clone()).collect();
         let mut next: Vec<Recipe> = parents.clone();

@@ -164,6 +164,8 @@ impl World {
         }
         seen.sort_by(|a, b| b.sal.partial_cmp(&a.sal).unwrap().then(a.dist.partial_cmp(&b.dist).unwrap()));
         seen.truncate(8);
+        // SPEC GAP 43: there is no act for moving when nothing is sensed (no wandering); a creature
+        // that sees nothing can only go to a remembered place.
         // cells: own cell, and the nearest pond cell in sight (SPEC GAP 25)
         let own = self.f.idx(x, y);
         seen.push(Seen { tgt: Tgt::Cell(own), fb: self.cell_fb(own), dist: 0.0, sal: 0.0, living_like: false, sig: 0 });
@@ -285,6 +287,9 @@ impl World {
         }
     }
 
+    /// SPEC GAP 50: a meeting or a signal lasts one hour, a rest `rest_hours`, a move up to
+    /// `move_hours_max` or until arrival; only being hurt counts as a salient change that cuts an
+    /// act short.
     pub fn mind_hour(&mut self, i: usize, life: &mut Life) {
         if life.hurt_now {
             life.hurt_now = false;
@@ -734,6 +739,9 @@ impl World {
                 self.try_mate(i, life, j);
             }
         }
+        // SPEC GAP 48: step 6 (heat and reaction between what is now in contact) is not run for
+        // meetings; reactions run only in the field and by Run helpers inside a lined part.
+        // SPEC GAP 54: marks (compaction, loosening) are recorded but nothing reads them yet.
         // marks: digging loosens the ground
         if j.is_none() && act == A_STRIKE {
             let c = self.f.idx(x, y);
@@ -873,6 +881,7 @@ impl World {
                 if held.is_some() {
                     let carried = self.hooks.held_since.get(&self.things[held.unwrap()].id).map(|&(hx, hy)| ((hx - cx) * (hx - cx) + (hy - cy) * (hy - cy)).sqrt()).unwrap_or(0.0);
                     self.hooks.strike_open_with_held.push((self.tick, life.gen, carried));
+                    self.hooks.opener_ids.push(self.things[i].id);
                 }
                 self.things[j].parts[tk].damage = 0.0;
                 self.things[j].look_dirty = true;
@@ -1191,7 +1200,9 @@ impl World {
             life.dirty = true;
             harmed = dmg > 1e-4 * self.things[i].parts[k].thick.max(1e-9);
         }
-        // retention: liquid up to capacity, inclusions the parts want
+        // retention (SPEC GAP 8: an inclusion is kept from what was taken in and not taken up,
+        // never built from the pool; SPEC GAP 9: the body holds the world's liquid as a store,
+        // filled from intake up to a share of its weight, lost through the surface out of the liquid)
         if let Some(l) = self.ch.liquid {
             let room = (life.pr.wcap - life.water).max(0.0);
             let kept = amt[l].min(room);

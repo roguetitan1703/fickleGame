@@ -249,6 +249,13 @@ pub struct Hooks {
     pub joined_used: u64,
     pub strike_open_with_held: Vec<(u64, u32, f64)>, // tick, gen, carried distance
     pub held_since: HashMap<u64, (f64, f64)>,
+    pub track_dups: bool,
+    pub dup_origin: HashMap<u32, (u32, u64, u32)>, // new part mark -> (original mark, tick, generation)
+    pub gen_stats: Vec<[f64; 8]>,
+    pub keep_gen_stats: bool,
+    pub parents: HashMap<u64, u64>,
+    pub keep_parents: bool,
+    pub opener_ids: Vec<u64>,
 }
 
 #[derive(Clone, Debug)]
@@ -515,6 +522,8 @@ impl World {
                 tis[t] += p.tissue[t];
             }
             let cross = p.wid * p.thick;
+            // SPEC GAP 53: breaking strength (frame share x cross-section x hardness) has no reader in
+            // section 5, which breaks parts by depth against thickness; it is not computed.
             pp.push = sh(T_MOVER) * cross * s.push_per_m2;
             pp.grip = pp.push * p.joint;
             pp.hard = p.hardness(ch);
@@ -562,6 +571,8 @@ impl World {
         pr.mover_kg = tis[T_MOVER];
         pr.soundmaker = tis[T_SOUNDMAKER];
         pr.cover_th = if cover_w > 0.0 { cover_th_sum / cover_w } else { 0.0 };
+        // SPEC GAP 51: free energy is one number per body, held up to store tissue x store_density
+        // + weight x store_base; tissue holds the energy spent building it (eaten back by take-up).
         pr.ecap = tis[T_STORE] * s.store_density + pr.mass * s.store_base;
         pr.wcap = match ch.liquid {
             Some(l) => s.water_cap * pr.mass / ch.comp[l].kg_per_mol,
@@ -976,7 +987,8 @@ impl World {
                 }
             }
         }
-        // body warmth (implicit step)
+        // body warmth (implicit step). SPEC GAP 52: resting and working costs become body heat; heat
+        // leaves by 2.2's formula; cold and hot needs are the gap from the world's usual warmth.
         let theta = Field::warmth(&self.ch, &s, self.tick);
         let cap = (life.pr.mass * s.heat_cap * 1000.0).max(1e-9); // J per unit
         let medium = if in_liquid { s.liquid_heat } else { 1.0 };
@@ -1121,6 +1133,7 @@ impl World {
         if give <= 0.0 {
             return;
         }
+        // SPEC GAP 49: the dish holds about 2000 living things; a birth beyond that fails.
         if self.living + n > self.s.max_living as usize {
             self.ys.births_failed_full += n as u64;
             return;
@@ -1154,7 +1167,16 @@ impl World {
                 }
                 None => (*parent_r).clone(),
             };
-            let (r, errs) = copy_with_errors(&base, &mut d, &self.ch, &self.s);
+            let (r, errs, dups) = copy_with_dups(&base, &mut d, &self.ch, &self.s);
+            if self.hooks.track_dups {
+                for (nm, om) in dups {
+                    if let Some(Ins::Part { .. }) = base.iter().find(|g| g.mark == om).map(|g| &g.ins) {
+                        let root = self.hooks.dup_origin.get(&om).map(|x| x.0).unwrap_or(om);
+                        let _ = root;
+                        self.hooks.dup_origin.insert(nm, (om, self.tick, life.gen + 1));
+                    }
+                }
+            }
             let crid = if errs == 0 && mate_rid.is_none() { rid } else { self.add_recipe(r) };
             for e in 0..self.ch.ne {
                 life.pool[e] -= mol_each * self.ch.living[e] as f64;
@@ -1163,6 +1185,9 @@ impl World {
             let x = (px + d.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
             let y = (py + d.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
             let id = self.newborn(crid, x, y, b.young_kg, give / n as f64, wshare, life.gen + 1, pid, life.lineage);
+            if self.hooks.keep_parents {
+                self.hooks.parents.insert(id, pid);
+            }
             if b.feed_h > 0.0 {
                 life.young.push((id, self.tick + b.feed_h as u64));
             }
@@ -1239,6 +1264,27 @@ impl World {
         self.things[i].look_dirty = true;
         self.ys.deaths[cause] += 1;
         self.use_recipe(life.rid, -1);
+        if self.hooks.keep_gen_stats {
+            let g = life.gen as usize;
+            if self.hooks.gen_stats.len() <= g {
+                self.hooks.gen_stats.resize(g + 1, [0.0; 8]);
+            }
+            let days = life.age.max(24.0) / 24.0;
+            let rate = life.gained / days;
+            let np = life.pr.parts.iter().filter(|p| p.present).count() as f64;
+            let row = &mut self.hooks.gen_stats[g];
+            if is_mover(&life.pr) {
+                row[2] += 1.0;
+                row[3] += rate;
+                row[6] += np;
+                row[7] += life.pr.mass;
+            } else if life.pr.catcher_area > 0.0 {
+                row[0] += 1.0;
+                row[1] += rate;
+                row[4] += np;
+                row[5] += life.pr.mass;
+            }
+        }
         if self.hooks.keep_dead {
             let pr = &life.pr;
             let tk: f64 = self.things[i].parts.iter().map(|p| p.tissue_kg()).sum();
