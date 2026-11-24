@@ -1,6 +1,6 @@
 # Fickle: notes for Claude
 
-Read `docs/DESIGN.md`, `docs/ENGINE.md`, `docs/LIFE.md` and `docs/VERTICALS.md` before changing anything. It holds the laws, layers, stages and the bars each
+Read `docs/DESIGN.md`, `docs/ENGINE.md`, `docs/LIFE.md`, `docs/VERTICALS.md` and `docs/WANTS.md` before changing anything. It holds the laws, layers, stages and the bars each
 stage must clear. Update it in the same commit when the design changes.
 
 ## How the owner wants work split (said 23 Nov 2026)
