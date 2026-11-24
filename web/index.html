@@ -532,7 +532,7 @@ const WROWS=[],WBY={};
     const r={n:t.name,i:t.i,unit:t.unit,def:t.def,min:t.min,max:t.max,birth:t.birth,say,group:g,name:NAMES[t.name]||t.name,int:/^period_/.test(t.name)};
     r.main=(MAIN[g]||[]).includes(t.name);WROWS.push(r);WBY[r.n]=r;
   });
-  const ms={n:'map_size',i:null,unit:'cells across',def:128,min:96,max:384,step:32,birth:true,group:'Land',name:'Map size',main:true,
+  const ms={n:'map_size',i:null,unit:'cells across',def:(innerWidth<520?96:128),min:96,max:384,step:32,birth:true,group:'Land',name:'Map size',main:true,
     say:'How many cells wide the map is. A bigger map holds more separate histories and takes longer to make and to run.'};
   WROWS.unshift(ms);WBY.map_size=ms;
 })();
@@ -840,9 +840,9 @@ function groundRow(J,gy){
     if(!any)continue;const t=tileFor('scorch',J.L,0,R0.ash,0);if(t)smooth(J,t,gx,gy,J.char,false,J.bandM)}
   // Puddles, at 32 px a cell and closer, only where a thin sheet of water lies: up to 3 small blobs
   // of 2 to 5 pixels a cell, placed by a fixed hash of the place.
-  if(J.puddles){const body=PX[R0.shallow[1]],hi=PX[R0.shallow[2]];
+  if(J.puddles){const body=PX[R0.shallow[0]],hi=body;
     for(let gx=x0;gx<x1;gx++){const c=at(J,gx,gy);if(!J.pud[c])continue;
-      const wat=J.F[c*NF+8],cnt=Math.min(3,1+Math.floor(clamp((wat-PUDDLE_MIN)/(WATER_SHOW-PUDDLE_MIN),0,1)*2.99)),bx=(gx-x0)*A;
+      const wat=J.F[c*NF+8],cnt=(wat-PUDDLE_MIN)/(WATER_SHOW-PUDDLE_MIN)>0.5?1:0,bx=(gx-x0)*A;
       for(let j=0;j<cnt;j++){const sh=BLOBS[h2(gx,gy,410+j)%BLOBS.length],px=bx+2+Math.floor(hf(gx,gy,420+j)*(A-5)),py=by+2+Math.floor(hf(gx,gy,430+j)*(A-5));
         sh.forEach((o,k)=>{const XX=px+o[0],YY=py+o[1];if(XX<0||XX>=BW||YY<0||YY>=BH)return;const i=YY*BW+XX;if(lay[i]!==0||(sf[i]&15)>=8)return;buf[i]=k?body:hi})}}}
 }
