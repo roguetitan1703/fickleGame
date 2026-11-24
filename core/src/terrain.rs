@@ -4,19 +4,22 @@
 //! resolution samples the same land. No dependencies, no platform randomness, no sin/exp.
 //!
 //! Fields (all smooth value-noise fbm, each seen through its own domain warp):
-//!   continent (~500 km) decides ocean, shelf, coast, lowland, interior;
+//!   continent: two scales (about 700 km and 250 km) against a FIXED sea threshold, so worlds vary
+//!     by seed from one big land to an archipelago;
 //!   erosion (~250 km): high is worn flat, low is mountainous;
-//!   ridges (~90 km): folded noise, crests form connected chains;
-//!   weird (~180 km): where high, plateaus;
-//!   detail (12 km and 3 km): small relief, scaled by how rough the country is.
-//! Valleys use a separate noise folded the same way (the lowest lines of the *ridge* noise are
-//! isolated blobs, not lines, so they cannot be river corridors; a second folded noise gives lines).
+//!   belt (~400 km): a folded noise whose crest lines are long curving mountain belts, strongest a
+//!     little inland of the coast; inside a belt the relief is a ridged multifractal (60 km down to
+//!     4 km, each octave weighted by the one before, so detail gathers on high ground);
+//!   foothills: the belt mask falls off over tens of km to rolling hills, then plains;
+//!   weird (~180 km): where high, flat-topped table-lands with steep edges;
+//!   islands: groups and arcs on the shallow shelf, only inside a low-frequency "island zone".
+//! No painted valley lines: rivers are for the simulation's water to cut later.
 
 pub const WORLD_W_M: f64 = 1_024_000.0;
 pub const WORLD_H_M: f64 = 640_000.0;
 
 // ---------------------------------------------------------------------------------------------
-// Curve tables. These are meant to be tuned. Each is (input, output), piecewise linear.
+// Curve tables and constants. These are meant to be tuned. Tables are (input, output), piecewise linear.
 // ---------------------------------------------------------------------------------------------
 
 /// Base height (m) by `u`, the continent value measured from the coast (0 = coast, negative = sea).
@@ -54,43 +57,39 @@ const BASE_GENTLE: &[(f64, f64)] = &[
     (0.60, 550.0),
 ];
 /// Relief amplitude as a share of the mountain height, by erosion. High erosion is a true plain.
-const ERODE_RELIEF: &[(f64, f64)] = &[(0.0, 1.0), (0.3, 0.8), (0.48, 0.32), (0.62, 0.06), (0.72, 0.016), (1.0, 0.012)];
-/// Peak profile by folded ridge value r (1 at the crest). Flat in the lower half, sharp near the crest.
-const PEAKS_SOFT: &[(f64, f64)] = &[(0.0, 0.0), (0.5, 0.0), (0.65, 0.1), (0.8, 0.3), (0.92, 0.62), (0.98, 0.9), (1.0, 1.0)];
-const PEAKS_SHARP: &[(f64, f64)] = &[(0.0, 0.0), (0.55, 0.0), (0.75, 0.08), (0.88, 0.3), (0.96, 0.7), (1.0, 1.0)];
-/// Tread height of plateau terraces, and the share of each tread's run that is the riser.
+const ERODE_RELIEF: &[(f64, f64)] = &[(0.0, 1.0), (0.5, 0.9), (0.65, 0.55), (0.8, 0.15), (1.0, 0.02)];
+/// How much of the belt strength survives, by `u` (distance inland of the coast in continent units):
+/// zero at sea, full a little inland, lower deep in the interior.
+const BELT_MARGIN: &[(f64, f64)] = &[(0.0, 0.0), (0.03, 0.5), (0.10, 1.0), (0.22, 1.0), (0.40, 0.55), (0.60, 0.45)];
+/// Tread height of the table-lands: their tops are quantised to this, so they are flat.
 const TREAD_M: f64 = 180.0;
-const RISER_SHARE: f64 = 0.12;
-/// How far a plateau stands above the land around it at the middle of the weird field's high.
-const PLATEAU_RISE_M: f64 = 1000.0;
-/// Share of the world that is sea as a function of the sea_share control:
-/// SEA_BASE + SEA_GAIN * sea_share (0.5 gives 57%). The coast level is found per seed as that
-/// quantile of the continent field on a coarse fixed grid, so every seed has about the same
-/// amount of sea (still a pure function of seed and shape; the level is cached per thread).
-const SEA_BASE: f64 = 0.12;
-const SEA_GAIN: f64 = 0.90;
+/// Fixed sea threshold on the continent field at sea_share 0.5 (calibrated over 200 seeds so the
+/// mean land share is 40-45%); the sea_share control moves it one-for-one.
+const COAST0: f64 = 0.36;
+/// Foothill relief at most this many metres.
+const FOOTHILL_M: f64 = 280.0;
 
 #[derive(Clone, Debug)]
 pub struct Shape {
-    /// How much of the world is sea: more sea at higher values (moves the coast level).
+    /// How much of the world is sea: more sea at higher values (moves the fixed sea threshold on the continent field).
     pub sea_share: f64,
-    /// Size of continental features, from small (180 km) to large (820 km).
+    /// Size of the big continental features, from about 300 km to 1100 km.
     pub continent_size: f64,
-    /// From one supercontinent (0) to many islands (1): raises the frequency and drops a central bulge.
+    /// From a few big lands (0) to many islands (1): raises the weight and frequency of the 250 km scale and cuts sea channels.
     pub fragmentation: f64,
     /// Peak relief of the mountains (0.5 is about 2500 m); the only control that scales height.
     pub mountain_height: f64,
-    /// How much of the land is mountainous: biases the erosion field.
+    /// How much of the land is mountainous: widens the mountain belts and biases the erosion field.
     pub mountain_share: f64,
-    /// Roughness: blends the peak curve toward sharper crests and scales the small detail.
+    /// Roughness: sharpens the ridges of the multifractal and scales plains detail.
     pub ruggedness: f64,
-    /// How wide and how low the river corridors cut.
+    /// How deeply side valleys cut between spurs: how strongly each octave of relief is weighted by the one before.
     pub valley_depth: f64,
     /// How much of the land is plateau: lowers the threshold on the weird field.
     pub plateau_share: f64,
     /// Warp amplitude and fine-octave weight at the coast, so coastlines are more or less ragged.
     pub coast_raggedness: f64,
-    /// Small islands on the shelf: lowers the threshold of the island noise.
+    /// Island groups and arcs on the shallow shelf: lowers the island threshold (islands only appear where the island-zone noise is high).
     pub island_scatter: f64,
 }
 
@@ -114,20 +113,20 @@ impl Default for Shape {
 /// The intermediate fields at a point, for debugging and for the material rule.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Fields {
-    /// Continent value 0..1 after the edge falloff is NOT applied (raw), and `u` the distance from the coast.
+    /// Continent value 0..1 (before the sea threshold, falloff and channels), and `u`, the distance from the coast.
     pub continent: f32,
     pub u: f32,
     /// Erosion after the mountain_share bias (0 mountainous, 1 worn flat).
     pub erosion: f32,
-    /// Folded ridge value (1 at a crest).
+    /// Mountain belt strength 0..1 (belt mask x margin x erosion), and the ridged multifractal 0..1.
+    pub belt: f32,
     pub ridges: f32,
     pub weird: f32,
     pub detail_m: f32,
-    /// 1 on a valley floor, 0 outside the valley.
-    pub valley: f32,
     pub base_m: f32,
     pub relief_m: f32,
-    /// Plateau weight 0..1; riser is 1 on a terrace riser.
+    pub foothill_m: f32,
+    /// Table-land weight 0..1; riser is 1 on a table-land edge.
     pub plateau: f32,
     pub riser: f32,
     pub sand_noise: f32,
@@ -225,176 +224,194 @@ fn field_seed(seed: u64, salt: u64) -> u64 {
 // The generator
 // ---------------------------------------------------------------------------------------------
 
-/// The continent field with its edge falloff. Returns ((raw continent, continent + bulge - falloff), px, py).
-fn continent_total(seed: u64, s: &Shape, x: f64, y: f64) -> ((f64, f64), f64, f64) {
+struct Cont {
+    c: f64,
+    a_big: f64,
+    total: f64,
+    e: f64,
+}
+
+fn continent_total(seed: u64, s: &Shape, x: f64, y: f64) -> Cont {
     let fr = s.fragmentation;
     let rag = s.coast_raggedness;
-    let (px, py) = warp(seed, 1, x, y, 320e3, 60e3);
-    let (qx, qy) = warp(seed, 7, px, py, 40e3, 1e3 + 8e3 * rag);
-    let fmul = if fr < 0.5 { 0.35 + 1.3 * fr } else { 1.0 + 8.0 * (fr - 0.5) };
-    let lam = (100e3 + 800e3 * s.continent_size) / fmul;
-    let cn = fbm(qx / lam, qy / lam, field_seed(seed, 1), 7, 0.42 + 0.1 * fr, 4, 0.4 + 1.2 * rag);
-    let c = stretch(cn, 2.2);
-    // fragmentation also cuts sea channels along the crest lines of another noise, which is what
-    // actually splits land into separate islands (percolation keeps a smooth field joined)
+    let (px, py) = warp(seed, 1, x, y, 320e3, 30e3);
+    // a second, weaker warp at about 90 km gives bays and headlands instead of long combed strokes
+    let (hx, hy) = warp(seed, 21, px, py, 90e3, 12e3);
+    let (qx, qy) = warp(seed, 7, hx, hy, 40e3, 2e3 + 12e3 * rag);
+    let lam1 = 300e3 + 800e3 * s.continent_size;
+    let fmul = if fr < 0.5 { 0.3 + 1.4 * fr } else { 1.0 + 4.0 * (fr - 0.5) };
+    let lam2 = 250e3 * (0.7 + 0.6 * s.continent_size) / fmul;
+    let a = fbm(qx / lam1, qy / lam1, field_seed(seed, 1), 2, 0.5, 9, 1.0);
+    let b = fbm(qx / lam2, qy / lam2, field_seed(seed, 2), 6, 0.5, 3, 0.8 + 2.4 * rag);
+    let wb = 0.1 + 1.0 * fr;
+    let c = stretch((0.3 * a + wb * b) / (0.3 + wb), 2.2);
+    let a_big = stretch(a, 2.4);
+    // fragmentation also cuts sea channels along crest lines of another noise
     let chn = stretch(fbm(qx / (300e3 / fmul) + 31.0, qy / (300e3 / fmul), field_seed(seed, 13), 3, 0.5, 9, 1.0), 2.2);
-    let chan = smoothstep(0.7, 0.95, 1.0 - (2.0 * chn - 1.0).abs()) * 0.6 * ((fr - 0.45) / 0.55).max(0.0);
-    let rx = (x / WORLD_W_M - 0.5) * 2.0;
-    let ry = (y / WORLD_H_M - 0.5) * 2.0;
-    let bulge = (1.0 - fr) * (1.0 - fr) * (1.0 - fr) * 1.5 * (1.0 - (rx * rx + ry * ry) * 0.5);
-    // distance to the edge, scaled by a wandering factor (zero stays zero) so the falloff
-    // contour does not run along the edge as a straight line
-    let wob = stretch(fbm(px / 35e3, py / 35e3, field_seed(seed, 11), 3, 0.5, 9, 1.0), 2.2);
-    // The falloff follows the warped position (so its contour bends with the land), scaled by a
-    // wander; the warp fades out at the very edge of the world so the edge itself is always sea.
-    let tx = x.min(WORLD_W_M - x) / (0.08 * WORLD_W_M);
-    let ty = y.min(WORLD_H_M - y) / (0.08 * WORLD_H_M);
-    let fade = smoothstep(0.0, 0.6, tx.min(ty)); // the warp fades to nothing at the very edge
-    let (ex, ey) = (
-        (x + (px - x) * fade).min(WORLD_W_M - (x + (px - x) * fade)) / (0.08 * WORLD_W_M),
-        (y + (py - y) * fade).min(WORLD_H_M - (y + (py - y) * fade)) / (0.08 * WORLD_H_M),
-    );
-    let e = smoothstep(0.0, 1.0, (ex.min(ey) * (0.3 + 1.4 * wob)).clamp(0.0, 1.0));
-    let pen = 1.2 * (1.0 - e) * (1.0 - e);
-    // fine noise on the falloff, strong where the falloff is steep, so that coast does not run straight
-    let fine = stretch(fbm(px / 12e3, py / 12e3, field_seed(seed, 12), 3, 0.55, 9, 1.0), 2.2) - 0.5;
-    let rough = fine * (0.02 + 0.08 * rag + 4.0 * (pen / 1.2).min(0.5));
-    ((c, c + bulge - pen + rough - chan), px, py)
+    let chan = smoothstep(0.7, 0.95, 1.0 - (2.0 * chn - 1.0).abs()) * 0.6 * ((fr - 0.3) / 0.7).max(0.0);
+    // Edge: a gentle bias from 20% of the world in, then a strong push to deep sea inside 12%, so land
+    // visibly ends before the frame. The distance is measured at the warped position (the warp fades
+    // out at the very edge) and scaled by a wandering noise, so the contour bends.
+    let dist = |xx: f64, yy: f64, f: f64| (xx.min(WORLD_W_M - xx) / (f * WORLD_W_M)).min(yy.min(WORLD_H_M - yy) / (f * WORLD_H_M));
+    let t_true = dist(x, y, 0.12);
+    let fade = smoothstep(0.25, 0.9, t_true);
+    let (ex0, ey0) = warp(seed, 41, x, y, 120e3, 35e3); // its own warp, so the falloff contour bends a lot
+    let (wx, wy) = (x + (ex0 - x) * fade, y + (ey0 - y) * fade);
+    let tw = dist(wx, wy, 0.12);
+    let wob = stretch(fbm(px / 40e3, py / 40e3, field_seed(seed, 11), 3, 0.5, 9, 1.0), 2.2);
+    let e = smoothstep(0.0, 1.0, (tw * (0.7 + 0.3 * wob)).clamp(0.0, 1.0));
+    let pen = 3.0 * (1.0 - e) * (1.0 - e);
+    let bias = 0.3 * (1.0 - smoothstep(0.0, 1.0, dist(wx, wy, 0.2).clamp(0.0, 1.0)));
+    let fine = stretch(fbm(px / 14e3, py / 14e3, field_seed(seed, 12), 3, 0.55, 9, 1.0), 2.2) - 0.5;
+    let rough = fine * 4.0 * e * (1.0 - e);
+    let guard = 3.0 * (1.0 - smoothstep(0.0, 0.5, t_true));
+    // deep water ramps up over a wider, wandering band so there is no rectangle of shelf inside the frame
+    let e_deep = smoothstep(0.0, 1.0, (tw * (0.7 + 0.3 * wob) / 1.8).clamp(0.0, 1.0));
+    Cont { c, a_big, total: c - chan - pen - bias - guard + rough, e: e_deep }
 }
 
-thread_local! {
-    static COAST: std::cell::RefCell<Option<([u64; 5], f64)>> = const { std::cell::RefCell::new(None) };
-}
-
-/// The continent value at which the coast lies, so that SEA_BASE + SEA_GAIN*sea_share of the
-/// world is below it.
-fn coast_level(seed: u64, s: &Shape) -> f64 {
-    let key = [seed, s.sea_share.to_bits(), s.continent_size.to_bits() ^ s.fragmentation.to_bits().rotate_left(17), s.coast_raggedness.to_bits(), 0];
-    if let Some(v) = COAST.with(|c| c.borrow().as_ref().filter(|(k, _)| *k == key).map(|(_, v)| *v)) {
-        return v;
+/// Ridge sharpness: (1-|2n-1|) raised to 1.5 (smooth) through 2.5 (default) to 3.5 (rugged) (integer powers and sqrt only).
+fn sharpen(r: f64, rug: f64) -> f64 {
+    let q = r.sqrt();
+    if rug < 0.5 {
+        lerp(r * q, r * r * q, rug * 2.0) // exponent 1.5 to 2.5
+    } else {
+        lerp(r * r * q, r * r * r * q, (rug - 0.5) * 2.0) // 2.5 to 3.5
     }
-    const NX: usize = 64;
-    const NY: usize = 40;
-    let mut v = Vec::with_capacity(NX * NY);
-    for j in 0..NY {
-        for i in 0..NX {
-            let x = (i as f64 + 0.5) / NX as f64 * WORLD_W_M;
-            let y = (j as f64 + 0.5) / NY as f64 * WORLD_H_M;
-            v.push(continent_total(seed, s, x, y).0 .1);
-        }
-    }
-    v.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    let q = (SEA_BASE + SEA_GAIN * s.sea_share).clamp(0.0, 1.0);
-    let level = v[((v.len() - 1) as f64 * q) as usize];
-    COAST.with(|c| *c.borrow_mut() = Some((key, level)));
-    level
 }
 
 fn eval(seed: u64, s: &Shape, x: f64, y: f64, want_mat: bool) -> Fields {
     let rug = s.ruggedness;
 
-    // 1. continent
-    let (total, _, _) = continent_total(seed, s, x, y);
-    let c = total.0;
-    let u = total.1 - coast_level(seed, s);
+    // 1. continent against a fixed threshold
+    let cont = continent_total(seed, s, x, y);
+    let coast = COAST0 + (s.sea_share - 0.5);
+    let u = cont.total - coast;
 
     // 2. erosion
-    let (wx, wy) = warp(seed, 2, x, y, 320e3, 60e3);
+    let (wx, wy) = warp(seed, 2, x, y, 320e3, 30e3);
     let en = stretch(fbm(wx / 250e3, wy / 250e3, field_seed(seed, 2), 4, 0.5, 9, 1.0), 2.2);
-    let ee = (en - (s.mountain_share - 0.5) * 0.8).clamp(0.0, 1.0);
+    let ee = (en - (s.mountain_share - 0.5) * 0.5).clamp(0.0, 1.0);
 
-    // base height, the coast steep where erosion is low
+    // base height; steep coast where erosion is low. Deep sea only where the big-scale field is low
+    // too, so a hollow inside a continent is a shallow sea, not a 3 km hole.
     let g = smoothstep(0.35, 0.65, ee);
-    let base = lerp(curve(BASE_STEEP, u), curve(BASE_GENTLE, u), g);
-
-    // relief
-    let ramp = smoothstep(0.0, 0.1, u) * (0.6 + 0.4 * smoothstep(0.05, 0.4, u));
-    let rel = 5000.0 * s.mountain_height * curve(ERODE_RELIEF, ee) * ramp;
-
-    // 3. ridges
-    let (vx, vy) = warp(seed, 3, x, y, 320e3, 60e3);
-    let rn = stretch(fbm(vx / 90e3, vy / 90e3, field_seed(seed, 3), 3, 0.5, 9, 1.0), 2.2);
-    let r = 1.0 - (2.0 * rn - 1.0).abs();
-    let peak = lerp(curve(PEAKS_SOFT, r), curve(PEAKS_SHARP, r), rug);
-    let mut h = base + rel * peak;
-
-    // valleys, from a second folded noise (lines, not blobs)
-    let (ux, uy) = warp(seed, 6, x, y, 320e3, 60e3);
-    let nv = stretch(fbm(ux / 110e3, uy / 110e3, field_seed(seed, 6), 3, 0.5, 9, 1.0), 2.2);
-    let d = (2.0 * nv - 1.0).abs();
-    let ds = 1.0 - (base / 500.0).clamp(0.0, 1.0); // downstream-ness: low base means downstream
-    let wv = (0.08 + 0.30 * ds) * (0.4 + 1.2 * s.valley_depth);
-    let t = (d / wv).min(1.0);
-    let prof = lerp(t, t * t * (3.0 - 2.0 * t), ds); // V upstream, U downstream
-    let on_land = smoothstep(0.0, 0.02, u);
-    let vw = (1.0 - prof) * on_land;
-    // Floor: a little above base upstream (shallow valley depth), cut below base downstream.
-    let floor = (base + 40.0 * (1.0 - s.valley_depth) * (1.0 - ds) - 40.0 * s.valley_depth * ds).max(2.0);
-    if h > floor {
-        h = floor + (h - floor) * (1.0 - vw);
+    let mut base = lerp(curve(BASE_STEEP, u), curve(BASE_GENTLE, u), g);
+    if u < 0.0 {
+        let deep = (1.0 - smoothstep(coast - 0.30, coast - 0.10, cont.a_big)).max(1.0 - cont.e);
+        // a sea inside a continent deepens gradually with distance from the coast; open ocean may be deep
+        let nm = stretch(fbm(wx / 60e3, wy / 60e3, field_seed(seed, 32), 2, 0.5, 9, 1.0), 2.2);
+        // banks and troughs on the shelf (kept under the surface)
+        let shallow = ((-120.0 + 1500.0 * u).max(-1200.0) + 90.0 * (nm - 0.5) * 2.0 * (1.0 - deep)).min(-8.0);
+        base = base.max(lerp(shallow, -3000.0, deep));
     }
+    let ramp = smoothstep(0.0, 0.08, u);
 
-    // detail, scaled by how rough the country is
-    let (dx, dy) = warp(seed, 5, x, y, 100e3, 60e3);
-    let (ax, ay) = (0.8 * dx + 0.6 * dy, -0.6 * dx + 0.8 * dy);
-    let rugf = 0.4 + 1.4 * rug;
-    let a1 = 3.0 + 0.09 * rel * rugf;
-    let a2 = 1.0 + 0.03 * rel * rugf;
+    // 3. mountain belts
+    let (bx, by) = warp(seed, 3, x, y, 320e3, 30e3);
+    // belts: elongated zones (3 to 5 times longer than wide), found by sampling a noise in coordinates
+    // aligned to a slowly turning per-world direction, then thresholded softly (no folded ribbons)
+    let hd = mix64(seed ^ 0xBE17);
+    let (v0x, v0y) = (((hd >> 11) as f64 / 9_007_199_254_740_992.0) - 0.5, ((mix64(hd) >> 11) as f64 / 9_007_199_254_740_992.0) - 0.5);
+    let dn1 = fbm(bx / 600e3, by / 600e3, field_seed(seed, 30), 2, 0.5, 9, 1.0) - 0.5;
+    let dn2 = fbm(bx / 600e3 + 7.0, by / 600e3, field_seed(seed, 31), 2, 0.5, 9, 1.0) - 0.5;
+    let (dvx, dvy) = (v0x + 1.4 * dn1, v0y + 1.4 * dn2);
+    let dl = (dvx * dvx + dvy * dvy).sqrt().max(1e-6);
+    let (vx0, vy0) = (dvx / dl, dvy / dl);
+    let (ul, wl) = (bx * vx0 + by * vy0, -bx * vy0 + by * vx0);
+    let nz = (vnoise(ul / 1100e3, wl / 260e3, field_seed(seed, 3)) + 0.5 * vnoise(ul / 550e3 + 9.0, wl / 130e3, field_seed(seed, 33))) / 1.5;
+    let nb = stretch(nz, 2.6);
+    let thr_b = 0.6 - 0.4 * (s.mountain_share - 0.5);
+    let mask = smoothstep(thr_b, thr_b + 0.2, nb);
+    let foot = smoothstep(thr_b - 0.25, thr_b, nb);
+    let belt = mask * curve(BELT_MARGIN, u) * (0.3 + 0.7 * curve(ERODE_RELIEF, ee));
+    let rel = 7200.0 * s.mountain_height * belt;
+
+    // ridged multifractal inside the belt: 60 km down to 4 km, each octave weighted by the last
+    let kw = 0.3 + 0.7 * s.valley_depth;
+    // (warped again a little so the first octave does not show the lattice's boxes)
+    let (rx0, ry0) = warp(seed, 17, bx + 77e3, by - 31e3, 120e3, 25e3);
+    let (mut mx, mut my) = ((0.8 * rx0 + 0.6 * ry0) / 60e3, (-0.6 * rx0 + 0.8 * ry0) / 60e3);
+    let (mut amp, mut prev, mut total) = (1.0, 1.0, 0.0);
+    for o in 0..5u64 {
+        let n = stretch(vnoise(mx, my, field_seed(seed, 20 + o)), 2.4);
+        let r = sharpen(1.0 - (2.0 * n - 1.0).abs(), rug);
+        let w = if o == 0 { 1.0 } else { 1.0 - kw + kw * prev };
+        total += amp * w * r;
+        prev = r;
+        amp *= 0.4 + 0.3 * rug; // a little over half at default ruggedness (0.55); rougher keeps more of the fine octaves
+        let (nx, ny) = (0.8 * mx + 0.6 * my, -0.6 * mx + 0.8 * my);
+        mx = nx * 2.0;
+        my = ny * 2.0;
+    }
+    let rr = (total / 0.9).min(1.3);
+    let mut h = base + rel * (0.4 + 0.6 * rr);
+
+    // foothills and plains detail
+    let hn = stretch(fbm(bx / 30e3, by / 30e3, field_seed(seed, 4), 3, 0.5, 9, 1.0), 2.2);
+    let foothill = FOOTHILL_M * foot * (1.0 - ee) * (0.3 + 0.7 * hn) * ramp;
+    let (ax, ay) = (0.8 * bx + 0.6 * by, -0.6 * bx + 0.8 * by);
     let dn1 = vnoise(ax / 12e3, ay / 12e3, field_seed(seed, 5)) - 0.5;
     let dn2 = vnoise(ay / 3e3, ax / 3e3, field_seed(seed, 55)) - 0.5;
-    let det = (dn1 * 2.0 * a1 + dn2 * 2.0 * a2) * smoothstep(0.0, 0.05, u);
-    h += det;
+    let det = (dn1 * 6.0 + dn2 * 2.0) * smoothstep(0.0, 0.05, u);
+    h += foothill + det;
 
-    // 4. plateaus
-    let wn = stretch(fbm(vx / 180e3 + 17.0, vy / 180e3, field_seed(seed, 4), 3, 0.5, 9, 1.0), 2.2);
-    let thr = 0.8 - 0.4 * s.plateau_share;
-    let tent = 1.0 - ((ee - 0.5).abs() / 0.4).min(1.0);
-    let wp = smoothstep(thr, thr + 0.1, wn) * smoothstep(0.0, 0.5, tent) * smoothstep(40.0, 120.0, base);
+    // 4. table-lands: flat tops (quantised to whole treads), steep edges
+    let (vx, vy) = warp(seed, 6, x, y, 320e3, 30e3);
+    let wn = stretch(fbm(vx / 180e3 + 17.0, vy / 180e3, field_seed(seed, 6), 3, 0.5, 9, 1.0), 2.2);
+    let thr = 0.9 - 0.4 * s.plateau_share;
+    let edge = smoothstep(thr, thr + 0.004, wn);
+    let tent = 1.0 - ((ee - 0.55).abs() / 0.35).min(1.0);
+    let gate = smoothstep(0.0, 0.5, tent) * smoothstep(40.0, 120.0, base) * (1.0 - smoothstep(0.05, 0.3, belt));
+    let wp = edge * gate;
     let mut riser = 0.0;
-    if wp > 0.0 && h > 0.0 {
-        // the plateau stands up out of the country around it: lift grows toward the middle of the
-        // weird field's high, so the terracing has height to work on
-        let lift = PLATEAU_RISE_M * (0.3 + s.mountain_height) * smoothstep(thr, 1.0, wn);
-        let uu = (h + lift) / TREAD_M;
-        let f = uu - uu.floor();
-        let st = smoothstep(1.0 - RISER_SHARE, 1.0, f);
-        let terraced = (uu.floor() + st) * TREAD_M;
-        h = lerp(h, terraced, wp);
-        if wp > 0.5 && f > 1.0 - RISER_SHARE {
+    if wp > 0.0 {
+        let lift = 160.0 + 240.0 * stretch(fbm(vx / 120e3, vy / 120e3, field_seed(seed, 16), 2, 0.5, 9, 1.0), 2.2);
+        let top = ((base + lift) / TREAD_M).ceil() * TREAD_M;
+        h = lerp(h, top, wp);
+        if wp > 0.03 && wp < 0.97 {
             riser = 1.0;
         }
     }
 
-    // islands on the shelf
+    // 5. island groups and arcs on the shallow shelf, only inside the island zone
     let sw = smoothstep(-0.14, -0.10, u) * (1.0 - smoothstep(-0.02, -0.005, u));
-    if sw > 0.3 {
-        let (ix, iy) = warp(seed, 8, x, y, 60e3, 15e3);
-        let ni = stretch(fbm(ix / 18e3, iy / 18e3, field_seed(seed, 8), 2, 0.5, 9, 1.0), 2.2);
-        let k = ((ni - (0.97 - 0.4 * s.island_scatter)) / 0.25).clamp(0.0, 1.0);
-        let iamp = 40.0 + 260.0 * s.mountain_height;
-        if k > 0.0 {
-            let isl = -20.0 + (iamp + 20.0) * k;
-            h = lerp(h, h.max(isl), smoothstep(0.3, 0.7, sw));
+    if sw > 0.3 && base > -500.0 {
+        let (ix, iy) = warp(seed, 8, x, y, 320e3, 30e3);
+        let zone = stretch(fbm(ix / 250e3, iy / 250e3, field_seed(seed, 8), 2, 0.5, 9, 1.0), 2.2);
+        let zg = smoothstep(0.3, 0.5, zone);
+        if zg > 0.0 {
+            let nm = stretch(fbm(ix / 30e3, iy / 30e3, field_seed(seed, 14), 2, 0.5, 9, 1.0), 2.2);
+            let na = stretch(fbm(iy / 90e3, ix / 90e3, field_seed(seed, 15), 2, 0.5, 9, 1.0), 2.2);
+            let m = 0.55 * nm + 0.45 * (1.0 - (2.0 * na - 1.0).abs());
+            let k = ((m - (0.9 - 0.55 * s.island_scatter)) / 0.2).clamp(0.0, 1.0) * zg;
+            if k > 0.0 {
+                let iamp = 40.0 + 260.0 * s.mountain_height;
+                let isl = -20.0 + (iamp + 20.0) * k;
+                h = lerp(h, h.max(isl), smoothstep(0.3, 0.7, sw));
+            }
         }
     }
 
     let (mut sand, mut clay) = (0.0, 0.0);
     if want_mat {
-        let (mx, my) = warp(seed, 9, x, y, 100e3, 40e3);
-        sand = stretch(fbm(mx / 150e3, my / 150e3, field_seed(seed, 9), 2, 0.5, 9, 1.0), 2.2);
-        clay = stretch(fbm(my / 45e3, mx / 45e3, field_seed(seed, 10), 2, 0.5, 9, 1.0), 2.2);
+        // same domain-warped coordinates as everything else
+        let (mx2, my2) = warp(seed, 9, x, y, 320e3, 30e3);
+        sand = stretch(fbm(mx2 / 150e3, my2 / 150e3, field_seed(seed, 9), 2, 0.5, 9, 1.0), 2.0);
+        clay = stretch(fbm(my2 / 45e3, mx2 / 45e3, field_seed(seed, 10), 2, 0.5, 9, 1.0), 2.0);
     }
 
     Fields {
-        continent: c as f32,
+        continent: cont.c as f32,
         u: u as f32,
         erosion: ee as f32,
-        ridges: r as f32,
+        belt: belt as f32,
+        ridges: rr as f32,
         weird: wn as f32,
         detail_m: det as f32,
-        valley: vw as f32,
         base_m: base as f32,
         relief_m: rel as f32,
+        foothill_m: foothill as f32,
         plateau: wp as f32,
         riser,
         sand_noise: sand as f32,
@@ -403,19 +420,14 @@ fn eval(seed: u64, s: &Shape, x: f64, y: f64, want_mat: bool) -> Fields {
     }
 }
 
-/// Metres relative to sea level (negative under the sea). A pure function of world position.
-pub fn height_m(seed: u64, shape: &Shape, x_m: f64, y_m: f64) -> f32 {
+/// Stage A only: the noise skeleton before running water has worn it (for debugging and comparison).
+pub fn skeleton_height_m(seed: u64, shape: &Shape, x_m: f64, y_m: f64) -> f32 {
     eval(seed, shape, x_m, y_m, false).height_m
 }
 
-/// All the intermediate fields at a point, for debugging.
+/// Stage A: all the intermediate fields of the noise skeleton at a point, for debugging.
 pub fn fields(seed: u64, shape: &Shape, x_m: f64, y_m: f64) -> Fields {
     eval(seed, shape, x_m, y_m, true)
-}
-
-/// 0 soil, 1 sand, 2 rock, 3 clay.
-pub fn material(seed: u64, shape: &Shape, x_m: f64, y_m: f64, height: f32, slope: f32) -> u8 {
-    material_from(&fields(seed, shape, x_m, y_m), height, slope)
 }
 
 /// Same rule when the fields are already known. `slope` is rise over run (0.2 is 20%).
@@ -429,8 +441,397 @@ pub fn material_from(f: &Fields, height: f32, slope: f32) -> u8 {
     if f.sand_noise > 0.78 && f.erosion > 0.5 && slope < 0.03 && height > 15.0 {
         return 1; // dry interior sand, chosen by noise
     }
-    if (f.valley > 0.6 && slope < 0.05) || (f.base_m < 150.0 && slope < 0.01 && f.clay_noise > 0.65) {
-        return 3; // valley floors and low flat basins
+    if f.base_m < 150.0 && slope < 0.01 && f.clay_noise > 0.65 {
+        return 3; // low flat basins
     }
     0
+}
+
+// ---------------------------------------------------------------------------------------------
+// Stage B: running water wears the skeleton down on a fixed reference grid
+// ---------------------------------------------------------------------------------------------
+
+/// The reference grid: 1 km cells over the whole world. Every map resolution samples this.
+pub const GRID_NX: usize = 1024;
+pub const GRID_NY: usize = 640;
+/// Drainage area (km2) from which a cell is drawn as a river, and the depth (m) of a filled pit
+/// from which it is a lake.
+pub const RIVER_KM2: f32 = 150.0;
+pub const LAKE_DEPTH_M: f32 = 3.0;
+
+// Stream-power constants. These are meant to be tuned.
+/// Cut per round is K * hardness * softness * sqrt(area km2) * slope (metres).
+const CUT_K: f64 = 14.0;
+/// Hardness by material: soil, sand, rock, clay. Rock cuts slowest.
+const HARDNESS: [f32; 4] = [1.0, 1.3, 0.35, 1.1];
+/// Creep (diffusion) share per round on soft ground; rock gets 40% of it.
+const CREEP_BASE: f64 = 0.05;
+const CREEP_ROUGH: f64 = 0.16;
+/// Uplift in the mountain belts, metres per round at belt strength 1 and mountain_height 0.5.
+const UPLIFT_M: f64 = 3.0;
+/// Deposit where the bed is flatter than this, taking this share of the sediment, at most this many m per round.
+const DEPOSIT_SLOPE: f32 = 0.004;
+const DEPOSIT_SHARE: f32 = 0.3;
+const DEPOSIT_CAP_M: f32 = 1.5;
+/// Share of a pit's depth (beyond 2 m) that silts up each round.
+const LAKE_SILT: f32 = 0.03;
+const NONE: u32 = u32::MAX;
+
+struct Route {
+    filled: Vec<f32>,
+    recv: Vec<u32>,
+    order: Vec<u32>,
+    seen: Vec<bool>,
+}
+
+/// Priority-flood from the sea (and the grid border) with a tiny slope across pits, so every land cell
+/// has a downstream neighbour among its 8. `order` lists land cells from the sea inland, and
+/// `recv` is each cell's downstream neighbour (NONE for an outlet at the border).
+fn route(h: &[f32], nx: usize, ny: usize, r: &mut Route) {
+    use std::cmp::Reverse;
+    const EPS: f32 = 0.01;
+    let n = nx * ny;
+    r.order.clear();
+    for i in 0..n {
+        r.seen[i] = h[i] <= 0.0;
+        r.recv[i] = NONE;
+        r.filled[i] = h[i];
+    }
+    let key = |v: f32| (((v + 6000.0) * 128.0) as u64) << 32;
+    let mut heap = std::collections::BinaryHeap::new();
+    for i in 0..n {
+        let (x, y) = (i % nx, i / nx);
+        let border = x == 0 || y == 0 || x + 1 == nx || y + 1 == ny;
+        if h[i] > 0.0 {
+            if border {
+                r.seen[i] = true;
+                heap.push(Reverse(key(h[i]) | i as u64));
+            }
+            continue;
+        }
+        let mut coastal = false;
+        for dy in -1i64..=1 {
+            for dx in -1i64..=1 {
+                let (xx, yy) = (x as i64 + dx, y as i64 + dy);
+                if xx >= 0 && yy >= 0 && (xx as usize) < nx && (yy as usize) < ny && h[yy as usize * nx + xx as usize] > 0.0 {
+                    coastal = true;
+                }
+            }
+        }
+        if coastal {
+            heap.push(Reverse(key(h[i]) | i as u64));
+        }
+    }
+    while let Some(Reverse(v)) = heap.pop() {
+        let i = (v & 0xFFFF_FFFF) as usize;
+        let (x, y) = (i % nx, i / nx);
+        if h[i] > 0.0 {
+            r.order.push(i as u32);
+        }
+        for dy in -1i64..=1 {
+            for dx in -1i64..=1 {
+                let (xx, yy) = (x as i64 + dx, y as i64 + dy);
+                if xx < 0 || yy < 0 || xx as usize >= nx || yy as usize >= ny {
+                    continue;
+                }
+                let j = yy as usize * nx + xx as usize;
+                if !r.seen[j] {
+                    r.seen[j] = true;
+                    r.filled[j] = h[j].max(r.filled[i] + EPS);
+                    r.recv[j] = i as u32;
+                    heap.push(Reverse(key(r.filled[j]) | j as u64));
+                }
+            }
+        }
+    }
+}
+
+fn dist_to(nx: usize, i: usize, r: usize) -> f32 {
+    if (i % nx != r % nx) && (i / nx != r / nx) { 1.4142 } else { 1.0 }
+}
+
+/// The built world: height, material and drainage on the reference grid, sampled smoothly.
+pub struct Terrain {
+    nx: usize,
+    ny: usize,
+    h: Vec<f32>,
+    mat: Vec<u8>,
+    area: Vec<f32>,
+    recv: Vec<u32>,
+    lake: Vec<f32>,
+    /// Rounds of running water that were applied.
+    pub rounds: u32,
+}
+
+impl Terrain {
+    /// Build the world for a seed and shape: noise skeleton on the 1024x640 grid, then running water.
+    pub fn build(seed: u64, shape: &Shape) -> Terrain {
+        let (nx, ny) = (GRID_NX, GRID_NY);
+        let n = nx * ny;
+        let step = WORLD_W_M / nx as f64;
+        // stage A, in parallel by rows (the result does not depend on the thread count)
+        let mut fs: Vec<Fields> = vec![Fields::default(); n];
+        let threads = std::thread::available_parallelism().map(|t| t.get()).unwrap_or(1).min(16);
+        let rows = (ny + threads - 1) / threads;
+        std::thread::scope(|sc| {
+            for (ci, chunk) in fs.chunks_mut(rows * nx).enumerate() {
+                sc.spawn(move || {
+                    for (i, f) in chunk.iter_mut().enumerate() {
+                        let idx = ci * rows * nx + i;
+                        *f = eval(seed, shape, ((idx % nx) as f64 + 0.5) * step, ((idx / nx) as f64 + 0.5) * step, true);
+                    }
+                });
+            }
+        });
+        let mut h: Vec<f32> = fs.iter().map(|f| f.height_m).collect();
+        drop_small_land(&mut h, nx, ny);
+        // a metre of fixed per-cell jitter so flow on flats meanders instead of running in straight
+        // 8-direction lines (deterministic: a hash of the seed and the cell)
+        for (i, v) in h.iter_mut().enumerate() {
+            if *v > 5.0 {
+                *v += (lattice(i as i64, 7, seed ^ 0x51DE) as f32 - 0.5) * 1.5;
+            }
+        }
+
+        // per-cell constants for the cut, from the skeleton's material
+        let slope_of = |h: &[f32], i: usize| -> f32 {
+            let (x, y) = (i % nx, i / nx);
+            let at = |xx: usize, yy: usize| h[yy.min(ny - 1) * nx + xx.min(nx - 1)];
+            let sx = (at(x + 1, y) - at(x.saturating_sub(1), y)) / (2.0 * step as f32);
+            let sy = (at(x, y + 1) - at(x, y.saturating_sub(1))) / (2.0 * step as f32);
+            (sx * sx + sy * sy).sqrt()
+        };
+        let rug = shape.ruggedness;
+        let vd = shape.valley_depth;
+        let k_all = CUT_K * (0.6 + 0.8 * vd);
+        let mut kc = vec![0f32; n];
+        let mut rock = vec![0f32; n];
+        let mut uplift = vec![0f32; n];
+        for i in 0..n {
+            let m = material_from(&fs[i], h[i], slope_of(&h, i));
+            kc[i] = (k_all as f32) * HARDNESS[m as usize] * (0.4 + 1.6 * fs[i].erosion) * (0.2 + 5.5 * (2.0 * fs[i].belt).min(1.0));
+            rock[i] = if m == 2 { 1.0 } else { 0.0 };
+            uplift[i] = fs[i].belt * (UPLIFT_M * 2.0 * shape.mountain_height) as f32;
+        }
+        let rounds = (30.0 + 60.0 * vd).round() as u32;
+        let creep = (CREEP_BASE + CREEP_ROUGH * (1.0 - rug)) as f32;
+
+        let mut rt = Route { filled: vec![0.0; n], recv: vec![NONE; n], order: Vec::with_capacity(n), seen: vec![false; n] };
+        let mut area = vec![0f32; n];
+        let mut cuts = vec![0f32; n];
+        let mut h2 = vec![0f32; n];
+        for _ in 0..rounds {
+            route(&h, nx, ny, &mut rt);
+            // drainage area, upstream cells first
+            for i in 0..n {
+                area[i] = if h[i] > 0.0 { 1.0 } else { 0.0 };
+            }
+            for k in (0..rt.order.len()).rev() {
+                let i = rt.order[k] as usize;
+                let r = rt.recv[i];
+                if r != NONE && h[r as usize] > 0.0 {
+                    area[r as usize] += area[i];
+                }
+            }
+            // lakes silt up: pits slowly fill toward their spill level (deep ones stay lakes longer)
+            for &iu in rt.order.iter() {
+                let i = iu as usize;
+                let d = rt.filled[i] - h[i];
+                if d > 2.0 {
+                    h[i] += LAKE_SILT * (d - 2.0);
+                }
+            }
+            // cut, downstream cells first so the receiver is already lowered
+            for c in cuts.iter_mut() {
+                *c = 0.0;
+            }
+            for k in 0..rt.order.len() {
+                let i = rt.order[k] as usize;
+                let r = rt.recv[i];
+                if r == NONE {
+                    continue;
+                }
+                let r = r as usize;
+                let hr = if h[r] <= 0.0 { 1.0 } else { h[r] };
+                if h[i] <= hr {
+                    continue;
+                }
+                let slope = (h[i] - hr) / dist_to(nx, i, r) / step as f32;
+                let c = (kc[i] * area[i].sqrt() * slope).min(h[i] - hr);
+                h[i] -= c;
+                cuts[i] = c;
+            }
+            // deposit, upstream cells first: flat reaches, river mouths and the shelf take part of the load
+            for k in (0..rt.order.len()).rev() {
+                let i = rt.order[k] as usize;
+                let r = rt.recv[i];
+                let mut q = cuts[i];
+                let hr = if r == NONE { h[i] } else if h[r as usize] <= 0.0 { 1.0 } else { h[r as usize] };
+                let slope = (h[i] - hr).max(0.0) / dist_to(nx, i, if r == NONE { i } else { r as usize }) / step as f32;
+                if q > 0.0 && slope < DEPOSIT_SLOPE {
+                    let d = (DEPOSIT_SHARE * q).min(DEPOSIT_CAP_M);
+                    h[i] += d;
+                    q -= d;
+                }
+                if r != NONE {
+                    let r = r as usize;
+                    if h[r] > 0.0 {
+                        cuts[r] += q;
+                    } else if h[r] > -250.0 && q > 0.0 {
+                        h[r] = (h[r] + (0.4 * q).min(3.0)).min(-0.5); // builds the shelf out; never turns sea into land (that made grid-aligned lumps)
+                    }
+                }
+            }
+            // creep: soft diffusion over land, weaker on rock
+            h2.copy_from_slice(&h);
+            for k in 0..rt.order.len() {
+                let i = rt.order[k] as usize;
+                let (x, y) = (i % nx, i / nx);
+                let (mut sum, mut wsum) = (0.0f32, 0.0f32);
+                for dy in -1i64..=1 {
+                    for dx in -1i64..=1 {
+                        if dx == 0 && dy == 0 {
+                            continue;
+                        }
+                        let (xx, yy) = (x as i64 + dx, y as i64 + dy);
+                        if xx < 0 || yy < 0 || xx as usize >= nx || yy as usize >= ny {
+                            continue;
+                        }
+                        let j = yy as usize * nx + xx as usize;
+                        if h[j] > 0.0 {
+                            let w = if dx != 0 && dy != 0 { 0.7 } else { 1.0 };
+                            sum += w * h[j];
+                            wsum += w;
+                        }
+                    }
+                }
+                if wsum > 0.0 {
+                    h2[i] = h[i] + creep * (1.0 - 0.6 * rock[i]) * (sum / wsum - h[i]);
+                }
+            }
+            // uplift in the belts
+            for i in 0..n {
+                h[i] = if h2[i] > 0.0 { h2[i] + uplift[i] } else { h2[i] };
+            }
+        }
+        // final routing: drainage and lakes
+        route(&h, nx, ny, &mut rt);
+        for i in 0..n {
+            area[i] = if h[i] > 0.0 { 1.0 } else { 0.0 };
+        }
+        for k in (0..rt.order.len()).rev() {
+            let i = rt.order[k] as usize;
+            let r = rt.recv[i];
+            if r != NONE && h[r as usize] > 0.0 {
+                area[r as usize] += area[i];
+            }
+        }
+        let lake: Vec<f32> = (0..n).map(|i| if h[i] > 0.0 { (rt.filled[i] - h[i]).max(0.0) } else { 0.0 }).collect();
+        // material from the worn land; rivers lay clay on their flat floors
+        let mut mat = vec![0u8; n];
+        for i in 0..n {
+            let sl = slope_of(&h, i);
+            let mut m = material_from(&fs[i], h[i], sl);
+            if h[i] > 0.0 && m != 2 && area[i] > RIVER_KM2 && sl < 0.02 {
+                m = 3;
+            }
+            mat[i] = m;
+        }
+        Terrain { nx, ny, h, mat, area, recv: rt.recv.clone(), lake, rounds }
+    }
+
+    /// Metres relative to sea level (negative under the sea) at a world position: bicubic (Catmull-Rom)
+    /// through the reference grid, so any resolution sees the same land.
+    pub fn height_m(&self, x_m: f64, y_m: f64) -> f32 {
+        let step = WORLD_W_M / self.nx as f64;
+        let gx = x_m / step - 0.5;
+        let gy = y_m / (WORLD_H_M / self.ny as f64) - 0.5;
+        let (fx, fy) = (gx.floor(), gy.floor());
+        let (tx, ty) = ((gx - fx) as f32, (gy - fy) as f32);
+        let (ix, iy) = (fx as i64, fy as i64);
+        let at = |x: i64, y: i64| self.h[(y.clamp(0, self.ny as i64 - 1) as usize) * self.nx + x.clamp(0, self.nx as i64 - 1) as usize];
+        let cr = |t: f32, p: [f32; 4]| 0.5 * (2.0 * p[1] + (-p[0] + p[2]) * t + (2.0 * p[0] - 5.0 * p[1] + 4.0 * p[2] - p[3]) * t * t + (-p[0] + 3.0 * p[1] - 3.0 * p[2] + p[3]) * t * t * t);
+        let mut col = [0f32; 4];
+        for (k, c) in col.iter_mut().enumerate() {
+            let yy = iy - 1 + k as i64;
+            *c = cr(tx, [at(ix - 1, yy), at(ix, yy), at(ix + 1, yy), at(ix + 2, yy)]);
+        }
+        cr(ty, col)
+    }
+
+    /// 0 soil, 1 sand, 2 rock, 3 clay, of the grid cell containing the position.
+    pub fn material_at(&self, x_m: f64, y_m: f64) -> u8 {
+        let ix = ((x_m / (WORLD_W_M / self.nx as f64)) as usize).min(self.nx - 1);
+        let iy = ((y_m / (WORLD_H_M / self.ny as f64)) as usize).min(self.ny - 1);
+        self.mat[iy * self.nx + ix]
+    }
+
+    /// Grid size (1024 x 640).
+    pub fn dims(&self) -> (usize, usize) {
+        (self.nx, self.ny)
+    }
+    /// Height of a grid cell (m).
+    pub fn cell_height_m(&self, ix: usize, iy: usize) -> f32 {
+        self.h[iy * self.nx + ix]
+    }
+    /// Upstream area draining through a cell, itself included (km2).
+    pub fn drainage_km2(&self, ix: usize, iy: usize) -> f32 {
+        self.area[iy * self.nx + ix]
+    }
+    /// The cell water flows to next (a sea cell at a river mouth); None at the border.
+    pub fn downstream(&self, ix: usize, iy: usize) -> Option<(usize, usize)> {
+        let r = self.recv[iy * self.nx + ix];
+        if r == NONE { None } else { Some((r as usize % self.nx, r as usize / self.nx)) }
+    }
+    /// River hint: a land cell draining more than RIVER_KM2.
+    pub fn is_river(&self, ix: usize, iy: usize) -> bool {
+        let i = iy * self.nx + ix;
+        self.h[i] > 0.0 && self.area[i] > RIVER_KM2
+    }
+    /// Lake hint: depth (m) the cell sits below the level water would fill its pit to, if deeper than LAKE_DEPTH_M.
+    pub fn lake_depth_m(&self, ix: usize, iy: usize) -> f32 {
+        let d = self.lake[iy * self.nx + ix];
+        if d > LAKE_DEPTH_M { d } else { 0.0 }
+    }
+}
+
+/// Drop land patches under 150 km2 that touch the outer 15% of the world (no fringe specks).
+fn drop_small_land(h: &mut [f32], nx: usize, ny: usize) {
+    let n = nx * ny;
+    let mut seen = vec![false; n];
+    let mut stack: Vec<usize> = Vec::new();
+    let mut cells: Vec<usize> = Vec::new();
+    for s0 in 0..n {
+        if h[s0] <= 0.0 || seen[s0] {
+            continue;
+        }
+        seen[s0] = true;
+        stack.push(s0);
+        cells.clear();
+        let mut outer = false;
+        while let Some(i) = stack.pop() {
+            cells.push(i);
+            let (x, y) = (i % nx, i / nx);
+            let (fx, fy) = (x as f64 / nx as f64, y as f64 / ny as f64);
+            if fx < 0.15 || fx > 0.85 || fy < 0.15 || fy > 0.85 {
+                outer = true;
+            }
+            let mut nb = [usize::MAX; 4];
+            if x > 0 { nb[0] = i - 1; }
+            if x + 1 < nx { nb[1] = i + 1; }
+            if y > 0 { nb[2] = i - nx; }
+            if y + 1 < ny { nb[3] = i + nx; }
+            for j in nb {
+                if j != usize::MAX && h[j] > 0.0 && !seen[j] {
+                    seen[j] = true;
+                    stack.push(j);
+                }
+            }
+        }
+        if outer && cells.len() < 150 {
+            for &i in &cells {
+                h[i] = -20.0;
+            }
+        }
+    }
 }
