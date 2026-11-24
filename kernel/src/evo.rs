@@ -123,13 +123,20 @@ pub fn evolve_from(code: u64, s: &Settings, ch: &Chem, start: &Recipe, salt: u64
             }
             scored.push((rank(&t), i, t));
         }
-        hist.push(popv.clone());
+        // the road is kept only for searches that report it (memory: a long search otherwise
+        // holds every recipe of every round)
+        if std::env::var("KROAD").is_ok() {
+            hist.push(popv.clone());
+        }
         if let Some(i) = hit {
             out.found = Some(popv[i].0.clone());
             // the road: walk back through parents and list the changes per round
+            if hist.len() != round + 1 {
+                hist.clear();
+            }
             let mut path = vec![(round, i)];
             let (mut rr, mut ii) = (round, i);
-            while rr > 0 {
+            while rr > 0 && !hist.is_empty() {
                 ii = hist[rr][ii].1;
                 rr -= 1;
                 path.push((rr, ii));
@@ -137,6 +144,9 @@ pub fn evolve_from(code: u64, s: &Settings, ch: &Chem, start: &Recipe, salt: u64
             path.reverse();
             let mut prev = start.clone();
             for (rr, ii) in path {
+                if hist.is_empty() {
+                    break;
+                }
                 let cur = &hist[rr][ii].0;
                 let dd = diff(&prev, cur, ch);
                 if !dd.is_empty() {
