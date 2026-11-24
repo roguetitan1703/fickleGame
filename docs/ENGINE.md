@@ -125,8 +125,28 @@ Found by measurement, not guessed:
 - Random numbers in the step come from (seed, purpose, cell, step); the wind's from the day.
 - Phases read the previous state and run over bands of rows on threads. One thread and four give
   the same world bit for bit.
-- Periods: water every step, heat and air every 2, soil and plants every 4, census yearly.
-- `fickle verify` runs the five checks below (all but the browser comparison).
+- Periods: water and its exchange with the ground every step (surface flow in sub-steps so no
+  more than half a cell's water leaves per sub-step), heat and air every step (every second step
+  made wet cells flip daily), soil, plants and groundwater flow every 4, census yearly.
+- `fickle verify` runs the five checks below (all but the browser comparison), plus f (pour
+  test), g (dry season) and h (the old core's faults found by the lab).
+
+## Step 2 as built: water in the ground
+
+- Three layers per land cell: standing water, soil water (root zone, metres held per material) and
+  groundwater (metres of water in a layer 30 m thick, 5 m on rock, filling a share of it per
+  material; the table is the bottom of that layer plus groundwater over that share).
+- Soaking in at the material's conductivity (sand 2, soil 0.3, clay 0.0025, rock 0.0004 m a day,
+  the last two tuned down from the planned 0.02 and 0.002 to meet the pour test), times 1 + 2 x
+  plant cover, almost nil when frozen, limited by the soil's room plus what can drain on through.
+- Soil water above half full drains down at the same conductivity and takes a share of the soil's
+  nutrients (half by 10 m of drained water). Groundwater moves by Darcy's rule toward lower tables,
+  seeps into the cell's own small streams (spaced 1 km, 8 m below the ground) and comes out as
+  springs above the ground, with its nutrients. Sea cells hold the table at sea level.
+- Deep roots (the water gene) lift groundwater within 5 m of the surface, at an upkeep cost.
+- Flow uses 8 neighbours with weights 2/3 and 1/6; rules fade in over a range instead of
+  switching at a line. Fire fronts move at a speed in metres a day.
+- The lab (`lab/`) runs on the engine through `lab/src/sim.rs`.
 
 ## How it is checked
 

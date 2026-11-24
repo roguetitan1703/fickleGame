@@ -209,7 +209,7 @@ impl Sim {
     }
 
     /// A blank bench world: flat ground at `base` (lab units), soil everywhere, latitude 0.6, dry
-    /// air and soil, groundwater at its starting share, no plants. Cells are 4000 m.
+    /// air and soil, no groundwater, no plants. Cells are 4000 m.
     pub fn blank(w: usize, h: usize, seed: u64, s: &Settings, base: f32) -> Sim {
         let o = s.options();
         let mut wd = new_world(Options { w, h, seed, bare: true, spin_up_days: 0, cell_m: 4000.0, ..o });
@@ -233,9 +233,9 @@ impl Sim {
         for i in 0..n {
             wd.heat[i] = wd.equilibrium(i, season);
         }
-        let mut sim = mk(wd);
-        sim.reset_groundwater();
-        sim
+        // Dry ground below: bench pours then measure only what they poured.
+        wd.gw.iter_mut().for_each(|v| *v = 0.0);
+        mk(wd)
     }
 
     /// Groundwater at the world's starting share of each cell's room (call after changing height or ground).
@@ -331,11 +331,10 @@ impl Sim {
         if self.ctl.lab_rain > 0.0 {
             // LAB: rain added by hand, and the fire rule's recent-rain reading follows it.
             let r = self.ctl.lab_rain * WU;
-            let forget = self.wd.set.rain_memory;
             for i in 0..n {
                 if !self.wd.is_edge(i) {
                     self.wd.mv(engine::F_HAND_W_IN, i, r);
-                    self.wd.rain[i] += (r - self.wd.rain[i]) * forget;
+                    self.wd.rain[i] = self.wd.rain[i].max(r);
                 }
             }
             self.lab_water += (r as f64 * n as f64) / WU as f64;
