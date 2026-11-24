@@ -1,8 +1,16 @@
 //! fickle-kernel: the dish (docs/KERNEL.md section 7, docs/KERNEL-SPEC.md, docs/DISH.md).
 
+mod act;
 mod chem;
+mod field;
+mod mind;
+mod recipe;
 mod rng;
+mod seed;
 mod settings;
+mod world;
+mod png;
+mod sim;
 
 use chem::Chem;
 use settings::Settings;
@@ -39,6 +47,97 @@ fn main() {
     match cmd {
         "roll" => roll(arg(&args, "--world", 1u64), &s),
         "survey" => survey(arg(&args, "--worlds", 100u64), &s, args.iter().any(|a| a == "--sweep")),
+        "seed-search" => {
+            let w = arg(&args, "--world", 1u64);
+            let b = arg(&args, "--budget", 20000u64);
+            let f = seed::search(w, &s, b, true);
+            println!("world {}: light-feeder {} after {} samples{}; mover {} after {} samples{}", w,
+                if f.lf.is_some() { "found" } else { "NOT found" }, f.lf_samples, if f.evolved_lf { " (evolved from single parts)" } else { "" },
+                if f.mover.is_some() { "found" } else { "NOT found" }, f.mover_samples, if f.evolved_mover { " (evolved from single parts)" } else { "" });
+            let ch = Chem::roll(w, &s);
+            if let Some(r) = &f.lf { println!("light-feeder recipe:\n{}", recipe::describe(r, &ch)); }
+            if let Some(r) = &f.mover { println!("mover recipe:\n{}", recipe::describe(r, &ch)); }
+        }
+        "debug-trial" => {
+            let w = arg(&args, "--world", 1u64);
+            let k = arg(&args, "--k", 0u64);
+            let ch = Chem::roll(w, &s);
+            let mut d = rng::Draw::new(w, k, 0, rng::p::SEED);
+            let len = 1 + d.below(24);
+            let r = seed::random_recipe(&mut d, &ch, len);
+            println!("{}", recipe::describe(&r, &ch));
+            let t = seed::trial(w, &s, &r, None, k);
+            println!("{:?}", t);
+        }
+        "debug-hand" => {
+            // a hand-made light-feeder, ONLY to test that the physics allows one; never a seed
+            let w = arg(&args, "--world", 1u64);
+            let ch = Chem::roll(w, &s);
+            let mut t = [0.0; chem::NT];
+            t[chem::T_CATCHER] = 0.4; t[chem::T_LINING] = 0.2; t[chem::T_FRAME] = 0.2; t[chem::T_STORE] = 0.2;
+            let mut r: recipe::Recipe = vec![recipe::Gene { mark: 1, ins: recipe::Ins::Part { parent: 0, mirror: false, len: 0.05, wid: 0.05, thick: 0.0005, edge: 0.0, joint: 0.0, tissue: t, incl: u16::MAX, incl_share: 0.0, start: 0.0, rate: 0.02 } }];
+            for c in 0..ch.nc {
+                if ch.uptake_gain(c) > 0.0 && (0..ch.ne).any(|e| ch.comp[c].count[e] > 0 && ch.living[e] > 0) {
+                    r.push(recipe::Gene { mark: 100 + c as u32, ins: recipe::Ins::Helper { kind: 0, target: c as u16, amount: 1.0, part: 0 } });
+                }
+            }
+            r.push(recipe::Gene { mark: 3, ins: recipe::Ins::Brood { level: 0.8, young_kg: 0.002, number: 2, feed_h: 0.0, mate: false } });
+            println!("{}", recipe::describe(&r, &ch));
+            let t = seed::trial(w, &s, &r, None, 0);
+            println!("{:?}", t);
+        }
+        "debug-hand-mover" => {
+            // a hand-made mover, ONLY to test that the physics allows one; never a seed
+            let w = arg(&args, "--world", 1u64);
+            let ch = Chem::roll(w, &s);
+            let mut t = [0.0; chem::NT];
+            t[chem::T_MOVER] = 0.3; t[chem::T_LINING] = 0.3; t[chem::T_SLIGHT] = 0.1; t[chem::T_FRAME] = 0.2; t[chem::T_NERVE] = 0.1;
+            let mut r: recipe::Recipe = vec![recipe::Gene { mark: 1, ins: recipe::Ins::Part { parent: 0, mirror: false, len: 0.06, wid: 0.04, thick: 0.02, edge: 0.0, joint: 0.5, tissue: t, incl: u16::MAX, incl_share: 0.0, start: 0.0, rate: 0.02 } }];
+            for tt in 0..chem::NT {
+                r.push(recipe::Gene { mark: 200 + tt as u32, ins: recipe::Ins::Helper { kind: 0, target: (ch.nc + tt) as u16, amount: 1.0, part: 0 } });
+            }
+            r.push(recipe::Gene { mark: 3, ins: recipe::Ins::Brood { level: 0.8, young_kg: 0.01, number: 2, feed_h: 0.0, mate: false } });
+            r.push(recipe::Gene { mark: 4, ins: recipe::Ins::Need { need: 0, comfort: 0.1, weight: 1.0 } });
+            r.push(recipe::Gene { mark: 5, ins: recipe::Ins::Habit { lr: 0.3, curiosity: 0.01, depth: 0, trust: 0.5, mate: 0 } });
+            println!("{}", recipe::describe(&r, &ch));
+            let t = seed::trial(w, &s, &r, Some(seed::default_food()), 0);
+            println!("{:?}", t);
+        }
+        "run" => {
+            let code = arg(&args, "--world", 1u64);
+            let years = arg(&args, "--years", 10u64);
+            let mut w = match sim::build(code, &s) { Some(w) => w, None => { println!("world {}: seed search found no starting pair", code); return; } };
+            println!("world {} {}", code, sim::settings_tag(&s));
+            sim::print_header();
+            let out: Option<String> = args.iter().position(|a| a == "--out").and_then(|i| args.get(i + 1).cloned());
+            sim::run_years(&mut w, years, |w, r| {
+                sim::print_row(r);
+                if let Some(o) = &out { sim::picture(w, &format!("{}-y{}.png", o, r.year)); }
+            });
+            println!("{}", sim::describe_world_life(&w));
+        }
+        "picture" => {
+            let code = arg(&args, "--world", 1u64);
+            let year = arg(&args, "--year", 1u64);
+            let out: String = args.iter().position(|a| a == "--out").and_then(|i| args.get(i + 1).cloned()).unwrap_or(format!("{}/world-{}-y{}.png", sim::OUT, code, year));
+            let mut w = match sim::build(code, &s) { Some(w) => w, None => { println!("no seeds"); return; } };
+            sim::run_years(&mut w, year, |_, _| {});
+            sim::picture(&w, &out);
+            println!("wrote {}", out);
+        }
+        "log" => {
+            let code = arg(&args, "--world", 1u64);
+            let years = arg(&args, "--years", 1u64);
+            let out: String = args.iter().position(|a| a == "--out").and_then(|i| args.get(i + 1).cloned()).unwrap_or(format!("{}/log-{}.tsv", sim::OUT, code));
+            let mut w = match sim::build(code, &s) { Some(w) => w, None => { println!("no seeds"); return; } };
+            let f = std::fs::File::create(&out).expect("log file");
+            let mut bw = std::io::BufWriter::new(f);
+            use std::io::Write;
+            writeln!(bw, "tick\tx\ty\tactor\tcluster\tpart\tmode\ttarget\theld\tchange\tdD").unwrap();
+            w.hooks.log = Some(bw);
+            sim::run_years(&mut w, years, |_, r| sim::print_row(r));
+            println!("wrote {}", out);
+        }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {
                 println!("| {} | {} | {} | {}..{} | {} | {} |", n, v, u, lo, hi, how, say);

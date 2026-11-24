@@ -1,0 +1,1366 @@
+//! Things, bodies, the hourly step, growth, breeding, death and the books.
+
+use crate::chem::*;
+use crate::field::{Field, CELL_M};
+use crate::mind::*;
+use crate::recipe::*;
+use crate::rng::{cbrt, h4, p, p075, Draw};
+use crate::settings::Settings;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+pub const NOPART: usize = usize::MAX;
+
+#[derive(Clone, Debug)]
+pub struct Part {
+    pub mark: u32,
+    pub parent: usize,
+    pub len: f64,
+    pub wid: f64,
+    pub thick: f64,
+    pub edge: f64,
+    pub joint: f64,
+    pub tissue: [f64; NT], // kg
+    pub comp: Vec<(usize, f64)>, // mol
+    pub damage: f64,
+    pub extra_e: f64, // kJ held in a dead body's store
+}
+
+impl Part {
+    pub fn tissue_kg(&self) -> f64 {
+        self.tissue.iter().sum()
+    }
+    pub fn mass(&self, ch: &Chem) -> f64 {
+        self.tissue_kg() + self.comp.iter().map(|&(c, m)| m * ch.comp[c].kg_per_mol).sum::<f64>()
+    }
+    pub fn hardness(&self, ch: &Chem) -> f64 {
+        // SPEC GAP 15: a part's hardness is the mass-weighted mean of its makeup.
+        let tk = self.tissue_kg();
+        let mut m = tk;
+        let mut h = tk * ch.living_bulk.hardness;
+        for &(c, mol) in &self.comp {
+            let k = mol * ch.comp[c].kg_per_mol;
+            m += k;
+            h += k * ch.comp[c].bulk.hardness;
+        }
+        if m > 0.0 { h / m } else { ch.living_bulk.hardness }
+    }
+    pub fn sticky(&self, ch: &Chem) -> f64 {
+        let tk = self.tissue_kg();
+        let mut m = tk;
+        let mut h = tk * ch.living_bulk.sticky;
+        for &(c, mol) in &self.comp {
+            let k = mol * ch.comp[c].kg_per_mol;
+            m += k;
+            h += k * ch.comp[c].bulk.sticky;
+        }
+        if m > 0.0 { h / m } else { 0.0 }
+    }
+    pub fn add_comp(&mut self, c: usize, mol: f64) {
+        if let Some(x) = self.comp.iter_mut().find(|x| x.0 == c) {
+            x.1 += mol;
+        } else {
+            self.comp.push((c, mol));
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Look {
+    pub mass: f64,
+    pub colour: [f64; 3],
+    pub smell: u8,
+    pub hard: f64,
+    pub maxdim: f64,
+    pub radius: f64,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct PartProps {
+    pub mass: f64,
+    pub reach: f64,
+    pub push: f64,
+    pub grip: f64,
+    pub hard: f64,
+    pub area: f64,
+    pub lining_vol: f64,
+    pub present: bool,
+    pub similar: Vec<usize>, // other parts, most similar first
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Props {
+    pub mass: f64,
+    pub ecap: f64,
+    pub wcap: f64,
+    pub surface: f64,
+    pub cover_th: f64,
+    pub catcher_area: f64,
+    pub nerve_kg: f64,
+    pub mover_kg: f64,
+    pub soundmaker: f64,
+    pub power: f64,
+    pub v_ground: f64,
+    pub v_liquid: f64,
+    pub v_air: f64,
+    pub sinks: bool,
+    pub drag: f64,
+    pub sense: [f64; 4],
+    pub parts: Vec<PartProps>,
+    pub rest_w: f64,
+    pub upkeep_w: f64,
+    pub pic_cap: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Tgt {
+    None,
+    Thing(u64),
+    Cell(usize),
+    Place(u16),
+}
+
+#[derive(Clone, Debug)]
+pub struct Cur {
+    pub act: u8,
+    pub part: usize,
+    pub tgt: Tgt,
+    pub key: Key,
+    pub d_before: f64,
+    pub hours_left: f64,
+    pub borrowed: Option<f64>,
+    pub interrupted: bool,
+    pub change: u8,
+    pub revealed: u32,
+    pub tfb: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Seen {
+    pub tgt: Tgt,
+    pub fb: u32,
+    pub dist: f64,
+    pub sal: f64,
+    pub living_like: bool,
+    pub sig: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Life {
+    pub rid: usize,
+    pub plan: Rc<Plan>,
+    pub age: f64,
+    pub gen: u32,
+    pub parent: u64,
+    pub lineage: u64,
+    pub birth: u64,
+    pub e: f64,
+    pub pool: Vec<f64>,
+    pub water: f64,
+    pub tb: f64,
+    pub tired: f64,
+    pub alone: f64,
+    pub unfam: f64,
+    pub out_h: f64,
+    pub last_harsh: bool,
+    pub pr: Props,
+    pub dirty: bool,
+    pub pic: Picture,
+    pub others: Others,
+    pub places: Places,
+    pub held: u64,
+    pub cur: Option<Cur>,
+    pub recent: [Option<(Key, f64)>; 2],
+    pub young: Vec<(u64, u64)>,
+    pub seen: Vec<Seen>,
+    pub hurt_now: bool,
+    // statistics
+    pub gained: f64,
+    pub gained_food: f64,
+    pub meets: u32,
+    pub meet_fell: Vec<(f32, bool)>,
+    pub harsh_meals: Vec<(u64, u8)>, // tick, smell class of a harsh thing taken in
+    pub takes_by_smell: Vec<(u64, u8)>,
+    pub kids: u32,
+    pub recent_meets: Vec<u64>, // packed sequence tokens for proof 9
+}
+
+#[derive(Clone, Debug)]
+pub struct Thing {
+    pub id: u64,
+    pub x: f64,
+    pub y: f64,
+    pub vx: f64,
+    pub vy: f64,
+    pub parts: Vec<Part>,
+    pub inside: Vec<Thing>,
+    pub life: Option<Box<Life>>,
+    pub held_by: u64,
+    pub gone: bool,
+    pub signal: (u8, u8, u64),
+    pub look: Look,
+    pub look_dirty: bool,
+    pub joined: bool,
+    pub made: u64,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct YearStats {
+    pub births: u64,
+    pub births_failed_full: u64,
+    pub deaths: [u64; 9],
+    pub acts: [u64; 10],
+    pub light_in: f64,
+    pub food_in: f64,
+}
+pub const DEATH_NAMES: [&str; 9] = ["starved", "wear", "thirst", "heat/cold", "struck", "harsh", "eaten", "broke", "other"];
+
+pub struct World {
+    pub code: u64,
+    pub s: Settings,
+    pub ch: Chem,
+    pub f: Field,
+    pub things: Vec<Thing>,
+    pub index: HashMap<u64, usize>,
+    pub recipes: Vec<Option<(Rc<Recipe>, Rc<Plan>, u32, u32)>>, // recipe, plan, cluster id, users
+    pub free_recipes: Vec<usize>,
+    pub clusters: HashMap<u64, u32>,
+    pub cluster_first: Vec<u64>,
+    pub tick: u64,
+    pub next_id: u64,
+    pub books0: (Vec<f64>, f64),
+    pub light_in: f64,
+    pub heat_out: f64,
+    pub grid: Vec<Vec<u32>>,
+    pub ys: YearStats,
+    pub hooks: Hooks,
+    pub living: usize,
+}
+
+/// Recording hooks for the meeting log and the proofs.
+#[derive(Default)]
+pub struct Hooks {
+    pub log: Option<std::io::BufWriter<std::fs::File>>,
+    pub meetings: Vec<MeetRec>,
+    pub keep_meetings: bool,
+    pub dead: Vec<DeadRec>,
+    pub keep_dead: bool,
+    pub force_trust_zero: bool,
+    pub joined_used: u64,
+    pub strike_open_with_held: Vec<(u64, u32, f64)>, // tick, gen, carried distance
+    pub held_since: HashMap<u64, (f64, f64)>,
+}
+
+#[derive(Clone, Debug)]
+pub struct MeetRec {
+    pub tick: u64,
+    pub actor: u64,
+    pub gen: u32,
+    pub lineage: u64,
+    pub cluster: u32,
+    pub mover: bool,
+    pub cell: u16,
+    pub part: u32,
+    pub mode: u8,
+    pub tfb: u32,
+    pub held: u32,
+    pub change: u8,
+    pub dd: f64,
+    pub worst_w: f64,
+    pub watched_by: u16,
+}
+
+#[derive(Clone, Debug)]
+pub struct DeadRec {
+    pub id: u64,
+    pub gen: u32,
+    pub lineage: u64,
+    pub parent: u64,
+    pub cluster: u32,
+    pub mover: bool,
+    pub feeder: bool,
+    pub birth: u64,
+    pub death: u64,
+    pub gained: f64,
+    pub gained_food: f64,
+    pub parts: usize,
+    pub mass: f64,
+    pub nerve_share: f64,
+    pub meet_fell: Vec<(f32, bool)>,
+    pub harsh_meals: Vec<(u64, u8)>,
+    pub takes_by_smell: Vec<(u64, u8)>,
+    pub kids: u32,
+    pub cause: usize,
+    pub helper_set: Vec<(u8, usize)>,
+}
+
+pub fn build_cost(s: &Settings, t: usize) -> f64 {
+    match t {
+        T_FRAME => s.build_frame,
+        T_MOVER => s.build_mover,
+        T_NERVE => s.build_nerve,
+        T_STORE => s.build_store,
+        _ => s.build_other,
+    }
+}
+
+pub fn upkeep(s: &Settings, t: usize) -> f64 {
+    match t {
+        T_NERVE => s.upkeep_nerve,
+        T_MOVER => s.upkeep_mover,
+        T_FRAME | T_STORE => s.upkeep_cheap,
+        _ => s.upkeep_other,
+    }
+}
+
+pub fn hue_class(c: &[f64; 3]) -> u8 {
+    let (r, g, b) = (c[0], c[1], c[2]);
+    if r >= g && r >= b {
+        if g >= b { 1 } else { 6 }
+    } else if g >= r && g >= b {
+        if r >= b { 2 } else { 3 }
+    } else if g >= r {
+        4
+    } else {
+        5
+    }
+}
+
+impl World {
+    pub fn new(code: u64, s: Settings) -> World {
+        Self::new_sized(code, s, 64)
+    }
+
+    pub fn new_sized(code: u64, s: Settings, n: usize) -> World {
+        let ch = Chem::roll(code, &s);
+        let f = Field::new(code, &ch, &s, n);
+        let mut w = World {
+            code,
+            s,
+            ch,
+            f,
+            things: vec![],
+            index: HashMap::new(),
+            recipes: vec![],
+            free_recipes: vec![],
+            clusters: HashMap::new(),
+            cluster_first: vec![],
+            tick: 0,
+            next_id: 1,
+            books0: (vec![], 0.0),
+            light_in: 0.0,
+            heat_out: 0.0,
+            grid: vec![Vec::new(); n * n],
+            ys: YearStats::default(),
+            hooks: Hooks::default(),
+            living: 0,
+        };
+        w.books0 = w.books();
+        w
+    }
+
+    pub fn size_m(&self) -> f64 {
+        self.f.n as f64 * CELL_M
+    }
+
+    // ---------- recipes ----------
+    pub fn add_recipe(&mut self, r: Recipe) -> usize {
+        let plan = expand(&r, &self.ch, &self.s);
+        let next = self.clusters.len() as u32;
+        let cid = *self.clusters.entry(plan.cluster_key).or_insert(next);
+        if cid == next {
+            self.cluster_first.push(self.tick);
+        }
+        let entry = Some((Rc::new(r), Rc::new(plan), cid, 0));
+        if let Some(i) = self.free_recipes.pop() {
+            self.recipes[i] = entry;
+            i
+        } else {
+            self.recipes.push(entry);
+            self.recipes.len() - 1
+        }
+    }
+    fn use_recipe(&mut self, rid: usize, d: i32) {
+        let free = {
+            let r = self.recipes[rid].as_mut().unwrap();
+            r.3 = (r.3 as i32 + d) as u32;
+            r.3 == 0
+        };
+        if free {
+            self.recipes[rid] = None;
+            self.free_recipes.push(rid);
+        }
+    }
+    pub fn recipe(&self, rid: usize) -> &Rc<Recipe> {
+        &self.recipes[rid].as_ref().unwrap().0
+    }
+    pub fn cluster_of(&self, rid: usize) -> u32 {
+        self.recipes[rid].as_ref().unwrap().2
+    }
+
+    // ---------- things ----------
+    pub fn add_thing(&mut self, mut t: Thing) -> u64 {
+        t.id = self.next_id;
+        self.next_id += 1;
+        t.look_dirty = true;
+        if t.life.is_some() {
+            self.living += 1;
+        }
+        self.index.insert(t.id, self.things.len());
+        let id = t.id;
+        self.things.push(t);
+        id
+    }
+
+    pub fn get(&self, id: u64) -> Option<usize> {
+        self.index.get(&id).copied().filter(|&i| !self.things[i].gone)
+    }
+
+    pub fn new_dead(x: f64, y: f64, parts: Vec<Part>) -> Thing {
+        Thing { id: 0, x, y, vx: 0.0, vy: 0.0, parts, inside: vec![], life: None, held_by: 0, gone: false, signal: (0, 0, 0), look: Look::default(), look_dirty: true, joined: false, made: 0 }
+    }
+
+    /// A lump of matter as a one-part dead thing, cube-ish.
+    pub fn lump(&self, x: f64, y: f64, tissue: [f64; NT], comp: Vec<(usize, f64)>, extra_e: f64) -> Thing {
+        let mut p = Part { mark: 0, parent: 0, len: 0.0, wid: 0.0, thick: 0.0, edge: 0.0, joint: 0.0, tissue, comp, damage: 0.0, extra_e };
+        let m = p.mass(&self.ch);
+        let dens = self.ch.living_bulk.density.max(100.0);
+        let side = cbrt(m / dens);
+        p.len = side;
+        p.wid = side;
+        p.thick = side;
+        World::new_dead(x, y, vec![p])
+    }
+
+    pub fn look(&mut self, i: usize) -> &Look {
+        if self.things[i].look_dirty {
+            let l = self.compute_look(&self.things[i]);
+            self.things[i].look = l;
+            self.things[i].look_dirty = false;
+        }
+        &self.things[i].look
+    }
+
+    pub fn compute_look(&self, t: &Thing) -> Look {
+        let ch = &self.ch;
+        let mut l = Look::default();
+        let mut col = [0.0; 3];
+        let mut best_smell = 0.0;
+        let mut maxlen: f64 = 0.0;
+        let mut root_hard = 0.0;
+        for (k, p) in t.parts.iter().enumerate() {
+            let tk = p.tissue_kg();
+            if tk + p.comp.len() as f64 == 0.0 {
+                continue;
+            }
+            for i in 0..3 {
+                col[i] += tk * ch.living_bulk.colour[i];
+            }
+            for &(c, mol) in &p.comp {
+                let kg = mol * ch.comp[c].kg_per_mol;
+                for i in 0..3 {
+                    col[i] += kg * ch.comp[c].bulk.colour[i];
+                }
+                if ch.comp[c].bulk.volatile >= self.s.volatile_air && kg > best_smell {
+                    best_smell = kg;
+                    l.smell = ch.comp[c].smell;
+                }
+            }
+            l.mass += p.mass(ch);
+            maxlen = maxlen.max(p.len).max(p.wid).max(p.thick);
+            if k == 0 {
+                root_hard = p.hardness(ch);
+            }
+        }
+        for c in t.inside.iter() {
+            l.mass += c.parts.iter().map(|p| p.mass(ch)).sum::<f64>();
+        }
+        if l.mass > 0.0 {
+            for i in 0..3 {
+                l.colour[i] = col[i] / l.mass.max(1e-12);
+            }
+        }
+        l.hard = root_hard;
+        l.maxdim = maxlen;
+        l.radius = 0.5 * maxlen;
+        l
+    }
+
+    // ---------- bodies ----------
+    pub fn props(&self, parts: &[Part], plan: &Plan) -> Props {
+        let s = &self.s;
+        let ch = &self.ch;
+        let mut pr = Props::default();
+        let np = parts.len();
+        let mut tis = [0.0; NT];
+        let mut cover_th_sum = 0.0;
+        let mut cover_w = 0.0;
+        let mut sense_area = [0.0; 4];
+        let mut leg = 0.0f64;
+        let mut leg_support = 0.0;
+        let mut paddle = 0.0;
+        let mut wing = 0.0;
+        let root_len = parts.first().map(|p| p.len).unwrap_or(0.0);
+        for (k, p) in parts.iter().enumerate() {
+            let m = p.mass(ch);
+            let tk = p.tissue_kg();
+            let mut pp = PartProps { mass: m, present: tk > 1e-9, ..Default::default() };
+            pr.mass += m;
+            let surf = 2.0 * (p.len * p.wid + p.len * p.thick + p.wid * p.thick);
+            if pp.present {
+                pr.surface += surf;
+            }
+            let sh = |t: usize| if tk > 0.0 { p.tissue[t] / tk } else { 0.0 };
+            for t in 0..NT {
+                tis[t] += p.tissue[t];
+            }
+            let cross = p.wid * p.thick;
+            pp.push = sh(T_MOVER) * cross * s.push_per_m2;
+            pp.grip = pp.push * p.joint;
+            pp.hard = p.hardness(ch);
+            pp.area = cross;
+            pp.lining_vol = sh(T_LINING) * p.len * p.wid * p.thick;
+            // reach: length along the chain to the body
+            let mut r = 0.0;
+            let mut j = k;
+            let mut guard = 0;
+            while j != 0 && guard < 16 {
+                r += parts[j].len;
+                j = parts[j].parent;
+                guard += 1;
+            }
+            pp.reach = if k == 0 { 0.5 * p.len } else { r };
+            if pp.present {
+                cover_th_sum += sh(T_COVER) * p.thick * surf;
+                cover_w += surf;
+                pr.catcher_area += sh(T_CATCHER) * p.len * p.wid;
+                sense_area[0] += sh(T_SLIGHT) * surf;
+                sense_area[1] += sh(T_SSOUND) * surf;
+                sense_area[2] += sh(T_SSMELL) * surf;
+                sense_area[3] += sh(T_STOUCH) * surf;
+                // legs: long framed parts below the body (non-root, longer than wide)
+                if k != 0 && sh(T_FRAME) >= 0.3 && p.len > 2.0 * p.wid {
+                    leg = leg.max(p.len);
+                    leg_support += sh(T_FRAME) * p.len;
+                }
+                if sh(T_MOVER) > 0.0 && p.thick > 0.0 && p.wid / p.thick >= 3.0 {
+                    paddle += p.len * p.wid;
+                }
+                if p.thick > 0.0 && p.wid / p.thick >= 5.0 {
+                    wing += p.len * p.wid;
+                }
+            }
+            pr.parts.push(pp);
+        }
+        // similarity of parts (shape and tissue), for borrowing and watching
+        for k in 0..np {
+            let mut v: Vec<(f64, usize)> = (0..np).filter(|&j| j != k && pr.parts[j].present).map(|j| (part_distance(&parts[k], &parts[j]), j)).collect();
+            v.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap().then(a.1.cmp(&b.1)));
+            pr.parts[k].similar = v.into_iter().map(|x| x.1).collect();
+        }
+        pr.nerve_kg = tis[T_NERVE];
+        pr.mover_kg = tis[T_MOVER];
+        pr.soundmaker = tis[T_SOUNDMAKER];
+        pr.cover_th = if cover_w > 0.0 { cover_th_sum / cover_w } else { 0.0 };
+        pr.ecap = tis[T_STORE] * s.store_density + pr.mass * s.store_base;
+        pr.wcap = match ch.liquid {
+            Some(l) => s.water_cap * pr.mass / ch.comp[l].kg_per_mol,
+            None => 0.0,
+        };
+        for k in 0..4 {
+            pr.sense[k] = s.sense_k * sense_area[k].sqrt();
+        }
+        pr.power = pr.mover_kg * s.power_per_kg;
+        // ground: drag low with long framed parts under the body, high with none. SPEC GAP 16.
+        let support = if root_len > 0.0 { (leg_support / root_len).min(1.0) } else { 0.0 };
+        pr.drag = s.drag_high + (s.drag_low - s.drag_high) * support;
+        let wg = pr.mass * s.pull;
+        let stride = if leg > 0.0 { leg } else { 0.3 * root_len } * s.step_rate;
+        pr.v_ground = if wg > 0.0 && pr.power > 0.0 { (pr.power / (pr.drag * wg)).min(stride) } else { 0.0 };
+        // liquid: thrust needs flat driven area. SPEC GAP 17 for share = paddle/(paddle+front).
+        let front = parts.first().map(|p| p.wid * p.thick).unwrap_or(0.0);
+        if let Some(l) = ch.liquid {
+            let dens = ch.comp[l].bulk.density;
+            let share = if paddle + front > 0.0 { paddle / (paddle + front) } else { 0.0 };
+            pr.v_liquid = if front > 0.0 { cbrt(2.0 * pr.power * share / (dens * front)) } else { 0.0 };
+            let body_vol: f64 = parts.iter().map(|p| p.len * p.wid * p.thick).sum();
+            pr.sinks = body_vol > 0.0 && pr.mass / body_vol > dens;
+        }
+        // air: staying up needs P >= W*sqrt(W/(2*rho*A)).
+        if wing > 0.0 && wg > 0.0 {
+            let need = wg * (wg / (2.0 * s.air_density * wing)).sqrt();
+            if pr.power >= need && front > 0.0 {
+                // SPEC GAP 18: flying speed by the liquid formula with air density.
+                pr.v_air = cbrt(2.0 * (pr.power - need) / (s.air_density * front));
+            }
+        }
+        // resting cost
+        let mut up = 0.0;
+        for t in 0..NT {
+            up += tis[t] * upkeep(s, t);
+        }
+        for (k, p) in plan.parts.iter().enumerate() {
+            if k < np && pr.parts[k].present {
+                for &(_, _, a) in &p.helpers {
+                    up += a * s.helper_upkeep;
+                }
+            }
+        }
+        pr.rest_w = s.rest_b * p075(pr.mass);
+        pr.upkeep_w = up;
+        pr.pic_cap = ((s.picture_per_kg * pr.nerve_kg).floor() as usize).min(s.picture_max as usize);
+        pr
+    }
+
+    /// Strength of a helper of `kind` aimed at `target` in part k: a/(a+a_half), only where
+    /// the part has lining. SPEC GAP 19: amounts in one part add; no lining, no effect.
+    pub fn helper(&self, plan: &Plan, parts: &[Part], k: usize, kind: u8, target: usize) -> f64 {
+        if k >= plan.parts.len() || parts[k].tissue[T_LINING] <= 0.0 {
+            return 0.0;
+        }
+        let a: f64 = plan.parts[k].helpers.iter().filter(|h| h.0 == kind && h.1 == target).map(|h| h.2).sum();
+        a / (a + self.s.helper_half)
+    }
+
+    pub fn needs(&self, life: &Life) -> [f64; NNEED] {
+        let pr = &life.pr;
+        let th = self.ch.warmth;
+        let mut lv = [0.0; NNEED];
+        lv[0] = if pr.ecap > 0.0 { (1.0 - life.e / pr.ecap).max(0.0) } else { 1.0 };
+        lv[1] = if pr.wcap > 0.0 { (1.0 - life.water / pr.wcap).max(0.0) } else { 0.0 };
+        lv[2] = ((th - life.tb) / th).max(0.0);
+        lv[3] = ((life.tb - th) / th).max(0.0);
+        lv[4] = 0.0;
+        lv[5] = life.tired.max(0.0);
+        lv[6] = life.alone.max(0.0);
+        lv[7] = life.unfam.max(0.0);
+        lv
+    }
+
+    /// Discomfort D = Σ weight·gap², and the worst need.
+    pub fn discomfort(&self, life: &Life, parts: &[Part]) -> (f64, u8, f64) {
+        let mut lv = self.needs(life);
+        let mut dmg: f64 = 0.0;
+        for p in parts {
+            if p.thick > 0.0 && p.tissue_kg() > 0.0 {
+                dmg = dmg.max(p.damage / p.thick);
+            }
+        }
+        lv[4] = dmg;
+        let mut d = 0.0;
+        let mut worst = 0u8;
+        let mut wv = -1.0;
+        for k in 0..NNEED {
+            let (comfort, weight) = life.plan.needs[k];
+            let g = (lv[k] - comfort).max(0.0);
+            let v = weight * g * g;
+            d += v;
+            if v > wv {
+                wv = v;
+                worst = k as u8;
+            }
+        }
+        (d, worst, wv)
+    }
+
+    /// Make a newborn: root part at `young_kg`, other parts empty.
+    pub fn newborn(&mut self, rid: usize, x: f64, y: f64, young_kg: f64, e: f64, water: f64, gen: u32, parent: u64, lineage: u64) -> u64 {
+        let plan = self.recipes[rid].as_ref().unwrap().1.clone();
+        self.use_recipe(rid, 1);
+        let mut parts = Vec::with_capacity(plan.parts.len());
+        for (k, pp) in plan.parts.iter().enumerate() {
+            let mut tissue = [0.0; NT];
+            if k == 0 {
+                for t in 0..NT {
+                    tissue[t] = young_kg * pp.tissue[t];
+                }
+            }
+            parts.push(Part { mark: pp.mark, parent: pp.parent, len: 0.0, wid: 0.0, thick: 0.0, edge: pp.edge, joint: pp.joint, tissue, comp: vec![], damage: 0.0, extra_e: 0.0 });
+        }
+        self.reshape(&plan, &mut parts);
+        let s = &self.s;
+        let mut life = Life {
+            rid,
+            plan: plan.clone(),
+            age: 0.0,
+            gen,
+            parent,
+            lineage,
+            birth: self.tick,
+            e,
+            pool: vec![0.0; self.ch.ne],
+            water,
+            tb: self.ch.warmth,
+            tired: 0.0,
+            alone: 0.0,
+            unfam: 0.0,
+            out_h: 0.0,
+            last_harsh: false,
+            pr: Props::default(),
+            dirty: true,
+            pic: Picture::default(),
+            others: Others { rows: vec![], cap: s.others_size as usize },
+            places: Places { rows: vec![], cap: s.places_size as usize },
+            held: 0,
+            cur: None,
+            recent: [None, None],
+            young: vec![],
+            seen: vec![],
+            hurt_now: false,
+            gained: 0.0,
+            gained_food: 0.0,
+            meets: 0,
+            meet_fell: vec![],
+            harsh_meals: vec![],
+            takes_by_smell: vec![],
+            kids: 0,
+            recent_meets: vec![],
+        };
+        life.pr = self.props(&parts, &plan);
+        life.pic.cap = life.pr.pic_cap;
+        // instinct: sketches fill entries at birth with their confidence (tries = 5*conf, SPEC GAP 21)
+        for sk in plan.sketches.iter() {
+            let key = Key { act: sk.act, part: if is_meeting(sk.act) { sk.part } else { 0 }, target: sk.target, held: sk.held, worst: sk.worst };
+            if let Some(i) = life.pic.slot(key, self.tick) {
+                let en = &mut life.pic.entries[i];
+                en.value = sk.value;
+                en.conf = sk.conf;
+                en.tries = 5.0 * sk.conf;
+                en.change[sk.change as usize] += 1.0;
+                en.sketch = true;
+            }
+        }
+        let t = Thing { id: 0, x, y, vx: 0.0, vy: 0.0, parts, inside: vec![], life: Some(Box::new(life)), held_by: 0, gone: false, signal: (0, 0, 0), look: Look::default(), look_dirty: true, joined: false, made: self.tick };
+        self.add_thing(t)
+    }
+
+    /// Set current part sizes from their tissue mass against the plan.
+    pub fn reshape(&self, plan: &Plan, parts: &mut [Part]) {
+        let dens = self.ch.living_bulk.density;
+        for (k, pp) in plan.parts.iter().enumerate() {
+            if k >= parts.len() {
+                break;
+            }
+            let target = pp.len * pp.wid * pp.thick * dens * (1.0 - pp.incl_share);
+            let m = parts[k].tissue_kg();
+            let f = if target > 0.0 { cbrt((m / target).max(0.0)) } else { 0.0 };
+            parts[k].len = pp.len * f;
+            parts[k].wid = pp.wid * f;
+            parts[k].thick = pp.thick * f;
+        }
+    }
+
+    pub fn place_of(&self, x: f64, y: f64) -> u16 {
+        let px = ((x / CELL_M) as usize / 8).min(7);
+        let py = ((y / CELL_M) as usize / 8).min(7);
+        (py * 8 + px) as u16
+    }
+
+    // ---------- the hourly step ----------
+    pub fn step(&mut self) {
+        let n = self.f.n;
+        for g in self.grid.iter_mut() {
+            g.clear();
+        }
+        for (i, t) in self.things.iter().enumerate() {
+            if !t.gone && t.held_by == 0 {
+                let c = self.f.idx(t.x, t.y);
+                self.grid[c].push(i as u32);
+            }
+        }
+        let _ = n;
+        let count = self.things.len();
+        for i in 0..count {
+            if self.things[i].gone || self.things[i].life.is_none() {
+                continue;
+            }
+            self.live_hour(i);
+        }
+        // held things follow their holders
+        for i in 0..self.things.len() {
+            let hb = self.things[i].held_by;
+            if hb != 0 && !self.things[i].gone {
+                match self.get(hb) {
+                    Some(h) if self.things[h].life.as_ref().map(|l| l.held == self.things[i].id).unwrap_or(false) => {
+                        self.things[i].x = self.things[h].x;
+                        self.things[i].y = self.things[h].y;
+                    }
+                    _ => self.things[i].held_by = 0,
+                }
+            }
+        }
+        if self.tick % 24 == 23 {
+            self.day();
+        }
+        self.tick += 1;
+        if self.tick % (24 * 64) == 0 {
+            self.check_books();
+        }
+    }
+
+    fn day(&mut self) {
+        let heat = self.f.day(&self.ch, &self.s, self.tick);
+        self.heat_out += heat;
+        // rot dead tissue (SPEC GAP 7: one rate, not the world's reactions)
+        let rot = self.s.rot;
+        let kpm = self.ch.living_kg_per_mol;
+        for i in 0..self.things.len() {
+            if self.things[i].gone || self.things[i].life.is_some() {
+                continue;
+            }
+            let cell = self.f.idx(self.things[i].x, self.things[i].y);
+            let mut el = vec![0.0; self.ch.ne];
+            let mut en = 0.0;
+            let mut heat = 0.0;
+            for p in self.things[i].parts.iter_mut() {
+                for t in 0..NT {
+                    let kg = p.tissue[t] * rot;
+                    if kg <= 0.0 {
+                        continue;
+                    }
+                    p.tissue[t] -= kg;
+                    let mol = kg / kpm;
+                    for e in 0..self.ch.ne {
+                        el[e] += mol * self.ch.living[e] as f64;
+                    }
+                    en += mol * self.ch.living_ref;
+                    heat += kg * build_cost(&self.s, t);
+                }
+                heat += p.extra_e * rot;
+                p.extra_e -= p.extra_e * rot;
+            }
+            self.f.add_loose(cell, &el, en);
+            self.heat_out += heat;
+            let total: f64 = self.things[i].parts.iter().map(|p| p.mass(&self.ch)).sum();
+            let has_inside = !self.things[i].inside.is_empty();
+            if total < 1e-7 && !has_inside {
+                self.dissolve_thing(i);
+            } else {
+                self.things[i].look_dirty = true;
+            }
+        }
+        // compact
+        if self.things.iter().filter(|t| t.gone).count() > 0 {
+            self.things.retain(|t| !t.gone);
+            self.index.clear();
+            for (i, t) in self.things.iter().enumerate() {
+                self.index.insert(t.id, i);
+            }
+        }
+        for c in self.f.compaction.iter_mut() {
+            *c *= 0.99;
+        }
+    }
+
+    /// Return all of a dead thing's matter to the field and remove it.
+    pub fn dissolve_thing(&mut self, i: usize) {
+        let cell = self.f.idx(self.things[i].x, self.things[i].y);
+        let parts = std::mem::take(&mut self.things[i].parts);
+        for p in parts {
+            self.matter_to_field(cell, &p.tissue, &p.comp, p.extra_e);
+        }
+        let inside = std::mem::take(&mut self.things[i].inside);
+        for mut t in inside {
+            t.x = self.things[i].x;
+            t.y = self.things[i].y;
+            self.add_thing(t);
+        }
+        self.things[i].gone = true;
+    }
+
+    pub fn matter_to_field(&mut self, cell: usize, tissue: &[f64; NT], comp: &[(usize, f64)], extra_e: f64) {
+        let kpm = self.ch.living_kg_per_mol;
+        let mut el = vec![0.0; self.ch.ne];
+        let mut en = 0.0;
+        for t in 0..NT {
+            if tissue[t] <= 0.0 {
+                continue;
+            }
+            let mol = tissue[t] / kpm;
+            for e in 0..self.ch.ne {
+                el[e] += mol * self.ch.living[e] as f64;
+            }
+            en += mol * self.ch.living_ref;
+            self.heat_out += tissue[t] * build_cost(&self.s, t);
+        }
+        self.heat_out += extra_e;
+        self.f.add_loose(cell, &el, en);
+        for &(c, mol) in comp {
+            self.comp_to_cell(cell, c, mol);
+        }
+    }
+
+    pub fn comp_to_cell(&mut self, cell: usize, c: usize, mol: f64) {
+        if mol <= 0.0 {
+            return;
+        }
+        let nc = self.ch.nc;
+        if self.ch.comp[c].bulk.volatile >= self.s.volatile_air {
+            self.f.air[c] += mol;
+        } else if self.f.pond[cell] {
+            self.f.liquid[cell * nc + c] += mol;
+        } else {
+            self.f.ground[cell * nc + c] += mol;
+        }
+    }
+
+    fn live_hour(&mut self, i: usize) {
+        let mut life = self.things[i].life.take().unwrap();
+        let alive = self.physiology(i, &mut life);
+        if !alive.0 {
+            self.things[i].life = Some(life);
+            self.kill(i, alive.1);
+            return;
+        }
+        self.mind_hour(i, &mut life);
+        if self.things[i].gone {
+            // could not happen to self, but keep the life consistent
+            self.things[i].life = Some(life);
+            return;
+        }
+        self.things[i].life = Some(life);
+        // death by damage after the act
+        let root_dead = {
+            let p = &self.things[i].parts[0];
+            p.thick > 0.0 && p.damage > p.thick
+        };
+        if root_dead {
+            let harsh = self.things[i].life.as_ref().unwrap().last_harsh;
+            self.kill(i, if harsh { 5 } else { 4 });
+        }
+    }
+
+    /// Returns (alive, cause).
+    fn physiology(&mut self, i: usize, life: &mut Life) -> (bool, usize) {
+        let s = self.s.clone();
+        life.age += 1.0;
+        if life.dirty {
+            life.pr = self.props(&self.things[i].parts, &life.plan);
+            life.pic.cap = life.pr.pic_cap;
+            while life.pic.entries.len() > life.pic.cap {
+                // shrinking nerve forgets
+                let k = life.pic.entries.len() - 1;
+                life.pic.entries.swap_remove(k.min(life.pic.entries.len() - 1));
+            }
+            life.dirty = false;
+            self.things[i].look_dirty = true;
+        }
+        let light = Field::light(&s, self.tick);
+        let gain = life.pr.catcher_area * light * s.catch_share * 3.6;
+        life.e += gain;
+        self.light_in += gain;
+        self.ys.light_in += gain;
+        life.gained += gain;
+        let wearf = 1.0 + s.wear * life.age;
+        let cost_w = life.pr.rest_w + life.pr.upkeep_w * wearf;
+        let cost = cost_w * 3.6;
+        if cost >= life.e {
+            // cannot pay the hour's upkeep: what there is is spent, and the body dies
+            self.heat_out += life.e.max(0.0);
+            life.e = 0.0;
+            return (false, if wearf > 2.0 { 1 } else { 0 });
+        }
+        life.e -= cost;
+        self.heat_out += cost;
+        let cell = self.f.idx(self.things[i].x, self.things[i].y);
+        let in_liquid = self.f.pond[cell];
+        // liquid lost through the surface out of the liquid
+        if let Some(l) = self.ch.liquid {
+            if !in_liquid {
+                let want = s.water_loss * life.pr.surface / self.ch.comp[l].kg_per_mol;
+                let mol = want.min(life.water.max(0.0));
+                life.water -= mol;
+                self.comp_to_cell(cell, l, mol);
+                if want > mol {
+                    return (false, 2);
+                }
+            }
+        }
+        // body warmth (implicit step)
+        let theta = Field::warmth(&self.ch, &s, self.tick);
+        let cap = (life.pr.mass * s.heat_cap * 1000.0).max(1e-9); // J per unit
+        let medium = if in_liquid { s.liquid_heat } else { 1.0 };
+        let a = life.pr.surface * s.heat_k * medium / (1.0 + life.pr.cover_th * 100.0) / cap * 3600.0;
+        life.tb = (life.tb + 3600.0 * cost_w / cap + a * theta) / (1.0 + a);
+        if (life.tb - self.ch.warmth).abs() > s.lethal_band * self.ch.warmth {
+            life.out_h += 1.0;
+        } else {
+            life.out_h = (life.out_h - 1.0).max(0.0);
+        }
+        life.unfam = (life.unfam + s.unfam_rise).min(1.0);
+        // healing
+        let dens = self.ch.living_bulk.density;
+        for p in self.things[i].parts.iter_mut() {
+            if p.damage > 0.0 && p.tissue_kg() > 0.0 {
+                let h = s.heal.min(p.damage);
+                let c = h * p.len * p.wid * dens * s.build_frame;
+                if life.e > c {
+                    p.damage -= h;
+                    life.e -= c;
+                    self.heat_out += c;
+                }
+            }
+        }
+        if life.e > life.pr.ecap {
+            self.heat_out += life.e - life.pr.ecap;
+            life.e = life.pr.ecap;
+        }
+        if life.water > life.pr.wcap {
+            let l = self.ch.liquid.unwrap();
+            let extra = life.water - life.pr.wcap;
+            life.water = life.pr.wcap;
+            self.comp_to_cell(cell, l, extra);
+        }
+        self.grow(i, life);
+        self.breed_alone(i, life);
+        self.feed_young(i, life);
+        // a gripped living thing may break free by its own push
+        if self.things[i].held_by != 0 {
+            let mypush = life.pr.parts.iter().map(|p| p.push).fold(0.0, f64::max);
+            if let Some(h) = self.get(self.things[i].held_by) {
+                let grip = self.things[h].life.as_ref().map(|l| l.pr.parts.iter().map(|p| p.grip).fold(0.0, f64::max)).unwrap_or(0.0);
+                if mypush > grip {
+                    if let Some(l) = self.things[h].life.as_mut() {
+                        l.held = 0;
+                    }
+                    self.things[i].held_by = 0;
+                }
+            }
+        }
+        if life.out_h > s.lethal_hours {
+            return (false, 3);
+        }
+        (true, 0)
+    }
+
+    fn grow(&mut self, i: usize, life: &mut Life) {
+        let s = &self.s;
+        let ch = &self.ch;
+        let plan = life.plan.clone();
+        let kpm = ch.living_kg_per_mol;
+        let dens = ch.living_bulk.density;
+        let reserve = 0.3 * life.pr.ecap; // SPEC GAP 22: growth spends only energy above 30% of capacity
+        let mut changed = false;
+        for (k, pp) in plan.parts.iter().enumerate() {
+            if life.age < pp.start {
+                continue;
+            }
+            if k > 0 && self.things[i].parts[pp.parent].tissue_kg() <= 0.0 {
+                continue;
+            }
+            let target = pp.len * pp.wid * pp.thick * dens * (1.0 - pp.incl_share);
+            let m = self.things[i].parts[k].tissue_kg();
+            if m >= target {
+                continue;
+            }
+            let mut dm = (pp.rate * target).min(target - m);
+            // pool limit
+            for e in 0..ch.ne {
+                let c = ch.living[e] as f64;
+                if c > 0.0 {
+                    dm = dm.min(life.pool[e] / c * kpm);
+                }
+            }
+            let cost_per_kg: f64 = (0..NT).map(|t| pp.tissue[t] * build_cost(s, t)).sum();
+            let spare = life.e - reserve;
+            if spare <= 0.0 {
+                break;
+            }
+            if cost_per_kg > 0.0 {
+                dm = dm.min(spare / cost_per_kg);
+            }
+            if dm <= 1e-12 {
+                continue;
+            }
+            let mol = dm / kpm;
+            for e in 0..ch.ne {
+                life.pool[e] -= mol * ch.living[e] as f64;
+            }
+            life.e -= dm * cost_per_kg;
+            for t in 0..NT {
+                self.things[i].parts[k].tissue[t] += dm * pp.tissue[t];
+            }
+            changed = true;
+        }
+        if changed {
+            let mut parts = std::mem::take(&mut self.things[i].parts);
+            self.reshape(&plan, &mut parts);
+            self.things[i].parts = parts;
+            life.dirty = true;
+        }
+    }
+
+    fn breed_alone(&mut self, i: usize, life: &mut Life) {
+        let b = match &life.plan.brood {
+            Some(b) if !b.mate => b.clone(),
+            _ => return,
+        };
+        if life.e < b.level * life.pr.ecap || life.pr.ecap <= 0.0 {
+            return;
+        }
+        let rid = life.rid;
+        self.bear(i, life, rid, None, &b);
+    }
+
+    /// Make young. SPEC GAP 23: each young gets young_kg of root tissue built from the parent's
+    /// pool, and half of the parent's energy above half its breeding level, split evenly.
+    pub fn bear(&mut self, i: usize, life: &mut Life, rid: usize, mate_rid: Option<usize>, b: &Brood) {
+        let chc = self.ch.clone();
+        let ch = &chc;
+        let kpm = ch.living_kg_per_mol;
+        let n = b.number as usize;
+        let root_cost: f64 = (0..NT).map(|t| life.plan.parts.first().map(|p| p.tissue[t]).unwrap_or(0.0) * build_cost(&self.s, t)).sum();
+        let mol_each = b.young_kg / kpm;
+        for e in 0..ch.ne {
+            if life.pool[e] < n as f64 * mol_each * ch.living[e] as f64 {
+                return;
+            }
+        }
+        let build = n as f64 * (b.young_kg * root_cost + self.s.instr_cost * life.plan.n_instr as f64);
+        let give = 0.5 * (life.e - 0.5 * b.level * life.pr.ecap - build);
+        if give <= 0.0 {
+            return;
+        }
+        if self.living + n > self.s.max_living as usize {
+            self.ys.births_failed_full += n as u64;
+            return;
+        }
+        life.e -= build + give;
+        self.heat_out += n as f64 * self.s.instr_cost * life.plan.n_instr as f64;
+        let wshare = if let Some(l) = ch.liquid { (self.s.water_cap * b.young_kg / ch.comp[l].kg_per_mol).min(life.water.max(0.0) * 0.5 / n as f64) } else { 0.0 };
+        let (px, py) = (self.things[i].x, self.things[i].y);
+        let pid = self.things[i].id;
+        for k in 0..n {
+            let mut d = Draw::new(self.code, pid, self.tick, p::BIRTH * 1000 + k as u64);
+            let parent_r = self.recipe(rid).clone();
+            let base: Recipe = match mate_rid {
+                Some(m) => {
+                    let mr = self.recipe(m).clone();
+                    let (r, unmatched) = cross(&parent_r, &mr, &mut d);
+                    if d.chance(unmatched) {
+                        // the young fails; its matter returns
+                        let cell = self.f.idx(px, py);
+                        let mut el = vec![0.0; ch.ne];
+                        for e in 0..ch.ne {
+                            el[e] = mol_each * ch.living[e] as f64;
+                            life.pool[e] -= el[e];
+                        }
+                        let en: f64 = mol_each * ch.living_ref;
+                        self.f.add_loose(cell, &el, en);
+                        self.heat_out += b.young_kg * root_cost + give / n as f64;
+                        continue;
+                    }
+                    r
+                }
+                None => (*parent_r).clone(),
+            };
+            let (r, errs) = copy_with_errors(&base, &mut d, &self.ch, &self.s);
+            let crid = if errs == 0 && mate_rid.is_none() { rid } else { self.add_recipe(r) };
+            for e in 0..self.ch.ne {
+                life.pool[e] -= mol_each * self.ch.living[e] as f64;
+            }
+            life.water -= wshare;
+            let x = (px + d.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
+            let y = (py + d.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
+            let id = self.newborn(crid, x, y, b.young_kg, give / n as f64, wshare, life.gen + 1, pid, life.lineage);
+            if b.feed_h > 0.0 {
+                life.young.push((id, self.tick + b.feed_h as u64));
+            }
+            life.kids += 1;
+            self.ys.births += 1;
+        }
+    }
+
+    fn feed_young(&mut self, i: usize, life: &mut Life) {
+        if life.young.is_empty() {
+            return;
+        }
+        let tick = self.tick;
+        life.young.retain(|&(_, until)| until > tick);
+        let lvl = life.plan.brood.as_ref().map(|b| b.level).unwrap_or(1.0);
+        for k in 0..life.young.len() {
+            let yid = life.young[k].0;
+            if let Some(j) = self.get(yid) {
+                let dx = self.things[j].x - self.things[i].x;
+                let dy = self.things[j].y - self.things[i].y;
+                if dx * dx + dy * dy > 9.0 {
+                    continue;
+                }
+                let spare = life.e - 0.5 * lvl * life.pr.ecap;
+                if spare <= 0.0 {
+                    return;
+                }
+                if let Some(yl) = self.things[j].life.as_mut() {
+                    let want = (yl.pr.ecap - yl.e).max(0.0);
+                    let g = (spare * self.s.feed_share).min(want);
+                    yl.e += g;
+                    life.e -= g;
+                }
+            }
+        }
+    }
+
+    /// A living thing becomes a dead thing.
+    pub fn kill(&mut self, i: usize, cause: usize) {
+        let life = match self.things[i].life.take() {
+            Some(l) => l,
+            None => return,
+        };
+        self.living -= 1;
+        let cell = self.f.idx(self.things[i].x, self.things[i].y);
+        let el: Vec<f64> = life.pool.clone();
+        let en: f64 = (0..self.ch.ne).map(|e| life.pool[e] * self.ch.el[e].refe).sum();
+        self.f.add_loose(cell, &el, en);
+        if let Some(l) = self.ch.liquid {
+            if life.water > 0.0 {
+                self.comp_to_cell(cell, l, life.water);
+            }
+        }
+        // free energy stays in the store (or the root): SPEC GAP 24
+        let e = life.e;
+        let store: f64 = self.things[i].parts.iter().map(|p| p.tissue[T_STORE]).sum();
+        let np = self.things[i].parts.len();
+        for (k, p) in self.things[i].parts.iter_mut().enumerate() {
+            if store > 0.0 {
+                p.extra_e += e * p.tissue[T_STORE] / store;
+            } else if k == 0 || np == 1 {
+                p.extra_e += e;
+            }
+        }
+        if life.held != 0 {
+            if let Some(h) = self.get(life.held) {
+                self.things[h].held_by = 0;
+            }
+        }
+        self.things[i].parts.retain(|p| p.tissue_kg() > 0.0 || !p.comp.is_empty());
+        for p in self.things[i].parts.iter_mut() {
+            p.parent = 0;
+        }
+        self.things[i].look_dirty = true;
+        self.ys.deaths[cause] += 1;
+        self.use_recipe(life.rid, -1);
+        if self.hooks.keep_dead {
+            let pr = &life.pr;
+            let tk: f64 = self.things[i].parts.iter().map(|p| p.tissue_kg()).sum();
+            self.hooks.dead.push(DeadRec {
+                id: self.things[i].id,
+                gen: life.gen,
+                lineage: life.lineage,
+                parent: life.parent,
+                cluster: self.cluster_of_plan(&life),
+                mover: is_mover(pr),
+                feeder: pr.catcher_area > 0.0 && !is_mover(pr),
+                birth: life.birth,
+                death: self.tick,
+                gained: life.gained,
+                gained_food: life.gained_food,
+                parts: pr.parts.iter().filter(|p| p.present).count(),
+                mass: pr.mass,
+                nerve_share: if tk > 0.0 { pr.nerve_kg / tk } else { 0.0 },
+                meet_fell: life.meet_fell.clone(),
+                harsh_meals: life.harsh_meals.clone(),
+                takes_by_smell: life.takes_by_smell.clone(),
+                kids: life.kids,
+                cause,
+                helper_set: life.plan.helper_set.clone(),
+            });
+        }
+    }
+
+    pub fn cluster_of_plan(&self, life: &Life) -> u32 {
+        *self.clusters.get(&life.plan.cluster_key).unwrap_or(&0)
+    }
+
+    // ---------- books ----------
+    pub fn thing_books(&self, t: &Thing, el: &mut [f64], en: &mut f64) {
+        let ch = &self.ch;
+        let kpm = ch.living_kg_per_mol;
+        for p in &t.parts {
+            for tt in 0..NT {
+                let mol = p.tissue[tt] / kpm;
+                for e in 0..ch.ne {
+                    el[e] += mol * ch.living[e] as f64;
+                }
+                *en += mol * ch.living_ref + p.tissue[tt] * build_cost(&self.s, tt);
+            }
+            for &(c, mol) in &p.comp {
+                for e in 0..ch.ne {
+                    el[e] += mol * ch.comp[c].count[e] as f64;
+                }
+                *en += mol * ch.comp[c].h;
+            }
+            *en += p.extra_e;
+        }
+        for c in &t.inside {
+            self.thing_books(c, el, en);
+        }
+        if let Some(l) = &t.life {
+            *en += l.e;
+            for e in 0..ch.ne {
+                el[e] += l.pool[e];
+                *en += l.pool[e] * ch.el[e].refe;
+            }
+            if let Some(lq) = ch.liquid {
+                for e in 0..ch.ne {
+                    el[e] += l.water * ch.comp[lq].count[e] as f64;
+                }
+                *en += l.water * ch.comp[lq].h;
+            }
+        }
+    }
+
+    pub fn books(&self) -> (Vec<f64>, f64) {
+        let (mut el, mut en) = self.f.books(&self.ch);
+        for t in &self.things {
+            if !t.gone {
+                self.thing_books(t, &mut el, &mut en);
+            }
+        }
+        (el, en)
+    }
+
+    /// Check the books: every element conserved; energy now = energy at start + light − heat.
+    pub fn check_books(&mut self) -> (f64, f64) {
+        let (el, en) = self.books();
+        let mut worst_el: f64 = 0.0;
+        for e in 0..self.ch.ne {
+            let a = self.books0.0[e];
+            let rel = (el[e] - a).abs() / a.abs().max(1.0);
+            worst_el = worst_el.max(rel);
+        }
+        let expect = self.books0.1 + self.light_in - self.heat_out;
+        let scale = self.books0.1.abs().max(self.light_in).max(1.0);
+        let rel_en = (en - expect).abs() / scale;
+        if worst_el > 1e-6 || rel_en > 1e-6 {
+            panic!("BOOKS DO NOT BALANCE at tick {}: worst element drift {:.3e}, energy drift {:.3e} (have {:.6e}, expect {:.6e})", self.tick, worst_el, rel_en, en, expect);
+        }
+        (worst_el, rel_en)
+    }
+}
+
+pub fn is_mover(pr: &Props) -> bool {
+    pr.mover_kg > 0.0 && (pr.v_ground > 1e-4 || pr.v_liquid > 1e-4)
+}
+
+fn part_distance(a: &Part, b: &Part) -> f64 {
+    let ta = a.tissue_kg().max(1e-12);
+    let tb = b.tissue_kg().max(1e-12);
+    let mut d = 0.0;
+    for t in 0..NT {
+        d += (a.tissue[t] / ta - b.tissue[t] / tb).abs();
+    }
+    let rel = |x: f64, y: f64| if x + y > 0.0 { (x - y).abs() / (x + y) } else { 0.0 };
+    d + rel(a.len, b.len) + rel(a.wid, b.wid) + rel(a.thick, b.thick) + (a.edge - b.edge).abs()
+}
+
+/// Similarity in [0,1] between two parts (1 identical).
+pub fn part_similarity(a: &Part, b: &Part) -> f64 {
+    1.0 - (part_distance(a, b) / 6.0).min(1.0)
+}
+
+pub fn hash_pick(world: u64, id: u64, tick: u64, purpose: u64, n: usize) -> usize {
+    if n == 0 {
+        return 0;
+    }
+    (h4(world, id, tick, purpose) % n as u64) as usize
+}

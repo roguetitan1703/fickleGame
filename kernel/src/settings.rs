@@ -32,7 +32,7 @@ settings! {
     h_hi = 150.0, "kJ/mol", 0.0, 1000.0, "set", "Highest own energy of an element.";
     j_lo = -80.0, "kJ/mol", -1000.0, 0.0, "set", "Strongest pair binding (most negative pair energy).";
     j_hi = 30.0, "kJ/mol", -100.0, 1000.0, "set", "Most repulsive pair energy.";
-    ref_lo = -120.0, "kJ/mol", -1000.0, 0.0, "trial", "Pool's own energy of an element, low end of its offset from the element's own energy.";
+    ref_lo = -60.0, "kJ/mol", -1000.0, 0.0, "trial", "First tried -120: nearly every compound was food. Pool's own energy of an element, low end of its offset from the element's own energy.";
     ref_hi = 20.0, "kJ/mol", -1000.0, 1000.0, "trial", "High end of that offset.";
     barrier_hi = 200.0, "kJ/mol", 1.0, 2000.0, "set", "Highest extra barrier rolled for a reaction (uniform from 0).";
     warmth_lo = 8.0, "kJ/mol", 0.1, 100.0, "set", "Usual warmth of a world, low end of the roll (same scale as barriers).";
@@ -42,7 +42,7 @@ settings! {
     volatile_air = 0.6, "0..1", 0.0, 1.0, "set", "A compound this airy or more lives in the air box and gives smell.";
     liquid_volatile_max = 0.6, "0..1", 0.0, 1.0, "set", "A compound liquid at usual warmth must be less airy than this.";
     atom_kg = 0.015, "kg/mol", 0.001, 0.1, "set", "Mass of one mol of atoms of any element.";
-    atoms_per_cell = 4000.0, "mol", 1.0, 1e9, "trial", "Atoms of matter per cell at the start (all elements together).";
+    atoms_per_cell = 40000.0, "mol", 1.0, 1e12, "trial", "First tried 4000: a root drew a ten-thousandth of what one young needs per hour; then 1e6: food taken up from the ground outweighed light a hundredfold. Atoms of matter per cell at the start (all elements together).";
     ground_depth = 0.5, "m", 0.01, 10.0, "set", "Depth of the ground layer that things take matter from.";
     pond_depth = 1.0, "m", 0.01, 10.0, "set", "Depth of the pond.";
     pond_share = 0.1, "share", 0.0, 0.5, "set", "Share of the dish covered by the pond.";
@@ -57,21 +57,21 @@ settings! {
     light_peak = 500.0, "W/m2", 0.0, 5000.0, "set", "Light at noon at mid season.";
     // ---- bodies ----
     catch_share = 0.05, "share", 0.0, 1.0, "set", "Share of light falling on catcher area that becomes stored energy.";
-    build_frame = 4000.0, "kJ/kg", 0.0, 1e6, "set", "Energy to build 1 kg of frame (kept in it; given back to whoever takes it up).";
-    build_mover = 8000.0, "kJ/kg", 0.0, 1e6, "set", "Energy to build 1 kg of mover.";
-    build_nerve = 12000.0, "kJ/kg", 0.0, 1e6, "set", "Energy to build 1 kg of nerve.";
-    build_store = 16000.0, "kJ/kg", 0.0, 1e6, "set", "Energy to build 1 kg of store tissue.";
-    build_other = 6000.0, "kJ/kg", 0.0, 1e6, "set", "Energy to build 1 kg of any other tissue.";
-    store_density = 20000.0, "kJ/kg", 1.0, 1e6, "set", "Free energy one kg of store tissue can hold.";
-    store_base = 200.0, "kJ/kg", 0.0, 1e5, "set", "Free energy any kg of body can hold besides store tissue.";
+    build_frame = 400.0, "kJ/kg", 0.0, 1e6, "trial", "All build costs first tried 10x higher (4000..16000, like real dry matter): a leaf needed two months to double. Energy to build 1 kg of frame (kept in it; given back to whoever takes it up).";
+    build_mover = 800.0, "kJ/kg", 0.0, 1e6, "trial", "Energy to build 1 kg of mover.";
+    build_nerve = 1200.0, "kJ/kg", 0.0, 1e6, "trial", "Energy to build 1 kg of nerve.";
+    build_store = 1600.0, "kJ/kg", 0.0, 1e6, "trial", "Energy to build 1 kg of store tissue.";
+    build_other = 600.0, "kJ/kg", 0.0, 1e6, "trial", "Energy to build 1 kg of any other tissue.";
+    store_density = 3000.0, "kJ/kg", 1.0, 1e6, "trial", "Free energy one kg of store tissue can hold.";
+    store_base = 300.0, "kJ/kg", 0.0, 1e5, "trial", "First tried 200 (with resting cost 3.4): every small thing died in its first night; then 2000, more than store tissue itself. Free energy any kg of body can hold besides store tissue.";
     water_cap = 0.5, "share of weight", 0.0, 5.0, "set", "Liquid a body can hold, as a share of its weight.";
     water_loss = 0.002, "kg/(m2 h)", 0.0, 1.0, "trial", "Liquid lost per m2 of surface per hour out of the liquid.";
-    rest_b = 3.4, "W/kg^0.75", 0.0, 100.0, "set", "Base resting cost b in b*weight^0.75.";
+    rest_b = 0.3, "W/kg^0.75", 0.0, 100.0, "trial", "First tried 3.4 (warm-blooded animal): no thin leaf could pay for itself. Base resting cost b in b*weight^0.75.";
     upkeep_nerve = 4.0, "W/kg", 0.0, 1000.0, "set", "Upkeep of nerve tissue.";
     upkeep_mover = 2.0, "W/kg", 0.0, 1000.0, "set", "Upkeep of mover tissue.";
     upkeep_other = 0.5, "W/kg", 0.0, 1000.0, "set", "Upkeep of lining, cover, catcher, senses, sound-maker.";
     upkeep_cheap = 0.1, "W/kg", 0.0, 1000.0, "set", "Upkeep of frame and store.";
-    helper_upkeep = 0.02, "W per unit", 0.0, 100.0, "trial", "Upkeep of one unit of helper.";
+    helper_upkeep = 0.0001, "W per unit", 0.0, 100.0, "trial", "First tried 0.02, then 0.001: a dozen helpers cost a 2 g body ten times its resting cost. Upkeep of one unit of helper.";
     helper_half = 1.0, "units", 0.001, 1000.0, "set", "Helper amount at which its effect is half (a/(a+a_half)).";
     wear = 0.0002, "1/h", 0.0, 1.0, "trial", "Upkeep of every tissue creeps up by this share per hour of age.";
     push_per_m2 = 200000.0, "N/m2", 0.0, 1e9, "set", "Push of a part per m2 of mover cross-section.";
@@ -82,8 +82,8 @@ settings! {
     pull = 9.8, "m/s2", 0.0, 100.0, "set", "Gravity.";
     air_density = 1.2, "kg/m3", 0.0, 100.0, "set", "Density of the air.";
     move_hours_max = 1.0, "h", 0.1, 24.0, "set", "A move act lasts at most this long before the creature decides again.";
-    sense_k = 30.0, "m/sqrt(m2)", 0.0, 1e4, "trial", "Sense range = this times sqrt(sense tissue area).";
-    heat_k = 0.05, "W/(m2 unit)", 0.0, 1e4, "trial", "Heat lost per m2 per warmth unit of difference in air.";
+    sense_k = 500.0, "m/sqrt(m2)", 0.0, 1e5, "trial", "First tried 30: a 1 cm body with a tenth of light-sense saw 40 cm. Sense range = this times sqrt(sense tissue area).";
+    heat_k = 200.0, "W/(m2 unit)", 0.0, 1e5, "trial", "First tried 0.05 then 10: bodies cooked. Heat lost per m2 per warmth unit of difference in air.";
     liquid_heat = 20.0, "x", 1.0, 1000.0, "set", "The liquid steals heat this many times faster than air.";
     heat_cap = 0.3, "kJ/(kg unit)", 0.001, 1e4, "trial", "Heat needed to warm 1 kg of body by one warmth unit.";
     lethal_band = 0.6, "share of warmth", 0.0, 10.0, "trial", "Body warmth more than this share away from usual warmth is harmful.";
@@ -120,6 +120,7 @@ settings! {
     tired_rest = 0.1, "1/h", 0.0, 10.0, "set", "Tiredness falls per hour of rest.";
     rest_hours = 3.0, "h", 1.0, 100.0, "set", "A rest act lasts this long unless something salient happens.";
     mate_like = 0.67, "share", 0.0, 1.0, "set", "Share of look features that must match for 'like me' (company) to count.";
+    emit_cost = 0.1, "h of resting cost", 0.0, 100.0, "trial", "A signal costs this many hours of the body's resting cost. First tried a flat 0.1 kJ: small things that signalled at random starved.";
     feed_share = 0.05, "1/h", 0.0, 1.0, "set", "Share of the parent's spare energy given per hour to each young being fed.";
     // ---- world size ----
     max_living = 2000.0, "count", 1.0, 1e6, "set", "Dish size: up to about 2000 living things (a birth beyond it fails; reported).";
