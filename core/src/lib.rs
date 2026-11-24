@@ -7,6 +7,7 @@ pub mod animals;
 pub mod brush;
 pub mod clock;
 pub mod chronicle;
+pub mod discover;
 pub mod engine;
 pub mod flows;
 pub mod gen;

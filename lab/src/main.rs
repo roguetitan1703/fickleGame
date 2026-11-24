@@ -7,12 +7,25 @@
 //!   fickle-lab replay  --seed N [dials] [--years Y] [--event KIND --event-year Y --event-x X --event-y Y]
 //!   fickle-lab report                           assemble out/lab/report.md from the parts
 //!   fickle-lab all                              everything above, then the report
-//! Common: --out DIR (default out/lab), --threads N (default 4).
+//!   fickle-lab dtest   [--trials 200]          synthetic tests of the discovery detectors
+//!   fickle-lab discover --world N --years Y [--w 96] [--set k=v ...] [--compare]   one world's findings
+//!   fickle-lab search  --worlds N --years Y [--random] [--name NAME]   novelty search (or random sampling)
+//!   fickle-lab long    --worlds 5 --years 1000  new kinds of finding per century
+//!   fickle-lab compare A.json B.json             signatures and coverage of descriptor space
+//!   fickle-lab museum  [--museum DIR] [--from a.json,b.json] [--top 40]   the museum page
+//! Common: --out DIR (default out/lab), --threads N (default 4). Discovery archives live in OUT/discover.
 
+mod archive;
 mod bench;
+mod discover_cmd;
 mod detect;
+mod dtest;
+mod json;
+mod museum;
+mod record;
 mod report;
 mod runs;
+mod search;
 mod sim;
 mod util;
 
@@ -119,6 +132,18 @@ fn main() {
         Some("explore") => explore_cmd(&args, &out, threads),
         Some("replay") => runs::replay(&args, &out),
         Some("report") => report_cmd(&out),
+        Some("discover") => discover_cmd::discover(&args),
+        Some("search") => search::search(&args, &out, threads),
+        Some("long") => search::long(&args, &out, threads),
+        Some("compare") => search::compare_cmd(&args),
+        Some("museum") => museum::museum_cmd(&args, &out),
+        Some("dtest") => {
+            let t: usize = arg(&args, "--trials", 200);
+            let md = dtest::render(&dtest::table(t));
+            std::fs::create_dir_all(format!("{}/discover", out)).unwrap();
+            std::fs::write(format!("{}/discover/dtest.md", out), &md).unwrap();
+            print!("{}", md);
+        }
         Some("all") => {
             bench_cmd(&args, &out, threads);
             sweep_cmd(&args, &out, threads);
@@ -126,7 +151,7 @@ fn main() {
             report_cmd(&out);
         }
         _ => {
-            println!("usage: fickle-lab bench|sweep|explore|replay|report|all  (see lab/src/main.rs)");
+            println!("usage: fickle-lab bench|sweep|explore|replay|report|all|dtest|discover|search|long|compare|museum  (see lab/src/main.rs)");
             return;
         }
     }
