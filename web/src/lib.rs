@@ -24,7 +24,7 @@ static mut SIZE: (usize, usize) = (256, 160);
 const BIRTH: &[&str] = &[
     "sea_share", "continent_size", "fragmentation", "mountain_height", "mountain_share", "ruggedness", "valley_depth",
     "plateau_share", "coast_raggedness", "island_scatter", "gw_start", "soil_fertile", "sand_fertile", "rock_fertile",
-    "clay_fertile", "found_fit", "found_start", "ocean_offmap", "wind_prevail",
+    "clay_fertile", "found_fit", "found_start", "ocean_offmap", "wind_prevail", "plant_eaters", "flesh_eaters",
 ];
 const DIAL_ROWS: &[&str] = &["sun", "radiation", "oxygen", "sea_level", "tilt"];
 
@@ -482,4 +482,118 @@ pub extern "C" fn fk_prof_reset() {
     for p in fickle_core::world::PROF.iter().chain(fickle_core::terrain::LAND_PROF.iter()) {
         p.store(0, Relaxed);
     }
+}
+// ---- Animals ----
+
+static mut ANIM: Vec<f32> = Vec::new();
+
+/// Numbers per creature handed over by `fk_animals`.
+pub const ANIM_FIELDS: usize = 16;
+
+/// Advance a world by `hours` hours; the rest of the world steps a day each time a day is crossed.
+#[no_mangle]
+pub extern "C" fn fk_watch(id: u32, hours: u32) {
+    if let Some(w) = world(id) {
+        for _ in 0..hours {
+            fickle_core::animals::advance_hour(w);
+        }
+    }
+}
+
+/// Hours the animals have lived since the world began (hour of day = this mod 24).
+#[no_mangle]
+pub extern "C" fn fk_hour(id: u32) -> f64 {
+    world(id).map(|w| w.animals.hour as f64).unwrap_or(0.0)
+}
+
+/// Daylight now, 0..1.
+#[no_mangle]
+pub extern "C" fn fk_light(id: u32) -> f32 {
+    world(id).map(|w| fickle_core::animals::light_at(w.animals.hour.saturating_sub(1))).unwrap_or(1.0)
+}
+
+/// Every living creature, 16 numbers each (positions in cells): id, x, y, x and y an hour ago,
+/// adult mass kg, mass now over adult mass, gut (0 plants .. 1 flesh), coat colour 0..1, coat
+/// thickness 0..1, leg length 0..1, what it is doing (0 rest, 1 drink, 2 graze, 3 eat a carcass,
+/// 4 hunt, 5 flee, 6 seek a mate, 7 keep with others, 8 keep with kin, 9 wander), heading x,
+/// heading y, 1 if male, 1 if still fed by its mother. Returns the pointer; `fk_animal_count` the count.
+#[no_mangle]
+pub extern "C" fn fk_animals(id: u32) -> *const f32 {
+    unsafe {
+        ANIM.clear();
+        if let Some(w) = world(id) {
+            let cm = w.cell_m;
+            for c in w.animals.list.iter().filter(|c| c.alive) {
+                ANIM.extend_from_slice(&[
+                    c.id as f32,
+                    c.x / cm,
+                    c.y / cm,
+                    c.px / cm,
+                    c.py / cm,
+                    c.g[0],
+                    c.mass / c.g[0],
+                    c.g[fickle_core::animals::G_GUT],
+                    c.g[fickle_core::animals::G_COLOUR],
+                    c.g[fickle_core::animals::G_COAT],
+                    c.g[fickle_core::animals::G_LEG],
+                    c.act as u8 as f32,
+                    c.hx,
+                    c.hy,
+                    c.sex as f32,
+                    (!c.weaned) as u8 as f32,
+                ]);
+            }
+        }
+        ANIM.as_ptr()
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn fk_animal_count() -> u32 {
+    unsafe { (ANIM.len() / ANIM_FIELDS) as u32 }
+}
+
+/// Carcasses: x, y (cells), flesh left over the body's mass, coat colour, the body's mass kg.
+/// Count with `fk_animal_count` after this call (it shares the buffer, 5 numbers each... see `fk_carc_count`).
+#[no_mangle]
+pub extern "C" fn fk_carcasses(id: u32) -> *const f32 {
+    unsafe {
+        ANIM.clear();
+        if let Some(w) = world(id) {
+            let cm = w.cell_m;
+            for k in w.animals.carcs.iter() {
+                ANIM.extend_from_slice(&[k.x / cm, k.y / cm, k.flesh / k.mass0.max(1e-3), k.coat, k.mass0]);
+            }
+        }
+        ANIM.as_ptr()
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn fk_carc_count() -> u32 {
+    unsafe { (ANIM.len() / 5) as u32 }
+}
+
+/// A creature's card as JSON (living or recently dead).
+#[no_mangle]
+pub extern "C" fn fk_creature(id: u32, cid: u32) -> *const u8 {
+    text(world(id).map(|w| fickle_core::chronicle::card(w, cid)).unwrap_or_else(|| "{}".into()))
+}
+
+/// The chronicle as JSON, newest first, at most `max` events.
+#[no_mangle]
+pub extern "C" fn fk_chronicle(id: u32, max: u32) -> *const u8 {
+    text(world(id).map(|w| fickle_core::chronicle::export(w, max as usize)).unwrap_or_else(|| "[]".into()))
+}
+
+/// Living creatures by the observer's two words, and events recorded so far, as JSON.
+#[no_mangle]
+pub extern "C" fn fk_animal_stats(id: u32) -> *const u8 {
+    text(match world(id) {
+        Some(w) => {
+            let (p, f) = fickle_core::animals::counts(w);
+            format!("{{\"plant\":{},\"hunter\":{},\"carcasses\":{},\"hour\":{},\"events\":{}}}", p, f, w.animals.carcs.len(), w.animals.hour, w.animals.chron.total)
+        }
+        None => "{}".into(),
+    })
 }

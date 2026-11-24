@@ -77,7 +77,10 @@ pub const H_SPACE: usize = 15;
 pub const W_GROUND: usize = 16;
 pub const N_GWDISS: usize = 17;
 pub const N_BED: usize = 18;
-pub const NS: usize = 19;
+pub const N_ANIMAL: usize = 19;
+pub const N_CARCASS: usize = 20;
+pub const W_ANIMAL: usize = 21;
+pub const NS: usize = 22;
 
 use Group::*;
 use Place::*;
@@ -103,6 +106,9 @@ pub const STOCKS: [StockDef; NS] = [
     StockDef { name: "groundwater", unit: "m3", group: Water, place: Cells, role: Store },
     StockDef { name: "nutrients in groundwater", unit: "kg", group: Nutrients, place: Cells, role: Store },
     StockDef { name: "lake bed", unit: "kg", group: Nutrients, place: Cells, role: Sink },
+    StockDef { name: "nutrients in animals", unit: "kg", group: Nutrients, place: Cells, role: Store },
+    StockDef { name: "nutrients in carcasses", unit: "kg", group: Nutrients, place: Cells, role: Store },
+    StockDef { name: "water in animals", unit: "m3", group: Water, place: Cells, role: Store },
 ];
 
 pub const F_RAIN_LAND: usize = 0;
@@ -154,7 +160,16 @@ pub const F_LAB_VAPOUR: usize = 45;
 pub const F_DRY_LEAVE: usize = 46;
 pub const F_TO_BED: usize = 47;
 pub const F_BED_RETURN: usize = 48;
-pub const NF: usize = 49;
+pub const F_GRAZE: usize = 49;
+pub const F_DUNG: usize = 50;
+pub const F_DIE: usize = 51;
+pub const F_SCAVENGE: usize = 52;
+pub const F_ROT: usize = 53;
+pub const F_DRINK: usize = 54;
+pub const F_BREATH: usize = 55;
+pub const F_ANIMAL_N_MOVE: usize = 56;
+pub const F_ANIMAL_W_MOVE: usize = 57;
+pub const NF: usize = 58;
 
 pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "rain on land", from: W_VAPOUR, to: W_STANDING },
@@ -206,6 +221,15 @@ pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "left behind where water dries", from: N_DISS, to: N_SOIL },
     FlowDef { name: "settling on a lake bed", from: N_DISS, to: N_BED },
     FlowDef { name: "lake bed back to soil", from: N_BED, to: N_SOIL },
+    FlowDef { name: "plants eaten by animals", from: N_LIVING, to: N_ANIMAL },
+    FlowDef { name: "dung", from: N_ANIMAL, to: N_SOIL },
+    FlowDef { name: "animal deaths", from: N_ANIMAL, to: N_CARCASS },
+    FlowDef { name: "flesh eaten", from: N_CARCASS, to: N_ANIMAL },
+    FlowDef { name: "carcasses rotting", from: N_CARCASS, to: N_SOIL },
+    FlowDef { name: "drunk by animals", from: W_STANDING, to: W_ANIMAL },
+    FlowDef { name: "breathed and sweated out", from: W_ANIMAL, to: W_VAPOUR },
+    FlowDef { name: "animals carrying nutrients between areas", from: N_ANIMAL, to: N_ANIMAL },
+    FlowDef { name: "animals carrying water between areas", from: W_ANIMAL, to: W_ANIMAL },
 ];
 
 /// A band's tally for one year: flow totals per area (in per-cell units: metres or kg/m2 summed
@@ -361,6 +385,7 @@ pub fn holdings(wd: &World) -> Vec<f64> {
     for v in held.iter_mut() {
         *v *= ca;
     }
+    crate::animals::holdings(wd, &mut held);
     for s in 0..NS {
         if STOCKS[s].place == Pool {
             held[s * NA] = wd.book.pool[s];

@@ -552,3 +552,37 @@ pub fn fire(wd: &mut World) {
         light(wd, n, budget);
     }
 }
+
+// ---- The animals' interface to plants. Animals touch plants only through these two. ----
+
+/// Plant mass in cell `i` that a ground animal can reach and eat, kg for the whole cell, and how
+/// well the stand is defended (the kind's defence gene, 0..1). Wood is not food; roots are out of reach.
+pub fn edible(wd: &World, i: usize) -> (f64, f32) {
+    let p = wd.plant[i] as usize;
+    if p == 0 || wd.bio[i] <= 0.0 {
+        return (0.0, 0.0);
+    }
+    let g = &wd.species[p].g;
+    let s = &wd.set;
+    let share = s.edible_share * (1.0 - s.edible_wood * g[WOOD]);
+    ((wd.bio[i] * share) as f64 * wd.book.cell_area, g[DEFENCE])
+}
+
+/// Remove up to `kg` of plant mass from cell `i` (never more than `edible` gives), with its
+/// nutrients, through the books (nutrients in plants to nutrients in animals). Returns the plant
+/// mass and the nutrients actually taken, kg.
+pub fn graze(wd: &mut World, i: usize, kg: f64) -> (f64, f64) {
+    let (can, _) = edible(wd, i);
+    let want = kg.min(can).max(0.0);
+    if want <= 0.0 {
+        return (0.0, 0.0);
+    }
+    let ca = wd.book.cell_area;
+    let before = wd.bio[i];
+    wd.bio[i] = (before as f64 - want / ca).max(0.0) as f32;
+    let took = (before - wd.bio[i]) as f64 * ca;
+    let nut = took * wd.set.nutr_content as f64;
+    let a = wd.book.area_of[i] as usize;
+    wd.book.serial().tab[F_GRAZE * NA + a] += nut / ca;
+    (took, nut)
+}

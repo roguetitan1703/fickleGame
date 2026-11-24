@@ -11,6 +11,7 @@ use fickle_core::{Dials, World};
 use std::io::Write;
 
 mod books;
+mod creatures;
 
 fn arg<T: std::str::FromStr>(args: &[String], key: &str, default: T) -> T {
     args.iter().position(|a| a == key).and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(default)
@@ -574,6 +575,8 @@ fn main() {
         Some("fp") => books::fp(&args),
         Some("land2km") => books::land2km(&args),
         Some("periods") => books::periods(&args),
+        Some("creatures") => creatures::trace(&args),
+        Some("creatures-check") => creatures::check(&args),
         _ => println!("usage (common flags: --seed N, --cells W (map width, same extent), --dt DAYS, --set name=value (repeatable), --threads N, --sun F --radiation F --oxygen F --sea METRES --tilt F):\n  fickle run   [--years N] [--every N] [--out DIR [--seasons]] [--bare]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--years N] [--out DIR]\n  fickle dials [--years N]\n  fickle settings\n  fickle budget [--years N] [--stock water|nutrients|heat] [--block N] [--area X,Y]\n  fickle verify [--skip abcde] [--still-years N]\n  fickle speed"),
     }
 }

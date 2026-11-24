@@ -54,6 +54,9 @@ pub enum Purpose {
     Genes = 7,
     Vigour = 8,
     FireCatch = 9,
+    Animal = 10,
+    AnimalPlace = 11,
+    AnimalGenes = 12,
 }
 
 /// A random number that depends only on the place and the time: (world seed, purpose, cell, step,

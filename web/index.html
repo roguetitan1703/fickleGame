@@ -227,6 +227,24 @@ img.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-e
 #expBtn .short{display:none}
 @media (max-width:520px){ #expBtn .long{display:none} #expBtn .short{display:inline} #expBtn{padding:0 8px} #lensName{max-width:84px;overflow:hidden;text-overflow:ellipsis} }
 @media (max-width:420px){ .stat .season{display:none} .tb{padding:0 8px;font-size:12px} #top{gap:4px} .seg button{min-width:28px;padding:0 6px} #lensName{max-width:70px} #lensHelp{width:26px} }
+/* animals: the card and the chronicle */
+.cname{font-size:15px;margin:2px 0 4px}
+.cnow{margin:6px 0}
+.cbar{display:grid;grid-template-columns:58px minmax(0,1fr);gap:6px;align-items:center;margin:2px 0}
+.cbar span{color:var(--dim)}
+.cbar i{display:block;height:6px;background:var(--well)}
+.cbar i b{display:block;height:100%;background:var(--a)}
+.ck{color:var(--go);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.cfollow{margin:8px 0;padding:0 12px}
+.cfollow[aria-pressed="true"]{background:var(--go);color:var(--go-ink)}
+.clife,.chron{list-style:none;margin:0;padding:0}
+.clife li,.chron li{padding:5px 0;border-bottom:1px solid var(--line)}
+.chron li{cursor:pointer}
+.chron li:hover{background:var(--well)}
+.chron li.first{box-shadow:inset 3px 0 0 var(--go);padding-left:6px}
+.tag1{color:var(--go-ink);background:var(--go);border-radius:3px;padding:0 4px;font-size:11px}
+@media (min-width:761px) and (min-height:500px){#read{width:340px}}
+#tabs button{padding-left:2px;padding-right:2px;font-size:12px}
 </style>
 <!--/page-->
 </head>
@@ -240,6 +258,7 @@ img.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-e
 <header class="hud" id="top">
   <button class="ib" id="play" title="Pause or play (P)" aria-label="Pause" aria-pressed="false"></button>
   <div class="seg" id="speed" role="group" aria-label="Speed">
+    <button data-s="-1" aria-pressed="false" title="Watch: an hour passes every few frames">Watch</button>
     <button data-s="1" aria-pressed="false" title="Slow (1)">1</button>
     <button data-s="4" aria-pressed="true" title="Normal (2)">2</button>
     <button data-s="16" aria-pressed="false" title="Fast (3)">3</button>
@@ -288,11 +307,15 @@ img.ico{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-e
       <button role="tab" data-p="world" aria-selected="true">Overview</button>
       <button role="tab" data-p="here" aria-selected="false">Here</button>
       <button role="tab" data-p="events" aria-selected="false">Events</button>
+      <button role="tab" data-p="animal" aria-selected="false">Animal</button>
+      <button role="tab" data-p="chron" aria-selected="false">Chronicle</button>
     </div>
     <button id="readClose" title="Close" aria-label="Close readout">×</button>
   </div>
   <div class="pane" id="p-world"></div>
   <div class="pane" id="p-here" hidden><p class="dim">Choose Look, then tap the map to see what is there and what is holding it back.</p></div>
+  <div class="pane" id="p-animal" hidden><p class="dim">Choose Look and tap an animal to follow its life.</p></div>
+  <div class="pane" id="p-chron" hidden><p class="dim">Nothing has happened yet.</p></div>
   <div class="pane" id="p-events" hidden><div id="events"><p class="dim">Notable events will be listed here: fires, new kinds, lakes that dry. Tap one to go there.</p></div></div>
 </aside>
 <button class="edge" id="readTab">Readout</button>
@@ -1185,7 +1208,7 @@ async function make(seed,bare){
   perf.newMs=performance.now()-t0;perf.longestBlock=Math.max(...blocks);perf.blocks=blocks;
   S.W=X.fk_w(id);S.H=X.fk_h(id);S.fork=false;S.target=0;S.vals=[comb];S.born=birthOf(comb);S.exp=null;$('expBar').hidden=true;S.seed=seed;S.bare=bare;S.here=null;
   $('viewB').hidden=true;$('tagA').hidden=true;document.body.classList.remove('fork');
-  S.views=[view(0,$('cv0'))];$('code').textContent=seed;buildTools();renderWorldTab();buildMenu();sizeCanvases();fit();
+  S.views=[view(0,$('cv0'))];CR.a=null;CR.card=0;CR.follow=0;CR.chronN=-1;$('code').textContent=seed;buildTools();renderWorldTab();buildMenu();sizeCanvases();fit();
   $('mm').width=S.W;$('mm').height=S.H;miniV.art=null;miniV.job=null;miniV.t=-1e9;
   $('making').hidden=true;S.busy=false;
 }
@@ -1349,7 +1372,7 @@ function renderWorld(force){
   const rows=[['Land',s=>pct(s.land)],['Rivers and lakes',s=>s.fresh],['Ice and snow',s=>s.ice],['Dry land',s=>pct(s.dry)],['Wet land',s=>pct(s.wet)],['Land with plants',s=>pct(s.planted)],['Plant kinds alive',s=>s.kinds],['Kinds that arose here',s=>s.newKinds],['Burning now',s=>s.burning],['Burnt so far',s=>s.burnt],['Mean temperature',s=>s.heat.toFixed(1)+' °C']];
   let h=`<table>${two?'<tr><th></th><th class="a">A</th><th class="b">B</th></tr>':''}`+rows.map(r=>`<tr><td>${r[0]}</td>${st.map(s=>`<td>${r[1](s)}</td>`).join('')}</tr>`).join('')+'</table>';
   st.forEach((s,k)=>{h+=`<h4>What grows${two?' in '+'AB'[k]:''}</h4>`+(s.regions.length?s.regions.map(r=>`<div class="reg ${k?'b':''}"><span>${r[0]}</span><i><b style="width:${Math.min(100,r[1]*200)}%"></b></i><span>${pct(r[1])}</span></div>`).join(''):'<p class="dim">Nothing covers 2% of the land.</p>')});
-  $('p-world').innerHTML=h;
+  $('p-world').innerHTML=h+animalRows();
 }
 function renderHere(){
   if(!S.here)return;const p=json(X.fk_probe(S.here.w,S.here.x,S.here.y));if(p.x==null)return;
@@ -1422,7 +1445,7 @@ function wire(n){
     else if(panning&&pts.size===1){S.ox+=Math.round((e.clientX-p[0])*k);S.oy+=Math.round((e.clientY-p[1])*k);keepOnScreen();moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1])}
     pts.set(e.pointerId,[e.clientX,e.clientY])});
   const up=e=>{const v=S.views[n];const had=pts.size;pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!v)return;v.down=false;
-    if(e.type==='pointerup'&&had===1&&e.button===0&&S.tool.id==='look'&&moved<8){const[x,y]=cellAt(v,e);if(x>=0&&y>=0&&x<S.W&&y<S.H){S.here={w:v.id,x:Math.floor(x),y:Math.floor(y)};showRead(true,'here');renderHere()}}
+    if(e.type==='pointerup'&&had===1&&e.button===0&&S.tool.id==='look'&&moved<8){const[x,y]=cellAt(v,e);const cid=creatureAt(x,y);if(cid)openCreature(cid);else if(x>=0&&y>=0&&x<S.W&&y<S.H){S.here={w:v.id,x:Math.floor(x),y:Math.floor(y)};showRead(true,'here');renderHere()}}
     if(pts.size===1)panning=true;};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{const v=S.views[n];if(v)v.hover=false});
   let wheel=0;cv.addEventListener('wheel',e=>{e.preventDefault();const v=S.views[n];if(!v)return;wheel+=e.deltaY*(e.deltaMode?40:1);if(Math.abs(wheel)>=60){const[x,y]=canvasPt(v,e.clientX,e.clientY);setZoom(S.zi+(wheel<0?1:-1),x,y);wheel=0}},{passive:false});
@@ -1460,6 +1483,118 @@ function miniTick(ts){
   const cv=$('cv0'),z=Z();mctx.strokeStyle=CSS[UI.ink];mctx.lineWidth=1;mctx.strokeRect(Math.round(-S.ox/z)+.5,Math.round(-S.oy/z)+.5,Math.round(cv.width/z),Math.round(cv.height/z));
 }
 
+/* ================= animals =================
+   Creatures come from fk_animals (16 numbers each, positions in cells) and carcasses from
+   fk_carcasses. At 16 px a cell and closer each is one sprite from the animal tiles in art.js:
+   the tile is picked by body proportions (stout when heavy for its legs, the small tile while
+   young, giant when huge), the coat ramp by its coat-colour gene, mirrored to face its way.
+   At 4 and 8 px each is one or two pixels, pale for plant-eaters and red for flesh-eaters.
+   Nothing here feeds back into the world. */
+const AF=16,CR={a:null,n:0,k:null,kn:0,card:0,follow:0,acc:0,frac:1,chronN:-1,cardT:0,wid:0};
+const COAT_ORDER=['coat_white','coat_tan','coat_gold','coat_grey','coat_olive','coat_brown','coat_rust','coat_dark'].filter(n=>ART.ramps[n]);
+function readAnimals(){
+  const id=S.views[0]?S.views[0].id:0;CR.wid=id;
+  const p=X.fk_animals(id),n=X.fk_animal_count();CR.a=new Float32Array(X.memory.buffer,p,n*AF).slice();CR.n=n;
+  const q=X.fk_carcasses(id),m=X.fk_carc_count();CR.k=new Float32Array(X.memory.buffer,q,m*5).slice();CR.kn=m;
+}
+function coatRamps(col){const L=COAT_ORDER.length;if(!L)return[ART.ramps.soil,ART.ramps.sand];const i=Math.min(L-1,Math.floor(col*L));return[ART.ramps[COAT_ORDER[i]],ART.ramps[COAT_ORDER[Math.max(0,i-2)]]]}
+// Body to tile: huge bodies are the giant; bodies heavy for their legs the stout walker; the rest the slim walker. Young use the small tiles.
+function bodyTile(adult,grown,leg){
+  const young=grown<0.45,heavy=Math.cbrt(adult)/(0.3+leg);
+  if(adult>1500&&!young&&ART.tiles.giant_g0)return'giant_g0';
+  return(heavy>5.5?'stout':'walker')+(young?'_g1':'_g0');
+}
+const sprCache=new Map();
+function sprite(name,ramp,ramp2,f,flip){
+  const t=ART.tiles[name];if(!t)return null;const key=name+'|'+ramp+'|'+ramp2+'|'+(f%t.frames.length)+'|'+flip;let s=sprCache.get(key);if(s)return s;
+  const b=bake(t,ramp,f%t.frames.length,ramp2),cv=document.createElement('canvas');cv.width=b.w;cv.height=b.h;
+  const id=new ImageData(b.w,b.h),u=new Uint32Array(id.data.buffer);
+  for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++)u[y*b.w+(flip?b.w-1-x:x)]=b.px[y*b.w+x];
+  cv.getContext('2d').putImageData(id,0,0);s={cv,w:b.w,h:b.h,ax:flip?b.w-1-b.ax:b.ax,ay:b.ay};sprCache.set(key,s);return s;
+}
+const lerp=(a,b,f)=>a+(b-a)*f;
+function crPos(i){const a=CR.a,o=i*AF,f=S.speed<0?CR.frac:1;return[lerp(a[o+3],a[o+1],f),lerp(a[o+4],a[o+2],f)]}
+function drawCreatures(v,c,z,A){
+  if(!CR.a||v.id!==CR.wid)return;
+  const sc=z/A,cw=v.cv.width,ch=v.cv.height,a=CR.a;c.imageSmoothingEnabled=false;
+  const inView=(x,y,m)=>{const sx=S.ox+x*z,sy=S.oy+y*z;return sx>-m&&sy>-m&&sx<cw+m&&sy<ch+m};
+  // carcasses first, under the living
+  for(let k=0;k<CR.kn;k++){const o=k*5,x=CR.k[o],y=CR.k[o+1];if(!inView(x,y,64))continue;
+    if(A>=16){const[r1]=coatRamps(CR.k[o+3]),s=sprite('carcass_g0',r1,r1,0,false);if(!s)continue;
+      const ax=Math.round(x*A),ay=Math.round(y*A);c.globalAlpha=CR.k[o+2]>0.15?1:0.6;c.drawImage(s.cv,S.ox+(ax-s.ax)*sc,S.oy+(ay-s.ay)*sc,s.w*sc,s.h*sc);c.globalAlpha=1}
+    else{c.fillStyle=CSS['?']||'#b8383a';c.fillRect(S.ox+Math.floor(x*A)*sc,S.oy+Math.floor(y*A)*sc,sc,sc)}}
+  const order=[];for(let i=0;i<CR.n;i++){const[x,y]=crPos(i);if(inView(x,y,64))order.push([y,i,x])}
+  order.sort((p,q)=>p[0]-q[0]);
+  const walkF=Math.floor(clock*5)&1;
+  for(const[y,i,x]of order){const o=i*AF;
+    if(A>=16){
+      const[r1,r2]=coatRamps(a[o+8]),name=bodyTile(a[o+5],a[o+6],a[o+10]),act=a[o+11],moving=Math.abs(a[o+1]-a[o+3])+Math.abs(a[o+2]-a[o+4])>1e-4;
+      const t=ART.tiles[name];if(!t)continue;
+      const f=act===2&&!moving&&t.frames.length>2?2:moving&&S.speed<0?walkF:0;
+      const s=sprite(name,r1,r2,f,a[o+12]<0);if(!s)continue;
+      const ax=Math.round(x*A),ay=Math.round(y*A);c.drawImage(s.cv,S.ox+(ax-s.ax)*sc,S.oy+(ay-s.ay)*sc,s.w*sc,s.h*sc);
+      if(a[o]===CR.card){c.strokeStyle=CSS[UI.go];c.lineWidth=2*S.P;c.strokeRect(S.ox+(ax-s.ax-1)*sc,S.oy+(ay-s.ay-1)*sc,(s.w+2)*sc,(s.h+2)*sc)}
+    }else{
+      const g=a[o+7],ch_=g<0.35?(PX.x?'x':'w'):g<0.65?'F':(PX.Z?'Z':'Y'),n=a[o+6]>0.5?2:1;
+      const px=Math.floor(x*A),py=Math.floor(y*A);c.fillStyle=CSS["#"]||"#121016";c.fillRect(S.ox+px*sc+sc,S.oy+py*sc+sc,n*sc,n*sc);c.fillStyle=CSS[ch_];c.fillRect(S.ox+px*sc,S.oy+py*sc,n*sc,n*sc);
+      if(a[o]===CR.card){c.strokeStyle=CSS[UI.go];c.lineWidth=S.P;c.strokeRect(S.ox+(px-1)*sc,S.oy+(py-1)*sc,(n+2)*sc,(n+2)*sc)}
+    }
+  }
+  // night: the whole scene darkens while the hours are being watched
+  if(CR.night){const l=X.fk_light(v.id);if(l<1){c.fillStyle=CSS.N||'#13264c';c.globalAlpha=0.6*(1-l);c.fillRect(0,0,cw,ch);c.globalAlpha=1}}
+}
+// The creature under a tap, if any, within about a cell or 14 screen pixels.
+function creatureAt(x,y){
+  if(!CR.a)return 0;const z=Z(),r=Math.max(0.7,14*S.P/z);let best=0,bd=r*r;
+  for(let i=0;i<CR.n;i++){const[cx,cy]=crPos(i),dy=y-(cy-(STEPS[S.zi]>=16?0.35:0)),dx=x-cx,d=dx*dx+dy*dy;if(d<bd){bd=d;best=CR.a[i*AF]}}
+  return best;
+}
+function openCreature(id){CR.card=id;CR.cardT=0;showRead(true,'animal');renderCard(true)}
+function centreOn(x,y){const cv=$('cv0'),z=Z();S.ox=Math.round(cv.width/2-x*z);S.oy=Math.round(cv.height/2-y*z);keepOnScreen()}
+const yrs=v=>v<1/12?'under a month':v<1?Math.round(v*12)+(Math.round(v*12)===1?' month':' months'):v<2?'1 year':Math.floor(v)+' years';
+function kinLink(k){return k?`<button class="ck" data-id="${k.id}">${k.name}</button>${k.alive?'':' <span class="dim">(dead)</span>'}`:'<span class="dim">not known</span>'}
+function renderCard(force){
+  const el=$('p-animal');if(!el||(!force&&(el.hidden||$('read').hidden)))return;
+  if(!CR.card){el.innerHTML='<p class="dim">Choose Look and tap an animal to follow its life.</p>';return}
+  const d=json(X.fk_creature(CR.wid,CR.card));if(d.id==null){el.innerHTML='<p class="dim">This animal is no longer remembered.</p>';return}
+  const st=d.stage?d.stage+' ':'',bar=(n,v)=>`<div class="cbar"><span>${n}</span><i><b style="width:${Math.round(v*100)}%"></b></i></div>`;
+  let h=`<h4 class="cname">${d.name}</h4><p>${d.alive?'A':'Was a'} ${st}${d.sex} ${d.stock}, ${yrs(d.age)} old, ${Math.round(d.mass)} kg${d.mass<d.adult*0.95?' of '+Math.round(d.adult)+' kg grown':''}.${d.pregnant?' Carrying young.':''}</p>`;
+  if(d.alive)h+=`<p class="cnow"><b>Now</b> ${d.doing}</p>${bar('Fed',d.energy)}${bar('Water',d.water)}${bar('Rested',1-d.tired)}`;
+  else h+=`<p class="cnow"><b>Died</b> ${d.death.replace(/^[^,]+, [^,]+, /,'')}</p>`+(d.kin?`<p>Nearest living kin: ${kinLink(d.kin)}</p>`:'<p class="dim">No living kin.</p>');
+  h+=`<table><tr><td>Mother</td><td>${kinLink(d.mother)}</td></tr><tr><td>Father</td><td>${kinLink(d.father)}</td></tr><tr><td>Living young</td><td>${d.young.length?d.young.map(kinLink).join(', '):'none'}</td></tr>${d.kills?`<tr><td>Kills</td><td>${d.kills}</td></tr>`:''}</table>`;
+  if(d.alive)h+=`<button class="tb cfollow" id="cFollow" aria-pressed="${CR.follow===d.id}">${CR.follow===d.id?'Stop following':'Follow'}</button>`;
+  h+=`<h4>Its life</h4>`+(d.events.length?'<ul class="clife">'+d.events.slice().reverse().map(e=>`<li>${e.text}</li>`).join('')+'</ul>':'<p class="dim">Nothing recorded yet.</p>');
+  el.innerHTML=h;
+}
+function renderChron(force){
+  const el=$('p-chron');if(!el||(!force&&(el.hidden||$('read').hidden)))return;
+  const s=json(X.fk_animal_stats(CR.wid));if(!force&&s.events===CR.chronN)return;CR.chronN=s.events;
+  const ev=json(X.fk_chronicle(CR.wid,300));
+  el.innerHTML=ev.length?`<p class="dim">Newest first. Tap one to go there.</p><ul class="chron">`+ev.map(e=>`<li data-x="${e.x}" data-y="${e.y}" data-a="${e.a}" class="${e.first?'first':''}">${e.first?'<b class="tag1">First</b> ':''}${e.text.replace(' The first in this world.','')}</li>`).join('')+'</ul>':'<p class="dim">Nothing has happened yet.</p>';
+}
+function animalPanels(){renderCard();renderChron()}
+// Watch: one hour every few frames, drawn moving between hours.
+const WATCH_FRAMES=4;
+function watchTick(){
+  CR.acc++;CR.night=true;CR.frac=Math.min(1,CR.acc/WATCH_FRAMES);
+  if(CR.acc>=WATCH_FRAMES){CR.acc=0;CR.frac=0;for(const v of S.views)X.fk_watch(v.id,1);readAnimals();S.dirty=true;
+    S.days=(S.days||0)+1/24;}
+}
+function animalTick(){
+  if(!S.views.length)return;
+  if(S.speed>0){CR.night=false;readAnimals()}else if(!CR.a)readAnimals();
+  if(CR.follow){const i=findCr(CR.follow);if(i>=0){const[x,y]=crPos(i);centreOn(x,y)}else{CR.follow=0;renderCard(true)}}
+}
+function findCr(id){for(let i=0;i<CR.n;i++)if(CR.a[i*AF]===id)return i;return-1}
+function animalRows(st){const s=json(X.fk_animal_stats(CR.wid));return`<h4>Animals</h4><table><tr><td>Plant-eaters</td><td>${s.plant}</td></tr><tr><td>Hunters</td><td>${s.hunter}</td></tr><tr><td>Carcasses</td><td>${s.carcasses}</td></tr></table>`}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('#p-animal .ck');if(b){openCreature(+b.dataset.id);const i=findCr(+b.dataset.id);if(i>=0){const[x,y]=crPos(i);centreOn(x,y)}return}
+  if(e.target.closest('#cFollow')){CR.follow=CR.follow===CR.card?0:CR.card;renderCard(true);return}
+  const li=e.target.closest('#p-chron li');if(li){const x=+li.dataset.x,y=+li.dataset.y,a=+li.dataset.a;if(x>=0)centreOn(x,y);if(a&&findCr(a)>=0)openCreature(a);else if(a){CR.card=a;renderCard(true)}}
+});
+EXPS.push({id:'animals',title:'Watch the animals',what:'Follow how many plant-eaters and hunters there are, year by year.',years:20,lens:0,set:()=>({}),
+  text:(E,b)=>{const s=json(X.fk_animal_stats(E?E.id:S.target));if(E&&!E.an0)E.an0=s;const a=E&&E.an0;return`Plant-eaters: ${a?a.plant+' → ':''}${s.plant}. Hunters: ${a?a.hunter+' → ':''}${s.hunter}${yearOf(E,b,{years:20})}`}});
+
 /* ================= frame ================= */
 let last=0,ui=0,msPerDay=1.5,clock=0;
 function frame(ts){
@@ -1468,10 +1603,12 @@ function frame(ts){
   if(S.views.length&&$('start').hidden&&!S.busy){
     const r=+$('size').value,pw=+$('power').value;
     for(const v of S.views)if(v.down)brush(v,S.tool.t,S.tool.a||0,v.px,v.py,r,pw);
-    if(S.speed){ // speed 1: one day a frame; 2: as many days as fit in 8 ms; 3: in 24 ms (never fewer than one)
+    if(S.speed>0){ // speed 1: one day a frame; 2: as many days as fit in 8 ms; 3: in 24 ms (never fewer than one)
       const budget=S.speed===1?0:S.speed===4?8:24,t0=performance.now();let days=0;
       do{const n=Math.max(1,Math.floor((budget-(performance.now()-t0))/(msPerDay*S.views.length)));const a=performance.now();for(const v of S.views)X.fk_step(v.id,n);days+=n;msPerDay=msPerDay*.7+(performance.now()-a)/(n*S.views.length)*.3}while(performance.now()-t0<budget);
       S.days=(S.days||0)+days;if(S.exp&&Math.floor((S.days-S.exp.d0)/360)>S.exp.n)expTick(true)}
+    else if(S.speed<0)watchTick();
+    animalTick();
     const z=Z(),A=STEPS[S.zi]<8?4:STEPS[S.zi]<16?8:16,sc=z/A;
     for(const v of S.views){
       const c=v.ctx,w=v.cv.width,h=v.cv.height;c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.fillStyle=CSS[UI.dark];c.fillRect(0,0,w,h);
@@ -1489,6 +1626,7 @@ function frame(ts){
           if(v.job&&runCompose(v.job,S.speed===16?1.5:S.views.length>1?3:5)){v.job=null;if(v.since){patch(v,v.since,A);v.since=null}} // strokes made while it ran are drawn again over it
         }
         c.drawImage(v.art.cv,S.ox+v.R.x0*z,S.oy+v.R.y0*z,v.art.w*sc,v.art.h*sc);
+        drawCreatures(v,c,z,A);
       }else{
         if(ts-v.lensT>300){drawLens(v);v.lensT=ts}
         c.drawImage(v.lens,S.ox,S.oy,S.W*z,S.H*z);if(S.lens===4)drawArrows(v,c);
@@ -1498,7 +1636,7 @@ function frame(ts){
       if(S.here&&S.here.w===v.id){c.strokeStyle=CSS[UI.go];c.lineWidth=2*S.P;c.strokeRect(S.ox+S.here.x*z,S.oy+S.here.y*z,z,z)}
     }
     S.dirty=false;heightRead();
-    ui+=dt;if(ui>500){ui=0;renderWorld();expTick();if(!$('read').hidden&&!$('p-here').hidden)renderHere()}
+    ui+=dt;if(ui>500){ui=0;renderWorld();expTick();if(!$('read').hidden&&!$('p-here').hidden)renderHere();animalPanels()}
     if(S.speed!==16)miniTick(ts);
     perf.frame.push(performance.now()-f0);if(perf.frame.length>240)perf.frame.shift();
   }
@@ -1527,7 +1665,7 @@ function ledgeStat(){let land=0,ledge=0;const tv={id:0,mini:true,art:null,back:n
   for(let y=0;y<S.H;y+=40)for(let x=0;x<S.W;x+=64){const J=startCompose(tv,{A:16,x0:x,y0:y,x1:Math.min(S.W,x+64),y1:Math.min(S.H,y+40)},clock);runCompose(J,1e9);
     const l=tv.back.lay;for(let i=0;i<l.length;i++){if(l[i]===3)continue;land++;if(l[i]>=4)ledge++}}
   return{land,ledge,share:ledge/land}}
-window.__fickle={busyness,ledgeStat,perf,make,openWorld,renderWorldTab,WROWS,PRESETS,faceStat,brush,heightRead,STEP_H,X,S,setSpeed,start,fit,setZoom,setLens,toggleFork,perf,ART,showRead,addEvent,pick,showMaking:on=>{$('making').hidden=!on}};
+window.__fickle={CR,readAnimals,openCreature,centreOn,creatureAt,renderChron,renderCard,crPos,findCr,busyness,ledgeStat,perf,make,openWorld,renderWorldTab,WROWS,PRESETS,faceStat,brush,heightRead,STEP_H,X,S,setSpeed,start,fit,setZoom,setLens,toggleFork,perf,ART,showRead,addEvent,pick,showMaking:on=>{$('making').hidden=!on}};
 })();
 </script>
 <!--/page-->

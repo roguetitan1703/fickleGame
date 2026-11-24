@@ -672,3 +672,12 @@ fn bands(label: &str, sn: &Snapshot) -> Finding {
     }
     Finding { kind: format!("edge vs interior ({} cells)", label), place: "whole map".into(), text: t, nums }
 }
+
+/// Read-only: measure one area (`a` in 0..AX*AY) or the whole map (`a == AX*AY`) exactly as the
+/// recorder's samples do. Returns the metrics (with `fires` left at 0) and the sum of the cells'
+/// fire counters, which the caller turns into fires since its previous call. Added for the
+/// discovery recorder, which needs the samples but not the recorder's own event list.
+pub fn measure_area(wd: &World, a: usize) -> (Metrics, u64) {
+    let r = if a >= AX * AY { (0, wd.w, 0, wd.h) } else { area_rect(wd.w, wd.h, a) };
+    measure(wd, r)
+}
