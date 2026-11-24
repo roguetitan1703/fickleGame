@@ -29,7 +29,8 @@ pub fn load_anomalies(path: &str) -> Vec<Anomaly> {
 pub fn ranked(all: &[Anomaly]) -> Vec<(Anomaly, usize, Vec<String>)> {
     let mut groups: Vec<(String, Anomaly, usize, Vec<String>)> = Vec::new();
     for a in all {
-        let key = format!("{}|{}|{}", a.detector, a.field, a.text.split(':').next().unwrap_or(""));
+        let sub = ["in time", "in space", "stuck", "runaway", "cliff", "reversal", "non-finite", "outside"].iter().find(|w| a.text.contains(**w)).cloned().unwrap_or("");
+        let key = format!("{}|{}|{}", a.detector, a.field, sub);
         match groups.iter_mut().find(|g| g.0 == key) {
             Some(g) => {
                 g.2 += 1;
