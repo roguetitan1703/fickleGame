@@ -65,6 +65,13 @@ pub struct Hooks {
     pub no_rain: bool,
     /// Heat and air do not run at all.
     pub no_weather: bool,
+    /// Every cell's temperature is held at this value.
+    pub fixed_heat: Option<f32>,
+    /// The wind is held at the prevailing wind.
+    pub hold_wind: bool,
+    /// Record, per cell, the change made by the surface flow and the rain that fell, into
+    /// `World::trace_run` and `World::trace_rain` (added to; the caller clears them).
+    pub trace: bool,
 }
 
 /// Counts kept for observers.
@@ -147,6 +154,10 @@ pub struct World {
     pub(crate) gdout8: Vec<f32>,
     /// Test switches for lab checks. Never set by a rule.
     pub hooks: Hooks,
+    pub trace_run: Vec<f32>,
+    pub trace_rain: Vec<f32>,
+    /// Net water each cell gave the ocean (positive) or took from it, when tracing.
+    pub trace_sea: Vec<f32>,
     pub(crate) tmp: Vec<f32>,
     pub(crate) tmp2: Vec<f32>,
     pub pixels: Vec<u8>,
@@ -262,6 +273,23 @@ impl World {
     fn begin_step(&mut self) -> Ctx {
         self.book.settle_pools();
         crate::flows::turn_wind(self);
+        if self.hooks.hold_wind {
+            self.wind = self.prevailing;
+        }
+        if let Some(t) = self.hooks.fixed_heat {
+            self.heat.iter_mut().for_each(|v| *v = t);
+        }
+        let n = self.w * self.h;
+        if self.hooks.trace && self.trace_run.len() != n {
+            self.trace_run = vec![0.0; n];
+            self.trace_rain = vec![0.0; n];
+            self.trace_sea = vec![0.0; n];
+        }
+        if !self.hooks.trace {
+            self.trace_run.clear();
+            self.trace_rain.clear();
+            self.trace_sea.clear();
+        }
         let s = &self.set;
         let mut c = Ctx {
             w: self.w,
@@ -302,6 +330,10 @@ impl World {
             gout8: P::of(&mut self.gout8),
             gdout8: P::of(&mut self.gdout8),
             no_rain: self.hooks.no_rain,
+            fixed_heat: self.hooks.fixed_heat.unwrap_or(f32::NAN),
+            trace_run: P::of(&mut self.trace_run),
+            trace_rain: P::of(&mut self.trace_rain),
+            trace_sea: P::of(&mut self.trace_sea),
             tmp: P::of(&mut self.tmp),
             tmp2: P::of(&mut self.tmp2),
             accs: P::of(&mut self.book.accs),
@@ -350,6 +382,13 @@ impl World {
             crate::observe::census(self);
             engine::close_year(self);
         }
+    }
+
+    /// Everything that has gone along flow `f` since the books opened, m3 or kg.
+    pub fn flow_total(&self, f: usize) -> f64 {
+        let closed: f64 = self.book.years.iter().map(|y| y.flow(f)).sum();
+        let open: f64 = self.book.accs.iter().map(|a| a.tab[f * engine::NA..(f + 1) * engine::NA].iter().sum::<f64>()).sum();
+        closed + open * self.book.cell_area
     }
 
     /// Move an amount along a flow at one cell, outside the step (brushes, fire, world making).

@@ -340,6 +340,9 @@ pub fn verify(args: &[String]) {
     if !skip.contains('g') {
         verify_g(&base, &mut mism);
     }
+    if !skip.contains('h') {
+        verify_h(&base, &mut mism);
+    }
     if !skip.contains('d') {
         let mut one = Options { ..base() };
         one.set.threads = 1.0;
@@ -539,4 +542,359 @@ pub fn verify_g(base: &dyn Fn() -> Options, mism: &mut u32) {
     }
     let pts: Vec<String> = [0usize, 10, 20, 30, 45, 60, 75, 90].iter().map(|&d| format!("d{} {:.1}%", d, wet[d] * 100.0)).collect();
     println!("  {} share of land with wet soil falls smoothly: largest one-day fall {:.2} points of a total {:.2} (want at most a quarter); {}", if ok { "PASS    " } else { "MISMATCH" }, big * 100.0, total * 100.0, pts.join(", "));
+}
+
+/// A flat test world (cells of 4000 m), weather off unless asked, no plants, groundwater a tenth full.
+fn flat(base: Options, w: usize, h: usize, mat: u8) -> World {
+    let mut o = base;
+    o.w = w;
+    o.h = h;
+    o.cell_m = 4000.0;
+    o.dt_days = 1.0;
+    o.bare = true;
+    o.spin_up_days = 0;
+    let mut wd = new_world(o);
+    let sea = wd.dials.sea;
+    for i in 0..w * h {
+        wd.height[i] = sea + 300.0;
+        wd.mat[i] = mat;
+        wd.water[i] = 0.0;
+        wd.moist[i] = 0.05;
+        wd.vapor[i] = 0.0;
+        wd.heat[i] = 15.0;
+        wd.diss[i] = 0.0;
+        wd.gdiss[i] = 0.0;
+        wd.gw[i] = 0.0;
+        wd.lat[i] = 0.6;
+    }
+    for i in 0..w * h {
+        let b = wd.table(i);
+        wd.gw[i] = 0.1 * (wd.height[i] - b) * fickle_core::gen::gw_room(&wd.set, mat);
+    }
+    wd
+}
+
+fn say(mism: &mut u32, ok: bool, text: String) {
+    if !ok {
+        *mism += 1;
+    }
+    println!("  {} {}", if ok { "PASS    " } else { "MISMATCH" }, text);
+}
+
+/// Part h: the faults the lab found in the old core, checked on this one.
+pub fn verify_h(base: &dyn Fn() -> Options, mism: &mut u32) {
+    println!("h. Lab faults of the old core");
+    // 1a. A lake at rest in a bowl, weather off.
+    {
+        let mut wd = flat(base(), 33, 33, 2);
+        wd.hooks.no_weather = true;
+        // A watertight bowl: nothing soaks away, so only the surface flow is tested.
+        wd.set.rock_cond = 0.0;
+        let sea = wd.dials.sea;
+        for y in 0..33 {
+            for x in 0..33 {
+                let (dx, dy) = (x as f32 - 16.0, y as f32 - 16.0);
+                let i = y * 33 + x;
+                wd.height[i] = sea + 300.0 + 0.5 * (dx * dx + dy * dy);
+                // A lake already level at 10 m above the bowl's floor, then 0.5 m poured on its middle.
+                wd.water[i] = (sea + 310.0 - wd.height[i]).max(0.0) + if dx == 0.0 && dy == 0.0 { 0.5 } else { 0.0 };
+            }
+        }
+        // No groundwater and a full soil: the bowl's water can only move on the surface.
+        for i in 0..33 * 33 {
+            wd.gw[i] = 0.0;
+            wd.moist[i] = 1.0;
+        }
+        engine::open_books(&mut wd);
+        let vol: f64 = wd.water.iter().map(|v| *v as f64).sum();
+        let mut prev = wd.water.clone();
+        let (mut rest_day, mut stays) = (0u32, true);
+        let mut last = 0.0;
+        for day in 1..=120u32 {
+            wd.run(1);
+            let ch: f64 = wd.water.iter().zip(prev.iter()).map(|(a, b)| (a - b).abs() as f64).sum::<f64>() / vol;
+            prev.copy_from_slice(&wd.water);
+            if ch < 1e-6 {
+                if rest_day == 0 || !stays {
+                    stays = true;
+                    rest_day = day;
+                }
+            } else if rest_day != 0 {
+                stays = false;
+            }
+            last = ch;
+        }
+        say(mism, rest_day > 0 && rest_day <= 60 && stays, format!("1. lake in a bowl comes to rest: daily change below 1e-6 of its volume from day {} (want within 60) and stays: {}; day 120: {:.1e}", rest_day, stays, last));
+    }
+    // 1b. Sign flips on a generated world.
+    {
+        let mut wd = new_world(base());
+        let spy = wd.steps_per_year();
+        wd.run(2 * spy);
+        let n = wd.w * wd.h;
+        let mut prev = wd.water.clone();
+        let mut last = vec![0i8; n];
+        let mut run = vec![0u32; n];
+        let mut worst = vec![0u32; n];
+        let mut wet = vec![false; n];
+        for _ in 0..90 {
+            wd.run(1);
+            for i in 0..n {
+                let d = wd.water[i] - prev[i];
+                let s: i8 = if d > 1e-6 { 1 } else if d < -1e-6 { -1 } else { 0 };
+                if s != 0 && last[i] != 0 && s != last[i] {
+                    run[i] += 1;
+                    worst[i] = worst[i].max(run[i]);
+                } else if s != 0 {
+                    run[i] = 0;
+                }
+                if s != 0 {
+                    last[i] = s;
+                }
+                if wd.water[i] > 1e-3 && !wd.is_sea(i) {
+                    wet[i] = true;
+                }
+            }
+            prev.copy_from_slice(&wd.water);
+        }
+        let nw = wet.iter().filter(|w| **w).count();
+        let bad = (0..n).filter(|&i| wet[i] && worst[i] > 10).count();
+        let share = bad as f64 / nw.max(1) as f64;
+        say(mism, share < 0.01, format!("1. generated world, 90 days from year 2: {} of {} wet land cells ({:.2}%) flip the sign of their daily water change more than 10 days running (want under 1%)", bad, nw, share * 100.0));
+    }
+    // 2. Symmetric pour on a symmetric ridge.
+    {
+        let (w, h) = (33usize, 21usize);
+        let mut wd = flat(base(), w, h, 0);
+        wd.hooks.no_weather = true;
+        let sea = wd.dials.sea;
+        for y in 0..h {
+            for x in 0..w {
+                let d = (x as f32 - 16.0).abs();
+                wd.height[y * w + x] = sea + 300.0 - 4.0 * d;
+            }
+        }
+        for i in 0..w * h {
+            let b = wd.height[i] - wd.set.soil_gw_depth;
+            wd.gw[i] = 0.1 * wd.set.soil_gw_depth * wd.set.soil_gw_room;
+            let _ = b;
+        }
+        engine::open_books(&mut wd);
+        for y in 7..14 {
+            wd.mv(engine::F_HAND_W_IN, y * w + 16, 2.0);
+        }
+        wd.run(30);
+        let (mut l, mut r) = (0.0f64, 0.0f64);
+        for y in 0..h {
+            for x in 0..w {
+                let i = y * w + x;
+                let v = (wd.water[i] + wd.moist[i] * wd.hold(i) + wd.gw[i]) as f64;
+                if x < 16 {
+                    l += v;
+                } else if x > 16 {
+                    r += v;
+                }
+            }
+        }
+        let d = (l - r).abs() / (l + r).max(1e-30);
+        say(mism, d < 1e-5, format!("2. symmetric pour on a symmetric ridge, 30 days: left {:.6} and right {:.6} (water, soil and groundwater, m summed over cells), relative difference {:.1e}", l, r, d));
+    }
+    // 3. Steady light rain on a flat plain for 60 days, by material, evaporation on at 15 C.
+    {
+        let mut shares = Vec::new();
+        for (m, name) in [(1u8, "sand"), (0u8, "soil"), (3u8, "clay"), (2u8, "rock")] {
+            let mut wd = flat(base(), 32, 20, m);
+            wd.hooks.no_rain = true;
+            wd.hooks.fixed_heat = Some(15.0);
+            wd.hooks.hold_wind = true;
+            engine::open_books(&mut wd);
+            let mut added = 0.0f64;
+            let s0 = wd.flow_total(engine::F_SOAK);
+            for _ in 0..60 {
+                for y in 2..18 {
+                    for x in 2..30 {
+                        wd.mv(engine::F_HAND_W_IN, y * 32 + x, 0.003);
+                        added += 0.003 * wd.book.cell_area;
+                    }
+                }
+                wd.run(1);
+            }
+            let soaked = (wd.flow_total(engine::F_SOAK) - s0) / added;
+            shares.push((name, soaked));
+        }
+        let ordered = shares.windows(2).all(|p| p[0].1 >= p[1].1);
+        let txt: Vec<String> = shares.iter().map(|(n, s)| format!("{} {:.0}%", n, s * 100.0)).collect();
+        say(mism, ordered && shares[0].1 >= 0.5 && shares[1].1 >= 0.5, format!("3. share of 3 mm a day of rain that soaks in over 60 days: {} (want sand > soil > clay > rock, sand and soil at least 50%)", txt.join(", ")));
+    }
+    // 4. Checkerboards on a generated world.
+    {
+        let mut wd = new_world(base());
+        let spy = wd.steps_per_year();
+        wd.run(5 * spy);
+        let (w, h) = (wd.w, wd.h);
+        let mut persist: Vec<Vec<bool>> = vec![vec![true; w * h]; 4];
+        for _ in 0..5 {
+            wd.run(wd.steps_for_days(30.0));
+            let fields: [&Vec<f32>; 4] = [&wd.nutr, &wd.bio, &wd.moist, &wd.water];
+            for (k, f) in fields.iter().enumerate() {
+                let (mn, mx) = f.iter().fold((f32::MAX, f32::MIN), |a, v| (a.0.min(*v), a.1.max(*v)));
+                let tol = 1e-3 * (mx - mn).max(1e-12);
+                let res: Vec<f32> = (0..w * h)
+                    .map(|i| {
+                        let (x, y) = (i % w, i / w);
+                        if x == 0 || y == 0 || x == w - 1 || y == h - 1 {
+                            return 0.0;
+                        }
+                        f[i] - 0.25 * (f[i - 1] + f[i + 1] + f[i - w] + f[i + w])
+                    })
+                    .collect();
+                for i in 0..w * h {
+                    let (x, y) = (i % w, i / w);
+                    let alt = x > 0 && y > 0 && x < w - 1 && y < h - 1 && res[i].abs() > tol && [i - 1, i + 1, i - w, i + w].iter().all(|&j| res[i] * res[j] < 0.0 && res[j].abs() > tol);
+                    persist[k][i] &= alt;
+                }
+            }
+        }
+        // Patches of 12 or more such cells (4-connected through cells that share the pattern).
+        let names = ["nutrients", "plant mass", "soil moisture", "standing water"];
+        let mut lines = Vec::new();
+        let mut any = false;
+        for k in 0..4 {
+            let mut seen = vec![false; w * h];
+            let mut big = 0usize;
+            for s in 0..w * h {
+                if !persist[k][s] || seen[s] {
+                    continue;
+                }
+                let mut stack = vec![s];
+                seen[s] = true;
+                let mut size = 0;
+                while let Some(i) = stack.pop() {
+                    size += 1;
+                    let (x, y) = (i % w, i / w);
+                    // Side neighbours only: in a checkerboard every cell's four sides share the pattern;
+                    // a ragged edge of sparse stands joins only through corners.
+                    for (dx, dy) in [(-1i32, 0i32), (1, 0), (0, -1), (0, 1)] {
+                        let (nx, ny) = (x as i32 + dx, y as i32 + dy);
+                        if nx < 0 || ny < 0 || nx >= w as i32 || ny >= h as i32 {
+                            continue;
+                        }
+                        let j = ny as usize * w + nx as usize;
+                        if persist[k][j] && !seen[j] {
+                            seen[j] = true;
+                            stack.push(j);
+                        }
+                    }
+                }
+                if size > big && std::env::var("FICKLE_DEBUG").is_ok() {
+                    let (x, y) = (s % w, s / w);
+                    for yy in y.saturating_sub(3)..(y + 4).min(h) {
+                        let row: Vec<String> = (x.saturating_sub(5)..(x + 6).min(w)).map(|xx| format!("{:>2}:{:>5.2}", wd.plant[yy * w + xx], wd.bio[yy * w + xx])).collect();
+                        eprintln!("    {}", row.join(" "));
+                    }
+                    eprintln!("patch {} size {} at ({},{}): water {:.3} bio {:?} plant {:?} nutr {:?} sea {} height-sea {:.1}", names[k], size, x, y, wd.water[s], &wd.bio[s..s + 4], &wd.plant[s..s + 4], &wd.nutr[s..s + 4], wd.is_sea(s), wd.height[s] - wd.dials.sea);
+                }
+                big = big.max(size);
+            }
+            if big >= 12 {
+                any = true;
+            }
+            lines.push(format!("{} {}", names[k], big));
+        }
+        say(mism, !any, format!("4. checkerboards (each cell off its 4 neighbours' mean with the opposite sign to all of them, in all 5 monthly samples from year 5): largest patch {} (want under 12)", lines.join(", ")));
+    }
+    // 5. Drought kills in order of thirst, and soil can dry right out.
+    {
+        let mut wd = flat(base(), 40, 24, 0);
+        wd.hooks.no_rain = true;
+        wd.hooks.fixed_heat = Some(18.0);
+        wd.hooks.hold_wind = true;
+        let nk = wd.species.len();
+        let land: Vec<usize> = (0..40 * 24).filter(|&i| !wd.is_edge(i)).collect();
+        for (k, &i) in land.iter().enumerate() {
+            let p = 1 + (k % (nk - 1));
+            if wd.species[p].g[fickle_core::plants::WATER] > 0.3 {
+                continue;
+            }
+            wd.plant[i] = p as u16;
+            let b = 0.5 * wd.species[p].max_bio();
+            wd.bio[i] = b;
+            wd.moist[i] = 0.7;
+        }
+        engine::open_books(&mut wd);
+        let mut died = vec![0u32; nk];
+        let mut min_moist = 1.0f32;
+        for day in 1..=5 * 360u32 {
+            wd.run(1);
+            let mut alive = vec![0u32; nk];
+            for &i in &land {
+                // Count a stand under its founder line (copying errors make new kinds).
+                let mut p = wd.plant[i] as usize;
+                for _ in 0..64 {
+                    if p < nk || wd.species[p].parent == 0 {
+                        break;
+                    }
+                    p = wd.species[p].parent as usize;
+                }
+                if p < nk {
+                    alive[p] += 1;
+                }
+                min_moist = min_moist.min(wd.moist[i]);
+            }
+            for p in 1..nk {
+                if died[p] == 0 && alive[p] == 0 {
+                    died[p] = day;
+                }
+            }
+        }
+        let mut pts: Vec<(f32, f32)> = Vec::new();
+        for p in 1..nk {
+            if wd.species[p].founder && wd.species[p].g[fickle_core::plants::WATER] <= 0.3 {
+                pts.push((wd.species[p].g[fickle_core::plants::M_OPT], if died[p] == 0 { 5.0 * 360.0 + 1.0 } else { died[p] as f32 }));
+            }
+        }
+        let rank = |v: Vec<f32>| -> Vec<f32> {
+            let mut idx: Vec<usize> = (0..v.len()).collect();
+            idx.sort_by(|a, b| v[*a].partial_cmp(&v[*b]).unwrap());
+            let mut r = vec![0.0; v.len()];
+            let mut k = 0;
+            while k < idx.len() {
+                let mut j = k;
+                while j + 1 < idx.len() && v[idx[j + 1]] == v[idx[k]] {
+                    j += 1;
+                }
+                for m in k..=j {
+                    r[idx[m]] = (k + j) as f32 / 2.0;
+                }
+                k = j + 1;
+            }
+            r
+        };
+        let ra = rank(pts.iter().map(|p| p.0).collect());
+        let rb = rank(pts.iter().map(|p| p.1).collect());
+        let n = ra.len() as f32;
+        let (ma, mb) = (ra.iter().sum::<f32>() / n, rb.iter().sum::<f32>() / n);
+        let (mut sab, mut saa, mut sbb) = (0.0, 0.0, 0.0);
+        for k in 0..ra.len() {
+            sab += (ra[k] - ma) * (rb[k] - mb);
+            saa += (ra[k] - ma) * (ra[k] - ma);
+            sbb += (rb[k] - mb) * (rb[k] - mb);
+        }
+        let rho = sab / (saa * sbb).sqrt().max(1e-12);
+        let txt: Vec<String> = pts.iter().map(|p| format!("wants {:.2}: {}", p.0, if p.1 > 1800.0 { "alive".to_string() } else { format!("day {}", p.1) })).collect();
+        say(mism, rho < -0.5, format!("5. five rainless years on a planted plain at 18 C: rank correlation of wanted wetness with day of dying out {:.2} (want below -0.5); {}", rho, txt.join(", ")));
+        say(mism, min_moist < 0.02, format!("5. soil can dry right out: lowest soil fullness {:.4} (want below 0.02)", min_moist));
+    }
+    // 6. Fire's idea of rain on the same scale as rain.
+    {
+        let mut wd = new_world(base());
+        let spy = wd.steps_per_year();
+        wd.run(5 * spy);
+        let n = wd.w * wd.h;
+        let mut v: Vec<f32> = (0..n).filter(|&i| !wd.is_sea(i) && wd.rain[i] > 1e-6).map(|i| wd.rain[i]).collect();
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let med = if v.is_empty() { 0.0 } else { v[v.len() / 2] };
+        let share = v.iter().filter(|r| **r >= wd.set.fire_rain).count() as f64 / v.len().max(1) as f64;
+        say(mism, med >= 0.3 * wd.set.fire_rain && share > 0.05 && share < 0.95, format!("6. recent rain on land (m/day, slowly forgetting): median {:.5} against the no-lighting line {:.5} ({:.0}% of land is above it)", med, wd.set.fire_rain, share * 100.0));
+    }
 }

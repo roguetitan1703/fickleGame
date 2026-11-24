@@ -1,26 +1,36 @@
 //! The one door between the lab and the world engine. Everything else in the lab goes through this
 //! file, so moving the lab onto a new engine means rewriting this file and nothing else.
 //!
-//! Lab controls (no rain, fixed temperature, held wind, lab rain) are applied here, between the
-//! engine's own steps, by overwriting state. They never change a rule. Each one is labelled where
-//! it is used, and every amount of water or nutrient the lab adds or removes is booked separately
-//! so the engine's own books can still be checked.
+//! This version drives the stock-and-flow engine (branch `engine`). The rest of the lab was
+//! written for the old engine's units, so this adapter speaks them: heights in units of 3000 m,
+//! water, soil water, vapour and rain fallen in units of 20 m, plant mass in units of 10 kg/m2,
+//! nutrients as kg/m2 (the old unit). Amounts summed over cells are in those units per cell.
+//!
+//! Lab controls are the engine's test hooks (`World::hooks`): no rain, fixed temperature, held
+//! wind, plus lab rain and the no-rain vapour removal, which go through the engine's books as flows
+//! from and to the hand, so the books stay checkable.
 
 use fickle_core::brush::{self, Tool};
+use fickle_core::engine::{self, Group};
 use fickle_core::gen::{new_world, Options};
 use fickle_core::observe;
-use fickle_core::plants::{HEIGHT, M_OPT, NC};
+use fickle_core::plants::{HEIGHT, M_OPT};
 use fickle_core::render::{self, Lens};
-use fickle_core::world::{Ledger, MATERIALS, YEAR};
+use fickle_core::world::{MATERIALS, YEAR_DAYS};
 use fickle_core::{Dials, World};
 
+/// Metres per lab height unit, per lab water unit, kg/m2 per lab plant-mass unit.
+const HU: f32 = 3000.0;
+const WU: f32 = 20.0;
+const BU: f32 = 10.0;
+
 /// Days in a year.
-pub const DAYS_PER_YEAR: u64 = YEAR;
+pub const DAYS_PER_YEAR: u64 = YEAR_DAYS;
 
 /// Below this temperature standing water counts as ice.
 pub const FREEZE: f64 = fickle_core::flows::FREEZE as f64;
 
-/// The dials.
+/// The dials (sea in lab height units) and any other settings from the engine's table.
 #[derive(Clone, Debug)]
 pub struct Settings {
     pub sun: f32,
@@ -28,12 +38,14 @@ pub struct Settings {
     pub oxygen: f32,
     pub sea: f32,
     pub tilt: f32,
+    /// Other entries of the engine's settings table, by name.
+    pub extra: Vec<(String, f32)>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         let d = Dials::default();
-        Settings { sun: d.sun, radiation: d.radiation, oxygen: d.oxygen, sea: d.sea, tilt: d.tilt }
+        Settings { sun: d.sun, radiation: d.radiation, oxygen: d.oxygen, sea: d.sea / HU, tilt: d.tilt, extra: Vec::new() }
     }
 }
 
@@ -45,7 +57,7 @@ impl Settings {
             "oxygen" => self.oxygen,
             "sea" => self.sea,
             "tilt" => self.tilt,
-            _ => panic!("no dial {}", k),
+            _ => self.extra.iter().find(|e| e.0 == k).map(|e| e.1).or_else(|| fickle_core::settings::Settings::default().get(k)).unwrap_or_else(|| panic!("no setting {}", k)),
         }
     }
     pub fn set(&mut self, k: &str, v: f32) {
@@ -55,46 +67,64 @@ impl Settings {
             "oxygen" => self.oxygen = v,
             "sea" => self.sea = v,
             "tilt" => self.tilt = v,
-            _ => panic!("no dial {}", k),
+            _ => {
+                assert!(fickle_core::settings::Settings::default().get(k).is_some(), "no setting {}", k);
+                self.extra.retain(|e| e.0 != k);
+                self.extra.push((k.to_string(), v));
+            }
         }
     }
     pub fn flags(&self) -> String {
-        format!("--sun {} --radiation {} --oxygen {} --sea {} --tilt {}", self.sun, self.radiation, self.oxygen, self.sea, self.tilt)
+        let mut s = format!("--sun {} --radiation {} --oxygen {} --sea {} --tilt {}", self.sun, self.radiation, self.oxygen, self.sea, self.tilt);
+        for (k, v) in &self.extra {
+            s.push_str(&format!(" --set {}={}", k, v));
+        }
+        s
     }
-    fn dials(&self) -> Dials {
-        Dials { sun: self.sun, radiation: self.radiation, oxygen: self.oxygen, sea: self.sea, tilt: self.tilt }
+    fn options(&self) -> Options {
+        let mut set = fickle_core::settings::Settings::default();
+        // The lab runs several worlds side by side, so each world gets one thread.
+        set.threads = 1.0;
+        for (k, v) in &self.extra {
+            set.set(k, *v);
+        }
+        Options { dials: Dials { sun: self.sun, radiation: self.radiation, oxygen: self.oxygen, sea: self.sea * HU, tilt: self.tilt }, set, ..Options::default() }
     }
 }
 
-pub const DIALS: [&str; 5] = ["sun", "radiation", "oxygen", "sea", "tilt"];
+/// What the sweep turns: the five dials and the fifteen settings that matter most.
+pub const DIALS: [&str; 20] = [
+    "sun", "radiation", "oxygen", "sea", "tilt", "level_spread", "river_speed", "soil_cond", "clay_cond", "field_share", "stream_gap", "evap_water", "evap_soil", "cap_per_deg",
+    "edge_vapour", "rain_drizzle", "lapse", "grow", "nutr_hold_depth", "fire_speed",
+];
+
+/// Seven values for a table setting: its default times 0.5 to 2.
+pub fn table_sweep(name: &str) -> Vec<f32> {
+    let d = fickle_core::settings::Settings::default().get(name).unwrap_or_else(|| panic!("no setting {}", name));
+    [0.5, 0.67, 0.83, 1.0, 1.25, 1.5, 2.0].iter().map(|f| d * f).collect()
+}
 
 /// Controls the lab applies on top of the engine. All off by default.
 #[derive(Clone, Debug, Default)]
 pub struct Controls {
-    /// LAB: water in the air is set to zero at the start of every day, the wind is stilled, and any
-    /// rain that still forms (sea air blowing in at the map edge) is taken out right after the air
-    /// step. Evaporation still happens and is measured in `evaporated`.
+    /// LAB: no rain falls (engine hook), and water in the air is taken out at the start of every
+    /// day (booked as a flow to the hand), so evaporation goes on. Measured in `evaporated`.
     pub no_rain: bool,
-    /// LAB: every cell's temperature is overwritten with this value at the start of the day and
-    /// again after the engine's heat step (before evaporation and plants read it).
+    /// LAB: every cell's temperature is held at this value (engine hook).
     pub fixed_temp: Option<f32>,
-    /// LAB: the wind is reset to the prevailing wind before every step.
+    /// LAB: the wind is held at the prevailing wind (engine hook).
     pub hold_wind: bool,
-    /// LAB: this depth of water is added to every non-edge cell each day and recorded as rain
-    /// (so fire sees it as rain).
+    /// LAB: this depth (lab units) of water is added to every non-edge cell each day, through the
+    /// books, and counted as rain by the fire rule.
     pub lab_rain: f32,
 }
 
-/// Totals of the world at this moment.
+/// Totals of the world at this moment, in lab units.
 #[derive(Clone, Debug, Default)]
 pub struct Totals {
-    /// Standing water (liquid or frozen) on cells whose ground is at or above sea level.
     pub standing_land: f64,
-    /// Standing water everywhere, sea included.
     pub standing_all: f64,
-    /// Frozen standing water on land.
     pub ice_land: f64,
-    /// Water held in the soil, as a depth summed over cells.
     pub soil: f64,
     pub vapour: f64,
     pub nutr_soil: f64,
@@ -103,17 +133,14 @@ pub struct Totals {
     pub burning: usize,
     pub burnt_ever: u64,
     pub mutations: u64,
-    /// (total now − (total at opening + engine flux + lab flux)) / total now.
+    /// The engine's books now: change in all stocks of the group since opening, over what the map holds.
     pub books_water: f64,
     pub books_nutr: f64,
 }
 
-/// One plant kind, as the observer sees it.
 #[derive(Clone, Debug)]
 pub struct Kind {
     pub id: usize,
-    /// The founder kind this one descends from (follows parent links; slots can be reused, so this
-    /// is approximate for old lines).
     pub root: usize,
     pub form: &'static str,
     pub name: String,
@@ -125,35 +152,28 @@ pub struct Kind {
 pub struct Sim {
     wd: World,
     pub ctl: Controls,
-    /// Net water the lab put in (positive) or took out (negative), including lab rain and vapour removal.
     pub lab_water: f64,
     pub lab_nutr: f64,
-    /// Water removed by the lab's no-rain control (what evaporated or blew in that day).
     pub lab_vapour_removed: f64,
-    /// Water taken out by the sea edge rule, by side of the map (left, right, top, bottom) and by
-    /// cells held as sea inside the map. Positive means water left the land.
+    /// Water given to the ocean by sea cells, by side of the map (left, right, top, bottom) and
+    /// inside the map. Positive means water left the land.
     pub edge_out: [f64; 5],
-    /// Rain that fell on the last day the air step ran, total over the map, and the field.
     pub rain_today: f64,
     pub rain_field_today: Vec<f32>,
     pub rain_total: f64,
-    rain_prev: Vec<f32>,
-    /// Water moved off the ground into the air (standing water and soil, plants' breathing included).
     pub evaporated: f64,
-    /// Rain that formed under the no-rain control and was taken out by the lab.
     pub lab_rain_removed: f64,
-    /// Change in each cell's water made by the flow rule alone on the last day.
+    /// Change in each cell's water made by the surface flow alone on the last day.
     pub flow_change: Vec<f32>,
-    flow_prev: Vec<f32>,
-    /// When set, the land water budget below is kept (costs a few passes over the map per day).
     pub trace_land: bool,
     pub rain_land: f64,
     pub soaked_land: f64,
     pub evaporated_land: f64,
 }
 
-fn mk(wd: World) -> Sim {
+fn mk(mut wd: World) -> Sim {
     let n = wd.w * wd.h;
+    wd.hooks.trace = true;
     let mut s = Sim {
         wd,
         ctl: Controls::default(),
@@ -164,11 +184,9 @@ fn mk(wd: World) -> Sim {
         rain_today: 0.0,
         rain_field_today: vec![0.0; n],
         rain_total: 0.0,
-        rain_prev: vec![0.0; n],
         evaporated: 0.0,
         lab_rain_removed: 0.0,
         flow_change: vec![0.0; n],
-        flow_prev: vec![0.0; n],
         trace_land: false,
         rain_land: 0.0,
         soaked_land: 0.0,
@@ -179,23 +197,33 @@ fn mk(wd: World) -> Sim {
 }
 
 impl Sim {
-    /// A world from the engine's own generator.
-    pub fn generated(w: usize, h: usize, seed: u64, s: &Settings, bare: bool) -> Sim {
-        mk(new_world(Options { w, h, seed, dials: s.dials(), bare, spin_up: 720 }))
+    /// Lab units per m3 summed over cells.
+    fn per_m3(&self) -> f64 {
+        1.0 / (self.wd.book.cell_area * WU as f64)
     }
 
-    /// A blank bench world: flat ground at `base`, soil everywhere, latitude 0.6, dry air, no
-    /// plants (the founder kinds are in the table, ready to plant). Set the fields afterwards.
+    pub fn generated(w: usize, h: usize, seed: u64, s: &Settings, bare: bool) -> Sim {
+        let o = s.options();
+        let cell_m = fickle_core::gen::REF_WIDTH_M / w as f32;
+        mk(new_world(Options { w, h, seed, bare, cell_m, ..o }))
+    }
+
+    /// A blank bench world: flat ground at `base` (lab units), soil everywhere, latitude 0.6, dry
+    /// air and soil, groundwater at its starting share, no plants. Cells are 4000 m.
     pub fn blank(w: usize, h: usize, seed: u64, s: &Settings, base: f32) -> Sim {
-        let mut wd = new_world(Options { w, h, seed, dials: s.dials(), bare: true, spin_up: 0 });
+        let o = s.options();
+        let mut wd = new_world(Options { w, h, seed, bare: true, spin_up_days: 0, cell_m: 4000.0, ..o });
         let n = w * h;
+        let fert = fickle_core::gen::fertile(&wd.set, 0);
         for i in 0..n {
-            wd.height[i] = base;
+            wd.height[i] = base * HU;
             wd.water[i] = 0.0;
             wd.mat[i] = 0;
             wd.lat[i] = 0.6;
             wd.moist[i] = 0.0;
-            wd.nutr[i] = MATERIALS[0].fertile;
+            wd.nutr[i] = fert;
+            wd.diss[i] = 0.0;
+            wd.gdiss[i] = 0.0;
             wd.vapor[i] = 0.0;
             wd.rain[i] = 0.0;
             wd.plant[i] = 0;
@@ -205,7 +233,21 @@ impl Sim {
         for i in 0..n {
             wd.heat[i] = wd.equilibrium(i, season);
         }
-        mk(wd)
+        let mut sim = mk(wd);
+        sim.reset_groundwater();
+        sim
+    }
+
+    /// Groundwater at the world's starting share of each cell's room (call after changing height or ground).
+    pub fn reset_groundwater(&mut self) {
+        let wd = &mut self.wd;
+        for i in 0..wd.w * wd.h {
+            wd.gw[i] = 0.0;
+            let base = wd.table(i);
+            let room = fickle_core::gen::gw_room(&wd.set, wd.mat[i]);
+            wd.gw[i] = room * wd.set.gw_start * (wd.height[i] - base);
+        }
+        engine::open_books(wd);
     }
 
     pub fn w(&self) -> usize {
@@ -215,12 +257,11 @@ impl Sim {
         self.wd.h
     }
     pub fn day(&self) -> u64 {
-        self.wd.tick
+        self.wd.day() as u64
     }
     pub fn sea_level(&self) -> f64 {
-        self.wd.dials.sea as f64
+        (self.wd.dials.sea / HU) as f64
     }
-    /// Cells burning now (cheap).
     pub fn burning(&self) -> usize {
         self.wd.burning.len()
     }
@@ -236,9 +277,7 @@ impl Sim {
 
     /// Start the books from the present state. Call after a setup has written fields.
     pub fn open_books(&mut self) {
-        self.wd.ledger = Ledger { burnt: self.wd.ledger.burnt, mutations: self.wd.ledger.mutations, ..Ledger::default() };
-        self.wd.ledger.water0 = observe::total_water(&self.wd);
-        self.wd.ledger.nutr0 = observe::total_nutr(&self.wd);
+        engine::open_books(&mut self.wd);
         self.lab_water = 0.0;
         self.lab_nutr = 0.0;
         self.lab_vapour_removed = 0.0;
@@ -246,180 +285,88 @@ impl Sim {
         self.rain_total = 0.0;
         self.evaporated = 0.0;
         self.lab_rain_removed = 0.0;
+        self.rain_land = 0.0;
+        self.soaked_land = 0.0;
+        self.evaporated_land = 0.0;
     }
 
-    fn fix_temp(&mut self) {
-        if let Some(t) = self.ctl.fixed_temp {
-            for v in self.wd.heat.iter_mut() {
-                *v = t;
-            }
-        }
-    }
-
-    fn zero_vapour(&mut self) {
-        let mut sum = 0.0f64;
-        for v in self.wd.vapor.iter_mut() {
-            sum += *v as f64;
-            *v = 0.0;
-        }
-        self.lab_vapour_removed += sum;
-        self.lab_water -= sum;
-        self.wd.wind = (0.0, 0.0);
-    }
-
-    /// What the sea edge rule is about to take out, by side.
-    fn book_edges(&mut self) {
-        let (w, h) = (self.wd.w, self.wd.h);
-        let sea = self.wd.dials.sea;
-        for i in 0..w * h {
-            let (x, y) = (i % w, i / w);
-            let edge = x == 0 || y == 0 || x == w - 1 || y == h - 1;
-            if !edge && self.wd.height[i] >= sea - 0.004 {
-                continue;
-            }
-            let want = (sea - self.wd.height[i]).max(0.0);
-            let out = (self.wd.water[i] - want) as f64;
-            let side = if x == 0 {
-                0
-            } else if x == w - 1 {
-                1
-            } else if y == 0 {
-                2
-            } else if y == h - 1 {
-                3
-            } else {
-                4
-            };
-            self.edge_out[side] += out;
-        }
-    }
-
-    /// Standing plus soil water on cells that are not sea and not the map edge.
+    /// Standing plus soil water (lab units) on cells that are not sea and not the map edge.
     pub fn ground_water_land(&self) -> f64 {
         let wd = &self.wd;
-        let sea = wd.dials.sea;
         let mut t = 0.0f64;
         for i in 0..wd.w * wd.h {
-            if wd.height[i] >= sea - 0.004 && !wd.is_edge(i) {
-                t += wd.water[i] as f64 + (wd.moist[i] * MATERIALS[wd.mat[i] as usize].hold) as f64;
-            }
-        }
-        t
-    }
-    fn soil_land(&self) -> f64 {
-        let wd = &self.wd;
-        let sea = wd.dials.sea;
-        let mut t = 0.0f64;
-        for i in 0..wd.w * wd.h {
-            if wd.height[i] >= sea - 0.004 && !wd.is_edge(i) {
-                t += (wd.moist[i] * MATERIALS[wd.mat[i] as usize].hold) as f64;
+            if !wd.is_sea(i) {
+                t += (wd.water[i] + wd.moist[i] * wd.hold(i)) as f64 / WU as f64;
             }
         }
         t
     }
 
-    fn ground_water(&self) -> f64 {
-        let wd = &self.wd;
-        let mut t = 0.0f64;
-        for i in 0..wd.w * wd.h {
-            t += wd.water[i] as f64 + (wd.moist[i] * MATERIALS[wd.mat[i] as usize].hold) as f64;
-        }
-        t
+    fn evap_total(&self) -> f64 {
+        [engine::F_EVAP_FRESH, engine::F_EVAP_ICE, engine::F_EVAP_SOIL].iter().map(|&f| self.wd.flow_total(f)).sum()
     }
 
-    /// Advance one day. This runs the engine's own steps in the same order as `World::step`
-    /// (checked by the bench experiment engine-match) and applies the lab controls between them.
-    /// It also records the change made by the flow rule alone, the rain that fell, and evaporation.
+    /// Advance one day: set the engine's hooks from the controls, run a day of steps, read what
+    /// the flow and the rain did from the engine's traces and books.
     pub fn step_day(&mut self) {
-        self.book_edges();
-        if self.ctl.hold_wind {
-            self.wd.wind = self.wd.prevailing;
-        }
+        let n = self.wd.w * self.wd.h;
+        let k = self.per_m3();
+        self.wd.hooks.no_rain = self.ctl.no_rain;
+        self.wd.hooks.fixed_heat = self.ctl.fixed_temp;
+        self.wd.hooks.hold_wind = self.ctl.hold_wind;
+        self.wd.hooks.trace = true;
         if self.ctl.no_rain {
-            self.zero_vapour();
+            // LAB: water in the air is taken out, through the books.
+            let mut sum = 0.0f64;
+            for i in 0..n {
+                let v = self.wd.vapor[i];
+                if v > 0.0 {
+                    self.wd.mv(engine::F_LAB_VAPOUR, i, -v);
+                    sum += v as f64;
+                }
+            }
+            self.lab_vapour_removed += sum / WU as f64;
+            self.lab_water -= sum / WU as f64;
         }
-        self.fix_temp();
         if self.ctl.lab_rain > 0.0 {
-            let r = self.ctl.lab_rain;
-            let mut add = 0.0f64;
-            for i in 0..self.wd.w * self.wd.h {
+            // LAB: rain added by hand, and the fire rule's recent-rain reading follows it.
+            let r = self.ctl.lab_rain * WU;
+            let forget = self.wd.set.rain_memory;
+            for i in 0..n {
                 if !self.wd.is_edge(i) {
-                    self.wd.water[i] += r;
-                    self.wd.rain[i] += r;
-                    add += r as f64;
+                    self.wd.mv(engine::F_HAND_W_IN, i, r);
+                    self.wd.rain[i] += (r - self.wd.rain[i]) * forget;
                 }
             }
-            self.lab_water += add;
+            self.lab_water += (r as f64 * n as f64) / WU as f64;
         }
-        fickle_core::flows::sea_edge(&mut self.wd);
-        self.flow_prev.copy_from_slice(&self.wd.water);
-        fickle_core::flows::water(&mut self.wd);
-        for i in 0..self.wd.w * self.wd.h {
-            self.flow_change[i] = self.wd.water[i] - self.flow_prev[i];
+        for v in self.wd.trace_run.iter_mut().chain(self.wd.trace_rain.iter_mut()).chain(self.wd.trace_sea.iter_mut()) {
+            *v = 0.0;
         }
-        self.rain_today = 0.0;
-        if self.wd.tick % 2 == 0 {
-            fickle_core::flows::heat(&mut self.wd);
-            if let Some(t) = self.ctl.fixed_temp {
-                for v in self.wd.heat.iter_mut() {
-                    *v = t;
-                }
-            }
-            if self.ctl.hold_wind {
-                self.wd.wind = self.wd.prevailing;
-            }
-            self.rain_prev.copy_from_slice(&self.wd.rain);
-            let s0 = self.ground_water();
-            let l0 = if self.trace_land { self.ground_water_land() } else { 0.0 };
-            fickle_core::flows::air(&mut self.wd);
-            let s1 = self.ground_water();
-            if self.trace_land {
-                let l1 = self.ground_water_land();
-                let sea = self.wd.dials.sea;
-                let mut fell_land = 0.0f64;
-                for i in 0..self.wd.w * self.wd.h {
-                    if self.wd.height[i] >= sea - 0.004 && !self.wd.is_edge(i) {
-                        fell_land += (self.wd.rain[i] - 0.9 * self.rain_prev[i]).max(0.0) as f64;
-                    }
-                }
-                self.rain_land += fell_land;
-                self.evaporated_land += l0 - l1 + fell_land;
-            }
-            let mut fell = 0.0f64;
-            let mut removed = 0.0f64;
-            for i in 0..self.wd.w * self.wd.h {
-                let f = (self.wd.rain[i] - 0.9 * self.rain_prev[i]).max(0.0);
-                self.rain_field_today[i] = f;
-                fell += f as f64;
-                if self.ctl.no_rain && f > 0.0 {
-                    // LAB: rain that formed anyway (sea air blowing in at the map edge) is taken out.
-                    let take = f.min(self.wd.water[i]);
-                    self.wd.water[i] -= take;
-                    self.wd.rain[i] -= take;
-                    removed += take as f64;
-                }
-            }
-            self.evaporated += s0 - s1 + fell;
-            self.lab_water -= removed;
-            self.lab_rain_removed += removed;
-            self.rain_today = fell;
-            self.rain_total += fell;
-        } else {
-            for v in self.rain_field_today.iter_mut() {
-                *v = 0.0;
+        let (r0, s0, e0) = (self.wd.flow_total(engine::F_RAIN_LAND), self.wd.flow_total(engine::F_SOAK), self.evap_total());
+        let steps = self.wd.steps_for_days(1.0);
+        self.wd.run(steps);
+        let (r1, s1, e1) = (self.wd.flow_total(engine::F_RAIN_LAND), self.wd.flow_total(engine::F_SOAK), self.evap_total());
+        let (w, h) = (self.wd.w, self.wd.h);
+        let mut fell = 0.0f64;
+        for i in 0..n {
+            let r = if self.wd.trace_rain.len() == n { self.wd.trace_rain[i] / WU } else { 0.0 };
+            self.rain_field_today[i] = r;
+            fell += r as f64;
+            self.flow_change[i] = if self.wd.trace_run.len() == n { self.wd.trace_run[i] / WU } else { 0.0 };
+            if self.wd.trace_sea.len() == n {
+                let (x, y) = (i % w, i / w);
+                let side = if x == 0 { 0 } else if x == w - 1 { 1 } else if y == 0 { 2 } else if y == h - 1 { 3 } else { 4 };
+                self.edge_out[side] += (self.wd.trace_sea[i] / WU) as f64;
             }
         }
-        fickle_core::plants::fire(&mut self.wd);
-        let g0 = if self.trace_land { self.soil_land() } else { 0.0 };
-        fickle_core::plants::grow(&mut self.wd);
+        self.rain_today = fell;
+        self.rain_total += fell;
+        self.evaporated += (e1 - e0) * k;
         if self.trace_land {
-            // Only the soil step changes soil water inside grow; seeping between cells conserves it,
-            // so this is what soaked in today (on land, not counting the map edge).
-            self.soaked_land += self.soil_land() - g0;
-        }
-        self.wd.tick += 1;
-        if self.ctl.no_rain {
-            self.wd.wind = (0.0, 0.0);
+            self.rain_land += (r1 - r0) * k;
+            self.soaked_land += (s1 - s0) * k;
+            self.evaporated_land += (e1 - e0) * k;
         }
     }
 
@@ -429,31 +376,31 @@ impl Sim {
         }
     }
 
-    /// Names of the per-cell fields `read` understands.
     pub const FIELDS: [&'static str; 17] =
         ["height", "water", "heat", "moist", "soilwater", "nutr", "vapour", "rain", "bio", "burn", "char", "fires", "lat", "mat", "plant", "tall", "wants_wet"];
 
-    /// Read any per-cell field by name, as f64.
+    /// Read any per-cell field by name, as f64, in lab units.
     pub fn read(&self, name: &str) -> Vec<f64> {
         let wd = &self.wd;
         let n = wd.w * wd.h;
-        let f32s = |v: &Vec<f32>| v.iter().map(|x| *x as f64).collect::<Vec<f64>>();
+        let sc = |v: &Vec<f32>, k: f32| v.iter().map(|x| (*x / k) as f64).collect::<Vec<f64>>();
         match name {
-            "height" => f32s(&wd.height),
-            "water" => f32s(&wd.water),
-            "heat" => f32s(&wd.heat),
-            "moist" => f32s(&wd.moist),
-            "soilwater" => (0..n).map(|i| (wd.moist[i] * MATERIALS[wd.mat[i] as usize].hold) as f64).collect(),
-            "nutr" => f32s(&wd.nutr),
-            "vapour" => f32s(&wd.vapor),
-            "rain" => f32s(&wd.rain),
-            "rain_today" => f32s(&self.rain_field_today),
-            "flow_change" => f32s(&self.flow_change),
-            "bio" => f32s(&wd.bio),
-            "burn" => f32s(&wd.burn),
-            "char" => f32s(&wd.char),
+            "height" => sc(&wd.height, HU),
+            "water" => sc(&wd.water, WU),
+            "heat" => sc(&wd.heat, 1.0),
+            "moist" => sc(&wd.moist, 1.0),
+            "soilwater" => (0..n).map(|i| (wd.moist[i] * wd.hold(i) / WU) as f64).collect(),
+            "groundwater" => sc(&wd.gw, WU),
+            "nutr" => sc(&wd.nutr, 1.0),
+            "vapour" => sc(&wd.vapor, WU),
+            "rain" => sc(&wd.rain, 1.0),
+            "rain_today" => sc(&self.rain_field_today, 1.0),
+            "flow_change" => sc(&self.flow_change, 1.0),
+            "bio" => sc(&wd.bio, BU),
+            "burn" => sc(&wd.burn, BU),
+            "char" => sc(&wd.char, 1.0),
             "fires" => wd.fires.iter().map(|x| *x as f64).collect(),
-            "lat" => f32s(&wd.lat),
+            "lat" => sc(&wd.lat, 1.0),
             "mat" => wd.mat.iter().map(|x| *x as f64).collect(),
             "plant" => wd.plant.iter().map(|x| *x as f64).collect(),
             "tall" => wd.plant.iter().map(|p| if *p != 0 && wd.species[*p as usize].g[HEIGHT] > 0.6 { 1.0 } else { 0.0 }).collect(),
@@ -462,8 +409,6 @@ impl Sim {
         }
     }
 
-    /// Write a per-cell field by name. Water, soil water, vapour, nutrients and plant mass written
-    /// here are booked as lab flux.
     pub fn write(&mut self, name: &str, v: &[f64]) {
         let n = self.wd.w * self.wd.h;
         assert_eq!(v.len(), n);
@@ -472,49 +417,66 @@ impl Sim {
         }
     }
 
+    /// Write a per-cell field (lab units). Water, soil water, vapour, nutrients and plant mass go
+    /// through the books as flows from or to the hand.
     pub fn set(&mut self, name: &str, i: usize, v: f64) {
         let wd = &mut self.wd;
         let x = v as f32;
+        let nc = wd.set.nutr_content;
         match name {
-            "height" => wd.height[i] = x,
+            "height" => wd.height[i] = x * HU,
             "water" => {
-                self.lab_water += (x - wd.water[i]) as f64;
-                wd.water[i] = x;
+                let d = x * WU - wd.water[i];
+                wd.mv(engine::F_HAND_W_IN, i, d);
+                wd.water[i] = x * WU;
+                self.lab_water += (d / WU) as f64;
             }
             "heat" => wd.heat[i] = x,
             "moist" => {
-                let hold = MATERIALS[wd.mat[i] as usize].hold;
-                self.lab_water += ((x - wd.moist[i]) * hold) as f64;
+                let d = (x - wd.moist[i]) * wd.hold(i);
+                wd.mv(engine::F_LAB_SOIL, i, d);
                 wd.moist[i] = x;
+                self.lab_water += (d / WU) as f64;
             }
             "nutr" => {
-                self.lab_nutr += (x - wd.nutr[i]) as f64;
+                let d = x - wd.nutr[i];
+                wd.mv(engine::F_HAND_N_SOIL, i, d);
                 wd.nutr[i] = x;
+                self.lab_nutr += d as f64;
             }
             "vapour" => {
-                self.lab_water += (x - wd.vapor[i]) as f64;
-                wd.vapor[i] = x;
+                let d = x * WU - wd.vapor[i];
+                wd.mv(engine::F_LAB_VAPOUR, i, d);
+                wd.vapor[i] = x * WU;
+                self.lab_water += (d / WU) as f64;
             }
             "lat" => wd.lat[i] = x,
             "mat" => {
                 // Keep the same share of fullness; book the change in held water.
-                let old = MATERIALS[wd.mat[i] as usize].hold;
-                let m = (v as usize).min(MATERIALS.len() - 1);
-                let new = MATERIALS[m].hold;
-                self.lab_water += (wd.moist[i] * (new - old)) as f64;
-                wd.mat[i] = m as u8;
+                let m = (v as usize).min(MATERIALS.len() - 1) as u8;
+                let old = wd.moist[i] * wd.hold(i);
+                wd.mat[i] = m;
+                let d = wd.moist[i] * wd.hold(i) - old;
+                // The water is already where it is; record the change against the hand.
+                wd.moist[i] = old / wd.hold(i);
+                wd.mv(engine::F_LAB_SOIL, i, d);
+                self.lab_water += (d / WU) as f64;
             }
             "bio" => {
-                self.lab_nutr += ((x - wd.bio[i]) * NC) as f64;
-                wd.bio[i] = x;
+                let d = x * BU - wd.bio[i];
+                wd.mv(engine::F_HAND_N_PLANT, i, d * nc);
+                wd.bio[i] = x * BU;
+                self.lab_nutr += (d * nc) as f64;
             }
             "plant" => {
                 let k = v as usize;
                 assert!(k < wd.species.len());
                 wd.plant[i] = k as u16;
-                if k == 0 {
-                    self.lab_nutr -= (wd.bio[i] * NC) as f64;
+                if k == 0 && wd.bio[i] != 0.0 {
+                    let b = wd.bio[i];
+                    wd.mv(engine::F_HAND_N_OUT, i, b * nc);
                     wd.bio[i] = 0.0;
+                    self.lab_nutr -= (b * nc) as f64;
                 }
             }
             _ => panic!("cannot write field {}", name),
@@ -525,10 +487,10 @@ impl Sim {
     pub fn plant(&mut self, i: usize, k: usize, share: f32) {
         let mb = self.wd.species[k].max_bio();
         self.set("plant", i, k as f64);
-        self.set("bio", i, (mb * share) as f64);
+        self.set("bio", i, (mb * share / BU) as f64);
     }
 
-    /// Apply a player brush by name: raise, lower, water, drain, heat, cold, seed:K, clear, feed, lightning.
+    /// Apply a player brush by name.
     pub fn brush(&mut self, tool: &str, x: f32, y: f32, r: f32, strength: f32) {
         let t = match tool {
             "raise" => Tool::Raise,
@@ -548,42 +510,47 @@ impl Sim {
 
     pub fn totals(&self) -> Totals {
         let wd = &self.wd;
-        let sea = wd.dials.sea;
+        let freeze = wd.set.freeze;
+        let nc = wd.set.nutr_content;
         let mut t = Totals::default();
         for i in 0..wd.w * wd.h {
-            let wv = wd.water[i] as f64;
+            let wv = (wd.water[i] / WU) as f64;
             t.standing_all += wv;
-            if wd.height[i] >= sea - 0.004 && !wd.is_edge(i) {
+            if !wd.is_sea(i) {
                 t.standing_land += wv;
-                if (wd.heat[i] as f64) < FREEZE {
+                if wd.heat[i] < freeze {
                     t.ice_land += wv;
                 }
             }
-            t.soil += (wd.moist[i] * MATERIALS[wd.mat[i] as usize].hold) as f64;
-            t.vapour += wd.vapor[i] as f64;
+            // "In the soil" for the lab is everything in the ground: soil water and, away from the
+            // sea, groundwater.
+            t.soil += (wd.moist[i] * wd.hold(i) / WU) as f64;
+            if !wd.is_sea(i) {
+                t.soil += (wd.gw[i] / WU) as f64;
+            }
+            t.vapour += (wd.vapor[i] / WU) as f64;
             t.nutr_soil += wd.nutr[i] as f64;
-            t.nutr_living += (wd.bio[i] * NC) as f64;
-            t.plant_mass += wd.bio[i] as f64;
+            t.nutr_living += (wd.bio[i] * nc) as f64;
+            t.plant_mass += (wd.bio[i] / BU) as f64;
         }
         t.burning = wd.burning.len();
         t.burnt_ever = wd.ledger.burnt;
         t.mutations = wd.ledger.mutations;
-        let tw = observe::total_water(wd);
-        let tn = observe::total_nutr(wd);
-        t.books_water = (tw - (wd.ledger.water0 + wd.ledger.water_flux + self.lab_water)) / tw.max(1e-9);
-        t.books_nutr = (tn - (wd.ledger.nutr0 + wd.ledger.nutr_flux + self.lab_nutr)) / tn.max(1e-9);
+        t.books_water = engine::books_now(&self.wd, Group::Water);
+        t.books_nutr = engine::books_now(&self.wd, Group::Nutrients);
         t
     }
 
-    /// Ground materials: (index, name, soak rate per day, soil capacity as depth).
+    /// Ground materials: (index, name, soaking rate per day and soil capacity, in lab units).
     pub fn materials() -> Vec<(usize, &'static str, f64, f64)> {
-        MATERIALS.iter().enumerate().map(|(k, m)| (k, m.name, m.porosity as f64, m.hold as f64)).collect()
+        let s = fickle_core::settings::Settings::default();
+        let cond = [s.soil_cond, s.sand_cond, s.rock_cond, s.clay_cond];
+        MATERIALS.iter().enumerate().map(|(k, m)| (k, m.name, (cond[k] / WU) as f64, (fickle_core::world::mat_hold(&s, k as u8) / WU) as f64)).collect()
     }
     pub fn material_index(name: &str) -> usize {
         MATERIALS.iter().position(|m| m.name == name).unwrap()
     }
 
-    /// The founder kinds: (id, form, name, height gene, wants-wet gene).
     pub fn founders(&self) -> Vec<(usize, &'static str, String)> {
         (1..self.wd.species.len()).filter(|k| self.wd.species[*k].founder).map(|k| (k, observe::form(&self.wd.species[k]), observe::name(&self.wd.species[k]))).collect()
     }
@@ -612,7 +579,6 @@ impl Sim {
         out
     }
 
-    /// The engine's own picture of the world, RGB, `scale` pixels per cell.
     pub fn picture(&mut self, lens: &str, scale: usize) -> (usize, usize, Vec<u8>) {
         let l = match lens {
             "heat" => Lens::Heat,
@@ -633,8 +599,10 @@ impl Sim {
         let mut wd = self.wd.clone();
         let (w, h) = (wd.w, wd.h);
         fn flip<T: Copy>(v: &mut Vec<T>, w: usize, h: usize) {
-            for y in 0..h {
-                v[y * w..(y + 1) * w].reverse();
+            if v.len() == w * h {
+                for y in 0..h {
+                    v[y * w..(y + 1) * w].reverse();
+                }
             }
         }
         flip(&mut wd.height, w, h);
@@ -642,6 +610,9 @@ impl Sim {
         flip(&mut wd.heat, w, h);
         flip(&mut wd.moist, w, h);
         flip(&mut wd.nutr, w, h);
+        flip(&mut wd.diss, w, h);
+        flip(&mut wd.gw, w, h);
+        flip(&mut wd.gdiss, w, h);
         flip(&mut wd.vapor, w, h);
         flip(&mut wd.rain, w, h);
         flip(&mut wd.mat, w, h);
@@ -655,6 +626,7 @@ impl Sim {
             let i = *b as usize;
             *b = ((i / w) * w + (w - 1 - i % w)) as u32;
         }
+        wd.burning.sort();
         wd.wind.0 = -wd.wind.0;
         wd.prevailing.0 = -wd.prevailing.0;
         let mut s = mk(wd);
@@ -662,36 +634,19 @@ impl Sim {
         s
     }
 
-    /// A fingerprint of the whole world (engine's own).
     pub fn fingerprint(&self) -> u64 {
         observe::fingerprint(&self.wd)
     }
 
-    /// Run the plain engine step for `days` with no lab code in between; used to check that the
-    /// adapter's own step with no controls is the same as the engine's.
+    /// Run the plain engine for `days` with no lab code in between.
     pub fn engine_step(&mut self, days: u64) {
-        self.wd.run(days);
+        let steps = self.wd.steps_for_days(days as f64);
+        self.wd.run(steps);
     }
 
-    /// Where the 15 constants that matter most live. They are literals in the rule code, so the lab
-    /// cannot change them without editing a rule.
-    pub fn key_constants() -> Vec<(&'static str, &'static str, &'static str)> {
-        vec![
-            ("share of a level difference moved per exchange", "0.25", "core/src/flows.rs rate()"),
-            ("ice creep divisor", "25", "core/src/flows.rs rate()"),
-            ("ice that stays put", "0.02", "core/src/flows.rs ICE_STAYS"),
-            ("soak rate per day (soil, sand, rock, clay)", "0.0010, 0.0030, 0.0001, 0.0003", "core/src/world.rs MATERIALS.porosity"),
-            ("soil water capacity (soil, sand, rock, clay)", "0.020, 0.007, 0.002, 0.026", "core/src/world.rs MATERIALS.hold"),
-            ("open water evaporation", "0.00045 * T/20 per air step", "core/src/flows.rs air()"),
-            ("soil evaporation", "0.00030 * leaf * moist * T/20", "core/src/flows.rs air()"),
-            ("air capacity", "(0.010 + 0.0009 (T+10)) (1 - 1.5 above)", "core/src/flows.rs air_capacity()"),
-            ("drizzle rate", "0.004 above 30% humidity", "core/src/flows.rs air()"),
-            ("sea air at the map edge", "0.012", "core/src/flows.rs air()"),
-            ("temperature from sun and height", "-15 + 45 insolation - 55 above", "core/src/world.rs equilibrium()"),
-            ("growth rate", "0.09", "core/src/plants.rs plant()"),
-            ("plant upkeep", "0.010 + 0.030 height (1 - 0.8 wood) - 0.008 wood", "core/src/plants.rs plant()"),
-            ("ignition heat", "150 + 520 moist + bark", "core/src/plants.rs ignition()"),
-            ("copying error rate", "0.012 (1 + 10 radiation)", "core/src/plants.rs seed()"),
-        ]
+    /// The 15 settings that matter most, with their values and where they live.
+    pub fn key_constants() -> Vec<(&'static str, String, &'static str)> {
+        let s = fickle_core::settings::Settings::default();
+        DIALS[5..].iter().map(|k| (*k, format!("{}", s.get(k).unwrap()), "core/src/settings.rs")).collect()
     }
 }

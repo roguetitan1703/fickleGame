@@ -228,7 +228,7 @@ fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
     let z = (c.heat.r(i) - sp.topt).abs() / sp.twid;
     lr += s.harsh_loss * ramp(z, s.harsh_z - 0.5, s.harsh_z + 0.5);
     // Drowned or parched far beyond what it can stand.
-    lr += s.drown_loss * (1.0 - ramp(mf, 0.0, 2.0 * s.drown_fit));
+    lr += s.drown_loss * (1.0 - ramp(mf, 0.0, s.drown_fit));
     // Deep roots lift groundwater into the soil when the table is near enough the surface.
     if g[WATER] > 0.0 {
         let gwv = c.gw.r(i);
@@ -266,7 +266,9 @@ fn plant(c: &Ctx, acc: &mut Acc, out: &mut BandOut, i: usize, dt: f32) {
     if bio > s.seed_ripe * cap && randf(c.seed, Purpose::Seed, i as u64, c.tick, 0) < share(s.seed_chance * (1.0 - s.big_seed_fewer * g[SEED]), dt) {
         let reach = (s.seed_reach + (1.0 - g[SEED]) * s.seed_reach_small) / c.cell_m;
         let drift = (1.0 - g[SEED]) * s.seed_drift / c.cell_m;
-        let (x, y) = ((i % c.w) as f32, (i / c.w) as f32);
+        // From the cell's centre, so seed lands as often on either side (truncating from the corner sent
+        // near seed only up and to the left).
+        let (x, y) = ((i % c.w) as f32 + 0.5, (i / c.w) as f32 + 0.5);
         let rx = randf(c.seed, Purpose::SeedWhere, i as u64, c.tick, 0);
         let ry = randf(c.seed, Purpose::SeedWhere, i as u64, c.tick, 1);
         let tx = x + (rx * 2.0 - 1.0) * reach + c.wind.0 * drift;

@@ -47,7 +47,7 @@ settings! {
 }
 "periods" {
     period_water: "steps", 1.0, 1.0, 8.0, "Water flow runs every this many steps (its time step grows to match).";
-    period_air: "steps", 2.0, 1.0, 8.0, "Heat and air run every this many steps.";
+    period_air: "steps", 1.0, 1.0, 8.0, "Heat and air run every this many steps.";
     period_life: "steps", 4.0, 1.0, 16.0, "Soil and plants run every this many steps.";
 }
 "sun and heat" {
@@ -165,7 +165,7 @@ settings! {
     wood_keeps: "/day", 0.002, 0.0, 0.05, "Upkeep wood saves on its own.";
     harsh_z: "widths", 2.2, 0.5, 10.0, "Temperature this many tolerance widths from the best kills tissue.";
     harsh_loss: "/day", 0.015, 0.0, 0.5, "Mass lost per day to harsh cold or heat.";
-    drown_fit: "x", 0.02, 0.0, 0.5, "Wetness fit below which a plant drowns or parches.";
+    drown_fit: "x", 0.3, 0.0, 1.0, "Wetness fit below which a plant starts to lose mass to drowning or thirst, more the further below.";
     drown_loss: "/day", 0.01, 0.0, 0.5, "Mass lost per day when drowned or parched.";
     die_mass: "kg/m2", 0.1, 0.0, 2.0, "Below this mass a stand is gone.";
     mass_min: "kg/m2", 3.0, 0.1, 50.0, "Largest mass of the shortest kind.";

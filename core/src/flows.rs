@@ -23,6 +23,12 @@ pub const W8: [f32; 8] = [2.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0, 1.0 / 6.0,
 /// The sum of the weights: a spreading share k is stable and never overshoots while k * W8_SUM <= 1.
 pub const W8_SUM: f32 = 10.0 / 3.0;
 
+/// Sum of eight per-direction amounts in pairs that a left-right mirror maps onto themselves.
+#[inline(always)]
+pub fn sum8(a: &[f32; 8]) -> f32 {
+    ((a[0] + a[1]) + (a[2] + a[3])) + ((a[4] + a[5]) + (a[6] + a[7]))
+}
+
 #[inline(always)]
 pub fn neighbour8(w: usize, h: usize, i: usize, d: usize) -> Option<usize> {
     let x = (i % w) as isize + DX[d];
@@ -90,6 +96,9 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
             let want = (c.sea - c.height.r(i)).max(0.0);
             let have = c.water.r(i);
             let d = (want - have) * hold_w;
+            if c.trace_sea.1 > 0 {
+                c.trace_sea.add(i, -d);
+            }
             if d > 0.0 {
                 c.mv(acc, F_SEA_FILL, i, d);
             } else if d < 0.0 {
@@ -215,25 +224,25 @@ pub fn run_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
                 }
                 continue;
             }
-            let ha = c.height.r(i) + wa;
             let thaw = ramp(c.heat.r(i), s.freeze - 1.0, s.freeze + 1.0);
             let ice = 1.0 - thaw;
             let kk = k * (thaw + ice * s.ice_creep);
             let movable = (thaw * wa + ice * s.ice_creep * (wa - s.ice_stays).max(0.0)) * mob;
             let mut want = [0.0f32; 8];
-            let mut total = 0.0f32;
             for d in 0..8 {
                 let (nx, ny) = (x + DX[d], y + DY[d]);
                 if nx < 0 || ny < 0 || nx >= w || ny >= h {
                     continue;
                 }
                 let j = (ny * w + nx) as usize;
-                let drop = ha - (c.height.r(j) + c.water.r(j));
+                // Ground and water are compared separately, so the drop keeps the precision of the
+                // water depths instead of the rounding of a surface hundreds of metres up.
+                let drop = (c.height.r(i) - c.height.r(j)) + (wa - c.water.r(j));
                 if drop > 0.0 {
                     want[d] = kk * W8[d] * drop;
-                    total += want[d];
                 }
             }
+            let total = sum8(&want);
             let allowed = movable * (1.0 - 1e-6);
             let scale = if total > allowed && total > 0.0 { allowed / total } else { 1.0 };
             let dis = c.diss.r(i) / wa;
@@ -255,12 +264,10 @@ pub fn run_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
         for x in 0..w {
             let i = (y * w + x) as usize;
             let o = i * 8;
-            let (mut wv, mut dv) = (c.water.r(i), c.diss.r(i));
+            let (mut ow, mut od, mut iw, mut id) = ([0.0f32; 8], [0.0f32; 8], [0.0f32; 8], [0.0f32; 8]);
             for d in 0..8 {
-                wv -= c.out8.r(o + d);
-                dv -= c.dout8.r(o + d);
-            }
-            for d in 0..8 {
+                ow[d] = c.out8.r(o + d);
+                od[d] = c.dout8.r(o + d);
                 let (nx, ny) = (x + DX[d], y + DY[d]);
                 if nx < 0 || ny < 0 || nx >= w || ny >= h {
                     continue;
@@ -268,12 +275,17 @@ pub fn run_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
                 let j = (ny * w + nx) as usize;
                 let f = c.out8.r(j * 8 + OPP[d]);
                 if f > 0.0 {
-                    wv += f;
+                    iw[d] = f;
                     c.cross(acc, F_RUN, j, i, f);
-                    let df = c.dout8.r(j * 8 + OPP[d]);
-                    dv += df;
-                    c.cross(acc, F_CARRY, j, i, df);
+                    id[d] = c.dout8.r(j * 8 + OPP[d]);
+                    c.cross(acc, F_CARRY, j, i, id[d]);
                 }
+            }
+            // Sums taken in mirror-symmetric pairs, so a world and its mirror image round alike.
+            let wv = (c.water.r(i) - sum8(&ow)) + sum8(&iw);
+            let dv = (c.diss.r(i) - sum8(&od)) + sum8(&id);
+            if c.trace_run.1 > 0 {
+                c.trace_run.add(i, wv.max(0.0) - c.water.r(i));
             }
             c.water.w(i, wv.max(0.0));
             c.diss.w(i, dv.max(0.0));
@@ -304,7 +316,6 @@ pub fn gw_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
             let ti = bi + g / ri;
             let ki = c.cond[c.mat.r(i) as usize];
             let mut want = [0.0f32; 8];
-            let mut total = 0.0f32;
             for d in 0..8 {
                 let (nx, ny) = (x + DX[d], y + DY[d]);
                 if nx < 0 || ny < 0 || nx >= w || ny >= h {
@@ -319,10 +330,10 @@ pub fn gw_out(c: &Ctx, _band: usize, y0: usize, y1: usize) {
                     let kh = 2.0 * ki * kj / (ki + kj).max(1e-12);
                     let thick = 0.5 * (g / ri + gj / rj);
                     want[d] = kh * thick * drop * dt * inv_a * W8[d];
-                    total += want[d];
                 }
             }
-            // Never more than a fifth of the water, and never past level with a neighbour.
+            // Never more than a fifth of the water.
+            let total = sum8(&want);
             let allowed = g * 0.2;
             let scale = if total > allowed && total > 0.0 { allowed / total } else { 1.0 };
             let dis = c.gdiss.r(i) / g;
@@ -342,12 +353,10 @@ pub fn gw_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
         for x in 0..w {
             let i = (y * w + x) as usize;
             let o = i * 8;
-            let (mut gv, mut dv) = (c.gw.r(i), c.gdiss.r(i));
+            let (mut ow, mut od, mut iw, mut id) = ([0.0f32; 8], [0.0f32; 8], [0.0f32; 8], [0.0f32; 8]);
             for d in 0..8 {
-                gv -= c.gout8.r(o + d);
-                dv -= c.gdout8.r(o + d);
-            }
-            for d in 0..8 {
+                ow[d] = c.gout8.r(o + d);
+                od[d] = c.gdout8.r(o + d);
                 let (nx, ny) = (x + DX[d], y + DY[d]);
                 if nx < 0 || ny < 0 || nx >= w || ny >= h {
                     continue;
@@ -355,13 +364,14 @@ pub fn gw_in(c: &Ctx, band: usize, y0: usize, y1: usize) {
                 let j = (ny * w + nx) as usize;
                 let f = c.gout8.r(j * 8 + OPP[d]);
                 if f > 0.0 {
-                    gv += f;
+                    iw[d] = f;
                     c.cross(acc, F_GW_RUN, j, i, f);
-                    let df = c.gdout8.r(j * 8 + OPP[d]);
-                    dv += df;
-                    c.cross(acc, F_GW_CARRY, j, i, df);
+                    id[d] = c.gdout8.r(j * 8 + OPP[d]);
+                    c.cross(acc, F_GW_CARRY, j, i, id[d]);
                 }
             }
+            let gv = (c.gw.r(i) - sum8(&ow)) + sum8(&iw);
+            let dv = (c.gdiss.r(i) - sum8(&od)) + sum8(&id);
             c.gw.w(i, gv.max(0.0));
             c.gdiss.w(i, dv.max(0.0));
         }
@@ -401,7 +411,7 @@ pub fn heat_spread(c: &Ctx, band: usize, y0: usize, y1: usize) {
                 acc.sea_sum += here as f64;
                 acc.sea_n += 1.0;
             }
-            c.tmp2.w(i, v);
+            c.tmp2.w(i, if c.fixed_heat.is_nan() { v } else { c.fixed_heat });
         }
     }
 }
@@ -544,6 +554,9 @@ pub fn rain(c: &Ctx, band: usize, y0: usize, y1: usize) {
         }
         if c.no_rain {
             fall = 0.0;
+        }
+        if fall > 0.0 && c.trace_rain.1 > 0 {
+            c.trace_rain.add(i, fall);
         }
         if fall > 0.0 {
             c.mv(acc, if c.is_sea(i) { F_RAIN_SEA } else { F_RAIN_LAND }, i, fall);

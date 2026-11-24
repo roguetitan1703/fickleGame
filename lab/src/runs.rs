@@ -268,7 +268,8 @@ pub fn sweep_values(dial: &str) -> Vec<f32> {
         "radiation" => vec![0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5],
         "oxygen" => vec![0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40],
         "sea" => vec![0.31, 0.34, 0.37, 0.40, 0.43, 0.46, 0.49],
-        _ => vec![0.0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8],
+        "tilt" => vec![0.0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8],
+        other => crate::sim::table_sweep(other),
     }
 }
 
@@ -636,9 +637,10 @@ pub fn random_world(k: usize, rng: &mut LabRng, years: u64) -> (u64, Settings, O
         oxygen: rng.range(0.12, 0.35) as f32,
         sea: rng.range(0.32, 0.48) as f32,
         tilt: rng.range(0.0, 1.8) as f32,
+        ..Settings::default()
     };
     let round = |v: f32| (v * 1000.0).round() / 1000.0;
-    let st = Settings { sun: round(st.sun), radiation: round(st.radiation), oxygen: round(st.oxygen), sea: round(st.sea), tilt: round(st.tilt) };
+    let st = Settings { sun: round(st.sun), radiation: round(st.radiation), oxygen: round(st.oxygen), sea: round(st.sea), tilt: round(st.tilt), ..Settings::default() };
     let ev = if k % 2 == 1 {
         let kind = EVENTS[rng.below(EVENTS.len())].to_string();
         let year = 5 + rng.below((years as usize).saturating_sub(10).max(1)) as u64;
@@ -805,7 +807,7 @@ pub fn replay(args: &[String], out: &str) {
     let seed: u64 = arg(args, "--seed", 1);
     let years: u64 = arg(args, "--years", 40);
     let d = Settings::default();
-    let st = Settings { sun: arg(args, "--sun", d.sun), radiation: arg(args, "--radiation", d.radiation), oxygen: arg(args, "--oxygen", d.oxygen), sea: arg(args, "--sea", d.sea), tilt: arg(args, "--tilt", d.tilt) };
+    let st = Settings { sun: arg(args, "--sun", d.sun), radiation: arg(args, "--radiation", d.radiation), oxygen: arg(args, "--oxygen", d.oxygen), sea: arg(args, "--sea", d.sea), tilt: arg(args, "--tilt", d.tilt), ..Settings::default() };
     let ev = args.iter().position(|a| a == "--event").map(|_| Event { kind: arg(args, "--event", String::new()), year: arg(args, "--event-year", 10), x: arg(args, "--event-x", 128.0), y: arg(args, "--event-y", 80.0) });
     let e = describe(seed, &st, ev, years, 999, out);
     for (f, v) in FEATURES.iter().zip(&e.feats) {

@@ -144,7 +144,9 @@ pub const F_GW_CARRY: usize = 40;
 pub const F_GW_EMERGE: usize = 41;
 pub const F_GW_TO_FLOOR: usize = 42;
 pub const F_DISS_SOAK: usize = 43;
-pub const NF: usize = 44;
+pub const F_LAB_SOIL: usize = 44;
+pub const F_LAB_VAPOUR: usize = 45;
+pub const NF: usize = 46;
 
 pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "rain on land", from: W_VAPOUR, to: W_STANDING },
@@ -191,6 +193,8 @@ pub const FLOWS: [FlowDef; NF] = [
     FlowDef { name: "coming up with springs and seepage", from: N_GWDISS, to: N_DISS },
     FlowDef { name: "groundwater to the sea floor", from: N_GWDISS, to: N_FLOOR },
     FlowDef { name: "soaking in with water", from: N_DISS, to: N_SOIL },
+    FlowDef { name: "soil water set by the lab", from: W_HAND, to: W_SOIL },
+    FlowDef { name: "water in the air set by the lab", from: W_HAND, to: W_VAPOUR },
 ];
 
 /// A band's tally for one year: flow totals per area (in per-cell units: metres or kg/m2 summed
@@ -253,6 +257,8 @@ pub struct Book {
     pub outs: Vec<BandOut>,
     /// Holdings per stock and area when the current year began.
     pub held0: Vec<f64>,
+    /// Holdings when the books were opened.
+    pub held_open: Vec<f64>,
     pub years: Vec<YearBook>,
     /// Bands as row ranges.
     pub bands: Vec<(usize, usize)>,
@@ -277,6 +283,7 @@ impl Book {
             accs: (0..=nb).map(|_| Acc::new()).collect(),
             outs: (0..nb).map(|_| BandOut::default()).collect(),
             held0: vec![0.0; NS * NA],
+            held_open: vec![0.0; NS * NA],
             years: Vec::new(),
             bands,
             open: false,
@@ -330,6 +337,32 @@ pub fn holdings(wd: &World) -> Vec<f64> {
     held
 }
 
+/// The books right now, for each group: (all stocks now - all stocks at opening) over what the
+/// map holds (the ocean and outside stocks left out of the divisor). Every flow moves between two
+/// stocks, so anything else is an error.
+pub fn books_now(wd: &World, g: Group) -> f64 {
+    let mut h = holdings(wd);
+    for st in 0..NS {
+        if STOCKS[st].place == Pool {
+            h[st * NA] += wd.book.accs.iter().map(|a| a.pool[st]).sum::<f64>() * wd.book.cell_area;
+        }
+    }
+    let (mut now, mut then, mut map) = (0.0f64, 0.0f64, 0.0f64);
+    for s in 0..NS {
+        if STOCKS[s].group != g {
+            continue;
+        }
+        let a: f64 = h[s * NA..(s + 1) * NA].iter().sum();
+        let b: f64 = wd.book.held_open[s * NA..(s + 1) * NA].iter().sum();
+        now += a;
+        then += b;
+        if STOCKS[s].place == Cells {
+            map += a;
+        }
+    }
+    (now - then) / map.max(1e-30)
+}
+
 /// Open the books: from now on every year is checked.
 pub fn open_books(wd: &mut World) {
     wd.book.settle_pools();
@@ -337,6 +370,7 @@ pub fn open_books(wd: &mut World) {
         a.tab.iter_mut().for_each(|v| *v = 0.0);
     }
     wd.book.held0 = holdings(wd);
+    wd.book.held_open = wd.book.held0.clone();
     wd.book.years.clear();
     wd.book.open = true;
 }
@@ -471,6 +505,10 @@ pub struct Ctx {
     pub outs: P<BandOut>,
     pub bands: P<(usize, usize)>,
     pub no_rain: bool,
+    pub fixed_heat: f32,
+    pub trace_run: P<f32>,
+    pub trace_rain: P<f32>,
+    pub trace_sea: P<f32>,
     pub hold: [f32; 4],
     pub cond: [f32; 4],
     pub gw_room: [f32; 4],
