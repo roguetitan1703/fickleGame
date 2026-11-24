@@ -137,3 +137,63 @@ each world to its nearest neighbour within its own set.
 - Interactions and habits until something produces events.
 - Absolute novelty: every detector compares a world with its own past. Something present from year
   0 to the end is never "new" inside that world; across worlds it can only show in the descriptor.
+
+## Results as built (24 Nov 2026, map 96 by 60, 150 years unless stated)
+
+Archives: `out/lab/discover/{random,novelty,long}.json`, `dtest.md`; museum in `out/museum/`.
+The machine was shared with other sessions (load 30-48 on 4 cores) throughout, so wall-clock
+times below are inflated; the recorder's cost is measured in thread CPU time.
+
+**Synthetic tests**, 200 trials each (`fickle-lab dtest`): see `out/lab/discover/dtest.md`.
+Below the 90% aim: regime step 88%, forecast after a step 75%, forecast on a cycle starting in
+red noise 70%, link 84%. Every false-alarm rate is at most 3.5% (7/200, the cluster split).
+
+**Same input, same findings**: two runs of one world give byte-identical findings; the 8 worlds
+the two searches share gave the same counts in both. Fingerprint with the recorder equals
+without it (worlds 21, 3, 9).
+
+**Cost** (thread CPU, worlds 21 and 3): engine about 58-61 s; telemetry samples 0.08 s; the
+yearly look at fields and plant kinds 1.8 s; detection 1.1-1.4 s; together about 5%. Comparing
+whole-process CPU of a recorded and a plain run gives +13 to +18%, but that comparison moves
+with the machine's load (the same plain world measured 54-63 s). Detection on a 1000-year world
+took 570-930 s of wall clock under that load (the forecast looks back over all past years from
+every year, which grows with the square of the length).
+
+**Real worlds, random sampling** (99 worlds; 1 crashed, see below): findings per world median
+527 (155-898). By detector, median (range): out of range 95 (22-212), change of regime 254
+(71-495), new rhythm 4 (0-77), new link 28 (11-60), broken forecast 136 (12-208), new kind 1
+(0-7), new extreme body 1 (0-10), new shape 5 (0-19), interactions and habits 0 (no events).
+
+**Search against random**, 100 worlds each from the same 8 starting worlds: distinct
+signatures 3527 against 3153 (1.12 times); occupied cells 49 against 25 of 216 (1.96 times);
+mean nearest-neighbour distance 1.887 against 1.371 (1.38 times). Novelty worlds change a median
+of 28 settings against 9 for random ones (mutations add settings).
+
+Signatures are fine: 4450 over the 191 distinct worlds, 1912 of them in a single world, 115 in
+half the worlds or more. The commonest (184 of 191 worlds) are a first fire in some area showing
+as the hottest temperature, the heat held and the cooling of that area leaving their range.
+
+**Novelty rate**, 5 worlds of 1000 years with default settings (codes 21, 3, 9, 14, 77), new
+signatures per century pooled over the five: 519, 382, 230, 174, 198, 95, 100, 78, 64, 66.
+Findings per century stay at 1350-2390 throughout.
+
+## Known faults found by looking at the top 25
+
+8 of the top 25 in the museum are faults of the detectors, not events in the world:
+
+- Patch statistics on the plant-number fields (ranks 6, 7, 9): these fields take a handful of
+  values (one per kind), so the "top tenth" cut can cross one kind's value and the count of
+  patches jumps (0.13 to 0.56) while the map does not visibly change.
+- Sharp edges on fields with many equal neighbours (ranks 10, 12, 17, 21): bare ground or a
+  single kind makes the median neighbour difference zero, the threshold falls back to another
+  rule and the share of edges jumps fourfold with little or no visible change.
+- Spread of a plant number when the population is nearly one kind (rank 2): the spread was
+  0.0006 and became 0.002, far beyond its own tiny past but nothing in absolute terms.
+
+Also: when all plants die, the population's mean numbers are written as 0 (rank 5 reads "mean
+preferred wetness fell to 0"): the event is real, the number is not. A record past a number
+that never varied (life under water stuck at 0, then 0.036) gets an inflated score.
+
+**Engine crash found by the search**: world 384733 with `burn_share_max=0.06293` panics in
+`core/src/plants.rs:303`, which clamps between `burn_share_min` (0.15) and `burn_share_max`; the
+settings table allows the maximum below the minimum.
