@@ -4,6 +4,62 @@ Said by the owner on 23 Nov 2026: the rules need an engine and mathematics that 
 because on a poor base good behaviour can neither be seen emerging nor tuned. This file is the
 plan for that base. It replaces rules written one by one with hand-picked constants.
 
+## The scale it must carry
+
+The vision (owner, 23 Nov 2026): physics, chemistry, materials, traits nobody wrote down, minds,
+made things, across billions of years. Not all at once, but nothing built now may block it.
+
+**Arithmetic first.** Today: 41,000 cells at about 800 days a second. A billion years is
+365 billion days: fourteen years of running. No engine wins that by being faster. It is won by
+not simulating a day when nothing depends on the day.
+
+**Three clocks, one world.**
+
+| Clock | One step | What is simulated | What is averaged |
+|---|---|---|---|
+| Live | a day or less | every animal, every fire, weather | nothing |
+| Ages | a year to a century | populations and their spread of traits per region, forests, soils, climate, peoples and what they know | days and seasons, single lives |
+| Deep time | a thousand years or more | continents, mountains wearing down, sea and air chemistry, lineages rising and dying | everything faster |
+
+The slower clocks are not separate games. They step the same stocks with the yearly totals the
+live clock measures (decision 2 records exactly those). The player drops from deep time into
+live anywhere, any time; individuals are then drawn from the population that the place holds.
+Honest cost: one animal's life story exists only while the live clock runs there.
+
+**Sizes to design for.**
+
+| | Today | Target |
+|---|---|---|
+| Map | 256 by 160 (41,000 cells) | 1024 by 640 (655,000), worked in pieces on all cores |
+| Substances per cell | water, one "nutrient" | about 16 |
+| Animals alive on the live clock | none | 100,000 |
+| Live speed | 800 days a second | a year a second on a PC |
+| Deep time | not possible | a billion years overnight on a PC |
+
+The browser gets the same world at a smaller map or slower pace. The long runs want a PC.
+
+**Chemistry, without atoms.** About sixteen substances held per cell in ground, water and air
+(water, carbon, oxygen, nitrogen, phosphorus, sulfur, iron, silicon, salt and so on, some bound
+into minerals or living matter). A reaction is a row in a table: these amounts in, those out,
+this much heat given off or needed, faster when warm. Burning, rusting, rotting, rock turning to
+soil, and a leaf building sugar from air and light are all rows. Then:
+- Oxygen stops being a dial. Life makes it, fire and rust use it, and an oxygen-rich air is
+  something a world earns over deep time, or never does.
+- A different chemistry for life (silicon in place of carbon) is a different table, not a new game.
+- A material is whatever its makeup gives it: hardness, melting point, whether it burns, whether it
+  holds water. Rules read those, never a name.
+
+**Traits nobody wrote down.** A fixed list of genes can only ever give mixtures of that list. Two
+changes make room for real surprises:
+- A living thing's genes say which reactions it can run and how well. Something that eats
+  sulfur, breathes iron or digests wood is then possible without anyone adding it.
+- A body is a short list of parts, each with size and material, grown from genes; the list can
+  lengthen, shorten and repeat. What a body can do is worked out from its parts.
+The observer still does all the naming.
+
+**What this will not be.** Not atoms and molecules, not exact physics, not a forecast of the real
+Earth. It is a world whose rules are few, real in kind, and the same at every scale.
+
 ## What is wrong with the base today
 
 Found by measurement, not guessed:
@@ -25,7 +81,8 @@ Found by measurement, not guessed:
    written as a rate per day and per square metre. Test: the same world at twice the resolution, or
    at half the step, gives the same yearly totals within a few percent.
 
-2. **Every rule is a flow between named stocks.** Stocks: water (sea, standing, ice, soil, air),
+2. **Every rule is a flow between named stocks, with fixed proportions and heat.** A reaction
+   table is this same thing. Stocks today: water (sea, standing, ice, soil, air),
    heat, nutrients (rock, soil, living, dead), living mass, dead mass. A rule declares "from, to,
    how much"; the engine moves it. Nothing can be created or lost except through declared sources
    and sinks (the sun, the map edge), so the books balance by construction, and the engine records
@@ -70,5 +127,8 @@ Found by measurement, not guessed:
 2. Move plants and fire onto it; settings table; budget report from the engine.
 3. The tuning harness and the five checks above.
 4. Only then animals, written on this base from their first line.
+5. The Ages clock, proven by running the same century on both clocks and comparing totals.
+6. Substances and the reaction table; oxygen becomes a stock.
+7. Deep time: land that rises and wears down.
 
 The pictures do not wait for this: the art and the view read the same quantities either way.
