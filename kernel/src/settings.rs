@@ -58,14 +58,14 @@ settings! {
     day_warm_amp = 0.05, "share", 0.0, 0.9, "set", "Warmth swing between day and night.";
     light_peak = 500.0, "W/m2", 0.0, 5000.0, "set", "Light at noon at mid season.";
     // ---- bodies ----
-    catch_share = 0.25, "share", 0.0, 1.0, "trial", "First tried 0.05: no single-part light-feeder in worlds 3 to 6 lived 30 days on light. Share of light falling on catcher area that becomes stored energy.";
+    catch_share = 0.1872, "share", 0.0, 1.0, "set", "Share of light on catcher area stored. Set by anchor 12.6(a) (`anchors`): a 5x5 cm, 1 mm part, half catcher, earns 4x its resting cost over a mid-season day at typical density 2707 kg/m3. Earlier builds: 0.05, then 0.25 by trial.";
     build_frame = 400.0, "kJ/kg", 0.0, 1e6, "trial", "All build costs first tried 10x higher (4000..16000, like real dry matter): a leaf needed two months to double. Energy to build 1 kg of frame (kept in it; given back to whoever takes it up).";
     build_mover = 800.0, "kJ/kg", 0.0, 1e6, "trial", "Energy to build 1 kg of mover.";
     build_nerve = 1200.0, "kJ/kg", 0.0, 1e6, "trial", "Energy to build 1 kg of nerve.";
     build_store = 1600.0, "kJ/kg", 0.0, 1e6, "trial", "Energy to build 1 kg of store tissue.";
     build_other = 600.0, "kJ/kg", 0.0, 1e6, "trial", "Energy to build 1 kg of any other tissue.";
     store_density = 3000.0, "kJ/kg", 1.0, 1e6, "trial", "Free energy one kg of store tissue can hold.";
-    store_base = 300.0, "kJ/kg", 0.0, 1e5, "trial", "First tried 200 (with resting cost 3.4): every small thing died in its first night; then 2000, more than store tissue itself. Free energy any kg of body can hold besides store tissue.";
+    store_base = 311.0, "kJ/kg", 0.0, 1e5, "set", "Free energy any kg of body can hold besides store tissue. Set by anchor 12.6(b): a 1 cm newborn of equal tissue shares holds 3 days of resting cost. Earlier builds: 200, 2000, 300 by trial.";
     water_cap = 0.5, "share of volume", 0.0, 5.0, "set", "Liquid a body can hold, as a share of its volume (11.2 item 11).";
     water_loss = 0.0005, "kg/(m2 h)", 0.0, 1.0, "trial", "First tried 0.002: thin leaves died of thirst within a week. Liquid lost per m2 of surface per hour out of the liquid.";
     rest_b = 0.3, "W/kg^0.75", 0.0, 100.0, "trial", "First tried 3.4 (warm-blooded animal): no thin leaf could pay for itself. Base resting cost b in b*weight^0.75.";

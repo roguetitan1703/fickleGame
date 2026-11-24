@@ -180,7 +180,7 @@ impl Chem {
                 dissolve: d.f(),
                 volatile: d.f(),
                 colour: [d.f(), d.f(), d.f()],
-                harsh: d.f() * d.f() * d.f(),
+                harsh: 0.0, // 12.2: harshness is worked out from reactions with living matter
             });
         }
         let tot: f64 = el.iter().map(|e| e.share).sum();
@@ -216,18 +216,16 @@ impl Chem {
         // SPEC GAP 3: when the counts make "every element in at least three compounds" impossible
         // (few compounds, many elements) the roll keeps the best it reached and goes on.
         let living = roll_makeup(&mut d, ne, &cover, false);
-        // 11.1 item 3: an element's pool energy is the highest energy per atom of any compound
-        // holding it, so taking up a compound never gives energy.
-        for e in 0..ne {
-            let mut best = f64::MIN;
-            for c in makeups.iter() {
-                if c[e] > 0 {
-                    let atoms: f64 = c.iter().map(|&x| x as f64).sum();
-                    best = best.max(energy(c, &el, &j) / atoms);
+        // 12.1: an element's pool energy is its share (per atom) of the stored energy of the
+        // world's living formula. SPEC GAP 70: an element not in living matter keeps its own
+        // energy h as its pool energy (it only passes through the pool).
+        {
+            let hl = energy(&living, &el, &j);
+            let al: f64 = living.iter().map(|&x| x as f64).sum::<f64>().max(1.0);
+            for e in 0..ne {
+                if living[e] > 0 {
+                    el[e].refe = hl / al;
                 }
-            }
-            if best > f64::MIN {
-                el[e].refe = best;
             }
         }
         let mut comp = Vec::new();
@@ -350,6 +348,30 @@ impl Chem {
                 liquid = Some(i);
             }
         }
+        // 12.2: a compound is harsh when an energy-giving reaction with living matter exists,
+        // as harsh as that reaction is fast at body warmth (the usual warmth). SPEC GAP 71: the
+        // barrier of each such reaction is rolled like any other; the fastest one counts.
+        {
+            let hl = energy(&living, &el, &j);
+            for x in 0..nc {
+                let key: Vec<u16> = (0..ne).map(|e| (comp[x].count[e] + living[e]) as u16).collect();
+                let mut h: f64 = 0.0;
+                if let Some(list) = sides.get(&key) {
+                    for (si, side) in list.iter().enumerate() {
+                        if side.contains(&x) {
+                            continue;
+                        }
+                        let q = comp[x].h + hl - side.iter().map(|&c| comp[c].h).sum::<f64>();
+                        if q > 0.0 {
+                            let mut dd = Draw::new(world, (x * 1000 + si) as u64, 1, p::ROLL);
+                            let b = dd.range(0.0, s.barrier_hi);
+                            h = h.max(Chem::speed(warmth, b));
+                        }
+                    }
+                }
+                comp[x].bulk.harsh = h;
+            }
+        }
         // 11.1 item 4: vents release the reactants of the most energetic helped-only reaction
         let vent = (0..reac.len()).filter(|&r| reac[r].q > 0.0 && !unaided.contains(&r)).max_by(|&a, &b| reac[a].q.partial_cmp(&reac[b].q).unwrap().then(b.cmp(&a)));
         let living_smell = 1 + d.below(7) as u8;
@@ -414,7 +436,7 @@ impl Chem {
     /// helped-only energy-giving reactions whose reactants all exist or are vented. Taking up
     /// never gives energy (11.1 item 3), so the first list is empty by construction.
     pub fn incomes(&self) -> (Vec<usize>, Vec<usize>) {
-        let take: Vec<usize> = (0..self.nc).filter(|&c| self.comp[c].start > 0.0 && self.uptake_gain(c) > 1e-9).collect();
+        let take: Vec<usize> = vec![]; // taking up never gives energy (11.1 item 3, 12.1)
         let vented: Vec<usize> = self.vent.map(|v| self.reac[v].left.clone()).unwrap_or_default();
         let run: Vec<usize> = (0..self.reac.len())
             .filter(|&r| self.reac[r].q > 0.0 && !self.unaided.contains(&r) && self.reac[r].left.iter().all(|&c| self.comp[c].start > 0.0 || vented.contains(&c)))

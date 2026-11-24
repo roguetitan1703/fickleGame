@@ -225,6 +225,17 @@ fn main() {
             println!("  of which props {:.0}%, breed+grow {:.0}%", 100.0 * g(2) / tot, 100.0 * g(3) / tot);
             println!("{}", proofs::pace(&w, &rows));
         }
+        "anchors" => {
+            // 12.6: set the energy scale once, on a typical roll (mean living density of 100 rolls)
+            let mut dens = 0.0;
+            for w in 1..=100u64 { dens += Chem::roll(w, &s).living_bulk.density; }
+            dens /= 100.0;
+            let (catch, base, w_leaf, w_new) = anchor_values(&s, dens);
+            println!("typical living density {:.0} kg/m3", dens);
+            println!("(a) anchor part 5x5 cm, 1 mm thick, half catcher, a quarter lining, a quarter frame: weight {:.2} g, resting {:.4} W; catch share for 4x its resting cost over a day: {:.4}", dens * 2.5e-6 * 1000.0, w_leaf, catch);
+            println!("(b) newborn 1 cm cube of equal tissue shares: weight {:.2} g, resting {:.5} W; store_base for 3 days of reserve: {:.0} kJ/kg", dens * 1e-6 * 1000.0, w_new, base);
+            println!("current settings: catch_share {} store_base {}", s.catch_share, s.store_base);
+        }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {
                 println!("| {} | {} | {} | {}..{} | {} | {} |", n, v, u, lo, hi, how, say);
@@ -234,6 +245,32 @@ fn main() {
             println!("fickle-kernel roll|survey|seed-search|run|log|picture|proofs|settings  [--world N] [--set k=v]");
         }
     }
+}
+
+/// The anchor part's catch share for (a) and the store_base for (b) at a given living density.
+/// SPEC GAP 69: "thin part, half catcher" = 5x5 cm, 1 mm, catcher 1/2, lining 1/4, frame 1/4;
+/// "newborn" = the first ancestor's part (1 cm cube, equal tissue shares); light over a day at
+/// mid-season; no wear.
+pub fn anchor_values(s: &Settings, dens: f64) -> (f64, f64, f64, f64) {
+    use chem::*;
+    let up = |t: usize| world::upkeep(s, t);
+    let m1 = dens * 2.5e-6;
+    let w1 = s.rest_b * rng::p075(m1) + m1 * (0.5 * up(T_CATCHER) + 0.25 * up(T_LINING) + 0.25 * up(T_FRAME));
+    let mut day = 0.0;
+    for h in 0..24u64 {
+        day += field::daylight(h);
+    }
+    let light_j = s.light_peak * day * 3600.0 * 0.5 * 0.0025;
+    let catch = 4.0 * w1 * 86400.0 / light_j;
+    let m2 = dens * 1e-6;
+    let mut ups = 0.0;
+    for t in 0..NT {
+        ups += up(t) / NT as f64;
+    }
+    let w2 = s.rest_b * rng::p075(m2) + m2 * ups;
+    let need_kj = 3.0 * w2 * 86.4;
+    let base = ((need_kj - m2 / NT as f64 * s.store_density) / m2).max(0.0);
+    (catch, base, w1, w2)
 }
 
 fn describe_colour(c: &[f64; 3]) -> &'static str {
@@ -322,6 +359,46 @@ pub struct RollStats {
     pub ash_share: f64,
     pub helped_left: usize,
     pub airy: bool,
+    pub build_days: f64,
+    pub harsh_n: usize,
+    pub harsh_max: f64,
+}
+
+/// 12.6: days of the anchor part's surplus needed to build its own weight from this world's
+/// ground (build energy of its tissues plus building blocks from the commonest compound holding
+/// each living element). SPEC GAP 73 for the bookkeeping of a compound that brings several
+/// living elements (its cost is shared per living atom).
+pub fn build_days(ch: &Chem, s: &Settings) -> f64 {
+    use chem::*;
+    let m = ch.living_bulk.density * 2.5e-6;
+    let up = |t: usize| world::upkeep(s, t);
+    let w = s.rest_b * rng::p075(m) + m * (0.5 * up(T_CATCHER) + 0.25 * up(T_LINING) + 0.25 * up(T_FRAME));
+    let mut day = 0.0;
+    for h in 0..24u64 {
+        day += field::daylight(h);
+    }
+    let light = s.catch_share * s.light_peak * day * 3600.0 * 0.5 * 0.0025;
+    let surplus_kj = (light - w * 86400.0) / 1000.0;
+    if surplus_kj <= 0.0 {
+        return f64::INFINITY;
+    }
+    let build = m * (0.5 * world::build_cost(s, T_CATCHER) + 0.25 * world::build_cost(s, T_LINING) + 0.25 * world::build_cost(s, T_FRAME));
+    let mol = m / ch.living_kg_per_mol;
+    let mut blocks = 0.0;
+    for e in 0..ch.ne {
+        if ch.living[e] == 0 {
+            continue;
+        }
+        let best = (0..ch.nc).filter(|&c| ch.comp[c].count[e] > 0 && ch.comp[c].start > 0.0).max_by(|&a, &b| ch.comp[a].start.partial_cmp(&ch.comp[b].start).unwrap());
+        let c = match best {
+            Some(c) => c,
+            None => return f64::INFINITY,
+        };
+        let living_atoms: f64 = (0..ch.ne).filter(|&f| ch.living[f] > 0).map(|f| ch.comp[c].count[f] as f64).sum();
+        let cost = (-ch.uptake_gain(c)).max(0.0);
+        blocks += mol * ch.living[e] as f64 * cost / living_atoms.max(1.0);
+    }
+    (build + blocks) / surplus_kj
 }
 
 pub fn roll_stats(ch: &Chem, s: &Settings) -> RollStats {
@@ -350,19 +427,26 @@ pub fn roll_stats(ch: &Chem, s: &Settings) -> RollStats {
         ash_share: if ch.stored_before != 0.0 { ch.ash_released / ch.stored_before.abs() } else { 0.0 },
         helped_left: r.len(),
         airy,
+        build_days: build_days(ch, s),
+        harsh_n: ch.comp.iter().filter(|c| c.bulk.harsh > 0.0).count(),
+        harsh_max: ch.comp.iter().map(|c| c.bulk.harsh).fold(0.0, f64::max),
     }
 }
 
 pub fn survey(n: u64, s: &Settings, sweep: bool) {
     println!("Roll survey, {} worlds at {} elements / {} compounds", n, s.elements, s.compounds);
-    println!("world  reactions  energy-giving  H-spread  fast-share  unaided-before-ash  ash-released/|stored|  helped-only-left  liquid  airy");
+    println!("world  reactions  energy-giving  H-spread  fast-share  unaided-before-ash  ash-released/|stored|  helped-only-left  liquid  airy  build-days  harsh-compounds  worst-harsh");
     let mut acc = (0.0, 0.0, 0.0, 0.0, 0usize, 0.0);
     let mut acc2 = (0.0, 0.0, 0usize);
+    let mut bd: Vec<f64> = vec![];
+    let mut hn: Vec<usize> = vec![];
     let mut exos = vec![];
     for w in 1..=n {
         let ch = Chem::roll(w, s);
         let st = roll_stats(&ch, s);
-        println!("{:5}  {:9}  {:13}  {:8.1}  {:10.2}  {:18.2}  {:21.4}  {:16}  {:6}  {}", w, st.reac, st.exo, st.hspread, st.fast, st.unaided_share, st.ash_share, st.helped_left, if st.liquid { "yes" } else { "no" }, if st.airy { "yes" } else { "no" });
+        println!("{:5}  {:9}  {:13}  {:8.1}  {:10.2}  {:18.2}  {:21.4}  {:16}  {:6}  {:4}  {:10.2}  {:15}  {:.3}", w, st.reac, st.exo, st.hspread, st.fast, st.unaided_share, st.ash_share, st.helped_left, if st.liquid { "yes" } else { "no" }, if st.airy { "yes" } else { "no" }, st.build_days, st.harsh_n, st.harsh_max);
+        bd.push(st.build_days);
+        hn.push(st.harsh_n);
         acc2.0 += st.unaided_share;
         acc2.1 += st.ash_share;
         acc2.2 += st.airy as usize;
@@ -380,6 +464,13 @@ pub fn survey(n: u64, s: &Settings, sweep: bool) {
         "\nSummary: mean reactions {:.1}, mean energy-giving {:.1} (median {}, none in {} worlds), mean H spread {:.1}, mean share fast at usual warmth {:.2}, worlds with a liquid {} of {}, mean energy incomes {:.1}",
         acc.0 / nf, acc.1 / nf, exos[exos.len() / 2], exos.iter().filter(|&&x| x == 0).count(), acc.2 / nf, acc.3 / nf, acc.4, n, acc.5 / nf
     );
+    let easy = bd.iter().filter(|&&x| x < 1.0).count();
+    let dead = bd.iter().filter(|&&x| x > 60.0).count();
+    let mut bs = bd.clone();
+    bs.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let mut hs = hn.clone();
+    hs.sort();
+    println!("Days of anchor surplus to build own weight: median {:.2}; too easy (under 1 day) {}, in range {}, dead (over 60) {}. Harsh compounds per world: median {}, range {}-{}.", bs[bs.len() / 2], easy, bd.len() - easy - dead, dead, hs[hs.len() / 2], hs[0], hs[hs.len() - 1]);
     println!("Mean share of reactions fast enough to run unaided (before the ash step) {:.3}; mean energy released by the ash step as a share of the field's |stored energy| {:.4}; mean helped-only energy-giving reactions left (incl. vented) {:.1}; worlds with at least one airy compound {} of {}", acc2.0 / nf, acc2.1 / nf, acc.5 / nf, acc2.2, n);
     if sweep {
         sweep_table(s);

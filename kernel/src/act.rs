@@ -1173,15 +1173,63 @@ impl World {
                 let (src_vol, pond) = if self.f.pond[cell] { (crate::field::Field::pond_vol(&self.s), true) } else { (crate::field::Field::ground_vol(&self.s), false) };
                 let fr = (v / src_vol).min(0.5);
                 let fa = (v / self.f.air_vol()).min(0.5);
+                // 12.3: toward the field a lining is selective: only compounds it holds a Take-up,
+                // Run or Keep helper for, and take-up compounds only as fast as the pool has room.
+                // SPEC GAP 72: Keep helpers count for every lined part of the body; Run helpers
+                // draw their reactants; a compound drawn for take-up alone is limited to what the
+                // pool's room accepts.
+                let mut want = vec![0u8; nc]; // 1 take-up only, 2 run or keep
+                if let Some(t) = life.pr.take.get(k) {
+                    for c in 0..nc.min(t.len()) {
+                        if t[c] > 0.0 {
+                            want[c] = 1;
+                        }
+                    }
+                }
+                if let Some(pp) = life.plan.parts.get(k) {
+                    for &(kind, r, _) in &pp.helpers {
+                        if kind == H_RUN {
+                            for &c in &self.ch.reac[r].left {
+                                want[c] = 2;
+                            }
+                        }
+                    }
+                }
+                for &(c, _, _) in &life.plan.keeps {
+                    want[c] = 2;
+                }
+                let kpm = self.ch.living_kg_per_mol;
+                let body_mol = life.pr.mass / kpm + life.plan.brood.as_ref().map(|b| b.number as f64 * b.young_kg / kpm / self.s.pool_buffer.max(1e-9)).unwrap_or(0.0);
                 for c in 0..nc {
-                    let slot = if pond { &mut self.f.liquid[cell * nc + c] } else { &mut self.f.ground[cell * nc + c] };
-                    let mut m = *slot * fr;
-                    *slot -= m;
-                    let a = self.f.air[c] * fa;
+                    if want[c] == 0 {
+                        continue;
+                    }
+                    let slot_amt = if pond { self.f.liquid[cell * nc + c] } else { self.f.ground[cell * nc + c] };
+                    let mut m = slot_amt * fr;
+                    let mut a = self.f.air[c] * fa;
+                    if want[c] == 1 {
+                        let mut room = 0.0f64;
+                        for e in 0..self.ch.ne {
+                            let lc = self.ch.living[e] as f64;
+                            let cc = self.ch.comp[c].count[e] as f64;
+                            if lc > 0.0 && cc > 0.0 {
+                                room = room.max((self.s.pool_buffer * body_mol * lc - life.pool[e]).max(0.0) / cc);
+                            }
+                        }
+                        let tot = m + a;
+                        if tot > room && tot > 0.0 {
+                            m *= room / tot;
+                            a *= room / tot;
+                        }
+                    }
+                    if pond {
+                        self.f.liquid[cell * nc + c] -= m;
+                    } else {
+                        self.f.ground[cell * nc + c] -= m;
+                    }
                     self.f.air[c] -= a;
-                    m += a;
-                    if m > 0.0 {
-                        comp.push((c, m));
+                    if m + a > 0.0 {
+                        comp.push((c, m + a));
                     }
                 }
             }
@@ -1279,9 +1327,11 @@ impl World {
             for e in 0..ch_ne {
                 life.pool[e] += mol * self.ch.comp[c].count[e] as f64;
             }
-            life.e += mol * g;
+            // 12.1: free when the compound is as rich as living matter or richer; the surplus is heat
             if g > 0.0 {
-                gained += mol * g;
+                self.heat_out += mol * g;
+            } else {
+                life.e += mol * g;
             }
         }
         // run reactions (the energy-giving direction)
