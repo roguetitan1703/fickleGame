@@ -1107,3 +1107,82 @@ pub fn verify_j(base: &dyn Fn() -> Options, mism: &mut u32) {
         );
     }
 }
+
+/// A fingerprint of every per-cell field, the books' pools, the wind, the ocean and the plant table:
+/// any change to a result shows here. Used to prove a speed change leaves the world bit for bit alone.
+pub fn fingerprint_all(wd: &World) -> u64 {
+    let mut h: u64 = 0xCBF2_9CE4_8422_2325;
+    let mut eat = |v: u64| {
+        h ^= v;
+        h = h.wrapping_mul(0x0000_0100_0000_01B3);
+    };
+    for v in [&wd.height, &wd.water, &wd.heat, &wd.moist, &wd.nutr, &wd.diss, &wd.gw, &wd.gdiss, &wd.bed, &wd.vapor, &wd.rain, &wd.lat, &wd.bio, &wd.burn, &wd.char] {
+        for x in v.iter() {
+            eat(x.to_bits() as u64);
+        }
+    }
+    for x in wd.plant.iter() {
+        eat(*x as u64);
+    }
+    for x in wd.mat.iter() {
+        eat(*x as u64);
+    }
+    for x in wd.fires.iter() {
+        eat(*x as u64);
+    }
+    for p in wd.book.pool.iter() {
+        eat(p.to_bits());
+    }
+    eat(wd.species.len() as u64);
+    eat(wd.tick);
+    eat(wd.sea_t.to_bits() as u64);
+    eat(wd.wind.0.to_bits() as u64);
+    eat(wd.wind.1.to_bits() as u64);
+    eat(wd.ledger.burnt);
+    eat(wd.ledger.mutations);
+    h
+}
+
+/// `fickle fp [--days N] [--threads N]`: for seeds 3 and 21 at 128 and 256 cells across, the land's
+/// fingerprint, the world's after it is made, and after N more days (default 720), with timings.
+pub fn fp(args: &[String]) {
+    use fickle_core::world::{PROF, PROF_NAMES};
+    use std::sync::atomic::Ordering::Relaxed;
+    let days: u64 = crate::arg(args, "--days", 720);
+    let seeds: Vec<u64> = crate::arg(args, "--seeds", String::from("3,21")).split(',').filter_map(|s| s.parse().ok()).collect();
+    let cells: Vec<usize> = crate::arg(args, "--sizes", String::from("128,256")).split(',').filter_map(|s| s.parse().ok()).collect();
+    for &seed in &seeds {
+        let o = Options { seed, ..crate::base(args) };
+        use fickle_core::terrain::{LAND_PROF, LAND_PROF_NAMES};
+        for p in LAND_PROF.iter() {
+            p.store(0, Relaxed);
+        }
+        let t0 = std::time::Instant::now();
+        let land = fickle_core::gen::land_for(seed, &fickle_core::gen::shape_of(&o.set));
+        let land_s = t0.elapsed().as_secs_f64();
+        let parts: Vec<String> = (0..7).map(|k| format!("{} {:.2}", LAND_PROF_NAMES[k], LAND_PROF[k].load(Relaxed) as f64 / 1e9)).collect();
+        println!("seed {:>3} land {:016x} built in {:.2}s ({})", seed, land.fingerprint(), land_s, parts.join(", "));
+        for &c in &cells {
+            let o = Options { seed, ..crate::base(args).sized(c) };
+            let t0 = std::time::Instant::now();
+            let mut wd = new_world(o);
+            let make_s = t0.elapsed().as_secs_f64();
+            let made = fingerprint_all(&wd);
+            for k in 0..16 {
+                PROF[k].store(0, Relaxed);
+            }
+            let t0 = std::time::Instant::now();
+            wd.run(days * wd.steps_per_year() / 360);
+            let secs = t0.elapsed().as_secs_f64();
+            let parts: Vec<String> = (0..16)
+                .filter(|&k| !PROF_NAMES[k].is_empty())
+                .map(|k| format!("{} {:.3}", PROF_NAMES[k], PROF[k].swap(0, Relaxed) as f64 / 1e6 / days as f64))
+                .collect();
+            println!(
+                "seed {:>3} {:>4}x{:<4} made {:016x} ({:.2}s warm-up and set-up)  +{}d {:016x}  {:.3} ms/day",
+                seed, wd.w, wd.h, made, make_s, days, fingerprint_all(&wd), secs * 1e3 / days as f64
+            );
+            println!("    ms/day by phase: {}", parts.join(", "));
+        }
+    }
+}

@@ -536,6 +536,7 @@ pub fn start_world(o: &Options) -> World {
         gsum: vec![0.0; n * 3],
         seahold: vec![0.0; n],
         open: vec![0; n],
+        sea_key: (Vec::new(), 0, 0),
         hooks: Default::default(),
         trace_run: Vec::new(),
         trace_rain: Vec::new(),

@@ -225,7 +225,10 @@ impl Acc {
     }
     #[inline(always)]
     pub fn rec(&mut self, f: usize, area: usize, amt: f32) {
-        self.tab[f * NA + area] += amt as f64;
+        debug_assert!(f < NF && area < NA);
+        // Every flow and area index is in range (areas come from `area_of`, below NA), and this runs
+        // several times per cell per step, so the bounds check is left out.
+        unsafe { *self.tab.get_unchecked_mut(f * NA + area) += amt as f64 };
     }
 }
 

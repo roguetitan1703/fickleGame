@@ -77,23 +77,8 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
     let acc = c.acc(band);
     let dt = c.dt_water;
     let nc_hold = s.nutr_hold_depth;
-    // First how firmly the ocean holds each cell, and which cells lie in open sea (held fully,
-    // with every neighbour held fully too).
-    let (w, h) = (c.w, c.h);
-    let full = |x: usize, y: usize| x == 0 || y == 0 || x + 1 == w || y + 1 == h || c.sea - c.height.r(y * w + x) >= s.sea_margin;
-    // Column by column: is the cell held fully together with the cells above and below it.
-    let mut col = vec![false; w];
-    for y in y0..y1 {
-        for (x, v) in col.iter_mut().enumerate() {
-            *v = full(x, y) && (y == 0 || full(x, y - 1)) && (y + 1 == h || full(x, y + 1));
-        }
-        for x in 0..w {
-            let i = y * w + x;
-            c.seahold.w(i, c.sea_hold_at(i, x, y));
-            let open = col[x] && (x == 0 || col[x - 1]) && (x + 1 == w || col[x + 1]);
-            c.open.w(i, open as u8);
-        }
-    }
+    // How firmly the ocean holds each cell, and which cells lie in open sea, were worked out
+    // before the step (`World::refresh_sea`), only when the ground or the sea had changed.
     for i in y0 * c.w..y1 * c.w {
         let hold_w = c.sea_hold(i);
         let m = c.mat.r(i) as usize;
@@ -248,6 +233,26 @@ pub fn ground(c: &Ctx, band: usize, y0: usize, y1: usize) {
                     c.mv(acc, F_GW_EMERGE, i, gn);
                 }
             }
+        }
+    }
+}
+
+/// How firmly the ocean holds each cell (`seahold`), and which cells lie in open sea (`open`: held
+/// fully, with every neighbour held fully too). They depend only on the ground, the sea level and
+/// `sea_margin`, so `World::refresh_sea` calls this only when one of those has changed.
+pub fn sea_cells(height: &[f32], w: usize, h: usize, sea: f32, margin: f32, seahold: &mut [f32], open: &mut [u8]) {
+    let full = |x: usize, y: usize| x == 0 || y == 0 || x + 1 == w || y + 1 == h || sea - height[y * w + x] >= margin;
+    // Column by column: is the cell held fully together with the cells above and below it.
+    let mut col = vec![false; w];
+    for y in 0..h {
+        for (x, v) in col.iter_mut().enumerate() {
+            *v = full(x, y) && (y == 0 || full(x, y - 1)) && (y + 1 == h || full(x, y + 1));
+        }
+        for x in 0..w {
+            let i = y * w + x;
+            seahold[i] = if x == 0 || y == 0 || x + 1 == w || y + 1 == h { 1.0 } else { ramp(sea - height[i], 0.0, margin) };
+            let o = col[x] && (x == 0 || col[x - 1]) && (x + 1 == w || col[x + 1]);
+            open[i] = o as u8;
         }
     }
 }

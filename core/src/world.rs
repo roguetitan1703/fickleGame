@@ -162,6 +162,9 @@ pub struct World {
     /// 1 where the cell and all its neighbours are held fully by the ocean: no water or
     /// groundwater moves there, so the flow phases skip it.
     pub(crate) open: Vec<u8>,
+    /// The ground, sea level and `sea_margin` (as bits) that `seahold` and `open` were worked out
+    /// from; they are worked out again only when one of these differs.
+    pub(crate) sea_key: (Vec<f32>, u32, u32),
     /// Test switches for lab checks. Never set by a rule.
     pub hooks: Hooks,
     pub trace_run: Vec<f32>,
@@ -380,6 +383,7 @@ impl World {
         let pa = (s.period_air.max(1.0)) as u64;
         let pl = (s.period_life.max(1.0)) as u64;
         if self.tick % pw == 0 {
+            self.refresh_sea();
             c.dt_water = pw as f32 * self.dt_days;
             c.water_sub = crate::flows::water_substeps(&c);
             self.water_sub_days = c.dt_water / c.water_sub as f32;
@@ -392,6 +396,21 @@ impl World {
             c.dt_life = pl as f32 * self.dt_days;
         }
         c
+    }
+
+    /// Work out `seahold` and `open` again if the ground, the sea level or `sea_margin` changed
+    /// since they were last worked out (they used to be worked out by the ground phase every step).
+    fn refresh_sea(&mut self) {
+        let (ks, km) = (self.dials.sea.to_bits(), self.set.sea_margin.to_bits());
+        let k = &self.sea_key;
+        if k.1 == ks && k.2 == km && k.0.len() == self.height.len() && k.0.iter().zip(self.height.iter()).all(|(a, b)| a.to_bits() == b.to_bits()) {
+            return;
+        }
+        crate::flows::sea_cells(&self.height, self.w, self.h, self.dials.sea, self.set.sea_margin, &mut self.seahold, &mut self.open);
+        self.sea_key.0.clear();
+        self.sea_key.0.extend_from_slice(&self.height);
+        self.sea_key.1 = ks;
+        self.sea_key.2 = km;
     }
 
     /// The whole-world jobs that come last: lightning, fire, seeds, the census and the books.
@@ -513,23 +532,13 @@ fn plan(c: &Ctx) -> Vec<Phase> {
     p
 }
 
-/// The profiling clock. The browser build has no clock (`Instant::now` panics there), so it times nothing.
-fn prof_now() -> Option<std::time::Instant> {
-    #[cfg(target_arch = "wasm32")]
-    {
-        None
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        Some(std::time::Instant::now())
-    }
-}
-
 fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: &Slot) {
     for _ in 0..steps {
         if me == 0 {
+            let t0 = crate::clock::now_ns();
             let wd = unsafe { &mut *wp.0 };
             let c = wd.begin_step();
+            crate::clock::lap(t0, &PROF[14]);
             unsafe { *slot.0.get() = Some(c) };
         }
         if t > 1 {
@@ -540,7 +549,7 @@ fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: 
         let p = plan(&c);
         let mut sub = 0;
         for ph in p.iter() {
-            let t0 = if me == 0 { prof_now() } else { None };
+            let t0 = if me == 0 { crate::clock::now_ns() } else { None };
             let mut b = me;
             while b < nb {
                 let (y0, y1) = c.bands.r(b);
@@ -559,9 +568,7 @@ fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: 
                 }
                 b += t;
             }
-            if let Some(t0) = t0 {
-                PROF[*ph as usize].fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
-            }
+            crate::clock::lap(t0, &PROF[*ph as usize]);
             if *ph == Phase::Rain {
                 sub += 1;
             }
@@ -570,12 +577,10 @@ fn worker(wp: &WPtr, me: usize, t: usize, steps: u64, bar: &engine::Spin, slot: 
             }
         }
         if me == 0 {
-            let t0 = prof_now();
+            let t0 = crate::clock::now_ns();
             let wd = unsafe { &mut *wp.0 };
             wd.end_step(&c);
-            if let Some(t0) = t0 {
-                PROF[15].fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
-            }
+            crate::clock::lap(t0, &PROF[15]);
         }
     }
 }

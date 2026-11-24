@@ -571,6 +571,7 @@ fn main() {
         Some("budget") => books::budget(&args),
         Some("verify") => books::verify(&args),
         Some("speed") => books::speed(&args),
+        Some("fp") => books::fp(&args),
         _ => println!("usage (common flags: --seed N, --cells W (map width, same extent), --dt DAYS, --set name=value (repeatable), --threads N, --sun F --radiation F --oxygen F --sea METRES --tilt F):\n  fickle run   [--years N] [--every N] [--out DIR [--seasons]] [--bare]\n  fickle check [--worlds N] [--years N]\n  fickle observe [--years N] [--out DIR]\n  fickle dials [--years N]\n  fickle settings\n  fickle budget [--years N] [--stock water|nutrients|heat] [--block N] [--area X,Y]\n  fickle verify [--skip abcde] [--still-years N]\n  fickle speed"),
     }
 }
