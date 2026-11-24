@@ -57,18 +57,21 @@ pub fn searchable() -> Vec<&'static fickle_core::settings::Meta> {
 struct Sampler {
     samples: Vec<(Metrics, Vec<Metrics>)>,
     prev_fires: Vec<u64>,
+    cpu: f64,
 }
 
 impl Sampler {
     fn new() -> Sampler {
-        Sampler { samples: Vec::new(), prev_fires: vec![0; AX * AY + 1] }
+        Sampler { samples: Vec::new(), prev_fires: vec![0; AX * AY + 1], cpu: 0.0 }
     }
     fn advance(&mut self, wd: &mut World, ticks: u64) {
         let every = wd.steps_for_days(SAMPLE_EVERY as f64);
         let mut left = ticks;
         while left > 0 {
             if wd.tick % every == SAMPLE_AT {
+                let c = thread_cpu();
                 self.sample(wd);
+                self.cpu += thread_cpu() - c;
             }
             let k = (every - wd.tick % every).min(left);
             wd.run(k);
@@ -313,7 +316,11 @@ impl Live {
 /// Run a world with the recorder. Returns the world at the end, what was gathered and the time.
 pub fn run_recorded(spec: &Spec, keep_pictures: bool) -> (World, Collected, f64) {
     let t0 = Instant::now();
+    let cm = thread_cpu();
     let mut wd = spec.make();
+    if prof() {
+        eprintln!("profile CPU s: making the world {:.1}", thread_cpu() - cm);
+    }
     let mut rec = Sampler::new();
     let mut live = Live::new(&wd);
     let spy = wd.steps_per_year();
@@ -332,9 +339,13 @@ pub fn run_recorded(spec: &Spec, keep_pictures: bool) -> (World, Collected, f64)
     }
     let secs = t0.elapsed().as_secs_f64();
     if std::env::var("DISCOVER_PROFILE").is_ok() {
-        eprintln!("profile: whole run {:.1}s, of which yearly look {:.1}s; CPU: run {:.1}s, look {:.1}s", secs, t_look, thread_cpu() - c_start, c_look);
+        eprintln!("profile: whole run {:.1}s, of which yearly look {:.1}s; CPU: run {:.1}s, look {:.1}s, telemetry samples {:.2}s", secs, t_look, thread_cpu() - c_start, c_look, rec.cpu);
     }
+    let cg = thread_cpu();
     let col = gather(&wd, &rec, live, spec.years);
+    if prof() {
+        eprintln!("profile CPU s: gather {:.2}", thread_cpu() - cg);
+    }
     (wd, col, secs)
 }
 
@@ -762,7 +773,11 @@ pub struct WorldResult {
 pub fn discover_world(spec: &Spec, keep_pictures: bool) -> WorldResult {
     let (wd, col, secs_run) = run_recorded(spec, keep_pictures);
     let t = Instant::now();
+    let cd = thread_cpu();
     let findings = detect(spec, &col);
     let (desc_names, desc) = descriptor(&col, &findings);
+    if prof() {
+        eprintln!("profile CPU s: detect + descriptor {:.2}", thread_cpu() - cd);
+    }
     WorldResult { spec: spec.clone(), findings, desc_names, desc, fingerprint: fickle_core::observe::fingerprint(&wd), secs_run, secs_detect: t.elapsed().as_secs_f64() }
 }
