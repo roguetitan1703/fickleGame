@@ -589,6 +589,13 @@ pub fn heat_spread(c: &Ctx, band: usize, y0: usize, y1: usize) {
     let dt = c.dt_air;
     let r = (s.heat_spread * dt / (c.cell_m * c.cell_m)).min(0.2);
     let (w, h) = (c.w, c.h);
+    // The tallies are added to in the same order as always, but held in registers between
+    // cells (through memory each add waited for the one before): warming and cooling for the
+    // area of the run of cells now being worked, the sea's sum and count for the band.
+    let mut cur = usize::MAX;
+    let (mut warm, mut cool) = (0.0f64, 0.0f64);
+    let (mut sea_sum, mut sea_n) = (acc.sea_sum, acc.sea_n);
+    let sea_share = share(s.sea_mix, dt);
     for y in y0..y1 {
         for x in 0..w {
             let i = y * w + x;
@@ -597,25 +604,41 @@ pub fn heat_spread(c: &Ctx, band: usize, y0: usize, y1: usize) {
             let rr = if x + 1 < w { c.heat.r(i + 1) } else { here };
             let u = if y > 0 { c.heat.r(i - w) } else { here };
             let d = if y + 1 < h { c.heat.r(i + w) } else { here };
-            let eq = crate::world::equilibrium(s, c.insolation(i), c.lat.r(i), c.height.r(i) - c.sea, c.season);
+            let insol = c.sun * (s.insol_base + s.insol_lat * c.lat.r(i));
+            let eq = crate::world::equilibrium(s, insol, c.lat.r(i), c.height.r(i) - c.sea, c.season);
             let deep = c.water.r(i) > s.water_deep;
             let settle = if here > s.hot_line { s.shed_hot } else if deep { s.settle_water } else { s.settle_land };
             let relax = (eq - here) * share(settle, dt);
             let mut v = here + relax + r * ((l + rr + u + d) - 4.0 * here);
             let a = c.area_of.r(i) as usize;
+            if a != cur {
+                if cur != usize::MAX {
+                    acc.tab[F_WARM * NA + cur] = warm;
+                    acc.tab[F_COOL * NA + cur] = cool;
+                }
+                cur = a;
+                warm = acc.tab[F_WARM * NA + a];
+                cool = acc.tab[F_COOL * NA + a];
+            }
             if relax > 0.0 {
-                acc.rec(F_WARM, a, relax);
+                warm += relax as f64;
             } else {
-                acc.rec(F_COOL, a, -relax);
+                cool += -relax as f64;
             }
             if c.is_sea(i) {
-                v += (c.sea_t - here) * share(s.sea_mix, dt);
-                acc.sea_sum += here as f64;
-                acc.sea_n += 1.0;
+                v += (c.sea_t - here) * sea_share;
+                sea_sum += here as f64;
+                sea_n += 1.0;
             }
             c.tmp2.w(i, if c.fixed_heat.is_nan() { v } else { c.fixed_heat });
         }
     }
+    if cur != usize::MAX {
+        acc.tab[F_WARM * NA + cur] = warm;
+        acc.tab[F_COOL * NA + cur] = cool;
+    }
+    acc.sea_sum = sea_sum;
+    acc.sea_n = sea_n;
 }
 
 /// How much water the air above a place can carry, metres. Warm air carries more; air forced up
