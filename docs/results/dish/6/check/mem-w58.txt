@@ -1,0 +1,49 @@
+  recipe full count N = 157634 (cover 0.25, cell light caught 3130.833 W, adult resting cost plus upkeep 0.004965 W); laid 5000000 bodies over 300 cells in 300 records
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	   11140 kB
+KMEM bytes parts 460800 pic 0 seen 0 props 230400 others/places 0 stats 19200 recipes 5824 hooks/grid 4800
+KMEM tick 50 things 300 live 300 dead 0 gone 0 parts 2400 comp 0 inside 0 pic 0 grid 300 recipes 1 index 300
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	   11152 kB
+KMEM bytes parts 460800 pic 0 seen 0 props 230400 others/places 0 stats 19200 recipes 5824 hooks/grid 4800
+KMEM tick 100 things 300 live 300 dead 0 gone 0 parts 2400 comp 0 inside 0 pic 0 grid 300 recipes 1 index 300
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	   11348 kB
+KMEM bytes parts 460800 pic 0 seen 0 props 230400 others/places 0 stats 19200 recipes 5824 hooks/grid 4800
+KMEM tick 150 things 300 live 300 dead 0 gone 0 parts 2400 comp 0 inside 0 pic 0 grid 300 recipes 1 index 300
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	   43928 kB
+KMEM bytes parts 5064192 pic 0 seen 0 props 2147328 others/places 0 stats 178944 recipes 3215552 hooks/grid 57136
+KMEM tick 200 things 3431 live 2796 dead 501 gone 134 parts 24969 comp 0 inside 0 pic 0 grid 3297 recipes 567 index 3431
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	   56504 kB
+KMEM bytes parts 7047168 pic 0 seen 0 props 2711808 others/places 0 stats 225984 recipes 5155904 hooks/grid 98576
+KMEM tick 250 things 5631 live 3531 dead 1057 gone 1043 parts 31406 comp 0 inside 0 pic 0 grid 4399 recipes 846 index 5631
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	   71212 kB
+KMEM bytes parts 7968768 pic 0 seen 0 props 3087360 others/places 0 stats 257280 recipes 7344320 hooks/grid 103680
+KMEM tick 300 things 6183 live 4020 dead 1168 gone 995 parts 35429 comp 0 inside 0 pic 0 grid 5791 recipes 1207 index 6183
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	  150924 kB
+KMEM bytes parts 19806720 pic 0 seen 0 props 6998016 others/places 0 stats 583232 recipes 16963520 hooks/grid 337008
+KMEM tick 350 things 16382 live 9112 dead 3783 gone 3487 parts 82199 comp 0 inside 0 pic 0 grid 12929 recipes 2758 index 16382
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	  235020 kB
+KMEM bytes parts 28916864 pic 0 seen 384 props 10955520 others/places 704 stats 913216 recipes 33087104 hooks/grid 633408
+KMEM tick 400 things 23366 live 14265 dead 4561 gone 4540 parts 125682 comp 2 inside 0 pic 0 grid 18739 recipes 5358 index 23366
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	  329244 kB
+KMEM bytes parts 36941120 pic 0 seen 1728 props 14129664 others/places 2112 stats 1178240 recipes 50032576 hooks/grid 663152
+KMEM tick 450 things 32203 live 18398 dead 5652 gone 8153 parts 160653 comp 5 inside 0 pic 0 grid 24136 recipes 8204 index 32203
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	  503848 kB
+KMEM bytes parts 52276864 pic 0 seen 2400 props 20218368 others/places 2688 stats 1686528 recipes 83279872 hooks/grid 1243472
+KMEM tick 500 things 46630 live 26326 dead 7708 gone 12596 parts 227628 comp 10 inside 0 pic 0 grid 34075 recipes 13851 index 46630
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	  681152 kB
+KMEM bytes parts 70852224 pic 0 seen 4224 props 26022912 others/places 3840 stats 2172096 recipes 113772608 hooks/grid 1312448
+KMEM tick 550 things 61602 live 33884 dead 12243 gone 15475 parts 294723 comp 18 inside 0 pic 0 grid 46192 recipes 19048 index 61602
+KMEM sizes thing 216 life 952 part 192 rss VmRSS:	  908792 kB
+KMEM bytes parts 93731392 pic 0 seen 8160 props 32789760 others/places 5664 stats 2741120 recipes 157251328 hooks/grid 2444688
+KMEM tick 600 things 61022 live 42695 dead 18327 gone 0 parts 382685 comp 25 inside 0 pic 0 grid 61192 recipes 26485 index 61022
+
+thread 'main' (24532) panicked at kernel/src/world.rs:1849:21:
+more than 50,000 living records at tick 635: light, vents and elements are not limiting life
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <fickle_kernel::world::World>::bear
+   3: <fickle_kernel::world::World>::live_hour_inner
+   4: <fickle_kernel::world::World>::step
+   5: fickle_kernel::lf_dish
+   6: fickle_kernel::main
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

@@ -1,0 +1,24 @@
+  recipe full count N = 16019 (cover 0.25, cell light caught 3130.833 W, adult resting cost plus upkeep 0.048860 W); laid 5000000 bodies over 300 cells in 600 records
+  bodies ledger: laid 5000000 + born 0 - died 0 = 5000000; living 5000000 (conserved)
+  year 1: records 513, bodies 5000000, births 0 bodies in 0 records, deaths in records [0, 0, 0, 0, 0, 0, 0], deaths in bodies [0, 0, 0, 0, 0, 0, 0], mean crowding 0.0838 over 333 occupied cells, mean height 0.0013 m, share of bodies within 3 cells of a vent 0.041
+  year 1 (15): occupied cells 333, mean crowding over occupied cells 0.0834, joins so far 94; single-body changed records laid so far 0, judged at 30 days 0, lasted 30 days 0, largest body total of such a line 0 (line 0)
+  machine time this year 3 s over 900856 living-record hours: 3.5 microseconds per record per hour
+  bodies ledger: laid 5000000 + born 1884861 - died 747720 = 6137141; living 6137141 (conserved)
+  year 2: records 799, bodies 6137141, births 1884861 bodies in 918 records, deaths in records [238, 0, 59, 0, 0, 0, 24], deaths in bodies [460542, 0, 16019, 0, 0, 0, 271159], mean crowding 0.0696 over 457 occupied cells, mean height 0.0052 m, share of bodies within 3 cells of a vent 0.000
+  year 2 (15): occupied cells 457, mean crowding over occupied cells 0.0676, joins so far 949; single-body changed records laid so far 153, judged at 30 days 58, lasted 30 days 57, largest body total of such a line 1 (line 2069)
+  machine time this year 6 s over 950312 living-record hours: 6.6 microseconds per record per hour
+  bodies ledger: laid 5000000 + born 3304974 - died 1007938 = 7297036; living 7297036 (conserved)
+  year 3: records 972, bodies 7297036, births 1420113 bodies in 697 records, deaths in records [68, 0, 91, 0, 1, 0, 14], deaths in bodies [118719, 0, 44998, 0, 9903, 0, 86598], mean crowding 0.0866 over 420 occupied cells, mean height 0.0051 m, share of bodies within 3 cells of a vent 0.000
+  year 3 (15): occupied cells 419, mean crowding over occupied cells 0.0864, joins so far 1899; single-body changed records laid so far 287, judged at 30 days 236, lasted 30 days 231, largest body total of such a line 2 (line 1073)
+  machine time this year 11 s over 1403849 living-record hours: 8.1 microseconds per record per hour
+  bodies ledger: laid 5000000 + born 4184875 - died 1154565 = 8030310; living 8030310 (conserved)
+  year 4: records 1118, bodies 8030310, births 879901 bodies in 540 records, deaths in records [45, 0, 1, 0, 4, 0, 21], deaths in bodies [115559, 0, 1, 0, 4, 0, 31063], mean crowding 0.0967 over 406 occupied cells, mean height 0.0050 m, share of bodies within 3 cells of a vent 0.002
+  year 4 (15): occupied cells 406, mean crowding over occupied cells 0.0964, joins so far 2537; single-body changed records laid so far 397, judged at 30 days 338, lasted 30 days 328, largest body total of such a line 2 (line 4148)
+  machine time this year 21 s over 1596594 living-record hours: 13.4 microseconds per record per hour
+  bodies ledger: laid 5000000 + born 4680140 - died 1330778 = 8349362; living 8349362 (conserved)
+  year 5: records 1222, bodies 8349362, births 495265 bodies in 396 records, deaths in records [49, 4, 0, 0, 1, 0, 2], deaths in bodies [130201, 22808, 0, 0, 14912, 0, 8292], mean crowding 0.1017 over 400 occupied cells, mean height 0.0050 m, share of bodies within 3 cells of a vent 0.000
+  year 5 (15): occupied cells 400, mean crowding over occupied cells 0.1017, joins so far 3158; single-body changed records laid so far 490, judged at 30 days 453, lasted 30 days 432, largest body total of such a line 3 (line 1003)
+  machine time this year 27 s over 1792992 living-record hours: 15.2 microseconds per record per hour
+  deaths over the run in bodies [825021, 22808, 61018, 0, 24819, 0, 397112]
+world 4: living by year y1:5000000 y2:6137141 y3:7297036 y4:8030310 y5:8349362; deaths 1330778 (starved 825021, wear 22808, thirst 61018, struck 24819, eaten 397112); largest cause starved 62%; max/min living years 2-5 1.4 -> AS EXPECTED
+    pace: median generation length light-feeders none, movers 126.6 d (n 2061); living by year y1:5000000(752166m/4247834f) y2:6137141(5414669m/722472f) y3:7297036(6195921m/1101115f) y4:8030310(6861062m/1169248f) y5:8349362(7289408m/1059954f)

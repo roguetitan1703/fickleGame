@@ -1,0 +1,21 @@
+light-feeder 36
+  mass_kg 0.01666; longest_m 0.0589; height_m 0.046; catcher_m2 0.0005131; lining_m2 0.001187; share_frame 0.059; share_mover 0.0785; share_nerve 0.014; share_store 0.1275; share_lining 0.098; share_cover 0.042; share_catcher 0.1195; share_sense-light 0.054; share_sense-sound 0.047; share_sense-smell 0.064; share_sense-touch 0.019; share_sound-maker 0.0455; v_ground 0.01085; v_liquid 0; mover 1; picture_cap 7; picture_filled_day15 0; young_per_brood 1; young_kg 9.516e-05; breed_level 0.175; births_30d 1; days_between_births 2; cell_mol 0; used_mol_per_day 0; adult_days_per_cell 0; vented 0; liquid 1
+  counted as movers: 31 of 36
+ground-feeder 61
+  mass_kg 0.02256; longest_m 0.039; height_m 0.0453; catcher_m2 5.372e-05; lining_m2 0.0007674; share_frame 0.039; share_mover 0.031; share_nerve 0.063; share_store 0.131; share_lining 0.134; share_cover 0.062; share_catcher 0.07; share_sense-light 0.073; share_sense-sound 0.055; share_sense-smell 0.052; share_sense-touch 0.078; share_sound-maker 0.06; v_ground 0.0051; v_liquid 0; mover 1; picture_cap 16; picture_filled_day15 1; young_per_brood 1; young_kg 0.0005904; breed_level 0.13; births_30d 1; days_between_births 1.65; cell_mol 0; used_mol_per_day 0.0221; adult_days_per_cell 0; vented 0; liquid 1
+  counted as movers: 45 of 61
+  adult-days per cell infinite (no run use measured in the 30-day life): 0; no run helper at all: 0; vented: 16
+worlds with life and no liquid: 32 light-feeder 11 ground-feeder 21
+dry worlds: 5 12 14 15 16 17 21 22 24 28 29 30 33 35 41 42 51 53 54 59 61 65 66 67 68 69 77 80 81 86 94 99
+  world   5 ground-feeder  living 519 256 242 188 1; deaths starved 12019, wear 238; largest starved 98%; max/min y2-5 256.0; median generation lf none, movers 92.8 d (n 11958); height 0.014 0.017 0.017
+  world  12 ground-feeder  living 275 275 0; deaths starved 3046; largest starved 100%; max/min y2-5 n/a (died out); median generation lf 55.5 d (n 2746), movers none; height 0.020 0.020 0.000
+  world  15 ground-feeder  living 682 71 55 0; deaths starved 9616; largest starved 100%; max/min y2-5 n/a (died out); median generation lf 38.2 d (n 9316), movers none; height 0.013 0.013 0.013 0.000
+  world  16 ground-feeder  living 0; deaths starved 300; largest starved 100%; max/min y2-5 n/a (died out); median generation lf none, movers none; height 0.000
+  world  17 light-feeder   living 325 528 843 1311 2019; deaths starved 3116, wear 5, struck 17, eaten 1449; largest starved 68%; max/min y2-5 3.8; median generation lf none, movers 57.8 d (n 6306); hei
+  world  21 light-feeder   living 1448 3497 6337 10345 15848; deaths starved 1395, struck 27, eaten 2167; largest eaten 60%; max/min y2-5 4.5; median generation lf none, movers 131.2 d (n 19199); height
+  world  22 light-feeder   living 6439; deaths starved 520, struck 168; largest starved 76%; max/min y2-5 n/a (died out); median generation lf ?, movers ?; height 0.056; STOPPED above 50,000
+  world  24 light-feeder   living 37 31 0; deaths starved 293, eaten 8; largest starved 97%; max/min y2-5 n/a (died out); median generation lf none, movers 33.5 d (n 1); height 0.004 0.005 0.000
+  world  28 ground-feeder  living ; deaths ; largest starved 0%; max/min y2-5 n/a (died out); median generation lf ?, movers ?; height ; STOPPED above 50,000
+  world  29 light-feeder   living ; deaths ; largest starved 0%; max/min y2-5 n/a (died out); median generation lf ?, movers ?; height ; STOPPED above 50,000
+  world  30 ground-feeder  living 21991; deaths starved 3823; largest starved 100%; max/min y2-5 n/a (died out); median generation lf ?, movers ?; height 0.013; STOPPED above 50,000
+  world  33 ground-feeder  living 970 882 943 708 71; deaths starved 2575, wear 551; largest starved 82%; max/min y2-5 13.3; median generation lf 33.9 d (n 2897), movers none; height 0.018 0.011 0.010 0

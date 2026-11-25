@@ -1,0 +1,13 @@
+  recipe full count N = 157634 (cover 0.25, cell light caught 3130.833 W, adult resting cost plus upkeep 0.004965 W); laid 5000000 bodies over 300 cells in 300 records
+
+thread 'main' (23850) panicked at kernel/src/world.rs:1849:21:
+more than 50,000 living records at tick 635: light, vents and elements are not limiting life
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <fickle_kernel::world::World>::bear
+   3: <fickle_kernel::world::World>::live_hour_inner
+   4: <fickle_kernel::world::World>::step
+   5: fickle_kernel::lf_dish
+   6: fickle_kernel::main
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

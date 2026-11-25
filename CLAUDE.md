@@ -1,5 +1,7 @@
 # Fickle: notes for Claude
 
+Read `docs/HANDOVER.md` first: it holds the goal in full, what failed and the assumptions to question.
+
 Read `docs/DESIGN.md`, `docs/ENGINE.md`, `docs/LIFE.md`, `docs/VERTICALS.md`, `docs/WANTS.md` and `docs/KERNEL.md` with `docs/KERNEL-SPEC.md` (the single design and its worked-out rules; they win where files disagree) before changing anything. It holds the laws, layers, stages and the bars each
 stage must clear. Update it in the same commit when the design changes.
 

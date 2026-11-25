@@ -1,0 +1,343 @@
+world 3 ground-feeder; run helpers:
+  reaction 14: c2:CF + c15:AEG -> c8:AE + c23:CFG gives 78.6 kJ/mol, barrier 136.2, amount 0.07
+  reaction 25: c1:ABD + c19:BEFG -> c8:AE + c37:B2DFG gives 163.6 kJ/mol, barrier 192.2, amount 0.07
+  reaction 11: c26:AEH + c31:F2 -> c6:F2H + c8:AE gives 24.7 kJ/mol, barrier 66.4, amount 0.10
+  reaction 25: c1:ABD + c19:BEFG -> c8:AE + c37:B2DFG gives 163.6 kJ/mol, barrier 192.2, amount 0.07
+  reaction 11: c26:AEH + c31:F2 -> c6:F2H + c8:AE gives 24.7 kJ/mol, barrier 66.4, amount 0.10
+  reaction 25: c1:ABD + c19:BEFG -> c8:AE + c37:B2DFG gives 163.6 kJ/mol, barrier 192.2, amount 0.07
+  reaction 11: c26:AEH + c31:F2 -> c6:F2H + c8:AE gives 24.7 kJ/mol, barrier 66.4, amount 0.09
+  reaction 25: c1:ABD + c19:BEFG -> c8:AE + c37:B2DFG gives 163.6 kJ/mol, barrier 192.2, amount 0.07
+  reaction 11: c26:AEH + c31:F2 -> c6:F2H + c8:AE gives 24.7 kJ/mol, barrier 66.4, amount 0.09
+  reaction 25: c1:ABD + c19:BEFG -> c8:AE + c37:B2DFG gives 163.6 kJ/mol, barrier 192.2, amount 0.08
+  reaction 18: c35:AEFH + c38:C2DGH -> c15:AEG + c24:C2DFH2 gives 141.0 kJ/mol, barrier 140.3, amount 0.07
+  reaction 19: c11:BE + c26:AEH -> c8:AE + c10:BEH gives 73.5 kJ/mol, barrier 107.8, amount 0.14
+  reaction 19: c11:BE + c26:AEH -> c8:AE + c10:BEH gives 73.5 kJ/mol, barrier 107.8, amount 0.14
+  reaction 11: c26:AEH + c31:F2 -> c6:F2H + c8:AE gives 24.7 kJ/mol, barrier 66.4, amount 0.11
+  reaction 11: c26:AEH + c31:F2 -> c6:F2H + c8:AE gives 24.7 kJ/mol, barrier 66.4, amount 0.11
+  the trial cell at the start: ground of each run reactant (mol), air box share (mol):
+    c2:CF: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:AEG: ground 145.5348, air box per cell 0.0000, pond cell liquid 113.3288
+    c1:ABD: ground 0.0000, air box per cell 245.6856, pond cell liquid 0.0000
+    c19:BEFG: ground 155.7705, air box per cell 0.0000, pond cell liquid 65.4512
+    c26:AEH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c31:F2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c1:ABD: ground 0.0000, air box per cell 245.6856, pond cell liquid 0.0000
+    c19:BEFG: ground 155.7705, air box per cell 0.0000, pond cell liquid 65.4512
+    c26:AEH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c31:F2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c1:ABD: ground 0.0000, air box per cell 245.6856, pond cell liquid 0.0000
+    c19:BEFG: ground 155.7705, air box per cell 0.0000, pond cell liquid 65.4512
+    c26:AEH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c31:F2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c1:ABD: ground 0.0000, air box per cell 245.6856, pond cell liquid 0.0000
+    c19:BEFG: ground 155.7705, air box per cell 0.0000, pond cell liquid 65.4512
+    c26:AEH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c31:F2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c1:ABD: ground 0.0000, air box per cell 245.6856, pond cell liquid 0.0000
+    c19:BEFG: ground 155.7705, air box per cell 0.0000, pond cell liquid 65.4512
+    c35:AEFH: ground 169.3682, air box per cell 0.0000, pond cell liquid 90.1738
+    c38:C2DGH: ground 45.7944, air box per cell 0.0000, pond cell liquid 29.6234
+    c11:BE: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c26:AEH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c11:BE: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c26:AEH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c26:AEH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c31:F2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c26:AEH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c31:F2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+  lived 30.0 days in the sandbox (the line and its young); founder energy gained 12.382 kJ (light 0.099, run 12.283, tissue 0.000), young 1
+  taken in, all records, mol per day:
+                   c2:CF from ground : 0.001216
+                   c8:AE from ground : 0.003068
+                   c9:E2 from ground : 0.004812
+                 c10:BEH from ground : 0.020161
+                  c11:BE from ground : 0.010377
+                 c14:A2F from ground : 0.007272
+                 c15:AEG from ground : 0.010478
+                c19:BEFG from ground : 0.013441
+                 c26:AEH from ground : 0.034223
+                  c31:F2 from ground : 0.052560
+                c35:AEFH from ground : 0.013912
+               c38:C2DGH from ground : 0.007514
+               c41:CE2FG from ground : 0.001636
+                  c43:CE from ground : 0.004935
+                  c45:EG from ground : 0.005154
+                  c1:ABD from air    : 0.000544
+               c22:ABCD2 from air    : 0.000022
+  reactions run, all records, per day:
+    reaction 11: 0.015566 mol/day, energy kept 0.1919 kJ/day
+    reaction 14: 0.000161 mol/day, energy kept 0.0063 kJ/day
+    reaction 18: 0.000998 mol/day, energy kept 0.0703 kJ/day
+    reaction 19: 0.003194 mol/day, energy kept 0.1173 kJ/day
+    reaction 25: 0.000288 mol/day, energy kept 0.0235 kJ/day
+  books at the end: worst element drift 1.31e-15, energy have-expect -0.0000 kJ (relative 2.14e-15); vent cells in the sandbox 2
+
+world 5 ground-feeder; run helpers:
+  reaction 16: c1:ADEF + c30:BCH -> c15:BH + c38:ACDEF gives 109.0 kJ/mol, barrier 111.5, amount 0.14 (the vent reaction)
+  reaction 15: c14:DF + c21:ABEH -> c1:ADEF + c15:BH gives 19.1 kJ/mol, barrier 120.2, amount 0.14
+  reaction 18: c3:AB2DH + c10:DE2 -> c7:B2 + c11:AD2E2H gives 352.4 kJ/mol, barrier 42.2, amount 0.19
+  reaction 16: c1:ADEF + c30:BCH -> c15:BH + c38:ACDEF gives 109.0 kJ/mol, barrier 111.5, amount 0.14 (the vent reaction)
+  reaction 15: c14:DF + c21:ABEH -> c1:ADEF + c15:BH gives 19.1 kJ/mol, barrier 120.2, amount 0.14
+  reaction 18: c3:AB2DH + c10:DE2 -> c7:B2 + c11:AD2E2H gives 352.4 kJ/mol, barrier 42.2, amount 0.19
+  reaction 16: c1:ADEF + c30:BCH -> c15:BH + c38:ACDEF gives 109.0 kJ/mol, barrier 111.5, amount 0.14 (the vent reaction)
+  reaction 15: c14:DF + c21:ABEH -> c1:ADEF + c15:BH gives 19.1 kJ/mol, barrier 120.2, amount 0.14
+  reaction 18: c3:AB2DH + c10:DE2 -> c7:B2 + c11:AD2E2H gives 352.4 kJ/mol, barrier 42.2, amount 0.19
+  reaction 15: c14:DF + c21:ABEH -> c1:ADEF + c15:BH gives 19.1 kJ/mol, barrier 120.2, amount 0.14
+  reaction 18: c3:AB2DH + c10:DE2 -> c7:B2 + c11:AD2E2H gives 352.4 kJ/mol, barrier 42.2, amount 0.19
+  reaction 15: c14:DF + c21:ABEH -> c1:ADEF + c15:BH gives 19.1 kJ/mol, barrier 120.2, amount 0.14
+  reaction 18: c3:AB2DH + c10:DE2 -> c7:B2 + c11:AD2E2H gives 352.4 kJ/mol, barrier 42.2, amount 0.19
+  reaction 15: c14:DF + c21:ABEH -> c1:ADEF + c15:BH gives 19.1 kJ/mol, barrier 120.2, amount 0.14
+  reaction 18: c3:AB2DH + c10:DE2 -> c7:B2 + c11:AD2E2H gives 352.4 kJ/mol, barrier 42.2, amount 0.19
+  reaction 15: c14:DF + c21:ABEH -> c1:ADEF + c15:BH gives 19.1 kJ/mol, barrier 120.2, amount 0.14
+  reaction 18: c3:AB2DH + c10:DE2 -> c7:B2 + c11:AD2E2H gives 352.4 kJ/mol, barrier 42.2, amount 0.19
+  reaction 15: c14:DF + c21:ABEH -> c1:ADEF + c15:BH gives 19.1 kJ/mol, barrier 120.2, amount 0.14
+  reaction 18: c3:AB2DH + c10:DE2 -> c7:B2 + c11:AD2E2H gives 352.4 kJ/mol, barrier 42.2, amount 0.19
+  reaction 16: c1:ADEF + c30:BCH -> c15:BH + c38:ACDEF gives 109.0 kJ/mol, barrier 111.5, amount 0.14 (the vent reaction)
+  reaction 16: c1:ADEF + c30:BCH -> c15:BH + c38:ACDEF gives 109.0 kJ/mol, barrier 111.5, amount 0.14 (the vent reaction)
+  reaction 16: c1:ADEF + c30:BCH -> c15:BH + c38:ACDEF gives 109.0 kJ/mol, barrier 111.5, amount 0.15 (the vent reaction)
+  reaction 16: c1:ADEF + c30:BCH -> c15:BH + c38:ACDEF gives 109.0 kJ/mol, barrier 111.5, amount 0.14 (the vent reaction)
+  reaction 16: c1:ADEF + c30:BCH -> c15:BH + c38:ACDEF gives 109.0 kJ/mol, barrier 111.5, amount 0.15 (the vent reaction)
+  reaction 0: c15:BH + c15:BH -> c7:B2 + c35:H2 gives 22.3 kJ/mol, barrier 0.1, amount 0.13
+  reaction 0: c15:BH + c15:BH -> c7:B2 + c35:H2 gives 22.3 kJ/mol, barrier 0.1, amount 0.13
+  reaction 0: c15:BH + c15:BH -> c7:B2 + c35:H2 gives 22.3 kJ/mol, barrier 0.1, amount 0.13
+  reaction 0: c15:BH + c15:BH -> c7:B2 + c35:H2 gives 22.3 kJ/mol, barrier 0.1, amount 0.14
+  reaction 0: c15:BH + c15:BH -> c7:B2 + c35:H2 gives 22.3 kJ/mol, barrier 0.1, amount 0.14
+  reaction 0: c15:BH + c15:BH -> c7:B2 + c35:H2 gives 22.3 kJ/mol, barrier 0.1, amount 0.14
+  reaction 0: c15:BH + c15:BH -> c7:B2 + c35:H2 gives 22.3 kJ/mol, barrier 0.1, amount 0.14
+  reaction 0: c15:BH + c15:BH -> c7:B2 + c35:H2 gives 22.3 kJ/mol, barrier 0.1, amount 0.14
+  reaction 0: c15:BH + c15:BH -> c7:B2 + c35:H2 gives 22.3 kJ/mol, barrier 0.1, amount 0.14
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.12
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.11
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.12
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.11
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.12
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.11
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.12
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.11
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.12
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.11
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.12
+  reaction 27: c41:ADE + c47:ACFG2 -> c32:AG2 + c38:ACDEF gives 97.9 kJ/mol, barrier 174.5, amount 0.11
+  reaction 14: c15:BH + c26:AE -> c21:ABEH gives 140.2 kJ/mol, barrier 3.4, amount 0.13
+  reaction 14: c15:BH + c26:AE -> c21:ABEH gives 140.2 kJ/mol, barrier 3.4, amount 0.14
+  reaction 14: c15:BH + c26:AE -> c21:ABEH gives 140.2 kJ/mol, barrier 3.4, amount 0.13
+  reaction 14: c15:BH + c26:AE -> c21:ABEH gives 140.2 kJ/mol, barrier 3.4, amount 0.14
+  reaction 14: c15:BH + c26:AE -> c21:ABEH gives 140.2 kJ/mol, barrier 3.4, amount 0.15
+  the trial cell at the start: ground of each run reactant (mol), air box share (mol):
+    c1:ADEF: ground 236.3440, air box per cell 0.0000, pond cell liquid 120.1273
+    c30:BCH: ground 379.2952, air box per cell 0.0000, pond cell liquid 314.9679
+    c14:DF: ground 159.2806, air box per cell 0.0000, pond cell liquid 78.5192
+    c21:ABEH: ground 79.5755, air box per cell 0.0000, pond cell liquid 52.2834
+    c3:AB2DH: ground 47.7385, air box per cell 0.0000, pond cell liquid 28.3915
+    c10:DE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c1:ADEF: ground 236.3440, air box per cell 0.0000, pond cell liquid 120.1273
+    c30:BCH: ground 379.2952, air box per cell 0.0000, pond cell liquid 314.9679
+    c14:DF: ground 159.2806, air box per cell 0.0000, pond cell liquid 78.5192
+    c21:ABEH: ground 79.5755, air box per cell 0.0000, pond cell liquid 52.2834
+    c3:AB2DH: ground 47.7385, air box per cell 0.0000, pond cell liquid 28.3915
+    c10:DE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c1:ADEF: ground 236.3440, air box per cell 0.0000, pond cell liquid 120.1273
+    c30:BCH: ground 379.2952, air box per cell 0.0000, pond cell liquid 314.9679
+    c14:DF: ground 159.2806, air box per cell 0.0000, pond cell liquid 78.5192
+    c21:ABEH: ground 79.5755, air box per cell 0.0000, pond cell liquid 52.2834
+    c3:AB2DH: ground 47.7385, air box per cell 0.0000, pond cell liquid 28.3915
+    c10:DE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c14:DF: ground 159.2806, air box per cell 0.0000, pond cell liquid 78.5192
+    c21:ABEH: ground 79.5755, air box per cell 0.0000, pond cell liquid 52.2834
+    c3:AB2DH: ground 47.7385, air box per cell 0.0000, pond cell liquid 28.3915
+    c10:DE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c14:DF: ground 159.2806, air box per cell 0.0000, pond cell liquid 78.5192
+    c21:ABEH: ground 79.5755, air box per cell 0.0000, pond cell liquid 52.2834
+    c3:AB2DH: ground 47.7385, air box per cell 0.0000, pond cell liquid 28.3915
+    c10:DE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c14:DF: ground 159.2806, air box per cell 0.0000, pond cell liquid 78.5192
+    c21:ABEH: ground 79.5755, air box per cell 0.0000, pond cell liquid 52.2834
+    c3:AB2DH: ground 47.7385, air box per cell 0.0000, pond cell liquid 28.3915
+    c10:DE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c14:DF: ground 159.2806, air box per cell 0.0000, pond cell liquid 78.5192
+    c21:ABEH: ground 79.5755, air box per cell 0.0000, pond cell liquid 52.2834
+    c3:AB2DH: ground 47.7385, air box per cell 0.0000, pond cell liquid 28.3915
+    c10:DE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c14:DF: ground 159.2806, air box per cell 0.0000, pond cell liquid 78.5192
+    c21:ABEH: ground 79.5755, air box per cell 0.0000, pond cell liquid 52.2834
+    c3:AB2DH: ground 47.7385, air box per cell 0.0000, pond cell liquid 28.3915
+    c10:DE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c1:ADEF: ground 236.3440, air box per cell 0.0000, pond cell liquid 120.1273
+    c30:BCH: ground 379.2952, air box per cell 0.0000, pond cell liquid 314.9679
+    c1:ADEF: ground 236.3440, air box per cell 0.0000, pond cell liquid 120.1273
+    c30:BCH: ground 379.2952, air box per cell 0.0000, pond cell liquid 314.9679
+    c1:ADEF: ground 236.3440, air box per cell 0.0000, pond cell liquid 120.1273
+    c30:BCH: ground 379.2952, air box per cell 0.0000, pond cell liquid 314.9679
+    c1:ADEF: ground 236.3440, air box per cell 0.0000, pond cell liquid 120.1273
+    c30:BCH: ground 379.2952, air box per cell 0.0000, pond cell liquid 314.9679
+    c1:ADEF: ground 236.3440, air box per cell 0.0000, pond cell liquid 120.1273
+    c30:BCH: ground 379.2952, air box per cell 0.0000, pond cell liquid 314.9679
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c41:ADE: ground 199.6114, air box per cell 0.0000, pond cell liquid 83.4928
+    c47:ACFG2: ground 163.7431, air box per cell 0.0000, pond cell liquid 109.1956
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c26:AE: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c26:AE: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c26:AE: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c26:AE: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c15:BH: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c26:AE: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+  lived 30.0 days in the sandbox (the line and its young); founder energy gained 63.512 kJ (light 1.677, run 61.835, tissue 0.000), young 1
+  taken in, all records, mol per day:
+                 c1:ADEF from ground : 0.008789
+                c3:AB2DH from ground : 0.003661
+                  c4:D2F from ground : 0.009207
+                   c7:B2 from ground : 0.045617
+                 c10:DE2 from ground : 0.002679
+                c13:B2CF from ground : 0.004794
+                  c14:DF from ground : 0.019542
+                  c15:BH from ground : 0.073227
+                c21:ABEH from ground : 0.029315
+                  c26:AE from ground : 0.000409
+              c28:B2C2GH from ground : 0.019684
+                 c30:BCH from ground : 0.034397
+               c39:ADEFG from ground : 0.010572
+                  c40:AB from ground : 0.004067
+                 c41:ADE from ground : 0.005336
+               c47:ACFG2 from ground : 0.006010
+  reactions run, all records, per day:
+    reaction 0: 0.047150 mol/day, energy kept 0.5268 kJ/day
+    reaction 14: 0.000304 mol/day, energy kept 0.0213 kJ/day
+    reaction 15: 0.015926 mol/day, energy kept 0.1522 kJ/day
+    reaction 16: 0.013106 mol/day, energy kept 0.7142 kJ/day
+    reaction 18: 0.002560 mol/day, energy kept 0.4511 kJ/day
+    reaction 27: 0.004687 mol/day, energy kept 0.2293 kJ/day
+  books at the end: worst element drift 2.70e-15, energy have-expect -0.0000 kJ (relative 1.22e-13); vent cells in the sandbox 2
+
+world 7 ground-feeder; run helpers:
+  reaction 22: c1:ADEG + c30:BC2DE2 -> c37:DE3G + c38:ABC2D gives 49.1 kJ/mol, barrier 149.0, amount 0.06
+  reaction 22: c1:ADEG + c30:BC2DE2 -> c37:DE3G + c38:ABC2D gives 49.1 kJ/mol, barrier 149.0, amount 0.06
+  reaction 22: c1:ADEG + c30:BC2DE2 -> c37:DE3G + c38:ABC2D gives 49.1 kJ/mol, barrier 149.0, amount 0.08
+  reaction 22: c1:ADEG + c30:BC2DE2 -> c37:DE3G + c38:ABC2D gives 49.1 kJ/mol, barrier 149.0, amount 0.06
+  reaction 22: c1:ADEG + c30:BC2DE2 -> c37:DE3G + c38:ABC2D gives 49.1 kJ/mol, barrier 149.0, amount 0.05
+  reaction 18: c17:AC + c44:BDFG2H -> c18:ABFGH + c45:CDG gives 27.0 kJ/mol, barrier 158.2, amount 0.05
+  reaction 14: c31:ABF + c32:EF -> c40:EF2 + c43:AB gives 129.8 kJ/mol, barrier 2.6, amount 0.05
+  reaction 14: c31:ABF + c32:EF -> c40:EF2 + c43:AB gives 129.8 kJ/mol, barrier 2.6, amount 0.09
+  reaction 14: c31:ABF + c32:EF -> c40:EF2 + c43:AB gives 129.8 kJ/mol, barrier 2.6, amount 0.08
+  reaction 15: c37:DE3G + c42:ABH -> c21:ABDEGH + c23:E2 gives 17.7 kJ/mol, barrier 64.9, amount 0.10
+  reaction 20: c17:AC + c46:BCDE2 -> c23:E2 + c38:ABC2D gives 128.5 kJ/mol, barrier 171.7, amount 0.08
+  reaction 14: c31:ABF + c32:EF -> c40:EF2 + c43:AB gives 129.8 kJ/mol, barrier 2.6, amount 0.08
+  reaction 15: c37:DE3G + c42:ABH -> c21:ABDEGH + c23:E2 gives 17.7 kJ/mol, barrier 64.9, amount 0.08
+  reaction 20: c17:AC + c46:BCDE2 -> c23:E2 + c38:ABC2D gives 128.5 kJ/mol, barrier 171.7, amount 0.08
+  reaction 14: c31:ABF + c32:EF -> c40:EF2 + c43:AB gives 129.8 kJ/mol, barrier 2.6, amount 0.08
+  reaction 15: c37:DE3G + c42:ABH -> c21:ABDEGH + c23:E2 gives 17.7 kJ/mol, barrier 64.9, amount 0.08
+  reaction 20: c17:AC + c46:BCDE2 -> c23:E2 + c38:ABC2D gives 128.5 kJ/mol, barrier 171.7, amount 0.09
+  reaction 15: c37:DE3G + c42:ABH -> c21:ABDEGH + c23:E2 gives 17.7 kJ/mol, barrier 64.9, amount 0.07
+  reaction 20: c17:AC + c46:BCDE2 -> c23:E2 + c38:ABC2D gives 128.5 kJ/mol, barrier 171.7, amount 0.08
+  reaction 14: c31:ABF + c32:EF -> c40:EF2 + c43:AB gives 129.8 kJ/mol, barrier 2.6, amount 0.07
+  the trial cell at the start: ground of each run reactant (mol), air box share (mol):
+    c1:ADEG: ground 149.2288, air box per cell 0.0000, pond cell liquid 94.6163
+    c30:BC2DE2: ground 325.7448, air box per cell 0.0000, pond cell liquid 169.7594
+    c1:ADEG: ground 149.2288, air box per cell 0.0000, pond cell liquid 94.6163
+    c30:BC2DE2: ground 325.7448, air box per cell 0.0000, pond cell liquid 169.7594
+    c1:ADEG: ground 149.2288, air box per cell 0.0000, pond cell liquid 94.6163
+    c30:BC2DE2: ground 325.7448, air box per cell 0.0000, pond cell liquid 169.7594
+    c1:ADEG: ground 149.2288, air box per cell 0.0000, pond cell liquid 94.6163
+    c30:BC2DE2: ground 325.7448, air box per cell 0.0000, pond cell liquid 169.7594
+    c1:ADEG: ground 149.2288, air box per cell 0.0000, pond cell liquid 94.6163
+    c30:BC2DE2: ground 325.7448, air box per cell 0.0000, pond cell liquid 169.7594
+    c17:AC: ground 356.6316, air box per cell 0.0000, pond cell liquid 276.8891
+    c44:BDFG2H: ground 176.9685, air box per cell 0.0000, pond cell liquid 120.9717
+    c31:ABF: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c32:EF: ground 351.3819, air box per cell 0.0000, pond cell liquid 149.2233
+    c31:ABF: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c32:EF: ground 351.3819, air box per cell 0.0000, pond cell liquid 149.2233
+    c31:ABF: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c32:EF: ground 351.3819, air box per cell 0.0000, pond cell liquid 149.2233
+    c37:DE3G: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c42:ABH: ground 50.3773, air box per cell 0.0000, pond cell liquid 29.4888
+    c17:AC: ground 356.6316, air box per cell 0.0000, pond cell liquid 276.8891
+    c46:BCDE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c31:ABF: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c32:EF: ground 351.3819, air box per cell 0.0000, pond cell liquid 149.2233
+    c37:DE3G: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c42:ABH: ground 50.3773, air box per cell 0.0000, pond cell liquid 29.4888
+    c17:AC: ground 356.6316, air box per cell 0.0000, pond cell liquid 276.8891
+    c46:BCDE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c31:ABF: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c32:EF: ground 351.3819, air box per cell 0.0000, pond cell liquid 149.2233
+    c37:DE3G: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c42:ABH: ground 50.3773, air box per cell 0.0000, pond cell liquid 29.4888
+    c17:AC: ground 356.6316, air box per cell 0.0000, pond cell liquid 276.8891
+    c46:BCDE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c37:DE3G: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c42:ABH: ground 50.3773, air box per cell 0.0000, pond cell liquid 29.4888
+    c17:AC: ground 356.6316, air box per cell 0.0000, pond cell liquid 276.8891
+    c46:BCDE2: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c31:ABF: ground 0.0000, air box per cell 0.0000, pond cell liquid 0.0000
+    c32:EF: ground 351.3819, air box per cell 0.0000, pond cell liquid 149.2233
+  lived 30.0 days in the sandbox (the line and its young); founder energy gained 25.198 kJ (light 7.272, run 17.925, tissue 0.000), young 14
+  taken in, all records, mol per day:
+                 c1:ADEG from ground : 0.063243
+                 c7:ACH3 from ground : 0.026298
+                 c16:A2F from ground : 0.000197
+                  c17:AC from ground : 0.229943
+               c22:AB3DH from ground : 0.000044
+                  c23:E2 from ground : 0.055457
+               c25:AC2DE from ground : 0.001873
+                 c27:DEH from ground : 0.075073
+              c30:BC2DE2 from ground : 0.066336
+                 c31:ABF from ground : 0.008798
+                  c32:EF from ground : 0.098901
+                 c34:BEG from ground : 0.000053
+                c37:DE3G from ground : 0.085642
+                 c42:ABH from ground : 0.045782
+              c44:BDFG2H from ground : 0.151861
+               c46:BCDE2 from ground : 0.029540
+  reactions run, all records, per day:
+    reaction 14: 0.005185 mol/day, energy kept 0.3366 kJ/day
+    reaction 15: 0.022399 mol/day, energy kept 0.1977 kJ/day
+    reaction 18: 0.014070 mol/day, energy kept 0.1897 kJ/day
+    reaction 20: 0.014728 mol/day, energy kept 0.9460 kJ/day
+    reaction 21: 0.000008 mol/day, energy kept 0.0007 kJ/day
+    reaction 22: 0.027999 mol/day, energy kept 0.6873 kJ/day
+    reaction 28: 0.000022 mol/day, energy kept 0.0009 kJ/day
+  books at the end: worst element drift 3.84e-15, energy have-expect -0.0000 kJ (relative 8.58e-15); vent cells in the sandbox 2
+

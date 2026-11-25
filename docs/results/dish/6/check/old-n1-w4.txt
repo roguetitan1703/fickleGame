@@ -1,0 +1,6 @@
+  recipe full count N = 1
+  year 1: records 595, bodies 595, births 365 bodies in 365 records, deaths in records [70, 0, 0, 0, 0, 0, 0], deaths in bodies [70, 0, 0, 0, 0, 0, 0], mean crowding 0.0000 over 288 occupied cells, mean height 0.0051 m, share of bodies within 3 cells of a vent 0.015
+  machine time this year 4 s over 609366 living-record hours: 6.5 microseconds per record per hour
+  deaths over the run in bodies [70, 0, 0, 0, 0, 0, 0]
+world 4: living by year y1:595; deaths 70 (starved 70); largest cause starved 100%; max/min living years 2-5 inf -> MISMATCH
+    pace: median generation length light-feeders none, movers 40.5 d (n 365); living by year y1:595(455m/140f)
