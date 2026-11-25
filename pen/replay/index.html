@@ -1,0 +1,358 @@
+<title>Fickle Pen Replay</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the pen is the page. Square pen on the left with its time controls under it; a watcher's column on the right (six creatures, then the diary). Stacks on a phone. */
+:root {
+  --bg: #eef1ec; --panel: #f8faf6; --fg: #1d2622; --muted: #5c6a62; --line: #cfd6cd; --accent: #2f6f8f; --accent-fg: #ffffff;
+  --hunger: #c98a1b; --thirst: #2f7fb5; --hurt: #c2413a; --tired: #7b5fb0; --alone: #4f8a80; --track: #dfe5dd;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: Inter, "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141a18; --panel: #1b2320; --fg: #e3e9e3; --muted: #93a199; --line: #2e3a35; --accent: #6fb3d1; --accent-fg: #0e1618;
+  --hunger: #e0a53a; --thirst: #5aa9dc; --hurt: #e0625a; --tired: #a48ad6; --alone: #6fb3a7; --track: #26302c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141a18; --panel: #1b2320; --fg: #e3e9e3; --muted: #93a199; --line: #2e3a35; --accent: #6fb3d1; --accent-fg: #0e1618;
+  --hunger: #e0a53a; --thirst: #5aa9dc; --hurt: #e0625a; --tired: #a48ad6; --alone: #6fb3a7; --track: #26302c; color-scheme: dark }
+
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 14px; line-height: 1.45;
+  padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; }
+h1 { font-family: var(--display); font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+header p { margin: 0; color: var(--muted); max-width: 65ch; }
+.stage { display: grid; grid-template-columns: minmax(0, 768px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.left, .right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.penbox { position: relative; }
+canvas#pen { display: block; width: 100%; max-width: 100%; aspect-ratio: 1; image-rendering: pixelated; border-radius: 4px; background: #5f8f4a; }
+.clock { position: absolute; left: 10px; top: 10px; background: rgba(14, 22, 24, .72); color: #f1f5ef; font-family: var(--mono); font-size: 13px; padding: 4px 9px; border-radius: 3px; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: #f1f5ef; pointer-events: none; font-family: var(--display); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+button:focus-visible, input:focus-visible, .card:focus-visible, .diary li:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#play { min-width: 76px; background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+.speeds { display: flex; }
+.speeds button { border-radius: 0; margin-left: -1px; font-variant-numeric: tabular-nums; }
+.speeds button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.speeds button:last-child { border-radius: 0 4px 4px 0; }
+.speeds button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.speedlabel { color: var(--muted); }
+.scrub { display: flex; flex-direction: column; gap: 2px; }
+.scrub input { width: 100%; margin: 0; accent-color: var(--accent); }
+.strip { position: relative; height: 16px; border-radius: 3px; overflow: hidden; background: var(--track); }
+.strip .night { position: absolute; top: 0; bottom: 0; background: var(--fg); opacity: .22; }
+.strip .mark { position: absolute; top: 2px; bottom: 2px; width: 2px; }
+.striplabels { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend canvas { width: 20px; height: 20px; image-rendering: pixelated; background: #6f9a52; border-radius: 2px; }
+h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; min-width: 0; text-align: left; }
+.card[aria-pressed="true"] { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+.card .top { display: flex; align-items: center; gap: 8px; }
+.chip { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-family: var(--mono); font-size: 11px; color: #14181a; border: 1px solid rgba(0, 0, 0, .45); flex: none; }
+.card .doing { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.card .hold { color: var(--muted); font-size: 12px; min-height: 17px; }
+.needs { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; font-size: 11px; color: var(--muted); }
+.bar { height: 5px; background: var(--track); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 3px; }
+.diarybox { display: flex; flex-direction: column; gap: 8px; }
+.diary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; border-top: 1px solid var(--line); }
+.diary li { display: grid; grid-template-columns: auto auto 1fr; gap: 4px 8px; align-items: start; padding: 8px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.diary time { font-family: var(--mono); font-size: 12px; color: var(--muted); padding-top: 1px; white-space: nowrap; }
+.diary .txt { min-width: 0; overflow-wrap: anywhere; }
+.tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; color: var(--accent); }
+.empty, .note { color: var(--muted); margin: 0; max-width: 65ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Fickle Pen Replay</h1>
+    <p>Six creatures in a 48 metre pen, days 6 and 7 of their lives. Nothing here is scripted: each one acts on what it has felt, tried and watched so far.</p>
+  </header>
+  <div class="stage">
+    <div class="left">
+      <div class="penbox">
+        <canvas id="pen" width="768" height="768" aria-label="The pen seen from above"></canvas>
+        <div class="clock" id="clock">Day 6, 00:00</div>
+        <div class="loading" id="loading">Loading the two days…</div>
+      </div>
+      <div class="controls">
+        <button id="play" type="button">Play</button>
+        <div class="speeds" id="speeds" role="group" aria-label="Speed">
+          <button type="button" data-s="10">10</button><button type="button" data-s="30">30</button><button type="button" data-s="120">120</button><button type="button" data-s="480">480</button>
+        </div>
+        <span class="speedlabel">pen minutes per second</span>
+      </div>
+      <div class="scrub">
+        <input type="range" id="seek" min="0" max="2879" step="1" value="0" aria-label="Time in the replay">
+        <div class="strip" id="strip"></div>
+        <div class="striplabels"><span>Day 6, 00:00</span><span>Day 7, 00:00</span><span>Day 7, 24:00</span></div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <p class="note">A line from a creature shows what it is acting on. A white burst is a strike. Coloured marks on the time strip are diary lines; dark bands are night.</p>
+    </div>
+    <div class="right">
+      <h2>The six</h2>
+      <div class="cards" id="cards"></div>
+      <div class="diarybox">
+        <h2>Diary, written by the pen itself</h2>
+        <p class="empty" id="empty">Nothing new yet. A line appears when a creature does something for the first time, or when it becomes a habit.</p>
+        <ol class="diary" id="diary"></ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var CELL = 16, AP = 2;
+  var CCOL = ["#e4572e", "#f2c14e", "#5b7cfa", "#b388eb", "#4cc9f0", "#ff8fab"];
+  function hash(a, b) { var h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+
+  // ---- art: every sprite is a small pixel map; a dark edge is added around it so it reads on grass ----
+  function fromGrid(grid, edge) {
+    var h = grid.length, w = grid[0].length, c = document.createElement("canvas");
+    c.width = (w + 2) * AP; c.height = (h + 2) * AP;
+    var g = c.getContext("2d");
+    function at(x, y) { return y >= 0 && y < h && x >= 0 && x < w ? grid[y][x] : null; }
+    if (edge) { g.fillStyle = edge; for (var y = -1; y <= h; y++) for (var x = -1; x <= w; x++) { if (at(x, y)) continue; if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) g.fillRect((x + 1) * AP, (y + 1) * AP, AP, AP); } }
+    for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { var col = grid[yy][xx]; if (col) { g.fillStyle = col; g.fillRect((xx + 1) * AP, (yy + 1) * AP, AP, AP); } }
+    return c;
+  }
+  function spr(rows, pal, edge) { return fromGrid(rows.map(function (r) { return r.split("").map(function (ch) { return pal[ch] || null; }); }), edge === undefined ? "rgba(20,26,22,.8)" : edge); }
+  function blob(size, cols, dot, seed) {
+    var grid = [], r = size / 2 - 0.6, m = (size - 1) / 2;
+    for (var y = 0; y < size; y++) { var row = []; for (var x = 0; x < size; x++) {
+      var d = Math.sqrt((x - m) * (x - m) + (y - m) * (y - m)), n = hash(x + seed * 31, y + seed * 17);
+      if (d > r + (n - 0.5) * 1.6) { row.push(null); continue; }
+      var lit = (m - x) + (m - y), col = cols[1];
+      if (lit > size * 0.25 && n > 0.35) col = cols[2]; else if (lit < -size * 0.2 && n > 0.3) col = cols[0];
+      if (dot && hash(x * 7 + seed, y * 13 + seed) < 0.07 && d < r - 1) col = dot;
+      row.push(col);
+    } grid.push(row); }
+    return fromGrid(grid, "rgba(16,30,18,.85)");
+  }
+  var S = {
+    "low bush": blob(8, ["#3f7a34", "#559a3f", "#74b653"], null, 1),
+    "berry bush": blob(9, ["#2f6b43", "#3f8a55", "#5aa56a"], "#7a3fa0", 2),
+    "tree": blob(18, ["#245a2c", "#2f7436", "#479048"], null, 3),
+    "nut tree": blob(18, ["#4d6426", "#667f2e", "#86a040"], "#7a5230", 4),
+    "fruit": spr(["..g.", ".rr.", "rRrr", "rrrr", ".rr."], { r: "#e5532d", R: "#ffb38a", g: "#3c7a2c" }),
+    "rotten": spr([".rr.", "rRrr", "rrrr", ".rr."], { r: "#6b5a2e", R: "#8a7a44" }),
+    "berry": spr([".p.", "pPp", ".p."], { p: "#7a3fa0", P: "#c79be0" }),
+    "nut": spr([".nn.", "nNnn", "nnnn", ".nn."], { n: "#7a5230", N: "#b0834f" }),
+    "nut kernel": spr([".k.", "kKk", ".k."], { k: "#ead9a8", K: "#fff6d8" }),
+    "grub": spr(["gg..", ".gGg", "...g"], { g: "#f0c9c0", G: "#fff0ea" }),
+    "cap": spr([".ccc.", "cCccc", "..s..", "..s.."], { c: "#e9e4f2", C: "#ffffff", s: "#bdb4c9" }),
+    "small stone": spr([".ss", "sSs"], { s: "#8d9296", S: "#c2c7ca" }),
+    "medium stone": spr([".sss.", "sSSss", "sssss", ".sss."], { s: "#7d8388", S: "#b4babd" }),
+    "flat stone": spr([".sssss.", "sSSSSss", ".sssss."], { s: "#a3a79f", S: "#d3d6cd" }),
+    "stick": spr(["....b", "...b.", "..b..", ".b...", "b...."], { b: "#8a6238" }),
+    "log": spr([".bbbbbbb", "rBBBBBBb", "rbbbbbbb", ".bbbbbb."], { b: "#6e4a2a", B: "#946a40", r: "#d2b48a" })
+  };
+  var PLANT = { "low bush": 1, "berry bush": 1, "tree": 1, "nut tree": 1 };
+  var CROWS = ["..........", ".t....bbh.", "tt.bbbbbhe", ".tbbbbbbhh", "..bbbbbbh.", "..bBbbBb..", "..d..d.d.."];
+  function shade(hex, k) { var n = parseInt(hex.slice(1), 16), r = Math.round(((n >> 16) & 255) * k), g = Math.round(((n >> 8) & 255) * k), b = Math.round((n & 255) * k); return "rgb(" + r + "," + g + "," + b + ")"; }
+  function flip(c) { var o = document.createElement("canvas"); o.width = c.width; o.height = c.height; var g = o.getContext("2d"); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return o; }
+  var CSPR = CCOL.map(function (col) { var r = spr(CROWS, { b: col, h: col, B: shade(col, 0.72), t: shade(col, 0.8), d: shade(col, 0.45), e: "#16181a" }, "rgba(12,16,14,.95)"); return [r, flip(r)]; });
+
+  var cv = document.getElementById("pen"), ctx = cv.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  function put(c, cx, cy) { ctx.drawImage(c, Math.round(cx - c.width / 2), Math.round(cy - c.height / 2)); }
+
+  // ---- legend ----
+  var LEG = [["fruit", "fruit"], ["rotten", "rotten fruit"], ["berry", "berry"], ["nut", "nut"], ["nut kernel", "nut kernel"], ["grub", "grub"], ["cap", "pale cap"], ["small stone", "small stone"], ["medium stone", "stone"], ["flat stone", "flat stone"], ["stick", "stick"], ["log", "log"]];
+  var legEl = document.getElementById("legend");
+  LEG.forEach(function (l) { var s = document.createElement("span"), c = document.createElement("canvas"); c.width = 20; c.height = 20; var g = c.getContext("2d"), sp = S[l[0]]; g.drawImage(sp, Math.round(10 - sp.width / 2), Math.round(10 - sp.height / 2)); s.appendChild(c); s.appendChild(document.createTextNode(l[1])); legEl.appendChild(s); });
+
+  // ---- state ----
+  var D = null, ground = null, things = new Map(), labelOf = new Map(), evi = 0, applied = -1, plants = [], loose = [], dirty = true;
+  var tickF = 330, playing = false, speed = 30, sel = -1, lastUi = -1, last = 0, facing = [];
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function buildGround() {
+    ground = document.createElement("canvas"); ground.width = 768; ground.height = 768;
+    var g = ground.getContext("2d"), T = D.terrain;
+    function wet(x, y) { return y >= 0 && y < 48 && x >= 0 && x < 48 && T[y][x] !== "."; }
+    for (var y = 0; y < 48; y++) for (var x = 0; x < 48; x++) {
+      var ch = T[y][x], n = hash(x, y);
+      if (ch === ".") {
+        var shore = wet(x - 1, y) || wet(x + 1, y) || wet(x, y - 1) || wet(x, y + 1);
+        g.fillStyle = shore ? "#9aa565" : (n < 0.33 ? "#679a4c" : n < 0.66 ? "#6da050" : "#639548");
+        g.fillRect(x * CELL, y * CELL, CELL, CELL);
+        for (var k = 0; k < 3; k++) { g.fillStyle = k ? "#5a8a42" : "#82b35e"; g.fillRect(x * CELL + Math.floor(hash(x * 5 + k, y * 3) * 8) * 2, y * CELL + Math.floor(hash(x * 3, y * 5 + k) * 8) * 2, 2, 2); }
+      } else {
+        g.fillStyle = ch === "#" ? "#2c76a0" : "#4a9bc0"; g.fillRect(x * CELL, y * CELL, CELL, CELL);
+        if (n > 0.6) { g.fillStyle = "rgba(255,255,255,.28)"; g.fillRect(x * CELL + 4, y * CELL + Math.floor(n * 6) * 2, 6, 2); }
+      }
+    }
+  }
+  function resetThings() { things.clear(); D.things0.forEach(function (t) { things.set(t[0], { id: t[0], label: t[1], x: t[2], y: t[3], st: t[4] }); }); evi = 0; applied = -1; dirty = true; }
+  function sync(t) {
+    if (t < applied) resetThings();
+    var E = D.events;
+    while (evi < E.length && E[evi][0] <= t) {
+      var e = E[evi++], th;
+      if (e[1] === "add") things.set(e[2], { id: e[2], label: e[3], x: e[4], y: e[5], st: e[6] });
+      else if (e[1] === "del") things.delete(e[2]);
+      else if ((th = things.get(e[2]))) { if (e[1] === "mov") { th.x = e[3]; th.y = e[4]; } else th.st = e[3]; }
+      dirty = true;
+    }
+    applied = t;
+    if (dirty) { plants = []; loose = []; things.forEach(function (th) { if (th.st === 3 || th.st === 2) return; (PLANT[th.label] ? plants : loose).push(th); }); dirty = false; }
+  }
+  function thingPos(th) { var r = th.st === 1 ? 9 : 5; return [th.x * CELL + 8 + (hash(th.id, 7) - 0.5) * 2 * r, th.y * CELL + 8 + (hash(th.id, 11) - 0.5) * 2 * r]; }
+  function sprOf(label) { return S[label] || S["small stone"]; }
+  function dark(t) { var m = t % 1440; if (m >= 420 && m <= 1020) return 0; if (m < 360 || m > 1080) return 1; return m < 420 ? (420 - m) / 60 : (m - 1020) / 60; }
+
+  function draw() {
+    var t = Math.min(D.meta.ticks - 1, Math.floor(tickF)), fr = tickF - t, t2 = Math.min(D.meta.ticks - 1, t + 1);
+    sync(t);
+    ctx.drawImage(ground, 0, 0);
+    var i, th, p;
+    for (i = 0; i < plants.length; i++) { th = plants[i]; put(sprOf(th.label), th.x * CELL + 8, th.y * CELL + 8); }
+    for (i = 0; i < loose.length; i++) { th = loose[i]; p = thingPos(th); put(sprOf(th.label), p[0], p[1]); }
+    var pos = [];
+    D.creatures.forEach(function (c, ci) {
+      var a = c.f[t], b = c.f[t2], dx = b[0] - a[0], dy = b[1] - a[1], far = Math.abs(dx) > 8 || Math.abs(dy) > 8;
+      var x = (a[0] + (far ? 0 : dx * fr)) * CELL + 8, y = (a[1] + (far ? 0 : dy * fr)) * CELL + 8;
+      if (dx > 0) facing[ci] = 0; else if (dx < 0) facing[ci] = 1;
+      pos.push([x, y, a]);
+      var act = a[2], tg = a[4] >= 0 ? things.get(a[4]) : null;
+      if (tg && tg.st !== 3 && tg.st !== 2 && act !== 3) {
+        var q = thingPos(tg);
+        ctx.strokeStyle = CCOL[ci % 6]; ctx.lineWidth = 2; ctx.globalAlpha = act === 0 ? 0.45 : 0.95;
+        ctx.setLineDash(act === 0 ? [3, 5] : []); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        if (act === 4) { ctx.strokeStyle = "#ffffff"; ctx.beginPath(); for (var k = 0; k < 4; k++) { var ax = k % 2 ? 7 : 0, ay = k % 2 ? 0 : 7, s2 = k < 2 ? 1 : 0.7; if (k >= 2) { ax = 5; ay = k === 2 ? 5 : -5; } ctx.moveTo(q[0] - ax * s2, q[1] - ay * s2); ctx.lineTo(q[0] + ax * s2, q[1] + ay * s2); } ctx.stroke(); }
+      }
+    });
+    pos.forEach(function (pp, ci) {
+      var a = pp[2], moving = a[2] === 0 || a[2] === 1 || a[2] === 2 || a[2] === 9, bob = moving && (Math.floor(tickF * 2) % 2) ? -1 : 0;
+      if (ci === sel) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pp[0], pp[1] + 1, 15, 12, 0, 0, 6.2832); ctx.stroke(); }
+      put(CSPR[ci % 6][facing[ci] || 0], pp[0], pp[1] + bob);
+      if (a[10] >= 0) { var lb = labelOf.get(a[10]); if (lb) put(sprOf(lb), pp[0] + (facing[ci] ? -9 : 9), pp[1] - 7 + bob); }
+    });
+    var dk = dark(t);
+    if (dk > 0) { ctx.fillStyle = "rgba(10,18,52," + (0.5 * dk).toFixed(3) + ")"; ctx.fillRect(0, 0, 768, 768); }
+    ctx.font = "bold 11px " + "ui-monospace, Consolas, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    pos.forEach(function (pp, ci) { var id = String(D.creatures[ci].id); ctx.fillStyle = "rgba(12,16,14,.85)"; ctx.fillRect(pp[0] - 6, pp[1] - 24, 12, 12); ctx.fillStyle = CCOL[ci % 6]; ctx.fillText(id, pp[0], pp[1] - 17.5); });
+    if (t !== lastUi) { ui(t); lastUi = t; }
+  }
+
+  // ---- words ----
+  function tname(a) { var tg = a[4]; if (tg === -2) return "the water"; if (tg === -3) return "a place it remembers"; if (tg === -4) return "another creature"; if (tg >= 0) { var l = labelOf.get(tg); return l ? "a " + l : "something"; } return ""; }
+  function doing(a) {
+    var n = tname(a), part = a[3] >= 0 ? D.parts[a[3]] : "", w = part ? " with its " + part : "";
+    switch (a[2]) {
+      case 0: return n ? "Walking to " + n : "Walking";
+      case 1: return n ? "Backing away from " + n : "Backing away";
+      case 2: return "Wandering";
+      case 3: return "Resting";
+      case 4: return "Striking " + (n || "at nothing") + w;
+      case 5: return "Pushing " + (n || "at nothing") + w;
+      case 6: return "Picking up " + (n || "something") + w;
+      case 7: return a[4] === -2 ? "Drinking" : "Eating " + (n || "something");
+      case 8: return "Putting down what it holds";
+      case 9: return "Heading to a place it remembers";
+    }
+    return D.acts[a[2]] || "";
+  }
+  function stamp(t) { var d = D.meta.fromDay + Math.floor(t / 1440), m = t % 1440, h = Math.floor(m / 60), mm = m % 60; return "Day " + d + ", " + (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm; }
+  function plain(s) {
+    var tag = "Did", body = s;
+    if (/^first, /.test(body)) { tag = "First"; body = body.replace(/^first, /, ""); }
+    else if (/^now a habit of creature \d+: /.test(body)) { tag = "Habit"; body = body.replace(/^now a habit of creature \d+: /, ""); }
+    else if (/^creature \d+ does the same for the first time: /.test(body)) { tag = "Same as another"; body = body.replace(/^creature \d+ does the same for the first time: /, ""); }
+    body = body.replace(/on an? [a-z ]+? thing[^\[]*\[([^\]]+)\]/, "on a $1").replace(/^take in with its jaw on/, "eat").replace(/^(\w)/, function (m) { return m.toUpperCase(); });
+    return [tag, body];
+  }
+
+  // ---- side column ----
+  var cardsEl = document.getElementById("cards"), diaryEl = document.getElementById("diary"), emptyEl = document.getElementById("empty");
+  var clockEl = document.getElementById("clock"), seekEl = document.getElementById("seek"), playEl = document.getElementById("play");
+  var cardRefs = [], diaryRefs = [];
+  var NEEDS = [["Hunger", "--hunger", 5], ["Thirst", "--thirst", 6], ["Hurt", "--hurt", 7], ["Tired", "--tired", 8], ["Alone", "--alone", 9]];
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+  function chip(ci) { var c = el("span", "chip", String(D.creatures[ci].id)); c.style.background = CCOL[ci % 6]; return c; }
+  function select(ci) { sel = sel === ci ? -1 : ci; cardRefs.forEach(function (r, i) { r.card.setAttribute("aria-pressed", i === sel ? "true" : "false"); }); if (!playing) draw(); }
+  function buildSide() {
+    var byId = {};
+    D.creatures.forEach(function (c, ci) {
+      byId[c.id] = ci;
+      var card = el("button", "card"); card.type = "button"; card.setAttribute("aria-pressed", "false");
+      var top = el("div", "top"), doingEl = el("span", "doing", ""); top.appendChild(chip(ci)); top.appendChild(doingEl);
+      var hold = el("div", "hold", ""), needs = el("div", "needs"), bars = [];
+      NEEDS.forEach(function (n) { needs.appendChild(el("span", "", n[0])); var b = el("div", "bar"), i = el("i"); i.style.background = "var(" + n[1] + ")"; b.appendChild(i); needs.appendChild(b); bars.push(i); });
+      card.appendChild(top); card.appendChild(hold); card.appendChild(needs);
+      card.addEventListener("click", function () { select(ci); });
+      cardsEl.appendChild(card); cardRefs.push({ card: card, doing: doingEl, hold: hold, bars: bars });
+    });
+    var strip = document.getElementById("strip"), N = D.meta.ticks;
+    for (var d = 0; d * 1440 < N; d++) { [[0, 360], [1080, 1440]].forEach(function (r) { var n = el("div", "night"); n.style.left = ((d * 1440 + r[0]) / N * 100) + "%"; n.style.width = ((r[1] - r[0]) / N * 100) + "%"; strip.appendChild(n); }); }
+    for (var i = D.diary.length - 1; i >= 0; i--) {
+      (function (row) {
+        var m = /^creature (\d+): (.*)$/.exec(row[1]), ci = m ? byId[m[1]] : undefined, pl = plain(m ? m[2] : row[1]);
+        var li = el("li"); li.tabIndex = 0; li.hidden = true;
+        var tm = el("time", "", stamp(row[0])), txt = el("span", "txt"), tag = el("span", "tag", pl[0]);
+        txt.appendChild(tag); txt.appendChild(document.createTextNode(pl[1]));
+        if (ci !== undefined) li.appendChild(chip(ci)); else li.appendChild(el("span"));
+        li.appendChild(tm); li.appendChild(txt);
+        function go() { tickF = Math.max(0, row[0] - 8); if (ci !== undefined && sel !== ci) select(ci); draw(); }
+        li.addEventListener("click", go); li.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+        diaryEl.appendChild(li); diaryRefs.push({ t: row[0], li: li });
+        var mk = el("div", "mark"); mk.style.left = (row[0] / N * 100) + "%"; mk.style.background = ci !== undefined ? CCOL[ci % 6] : "var(--fg)"; strip.appendChild(mk);
+      })(D.diary[i]);
+    }
+  }
+  function ui(t) {
+    clockEl.textContent = stamp(t); seekEl.value = t;
+    D.creatures.forEach(function (c, ci) {
+      var a = c.f[t], r = cardRefs[ci];
+      r.doing.textContent = doing(a);
+      var lb = a[10] >= 0 ? labelOf.get(a[10]) : null; r.hold.textContent = lb ? "Holding a " + lb : "";
+      NEEDS.forEach(function (n, k) { r.bars[k].style.width = Math.max(0, Math.min(100, a[n[2]])) + "%"; });
+    });
+    var any = false; diaryRefs.forEach(function (r) { var show = r.t <= t; r.li.hidden = !show; if (show) any = true; });
+    emptyEl.hidden = any;
+  }
+
+  // ---- time ----
+  function setPlaying(p) { playing = p; playEl.textContent = p ? "Pause" : "Play"; if (p) { last = performance.now(); requestAnimationFrame(loop); } }
+  function loop(now) {
+    if (!playing) return;
+    var dt = Math.min(0.1, (now - last) / 1000); last = now; tickF += dt * speed;
+    if (tickF >= D.meta.ticks - 1) { tickF = D.meta.ticks - 1; draw(); setPlaying(false); return; }
+    draw(); requestAnimationFrame(loop);
+  }
+  playEl.addEventListener("click", function () { if (!D) return; if (!playing && tickF >= D.meta.ticks - 1) tickF = 0; setPlaying(!playing); });
+  seekEl.addEventListener("input", function () { if (!D) return; tickF = +seekEl.value; draw(); });
+  var speedBtns = Array.prototype.slice.call(document.querySelectorAll("#speeds button"));
+  function setSpeed(s) { speed = s; speedBtns.forEach(function (b) { b.setAttribute("aria-pressed", +b.dataset.s === s ? "true" : "false"); }); }
+  speedBtns.forEach(function (b) { b.addEventListener("click", function () { setSpeed(+b.dataset.s); }); });
+  setSpeed(30);
+  document.addEventListener("keydown", function (e) { if (e.key === " " && e.target === document.body) { e.preventDefault(); playEl.click(); } });
+
+  function start(data) {
+    D = data;
+    D.things0.forEach(function (t) { labelOf.set(t[0], t[1]); });
+    D.events.forEach(function (e) { if (e[1] === "add") labelOf.set(e[2], e[3]); });
+    seekEl.max = D.meta.ticks - 1;
+    buildGround(); resetThings(); buildSide();
+    document.getElementById("loading").hidden = true;
+    draw();
+    if (!reduce) setPlaying(true);
+  }
+  function load(urls) {
+    if (!urls.length) { document.getElementById("loading").textContent = "The replay file did not load. Reload the page to try again."; return; }
+    fetch(urls[0]).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(start, function () { load(urls.slice(1)); });
+  }
+  load(["replay-s4.json", "../out/replay-s4.json"]);
+})();
+</script>
