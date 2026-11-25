@@ -482,6 +482,45 @@ fn main() {
             for _ in 0..48 { lh += proofs::living(&w) as u64; w.step(); }
             println!("world {}: {:.2} microseconds per living thing per hour ({} living at the end)", code, t0.elapsed().as_secs_f64() * 1e6 / lh.max(1) as f64, proofs::living(&w));
         }
+        "ground-trace" => {
+            // 14: where a ground-feeder's income comes from, in one 30-day lone life in the sandbox
+            let code = arg(&args, "--world", 2u64);
+            let p2 = format!("{}/seeds/world-{}-ground.txt", sim::OUT, code);
+            let r = sim::recipe_from_text(&std::fs::read_to_string(&p2).expect("no ground-feeder"));
+            let mut w = world::World::new_sized(code, s.clone(), 4);
+            let rid = w.add_recipe(r.clone());
+            let plan = w.recipes[rid].as_ref().unwrap().1.clone();
+            println!("world {} ground-feeder; run helpers:", code);
+            for pp in &plan.parts { for &(k, t, a) in &pp.helpers { if k == recipe::H_RUN { let re = &w.ch.reac[t]; println!("  reaction {}: {} -> {} gives {:.1} kJ/mol, barrier {:.1}, amount {:.2}{}", t, re.left.iter().map(|&c| w.ch.comp_name(c)).collect::<Vec<_>>().join(" + "), re.right.iter().map(|&c| w.ch.comp_name(c)).collect::<Vec<_>>().join(" + "), re.q, re.b, a, if w.ch.vent == Some(t) { " (the vent reaction)" } else { "" }); } } }
+            let n = w.f.n;
+            let cell = (0..n * n).map(|c| (c + 5) % (n * n)).find(|&c| !w.f.pond[c]).unwrap_or(0);
+            let nc = w.ch.nc;
+            println!("  the trial cell at the start: ground of each run reactant (mol), air box share (mol):");
+            for pp in &plan.parts { for &(k, t, _) in &pp.helpers { if k == recipe::H_RUN { for &c in &w.ch.reac[t].left { println!("    {}: ground {:.4}, air box per cell {:.4}, pond cell liquid {:.4}", w.ch.comp_name(c), w.f.ground[cell * nc + c], w.f.air[c] / (n * n) as f64, (0..n * n).find(|&i| w.f.pond[i]).map(|i| w.f.liquid[i * nc + c]).unwrap_or(0.0)); } } } }
+            let (x, y) = (((cell % n) as f64 + 0.5) * 10.0, ((cell / n) as f64 + 0.5) * 10.0);
+            let yk = r.head.brood.young_kg.max(1e-5);
+            let wat = w.ch.liquid.map(|l| s.water_cap * yk / w.ch.comp[l].kg_per_mol).unwrap_or(0.0);
+            let id = w.newborn(rid, x, y, yk, yk * seed::START_KJ_PER_KG, wat, 0, 0, 0);
+            w.books0 = w.books();
+            w.hooks.trace_on = true;
+            let mut days = 0.0;
+            for h in 0..30 * 24u64 {
+                if w.get(id).and_then(|j| w.things[j].life.as_ref()).is_none() { break; }
+                w.step();
+                days = (h + 1) as f64 / 24.0;
+            }
+            let (el, en) = w.books();
+            let expect = w.books0.1 + w.light_in - w.heat_out + w.source_en;
+            let worst = (0..w.ch.ne).map(|e| (el[e] - w.books0.0[e] - w.source_el[e]).abs() / w.books0.0[e].abs().max(1.0)).fold(0.0, f64::max);
+            let alive = w.get(id).and_then(|j| w.things[j].life.as_ref()).map(|l| (l.gained, l.gained_food, l.gained_tissue, l.kids)).unwrap_or((0.0, 0.0, 0.0, 0));
+            println!("  lived {:.1} days in the sandbox (the line and its young); founder energy gained {:.3} kJ (light {:.3}, run {:.3}, tissue {:.3}), young {}", days, alive.0, alive.0 - alive.1, alive.1 - alive.2, alive.2, alive.3);
+            println!("  taken in, all records, mol per day:");
+            let src = ["ground", "pond", "air", "dead matter / things"];
+            for ((sname, c), m) in &w.hooks.trace_in { if *m > 1e-9 { println!("    {:>20} from {:7}: {:.6}", w.ch.comp_name(*c), src[*sname as usize], m / days.max(1e-9)); } }
+            println!("  reactions run, all records, per day:");
+            for (r, (x, e)) in &w.hooks.trace_run { println!("    reaction {}: {:.6} mol/day, energy kept {:.4} kJ/day", r, x / days.max(1e-9), e / days.max(1e-9)); }
+            println!("  books at the end: worst element drift {:.2e}, energy have-expect {:.4} kJ (relative {:.2e}); vent cells in the sandbox {}", worst, en - expect, (en - expect).abs() / w.books0.1.abs().max(1.0), w.vent_cells.len());
+        }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {
                 println!("| {} | {} | {} | {}..{} | {} | {} |", n, v, u, lo, hi, how, say);
@@ -552,8 +591,20 @@ pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose:
             let ga = field::CELL_M * field::CELL_M;
             let occ: Vec<f64> = w.light_a.iter().filter(|&&x| x > 0.0).map(|&x| x / (x + ga)).collect();
             let cm = if occ.is_empty() { 0.0 } else { occ.iter().sum::<f64>() / occ.len() as f64 };
-            println!("  year {}: records {}, bodies {}, births {} bodies in {} records, deaths in records {:?}, deaths in bodies {:?}, mean crowding {:.4} over {} occupied cells, mean height {:.4} m",
-                w.tick / proofs::YEAR, nr, nb, w.ys.births, w.ys.birth_records, &w.ys.deaths[..7], &w.ys.death_bodies[..7], cm, occ.len(), h);
+            // share of bodies within 3 cells of a vent (14, ground-feeders)
+            let n64 = w.f.n as i64;
+            let mut near = 0.0;
+            for t in &w.things {
+                if t.life.is_some() && !t.gone {
+                    let c = w.f.idx(t.x, t.y) as i64;
+                    let (cx, cy) = (c % n64, c / n64);
+                    if w.vent_cells.iter().any(|&v| { let (vx, vy) = (v as i64 % n64, v as i64 / n64); (vx - cx).abs() <= 3 && (vy - cy).abs() <= 3 }) {
+                        near += t.n as f64;
+                    }
+                }
+            }
+            println!("  year {}: records {}, bodies {}, births {} bodies in {} records, deaths in records {:?}, deaths in bodies {:?}, mean crowding {:.4} over {} occupied cells, mean height {:.4} m, share of bodies within 3 cells of a vent {:.3}",
+                w.tick / proofs::YEAR, nr, nb, w.ys.births, w.ys.birth_records, &w.ys.deaths[..7], &w.ys.death_bodies[..7], cm, occ.len(), h, if nb > 0.0 { near / nb } else { 0.0 });
         }
         if proofs::living(&w) == 0 {
             break;

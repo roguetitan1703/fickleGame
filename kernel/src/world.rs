@@ -285,6 +285,10 @@ pub struct Hooks {
     pub keep_parents: bool,
     pub opener_ids: Vec<u64>,
     pub gen_len: Vec<(f32, bool)>, // parent's age in days at each birth, parent a mover
+    /// ground-feeder trace (14): mol drawn per (source, compound) and runs per reaction
+    pub trace_on: bool,
+    pub trace_in: std::collections::BTreeMap<(u8, usize), f64>,
+    pub trace_run: std::collections::BTreeMap<usize, (f64, f64)>,
 }
 
 #[derive(Clone, Debug)]

@@ -1216,6 +1216,9 @@ impl World {
                         tissue[t] += p.tissue[t] * per;
                     }
                     for (c, m) in p.comp {
+                        if self.hooks.trace_on {
+                            *self.hooks.trace_in.entry((3, c)).or_insert(0.0) += m * per * self.things[i].n as f64;
+                        }
                         comp.push((c, m * per));
                     }
                     extra_e += p.extra_e * per;
@@ -1286,6 +1289,10 @@ impl World {
                         self.f.ground[cell * nc + c] -= m * na;
                     }
                     self.f.air[c] -= a * na;
+                    if self.hooks.trace_on {
+                        *self.hooks.trace_in.entry((if pond { 1 } else { 0 }, c)).or_insert(0.0) += m * na;
+                        *self.hooks.trace_in.entry((2, c)).or_insert(0.0) += a * na;
+                    }
                     if m + a > 0.0 {
                         comp.push((c, m + a));
                     }
@@ -1417,6 +1424,11 @@ impl World {
                 amt[c] += x;
             }
             let keep = x * re.q * self.s.run_keep;
+            if self.hooks.trace_on {
+                let e = self.hooks.trace_run.entry(r).or_insert((0.0, 0.0));
+                e.0 += x * self.things[i].n as f64;
+                e.1 += keep * self.things[i].n as f64;
+            }
             life.e += keep;
             gained += keep;
             self.heat_out += (x * re.q - keep) * self.things[i].n as f64;
