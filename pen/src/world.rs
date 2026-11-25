@@ -51,13 +51,15 @@ pub fn is_day(tick: i64) -> bool {
 pub struct Settings {
     pub hurt_share: f64,
     pub curiosity: f64,
+    /// A dial of the world, not of the mind: how many low bushes of easy fruit the pen has (6 in the spec).
+    pub bushes: u32,
 }
 impl Default for Settings {
     fn default() -> Self {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005 }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6 }
     }
 }
 
@@ -402,7 +404,7 @@ impl World {
             let mut d = Draw::new(w.seed, 1000 + *pd, 0, p::MAP);
             w.land_cell(&mut d)
         };
-        for _ in 0..6 {
+        for _ in 0..w.settings.bushes {
             let (x, y) = next(&w, &mut pd);
             w.add_plant("low bush", x, y, P_FRUIT, 0.3, 240, 3, 0, 0.0, 0, 0.6);
         }

@@ -67,11 +67,13 @@ pub fn table(b: bool) -> Tables {
         m("flesh", 2.0, 0.0, 0.0, 1, 1),
         m("tooth", 6.0, 0.0, 0.0, 0, 0),
         m("sweet pulp", 0.2, 3.0, 0.0, 2, 2),
-        m("bitter pulp", 0.2, 2.0, 0.003, 3, 2),
+        // Lead, 26 Nov: doses reworked by hand against healing (0.1 a day). A berry was 0.15 and a rotten fruit
+        // 0.10, so one a day killed. Now a berry costs 0.05 and a rotten fruit 0.02.
+        m("bitter pulp", 0.2, 2.0, 0.001, 3, 2),
         m("nut case", 8.0, 0.0, 0.0, 0, 3),
         m("nut kernel", 1.0, 8.0, 0.0, 4, 4),
         m("grub flesh", 0.5, 5.0, 0.0, 5, 4),
-        m("rotten pulp", 0.1, 1.0, 0.001, 6, 3),
+        m("rotten pulp", 0.1, 1.0, 0.0002, 6, 3),
         m("bark", 1.5, 0.0, 0.0, 7, 3),
         m("wood", 4.0, 0.0, 0.0, 7, 3),
         m("stone", 20.0, 0.0, 0.0, 0, 5),

@@ -730,6 +730,8 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
     if g1[1] > 0.0 {
         actual[1] -= rest_w.min(g1[1]);
     }
+    // Lead, 26 Nov: the same for healing. A wound mends by itself; that is not the act's doing.
+    actual[2] += (crate::world::HEAL * dur).min(pend.gaps0[2]);
     let _ = d1;
     if act::meeting(pend.opt.act) && actual.iter().any(|&a| a < -0.005) {
         let c = &mut w.creatures[ci];
