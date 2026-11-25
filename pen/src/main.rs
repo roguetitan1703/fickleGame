@@ -5,6 +5,7 @@ mod diary;
 mod materials;
 mod meet;
 mod mind;
+mod replay;
 mod report;
 mod rng;
 mod things;
@@ -21,6 +22,7 @@ struct Args {
     seeds: (u64, u64),
     creature: usize,
     day: i64,
+    from_day: i64,
     from: i64,
     to: i64,
     at: i64,
@@ -29,7 +31,7 @@ struct Args {
 }
 
 fn parse(args: &[String]) -> Args {
-    let mut a = Args { seed: 1, days: 10, table_b: false, out: "pen/out".into(), seeds: (1, 1), creature: 1, day: 1, from: 0, to: 1440, at: 20, kind: "rarest".into(), settings: Settings::default() };
+    let mut a = Args { seed: 1, days: 10, table_b: false, out: "pen/out".into(), seeds: (1, 1), creature: 1, day: 1, from_day: 1, from: 0, to: 1440, at: 20, kind: "rarest".into(), settings: Settings::default() };
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).cloned().unwrap_or_default();
@@ -44,6 +46,7 @@ fn parse(args: &[String]) -> Args {
             }
             "--creature" => a.creature = v.parse().unwrap(),
             "--day" => a.day = v.parse().unwrap(),
+            "--from-day" => a.from_day = v.parse().unwrap(),
             "--from" => a.from = hm(&v),
             "--to" => a.to = hm(&v),
             "--hurt-share" => a.settings.hurt_share = v.parse().unwrap(),
@@ -118,6 +121,10 @@ fn main() {
             let (w2, _) = simulate(&a, a.table_b, None);
             let (h1, h2) = (w1.state_hash(), w2.state_hash());
             println!("hash 1 {:016x}\nhash 2 {:016x}\nequal {}", h1, h2, h1 == h2);
+        }
+        "replay" => {
+            let a = parse(&rest);
+            replay::replay(a.seed, a.table_b, a.settings, a.from_day, a.days, &a.out);
         }
         "batch" => {
             let a = parse(&rest);
