@@ -21,6 +21,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "fickle-pen"
+version = "0.1.0"
+
+[[package]]
 name = "fickle-web"
 version = "0.1.0"
 dependencies = [

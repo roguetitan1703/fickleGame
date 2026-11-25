@@ -1,0 +1,10 @@
+[package]
+name = "fickle-pen"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "fickle-pen"
+path = "src/main.rs"
+
+[dependencies]

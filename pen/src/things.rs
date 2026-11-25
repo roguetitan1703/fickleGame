@@ -1,0 +1,92 @@
+//! Loose things. A thing is a bundle of quantities; `label` is for report text only.
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    Ground,
+    Held(u8, u8),
+    Inside(u32),
+    Under(u32),
+    Gone,
+}
+
+#[derive(Clone, Debug)]
+pub struct Regen {
+    pub cap: u32,
+    pub every: u32,
+    pub timer: u32,
+    pub child: usize,
+    pub inside: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct Thing {
+    pub id: u32,
+    pub label: &'static str, // report text only
+    pub place: Place,
+    pub x: i32,
+    pub y: i32,
+    pub height: f64,
+    pub len: f64,
+    pub wid: f64,
+    pub thick: f64,
+    pub skin: f64, // thickness that must be broken through (case, bark); 0 = use thick
+    pub end_area: f64,
+    pub edge: f64,
+    pub weight: f64,
+    pub payload: f64, // weight of hidden contents
+    pub mat: usize,
+    pub attached: bool,
+    pub hold: f64,
+    pub fixed: bool,
+    pub wet: f64,
+    pub ground_age: u32,
+    pub hang_age: u32,
+    pub fall_after: u32,
+    pub moved: i64,
+    pub plant: i32,
+    pub regen: Option<Regen>,
+    pub birth: Option<(usize, bool)>, // child made with it: (proto, inside)
+}
+
+impl Thing {
+    pub fn new(label: &'static str, len: f64, wid: f64, thick: f64, weight: f64, mat: usize) -> Thing {
+        Thing {
+            id: 0,
+            label,
+            place: Place::Ground,
+            x: 0,
+            y: 0,
+            height: 0.0,
+            len,
+            wid,
+            thick,
+            skin: 0.0,
+            end_area: 0.785 * wid * thick,
+            edge: 0.0,
+            weight,
+            payload: 0.0,
+            mat,
+            attached: false,
+            hold: 0.0,
+            fixed: false,
+            wet: 0.0,
+            ground_age: 0,
+            hang_age: 0,
+            fall_after: 0,
+            moved: -1000,
+            plant: -1,
+            regen: None,
+            birth: None,
+        }
+    }
+    pub fn break_thick(&self) -> f64 {
+        if self.skin > 0.0 {
+            self.skin
+        } else {
+            self.thick
+        }
+    }
+    pub fn total_weight(&self) -> f64 {
+        self.weight + self.payload
+    }
+}
