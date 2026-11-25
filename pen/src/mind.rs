@@ -37,18 +37,23 @@ pub mod act {
 }
 
 pub const NONE32: u32 = u32::MAX;
-pub const WEIGHTS: [f64; 4] = [1.0, 1.0, 2.0, 0.6];
+pub const NN: usize = 5;
+/// energy, water, damage, tired, alone
+pub const WEIGHTS: [f64; 5] = [1.0, 1.0, 2.0, 0.6, 0.5];
+pub const CR_BASE: u32 = 1_000_000_000;
+/// The alone gap rises by 1 in this many ticks while no creature is within sense range (12 hours).
+pub const ALONE_RISE_TICKS: f64 = 720.0;
 pub const COMFORT: f64 = 0.7;
 pub const MAX_ENTRIES: usize = 400;
 
-pub fn disc(g: &[f64; 4]) -> f64 {
+pub fn disc(g: &[f64; 5]) -> f64 {
     let mut d = 0.0;
-    for i in 0..4 {
+    for i in 0..NN {
         d += WEIGHTS[i] * g[i] * g[i];
     }
     d
 }
-pub fn clampg(g: [f64; 4]) -> [f64; 4] {
+pub fn clampg(g: [f64; 5]) -> [f64; 5] {
     let mut o = g;
     for v in o.iter_mut() {
         if *v < 0.0 {
@@ -113,6 +118,7 @@ pub fn feel_class(h: f64) -> u8 {
 pub enum Target {
     None,
     Thing(u32),
+    Creature(usize),
     Water(i32, i32),
     Block(i32, i32),
 }
@@ -143,8 +149,10 @@ pub struct After {
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub tried: u32,
-    pub own: [f64; 4],
-    pub eventual: [f64; 4],
+    /// Times this was only watched (step 2). Counts like `tried` for what the picture predicts, not for curiosity.
+    pub seen: u32,
+    pub own: [f64; 5],
+    pub eventual: [f64; 5],
     pub dd: f64,
     pub spread: f64,
     pub last_day: i64,
@@ -152,7 +160,7 @@ pub struct Entry {
 }
 impl Entry {
     fn new(day: i64) -> Entry {
-        Entry { tried: 0, own: [0.0; 4], eventual: [0.0; 4], dd: 0.0, spread: 0.0, last_day: day, after: vec![] }
+        Entry { tried: 0, seen: 0, own: [0.0; 5], eventual: [0.0; 5], dd: 0.0, spread: 0.0, last_day: day, after: vec![] }
     }
 }
 
@@ -161,8 +169,8 @@ pub struct Picture {
 }
 
 pub struct Look {
-    pub own: [f64; 4],
-    pub eventual: [f64; 4],
+    pub own: [f64; 5],
+    pub eventual: [f64; 5],
     pub fine_tried: u32,
 }
 
@@ -173,18 +181,23 @@ impl Picture {
     /// Born knowing: three entries entered as tried 3 times. SPEC GAP 1: "a thing smelling 2" is held as a wildcard
     /// entry (grain 4) keyed by act, part mark and smell; the water entry is an exact-bundle entry.
     pub fn born(&mut self, water: Bundle) {
-        let mk = |own: [f64; 4], ev: [f64; 4]| Entry { tried: 3, own, eventual: ev, dd: 0.0, spread: 0.0, last_day: 0, after: vec![] };
+        let mk = |own: [f64; 5], ev: [f64; 5]| Entry { tried: 3, seen: 0, own, eventual: ev, dd: 0.0, spread: 0.0, last_day: 0, after: vec![] };
         self.map.insert(
             Key { grain: 4, act: act::TAKEIN, mark: 2, tgt: 2, held: 0 },
-            mk([-0.05, 0.0, 0.0, 0.0], [-0.05, 0.0, 0.0, 0.0]),
+            mk([-0.05, 0.0, 0.0, 0.0, 0.0], [-0.05, 0.0, 0.0, 0.0, 0.0]),
         );
         self.map.insert(
             Key { grain: 0, act: act::TAKEIN, mark: 2, tgt: water.pack(), held: 255 },
-            mk([0.0, -0.13, 0.0, 0.0], [0.0, -0.13, 0.0, 0.0]),
+            mk([0.0, -0.13, 0.0, 0.0, 0.0], [0.0, -0.13, 0.0, 0.0, 0.0]),
         );
         self.map.insert(
             Key { grain: 4, act: act::APPROACH, mark: 0, tgt: 2, held: 0 },
-            mk([0.0; 4], [-0.03, 0.0, 0.0, 0.0]),
+            mk([0.0; 5], [-0.03, 0.0, 0.0, 0.0, 0.0]),
+        );
+        // Step 2: approaching a thing smelling 1 (another creature) eases the alone gap by 0.05.
+        self.map.insert(
+            Key { grain: 4, act: act::APPROACH, mark: 0, tgt: 1, held: 0 },
+            mk([0.0; 5], [0.0, 0.0, 0.0, 0.0, -0.05]),
         );
     }
 
@@ -194,10 +207,14 @@ impl Picture {
         // thing's size and feel, holding or not), not the same stone seen moving, or before it was touched.
         // Counting newness at the finest grain left a creature something untried at every moment of its life.
         let fine_tried = es[2].map_or(0, |e| e.tried);
+        // SPEC GAP 1: the step 2 text says watching does not raise `tried`, but an entry that was only seen is
+        // never read by this lookup (it needs tried >= 1), so watching could change nothing. `eff` counts a
+        // watched entry like a tried one here; `fine_tried` (curiosity) still counts only own tries.
+        let eff = |e: &Entry| e.tried.max(e.seen);
         let mut first3 = None;
         for (i, e) in es.iter().enumerate() {
             if let Some(e) = e {
-                if e.tried >= 3 {
+                if eff(e) >= 3 {
                     first3 = Some(i);
                     break;
                 }
@@ -211,14 +228,14 @@ impl Picture {
             let from = if i == 0 { 2 } else { i + 1 };
             for j in from..5 {
                 if let Some(e) = es[j] {
-                    if e.tried >= 1 {
+                    if eff(e) >= 1 {
                         coarser = Some(e);
                         break;
                     }
                 }
             }
-            let (mut own, mut ev) = ([0.0; 4], [0.0; 4]);
-            for k in 0..4 {
+            let (mut own, mut ev) = ([0.0; 5], [0.0; 5]);
+            for k in 0..NN {
                 match coarser {
                     Some(c) => {
                         own[k] = 0.7 * f.own[k] + 0.3 * c.own[k];
@@ -233,17 +250,17 @@ impl Picture {
             return Look { own, eventual: ev, fine_tried };
         }
         for e in es.iter().flatten() {
-            if e.tried >= 1 {
-                let mut own = [0.0; 4];
-                let mut ev = [0.0; 4];
-                for k in 0..4 {
+            if eff(e) >= 1 {
+                let mut own = [0.0; 5];
+                let mut ev = [0.0; 5];
+                for k in 0..NN {
                     own[k] = 0.5 * e.own[k];
                     ev[k] = 0.5 * e.eventual[k];
                 }
                 return Look { own, eventual: ev, fine_tried };
             }
         }
-        Look { own: [0.0; 4], eventual: [0.0; 4], fine_tried }
+        Look { own: [0.0; 5], eventual: [0.0; 5], fine_tried }
     }
 
     fn entry(&mut self, key: Key, day: i64) -> &mut Entry {
@@ -266,7 +283,7 @@ impl Picture {
     }
 
     /// One experience updates four entries (grains 0..3).
-    pub fn learn(&mut self, keys: &[Key; 5], gaps0: &[f64; 4], actual: [f64; 4], dd: f64, next_ev: [f64; 4], after: After, day: i64) {
+    pub fn learn(&mut self, keys: &[Key; 5], gaps0: &[f64; 5], actual: [f64; 5], dd: f64, next_ev: [f64; 5], after: After, day: i64) {
         for &gi in &[0usize, 1, 2, 3, 4] {
             let key = keys[gi];
             // Lead, 26 Nov: an instinct (index 1) is corrected by experience where it exists; none is created.
@@ -279,7 +296,7 @@ impl Picture {
                 0.0
             } else {
                 let mut g = *gaps0;
-                for k in 0..4 {
+                for k in 0..NN {
                     g[k] += e.own[k];
                 }
                 disc(&clampg(g)) - disc(gaps0)
@@ -292,7 +309,7 @@ impl Picture {
             if rate > 1.0 {
                 rate = 1.0;
             }
-            for k in 0..4 {
+            for k in 0..NN {
                 e.own[k] += rate * (actual[k] - e.own[k]);
                 let target = actual[k] + 0.8 * next_ev[k];
                 e.eventual[k] += rate * (target - e.eventual[k]);
@@ -302,20 +319,67 @@ impl Picture {
             e.spread += rate * (dev - e.spread);
             e.tried += 1;
             e.last_day = day;
-            if let Some(a) = e.after.iter_mut().find(|a| a.0 == after) {
-                a.1 += 1;
-            } else if e.after.len() < 6 {
-                e.after.push((after, 1));
-            } else {
-                // replace the least frequent
-                let mut mi = 0;
-                for i in 1..e.after.len() {
-                    if e.after[i].1 < e.after[mi].1 {
-                        mi = i;
-                    }
-                }
-                e.after[mi] = (after, 1);
+            e.note_after(after);
+        }
+    }
+
+    /// Step 2: this creature saw another do the act. Every grain `learn` would touch moves toward what was
+    /// inferred at `rate` (0.3 x trust); `eventual` also takes 0.8 x `best`. `tried` is not raised.
+    pub fn watch(&mut self, keys: &[Key; 5], inferred: [f64; 5], best: [f64; 5], after: After, rate: f64, day: i64) {
+        for &gi in &[0usize, 1, 2, 3, 4] {
+            let key = keys[gi];
+            if gi == 1 && !self.map.contains_key(&key) {
+                continue;
             }
+            let e = self.entry(key, day);
+            for k in 0..NN {
+                e.own[k] += rate * (inferred[k] - e.own[k]);
+                let target = inferred[k] + 0.8 * best[k];
+                e.eventual[k] += rate * (target - e.eventual[k]);
+            }
+            e.seen += 1;
+            e.note_after(after);
+        }
+    }
+
+    /// The best `eventual` W knows (by worth at its present gaps `g`) for things of this bundle, over every act
+    /// and part mark; nothing if none is worth anything. SPEC GAP 2: only exact-bundle (grain 0) entries are
+    /// read, whatever is held.
+    pub fn best_known(&self, bundle: u32, g: &[f64; 5]) -> [f64; 5] {
+        let d0 = disc(g);
+        let mut best = (0.0, [0.0; 5]);
+        for (k, e) in self.map.iter() {
+            if k.grain != 0 || k.tgt != bundle || (e.tried == 0 && e.seen == 0) {
+                continue;
+            }
+            let mut g2 = *g;
+            for i in 0..NN {
+                g2[i] += e.eventual[i];
+            }
+            let worth = -(disc(&clampg(g2)) - d0);
+            if worth > best.0 {
+                best = (worth, e.eventual);
+            }
+        }
+        best.1
+    }
+}
+
+impl Entry {
+    fn note_after(&mut self, after: After) {
+        let e = self;
+        if let Some(a) = e.after.iter_mut().find(|a| a.0 == after) {
+            a.1 += 1;
+        } else if e.after.len() < 6 {
+            e.after.push((after, 1));
+        } else {
+            let mut mi = 0;
+            for i in 1..e.after.len() {
+                if e.after[i].1 < e.after[mi].1 {
+                    mi = i;
+                }
+            }
+            e.after[mi] = (after, 1);
         }
     }
 }
@@ -350,7 +414,22 @@ pub fn water_bundle(w: &World) -> Bundle {
     Bundle { size: 4, motion: 0, colour: m.colour, smell: m.smell, feel: 1, height: 0 }
 }
 
-pub fn sense(w: &World, ci: usize) -> Vec<Sensed> {
+pub fn bundle_of_creature(w: &World, ci: usize, cj: usize) -> Bundle {
+    let c = &w.creatures[ci];
+    let o = &w.creatures[cj];
+    let m = &w.tables.mats[w.flesh_mat];
+    Bundle {
+        size: size_class(o.parts[0].len, c.parts[0].len),
+        motion: if w.tick - o.moved < 10 { 1 } else { 0 },
+        colour: m.colour,
+        smell: m.smell,
+        feel: if c.touched_cr.contains(&(cj as u32)) { feel_class(m.hardness) } else { 0 },
+        height: 0,
+    }
+}
+
+/// The 8 nearest things and living creatures within sense range: (distance squared, id), creatures as CR_BASE + index.
+pub fn nearest(w: &World, ci: usize) -> Vec<(i32, u32)> {
     let c = &w.creatures[ci];
     let r2 = if is_day(w.tick) { 144 } else { 9 };
     let mut v: Vec<(i32, u32)> = vec![];
@@ -365,10 +444,51 @@ pub fn sense(w: &World, ci: usize) -> Vec<Sensed> {
             v.push((d2, t.id));
         }
     }
+    for (j, o) in w.creatures.iter().enumerate() {
+        if j == ci || !o.alive {
+            continue;
+        }
+        let dx = o.x - c.x;
+        let dy = o.y - c.y;
+        let d2 = dx * dx + dy * dy;
+        if d2 <= r2 {
+            v.push((d2, CR_BASE + j as u32));
+        }
+    }
     v.sort();
     v.truncate(8);
+    v
+}
+
+/// Does creature `wi` have creature `x` among the things it senses now?
+pub fn sees(w: &World, wi: usize, x: usize) -> bool {
+    let (a, b) = (&w.creatures[wi], &w.creatures[x]);
+    let r2 = if is_day(w.tick) { 144 } else { 9 };
+    let (dx, dy) = (a.x - b.x, a.y - b.y);
+    if dx * dx + dy * dy > r2 {
+        return false;
+    }
+    nearest(w, wi).iter().any(|&(_, id)| id == CR_BASE + x as u32)
+}
+
+pub fn sense(w: &World, ci: usize) -> Vec<Sensed> {
+    let c = &w.creatures[ci];
+    let r2 = if is_day(w.tick) { 144 } else { 9 };
     let mut out = vec![];
-    for (d2, id) in v {
+    for (d2, id) in nearest(w, ci) {
+        if id >= CR_BASE {
+            let j = (id - CR_BASE) as usize;
+            let o = &w.creatures[j];
+            out.push(Sensed {
+                target: Target::Creature(j),
+                bundle: bundle_of_creature(w, ci, j),
+                dist2: d2,
+                cheb: (o.x - c.x).abs().max((o.y - c.y).abs()),
+                x: o.x,
+                y: o.y,
+            });
+            continue;
+        }
         let t = &w.things[id as usize];
         out.push(Sensed {
             target: Target::Thing(id),
@@ -490,7 +610,7 @@ pub fn enumerate(w: &World, ci: usize, sensed: &[Sensed]) -> Vec<(Opt, Option<Bu
         }
     }
     for s in sensed {
-        let is_thing = matches!(s.target, Target::Thing(_));
+        let is_thing = matches!(s.target, Target::Thing(_) | Target::Creature(_));
         if s.cheb > 1 {
             v.push((Opt { act: act::APPROACH, part: 255, mark: 0, target: s.target }, Some(s.bundle)));
         }
@@ -523,11 +643,11 @@ pub fn enumerate(w: &World, ci: usize, sensed: &[Sensed]) -> Vec<(Opt, Option<Bu
     v
 }
 
-pub fn gaps(w: &World, ci: usize) -> [f64; 4] {
+pub fn gaps(w: &World, ci: usize) -> [f64; 5] {
     let c = &w.creatures[ci];
     let ge = ((COMFORT - c.energy / ENERGY_FULL) / COMFORT).max(0.0).min(1.0);
     let gw = ((COMFORT - c.water / WATER_FULL) / COMFORT).max(0.0).min(1.0);
-    [ge, gw, c.damage.max(0.0).min(1.0), c.tired.max(0.0).min(1.0)]
+    [ge, gw, c.damage.max(0.0).min(1.0), c.tired.max(0.0).min(1.0), c.alone.max(0.0).min(1.0)]
 }
 
 /// Energy and water gaps not cut off at comfort: below zero when the store is above its comfortable level.
@@ -536,7 +656,33 @@ pub fn raw_gaps(w: &World, ci: usize) -> [f64; 2] {
     [(COMFORT - c.energy / ENERGY_FULL) / COMFORT, (COMFORT - c.water / WATER_FULL) / COMFORT]
 }
 
-pub fn largest(g: &[f64; 4]) -> f64 {
+/// What the alone gap would do each tick if the creature stayed where it is.
+pub fn alone_rate(w: &World, ci: usize) -> f64 {
+    let r2 = if is_day(w.tick) { 144 } else { 9 };
+    let c = &w.creatures[ci];
+    let (mut near, mut close) = (false, false);
+    for (j, o) in w.creatures.iter().enumerate() {
+        if j == ci || !o.alive {
+            continue;
+        }
+        let d2 = (o.x - c.x) * (o.x - c.x) + (o.y - c.y) * (o.y - c.y);
+        if d2 <= r2 {
+            near = true;
+        }
+        if d2 <= 36 {
+            close = true;
+        }
+    }
+    if close {
+        -1.0 / 60.0
+    } else if !near {
+        1.0 / ALONE_RISE_TICKS
+    } else {
+        0.0
+    }
+}
+
+pub fn largest(g: &[f64; 5]) -> f64 {
     let mut m = 0.0;
     for &v in g {
         if v > m {
@@ -557,7 +703,7 @@ pub fn decide(w: &mut World, ci: usize) {
         let keys = keys_for(w, ci, &opt, bundle);
         let look = w.creatures[ci].pic.lookup(&keys);
         let mut g2 = g;
-        for k in 0..4 {
+        for k in 0..NN {
             g2[k] += look.eventual[k];
         }
         let worth = -(disc(&clampg(g2)) - d0);
@@ -581,18 +727,18 @@ pub fn decide(w: &mut World, ci: usize) {
                 if block_goal(w, bx, by).is_none() {
                     continue;
                 }
-                let mut ev = [0.0; 4];
-                for k in 0..4 {
+                let mut ev = [0.0; 5];
+                for k in 0..NN {
                     ev[k] = 0.8 * ease[k];
                 }
                 let mut g2 = g;
-                for k in 0..4 {
+                for k in 0..NN {
                     g2[k] += ev[k];
                 }
                 let worth = -(disc(&clampg(g2)) - d0);
                 let opt = Opt { act: act::GOTO, part: 255, mark: 0, target: Target::Block(bx, by) };
                 let keys = keys_for(w, ci, &opt, None);
-                extra.push(Cand { opt, bundle: None, keys, look: Look { own: [0.0; 4], eventual: ev, fine_tried: 0 }, score: worth });
+                extra.push(Cand { opt, bundle: None, keys, look: Look { own: [0.0; 5], eventual: ev, fine_tried: 0 }, score: worth });
             }
         }
         cands.extend(extra);
@@ -617,6 +763,7 @@ pub fn decide(w: &mut World, ci: usize) {
                         let t = &w.things[id as usize];
                         walk * ticks_to(t.x, t.y)
                     }
+                    Target::Creature(j) => walk * ticks_to(w.creatures[j].x, w.creatures[j].y),
                     Target::Water(x, y) => walk * ticks_to(x, y),
                     _ => walk * 10.0,
                 },
@@ -651,13 +798,14 @@ pub fn decide(w: &mut World, ci: usize) {
     if tr {
         let mut s = String::new();
         s.push_str(&format!(
-            "{} c{} needs[energy {:.3} water {:.3} damage {:.3} tired {:.3}] D {:.4} | options:",
+            "{} c{} needs[energy {:.3} water {:.3} damage {:.3} tired {:.3} alone {:.3}] D {:.4} | options:",
             clock(w.tick),
             ci + 1,
             g[0],
             g[1],
             g[2],
             g[3],
+            g[4],
             d0
         ));
         for k in 0..order.len().min(3) {
@@ -674,6 +822,14 @@ pub fn decide(w: &mut World, ci: usize) {
     let mut ids_before = vec![];
     let mut tpos = (0, 0);
     let mut held_label = "";
+    if let Target::Creature(j) = o.target {
+        tpos = (w.creatures[j].x, w.creatures[j].y);
+        for th in w.things.iter() {
+            if th.place == Place::Ground && th.x == tpos.0 && th.y == tpos.1 {
+                ids_before.push(th.id);
+            }
+        }
+    }
     if let Target::Thing(id) = o.target {
         let t = &w.things[id as usize];
         tpos = (t.x, t.y);
@@ -694,6 +850,7 @@ pub fn decide(w: &mut World, ci: usize) {
             let t = &w.things[id as usize];
             (t.label, w.terr(t.x, t.y) > 0 && !t.attached, t.height)
         }
+        Target::Creature(_) => ("creature", false, 0.0),
         Target::Water(..) => ("water", true, 0.0),
         Target::None | Target::Block(..) => ("", false, 0.0),
     };
@@ -715,6 +872,7 @@ pub fn decide(w: &mut World, ci: usize) {
         hlabel: held_label,
         outcome: crate::meet::Outcome::default(),
         gapmax: largest(&g),
+        alone_rate: alone_rate(w, ci),
     };
     let c = &mut w.creatures[ci];
     let left = match o.act {
@@ -741,6 +899,7 @@ pub fn opt_text(w: &World, ci: usize, o: &Opt) -> String {
             let t = &w.things[id as usize];
             s.push_str(&format!(" #{} ({} at {},{})", id, t.label, t.x, t.y));
         }
+        Target::Creature(j) => s.push_str(&format!(" creature {} at {},{}", j + 1, w.creatures[j].x, w.creatures[j].y)),
         Target::Water(x, y) => s.push_str(&format!(" water at {},{}", x, y)),
         Target::Block(bx, by) => s.push_str(&format!(" ({},{})", bx, by)),
         Target::None => {}
@@ -754,9 +913,9 @@ pub fn clock(tick: i64) -> String {
     format!("day {} {:02}:{:02}", d, m / 60, m % 60)
 }
 
-fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, next_ev: [f64; 4], day: i64) {
-    let mut actual = [0.0; 4];
-    for k in 0..4 {
+fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 5], d1: f64, next_ev: [f64; 5], day: i64) {
+    let mut actual = [0.0; 5];
+    for k in 0..NN {
         actual[k] = g1[k] - pend.gaps0[k];
     }
     // Lead, 26 Nov: an act is judged against doing nothing for the same time. The hunger and thirst that
@@ -772,16 +931,22 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
     actual[1] = raw1[1] - pend.raw0[1] - rest_w;
     // Lead, 26 Nov: the same for healing. A wound mends by itself; that is not the act's doing.
     actual[2] += (crate::world::HEAL * dur).min(pend.gaps0[2]);
+    // Step 2: the alone gap's natural change is not the act's doing either. SPEC GAP 3: the text names only the
+    // rise (1 per 12 hours with no one in range); the same principle ("what would have happened anyway") is
+    // applied to the fall (1 per hour with company within 6 m): what staying put would have done is taken off,
+    // within the room left between 0 and 1.
+    let base = pend.alone_rate * dur;
+    actual[4] -= if base > 0.0 { base.min(1.0 - pend.gaps0[4]) } else { base.max(-pend.gaps0[4]) };
     let _ = d1;
     if act::meeting(pend.opt.act) && actual.iter().any(|&a| a < -0.005) {
         let c = &mut w.creatures[ci];
         let bi = ((c.y / BLOCK) * NB + c.x / BLOCK) as usize;
-        for k in 0..4 {
+        for k in 0..NN {
             c.ease[bi][k] += 0.3 * (actual[k].min(0.0) - c.ease[bi][k]);
         }
     }
     let mut g_rel = pend.gaps0;
-    for k in 0..4 {
+    for k in 0..NN {
         g_rel[k] += actual[k];
     }
     let dd = disc(&clampg(g_rel)) - pend.d0;
@@ -811,6 +976,24 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
                 a_new = bundle_of(w, ci, &w.things[id2 as usize]).pack();
             }
         }
+        Target::Creature(j) => {
+            if w.creatures[j].alive {
+                a_target = bundle_of_creature(w, ci, j).pack();
+            }
+            let mut best: Option<(u8, u8, u32)> = None;
+            for th in w.things.iter() {
+                if th.place == Place::Ground && th.x == pend.tpos.0 && th.y == pend.tpos.1 && !pend.ids_before.contains(&th.id) {
+                    let b = bundle_of(w, ci, th);
+                    let key = (b.size, b.smell, th.id);
+                    if best.map_or(true, |bb| (key.0, key.1) > (bb.0, bb.1)) {
+                        best = Some(key);
+                    }
+                }
+            }
+            if let Some((_, _, id2)) = best {
+                a_new = bundle_of(w, ci, &w.things[id2 as usize]).pack();
+            }
+        }
         Target::Water(..) => {
             a_target = pend.bundle.map_or(NONE32, |b| b.pack());
         }
@@ -823,7 +1006,7 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
             let c = &mut w.creatures[ci];
             if c.x / BLOCK == bx && c.y / BLOCK == by {
                 let bi = (by * NB + bx) as usize;
-                for k in 0..4 {
+                for k in 0..NN {
                     c.ease[bi][k] *= 0.7;
                 }
             }
@@ -833,13 +1016,14 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
     }
     if let Some(mut text) = pend.text.clone() {
         text.push_str(&format!(
-            " | result: {} | dD {:+.4} dneeds[{:+.4} {:+.4} {:+.4} {:+.4}]",
+            " | result: {} | dD {:+.4} dneeds[{:+.4} {:+.4} {:+.4} {:+.4} {:+.4}]",
             if pend.outcome.text.is_empty() { "done" } else { &pend.outcome.text },
             dd,
             actual[0],
             actual[1],
             actual[2],
-            actual[3]
+            actual[3],
+            actual[4]
         ));
         w.trace_lines.push(text);
     }
@@ -908,5 +1092,31 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
             link_ids,
         };
         w.diary.record(combo, info, dd < -0.001);
+        // watching: every living creature that senses this one now learns from the act
+        if w.settings.watch_trust > 0.0 {
+            // SPEC GAP 7: "took something in" is read as took a thing in, not a drink of water. Read literally
+            // (water too), every creature at the pond saw the others drink, inferred that drinking eased energy,
+            // and sat drinking until it starved (batch seeds 1..3: most creatures dead by day 5).
+            let took = o.ate;
+            let result = if a_new != NONE32 { a_new } else { a_target };
+            let kind = crate::diary::kind_of(pend.opt.act, pend.opt.mark, pend.bundle, pend.held_b, a_target == NONE32, a_new != NONE32);
+            for wi in 0..w.creatures.len() {
+                if wi == ci || !w.creatures[wi].alive || !sees(w, wi, ci) {
+                    continue;
+                }
+                let mut inferred = [0.0; 5];
+                if took {
+                    inferred[0] = -0.03;
+                }
+                if o.harm >= 0.005 {
+                    inferred[2] = o.harm;
+                }
+                let g = gaps(w, wi);
+                let best = if result == NONE32 { [0.0; 5] } else { w.creatures[wi].pic.best_known(result, &g) };
+                let rate = 0.3 * w.settings.watch_trust;
+                w.creatures[wi].pic.watch(&pend.keys, inferred, best, after, rate, day);
+                w.diary.watched.insert((wi as u8, kind), (w.tick, ci as u8));
+            }
+        }
     }
 }

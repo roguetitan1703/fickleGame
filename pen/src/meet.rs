@@ -18,6 +18,8 @@ pub struct Outcome {
     pub took_label: &'static str,
     pub harm: f64,
     pub harm_src: &'static str,
+    /// A thing (not water) was taken in.
+    pub ate: bool,
 }
 
 fn set_ground(w: &mut World, id: u32, x: i32, y: i32) {
@@ -86,20 +88,32 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
     if let Target::Thing(id) = o.target {
         w.creatures[ci].touched.insert(id);
     }
+    if let Target::Creature(j) = o.target {
+        w.creatures[ci].touched_cr.insert(j as u32);
+    }
     match o.act {
         act::STRIKE => {
             if let Target::Thing(id) = o.target {
                 strike(w, ci, pi, id, &mut out);
+            }
+            if let Target::Creature(j) = o.target {
+                strike_creature(w, ci, pi, j, &mut out);
             }
         }
         act::PUSH => {
             if let Target::Thing(id) = o.target {
                 push(w, ci, pi, id, &mut out);
             }
+            if let Target::Creature(j) = o.target {
+                push_creature(w, ci, pi, j, &mut out);
+            }
         }
         act::GRIP => {
             if let Target::Thing(id) = o.target {
                 grip(w, ci, pi, id, &mut out);
+            }
+            if let Target::Creature(_) = o.target {
+                out.text = "too heavy to grip".into();
             }
         }
         act::TAKEIN => take_in(w, ci, pi, o.target, &mut out),
@@ -192,6 +206,90 @@ pub fn strike(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) 
         }
     }
     out.text = notes;
+}
+
+/// Step 2: striking another creature. The struck trunk (thickness 0.10 m, flesh) takes the depth of the blow
+/// over its thickness times hurt_share, as a bare part takes the depth driven back into it.
+fn strike_creature(w: &mut World, ci: usize, pi: usize, tj: usize, out: &mut Outcome) {
+    let part = w.creatures[ci].parts[pi].clone();
+    let held = w.creatures[ci].held[pi];
+    let hl = held_len(w, ci, pi);
+    let e = part.strike_energy(hl);
+    let (hs, edge, area) = match held {
+        Some(h) => {
+            let ht = &w.things[h as usize];
+            (w.hard(ht), ht.edge, ht.end_area)
+        }
+        None => (w.tables.mats[part.mat].hardness, part.edge, part.contact_area()),
+    };
+    let area = area.max(1e-9);
+    let htg = w.tables.mats[w.flesh_mat].hardness;
+    let sum = (hs + htg).max(1e-9);
+    let delivered = e * hs / sum;
+    let depth = delivered * (1.0 + edge) / (htg.max(1e-9) * 1_000_000.0 * area);
+    out.depth = depth;
+    let hurt = depth / 0.10 * w.settings.hurt_share;
+    w.creatures[tj].damage += hurt;
+    let mut notes = format!("E {:.1} J, depth {:.2} mm, struck creature damage {:.4}", e, depth * 1000.0, hurt);
+    let back = e * htg / sum;
+    let back_depth = back * (1.0 + edge) / (hs.max(1e-9) * 1_000_000.0 * area);
+    out.back_depth = back_depth;
+    match held {
+        Some(h) => {
+            let hb = w.things[h as usize].break_thick();
+            if back_depth > hb {
+                let (cx, cy) = (w.creatures[ci].x, w.creatures[ci].y);
+                if break_thing(w, h, (cx, cy)) {
+                    w.creatures[ci].held[pi] = None;
+                    notes.push_str(", the held thing gave way");
+                }
+            }
+        }
+        None => {
+            let dmg = back_depth / part.thick * w.settings.hurt_share;
+            out.damage = dmg;
+            out.harm = dmg;
+            out.harm_src = "strike";
+            w.creatures[ci].damage += dmg;
+            notes.push_str(&format!(", limb damage {:.4}", dmg));
+        }
+    }
+    out.text = notes;
+}
+
+/// Step 2: pushing another creature. It moves one cell away if the push beats 0.6 of its weight in newtons
+/// (SPEC GAP 4: its weight is its body weight).
+fn push_creature(w: &mut World, ci: usize, pi: usize, tj: usize, out: &mut Outcome) {
+    let part = w.creatures[ci].parts[pi].clone();
+    let force = part.push();
+    let wt = w.creatures[tj].body_weight;
+    if force < wt * 9.8 * 0.6 {
+        out.text = format!("too heavy ({:.0} N < {:.0} N)", force, wt * 9.8 * 0.6);
+        return;
+    }
+    let (cx, cy) = (w.creatures[ci].x, w.creatures[ci].y);
+    let (tx, ty) = (w.creatures[tj].x, w.creatures[tj].y);
+    let mut dx = (tx - cx).signum();
+    let mut dy = (ty - cy).signum();
+    if dx == 0 && dy == 0 {
+        let mut d = Draw::new(w.seed, tj as u64, w.tick as u64, p::PUSHDIR);
+        let (a, b) = DIRS[d.below(8)];
+        dx = a;
+        dy = b;
+    }
+    for (ax, ay) in [(dx, dy), (dx, 0), (0, dy)] {
+        if (ax, ay) != (0, 0) && w.walkable(tx + ax, ty + ay) {
+            let tick = w.tick;
+            let c = &mut w.creatures[tj];
+            c.x = tx + ax;
+            c.y = ty + ay;
+            c.moved = tick;
+            out.changed = true;
+            out.text = format!("moved to {},{}", tx + ax, ty + ay);
+            return;
+        }
+    }
+    out.text = "blocked".into();
 }
 
 fn push(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
@@ -298,6 +396,7 @@ fn release(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
     let (x, y) = match target {
         Target::Thing(id) => (w.things[id as usize].x, w.things[id as usize].y),
         Target::Water(x, y) => (x, y),
+        Target::Creature(j) => (w.creatures[j].x, w.creatures[j].y),
         Target::None | Target::Block(..) => (w.creatures[ci].x, w.creatures[ci].y),
     };
     set_ground(w, h, x, y);
@@ -349,12 +448,16 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             out.harm = m.harm * grams;
             out.harm_src = m.name;
             out.energy_in = got;
+            out.ate = true;
             out.took_label = t.label;
             out.text = format!("took in {} g: energy +{:.1} kJ, harm {:.3}", grams, got, m.harm * grams);
             w.things[id as usize].place = Place::Gone;
             w.budget_mut(ci, day).ein[t.mat] += got;
             out.broke = false;
             out.changed = true;
+        }
+        Target::Creature(_) => {
+            out.text = "too wide to take in".into();
         }
         Target::None | Target::Block(..) => {}
     }

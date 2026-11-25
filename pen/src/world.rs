@@ -55,13 +55,17 @@ pub struct Settings {
     pub bushes: u32,
     /// Discomfort felt per kJ of work beyond resting (tune).
     pub effort: f64,
+    /// How far a creature believes what it saw another do: 0 turns watching off (tune).
+    pub watch_trust: f64,
+    /// A dial of the world: how many creatures (6 in the spec). Food, stones, sticks and logs scale with it.
+    pub creatures: u32,
 }
 impl Default for Settings {
     fn default() -> Self {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003 }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32 }
     }
 }
 
@@ -90,7 +94,7 @@ pub struct Doing {
 pub struct Pending {
     pub opt: Opt,
     pub tick0: i64,
-    pub gaps0: [f64; 4],
+    pub gaps0: [f64; 5],
     /// Energy and water gaps at the start of the act, not cut off at comfort (may be below zero).
     pub raw0: [f64; 2],
     pub d0: f64,
@@ -106,6 +110,8 @@ pub struct Pending {
     pub hlabel: &'static str,
     pub outcome: Outcome,
     pub gapmax: f64,
+    /// Per-tick change of the alone gap if the creature stayed where it is (+1/720 alone, -1/60 with company within 6 m, else 0).
+    pub alone_rate: f64,
 }
 
 #[derive(Clone)]
@@ -136,7 +142,12 @@ pub struct Creature {
     pub touched: BTreeSet<u32>,
     pub budget: Vec<Budget>,
     pub body_weight: f64,
-    pub ease: Vec<[f64; 4]>,
+    pub ease: Vec<[f64; 5]>,
+    /// The fifth need: 0 (company) to 1 (alone for 12 hours).
+    pub alone: f64,
+    /// Last tick this creature changed cell (for the "motion" feature others sense).
+    pub moved: i64,
+    pub touched_cr: BTreeSet<u32>,
 }
 
 #[derive(Clone)]
@@ -181,6 +192,9 @@ pub struct World {
     pub tables: Tables,
     pub settings: Settings,
     pub water_mat: usize,
+    pub flesh_mat: usize,
+    /// ids of the logs, in order (caps grow near them)
+    pub logs: Vec<u32>,
     pub terrain: Vec<u8>,
     pub things: Vec<Thing>,
     pub protos: Vec<Thing>,
@@ -207,22 +221,26 @@ pub const P_FLAT: usize = 6;
 pub const P_STICK: usize = 7;
 pub const P_LOG: usize = 8;
 pub const P_GRUB: usize = 9;
+pub const P_CAP: usize = 10;
 
 impl World {
     pub fn bare(tables: Tables, seed: u64, settings: Settings) -> World {
         let water_mat = tables.id("water");
+        let flesh_mat = tables.id("flesh");
         let mut w = World {
             seed,
             tick: 0,
             tables,
             settings,
             water_mat,
+            flesh_mat,
+            logs: vec![],
             terrain: vec![0; (W * H) as usize],
             things: vec![],
             protos: vec![],
             plants: vec![],
             creatures: vec![],
-            diary: Diary::new(N_CREATURES),
+            diary: Diary::new(settings.creatures as usize),
             acts: vec![],
             plays: vec![],
             decisions: 0,
@@ -237,6 +255,7 @@ impl World {
         let t = &self.tables;
         let (sweet, bitter, case, kernel, grub, stone, wood, bark) =
             (t.id("sweet pulp"), t.id("bitter pulp"), t.id("nut case"), t.id("nut kernel"), t.id("grub flesh"), t.id("stone"), t.id("wood"), t.id("bark"));
+        let pale = t.id("pale flesh");
         let pi = 3.14159265;
         let mut ps = vec![];
         let mut fruit = Thing::new("fruit", 0.05, 0.05, 0.05, 0.1, sweet);
@@ -274,6 +293,10 @@ impl World {
         log.regen = Some(Regen { cap: 6, every: 1440, timer: 0, child: P_GRUB, inside: true });
         ps.push(log);
         ps.push(Thing::new("grub", 0.03, 0.03, 0.03, 0.03, grub));
+        // Step 2: a cap, 0.02 m round, 20 g, of pale flesh (0.015 harm a gram: 0.30 damage a cap)
+        let mut cap = Thing::new("cap", 0.02, 0.02, 0.02, 0.02, pale);
+        cap.end_area = pi / 4.0 * 0.02 * 0.02;
+        ps.push(cap);
         self.protos = ps;
     }
 
@@ -411,15 +434,18 @@ impl World {
             let mut d = Draw::new(w.seed, 1000 + *pd, 0, p::MAP);
             w.land_cell(&mut d)
         };
-        for _ in 0..w.settings.bushes {
+        // Step 2: group size is a dial. Counts scale by creatures / 6, rounded, at least 1 (integer arithmetic).
+        let cr = w.settings.creatures;
+        let sc = |n: u32| -> u32 { ((n * cr + 3) / 6).max(1) };
+        for _ in 0..sc(w.settings.bushes) {
             let (x, y) = next(&w, &mut pd);
             w.add_plant("low bush", x, y, P_FRUIT, 0.3, 240, 3, 0, 0.0, 0, 0.6);
         }
-        for _ in 0..4 {
+        for _ in 0..sc(4) {
             let (x, y) = next(&w, &mut pd);
             w.add_plant("tree", x, y, P_FRUIT, 1.2, 240, 6, 2880, 40.0, 0, 3.0);
         }
-        for _ in 0..3 {
+        for _ in 0..sc(3) {
             let (x, y) = next(&w, &mut pd);
             w.add_plant("berry bush", x, y, P_BERRY, 0.3, 240, 4, 0, 0.0, 0, 0.6);
         }
@@ -448,9 +474,11 @@ impl World {
                 }
             }
         }
-        w.add_plant("nut tree", best.1, best.2, P_NUT, 0.0, 0, 0, 0, 0.0, 144, 3.0);
+        // the daily nuts (10 a tree at 6 creatures) scale; drop interval is a whole number of ticks
+        let nut_every = (DAY as u32 / sc(10)) as i64;
+        w.add_plant("nut tree", best.1, best.2, P_NUT, 0.0, 0, 0, 0, 0.0, nut_every, 3.0);
         let (x, y) = next(&w, &mut pd);
-        w.add_plant("nut tree", x, y, P_NUT, 0.0, 0, 0, 0, 0.0, 144, 3.0);
+        w.add_plant("nut tree", x, y, P_NUT, 0.0, 0, 0, 0, 0.0, nut_every, 3.0);
         // SPEC GAP 5: each fruit plant starts with half its cap of fruit (rounded up)
         for pi in 0..w.plants.len() {
             let n = (w.plants[pi].cap + 1) / 2;
@@ -460,7 +488,7 @@ impl World {
         }
         // loose things
         let mut k = 0u64;
-        for (proto, n) in [(P_SMALL, 12), (P_MEDIUM, 8), (P_FLAT, 8), (P_STICK, 8)] {
+        for (proto, n) in [(P_SMALL, sc(12)), (P_MEDIUM, sc(8)), (P_FLAT, sc(8)), (P_STICK, sc(8))] {
             for _ in 0..n {
                 k += 1;
                 let mut d = Draw::new(seed, 2000 + k, 0, p::MAP);
@@ -468,17 +496,18 @@ impl World {
                 w.spawn(proto, x, y);
             }
         }
-        for _ in 0..3 {
+        for _ in 0..sc(3) {
             k += 1;
             let mut d = Draw::new(seed, 2000 + k, 0, p::MAP);
             let (x, y) = w.land_cell(&mut d);
             let id = w.spawn(P_LOG, x, y);
+            w.logs.push(id);
             for _ in 0..3 {
                 w.spawn_child(id, P_GRUB, true); // SPEC GAP 6: a log starts with 3 grubs
             }
         }
         // creatures
-        for ci in 0..N_CREATURES {
+        for ci in 0..cr as usize {
             let mut d = Draw::new(seed, 4000 + ci as u64, 0, p::MAP);
             let (x, y) = w.land_cell(&mut d);
             w.add_creature(x, y);
@@ -510,7 +539,10 @@ impl World {
             touched: BTreeSet::new(),
             budget: vec![],
             body_weight: bw,
-            ease: vec![[0.0; 4]; (NB * NB) as usize],
+            ease: vec![[0.0; 5]; (NB * NB) as usize],
+            alone: 0.0,
+            moved: -1000,
+            touched_cr: BTreeSet::new(),
         });
         self.creatures.len() - 1
     }
@@ -528,6 +560,7 @@ impl World {
             }
         }
         self.growth();
+        self.grow_caps();
         self.things_tick();
         for ci in 0..self.creatures.len() {
             self.creature_step(ci);
@@ -568,6 +601,37 @@ impl World {
                 let (x, y) = cand[d.below(cand.len())];
                 self.spawn(proto, x, y);
             }
+        }
+    }
+
+    /// Step 2: one cap per log every 18 hours (each log on its own phase), within 2 m of it, at most 2 standing per log.
+    fn grow_caps(&mut self) {
+        let t = self.tick;
+        for li in 0..self.logs.len() {
+            let off = (h4(self.seed, 6000 + li as u64, 0, p::GROW) % 1080) as i64;
+            if (t + off) % 1080 != 0 {
+                continue;
+            }
+            let lid = self.logs[li];
+            let (lx, ly) = (self.things[lid as usize].x, self.things[lid as usize].y);
+            let standing = self.things.iter().filter(|c| c.mat == self.protos[P_CAP].mat && c.place == Place::Ground && (c.x - lx) * (c.x - lx) + (c.y - ly) * (c.y - ly) <= 4).count();
+            if standing >= 2 {
+                continue;
+            }
+            let mut cand = vec![];
+            for y in (ly - 2).max(0)..=(ly + 2).min(H - 1) {
+                for x in (lx - 2).max(0)..=(lx + 2).min(W - 1) {
+                    if (x - lx) * (x - lx) + (y - ly) * (y - ly) <= 4 && self.terr(x, y) == 0 {
+                        cand.push((x, y));
+                    }
+                }
+            }
+            if cand.is_empty() {
+                continue;
+            }
+            let mut d = Draw::new(self.seed, 6000 + li as u64, t as u64, p::NUT);
+            let (x, y) = cand[d.below(cand.len())];
+            self.spawn(P_CAP, x, y);
         }
     }
 
@@ -757,6 +821,7 @@ impl World {
         let mut ended = false;
         let mut energy_cost;
         let mut resting = false;
+        let pos0 = (self.creatures[ci].x, self.creatures[ci].y);
         match o.act {
             act::APPROACH => {
                 let (tx, ty) = match o.target {
@@ -766,6 +831,13 @@ impl World {
                             (self.creatures[ci].x, self.creatures[ci].y)
                         } else {
                             (t.x, t.y)
+                        }
+                    }
+                    Target::Creature(j) => {
+                        if self.creatures[j].alive {
+                            (self.creatures[j].x, self.creatures[j].y)
+                        } else {
+                            (self.creatures[ci].x, self.creatures[ci].y)
                         }
                     }
                     Target::Water(x, y) => (x, y),
@@ -800,6 +872,10 @@ impl World {
                     let (tx, ty) = (self.things[id as usize].x, self.things[id as usize].y);
                     self.move_away(ci, tx, ty);
                 }
+                if let Target::Creature(j) = o.target {
+                    let (tx, ty) = (self.creatures[j].x, self.creatures[j].y);
+                    self.move_away(ci, tx, ty);
+                }
                 energy_cost = MOVE_COST * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
                 self.budget_mut(ci, day).mv += energy_cost;
             }
@@ -827,6 +903,34 @@ impl World {
                 energy_cost = ACT_COST;
                 self.budget_mut(ci, day).act += energy_cost;
                 ended = true;
+            }
+        }
+        if (self.creatures[ci].x, self.creatures[ci].y) != pos0 {
+            self.creatures[ci].moved = self.tick;
+        }
+        // the alone gap: rises 1 per 12 hours while no living creature is within sense range, falls 1 per hour
+        // while one is within 6 m. SPEC GAP 6: within 6 m wins where both would apply (at night).
+        {
+            let r2 = if is_day(self.tick) { 144 } else { 9 };
+            let (cx, cy) = (self.creatures[ci].x, self.creatures[ci].y);
+            let (mut near, mut close) = (false, false);
+            for (j, o) in self.creatures.iter().enumerate() {
+                if j == ci || !o.alive {
+                    continue;
+                }
+                let d2 = (o.x - cx) * (o.x - cx) + (o.y - cy) * (o.y - cy);
+                if d2 <= r2 {
+                    near = true;
+                }
+                if d2 <= 36 {
+                    close = true;
+                }
+            }
+            let c = &mut self.creatures[ci];
+            if close {
+                c.alone = (c.alone - 1.0 / 60.0).max(0.0);
+            } else if !near {
+                c.alone = (c.alone + 1.0 / ALONE_RISE_TICKS).min(1.0);
             }
         }
         // body per tick
@@ -858,34 +962,39 @@ impl World {
             }
         };
         if let Some(cause) = cause {
-            let tick = self.tick;
-            let held: Vec<u32> = self.creatures[ci].held.iter().flatten().cloned().collect();
-            let (x, y) = (self.creatures[ci].x, self.creatures[ci].y);
-            for h in held {
-                let t = &mut self.things[h as usize];
-                t.place = Place::Ground;
-                t.x = x;
-                t.y = y;
-            }
-            let c = &mut self.creatures[ci];
-            for h in c.held.iter_mut() {
-                *h = None;
-            }
-            c.alive = false;
-            c.death = Some((tick, cause));
-            c.doing = None;
-            if let Some(pd) = c.pending.take() {
-                if let Some(mut s) = pd.text {
-                    s.push_str(&format!(" | result: died of {}", cause));
-                    self.trace_lines.push(s);
-                }
-            }
+            self.die(ci, cause);
             return;
         }
         if ended || doing.left <= 1 {
             self.creatures[ci].doing = None;
         } else if let Some(d) = self.creatures[ci].doing.as_mut() {
             d.left -= 1;
+        }
+    }
+
+    /// A creature dies (or is removed): what it held drops where it stood, and it is no longer sensed.
+    pub fn die(&mut self, ci: usize, cause: &'static str) {
+        let tick = self.tick;
+        let held: Vec<u32> = self.creatures[ci].held.iter().flatten().cloned().collect();
+        let (x, y) = (self.creatures[ci].x, self.creatures[ci].y);
+        for h in held {
+            let t = &mut self.things[h as usize];
+            t.place = Place::Ground;
+            t.x = x;
+            t.y = y;
+        }
+        let c = &mut self.creatures[ci];
+        for h in c.held.iter_mut() {
+            *h = None;
+        }
+        c.alive = false;
+        c.death = Some((tick, cause));
+        c.doing = None;
+        if let Some(pd) = c.pending.take() {
+            if let Some(mut s) = pd.text {
+                s.push_str(&format!(" | result: {}", if cause == "removed" { "removed".to_string() } else { format!("died of {}", cause) }));
+                self.trace_lines.push(s);
+            }
         }
     }
 
@@ -935,8 +1044,12 @@ impl World {
             u(c.alive as u64);
             u(c.x as u64);
             u(c.y as u64);
-            for f in [c.energy, c.water, c.damage, c.tired] {
+            for f in [c.energy, c.water, c.damage, c.tired, c.alone] {
                 u(f.to_bits());
+            }
+            u(c.moved as u64);
+            for id in c.touched_cr.iter() {
+                u(*id as u64);
             }
             u(c.heading as u64);
             for e in c.ease.iter() {
@@ -957,6 +1070,7 @@ impl World {
                 u(k.tgt as u64);
                 u(k.held as u64);
                 u(e.tried as u64);
+                u(e.seen as u64);
                 for v in e.own.iter().chain(e.eventual.iter()) {
                     u(v.to_bits());
                 }

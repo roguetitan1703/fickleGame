@@ -78,6 +78,8 @@ pub fn table(b: bool) -> Tables {
         m("wood", 4.0, 0.0, 0.0, 7, 3),
         m("stone", 20.0, 0.0, 0.0, 0, 5),
         m("water", 0.0, 0.0, 0.0, 0, 0),
+        // Step 2: a real poison. One 20 g cap costs 0.30 damage.
+        m("pale flesh", 0.3, 2.0, 0.015, 6, 0),
     ];
     if b {
         let si = mats.iter().position(|x| x.name == "sweet pulp").unwrap();

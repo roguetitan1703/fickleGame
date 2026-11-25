@@ -1,7 +1,7 @@
 //! The diary: firsts and habits, in plain words built from the features.
 
 use crate::mind::{act, Bundle};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub struct Combo {
@@ -50,10 +50,12 @@ pub struct Kind {
 }
 
 pub struct KindRec {
-    pub creatures: BTreeSet<u8>,
+    /// creature -> tick at which it took the habit up
+    pub creatures: BTreeMap<u8, i64>,
     pub first_tick: i64,
     pub text: String,
     pub on_list: bool,
+    pub item: Option<usize>,
 }
 
 /// The old counting rule, kept only so the state hash (which includes a line count) stays what it was.
@@ -123,10 +125,12 @@ pub struct Diary {
     /// (creature, item, combo) for each habit
     pub habits: Vec<(u8, Option<usize>, Combo, i64, String)>,
     pub kinds: BTreeMap<Kind, KindRec>,
+    /// (watcher, kind) -> (tick it last watched it, who it watched)
+    pub watched: BTreeMap<(u8, Kind), (i64, u8)>,
     legacy: Legacy,
 }
 
-pub const ITEMS: [&str; 8] = [
+pub const ITEMS: [&str; 10] = [
     "kicking a stem for fruit",
     "a stone opening a nut",
     "pushing a flat stone for a grub",
@@ -135,7 +139,14 @@ pub const ITEMS: [&str; 8] = [
     "a stick knocking down high fruit",
     "nut struck on a stone",
     "carrying a nut to water and coming back for it",
+    "striking another creature",
+    "following another creature",
 ];
+
+/// Item numbers (0-based) the program cannot detect from meeting acts alone.
+pub fn undetected(i: usize) -> bool {
+    i == 7 || i == 9
+}
 
 pub fn classify(i: &Info) -> Option<usize> {
     if i.act == act::STRIKE && i.mark == 4 && i.hlabel.is_empty() && i.tlabel == "tree" {
@@ -158,6 +169,9 @@ pub fn classify(i: &Info) -> Option<usize> {
     }
     if i.act == act::STRIKE && i.hlabel == "nut" && i.tlabel.contains("stone") {
         return Some(6);
+    }
+    if i.act == act::STRIKE && i.tlabel == "creature" {
+        return Some(8);
     }
     None
 }
@@ -199,6 +213,12 @@ fn words(i: &Info) -> String {
     s
 }
 
+pub fn kind_of(act: u8, mark: u8, bundle: Option<Bundle>, held_b: Option<u32>, gone: bool, new: bool) -> Kind {
+    let (size, colour, smell) = bundle.map_or((255, 255, 255), |b| (b.size, b.colour, b.smell));
+    let held = held_b.map_or(255, |h| (h / 4) as u8);
+    Kind { act, mark, size, colour, smell, held, gone, new }
+}
+
 fn kind_words(k: &Kind, part: &str) -> String {
     let mut s = format!("{}", act::name(k.act));
     if !part.is_empty() {
@@ -227,7 +247,7 @@ fn stamp(i: &Info) -> String {
 
 impl Diary {
     pub fn new(n: usize) -> Diary {
-        Diary { ring: vec![vec![]; n], seen: BTreeMap::new(), lines: vec![], firsts: vec![], habits: vec![], kinds: BTreeMap::new(), legacy: Legacy { ring: vec![vec![]; n], seen: BTreeMap::new(), lines: 0 } }
+        Diary { ring: vec![vec![]; n], seen: BTreeMap::new(), lines: vec![], firsts: vec![], habits: vec![], kinds: BTreeMap::new(), watched: BTreeMap::new(), legacy: Legacy { ring: vec![vec![]; n], seen: BTreeMap::new(), lines: 0 } }
     }
 
     /// Line count under the old rule (for the state hash only).
@@ -280,26 +300,33 @@ impl Diary {
         let n = *n;
         let first_for_creature = n == 1;
         let item = classify(&info);
+        let kind = kind_of(info.act, info.mark, info.bundle, info.held_b, info.after_gone, info.after_new != u32::MAX);
         if !existed {
             self.lines.push(format!("{}: first, {}", stamp(&info), words(&info)));
             self.firsts.push(First { item, ci, tick: info.tick });
         } else if first_for_creature {
             self.lines.push(format!("{}: creature {} does the same for the first time: {}", stamp(&info), ci + 1, words(&info)));
         }
+        if first_for_creature {
+            // SPEC GAP 5: "the same combination" as the one watched is matched on the kind (motion, feel and creature ignored)
+            if let Some(&(wt, y)) = self.watched.get(&(ci, kind)) {
+                if info.tick >= wt && info.tick - wt <= 2 * 1440 {
+                    self.lines.push(format!("{}: creature {} first did {} after seeing creature {} do it", stamp(&info), ci + 1, words(&info), y + 1));
+                }
+            }
+        }
         if n == 5 {
             self.lines.push(format!("{}: now a habit of creature {}: {}", stamp(&info), ci + 1, words(&info)));
             self.habits.push((ci, item, combo, info.tick, words(&info)));
-            let (size, colour, smell) = info.bundle.map_or((255, 255, 255), |b| (b.size, b.colour, b.smell));
-            let held = info.held_b.map_or(255, |h| (h / 4) as u8);
-            let gone = info.after_gone;
-            let newer = info.after_new != u32::MAX;
-            let kind = Kind { act: info.act, mark: info.mark, size, colour, smell, held, gone, new: newer };
             let text = kind_words(&kind, info.part_name);
-            let rec = self.kinds.entry(kind).or_insert(KindRec { creatures: BTreeSet::new(), first_tick: info.tick, text, on_list: false });
-            rec.creatures.insert(ci);
+            let rec = self.kinds.entry(kind).or_insert(KindRec { creatures: BTreeMap::new(), first_tick: info.tick, text, on_list: false, item: None });
+            rec.creatures.entry(ci).or_insert(info.tick);
             rec.first_tick = rec.first_tick.min(info.tick);
             if item.is_some() {
                 rec.on_list = true;
+                if rec.item.is_none() {
+                    rec.item = item;
+                }
             }
         }
     }

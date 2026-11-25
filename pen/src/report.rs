@@ -18,11 +18,12 @@ pub fn settings_text(w: &World, days: i64) -> String {
     let mut s = String::new();
     s.push_str(&format!("seed {}\ndays {}\ntable {}\n", w.seed, days, w.tables.name));
     s.push_str(&format!("hurt_share {} (tune)\ncuriosity {} (tune)\n", w.settings.hurt_share, w.settings.curiosity));
+    s.push_str(&format!("watch_trust {} (tune)\ncreatures {}\n", w.settings.watch_trust, w.settings.creatures));
     s.push_str("pen 48x48 cells of 1 m, pond 60 cells, tick = 1 minute, 1440 ticks a day, light 06:00-18:00\n");
     s.push_str("sense range 12 m day, 3 m night, 8 things, speed 3 cells a tick, picture 400 entries\n");
     s.push_str("energy full 6000 kJ start 3000, water full 1.5 L start 1.0, water loss 0.00035 L/tick, heal 0.1/day\n");
     s.push_str("costs per tick: rest 0.85, move 2.55*(1+held/body), meeting act 1.7 kJ\n");
-    s.push_str("needs weights 1,1,2,0.6; comfort 70% for energy and water\n");
+    s.push_str("needs weights 1,1,2,0.6,0.5 (energy, water, damage, tired, alone); comfort 70% for energy and water\n");
     s.push_str("materials:\n");
     for m in &w.tables.mats {
         s.push_str(&format!("  {} hardness {} energy {} harm {} smell {} colour {}\n", m.name, m.hardness, m.energy, m.harm, m.smell, m.colour));
@@ -169,8 +170,8 @@ pub fn kinds_of(w: &World) -> Kinds {
     k
 }
 
-pub fn found_items(w: &World) -> [bool; 8] {
-    let mut seen = [false; 8];
+pub fn found_items(w: &World) -> [bool; 10] {
+    let mut seen = [false; 10];
     for f in w.diary.firsts.iter() {
         if let Some(i) = f.item {
             seen[i] = true;
@@ -300,8 +301,8 @@ pub fn summary_text(w: &World, days: i64, elapsed_s: f64, other: Option<&World>,
         s.push_str(&format!("    {}: {} [{}]\n", t.name, t.text, verdict(t.pass)));
     }
     // 7 firsts
-    let mut seen = [false; 8];
-    let mut when: Vec<String> = vec![String::new(); 8];
+    let mut seen = [false; 10];
+    let mut when: Vec<String> = vec![String::new(); 10];
     for f in w.diary.firsts.iter() {
         if let Some(i) = f.item {
             if !seen[i] {
@@ -311,9 +312,9 @@ pub fn summary_text(w: &World, days: i64, elapsed_s: f64, other: Option<&World>,
         }
     }
     s.push_str("7 firsts expected in the diary (this seed):\n");
-    for i in 0..8 {
-        if i == 7 {
-            s.push_str(&format!("    {}: not detected by the program (a sequence of acts)\n", ITEMS[i]));
+    for i in 0..ITEMS.len() {
+        if crate::diary::undetected(i) {
+            s.push_str(&format!("    {}: not detected by the program (a sequence of acts, or not a meeting act)\n", ITEMS[i]));
         } else {
             s.push_str(&format!("    {}: {}{}\n", ITEMS[i], if seen[i] { "yes, " } else { "no" }, when[i]));
         }
@@ -393,7 +394,114 @@ pub fn summary_text(w: &World, days: i64, elapsed_s: f64, other: Option<&World>,
         let parts: Vec<String> = dm.iter().map(|(k, v)| format!("{} {:.4}", k, v)).collect();
         s.push_str(&format!("12 damage by source, all creatures, whole run: {}\n", if parts.is_empty() { "none".to_string() } else { parts.join("; ") }));
     }
+    // step 2 lines 13 to 15
+    s.push_str("13 habits that are not plain eating, per kind: holders alive at the end; days (from 1) on which the first, second and third holder took it up\n");
+    let rows = kind_rows(w);
+    if rows.is_empty() {
+        s.push_str("    none\n");
+    }
+    for r in rows.iter() {
+        let d = |i: usize| r.ticks.get(i).map_or("-".to_string(), |t| (t / DAY + 1).to_string());
+        s.push_str(&format!("    {}{}: holders {}, first {}, second {}, third {}\n", r.text, r.item.map_or(String::new(), |i| format!(" [{}]", ITEMS[i])), r.alive, d(0), d(1), d(2)));
+    }
+    {
+        let cs = caps_stats(w);
+        let per: Vec<String> = cs.iter().enumerate().map(|(i, (t, a))| format!("c{} {} ({} after its first)", i + 1, t, a)).collect();
+        s.push_str(&format!("14 caps taken in, per creature: {}\n", per.join("; ")));
+        s.push_str(&format!("15 deaths in the first 5 days: {} of {}\n", early_deaths(w), n));
+    }
     s.push_str(&format!("picture sizes: {}\n", w.creatures.iter().map(|c| c.pic.map.len().to_string()).collect::<Vec<_>>().join(" ")));
     let _ = classify;
+    s
+}
+
+// ---------- step 2: habits that spread, caps, early deaths ----------
+
+pub struct KindRow {
+    pub text: String,
+    pub item: Option<usize>,
+    /// holders still alive at the end
+    pub alive: usize,
+    /// ticks at which each creature that ever took the habit up did so, in order
+    pub ticks: Vec<i64>,
+}
+
+/// Kinds of habit that are not plain eating, with their holders.
+pub fn kind_rows(w: &World) -> Vec<KindRow> {
+    let mut v = vec![];
+    for (kind, r) in w.diary.kinds.iter() {
+        if kind.act == act::TAKEIN {
+            continue;
+        }
+        let mut ticks: Vec<i64> = r.creatures.values().cloned().collect();
+        ticks.sort();
+        let alive = r.creatures.keys().filter(|&&c| w.creatures[c as usize].alive).count();
+        v.push(KindRow { text: r.text.clone(), item: r.item, alive, ticks });
+    }
+    v
+}
+
+/// Habits grouped for counting across seeds: a kind on the lead's list is named by its list item (kinds of the
+/// same item are one group, a creature counted once at its earliest day); any other kind is named by its text.
+pub fn habit_groups(w: &World) -> BTreeMap<String, BTreeMap<u8, i64>> {
+    let mut m: BTreeMap<String, BTreeMap<u8, i64>> = BTreeMap::new();
+    for (kind, r) in w.diary.kinds.iter() {
+        if kind.act == act::TAKEIN {
+            continue;
+        }
+        let name = match r.item {
+            Some(i) => ITEMS[i].to_string(),
+            None => r.text.clone(),
+        };
+        let g = m.entry(name).or_default();
+        for (&c, &t) in r.creatures.iter() {
+            let e = g.entry(c).or_insert(t);
+            if t < *e {
+                *e = t;
+            }
+        }
+    }
+    m
+}
+
+/// (caps taken in, caps taken in after the first) per creature
+pub fn caps_stats(w: &World) -> Vec<(usize, usize)> {
+    let mut v = vec![(0usize, 0usize); w.creatures.len()];
+    for a in w.acts.iter() {
+        if a.act == act::TAKEIN && a.took == "cap" {
+            v[a.ci as usize].0 += 1;
+        }
+    }
+    for e in v.iter_mut() {
+        e.1 = e.0.saturating_sub(1);
+    }
+    v
+}
+
+pub fn early_deaths(w: &World) -> usize {
+    w.creatures.iter().filter(|c| matches!(c.death, Some((t, cause)) if t < 5 * DAY && cause != "removed")).count()
+}
+
+/// Kinds of habit per creature alive at the end: (all kinds, kinds other than plain eating)
+pub fn kinds_per_creature(w: &World) -> (f64, f64) {
+    let alive = w.creatures.iter().filter(|c| c.alive).count().max(1) as f64;
+    let (mut all, mut notplain) = (0.0, 0.0);
+    for (kind, r) in w.diary.kinds.iter() {
+        let h = r.creatures.keys().filter(|&&c| w.creatures[c as usize].alive).count() as f64;
+        all += h;
+        if kind.act != act::TAKEIN {
+            notplain += h;
+        }
+    }
+    (all / alive, notplain / alive)
+}
+
+/// For diary.txt: per kind of habit, the holders with the day each took it up.
+pub fn holders_text(w: &World) -> String {
+    let mut s = String::from("habit holders, per kind of habit (creature: day it took the habit up):\n");
+    for (_, r) in w.diary.kinds.iter() {
+        let hs: Vec<String> = r.creatures.iter().map(|(c, t)| format!("creature {}: day {}", c + 1, t / DAY + 1)).collect();
+        s.push_str(&format!("  {}: {}\n", r.text, hs.join("; ")));
+    }
     s
 }

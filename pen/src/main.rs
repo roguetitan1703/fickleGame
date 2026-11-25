@@ -1,4 +1,4 @@
-//! fickle-pen: one small pen, step 1. Commands: run, trace, twice, meetings.
+//! fickle-pen: one small pen, step 2. Commands: run, trace, twice, batch, remove, meetings.
 
 mod body;
 mod diary;
@@ -23,11 +23,13 @@ struct Args {
     day: i64,
     from: i64,
     to: i64,
+    at: i64,
+    kind: String,
     settings: Settings,
 }
 
 fn parse(args: &[String]) -> Args {
-    let mut a = Args { seed: 1, days: 10, table_b: false, out: "pen/out".into(), seeds: (1, 1), creature: 1, day: 1, from: 0, to: 1440, settings: Settings::default() };
+    let mut a = Args { seed: 1, days: 10, table_b: false, out: "pen/out".into(), seeds: (1, 1), creature: 1, day: 1, from: 0, to: 1440, at: 20, kind: "rarest".into(), settings: Settings::default() };
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).cloned().unwrap_or_default();
@@ -48,6 +50,10 @@ fn parse(args: &[String]) -> Args {
             "--curiosity" => a.settings.curiosity = v.parse().unwrap(),
             "--bushes" => a.settings.bushes = v.parse().unwrap(),
             "--effort" => a.settings.effort = v.parse().unwrap(),
+            "--watch-trust" => a.settings.watch_trust = v.parse().unwrap(),
+            "--creatures" => a.settings.creatures = v.parse().unwrap(),
+            "--at" => a.at = v.parse().unwrap(),
+            "--kind" => a.kind = v,
             _ => {
                 eprintln!("unknown flag {}", args[i]);
                 std::process::exit(2);
@@ -93,7 +99,7 @@ fn main() {
             std::fs::create_dir_all(&a.out).expect("out dir");
             let summary = report::summary_text(&w, a.days, el, other.as_ref(), &tests);
             write(&format!("{}/summary.txt", a.out), &summary);
-            write(&format!("{}/diary.txt", a.out), &(w.diary.lines.join("\n") + "\n"));
+            write(&format!("{}/diary.txt", a.out), &(w.diary.lines.join("\n") + "\n" + &report::holders_text(&w)));
             write(&format!("{}/budget.txt", a.out), &report::budget_text(&w, a.days));
             write(&format!("{}/settings.txt", a.out), &report::settings_text(&w, a.days));
             println!("{}", summary);
@@ -119,11 +125,26 @@ fn main() {
             let mut lines = String::new();
             let mut alive_tot = 0usize;
             let mut all_tot = 0usize;
-            let mut item_seeds = [0usize; 8];
+            let n_items = diary::ITEMS.len();
+            let mut item_seeds = vec![0usize; n_items];
             let mut surprise_seeds: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+            // step 2 totals
+            struct Agg {
+                seeds: usize,
+                holders: usize,
+                spans: Vec<i64>,
+            }
+            let mut groups: std::collections::BTreeMap<String, Agg> = std::collections::BTreeMap::new();
+            let (mut caps_ever, mut caps_sum, mut caps_ok, mut caps_creatures, mut caps_seeds_ok) = (0usize, 0usize, 0usize, 0usize, 0usize);
+            let (mut early_tot, mut early_creatures) = (0usize, 0usize);
+            let (mut kpc_all, mut kpc_np, mut nseeds, mut wall) = (0.0f64, 0.0f64, 0usize, 0.0f64);
+            let mut early_list: Vec<String> = vec![];
+            let mut cost_sum = 0.0;
             for seed in a.seeds.0..=a.seeds.1 {
                 let sa = Args { seed, ..parse(&rest) };
-                let (w, _) = simulate(&sa, sa.table_b, None);
+                let (w, el) = simulate(&sa, sa.table_b, None);
+                nseeds += 1;
+                wall += el;
                 let alive = w.creatures.iter().filter(|c| c.death.is_none()).count();
                 alive_tot += alive;
                 all_tot += w.creatures.len();
@@ -135,11 +156,12 @@ fn main() {
                 }
                 let deaths: Vec<String> = causes.iter().map(|(k, v)| format!("{} {}", k, v)).collect();
                 let e1 = report::mean_day_cost(&w, sa.days);
+                cost_sum += e1;
                 let (_, _, ratio) = report::learn_figures(&w, sa.days);
                 let ks = report::kinds_of(&w);
                 let found = report::found_items(&w);
                 let mut names = vec![];
-                for i in 0..8 {
+                for i in 0..n_items {
                     if found[i] {
                         item_seeds[i] += 1;
                         names.push(format!("{}", i + 1));
@@ -148,8 +170,38 @@ fn main() {
                 for (t, _, _) in ks.surprise.iter() {
                     *surprise_seeds.entry(t.clone()).or_default() += 1;
                 }
+                // lines 13 to 15
+                for (name, g) in report::habit_groups(&w) {
+                    let mut ticks: Vec<i64> = g.values().cloned().collect();
+                    ticks.sort();
+                    let h = g.keys().filter(|&&c| w.creatures[c as usize].alive).count();
+                    let e = groups.entry(name).or_insert(Agg { seeds: 0, holders: 0, spans: vec![] });
+                    e.seeds += 1;
+                    e.holders += h;
+                    if ticks.len() >= 3 {
+                        e.spans.push(ticks[2] / DAY - ticks[0] / DAY);
+                    }
+                }
+                let cs = report::caps_stats(&w);
+                let n = w.creatures.len();
+                let ever = cs.iter().filter(|c| c.0 > 0).count();
+                let ok = cs.iter().filter(|c| c.1 <= 2).count();
+                caps_ever += ever;
+                caps_sum += cs.iter().map(|c| c.0).sum::<usize>();
+                caps_ok += ok;
+                caps_creatures += n;
+                if ok * 6 >= 5 * n {
+                    caps_seeds_ok += 1;
+                }
+                let early = report::early_deaths(&w);
+                early_tot += early;
+                early_creatures += n;
+                early_list.push(format!("{}", early));
+                let (ka, kn) = report::kinds_per_creature(&w);
+                kpc_all += ka;
+                kpc_np += kn;
                 lines.push_str(&format!(
-                    "seed {}: alive {} of {}, deaths [{}], exp1 mean day cost {:.1} kJ, exp3 ratio {:.3}, kinds of habit {}, surprise score {}, expected-list items found [{}]\n",
+                    "seed {}: alive {} of {}, deaths [{}], exp1 mean day cost {:.1} kJ, exp3 ratio {:.3}, kinds of habit {}, surprise score {}, expected-list items found [{}], caps {} (creatures with any {}), deaths in first 5 days {}, kinds per creature {:.2} (not plain eating {:.2}), wall {:.1} s\n",
                     seed,
                     alive,
                     w.creatures.len(),
@@ -158,14 +210,22 @@ fn main() {
                     ratio,
                     ks.total,
                     ks.surprise.len(),
-                    names.join(" ")
+                    names.join(" "),
+                    cs.iter().map(|c| c.0).sum::<usize>(),
+                    ever,
+                    early,
+                    ka,
+                    kn,
+                    el
                 ));
                 eprintln!("seed {} done", seed);
             }
             lines.push_str(&format!("totals: creatures alive {} of {}\n", alive_tot, all_tot));
+            lines.push_str(&format!("settings: watch_trust {} creatures {} days {} seeds {}..{}\n", a.settings.watch_trust, a.settings.creatures, a.days, a.seeds.0, a.seeds.1));
+            lines.push_str(&format!("1 mean day cost over seeds {:.1} kJ; wall time per seed {:.2} s\n", cost_sum / nseeds.max(1) as f64, wall / nseeds.max(1) as f64));
             lines.push_str("expected-list item, seeds where found:\n");
-            for i in 0..8 {
-                if i == 7 {
+            for i in 0..n_items {
+                if diary::undetected(i) {
                     lines.push_str(&format!("    {} {}: not detected by the program\n", i + 1, diary::ITEMS[i]));
                 } else {
                     lines.push_str(&format!("    {} {}: {}\n", i + 1, diary::ITEMS[i], item_seeds[i]));
@@ -177,8 +237,99 @@ fn main() {
             for (t, n) in sv {
                 lines.push_str(&format!("    {}: {}\n", t, n));
             }
+            lines.push_str("13 habits that are not plain eating, over seeds (holders alive at the end, summed; median days from first to third holder over the seeds with 3 or more holders):\n");
+            let mut gv: Vec<(String, Agg)> = groups.into_iter().collect();
+            gv.sort_by(|x, y| y.1.holders.cmp(&x.1.holders).then(x.0.cmp(&y.0)));
+            let mut shown = 0;
+            for (name, g) in gv.iter() {
+                let listed = diary::ITEMS.contains(&name.as_str());
+                if shown >= 20 && !listed {
+                    continue;
+                }
+                shown += 1;
+                let mut sp = g.spans.clone();
+                sp.sort();
+                let med = if sp.is_empty() {
+                    "none".to_string()
+                } else if sp.len() % 2 == 1 {
+                    format!("{}", sp[sp.len() / 2])
+                } else {
+                    format!("{:.1}", (sp[sp.len() / 2 - 1] + sp[sp.len() / 2]) as f64 / 2.0)
+                };
+                lines.push_str(&format!("    {}: seeds {}, holders {}, seeds with 3+ holders {}, median days first to third {}\n", name, g.seeds, g.holders, sp.len(), med));
+            }
+            if gv.len() > shown {
+                lines.push_str(&format!("    ({} further kinds not shown)\n", gv.len() - shown));
+            }
+            lines.push_str(&format!(
+                "14 caps: creatures that ever took one {} of {}; caps taken in {}; creatures with at most 2 caps after their first {} of {}; seeds where at least 5 of 6 creatures (scaled) did {} of {}\n",
+                caps_ever, caps_creatures, caps_sum, caps_ok, caps_creatures, caps_seeds_ok, nseeds
+            ));
+            lines.push_str(&format!("15 deaths in the first 5 days: {} of {} creatures; per seed [{}]\n", early_tot, early_creatures, early_list.join(" ")));
+            lines.push_str(&format!("kinds of habit per creature (alive at end, mean over seeds): {:.3}; not plain eating {:.3}\n", kpc_all / nseeds.max(1) as f64, kpc_np / nseeds.max(1) as f64));
             write(&format!("{}/batch.txt", a.out), &lines);
             println!("{}", lines);
+        }
+        "remove" => {
+            let a = parse(&rest);
+            let mut w = World::new(a.seed, a.table_b, a.settings);
+            for _ in 0..(a.at * DAY) {
+                w.tick();
+            }
+            // kinds of habit that are not plain eating, with at least one holder alive now
+            let mut pick: Option<(diary::Kind, Vec<u8>)> = None;
+            for (kind, r) in w.diary.kinds.iter() {
+                if kind.act == mind::act::TAKEIN {
+                    continue;
+                }
+                let hs: Vec<u8> = r.creatures.keys().cloned().filter(|&c| w.creatures[c as usize].alive).collect();
+                if hs.is_empty() {
+                    continue;
+                }
+                if pick.as_ref().map_or(true, |p| hs.len() < p.1.len()) {
+                    pick = Some((*kind, hs));
+                }
+            }
+            let (kind, holders) = match pick {
+                Some(p) => p,
+                None => {
+                    println!("seed {}: no kind of habit with a holder at day {}", a.seed, a.at);
+                    return;
+                }
+            };
+            let text = w.diary.kinds[&kind].text.clone();
+            let victims: Vec<usize> = if a.kind == "none" {
+                (0..w.creatures.len()).filter(|&c| w.creatures[c].alive && !holders.contains(&(c as u8))).take(holders.len()).collect()
+            } else {
+                holders.iter().map(|&c| c as usize).collect()
+            };
+            for &v in &victims {
+                w.die(v, "removed");
+            }
+            let t_remove = w.tick;
+            for _ in 0..((a.days - a.at) * DAY) {
+                w.tick();
+            }
+            w.finish();
+            let r = &w.diary.kinds[&kind];
+            let alive_h = r.creatures.keys().filter(|&&c| w.creatures[c as usize].alive).count();
+            let mut later: Vec<i64> = r.creatures.values().cloned().filter(|&t| t > t_remove).collect();
+            later.sort();
+            println!(
+                "seed {} kind [{}] had {} holders at day {}; removed {} ({}) {:?}; at day {}: holders alive {}, took it up after removal {}, first of those day {}; back {}",
+                a.seed,
+                text,
+                holders.len(),
+                a.at,
+                victims.len(),
+                if a.kind == "none" { "non-holders" } else { "holders" },
+                victims.iter().map(|v| v + 1).collect::<Vec<_>>(),
+                a.days,
+                alive_h,
+                later.len(),
+                later.first().map_or("none".to_string(), |t| (t / DAY + 1).to_string()),
+                if alive_h > 0 { "yes" } else { "no" }
+            );
         }
         "meetings" => {
             for t in meet::fixed_tests() {
