@@ -560,6 +560,26 @@ pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose:
         for _ in 0..proofs::YEAR {
             rh += proofs::living(&w) as u64;
             w.step();
+            if std::env::var("KMEM").is_ok() && (w.tick % 50 == 0 || w.tick > 1000) {
+                let live = w.things.iter().filter(|t| !t.gone && t.life.is_some()).count();
+                let dead = w.things.iter().filter(|t| !t.gone && t.life.is_none()).count();
+                let gone = w.things.iter().filter(|t| t.gone).count();
+                let parts: usize = w.things.iter().filter(|t| !t.gone).map(|t| t.parts.len()).sum();
+                let comp: usize = w.things.iter().filter(|t| !t.gone).flat_map(|t| t.parts.iter()).map(|p| p.comp.len()).sum();
+                let ins: usize = w.things.iter().filter(|t| !t.gone).map(|t| t.inside.len()).sum();
+                let pic: usize = w.things.iter().filter_map(|t| t.life.as_ref()).map(|l| l.pic.entries.len()).sum();
+                let grid: usize = w.grid.iter().map(|g| g.len()).sum();
+                eprintln!("KMEM sizes thing {} life {} part {} rss {}", std::mem::size_of::<world::Thing>(), std::mem::size_of::<world::Life>(), std::mem::size_of::<world::Part>(), std::fs::read_to_string("/proc/self/status").unwrap_or_default().lines().find(|l| l.starts_with("VmRSS")).unwrap_or("").to_string());
+                {
+                    use std::mem::size_of;
+                    let mut by = [0usize; 8];
+                    for t in &w.things { by[0] += t.parts.capacity() * size_of::<world::Part>() + t.parts.iter().map(|p| p.comp.capacity() * 16).sum::<usize>(); if let Some(l) = &t.life { by[1] += l.pic.entries.capacity() * size_of::<mind::Entry>() + l.pic.hashes.capacity() * 8; by[2] += l.seen.capacity() * size_of::<world::Seen>(); by[3] += l.pr.parts.capacity() * size_of::<world::PartProps>(); by[4] += l.others.rows.capacity() * 32 + l.places.rows.capacity() * 40; by[5] += (l.meet_fell.capacity() + l.takes_by_smell.capacity() + l.harsh_meals.capacity() + l.recent_meets.capacity() + l.young.capacity()) * 16 + l.pool.capacity() * 8; } }
+                    for r in w.recipes.iter().flatten() { by[6] += r.0.genes.capacity() * 64 + r.1.parts.capacity() * size_of::<recipe::PartPlan>() + r.1.sketches.capacity() * size_of::<recipe::Sketch>(); }
+                    by[7] = w.hooks.meetings.capacity() * 64 + w.hooks.dead.capacity() * 128 + w.hooks.parents.len() * 24 + w.hooks.gen_len.capacity() * 8 + w.grid.iter().map(|g| g.capacity() * 4).sum::<usize>();
+                    eprintln!("KMEM bytes parts {} pic {} seen {} props {} others/places {} stats {} recipes {} hooks/grid {}", by[0], by[1], by[2], by[3], by[4], by[5], by[6], by[7]);
+                }
+                eprintln!("KMEM tick {} things {} live {} dead {} gone {} parts {} comp {} inside {} pic {} grid {} recipes {} index {}", w.tick, w.things.len(), live, dead, gone, parts, comp, ins, pic, grid, w.recipes.len(), w.index.len());
+            }
             if t0.elapsed().as_secs() > limit {
                 stopped = true;
                 break;

@@ -164,6 +164,7 @@ impl World {
         }
         seen.sort_by(|a, b| b.sal.partial_cmp(&a.sal).unwrap().then(a.dist.partial_cmp(&b.dist).unwrap()));
         seen.truncate(8);
+        seen.shrink_to_fit(); // the candidate list can hold every record nearby; keep only the 8
         // SPEC GAP 43: there is no act for moving when nothing is sensed (no wandering); a creature
         // that sees nothing can only go to a remembered place.
         // cells: own cell, and the nearest pond cell in sight (SPEC GAP 25)
