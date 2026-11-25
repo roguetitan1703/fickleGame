@@ -44,12 +44,23 @@ pub const CR_BASE: u32 = 1_000_000_000;
 /// The alone gap rises by 1 in this many ticks while no creature is within sense range (12 hours).
 pub const ALONE_RISE_TICKS: f64 = 720.0;
 pub const COMFORT: f64 = 0.7;
-pub const MAX_ENTRIES: usize = 400;
+// Lead, 27 Nov: 400 was never worked out. A creature meets about 2,800 entries' worth in 30 days (measured with
+// an unlimited memory); 1,200 holds about four tenths of that.
+pub const MAX_ENTRIES: usize = 1200;
 
 pub fn disc(g: &[f64; 5]) -> f64 {
     let mut d = 0.0;
     for i in 0..NN {
-        d += WEIGHTS[i] * g[i] * g[i];
+        if i == 2 {
+            // Lead, 27 Nov: a wound hurts by its size, not by the square of the total. With the square, a first
+            // wound cost a healthy creature almost nothing, so it ate poison as food with a small price
+            // (six or seven caps each in 30 days, in every version). Weight 0.5 per unit of damage, worked by
+            // hand: one bare strike (0.01) must cost no more than curiosity pays (0.005) or nothing is ever
+            // tried with a bare limb; a cap (0.30) then costs 0.15, ten times what a meal eases.
+            d += 0.5 * g[i];
+        } else {
+            d += WEIGHTS[i] * g[i] * g[i];
+        }
     }
     d
 }
@@ -210,6 +221,28 @@ impl Picture {
         // SPEC GAP 1: the step 2 text says watching does not raise `tried`, but an entry that was only seen is
         // never read by this lookup (it needs tried >= 1), so watching could change nothing. `eff` counts a
         // watched entry like a tried one here; `fine_tried` (curiosity) still counts only own tries.
+        // Lead, 27 Nov: grains are mixed by how much evidence each holds, from the finest down. An entry with n
+        // tries takes n / (n + 2) of the say that is left (a thing only watched counts as half a try); the
+        // coarser grains share the rest, and what nobody knows counts as nothing. The old rule ignored an exact
+        // entry until it had 3 tries, so "eating is good" overrode a poisoning until the third poisoning.
+        {
+            let (mut own, mut ev) = ([0.0; 5], [0.0; 5]);
+            let mut left = 1.0;
+            for e in es.iter().flatten() {
+                let n = e.tried as f64 + 0.5 * e.seen as f64;
+                if n <= 0.0 {
+                    continue;
+                }
+                let wgt = left * n / (n + 2.0);
+                for k in 0..NN {
+                    own[k] += wgt * e.own[k];
+                    ev[k] += wgt * e.eventual[k];
+                }
+                left -= wgt;
+            }
+            return Look { own, eventual: ev, fine_tried };
+        }
+        #[allow(unreachable_code)]
         let eff = |e: &Entry| e.tried.max(e.seen);
         let mut first3 = None;
         for (i, e) in es.iter().enumerate() {
@@ -269,7 +302,10 @@ impl Picture {
             let mut best = f64::INFINITY;
             for (k, e) in self.map.iter() {
                 let since = (day - e.last_day).max(0) as f64;
-                let v = (1.0 + e.tried as f64) / (1.0 + since);
+                // Lead, 27 Nov: what mattered is kept longer. A poisoning met once was the first thing forgotten
+                // (rare and old), so it was eaten again. An entry's usual change in D now counts like tries:
+                // 0.02 of D is worth one try.
+                let v = (1.0 + e.tried as f64 + 50.0 * e.dd.abs()) / (1.0 + since);
                 if v < best {
                     best = v;
                     victim = Some(*k);
