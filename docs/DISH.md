@@ -286,3 +286,12 @@ records and bodies. A record with n = 1 runs exactly as before (same numbers).
 
 Two book leaks found with n large and fixed: a living held thing joined into a dead target, and a
 dead part split off a record with count 1 instead of the record's count.
+
+State on 25 Nov 2026 (section 14 dishes, out/dish5): light-feeder dishes 36: 12 alive at year 5,
+9 passed 50,000 records, 3 stopped at 40 minutes (17, 21, 29), 8 within a factor of three over
+years 2-5, crowding above 0.2 in 2. Ground-feeder dishes 61: 50 dead within two years, 5 alive at
+year 5; of the 16 vent-fed, 1 alive (world 30, one record at a vent). Cover check (world 4):
+year 1 bodies 9.51 M at 1.0 against 2.98 M at 0.25; the 0.25 run stopped at year 1.6 after 3 h
+(movers multiply records). Cost: 5 microseconds per record per hour for light-feeders without
+nerves (world 29, 43,000 records), 100-200 with movers. Summaries: out/dish5/summary-lf.txt,
+summary-ground.txt.
