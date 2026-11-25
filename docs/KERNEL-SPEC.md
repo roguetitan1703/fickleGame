@@ -614,3 +614,30 @@ What I expect of the four, stated before the run:
   began as one body passes 1,000 bodies in at least two worlds.
 - Cover check (world 4): bodies at year 3 agree within a factor of 1.5.
 - Cost stays under 10 microseconds per record per hour where no mover is present.
+
+## 16. Where the dish stopped (26 Nov 2026)
+
+Section 15 was built (branch `dish`, commit 2136d04; results in `out/dish6/`) and tried on four
+worlds. Two of nine expectations passed. Work on the dish is paused here at the owner's
+request (cost), with no further round ordered.
+
+Holds: books balance and bodies are conserved through every rule; life starts from the
+rule-made ancestor in 97 of 100 worlds (36 light-feeders); the result no longer depends on
+`cover` (bodies at year 3 agree within 1.08 between 0.25 and 0.0625); one world (4) holds
+within a factor of 1.14 over years 3 to 5.
+
+Fails, with the lead's reading:
+- **15.5 floods the dish.** A full laying has tens of thousands of young, so every laying adds
+  one single-body record with a new recipe, which can never join another. Worlds 29 and 58
+  passed 50,000 records inside a year. The singles survive (95% at 30 days) but none multiplied
+  past 333 bodies. The error chance must be per laying, not per young body, and a single
+  must be able to grow or die fast.
+- **Crowding never bites** (0.0001 to 0.10). The equal start of 5 million bodies is a tenth of
+  a record per cell in worlds with cheap bodies, and populations fall or stall before filling.
+  No dish has yet reached the state the light rule was written for.
+- **Records still outrun bodies** when hunger thins while young keep being laid (world 14:
+  12,893 records for 0.2 million bodies).
+
+Next step, not yet done: the lead takes one world (4 or 14) apart hour by hour, by hand, before
+writing any further rule. Five rounds of rules written from summaries have each failed on
+something a close look at one world would have shown.
