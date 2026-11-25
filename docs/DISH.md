@@ -314,3 +314,10 @@ and no copying errors the run repeats section 14's exactly.
 | 89 | The changed single | One of the laying's m bodies; the copy is redrawn until it holds an error (at most 100 tries); chance per young = 1 - (1 - err_rate)^(draws in one copy). Crossing with a mate stays per young record as in 14.3. |
 | 90 | throw | 1 m, the mean distance along one axis of the present landing (uniform within 2 m); counts over an edge rounded by chance; the dish's edge keeps its share; records staying land as before but inside the cell; records thrown over an edge land anywhere in that cell. |
 | 91 | The list of cells | Distinct cells drawn from the world's hash, any cell; bodies shared evenly, each cell's cut into records of N. |
+
+State on 25 Nov 2026 (section 15 dishes, out/dish6): world 4 steady (5.0 to 8.3 M bodies, 1,222
+records at year 5, starving 62% of deaths); world 14 alive when stopped at year 2.1 (0.2 M bodies,
+12,893 records); worlds 29 and 58 passed 50,000 records at hours 852 and 635: a full record's
+laying has m in the tens of thousands, so min(1, m x rate) = 1 and every laying adds one
+single-body record with a new recipe, which joins nothing (world 58 at hour 500: 13,851 recipes
+for 26,326 living records). Cover check (world 4, year 3): 7.30 M at 0.25, 6.78 M at 0.0625.
