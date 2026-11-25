@@ -251,3 +251,38 @@ New and revised gaps (marked in the code):
 
 State: the seed search by item 22 found both ways of life in none of world codes 1 to 30 (a
 light-feeder in 3, 5, 10; a mover in 2). The proofs could not run. See the worker's report.
+
+## Sections 12 to 14 (third to fifth builds), 24-25 Nov 2026
+
+Section 14: one record stands for a count n of identical bodies. Field exchanges, heat, light,
+water and death matter are multiplied by n; crowding sums catcher area x n; a seed laid by hand
+and a young record hold the recipe's full count N = max(1, round(cover x 100 m2 / footprint));
+breeding keeps bodies (parents + born - dead, checked exactly); meetings pair p = min(n_a, n_b)
+bodies and split off the rest; a record dies whole; the loud stop counts records; reports give
+records and bodies. A record with n = 1 runs exactly as before (same numbers).
+
+| # | What | What was done |
+|---|---|---|
+| 67 | Workable light-feeder | Alive after the trial, has made young, more than half its energy from light. |
+| 68 | Living dish for mover trials | The 4x4-cell block of the filled dish with most living light-feeders, cut out with field and things (air box at its share). |
+| 69 | Anchor bodies | "Thin part, half catcher" = 5x5 cm, 1 mm, catcher 1/2, lining 1/4, frame 1/4; "newborn" = 1 cm cube with equal tissue shares; light over a mid-season day; no wear. |
+| 70 | Pool energy of an element not in living matter | Its own energy h (it only passes through). |
+| 71 | Harshness reactions | Barriers rolled like any other reaction; the fastest one counts. |
+| 72 | Selective lining | Keep helpers count for every lined part; Run helpers draw their reactants; a compound drawn for take-up alone is limited to the pool's room. |
+| 73 | Build days for a compound bringing several living elements | Its cost shared per living atom. |
+| 74 | The ancestor | "Small round" = 1 cm cube; helper amount = a_half; default head: breed at half store, one young of the part's weight, not fed, alone; needs comfortable at 0.2, weight 1; learning 0.2, curiosity 0.01, no look-ahead, trust 0.5, no mate preference. |
+| 75 | Height | The root lies on the ground (its thickness up); other parts stand along their length; top = root thickness + longest chain of lengths. |
+| 76 | Soaking in from the ground | Share by mass of the cell's ground compounds. |
+| 77 | Search outcome not in the list | Alive with young but no source above half: "alive with young, mixed feeding". |
+| 78 | Footprint (14.2) | Summed top area (length x width) of the full-grown parts. |
+| 79 | Some bodies of a record breed | Costs taken from the shared state in proportion parents/n; the rest given back. |
+| 80 | Size of a failed young record | The parent recipe's full count (at most the bodies still to place). |
+| 81 | Feeding young records of another count | g per young body; the parent's bodies share the cost by the count ratio. |
+| 82 | Joining a held thing to a target | Only when both records hold the same count. |
+| 83 | Cost of a strike when p < n_a | The acting record pays in proportion p/n_a, as it gains. |
+| 84 | The split-off record | Not held, no young to feed; a case's contents split in proportion. |
+| 85 | Young root built with changed tissue shares | The parent pays the difference from what it paid at its own shares (an old leak that n made visible). |
+| 37 (completed) | Joining | Only dead things join, the held one as well as the target (a living held thing joined lost its life's matter). |
+
+Two book leaks found with n large and fixed: a living held thing joined into a dead target, and a
+dead part split off a record with count 1 instead of the record's count.
