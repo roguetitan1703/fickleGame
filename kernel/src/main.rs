@@ -386,6 +386,102 @@ fn main() {
             }
             println!("lone first ancestor, 48 hours: light paid {:.6} kJ under 13.1, {:.6} kJ by the old formula, ratio {:.8}", new_gain, old, new_gain / old);
         }
+        "bodies" => {
+            // facts about the lines found, one row per world (no long runs: the adult is worked out
+            // from the plan at full size; ages, breeding and feeding come from one 30-day sandbox life)
+            let from = arg(&args, "--from", 1u64);
+            let to = arg(&args, "--to", 100u64);
+            println!("world\tkind\tmass_kg\tlongest_m\theight_m\tcatcher_m2\tlining_m2\t{}\tv_ground\tv_liquid\tmover\tpicture_cap\tpicture_filled_day15\tyoung_per_brood\tyoung_kg\tbreed_level\tbirths_30d\tdays_between_births\tyoung_land_cells\trun_reaction\trun_reactants\tcell_mol\tused_mol_per_day\tadult_days_per_cell\tvented\tliquid", chem::TISSUE_NAMES.iter().map(|t| format!("share_{}", t)).collect::<Vec<_>>().join("\t"));
+            for code in from..=to {
+                let p1 = format!("{}/seeds/world-{}-lf.txt", sim::OUT, code);
+                let p2 = format!("{}/seeds/world-{}-ground.txt", sim::OUT, code);
+                let (kind, txt) = match std::fs::read_to_string(&p1) { Ok(t) => ("light-feeder", t), Err(_) => match std::fs::read_to_string(&p2) { Ok(t) => ("ground-feeder", t), Err(_) => continue } };
+                let r = sim::recipe_from_text(&txt);
+                let mut w = world::World::new_sized(code, s.clone(), 4);
+                let rid = w.add_recipe(r.clone());
+                let plan = w.recipes[rid].as_ref().unwrap().1.clone();
+                let dens = w.ch.living_bulk.density;
+                let parts: Vec<world::Part> = plan.parts.iter().map(|pp| {
+                    let m = pp.len * pp.wid * pp.thick * dens * (1.0 - pp.incl_share);
+                    let mut t = [0.0; chem::NT];
+                    for k in 0..chem::NT { t[k] = m * pp.tissue[k]; }
+                    world::Part { mark: pp.mark, parent: pp.parent, len: pp.len, wid: pp.wid, thick: pp.thick, edge: pp.edge, joint: pp.joint, tissue: t, comp: vec![], damage: 0.0, extra_e: 0.0 }
+                }).collect();
+                let pr = w.props(&parts, &plan);
+                let longest = parts.iter().map(|p| p.len.max(p.wid).max(p.thick)).fold(0.0, f64::max);
+                let lining: f64 = pr.parts.iter().map(|p| p.lining_area).sum();
+                let tk: f64 = parts.iter().map(|p| p.tissue_kg()).sum::<f64>().max(1e-30);
+                let shares: Vec<String> = (0..chem::NT).map(|k| format!("{:.3}", parts.iter().map(|p| p.tissue[k]).sum::<f64>() / tk)).collect();
+                // one 30-day sandbox life
+                let n = w.f.n;
+                let cell = (0..n * n).map(|c| (c + 5) % (n * n)).find(|&c| !w.f.pond[c]).unwrap_or(0);
+                let (x, y) = (((cell % n) as f64 + 0.5) * 10.0, ((cell / n) as f64 + 0.5) * 10.0);
+                let yk = r.head.brood.young_kg.max(1e-5);
+                let wat = w.ch.liquid.map(|l| s.water_cap * yk / w.ch.comp[l].kg_per_mol).unwrap_or(0.0);
+                let id = w.newborn(rid, x, y, yk, yk * seed::START_KJ_PER_KG, wat, 0, 0, 0);
+                w.books0 = w.books();
+                w.soft_stop = true;
+                let mut filled15 = 0usize;
+                let mut births: Vec<u64> = vec![];
+                let mut last_kids = 0;
+                let mut run_e = 0.0;
+                let mut hours_alive = 0.0;
+                for h in 0..30 * 24u64 {
+                    let j = match w.get(id) { Some(j) => j, None => break };
+                    let l = match &w.things[j].life { Some(l) => l, None => break };
+                    if h == 15 * 24 { filled15 = l.pic.entries.len(); }
+                    if l.kids > last_kids { births.push(h); last_kids = l.kids; }
+                    run_e = l.gained_food - l.gained_tissue;
+                    hours_alive = h as f64 + 1.0;
+                    w.step();
+                    if w.overflow { break; }
+                }
+                let between = if births.len() >= 2 { format!("{:.1}", (births[births.len() - 1] - births[0]) as f64 / 24.0 / (births.len() - 1) as f64) } else { "n/a".into() };
+                // ground-feeding: the run helper with the largest amount
+                let mut runs: Vec<(usize, f64)> = vec![];
+                for pp in &plan.parts { for &(k, t, a) in &pp.helpers { if k == recipe::H_RUN { runs.push((t, a)); } } }
+                runs.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+                let (rr, reac, cellmol, used, days, vented) = match runs.first() {
+                    Some(&(ri, _)) => {
+                        let re = &w.ch.reac[ri];
+                        let names: Vec<String> = re.left.iter().map(|&c| w.ch.comp_name(c)).collect();
+                        let big = world::World::new_sized(code, s.clone(), 64);
+                        let land = (0..64 * 64).find(|&i| !big.f.pond[i]).unwrap();
+                        let nc = w.ch.nc;
+                        let cm = re.left.iter().map(|&c| big.f.ground[land * nc + c] + big.f.air[c] / 4096.0).fold(f64::MAX, f64::min);
+                        let per_day = if hours_alive > 0.0 { run_e / (hours_alive / 24.0) / (re.q * s.run_keep).max(1e-12) } else { 0.0 };
+                        let vented = w.ch.vent.map(|v| v == ri || w.ch.reac[v].left.iter().any(|c| re.left.contains(c))).unwrap_or(false);
+                        (format!("{} (gives {:.0})", ri, re.q), names.join("+"), cm, per_day, if per_day > 0.0 { cm / per_day } else { f64::INFINITY }, vented)
+                    }
+                    None => ("none".into(), "-".into(), 0.0, 0.0, f64::INFINITY, false),
+                };
+                println!("{}\t{}\t{:.3e}\t{:.4}\t{:.4}\t{:.3e}\t{:.3e}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{:.3e}\t{:.2}\t{}\t{}\t0.0-0.28 (rule: +-2 m in x and y)\t{}\t{}\t{:.2}\t{:.4}\t{:.0}\t{}\t{}",
+                    code, kind, pr.mass, longest, pr.height, pr.catcher_area, lining, shares.join("\t"), pr.v_ground, pr.v_liquid, world::is_mover(&pr) as u8,
+                    pr.pic_cap, filled15, r.head.brood.number, r.head.brood.young_kg, r.head.brood.level, births.len(), between, rr, reac, cellmol, used, days, vented as u8, w.ch.liquid.is_some() as u8);
+            }
+        }
+        "cost10k" => {
+            // time per living thing per hour with about 10,000 of one line placed at once (24 hours)
+            let code = arg(&args, "--world", 21u64);
+            let p1 = format!("{}/seeds/world-{}-lf.txt", sim::OUT, code);
+            let p2 = format!("{}/seeds/world-{}-ground.txt", sim::OUT, code);
+            let r = sim::recipe_from_text(&std::fs::read_to_string(&p1).or_else(|_| std::fs::read_to_string(&p2)).unwrap());
+            let mut w = world::World::new(code, s.clone());
+            let rid = w.add_recipe(r);
+            let mut d = rng::Draw::new(code, 0, 0, rng::p::SEED * 31);
+            let size = w.size_m();
+            for _ in 0..10_000 {
+                let x = d.range(0.0, size - 0.01);
+                let y = d.range(0.0, size - 0.01);
+                sim::place_seed(&mut w, rid, x, y, 0);
+            }
+            w.books0 = w.books();
+            for _ in 0..24 { w.step(); }
+            let t0 = std::time::Instant::now();
+            let mut lh = 0u64;
+            for _ in 0..48 { lh += proofs::living(&w) as u64; w.step(); }
+            println!("world {}: {:.2} microseconds per living thing per hour ({} living at the end)", code, t0.elapsed().as_secs_f64() * 1e6 / lh.max(1) as f64, proofs::living(&w));
+        }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {
                 println!("| {} | {} | {} | {}..{} | {} | {} |", n, v, u, lo, hi, how, say);
