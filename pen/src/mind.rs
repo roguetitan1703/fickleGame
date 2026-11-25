@@ -530,6 +530,12 @@ pub fn gaps(w: &World, ci: usize) -> [f64; 4] {
     [ge, gw, c.damage.max(0.0).min(1.0), c.tired.max(0.0).min(1.0)]
 }
 
+/// Energy and water gaps not cut off at comfort: below zero when the store is above its comfortable level.
+pub fn raw_gaps(w: &World, ci: usize) -> [f64; 2] {
+    let c = &w.creatures[ci];
+    [(COMFORT - c.energy / ENERGY_FULL) / COMFORT, (COMFORT - c.water / WATER_FULL) / COMFORT]
+}
+
 pub fn largest(g: &[f64; 4]) -> f64 {
     let mut m = 0.0;
     for &v in g {
@@ -695,6 +701,7 @@ pub fn decide(w: &mut World, ci: usize) {
         opt: o,
         tick0: w.tick,
         gaps0: g,
+        raw0: raw_gaps(w, ci),
         d0,
         keys: cd.keys,
         bundle: cd.bundle,
@@ -757,12 +764,12 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
     let dur = (w.tick - pend.tick0).max(1) as f64;
     let rest_e = crate::world::REST_COST * dur / (COMFORT * crate::world::ENERGY_FULL);
     let rest_w = crate::world::WATER_LOSS * dur / (COMFORT * crate::world::WATER_FULL);
-    if g1[0] > 0.0 {
-        actual[0] -= rest_e.min(g1[0]);
-    }
-    if g1[1] > 0.0 {
-        actual[1] -= rest_w.min(g1[1]);
-    }
+    // Lead, 27 Nov: what is learned is the change in the store itself, not in the gap cut off at comfort.
+    // A creature that ate while full was learning that food does nothing, and a kick that brought fruit
+    // down while it was full taught it nothing.
+    let raw1 = raw_gaps(w, ci);
+    actual[0] = raw1[0] - pend.raw0[0] - rest_e;
+    actual[1] = raw1[1] - pend.raw0[1] - rest_w;
     // Lead, 26 Nov: the same for healing. A wound mends by itself; that is not the act's doing.
     actual[2] += (crate::world::HEAL * dur).min(pend.gaps0[2]);
     let _ = d1;

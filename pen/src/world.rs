@@ -91,6 +91,8 @@ pub struct Pending {
     pub opt: Opt,
     pub tick0: i64,
     pub gaps0: [f64; 4],
+    /// Energy and water gaps at the start of the act, not cut off at comfort (may be below zero).
+    pub raw0: [f64; 2],
     pub d0: f64,
     pub keys: [Key; 5],
     pub bundle: Option<Bundle>,
