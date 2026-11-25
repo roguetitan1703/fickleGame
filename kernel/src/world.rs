@@ -214,11 +214,15 @@ pub struct Thing {
     pub look_dirty: bool,
     pub joined: bool,
     pub made: u64,
+    /// 14.1: the number of identical bodies this record stands for
+    pub n: u64,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct YearStats {
     pub births: u64,
+    pub birth_records: u64,
+    pub death_bodies: [u64; 9],
     pub births_failed_full: u64,
     pub deaths: [u64; 9],
     pub acts: [u64; 11],
@@ -257,6 +261,8 @@ pub struct World {
     /// 13.4: in a search trial, passing 50,000 fails the candidate instead of stopping
     pub soft_stop: bool,
     pub overflow: bool,
+    /// 14.4: pairs meeting in the current meeting
+    pub pairs: u64,
 }
 
 /// Recording hooks for the meeting log and the proofs.
@@ -357,6 +363,40 @@ pub fn hue_class(c: &[f64; 3]) -> u8 {
 }
 
 impl World {
+    /// 14.4: move `m` of record j's bodies into a new identical record (same state); returns its
+    /// index. SPEC GAP 84: the new record is not held, has no young to feed, and a case's
+    /// contents are split between the two in proportion.
+    pub fn split_off(&mut self, j: usize, m: u64) -> usize {
+        let nj = self.things[j].n;
+
+        let m = m.min(nj.saturating_sub(1));
+        if m == 0 {
+            return j;
+        }
+        let mut t = self.things[j].clone();
+        t.n = m;
+        t.held_by = 0;
+        for c in t.inside.iter_mut() {
+            c.n = ((c.n as f64 * m as f64 / nj as f64).round() as u64).max(1);
+        }
+        let moved: Vec<u64> = t.inside.iter().map(|c| c.n).collect();
+        for (k, c) in self.things[j].inside.iter_mut().enumerate() {
+            c.n = c.n.saturating_sub(moved[k]).max(1);
+        }
+        if let Some(l) = t.life.as_mut() {
+            l.held = 0;
+            l.young.clear();
+            let rid = l.rid;
+            self.use_recipe(rid, 1);
+        }
+        self.things[j].n = nj - m;
+        let id = self.add_thing(t);
+        let k = self.index[&id];
+        let c = self.f.idx(self.things[k].x, self.things[k].y);
+        self.grid[c].push(k as u32);
+        k
+    }
+
     /// A copy for trials (hooks are not copied).
     pub fn copy(&self) -> World {
         World {
@@ -387,6 +427,7 @@ impl World {
             light_s: self.light_s.clone(),
             soft_stop: self.soft_stop,
             overflow: self.overflow,
+            pairs: 1,
         }
     }
 
@@ -425,6 +466,7 @@ impl World {
             light_s: vec![0.0; n * n],
             soft_stop: false,
             overflow: false,
+            pairs: 1,
         };
         // two vent cells on ground (11.1 item 4)
         if w.ch.vent.is_some() {
@@ -502,7 +544,7 @@ impl World {
     }
 
     pub fn new_dead(x: f64, y: f64, parts: Vec<Part>) -> Thing {
-        Thing { id: 0, x, y, vx: 0.0, vy: 0.0, parts, inside: vec![], life: None, held_by: 0, gone: false, signal: (0, 0, 0), look: Look::default(), look_dirty: true, joined: false, made: 0 }
+        Thing { id: 0, x, y, vx: 0.0, vy: 0.0, parts, inside: vec![], life: None, held_by: 0, gone: false, signal: (0, 0, 0), look: Look::default(), look_dirty: true, joined: false, made: 0, n: 1 }
     }
 
     /// A lump of matter as a one-part dead thing, cube-ish.
@@ -868,7 +910,7 @@ impl World {
                 en.sketch = true;
             }
         }
-        let t = Thing { id: 0, x, y, vx: 0.0, vy: 0.0, parts, inside: vec![], life: Some(Box::new(life)), held_by: 0, gone: false, signal: (0, 0, 0), look: Look::default(), look_dirty: true, joined: false, made: self.tick };
+        let t = Thing { id: 0, x, y, vx: 0.0, vy: 0.0, parts, inside: vec![], life: Some(Box::new(life)), held_by: 0, gone: false, signal: (0, 0, 0), look: Look::default(), look_dirty: true, joined: false, made: self.tick, n: 1 };
         self.add_thing(t)
     }
 
@@ -921,9 +963,11 @@ impl World {
             if let Some(l) = &t.life {
                 let a = l.pr.catcher_area;
                 if a > 0.0 {
+                    // 14.1: crowding sums use a x n
                     let c = self.f.idx(t.x, t.y);
-                    self.light_a[c] += a;
-                    self.light_s[c] += a * (l.pr.height + 0.01);
+                    let an = a * t.n as f64;
+                    self.light_a[c] += an;
+                    self.light_s[c] += an * (l.pr.height + 0.01);
                 }
             }
         }
@@ -1006,8 +1050,12 @@ impl World {
                 heat += p.extra_e * rot;
                 p.extra_e -= p.extra_e * rot;
             }
-            self.f.add_loose(cell, &el, en);
-            self.heat_out += heat;
+            let nn = self.things[i].n as f64;
+            for x in el.iter_mut() {
+                *x *= nn;
+            }
+            self.f.add_loose(cell, &el, en * nn);
+            self.heat_out += heat * nn;
             let total: f64 = self.things[i].parts.iter().map(|p| p.mass(&self.ch)).sum();
             let has_inside = !self.things[i].inside.is_empty();
             if total < 1e-7 && !has_inside {
@@ -1033,8 +1081,14 @@ impl World {
     pub fn dissolve_thing(&mut self, i: usize) {
         let cell = self.f.idx(self.things[i].x, self.things[i].y);
         let parts = std::mem::take(&mut self.things[i].parts);
+        let nn = self.things[i].n as f64;
         for p in parts {
-            self.matter_to_field(cell, &p.tissue, &p.comp, p.extra_e);
+            let mut t = p.tissue;
+            for x in t.iter_mut() {
+                *x *= nn;
+            }
+            let c: Vec<(usize, f64)> = p.comp.iter().map(|&(c, m)| (c, m * nn)).collect();
+            self.matter_to_field(cell, &t, &c, p.extra_e * nn);
         }
         let inside = std::mem::take(&mut self.things[i].inside);
         for mut t in inside {
@@ -1082,6 +1136,10 @@ impl World {
     }
 
     fn live_hour(&mut self, i: usize) {
+        self.live_hour_inner(i);
+    }
+
+    fn live_hour_inner(&mut self, i: usize) {
         let mut life = self.things[i].life.take().unwrap();
         let pf = crate::rng::prof::on();
         let t0 = std::time::Instant::now();
@@ -1122,6 +1180,8 @@ impl World {
     /// Returns (alive, cause).
     fn physiology(&mut self, i: usize, life: &mut Life) -> (bool, usize) {
         let s = self.s.clone();
+        // 14.1: everything is worked out for one body; what passes to or from the field is x n
+        let nn = self.things[i].n as f64;
         life.age += 1.0;
         if life.dirty {
             let tp = std::time::Instant::now();
@@ -1153,20 +1213,20 @@ impl World {
             0.0
         };
         life.e += gain;
-        self.light_in += gain;
-        self.ys.light_in += gain;
+        self.light_in += gain * nn;
+        self.ys.light_in += gain * nn;
         life.gained += gain;
         let wearf = 1.0 + s.wear * life.age;
         let cost_w = life.pr.rest_w + life.pr.upkeep_w * wearf;
         let cost = cost_w * 3.6;
         if cost >= life.e {
             // cannot pay the hour's upkeep: what there is is spent, and the body dies
-            self.heat_out += life.e.max(0.0);
+            self.heat_out += life.e.max(0.0) * nn;
             life.e = 0.0;
             return (false, if wearf > 2.0 { 1 } else { 0 });
         }
         life.e -= cost;
-        self.heat_out += cost;
+        self.heat_out += cost * nn;
         let cell = self.f.idx(self.things[i].x, self.things[i].y);
         let in_liquid = self.f.pond[cell];
         // liquid lost through the surface out of the liquid
@@ -1176,7 +1236,7 @@ impl World {
                 let want = (s.water_loss * life.pr.surface + s.water_use * cost) / self.ch.comp[l].kg_per_mol;
                 let mol = want.min(life.water.max(0.0));
                 life.water -= mol;
-                self.comp_to_cell(cell, l, mol);
+                self.comp_to_cell(cell, l, mol * nn);
                 if want > mol {
                     return (false, 2);
                 }
@@ -1199,12 +1259,12 @@ impl World {
                 };
                 let want = s.soak * lining * wet / self.ch.comp[l].kg_per_mol; // mol per hour
                 let have = if in_liquid { self.f.liquid[cell * nc + l] } else { self.f.ground[cell * nc + l] };
-                let take = want.min(life.pr.wcap - life.water).min(have).max(0.0);
+                let take = want.min(life.pr.wcap - life.water).min(have / nn).max(0.0);
                 if take > 0.0 {
                     if in_liquid {
-                        self.f.liquid[cell * nc + l] -= take;
+                        self.f.liquid[cell * nc + l] -= take * nn;
                     } else {
-                        self.f.ground[cell * nc + l] -= take;
+                        self.f.ground[cell * nc + l] -= take * nn;
                     }
                     life.water += take;
                 }
@@ -1232,19 +1292,19 @@ impl World {
                 if life.e > c {
                     p.damage -= h;
                     life.e -= c;
-                    self.heat_out += c;
+                    self.heat_out += c * nn;
                 }
             }
         }
         if life.e > life.pr.ecap {
-            self.heat_out += life.e - life.pr.ecap;
+            self.heat_out += (life.e - life.pr.ecap) * nn;
             life.e = life.pr.ecap;
         }
         if life.water > life.pr.wcap {
             let l = self.ch.liquid.unwrap();
             let extra = life.water - life.pr.wcap;
             life.water = life.pr.wcap;
-            self.comp_to_cell(cell, l, extra);
+            self.comp_to_cell(cell, l, extra * nn);
         }
         // SPEC GAP 22b: breeding is tried before growing, so that a body still growing can breed
         // once its store passes the level (growth first starved breeding of building blocks).
@@ -1351,59 +1411,83 @@ impl World {
             return;
         }
         let rid = life.rid;
-        self.bear(i, life, rid, None, &b);
+        let n = self.things[i].n;
+        self.bear(i, life, rid, None, &b, n);
     }
 
     /// Make young. SPEC GAP 23: each young gets young_kg of root tissue built from the parent's
     /// pool, and half of the parent's energy above half its breeding level, split evenly.
-    pub fn bear(&mut self, i: usize, life: &mut Life, rid: usize, mate_rid: Option<usize>, b: &Brood) {
+    /// 14.3: `parents` bodies of this record breed (all n alone; the paired ones with a mate);
+    /// each makes `number` young, so parents x number young bodies, laid down as records of the
+    /// young recipe's full count N, the last one holding the remainder. Copying errors are drawn
+    /// per young record. All costs are per parent body, for every parent body.
+    pub fn bear(&mut self, i: usize, life: &mut Life, rid: usize, mate_rid: Option<usize>, b: &Brood, parents: u64) {
         let kpm = self.ch.living_kg_per_mol;
-        let n = b.number as usize;
+        let k = b.number as usize;
         let mol_each = b.young_kg / kpm;
         for e in 0..self.ch.ne {
-            if life.pool[e] < n as f64 * mol_each * self.ch.living[e] as f64 {
+            if life.pool[e] < k as f64 * mol_each * self.ch.living[e] as f64 {
                 return;
             }
         }
         let root_cost: f64 = (0..NT).map(|t| life.plan.parts.first().map(|p| p.tissue[t]).unwrap_or(0.0) * build_cost(&self.s, t)).sum();
-        let build = n as f64 * (b.young_kg * root_cost + self.s.instr_cost * life.plan.n_instr as f64);
+        let build = k as f64 * (b.young_kg * root_cost + self.s.instr_cost * life.plan.n_instr as f64);
         let give = 0.5 * (life.e - 0.5 * b.level * life.pr.ecap - build);
-        if give <= 0.0 {
+        if give <= 0.0 || parents == 0 {
             return;
         }
+        let pn = parents as f64;
         let chc = self.ch.clone();
         let ch = &chc;
-        // 11.4 item 19: no limit on numbers; stop loudly above 50,000 (the limits are not working)
-        if self.living + n > 50_000 {
-            if self.soft_stop {
-                self.overflow = true;
-                return;
-            }
-            panic!("more than 50,000 living things at tick {}: light, vents and elements are not limiting life", self.tick);
-        }
+        let wshare = if let Some(l) = ch.liquid { (self.s.water_cap * b.young_kg / ch.comp[l].kg_per_mol).min(life.water.max(0.0) * 0.5 / k as f64) } else { 0.0 };
+        // per parent body: k young bodies' matter, energy and liquid leave it
         life.e -= build + give;
-        self.heat_out += n as f64 * self.s.instr_cost * life.plan.n_instr as f64;
-        let wshare = if let Some(l) = ch.liquid { (self.s.water_cap * b.young_kg / ch.comp[l].kg_per_mol).min(life.water.max(0.0) * 0.5 / n as f64) } else { 0.0 };
+        for e in 0..ch.ne {
+            life.pool[e] -= k as f64 * mol_each * ch.living[e] as f64;
+        }
+        life.water -= k as f64 * wshare;
+        self.heat_out += pn * k as f64 * self.s.instr_cost * life.plan.n_instr as f64;
+        // a parent record breeding with fewer than all its bodies: the others pay nothing. The
+        // record is one state (14.1), so SPEC GAP 79: when only some bodies of a record breed
+        // (pairs with a mate), the costs are taken from all bodies' shared state in proportion
+        // parents/n, and the rest of what was taken above is given back.
+        let nself = self.things[i].n as f64;
+        if pn < nself {
+            let back = 1.0 - pn / nself;
+            life.e += (build + give) * back;
+            for e in 0..ch.ne {
+                life.pool[e] += back * k as f64 * mol_each * ch.living[e] as f64;
+            }
+            life.water += back * k as f64 * wshare;
+        }
+        let e_young = give / k as f64;
         let (px, py) = (self.things[i].x, self.things[i].y);
         let pid = self.things[i].id;
-        for k in 0..n {
-            let mut d = Draw::new(self.code, pid, self.tick, p::BIRTH * 1000 + k as u64);
+        let mut remaining: u64 = parents * k as u64;
+        let mut rec = 0u64;
+        let cell = self.f.idx(px, py);
+        let young_matter_out = |w: &mut World, m: u64| {
+            let mut el = vec![0.0; ch.ne];
+            for e in 0..ch.ne {
+                el[e] = m as f64 * mol_each * ch.living[e] as f64;
+            }
+            w.f.add_loose(cell, &el, m as f64 * mol_each * ch.living_ref);
+            w.heat_out += m as f64 * (b.young_kg * root_cost + e_young);
+        };
+        while remaining > 0 {
+            let mut d = Draw::new(self.code, pid, self.tick, p::BIRTH * 1000 + rec);
+            rec += 1;
             let parent_r = self.recipe(rid).clone();
             let base: Recipe = match mate_rid {
                 Some(m) => {
                     let mr = self.recipe(m).clone();
                     let (r, unmatched) = cross(&parent_r, &mr, &mut d);
                     if d.chance(unmatched) {
-                        // the young fails; its matter returns
-                        let cell = self.f.idx(px, py);
-                        let mut el = vec![0.0; ch.ne];
-                        for e in 0..ch.ne {
-                            el[e] = mol_each * ch.living[e] as f64;
-                            life.pool[e] -= el[e];
-                        }
-                        let en: f64 = mol_each * ch.living_ref;
-                        self.f.add_loose(cell, &el, en);
-                        self.heat_out += b.young_kg * root_cost + give / n as f64;
+                        // the young record fails; its matter returns. SPEC GAP 80: a failed young
+                        // record holds as many bodies as the parent recipe's full count.
+                        let nf = self.recipes[rid].as_ref().unwrap().1.full_n.min(remaining).max(1);
+                        young_matter_out(self, nf);
+                        remaining -= nf;
                         continue;
                     }
                     r
@@ -1414,46 +1498,55 @@ impl World {
             if self.hooks.track_dups {
                 for (nm, om) in dups {
                     if let Some(Ins::Part { .. }) = base.genes.iter().find(|g| g.mark == om).map(|g| &g.ins) {
-                        let root = self.hooks.dup_origin.get(&om).map(|x| x.0).unwrap_or(om);
-                        let _ = root;
                         self.hooks.dup_origin.insert(nm, (om, self.tick, life.gen + 1));
                     }
                 }
             }
-            if expand(&r, &self.ch, &self.s).parts.is_empty() {
-                // a recipe that grows no part: the young fails, its matter returns
-                let cell = self.f.idx(px, py);
-                let mut el = vec![0.0; self.ch.ne];
-                for e in 0..self.ch.ne {
-                    el[e] = mol_each * self.ch.living[e] as f64;
-                    life.pool[e] -= el[e];
-                }
-                let en = mol_each * self.ch.living_ref;
-                self.f.add_loose(cell, &el, en);
-                self.heat_out += b.young_kg * root_cost + give / n as f64;
+            let plan_r = expand(&r, &self.ch, &self.s);
+            let nfull = plan_r.full_n.max(1);
+            let m = nfull.min(remaining);
+            remaining -= m;
+            if plan_r.parts.is_empty() {
+                // a recipe that grows no part: the young record fails, its matter returns
+                young_matter_out(self, m);
                 continue;
             }
-            let crid = if errs == 0 && mate_rid.is_none() { rid } else { self.add_recipe(r) };
-            for e in 0..self.ch.ne {
-                life.pool[e] -= mol_each * self.ch.living[e] as f64;
+            // 14.7: the loud stop counts records
+            if self.living + 1 > 50_000 {
+                if self.soft_stop {
+                    self.overflow = true;
+                    young_matter_out(self, m + remaining);
+                    return;
+                }
+                panic!("more than 50,000 living records at tick {}: light, vents and elements are not limiting life", self.tick);
             }
-            life.water -= wshare;
+            // SPEC GAP 85: the young's root is built with the young's own tissue shares (a copying
+            // error may have changed them); the parent record pays the difference from what it
+            // paid at its own shares (a pre-existing leak, found when n made it large).
+            let rc_young: f64 = (0..NT).map(|t| plan_r.parts.first().map(|p| p.tissue[t]).unwrap_or(0.0) * build_cost(&self.s, t)).sum();
+            life.e -= m as f64 * b.young_kg * (rc_young - root_cost) / nself;
+            let crid = if errs == 0 && mate_rid.is_none() { rid } else { self.add_recipe(r) };
             let x = (px + d.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
             let y = (py + d.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
-            let id = self.newborn(crid, x, y, b.young_kg, give / n as f64, wshare, life.gen + 1, pid, life.lineage);
+            let id = self.newborn(crid, x, y, b.young_kg, e_young, wshare, life.gen + 1, pid, life.lineage);
+            if let Some(j) = self.get(id) {
+                self.things[j].n = m;
+            }
             if self.hooks.keep_parents {
                 self.hooks.parents.insert(id, pid);
             }
             if b.feed_h > 0.0 {
                 life.young.push((id, self.tick + b.feed_h as u64));
             }
-            life.kids += 1;
-            life.brood_p = 0.0;
             if self.hooks.gen_len.len() < 2_000_000 {
                 self.hooks.gen_len.push(((life.age / 24.0) as f32, is_mover(&life.pr)));
             }
-            self.ys.births += 1;
+            self.ys.births += m;
+            self.ys.birth_records += 1;
+
         }
+        life.kids += k as u32;
+        life.brood_p = 0.0;
     }
 
     fn feed_young(&mut self, i: usize, life: &mut Life) {
@@ -1475,11 +1568,13 @@ impl World {
                 if spare <= 0.0 {
                     return;
                 }
+                // 14.1: g per young body; the parent's bodies share the cost (SPEC GAP 81)
+                let ratio = self.things[j].n as f64 / self.things[i].n.max(1) as f64;
                 if let Some(yl) = self.things[j].life.as_mut() {
                     let want = (yl.pr.ecap - yl.e).max(0.0);
-                    let g = (spare * self.s.feed_share).min(want);
+                    let g = (spare * self.s.feed_share / ratio.max(1e-12)).min(want);
                     yl.e += g;
-                    life.e -= g;
+                    life.e -= g * ratio;
                 }
             }
         }
@@ -1487,18 +1582,21 @@ impl World {
 
     /// A living thing becomes a dead thing.
     pub fn kill(&mut self, i: usize, cause: usize) {
+
         let life = match self.things[i].life.take() {
             Some(l) => l,
             None => return,
         };
         self.living -= 1;
         let cell = self.f.idx(self.things[i].x, self.things[i].y);
-        let el: Vec<f64> = life.pool.clone();
-        let en: f64 = (0..self.ch.ne).map(|e| life.pool[e] * self.ch.el[e].refe).sum();
+        // 14.5: death takes the whole record; its n bodies' pools and liquid go to the field
+        let nn = self.things[i].n as f64;
+        let el: Vec<f64> = life.pool.iter().map(|x| x * nn).collect();
+        let en: f64 = (0..self.ch.ne).map(|e| life.pool[e] * self.ch.el[e].refe).sum::<f64>() * nn;
         self.f.add_loose(cell, &el, en);
         if let Some(l) = self.ch.liquid {
             if life.water > 0.0 {
-                self.comp_to_cell(cell, l, life.water);
+                self.comp_to_cell(cell, l, life.water * nn);
             }
         }
         // free energy stays in the store (or the root): SPEC GAP 24
@@ -1523,6 +1621,7 @@ impl World {
         }
         self.things[i].look_dirty = true;
         self.ys.deaths[cause] += 1;
+        self.ys.death_bodies[cause] += self.things[i].n;
         self.use_recipe(life.rid, -1);
         if self.hooks.keep_gen_stats {
             let g = life.gen as usize;
@@ -1579,6 +1678,19 @@ impl World {
 
     // ---------- books ----------
     pub fn thing_books(&self, t: &Thing, el: &mut [f64], en: &mut f64) {
+        // 14.1: one record holds n identical bodies
+        if t.n != 1 {
+            let mut e1 = vec![0.0; el.len()];
+            let mut n1 = 0.0;
+            let mut one = t.clone();
+            one.n = 1;
+            self.thing_books(&one, &mut e1, &mut n1);
+            for k in 0..el.len() {
+                el[k] += e1[k] * t.n as f64;
+            }
+            *en += n1 * t.n as f64;
+            return;
+        }
         let ch = &self.ch;
         let kpm = ch.living_kg_per_mol;
         for p in &t.parts {

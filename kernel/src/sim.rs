@@ -8,7 +8,7 @@ use crate::seed;
 use crate::settings::Settings;
 use crate::world::*;
 
-pub const OUT: &str = "/home/user/ficklegame/out/dish4";
+pub const OUT: &str = "/home/user/ficklegame/out/dish5";
 pub const START_LF: usize = 300; // SPEC GAP 44: starting numbers
 pub const START_MOVER: usize = 30;
 
@@ -149,6 +149,8 @@ pub fn place_seed(w: &mut World, rid: usize, x: f64, y: f64, lineage: u64) -> u6
     };
     let id = w.newborn(rid, x, y, yk, yk * seed::START_KJ_PER_KG, wat, 0, 0, lineage);
     let j = w.get(id).unwrap();
+    // 14.6: laid by hand with the full count of its recipe
+    w.things[j].n = w.recipes[rid].as_ref().unwrap().1.full_n.max(1);
     if lineage == 0 {
         w.things[j].life.as_mut().unwrap().lineage = id;
     }

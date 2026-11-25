@@ -24,8 +24,22 @@ pub fn pace(w: &World, living_by_year: &[(u64, usize, usize, usize)]) -> String 
     format!("    pace: median generation length light-feeders {}, movers {}; living by year {}", med(false), med(true), lv.join(" "))
 }
 
+/// (year, bodies, mover bodies, feeder bodies) (14.8: bodies; records are reported apart)
 pub fn census_row(w: &World) -> (u64, usize, usize, usize) {
-    let (n, mv, fd, ..) = sim::census(w);
+    let (mut n, mut mv, mut fd) = (0usize, 0usize, 0usize);
+    for t in &w.things {
+        if let Some(l) = &t.life {
+            if !t.gone {
+                let k = t.n as usize;
+                n += k;
+                if is_mover(&l.pr) {
+                    mv += k;
+                } else if l.pr.catcher_area > 0.0 {
+                    fd += k;
+                }
+            }
+        }
+    }
     (w.tick / YEAR, n, mv, fd)
 }
 

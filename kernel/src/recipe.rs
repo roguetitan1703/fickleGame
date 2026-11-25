@@ -115,6 +115,8 @@ pub struct Plan {
     pub helper_set: Vec<(u8, usize)>,
     /// Keep helpers: (compound, destination part, amount)
     pub keeps: Vec<(usize, usize, f64)>,
+    /// 14.2: full count of bodies per record
+    pub full_n: u64,
 }
 
 fn clamp(x: f64, lo: f64, hi: f64) -> f64 {
@@ -251,7 +253,11 @@ pub fn expand(r: &Recipe, ch: &Chem, s: &Settings) -> Plan {
     for (k, t) in helper_set.iter() {
         key = crate::rng::mix(key ^ ((*k as u64) << 32 | *t as u64));
     }
-    Plan { parts, needs: head.needs, sketches, habit: head.habit.clone(), brood: Some(head.brood.clone()), n_instr: g.len() + 3, cluster_key: key, helper_set, keeps }
+    // 14.2: N = max(1, round(cover x cell ground area / adult footprint)). SPEC GAP 78: the
+    // footprint is the summed top area (length x width) of the full-grown parts.
+    let foot: f64 = parts.iter().map(|p| p.len * p.wid).sum();
+    let full_n = if foot > 0.0 { ((s.cover * crate::field::CELL_M * crate::field::CELL_M / foot).round() as u64).max(1) } else { 1 };
+    Plan { parts, needs: head.needs, sketches, habit: head.habit.clone(), brood: Some(head.brood.clone()), n_instr: g.len() + 3, cluster_key: key, helper_set, keeps, full_n }
 }
 
 fn nudge(d: &mut Draw, x: f64) -> f64 {

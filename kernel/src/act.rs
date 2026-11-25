@@ -464,7 +464,7 @@ impl World {
         }
         let cost = (self.s.decide_cost * life.pr.nerve_kg * (1.0 + self.s.step_cost * spent as f64)).min(life.e.max(0.0));
         life.e -= cost;
-        self.heat_out += cost;
+        self.heat_out += cost * self.things[i].n as f64;
         let o = &opts[scored[best].2];
         let hours = match o.act {
             A_TOWARD | A_AWAY | A_ALONG | A_PLACE | A_MOVEON => self.s.move_hours_max,
@@ -571,7 +571,7 @@ impl World {
                 let pneed = if flying || self.f.pond[cell] { pr.power } else { (pr.drag * pr.mass * self.s.pull * v).min(pr.power) };
                 let cost = (pneed * secs / 1000.0).min(life.e.max(0.0));
                 life.e -= cost;
-                self.heat_out += cost;
+                self.heat_out += cost * self.things[i].n as f64;
                 life.tired += self.s.tired_rate * pneed / pr.mass.max(1e-9) * secs / 3600.0;
                 self.f.compaction[cell] += (pr.mass * moved) as f32;
                 self.things[i].x = nx;
@@ -631,7 +631,7 @@ impl World {
                     let pneed = if flying || self.f.pond[cell] { pr.power } else { (pr.drag * pr.mass * self.s.pull * v).min(pr.power) };
                     let cost = (pneed * secs / 1000.0).min(life.e.max(0.0));
                     life.e -= cost;
-                    self.heat_out += cost;
+                    self.heat_out += cost * self.things[i].n as f64;
                     life.tired += self.s.tired_rate * pneed / pr.mass.max(1e-9) * secs / 3600.0;
                     self.f.compaction[cell] += (pr.mass * moved) as f32;
                     self.things[i].x = nx;
@@ -657,7 +657,7 @@ impl World {
                 // SPEC GAP 29: a signal costs emit_cost hours of resting cost; a smell signal also releases 1e-4 mol of an airy inclusion
                 let cost = (self.s.emit_cost * life.pr.rest_w * 3.6).min(life.e.max(0.0));
                 life.e -= cost;
-                self.heat_out += cost;
+                self.heat_out += cost * self.things[i].n as f64;
                 if chn == 2 {
                     let vol = self.s.volatile_air;
                     let ch = &self.ch;
@@ -670,7 +670,7 @@ impl World {
                         }
                     }
                     if let Some(c) = rel {
-                        self.f.air[c] += 1e-4;
+                        self.f.air[c] += 1e-4 * self.things[i].n as f64;
                         life.dirty = true;
                     }
                 }
@@ -824,6 +824,11 @@ impl World {
                 return (W_NOTHING, 0);
             }
         }
+        // 14.4: a record of n_a acting on a record of n_b: p = min(n_a, n_b) pairs meet
+        self.pairs = match j {
+            Some(j) => self.things[i].n.min(self.things[j].n).max(1),
+            None => self.things[i].n,
+        };
         let out = match act {
             A_STRIKE => self.strike(i, life, k, j, held_i),
             A_GRIP => self.grip(i, life, k, j.unwrap()),
@@ -883,7 +888,9 @@ impl World {
         }
         let mrid = self.things[j].life.as_ref().unwrap().rid;
         let rid = life.rid;
-        self.bear(i, life, rid, Some(mrid), &b);
+        // 14.3/14.4: with a mate, min(n_a, n_b) pairs breed
+        let pairs = self.things[i].n.min(self.things[j].n);
+        self.bear(i, life, rid, Some(mrid), &b, pairs);
     }
 
     fn strike(&mut self, i: usize, life: &mut Life, k: usize, j: Option<usize>, held: Option<usize>) -> (u8, u32) {
@@ -908,14 +915,22 @@ impl World {
         let tip = (2.0 * pp.push * stroke / moving).sqrt();
         let energy = 0.5 * moving * tip * tip; // J
         let (edge, area, shard) = if held.is_some() { (hedge, harea.max(1e-8), hhard) } else { (part.edge, pp.area.max(1e-8), pp.hard) };
-        let cost = (energy / self.s.strike_eff * self.s.meeting_cost / 1000.0).min(life.e.max(0.0));
+        // 14.4: SPEC GAP 83: the acting record pays per body in proportion p/n_a, as it gains
+        let na = self.things[i].n as f64;
+        let share = match j {
+            Some(j) => self.pairs as f64 / na.max(1.0) * (self.things[j].n >= 1) as u8 as f64,
+            None => 1.0,
+        };
+        let cost = (energy / self.s.strike_eff * self.s.meeting_cost / 1000.0 * share).min(life.e.max(0.0));
         life.e -= cost;
-        self.heat_out += cost;
+        self.heat_out += cost * na;
         life.tired += self.s.tired_rate * energy / life.pr.mass.max(1e-9);
-        let j = match j {
+        let mut j = match j {
             Some(j) => j,
             None => return (W_NOTHING, 0), // striking the ground: a mark only
         };
+        let p_pairs = self.pairs;
+        let nb = self.things[j].n;
         let np = self.things[j].parts.len();
         if np == 0 {
             return (W_NOTHING, 0);
@@ -956,7 +971,8 @@ impl World {
         // the target: SPEC GAP 35: a part breaks when one strike's depth passes its thickness;
         // damage also adds up (for living bodies: the damage need, and death past the root's thickness)
         let living = self.things[j].life.is_some();
-        self.things[j].parts[tk].damage += depth;
+        // 14.4: damage done is spread evenly over the n_b bodies
+        self.things[j].parts[tk].damage += depth * p_pairs as f64 / nb as f64;
         if let Some(l) = self.things[j].life.as_mut() {
             l.hurt_now = true;
             l.dirty = true;
@@ -964,6 +980,12 @@ impl World {
         }
         if depth > tp.thick && tp.thick > 0.0 {
             change = W_OPENED;
+            // 14.4: p of the target's bodies are opened, killed or split; the record is split so
+            // that one record holds exactly those p (bitten-off matter is spread instead, below)
+            if p_pairs < nb && !(living && tk != 0) {
+                let rest = nb - p_pairs;
+                let _ = self.split_off(j, rest);
+            }
             if !self.things[j].inside.is_empty() {
                 // a case opens: what was inside comes out
                 let inside = std::mem::take(&mut self.things[j].inside);
@@ -996,24 +1018,40 @@ impl World {
                 // the root broke: the body dies
                 self.kill(j, 4);
             } else if living {
-                // a part breaks off as dead matter, and regrows from nothing
+                // a part breaks off as dead matter, and regrows from nothing. 14.4: p parts'
+                // matter is bitten off, spread evenly over the n_b bodies.
                 let p = self.things[j].parts[tk].clone();
                 let (tx, ty) = (self.things[j].x, self.things[j].y);
                 let cut = Part { parent: 0, damage: 0.0, ..p };
+                let f = p_pairs as f64 / nb as f64;
                 {
                     let tp = &mut self.things[j].parts[tk];
-                    tp.tissue = [0.0; NT];
-                    tp.comp.clear();
-                    tp.damage = 0.0;
-                    tp.len = 0.0;
-                    tp.wid = 0.0;
-                    tp.thick = 0.0;
+                    if f >= 1.0 {
+                        tp.tissue = [0.0; NT];
+                        tp.comp.clear();
+                        tp.damage = 0.0;
+                        tp.len = 0.0;
+                        tp.wid = 0.0;
+                        tp.thick = 0.0;
+                    } else {
+                        for x in tp.tissue.iter_mut() {
+                            *x *= 1.0 - f;
+                        }
+                        for c in tp.comp.iter_mut() {
+                            c.1 *= 1.0 - f;
+                        }
+                        let sc = crate::rng::cbrt(1.0 - f);
+                        tp.len *= sc;
+                        tp.wid *= sc;
+                        tp.thick *= sc;
+                    }
                 }
                 if let Some(l) = self.things[j].life.as_mut() {
                     l.dirty = true;
                 }
                 self.things[j].look_dirty = true;
-                let t = World::new_dead(tx, ty, vec![cut]);
+                let mut t = World::new_dead(tx, ty, vec![cut]);
+                t.n = p_pairs;
                 let id = self.add_thing(t);
                 let jj = self.index[&id];
                 let c = self.f.idx(tx, ty);
@@ -1055,6 +1093,11 @@ impl World {
             let wt = self.look(j).mass * self.s.pull;
             let hold = if self.things[j].held_by != 0 { f64::MAX } else { 0.0 };
             if pp.push > wt + hold {
+                // 14.4: p bodies are moved
+                if p_pairs < self.things[j].n {
+                    let rest = self.things[j].n - p_pairs;
+                    let _ = self.split_off(j, rest);
+                }
                 let dx = self.things[j].x - self.things[i].x;
                 let dy = self.things[j].y - self.things[i].y;
                 let dn = (dx * dx + dy * dy).sqrt().max(1e-9);
@@ -1078,6 +1121,11 @@ impl World {
         let g = life.pr.parts[k].grip;
         let w = self.look(j).mass * self.s.pull;
         if g >= w {
+            // 14.4: p bodies are held; the rest stay as their own record
+            if self.pairs < self.things[j].n {
+                let rest = self.things[j].n - self.pairs;
+                let _ = self.split_off(j, rest);
+            }
             life.held = self.things[j].id;
             self.things[j].held_by = self.things[i].id;
             self.hooks.held_since.insert(self.things[j].id, (self.things[j].x, self.things[j].y));
@@ -1110,7 +1158,8 @@ impl World {
                 let stick = hp.sticky(ch).max(tp.sticky(ch)) * area * 1e5;
                 let keen = hp.edge > 0.5 && hp.hardness(ch) > tp.hardness(ch);
                 let room = self.things[j].parts.len() + self.things[h].parts.len() <= self.s.max_parts as usize;
-                if room && (stick >= load || keen) {
+                if room && (stick >= load || keen) && self.things[h].n == self.things[j].n {
+                    // SPEC GAP 82: joining needs equal counts on both records (one held thing per target)
                     let parts = std::mem::take(&mut self.things[h].parts);
                     for mut p in parts {
                         p.parent = 0;
@@ -1151,18 +1200,25 @@ impl World {
                     return (W_NOTHING, 0);
                 }
                 smell = self.look(j).smell;
+                // 14.4: p bodies are swallowed whole; the acting record gains p/n_a of one pair's
+                // matter per body
+                if self.pairs < self.things[j].n {
+                    let rest = self.things[j].n - self.pairs;
+                    let _ = self.split_off(j, rest);
+                }
                 if self.things[j].life.is_some() {
                     self.kill(j, 6);
                 }
+                let per = self.things[j].n as f64 / self.things[i].n.max(1) as f64;
                 let parts = std::mem::take(&mut self.things[j].parts);
                 for p in parts {
                     for t in 0..NT {
-                        tissue[t] += p.tissue[t];
+                        tissue[t] += p.tissue[t] * per;
                     }
                     for (c, m) in p.comp {
-                        comp.push((c, m));
+                        comp.push((c, m * per));
                     }
-                    extra_e += p.extra_e;
+                    extra_e += p.extra_e * per;
                 }
                 self.things[j].gone = true;
             }
@@ -1200,13 +1256,15 @@ impl World {
                 }
                 let kpm = self.ch.living_kg_per_mol;
                 let body_mol = life.pr.mass / kpm + life.plan.brood.as_ref().map(|b| b.number as f64 * b.young_kg / kpm / self.s.pool_buffer.max(1e-9)).unwrap_or(0.0);
+                let na = self.things[i].n as f64;
                 for c in 0..nc {
                     if want[c] == 0 {
                         continue;
                     }
+                    // 14.1: per body; the cell and the air give n times as much (at most all)
                     let slot_amt = if pond { self.f.liquid[cell * nc + c] } else { self.f.ground[cell * nc + c] };
-                    let mut m = slot_amt * fr;
-                    let mut a = self.f.air[c] * fa;
+                    let mut m = (slot_amt * fr).min(slot_amt / na);
+                    let mut a = (self.f.air[c] * fa).min(self.f.air[c] / na);
                     if want[c] == 1 {
                         let mut room = 0.0f64;
                         for e in 0..self.ch.ne {
@@ -1223,11 +1281,11 @@ impl World {
                         }
                     }
                     if pond {
-                        self.f.liquid[cell * nc + c] -= m;
+                        self.f.liquid[cell * nc + c] -= m * na;
                     } else {
-                        self.f.ground[cell * nc + c] -= m;
+                        self.f.ground[cell * nc + c] -= m * na;
                     }
-                    self.f.air[c] -= a;
+                    self.f.air[c] -= a * na;
                     if m + a > 0.0 {
                         comp.push((c, m + a));
                     }
@@ -1275,7 +1333,7 @@ impl World {
             // 11.1 item 3: breaking down tissue gives back a share of its build cost; the rest is heat
             let full = kg * build_cost(&self.s, t);
             let g = full * self.s.tissue_return;
-            self.heat_out += full - g;
+            self.heat_out += (full - g) * self.things[i].n as f64;
             life.e += g;
             gained += g;
             life.gained_tissue += g;
@@ -1331,7 +1389,7 @@ impl World {
             }
             // 12.1: free when the compound is as rich as living matter or richer; the surplus is heat
             if g > 0.0 {
-                self.heat_out += mol * g;
+                self.heat_out += mol * g * self.things[i].n as f64;
             } else {
                 life.e += mol * g;
             }
@@ -1361,7 +1419,7 @@ impl World {
             let keep = x * re.q * self.s.run_keep;
             life.e += keep;
             gained += keep;
-            self.heat_out += x * re.q - keep;
+            self.heat_out += (x * re.q - keep) * self.things[i].n as f64;
         }
         // harshness, unless disarmed
         let mut dmg = 0.0;
@@ -1405,15 +1463,17 @@ impl World {
                 life.dirty = true;
             }
         }
-        // the rest passes out as it was
+        // the rest passes out as it was (14.1: from all n bodies)
+        let nn = self.things[i].n as f64;
         for c in 0..nc {
             if amt[c] > 0.0 {
-                self.comp_to_cell(cell, c, amt[c]);
+                self.comp_to_cell(cell, c, amt[c] * nn);
             }
         }
         let left: f64 = tissue.iter().sum();
         if left > 1e-9 || extra_e > 0.0 {
-            let t = self.lump(self.things[i].x, self.things[i].y, tissue, vec![], extra_e);
+            let mut t = self.lump(self.things[i].x, self.things[i].y, tissue, vec![], extra_e);
+            t.n = self.things[i].n;
             let id = self.add_thing(t);
             let jj = self.index[&id];
             self.grid[cell].push(jj as u32);
@@ -1430,7 +1490,10 @@ impl World {
                 en += el[e] * self.ch.el[e].refe;
             }
         }
-        self.f.add_loose(cell, &el, en);
+        for x in el.iter_mut() {
+            *x *= nn;
+        }
+        self.f.add_loose(cell, &el, en * nn);
         life.gained += gained;
         life.gained_food += gained;
         self.ys.food_in += gained;

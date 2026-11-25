@@ -505,39 +505,65 @@ pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose:
         sim::place_seed(&mut w, rid, x, y, 0);
     }
     w.books0 = w.books();
+    if verbose {
+        println!("  recipe full count N = {}", w.recipes[rid].as_ref().unwrap().1.full_n);
+    }
+    let limit = std::env::var("KDISH_SECS").ok().and_then(|x| x.parse::<u64>().ok()).unwrap_or(u64::MAX);
+    let t0 = std::time::Instant::now();
     let mut rows = vec![];
     let mut deaths = [0u64; 9];
+    let mut dbodies = [0u64; 9];
     for _ in 0..years {
         w.ys = world::YearStats::default();
+        let mut stopped = false;
         for _ in 0..proofs::YEAR {
             w.step();
+            if t0.elapsed().as_secs() > limit {
+                stopped = true;
+                break;
+            }
+        }
+        if stopped {
+            println!("  STOPPED after {} s of machine time at tick {} (year {:.2})", limit, w.tick, w.tick as f64 / proofs::YEAR as f64);
+            break;
         }
         w.check_books();
         for k in 0..9 {
             deaths[k] += w.ys.deaths[k];
+            dbodies[k] += w.ys.death_bodies[k];
         }
         rows.push(proofs::census_row(&w));
         if verbose {
-            // mean body height weighted by catcher area (plain mean when nobody has catcher)
-            let (mut ha, mut a, mut hs, mut n) = (0.0, 0.0, 0.0, 0.0);
+            let (mut ha, mut a, mut hs, mut nb, mut nr) = (0.0, 0.0, 0.0, 0.0, 0usize);
             for t in &w.things {
                 if let Some(l) = &t.life {
                     if !t.gone {
-                        ha += l.pr.height * l.pr.catcher_area;
-                        a += l.pr.catcher_area;
-                        hs += l.pr.height;
-                        n += 1.0;
+                        let n = t.n as f64;
+                        ha += l.pr.height * l.pr.catcher_area * n;
+                        a += l.pr.catcher_area * n;
+                        hs += l.pr.height * n;
+                        nb += n;
+                        nr += 1;
                     }
                 }
             }
-            let h = if a > 0.0 { ha / a } else if n > 0.0 { hs / n } else { 0.0 };
-            println!("  year {}: living {}, births {}, deaths {:?}, mean height {:.4} m", w.tick / proofs::YEAR, proofs::living(&w), w.ys.births, &w.ys.deaths[..7], h);
+            let h = if a > 0.0 { ha / a } else if nb > 0.0 { hs / nb } else { 0.0 };
+            // mean crowding over occupied cells (cells holding catcher area), from this hour's sums
+            let ga = field::CELL_M * field::CELL_M;
+            let occ: Vec<f64> = w.light_a.iter().filter(|&&x| x > 0.0).map(|&x| x / (x + ga)).collect();
+            let cm = if occ.is_empty() { 0.0 } else { occ.iter().sum::<f64>() / occ.len() as f64 };
+            println!("  year {}: records {}, bodies {}, births {} bodies in {} records, deaths in records {:?}, deaths in bodies {:?}, mean crowding {:.4} over {} occupied cells, mean height {:.4} m",
+                w.tick / proofs::YEAR, nr, nb, w.ys.births, w.ys.birth_records, &w.ys.deaths[..7], &w.ys.death_bodies[..7], cm, occ.len(), h);
         }
         if proofs::living(&w) == 0 {
             break;
         }
     }
-    (w, rows, deaths)
+    if verbose {
+        println!("  deaths over the run in bodies {:?}", &dbodies[..7]);
+    }
+    let _ = deaths;
+    (w, rows, dbodies)
 }
 
 /// The anchor part's catch share for (a) and the store_base for (b) at a given living density.
