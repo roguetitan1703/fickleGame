@@ -551,7 +551,7 @@ What I expect, stated before the run:
   Of the 16 fed by vents, at least half still live at year 5, gathered around the vents.
 - The cover check: body totals at 1.0 and 0.25 agree within a factor of 1.5 at year 5.
 
-## 15. Records, corrected (26 Nov 2026). Overrides section 14 where they differ.
+## 15. Records, corrected (25 Nov 2026). Overrides section 14 where they differ.
 
 Section 14 was built correctly (books balance, bodies conserved, a count of one behaves as
 before) and every expectation but one failed: 9 of 36 light-feeder dishes passed 50,000
@@ -615,7 +615,7 @@ What I expect of the four, stated before the run:
 - Cover check (world 4): bodies at year 3 agree within a factor of 1.5.
 - Cost stays under 10 microseconds per record per hour where no mover is present.
 
-## 16. Where the dish stopped (26 Nov 2026)
+## 16. Where the dish stopped (25 Nov 2026)
 
 Section 15 was built (branch `dish`, commit 2136d04; results in `out/dish6/`) and tried on four
 worlds. Two of nine expectations passed. Work on the dish is paused here at the owner's

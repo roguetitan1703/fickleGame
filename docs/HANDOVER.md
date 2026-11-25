@@ -1,6 +1,7 @@
-# Handover (26 Nov 2026)
+# Handover (25 Nov 2026)
 
-Read this first, then `CLAUDE.md`. This file replaces the handover of 24 Nov.
+Read this first, then `docs/STORY.md` (how the idea formed, in the owner's words, with the detail
+discussed on the way), then `CLAUDE.md`. This file replaces the handover of 24 Nov.
 
 The owner's instruction for the next session, in their words: it "needs to tear apart the
 approach and see the problems and fix them instead of working under the same bad assumptions".
@@ -56,7 +57,7 @@ twelve tests). The owner has not yet marked it up.
 - The owner's email and personal details never go to outside services.
 - Commits end with the two attribution lines. A worker branch whose commits name another model
   is squash-merged under the lead's own message.
-- **Usage matters.** On 26 Nov the owner asked why so much was being used. Long sessions and
+- **Usage matters.** On 25 Nov the owner asked why so much was being used. Long sessions and
   repeated full rounds are the cause. Keep sessions short, trials small, and look before running.
 
 ## 3. What exists and works
