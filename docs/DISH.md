@@ -295,3 +295,22 @@ year 1 bodies 9.51 M at 1.0 against 2.98 M at 0.25; the 0.25 run stopped at year
 (movers multiply records). Cost: 5 microseconds per record per hour for light-feeders without
 nerves (world 29, 43,000 records), 100-200 with movers. Summaries: out/dish5/summary-lf.txt,
 summary-ground.txt.
+
+## Section 15 (records corrected), 25 Nov 2026
+
+Built: N by energy (cover 0.25 x the year's mean light caught on one cell / the adult's resting
+cost plus upkeep); hunger and thirst thin a record (the unpaid share of the hour's cost dies, at
+least one body, as a dead record); like joins like once an hour per cell (same recipe, weights
+within 2x, counts together at most N; dead records of one recipe without the weight test); young
+of a record of more than one body spread over the four edges (share 1/20 each); copying errors
+come as one record of one body; starting populations are laid as bodies over cells. With N = 1
+and no copying errors the run repeats section 14's exactly.
+
+| # | What | What was done |
+|---|---|---|
+| 86 | The adult body for P_body | Every part at full size with the recipe's tissue shares, no inclusions, no wear. |
+| 87 | Rounding of the bodies that die of hunger or thirst | Nearest whole number, at least one; the dying pay nothing that hour and are split off dead at its end; all of a record dying ends it as before. |
+| 88 | Which records join | Not held, not holding, nothing inside, the same part list; taken in world order within a cell, each joining the first earlier one it fits; the joined record keeps the place, mind, line and history of the one with more bodies. |
+| 89 | The changed single | One of the laying's m bodies; the copy is redrawn until it holds an error (at most 100 tries); chance per young = 1 - (1 - err_rate)^(draws in one copy). Crossing with a mate stays per young record as in 14.3. |
+| 90 | throw | 1 m, the mean distance along one axis of the present landing (uniform within 2 m); counts over an edge rounded by chance; the dish's edge keeps its share; records staying land as before but inside the cell; records thrown over an edge land anywhere in that cell. |
+| 91 | The list of cells | Distinct cells drawn from the world's hash, any cell; bodies shared evenly, each cell's cut into records of N. |
