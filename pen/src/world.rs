@@ -53,13 +53,15 @@ pub struct Settings {
     pub curiosity: f64,
     /// A dial of the world, not of the mind: how many low bushes of easy fruit the pen has (6 in the spec).
     pub bushes: u32,
+    /// Discomfort felt per kJ of work beyond resting (tune).
+    pub effort: f64,
 }
 impl Default for Settings {
     fn default() -> Self {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6 }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003 }
     }
 }
 

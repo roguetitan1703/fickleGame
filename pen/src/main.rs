@@ -42,6 +42,7 @@ fn parse(args: &[String]) -> Args {
             "--hurt-share" => a.settings.hurt_share = v.parse().unwrap(),
             "--curiosity" => a.settings.curiosity = v.parse().unwrap(),
             "--bushes" => a.settings.bushes = v.parse().unwrap(),
+            "--effort" => a.settings.effort = v.parse().unwrap(),
             _ => {
                 eprintln!("unknown flag {}", args[i]);
                 std::process::exit(2);

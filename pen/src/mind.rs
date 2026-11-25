@@ -190,7 +190,10 @@ impl Picture {
 
     pub fn lookup(&self, keys: &[Key; 5]) -> Look {
         let es: Vec<Option<&Entry>> = keys.iter().map(|k| self.map.get(k)).collect();
-        let fine_tried = es[0].map_or(0, |e| e.tried);
+        // Lead, 27 Nov: what counts as "new" is a new use of a part on a new sort of thing (act, part, the
+        // thing's size and feel, holding or not), not the same stone seen moving, or before it was touched.
+        // Counting newness at the finest grain left a creature something untried at every moment of its life.
+        let fine_tried = es[2].map_or(0, |e| e.tried);
         let mut first3 = None;
         for (i, e) in es.iter().enumerate() {
             if let Some(e) = e {
@@ -587,6 +590,36 @@ pub fn decide(w: &mut World, ci: usize) {
             }
         }
         cands.extend(extra);
+    }
+    // Lead, 27 Nov: effort is felt. Discomfort is the square of each gap, so to a fed creature a wasted act
+    // cost nothing and it poked at things all day. Each option now pays for the work it takes beyond resting
+    // for the same time (kJ, estimated from the act and the distance), at `effort` per kJ.
+    {
+        let (cx, cy) = (w.creatures[ci].x, w.creatures[ci].y);
+        let effort = w.settings.effort;
+        let walk = crate::world::MOVE_COST - crate::world::REST_COST;
+        for cd in cands.iter_mut() {
+            let ticks_to = |x: i32, y: i32| -> f64 {
+                let d = (x - cx).abs().max((y - cy).abs()) as f64;
+                let t = d / 3.0;
+                if t > 10.0 { 10.0 } else { t }
+            };
+            let kj = match cd.opt.act {
+                act::REST => 0.0,
+                act::APPROACH => match cd.opt.target {
+                    Target::Thing(id) => {
+                        let t = &w.things[id as usize];
+                        walk * ticks_to(t.x, t.y)
+                    }
+                    Target::Water(x, y) => walk * ticks_to(x, y),
+                    _ => walk * 10.0,
+                },
+                act::RETREAT => walk * 5.0,
+                act::MOVEON | act::GOTO => walk * 10.0,
+                _ => crate::world::REST_COST,
+            };
+            cd.score -= effort * kj;
+        }
     }
     // choose: highest score, ties by hash
     let tick = w.tick as u64;
