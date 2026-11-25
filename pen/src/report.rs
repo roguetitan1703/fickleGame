@@ -152,7 +152,9 @@ pub fn summary_text(w: &World, days: i64, elapsed_s: f64, other: Option<&World>,
         if a < 0.15 && b > 0.35 {
             rose += 1;
         }
-        det.push(format!("c{} {:.3} ({} acts) -> {:.3} ({} acts)", ci + 1, a, na, b, nb));
+        let (m, nm) = share(8.min(days), 10.min(days));
+        let late = if nm >= 20 { format!("{:.3} ({} acts)", m, nm) } else { "dead or idle".to_string() };
+        det.push(format!("c{} {:.3} ({} acts) -> {:.3} ({} acts); days 9-10 {}", ci + 1, a, na, b, nb, late));
     }
     s.push_str(&format!("3 learning its body: creatures with first-2-days share under 0.15 and last-2-days over 0.35: {} of {} [{}]: this seed {}\n", rose, n, det.join("; "), verdict(rose >= 5)));
     // 4 one bad meal
@@ -224,6 +226,14 @@ pub fn summary_text(w: &World, days: i64, elapsed_s: f64, other: Option<&World>,
             s.push_str(&format!("    {}: {}{}\n", ITEMS[i], if seen[i] { "yes, " } else { "no" }, when[i]));
         }
     }
+    let habits_off_list: Vec<String> = w
+        .diary
+        .habits
+        .iter()
+        .filter(|h| h.1.is_none())
+        .map(|h| format!("    habit not on the list: creature {} day {}: {}
+", h.0 + 1, h.3 / DAY + 1, h.4))
+        .collect();
     let habits_off = w.diary.habits.iter().filter(|h| h.1.is_none()).count();
     let habits_off_no_take = w.diary.habits.iter().filter(|h| h.1.is_none() && h.2.act != act::TAKEIN).count();
     let habits_on = w.diary.habits.len() - habits_off;
@@ -235,6 +245,9 @@ pub fn summary_text(w: &World, days: i64, elapsed_s: f64, other: Option<&World>,
         habits_off_no_take,
         w.diary.firsts.len()
     ));
+    for l in habits_off_list {
+        s.push_str(&l);
+    }
     // 8 differ
     let mut ways: Vec<Option<(u8, u8, &'static str)>> = vec![];
     let mut detail = vec![];

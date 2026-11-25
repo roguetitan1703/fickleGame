@@ -294,7 +294,7 @@ fn release(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
     let (x, y) = match target {
         Target::Thing(id) => (w.things[id as usize].x, w.things[id as usize].y),
         Target::Water(x, y) => (x, y),
-        Target::None => (w.creatures[ci].x, w.creatures[ci].y),
+        Target::None | Target::Block(..) => (w.creatures[ci].x, w.creatures[ci].y),
     };
     set_ground(w, h, x, y);
     w.creatures[ci].held[pi] = None;
@@ -350,7 +350,7 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             out.broke = false;
             out.changed = true;
         }
-        Target::None => {}
+        Target::None | Target::Block(..) => {}
     }
 }
 
@@ -441,7 +441,7 @@ pub fn fixed_tests() -> Vec<TestRow> {
         rows.push(TestRow {
             name: "nut held in a forelimb, struck on a medium stone",
             text: format!("stone depth {:.3} mm of 100 mm; back into the nut {:.2} mm of 3 mm; nut broke {}", o2.depth * 1000.0, o2.back_depth * 1000.0, nut_gone),
-            pass: nut_gone,
+            pass: !nut_gone && (o2.back_depth * 1000.0 - 2.5).abs() < 0.05,
         });
     }
     rows

@@ -20,6 +20,27 @@ pub const ACT_COST: f64 = 1.7;
 pub const WATER_LOSS: f64 = 0.00035;
 pub const HEAL: f64 = 0.1 / 1440.0;
 pub const N_CREATURES: usize = 6;
+pub const BLOCK: i32 = 8;
+pub const NB: i32 = 6;
+
+/// The cell to go to for a block: its centre cell, or the nearest walkable cell of the block
+/// (ties by lowest y then x). SPEC GAP 1: the centre of an 8 x 8 block is taken as cell (4,4) of it.
+pub fn block_goal(w: &World, bx: i32, by: i32) -> Option<(i32, i32)> {
+    let (cx, cy) = (bx * BLOCK + 4, by * BLOCK + 4);
+    let mut best: Option<(i32, i32, i32)> = None;
+    for y in by * BLOCK..(by + 1) * BLOCK {
+        for x in bx * BLOCK..(bx + 1) * BLOCK {
+            if !w.walkable(x, y) {
+                continue;
+            }
+            let d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+            if best.map_or(true, |b| d < b.0) {
+                best = Some((d, x, y));
+            }
+        }
+    }
+    best.map(|b| (b.1, b.2))
+}
 
 pub fn is_day(tick: i64) -> bool {
     let m = tick % DAY;
@@ -109,6 +130,7 @@ pub struct Creature {
     pub touched: BTreeSet<u32>,
     pub budget: Vec<Budget>,
     pub body_weight: f64,
+    pub ease: Vec<[f64; 4]>,
 }
 
 #[derive(Clone)]
@@ -479,6 +501,7 @@ impl World {
             touched: BTreeSet::new(),
             budget: vec![],
             body_weight: bw,
+            ease: vec![[0.0; 4]; (NB * NB) as usize],
         });
         self.creatures.len() - 1
     }
@@ -486,6 +509,15 @@ impl World {
     // ---------- the tick ----------
 
     pub fn tick(&mut self) {
+        if self.tick % DAY == 0 {
+            for c in self.creatures.iter_mut() {
+                for e in c.ease.iter_mut() {
+                    for v in e.iter_mut() {
+                        *v *= 0.9;
+                    }
+                }
+            }
+        }
         self.growth();
         self.things_tick();
         for ci in 0..self.creatures.len() {
@@ -728,12 +760,28 @@ impl World {
                         }
                     }
                     Target::Water(x, y) => (x, y),
-                    Target::None => (self.creatures[ci].x, self.creatures[ci].y),
+                    Target::None | Target::Block(..) => (self.creatures[ci].x, self.creatures[ci].y),
                 };
                 let moved = self.move_toward(ci, tx, ty);
                 let (cx, cy) = (self.creatures[ci].x, self.creatures[ci].y);
                 if !moved || (tx - cx).abs().max((ty - cy).abs()) <= 1 {
                     ended = true;
+                }
+                energy_cost = MOVE_COST * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
+                self.budget_mut(ci, day).mv += energy_cost;
+            }
+            act::GOTO => {
+                if let Target::Block(bx, by) = o.target {
+                    let inside = |s: &World| s.creatures[ci].x / BLOCK == bx && s.creatures[ci].y / BLOCK == by;
+                    if inside(self) {
+                        ended = true;
+                    } else {
+                        let (tx, ty) = block_goal(self, bx, by).unwrap_or((self.creatures[ci].x, self.creatures[ci].y));
+                        let moved = self.move_toward(ci, tx, ty);
+                        if !moved || inside(self) {
+                            ended = true;
+                        }
+                    }
                 }
                 energy_cost = MOVE_COST * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
                 self.budget_mut(ci, day).mv += energy_cost;
@@ -882,6 +930,11 @@ impl World {
                 u(f.to_bits());
             }
             u(c.heading as u64);
+            for e in c.ease.iter() {
+                for v in e.iter() {
+                    u(v.to_bits());
+                }
+            }
             for hd in c.held.iter() {
                 u(hd.map_or(u64::MAX, |v| v as u64));
             }

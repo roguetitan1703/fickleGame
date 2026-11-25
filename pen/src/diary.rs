@@ -31,13 +31,14 @@ pub struct Info {
     pub held_b: Option<u32>,
     pub after_gone: bool,
     pub after_new: u32,
+    pub world_changed: bool,
 }
 
 #[derive(Clone)]
 struct Rec {
     combo: Combo,
     info: Info,
-    counted: bool,
+    left: u32,
 }
 
 struct State {
@@ -56,7 +57,7 @@ pub struct Diary {
     pub lines: Vec<String>,
     pub firsts: Vec<First>,
     /// (creature, item, combo) for each habit
-    pub habits: Vec<(u8, Option<usize>, Combo)>,
+    pub habits: Vec<(u8, Option<usize>, Combo, i64, String)>,
 }
 
 pub const ITEMS: [&str; 8] = [
@@ -143,22 +144,30 @@ impl Diary {
         Diary { ring: vec![vec![]; n], seen: BTreeMap::new(), lines: vec![], firsts: vec![], habits: vec![] }
     }
 
+    /// A meeting act counts if its own corrected change in D fell below -0.001 (`fell`), or if it changed the
+    /// world and a fall of that kind came in one of the same creature's next 5 meeting acts.
+    /// SPEC GAP 2: "its next 5 acts" is read as its next 5 meeting acts (the diary only sees those).
     pub fn record(&mut self, combo: Combo, info: Info, fell: bool) {
         let ci = info.ci as usize;
-        self.ring[ci].push(Rec { combo, info, counted: false });
-        if self.ring[ci].len() > 6 {
-            self.ring[ci].remove(0);
-        }
         if fell {
-            let n = self.ring[ci].len();
-            for k in 0..n {
-                if !self.ring[ci][k].counted {
-                    self.ring[ci][k].counted = true;
-                    let r = self.ring[ci][k].clone();
-                    self.note(r.combo, r.info);
-                }
+            let pend = std::mem::take(&mut self.ring[ci]);
+            for r in pend {
+                self.note(r.combo, r.info);
+            }
+            self.note(combo, info);
+            return;
+        }
+        let mut keep = vec![];
+        for mut r in std::mem::take(&mut self.ring[ci]) {
+            r.left -= 1;
+            if r.left > 0 {
+                keep.push(r);
             }
         }
+        if info.world_changed {
+            keep.push(Rec { combo, info, left: 5 });
+        }
+        self.ring[ci] = keep;
     }
 
     fn note(&mut self, combo: Combo, info: Info) {
@@ -178,7 +187,7 @@ impl Diary {
         }
         if n == 5 {
             self.lines.push(format!("{}: now a habit of creature {}: {}", stamp(&info), ci + 1, words(&info)));
-            self.habits.push((ci, item, combo));
+            self.habits.push((ci, item, combo, info.tick, words(&info)));
         }
     }
 }

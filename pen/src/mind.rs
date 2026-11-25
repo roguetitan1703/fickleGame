@@ -16,6 +16,7 @@ pub mod act {
     pub const GRIP: u8 = 6;
     pub const TAKEIN: u8 = 7;
     pub const RELEASE: u8 = 8;
+    pub const GOTO: u8 = 9;
     pub fn name(a: u8) -> &'static str {
         match a {
             0 => "approach",
@@ -26,11 +27,12 @@ pub mod act {
             5 => "push",
             6 => "grip",
             7 => "take in",
-            _ => "release",
+            8 => "release",
+            _ => "go to remembered place",
         }
     }
     pub fn meeting(a: u8) -> bool {
-        a >= STRIKE
+        a >= STRIKE && a <= RELEASE
     }
 }
 
@@ -112,6 +114,7 @@ pub enum Target {
     None,
     Thing(u32),
     Water(i32, i32),
+    Block(i32, i32),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -539,7 +542,6 @@ pub fn decide(w: &mut World, ci: usize) {
     let d0 = disc(&g);
     let sensed = sense(w, ci);
     let opts = enumerate(w, ci, &sensed);
-    let calm = 1.0 - largest(&g);
     let curiosity = w.settings.curiosity;
     let mut cands: Vec<Cand> = Vec::with_capacity(opts.len());
     for (opt, bundle) in opts {
@@ -550,8 +552,41 @@ pub fn decide(w: &mut World, ci: usize) {
             g2[k] += look.eventual[k];
         }
         let worth = -(disc(&clampg(g2)) - d0);
-        let score = worth + curiosity * calm / (1.0 + look.fine_tried as f64);
+        let score = worth + curiosity / (1.0 + look.fine_tried as f64);
         cands.push(Cand { opt, bundle, keys, look, score });
+    }
+    // remembered places: one option per other block with any remembered discomfort
+    {
+        let c = &w.creatures[ci];
+        let (mx, my) = (c.x / BLOCK, c.y / BLOCK);
+        let mut extra: Vec<Cand> = vec![];
+        for by in 0..NB {
+            for bx in 0..NB {
+                if bx == mx && by == my {
+                    continue;
+                }
+                let ease = c.ease[(by * NB + bx) as usize];
+                if !ease.iter().any(|&e| e < -0.005) {
+                    continue;
+                }
+                if block_goal(w, bx, by).is_none() {
+                    continue;
+                }
+                let mut ev = [0.0; 4];
+                for k in 0..4 {
+                    ev[k] = 0.8 * ease[k];
+                }
+                let mut g2 = g;
+                for k in 0..4 {
+                    g2[k] += ev[k];
+                }
+                let worth = -(disc(&clampg(g2)) - d0);
+                let opt = Opt { act: act::GOTO, part: 255, mark: 0, target: Target::Block(bx, by) };
+                let keys = keys_for(w, ci, &opt, None);
+                extra.push(Cand { opt, bundle: None, keys, look: Look { own: [0.0; 4], eventual: ev, fine_tried: 0 }, score: worth });
+            }
+        }
+        cands.extend(extra);
     }
     // choose: highest score, ties by hash
     let tick = w.tick as u64;
@@ -621,7 +656,7 @@ pub fn decide(w: &mut World, ci: usize) {
             (t.label, w.terr(t.x, t.y) > 0 && !t.attached, t.height)
         }
         Target::Water(..) => ("water", true, 0.0),
-        Target::None => ("", false, 0.0),
+        Target::None | Target::Block(..) => ("", false, 0.0),
     };
     let pend = Pending {
         opt: o,
@@ -645,6 +680,7 @@ pub fn decide(w: &mut World, ci: usize) {
     let left = match o.act {
         act::APPROACH | act::MOVEON | act::REST => 10,
         act::RETREAT => 5,
+        act::GOTO => 10,
         _ => 1,
     };
     c.doing = Some(Doing { opt: o, left });
@@ -666,6 +702,7 @@ pub fn opt_text(w: &World, ci: usize, o: &Opt) -> String {
             s.push_str(&format!(" #{} ({} at {},{})", id, t.label, t.x, t.y));
         }
         Target::Water(x, y) => s.push_str(&format!(" water at {},{}", x, y)),
+        Target::Block(bx, by) => s.push_str(&format!(" ({},{})", bx, by)),
         Target::None => {}
     }
     s
@@ -694,6 +731,13 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
         actual[1] -= rest_w.min(g1[1]);
     }
     let _ = d1;
+    if act::meeting(pend.opt.act) && actual.iter().any(|&a| a < -0.005) {
+        let c = &mut w.creatures[ci];
+        let bi = ((c.y / BLOCK) * NB + c.x / BLOCK) as usize;
+        for k in 0..4 {
+            c.ease[bi][k] += 0.3 * (actual[k].min(0.0) - c.ease[bi][k]);
+        }
+    }
     let mut g_rel = pend.gaps0;
     for k in 0..4 {
         g_rel[k] += actual[k];
@@ -728,11 +772,23 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
         Target::Water(..) => {
             a_target = pend.bundle.map_or(NONE32, |b| b.pack());
         }
-        Target::None => {}
+        Target::None | Target::Block(..) => {}
     }
     let _ = tb_after;
     let after = After { target: a_target, new: a_new };
-    w.creatures[ci].pic.learn(&pend.keys, &pend.gaps0, actual, dd, next_ev, after, day);
+    if pend.opt.act == act::GOTO {
+        if let Target::Block(bx, by) = pend.opt.target {
+            let c = &mut w.creatures[ci];
+            if c.x / BLOCK == bx && c.y / BLOCK == by {
+                let bi = (by * NB + bx) as usize;
+                for k in 0..4 {
+                    c.ease[bi][k] *= 0.7;
+                }
+            }
+        }
+    } else {
+        w.creatures[ci].pic.learn(&pend.keys, &pend.gaps0, actual, dd, next_ev, after, day);
+    }
     if let Some(mut text) = pend.text.clone() {
         text.push_str(&format!(
             " | result: {} | dD {:+.4} dneeds[{:+.4} {:+.4} {:+.4} {:+.4}]",
@@ -770,6 +826,8 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
             after_t: a_target,
             after_n: a_new,
         };
+        let before = pend.bundle.map_or(NONE32, |b| b.pack());
+        let world_changed = pend.opt.target != Target::None && (a_target == NONE32 || a_target != before || a_new != NONE32);
         let info = crate::diary::Info {
             ci: ci as u8,
             tick: pend.tick0,
@@ -787,7 +845,8 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
             held_b: pend.held_b,
             after_gone: a_target == NONE32,
             after_new: a_new,
+            world_changed,
         };
-        w.diary.record(combo, info, dd < -1e-9);
+        w.diary.record(combo, info, dd < -0.001);
     }
 }
