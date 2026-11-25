@@ -120,7 +120,8 @@ settings! {
     rest_hours = 3.0, "h", 1.0, 100.0, "set", "A rest act lasts this long unless something salient happens.";
     mate_like = 0.67, "share", 0.0, 1.0, "set", "Share of look features that must match for 'like me' (company) to count.";
     soak = 0.3944, "kg per m2 of lining per h at wetness 1", 0.0, 1e6, "set", "13.2: the world's liquid soaks in through the lining. Set by its anchor (`anchors`): typical ground wetness 0.0152 (median of 67 worlds with a liquid, by mass); the first ancestor on such ground refills in a day what an uncovered surface loses in a day.";
-    cover = 1.0, "share", 1e-12, 100.0, "set", "14.2: a record's full count N = cover x cell ground area / adult footprint (tune, 1.0).";
+    cover = 0.25, "share", 1e-12, 100.0, "set", "15.1: a record's full count N = max(1, round(cover x P_cell / P_body)), P_cell the year's mean light on one cell's ground x catch share, P_body the adult's resting cost plus upkeep (tune, 0.25).";
+    join_weight = 2.0, "factor", 1.0, 100.0, "set", "15.3: two living records of one recipe in a cell join when their bodies' weights are within this factor (tune, 2).";
     water_use = 0.0002, "kg per kJ", 0.0, 1.0, "trial", "Liquid used per kJ of upkeep paid (11.2 item 11, lost by use).";
     brood_rise = 0.02, "1/h", 0.0, 1.0, "set", "Brood pressure (ninth need) rises by this per hour while the store is above the breeding level.";
     step_cost = 0.5, "x", 0.0, 100.0, "set", "Each imagined step adds this share of a decision's base nerve cost (11.3 item 17).";

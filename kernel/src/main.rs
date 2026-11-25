@@ -536,17 +536,32 @@ fn main() {
 pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose: bool) -> (world::World, Vec<(u64, usize, usize, usize)>, [u64; 9]) {
     let mut w = world::World::new(code, s.clone());
     let rid = w.add_recipe(r.clone());
-    let mut d = rng::Draw::new(code, 0, 0, rng::p::SEED * 31);
-    let size = w.size_m();
-    for _ in 0..sim::START_LF {
-        let x = d.range(0.0, size - 0.01);
-        let y = d.range(0.0, size - 0.01);
-        sim::place_seed(&mut w, rid, x, y, 0);
-    }
+    // 15.6: laid by hand as a number of bodies over a list of cells, cut into records by N
+    let bodies = std::env::var("KBODIES").ok().and_then(|x| x.parse::<u64>().ok()).unwrap_or(5_000_000);
+    let ncells = std::env::var("KCELLS").ok().and_then(|x| x.parse::<usize>().ok()).unwrap_or(300);
+    let nrec0 = if std::env::var("KOLDLAY").is_ok() {
+        // for the check against section 14 only: 300 seeds at drawn spots, as 14.6 laid them
+        let mut d = rng::Draw::new(code, 0, 0, rng::p::SEED * 31);
+        let size = w.size_m();
+        for _ in 0..sim::START_LF {
+            let x = d.range(0.0, size - 0.01);
+            let y = d.range(0.0, size - 0.01);
+            sim::place_seed(&mut w, rid, x, y, 0);
+        }
+        sim::START_LF
+    } else {
+        sim::lay_by_hand(&mut w, rid, bodies, ncells)
+    };
+    let bodies0: u64 = w.things.iter().filter(|t| t.life.is_some() && !t.gone).map(|t| t.n).sum();
+    let (mut born_all, mut died_all) = (0u64, 0u64);
     w.books0 = w.books();
     if verbose {
-        println!("  recipe full count N = {}", w.recipes[rid].as_ref().unwrap().1.full_n);
+        let pl = &w.recipes[rid].as_ref().unwrap().1;
+        println!("  recipe full count N = {} (cover {}, cell light caught {:.3} W, adult resting cost plus upkeep {:.6} W); laid {} bodies over {} cells in {} records", pl.full_n, s.cover, w.p_cell(), w.p_body(pl), bodies, ncells, nrec0);
     }
+    // 15.5: lines that began as one body with a changed recipe
+    let mut line_max: std::collections::BTreeMap<u64, u64> = std::collections::BTreeMap::new();
+    let mut line_30: std::collections::BTreeMap<u64, bool> = std::collections::BTreeMap::new();
     let limit = std::env::var("KDISH_SECS").ok().and_then(|x| x.parse::<u64>().ok()).unwrap_or(u64::MAX);
     let t0 = std::time::Instant::now();
     let mut rows = vec![];
@@ -560,7 +575,26 @@ pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose:
         for _ in 0..proofs::YEAR {
             rh += proofs::living(&w) as u64;
             w.step();
-            if std::env::var("KMEM").is_ok() && (w.tick % 50 == 0 || w.tick > 1000) {
+            if w.tick % 24 == 0 && !w.hooks.err_lines.is_empty() {
+                let laid: std::collections::BTreeMap<u64, u64> = w.hooks.err_lines.iter().cloned().collect();
+                let mut now: std::collections::BTreeMap<u64, u64> = std::collections::BTreeMap::new();
+                for t in &w.things {
+                    if let Some(l) = &t.life {
+                        if !t.gone && laid.contains_key(&l.lineage) {
+                            *now.entry(l.lineage).or_insert(0) += t.n;
+                        }
+                    }
+                }
+                for (&line, &at) in laid.iter() {
+                    let b = now.get(&line).copied().unwrap_or(0);
+                    let m = line_max.entry(line).or_insert(0);
+                    *m = (*m).max(b);
+                    if w.tick >= at + 30 * 24 && !line_30.contains_key(&line) {
+                        line_30.insert(line, b > 0);
+                    }
+                }
+            }
+            if std::env::var("KMEM").is_ok() && w.tick % 50 == 0 {
                 let live = w.things.iter().filter(|t| !t.gone && t.life.is_some()).count();
                 let dead = w.things.iter().filter(|t| !t.gone && t.life.is_none()).count();
                 let gone = w.things.iter().filter(|t| t.gone).count();
@@ -593,6 +627,12 @@ pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose:
         for k in 0..9 {
             deaths[k] += w.ys.deaths[k];
             dbodies[k] += w.ys.death_bodies[k];
+        }
+        born_all += w.ys.births;
+        died_all += w.ys.death_bodies.iter().sum::<u64>();
+        if verbose {
+            let have: u64 = w.things.iter().filter(|t| t.life.is_some() && !t.gone).map(|t| t.n).sum();
+            println!("  bodies ledger: laid {} + born {} - died {} = {}; living {} ({})", bodies0, born_all, died_all, bodies0 as i64 + born_all as i64 - died_all as i64, have, if bodies0 as i64 + born_all as i64 - died_all as i64 == have as i64 { "conserved" } else { "NOT CONSERVED" });
         }
         rows.push(proofs::census_row(&w));
         if verbose {
@@ -628,6 +668,20 @@ pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose:
             }
             println!("  year {}: records {}, bodies {}, births {} bodies in {} records, deaths in records {:?}, deaths in bodies {:?}, mean crowding {:.4} over {} occupied cells, mean height {:.4} m, share of bodies within 3 cells of a vent {:.3}",
                 w.tick / proofs::YEAR, nr, nb, w.ys.births, w.ys.birth_records, &w.ys.deaths[..7], &w.ys.death_bodies[..7], cm, occ.len(), h, if nb > 0.0 { near / nb } else { 0.0 });
+            // 15: occupied = cells holding a living record; crowding A/(A+G) over those cells
+            let mut held = vec![false; w.f.n * w.f.n];
+            for t in &w.things {
+                if t.life.is_some() && !t.gone {
+                    held[w.f.idx(t.x, t.y)] = true;
+                }
+            }
+            let oc: Vec<usize> = (0..held.len()).filter(|&c| held[c]).collect();
+            let cm2 = if oc.is_empty() { 0.0 } else { oc.iter().map(|&c| w.light_a[c] / (w.light_a[c] + ga)).sum::<f64>() / oc.len() as f64 };
+            let judged = line_30.len();
+            let lasted = line_30.values().filter(|&&x| x).count();
+            let best = line_max.iter().max_by_key(|x| *x.1).map(|(&l, &b)| (l, b)).unwrap_or((0, 0));
+            println!("  year {} (15): occupied cells {}, mean crowding over occupied cells {:.4}, joins so far {}; single-body changed records laid so far {}, judged at 30 days {}, lasted 30 days {}, largest body total of such a line {} (line {})",
+                w.tick / proofs::YEAR, oc.len(), cm2, w.joins, w.hooks.err_lines.len(), judged, lasted, best.1, best.0);
         }
         if verbose {
             let us = ty.elapsed().as_secs_f64() * 1e6;

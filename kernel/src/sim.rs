@@ -157,6 +157,41 @@ pub fn place_seed(w: &mut World, rid: usize, x: f64, y: f64, lineage: u64) -> u6
     id
 }
 
+/// 15.6: a starting population given as a number of bodies and a number of cells: the cells are
+/// drawn from the world's hash (distinct, any cell; SPEC GAP 91), the bodies shared evenly between
+/// them (the first cells take one more each for the remainder), and each cell's bodies cut into
+/// records of N, the last holding the rest, each record at a drawn spot in its cell. Returns the
+/// number of records laid.
+pub fn lay_by_hand(w: &mut World, rid: usize, bodies: u64, cells: usize) -> usize {
+    let n = w.f.n;
+    let total = n * n;
+    let cells = cells.min(total).max(1);
+    let mut d = Draw::new(w.code, 0, 0, p::SEED * 31);
+    let mut order: Vec<usize> = (0..total).collect();
+    for k in 0..cells {
+        let j = k + d.below(total - k);
+        order.swap(k, j);
+    }
+    let nfull = w.recipes[rid].as_ref().unwrap().1.full_n.max(1);
+    let mut recs = 0;
+    for k in 0..cells {
+        let c = order[k];
+        let mut left = bodies / cells as u64 + if (k as u64) < bodies % cells as u64 { 1 } else { 0 };
+        while left > 0 {
+            let m = nfull.min(left);
+            left -= m;
+            let x = (c % n) as f64 * crate::field::CELL_M + d.range(0.0, crate::field::CELL_M - 0.001);
+            let y = (c / n) as f64 * crate::field::CELL_M + d.range(0.0, crate::field::CELL_M - 0.001);
+            let id = place_seed(w, rid, x, y, 0);
+            if let Some(j) = w.get(id) {
+                w.things[j].n = m;
+            }
+            recs += 1;
+        }
+    }
+    recs
+}
+
 pub fn build(code: u64, s: &Settings) -> Option<World> {
     let (lf, mv, _, _) = seeds(code, s)?;
     let mut w = World::new(code, s.clone());

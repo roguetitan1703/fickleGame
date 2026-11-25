@@ -550,3 +550,67 @@ What I expect, stated before the run:
 - Ground-feeder dishes: most die out within two years, having eaten a stock nothing refills.
   Of the 16 fed by vents, at least half still live at year 5, gathered around the vents.
 - The cover check: body totals at 1.0 and 0.25 agree within a factor of 1.5 at year 5.
+
+## 15. Records, corrected (26 Nov 2026). Overrides section 14 where they differ.
+
+Section 14 was built correctly (books balance, bodies conserved, a count of one behaves as
+before) and every expectation but one failed: 9 of 36 light-feeder dishes passed 50,000
+records, 8 held steady, crowding stayed under 0.1 in most, and the result changed with `cover`.
+Reading the per-world lines, four faults, all the lead's:
+
+- **The count was set by ground shadow, but light is caught by catcher area,** which is 4 to 40
+  times smaller. A cell needed that many full records before light ran short.
+- **A record died all at once.** A full record alone in its cell is already at its limit. One
+  bad hour then killed every body in it (worlds 14 and 31 lost all 300 records, with no births).
+- **Nothing ever joined records back together,** so strikes, matings and leftovers left tens of
+  thousands of records of a few bodies each (world 57: 36,306 records, 150 bodies apiece).
+- **Young could not leave.** They land within 2 m, the cell is 10 m, so a carpet's young fell
+  under the carpet.
+
+1. **The count is set by energy** (replaces 14.2). A recipe's full count is
+   `N = max(1, round(cover (tune, 0.25) × P_cell ÷ P_body))`, where `P_cell` is the year's mean
+   light power on one cell's ground times the catch share, and `P_body` is the adult body's
+   resting cost plus upkeep. Four full records of a light-feeder then burn about what a cell
+   can catch, whatever their shape. A body that alone burns a quarter of a cell's light or more
+   is counted singly. The same rule serves eaters.
+2. **Hunger and thirst thin a record; they do not end it** (replaces 14.5 for these two causes).
+   When the bodies' energy reserve is empty and the hour's cost cannot be met, the share of the
+   cost left unpaid is the share of the bodies that die that hour (at least one). The same with
+   an empty liquid store and the hour's loss. The dead become a dead record of that count in
+   the cell. Other causes act as in section 14.
+3. **Like joins like.** Two living records in one cell with the same recipe, whose bodies'
+   weights are within a factor of two (tune), become one record when their counts together do
+   not pass `N`. The new state is the count-weighted mean of every per-body amount, so the books
+   stay exact. The mind kept is that of the larger. Checked once an hour per cell. Dead
+   records of the same recipe in one cell join the same way without the weight test.
+4. **Young spread from a carpet.** A record's bodies are taken to lie evenly over its cell.
+   Of the young of one laying, the share thrown over each of the four edges is
+   `throw ÷ (2 × cell side)`, at most a quarter, `throw` being the present mean landing distance
+   for that body. Those are laid as records in the neighbouring cells; the rest stay. Young of
+   a record of one body land as now.
+5. **Copying errors come singly.** A laying of `m` young bodies is laid with the parent's
+   recipe unchanged. Separately, with chance `min(1, m × the error rate per young)`, one more
+   record of **one** body is laid carrying a changed recipe, its matter taken from the laying.
+   A new kind therefore starts as one body and has to multiply. (Under section 14 every error
+   was born tens of thousands strong.)
+6. **Laid by hand** (replaces 14.6): a starting population is given as a number of **bodies**
+   and a list of cells, and is cut into records by `N`. So two runs at different `cover` start
+   from the same bodies in the same places.
+7. **The cover check** is run from such an equal start, at `cover` 0.25 against 0.0625, to
+   year 3.
+
+**How this round is run.** Not 36 worlds first. Four worlds, reported within the hour, then the
+lead decides: world 4 (steady before), 14 (died whole in year 1), 29 (filled up), 58 (crowded).
+Each starts from 5 million bodies spread over 300 cells.
+
+What I expect of the four, stated before the run:
+- No dish passes 50,000 records; records at year 5 are under 15,000.
+- World 14 is alive at year 5.
+- Occupied cells rise year on year until the dish is full or the run ends.
+- Mean crowding over occupied cells sits between 0.3 and 0.75.
+- Bodies over years 3 to 5 stay within a factor of three in at least three of the four.
+- Hunger is the largest cause of death by bodies in at least three.
+- Records of one body with a changed recipe: most gone within 30 days; at least one line that
+  began as one body passes 1,000 bodies in at least two worlds.
+- Cover check (world 4): bodies at year 3 agree within a factor of 1.5.
+- Cost stays under 10 microseconds per record per hour where no mover is present.

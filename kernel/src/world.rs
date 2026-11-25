@@ -216,6 +216,8 @@ pub struct Thing {
     pub made: u64,
     /// 14.1: the number of identical bodies this record stands for
     pub n: u64,
+    /// 15.3: the plan of the living record a dead record came from (dead records of one recipe join)
+    pub of_plan: Option<Rc<Plan>>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -263,6 +265,10 @@ pub struct World {
     pub overflow: bool,
     /// 14.4: pairs meeting in the current meeting
     pub pairs: u64,
+    /// 15.3: joins made so far
+    pub joins: u64,
+    /// 15.2: bodies of the record living this hour that die of hunger or thirst at its end, by cause
+    pub thin: [u64; 9],
 }
 
 /// Recording hooks for the meeting log and the proofs.
@@ -285,6 +291,8 @@ pub struct Hooks {
     pub keep_parents: bool,
     pub opener_ids: Vec<u64>,
     pub gen_len: Vec<(f32, bool)>, // parent's age in days at each birth, parent a mover
+    /// 15.5: records of one body laid with a changed recipe: (its id = its line, tick laid)
+    pub err_lines: Vec<(u64, u64)>,
     /// ground-feeder trace (14): mol drawn per (source, compound) and runs per reaction
     pub trace_on: bool,
     pub trace_in: std::collections::BTreeMap<(u8, usize), f64>,
@@ -432,6 +440,8 @@ impl World {
             soft_stop: self.soft_stop,
             overflow: self.overflow,
             pairs: 1,
+            joins: 0,
+            thin: [0; 9],
         }
     }
 
@@ -471,6 +481,8 @@ impl World {
             soft_stop: false,
             overflow: false,
             pairs: 1,
+            joins: 0,
+            thin: [0; 9],
         };
         // two vent cells on ground (11.1 item 4)
         if w.ch.vent.is_some() {
@@ -496,7 +508,8 @@ impl World {
 
     // ---------- recipes ----------
     pub fn add_recipe(&mut self, r: Recipe) -> usize {
-        let plan = expand(&r, &self.ch, &self.s);
+        let mut plan = expand(&r, &self.ch, &self.s);
+        plan.full_n = self.count_by_energy(&plan);
         let next = self.clusters.len() as u32;
         let cid = *self.clusters.entry(plan.cluster_key).or_insert(next);
         if cid == next {
@@ -510,6 +523,40 @@ impl World {
             self.recipes.push(entry);
             self.recipes.len() - 1
         }
+    }
+    /// 15.1: the year's mean light power on one cell's ground times the catch share (W)
+    pub fn p_cell(&self) -> f64 {
+        let y = crate::proofs::YEAR;
+        let mut sum = 0.0;
+        for t in 0..y {
+            sum += Field::light(&self.s, t);
+        }
+        sum / y as f64 * crate::field::CELL_M * crate::field::CELL_M * self.s.catch_share
+    }
+    /// 15.1: the adult body's resting cost plus upkeep (W). SPEC GAP 86: the adult is every
+    /// part at its full size with the recipe's tissue shares, no inclusions, no wear.
+    pub fn p_body(&self, plan: &Plan) -> f64 {
+        let dens = self.ch.living_bulk.density;
+        let mut parts = Vec::with_capacity(plan.parts.len());
+        for pp in plan.parts.iter() {
+            let target = pp.len * pp.wid * pp.thick * dens * (1.0 - pp.incl_share);
+            let mut tissue = [0.0; NT];
+            for t in 0..NT {
+                tissue[t] = target * pp.tissue[t];
+            }
+            parts.push(Part { mark: pp.mark, parent: pp.parent, len: 0.0, wid: 0.0, thick: 0.0, edge: pp.edge, joint: pp.joint, tissue, comp: vec![], damage: 0.0, extra_e: 0.0 });
+        }
+        self.reshape(plan, &mut parts);
+        let pr = self.props(&parts, plan);
+        pr.rest_w + pr.upkeep_w
+    }
+    /// 15.1: N = max(1, round(cover x P_cell / P_body))
+    pub fn count_by_energy(&self, plan: &Plan) -> u64 {
+        let pb = self.p_body(plan);
+        if plan.parts.is_empty() || pb <= 0.0 {
+            return 1;
+        }
+        ((self.s.cover * self.p_cell() / pb).round() as u64).max(1)
     }
     fn use_recipe(&mut self, rid: usize, d: i32) {
         let free = {
@@ -548,7 +595,7 @@ impl World {
     }
 
     pub fn new_dead(x: f64, y: f64, parts: Vec<Part>) -> Thing {
-        Thing { id: 0, x, y, vx: 0.0, vy: 0.0, parts, inside: vec![], life: None, held_by: 0, gone: false, signal: (0, 0, 0), look: Look::default(), look_dirty: true, joined: false, made: 0, n: 1 }
+        Thing { id: 0, x, y, vx: 0.0, vy: 0.0, parts, inside: vec![], life: None, held_by: 0, gone: false, signal: (0, 0, 0), look: Look::default(), look_dirty: true, joined: false, made: 0, n: 1, of_plan: None }
     }
 
     /// A lump of matter as a one-part dead thing, cube-ish.
@@ -914,7 +961,7 @@ impl World {
                 en.sketch = true;
             }
         }
-        let t = Thing { id: 0, x, y, vx: 0.0, vy: 0.0, parts, inside: vec![], life: Some(Box::new(life)), held_by: 0, gone: false, signal: (0, 0, 0), look: Look::default(), look_dirty: true, joined: false, made: self.tick, n: 1 };
+        let t = Thing { id: 0, x, y, vx: 0.0, vy: 0.0, parts, inside: vec![], life: Some(Box::new(life)), held_by: 0, gone: false, signal: (0, 0, 0), look: Look::default(), look_dirty: true, joined: false, made: self.tick, n: 1, of_plan: None };
         self.add_thing(t)
     }
 
@@ -995,6 +1042,8 @@ impl World {
                 }
             }
         }
+        // 15.3: like joins like, once an hour per cell
+        self.join_like();
         static HOURLY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         if *HOURLY.get_or_init(|| std::env::var("KBOOKS_HOURLY").is_ok()) {
             let (el, _) = self.books();
@@ -1015,6 +1064,148 @@ impl World {
         if self.tick % (24 * 64) == 0 {
             self.check_books();
         }
+    }
+
+    /// 15.3: two living records in one cell with the same recipe, whose bodies' weights are
+    /// within `join_weight`, become one when their counts together do not pass N. Dead records of
+    /// the same recipe in one cell join the same way without the weight test.
+    /// SPEC GAP 88: records held, holding, or carrying things inside do not join; records whose
+    /// part lists differ (a dead part fell off) do not join; within a cell the records are taken
+    /// in their order in the world, each joining the first earlier one it fits; the joined record
+    /// keeps the place, mind, line and history of the one with more bodies (the earlier on a tie);
+    /// young being fed by either are fed on by the joined record's parent as before.
+    pub fn join_like(&mut self) {
+        let mut keys: Vec<(usize, u8, usize, usize)> = Vec::new(); // cell, dead?, recipe key, index
+        for (i, t) in self.things.iter().enumerate() {
+            if t.gone || t.held_by != 0 || !t.inside.is_empty() {
+                continue;
+            }
+            let key = match (&t.life, &t.of_plan) {
+                (Some(l), _) => {
+                    if l.held != 0 {
+                        continue;
+                    }
+                    (0u8, l.rid)
+                }
+                (None, Some(p)) => (1u8, Rc::as_ptr(p) as usize),
+                _ => continue,
+            };
+            keys.push((self.f.idx(t.x, t.y), key.0, key.1, i));
+        }
+        keys.sort_unstable();
+        let mut g = 0;
+        while g < keys.len() {
+            let mut h = g;
+            while h < keys.len() && keys[h].0 == keys[g].0 && keys[h].1 == keys[g].1 && keys[h].2 == keys[g].2 {
+                h += 1;
+            }
+            if h - g >= 2 {
+                let mut kept: Vec<usize> = Vec::new();
+                for q in g..h {
+                    let b = keys[q].3;
+                    let mut joined = false;
+                    for slot in 0..kept.len() {
+                        let a = kept[slot];
+                        if self.can_join(a, b) {
+                            let keep = self.join_pair(a, b);
+                            kept[slot] = keep;
+                            joined = true;
+                            break;
+                        }
+                    }
+                    if !joined {
+                        kept.push(b);
+                    }
+                }
+            }
+            g = h;
+        }
+    }
+
+    fn can_join(&self, a: usize, b: usize) -> bool {
+        let (ta, tb) = (&self.things[a], &self.things[b]);
+        if ta.gone || tb.gone || ta.parts.len() != tb.parts.len() {
+            return false;
+        }
+        if ta.parts.iter().zip(tb.parts.iter()).any(|(p, q)| p.mark != q.mark) {
+            return false;
+        }
+        let full = match (&ta.life, &tb.life) {
+            (Some(la), Some(lb)) => {
+                let (ma, mb) = (la.pr.mass, lb.pr.mass);
+                if !(ma > 0.0 && mb > 0.0) || ma.max(mb) > self.s.join_weight * ma.min(mb) {
+                    return false;
+                }
+                la.plan.full_n
+            }
+            (None, None) => match &ta.of_plan {
+                Some(p) => p.full_n,
+                None => return false,
+            },
+            _ => return false,
+        };
+        ta.n + tb.n <= full.max(1)
+    }
+
+    /// Join records a and b; returns the index of the record kept. Every per-body amount becomes
+    /// the count-weighted mean, so the totals (and the books) stay as they were.
+    fn join_pair(&mut self, a: usize, b: usize) -> usize {
+        let (keep, drop) = if self.things[b].n > self.things[a].n { (b, a) } else { (a, b) };
+        let (nk, nd) = (self.things[keep].n as f64, self.things[drop].n as f64);
+        let wk = nk / (nk + nd);
+        let wd = nd / (nk + nd);
+        let dropped = std::mem::replace(&mut self.things[drop].parts, vec![]);
+        for (p, q) in self.things[keep].parts.iter_mut().zip(dropped.iter()) {
+            for t in 0..NT {
+                p.tissue[t] = p.tissue[t] * wk + q.tissue[t] * wd;
+            }
+            let mut comp: Vec<(usize, f64)> = p.comp.iter().map(|&(c, m)| (c, m * wk)).collect();
+            for &(c, m) in &q.comp {
+                match comp.iter_mut().find(|x| x.0 == c) {
+                    Some(x) => x.1 += m * wd,
+                    None => comp.push((c, m * wd)),
+                }
+            }
+            p.comp = comp;
+            p.damage = p.damage * wk + q.damage * wd;
+            p.extra_e = p.extra_e * wk + q.extra_e * wd;
+            p.len = p.len * wk + q.len * wd;
+            p.wid = p.wid * wk + q.wid * wd;
+            p.thick = p.thick * wk + q.thick * wd;
+        }
+        let dl = self.things[drop].life.take();
+        if let Some(ld) = dl {
+            let mut lk = self.things[keep].life.take().unwrap();
+            lk.e = lk.e * wk + ld.e * wd;
+            for e in 0..lk.pool.len() {
+                lk.pool[e] = lk.pool[e] * wk + ld.pool[e] * wd;
+            }
+            lk.water = lk.water * wk + ld.water * wd;
+            lk.tb = lk.tb * wk + ld.tb * wd;
+            lk.age = lk.age * wk + ld.age * wd;
+            lk.tired = lk.tired * wk + ld.tired * wd;
+            lk.alone = lk.alone * wk + ld.alone * wd;
+            lk.unfam = lk.unfam * wk + ld.unfam * wd;
+            lk.out_h = lk.out_h * wk + ld.out_h * wd;
+            lk.brood_p = lk.brood_p * wk + ld.brood_p * wd;
+            for y in ld.young.iter() {
+                lk.young.push(*y);
+            }
+            lk.dirty = true;
+            let plan = lk.plan.clone();
+            let mut parts = std::mem::take(&mut self.things[keep].parts);
+            self.reshape(&plan, &mut parts);
+            self.things[keep].parts = parts;
+            self.things[keep].life = Some(lk);
+            self.living -= 1;
+            self.use_recipe(ld.rid, -1);
+        }
+        self.things[keep].n += self.things[drop].n;
+        self.things[keep].look_dirty = true;
+        self.things[drop].n = 0;
+        self.things[drop].gone = true;
+        self.joins += 1;
+        keep
     }
 
     fn day(&mut self) {
@@ -1167,6 +1358,7 @@ impl World {
 
     fn live_hour_inner(&mut self, i: usize) {
         let mut life = self.things[i].life.take().unwrap();
+        self.thin = [0; 9];
         let pf = crate::rng::prof::on();
         let t0 = std::time::Instant::now();
         let alive = self.physiology(i, &mut life);
@@ -1192,6 +1384,14 @@ impl World {
             return;
         }
         self.things[i].life = Some(life);
+        // 15.2: the bodies that went hungry or thirsty this hour die as a dead record of that count
+        let thin = std::mem::replace(&mut self.thin, [0; 9]);
+        for (cause, &k) in thin.iter().enumerate() {
+            if k > 0 && k < self.things[i].n {
+                let j = self.split_off(i, k);
+                self.kill(j, cause);
+            }
+        }
         // death by damage after the act
         let root_dead = {
             let p = &self.things[i].parts[0];
@@ -1246,13 +1446,24 @@ impl World {
         let cost_w = life.pr.rest_w + life.pr.upkeep_w * wearf;
         let cost = cost_w * 3.6;
         if cost >= life.e {
-            // cannot pay the hour's upkeep: what there is is spent, and the body dies
+            let cause = if wearf > 2.0 { 1 } else { 0 };
+            // 15.2: hunger thins a record. The share of the cost left unpaid is the share of the
+            // bodies that die this hour (at least one); what there is pays for the rest.
+            // SPEC GAP 87: the count is rounded to the nearest; the dying pay nothing this hour and
+            // keep the record's state until its end, when they are split off dead.
+            let unpaid = if cost > 0.0 { (cost - life.e.max(0.0)) / cost } else { 1.0 };
+            let k = ((nn * unpaid).round() as u64).max(1);
             self.heat_out += life.e.max(0.0) * nn;
             life.e = 0.0;
-            return (false, if wearf > 2.0 { 1 } else { 0 });
+            if k >= self.things[i].n {
+                // cannot pay the hour's upkeep: what there is is spent, and the body dies
+                return (false, cause);
+            }
+            self.thin[cause] += k;
+        } else {
+            life.e -= cost;
+            self.heat_out += cost * nn;
         }
-        life.e -= cost;
-        self.heat_out += cost * nn;
         let cell = self.f.idx(self.things[i].x, self.things[i].y);
         let in_liquid = self.f.pond[cell];
         // liquid lost through the surface out of the liquid
@@ -1264,7 +1475,13 @@ impl World {
                 life.water -= mol;
                 self.comp_to_cell(cell, l, mol * nn);
                 if want > mol {
-                    return (false, 2);
+                    // 15.2: thirst thins a record the same way (SPEC GAP 87)
+                    let k = ((nn * (want - mol) / want).round() as u64).max(1);
+                    let pending: u64 = self.thin.iter().sum();
+                    if k + pending >= self.things[i].n {
+                        return (false, 2);
+                    }
+                    self.thin[2] += k;
                 }
             }
         }
@@ -1489,7 +1706,7 @@ impl World {
         let e_young = give / k as f64;
         let (px, py) = (self.things[i].x, self.things[i].y);
         let pid = self.things[i].id;
-        let mut remaining: u64 = parents * k as u64;
+        let total: u64 = parents * k as u64;
         let mut rec = 0u64;
         let cell = self.f.idx(px, py);
         let young_matter_out = |w: &mut World, m: u64| {
@@ -1500,76 +1717,169 @@ impl World {
             w.f.add_loose(cell, &el, m as f64 * mol_each * ch.living_ref);
             w.heat_out += m as f64 * (b.young_kg * root_cost + e_young);
         };
-        while remaining > 0 {
-            let mut d = Draw::new(self.code, pid, self.tick, p::BIRTH * 1000 + rec);
-            rec += 1;
-            let parent_r = self.recipe(rid).clone();
-            let base: Recipe = match mate_rid {
-                Some(m) => {
-                    let mr = self.recipe(m).clone();
-                    let (r, unmatched) = cross(&parent_r, &mr, &mut d);
-                    if d.chance(unmatched) {
-                        // the young record fails; its matter returns. SPEC GAP 80: a failed young
-                        // record holds as many bodies as the parent recipe's full count.
-                        let nf = self.recipes[rid].as_ref().unwrap().1.full_n.min(remaining).max(1);
-                        young_matter_out(self, nf);
-                        remaining -= nf;
-                        continue;
+        let parent_r = self.recipe(rid).clone();
+        // 15.5: copying errors come singly. The chance that one young's copy holds an error is
+        // 1 - (1 - err_rate)^(draws of one copy); with chance min(1, m x that) one record of one
+        // body is laid with a changed recipe, its matter taken from the laying (SPEC GAP 89: it is
+        // one of the m bodies; the copy is redrawn until it holds an error, at most 100 times; a
+        // changed recipe that grows no part fails and its matter returns).
+        let copy_draws = 2 + NNEED + parent_r.genes.len();
+        let mut clean = 1.0;
+        for _ in 0..copy_draws {
+            clean *= 1.0 - self.s.err_rate;
+        }
+        let p_young = 1.0 - clean;
+        let mut de = Draw::new(self.code, pid, self.tick, p::BIRTH * 1000 + 999_999);
+        let mut remaining = total;
+        if total >= 1 && de.chance((total as f64 * p_young).min(1.0)) {
+            let mut changed = None;
+            for _ in 0..100 {
+                let (r, errs, _) = copy_with_dups(&parent_r, &mut de, &self.ch, &self.s);
+                if errs > 0 {
+                    changed = Some(r);
+                    break;
+                }
+            }
+            if let Some(r) = changed {
+                remaining -= 1;
+                let plan_r = expand(&r, &self.ch, &self.s);
+                if plan_r.parts.is_empty() || (self.living + 1 > 50_000 && self.soft_stop) {
+                    young_matter_out(self, 1);
+                } else {
+                    if self.living + 1 > 50_000 {
+                        panic!("more than 50,000 living records at tick {}: light, vents and elements are not limiting life", self.tick);
                     }
-                    r
-                }
-                None => (*parent_r).clone(),
-            };
-            let (r, errs, dups) = copy_with_dups(&base, &mut d, &self.ch, &self.s);
-            if self.hooks.track_dups {
-                for (nm, om) in dups {
-                    if let Some(Ins::Part { .. }) = base.genes.iter().find(|g| g.mark == om).map(|g| &g.ins) {
-                        self.hooks.dup_origin.insert(nm, (om, self.tick, life.gen + 1));
+                    let rc_young: f64 = (0..NT).map(|t| plan_r.parts.first().map(|p| p.tissue[t]).unwrap_or(0.0) * build_cost(&self.s, t)).sum();
+                    life.e -= b.young_kg * (rc_young - root_cost) / nself;
+                    let crid = self.add_recipe(r);
+                    let x = (px + de.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
+                    let y = (py + de.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
+                    let id = self.newborn(crid, x, y, b.young_kg, e_young, wshare, life.gen + 1, pid, 0);
+                    if let Some(j) = self.get(id) {
+                        self.things[j].n = 1;
+                        self.things[j].life.as_mut().unwrap().lineage = id;
                     }
+                    self.hooks.err_lines.push((id, self.tick));
+                    if b.feed_h > 0.0 {
+                        life.young.push((id, self.tick + b.feed_h as u64));
+                    }
+                    self.ys.births += 1;
+                    self.ys.birth_records += 1;
                 }
             }
-            let plan_r = expand(&r, &self.ch, &self.s);
-            let nfull = plan_r.full_n.max(1);
-            let m = nfull.min(remaining);
-            remaining -= m;
-            if plan_r.parts.is_empty() {
-                // a recipe that grows no part: the young record fails, its matter returns
-                young_matter_out(self, m);
-                continue;
-            }
-            // 14.7: the loud stop counts records
-            if self.living + 1 > 50_000 {
-                if self.soft_stop {
-                    self.overflow = true;
-                    young_matter_out(self, m + remaining);
-                    return;
+        }
+        // 15.4: young spread from a carpet. A record of more than one body lies evenly over its
+        // cell; over each of the four edges goes the share throw / (2 x cell side), at most a
+        // quarter, laid as records in the neighbouring cell; the rest stay in the cell. SPEC GAP
+        // 90: throw = 1 m, the mean distance along one axis of the present landing (uniform within
+        // 2 m); counts are rounded by chance (floor, plus one with the chance of the fraction); an
+        // edge of the dish has no neighbour and its share stays; a record that stays lands as now
+        // but inside its cell; one laid over an edge lands anywhere in the neighbouring cell.
+        let nside = self.f.n;
+        let (cx, cy) = (cell % nside, cell / nside);
+        let mut groups: Vec<(Option<usize>, u64)> = Vec::new();
+        if self.things[i].n > 1 {
+            let share = (1.0 / (2.0 * CELL_M)).min(0.25);
+            let mut home = remaining;
+            let nb = [(cx > 0, -1i64, 0i64), (cx + 1 < nside, 1, 0), (cy > 0, 0, -1), (cy + 1 < nside, 0, 1)];
+            for &(ok, dx, dy) in nb.iter() {
+                let want = remaining as f64 * share;
+                let mut c = want.floor() as u64;
+                if de.chance(want - c as f64) {
+                    c += 1;
                 }
-                panic!("more than 50,000 living records at tick {}: light, vents and elements are not limiting life", self.tick);
+                let c = c.min(home);
+                if ok && c > 0 {
+                    let nc = ((cy as i64 + dy) as usize) * nside + (cx as i64 + dx) as usize;
+                    groups.push((Some(nc), c));
+                    home -= c;
+                }
             }
-            // SPEC GAP 85: the young's root is built with the young's own tissue shares (a copying
-            // error may have changed them); the parent record pays the difference from what it
-            // paid at its own shares (a pre-existing leak, found when n made it large).
-            let rc_young: f64 = (0..NT).map(|t| plan_r.parts.first().map(|p| p.tissue[t]).unwrap_or(0.0) * build_cost(&self.s, t)).sum();
-            life.e -= m as f64 * b.young_kg * (rc_young - root_cost) / nself;
-            let crid = if errs == 0 && mate_rid.is_none() { rid } else { self.add_recipe(r) };
-            let x = (px + d.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
-            let y = (py + d.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
-            let id = self.newborn(crid, x, y, b.young_kg, e_young, wshare, life.gen + 1, pid, life.lineage);
-            if let Some(j) = self.get(id) {
-                self.things[j].n = m;
+            groups.insert(0, (None, home));
+        } else {
+            groups.push((None, remaining));
+        }
+        for (target, count) in groups {
+            let mut left = count;
+            while left > 0 {
+                let mut d = Draw::new(self.code, pid, self.tick, p::BIRTH * 1000 + rec);
+                rec += 1;
+                let r: Recipe = match mate_rid {
+                    Some(m) => {
+                        let mr = self.recipe(m).clone();
+                        let (r, unmatched) = cross(&parent_r, &mr, &mut d);
+                        if d.chance(unmatched) {
+                            // the young record fails; its matter returns (SPEC GAP 80)
+                            let nf = self.recipes[rid].as_ref().unwrap().1.full_n.min(left).max(1);
+                            young_matter_out(self, nf);
+                            left -= nf;
+                            continue;
+                        }
+                        r
+                    }
+                    None => (*parent_r).clone(),
+                };
+                // the draws of one copy are spent as in section 14, so a run with no copying
+                // errors and N = 1 repeats the old one
+                let nd = 2 + NNEED + r.genes.len();
+                for _ in 0..nd {
+                    d.f();
+                }
+                let (plan_parts_empty, nfull, rc_young) = if mate_rid.is_none() {
+                    let pl = &self.recipes[rid].as_ref().unwrap().1;
+                    (pl.parts.is_empty(), pl.full_n.max(1), root_cost)
+                } else {
+                    let pl = expand(&r, &self.ch, &self.s);
+                    let rc: f64 = (0..NT).map(|t| pl.parts.first().map(|p| p.tissue[t]).unwrap_or(0.0) * build_cost(&self.s, t)).sum();
+                    (pl.parts.is_empty(), self.count_by_energy(&pl), rc)
+                };
+                let m = nfull.min(left);
+                left -= m;
+                if plan_parts_empty {
+                    young_matter_out(self, m);
+                    continue;
+                }
+                // 14.7: the loud stop counts records
+                if self.living + 1 > 50_000 {
+                    if self.soft_stop {
+                        self.overflow = true;
+                        young_matter_out(self, m + left);
+                        return;
+                    }
+                    panic!("more than 50,000 living records at tick {}: light, vents and elements are not limiting life", self.tick);
+                }
+                // SPEC GAP 85: the parent record pays the difference in root cost
+                life.e -= m as f64 * b.young_kg * (rc_young - root_cost) / nself;
+                let crid = if mate_rid.is_none() { rid } else { self.add_recipe(r) };
+                let (x, y) = match target {
+                    None => {
+                        let x = (px + d.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
+                        let y = (py + d.range(-2.0, 2.0)).max(0.0).min(self.size_m() - 0.01);
+                        if self.things[i].n > 1 {
+                            let (x0, y0) = (cx as f64 * CELL_M, cy as f64 * CELL_M);
+                            (x.max(x0).min(x0 + CELL_M - 0.001), y.max(y0).min(y0 + CELL_M - 0.001))
+                        } else {
+                            (x, y)
+                        }
+                    }
+                    Some(c) => (((c % nside) as f64) * CELL_M + d.range(0.0, CELL_M - 0.001), ((c / nside) as f64) * CELL_M + d.range(0.0, CELL_M - 0.001)),
+                };
+                let id = self.newborn(crid, x, y, b.young_kg, e_young, wshare, life.gen + 1, pid, life.lineage);
+                if let Some(j) = self.get(id) {
+                    self.things[j].n = m;
+                }
+                if self.hooks.keep_parents {
+                    self.hooks.parents.insert(id, pid);
+                }
+                if b.feed_h > 0.0 {
+                    life.young.push((id, self.tick + b.feed_h as u64));
+                }
+                if self.hooks.gen_len.len() < 2_000_000 {
+                    self.hooks.gen_len.push(((life.age / 24.0) as f32, is_mover(&life.pr)));
+                }
+                self.ys.births += m;
+                self.ys.birth_records += 1;
             }
-            if self.hooks.keep_parents {
-                self.hooks.parents.insert(id, pid);
-            }
-            if b.feed_h > 0.0 {
-                life.young.push((id, self.tick + b.feed_h as u64));
-            }
-            if self.hooks.gen_len.len() < 2_000_000 {
-                self.hooks.gen_len.push(((life.age / 24.0) as f32, is_mover(&life.pr)));
-            }
-            self.ys.births += m;
-            self.ys.birth_records += 1;
-
         }
         life.kids += k as u32;
         life.brood_p = 0.0;
@@ -1649,6 +1959,7 @@ impl World {
         self.ys.deaths[cause] += 1;
         self.ys.death_bodies[cause] += self.things[i].n;
         self.use_recipe(life.rid, -1);
+        self.things[i].of_plan = Some(life.plan.clone());
         if self.hooks.keep_gen_stats {
             let g = life.gen as usize;
             if self.hooks.gen_stats.len() <= g {
