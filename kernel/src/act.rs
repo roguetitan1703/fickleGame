@@ -829,6 +829,10 @@ impl World {
             Some(j) => self.things[i].n.min(self.things[j].n).max(1),
             None => self.things[i].n,
         };
+        static DBG: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+        if *DBG.get_or_init(|| std::env::var("KBOOKS_TICK").ok().and_then(|x| x.parse::<u64>().ok())) == Some(self.tick) {
+            println!("    meet thing {} n {} act {} target {:?} n_t {:?} living_t {:?} inside {:?} held {:?} pairs {}", i, self.things[i].n, act, tgt, j.map(|j| self.things[j].n), j.map(|j| self.things[j].life.is_some()), j.map(|j| self.things[j].inside.len()), held_i.map(|h| (self.things[h].n, self.things[h].life.is_some())), self.pairs);
+        }
         let out = match act {
             A_STRIKE => self.strike(i, life, k, j, held_i),
             A_GRIP => self.grip(i, life, k, j.unwrap()),
@@ -1062,7 +1066,8 @@ impl World {
                 for q in self.things[j].parts.iter_mut() {
                     q.parent = 0;
                 }
-                let t = World::new_dead(self.things[j].x, self.things[j].y, vec![Part { parent: 0, damage: 0.0, ..p }]);
+                let mut t = World::new_dead(self.things[j].x, self.things[j].y, vec![Part { parent: 0, damage: 0.0, ..p }]);
+                t.n = self.things[j].n;
                 self.things[j].look_dirty = true;
                 let id = self.add_thing(t);
                 let jj = self.index[&id];
@@ -1082,7 +1087,8 @@ impl World {
                 a.extra_e *= 0.5;
                 self.things[j].parts[0] = a.clone();
                 self.things[j].look_dirty = true;
-                let t = World::new_dead(self.things[j].x + 0.05, self.things[j].y, vec![a]);
+                let mut t = World::new_dead(self.things[j].x + 0.05, self.things[j].y, vec![a]);
+                t.n = self.things[j].n;
                 let id = self.add_thing(t);
                 let jj = self.index[&id];
                 let c = self.f.idx(self.things[jj].x, self.things[jj].y);
@@ -1158,7 +1164,9 @@ impl World {
                 let stick = hp.sticky(ch).max(tp.sticky(ch)) * area * 1e5;
                 let keen = hp.edge > 0.5 && hp.hardness(ch) > tp.hardness(ch);
                 let room = self.things[j].parts.len() + self.things[h].parts.len() <= self.s.max_parts as usize;
-                if room && (stick >= load || keen) && self.things[h].n == self.things[j].n {
+                // SPEC GAP 37 (completed): only dead things join, the held one as well as the target
+                // (a held living thing was joined before and its life's matter was lost)
+                if room && (stick >= load || keen) && self.things[h].n == self.things[j].n && self.things[h].life.is_none() && self.things[h].inside.is_empty() {
                     // SPEC GAP 82: joining needs equal counts on both records (one held thing per target)
                     let parts = std::mem::take(&mut self.things[h].parts);
                     for mut p in parts {

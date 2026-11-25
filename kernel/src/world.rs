@@ -995,6 +995,15 @@ impl World {
                 }
             }
         }
+        static HOURLY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if *HOURLY.get_or_init(|| std::env::var("KBOOKS_HOURLY").is_ok()) {
+            let (el, _) = self.books();
+            let worst = (0..el.len()).map(|e| (el[e] - self.books0.0[e] - self.source_el[e]).abs() / self.books0.0[e].abs().max(1.0)).fold(0.0, f64::max);
+            if worst > 1e-9 {
+                println!("ELEMENT DRIFT {:.3e} at tick {}", worst, self.tick);
+                std::process::exit(0);
+            }
+        }
         if self.tick % 24 == 23 {
             let t0 = std::time::Instant::now();
             self.day();
@@ -1140,7 +1149,20 @@ impl World {
     }
 
     fn live_hour(&mut self, i: usize) {
-        self.live_hour_inner(i);
+        static DBG: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+        let dbg = *DBG.get_or_init(|| std::env::var("KBOOKS_TICK").ok().and_then(|x| x.parse::<u64>().ok()));
+        if dbg.map(|t| self.tick >= t).unwrap_or(false) {
+            let (el0, _) = self.books();
+            let n0 = self.things[i].n;
+            self.live_hour_inner(i);
+            let (el1, _) = self.books();
+            let d: f64 = (0..el0.len()).map(|e| (el1[e] - el0[e] - 0.0).abs()).sum();
+            if d > 1e-3 {
+                println!("  ELEMENT JUMP {:.6} tick {} thing {} n {} -> {} living {} act {:?}", d, self.tick, i, n0, self.things[i].n, self.things[i].life.is_some(), self.things[i].life.as_ref().and_then(|l| l.cur.as_ref().map(|c| c.act)));
+            }
+        } else {
+            self.live_hour_inner(i);
+        }
     }
 
     fn live_hour_inner(&mut self, i: usize) {
