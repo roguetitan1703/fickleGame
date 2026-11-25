@@ -152,6 +152,9 @@ pub struct ActRecord {
     pub broke: bool,
     pub changed: bool,
     pub energy_in: f64,
+    pub part: &'static str,
+    pub dmg: f64,
+    pub dmg_src: &'static str,
 }
 
 pub struct PlayRec {
@@ -970,7 +973,7 @@ impl World {
             }
         }
         u(self.decisions);
-        u(self.diary.lines.len() as u64);
+        u(self.diary.legacy_lines());
         h
     }
 }

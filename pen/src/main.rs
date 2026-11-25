@@ -18,6 +18,7 @@ struct Args {
     days: i64,
     table_b: bool,
     out: String,
+    seeds: (u64, u64),
     creature: usize,
     day: i64,
     from: i64,
@@ -26,7 +27,7 @@ struct Args {
 }
 
 fn parse(args: &[String]) -> Args {
-    let mut a = Args { seed: 1, days: 10, table_b: false, out: "pen/out".into(), creature: 1, day: 1, from: 0, to: 1440, settings: Settings::default() };
+    let mut a = Args { seed: 1, days: 10, table_b: false, out: "pen/out".into(), seeds: (1, 1), creature: 1, day: 1, from: 0, to: 1440, settings: Settings::default() };
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).cloned().unwrap_or_default();
@@ -35,6 +36,10 @@ fn parse(args: &[String]) -> Args {
             "--days" => a.days = v.parse().unwrap(),
             "--table" => a.table_b = v == "B",
             "--out" => a.out = v,
+            "--seeds" => {
+                let (lo, hi) = v.split_once("..").expect("--seeds A..B");
+                a.seeds = (lo.parse().unwrap(), hi.parse().unwrap());
+            }
             "--creature" => a.creature = v.parse().unwrap(),
             "--day" => a.day = v.parse().unwrap(),
             "--from" => a.from = hm(&v),
@@ -107,6 +112,73 @@ fn main() {
             let (w2, _) = simulate(&a, a.table_b, None);
             let (h1, h2) = (w1.state_hash(), w2.state_hash());
             println!("hash 1 {:016x}\nhash 2 {:016x}\nequal {}", h1, h2, h1 == h2);
+        }
+        "batch" => {
+            let a = parse(&rest);
+            std::fs::create_dir_all(&a.out).expect("out dir");
+            let mut lines = String::new();
+            let mut alive_tot = 0usize;
+            let mut all_tot = 0usize;
+            let mut item_seeds = [0usize; 8];
+            let mut surprise_seeds: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+            for seed in a.seeds.0..=a.seeds.1 {
+                let sa = Args { seed, ..parse(&rest) };
+                let (w, _) = simulate(&sa, sa.table_b, None);
+                let alive = w.creatures.iter().filter(|c| c.death.is_none()).count();
+                alive_tot += alive;
+                all_tot += w.creatures.len();
+                let mut causes: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+                for c in &w.creatures {
+                    if let Some((_, cause)) = c.death {
+                        *causes.entry(cause).or_default() += 1;
+                    }
+                }
+                let deaths: Vec<String> = causes.iter().map(|(k, v)| format!("{} {}", k, v)).collect();
+                let e1 = report::mean_day_cost(&w, sa.days);
+                let (_, _, ratio) = report::learn_figures(&w, sa.days);
+                let ks = report::kinds_of(&w);
+                let found = report::found_items(&w);
+                let mut names = vec![];
+                for i in 0..8 {
+                    if found[i] {
+                        item_seeds[i] += 1;
+                        names.push(format!("{}", i + 1));
+                    }
+                }
+                for (t, _, _) in ks.surprise.iter() {
+                    *surprise_seeds.entry(t.clone()).or_default() += 1;
+                }
+                lines.push_str(&format!(
+                    "seed {}: alive {} of {}, deaths [{}], exp1 mean day cost {:.1} kJ, exp3 ratio {:.3}, kinds of habit {}, surprise score {}, expected-list items found [{}]\n",
+                    seed,
+                    alive,
+                    w.creatures.len(),
+                    if deaths.is_empty() { "none".to_string() } else { deaths.join(", ") },
+                    e1,
+                    ratio,
+                    ks.total,
+                    ks.surprise.len(),
+                    names.join(" ")
+                ));
+                eprintln!("seed {} done", seed);
+            }
+            lines.push_str(&format!("totals: creatures alive {} of {}\n", alive_tot, all_tot));
+            lines.push_str("expected-list item, seeds where found:\n");
+            for i in 0..8 {
+                if i == 7 {
+                    lines.push_str(&format!("    {} {}: not detected by the program\n", i + 1, diary::ITEMS[i]));
+                } else {
+                    lines.push_str(&format!("    {} {}: {}\n", i + 1, diary::ITEMS[i], item_seeds[i]));
+                }
+            }
+            lines.push_str("surprise kinds, seeds in which it appeared (most common first):\n");
+            let mut sv: Vec<(String, usize)> = surprise_seeds.into_iter().collect();
+            sv.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+            for (t, n) in sv {
+                lines.push_str(&format!("    {}: {}\n", t, n));
+            }
+            write(&format!("{}/batch.txt", a.out), &lines);
+            println!("{}", lines);
         }
         "meetings" => {
             for t in meet::fixed_tests() {

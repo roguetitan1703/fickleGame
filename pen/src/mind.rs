@@ -852,6 +852,9 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
             broke: o.broke,
             changed: o.changed,
             energy_in: o.energy_in,
+            part: if pend.opt.part != 255 { w.creatures[ci].parts[pend.opt.part as usize].name } else { "" },
+            dmg: o.harm,
+            dmg_src: o.harm_src,
         });
         let combo = crate::diary::Combo {
             act: pend.opt.act,
@@ -862,7 +865,20 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
             after_n: a_new,
         };
         let before = pend.bundle.map_or(NONE32, |b| b.pack());
-        let world_changed = pend.opt.target != Target::None && (a_target == NONE32 || a_target != before || a_new != NONE32);
+        let target_id = if let Target::Thing(id) = pend.opt.target { Some(id) } else { None };
+        let mut link_ids: Vec<u32> = vec![];
+        if target_id.is_some() {
+            for th in w.things.iter() {
+                if th.place == Place::Ground && th.x == pend.tpos.0 && th.y == pend.tpos.1 && !pend.ids_before.contains(&th.id) {
+                    link_ids.push(th.id);
+                }
+            }
+        }
+        for h in w.creatures[ci].held.iter().flatten() {
+            link_ids.push(*h);
+        }
+        let holds_target = target_id.map_or(false, |t| w.creatures[ci].held.iter().any(|h| *h == Some(t)));
+        let world_changed = pend.opt.target != Target::None && (a_target == NONE32 || a_target != before || a_new != NONE32 || holds_target);
         let info = crate::diary::Info {
             ci: ci as u8,
             tick: pend.tick0,
@@ -881,6 +897,8 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
             after_gone: a_target == NONE32,
             after_new: a_new,
             world_changed,
+            target_id,
+            link_ids,
         };
         w.diary.record(combo, info, dd < -0.001);
     }

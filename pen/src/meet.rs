@@ -16,6 +16,8 @@ pub struct Outcome {
     pub energy_in: f64,
     pub water_in: f64,
     pub took_label: &'static str,
+    pub harm: f64,
+    pub harm_src: &'static str,
 }
 
 fn set_ground(w: &mut World, id: u32, x: i32, y: i32) {
@@ -183,6 +185,8 @@ pub fn strike(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) 
         None => {
             let dmg = back_depth / part.thick * w.settings.hurt_share;
             out.damage = dmg;
+            out.harm = dmg;
+            out.harm_src = "strike";
             w.creatures[ci].damage += dmg;
             notes.push_str(&format!(", limb damage {:.4}", dmg));
         }
@@ -342,6 +346,8 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             c.energy = (c.energy + gain).min(ENERGY_FULL);
             let got = c.energy - before;
             c.damage += m.harm * grams;
+            out.harm = m.harm * grams;
+            out.harm_src = m.name;
             out.energy_in = got;
             out.took_label = t.label;
             out.text = format!("took in {} g: energy +{:.1} kJ, harm {:.3}", grams, got, m.harm * grams);

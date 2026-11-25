@@ -91,6 +91,94 @@ fn energy_in_last_two(w: &World, days: i64) -> f64 {
     s
 }
 
+/// energy in per kJ of work (moving plus acts), all creatures, days 1-2 against the last 2 days
+pub fn learn_figures(w: &World, days: i64) -> (f64, f64, f64) {
+    let part = |lo: i64, hi: i64| -> f64 {
+        let (mut e, mut work) = (0.0, 0.0);
+        for c in &w.creatures {
+            for d in lo..hi {
+                if let Some(b) = c.budget.get(d as usize) {
+                    e += b.ein.iter().sum::<f64>();
+                    work += b.mv + b.act;
+                }
+            }
+        }
+        if work > 0.0 {
+            e / work
+        } else {
+            0.0
+        }
+    };
+    let a = part(0, 2.min(days));
+    let b = part((days - 2).max(0), days);
+    (a, b, if a > 0.0 { b / a } else { 0.0 })
+}
+
+/// expectation 1 figure: mean whole-day cost in kJ over creature-days the creature was alive for
+pub fn mean_day_cost(w: &World, days: i64) -> f64 {
+    let (mut sum, mut cnt) = (0.0, 0.0);
+    for c in &w.creatures {
+        for d in 0..(days as usize).min(c.budget.len()) {
+            if let Some((t, _)) = c.death {
+                if t / DAY <= d as i64 {
+                    continue;
+                }
+            }
+            let b = &c.budget[d];
+            sum += b.rest + b.mv + b.act;
+            cnt += 1.0;
+        }
+    }
+    if cnt > 0.0 {
+        sum / cnt
+    } else {
+        0.0
+    }
+}
+
+pub fn damage_by_source(w: &World) -> BTreeMap<String, f64> {
+    let mut m: BTreeMap<String, f64> = BTreeMap::new();
+    for a in w.acts.iter() {
+        if a.dmg > 0.0 {
+            let k = if a.dmg_src == "strike" { format!("strike with {}", a.part) } else { format!("took in {}", a.dmg_src) };
+            *m.entry(k).or_insert(0.0) += a.dmg;
+        }
+    }
+    m
+}
+
+pub struct Kinds {
+    pub total: usize,
+    pub plain: usize,
+    pub listed: usize,
+    pub surprise: Vec<(String, usize, i64)>,
+}
+
+pub fn kinds_of(w: &World) -> Kinds {
+    let mut k = Kinds { total: 0, plain: 0, listed: 0, surprise: vec![] };
+    for (kind, r) in w.diary.kinds.iter() {
+        k.total += 1;
+        if kind.act == act::TAKEIN {
+            k.plain += 1;
+        } else if r.on_list {
+            k.listed += 1;
+        } else {
+            k.surprise.push((r.text.clone(), r.creatures.len(), r.first_tick / DAY + 1));
+        }
+    }
+    k
+}
+
+pub fn found_items(w: &World) -> [bool; 8] {
+    let mut seen = [false; 8];
+    for f in w.diary.firsts.iter() {
+        if let Some(i) = f.item {
+            seen[i] = true;
+        }
+    }
+    seen
+}
+
 pub fn summary_text(w: &World, days: i64, elapsed_s: f64, other: Option<&World>, tests: &[crate::meet::TestRow]) -> String {
     let mut s = String::new();
     let n = w.creatures.len();
@@ -130,33 +218,37 @@ pub fn summary_text(w: &World, days: i64, elapsed_s: f64, other: Option<&World>,
     // 2 live
     let hungry = w.creatures.iter().filter(|c| matches!(c.death, Some((_, "hunger")) | Some((_, "thirst")))).count();
     s.push_str(&format!("2 they live: deaths from hunger or thirst {} ({}) , all deaths [{}]: this seed {}\n", hungry, if hungry == 0 { "none" } else { "some" }, deaths.join("; "), verdict(hungry == 0)));
-    // 3 learning
-    let mut rose = 0;
-    let mut det = vec![];
-    for ci in 0..n {
-        let share = |lo: i64, hi: i64| -> (f64, usize) {
-            let mut tot = 0usize;
-            let mut fell = 0usize;
-            for a in w.acts.iter() {
-                if a.ci as usize == ci && day_of(a.tick) >= lo && day_of(a.tick) < hi {
-                    tot += 1;
-                    if a.dd < -1e-9 {
-                        fell += 1;
+    // 3 learning to forage
+    let (e_early, e_late, e_ratio) = learn_figures(w, days);
+    s.push_str(&format!(
+        "3 learning to forage: energy taken in per kJ of work (moving plus acts), all creatures together, days 1-2 against the last 2 days of the run: days 1-2 {:.4}, last 2 days {:.4}, ratio {:.3} (needs at least 1.5): {}\n",
+        e_early,
+        e_late,
+        e_ratio,
+        verdict(e_ratio >= 1.5)
+    ));
+    {
+        let mut det = vec![];
+        for ci in 0..n {
+            let share = |lo: i64, hi: i64| -> (f64, usize) {
+                let mut tot = 0usize;
+                let mut fell = 0usize;
+                for a in w.acts.iter() {
+                    if a.ci as usize == ci && day_of(a.tick) >= lo && day_of(a.tick) < hi {
+                        tot += 1;
+                        if a.dd < -1e-9 {
+                            fell += 1;
+                        }
                     }
                 }
-            }
-            (if tot > 0 { fell as f64 / tot as f64 } else { 0.0 }, tot)
-        };
-        let (a, na) = share(0, 2.min(days));
-        let (b, nb) = share((days - 2).max(0), days);
-        if a < 0.15 && b > 0.35 {
-            rose += 1;
+                (if tot > 0 { fell as f64 / tot as f64 } else { 0.0 }, tot)
+            };
+            let (a, na) = share(0, 2.min(days));
+            let (b, nb) = share((days - 2).max(0), days);
+            det.push(format!("c{} {:.3} ({} acts) -> {:.3} ({} acts)", ci + 1, a, na, b, nb));
         }
-        let (m, nm) = share(8.min(days), 10.min(days));
-        let late = if nm >= 20 { format!("{:.3} ({} acts)", m, nm) } else { "dead or idle".to_string() };
-        det.push(format!("c{} {:.3} ({} acts) -> {:.3} ({} acts); days 9-10 {}", ci + 1, a, na, b, nb, late));
+        s.push_str(&format!("    share of meeting acts that eased a need (for information): {}\n", det.join("; ")));
     }
-    s.push_str(&format!("3 learning its body: creatures with first-2-days share under 0.15 and last-2-days over 0.35: {} of {} [{}]: this seed {}\n", rose, n, det.join("; "), verdict(rose >= 5)));
     // 4 one bad meal
     let mut ok4 = 0;
     let mut det = vec![];
@@ -226,27 +318,13 @@ pub fn summary_text(w: &World, days: i64, elapsed_s: f64, other: Option<&World>,
             s.push_str(&format!("    {}: {}{}\n", ITEMS[i], if seen[i] { "yes, " } else { "no" }, when[i]));
         }
     }
-    let habits_off_list: Vec<String> = w
-        .diary
-        .habits
-        .iter()
-        .filter(|h| h.1.is_none())
-        .map(|h| format!("    habit not on the list: creature {} day {}: {}
-", h.0 + 1, h.3 / DAY + 1, h.4))
-        .collect();
-    let habits_off = w.diary.habits.iter().filter(|h| h.1.is_none()).count();
-    let habits_off_no_take = w.diary.habits.iter().filter(|h| h.1.is_none() && h.2.act != act::TAKEIN).count();
-    let habits_on = w.diary.habits.len() - habits_off;
-    s.push_str(&format!(
-        "    habits in the diary {} (on the list {}), surprise score (habits not on the list) {}, of which not take-in {}; firsts in the diary {}\n",
-        w.diary.habits.len(),
-        habits_on,
-        habits_off,
-        habits_off_no_take,
-        w.diary.firsts.len()
-    ));
-    for l in habits_off_list {
-        s.push_str(&l);
+    let ks = kinds_of(w);
+    s.push_str(&format!("    kinds of habit: {}\n", ks.total));
+    s.push_str(&format!("    of which plain eating or drinking: {}\n", ks.plain));
+    s.push_str(&format!("    of which on the lead's list: {}\n", ks.listed));
+    s.push_str(&format!("    surprise score: {}\n", ks.surprise.len()));
+    for (text, nc, day) in ks.surprise.iter() {
+        s.push_str(&format!("        {}; creatures with it as a habit {}; first day {}\n", text, nc, day));
     }
     // 8 differ
     let mut ways: Vec<Option<(u8, u8, &'static str)>> = vec![];
@@ -310,6 +388,11 @@ pub fn summary_text(w: &World, days: i64, elapsed_s: f64, other: Option<&World>,
     // 10 cost
     let us = if w.decisions > 0 { elapsed_s * 1e6 / w.decisions as f64 } else { 0.0 };
     s.push_str(&format!("10 cost: {:.2} s wall for {} days, {} decisions, {:.2} microseconds per decision (needs under 10 s for 10 days): {}\n", elapsed_s, days, w.decisions, us, verdict(elapsed_s < 10.0 * days as f64 / 10.0)));
+    {
+        let dm = damage_by_source(w);
+        let parts: Vec<String> = dm.iter().map(|(k, v)| format!("{} {:.4}", k, v)).collect();
+        s.push_str(&format!("12 damage by source, all creatures, whole run: {}\n", if parts.is_empty() { "none".to_string() } else { parts.join("; ") }));
+    }
     s.push_str(&format!("picture sizes: {}\n", w.creatures.iter().map(|c| c.pic.map.len().to_string()).collect::<Vec<_>>().join(" ")));
     let _ = classify;
     s
