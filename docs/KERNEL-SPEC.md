@@ -442,3 +442,51 @@ What I expect now, stated before the run: a light-feeder in at least 40 of 100 w
 at least a third of those, and a light-feeder dish that holds its numbers within a factor of
 three from year 2 to year 5 with deaths spread across starving, cold, wear and being eaten, not
 one cause. If fewer than 10 worlds give both, the proofs run on what there is.
+
+## 13. Changes after the third dish's first half (25 Nov 2026). These override sections 1 to 12.
+
+The third build started life from the rule-defined ancestor in 34 of 100 worlds (expected at
+least 40: a near miss). The dishes then failed in two opposite ways, and both are holes in the
+lead's rules, not in the build:
+
+- **Light was not a limited thing.** Every catcher was paid full light however crowded its cell.
+  Nothing then limits numbers, and three of the first ten dishes passed 50,000 living.
+- **Drinking needed a helper.** Item 12.3 made the lining take in only what it holds a helper
+  for, and the body's liquid went through the same door. A line whose helpers happened not to
+  point at the world's liquid could never drink. Thirst was 64 to 91% of deaths.
+
+1. **Light is shared within a cell.** A cell receives light on its own ground area and no more.
+   With `A` the summed catcher area of the living in the cell and `G` the cell's ground area,
+   the crowding is `c = A / (A + G)`. A body with catcher area `a` and height `h` is paid
+   `light × catch share × a × (1 − c) × [ (1 − c) + c × (h + h0) / H ]`, where `H` is the
+   catcher-area-weighted mean of `(h + h0)` in the cell and `h0` is 1 cm. Summed over the cell
+   this never exceeds what falls on `G`. Alone, a body is paid as before. Crowded, each is paid
+   less and the taller take from the shorter. Height is the body's worked-out top above the
+   ground (or above the pond bed in the pond). `A`, and `Σ a·(h + h0)`, are kept per cell and
+   refreshed once an hour, so the cost is one pass.
+2. **The world's liquid soaks in without a helper.** A body's liquid store is refilled through
+   its lining at `soak (tune) × lining area × wetness`, up to the store's size, where wetness is
+   1 in the pond and otherwise the world's liquid's share of the matter in the cell's ground.
+   What is soaked up is taken from the cell and what a body loses goes back where the build now
+   sends it, so the books stay balanced. This fills the body's liquid only. Using the liquid
+   compound as a building block still needs a Take-up helper, as in 12.3.
+   `soak` is tuned once, so that the first ancestor on ground of typical wetness refills in a
+   day what it loses in a day through an uncovered surface. Dry ground, a large bare surface or
+   a thin lining can still kill by thirst.
+3. **Two ways of feeding itself count, and are reported apart.** A line that is alive, has made
+   young and takes more than half its energy from light is a light-feeder, as before. A line
+   that is alive, has made young and takes more than half its energy from reactions it runs on
+   field compounds is a **ground-feeder**. Both are life that started without help. The search
+   reports, per world: light-feeder, ground-feeder, alive without young, or dead and of what.
+   Steps 4 to 6 use the light-feeder where there is one and otherwise the ground-feeder.
+4. **The 50,000 stop stays,** and a trial candidate in the search that reaches it is scored as
+   failed without ending the search.
+5. **Pace is measured, not yet tuned.** The first dishes gave generations of 65 to 121 days
+   against the target of 20. Report the median again under items 1 and 2 before any change to
+   wear: with light scarce, the crowded die sooner and the figure will move by itself.
+
+What I expect, stated before the run: some life (either kind) in at least 45 of 100 worlds;
+no dish above 50,000; thirst under a third of deaths in most dishes; living numbers in years 2
+to 5 within a factor of three in at least half the dishes; starving becomes the largest cause,
+because that is what losing the contest for light looks like. Mean body height in a crowded
+dish rises over the five years.
