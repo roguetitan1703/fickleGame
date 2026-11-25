@@ -490,3 +490,63 @@ no dish above 50,000; thirst under a third of deaths in most dishes; living numb
 to 5 within a factor of three in at least half the dishes; starving becomes the largest cause,
 because that is what losing the contest for light looks like. Mean body height in a crowded
 dish rises over the five years.
+
+## 14. One record, many bodies (25 Nov 2026). Overrides sections 1 to 13 where they differ.
+
+Section 13 made life start in 97 of 100 worlds (36 light-feeders, 61 ground-feeders), and then
+its dishes failed: 9 of 31 passed 50,000 and 2 of 31 held steady. Measured cause: the evolved
+adults weigh about 20 g and carry 5 cm² of catcher, and the dish is 41 hectares. Shading it
+takes hundreds of millions of bodies. 50,000 is what the computer can carry, not what the world
+can hold, so no limit of the world was ever reached. The lead chose the dish's size and the
+ancestor's size without working this out.
+
+The same gap will be far wider in the big world (1 km cells), so it is settled here as a rule of
+the kernel, not as a patch to the dish.
+
+1. **A record stands for a count of identical bodies.** Every thing, living or dead, carries a
+   whole number `n ≥ 1`: that many bodies with the same recipe, in the same cell, in the same
+   state, doing the same thing. Everything is worked out for one body. Whatever passes between
+   a record and the field (light, take-up, soaking, what it gives off, heat, its matter at
+   death) is multiplied by `n`. The crowding sums of 13.1 use `a × n`. A record has one mind;
+   its bodies are taken to have lived the same life.
+2. **How many, at birth.** A recipe's full count is
+   `N = max(1, round(cover (tune, 1.0) × cell ground area ÷ adult footprint))`, the footprint
+   being the ground shadow of the recipe's full-grown body. So one full record of small bodies
+   is about one cell's carpet of them, and a body as wide as a cell is alone. `N` is worked out
+   once per recipe with the other cached properties.
+3. **Breeding conserves bodies.** A record of `n` parents making `k` young each makes `n × k`
+   young bodies. Copying errors are drawn per young record, as now, and decide its recipe and
+   so its `N`. The young are laid down as records of `N` bodies each, the last one holding the
+   remainder. Store and matter handed over are per body times bodies, so the books balance.
+   With a mate, the pairs are counted as in item 4.
+4. **Meetings between records pair bodies off.** When a record of `n_a` acts on a record of
+   `n_b`, `p = min(n_a, n_b)` pairs meet. The outcome is worked out once, for one pair.
+   The acted-on record takes it `p` times: bodies killed or swallowed whole lower `n_b` by `p`;
+   matter bitten off or damage done is spread evenly over its `n_b` bodies. The acting record
+   gains `p ÷ n_a` of the one-pair gain per body. A record whose count reaches zero is gone.
+5. **Death takes the whole record,** since its bodies are identical. A dead record becomes a
+   dead thing with the same `n`.
+6. **What is laid in a dish by hand** (stones and shells for proof 8, the starting population)
+   is given the full count of the living it is laid for.
+7. **The loud stop of 11.4 item 19 counts records,** and stays at 50,000.
+8. **What is reported** counts both: records and bodies.
+
+This is a known method (ecologists call the records super-individuals). It is a statement
+about how finely the dish is sampled, not a law of the world: `cover` can be lowered on a
+faster machine and the results should hold. That is checked once: one world run at cover 1.0
+and at 0.25, compared.
+
+Ground-feeders: in 35 of the 61, the ground holds none of at least one reactant at the start,
+and where their income comes from was not traced. Until it is, they are suspect. The builder
+traces it for three of them before their dishes are run (which reaction, which compounds, from
+ground, pond, air or dead matter, mol per day) and reports any income the books do not cover.
+
+What I expect, stated before the run:
+- No dish passes 50,000 records.
+- Light-feeder dishes: living bodies within a factor of three over years 2 to 5 in at least half
+  of the 36; starving the largest cause in most; mean crowding in occupied cells above 0.2.
+- Height: in dishes where mean crowding passes 0.3, mean height at year 5 is above year 1 in
+  at least half. This is the weakest of my guesses.
+- Ground-feeder dishes: most die out within two years, having eaten a stock nothing refills.
+  Of the 16 fed by vents, at least half still live at year 5, gathered around the vents.
+- The cover check: body totals at 1.0 and 0.25 agree within a factor of 1.5 at year 5.
