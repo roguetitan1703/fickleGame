@@ -114,6 +114,10 @@ pub struct Props {
     pub take: Vec<Vec<f64>>,
     pub dis: Vec<Vec<f64>>,
     pub pic_cap: usize,
+    /// worked-out top above the ground (SPEC GAP 75: the root lies on the ground, its thickness
+    /// up; every other part stands up along its length, so the top is the root's thickness plus
+    /// the longest chain of lengths from the root)
+    pub height: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -248,6 +252,11 @@ pub struct World {
     pub source_en: f64,
     /// living things that can learn by watching (picture room and trust), counted each day
     pub watchers: usize,
+    pub light_a: Vec<f64>,
+    pub light_s: Vec<f64>,
+    /// 13.4: in a search trial, passing 50,000 fails the candidate instead of stopping
+    pub soft_stop: bool,
+    pub overflow: bool,
 }
 
 /// Recording hooks for the meeting log and the proofs.
@@ -374,6 +383,10 @@ impl World {
             source_el: self.source_el.clone(),
             source_en: self.source_en,
             watchers: self.watchers,
+            light_a: self.light_a.clone(),
+            light_s: self.light_s.clone(),
+            soft_stop: self.soft_stop,
+            overflow: self.overflow,
         }
     }
 
@@ -408,6 +421,10 @@ impl World {
             source_el: vec![],
             source_en: 0.0,
             watchers: usize::MAX,
+            light_a: vec![0.0; n * n],
+            light_s: vec![0.0; n * n],
+            soft_stop: false,
+            overflow: false,
         };
         // two vent cells on ground (11.1 item 4)
         if w.ch.vent.is_some() {
@@ -723,6 +740,9 @@ impl World {
         pr.rest_w = s.rest_b * p075(pr.mass);
         pr.upkeep_w = up;
         pr.pic_cap = ((s.picture_per_kg * pr.nerve_kg).floor() as usize).min(s.picture_max as usize);
+        let root_th = parts.first().map(|p| p.thick).unwrap_or(0.0);
+        let chain = (1..np).filter(|&k| pr.parts[k].present).map(|k| pr.parts[k].reach).fold(0.0, f64::max);
+        pr.height = root_th + chain;
         pr
     }
 
@@ -887,6 +907,26 @@ impl World {
             }
         }
         let _ = n;
+        // 13.1: summed catcher area A and sum of a*(h+h0) per cell, refreshed once an hour
+        for v in self.light_a.iter_mut() {
+            *v = 0.0;
+        }
+        for v in self.light_s.iter_mut() {
+            *v = 0.0;
+        }
+        for t in self.things.iter() {
+            if t.gone {
+                continue;
+            }
+            if let Some(l) = &t.life {
+                let a = l.pr.catcher_area;
+                if a > 0.0 {
+                    let c = self.f.idx(t.x, t.y);
+                    self.light_a[c] += a;
+                    self.light_s[c] += a * (l.pr.height + 0.01);
+                }
+            }
+        }
         let count = self.things.len();
         for i in 0..count {
             if self.things[i].gone || self.things[i].life.is_none() {
@@ -1099,7 +1139,19 @@ impl World {
             self.things[i].look_dirty = true;
         }
         let light = Field::light(&s, self.tick);
-        let gain = life.pr.catcher_area * light * s.catch_share * 3.6;
+        // 13.1: light is shared within a cell
+        let a = life.pr.catcher_area;
+        let gain = if a > 0.0 {
+            let cell = self.f.idx(self.things[i].x, self.things[i].y);
+            let ga = crate::field::CELL_M * crate::field::CELL_M;
+            let at = self.light_a[cell].max(a);
+            let c = at / (at + ga);
+            let h0 = 0.01;
+            let hm = if self.light_a[cell] > 0.0 { self.light_s[cell] / self.light_a[cell] } else { life.pr.height + h0 };
+            a * light * s.catch_share * 3.6 * (1.0 - c) * ((1.0 - c) + c * (life.pr.height + h0) / hm.max(1e-9))
+        } else {
+            0.0
+        };
         life.e += gain;
         self.light_in += gain;
         self.ys.light_in += gain;
@@ -1127,6 +1179,34 @@ impl World {
                 self.comp_to_cell(cell, l, mol);
                 if want > mol {
                     return (false, 2);
+                }
+            }
+        }
+        // 13.2: the world's liquid soaks in through the lining without a helper, into the store
+        if let Some(l) = self.ch.liquid {
+            if life.water < life.pr.wcap {
+                let lining: f64 = life.pr.parts.iter().filter(|p| p.present).map(|p| p.lining_area).sum();
+                let nc = self.ch.nc;
+                let wet = if in_liquid {
+                    1.0
+                } else {
+                    // SPEC GAP 76: share by mass of the cell's ground compounds
+                    let mut tot = 0.0;
+                    for c in 0..nc {
+                        tot += self.f.ground[cell * nc + c] * self.ch.comp[c].kg_per_mol;
+                    }
+                    if tot > 0.0 { self.f.ground[cell * nc + l] * self.ch.comp[l].kg_per_mol / tot } else { 0.0 }
+                };
+                let want = s.soak * lining * wet / self.ch.comp[l].kg_per_mol; // mol per hour
+                let have = if in_liquid { self.f.liquid[cell * nc + l] } else { self.f.ground[cell * nc + l] };
+                let take = want.min(life.pr.wcap - life.water).min(have).max(0.0);
+                if take > 0.0 {
+                    if in_liquid {
+                        self.f.liquid[cell * nc + l] -= take;
+                    } else {
+                        self.f.ground[cell * nc + l] -= take;
+                    }
+                    life.water += take;
                 }
             }
         }
@@ -1295,6 +1375,10 @@ impl World {
         let ch = &chc;
         // 11.4 item 19: no limit on numbers; stop loudly above 50,000 (the limits are not working)
         if self.living + n > 50_000 {
+            if self.soft_stop {
+                self.overflow = true;
+                return;
+            }
             panic!("more than 50,000 living things at tick {}: light, vents and elements are not limiting life", self.tick);
         }
         life.e -= build + give;

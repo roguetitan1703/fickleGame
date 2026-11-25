@@ -27,6 +27,8 @@ pub struct Trial {
     pub ready: f64,
     pub tissue: f64,
     pub mover_tissue: bool,
+    pub run: f64,
+    pub overflow: bool,
 }
 
 pub fn random_recipe(d: &mut Draw, ch: &Chem, len: usize) -> Recipe {
@@ -103,6 +105,7 @@ pub fn trial_in(mut w: World, s: &Settings, r: &Recipe, x: f64, y: f64) -> Trial
         *v = 0.0;
     }
     w.hooks.keep_dead = true;
+    w.soft_stop = true;
     let j0 = w.get(id).unwrap();
     let mass0 = w.things[j0].life.as_ref().unwrap().pr.mass;
     let e0 = w.things[j0].life.as_ref().unwrap().e.min(w.things[j0].life.as_ref().unwrap().pr.ecap);
@@ -115,6 +118,7 @@ pub fn trial_in(mut w: World, s: &Settings, r: &Recipe, x: f64, y: f64) -> Trial
                 out.light = l.gained - l.gained_food;
                 out.food = l.gained_food;
                 out.tissue = l.gained_tissue;
+                out.run = l.gained_food - l.gained_tissue;
                 out.mover = out.mover || is_mover(&l.pr);
                 out.mover_tissue = out.mover_tissue || l.pr.mover_kg > 0.0;
                 out.catcher = out.catcher || l.pr.catcher_area > 0.0;
@@ -151,8 +155,20 @@ pub fn trial_in(mut w: World, s: &Settings, r: &Recipe, x: f64, y: f64) -> Trial
             break;
         }
         w.step();
+        if w.overflow {
+            break;
+        }
     }
     out.alive = snap(&w, &mut out);
+    if w.overflow {
+        // 13.4: a candidate whose line passes 50,000 living fails
+        out.overflow = true;
+        out.alive = false;
+        out.kids = 0;
+        out.ready = 0.0;
+        out.cause = 8;
+        return out;
+    }
     out.fitness = out.light + out.food;
     out.cause = w.hooks.dead.iter().find(|d| d.id == id).map(|d| d.cause).unwrap_or(if out.alive { 99 } else { 8 });
     out

@@ -8,7 +8,7 @@ use crate::seed;
 use crate::settings::Settings;
 use crate::world::*;
 
-pub const OUT: &str = "/home/user/ficklegame/out/dish3";
+pub const OUT: &str = "/home/user/ficklegame/out/dish4";
 pub const START_LF: usize = 300; // SPEC GAP 44: starting numbers
 pub const START_MOVER: usize = 30;
 

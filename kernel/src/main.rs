@@ -236,14 +236,35 @@ fn main() {
             println!("(a) anchor part 5x5 cm, 1 mm thick, half catcher, a quarter lining, a quarter frame: weight {:.2} g, resting {:.4} W; catch share for 4x its resting cost over a day: {:.4}", dens * 2.5e-6 * 1000.0, w_leaf, catch);
             println!("(b) newborn 1 cm cube of equal tissue shares: weight {:.2} g, resting {:.5} W; store_base for 3 days of reserve: {:.0} kJ/kg", dens * 1e-6 * 1000.0, w_new, base);
             println!("current settings: catch_share {} store_base {}", s.catch_share, s.store_base);
+            // 13.2 anchor: the first ancestor (1 cm cube, lining 1/12 of its surface) on ground of
+            // typical wetness refills in a day what its uncovered surface loses in a day.
+            let mut wets = vec![];
+            for w in 1..=100u64 {
+                let ch = Chem::roll(w, &s);
+                if let Some(l) = ch.liquid {
+                    let f = field::Field::new(w, &ch, &s, 64);
+                    // a ground cell away from the pond
+                    let i = (0..64 * 64).find(|&i| !f.pond[i]).unwrap();
+                    let nc = ch.nc;
+                    let tot: f64 = (0..nc).map(|c| f.ground[i * nc + c] * ch.comp[c].kg_per_mol).sum();
+                    wets.push(f.ground[i * nc + l] * ch.comp[l].kg_per_mol / tot.max(1e-12));
+                }
+            }
+            wets.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            let wet = wets[wets.len() / 2];
+            let surf = 6e-4;
+            let lining = surf / chem::NT as f64;
+            let soak = s.water_loss * surf / (lining * wet);
+            println!("soak anchor: typical ground wetness (median of {} worlds with a liquid) {:.4}; soak = {:.4} kg per m2 of lining per hour at wetness 1 (current {})", wets.len(), wet, soak, s.soak);
         }
         "lf-search" => {
-            // one result line per world, appended as each finishes; worlds already in the file are skipped
+            // 13.3: per world, light-feeder, ground-feeder, alive without young, or dead and of what.
+            // One result line per world as it finishes; worlds already in the file are skipped.
             let from = arg(&args, "--from", 1u64);
             let to = arg(&args, "--to", 100u64);
-            let secs = arg(&args, "--secs", 300u64);
+            let secs = arg(&args, "--secs", 240u64);
             let th = arg(&args, "--threads", 4usize);
-            let file = format!("{}/lf-search-results.tsv", sim::OUT);
+            let file = format!("{}/search-results.tsv", sim::OUT);
             let _ = std::fs::create_dir_all(sim::OUT);
             let done: Vec<u64> = std::fs::read_to_string(&file).unwrap_or_default().lines().filter_map(|l| l.split('\t').next().and_then(|x| x.parse().ok())).collect();
             let codes: Vec<u64> = (from..=to).filter(|c| !done.contains(c)).collect();
@@ -253,47 +274,64 @@ fn main() {
                 let ch = Chem::roll(c, &s2);
                 let anc = evo::ancestor(&ch, &s2);
                 let s3 = s2.clone();
-                let out = evo::evolve_from(c, &s2, &ch, &anc, 10_000_000, 1_000_000, secs, |r, salt| seed::trial(c, &s3, r, None, salt), evo::workable_lf);
+                let out = evo::evolve_from(c, &s2, &ch, &anc, 10_000_000, 1_000_000, secs, |r, salt| seed::trial(c, &s3, r, None, salt), evo::workable_life);
                 let dir = format!("{}/seeds", sim::OUT);
                 let _ = std::fs::create_dir_all(&dir);
-                if let Some(r) = &out.found {
-                    let _ = std::fs::write(format!("{}/world-{}-lf.txt", dir, c), sim::recipe_to_text(r));
-                } else if let Some(r) = &out.best_last {
-                    let _ = std::fs::write(format!("{}/world-{}-lf-best.txt", dir, c), sim::recipe_to_text(r));
-                }
+                let outcome = match (&out.found, &out.found_trial) {
+                    (Some(r), Some(t)) => {
+                        let kind = if evo::workable_lf(t) { "lf" } else { "ground" };
+                        let _ = std::fs::write(format!("{}/world-{}-{}.txt", dir, c, kind), sim::recipe_to_text(r));
+                        if kind == "lf" { "light-feeder".to_string() } else { "ground-feeder".to_string() }
+                    }
+                    _ => {
+                        if let Some(r) = &out.best_last {
+                            let _ = std::fs::write(format!("{}/world-{}-best.txt", dir, c), sim::recipe_to_text(r));
+                        }
+                        match &out.best_last_trial {
+                            // SPEC GAP 77: a best candidate alive with young but with no source above half
+                            // is reported as its own outcome, "alive with young, mixed feeding"
+                            Some(t) if t.alive && t.kids > 0 => "alive-with-young-mixed".to_string(),
+                            Some(t) if t.alive => "alive-without-young".to_string(),
+                            Some(t) if t.overflow => "dead:over-50000".to_string(),
+                            Some(t) => format!("dead:{}", if t.cause < 9 { world::DEATH_NAMES[t.cause] } else { "other" }),
+                            None => "dead:other".to_string(),
+                        }
+                    }
+                };
                 let lc: Vec<String> = out.last_causes.iter().map(|x| x.to_string()).collect();
-                let line = format!("{}\t{}\t{}\t{}\t{:.0}\t{}\n", c, out.found.is_some() as u8, out.samples, out.rounds, out.secs, lc.join(","));
+                let line = format!("{}\t{}\t{}\t{}\t{:.0}\t{}\n", c, outcome, out.samples, out.rounds, out.secs, lc.join(","));
                 use std::io::Write;
                 if let Ok(mut fh) = std::fs::OpenOptions::new().create(true).append(true).open(&f2) {
                     let _ = fh.write_all(line.as_bytes());
                 }
             });
-            // summary of everything in the file
-            println!("Lead's expectation: a light-feeder in at least 40 of 100 worlds.");
+            println!("Lead's expectation (13): some life (either kind) in at least 45 of 100 worlds.");
             println!("Search: from the rule-defined first ancestor (12.4); population 60, best 12 kept, rounds until found or {} s per world.", secs);
-            let mut rows: Vec<(u64, bool, u64, u64, f64, Vec<usize>)> = std::fs::read_to_string(&file).unwrap_or_default().lines().filter_map(|l| {
+            let mut rows: Vec<(u64, String, u64, u64, f64)> = std::fs::read_to_string(&file).unwrap_or_default().lines().filter_map(|l| {
                 let w: Vec<&str> = l.split('\t').collect();
                 if w.len() < 6 { return None; }
-                Some((w[0].parse().ok()?, w[1] == "1", w[2].parse().ok()?, w[3].parse().ok()?, w[4].parse().ok()?, w[5].split(',').filter_map(|x| x.parse().ok()).collect()))
+                Some((w[0].parse().ok()?, w[1].to_string(), w[2].parse().ok()?, w[3].parse().ok()?, w[4].parse().ok()?))
             }).collect();
             rows.sort_by_key(|r| r.0);
-            let mut n = 0;
-            let mut causes = [0usize; 10];
-            for (c, f, smp, rounds, secs, lc) in &rows {
-                let cause = (0..lc.len()).max_by_key(|&k| lc[k]).unwrap_or(9);
-                if *f { n += 1; } else { causes[cause.min(9)] += 1; }
-                println!("world {:3}: {} after {} samples, {} rounds, {:.0} s{}", c, if *f { "FOUND" } else { "not found" }, smp, rounds, secs,
-                    if *f { String::new() } else { format!("; last generation by cause {:?} (commonest: {})", &lc[..9.min(lc.len())], if cause < 9 { world::DEATH_NAMES[cause] } else { "alive at the end, no young" }) });
+            let mut counts: std::collections::BTreeMap<String, Vec<u64>> = Default::default();
+            for (c, o, smp, rounds, secs) in &rows {
+                println!("world {:3}: {} ({} samples, {} rounds, {:.0} s)", c, o, smp, rounds, secs);
+                counts.entry(o.clone()).or_default().push(*c);
             }
-            println!("\nLight-feeder found in {} of {} worlds. Failures by commonest cause in the last generation: {}", n, rows.len(),
-                (0..10).filter(|&k| causes[k] > 0).map(|k| format!("{} {}", if k < 9 { world::DEATH_NAMES[k] } else { "alive, no young" }, causes[k])).collect::<Vec<_>>().join(", "));
+            let life = counts.get("light-feeder").map(|v| v.len()).unwrap_or(0) + counts.get("ground-feeder").map(|v| v.len()).unwrap_or(0);
+            println!();
+            for (o, v) in &counts {
+                println!("{}: {} worlds {:?}", o, v.len(), v);
+            }
+            println!("Some life in {} of {} worlds -> {}", life, rows.len(), if life >= 45 { "PASS" } else { "MISMATCH" });
         }
         "lf-dish" => {
             // step 4: fill the dish with the world's light-feeder for N years
             let code = arg(&args, "--world", 1u64);
             let years = arg(&args, "--years", 5u64);
             let path = format!("{}/seeds/world-{}-lf.txt", sim::OUT, code);
-            let r = match std::fs::read_to_string(&path) { Ok(t) => sim::recipe_from_text(&t), Err(_) => { println!("world {}: no light-feeder", code); return; } };
+            let path2 = format!("{}/seeds/world-{}-ground.txt", sim::OUT, code);
+            let r = match std::fs::read_to_string(&path).or_else(|_| std::fs::read_to_string(&path2)) { Ok(t) => sim::recipe_from_text(&t), Err(_) => { println!("world {}: no life found", code); return; } };
             let (w, rows, deaths) = lf_dish(code, &s, &r, years, true);
             let tot: u64 = deaths.iter().sum();
             let lv: Vec<String> = rows.iter().map(|x| format!("y{}:{}", x.0, x.1)).collect();
@@ -325,6 +363,28 @@ fn main() {
             } else if let Some(r) = &out.best_last {
                 let _ = std::fs::write(format!("{}/seeds/world-{}-mover-best.txt", sim::OUT, code), sim::recipe_to_text(r));
             }
+        }
+        "light-check" => {
+            // 13.1 check: a lone body is paid as before (old formula: a x light x share)
+            let code = arg(&args, "--world", 4u64);
+            let ch = Chem::roll(code, &s);
+            let r = evo::ancestor(&ch, &s);
+            let mut w = world::World::new(code, s.clone());
+            let rid = w.add_recipe(r);
+            let id = sim::place_seed(&mut w, rid, 300.0, 300.0, 0);
+            w.books0 = w.books();
+            let mut old = 0.0;
+            let mut new_gain = 0.0;
+            for _ in 0..48 {
+                let j = w.get(id).unwrap();
+                let (a, g0) = { let l = w.things[j].life.as_ref().unwrap(); (l.pr.catcher_area, l.gained - l.gained_food) };
+                old += a * field::Field::light(&s, w.tick) * s.catch_share * 3.6;
+                w.step();
+                let j = w.get(id).unwrap();
+                let l = w.things[j].life.as_ref().unwrap();
+                new_gain += (l.gained - l.gained_food) - g0;
+            }
+            println!("lone first ancestor, 48 hours: light paid {:.6} kJ under 13.1, {:.6} kJ by the old formula, ratio {:.8}", new_gain, old, new_gain / old);
         }
         "settings" => {
             for (n, v, u, lo, hi, how, say) in s.rows() {
@@ -362,7 +422,20 @@ pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose:
         }
         rows.push(proofs::census_row(&w));
         if verbose {
-            println!("  year {}: living {}, births {}, deaths {:?}", w.tick / proofs::YEAR, proofs::living(&w), w.ys.births, &w.ys.deaths[..7]);
+            // mean body height weighted by catcher area (plain mean when nobody has catcher)
+            let (mut ha, mut a, mut hs, mut n) = (0.0, 0.0, 0.0, 0.0);
+            for t in &w.things {
+                if let Some(l) = &t.life {
+                    if !t.gone {
+                        ha += l.pr.height * l.pr.catcher_area;
+                        a += l.pr.catcher_area;
+                        hs += l.pr.height;
+                        n += 1.0;
+                    }
+                }
+            }
+            let h = if a > 0.0 { ha / a } else if n > 0.0 { hs / n } else { 0.0 };
+            println!("  year {}: living {}, births {}, deaths {:?}, mean height {:.4} m", w.tick / proofs::YEAR, proofs::living(&w), w.ys.births, &w.ys.deaths[..7], h);
         }
         if proofs::living(&w) == 0 {
             break;

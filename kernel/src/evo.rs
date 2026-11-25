@@ -53,6 +53,8 @@ pub struct EvoOut {
     pub last_causes: [usize; 10],
     pub road: Vec<String>,
     pub best_last: Option<Recipe>,
+    pub found_trial: Option<Trial>,
+    pub best_last_trial: Option<Trial>,
 }
 
 /// SPEC GAP 67: a workable light-feeder is alive after the trial, has made young, and took more
@@ -65,6 +67,16 @@ pub fn workable_lf(t: &Trial) -> bool {
 /// tissue it took in (and is alive and has made young after the trial).
 pub fn workable_mover(t: &Trial) -> bool {
     t.alive && t.kids > 0 && t.mover_tissue && t.tissue > 0.5 * (t.light + t.food)
+}
+
+/// 13.3: a ground-feeder is alive, has made young and takes more than half its energy from
+/// reactions it runs on field compounds.
+pub fn workable_ground(t: &Trial) -> bool {
+    t.alive && t.kids > 0 && t.run > 0.5 * (t.light + t.food)
+}
+
+pub fn workable_life(t: &Trial) -> bool {
+    workable_lf(t) || workable_ground(t)
 }
 
 pub fn rank(t: &Trial) -> f64 {
@@ -106,7 +118,7 @@ pub fn evolve_from(code: u64, s: &Settings, ch: &Chem, start: &Recipe, salt: u64
         popv.push((c, 0));
         k += 1;
     }
-    let mut out = EvoOut { found: None, samples: 0, rounds: 0, secs: 0.0, last_causes: [0; 10], road: vec![], best_last: None };
+    let mut out = EvoOut { found: None, samples: 0, rounds: 0, secs: 0.0, last_causes: [0; 10], road: vec![], best_last: None, found_trial: None, best_last_trial: None };
     for round in 0..rounds {
         if t0.elapsed().as_secs() > limit_secs {
             break;
@@ -119,6 +131,7 @@ pub fn evolve_from(code: u64, s: &Settings, ch: &Chem, start: &Recipe, salt: u64
             out.samples += 1;
             if workable(&t) {
                 hit = Some(i);
+                out.found_trial = Some(t.clone());
                 break;
             }
             scored.push((rank(&t), i, t));
@@ -163,6 +176,7 @@ pub fn evolve_from(code: u64, s: &Settings, ch: &Chem, start: &Recipe, salt: u64
         }
         let parents: Vec<usize> = scored.iter().take(keep).map(|x| x.1).collect();
         out.best_last = Some(popv[parents[0]].0.clone());
+        out.best_last_trial = Some(scored[0].2.clone());
         let mut next: Vec<(Recipe, usize)> = parents.iter().map(|&pi| (popv[pi].0.clone(), pi)).collect();
         let mut k = 0u64;
         while next.len() < pop {
