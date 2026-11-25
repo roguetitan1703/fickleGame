@@ -200,7 +200,10 @@ impl Picture {
         if let Some(i) = first3 {
             let f = es[i].unwrap();
             let mut coarser = None;
-            for j in (i + 1)..5 {
+            // Lead, 26 Nov: a born-knowing entry (index 1) is a first guess only. Once the creature has tried
+            // this exact thing 3 times, its own experience is not mixed with the instinct.
+            let from = if i == 0 { 2 } else { i + 1 };
+            for j in from..5 {
                 if let Some(e) = es[j] {
                     if e.tried >= 1 {
                         coarser = Some(e);
@@ -258,8 +261,12 @@ impl Picture {
 
     /// One experience updates four entries (grains 0..3).
     pub fn learn(&mut self, keys: &[Key; 5], gaps0: &[f64; 4], actual: [f64; 4], dd: f64, next_ev: [f64; 4], after: After, day: i64) {
-        for &gi in &[0usize, 2, 3, 4] {
+        for &gi in &[0usize, 1, 2, 3, 4] {
             let key = keys[gi];
+            // Lead, 26 Nov: an instinct (index 1) is corrected by experience where it exists; none is created.
+            if gi == 1 && !self.map.contains_key(&key) {
+                continue;
+            }
             let e = self.entry(key, day);
             let tried = e.tried as f64;
             let predicted = if e.tried == 0 {
@@ -675,7 +682,23 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; 4], d1: f64, ne
     for k in 0..4 {
         actual[k] = g1[k] - pend.gaps0[k];
     }
-    let dd = d1 - pend.d0;
+    // Lead, 26 Nov: an act is judged against doing nothing for the same time. The hunger and thirst that
+    // resting would have brought anyway are not blamed on the act.
+    let dur = (w.tick - pend.tick0).max(1) as f64;
+    let rest_e = crate::world::REST_COST * dur / (COMFORT * crate::world::ENERGY_FULL);
+    let rest_w = crate::world::WATER_LOSS * dur / (COMFORT * crate::world::WATER_FULL);
+    if g1[0] > 0.0 {
+        actual[0] -= rest_e.min(g1[0]);
+    }
+    if g1[1] > 0.0 {
+        actual[1] -= rest_w.min(g1[1]);
+    }
+    let _ = d1;
+    let mut g_rel = pend.gaps0;
+    for k in 0..4 {
+        g_rel[k] += actual[k];
+    }
+    let dd = disc(&clampg(g_rel)) - pend.d0;
     // after: what the target became, and the most salient new thing at that place
     let mut a_target = NONE32;
     let mut a_new = NONE32;
