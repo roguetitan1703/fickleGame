@@ -555,7 +555,10 @@ pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose:
     for _ in 0..years {
         w.ys = world::YearStats::default();
         let mut stopped = false;
+        let ty = std::time::Instant::now();
+        let mut rh = 0u64; // living-record hours this year
         for _ in 0..proofs::YEAR {
+            rh += proofs::living(&w) as u64;
             w.step();
             if t0.elapsed().as_secs() > limit {
                 stopped = true;
@@ -605,6 +608,10 @@ pub fn lf_dish(code: u64, s: &Settings, r: &recipe::Recipe, years: u64, verbose:
             }
             println!("  year {}: records {}, bodies {}, births {} bodies in {} records, deaths in records {:?}, deaths in bodies {:?}, mean crowding {:.4} over {} occupied cells, mean height {:.4} m, share of bodies within 3 cells of a vent {:.3}",
                 w.tick / proofs::YEAR, nr, nb, w.ys.births, w.ys.birth_records, &w.ys.deaths[..7], &w.ys.death_bodies[..7], cm, occ.len(), h, if nb > 0.0 { near / nb } else { 0.0 });
+        }
+        if verbose {
+            let us = ty.elapsed().as_secs_f64() * 1e6;
+            println!("  machine time this year {:.0} s over {} living-record hours: {:.1} microseconds per record per hour", us / 1e6, rh, us / rh.max(1) as f64);
         }
         if proofs::living(&w) == 0 {
             break;
