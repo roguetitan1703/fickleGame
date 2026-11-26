@@ -110,7 +110,7 @@ fn run_seed(seed: u64, years: i64, base: &crate::Args) -> SeedRes {
         // end of a season
         if w.tick % (15 * DAY) == 0 {
             r.alive.push(w.creatures.iter().filter(|c| c.alive).count());
-            let end_day = day % YEAR;
+            let end_day = (day + YEAR_START) % YEAR;
             let mean_store = || {
                 let live: Vec<f64> = w.creatures.iter().filter(|c| c.alive).map(|c| c.energy).collect();
                 if live.is_empty() {
@@ -119,11 +119,12 @@ fn run_seed(seed: u64, years: i64, base: &crate::Args) -> SeedRes {
                     live.iter().sum::<f64>() / live.len() as f64
                 }
             };
-            if end_day == 14 {
-                r.store.push((mean_store(), 0.0));
-            } else if end_day == 44 {
+            // a run starts in summer: each pair is (end of the next spring, end of this autumn)
+            if end_day == 44 {
+                r.store.push((0.0, mean_store()));
+            } else if end_day == 14 {
                 if let Some(l) = r.store.last_mut() {
-                    l.1 = mean_store();
+                    l.0 = mean_store();
                 }
             }
         }
@@ -232,7 +233,7 @@ pub fn season_report(a: &crate::Args) {
     ));
     // a. alive at the end of each season, causes of death
     out.push_str(&format!("\na. alive at the end of each season (of {}), per seed:\n", n_cr));
-    let label = |i: usize| format!("y{} {}", i / 4 + 1, SEASON_NAMES[i % 4]);
+    let label = |i: usize| format!("y{} {}", i / 4 + 1, SEASON_NAMES[(i + 1) % 4]);
     for r in res.iter() {
         let cells: Vec<String> = (0..nseasons).map(|i| format!("{} {}", label(i), r.alive.get(i).map_or("-".to_string(), |v| v.to_string()))).collect();
         out.push_str(&format!("  seed {}: {}\n", r.seed, cells.join(", ")));

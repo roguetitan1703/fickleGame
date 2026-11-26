@@ -777,7 +777,9 @@ pub fn gaps(w: &World, ci: usize) -> [f64; NN] {
     let c = &w.creatures[ci];
     // Big pen: the hunger gap is how far the store is below the creature's own target (fat_target x ENERGY_FULL).
     let ge = if w.big {
-        (1.0 - c.energy / (c.fat_target * ENERGY_FULL)).max(0.0).min(1.0)
+        // Lead, 27 Nov: hunger was felt only against the fat target, so a founder with a normal store felt two
+        // thirds starved from the first minute. Now most of hunger is the old near-term gap and fat is a small pull.
+        0.85 * ((COMFORT - c.energy / ENERGY_FULL) / COMFORT).max(0.0).min(1.0) + 0.15 * (1.0 - c.energy / (c.fat_target * ENERGY_FULL)).max(0.0).min(1.0)
     } else {
         ((COMFORT - c.energy / ENERGY_FULL) / COMFORT).max(0.0).min(1.0)
     };
@@ -788,7 +790,7 @@ pub fn gaps(w: &World, ci: usize) -> [f64; NN] {
 /// Energy and water gaps not cut off at comfort: below zero when the store is above its comfortable level.
 pub fn raw_gaps(w: &World, ci: usize) -> [f64; 2] {
     let c = &w.creatures[ci];
-    let e = if w.big { 1.0 - c.energy / (c.fat_target * ENERGY_FULL) } else { (COMFORT - c.energy / ENERGY_FULL) / COMFORT };
+    let e = if w.big { 0.85 * (COMFORT - c.energy / ENERGY_FULL) / COMFORT + 0.15 * (1.0 - c.energy / (c.fat_target * ENERGY_FULL)) } else { (COMFORT - c.energy / ENERGY_FULL) / COMFORT };
     [e, (COMFORT - c.water / WATER_FULL) / COMFORT]
 }
 
@@ -1013,7 +1015,8 @@ pub fn decide(w: &mut World, ci: usize) {
         Target::None | Target::Block(..) => ("", false, 0.0),
     };
     // what staying where it is would do to the cold gap each tick, and burn (big pen only)
-    let (cold_rate, cold_burn) = if w.big { World::cold_step(w.felt(ci)) } else { (0.0, 0.0) };
+    // cold_rate now holds the gap the cold would settle at if it stayed (see cold_step)
+    let (cold_rate, cold_burn) = if w.big { (World::cold_target(w.felt(ci)), World::cold_step(w.felt(ci), w.creatures[ci].cold).1) } else { (0.0, 0.0) };
     let pend = Pending {
         opt: o,
         tick0: w.tick,
@@ -1090,7 +1093,7 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; NN], d1: f64, n
         // big pen: resting in the same cell would have burned the rest cost and the cold's extra, and lost the
         // water this act lost (heat doubles it)
         let ft = w.creatures[ci].fat_target;
-        ((crate::world::REST_COST + pend.cold_burn) * dur / (ft * crate::world::ENERGY_FULL), pend.w_loss / (COMFORT * crate::world::WATER_FULL))
+        ((crate::world::REST_COST + pend.cold_burn) * dur * (0.85 / (COMFORT * crate::world::ENERGY_FULL) + 0.15 / (ft * crate::world::ENERGY_FULL)), pend.w_loss / (COMFORT * crate::world::WATER_FULL))
     } else {
         (crate::world::REST_COST * dur / (COMFORT * crate::world::ENERGY_FULL), crate::world::WATER_LOSS * dur / (COMFORT * crate::world::WATER_FULL))
     };
@@ -1111,8 +1114,8 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; NN], d1: f64, n
     // Big pen: the same for the cold gap. What resting in the same cell would have done is taken off, so moving
     // to a warmer cell shows as cold eased.
     if w.big {
-        let cb = pend.cold_rate * dur;
-        actual[5] -= if cb > 0.0 { cb.min(1.0 - pend.gaps0[5]) } else { cb.max(-pend.gaps0[5]) };
+        let cb = (pend.cold_rate - pend.gaps0[5]).max(-dur / 120.0).min(dur / 240.0);
+        actual[5] -= cb;
     }
     let _ = d1;
     if act::meeting(pend.opt.act) && actual.iter().any(|&a| a < -0.005) {

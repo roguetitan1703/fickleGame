@@ -22,7 +22,10 @@ pub const BLOCK: i32 = 8;
 /// Days in a year of the big world; four seasons of 15 days, spring first.
 pub const YEAR: i64 = 60;
 /// Season means (spring, summer, autumn, winter) in degrees, and the swing of a day about its mean.
-pub const SEASON_MEAN: [f64; 4] = [12.0, 22.0, 10.0, -2.0];
+// Lead, 27 Nov: winter was -2. A bare creature then burned more in a winter than the most fat it can carry.
+pub const SEASON_MEAN: [f64; 4] = [12.0, 22.0, 10.0, 2.0];
+/// Lead, 27 Nov: a run starts on the first day of summer. Starting in spring starved every founder by day 6.
+pub const YEAR_START: i64 = 15;
 pub const DAY_SWING: f64 = 6.0;
 /// Felt temperature below which the body is cold.
 pub const COMFORT_TEMP: f64 = 18.0;
@@ -49,7 +52,8 @@ pub const BIG_LOGS: u32 = 12;
 pub const BIG_FRUIT_EVERY: i64 = 320;
 /// Season bits: spring 1, summer 2, autumn 4, winter 8.
 pub const S_ALL: u8 = 15;
-pub const S_FRUIT: u8 = 2 | 4;
+// Lead, 27 Nov: fruit also grows in spring; a spring with only grubs fed a fifth of what 12 creatures eat.
+pub const S_FRUIT: u8 = 1 | 2 | 4;
 pub const S_BERRY: u8 = 2;
 pub const S_NUT: u8 = 4;
 pub const S_GRUB: u8 = 1 | 2 | 4;
@@ -57,12 +61,12 @@ pub const S_CAP: u8 = 4;
 
 /// 0 spring, 1 summer, 2 autumn, 3 winter.
 pub fn season_of(tick: i64) -> usize {
-    (((tick / DAY) % YEAR) / 15) as usize
+    (((tick / DAY + YEAR_START) % YEAR) / 15) as usize
 }
 
 /// Mean air temperature of a day: each season's value belongs to its middle day (day 7 of 15), straight lines between.
 pub fn day_mean(day: i64) -> f64 {
-    let yd = day % YEAR;
+    let yd = (day + YEAR_START) % YEAR;
     let u = (yd + 8) % YEAR; // days since winter's middle day
     let a = ((u / 15 + 3) % 4) as usize;
     let b = (a + 1) % 4;
@@ -527,7 +531,7 @@ impl World {
     pub fn felt_at(&self, ci: usize, x: i32, y: i32) -> f64 {
         let air = air_at(self.tick);
         let wet = self.tick <= self.creatures[ci].wet_until;
-        air + self.cell_cover(x, y) * 0.6 * (COMFORT_TEMP - air) + 3.0 * self.company_at(ci, x, y) as f64 - if wet { 6.0 } else { 0.0 }
+        air + self.cell_cover(x, y) * 0.8 * (COMFORT_TEMP - air) + 3.0 * self.company_at(ci, x, y) as f64 - if wet { 6.0 } else { 0.0 }
     }
 
     pub fn felt(&self, ci: usize) -> f64 {
@@ -536,12 +540,17 @@ impl World {
     }
 
     /// The cold gap's change in a tick at a felt temperature, and the extra burn in kJ.
-    pub fn cold_step(felt: f64) -> (f64, f64) {
-        if felt < COMFORT_TEMP {
-            ((COMFORT_TEMP - felt) / COMFORT_TEMP / 360.0, 0.05 * (COMFORT_TEMP - felt))
-        } else {
-            (-1.0 / 120.0, 0.0)
-        }
+    /// Lead, 27 Nov: the gap used to only rise whenever felt was under 18, so in autumn (never 18) it filled and
+    /// killed everyone. Now the gap follows how cold it is: it moves toward (18 - felt) / 20, rising at most
+    /// 1/240 a tick and falling at most 1/120.
+    pub fn cold_step(felt: f64, gap: f64) -> (f64, f64) {
+        let target = World::cold_target(felt);
+        let d = (target - gap).max(-1.0 / 120.0).min(1.0 / 240.0);
+        (d, if felt < COMFORT_TEMP { 0.03 * (COMFORT_TEMP - felt) } else { 0.0 })
+    }
+
+    pub fn cold_target(felt: f64) -> f64 {
+        ((COMFORT_TEMP - felt) / 20.0).max(0.0).min(1.0)
     }
 
     /// Cost of a step of moving for this creature: MOVE_COST, plus 10% for each ENERGY_FULL of store above the first.
@@ -847,7 +856,19 @@ impl World {
         // creatures
         for ci in 0..cr as usize {
             let mut d = Draw::new(seed, 4000 + ci as u64, 0, p::MAP);
-            let (x, y) = w.land_cell(&mut d);
+            let (mut x, mut y) = w.land_cell(&mut d);
+            // Lead, 27 Nov: big pen founders start within 48 m of the first pond (20 m was tried: too crowded, they ate the place bare). Scattered over 96 m,
+            // 27 of 120 died of thirst before finding water.
+            if big {
+                let (px, py) = corners[0];
+                let mut k = 0;
+                while (x - px) * (x - px) + (y - py) * (y - py) > 2304 && k < 2000 {
+                    let c = w.land_cell(&mut d);
+                    x = c.0;
+                    y = c.1;
+                    k += 1;
+                }
+            }
             w.add_creature(x, y);
         }
         w
@@ -883,7 +904,7 @@ impl World {
             alone: 0.0,
             cold: 0.0,
             wet_until: -1,
-            fat_target: 2.0,
+            fat_target: 3.0,
             dmg_src: BTreeMap::new(),
             moved: -1000,
             touched_cr: BTreeSet::new(),
@@ -1296,12 +1317,13 @@ impl World {
             if self.terr(self.creatures[ci].x, self.creatures[ci].y) > 0 {
                 self.creatures[ci].wet_until = self.tick + WET_TICKS;
             }
-            let (dc, burn) = World::cold_step(self.felt(ci));
+            let (dc, burn) = World::cold_step(self.felt(ci), self.creatures[ci].cold);
             let c = &mut self.creatures[ci];
             c.cold = (c.cold + dc).max(0.0).min(1.0);
             cold_burn = burn;
-            if c.cold >= 1.0 {
-                cold_dmg = 0.2 / 1440.0;
+            // Lead, 27 Nov: damage grows from nothing at a gap of 0.8 to 0.2 a day at 1.0
+            if c.cold > 0.8 {
+                cold_dmg = 0.2 / 1440.0 * (c.cold - 0.8) / 0.2;
             }
             if air_at(self.tick) > 26.0 {
                 water_loss = 2.0 * WATER_LOSS;
