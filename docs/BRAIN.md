@@ -135,6 +135,64 @@ Every later row is more cells and links of the same kind. Nothing is rebuilt to 
 | A new colour is a wholly new thing | nearby bands share cells |
 | Either tried or not: 0 or 1 | strengths move by degrees, shared across like things |
 
+## Instincts: fed now, bred later (Om, 27 Nov)
+
+Starting from nothing and letting instincts evolve is not possible yet: it needs very many
+generations of very many animals, and a generation here is still a year or more. So:
+
+1. **Now:** the lead writes the inborn links by hand (a short list, below) and they are held
+   constant. Only the learned links change, within one life.
+2. **Later, when breeding is sound:** the same inborn links are numbers in the genes. Copying
+   errors nudge them, so instincts drift and are selected like a leg is.
+3. **Later still:** an animal whose inborn links happen to lean toward what its parents had to
+   learn does better, so what is learned every generation slowly becomes inborn. Nobody codes
+   this; it follows from 2.
+
+The rule that makes this work: **an instinct is data, never code.** It is a link from a named
+sense to a named urge, with a strength. A hand-fed one and an evolved one are the same thing.
+
+First hand-fed list (each is one link or a few):
+sweet smell: approach, take in. Bitter taste: spit out. Pain on contact: let go, withdraw.
+Large thing closing fast: retreat. No footing in water: paddle, head for the nearest footing.
+No air: struggle upward above all else. Cold: seek cover, seek others. Dark and tired: lie down.
+Full gut: stop taking in. Another of my kind: approach. Something new and nothing pressing:
+approach slowly, touch before taking in.
+
+## Seeing a brain
+
+A brain here is a web, and can be drawn as one (see `brain-sketch.svg`): senses on one side,
+cells in the middle, what a thing gives and the urges on the other side. Inborn links grey,
+learned links coloured, thicker when stronger. Cells light up as the animal lives. The replay
+page gets this view for any animal picked, and a saved animal is this web in a file.
+
+## The range of what an animal does
+
+Not a build list. It is the look ahead: everything the brain must have a socket for, so that
+adding it later means a new sense, a new drive or a new ready-made movement, and no change to
+the brain itself. Each item needs three things: the **world** must make it matter, the **body**
+must allow it, and the **brain** must have the inborn link or be able to learn it.
+
+| Side of life | What animals do | In the pen now |
+|---|---|---|
+| Keeping the body going | eat, drink, breathe, keep warm, keep cool, rest and sleep, void, heal, groom | eat, drink, warmth, rest, heal |
+| Getting food | find, tell good from bad, taste new food warily, open (crack, dig, peel, shake down), catch, scavenge, eat ahead of winter, store, remember where and when | find, tell, open, catch hoppers; places |
+| Moving | walk, run, climb, swim, wade, dig, jump, squeeze through; learn its own body; routes; a home range; travel with the seasons | walk only |
+| Danger | notice, freeze, flee, hide, fight back, warn others, shun the place it happened, fear of height, deep water, fire | harm from things only |
+| Shelter | find, choose, return to, improve (nest, burrow, heap) | find cover |
+| Others | know individuals and kin, keep together, rank, share and steal, play, groom, call, mark, copy | company, copying |
+| Breeding | find and choose a mate, court, compete, carry young, give birth, feed, guard, teach; the young follow, beg, play, grow | none |
+| Time | day and night, seasons, weather coming, growing up, growing old | day, season, rain |
+| Things | carry, use as a tool, join, build | carry, tool |
+| Its own mind | curiosity, wariness, habit, attention, giving up, boredom | curiosity |
+
+Swimming, as the worked example: the world must have water deep enough to drown in; the body
+floats or sinks and paddles well or badly by its parts, so not every body can swim; the brain has
+an inborn "no footing: paddle" link and gets better with practice, or learns to keep out. None
+of that is a swimming rule.
+
+What this list asks of the design, which it already allows: senses, drives and ready-made
+movements are open lists. The first build must not fix their number anywhere.
+
 ## Cost, by hand (estimate, to be measured)
 
 - Now: 0.48 s per pen day for 50 animals, which is about 7 millionths of a second per animal

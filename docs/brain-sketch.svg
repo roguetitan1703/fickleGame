@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 560" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <rect width="940" height="560" fill="#fbfaf6"/>
+  <text x="20" y="28" font-size="17" font-weight="600" fill="#222">One animal's brain as a web (sketch)</text>
+  <text x="20" y="47" fill="#666">Dots are cells, lines are links. Grey lines are inborn. Coloured lines are learned and grow or fade.</text>
+
+  <!-- column titles -->
+  <text x="40" y="82" font-weight="600" fill="#222">Senses (amounts)</text>
+  <text x="330" y="82" font-weight="600" fill="#222">Cells (a few fire)</text>
+  <text x="600" y="82" font-weight="600" fill="#222">What it gives</text>
+  <text x="600" y="312" font-weight="600" fill="#222">Urges (ready-made acts)</text>
+  <text x="830" y="312" font-weight="600" fill="#222">Act</text>
+
+  <!-- inborn links: senses straight to urges -->
+  <g stroke="#9a9a9a" stroke-width="2" fill="none">
+    <path d="M150 110 C 300 500, 480 470, 600 365"/>
+    <path d="M150 406 C 300 540, 480 520, 600 455"/>
+    <path d="M150 256 C 280 520, 470 420, 600 335"/>
+  </g>
+
+  <!-- sense to cell links (thin) -->
+  <g stroke="#cfcabd" stroke-width="1" fill="none">
+    <line x1="150" y1="110" x2="352" y2="140"/><line x1="150" y1="110" x2="412" y2="230"/>
+    <line x1="150" y1="140" x2="352" y2="140"/><line x1="150" y1="170" x2="442" y2="170"/>
+    <line x1="150" y1="200" x2="412" y2="230"/><line x1="150" y1="256" x2="382" y2="290"/>
+    <line x1="150" y1="286" x2="442" y2="170"/><line x1="150" y1="316" x2="382" y2="290"/>
+    <line x1="150" y1="346" x2="352" y2="350"/><line x1="150" y1="406" x2="352" y2="350"/>
+  </g>
+
+  <!-- senses -->
+  <g fill="#fff" stroke="#555">
+    <rect x="40" y="96" width="110" height="26" rx="5"/><rect x="40" y="126" width="110" height="26" rx="5"/>
+    <rect x="40" y="156" width="110" height="26" rx="5"/><rect x="40" y="186" width="110" height="26" rx="5"/>
+    <rect x="40" y="242" width="110" height="26" rx="5"/><rect x="40" y="272" width="110" height="26" rx="5"/>
+    <rect x="40" y="302" width="110" height="26" rx="5"/><rect x="40" y="332" width="110" height="26" rx="5"/>
+    <rect x="40" y="392" width="110" height="26" rx="5"/>
+  </g>
+  <g fill="#222">
+    <text x="50" y="114">smell</text><text x="50" y="144">size</text><text x="50" y="174">hardness</text><text x="50" y="204">distance</text>
+    <text x="50" y="260">hunger</text><text x="50" y="290">thirst</text><text x="50" y="320">gut fill</text><text x="50" y="350">cold</text>
+    <text x="50" y="410">pain</text>
+  </g>
+  <text x="40" y="232" fill="#777" font-size="11">from the body:</text>
+  <text x="40" y="382" fill="#777" font-size="11">inborn detector:</text>
+
+  <!-- cells grid -->
+  <g fill="#ddd8cb">
+    <circle cx="352" cy="110" r="6"/><circle cx="382" cy="110" r="6"/><circle cx="412" cy="110" r="6"/><circle cx="442" cy="110" r="6"/><circle cx="472" cy="110" r="6"/>
+    <circle cx="382" cy="140" r="6"/><circle cx="412" cy="140" r="6"/><circle cx="442" cy="140" r="6"/><circle cx="472" cy="140" r="6"/>
+    <circle cx="352" cy="170" r="6"/><circle cx="382" cy="170" r="6"/><circle cx="412" cy="170" r="6"/><circle cx="472" cy="170" r="6"/>
+    <circle cx="352" cy="200" r="6"/><circle cx="382" cy="200" r="6"/><circle cx="412" cy="200" r="6"/><circle cx="442" cy="200" r="6"/><circle cx="472" cy="200" r="6"/>
+    <circle cx="352" cy="230" r="6"/><circle cx="382" cy="230" r="6"/><circle cx="442" cy="230" r="6"/><circle cx="472" cy="230" r="6"/>
+    <circle cx="352" cy="260" r="6"/><circle cx="382" cy="260" r="6"/><circle cx="412" cy="260" r="6"/><circle cx="442" cy="260" r="6"/><circle cx="472" cy="260" r="6"/>
+    <circle cx="352" cy="290" r="6"/><circle cx="412" cy="290" r="6"/><circle cx="442" cy="290" r="6"/><circle cx="472" cy="290" r="6"/>
+    <circle cx="352" cy="320" r="6"/><circle cx="382" cy="320" r="6"/><circle cx="412" cy="320" r="6"/><circle cx="442" cy="320" r="6"/><circle cx="472" cy="320" r="6"/>
+    <circle cx="382" cy="350" r="6"/><circle cx="412" cy="350" r="6"/><circle cx="442" cy="350" r="6"/><circle cx="472" cy="350" r="6"/>
+  </g>
+  <!-- firing cells -->
+  <g fill="#e0a21b" stroke="#8a6200">
+    <circle cx="352" cy="140" r="7"/><circle cx="442" cy="170" r="7"/><circle cx="412" cy="230" r="7"/><circle cx="382" cy="290" r="7"/><circle cx="352" cy="350" r="7"/>
+  </g>
+
+  <!-- learned links: to what it gives -->
+  <g fill="none">
+    <path d="M359 140 L600 110" stroke="#2f8f4e" stroke-width="4"/>
+    <path d="M449 170 L600 110" stroke="#2f8f4e" stroke-width="2.5"/>
+    <path d="M419 230 L600 110" stroke="#2f8f4e" stroke-width="1.5"/>
+    <path d="M389 290 L600 200" stroke="#c0392b" stroke-width="1.5"/>
+    <path d="M359 350 L600 170" stroke="#2f8f4e" stroke-width="1"/>
+  </g>
+  <g fill="#fff" stroke="#555">
+    <rect x="600" y="96" width="130" height="26" rx="5"/><rect x="600" y="126" width="130" height="26" rx="5"/>
+    <rect x="600" y="156" width="130" height="26" rx="5"/><rect x="600" y="186" width="130" height="26" rx="5"/>
+  </g>
+  <g fill="#222">
+    <text x="610" y="114">eases hunger</text><text x="610" y="144">eases thirst</text><text x="610" y="174">warms</text><text x="610" y="204">hurts</text>
+  </g>
+  <text x="600" y="234" fill="#777" font-size="11">times how strong each need is now = how much it is wanted</text>
+
+  <!-- learned links: to urges -->
+  <g fill="none">
+    <path d="M359 140 L600 365" stroke="#2f6fb0" stroke-width="3.5"/>
+    <path d="M449 170 L600 335" stroke="#2f6fb0" stroke-width="2"/>
+    <path d="M419 230 L600 365" stroke="#2f6fb0" stroke-width="2.5"/>
+    <path d="M389 290 L600 395" stroke="#2f6fb0" stroke-width="1"/>
+    <path d="M359 350 L600 425" stroke="#2f6fb0" stroke-width="1"/>
+  </g>
+  <g fill="#fff" stroke="#555">
+    <rect x="600" y="322" width="130" height="26" rx="5"/>
+    <rect x="600" y="352" width="130" height="26" rx="5" fill="#e6f0fa" stroke="#2f6fb0" stroke-width="2"/>
+    <rect x="600" y="382" width="130" height="26" rx="5"/><rect x="600" y="412" width="130" height="26" rx="5"/>
+    <rect x="600" y="442" width="130" height="26" rx="5"/>
+  </g>
+  <g fill="#222">
+    <text x="610" y="340">approach</text><text x="610" y="370" font-weight="600">take in</text><text x="610" y="400">strike</text>
+    <text x="610" y="430">rest</text><text x="610" y="460">let go, withdraw</text>
+  </g>
+  <text x="742" y="400" fill="#777" font-size="11">they hold each</text>
+  <text x="742" y="414" fill="#777" font-size="11">other back;</text>
+  <text x="742" y="428" fill="#777" font-size="11">one wins</text>
+
+  <!-- act -->
+  <path d="M730 365 L825 365" stroke="#2f6fb0" stroke-width="3" fill="none"/>
+  <path d="M825 365 l-9 -5 v10 z" fill="#2f6fb0"/>
+  <rect x="830" y="352" width="90" height="26" rx="5" fill="#2f6fb0"/>
+  <text x="842" y="370" fill="#fff" font-weight="600">eats it</text>
+
+  <!-- teaching signal -->
+  <path d="M875 380 C 875 530, 520 545, 500 372" stroke="#8e44ad" stroke-width="2" stroke-dasharray="6 4" fill="none"/>
+  <path d="M500 372 l-5 10 h10 z" fill="#8e44ad"/>
+  <text x="330" y="552" fill="#8e44ad">afterwards: better or worse than expected? That changes the coloured links.</text>
+
+  <!-- legend -->
+  <g font-size="11" fill="#555">
+    <line x1="20" y1="470" x2="50" y2="470" stroke="#9a9a9a" stroke-width="2"/><text x="56" y="474">inborn link (from the genes)</text>
+    <line x1="20" y1="490" x2="50" y2="490" stroke="#2f8f4e" stroke-width="3"/><text x="56" y="494">learned: this gives something good</text>
+    <line x1="20" y1="510" x2="50" y2="510" stroke="#c0392b" stroke-width="3"/><text x="56" y="514">learned: this harms</text>
+    <line x1="20" y1="530" x2="50" y2="530" stroke="#2f6fb0" stroke-width="3"/><text x="56" y="534">learned: do this here</text>
+  </g>
+</svg>
