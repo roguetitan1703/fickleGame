@@ -69,6 +69,35 @@ pub const S_BERRY: u8 = 2;
 pub const S_NUT: u8 = 4;
 pub const S_GRUB: u8 = 1 | 2 | 4;
 pub const S_CAP: u8 = 4;
+// Milestone 2, build A2 (big world only): a living place. Numbers from the lead's design note.
+/// In autumn each tree and nut tree drops a leaf this often (ticks), within 3 m.
+pub const LEAF_EVERY: i64 = 180;
+pub const S_LEAF: u8 = 4;
+/// Root patches, each growing one tuft; a new tuft this many ticks after the last was broken or taken.
+pub const ROOT_PATCHES: u64 = 48;
+pub const TUFT_BACK: u32 = 3 * 1440;
+/// Hoppers: one appears every HOPPER_EVERY ticks while fewer than HOPPER_MAX are alive, spring to autumn.
+pub const HOPPER_MAX: usize = 30;
+pub const HOPPER_EVERY: i64 = 60;
+pub const S_HOPPER: u8 = 1 | 2 | 4;
+/// Chance of rain on a day, by season (spring, summer, autumn, winter); a creature in a cell with cover below
+/// RAIN_COVER is wet while it rains.
+pub const RAIN_CHANCE: [f64; 4] = [0.4, 0.2, 0.4, 0.3];
+pub const RAIN_COVER: f64 = 0.3;
+/// Hives: this many, each on a tree's cell at HIVE_HEIGHT; a broken hive is back after HIVE_BACK ticks of summer.
+pub const HIVES: usize = 6;
+pub const HIVE_HEIGHT: f64 = 0.8;
+pub const HIVE_BACK: u32 = 10 * 1440;
+pub const S_HIVE: u8 = 2;
+
+/// A place that grows one thing again some time after it is gone (a root patch, a hive's tree).
+#[derive(Clone)]
+pub struct Site {
+    pub x: i32,
+    pub y: i32,
+    pub id: u32,
+    pub timer: u32,
+}
 
 /// 0 spring, 1 summer, 2 autumn, 3 winter.
 pub fn season_of(tick: i64) -> usize {
@@ -165,6 +194,8 @@ pub struct Plant {
     pub fruit: Vec<u32>,
     /// Seasons (bits) in which it fruits or drops; read only in the big world.
     pub seasons: u8,
+    /// Big world: ticks between leaves it drops in autumn (0 = none).
+    pub leaf_every: i64,
 }
 
 #[derive(Clone, Copy)]
@@ -334,6 +365,17 @@ pub struct World {
     pub blocks: Vec<Vec<u32>>,
     pub cblocks: Vec<Vec<u32>>,
     pub water_blocks: Vec<Vec<(i32, i32)>>,
+    /// Big world (A2): root patches and hive sites, ids of things that wander, whether it rains this tick.
+    pub patches: Vec<Site>,
+    pub hives: Vec<Site>,
+    pub movers: Vec<u32>,
+    pub rain_now: bool,
+    /// For reports: hives broken by a bare part, by a part holding something, and while themselves held;
+    /// things that wander taken in, per day.
+    pub hive_broken: [u32; 3],
+    pub hop_caught: Vec<u32>,
+    /// For reports: guard damage dealt while the thing was above the act's reach, and within it.
+    pub guard_hits: [u32; 2],
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -350,6 +392,13 @@ pub const P_STICK: usize = 7;
 pub const P_LOG: usize = 8;
 pub const P_GRUB: usize = 9;
 pub const P_CAP: usize = 10;
+// big world only (A2)
+pub const P_LEAF: usize = 11;
+pub const P_TUFT: usize = 12;
+pub const P_TUBER: usize = 13;
+pub const P_HOPPER: usize = 14;
+pub const P_HIVE: usize = 15;
+pub const P_COMB: usize = 16;
 
 impl World {
     pub fn bare(tables: Tables, seed: u64, settings: Settings) -> World {
@@ -384,6 +433,13 @@ impl World {
             blocks: vec![vec![]; (nb * nb) as usize],
             cblocks: vec![vec![]; (nb * nb) as usize],
             water_blocks: vec![vec![]; (nb * nb) as usize],
+            patches: vec![],
+            hives: vec![],
+            movers: vec![],
+            rain_now: false,
+            hive_broken: [0; 3],
+            hop_caught: vec![],
+            guard_hits: [0; 2],
         };
         w.build_protos();
         w
@@ -439,6 +495,33 @@ impl World {
         let mut cap = Thing::new("cap", 0.02, 0.02, 0.02, 0.02, pale);
         cap.end_area = pi / 4.0 * 0.02 * 0.02;
         ps.push(cap);
+        // Milestone 2, build A2 (big world only). Builder's choices where the design names no number: every
+        // width and thickness, the case weights (tuft 20 g, hive 50 g), the lengths of tuft, tuber, hopper, hive
+        // and comb. Widths are kept within the jaw's 0.08 m so that what feeds can be taken in.
+        if self.big {
+            let (leafm, stalk, tuber, hop, wall, comb) = (t.id("leaf"), t.id("tough stalk"), t.id("tuber flesh"), t.id("hopper flesh"), t.id("comb wall"), t.id("comb"));
+            let mut leaf = Thing::new("leaf", 0.1, 0.05, 0.002, 0.005, leafm);
+            leaf.cover = 0.03;
+            ps.push(leaf); // P_LEAF
+            let mut tuft = Thing::new("tuft", 0.1, 0.06, 0.06, 0.02, stalk);
+            tuft.skin = 0.01;
+            tuft.end_area = pi / 4.0 * 0.06 * 0.06;
+            tuft.birth = Some((P_TUBER, true));
+            ps.push(tuft); // P_TUFT
+            ps.push(Thing::new("tuber", 0.08, 0.05, 0.05, 0.08, tuber)); // P_TUBER
+            let mut hopper = Thing::new("hopper", 0.04, 0.02, 0.02, 0.015, hop);
+            hopper.wander = 0.2;
+            hopper.shy = 0.5;
+            ps.push(hopper); // P_HOPPER
+            let mut hive = Thing::new("hive", 0.2, 0.15, 0.15, 0.05, wall);
+            hive.skin = 0.01;
+            hive.end_area = pi / 4.0 * 0.15 * 0.15;
+            hive.birth = Some((P_COMB, true));
+            hive.guard = 0.08;
+            hive.guard_reach = 0.6;
+            ps.push(hive); // P_HIVE
+            ps.push(Thing::new("comb", 0.1, 0.06, 0.04, 0.1, comb)); // P_COMB
+        }
         self.protos = ps;
     }
 
@@ -465,8 +548,12 @@ impl World {
         t.id = self.things.len() as u32;
         t.blk = -1;
         let id = t.id;
+        let wanders = t.wander > 0.0;
         self.things.push(t);
         self.reindex(id);
+        if wanders {
+            self.movers.push(id);
+        }
         id
     }
 
@@ -682,8 +769,46 @@ impl World {
         stem.plant = idx as i32;
         stem.cover = cover;
         self.add_thing(stem);
-        self.plants.push(Plant { label, x, y, proto, height, every, cap, fall_after, shake, drop_every, drop_radius: 3, offset, fruit: vec![], seasons });
+        // A2: trees and nut trees drop leaves in autumn (big world only; set-up may read names)
+        let leaf_every = if self.big && (label == "tree" || label == "nut tree") { LEAF_EVERY } else { 0 };
+        self.plants.push(Plant { label, x, y, proto, height, every, cap, fall_after, shake, drop_every, drop_radius: 3, offset, fruit: vec![], seasons, leaf_every });
         idx
+    }
+
+    /// A2: a new hive at a hive site, attached at HIVE_HEIGHT. SPEC GAP (builder): its hold is 5 N, as fruit's.
+    pub fn spawn_hive(&mut self, si: usize) {
+        let (x, y) = (self.hives[si].x, self.hives[si].y);
+        let id = self.spawn(P_HIVE, x, y);
+        let t = &mut self.things[id as usize];
+        t.attached = true;
+        t.height = HIVE_HEIGHT;
+        t.hold = 5.0;
+        self.hives[si].id = id;
+        self.hives[si].timer = 0;
+    }
+
+    /// A2: whether a day rains, and if so the minutes of the day it starts and stops (by the seed and the day).
+    pub fn rain_of_day(&self, day: i64) -> Option<(i64, i64)> {
+        let s = season_of(day * DAY);
+        let mut d = Draw::new(self.seed, day as u64, 0, p::RAIN);
+        if d.f() < RAIN_CHANCE[s] {
+            let start = d.below(19) as i64 * 60;
+            let dur = (3 + d.below(4)) as i64 * 60;
+            Some((start, start + dur))
+        } else {
+            None
+        }
+    }
+
+    pub fn raining(&self, tick: i64) -> bool {
+        if !self.big {
+            return false;
+        }
+        let m = tick % DAY;
+        match self.rain_of_day(tick / DAY) {
+            Some((a, b)) => m >= a && m < b,
+            None => false,
+        }
     }
 
     pub fn spawn_fruit(&mut self, pi: usize) {
@@ -758,7 +883,11 @@ impl World {
     }
 
     pub fn new(seed: u64, table_b: bool, settings: Settings) -> World {
-        let mut w = World::bare(table(table_b), seed, settings);
+        let mut tb = table(table_b);
+        if settings.big {
+            add_big_rows(&mut tb);
+        }
+        let mut w = World::bare(tb, seed, settings);
         let (gw, gh) = (w.gw, w.gh);
         let big = w.big;
         // ponds: 60 cells each in a corner (small pen: lower right; big pen: lower right and upper left);
@@ -910,6 +1039,24 @@ impl World {
                 w.spawn_child(id, P_GRUB, true); // SPEC GAP 6: a log starts with 3 grubs
             }
         }
+        // A2 (big world): root patches with a tuft each, and hives on six of the trees
+        if big {
+            for i in 0..ROOT_PATCHES {
+                let mut d = Draw::new(seed, 8000 + i, 0, p::MAP);
+                let (x, y) = w.land_cell(&mut d);
+                let id = w.spawn(P_TUFT, x, y);
+                w.patches.push(Site { x, y, id, timer: 0 });
+            }
+            let mut pool: Vec<usize> = (0..w.plants.len()).filter(|&i| w.plants[i].label == "tree").collect();
+            let mut d = Draw::new(seed, 8100, 0, p::MAP);
+            for _ in 0..HIVES.min(pool.len()) {
+                let pi = pool.remove(d.below(pool.len()));
+                let (x, y) = (w.plants[pi].x, w.plants[pi].y);
+                w.hives.push(Site { x, y, id: 0, timer: 0 });
+                let si = w.hives.len() - 1;
+                w.spawn_hive(si);
+            }
+        }
         // creatures
         for ci in 0..cr as usize {
             let mut d = Draw::new(seed, 4000 + ci as u64, 0, p::MAP);
@@ -992,6 +1139,9 @@ impl World {
         self.growth();
         self.grow_caps();
         self.things_tick();
+        if self.big {
+            self.a2_tick();
+        }
         for ci in 0..self.creatures.len() {
             self.creature_step(ci);
         }
@@ -1031,6 +1181,138 @@ impl World {
                 let mut d = Draw::new(self.seed, 5000 + pi as u64, t as u64, p::NUT);
                 let (x, y) = cand[d.below(cand.len())];
                 self.spawn(proto, x, y);
+            }
+            // A2: a leaf in autumn, dropped as nuts are
+            let leaf_every = self.plants[pi].leaf_every;
+            if leaf_every > 0 && (t + offset) % leaf_every == 0 && S_LEAF & (1u8 << season_of(t)) != 0 {
+                let (px, py, r) = (self.plants[pi].x, self.plants[pi].y, self.plants[pi].drop_radius);
+                let mut cand = vec![];
+                for y in (py - r).max(0)..=(py + r).min(self.gh - 1) {
+                    for x in (px - r).max(0)..=(px + r).min(self.gw - 1) {
+                        if (x, y) != (px, py) && self.terr(x, y) != 2 {
+                            cand.push((x, y));
+                        }
+                    }
+                }
+                let mut d = Draw::new(self.seed, 5000 + pi as u64, t as u64, p::LEAF);
+                let (x, y) = cand[d.below(cand.len())];
+                self.spawn(P_LEAF, x, y);
+            }
+        }
+    }
+
+    /// A2, big world only: rain, hoppers (appearing, wandering, shying, gone in winter), tufts and hives
+    /// growing back.
+    fn a2_tick(&mut self) {
+        let t = self.tick;
+        let s = season_of(t);
+        self.rain_now = self.raining(t);
+        // the first minute of winter: every thing that wanders is gone
+        if t > 0 && t % DAY == 0 && s == 3 && season_of(t - 1) != 3 {
+            let ids = std::mem::take(&mut self.movers);
+            for id in ids {
+                match self.things[id as usize].place {
+                    Place::Gone => continue,
+                    Place::Held(a, b) => self.creatures[a as usize].held[b as usize] = None,
+                    _ => {}
+                }
+                self.things[id as usize].place = Place::Gone;
+                self.reindex(id);
+            }
+        }
+        // a new hopper every hour while fewer than HOPPER_MAX are alive, spring to autumn
+        if t % HOPPER_EVERY == 0 && S_HOPPER & (1u8 << s) != 0 {
+            let things = &self.things;
+            self.movers.retain(|&id| things[id as usize].place != Place::Gone);
+            if self.movers.len() < HOPPER_MAX {
+                let mut d = Draw::new(self.seed, 8200, t as u64, p::HOP);
+                let (x, y) = self.land_cell(&mut d);
+                self.spawn(P_HOPPER, x, y);
+            }
+        }
+        // each minute: a thing that wanders moves away from a creature within 1 m (chance `shy`), or else
+        // to a random neighbouring land cell (chance `wander`)
+        let land = |w: &World, x: i32, y: i32| x >= 0 && y >= 0 && x < w.gw && y < w.gh && w.terr(x, y) == 0;
+        for k in 0..self.movers.len() {
+            let id = self.movers[k];
+            let (place, hx, hy, wander, shy) = {
+                let th = &self.things[id as usize];
+                (th.place, th.x, th.y, th.wander, th.shy)
+            };
+            if place != Place::Ground || self.things[id as usize].attached {
+                continue;
+            }
+            let mut near: Option<(i32, usize)> = None;
+            for (j, c) in self.creatures.iter().enumerate() {
+                if c.alive && (c.x - hx).abs() <= 1 && (c.y - hy).abs() <= 1 {
+                    let d2 = (c.x - hx) * (c.x - hx) + (c.y - hy) * (c.y - hy);
+                    if near.map_or(true, |n| d2 < n.0) {
+                        near = Some((d2, j));
+                    }
+                }
+            }
+            let mut d = Draw::new(self.seed, id as u64, t as u64, p::HOP);
+            let (mut nx, mut ny) = (hx, hy);
+            if near.is_some() && d.f() < shy {
+                let j = near.unwrap().1;
+                let (cx, cy) = (self.creatures[j].x, self.creatures[j].y);
+                let (mut dx, mut dy) = ((hx - cx).signum(), (hy - cy).signum());
+                if dx == 0 && dy == 0 {
+                    let (a, b) = DIRS[d.below(8)];
+                    dx = a;
+                    dy = b;
+                }
+                for _ in 0..2 {
+                    if land(self, nx + dx, ny + dy) {
+                        nx += dx;
+                        ny += dy;
+                    } else {
+                        break;
+                    }
+                }
+            } else if d.f() < wander {
+                let cand: Vec<(i32, i32)> = DIRS.iter().map(|&(dx, dy)| (hx + dx, hy + dy)).filter(|&(x, y)| land(self, x, y)).collect();
+                if !cand.is_empty() {
+                    let c = cand[d.below(cand.len())];
+                    nx = c.0;
+                    ny = c.1;
+                }
+            }
+            if (nx, ny) != (hx, hy) {
+                let th = &mut self.things[id as usize];
+                th.x = nx;
+                th.y = ny;
+                th.moved = t;
+                th.by_creature = false;
+                self.reindex(id);
+            }
+        }
+        // tufts and hives grow back (checked hourly)
+        if t % 60 == 0 {
+            for i in 0..self.patches.len() {
+                let (x, y, id) = (self.patches[i].x, self.patches[i].y, self.patches[i].id);
+                let th = &self.things[id as usize];
+                if th.place == Place::Ground && th.x == x && th.y == y {
+                    self.patches[i].timer = 0;
+                    continue;
+                }
+                self.patches[i].timer += 60;
+                if self.patches[i].timer >= TUFT_BACK {
+                    let nid = self.spawn(P_TUFT, x, y);
+                    self.patches[i].id = nid;
+                    self.patches[i].timer = 0;
+                }
+            }
+            if S_HIVE & (1u8 << s) != 0 {
+                for i in 0..self.hives.len() {
+                    if self.things[self.hives[i].id as usize].place != Place::Gone {
+                        continue;
+                    }
+                    self.hives[i].timer += 60;
+                    if self.hives[i].timer >= HIVE_BACK {
+                        self.spawn_hive(i);
+                    }
+                }
             }
         }
     }
@@ -1376,7 +1658,9 @@ impl World {
         let mut water_loss = WATER_LOSS;
         let mut cold_dmg = 0.0;
         if self.big {
-            if self.terr(self.creatures[ci].x, self.creatures[ci].y) > 0 {
+            let (cx, cy) = (self.creatures[ci].x, self.creatures[ci].y);
+            // A2: rain wets a creature in a cell with cover below RAIN_COVER, as standing in water does
+            if self.terr(cx, cy) > 0 || (self.rain_now && self.cell_cover(cx, cy) < RAIN_COVER) {
                 self.creatures[ci].wet_until = self.tick + WET_TICKS;
             }
             let felt = self.felt(ci);

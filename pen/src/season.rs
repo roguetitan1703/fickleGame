@@ -32,6 +32,22 @@ struct SeedRes {
     kinds_surprise: usize,
     habits: Vec<String>,
     wall_per_day: f64,
+    // A2
+    /// i: energy taken in by material (index) and season, and creature-days by season
+    ein_mat: [Vec<f64>; 4],
+    cdays: [f64; 4],
+    /// things that wander taken in, and creature-days, in each summer (in order)
+    hop_summer: Vec<(u64, f64)>,
+    /// j: daytime creature-ticks [raining, dry] x [all, in cover >= 0.3]
+    rain_cover: [[u64; 2]; 2],
+    /// k: hives broken bare, with something held, while themselves held; comb energy taken in; damage from hives
+    hives: [u32; 3],
+    /// guard hits while the thing was above the act's reach, and within it
+    guard_hits: [u32; 2],
+    comb_kj: f64,
+    hive_dmg: f64,
+    /// l: cells with 10 or more leaves put there by a creature: (x, y, count, winter nights rested in)
+    heaps: Vec<(i32, i32, usize, usize)>,
 }
 
 /// Food energy (kJ) the plants and the grub-bearing things can deliver in one day of a season (upper bound: one
@@ -83,6 +99,19 @@ fn run_seed(seed: u64, years: i64, base: &crate::Args) -> SeedRes {
         let day = t / DAY;
         let season = season_of(t);
         let night = m >= 1080 || m < 360;
+        // j: daytime cover, raining against dry
+        if is_day(t) {
+            let k = if w.raining(t) { 0 } else { 1 };
+            for c in w.creatures.iter() {
+                if !c.alive {
+                    continue;
+                }
+                r.rain_cover[k][0] += 1;
+                if w.cell_cover(c.x, c.y) >= 0.3 {
+                    r.rain_cover[k][1] += 1;
+                }
+            }
+        }
         if night {
             for ci in 0..n {
                 let c = &w.creatures[ci];
@@ -190,6 +219,53 @@ fn run_seed(seed: u64, years: i64, base: &crate::Args) -> SeedRes {
         if k >= 5 {
             let nights = rest_nights.get(&(x, y)).map_or(0, |s| s.len());
             r.piles.push((x, y, k, nights));
+        }
+    }
+    // i: energy taken in by material and season, per creature-day; hoppers taken in each summer
+    let nm = w.tables.mats.len();
+    for s in 0..4 {
+        r.ein_mat[s] = vec![0.0; nm];
+    }
+    let mut summers: BTreeMap<i64, (u64, f64)> = BTreeMap::new();
+    for d in 0..(years * YEAR) as usize {
+        let s = (((d as i64 + YEAR_START) % YEAR) / 15) as usize;
+        for c in w.creatures.iter() {
+            if let Some(b) = c.budget.get(d) {
+                for (k, v) in b.ein.iter().enumerate() {
+                    r.ein_mat[s][k] += v;
+                }
+                r.cdays[s] += 1.0;
+                if s == 1 {
+                    summers.entry((d as i64 + YEAR_START) / YEAR).or_default().1 += 1.0;
+                }
+            }
+        }
+        if s == 1 {
+            summers.entry((d as i64 + YEAR_START) / YEAR).or_default().0 += w.hop_caught.get(d).cloned().unwrap_or(0) as u64;
+        }
+    }
+    r.hop_summer = summers.into_values().collect();
+    // k
+    r.hives = w.hive_broken;
+    r.guard_hits = w.guard_hits;
+    if let Some(cm) = w.tables.mats.iter().position(|m| m.name == "comb") {
+        r.comb_kj = (0..4).map(|s| r.ein_mat[s][cm]).sum();
+    }
+    if let Some(wall) = w.tables.mats.iter().position(|m| m.name == "comb wall") {
+        let wname = w.tables.mats[wall].name;
+        r.hive_dmg = w.creatures.iter().map(|c| c.dmg_src.get(wname).cloned().unwrap_or(0.0)).sum();
+    }
+    // l: heaps of leaves put there by a creature
+    let mut lc: BTreeMap<(i32, i32), usize> = BTreeMap::new();
+    for t in w.things.iter() {
+        if t.place == Place::Ground && t.by_creature && t.label == "leaf" {
+            *lc.entry((t.x, t.y)).or_default() += 1;
+        }
+    }
+    for ((x, y), k) in lc {
+        if k >= 10 {
+            let nights = rest_nights.get(&(x, y)).map_or(0, |s| s.len());
+            r.heaps.push((x, y, k, nights));
         }
     }
     let ks = report::kinds_of(&w);
@@ -363,6 +439,101 @@ pub fn season_report(a: &crate::Args) {
             w.decisions,
             alive
         ));
+    }
+    // A2 sections i to l
+    {
+        let w0 = World::new(a.seeds.0, a.table_b, a.settings);
+        let names: Vec<&str> = w0.tables.mats.iter().map(|m| m.name).collect();
+        let nm = names.len();
+        let tuber = names.iter().position(|n| *n == "tuber flesh");
+        // i
+        out.push_str("\ni. energy taken in (kJ) per creature-day by material and season (materials with any):\n");
+        let mut tot_e = [vec![0.0f64; nm], vec![0.0f64; nm], vec![0.0f64; nm], vec![0.0f64; nm]];
+        let mut tot_d = [0.0f64; 4];
+        let fmt_season = |e: &Vec<f64>, d: f64| -> String {
+            let cells: Vec<String> = (0..e.len()).filter(|&k| e[k] > 0.0).map(|k| format!("{} {:.0}", names[k], if d > 0.0 { e[k] / d } else { 0.0 })).collect();
+            if cells.is_empty() {
+                "none".to_string()
+            } else {
+                cells.join(", ")
+            }
+        };
+        let share = |e: &Vec<f64>, k: Option<usize>| -> String {
+            let all: f64 = e.iter().sum();
+            match k {
+                Some(k) if all > 0.0 => format!("{:.3}", e[k] / all),
+                _ => "n/a".to_string(),
+            }
+        };
+        for r in res.iter() {
+            let cells: Vec<String> = (0..4).map(|s| format!("{} ({:.0} creature-days): {}", SEASON_NAMES[s], r.cdays[s], fmt_season(&r.ein_mat[s], r.cdays[s]))).collect();
+            out.push_str(&format!("  seed {}: {}\n", r.seed, cells.join("; ")));
+            let hs: Vec<String> = r.hop_summer.iter().enumerate().map(|(y, (n, d))| format!("y{} {} taken in, {:.3} per creature-day", y + 1, n, if *d > 0.0 { *n as f64 / d } else { 0.0 })).collect();
+            out.push_str(&format!("      share of winter energy from tuber flesh {}; hoppers in summer: {}\n", share(&r.ein_mat[3], tuber), if hs.is_empty() { "none".to_string() } else { hs.join(", ") }));
+            for s in 0..4 {
+                for k in 0..nm.min(r.ein_mat[s].len()) {
+                    tot_e[s][k] += r.ein_mat[s][k];
+                }
+                tot_d[s] += r.cdays[s];
+            }
+        }
+        let cells: Vec<String> = (0..4).map(|s| format!("{} ({:.0} creature-days): {}", SEASON_NAMES[s], tot_d[s], fmt_season(&tot_e[s], tot_d[s]))).collect();
+        out.push_str(&format!("  total: {}\n", cells.join("; ")));
+        let seeds_fifth = res.iter().filter(|r| {
+            let all: f64 = r.ein_mat[3].iter().sum();
+            tuber.map_or(false, |k| all > 0.0 && r.ein_mat[3][k] >= 0.2 * all)
+        }).count();
+        let seeds_hop = res.iter().filter(|r| r.hop_summer.get(1).map_or(false, |(n, d)| *d > 0.0 && *n as f64 / d >= 1.0)).count();
+        out.push_str(&format!("  total: share of winter energy from tuber flesh {}; seeds where it is at least 0.2: {} of {}; seeds with at least 1 hopper per creature-day in the second summer: {} of {}\n", share(&tot_e[3], tuber), seeds_fifth, res.len(), seeds_hop, res.len()));
+        // j
+        out.push_str("\nj. share of daytime creature-ticks (06:00-18:00) in a cell with cover >= 0.3, raining against dry:\n");
+        let mut tj = [[0u64; 2]; 2];
+        for r in res.iter() {
+            out.push_str(&format!("  seed {}: raining {} ({} ticks), dry {} ({} ticks)\n", r.seed, pct(r.rain_cover[0][1], r.rain_cover[0][0]), r.rain_cover[0][0], pct(r.rain_cover[1][1], r.rain_cover[1][0]), r.rain_cover[1][0]));
+            for k in 0..2 {
+                for v in 0..2 {
+                    tj[k][v] += r.rain_cover[k][v];
+                }
+            }
+        }
+        let ratio = if tj[0][0] > 0 && tj[1][0] > 0 && tj[1][1] > 0 { format!("{:.2}", (tj[0][1] as f64 / tj[0][0] as f64) / (tj[1][1] as f64 / tj[1][0] as f64)) } else { "n/a".to_string() };
+        out.push_str(&format!("  total: raining {} ({} ticks), dry {} ({} ticks); raining over dry {}\n", pct(tj[0][1], tj[0][0]), tj[0][0], pct(tj[1][1], tj[1][0]), tj[1][0], ratio));
+        // k
+        out.push_str("\nk. hives broken (bare part, part holding something, the hive itself held), comb energy taken in, damage taken from hives:\n");
+        let (mut kb, mut kc, mut kd, mut kg) = ([0u32; 3], 0.0f64, 0.0f64, [0u32; 2]);
+        for r in res.iter() {
+            out.push_str(&format!(
+                "  seed {}: bare {}, holding something {}, itself held {}; comb taken in {:.0} kJ; damage from hives {:.3} (hits {} with the hive above the act's reach, {} within it)\n",
+                r.seed, r.hives[0], r.hives[1], r.hives[2], r.comb_kj, r.hive_dmg, r.guard_hits[0], r.guard_hits[1]
+            ));
+            for k in 0..3 {
+                kb[k] += r.hives[k];
+            }
+            kg[0] += r.guard_hits[0];
+            kg[1] += r.guard_hits[1];
+            kc += r.comb_kj;
+            kd += r.hive_dmg;
+        }
+        let seeds_held = res.iter().filter(|r| r.hives[1] > r.hives[0]).count();
+        out.push_str(&format!(
+            "  total: bare {}, holding something {}, itself held {}; comb taken in {:.0} kJ; damage from hives {:.3} (hits {} above reach, {} within); seeds with more broken holding something than bare: {} of {}\n",
+            kb[0], kb[1], kb[2], kc, kd, kg[0], kg[1], seeds_held, res.len()
+        ));
+        // l
+        out.push_str("\nl. cells holding 10 or more leaves whose last move was a creature's release or push (end of run), and winter nights a creature rested in each:\n");
+        let mut any = false;
+        for r in res.iter() {
+            for (x, y, k, nights) in r.heaps.iter() {
+                any = true;
+                out.push_str(&format!("  seed {} cell {},{}: {} leaves, {} winter nights rested in\n", r.seed, x, y, k, nights));
+            }
+        }
+        if !any {
+            out.push_str("  none\n");
+        }
+        let seeds_heap = res.iter().filter(|r| r.heaps.iter().any(|h| h.3 >= 5)).count();
+        let n_heaps: usize = res.iter().map(|r| r.heaps.len()).sum();
+        out.push_str(&format!("  total: {} cells; seeds with such a cell rested in on 5 or more winter nights: {} of {}\n", n_heaps, seeds_heap, res.len()));
     }
     // most survivors
     let mut best = (0usize, 0u64);

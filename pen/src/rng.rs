@@ -47,4 +47,8 @@ pub mod p {
     pub const TIE: u64 = 21;
     pub const PUSHDIR: u64 = 22;
     pub const AGE: u64 = 23;
+    // big world, A2
+    pub const RAIN: u64 = 30;
+    pub const LEAF: u64 = 31;
+    pub const HOP: u64 = 32;
 }

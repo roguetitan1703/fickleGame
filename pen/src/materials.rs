@@ -104,3 +104,27 @@ pub fn table(b: bool) -> Tables {
     t.finish();
     t
 }
+
+/// Big world only (milestone 2, build A2): rows for leaves, root patches, hoppers and hives, appended after the
+/// rows above so every earlier row keeps its number. Table B moves these colours one step on too.
+/// Builder's choices where the design names no number: smells of the case materials and of leaf mould, every
+/// colour, the hardness of comb (0.5).
+pub fn add_big_rows(t: &mut Tables) {
+    let shift = if t.name == "B" { 1 } else { 0 };
+    let rows = [
+        m("leaf", 0.1, 0.2, 0.0, 8, 6 + shift),
+        m("leaf mould", 0.1, 0.0, 0.0, 12, 7 + shift),
+        m("tough stalk", 3.0, 0.0, 0.0, 7, 8 + shift),
+        m("tuber flesh", 1.0, 4.0, 0.0, 9, 9 + shift),
+        m("hopper flesh", 0.5, 6.0, 0.0, 10, 10 + shift),
+        m("comb wall", 1.0, 0.0, 0.0, 0, 11 + shift),
+        m("comb", 0.5, 12.0, 0.0, 11, 12 + shift),
+    ];
+    for r in rows {
+        t.mats.push(r);
+    }
+    let (leaf, mould) = (t.id("leaf"), t.id("leaf mould"));
+    // a leaf on the ground turns to leaf mould after 30 days
+    t.reactions.push(Reaction::Becomes { material: leaf, to: mould, ticks: 30 * 1440 });
+    t.finish();
+}

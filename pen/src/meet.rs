@@ -96,6 +96,22 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
     if let Target::Creature(j) = o.target {
         w.creatures[ci].touched_cr.insert(j as u32);
     }
+    // A2: a guarded thing hurts a creature that strikes, pushes, grips or takes it in with a reach (its part
+    // plus what the part holds) shorter than the thing's guard reach. The act still happens.
+    let mut guard: Option<(f64, &'static str, bool)> = None;
+    if let Target::Thing(id) = o.target {
+        let t = &w.things[id as usize];
+        if t.guard > 0.0 && matches!(o.act, act::STRIKE | act::PUSH | act::GRIP | act::TAKEIN) {
+            // a mouth lets go of what it holds to take something in, so its reach is then the bare part's
+            let hl = if o.act == act::TAKEIN { 0.0 } else { held_len(w, ci, pi) };
+            let reach = w.creatures[ci].parts[pi].reach(hl);
+            if reach < t.guard_reach {
+                // for reports: was the thing above the reach the act itself checks (strike counts what is held)?
+                let act_reach = w.creatures[ci].parts[pi].reach(if o.act == act::STRIKE { hl } else { 0.0 });
+                guard = Some((t.guard, w.tables.mats[t.mat].name, t.height > act_reach));
+            }
+        }
+    }
     match o.act {
         act::STRIKE => {
             if let Target::Thing(id) = o.target {
@@ -132,6 +148,15 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
         }
         act::RELEASE => release(w, ci, pi, o.target, &mut out),
         _ => {}
+    }
+    if let Some((g, src, above)) = guard {
+        w.guard_hits[if above { 0 } else { 1 }] += 1;
+        w.hurt(ci, g, src);
+        if g >= out.harm {
+            out.harm_src = src;
+        }
+        out.harm += g;
+        out.text.push_str(&format!(", guarded: damage {:.3}", g));
     }
     out
 }
@@ -192,6 +217,10 @@ pub fn strike(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) 
         if break_thing(w, tid, (t.x, t.y)) {
             out.broke = true;
             notes.push_str(", gave way");
+            // for reports: a guarded thing with contents (a hive) broken bare or by a part holding something
+            if t.guard > 0.0 && t.payload > 0.0 {
+                w.hive_broken[if held.is_some() { 1 } else { 0 }] += 1;
+            }
         }
     }
     // the rest goes back into the striker
@@ -203,9 +232,13 @@ pub fn strike(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) 
             let hb = w.things[h as usize].break_thick();
             if back_depth > hb {
                 let (cx, cy) = (w.creatures[ci].x, w.creatures[ci].y);
+                let (hg, hp) = (w.things[h as usize].guard, w.things[h as usize].payload);
                 if break_thing(w, h, (cx, cy)) {
                     w.creatures[ci].held[pi] = None;
                     notes.push_str(", the held thing gave way");
+                    if hg > 0.0 && hp > 0.0 {
+                        w.hive_broken[2] += 1;
+                    }
                 }
             }
         }
@@ -480,6 +513,12 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             w.things[id as usize].place = Place::Gone;
             w.reindex(id);
             w.budget_mut(ci, day).ein[t.mat] += got;
+            if t.wander > 0.0 {
+                while w.hop_caught.len() <= day {
+                    w.hop_caught.push(0);
+                }
+                w.hop_caught[day] += 1;
+            }
             out.broke = false;
             out.changed = true;
         }

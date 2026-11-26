@@ -54,6 +54,14 @@ pub struct Thing {
     pub cover: f64,
     /// Its last move was a creature's release or push.
     pub by_creature: bool,
+    /// Big world (A2): chance each minute of moving to a random neighbouring land cell.
+    pub wander: f64,
+    /// Big world (A2): chance each minute of moving 2 cells away from a living creature within 1 m.
+    pub shy: f64,
+    /// Big world (A2): damage taken by a creature that strikes, pushes, grips or takes in this thing with a
+    /// reach shorter than `guard_reach` (metres).
+    pub guard: f64,
+    pub guard_reach: f64,
 }
 
 impl Thing {
@@ -88,6 +96,10 @@ impl Thing {
             blk: -1,
             cover: 0.0,
             by_creature: false,
+            wander: 0.0,
+            shy: 0.0,
+            guard: 0.0,
+            guard_reach: 0.0,
         }
     }
     pub fn break_thick(&self) -> f64 {
