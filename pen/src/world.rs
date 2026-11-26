@@ -47,6 +47,9 @@ pub const TERRAIN_THICKET: u8 = 2;
 pub const COVER_OVERHANG: f64 = 0.8;
 pub const COVER_THICKET: f64 = 0.5;
 pub const COVER_CAP: f64 = 0.9;
+/// Big pen shelters. Lead, A2 fourth pass: 16 rock overhangs (was 6) and 40 thickets (was 8).
+pub const BIG_OVERHANGS: u64 = 16;
+pub const BIG_THICKETS: u64 = 40;
 // Big world plant dials (marked constants, tuned in part 3): the same kinds as the small pen, four times as many.
 pub const BIG_BUSHES: u32 = 24;
 pub const BIG_TREES: u32 = 16;
@@ -943,12 +946,12 @@ impl World {
                 }
             }
         }
-        // big pen: rock overhangs (six groups of 2 to 4 cells) and thickets (eight groups of 4 to 9)
+        // big pen: rock overhangs and thickets, one sheltering thing each on a random land cell
         if big {
-            for g in 0..6u64 {
+            for g in 0..BIG_OVERHANGS {
                 w.shelter_thing(TERRAIN_OVERHANG, 7000 + g);
             }
-            for g in 0..8u64 {
+            for g in 0..BIG_THICKETS {
                 w.shelter_thing(TERRAIN_THICKET, 7100 + g);
             }
         }
