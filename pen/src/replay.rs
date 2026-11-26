@@ -140,14 +140,24 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
                 (-1, -1, -1)
             };
             frames[ci].push(format!(
-                "[{},{},{},{},{},{},{},{},{},{},{}]",
-                c.x, c.y, a, part, tgt, r100(g[0]), r100(g[1]), r100(g[2]), r100(g[3]), r100(g[4]), held
+                "[{},{},{},{},{},{},{},{},{},{},{},{}]",
+                c.x, c.y, a, part, tgt, r100(g[0]), r100(g[1]), r100(g[2]), r100(g[3]), r100(g[4]), held, r100(g[5])
             ));
         }
     }
-    let terrain: Vec<String> = (0..H)
+    let terrain: Vec<String> = (0..w.gh)
         .map(|y| {
-            let row: String = (0..W).map(|x| match w.terr(x, y) { 0 => '.', 1 => '~', _ => '#' }).collect();
+            let row: String = (0..w.gw)
+                .map(|x| match w.terr(x, y) {
+                    0 => match w.tcover[(y * w.gw + x) as usize] {
+                        TERRAIN_OVERHANG => 'o',
+                        TERRAIN_THICKET => 't',
+                        _ => '.',
+                    },
+                    1 => '~',
+                    _ => '#',
+                })
+                .collect();
             esc(&row)
         })
         .collect();
@@ -155,8 +165,8 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
     let acts: Vec<String> = (0..=9u8).map(|a| esc(act::name(a))).collect();
     let mut s = String::new();
     s.push_str(&format!(
-        "{{\"meta\":{{\"seed\":{},\"table\":\"{}\",\"fromDay\":{},\"days\":{},\"ticks\":{},\"w\":{},\"h\":{},\"creatures\":{},\"watchTrust\":{}}},",
-        seed, if table_b { "B" } else { "A" }, from_day, days, ticks, W, H, n, settings.watch_trust
+        "{{\"meta\":{{\"seed\":{},\"table\":\"{}\",\"fromDay\":{},\"days\":{},\"ticks\":{},\"w\":{},\"h\":{},\"creatures\":{},\"watchTrust\":{},\"world\":\"{}\",\"yearDays\":{}}},",
+        seed, if table_b { "B" } else { "A" }, from_day, days, ticks, w.gw, w.gh, n, settings.watch_trust, if settings.big { "big" } else { "small" }, if settings.big { YEAR } else { 0 }
     ));
     s.push_str(&format!("\"terrain\":[{}],", terrain.join(",")));
     s.push_str(&format!("\"parts\":[{}],", parts.join(",")));

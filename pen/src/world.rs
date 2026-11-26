@@ -7,10 +7,8 @@ use crate::meet::Outcome;
 use crate::mind::*;
 use crate::rng::*;
 use crate::things::*;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-pub const W: i32 = 48;
-pub const H: i32 = 48;
 pub const DAY: i64 = 1440;
 pub const ENERGY_FULL: f64 = 6000.0;
 pub const WATER_FULL: f64 = 1.5;
@@ -21,7 +19,68 @@ pub const WATER_LOSS: f64 = 0.00035;
 pub const HEAL: f64 = 0.1 / 1440.0;
 pub const N_CREATURES: usize = 6;
 pub const BLOCK: i32 = 8;
-pub const NB: i32 = 6;
+/// Days in a year of the big world; four seasons of 15 days, spring first.
+pub const YEAR: i64 = 60;
+/// Season means (spring, summer, autumn, winter) in degrees, and the swing of a day about its mean.
+pub const SEASON_MEAN: [f64; 4] = [12.0, 22.0, 10.0, -2.0];
+pub const DAY_SWING: f64 = 6.0;
+/// Felt temperature below which the body is cold.
+pub const COMFORT_TEMP: f64 = 18.0;
+pub const WET_TICKS: i64 = 60;
+/// Big world: the store fills to this many ENERGY_FULL, and each one above the first adds this share to MOVE_COST.
+pub const FAT_MAX: f64 = 4.0;
+pub const FAT_MOVE: f64 = 0.1;
+pub const TERRAIN_OVERHANG: u8 = 1;
+pub const TERRAIN_THICKET: u8 = 2;
+pub const COVER_OVERHANG: f64 = 0.8;
+pub const COVER_THICKET: f64 = 0.5;
+pub const COVER_CAP: f64 = 0.9;
+// Big world plant dials (marked constants, tuned in part 3): the same kinds as the small pen, four times as many.
+pub const BIG_BUSHES: u32 = 24;
+pub const BIG_TREES: u32 = 16;
+pub const BIG_BERRIES: u32 = 12;
+pub const BIG_NUT_TREES: u32 = 8;
+pub const BIG_SMALL_STONES: u32 = 48;
+pub const BIG_MEDIUM_STONES: u32 = 32;
+pub const BIG_FLAT_STONES: u32 = 32;
+pub const BIG_STICKS: u32 = 32;
+pub const BIG_LOGS: u32 = 12;
+/// Ticks between fruit on a fruit plant in the big world (240 in the small pen); the tuned dial of part 3.
+pub const BIG_FRUIT_EVERY: i64 = 320;
+/// Season bits: spring 1, summer 2, autumn 4, winter 8.
+pub const S_ALL: u8 = 15;
+pub const S_FRUIT: u8 = 2 | 4;
+pub const S_BERRY: u8 = 2;
+pub const S_NUT: u8 = 4;
+pub const S_GRUB: u8 = 1 | 2 | 4;
+pub const S_CAP: u8 = 4;
+
+/// 0 spring, 1 summer, 2 autumn, 3 winter.
+pub fn season_of(tick: i64) -> usize {
+    (((tick / DAY) % YEAR) / 15) as usize
+}
+
+/// Mean air temperature of a day: each season's value belongs to its middle day (day 7 of 15), straight lines between.
+pub fn day_mean(day: i64) -> f64 {
+    let yd = day % YEAR;
+    let u = (yd + 8) % YEAR; // days since winter's middle day
+    let a = ((u / 15 + 3) % 4) as usize;
+    let b = (a + 1) % 4;
+    let f = (u % 15) as f64 / 15.0;
+    SEASON_MEAN[a] * (1.0 - f) + SEASON_MEAN[b] * f
+}
+
+/// Air temperature: coldest at 05:00 (mean - 6), warmest at 15:00 (mean + 6), straight lines between, wrapping midnight.
+pub fn air_at(tick: i64) -> f64 {
+    let mean = day_mean(tick / DAY);
+    let m = (tick % DAY) as f64;
+    if m >= 300.0 && m <= 900.0 {
+        mean - DAY_SWING + 2.0 * DAY_SWING * (m - 300.0) / 600.0
+    } else {
+        let mm = if m < 300.0 { m + 1440.0 } else { m };
+        mean + DAY_SWING - 2.0 * DAY_SWING * (mm - 900.0) / 840.0
+    }
+}
 
 /// The cell to go to for a block: its centre cell, or the nearest walkable cell of the block
 /// (ties by lowest y then x). SPEC GAP 1: the centre of an 8 x 8 block is taken as cell (4,4) of it.
@@ -59,13 +118,17 @@ pub struct Settings {
     pub watch_trust: f64,
     /// A dial of the world: how many creatures (6 in the spec). Food, stones, sticks and logs scale with it.
     pub creatures: u32,
+    /// The big pen: 96 x 96, two ponds, seasons, cover, cold and fat. Off is the small pen, as it always was.
+    pub big: bool,
+    /// A resting creature may skip a full decision on a tick (can change results; off by default).
+    pub lazy_rest: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32 }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false }
     }
 }
 
@@ -83,6 +146,8 @@ pub struct Plant {
     pub drop_radius: i32,
     pub offset: i64,
     pub fruit: Vec<u32>,
+    /// Seasons (bits) in which it fruits or drops; read only in the big world.
+    pub seasons: u8,
 }
 
 #[derive(Clone, Copy)]
@@ -94,7 +159,7 @@ pub struct Doing {
 pub struct Pending {
     pub opt: Opt,
     pub tick0: i64,
-    pub gaps0: [f64; 5],
+    pub gaps0: [f64; NN],
     /// Energy and water gaps at the start of the act, not cut off at comfort (may be below zero).
     pub raw0: [f64; 2],
     pub d0: f64,
@@ -112,6 +177,13 @@ pub struct Pending {
     pub gapmax: f64,
     /// Per-tick change of the alone gap if the creature stayed where it is (+1/720 alone, -1/60 with company within 6 m, else 0).
     pub alone_rate: f64,
+    /// What was sensed when it was chosen, as one number (for lazy rest).
+    pub sig: u64,
+    /// Big world: per-tick change of the cold gap and extra burn (kJ) if the creature stayed where it is, and the
+    /// water it has lost over the act so far (water loss doubles in heat, so it is summed tick by tick).
+    pub cold_rate: f64,
+    pub cold_burn: f64,
+    pub w_loss: f64,
 }
 
 #[derive(Clone)]
@@ -122,6 +194,8 @@ pub struct Budget {
     pub act: f64,
     pub win: f64,
     pub wout: f64,
+    /// Extra burn of the cold (big world).
+    pub cold: f64,
 }
 
 pub struct Creature {
@@ -142,12 +216,24 @@ pub struct Creature {
     pub touched: BTreeSet<u32>,
     pub budget: Vec<Budget>,
     pub body_weight: f64,
-    pub ease: Vec<[f64; 5]>,
+    pub ease: Vec<[f64; NN]>,
+    /// Blocks (ascending) whose ease was ever written; the rest are all zero.
+    pub ease_hot: Vec<u16>,
     /// The fifth need: 0 (company) to 1 (alone for 12 hours).
     pub alone: f64,
+    /// The sixth need: 0 (warm) to 1 (cold). Always 0 in the small pen.
+    pub cold: f64,
+    /// Wet until this tick (it stood in water).
+    pub wet_until: i64,
+    /// Body number: the store at which the hunger gap is zero, in ENERGY_FULL (big world).
+    pub fat_target: f64,
+    /// Damage taken, by source (for reports).
+    pub dmg_src: BTreeMap<&'static str, f64>,
     /// Last tick this creature changed cell (for the "motion" feature others sense).
     pub moved: i64,
     pub touched_cr: BTreeSet<u32>,
+    /// Block of the grid this creature is listed in (-1 when dead).
+    pub blk: i32,
 }
 
 #[derive(Clone)]
@@ -191,11 +277,18 @@ pub struct World {
     pub tick: i64,
     pub tables: Tables,
     pub settings: Settings,
+    pub big: bool,
+    pub gw: i32,
+    pub gh: i32,
+    /// Blocks along a side (the grid of 8 m blocks).
+    pub nb: i32,
     pub water_mat: usize,
     pub flesh_mat: usize,
     /// ids of the logs, in order (caps grow near them)
     pub logs: Vec<u32>,
     pub terrain: Vec<u8>,
+    /// Terrain cover kind per cell (0 none, TERRAIN_OVERHANG, TERRAIN_THICKET); big world only.
+    pub tcover: Vec<u8>,
     pub things: Vec<Thing>,
     pub protos: Vec<Thing>,
     pub plants: Vec<Plant>,
@@ -206,6 +299,10 @@ pub struct World {
     pub decisions: u64,
     pub trace: Option<TraceCfg>,
     pub trace_lines: Vec<String>,
+    /// Grid of 8 m blocks: ids of things on the ground, indices of living creatures, and water cells.
+    pub blocks: Vec<Vec<u32>>,
+    pub cblocks: Vec<Vec<u32>>,
+    pub water_blocks: Vec<Vec<(i32, i32)>>,
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -227,15 +324,22 @@ impl World {
     pub fn bare(tables: Tables, seed: u64, settings: Settings) -> World {
         let water_mat = tables.id("water");
         let flesh_mat = tables.id("flesh");
+        let (gw, gh) = if settings.big { (96, 96) } else { (48, 48) };
+        let nb = gw / BLOCK;
         let mut w = World {
             seed,
             tick: 0,
             tables,
             settings,
+            big: settings.big,
+            gw,
+            gh,
+            nb,
             water_mat,
             flesh_mat,
             logs: vec![],
-            terrain: vec![0; (W * H) as usize],
+            terrain: vec![0; (gw * gh) as usize],
+            tcover: vec![0; (gw * gh) as usize],
             things: vec![],
             protos: vec![],
             plants: vec![],
@@ -246,6 +350,9 @@ impl World {
             decisions: 0,
             trace: None,
             trace_lines: vec![],
+            blocks: vec![vec![]; (nb * nb) as usize],
+            cblocks: vec![vec![]; (nb * nb) as usize],
+            water_blocks: vec![vec![]; (nb * nb) as usize],
         };
         w.build_protos();
         w
@@ -277,20 +384,24 @@ impl World {
         let mut medium = Thing::new("medium stone", 0.10, 0.10, 0.10, 1.0, stone);
         medium.end_area = 0.0004;
         medium.edge = 0.3;
+        medium.cover = 0.05;
         ps.push(medium);
         let mut flat = Thing::new("flat stone", 0.30, 0.30, 0.03, 6.0, stone);
-        flat.regen = Some(Regen { cap: 1, every: 2880, timer: 0, child: P_GRUB, inside: false });
+        flat.regen = Some(Regen { cap: 1, every: 2880, timer: 0, child: P_GRUB, inside: false, seasons: S_GRUB });
         flat.birth = Some((P_GRUB, false));
+        flat.cover = 0.05;
         ps.push(flat);
         let mut stick = Thing::new("stick", 0.8, 0.02, 0.02, 0.15, wood);
         stick.end_area = 0.0003;
+        stick.cover = 0.03;
         ps.push(stick);
         let mut log = Thing::new("log", 1.0, 0.2, 0.2, 100.0, bark); // SPEC GAP 4: log width 0.2, weight 100 (fixed)
         log.skin = 0.005;
         log.fixed = true;
         log.attached = true;
         log.hold = f64::INFINITY;
-        log.regen = Some(Regen { cap: 6, every: 1440, timer: 0, child: P_GRUB, inside: true });
+        log.cover = 0.15;
+        log.regen = Some(Regen { cap: 6, every: 1440, timer: 0, child: P_GRUB, inside: true, seasons: S_GRUB });
         ps.push(log);
         ps.push(Thing::new("grub", 0.03, 0.03, 0.03, 0.03, grub));
         // Step 2: a cap, 0.02 m round, 20 g, of pale flesh (0.015 harm a gram: 0.30 damage a cap)
@@ -301,10 +412,10 @@ impl World {
     }
 
     pub fn terr(&self, x: i32, y: i32) -> u8 {
-        self.terrain[(y * W + x) as usize]
+        self.terrain[(y * self.gw + x) as usize]
     }
     pub fn walkable(&self, x: i32, y: i32) -> bool {
-        x >= 0 && y >= 0 && x < W && y < H && self.terr(x, y) != 2
+        x >= 0 && y >= 0 && x < self.gw && y < self.gh && self.terr(x, y) != 2
     }
     pub fn hard(&self, t: &Thing) -> f64 {
         self.tables.hardness(t.mat, t.wet)
@@ -321,9 +432,142 @@ impl World {
 
     pub fn add_thing(&mut self, mut t: Thing) -> u32 {
         t.id = self.things.len() as u32;
+        t.blk = -1;
         let id = t.id;
         self.things.push(t);
+        self.reindex(id);
         id
+    }
+
+    pub fn bidx(&self, x: i32, y: i32) -> usize {
+        ((y / BLOCK) * self.nb + x / BLOCK) as usize
+    }
+
+    /// Bring the grid in line with a thing's place and position. Call after any change to either.
+    pub fn reindex(&mut self, id: u32) {
+        let t = &self.things[id as usize];
+        let want = if t.place == Place::Ground { self.bidx(t.x, t.y) as i32 } else { -1 };
+        if want == t.blk {
+            return;
+        }
+        let old = t.blk;
+        if old >= 0 {
+            let l = &mut self.blocks[old as usize];
+            if let Some(i) = l.iter().position(|&v| v == id) {
+                l.swap_remove(i);
+            }
+        }
+        if want >= 0 {
+            self.blocks[want as usize].push(id);
+        }
+        self.things[id as usize].blk = want;
+    }
+
+    pub fn reindex_creature(&mut self, ci: usize) {
+        let c = &self.creatures[ci];
+        let want = if c.alive { self.bidx(c.x, c.y) as i32 } else { -1 };
+        if want == c.blk {
+            return;
+        }
+        let old = c.blk;
+        if old >= 0 {
+            let l = &mut self.cblocks[old as usize];
+            if let Some(i) = l.iter().position(|&v| v == ci as u32) {
+                l.swap_remove(i);
+            }
+        }
+        if want >= 0 {
+            self.cblocks[want as usize].push(ci as u32);
+        }
+        self.creatures[ci].blk = want;
+    }
+
+    /// Ids (ascending) of the things lying on the ground in one cell.
+    pub fn things_at(&self, x: i32, y: i32) -> Vec<u32> {
+        let mut v: Vec<u32> = self.blocks[self.bidx(x, y)]
+            .iter()
+            .cloned()
+            .filter(|&id| {
+                let t = &self.things[id as usize];
+                t.x == x && t.y == y
+            })
+            .collect();
+        v.sort();
+        v
+    }
+
+    // ---------- big world: cover, felt temperature, fat ----------
+
+    /// Cover of a cell: the terrain's plus what lies in it, at most COVER_CAP.
+    pub fn cell_cover(&self, x: i32, y: i32) -> f64 {
+        let mut c = match self.tcover[(y * self.gw + x) as usize] {
+            TERRAIN_OVERHANG => COVER_OVERHANG,
+            TERRAIN_THICKET => COVER_THICKET,
+            _ => 0.0,
+        };
+        for id in self.things_at(x, y) {
+            c += self.things[id as usize].cover;
+        }
+        c.min(COVER_CAP)
+    }
+
+    /// Other living creatures within 1 m of a cell, at most 3.
+    pub fn company_at(&self, ci: usize, x: i32, y: i32) -> u32 {
+        let mut n = 0;
+        for (j, o) in self.creatures.iter().enumerate() {
+            if j != ci && o.alive && (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) <= 1 {
+                n += 1;
+            }
+        }
+        n.min(3)
+    }
+
+    /// What a creature feels at a cell: the air, less the shelter's share of the gap to 18, plus the warmth of
+    /// company, less 6 if wet.
+    pub fn felt_at(&self, ci: usize, x: i32, y: i32) -> f64 {
+        let air = air_at(self.tick);
+        let wet = self.tick <= self.creatures[ci].wet_until;
+        air + self.cell_cover(x, y) * 0.6 * (COMFORT_TEMP - air) + 3.0 * self.company_at(ci, x, y) as f64 - if wet { 6.0 } else { 0.0 }
+    }
+
+    pub fn felt(&self, ci: usize) -> f64 {
+        let c = &self.creatures[ci];
+        self.felt_at(ci, c.x, c.y)
+    }
+
+    /// The cold gap's change in a tick at a felt temperature, and the extra burn in kJ.
+    pub fn cold_step(felt: f64) -> (f64, f64) {
+        if felt < COMFORT_TEMP {
+            ((COMFORT_TEMP - felt) / COMFORT_TEMP / 360.0, 0.05 * (COMFORT_TEMP - felt))
+        } else {
+            (-1.0 / 120.0, 0.0)
+        }
+    }
+
+    /// Cost of a step of moving for this creature: MOVE_COST, plus 10% for each ENERGY_FULL of store above the first.
+    pub fn move_cost(&self, ci: usize) -> f64 {
+        if self.big {
+            MOVE_COST * (1.0 + FAT_MOVE * (self.creatures[ci].energy / ENERGY_FULL - 1.0).max(0.0))
+        } else {
+            MOVE_COST
+        }
+    }
+
+    pub fn energy_cap(&self) -> f64 {
+        if self.big {
+            FAT_MAX * ENERGY_FULL
+        } else {
+            ENERGY_FULL
+        }
+    }
+
+    /// Damage to a creature, with its source for the reports.
+    pub fn hurt(&mut self, ci: usize, amount: f64, src: &'static str) {
+        let c = &mut self.creatures[ci];
+        c.damage += amount;
+        if amount > 0.0 {
+            *c.dmg_src.entry(src).or_insert(0.0) += amount;
+        }
     }
 
     /// A free thing from a prototype, with its birth child (a kernel inside a nut, a grub under a flat stone).
@@ -356,8 +600,8 @@ impl World {
 
     fn land_cell(&self, d: &mut Draw) -> (i32, i32) {
         for _ in 0..200 {
-            let x = d.below(W as usize) as i32;
-            let y = d.below(H as usize) as i32;
+            let x = d.below(self.gw as usize) as i32;
+            let y = d.below(self.gh as usize) as i32;
             if self.terr(x, y) == 0 {
                 return (x, y);
             }
@@ -365,10 +609,22 @@ impl World {
         (0, 0)
     }
 
+    /// Set-up: what a plant kind grows in (season bits) and how much cover its stem gives. Names are fine here.
+    fn plant_traits(label: &str) -> (u8, f64) {
+        match label {
+            "low bush" => (S_FRUIT, 0.15),
+            "tree" => (S_FRUIT, 0.3),
+            "berry bush" => (S_BERRY, 0.15),
+            "nut tree" => (S_NUT, 0.3),
+            _ => (S_ALL, 0.0),
+        }
+    }
+
     pub fn add_plant(&mut self, label: &'static str, x: i32, y: i32, proto: usize, height: f64, every: i64, cap: usize, fall_after: u32, shake: f64, drop_every: i64, tall: f64) -> usize {
         let idx = self.plants.len();
         let offset = (h4(self.seed, 3000 + idx as u64, 0, p::GROW) % 240) as i64;
         let wood = self.tables.id("wood");
+        let (seasons, cover) = World::plant_traits(label);
         let mut stem = Thing::new(label, tall, 0.3, 0.3, 1000.0, wood);
         stem.x = x;
         stem.y = y;
@@ -376,8 +632,9 @@ impl World {
         stem.attached = true;
         stem.hold = f64::INFINITY;
         stem.plant = idx as i32;
+        stem.cover = cover;
         self.add_thing(stem);
-        self.plants.push(Plant { label, x, y, proto, height, every, cap, fall_after, shake, drop_every, drop_radius: 3, offset, fruit: vec![] });
+        self.plants.push(Plant { label, x, y, proto, height, every, cap, fall_after, shake, drop_every, drop_radius: 3, offset, fruit: vec![], seasons });
         idx
     }
 
@@ -396,35 +653,99 @@ impl World {
         self.plants[pi].fruit.push(id);
     }
 
-    pub fn new(seed: u64, table_b: bool, settings: Settings) -> World {
-        let mut w = World::bare(table(table_b), seed, settings);
-        // pond: 60 cells in the lower right corner; edge cells shallow, the rest deep
-        let mut cells: Vec<(i32, usize)> = vec![];
-        for y in 0..H {
-            for x in 0..W {
-                let d = (x - (W - 1)) * (x - (W - 1)) + (y - (H - 1)) * (y - (H - 1));
-                cells.push((d, (y * W + x) as usize));
+    /// Big world: a group of touching cells of one terrain kind (4-neighbour growth from a random land cell).
+    fn terrain_group(&mut self, kind: u8, id: u64, lo: usize, span: usize) {
+        let mut d = Draw::new(self.seed, id, 0, p::MAP);
+        let mut start = None;
+        for _ in 0..200 {
+            let x = d.below(self.gw as usize) as i32;
+            let y = d.below(self.gh as usize) as i32;
+            if self.terr(x, y) == 0 && self.tcover[(y * self.gw + x) as usize] == 0 {
+                start = Some((x, y));
+                break;
             }
         }
-        cells.sort();
-        let mut water = vec![false; (W * H) as usize];
-        for c in cells.iter().take(60) {
-            water[c.1] = true;
+        let first = match start {
+            Some(s) => s,
+            None => return,
+        };
+        let size = lo + d.below(span);
+        let mut cells = vec![first];
+        self.tcover[(first.1 * self.gw + first.0) as usize] = kind;
+        while cells.len() < size {
+            let mut cand: Vec<(i32, i32)> = vec![];
+            for &(cx, cy) in cells.iter() {
+                for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
+                    let (nx, ny) = (cx + dx, cy + dy);
+                    if nx >= 0 && ny >= 0 && nx < self.gw && ny < self.gh && self.terr(nx, ny) == 0 && self.tcover[(ny * self.gw + nx) as usize] == 0 && !cand.contains(&(nx, ny)) {
+                        cand.push((nx, ny));
+                    }
+                }
+            }
+            if cand.is_empty() {
+                break;
+            }
+            let pick = cand[d.below(cand.len())];
+            self.tcover[(pick.1 * self.gw + pick.0) as usize] = kind;
+            cells.push(pick);
         }
-        for y in 0..H {
-            for x in 0..W {
-                let i = (y * W + x) as usize;
+    }
+
+    pub fn new(seed: u64, table_b: bool, settings: Settings) -> World {
+        let mut w = World::bare(table(table_b), seed, settings);
+        let (gw, gh) = (w.gw, w.gh);
+        let big = w.big;
+        // ponds: 60 cells each in a corner (small pen: lower right; big pen: lower right and upper left);
+        // edge cells shallow, the rest deep
+        let mut corners = vec![(gw - 1, gh - 1)];
+        if big {
+            corners.push((0, 0));
+        }
+        let mut water = vec![false; (gw * gh) as usize];
+        for &(cx, cy) in corners.iter() {
+            let mut cells: Vec<(i32, usize)> = vec![];
+            for y in 0..gh {
+                for x in 0..gw {
+                    let d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                    cells.push((d, (y * gw + x) as usize));
+                }
+            }
+            cells.sort();
+            for c in cells.iter().take(60) {
+                water[c.1] = true;
+            }
+        }
+        for y in 0..gh {
+            for x in 0..gw {
+                let i = (y * gw + x) as usize;
                 if !water[i] {
                     continue;
                 }
                 let mut shallow = false;
                 for (dx, dy) in DIRS.iter() {
                     let (nx, ny) = (x + dx, y + dy);
-                    if nx >= 0 && ny >= 0 && nx < W && ny < H && !water[(ny * W + nx) as usize] {
+                    if nx >= 0 && ny >= 0 && nx < gw && ny < gh && !water[(ny * gw + nx) as usize] {
                         shallow = true;
                     }
                 }
                 w.terrain[i] = if shallow { 1 } else { 2 };
+            }
+        }
+        for y in 0..gh {
+            for x in 0..gw {
+                if w.terr(x, y) > 0 {
+                    let b = w.bidx(x, y);
+                    w.water_blocks[b].push((x, y));
+                }
+            }
+        }
+        // big pen: rock overhangs (six groups of 2 to 4 cells) and thickets (eight groups of 4 to 9)
+        if big {
+            for g in 0..6u64 {
+                w.terrain_group(TERRAIN_OVERHANG, 7000 + g, 2, 3);
+            }
+            for g in 0..8u64 {
+                w.terrain_group(TERRAIN_THICKET, 7100 + g, 4, 6);
             }
         }
         // plants
@@ -435,50 +756,67 @@ impl World {
             w.land_cell(&mut d)
         };
         // Step 2: group size is a dial. Counts scale by creatures / 6, rounded, at least 1 (integer arithmetic).
+        // The big pen has four times the base counts whatever the number of creatures.
         let cr = w.settings.creatures;
         let sc = |n: u32| -> u32 { ((n * cr + 3) / 6).max(1) };
-        for _ in 0..sc(w.settings.bushes) {
+        let (n_bush, n_tree, n_berry, n_nut, n_small, n_med, n_flat, n_stick, n_log, nut_every, fruit_every) = if big {
+            (w.settings.bushes * 4, BIG_TREES, BIG_BERRIES, BIG_NUT_TREES, BIG_SMALL_STONES, BIG_MEDIUM_STONES, BIG_FLAT_STONES, BIG_STICKS, BIG_LOGS, DAY / 10, BIG_FRUIT_EVERY)
+        } else {
+            (sc(w.settings.bushes), sc(4), sc(3), 2, sc(12), sc(8), sc(8), sc(8), sc(3), (DAY as u32 / sc(10)) as i64, 240)
+        };
+        for _ in 0..n_bush {
             let (x, y) = next(&w, &mut pd);
-            w.add_plant("low bush", x, y, P_FRUIT, 0.3, 240, 3, 0, 0.0, 0, 0.6);
+            w.add_plant("low bush", x, y, P_FRUIT, 0.3, fruit_every, 3, 0, 0.0, 0, 0.6);
         }
-        for _ in 0..sc(4) {
+        for _ in 0..n_tree {
             let (x, y) = next(&w, &mut pd);
-            w.add_plant("tree", x, y, P_FRUIT, 1.2, 240, 6, 2880, 40.0, 0, 3.0);
+            w.add_plant("tree", x, y, P_FRUIT, 1.2, fruit_every, 6, 2880, 40.0, 0, 3.0);
         }
-        for _ in 0..sc(3) {
+        for _ in 0..n_berry {
             let (x, y) = next(&w, &mut pd);
-            w.add_plant("berry bush", x, y, P_BERRY, 0.3, 240, 4, 0, 0.0, 0, 0.6);
+            w.add_plant("berry bush", x, y, P_BERRY, 0.3, fruit_every, 4, 0, 0.0, 0, 0.6);
         }
-        // nut tree by the pond: the land cell whose drop area is about 3 in 10 shallow water
-        let mut best = (f64::INFINITY, 0, 0);
-        for y in 0..H {
-            for x in 0..W {
-                if w.terr(x, y) != 0 {
-                    continue;
-                }
-                let (mut sh, mut tot) = (0, 0);
-                for yy in (y - 3).max(0)..=(y + 3).min(H - 1) {
-                    for xx in (x - 3).max(0)..=(x + 3).min(W - 1) {
-                        if (xx, yy) == (x, y) || w.terr(xx, yy) == 2 {
-                            continue;
-                        }
-                        tot += 1;
-                        if w.terr(xx, yy) == 1 {
-                            sh += 1;
+        // nut tree by each pond: the land cell whose drop area is about 3 in 10 shallow water (big pen: near that pond)
+        let mut pond_trees = 0;
+        for &(pcx, pcy) in corners.iter() {
+            let mut best = (f64::INFINITY, 0, 0);
+            for y in 0..gh {
+                for x in 0..gw {
+                    if w.terr(x, y) != 0 {
+                        continue;
+                    }
+                    if big && (x - pcx) * (x - pcx) + (y - pcy) * (y - pcy) > 400 {
+                        continue;
+                    }
+                    let (mut sh, mut tot) = (0, 0);
+                    for yy in (y - 3).max(0)..=(y + 3).min(gh - 1) {
+                        for xx in (x - 3).max(0)..=(x + 3).min(gw - 1) {
+                            if (xx, yy) == (x, y) || w.terr(xx, yy) == 2 {
+                                continue;
+                            }
+                            tot += 1;
+                            if w.terr(xx, yy) == 1 {
+                                sh += 1;
+                            }
                         }
                     }
-                }
-                let dev = (sh as f64 / tot as f64 - 0.3).abs();
-                if dev < best.0 {
-                    best = (dev, x, y);
+                    let dev = (sh as f64 / tot as f64 - 0.3).abs();
+                    if dev < best.0 {
+                        best = (dev, x, y);
+                    }
                 }
             }
+            // the daily nuts (10 a tree at 6 creatures) scale; drop interval is a whole number of ticks
+            w.add_plant("nut tree", best.1, best.2, P_NUT, 0.0, 0, 0, 0, 0.0, nut_every, 3.0);
+            pond_trees += 1;
+            if !big {
+                break;
+            }
         }
-        // the daily nuts (10 a tree at 6 creatures) scale; drop interval is a whole number of ticks
-        let nut_every = (DAY as u32 / sc(10)) as i64;
-        w.add_plant("nut tree", best.1, best.2, P_NUT, 0.0, 0, 0, 0, 0.0, nut_every, 3.0);
-        let (x, y) = next(&w, &mut pd);
-        w.add_plant("nut tree", x, y, P_NUT, 0.0, 0, 0, 0, 0.0, nut_every, 3.0);
+        for _ in pond_trees..n_nut {
+            let (x, y) = next(&w, &mut pd);
+            w.add_plant("nut tree", x, y, P_NUT, 0.0, 0, 0, 0, 0.0, nut_every, 3.0);
+        }
         // SPEC GAP 5: each fruit plant starts with half its cap of fruit (rounded up)
         for pi in 0..w.plants.len() {
             let n = (w.plants[pi].cap + 1) / 2;
@@ -488,7 +826,7 @@ impl World {
         }
         // loose things
         let mut k = 0u64;
-        for (proto, n) in [(P_SMALL, sc(12)), (P_MEDIUM, sc(8)), (P_FLAT, sc(8)), (P_STICK, sc(8))] {
+        for (proto, n) in [(P_SMALL, n_small), (P_MEDIUM, n_med), (P_FLAT, n_flat), (P_STICK, n_stick)] {
             for _ in 0..n {
                 k += 1;
                 let mut d = Draw::new(seed, 2000 + k, 0, p::MAP);
@@ -496,7 +834,7 @@ impl World {
                 w.spawn(proto, x, y);
             }
         }
-        for _ in 0..sc(3) {
+        for _ in 0..n_log {
             k += 1;
             let mut d = Draw::new(seed, 2000 + k, 0, p::MAP);
             let (x, y) = w.land_cell(&mut d);
@@ -528,7 +866,8 @@ impl World {
             y,
             parts,
             held: vec![None; n],
-            energy: 3000.0,
+            // the big pen's founders start with one ENERGY_FULL of store
+            energy: if self.big { ENERGY_FULL } else { 3000.0 },
             water: 1.0,
             damage: 0.0,
             tired: 0.0,
@@ -539,12 +878,20 @@ impl World {
             touched: BTreeSet::new(),
             budget: vec![],
             body_weight: bw,
-            ease: vec![[0.0; 5]; (NB * NB) as usize],
+            ease: vec![[0.0; NN]; (self.nb * self.nb) as usize],
+            ease_hot: vec![],
             alone: 0.0,
+            cold: 0.0,
+            wet_until: -1,
+            fat_target: 2.0,
+            dmg_src: BTreeMap::new(),
             moved: -1000,
             touched_cr: BTreeSet::new(),
+            blk: -1,
         });
-        self.creatures.len() - 1
+        let ci = self.creatures.len() - 1;
+        self.reindex_creature(ci);
+        ci
     }
 
     // ---------- the tick ----------
@@ -572,7 +919,8 @@ impl World {
         let t = self.tick;
         for pi in 0..self.plants.len() {
             let (every, drop_every, offset) = (self.plants[pi].every, self.plants[pi].drop_every, self.plants[pi].offset);
-            if every > 0 && (t + offset) % every == 0 {
+            let in_season = !self.big || self.plants[pi].seasons & (1u8 << season_of(t)) != 0;
+            if every > 0 && (t + offset) % every == 0 && in_season {
                 let alive: Vec<u32> = self.plants[pi]
                     .fruit
                     .iter()
@@ -587,11 +935,11 @@ impl World {
                     self.spawn_fruit(pi);
                 }
             }
-            if drop_every > 0 && (t + offset) % drop_every == 0 {
+            if drop_every > 0 && (t + offset) % drop_every == 0 && in_season {
                 let (px, py, r, proto) = (self.plants[pi].x, self.plants[pi].y, self.plants[pi].drop_radius, self.plants[pi].proto);
                 let mut cand = vec![];
-                for y in (py - r).max(0)..=(py + r).min(H - 1) {
-                    for x in (px - r).max(0)..=(px + r).min(W - 1) {
+                for y in (py - r).max(0)..=(py + r).min(self.gh - 1) {
+                    for x in (px - r).max(0)..=(px + r).min(self.gw - 1) {
                         if (x, y) != (px, py) && self.terr(x, y) != 2 {
                             cand.push((x, y));
                         }
@@ -612,6 +960,9 @@ impl World {
             if (t + off) % 1080 != 0 {
                 continue;
             }
+            if self.big && S_CAP & (1u8 << season_of(t)) == 0 {
+                continue;
+            }
             let lid = self.logs[li];
             let (lx, ly) = (self.things[lid as usize].x, self.things[lid as usize].y);
             let standing = self.things.iter().filter(|c| c.mat == self.protos[P_CAP].mat && c.place == Place::Ground && (c.x - lx) * (c.x - lx) + (c.y - ly) * (c.y - ly) <= 4).count();
@@ -619,8 +970,8 @@ impl World {
                 continue;
             }
             let mut cand = vec![];
-            for y in (ly - 2).max(0)..=(ly + 2).min(H - 1) {
-                for x in (lx - 2).max(0)..=(lx + 2).min(W - 1) {
+            for y in (ly - 2).max(0)..=(ly + 2).min(self.gh - 1) {
+                for x in (lx - 2).max(0)..=(lx + 2).min(self.gw - 1) {
                     if (x - lx) * (x - lx) + (y - ly) * (y - ly) <= 4 && self.terr(x, y) == 0 {
                         cand.push((x, y));
                     }
@@ -693,6 +1044,9 @@ impl World {
                     continue;
                 }
                 if let Some(r) = self.things[i].regen.clone() {
+                    if self.big && r.seasons & (1u8 << season_of(tick)) == 0 {
+                        continue;
+                    }
                     let mut r = r;
                     if cnt[i] < r.cap {
                         r.timer += 60;
@@ -717,7 +1071,7 @@ impl World {
         let n = self.tables.mats.len();
         let c = &mut self.creatures[ci];
         while c.budget.len() <= day {
-            c.budget.push(Budget { ein: vec![0.0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0 });
+            c.budget.push(Budget { ein: vec![0.0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0, cold: 0.0 });
         }
         &mut c.budget[day]
     }
@@ -848,7 +1202,7 @@ impl World {
                 if !moved || (tx - cx).abs().max((ty - cy).abs()) <= 1 {
                     ended = true;
                 }
-                energy_cost = MOVE_COST * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
+                energy_cost = self.move_cost(ci) * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
                 self.budget_mut(ci, day).mv += energy_cost;
             }
             act::GOTO => {
@@ -864,7 +1218,7 @@ impl World {
                         }
                     }
                 }
-                energy_cost = MOVE_COST * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
+                energy_cost = self.move_cost(ci) * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
                 self.budget_mut(ci, day).mv += energy_cost;
             }
             act::RETREAT => {
@@ -876,7 +1230,7 @@ impl World {
                     let (tx, ty) = (self.creatures[j].x, self.creatures[j].y);
                     self.move_away(ci, tx, ty);
                 }
-                energy_cost = MOVE_COST * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
+                energy_cost = self.move_cost(ci) * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
                 self.budget_mut(ci, day).mv += energy_cost;
             }
             act::MOVEON => {
@@ -887,7 +1241,7 @@ impl World {
                     c.heading = ((c.heading as i32 + r as i32 - 1).rem_euclid(8)) as u8;
                 }
                 self.move_on(ci);
-                energy_cost = MOVE_COST * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
+                energy_cost = self.move_cost(ci) * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
                 self.budget_mut(ci, day).mv += energy_cost;
             }
             act::REST => {
@@ -907,6 +1261,7 @@ impl World {
         }
         if (self.creatures[ci].x, self.creatures[ci].y) != pos0 {
             self.creatures[ci].moved = self.tick;
+            self.reindex_creature(ci);
         }
         // the alone gap: rises 1 per 12 hours while no living creature is within sense range, falls 1 per hour
         // while one is within 6 m. SPEC GAP 6: within 6 m wins where both would apply (at night).
@@ -933,11 +1288,33 @@ impl World {
                 c.alone = (c.alone + 1.0 / ALONE_RISE_TICKS).min(1.0);
             }
         }
-        // body per tick
+        // body per tick. Big pen: the felt temperature moves the cold gap and burns extra; heat doubles water loss.
+        let mut cold_burn = 0.0;
+        let mut water_loss = WATER_LOSS;
+        let mut cold_dmg = 0.0;
+        if self.big {
+            if self.terr(self.creatures[ci].x, self.creatures[ci].y) > 0 {
+                self.creatures[ci].wet_until = self.tick + WET_TICKS;
+            }
+            let (dc, burn) = World::cold_step(self.felt(ci));
+            let c = &mut self.creatures[ci];
+            c.cold = (c.cold + dc).max(0.0).min(1.0);
+            cold_burn = burn;
+            if c.cold >= 1.0 {
+                cold_dmg = 0.2 / 1440.0;
+            }
+            if air_at(self.tick) > 26.0 {
+                water_loss = 2.0 * WATER_LOSS;
+            }
+        }
         {
             let c = &mut self.creatures[ci];
-            c.energy -= energy_cost;
-            c.water -= WATER_LOSS;
+            c.energy -= energy_cost + cold_burn;
+            c.water -= water_loss;
+            if cold_dmg > 0.0 {
+                c.damage += cold_dmg;
+                *c.dmg_src.entry("cold").or_insert(0.0) += cold_dmg;
+            }
             c.damage = (c.damage - HEAL).max(0.0);
             if resting {
                 c.tired = (c.tired - 1.0 / 360.0).max(0.0);
@@ -945,7 +1322,13 @@ impl World {
                 c.tired = (c.tired + 1.0 / 960.0).min(1.0);
             }
         }
-        self.budget_mut(ci, day).wout += WATER_LOSS;
+        self.budget_mut(ci, day).wout += water_loss;
+        if self.big {
+            self.budget_mut(ci, day).cold += cold_burn;
+            if let Some(pd) = self.creatures[ci].pending.as_mut() {
+                pd.w_loss += water_loss;
+            }
+        }
         energy_cost = 0.0;
         let _ = energy_cost;
         // death
@@ -982,6 +1365,7 @@ impl World {
             t.place = Place::Ground;
             t.x = x;
             t.y = y;
+            self.reindex(h);
         }
         let c = &mut self.creatures[ci];
         for h in c.held.iter_mut() {
@@ -996,6 +1380,7 @@ impl World {
                 self.trace_lines.push(s);
             }
         }
+        self.reindex_creature(ci);
     }
 
     pub fn finish(&mut self) {
@@ -1047,13 +1432,19 @@ impl World {
             for f in [c.energy, c.water, c.damage, c.tired, c.alone] {
                 u(f.to_bits());
             }
+            if self.big {
+                u(c.cold.to_bits());
+                u(c.wet_until as u64);
+            }
+            // the first five needs only in the small pen, so its hash stays what it was
+            let nh = if self.big { NN } else { 5 };
             u(c.moved as u64);
             for id in c.touched_cr.iter() {
                 u(*id as u64);
             }
             u(c.heading as u64);
             for e in c.ease.iter() {
-                for v in e.iter() {
+                for v in e[..nh].iter() {
                     u(v.to_bits());
                 }
             }
@@ -1063,7 +1454,7 @@ impl World {
             for id in c.touched.iter() {
                 u(*id as u64);
             }
-            for (k, e) in c.pic.map.iter() {
+            for (k, e) in c.pic.sorted() {
                 u(k.grain as u64);
                 u(k.act as u64);
                 u(k.mark as u64);
@@ -1071,7 +1462,7 @@ impl World {
                 u(k.held as u64);
                 u(e.tried as u64);
                 u(e.seen as u64);
-                for v in e.own.iter().chain(e.eventual.iter()) {
+                for v in e.own[..nh].iter().chain(e.eventual[..nh].iter()) {
                     u(v.to_bits());
                 }
                 u(e.dd.to_bits());

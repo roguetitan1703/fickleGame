@@ -8,6 +8,7 @@ mod mind;
 mod replay;
 mod report;
 mod rng;
+mod season;
 mod things;
 mod world;
 
@@ -27,11 +28,13 @@ struct Args {
     to: i64,
     at: i64,
     kind: String,
+    years: i64,
+    creatures_set: bool,
     settings: Settings,
 }
 
 fn parse(args: &[String]) -> Args {
-    let mut a = Args { seed: 1, days: 10, table_b: false, out: "pen/out".into(), seeds: (1, 1), creature: 1, day: 1, from_day: 1, from: 0, to: 1440, at: 20, kind: "rarest".into(), settings: Settings::default() };
+    let mut a = Args { seed: 1, days: 10, table_b: false, out: "pen/out".into(), seeds: (1, 1), creature: 1, day: 1, from_day: 1, from: 0, to: 1440, at: 20, kind: "rarest".into(), years: 2, creatures_set: false, settings: Settings::default() };
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).cloned().unwrap_or_default();
@@ -54,7 +57,13 @@ fn parse(args: &[String]) -> Args {
             "--bushes" => a.settings.bushes = v.parse().unwrap(),
             "--effort" => a.settings.effort = v.parse().unwrap(),
             "--watch-trust" => a.settings.watch_trust = v.parse().unwrap(),
-            "--creatures" => a.settings.creatures = v.parse().unwrap(),
+            "--creatures" => {
+                a.settings.creatures = v.parse().unwrap();
+                a.creatures_set = true;
+            }
+            "--world" => a.settings.big = v == "big",
+            "--lazy-rest" => a.settings.lazy_rest = v == "on" || v == "1" || v == "true",
+            "--years" => a.years = v.parse().unwrap(),
             "--at" => a.at = v.parse().unwrap(),
             "--kind" => a.kind = v,
             _ => {
@@ -63,6 +72,10 @@ fn parse(args: &[String]) -> Args {
             }
         }
         i += 2;
+    }
+    // the big pen has 12 creatures unless told otherwise
+    if a.settings.big && !a.creatures_set {
+        a.settings.creatures = 12;
     }
     a
 }
@@ -121,6 +134,10 @@ fn main() {
             let (w2, _) = simulate(&a, a.table_b, None);
             let (h1, h2) = (w1.state_hash(), w2.state_hash());
             println!("hash 1 {:016x}\nhash 2 {:016x}\nequal {}", h1, h2, h1 == h2);
+        }
+        "season-report" => {
+            let a = parse(&rest);
+            season::season_report(&a);
         }
         "replay" => {
             let a = parse(&rest);

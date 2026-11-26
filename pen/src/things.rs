@@ -16,6 +16,8 @@ pub struct Regen {
     pub timer: u32,
     pub child: usize,
     pub inside: bool,
+    /// Seasons (bits) in which it grows; read only in the big world.
+    pub seasons: u8,
 }
 
 #[derive(Clone, Debug)]
@@ -46,6 +48,12 @@ pub struct Thing {
     pub plant: i32,
     pub regen: Option<Regen>,
     pub birth: Option<(usize, bool)>, // child made with it: (proto, inside)
+    /// Block of the grid this thing is listed in (-1 when it is not on the ground).
+    pub blk: i32,
+    /// How much shelter it gives the cell it lies in (0 for most things); read only in the big world.
+    pub cover: f64,
+    /// Its last move was a creature's release or push.
+    pub by_creature: bool,
 }
 
 impl Thing {
@@ -77,6 +85,9 @@ impl Thing {
             plant: -1,
             regen: None,
             birth: None,
+            blk: -1,
+            cover: 0.0,
+            by_creature: false,
         }
     }
     pub fn break_thick(&self) -> f64 {

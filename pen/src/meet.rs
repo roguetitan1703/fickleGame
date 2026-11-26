@@ -30,6 +30,8 @@ fn set_ground(w: &mut World, id: u32, x: i32, y: i32) {
     t.y = y;
     t.height = 0.0;
     t.moved = tick;
+    t.by_creature = false;
+    w.reindex(id);
 }
 
 /// A thing gives way. Fixed things with contents release one; anything else becomes two halves and its
@@ -57,9 +59,12 @@ pub fn break_thing(w: &mut World, id: u32, at: (i32, i32)) -> bool {
     }
     let tick = w.tick;
     w.things[id as usize].place = Place::Gone;
+    w.reindex(id);
     for _ in 0..2 {
         let mut h = t.clone();
         h.weight = t.weight / 2.0;
+        h.cover = t.cover / 2.0;
+        h.by_creature = false;
         h.len = t.len / 2.0;
         h.payload = 0.0;
         h.place = Place::Ground;
@@ -201,7 +206,7 @@ pub fn strike(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) 
             out.damage = dmg;
             out.harm = dmg;
             out.harm_src = "strike";
-            w.creatures[ci].damage += dmg;
+            w.hurt(ci, dmg, "strike");
             notes.push_str(&format!(", limb damage {:.4}", dmg));
         }
     }
@@ -229,7 +234,7 @@ fn strike_creature(w: &mut World, ci: usize, pi: usize, tj: usize, out: &mut Out
     let depth = delivered * (1.0 + edge) / (htg.max(1e-9) * 1_000_000.0 * area);
     out.depth = depth;
     let hurt = depth / 0.10 * w.settings.hurt_share;
-    w.creatures[tj].damage += hurt;
+    w.hurt(tj, hurt, "struck by creature");
     let mut notes = format!("E {:.1} J, depth {:.2} mm, struck creature damage {:.4}", e, depth * 1000.0, hurt);
     let back = e * htg / sum;
     let back_depth = back * (1.0 + edge) / (hs.max(1e-9) * 1_000_000.0 * area);
@@ -250,7 +255,7 @@ fn strike_creature(w: &mut World, ci: usize, pi: usize, tj: usize, out: &mut Out
             out.damage = dmg;
             out.harm = dmg;
             out.harm_src = "strike";
-            w.creatures[ci].damage += dmg;
+            w.hurt(ci, dmg, "strike");
             notes.push_str(&format!(", limb damage {:.4}", dmg));
         }
     }
@@ -284,6 +289,7 @@ fn push_creature(w: &mut World, ci: usize, pi: usize, tj: usize, out: &mut Outco
             c.x = tx + ax;
             c.y = ty + ay;
             c.moved = tick;
+            w.reindex_creature(tj);
             out.changed = true;
             out.text = format!("moved to {},{}", tx + ax, ty + ay);
             return;
@@ -347,6 +353,8 @@ fn set_ground_keep(w: &mut World, id: u32, x: i32, y: i32) {
     t.x = x;
     t.y = y;
     t.moved = tick;
+    t.by_creature = true;
+    w.reindex(id);
 }
 
 fn grip(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
@@ -380,6 +388,7 @@ fn grip(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
         th.height = 0.0;
         th.place = Place::Held(ci as u8, pi as u8);
     }
+    w.reindex(tid);
     w.creatures[ci].held[pi] = Some(tid);
     out.changed = true;
     out.text = "held".into();
@@ -400,6 +409,7 @@ fn release(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
         Target::None | Target::Block(..) => (w.creatures[ci].x, w.creatures[ci].y),
     };
     set_ground(w, h, x, y);
+    w.things[h as usize].by_creature = true;
     w.creatures[ci].held[pi] = None;
     out.changed = true;
     out.text = format!("dropped at {},{}", x, y);
@@ -440,11 +450,12 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             }
             let grams = t.weight * 1000.0;
             let gain = m.energy * grams;
+            let cap = w.energy_cap();
             let c = &mut w.creatures[ci];
             let before = c.energy;
-            c.energy = (c.energy + gain).min(ENERGY_FULL);
+            c.energy = (c.energy + gain).min(cap);
             let got = c.energy - before;
-            c.damage += m.harm * grams;
+            w.hurt(ci, m.harm * grams, m.name);
             out.harm = m.harm * grams;
             out.harm_src = m.name;
             out.energy_in = got;
@@ -452,6 +463,7 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             out.took_label = t.label;
             out.text = format!("took in {} g: energy +{:.1} kJ, harm {:.3}", grams, got, m.harm * grams);
             w.things[id as usize].place = Place::Gone;
+            w.reindex(id);
             w.budget_mut(ci, day).ein[t.mat] += got;
             out.broke = false;
             out.changed = true;
@@ -473,7 +485,7 @@ pub struct TestRow {
 
 fn test_world(table_b: bool) -> World {
     let mut w = World::bare(crate::materials::table(table_b), 1, Settings::default());
-    w.terrain[(10 * W + 10) as usize] = 1;
+    w.terrain[(10 * w.gw + 10) as usize] = 1;
     w.add_creature(5, 5);
     w
 }
