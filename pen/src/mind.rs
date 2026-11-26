@@ -1236,7 +1236,12 @@ fn act_effects(w: &World, ci: usize, pend: &Pending, g1: &[f64; NN]) -> [f64; NN
     // there at this minute, wet only if it was already wet. The weather's change is then nobody's doing (a
     // rest in a warming morning used to be credited with easing cold), and walking into water is the act's.
     if w.big {
-        let wet = pend.wet0 >= w.tick || w.terr(pend.pos0.0, pend.pos0.1) > 0;
+        // Lead, 27 Nov, fifth pass: and wet if rain would have wetted it there. Rain that began during a rest
+        // was blamed on the rest (+0.18 cold: seed 1, creature 2, day 25, rest scored -0.44), so a cold
+        // creature would not lie down and paced and fiddled through the night instead.
+        let wet = pend.wet0 >= w.tick
+            || w.terr(pend.pos0.0, pend.pos0.1) > 0
+            || (w.rain_now && w.cell_cover(pend.pos0.0, pend.pos0.1) < crate::world::RAIN_COVER);
         let stay = World::cold_target(w.felt_with(ci, pend.pos0.0, pend.pos0.1, wet));
         actual[5] = World::cold_target(w.felt(ci)) - stay;
     }
@@ -1247,6 +1252,11 @@ fn act_effects(w: &World, ci: usize, pend: &Pending, g1: &[f64; NN]) -> [f64; NN
     let mover = matches!(pend.opt.act, act::APPROACH | act::RETREAT | act::MOVEON | act::GOTO);
     if !mover && (w.creatures[ci].x, w.creatures[ci].y) != pend.pos0 {
         actual[4] = 0.0;
+        actual[5] = 0.0;
+    }
+    // and an act that does not move it changes nothing about how cold its spot is: whatever the cold did
+    // meanwhile (rain starting or stopping, a neighbour coming or going) is not the act's doing
+    if !mover && w.big {
         actual[5] = 0.0;
     }
     actual
