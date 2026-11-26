@@ -301,6 +301,12 @@ pub struct Creature {
     pub touched_cr: BTreeSet<u32>,
     /// Block of the grid this creature is listed in (-1 when dead).
     pub blk: i32,
+    /// A boundary mind, if it has one (docs/BOUNDARY.md); none means the table mind above.
+    pub brain: Option<Box<crate::boundary::Brain>>,
+    /// The act in progress as the world measures it (boundary minds always; the table mind when the act log is on).
+    pub open: Option<Box<crate::boundary::OpenAct>>,
+    /// Water cells it has touched (kept only while `open` is in use; for the hardness it senses).
+    pub touched_water: BTreeSet<(i32, i32)>,
 }
 
 #[derive(Clone)]
@@ -384,6 +390,8 @@ pub struct World {
     /// For reports, by season: tubers grown inside tufts, tufts broken whole, empty tuft pieces broken, tubers
     /// set free by a break, tubers taken in.
     pub tuft_log: [[u64; 4]; 5],
+    /// The act log (docs/BOUNDARY.md): kept only when asked for.
+    pub act_log: Option<Vec<crate::boundary::Row>>,
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -449,6 +457,7 @@ impl World {
             hop_caught: vec![],
             guard_hits: [0; 2],
             tuft_log: [[0; 4]; 5],
+            act_log: None,
         };
         w.build_protos();
         w
@@ -895,6 +904,12 @@ impl World {
     }
 
     pub fn new(seed: u64, table_b: bool, settings: Settings) -> World {
+        World::new_with(seed, table_b, settings, &[])
+    }
+
+    /// As `new`, with a mind named for each creature in order (`boundary::parse_minds`); creatures past the
+    /// list, and those named "table", have the table mind.
+    pub fn new_with(seed: u64, table_b: bool, settings: Settings, minds: &[String]) -> World {
         let mut tb = table(table_b);
         if settings.big {
             add_big_rows(&mut tb);
@@ -1085,7 +1100,10 @@ impl World {
                     k += 1;
                 }
             }
-            w.add_creature(x, y);
+            let ci = w.add_creature(x, y);
+            if let Some(m) = minds.get(ci).and_then(|n| crate::boundary::make(n)) {
+                w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain { mind: m, born: (x, y), decisions: 0, meter: 0, ns: 0 }));
+            }
         }
         w
     }
@@ -1130,6 +1148,9 @@ impl World {
             moved: -1000,
             touched_cr: BTreeSet::new(),
             blk: -1,
+            brain: None,
+            open: None,
+            touched_water: BTreeSet::new(),
         });
         let ci = self.creatures.len() - 1;
         self.reindex_creature(ci);
@@ -1544,7 +1565,16 @@ impl World {
             return;
         }
         if self.creatures[ci].doing.is_none() {
-            decide(self, ci);
+            if self.creatures[ci].brain.is_some() {
+                crate::boundary::decide(self, ci);
+            } else if self.act_log.is_some() {
+                // the world writes the act log for the table mind too: end the last act, then note the new one
+                crate::boundary::close(self, ci, crate::boundary::End::Next);
+                decide(self, ci);
+                crate::boundary::opened_by_table(self, ci);
+            } else {
+                decide(self, ci);
+            }
         }
         let doing = self.creatures[ci].doing.unwrap();
         let o = doing.opt;
@@ -1628,6 +1658,12 @@ impl World {
             }
             _ => {
                 let out = crate::meet::resolve(self, ci, &o);
+                if let Some(op) = self.creatures[ci].open.as_mut() {
+                    crate::boundary::note_meeting(op, &out);
+                    if let Target::Water(x, y) = o.target {
+                        self.creatures[ci].touched_water.insert((x, y));
+                    }
+                }
                 if let Some(pd) = self.creatures[ci].pending.as_mut() {
                     pd.outcome = out;
                 }
@@ -1743,6 +1779,8 @@ impl World {
 
     /// A creature dies (or is removed): what it held drops where it stood, and it is no longer sensed.
     pub fn die(&mut self, ci: usize, cause: &'static str) {
+        // the act in progress ends here (its row is written while the body is still as it died)
+        crate::boundary::close(self, ci, crate::boundary::End::Death);
         let tick = self.tick;
         let held: Vec<u32> = self.creatures[ci].held.iter().flatten().cloned().collect();
         let (x, y) = (self.creatures[ci].x, self.creatures[ci].y);
@@ -1771,6 +1809,7 @@ impl World {
 
     pub fn finish(&mut self) {
         for ci in 0..self.creatures.len() {
+            crate::boundary::close(self, ci, crate::boundary::End::RunEnd);
             if let Some(pd) = self.creatures[ci].pending.take() {
                 if let Some(mut s) = pd.text {
                     s.push_str(" | result: (run ended)");

@@ -1,0 +1,671 @@
+//! The boundary between body and mind (docs/BOUNDARY.md). A boundary mind never sees the world: it gets
+//! `Senses`, gives a `Choice`, and gets the `Outcome` of that choice at its next decision. The world does the
+//! bodily part: it senses, lists what the body can do now, carries the act out over its minutes, measures
+//! what changed and writes the act log (for both kinds of mind).
+//!
+//! Nothing that crosses holds a label, a material index, a prototype index or a world thing id. Things are
+//! named by a token: a hash of the thing's id with the creature's own index and the world seed.
+
+// Fields of the interface that the two proving minds do not read are kept: later minds will.
+#![allow(dead_code)]
+
+use crate::body::bare_reach;
+use crate::meet;
+use crate::mind::{self, act, Opt, Sensed as WorldSensed, Target, CR_BASE, NN};
+use crate::rng::h4;
+use crate::world::*;
+use std::time::Instant;
+
+// ---------- what crosses ----------
+
+/// Inner senses, in this fixed order:
+/// 0 light (1 day, 0 night); 1 minutes of daylight today / 1440; 2 felt temperature in degrees / 40;
+/// 3 wet (0 or 1); 4 gut fill 0..1; 5 weight held / body weight; 6 minutes rested without a break / 120
+/// (capped at 1); 7 own x / 8 and 8 own y / 8, in 8 m blocks from where it was born (fractional).
+pub const N_INNER: usize = 9;
+
+/// Props of a sensed thing, in this fixed order:
+/// 0 length / own trunk length; 1 distance in cells (the larger of the two offsets); 2 offset east in cells
+/// (+x); 3 offset south in cells (+y); 4 height minus own bare reach, in metres; 5 minutes since it last moved,
+/// capped at 60, / 60; 6 colour number; 7 smell number; 8 hardness if this animal has touched it, else -1;
+/// 9 wet (0 or 1).
+pub const N_PROPS: usize = 10;
+pub type Props = [f64; N_PROPS];
+
+/// One sensed thing or creature (or the nearest water).
+#[derive(Clone, Debug)]
+pub struct Seen {
+    pub token: u64,
+    pub props: Props,
+}
+
+/// The part that does an act, with its own amounts.
+#[derive(Clone, Debug)]
+pub struct PartSense {
+    /// which part of the body (its place in the body's list of parts)
+    pub index: u8,
+    pub mark: u8,
+    pub len: f64,
+    /// strength as a mover
+    pub mover: f64,
+    pub lined: bool,
+    /// props of what it holds, if anything
+    pub holds: Option<Props>,
+}
+
+/// One thing the body can do now.
+#[derive(Clone, Debug)]
+pub struct OptionSense {
+    pub act: u8,
+    pub part: Option<PartSense>,
+    /// an index into `Senses::things`
+    pub target: Option<usize>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Senses {
+    /// minute of the world (for the mind's own timing only)
+    pub tick: i64,
+    /// one number per need, 0 (comfortable) to 1; the body gives n
+    pub needs: Vec<f64>,
+    pub inner: [f64; N_INNER],
+    /// up to 9: the 8 nearest things and creatures in sense range, then the nearest water in range
+    pub things: Vec<Seen>,
+    /// exactly what `mind::enumerate` gives, in its order
+    pub options: Vec<OptionSense>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Which {
+    /// an index into `Senses::options`
+    Option(usize),
+    /// go to a remembered block: offset in blocks from the block it stands in
+    GoToBlock(i32, i32),
+}
+
+/// Why, for the act log.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cause {
+    /// the need that weighed most, or none
+    pub need: Option<u8>,
+    /// 0 inborn, 1 learned, 2 trying something out, 3 carrying on, 4 other
+    pub kind: u8,
+    pub strength: f64,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Choice {
+    pub which: Which,
+    pub cause: Cause,
+}
+
+/// What the chosen act did (handed to the mind at its next decision).
+#[derive(Clone, Debug)]
+pub struct Outcome {
+    pub minutes: i64,
+    /// each need after minus before
+    pub need_change: Vec<f64>,
+    /// kJ taken in
+    pub energy_in: f64,
+    /// litres taken in
+    pub water_in: f64,
+    /// damage taken (the harm the act did to the body itself, as the meeting rules measure it)
+    pub damage: f64,
+    /// whether the thing acted on broke, opened, moved or was taken in
+    pub target_changed: bool,
+    /// props of anything newly held
+    pub now_holding: Option<Props>,
+}
+
+/// Seeded numbers that depend only on (world seed, creature index, tick, a stream number the mind passes).
+pub struct Draws {
+    seed: u64,
+    ci: u64,
+    tick: u64,
+}
+/// Streams of minds are kept apart from the world's own purposes.
+const MIND_STREAMS: u64 = 1 << 40;
+impl Draws {
+    pub fn new(seed: u64, ci: usize, tick: i64) -> Draws {
+        Draws { seed, ci: ci as u64, tick: tick as u64 }
+    }
+    pub fn u(&self, stream: u64) -> u64 {
+        h4(self.seed, self.ci, self.tick, MIND_STREAMS + stream)
+    }
+    /// 0 <= f < 1
+    pub fn f(&self, stream: u64) -> f64 {
+        (self.u(stream) >> 11) as f64 / (1u64 << 53) as f64
+    }
+    pub fn below(&self, stream: u64, n: usize) -> usize {
+        if n == 0 {
+            0
+        } else {
+            (self.u(stream) % n as u64) as usize
+        }
+    }
+}
+
+/// The cost meter: a mind adds one per multiply-add or table read in its inner loops.
+#[derive(Default)]
+pub struct Meter {
+    pub n: u64,
+}
+impl Meter {
+    #[inline]
+    pub fn add(&mut self, k: u64) {
+        self.n += k;
+    }
+}
+
+pub trait Mind {
+    /// a short name for reports
+    fn name(&self) -> &'static str;
+    fn decide(&mut self, senses: &Senses, last_outcome: Option<&Outcome>, draws: &Draws, meter: &mut Meter) -> Choice;
+    /// the whole state of the mind
+    fn save(&self) -> Vec<u8>;
+    fn load(bytes: &[u8]) -> Self
+    where
+        Self: Sized;
+    /// for the cost table
+    fn size_bytes(&self) -> usize;
+    // Room is left here for a second method (watching others, the hook for copying). It is specified when
+    // that rung comes; nothing is invented for it now.
+}
+
+// ---------- two minds to prove the boundary ----------
+
+/// Always chooses rest.
+pub struct Still;
+impl Mind for Still {
+    fn name(&self) -> &'static str {
+        "still"
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, meter: &mut Meter) -> Choice {
+        let mut pick = 0;
+        for (i, o) in s.options.iter().enumerate() {
+            meter.add(1);
+            if o.act == act::REST {
+                pick = i;
+                break;
+            }
+        }
+        Choice { which: Which::Option(pick), cause: Cause { need: None, kind: 4, strength: 0.0 } }
+    }
+    fn save(&self) -> Vec<u8> {
+        vec![]
+    }
+    fn load(_bytes: &[u8]) -> Self {
+        Still
+    }
+    fn size_bytes(&self) -> usize {
+        0
+    }
+}
+
+/// Chooses evenly among the options with a seeded draw.
+pub struct Random;
+impl Mind for Random {
+    fn name(&self) -> &'static str {
+        "random"
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+        meter.add(1);
+        Choice { which: Which::Option(d.below(0, s.options.len())), cause: Cause { need: None, kind: 4, strength: 0.0 } }
+    }
+    fn save(&self) -> Vec<u8> {
+        vec![]
+    }
+    fn load(_bytes: &[u8]) -> Self {
+        Random
+    }
+    fn size_bytes(&self) -> usize {
+        0
+    }
+}
+
+/// The name of the old table mind on the command line and in the act log.
+pub const TABLE: &str = "table";
+
+/// A fresh boundary mind by name; `None` for the table mind or an unknown name.
+pub fn make(name: &str) -> Option<Box<dyn Mind>> {
+    match name {
+        "still" => Some(Box::new(Still)),
+        "random" => Some(Box::new(Random)),
+        _ => None,
+    }
+}
+
+/// A mind of a named kind, from what `save` gave.
+pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
+    match name {
+        "still" => Some(Box::new(Still::load(bytes))),
+        "random" => Some(Box::new(Random::load(bytes))),
+        _ => None,
+    }
+}
+
+pub fn known(name: &str) -> bool {
+    name == TABLE || make(name).is_some()
+}
+
+/// `--minds NAME` or `--minds a:6,b:6`: one name per creature, in creature order. Creatures past the listed
+/// counts keep the table mind.
+pub fn parse_minds(spec: &str, creatures: usize) -> Result<Vec<String>, String> {
+    let mut out: Vec<String> = vec![];
+    if !spec.contains(':') {
+        if !known(spec) {
+            return Err(format!("unknown mind {}", spec));
+        }
+        return Ok(vec![spec.to_string(); creatures]);
+    }
+    for part in spec.split(',') {
+        let (name, n) = part.split_once(':').ok_or(format!("bad --minds part {}", part))?;
+        let n: usize = n.parse().map_err(|_| format!("bad count in {}", part))?;
+        if !known(name) {
+            return Err(format!("unknown mind {}", name));
+        }
+        for _ in 0..n {
+            out.push(name.to_string());
+        }
+    }
+    if out.len() > creatures {
+        return Err(format!("--minds names {} creatures; the pen has {}", out.len(), creatures));
+    }
+    while out.len() < creatures {
+        out.push(TABLE.to_string());
+    }
+    Ok(out)
+}
+
+// ---------- the world's side ----------
+
+/// What the world keeps for a creature with a boundary mind.
+pub struct Brain {
+    pub mind: Box<dyn Mind>,
+    /// where it was born (the origin of its sense of its own path)
+    pub born: (i32, i32),
+    pub decisions: u64,
+    /// sum of the meter over its decisions
+    pub meter: u64,
+    /// nanoseconds spent in `decide`, for reports only
+    pub ns: u128,
+}
+
+/// The act a creature is carrying out, as the world measures it (for the Outcome and the act log).
+pub struct OpenAct {
+    pub tick0: i64,
+    pub act: u8,
+    /// part mark, 255 for none
+    pub mark: u8,
+    pub target: Option<Props>,
+    pub needs0: [f64; NN],
+    pub held0: Vec<Option<u32>>,
+    pub energy_in: f64,
+    pub water_in: f64,
+    pub damage: f64,
+    pub changed: bool,
+    pub cause: Cause,
+}
+
+/// One row of the act log.
+pub struct Row {
+    pub tick0: i64,
+    pub ci: usize,
+    pub mind: &'static str,
+    pub act: u8,
+    pub mark: u8,
+    pub target: Option<Props>,
+    pub needs0: [f64; NN],
+    pub needs1: [f64; NN],
+    pub minutes: i64,
+    pub energy_in: f64,
+    pub water_in: f64,
+    pub damage: f64,
+    pub changed: bool,
+    pub cause: Cause,
+}
+
+/// How an act came to an end.
+#[derive(Clone, Copy, PartialEq)]
+pub enum End {
+    /// the creature is about to decide again (this tick is not part of the act)
+    Next,
+    /// the creature died during this tick (this tick is part of the act)
+    Death,
+    /// the run ended (every tick so far is part of the act)
+    RunEnd,
+}
+
+/// Minutes an act is carried out for at most (the same as the table mind's `decide` sets).
+pub fn act_left(a: u8) -> u32 {
+    match a {
+        act::APPROACH | act::MOVEON | act::REST => 10,
+        act::RETREAT => 5,
+        act::GOTO => 10,
+        _ => 1,
+    }
+}
+
+fn token(w: &World, ci: usize, id: u64) -> u64 {
+    h4(w.seed, ci as u64, id, TOKEN)
+}
+const TOKEN: u64 = (1 << 40) - 1;
+/// Ids for tokens of creatures and water cells, apart from thing ids (as the table mind's sense signature).
+const WATER_ID: u64 = 2_000_000_000;
+
+fn still_of(tick: i64, moved: i64) -> f64 {
+    ((tick - moved).min(60).max(0)) as f64 / 60.0
+}
+
+/// Props of a thing as this creature senses it now. A held thing is where the creature is.
+pub fn thing_props(w: &World, ci: usize, id: u32, held: bool) -> Props {
+    let c = &w.creatures[ci];
+    let t = &w.things[id as usize];
+    let m = &w.tables.mats[t.mat];
+    let (dx, dy) = if held { (0, 0) } else { (t.x - c.x, t.y - c.y) };
+    [
+        t.len / c.parts[0].len,
+        dx.abs().max(dy.abs()) as f64,
+        dx as f64,
+        dy as f64,
+        t.height - bare_reach(&c.parts),
+        still_of(w.tick, t.moved),
+        m.colour as f64,
+        m.smell as f64,
+        if c.touched.contains(&id) { w.hard(t) } else { -1.0 },
+        if t.wet > 0.0 { 1.0 } else { 0.0 },
+    ]
+}
+
+/// Props of another creature, sensed as any thing is (its trunk is its length, its body is flesh).
+pub fn creature_props(w: &World, ci: usize, j: usize) -> Props {
+    let c = &w.creatures[ci];
+    let o = &w.creatures[j];
+    let m = &w.tables.mats[w.flesh_mat];
+    let (dx, dy) = (o.x - c.x, o.y - c.y);
+    [
+        o.parts[0].len / c.parts[0].len,
+        dx.abs().max(dy.abs()) as f64,
+        dx as f64,
+        dy as f64,
+        0.0 - bare_reach(&c.parts),
+        still_of(w.tick, o.moved),
+        m.colour as f64,
+        m.smell as f64,
+        if c.touched_cr.contains(&(j as u32)) { m.hardness } else { -1.0 },
+        if w.tick <= o.wet_until { 1.0 } else { 0.0 },
+    ]
+}
+
+/// Props of a water cell: one cell (1 m) long, at ground height, never moving, wet.
+pub fn water_props(w: &World, ci: usize, x: i32, y: i32) -> Props {
+    let c = &w.creatures[ci];
+    let m = &w.tables.mats[w.water_mat];
+    let (dx, dy) = (x - c.x, y - c.y);
+    [
+        1.0 / c.parts[0].len,
+        dx.abs().max(dy.abs()) as f64,
+        dx as f64,
+        dy as f64,
+        0.0 - bare_reach(&c.parts),
+        1.0,
+        m.colour as f64,
+        m.smell as f64,
+        if c.touched_water.contains(&(x, y)) { w.tables.hardness(w.water_mat, 1.0) } else { -1.0 },
+        1.0,
+    ]
+}
+
+pub fn target_props(w: &World, ci: usize, t: Target) -> Option<Props> {
+    match t {
+        Target::Thing(id) => Some(thing_props(w, ci, id, false)),
+        Target::Creature(j) => Some(creature_props(w, ci, j)),
+        Target::Water(x, y) => Some(water_props(w, ci, x, y)),
+        Target::None | Target::Block(..) => None,
+    }
+}
+
+fn seen(w: &World, ci: usize, s: &WorldSensed) -> Seen {
+    let id = match s.target {
+        Target::Thing(id) => id as u64,
+        Target::Creature(j) => CR_BASE as u64 + j as u64,
+        Target::Water(x, y) => WATER_ID + (y as u64) * 1000 + x as u64,
+        Target::None | Target::Block(..) => u64::MAX,
+    };
+    Seen { token: token(w, ci, id), props: target_props(w, ci, s.target).unwrap_or([0.0; N_PROPS]) }
+}
+
+/// Minutes of daylight in a day: the world's day (`is_day`) runs from 06:00 to 18:00 all year.
+const DAYLIGHT_MINUTES: f64 = 720.0;
+
+fn inner(w: &World, ci: usize, born: (i32, i32)) -> [f64; N_INNER] {
+    let c = &w.creatures[ci];
+    [
+        if is_day(w.tick) { 1.0 } else { 0.0 },
+        DAYLIGHT_MINUTES / DAY as f64,
+        w.felt(ci) / 40.0,
+        if w.tick <= c.wet_until { 1.0 } else { 0.0 },
+        (c.gut / GUT_FULL).max(0.0).min(1.0),
+        w.held_weight(ci) / c.body_weight,
+        (c.rest_run / 120.0).min(1.0),
+        (c.x - born.0) as f64 / BLOCK as f64,
+        (c.y - born.1) as f64 / BLOCK as f64,
+    ]
+}
+
+/// Fill the senses of a boundary creature; also the world's options, in the same order.
+fn senses(w: &World, ci: usize, born: (i32, i32)) -> (Senses, Vec<Opt>) {
+    let sensed = mind::sense(w, ci);
+    let opts = mind::enumerate(w, ci, &sensed);
+    let things: Vec<Seen> = sensed.iter().map(|s| seen(w, ci, s)).collect();
+    let c = &w.creatures[ci];
+    let mut options = Vec::with_capacity(opts.len());
+    let mut world_opts = Vec::with_capacity(opts.len());
+    for (o, _) in opts.iter() {
+        let part = if o.part != 255 {
+            let pi = o.part as usize;
+            let pt = &c.parts[pi];
+            Some(PartSense { index: o.part, mark: pt.mark, len: pt.len, mover: pt.mover, lined: pt.lined, holds: c.held[pi].map(|h| thing_props(w, ci, h, true)) })
+        } else {
+            None
+        };
+        let target = match o.target {
+            Target::None | Target::Block(..) => None,
+            t => sensed.iter().position(|s| s.target == t),
+        };
+        options.push(OptionSense { act: o.act, part, target });
+        world_opts.push(*o);
+    }
+    let g = mind::gaps(w, ci);
+    (Senses { tick: w.tick, needs: g.to_vec(), inner: inner(w, ci, born), things, options }, world_opts)
+}
+
+/// Start an act: what the world needs to measure it when it ends.
+fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64; NN], cause: Cause) {
+    let held0 = w.creatures[ci].held.clone();
+    w.creatures[ci].open = Some(Box::new(OpenAct {
+        tick0: w.tick,
+        act: opt.act,
+        mark: if opt.part != 255 { opt.mark } else { 255 },
+        target,
+        needs0,
+        held0,
+        energy_in: 0.0,
+        water_in: 0.0,
+        damage: 0.0,
+        changed: false,
+        cause,
+    }));
+}
+
+/// The meeting rules' result of the act in progress (called by the world as the act resolves).
+pub fn note_meeting(op: &mut OpenAct, out: &meet::Outcome) {
+    op.energy_in += out.energy_in;
+    op.water_in += out.water_in;
+    op.damage += out.harm;
+    op.changed |= out.broke || out.changed;
+}
+
+/// End the act in progress: write its row (when the log is on) and give its Outcome.
+pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
+    let op = w.creatures[ci].open.take()?;
+    let needs1 = mind::gaps(w, ci);
+    let minutes = match end {
+        End::Death => w.tick + 1 - op.tick0,
+        End::Next | End::RunEnd => w.tick - op.tick0,
+    };
+    let mut now_holding = None;
+    {
+        let c = &w.creatures[ci];
+        for (i, h) in c.held.iter().enumerate() {
+            if let Some(id) = *h {
+                if op.held0.get(i).copied().flatten() != Some(id) {
+                    now_holding = Some(thing_props(w, ci, id, true));
+                    break;
+                }
+            }
+        }
+    }
+    let mut change = vec![0.0; NN];
+    for k in 0..NN {
+        change[k] = needs1[k] - op.needs0[k];
+    }
+    let name = match w.creatures[ci].brain.as_ref() {
+        Some(b) => b.mind.name(),
+        None => TABLE,
+    };
+    if let Some(log) = w.act_log.as_mut() {
+        log.push(Row {
+            tick0: op.tick0,
+            ci,
+            mind: name,
+            act: op.act,
+            mark: op.mark,
+            target: op.target,
+            needs0: op.needs0,
+            needs1,
+            minutes,
+            energy_in: op.energy_in,
+            water_in: op.water_in,
+            damage: op.damage,
+            changed: op.changed,
+            cause: op.cause,
+        });
+    }
+    Some(Outcome { minutes, need_change: change, energy_in: op.energy_in, water_in: op.water_in, damage: op.damage, target_changed: op.changed, now_holding })
+}
+
+/// A boundary creature with nothing to do: end the last act, sense, ask the mind, start the chosen act.
+pub fn decide(w: &mut World, ci: usize) {
+    let last = close(w, ci, End::Next);
+    let born = w.creatures[ci].brain.as_ref().unwrap().born;
+    let (s, opts) = senses(w, ci, born);
+    let draws = Draws::new(w.seed, ci, w.tick);
+    let mut meter = Meter::default();
+    let choice = {
+        let b = w.creatures[ci].brain.as_mut().unwrap();
+        let t0 = Instant::now();
+        let ch = b.mind.decide(&s, last.as_ref(), &draws, &mut meter);
+        // timed for reports only; never read by the world
+        b.ns += t0.elapsed().as_nanos();
+        b.meter += meter.n;
+        b.decisions += 1;
+        ch
+    };
+    let (opt, target) = match choice.which {
+        Which::Option(i) => {
+            assert!(i < opts.len(), "mind {} chose option {} of {}", w.creatures[ci].brain.as_ref().unwrap().mind.name(), i, opts.len());
+            (opts[i], s.options[i].target.map(|k| s.things[k].props))
+        }
+        Which::GoToBlock(dx, dy) => {
+            let c = &w.creatures[ci];
+            (Opt { act: act::GOTO, part: 255, mark: 0, target: Target::Block(c.x / BLOCK + dx, c.y / BLOCK + dy) }, None)
+        }
+    };
+    let mut needs0 = [0.0; NN];
+    needs0.copy_from_slice(&s.needs[..NN]);
+    open(w, ci, &opt, target, needs0, choice.cause);
+    w.creatures[ci].doing = Some(Doing { opt, left: act_left(opt.act) });
+    w.decisions += 1;
+}
+
+/// The table mind has just chosen (act log on): note the act it began, as the world sees it.
+pub fn opened_by_table(w: &mut World, ci: usize) {
+    let opt = match w.creatures[ci].doing {
+        Some(d) => d.opt,
+        None => return,
+    };
+    let target = target_props(w, ci, opt.target);
+    let g = mind::gaps(w, ci);
+    open(w, ci, &opt, target, g, Cause { need: None, kind: 4, strength: 0.0 });
+}
+
+// ---------- the act log as text ----------
+
+const NEED_NAMES: [&str; NN] = ["energy", "water", "damage", "tired", "alone", "cold", "full"];
+const PROP_NAMES: [&str; N_PROPS] = ["len", "dist", "east", "south", "height", "still", "colour", "smell", "hard", "wet"];
+
+pub fn log_text(rows: &[Row]) -> String {
+    let mut s = String::from("tick,creature,mind,act,part_mark");
+    for p in PROP_NAMES.iter() {
+        s.push_str(&format!(",target_{}", p));
+    }
+    for n in NEED_NAMES.iter() {
+        s.push_str(&format!(",before_{}", n));
+    }
+    for n in NEED_NAMES.iter() {
+        s.push_str(&format!(",after_{}", n));
+    }
+    s.push_str(",minutes,energy_in,water_in,damage,target_changed,cause_need,cause_kind,cause_strength\n");
+    for r in rows {
+        s.push_str(&format!("{},{},{},{},", r.tick0, r.ci, r.mind, r.act));
+        if r.mark != 255 {
+            s.push_str(&format!("{}", r.mark));
+        }
+        for k in 0..N_PROPS {
+            match r.target {
+                Some(p) => s.push_str(&format!(",{}", p[k])),
+                None => s.push(','),
+            }
+        }
+        for v in r.needs0.iter().chain(r.needs1.iter()) {
+            s.push_str(&format!(",{:.6}", v));
+        }
+        s.push_str(&format!(",{},{:.3},{:.4},{:.5},{},", r.minutes, r.energy_in, r.water_in, r.damage, r.changed as u8));
+        if let Some(n) = r.cause.need {
+            s.push_str(&format!("{}", n));
+        }
+        s.push_str(&format!(",{},{}\n", r.cause.kind, r.cause.strength));
+    }
+    s
+}
+
+/// Check 3 of the specification: for each creature with a boundary mind, rows against decisions; and for every
+/// creature, the largest gap between a row's needs after and the next row's needs before.
+pub fn log_check(w: &World) -> (u64, u64, f64) {
+    let rows = match w.act_log.as_ref() {
+        Some(r) => r,
+        None => return (0, 0, 0.0),
+    };
+    let n = w.creatures.len();
+    let mut count = vec![0u64; n];
+    let mut last: Vec<Option<[f64; NN]>> = vec![None; n];
+    let mut worst = 0.0f64;
+    for r in rows.iter() {
+        count[r.ci] += 1;
+        if let Some(prev) = last[r.ci] {
+            for k in 0..NN {
+                worst = worst.max((prev[k] - r.needs0[k]).abs());
+            }
+        }
+        last[r.ci] = Some(r.needs1);
+    }
+    let (mut rows_b, mut dec_b) = (0u64, 0u64);
+    for ci in 0..n {
+        if let Some(b) = w.creatures[ci].brain.as_ref() {
+            rows_b += count[ci];
+            dec_b += b.decisions;
+        }
+    }
+    (rows_b, dec_b, worst)
+}

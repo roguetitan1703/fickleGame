@@ -1,6 +1,7 @@
 //! fickle-pen: one small pen, step 2. Commands: run, trace, twice, batch, remove, meetings.
 
 mod body;
+mod boundary;
 mod diary;
 mod materials;
 mod meet;
@@ -31,10 +32,14 @@ struct Args {
     years: i64,
     creatures_set: bool,
     settings: Settings,
+    /// --minds NAME or a:6,b:6 (docs/BOUNDARY.md); none: every creature has the table mind
+    minds: Option<String>,
+    /// --acts FILE: keep the act log and write it there
+    acts: Option<String>,
 }
 
 fn parse(args: &[String]) -> Args {
-    let mut a = Args { seed: 1, days: 10, table_b: false, out: "pen/out".into(), seeds: (1, 1), creature: 1, day: 1, from_day: 1, from: 0, to: 1440, at: 20, kind: "rarest".into(), years: 2, creatures_set: false, settings: Settings::default() };
+    let mut a = Args { seed: 1, days: 10, table_b: false, out: "pen/out".into(), seeds: (1, 1), creature: 1, day: 1, from_day: 1, from: 0, to: 1440, at: 20, kind: "rarest".into(), years: 2, creatures_set: false, settings: Settings::default(), minds: None, acts: None };
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).cloned().unwrap_or_default();
@@ -67,6 +72,8 @@ fn parse(args: &[String]) -> Args {
             "--years" => a.years = v.parse().unwrap(),
             "--at" => a.at = v.parse().unwrap(),
             "--kind" => a.kind = v,
+            "--minds" => a.minds = Some(v),
+            "--acts" => a.acts = Some(v),
             _ => {
                 eprintln!("unknown flag {}", args[i]);
                 std::process::exit(2);
@@ -88,15 +95,75 @@ fn hm(s: &str) -> i64 {
     h * 60 + m
 }
 
+/// A new world with the minds asked for by --minds and the act log if --acts is given.
+fn make_world(a: &Args, table_b: bool) -> World {
+    let minds = match &a.minds {
+        Some(spec) => boundary::parse_minds(spec, a.settings.creatures as usize).unwrap_or_else(|e| {
+            eprintln!("{}", e);
+            std::process::exit(2);
+        }),
+        None => vec![],
+    };
+    let mut w = World::new_with(a.seed, table_b, a.settings, &minds);
+    if a.acts.is_some() {
+        w.act_log = Some(vec![]);
+    }
+    w
+}
+
+/// Write the act log if --acts was given.
+fn write_acts(a: &Args, w: &World) {
+    if let (Some(path), Some(rows)) = (&a.acts, &w.act_log) {
+        write(path, &boundary::log_text(rows));
+    }
+}
+
 fn simulate(a: &Args, table_b: bool, trace: Option<TraceCfg>) -> (World, f64) {
-    let mut w = World::new(a.seed, table_b, a.settings);
+    let mut w = make_world(a, table_b);
     w.trace = trace;
     let t0 = Instant::now();
     for _ in 0..(a.days * DAY) {
         w.tick();
     }
     w.finish();
-    (w, t0.elapsed().as_secs_f64())
+    let el = t0.elapsed().as_secs_f64();
+    write_acts(a, &w);
+    (w, el)
+}
+
+/// Per kind of mind: creatures, alive at the end, decisions, mean minutes per act, mean meter and nanoseconds
+/// per decision (boundary minds only).
+fn minds_text(w: &World) -> String {
+    let mut kinds: std::collections::BTreeMap<&str, (usize, usize, u64, i64, u64, u128)> = std::collections::BTreeMap::new();
+    for c in w.creatures.iter() {
+        let name = c.brain.as_ref().map_or(boundary::TABLE, |b| b.mind.name());
+        let lived = match c.death {
+            Some((t, _)) => t + 1,
+            None => w.tick,
+        };
+        let e = kinds.entry(name).or_insert((0, 0, 0, 0, 0, 0));
+        e.0 += 1;
+        e.1 += c.alive as usize;
+        e.3 += lived;
+        if let Some(b) = c.brain.as_ref() {
+            e.2 += b.decisions;
+            e.4 += b.meter;
+            e.5 += b.ns;
+        }
+    }
+    let mut s = String::new();
+    for (name, e) in kinds.iter() {
+        if *name == boundary::TABLE {
+            s.push_str(&format!("mind table: creatures {}, alive {}\n", e.0, e.1));
+        } else {
+            let d = e.2.max(1) as f64;
+            s.push_str(&format!(
+                "mind {}: creatures {}, alive {}, decisions {}, mean minutes per act {:.3}, meter per decision {:.2}, ns per decision {:.0}\n",
+                name, e.0, e.1, e.2, e.3 as f64 / d, e.4 as f64 / d, e.5 as f64 / d
+            ));
+        }
+    }
+    s
 }
 
 fn write(path: &str, text: &str) {
@@ -141,6 +208,40 @@ fn main() {
             let a = parse(&rest);
             let (w, el) = simulate(&a, a.table_b, None);
             println!("seed {} days {} hash {:016x} wall {:.3}", a.seed, a.days, w.state_hash(), el);
+            if a.minds.is_some() {
+                print!("{}", minds_text(&w));
+            }
+            if w.act_log.is_some() {
+                let (rows, dec, worst) = boundary::log_check(&w);
+                println!("act log: rows {}; boundary rows {}, boundary decisions {}, largest needs mismatch between rows {:.3e}", w.act_log.as_ref().unwrap().len(), rows, dec, worst);
+            }
+        }
+        "saveload" => {
+            // check 6: save every boundary mind at day --at, load it back, run on; against the unbroken run
+            let a = parse(&rest);
+            let (w1, _) = simulate(&a, a.table_b, None);
+            let mut w = make_world(&a, a.table_b);
+            for _ in 0..(a.at * DAY) {
+                w.tick();
+            }
+            let mut n = 0;
+            let mut bytes = 0;
+            let mut living = 0;
+            for c in w.creatures.iter_mut() {
+                if let Some(b) = c.brain.as_mut() {
+                    living += c.alive as usize;
+                    let saved = b.mind.save();
+                    bytes += saved.len();
+                    b.mind = boundary::load_named(b.mind.name(), &saved).expect("load");
+                    n += 1;
+                }
+            }
+            for _ in 0..((a.days - a.at) * DAY) {
+                w.tick();
+            }
+            w.finish();
+            let (h1, h2) = (w1.state_hash(), w.state_hash());
+            println!("seed {} days {}: unbroken {:016x}; saved and loaded {} minds ({} alive, {} bytes) at day {}: {:016x}; equal {}", a.seed, a.days, h1, n, living, bytes, a.at, h2, h1 == h2);
         }
         "season-report" => {
             let a = parse(&rest);
