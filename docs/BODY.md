@@ -56,23 +56,23 @@ Tired, alone and damage keep today's rules.
 | Quantity | Unit | Founder value | Notes |
 |---|---|---|---|
 | Lean mass now, `L` | kg | `L_full` | falls in starvation, is rebuilt when fed |
-| Full lean mass, `L_full` | kg | from the body's parts, as `body_weight` gives today | fixed for an adult. Report the founders' value. Sums below use 5.4 |
+| Full lean mass, `L_full` | kg | 0.9 × `body_weight` (the parts' weights are the whole body at average fat) | fixed for an adult. Founders: 0.9 × 6.79 = 6.11. The sums and the bench below use a reference animal of 5.4 (6 kg whole), not the founder |
 | Fat, `F` | kJ | 0.11 × `L_full` × 33,500 | adipose tissue holds 33.5 kJ/g [read, 12 §3.7] |
 | Gut: dry matter `g`, energy `e_g`, water `w_g`, mean digestion time `tau` | kg, kJ, L, min | empty | section 6 |
 | Water deficit, `d_w` | L | 0 | 0 is fully watered |
 | Coat, `I` | 0.68 to 1 | 1 | multiplies heat loss; 0.68 is a full winter coat |
 | Fat target share, `f_now` | share of lean mass | `f_lo` | moves with day length |
 
-Derived each day (not each minute), with `M_ref = L / 0.9` (lean mass plus average fat):
+Derived when the animal is made and then at the first minute of each day, with `M_ref = L / 0.9` (lean mass plus average fat):
 
-- **Basal rate** `B = 293 × M_ref^0.75` kJ a day [read, Kleiber, 12 §2.2]. At 5.4 kg lean: 1,123.
+- **Basal rate** `B = 293 × M_ref^0.75` kJ a day [Kleiber, as 12 §2.2 takes it from file 04]. At 5.4 kg lean: 1,123.
 - **Lowest heat loss per degree** `C0 = 13.23 × M_ref^0.5` kJ a day per °C. This is Aschoff's
   resting line (0.493 × g^0.481) refitted to an exponent of one half, which is Herreid and
   Kessel's [read, 12 §2.2; refit calc]. At 6 kg: 32.4, the same as Aschoff's.
 - Powers are taken with square roots only (`x^0.75 = sqrt(x) × sqrt(sqrt(x))`), so every
   platform gives the same number.
 
-Total mass `M = L + F / 33,500` kg. Body temperature `Tb = 38` °C, fixed in Part A.
+Gut room and the water limits use this daily `M_ref`. Total mass `M = L + F / 33,500` kg. Body temperature `Tb = 38` °C, fixed in Part A.
 
 Inherited set-points (genes later; the same for all founders now): `f_lo = 0.11`,
 `f_hi = 0.33`, critical day length `D_c`, width `D_w`, lean share in fasting `p_lo = 0.06`.
@@ -89,13 +89,15 @@ field rate at 6 kg is 2,860 kJ a day, 2.5 times basal, read 12 §5.2]**
 - `k_act = 1.5` unless at rest [read, Aschoff's active line is 52% higher].
 - `k_wet = 1.5` while wet **[tune; no source read]**.
 - `k_huddle = 1 − 0.12 × n`, `n` = other animals at rest within one cell, counted to 3, and
-  only while this animal rests [read: huddling saves 6 to 53%; four voles saved 36%].
+  only while this animal rests [snippet, 12 §2.4: huddling saves 6 to 53% of resting spending;
+  four voles saved 36%. Below the cold line spending equals heat loss, so the saving is put there].
 
 **Local temperature.** `T = air + 4 × cover` °C, cover being the cell's cover from 0 to 0.9
 **[tune]**. Cover keeps rain off as it does today. Today's "felt temperature" rule is removed.
 
 **Cold.** Heat needed is `H = C × (Tb − T)`. Energy spent this minute is
-`max(A, H)`, never more than `5 × B` [read: sustained ceilings 2.5 to 5 times basal].
+`max(A, min(H, 5 × B))`: heat-making stops at 5 times basal [snippet, 12 §5.3: sustained
+ceilings 2.5 to 5 times basal]; activity is always paid in full, even above that.
 - The **cold need** is `(H − A) / B`, held between 0 and 1.
 - If `H > 5 × B` the animal cannot make the heat: damage rises by 0.5 a day for each `B` of
   shortfall **[tune]**. The pen's present climate never reaches this.
@@ -108,20 +110,24 @@ animal feels it as thirst. (Recorded as a gap: an eighth need may be wanted late
 
 ## 6. Gut, food and digestion
 
-Each food item has three amounts, set on its kind: energy per gram of dry matter, share of
-water, and hours to digest. The item's fresh weight is what the pen has today.
+Each food material has three amounts in place of today's energy per fresh gram: energy per gram
+of dry matter, share of water, and hours to digest. An item's fresh weight stays what the pen
+has today, and harm per fresh gram stays as it is. Tuber, cap and comb take the nearest of
+Nagy's diet classes; that match is the lead's choice, not a measurement.
 
 | Pen food | kJ per g dry [read, Nagy 2001, 12 §5.2] | Water share [read, 12 §4.2 unless marked] | Hours to digest |
 |---|---|---|---|
-| fruit, berry | 6.6 | 0.73 | 4 **[tune]** |
+| fruit, berry (two materials, the same amounts) | 6.6 | 0.73 | 4 **[tune]** |
+| rotten pulp | 2.2 **[tune]** | 0.73 | 4 **[tune]** |
 | nut kernel | 16.9 | 0.10 | 8 **[tune]** |
 | grub, hopper | 18.7 | 0.66 | 4 **[tune]** |
-| leaf, tuft | 11.5 | 0.67 | 15 [read: 14.8 h retention at 6 kg, 12 §5.1] |
+| leaf | 11.5 | 0.67 | 15 [calc: 14.8 h retention at 6 kg, 12 §5.1] |
 | tuber | 14.0 | 0.75 [memory] | 8 **[tune]** |
 | cap | 10.0 | 0.90 [memory] | 6 **[tune]** |
 | comb | 16.0 | 0.20 [memory] | 2 **[tune]** |
-| flesh | 16.8 | 0.70 | 6 **[tune]** |
 
+- A tuft's tough stalk keeps no energy, takes no room and passes out as it does today. Flesh
+  is not a food yet and gets no amounts.
 - **Room.** The gut holds dry matter up to `0.026 × M_ref` kg (156 g at 6 kg) [calc, 12 §5.1].
   Eating is refused when the item's dry matter does not fit. The **full need** is `g` over
   that room. Water in food takes no room.
@@ -137,63 +143,77 @@ water, and hours to digest. The item's fresh weight is what the pen has today.
 `net = energy digested − energy spent`.
 
 - **Surplus.** If `L < L_full`, lean is rebuilt first, at no more than 1% of `L_full` a day
-  **[tune]**, each gram costing 7 kJ [read, West, 12 §6.1]. The rest goes to fat. Fat cannot
+  **[tune]**, each gram costing 13 kJ (7 held in it and about 6 to make it) [read, 14 §5]. Of
+  the rest, 73% becomes fat and 27% is lost in laying it down [read, 14 §5: 54 kJ spent for
+  each gram that holds 39.3]. Fat cannot
   pass `0.8 × L_full × 33,500` kJ [calc from 14 item 3: badgers nearly double in autumn];
   surplus beyond that is lost as heat.
 - **Shortfall.** A share `p` comes from lean tissue at 4.0 kJ a gram [calc, 14 item 7] and the
   rest from fat. `p = p_lo` while fat is above the line `F_c = 0.03 × L_full × 33,500`;
-  below it `p` rises in a straight line to 1 at no fat **[tune: line and shape; 14 items 5, 8]**.
+  below it `p = 1 − (1 − p_lo) × F / F_c` **[tune: line and shape; 14 items 5, 8]**. Fat so
+  thins out without ever reaching nothing.
 - **Weakness.** Every part's strength as a mover is multiplied by `L / L_full`.
 - **Death by starving** when `L < 0.6 × L_full` [calc from 14 item 5: death at 40 to 50% of
   body mass lost, of which fat is about a tenth].
 
 **The energy need** is `1 − (F + e_g) / (f_now × L_full × 33,500)`, held between 0 and 1.
 Food in the gut counts, so eating eases hunger at once, as it does today and as it does in
-animals. The table mind reads its needs from one function of the body; that is the only edit
-allowed inside the table mind.
+animals.
+
+**Edits allowed outside the body's own code,** and only these: wherever the table mind reads a
+body amount (`mind.rs` near 820 to 840, 1130, 1210, 1245, 1371) it reads the new body's
+equal instead (its needs, the resting rates of spending and water, gut emptying, the fat cap);
+and the boundary's inner senses read the local temperature `T` for felt temperature, the full
+need for gut fill, and `D` for daylight minutes. What crosses the boundary does not change.
 
 ## 8. Water, the day-length clock and the coat
 
 **Water.** Each minute `d_w` rises by 0.21 ml for each kJ spent and falls by 0.03 ml for each
-kJ spent (water made by burning fuel) [calc from 12 §4.5: a 6 kg plant-eater on green food
-needs about 0.6 L a day and barely drinks; 0.03 read]. Overheating adds to it (section 5).
-Digested food water and drinking lower it; a drink is never more than the deficit. The
+kJ spent (water made by burning fuel) [both calc, 12 §4.2 and §4.5: a 6 kg plant-eater on
+green food needs about 0.6 L a day and barely drinks]. Overheating adds to it (section 5).
+Digested food water and drinking lower it; a drink is at most 0.2 L and never more than the
+deficit, and takes no gut room. The
 **water need** is `d_w / (0.10 × M_ref)`, held to 1. **Death by thirst** at
-`d_w ≥ 0.15 × M_ref` [memory: 10 to 20% of body mass].
+`d_w ≥ 0.15 × M_ref` [memory: 10 to 20% of body mass; 14 §8 has about 18% as a snippet].
 
-**Clock.** `D` is today's minutes of daylight. If the pen's daylight does not change through
-the year today, report that and use `D = 720 + 240 × tri`, where `tri` runs in straight lines
-from +1 at midsummer to −1 at midwinter. Founders: `D_c = 720`, `D_w = 240`. Let
+**Clock.** The pen's light runs from 06:00 to 18:00 all year, and that stays so in this step
+(light on the land is the land's to change, later). The year's signal is an inner amount:
+`D = 720 + 240 × tri`, where `tri` runs in straight lines from +1 on the middle day of summer
+to −1 on the middle day of winter (the middles `day_mean` uses). In the small pen, which has
+no seasons, `D` stays at 960; the rest of the new body applies there as in the big pen. Founders: `D_c = 720`, `D_w = 240`. Let
 `s = (D_c − D) / D_w`, held between 0 and 1.
 
 - **Fat target.** While days are shortening the target share is `f_lo + (f_hi − f_lo) × s`;
   while they lengthen it is `f_lo`. `f_now` moves toward it by at most `(f_hi − f_lo) / 5` a
-  day. [read: day length, not food or cold, drives fat and coat, 12 §3.5.] So appetite rises
+  day. [snippet, 12 §3.5: day length, not food or cold, drives fat and coat.] So appetite rises
   through autumn and falls away after midwinter, as it does in wintering mammals.
 - **Coat.** The coat's target is `1 − 0.32 × s` in both halves of the year [read: hares, −32%].
-  `I` moves toward it by at most `0.32 / 6` a day **[tune: a moult of about a tenth of a year]**.
+  `I` moves toward it by at most `0.32 / 6` a day **[tune]**. With the founders' values neither
+  this limit nor the fat target's ever binds; they matter once the set-points are inherited.
 
 ## 9. The bench: what the builder runs, and what the lead expects (written before any run)
 
-A new command, `body`, runs one founder-sized animal with no mind through fixed scripts and
-prints one table. All for 5.4 kg lean with founder values unless said. A row outside its band
+A new command, `body`, runs the reference animal (5.4 kg lean, 6 kg whole, founder set-points)
+with no mind through fixed scripts and prints one table. An independent reviewer reworked the
+sums by hand on 27 Nov, before the costs of laying down fat and lean were added; rows 9 to 11
+are the ones those costs can move. A row outside its band
 is reported as a miss, not tuned away, unless a **[tune]** constant in its own section fixes it.
 
 | # | Script | Expected |
 |---|---|---|
-| 1 | At rest, summer coat, dry, no cover, air from −20 to 35 °C in steps of 5 | 1,123 kJ a day from 5 to 30 °C; rising 32.4 per degree below 3.4 °C (1,879 at −20, 1,555 at −10); water lost to heat only above 30 °C |
-| 2 | The same in a full winter coat | flat down to −13 °C; 1,277 at −20 |
+| 1 | At rest, summer coat, dry, no cover, air from −20 to 35 °C in steps of 5 | 1,123 kJ a day from 5 to 25 °C; rising 32.4 per degree below 3.3 °C (1,879 at −20, 1,555 at −10); water lost to heat under 10 ml a day at 30 °C and more at 35 |
+| 2 | The same in a full winter coat | flat down to −13 °C; 1,278 at −20 |
 | 3 | Moving all day, summer coat, air 28 °C | water lost to heat 0.50 to 0.56 L a day |
 | 4 | Fast at rest, 15 °C, water given | fat reaches the line `F_c` on day 13 to 15; death by starving on day 23 to 29; mass lost at death 40 to 50% of the starting 6 kg |
 | 5 | No water, at rest, 15 °C, no food | death by thirst on day 4 to 5 |
-| 6 | No water, moving 12 h a day | death on day 2 to 3 |
-| 7 | Gut kept full for a day: leaves; fruit; kernels | 2,750 to 3,050; 5,900 to 6,500; 7,500 to 8,300 kJ digested |
-| 8 | Sizes: `M_ref` 0.01, 6 and 100 kg at rest, summer coat | basal 9.3, 1,123, 9,262 kJ a day; cold begins near 31, 3, −32 °C |
-| 9 | Winter with no food: 15 days, air 2 °C swinging 6 either way, winter coat, 6 h moving a day, starting at 25% fat by mass | spends 1,700 to 1,900 a day (the fat is carried); alive at the end with 14 to 18% fat |
+| 6 | No water, moving 12 h a day, 15 °C | death on day 2 to 3 |
+| 7 | Gut topped up to full every minute for a day (by weight, not by whole items): leaves; fruit; kernels | 2,750 to 3,050; 5,900 to 6,500; 7,500 to 8,300 kJ digested |
+| 8 | Sizes: `M_ref` 0.01, 6 and 100 kg at rest, summer coat | basal 9.3, 1,123, 9,266 kJ a day; cold begins near 31, 3, −32 °C |
+| 9 | Winter with no food: 15 days, air 2 °C swinging 6 either way, winter coat, 6 h moving a day, starting at 25% fat by mass | spends a mean of 1,700 to 1,850 a day (the fat is carried; later days fall below as fat and lean go); alive at the end with 14 to 18% fat |
 | 10 | Row 9 starting at 10% fat | fat under the line `F_c` by day 9 to 11; alive on day 15 but wasted, lean between 0.65 and 0.80 of full |
-| 11 | Clock over a year, fed to hunger: record `f_now` and `I` each day | `f_now` at 0.11 through spring and summer, rising to 0.33 by midwinter, back to 0.11 within 5 days after; `I` 1.0 at midsummer, 0.68 at midwinter |
+| 11 | Clock over a year, fed to hunger: record `f_now` and `I` each day | `f_now` at 0.11 through spring and summer, rising in a straight line to 0.33 at midwinter, back to 0.11 within 5 days after; `I` 1.0 at midsummer, 0.68 at midwinter |
 
-Also to pass: the same seed twice gives the same hash; `cargo run --release -p fickle -- check`
+The fifteen hashes of the boundary build change here, by design. Also to pass: the same seed twice gives the same hash; `cargo run --release -p fickle -- check`
 passes; `--minds random` and `--minds still` still run and the act log is whole; the big pen
 with 12 table minds over 20 days is no more than 5% slower than before.
 
