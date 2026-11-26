@@ -63,6 +63,7 @@ fn parse(args: &[String]) -> Args {
             }
             "--world" => a.settings.big = v == "big",
             "--lazy-rest" => a.settings.lazy_rest = v == "on" || v == "1" || v == "true",
+            "--search" => a.settings.search = v.parse().unwrap(),
             "--years" => a.years = v.parse().unwrap(),
             "--at" => a.at = v.parse().unwrap(),
             "--kind" => a.kind = v,

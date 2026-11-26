@@ -49,7 +49,9 @@ pub const BIG_FLAT_STONES: u32 = 32;
 pub const BIG_STICKS: u32 = 32;
 pub const BIG_LOGS: u32 = 12;
 /// Ticks between fruit on a fruit plant in the big world (240 in the small pen); the tuned dial of part 3.
-pub const BIG_FRUIT_EVERY: i64 = 320;
+// Lead, 27 Nov, second pass: 320 offered about what 12 creatures burn (they took in 1,850 kJ a day each and burned 2,130, in
+// summer). The design asks for three times that: 24 bushes x 12 fruit a day x 300 kJ is 86,000 kJ within reach.
+pub const BIG_FRUIT_EVERY: i64 = 120;
 /// Season bits: spring 1, summer 2, autumn 4, winter 8.
 pub const S_ALL: u8 = 15;
 // Lead, 27 Nov: fruit also grows in spring; a spring with only grubs fed a fifth of what 12 creatures eat.
@@ -126,13 +128,15 @@ pub struct Settings {
     pub big: bool,
     /// A resting creature may skip a full decision on a tick (can change results; off by default).
     pub lazy_rest: bool,
+    /// What moving on is worth per unit of discomfort that nothing here eases (tune).
+    pub search: f64,
 }
 impl Default for Settings {
     fn default() -> Self {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1 }
     }
 }
 
@@ -185,8 +189,13 @@ pub struct Pending {
     pub sig: u64,
     /// Big world: per-tick change of the cold gap and extra burn (kJ) if the creature stayed where it is, and the
     /// water it has lost over the act so far (water loss doubles in heat, so it is summed tick by tick).
-    pub cold_rate: f64,
     pub cold_burn: f64,
+    /// Where it stood and until when it was wet when the act began, and which needs had no answer there.
+    pub pos0: (i32, i32),
+    pub wet0: i64,
+    pub unmet: [bool; NN],
+    /// Every act (as its finest key) that was on offer when this one was chosen.
+    pub offer: Vec<Key>,
     pub w_loss: f64,
 }
 
@@ -229,6 +238,11 @@ pub struct Creature {
     pub cold: f64,
     /// Wet until this tick (it stood in water).
     pub wet_until: i64,
+    /// 0 to 1 for each need: how often moving on has lately led to an answer to it. Scales the pull to search.
+    /// Kept apart for night (0) and day (1): searching in the dark, with 3 m of sight, pays differently.
+    pub hope: [[f64; NN]; 2],
+    /// Needs that the spot it stands on has eased since it came there.
+    pub relief: [bool; NN],
     /// Body number: the store at which the hunger gap is zero, in ENERGY_FULL (big world).
     pub fat_target: f64,
     /// Damage taken, by source (for reports).
@@ -502,24 +516,30 @@ impl World {
 
     // ---------- big world: cover, felt temperature, fat ----------
 
-    /// Cover of a cell: the terrain's plus what lies in it, at most COVER_CAP.
+    /// Cover of a cell: the sum of what lies within 1 m of it (its own cell and the eight around), at most COVER_CAP.
+    /// Lead, 27 Nov, second pass: cover used to belong only to the cell a thing stood in, and a creature that approaches a
+    /// thing stops beside it, so no creature was ever under the tree it walked to. A tree, a rock or a heap
+    /// now shelters whoever is within 1 m.
     pub fn cell_cover(&self, x: i32, y: i32) -> f64 {
-        let mut c = match self.tcover[(y * self.gw + x) as usize] {
-            TERRAIN_OVERHANG => COVER_OVERHANG,
-            TERRAIN_THICKET => COVER_THICKET,
-            _ => 0.0,
-        };
-        for id in self.things_at(x, y) {
-            c += self.things[id as usize].cover;
+        let mut c = 0.0;
+        for by in ((y - 1).max(0) / BLOCK)..=((y + 1).min(self.gh - 1) / BLOCK) {
+            for bx in ((x - 1).max(0) / BLOCK)..=((x + 1).min(self.gw - 1) / BLOCK) {
+                for &id in self.blocks[(by * self.nb + bx) as usize].iter() {
+                    let t = &self.things[id as usize];
+                    if (t.x - x).abs() <= 1 && (t.y - y).abs() <= 1 {
+                        c += t.cover;
+                    }
+                }
+            }
         }
         c.min(COVER_CAP)
     }
 
-    /// Other living creatures within 1 m of a cell, at most 3.
+    /// Other living creatures within 1 m of a cell (beside it, as an approach ends), at most 3.
     pub fn company_at(&self, ci: usize, x: i32, y: i32) -> u32 {
         let mut n = 0;
         for (j, o) in self.creatures.iter().enumerate() {
-            if j != ci && o.alive && (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) <= 1 {
+            if j != ci && o.alive && (o.x - x).abs() <= 1 && (o.y - y).abs() <= 1 {
                 n += 1;
             }
         }
@@ -529,8 +549,11 @@ impl World {
     /// What a creature feels at a cell: the air, less the shelter's share of the gap to 18, plus the warmth of
     /// company, less 6 if wet.
     pub fn felt_at(&self, ci: usize, x: i32, y: i32) -> f64 {
+        self.felt_with(ci, x, y, self.tick <= self.creatures[ci].wet_until)
+    }
+
+    pub fn felt_with(&self, ci: usize, x: i32, y: i32, wet: bool) -> f64 {
         let air = air_at(self.tick);
-        let wet = self.tick <= self.creatures[ci].wet_until;
         air + self.cell_cover(x, y) * 0.8 * (COMFORT_TEMP - air) + 3.0 * self.company_at(ci, x, y) as f64 - if wet { 6.0 } else { 0.0 }
     }
 
@@ -539,16 +562,19 @@ impl World {
         self.felt_at(ci, c.x, c.y)
     }
 
-    /// The cold gap's change in a tick at a felt temperature, and the extra burn in kJ.
-    /// Lead, 27 Nov: the gap used to only rise whenever felt was under 18, so in autumn (never 18) it filled and
-    /// killed everyone. Now the gap follows how cold it is: it moves toward (18 - felt) / 20, rising at most
-    /// 1/240 a tick and falling at most 1/120.
-    pub fn cold_step(felt: f64, gap: f64) -> (f64, f64) {
-        let target = World::cold_target(felt);
-        let d = (target - gap).max(-1.0 / 120.0).min(1.0 / 240.0);
-        (d, if felt < COMFORT_TEMP { 0.03 * (COMFORT_TEMP - felt) } else { 0.0 })
+    /// The extra burn of the cold in a tick at a felt temperature, in kJ.
+    pub fn cold_burn(felt: f64) -> f64 {
+        if felt < COMFORT_TEMP {
+            0.03 * (COMFORT_TEMP - felt)
+        } else {
+            0.0
+        }
     }
 
+    /// The cold gap at a felt temperature: (18 - felt) / 20, between 0 and 1.
+    /// Lead, 27 Nov, second pass: cold is felt at once. The gap used to creep toward this over hours, so stepping under
+    /// cover, beside another creature or into water changed nothing a creature could notice before its act
+    /// was over, and nothing it did was ever linked to being warmer. Only the harm of cold is slow now.
     pub fn cold_target(felt: f64) -> f64 {
         ((COMFORT_TEMP - felt) / 20.0).max(0.0).min(1.0)
     }
@@ -662,7 +688,25 @@ impl World {
         self.plants[pi].fruit.push(id);
     }
 
-    /// Big world: a group of touching cells of one terrain kind (4-neighbour growth from a random land cell).
+    /// Big world: a fixed sheltering thing (a rock overhang or a thicket) on a random land cell.
+    /// Lead, 27 Nov, second pass: these were marks on the ground that no creature could sense, so none could walk to one.
+    /// Each is now a thing like a tree: sensed, approached, and sheltering whoever is within 1 m of it.
+    fn shelter_thing(&mut self, kind: u8, id: u64) {
+        let mut d = Draw::new(self.seed, id, 0, p::MAP);
+        let (x, y) = self.land_cell(&mut d);
+        self.tcover[(y * self.gw + x) as usize] = kind;
+        let (label, mat, len, cover) = if kind == TERRAIN_OVERHANG { ("rock overhang", self.tables.id("stone"), 2.0, COVER_OVERHANG) } else { ("thicket", self.tables.id("wood"), 1.5, COVER_THICKET) };
+        let mut t = Thing::new(label, len, 1.0, 1.0, 1000.0, mat);
+        t.x = x;
+        t.y = y;
+        t.fixed = true;
+        t.attached = true;
+        t.hold = f64::INFINITY;
+        t.cover = cover;
+        self.add_thing(t);
+    }
+
+    #[allow(dead_code)]
     fn terrain_group(&mut self, kind: u8, id: u64, lo: usize, span: usize) {
         let mut d = Draw::new(self.seed, id, 0, p::MAP);
         let mut start = None;
@@ -751,10 +795,10 @@ impl World {
         // big pen: rock overhangs (six groups of 2 to 4 cells) and thickets (eight groups of 4 to 9)
         if big {
             for g in 0..6u64 {
-                w.terrain_group(TERRAIN_OVERHANG, 7000 + g, 2, 3);
+                w.shelter_thing(TERRAIN_OVERHANG, 7000 + g);
             }
             for g in 0..8u64 {
-                w.terrain_group(TERRAIN_THICKET, 7100 + g, 4, 6);
+                w.shelter_thing(TERRAIN_THICKET, 7100 + g);
             }
         }
         // plants
@@ -889,7 +933,8 @@ impl World {
             held: vec![None; n],
             // the big pen's founders start with one ENERGY_FULL of store
             energy: if self.big { ENERGY_FULL } else { 3000.0 },
-            water: 1.0,
+            // Lead, 27 Nov, second pass: big pen founders start with a full store of water (3 days), as they do of energy
+            water: if self.big { WATER_FULL } else { 1.0 },
             damage: 0.0,
             tired: 0.0,
             heading: 0,
@@ -904,6 +949,8 @@ impl World {
             alone: 0.0,
             cold: 0.0,
             wet_until: -1,
+            hope: [[1.0; NN]; 2],
+            relief: [false; NN],
             fat_target: 3.0,
             dmg_src: BTreeMap::new(),
             moved: -1000,
@@ -1317,10 +1364,10 @@ impl World {
             if self.terr(self.creatures[ci].x, self.creatures[ci].y) > 0 {
                 self.creatures[ci].wet_until = self.tick + WET_TICKS;
             }
-            let (dc, burn) = World::cold_step(self.felt(ci), self.creatures[ci].cold);
+            let felt = self.felt(ci);
             let c = &mut self.creatures[ci];
-            c.cold = (c.cold + dc).max(0.0).min(1.0);
-            cold_burn = burn;
+            c.cold = World::cold_target(felt);
+            cold_burn = World::cold_burn(felt);
             // Lead, 27 Nov: damage grows from nothing at a gap of 0.8 to 0.2 a day at 1.0
             if c.cold > 0.8 {
                 cold_dmg = 0.2 / 1440.0 * (c.cold - 0.8) / 0.2;
@@ -1338,6 +1385,10 @@ impl World {
                 *c.dmg_src.entry("cold").or_insert(0.0) += cold_dmg;
             }
             c.damage = (c.damage - HEAL).max(0.0);
+            // hope creeps back toward 1 over about five days
+            for h in c.hope.iter_mut().flatten() {
+                *h += (1.0 - *h) / (5 * DAY) as f64;
+            }
             if resting {
                 c.tired = (c.tired - 1.0 / 360.0).max(0.0);
             } else {
@@ -1456,6 +1507,9 @@ impl World {
             }
             if self.big {
                 u(c.cold.to_bits());
+                for h in c.hope.iter().flatten() {
+                    u(h.to_bits());
+                }
                 u(c.wet_until as u64);
             }
             // the first five needs only in the small pen, so its hash stays what it was

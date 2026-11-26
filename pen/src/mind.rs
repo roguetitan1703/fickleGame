@@ -58,7 +58,11 @@ pub fn disc(g: &[f64; NN]) -> f64 {
             // (six or seven caps each in 30 days, in every version). Weight 0.5 per unit of damage, worked by
             // hand: one bare strike (0.01) must cost no more than curiosity pays (0.005) or nothing is ever
             // tried with a bare limb; a cap (0.30) then costs 0.15, ten times what a meal eases.
-            d += 0.5 * g[i];
+            // Lead, 27 Nov, second pass: and more as wounds pile up. At 0.5 a unit flat, the strike that took a creature
+            // from 0.6 to 0.61 felt no worse than its first, and starving creatures struck hard things with
+            // bare limbs until they died of it (30 of 115 deaths). A strike now costs 0.005 when whole and
+            // 0.017 at 0.6.
+            d += 0.5 * g[i] + g[i] * g[i];
         } else {
             d += WEIGHTS[i] * g[i] * g[i];
         }
@@ -338,7 +342,8 @@ impl Picture {
     }
 
     /// One experience updates four entries (grains 0..3).
-    pub fn learn(&mut self, keys: &[Key; 5], gaps0: &[f64; NN], actual: [f64; NN], dd: f64, next_ev: [f64; NN], after: After, day: i64) {
+    /// `room` is how much of each need there was to ease when the act began.
+    pub fn learn(&mut self, keys: &[Key; 5], gaps0: &[f64; NN], room: &[f64; NN], actual: [f64; NN], dd: f64, next_ev: [f64; NN], after: After, day: i64) {
         for &gi in &[0usize, 1, 2, 3, 4] {
             let key = keys[gi];
             // Lead, 26 Nov: an instinct (index 1) is corrected by experience where it exists; none is created.
@@ -365,6 +370,13 @@ impl Picture {
                 rate = 1.0;
             }
             for k in 0..NN {
+                // Lead, 27 Nov, second pass: an act cannot show that it fails to ease a need that is not there. A creature that
+                // drank when full saw no change and so unlearned, drink by drink, that water eases thirst; it
+                // then died of thirst beside the pond (35 of 120). When an act eased all there was to ease
+                // (which may be nothing) and the entry expects more ease than that, the entry is left as it is.
+                if actual[k] <= -room[k] + 1e-6 && e.own[k] < actual[k] {
+                    continue;
+                }
                 e.own[k] += rate * (actual[k] - e.own[k]);
                 let target = actual[k] + 0.8 * next_ev[k];
                 e.eventual[k] += rate * (target - e.eventual[k]);
@@ -675,7 +687,14 @@ fn first_held(w: &World, ci: usize) -> Option<u32> {
 }
 
 pub fn keys_for(w: &World, ci: usize, o: &Opt, bundle: Option<Bundle>) -> [Key; 5] {
-    let held = if o.part != 255 { held_sf(w, ci, o.part as usize) } else { first_held(w, ci) };
+    // taking in is always done with an emptied part (it lets go first), so what the part held is not part of the key
+    let held = if o.act == act::TAKEIN {
+        None
+    } else if o.part != 255 {
+        held_sf(w, ci, o.part as usize)
+    } else {
+        first_held(w, ci)
+    };
     let holding = held.is_some() as u16;
     let (t_full, t_sf, t_smell) = match bundle {
         Some(b) => (b.pack(), b.sf(), b.smell as u32),
@@ -760,7 +779,8 @@ pub fn enumerate(w: &World, ci: usize, sensed: &[Sensed]) -> Vec<(Opt, Option<Bu
                     }
                 }
                 if pt0.lined {
-                    if let Some(i) = inst_empty(mk) {
+                    // an empty one if there is one; else the first, which lets go of what it holds (see meet)
+                    if let Some(i) = inst_empty(mk).or_else(|| (0..c.parts.len()).find(|&i| c.parts[i].mark == mk)) {
                         v.push((Opt { act: act::TAKEIN, part: i as u8, mark: mk, target: s.target }, Some(s.bundle)));
                     }
                 }
@@ -779,7 +799,11 @@ pub fn gaps(w: &World, ci: usize) -> [f64; NN] {
     let ge = if w.big {
         // Lead, 27 Nov: hunger was felt only against the fat target, so a founder with a normal store felt two
         // thirds starved from the first minute. Now most of hunger is the old near-term gap and fat is a small pull.
-        0.85 * ((COMFORT - c.energy / ENERGY_FULL) / COMFORT).max(0.0).min(1.0) + 0.15 * (1.0 - c.energy / (c.fat_target * ENERGY_FULL)).max(0.0).min(1.0)
+        // Lead, 27 Nov, second pass: that left a fed creature with no appetite (a fruit eased it by a thousandth), so nobody
+        // fattened: they met winter with 6,800 kJ, a third of what a winter costs, and 91 of 120 starved.
+        // Hunger is now simply how far the store is below the fat target. A founder at one full store feels
+        // two thirds hungry, and a fruit is worth 0.02 to it; near the target a fruit is not worth the walk.
+        (1.0 - c.energy / (c.fat_target * ENERGY_FULL)).max(0.0).min(1.0)
     } else {
         ((COMFORT - c.energy / ENERGY_FULL) / COMFORT).max(0.0).min(1.0)
     };
@@ -790,7 +814,7 @@ pub fn gaps(w: &World, ci: usize) -> [f64; NN] {
 /// Energy and water gaps not cut off at comfort: below zero when the store is above its comfortable level.
 pub fn raw_gaps(w: &World, ci: usize) -> [f64; 2] {
     let c = &w.creatures[ci];
-    let e = if w.big { 0.85 * (COMFORT - c.energy / ENERGY_FULL) / COMFORT + 0.15 * (1.0 - c.energy / (c.fat_target * ENERGY_FULL)) } else { (COMFORT - c.energy / ENERGY_FULL) / COMFORT };
+    let e = if w.big { 1.0 - c.energy / (c.fat_target * ENERGY_FULL) } else { (COMFORT - c.energy / ENERGY_FULL) / COMFORT };
     [e, (COMFORT - c.water / WATER_FULL) / COMFORT]
 }
 
@@ -833,6 +857,21 @@ pub fn largest(g: &[f64; NN]) -> f64 {
 pub fn decide(w: &mut World, ci: usize) {
     let g = gaps(w, ci);
     let d0 = disc(&g);
+    // what the act that just ended did; and what this spot has eased: forgotten when the creature leaves the
+    // spot, noted when an act eases a need (known before choosing, so it is not driven off the spot it just reached)
+    let early: Option<[f64; NN]> = w.creatures[ci].pending.as_ref().map(|p| act_effects(w, ci, p, &g));
+    if let Some(actual) = early {
+        let pos0 = w.creatures[ci].pending.as_ref().unwrap().pos0;
+        let c = &mut w.creatures[ci];
+        if (c.x, c.y) != pos0 {
+            c.relief = [false; NN];
+        }
+        for k in 0..NN {
+            if actual[k] < -0.005 {
+                c.relief[k] = true;
+            }
+        }
+    }
     let sensed = sense(w, ci);
     // what is sensed, as one number (lazy rest compares it between decisions)
     let sig = sensed.iter().fold(0u64, |h, s| {
@@ -862,7 +901,10 @@ pub fn decide(w: &mut World, ci: usize) {
             g2[k] += look.eventual[k];
         }
         let worth = -(disc(&clampg(g2)) - d0);
-        let score = worth + curiosity / (1.0 + look.fine_tried as f64);
+        // Lead, 27 Nov, second pass: moving on is not scored from the picture. What it leads to depends on the place, which
+        // the picture does not hold, so its entry was an average of every place ever left (colder, lonelier)
+        // and kept a starving creature sitting by the pond. Its worth is the search term below, and its effort.
+        let score = if opt.act == act::MOVEON { 0.0 } else { worth + curiosity / (1.0 + look.fine_tried as f64) };
         cands.push(Cand { opt, bundle, keys, look, score });
     }
     // remembered places: one option per other block with any remembered discomfort
@@ -931,6 +973,36 @@ pub fn decide(w: &mut World, ci: usize) {
             cd.score -= effort * kj;
         }
     }
+    // Lead, 27 Nov, second pass: discomfort that nothing here eases makes elsewhere worth trying. A creature dying of thirst
+    // that had never met water rested and poked at a tree for two days, because no act it knew eased thirst and
+    // moving on had no worth at all. Moving on is now worth `search` for each unit of discomfort left after the
+    // best other thing it could do here.
+    // (First tried on all the discomfort left after the best other option: a hungry creature then walked past
+    // food, because the pull grew with the square of its hunger and a fruit's worth only with the hunger.)
+    // A need is answered if something on offer here is expected to ease it, or if this spot has eased it since
+    // the creature arrived (it stays under the tree that warmed it). Only unanswered needs pull it onward.
+    let mut answered = [false; NN];
+    let mut unmet = [false; NN];
+    if !lazy {
+        // each unanswered need pulls by its discomfort times its hope (see finish_act)
+        let mut pull = 0.0;
+        for k in 0..NN {
+            answered[k] = cands.iter().any(|cd| cd.opt.act != act::MOVEON && cd.score > 0.0 && cd.look.eventual[k] < -0.005);
+            if answered[k] || w.creatures[ci].relief[k] {
+                continue;
+            }
+            unmet[k] = true;
+            let mut one = [0.0; NN];
+            one[k] = g[k];
+            pull += disc(&one) * w.creatures[ci].hope[is_day(w.tick) as usize][k];
+        }
+        let search = w.settings.search;
+        for cd in cands.iter_mut() {
+            if cd.opt.act == act::MOVEON {
+                cd.score += search * pull;
+            }
+        }
+    }
     // choose: highest score, ties by hash
     let tick = w.tick as u64;
     let seed = w.seed;
@@ -952,11 +1024,15 @@ pub fn decide(w: &mut World, ci: usize) {
         vec![]
     };
     let next_ev = cands[best].look.eventual;
+    // (a thing seen moving and the same thing seen still are one offer: the motion bits are left out)
+    let still = |k: Key| if k.tgt != NONE32 { Key { tgt: k.tgt & !(3u32 << 3), ..k } } else { k };
+    let next_key = still(cands[best].keys[0]);
+    let offer: Vec<Key> = cands.iter().map(|c| still(c.keys[0])).collect();
 
     // learn from the act that just ended
     let day = w.tick / DAY;
     if let Some(pend) = w.creatures[ci].pending.take() {
-        finish_act(w, ci, pend, g, d0, next_ev, day);
+        finish_act(w, ci, pend, early.unwrap_or([0.0; NN]), answered, next_ev, next_key, day);
     }
 
     // trace header
@@ -1014,9 +1090,8 @@ pub fn decide(w: &mut World, ci: usize) {
         Target::Water(..) => ("water", true, 0.0),
         Target::None | Target::Block(..) => ("", false, 0.0),
     };
-    // what staying where it is would do to the cold gap each tick, and burn (big pen only)
-    // cold_rate now holds the gap the cold would settle at if it stayed (see cold_step)
-    let (cold_rate, cold_burn) = if w.big { (World::cold_target(w.felt(ci)), World::cold_step(w.felt(ci), w.creatures[ci].cold).1) } else { (0.0, 0.0) };
+    // the cold's extra burn where it stands (big pen only)
+    let cold_burn = if w.big { World::cold_burn(w.felt(ci)) } else { 0.0 };
     let pend = Pending {
         opt: o,
         tick0: w.tick,
@@ -1037,8 +1112,11 @@ pub fn decide(w: &mut World, ci: usize) {
         gapmax: largest(&g),
         alone_rate: alone_rate(w, ci),
         sig,
-        cold_rate,
         cold_burn,
+        pos0: (w.creatures[ci].x, w.creatures[ci].y),
+        wet0: w.creatures[ci].wet_until,
+        unmet,
+        offer,
         w_loss: 0.0,
     };
     let c = &mut w.creatures[ci];
@@ -1080,8 +1158,8 @@ pub fn clock(tick: i64) -> String {
     format!("day {} {:02}:{:02}", d, m / 60, m % 60)
 }
 
-fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; NN], d1: f64, next_ev: [f64; NN], day: i64) {
-    let nb = w.nb;
+/// What the act that just ended did to each need, judged against staying where it began for the same time.
+fn act_effects(w: &World, ci: usize, pend: &Pending, g1: &[f64; NN]) -> [f64; NN] {
     let mut actual = [0.0; NN];
     for k in 0..NN {
         actual[k] = g1[k] - pend.gaps0[k];
@@ -1093,7 +1171,7 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; NN], d1: f64, n
         // big pen: resting in the same cell would have burned the rest cost and the cold's extra, and lost the
         // water this act lost (heat doubles it)
         let ft = w.creatures[ci].fat_target;
-        ((crate::world::REST_COST + pend.cold_burn) * dur * (0.85 / (COMFORT * crate::world::ENERGY_FULL) + 0.15 / (ft * crate::world::ENERGY_FULL)), pend.w_loss / (COMFORT * crate::world::WATER_FULL))
+        ((crate::world::REST_COST + pend.cold_burn) * dur / (ft * crate::world::ENERGY_FULL), pend.w_loss / (COMFORT * crate::world::WATER_FULL))
     } else {
         (crate::world::REST_COST * dur / (COMFORT * crate::world::ENERGY_FULL), crate::world::WATER_LOSS * dur / (COMFORT * crate::world::WATER_FULL))
     };
@@ -1113,11 +1191,42 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; NN], d1: f64, n
     actual[4] -= if base > 0.0 { base.min(1.0 - pend.gaps0[4]) } else { base.max(-pend.gaps0[4]) };
     // Big pen: the same for the cold gap. What resting in the same cell would have done is taken off, so moving
     // to a warmer cell shows as cold eased.
+    // Lead, 27 Nov, second pass: "would have done" is worked out now, at the place it started from: the cold it would feel
+    // there at this minute, wet only if it was already wet. The weather's change is then nobody's doing (a
+    // rest in a warming morning used to be credited with easing cold), and walking into water is the act's.
     if w.big {
-        let cb = (pend.cold_rate - pend.gaps0[5]).max(-dur / 120.0).min(dur / 240.0);
-        actual[5] -= cb;
+        let wet = pend.wet0 >= w.tick || w.terr(pend.pos0.0, pend.pos0.1) > 0;
+        let stay = World::cold_target(w.felt_with(ci, pend.pos0.0, pend.pos0.1, wet));
+        actual[5] = World::cold_target(w.felt(ci)) - stay;
     }
-    let _ = d1;
+    actual
+}
+
+fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answered: [bool; NN], next_ev: [f64; NN], next_key: Key, day: i64) {
+    let nb = w.nb;
+    // Lead, 27 Nov, second pass: the promise of what can be done next is judged like everything else, against what could be
+    // done anyway. An act used to be credited with 0.8 of the best thing on offer after it, whether or not it
+    // had brought that about, so a jaw closed on something too wide, or a grip and release, inherited most of
+    // the worth of the place it was done in and was repeated hundreds of times a night. An act now earns the
+    // promise of the act that follows it only if that act was not already on offer before it. (Taking the
+    // difference from the best other offer was tried first: the best of many now against the second best
+    // before is above zero on average, and a sated creature still poked a tree 470 times a day.)
+    // Hope, one for each need: after moving on because a need had no answer, is there an answer to it here?
+    // That need's hope moves a fifth of the way to 1 or to 0 (and creeps back toward 1 over a day, in the
+    // tick). A creature that finds food by walking keeps walking when hungry; one that never finds warmth by
+    // walking stops pacing in the cold.
+    if pend.opt.act == act::MOVEON {
+        let c = &mut w.creatures[ci];
+        for k in 0..NN {
+            if pend.unmet[k] {
+                let found = if answered[k] { 1.0 } else { 0.0 };
+                // (filed under day or night by when the walk began)
+                let dn = is_day(pend.tick0) as usize;
+                c.hope[dn][k] += 0.2 * (found - c.hope[dn][k]);
+            }
+        }
+    }
+    let next_ev = if pend.offer.contains(&next_key) { [0.0; NN] } else { next_ev };
     if act::meeting(pend.opt.act) && actual.iter().any(|&a| a < -0.005) {
         let c = &mut w.creatures[ci];
         let bi = ((c.y / BLOCK) * nb + c.x / BLOCK) as usize;
@@ -1197,7 +1306,12 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, g1: [f64; NN], d1: f64, n
             }
         }
     } else {
-        w.creatures[ci].pic.learn(&pend.keys, &pend.gaps0, actual, dd, next_ev, after, day);
+        // room to ease: the gap itself; for the two stores, how far the store was below full
+        let mut room = pend.gaps0;
+        let e_floor = if w.big { 1.0 - crate::world::FAT_MAX / w.creatures[ci].fat_target } else { (COMFORT - 1.0) / COMFORT };
+        room[0] = pend.raw0[0] - e_floor;
+        room[1] = pend.raw0[1] - (COMFORT - 1.0) / COMFORT;
+        w.creatures[ci].pic.learn(&pend.keys, &pend.gaps0, &room, actual, dd, next_ev, after, day);
     }
     if let Some(mut text) = pend.text.clone() {
         text.push_str(&format!(

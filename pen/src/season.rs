@@ -156,7 +156,7 @@ fn run_seed(seed: u64, years: i64, base: &crate::Args) -> SeedRes {
     let mut ein = [0.0f64; 4];
     let mut ein_days = [0.0f64; 4];
     for d in 0..(years * YEAR) as usize {
-        let s = ((d as i64 % YEAR) / 15) as usize;
+        let s = (((d as i64 + YEAR_START) % YEAR) / 15) as usize;
         let mut any = false;
         for c in w.creatures.iter() {
             if let Some(b) = c.budget.get(d) {

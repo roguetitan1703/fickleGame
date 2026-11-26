@@ -121,7 +121,15 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
                 out.text = "too heavy to grip".into();
             }
         }
-        act::TAKEIN => take_in(w, ci, pi, o.target, &mut out),
+        act::TAKEIN => {
+            // Lead, 27 Nov, second pass: a mouth lets go of what it holds to take something in. A creature with a berry
+            // gripped in its jaw could not drink, and died of thirst standing in the pond.
+            if let Some(h) = w.creatures[ci].held[pi].take() {
+                let (x, y) = (w.creatures[ci].x, w.creatures[ci].y);
+                set_ground(w, h, x, y);
+            }
+            take_in(w, ci, pi, o.target, &mut out)
+        }
         act::RELEASE => release(w, ci, pi, o.target, &mut out),
         _ => {}
     }
