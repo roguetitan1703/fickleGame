@@ -1,0 +1,140 @@
+# The boundary between body and mind (specification, 27 Nov 2026)
+
+Step 1 of `PROGRAMME.md` section 8. Written by the lead. The builder may choose data layouts and
+names inside these rules; the builder may not add, drop or change what crosses the boundary. A
+gap or contradiction found while building is reported, not filled.
+
+## Why
+
+Six candidate brains must be measured on the same body, in the same world, on the same seeds
+(`PROGRAMME.md` section 6). Today the table mind reads and writes the world directly
+(`mind::decide(w: &mut World, ci)`), keeps its state in `Creature` (`pic`, `ease`, `hope`,
+`relief`, `pending`) and cannot be swapped. The boundary is one interface behind which any mind
+plugs in. It is also what saving an animal's mind and the later test-bench use need.
+
+## Decisions already made
+
+1. **The table mind is not moved behind the boundary.** It stays exactly as it is, as the old
+   path, and is only the floor for comparison. Rejected: porting it, because it is 1,500 lines
+   entangled with the world and we mean to retire it; the effort buys nothing we keep.
+2. **A creature has either the old mind or a boundary mind**, chosen when it is made. Both
+   kinds can live in the same pen at once.
+3. **A mind never sees the world.** It gets `Senses`, gives a `Choice`, and later gets the
+   `Outcome` of that choice. No world reference, no thing ids, no labels, no material or
+   prototype numbers, no positions of other things except as sensed.
+4. **The world does the bodily part for boundary minds**: sensing, listing what the body can
+   do now, carrying out the act over its minutes, and measuring what changed.
+5. **The act log is written by the world**, for both kinds of mind, so it cannot differ by mind.
+6. **Exact repeatability holds.** Any chance a mind uses comes from seeded draws handed to it.
+
+## What crosses
+
+```
+Senses
+  tick            minute of the world (for the mind's own timing only)
+  needs[n]        one number per need, 0 (comfortable) to 1; n is given by the body, not fixed
+                  in the interface (today 7: energy, water, damage, tired, alone, cold, full)
+  inner[m]        inner senses, a documented fixed order of amounts:
+                  light (1 day, 0 night); minutes of daylight today / 1440; felt temperature
+                  in degrees / 40; wet (0 or 1); gut fill 0..1; weight held / body weight;
+                  minutes rested without a break / 120 (capped at 1); own x / 8 and own y / 8
+                  as a count of 8 m blocks from where it was born (a sense of its own path,
+                  allowed as an inner sense by RESEARCH.md section 5)
+  things[k]       up to 9: the 8 nearest things and creatures in sense range, then the nearest
+                  water in range, in that order. Each:
+                    token        a number that stays the same for the same individual thing
+                                 while the animal lives, and says nothing else about it
+                    props[...]   amounts as sensed, a documented fixed order:
+                                 length / own trunk length; distance in cells (the larger of
+                                 the two offsets); offset east and offset south in cells;
+                                 height minus own bare reach, in metres; minutes since it last
+                                 moved, capped at 60, / 60; colour number; smell number;
+                                 hardness if this animal has touched it, else -1; wet (0 or 1)
+                  A creature is sensed with the same props as any thing. Nothing marks it as
+                  a creature.
+  options[j]      everything the body can do now. Each:
+                    act          one of the primitive acts (today 0..9)
+                    part         which part does it, or none; with that part's own amounts:
+                                 its mark number, length, strength as a mover, lined or not,
+                                 and the props of what it holds, if anything
+                    target       an index into things[], or none
+                  The list is exactly what `mind::enumerate` gives today, plus: go to a
+                  remembered block, as an option the mind may always choose by naming a block
+                  offset (dx, dy in blocks from where it stands).
+
+Choice
+  which           an index into options[], or go-to-block (dx, dy)
+  cause           why, for the act log: the need that weighed most (or none); a kind (0 inborn,
+                  1 learned, 2 trying something out, 3 carrying on, 4 other); a strength
+
+Outcome           (handed to the mind at its next decision)
+  minutes         how long the act took
+  need_change[n]  each need after minus before
+  energy_in       kJ taken in; water_in in litres; damage taken
+  target_changed  whether the thing acted on broke, opened, moved or was taken in
+  now_holding     props of anything newly held, else none
+```
+
+```
+trait Mind
+  name()                                  a short name for reports
+  decide(senses, last_outcome, draws, meter) -> Choice
+  save() -> bytes ; load(bytes) -> Mind   the whole state of the mind
+  size_bytes()                            for the cost table
+```
+
+`draws` gives seeded numbers that depend only on (world seed, creature index, tick, a stream
+number the mind passes). `meter` is a counter the mind adds to in its inner loops (one per
+multiply-add or table read); the world also times each `decide` in nanoseconds for reports
+only. Timings never feed back into the world.
+
+Watching others (the hook for copying) is left out on purpose. It is specified when that rung
+comes. Leave room for a second method on the trait; do not invent it.
+
+## The act log
+
+One row per finished act, for every creature of either kind of mind:
+
+tick the act began; creature index; mind name; act; part mark (or none); the target's props as
+sensed when chosen (or none); the needs before; the needs after; minutes; energy in; water in;
+damage; target_changed; the cause given (for the old mind: need none, kind 4, strength 0).
+
+Kept in memory and written to a file when `--acts FILE` is given (one line per row, plain
+text, comma separated, a header line). Without the flag nothing is kept, so normal runs do not
+slow down or grow.
+
+## Two minds to prove the boundary (no design content)
+
+- `still`: always chooses rest.
+- `random`: chooses evenly among options[] with a seeded draw.
+
+## Choosing minds on the command line
+
+`--minds NAME` gives every creature that mind; `--minds table:6,random:6` mixes them in order
+of creature index. Default: every creature has the old table mind, and nothing changes.
+
+## It is done when (the builder runs these and reports the numbers)
+
+1. **Nothing changed for the old mind.** Before touching code, record `state_hash` for seeds 1
+   to 5 at the end of: the small pen at 5 days and 30 days, and the big pen at 20 days. After
+   the change, with default flags, all fifteen hashes are identical.
+2. **Repeatable.** `--minds random`, big pen, 20 days, seeds 1 to 3: each run twice gives the
+   same hash. The same for `--minds table:6,random:6`.
+3. **The log is whole.** With `--acts`, rows for boundary creatures equal their decisions made;
+   every row's needs-after equal the next row's needs-before for that creature within 0.001,
+   except across a death.
+4. **No leak.** `Senses`, `Choice` and `Outcome` and the code that fills them hold no label,
+   no material index, no prototype index and no world thing id. The token is a number made by
+   hashing the thing's id with the creature's own index and the world seed.
+5. **No slowdown.** The big pen, 12 old minds, 20 days: time within 3% of before.
+6. **Save and load.** A `random` mind saved and loaded mid-run gives the same hash at the end
+   as the unbroken run.
+7. `cargo run --release -p fickle -- check` still passes (the big world is untouched).
+
+Report: the fifteen hashes before and after; the timings; rows and decisions counted; for
+`random` and `still` in the big pen over 20 days on seeds 1 to 3, how many are alive at the end
+and mean minutes per act; any place where this specification was unclear or impossible.
+
+## Not to be touched
+
+The table mind's rules; the world's rules and constants; `core/`; `web/`; `WORK-STATE.md`.
