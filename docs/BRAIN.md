@@ -193,6 +193,41 @@ of that is a swimming rule.
 What this list asks of the design, which it already allows: senses, drives and ready-made
 movements are open lists. The first build must not fix their number anywhere.
 
+## Limits of this brain as planned (first regions only)
+
+Roughly the learner of a fish or a lizard, not of a rat or a crow.
+
+**Expected to be seen:**
+- competent on day one from inborn links;
+- learns what things give; shuns a poison after one meeting; treats like things alike;
+- wants by its body's state (thirsty: water; full: nothing);
+- learns which act works on which sort of thing, and chains of two or three acts;
+- settles into habits; two animals with different pasts behave differently;
+- false beliefs from coincidence, as real animals have;
+- with place cells: returns to good spots, shuns bad ones.
+
+**Out of reach, and why:**
+1. **No picture of what will happen.** It knows "this is good" and "do this here", not "if I do
+   this, that follows". So no planning, no detour, no solving a new problem at first sight.
+2. **Short reach in time.** Credit fades over a few acts. Storing food, fattening for winter,
+   building, travelling for a later need cannot be learned in a life; they must be inborn.
+3. **One thing at a time.** It attends to one thing. "This stone on that nut", "the one behind",
+   "nearer than" are not held. Tools work only as a chain of habits, and weakly.
+4. **No events and no clock.** Not "there was fruit there this morning" or "it will be back in
+   two hours". Place cells give "good place", not facts.
+5. **It can only tell apart what its cells split.** Two things that differ in a mix no cell
+   watches are one thing to it. The hand-chosen layout is the weakest point of the design.
+6. **Slow except for harm.** Rare things (a food met once a year) get too few tries.
+7. **No individuals.** Another animal is "a thing like that": no mother, friend, rival or rank.
+8. **No meaning in signals, no teaching.** Calls can only be inborn.
+9. **No new movements.** It picks among ready-made acts and gets surer, nothing more.
+10. **Breeding can tune strengths, not invent a new kind of sense or cell**, unless the layout
+    itself is put in the genes.
+
+Limits 1 to 4 are one missing region: links from cells to the cells that come next, which is a
+learned picture of the world. It is the large later step and is untried. Limit 7 is a region of
+cells over individuals. Limit 5 is eased by more cells and by breeding the layout.
+
 ## Cost, by hand (estimate, to be measured)
 
 - Now: 0.48 s per pen day for 50 animals, which is about 7 millionths of a second per animal
