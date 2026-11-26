@@ -1056,6 +1056,16 @@ pub fn decide(w: &mut World, ci: usize) {
             let cd = &cands[order[k].2];
             s.push_str(&format!(" {}) {} score {:.4};", k + 1, opt_text(w, ci, &cd.opt), cd.score));
         }
+        // rest and moving on are always shown, with what the picture expects of rest
+        for cd in cands.iter() {
+            if cd.opt.act == act::REST {
+                let e = cd.look.eventual;
+                s.push_str(&format!(" rest {:.4} expects[{:+.4} {:+.4} {:+.4} {:+.4} {:+.4} {:+.4}];", cd.score, e[0], e[1], e[2], e[3], e[4], e[5]));
+            }
+            if cd.opt.act == act::MOVEON {
+                s.push_str(&format!(" move on {:.4};", cd.score));
+            }
+        }
         s.push_str(&format!(" | act: {}", opt_text(w, ci, &cands[best].opt)));
         text = Some(s);
     }
@@ -1182,7 +1192,11 @@ fn act_effects(w: &World, ci: usize, pend: &Pending, g1: &[f64; NN]) -> [f64; NN
     actual[0] = raw1[0] - pend.raw0[0] - rest_e;
     actual[1] = raw1[1] - pend.raw0[1] - rest_w;
     // Lead, 26 Nov: the same for healing. A wound mends by itself; that is not the act's doing.
-    actual[2] += (crate::world::HEAL * dur).min(pend.gaps0[2]);
+    // Lead, 27 Nov, second pass: and an act is blamed only for the harm it did itself (a limb hurt by its own
+    // strike, a poison taken in). The change in the body's damage over the act also held what others did to it:
+    // a creature struck by another while it rested learned that resting wounds (+0.04), never rested again and
+    // so could never unlearn it, and poked at a bush for nine hours a day instead.
+    actual[2] = pend.outcome.harm;
     // Step 2: the alone gap's natural change is not the act's doing either. SPEC GAP 3: the text names only the
     // rise (1 per 12 hours with no one in range); the same principle ("what would have happened anyway") is
     // applied to the fall (1 per hour with company within 6 m): what staying put would have done is taken off,
