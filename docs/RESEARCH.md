@@ -86,8 +86,8 @@ body-energy arithmetic in 04 by hand; it holds. Nothing here is a measurement of
 Reading: our daily totals are realistic, so the creatures are not too hungry by nature. Three
 things are wrong. **The store is too small** for any winter. **Cold bites too early and too
 hard**, with no coat. **Nothing makes them fatten**: real animals eat far beyond need in autumn
-on an inborn cue. Walking is about forty times too dear per metre because a step is a metre a
-minute; that is a scale choice to settle, not a number to nudge.
+on an inborn cue. Walking looks forty times too dear per metre, but that is the slow step, not
+the cost: per minute it is three times resting, as in a real animal (see decision 3 below).
 
 Also from file 04: a predator and its prey die out together in a well-mixed, rich world;
 refuges, patchiness and uneven spread are what keep both alive. That bears on build B.
@@ -166,10 +166,62 @@ An animal that stays alive by itself and is believable, judged three ways:
    tens).
 3. Only then breeding, and with it a hunter in a world that has refuges.
 
-## 5. Questions for Om
+## 5. Decisions by the lead (27 Nov, after Om said these were the lead's to decide)
 
-1. Are the three levels of goals right, and is stage 1 the right first target?
-2. Do you accept a few tiny fixed organs of the brain (home direction, timers, the sickness
-   list, rank) beside the general learner, as real insects have, or is that too many parts?
-3. The scale of a step (a metre a minute against a real 50 metres a minute): keep the small
-   pen and accept dear walking, or change scale?
+**1. Stage 1 first.** Real brains were built in this order (steering, then learning from
+reward, then imagining, then modelling others, then speech), and each step kept the ones
+before. Stage 1 is therefore the layer every later animal, people included, still runs on.
+- If we aimed higher first: planning with nothing underneath to say what is worth planning
+  for. That is the trap *Creatures* fell into from the other side.
+- Cost of this choice: for a long while the animals will look simple.
+
+**2. The small fixed mechanisms are allowed, but only as inner senses, never as deciders.**
+Home direction and distance, time since a place was emptied, "I ate something new some hours
+ago", and own standing are each an amount fed into the one learner and the one contest, like
+hunger is. They add no choosing rules.
+- If refused: the learner cannot find home or time anything, and I would patch that with rules.
+- If allowed as deciders: ten parts with ten sets of flaws, which Om ruled out.
+- Test for adding one: a small-brained real animal has a dedicated circuit for it, and the
+  general learner demonstrably cannot do it.
+
+**3. The step stays a metre a minute, and section 2's walking line is corrected.** Per minute
+our walking costs three times resting, and a real animal walking costs about three to four
+times resting. So the power is right; only the speed is slow. The pen is a miniature in which
+a metre stands for about fifty.
+- If walking were made cheaper per metre: animals would walk at a third of resting cost,
+  roam all day and strip the pen.
+- If speed were made real: the pen is crossed in two minutes, so place, search and memory of
+  where things are stop mattering, and the world would have to be about fifty times wider,
+  with the cost that brings.
+- Consequence to remember: distances and sight ranges in the pen are not comparable with real
+  figures; times and energies per day are.
+
+## 6. So that people can come later (Om, 27 Nov)
+
+Om's point: early people were driven by staying alive, warm and breeding; as life got safer the
+goals changed, and there are still problems. The research agrees, and says how:
+
+- **No new basic drives appeared.** The same few inborn drives got attached, by learning, to new
+  things. Something that reliably comes before relief becomes wanted for itself (a token, a
+  tool, a place, approval). The proposed brain already learns this way.
+- **When the body's needs are quiet, the other drives are what is left.** The lists in the
+  research (file 03) include, beside the bodily ones: company, care of young, standing among
+  others, play, wanting to know what will happen, wanting one's acts to work.
+- **The problems change because the animals change the world.** A store, a shelter, a tool, a
+  habit copied by others: each removes an old problem and makes new ones. The research on why
+  worlds stall says the same from the other side: they stall when nothing that arises creates a
+  new challenge.
+
+What this asks of the base, now, so that nothing is rebuilt later:
+
+1. **Needs are an open list held as data**, not seven fixed slots. The non-bodily ones (standing,
+   care, certainty, mastery) have places from the start, even at zero strength.
+2. **Learned stand-ins**: anything can come to be wanted in itself. Already in the design; it
+   must not be limited to food and water.
+3. **What animals make and leave stays in the world** and matters to others: stores, shelters,
+   worn paths, altered things.
+4. **Copying between animals** is kept and widened, because custom is how a solved problem is
+   passed on without genes.
+5. **Later brain regions are added, not swapped in**: the picture of what follows what, then a
+   model of what another animal wants, then signals with meaning. The last two are unsolved at
+   low cost by anyone we found.
