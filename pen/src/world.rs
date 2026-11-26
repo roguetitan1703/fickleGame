@@ -17,6 +17,15 @@ pub const MOVE_COST: f64 = 2.55;
 pub const ACT_COST: f64 = 1.7;
 pub const WATER_LOSS: f64 = 0.00035;
 pub const HEAL: f64 = 0.1 / 1440.0;
+/// The gut holds this many kg (water counts at half its weight) and empties in four hours.
+pub const GUT_FULL: f64 = 0.5;
+pub const GUT_EMPTY: f64 = GUT_FULL / 240.0;
+// Lead, 27 Nov, second pass: deep rest. A body that goes on resting burns less: from REST_COST down to
+// REST_DEEP over two unbroken hours. Measured: lying still all winter cost 26,000 kJ against a store of 12,500
+// at autumn's end, so no behaviour could live through it. A winter spent mostly resting now costs about
+// 15,000 under good cover and 21,000 in the open: the fat and sheltered live, the lean or exposed do not.
+pub const REST_DEEP: f64 = 0.45;
+pub const REST_DEEP_TICKS: f64 = 120.0;
 pub const N_CREATURES: usize = 6;
 pub const BLOCK: i32 = 8;
 /// Days in a year of the big world; four seasons of 15 days, spring first.
@@ -193,6 +202,7 @@ pub struct Pending {
     /// Where it stood and until when it was wet when the act began, and which needs had no answer there.
     pub pos0: (i32, i32),
     pub wet0: i64,
+    pub gut0: f64,
     pub unmet: [bool; NN],
     /// Every act (as its finest key) that was on offer when this one was chosen.
     pub offer: Vec<Key>,
@@ -241,6 +251,9 @@ pub struct Creature {
     /// 0 to 1 for each need: how often moving on has lately led to an answer to it. Scales the pull to search.
     /// Kept apart for night (0) and day (1): searching in the dark, with 3 m of sight, pays differently.
     pub hope: [[f64; NN]; 2],
+    /// What the gut holds, in kg; and minutes of unbroken rest so far.
+    pub gut: f64,
+    pub rest_run: f64,
     /// Needs that the spot it stands on has eased since it came there.
     pub relief: [bool; NN],
     /// Body number: the store at which the hunger gap is zero, in ENERGY_FULL (big world).
@@ -950,6 +963,8 @@ impl World {
             cold: 0.0,
             wet_until: -1,
             hope: [[1.0; NN]; 2],
+            gut: 0.0,
+            rest_run: 0.0,
             relief: [false; NN],
             fat_target: 3.0,
             dmg_src: BTreeMap::new(),
@@ -1314,7 +1329,7 @@ impl World {
             }
             act::REST => {
                 resting = true;
-                energy_cost = REST_COST;
+                energy_cost = REST_COST - (REST_COST - REST_DEEP) * (self.creatures[ci].rest_run / REST_DEEP_TICKS).min(1.0);
                 self.budget_mut(ci, day).rest += energy_cost;
             }
             _ => {
@@ -1389,6 +1404,8 @@ impl World {
             for h in c.hope.iter_mut().flatten() {
                 *h += (1.0 - *h) / (5 * DAY) as f64;
             }
+            c.gut = (c.gut - GUT_EMPTY).max(0.0);
+            c.rest_run = if resting { c.rest_run + 1.0 } else { 0.0 };
             if resting {
                 c.tired = (c.tired - 1.0 / 360.0).max(0.0);
             } else {
@@ -1507,6 +1524,8 @@ impl World {
             }
             if self.big {
                 u(c.cold.to_bits());
+                u(c.gut.to_bits());
+                u(c.rest_run.to_bits());
                 for h in c.hope.iter().flatten() {
                     u(h.to_bits());
                 }

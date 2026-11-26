@@ -38,9 +38,21 @@ pub mod act {
 }
 
 pub const NONE32: u32 = u32::MAX;
-pub const NN: usize = 6;
-/// energy, water, damage, tired, alone, cold
-pub const WEIGHTS: [f64; NN] = [1.0, 1.0, 2.0, 0.6, 0.5, 1.5];
+pub const NN: usize = 7;
+/// energy, water, damage, tired, alone, cold, full
+// Om, 27 Nov: a full creature should feel full and not want to eat or drink until the need returns. Fullness is
+// the seventh need: the gut fills with what is taken in and empties in four hours; above six tenths full it
+// is felt, and a full gut takes nothing more. Before this a sated creature drank nothing 267 times a day.
+// (First tried felt only above six tenths full, at weight 1: what a creature learns is an amount added to the
+// gap, so "eating fills me by a quarter", learned at a nearly full gut, was expected on an empty one and
+// outweighed the food. 101 of 120 starved in the first summer. Fullness is now felt in proportion from empty,
+// weakly: a fruit on an empty gut costs 0.006 against a worth of 0.02; the same fruit at six tenths full costs 0.04.)
+pub const WEIGHTS: [f64; NN] = [1.0, 1.0, 2.0, 0.6, 0.5, 1.5, 1.0];
+
+/// The fullness gap of a gut holding `gut` kg: its share of GUT_FULL.
+pub fn full_gap(gut: f64) -> f64 {
+    (gut / crate::world::GUT_FULL).max(0.0).min(1.0)
+}
 pub const CR_BASE: u32 = 1_000_000_000;
 /// The alone gap rises by 1 in this many ticks while no creature is within sense range (12 hours).
 pub const ALONE_RISE_TICKS: f64 = 720.0;
@@ -63,6 +75,14 @@ pub fn disc(g: &[f64; NN]) -> f64 {
             // bare limbs until they died of it (30 of 115 deaths). A strike now costs 0.005 when whole and
             // 0.017 at 0.6.
             d += 0.5 * g[i] + g[i] * g[i];
+        } else if i == 6 {
+            // Lead, 27 Nov, third pass: a gut is not felt until it is half full, then steeply (1 when full). Felt in
+            // proportion from empty, one drink (a fifth of the gut) made a fruit cost 0.018 against a worth
+            // of 0.021: a hungry creature (seed 1, creature 3, day 20) pushed three fruit about and left
+            // them, and summer fattening fell from 630 to 160 kJ a day. The gap itself stays the plain share,
+            // so what an act is learned to add is the same at any fill; only the feeling bends.
+            let over = ((g[i] - 0.5) * 2.0).max(0.0);
+            d += WEIGHTS[i] * over * over;
         } else {
             d += WEIGHTS[i] * g[i] * g[i];
         }
@@ -266,20 +286,20 @@ impl Picture {
         let mk = |own: [f64; NN], ev: [f64; NN]| Entry { tried: 3, seen: 0, own, eventual: ev, dd: 0.0, spread: 0.0, last_day: 0, after: vec![] };
         self.put(
             Key { grain: 4, act: act::TAKEIN, mark: 2, tgt: 2, held: 0 },
-            mk([-0.05, 0.0, 0.0, 0.0, 0.0, 0.0], [-0.05, 0.0, 0.0, 0.0, 0.0, 0.0]),
+            mk([-0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [-0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
         );
         self.put(
             Key { grain: 0, act: act::TAKEIN, mark: 2, tgt: water.pack(), held: 255 },
-            mk([0.0, -0.13, 0.0, 0.0, 0.0, 0.0], [0.0, -0.13, 0.0, 0.0, 0.0, 0.0]),
+            mk([0.0, -0.13, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, -0.13, 0.0, 0.0, 0.0, 0.0, 0.0]),
         );
         self.put(
             Key { grain: 4, act: act::APPROACH, mark: 0, tgt: 2, held: 0 },
-            mk([0.0; NN], [-0.03, 0.0, 0.0, 0.0, 0.0, 0.0]),
+            mk([0.0; NN], [-0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
         );
         // Step 2: approaching a thing smelling 1 (another creature) eases the alone gap by 0.05.
         self.put(
             Key { grain: 4, act: act::APPROACH, mark: 0, tgt: 1, held: 0 },
-            mk([0.0; NN], [0.0, 0.0, 0.0, 0.0, -0.05, 0.0]),
+            mk([0.0; NN], [0.0, 0.0, 0.0, 0.0, -0.05, 0.0, 0.0]),
         );
     }
 
@@ -808,7 +828,7 @@ pub fn gaps(w: &World, ci: usize) -> [f64; NN] {
         ((COMFORT - c.energy / ENERGY_FULL) / COMFORT).max(0.0).min(1.0)
     };
     let gw = ((COMFORT - c.water / WATER_FULL) / COMFORT).max(0.0).min(1.0);
-    [ge, gw, c.damage.max(0.0).min(1.0), c.tired.max(0.0).min(1.0), c.alone.max(0.0).min(1.0), c.cold.max(0.0).min(1.0)]
+    [ge, gw, c.damage.max(0.0).min(1.0), c.tired.max(0.0).min(1.0), c.alone.max(0.0).min(1.0), c.cold.max(0.0).min(1.0), full_gap(c.gut)]
 }
 
 /// Energy and water gaps not cut off at comfort: below zero when the store is above its comfortable level.
@@ -988,7 +1008,8 @@ pub fn decide(w: &mut World, ci: usize) {
         let mut pull = 0.0;
         for k in 0..NN {
             answered[k] = cands.iter().any(|cd| cd.opt.act != act::MOVEON && cd.score > 0.0 && cd.look.eventual[k] < -0.005);
-            if answered[k] || w.creatures[ci].relief[k] {
+            // tiredness and fullness are answered by staying, not by going
+            if answered[k] || w.creatures[ci].relief[k] || k == 3 || k == 6 {
                 continue;
             }
             unmet[k] = true;
@@ -1125,6 +1146,7 @@ pub fn decide(w: &mut World, ci: usize) {
         cold_burn,
         pos0: (w.creatures[ci].x, w.creatures[ci].y),
         wet0: w.creatures[ci].wet_until,
+        gut0: w.creatures[ci].gut,
         unmet,
         offer,
         w_loss: 0.0,
@@ -1212,6 +1234,15 @@ fn act_effects(w: &World, ci: usize, pend: &Pending, g1: &[f64; NN]) -> [f64; NN
         let wet = pend.wet0 >= w.tick || w.terr(pend.pos0.0, pend.pos0.1) > 0;
         let stay = World::cold_target(w.felt_with(ci, pend.pos0.0, pend.pos0.1, wet));
         actual[5] = World::cold_target(w.felt(ci)) - stay;
+    }
+    // the gut empties by itself: what it would hold now had nothing been taken in
+    actual[6] = g1[6] - full_gap((pend.gut0 - crate::world::GUT_EMPTY * dur).max(0.0));
+    // an act that does not move the creature is not blamed for where another creature pushed it: a creature
+    // shoved out of its shelter while resting learned that resting makes it cold (+0.16)
+    let mover = matches!(pend.opt.act, act::APPROACH | act::RETREAT | act::MOVEON | act::GOTO);
+    if !mover && (w.creatures[ci].x, w.creatures[ci].y) != pend.pos0 {
+        actual[4] = 0.0;
+        actual[5] = 0.0;
     }
     actual
 }

@@ -433,8 +433,10 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
     match target {
         Target::Water(..) => {
             let c = &mut w.creatures[ci];
-            let d = (WATER_FULL - c.water).min(0.2).max(0.0);
+            // a drink is what the store and the gut have room for (water counts at half its weight in the gut)
+            let d = (WATER_FULL - c.water).min(0.2).min((GUT_FULL - c.gut) * 2.0).max(0.0);
             c.water += d;
+            c.gut += d * 0.5;
             out.water_in = d;
             out.took_label = "water";
             out.text = format!("drank {:.3} L", d);
@@ -456,6 +458,11 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
                 out.text = "passed out unchanged".into();
                 return;
             }
+            if w.creatures[ci].gut >= GUT_FULL {
+                out.text = "no room".into();
+                return;
+            }
+            w.creatures[ci].gut += t.weight;
             let grams = t.weight * 1000.0;
             let gain = m.energy * grams;
             let cap = w.energy_cap();
