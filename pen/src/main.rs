@@ -136,6 +136,12 @@ fn main() {
             let (h1, h2) = (w1.state_hash(), w2.state_hash());
             println!("hash 1 {:016x}\nhash 2 {:016x}\nequal {}", h1, h2, h1 == h2);
         }
+        "hash" => {
+            // one run: the state hash at the end of --days and the wall time of the tick loop
+            let a = parse(&rest);
+            let (w, el) = simulate(&a, a.table_b, None);
+            println!("seed {} days {} hash {:016x} wall {:.3}", a.seed, a.days, w.state_hash(), el);
+        }
         "season-report" => {
             let a = parse(&rest);
             season::season_report(&a);
