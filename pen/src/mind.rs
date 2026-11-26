@@ -924,7 +924,12 @@ pub fn decide(w: &mut World, ci: usize) {
         // Lead, 27 Nov, second pass: moving on is not scored from the picture. What it leads to depends on the place, which
         // the picture does not hold, so its entry was an average of every place ever left (colder, lonelier)
         // and kept a starving creature sitting by the pond. Its worth is the search term below, and its effort.
-        let score = if opt.act == act::MOVEON { 0.0 } else { worth + curiosity / (1.0 + look.fine_tried as f64) };
+        // Lead, 27 Nov, fourth pass: what is left to find out about an act falls with the square of the times tried.
+        // Falling only as one over the tries, the fourth try of anything still paid 0.001, more than rest pays
+        // a creature that is not tired: on a winter night at cold 0.8 (seed 5, creature 2, day 33) it gripped,
+        // let go and pushed nuts 700 times and never lay still long enough to rest deeply.
+        let tries = 1.0 + look.fine_tried as f64;
+        let score = if opt.act == act::MOVEON { 0.0 } else { worth + curiosity / (tries * tries) };
         cands.push(Cand { opt, bundle, keys, look, score });
     }
     // remembered places: one option per other block with any remembered discomfort
