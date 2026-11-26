@@ -1,12 +1,12 @@
-Copy of the Work OS state, version 19. WORK-STATE.md is a copy of the State, written by the Work OS hook; never edit it. Change the State in Work OS (https://work.delpat.in/projects/fickle-c6c51355).
+Copy of the Work OS state, version 20. WORK-STATE.md is a copy of the State, written by the Work OS hook; never edit it. Change the State in Work OS (https://work.delpat.in/projects/fickle-c6c51355).
 
 # Work state: Fickle
 
 ## Now
-- Milestone 2 build A, second pass of rule corrections committed (fc3e571, local main, not pushed): warm seasons now work, winter still starves all but about one creature per seed. Lead finds why winter costs 3,356 kJ a day and what a winter can feed.
+- Milestone 2 build A: warm seasons pass, winter fails on energy arithmetic; lead traces an autumn day to see why fat is lost before winter.
 
 ## Next
-1. Winter: get the day-cost breakdown (rest, moving, acts, cold) and the winter food eaten by kind, for one seed; exactly one creature per seed survives, which reads as food for one. Decide the design answer (what winter offers, how fat a body gets by autumn) before any tuning
+1. Winter is arithmetic, measured on seed 1: a winter day costs 3,080 kJ (rest 311, walking 1,676, acts 568, cold 524) against 1,195 eaten (857 from cracked nuts); resting bare would still cost 1,750 a day, 26,000 over winter, against a store of 12,500. They gain 630 a day in summer and lose 390 a day in autumn. Next: trace one autumn day, then decide what winter offers and what a body can carry
 2. Build B (flesh as food, a hunter, two sexes and breeding, young, familiarity, inheritance, age): brief an Opus builder from the design note, judge against its eight expectations
 3. Replay page for the bigger pen: seasons, cover, cold, births and deaths, a family line to follow; send Om the link with the results
 4. Om's idea, 27 Nov: a full creature should feel full and not want to eat or drink until the need returns. Today fullness is only the absence of hunger, so a sated creature drinks nothing 267 times a day as the best of nothing. Design a felt fullness and trace one sated creature
@@ -43,4 +43,7 @@ Copy of the Work OS state, version 19. WORK-STATE.md is a copy of the State, wri
 - 2026-11-26: Lead, 27 Nov, second pass on build A (fc3e571). Traced three creatures, then corrected ten rules of the lead's: cold felt at once; cover reaches 1 m and shelters are sensed things; unanswered needs pull a creature onward, scaled by a hope kept per need and per day or night; wounds hurt more as they pile up; a mouth lets go to take in; an act is credited with a next act only if that act was not already on offer; nothing is unlearned from a need that was not there; hunger felt against the fat target; summer fruit at the design's three times need; founders start with full water. (Om, code)
 - 2026-11-26: Lead, 27 Nov, results of the second pass, 10 seeds x 2 years, alive of 120 by season: 109, 94, 7, 7, 7, 6, 3, 3 (before: 84, 59, 18, 14, 13, 10, 8, 5). Deaths: starved 96 (87 in winter), thirst 19, strikes 2 (before 36). Speed 0.44 s per pen day at 50 creatures: pass. Winter nights in cover 21% vs 25% summer, beside another 8% vs 17%: mismatch. Store at autumn's end 12,200 kJ, twice the starting 6,000. Hashes for twice --seed 4 --days 5: small pen 859cd37fc34d3d9c, big c9554d174d623efd. (Om, code)
 - 2026-11-26: Lead, 27 Nov: push of fc3e571 refused again by the Work OS push hook ("could not confirm a release Need"). GitHub main is still at 06e66c9; two commits (bf1e72e, fc3e571) wait for Om to push or for the hook to be fixed. (Om, code)
-<!-- work-os-copy sha1:3cabea7811ec00e29dc2ff88765bbb23fa47ff35 -->
+- 2026-11-26: Om, 27 Nov: "use a different branch not main to keep this work pushed". Pen work is committed and pushed on branch pen-m2 (origin/pen-m2), not main. Local main holds fc3e571; GitHub main stays at 06e66c9 until Om says to merge. (Om, code)
+- 2026-11-26: Om, 27 Nov: what the lead draws from a report must be better, and the lead should have thought of fullness itself ("you are not thinking correctly"). Lead's reading of this: a report must say what the creatures do with their day and why, not only who died; read the diary and the day budget every time, and look for the cause before the next run. (Om, code)
+- 2026-11-26: Lead, 27 Nov, third pass (3da3808 on pen-m2): an act is blamed only for harm it did itself. Alive of 120 by season: 112, 99, 8, 6, 6, 6, 4, 4. Starved 96 (88 in winter), thirst 17, strikes 3. Speed 0.41 s: pass. Winter nights in cover 20% vs 30% summer, beside another 11% vs 23%: mismatch. Heaps rested in on 5 winter nights: 1 seed of 10 (wanted 3): mismatch. Habits in every seed: cracking nuts with a held stone, striking logs for grubs, carrying fruit; the diary's surprise count (9 to 22) is mostly the same habits with another limb or stone size, not new habits. (Om, code)
+<!-- work-os-copy sha1:fc11b54e34db8139d0d23bf6179202bde17e6b9b -->
