@@ -1,15 +1,14 @@
-Copy of the Work OS state, version 20. WORK-STATE.md is a copy of the State, written by the Work OS hook; never edit it. Change the State in Work OS (https://work.delpat.in/projects/fickle-c6c51355).
+Copy of the Work OS state, version 21. WORK-STATE.md is a copy of the State, written by the Work OS hook; never edit it. Change the State in Work OS (https://work.delpat.in/projects/fickle-c6c51355).
 
 # Work state: Fickle
 
 ## Now
-- Milestone 2 build A: warm seasons pass, winter fails on energy arithmetic; lead traces an autumn day to see why fat is lost before winter.
+- Milestone 2 build A2 (a living place: leaf litter, roots all year, hoppers, rain, guarded hives): an Opus builder is building it on branch pen-a2 from design note 2cc948fa7a; lead judges it against the note's seven expectations. Winter still fails on food arithmetic in build A.
 
 ## Next
-1. Winter is arithmetic, measured on seed 1: a winter day costs 3,080 kJ (rest 311, walking 1,676, acts 568, cold 524) against 1,195 eaten (857 from cracked nuts); resting bare would still cost 1,750 a day, 26,000 over winter, against a store of 12,500. They gain 630 a day in summer and lose 390 a day in autumn. Next: trace one autumn day, then decide what winter offers and what a body can carry
+1. Winter is arithmetic, measured on seed 1: a winter day costs 3,080 kJ (rest 311, walking 1,676, acts 568, cold 524) against 1,195 eaten (857 from cracked nuts); resting bare would still cost 1,750 a day, 26,000 over winter, against a store of 12,500. They gain 630 a day in summer and lose 390 a day in autumn. Autumn traced and fixed (d4da2e9). Decided: winter is answered by the world (build A2: tubers all year, hives) and by deep rest; judge winter again on build A2
 2. Build B (flesh as food, a hunter, two sexes and breeding, young, familiarity, inheritance, age): brief an Opus builder from the design note, judge against its eight expectations
 3. Replay page for the bigger pen: seasons, cover, cold, births and deaths, a family line to follow; send Om the link with the results
-4. Om's idea, 27 Nov: a full creature should feel full and not want to eat or drink until the need returns. Today fullness is only the absence of hunger, so a sated creature drinks nothing 267 times a day as the best of nothing. Design a felt fullness and trace one sated creature
 
 ## Later
 - This PC had no Rust toolchain; stable installed 26 Nov via rustup. The game page build (wasm target) is not set up here yet — waits on first time the page is rebuilt
@@ -21,6 +20,8 @@ Copy of the Work OS state, version 20. WORK-STATE.md is a copy of the State, wri
 - Replay page: only one recording (seed 4, days 6-7). Later a picker for other seeds and days, and a marker when a creature dies.
 - No project Orders page exists for Fickle, so Om's rule (push planned work to main without asking) could not be proposed as an Order; it is in Decisions and the lead's memory. Om marks an Orders page in the app if he wants it there.
 - Speed bar missed (0.86 s per pen day at 50, bar 0.5). Cost is about 61 options scored per decision. Practical answer for now: run seeds side by side as separate processes.
+- Creatures strike and try to swallow each other (17 tries in one traced day; 7 deaths from another creature's strikes in ten seeds). Find out whether it is hunger or curiosity before build B makes flesh food
+- A hungry creature pushes fruit away and then approaches it again: pushing earns credit for the approach it creates. Check the credit rule on acts that undo themselves
 
 ## Parked
 - 1 lines in Work OS: list_parked, or the project page.
@@ -46,4 +47,6 @@ Copy of the Work OS state, version 20. WORK-STATE.md is a copy of the State, wri
 - 2026-11-26: Om, 27 Nov: "use a different branch not main to keep this work pushed". Pen work is committed and pushed on branch pen-m2 (origin/pen-m2), not main. Local main holds fc3e571; GitHub main stays at 06e66c9 until Om says to merge. (Om, code)
 - 2026-11-26: Om, 27 Nov: what the lead draws from a report must be better, and the lead should have thought of fullness itself ("you are not thinking correctly"). Lead's reading of this: a report must say what the creatures do with their day and why, not only who died; read the diary and the day budget every time, and look for the cause before the next run. (Om, code)
 - 2026-11-26: Lead, 27 Nov, third pass (3da3808 on pen-m2): an act is blamed only for harm it did itself. Alive of 120 by season: 112, 99, 8, 6, 6, 6, 4, 4. Starved 96 (88 in winter), thirst 17, strikes 3. Speed 0.41 s: pass. Winter nights in cover 20% vs 30% summer, beside another 11% vs 23%: mismatch. Heaps rested in on 5 winter nights: 1 seed of 10 (wanted 3): mismatch. Habits in every seed: cracking nuts with a held stone, striking logs for grubs, carrying fruit; the diary's surprise count (9 to 22) is mostly the same habits with another limb or stone size, not new habits. (Om, code)
-<!-- work-os-copy sha1:fc11b54e34db8139d0d23bf6179202bde17e6b9b -->
+- 2026-11-26: Lead, 27 Nov, fourth pass (d4da2e9 on pen-m2): a gut that fills (0.5 kg, empties in 4 h), eating refused when full, a drink limited by room; fullness is a seventh need felt only past half full. Two wrong shapes tried first: felt above 0.6 at weight 1 starved 101 in summer; felt from empty at 0.15 made one drink outweigh a fruit (autumn alive 70). Deep rest: after two still hours rest costs 0.45 of normal. Alive of 120 by season: 114, 97, 5, 5, 4, 3, 2, 1. Starved 106 (88 winter), thirst 4 (was 17), struck by another creature 7, strike 2. (Om, code)
+- 2026-11-26: Lead, 27 Nov: build A at d4da2e9 against expectations. Warm seasons: pass. Winter survival: mismatch (5 of 120). Winter nights in cover 22% vs 28% summer, beside another 16% vs 20%: mismatch, cold still does not gather them. Speed 0.53 s per pen day at 50 creatures against a bar of 0.5: mismatch by a little (was 0.41), to be measured again on a quiet machine. Autumn store 9,868 kJ against 12,542 before fullness. (Om, code)
+<!-- work-os-copy sha1:9b15c2d001ef068b183fc71aa668f5f549483cab -->
