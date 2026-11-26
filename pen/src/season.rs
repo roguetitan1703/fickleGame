@@ -38,6 +38,8 @@ struct SeedRes {
     cdays: [f64; 4],
     /// things that wander taken in, and creature-days, in each summer (in order)
     hop_summer: Vec<(u64, f64)>,
+    /// by season: tubers grown, tufts broken whole, empty tuft pieces broken, tubers set free, tubers taken in
+    tuft_log: [[u64; 4]; 5],
     /// j: daytime creature-ticks [raining, dry] x [all, in cover >= 0.3]
     rain_cover: [[u64; 2]; 2],
     /// k: hives broken bare, with something held, while themselves held; comb energy taken in; damage from hives
@@ -246,6 +248,7 @@ fn run_seed(seed: u64, years: i64, base: &crate::Args) -> SeedRes {
     }
     r.hop_summer = summers.into_values().collect();
     // k
+    r.tuft_log = w.tuft_log;
     r.hives = w.hive_broken;
     r.guard_hits = w.guard_hits;
     if let Some(cm) = w.tables.mats.iter().position(|m| m.name == "comb") {
@@ -484,6 +487,19 @@ pub fn season_report(a: &crate::Args) {
             tuber.map_or(false, |k| all > 0.0 && r.ein_mat[3][k] >= 0.2 * all)
         }).count();
         let seeds_hop = res.iter().filter(|r| r.hop_summer.get(1).map_or(false, |(n, d)| *d > 0.0 && *n as f64 / d >= 1.0)).count();
+        let mut tl = [[0u64; 4]; 5];
+        for r in res.iter() {
+            for k in 0..5 {
+                for s in 0..4 {
+                    tl[k][s] += r.tuft_log[k][s];
+                }
+            }
+        }
+        let tl_names = ["tubers grown in tufts", "tufts broken whole", "empty tuft pieces broken", "tubers set free by a break", "tubers taken in"];
+        for k in 0..5 {
+            let cells: Vec<String> = (0..4).map(|s| format!("{} {}", SEASON_NAMES[s], tl[k][s])).collect();
+            out.push_str(&format!("  total, {} by season: {}\n", tl_names[k], cells.join(", ")));
+        }
         out.push_str(&format!("  total: share of winter energy from tuber flesh {}; seeds where it is at least 0.2: {} of {}; seeds with at least 1 hopper per creature-day in the second summer: {} of {}\n", share(&tot_e[3], tuber), seeds_fifth, res.len(), seeds_hop, res.len()));
         // j
         out.push_str("\nj. share of daytime creature-ticks (06:00-18:00) in a cell with cover >= 0.3, raining against dry:\n");

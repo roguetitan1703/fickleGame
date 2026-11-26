@@ -74,8 +74,9 @@ pub const S_CAP: u8 = 4;
 pub const LEAF_EVERY: i64 = 180;
 pub const S_LEAF: u8 = 4;
 /// Root patches, each growing one tuft; a new tuft this many ticks after the last was broken or taken.
-pub const ROOT_PATCHES: u64 = 48;
-pub const TUFT_BACK: u32 = 3 * 1440;
+// Lead, second pass: 48 patches and 3 days gave only 427 kJ per creature a day; now 96 and 2 days.
+pub const ROOT_PATCHES: u64 = 96;
+pub const TUFT_BACK: u32 = 2 * 1440;
 /// Hoppers: one appears every HOPPER_EVERY ticks while fewer than HOPPER_MAX are alive, spring to autumn.
 pub const HOPPER_MAX: usize = 30;
 pub const HOPPER_EVERY: i64 = 60;
@@ -86,7 +87,8 @@ pub const RAIN_CHANCE: [f64; 4] = [0.4, 0.2, 0.4, 0.3];
 pub const RAIN_COVER: f64 = 0.3;
 /// Hives: this many, each on a tree's cell at HIVE_HEIGHT; a broken hive is back after HIVE_BACK ticks of summer.
 pub const HIVES: usize = 6;
-pub const HIVE_HEIGHT: f64 = 0.8;
+// Lead, second pass: 0.5 m (was 0.8), and guard reach 0.9 m (was 0.6).
+pub const HIVE_HEIGHT: f64 = 0.5;
 pub const HIVE_BACK: u32 = 10 * 1440;
 pub const S_HIVE: u8 = 2;
 
@@ -376,6 +378,9 @@ pub struct World {
     pub hop_caught: Vec<u32>,
     /// For reports: guard damage dealt while the thing was above the act's reach, and within it.
     pub guard_hits: [u32; 2],
+    /// For reports, by season: tubers grown inside tufts, tufts broken whole, empty tuft pieces broken, tubers
+    /// set free by a break, tubers taken in.
+    pub tuft_log: [[u64; 4]; 5],
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -440,6 +445,7 @@ impl World {
             hive_broken: [0; 3],
             hop_caught: vec![],
             guard_hits: [0; 2],
+            tuft_log: [[0; 4]; 5],
         };
         w.build_protos();
         w
@@ -518,7 +524,7 @@ impl World {
             hive.end_area = pi / 4.0 * 0.15 * 0.15;
             hive.birth = Some((P_COMB, true));
             hive.guard = 0.08;
-            hive.guard_reach = 0.6;
+            hive.guard_reach = 0.9;
             ps.push(hive); // P_HIVE
             ps.push(Thing::new("comb", 0.1, 0.06, 0.04, 0.1, comb)); // P_COMB
         }
@@ -726,6 +732,9 @@ impl World {
         c.y = py;
         c.place = if inside { Place::Inside(parent) } else { Place::Under(parent) };
         let wgt = c.weight;
+        if self.big && proto == P_TUBER {
+            self.tuft_log[0][season_of(self.tick)] += 1;
+        }
         let id = self.add_thing(c);
         if inside {
             self.things[parent as usize].payload += wgt;

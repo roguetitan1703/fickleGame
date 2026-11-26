@@ -81,6 +81,18 @@ pub fn break_thing(w: &mut World, id: u32, at: (i32, i32)) -> bool {
         w.add_thing(h);
     }
     let kids: Vec<u32> = w.things.iter().filter(|x| x.place == Place::Inside(id) || x.place == Place::Under(id)).map(|x| x.id).collect();
+    // for reports only (labels are report text): tufts broken whole or as empty pieces, tubers set free
+    if w.big {
+        let s = season_of(w.tick);
+        if t.label == "tuft" {
+            w.tuft_log[if t.payload > 0.0 { 1 } else { 2 }][s] += 1;
+        }
+        for &k in kids.iter() {
+            if w.things[k as usize].label == "tuber" {
+                w.tuft_log[3][s] += 1;
+            }
+        }
+    }
     for k in kids {
         set_ground(w, k, at.0, at.1);
     }
@@ -98,6 +110,7 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
     }
     // A2: a guarded thing hurts a creature that strikes, pushes, grips or takes it in with a reach (its part
     // plus what the part holds) shorter than the thing's guard reach. The act still happens.
+    // Lead, second pass: only when the act reaches it; an act that fails as "above reach" does no harm.
     let mut guard: Option<(f64, &'static str, bool)> = None;
     if let Target::Thing(id) = o.target {
         let t = &w.things[id as usize];
@@ -105,10 +118,10 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
             // a mouth lets go of what it holds to take something in, so its reach is then the bare part's
             let hl = if o.act == act::TAKEIN { 0.0 } else { held_len(w, ci, pi) };
             let reach = w.creatures[ci].parts[pi].reach(hl);
-            if reach < t.guard_reach {
-                // for reports: was the thing above the reach the act itself checks (strike counts what is held)?
-                let act_reach = w.creatures[ci].parts[pi].reach(if o.act == act::STRIKE { hl } else { 0.0 });
-                guard = Some((t.guard, w.tables.mats[t.mat].name, t.height > act_reach));
+            // the reach the act itself checks (a strike counts what is held; push, grip and take in do not)
+            let act_reach = w.creatures[ci].parts[pi].reach(if o.act == act::STRIKE { hl } else { 0.0 });
+            if reach < t.guard_reach && t.height <= act_reach {
+                guard = Some((t.guard, w.tables.mats[t.mat].name, false));
             }
         }
     }
@@ -513,6 +526,9 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             w.things[id as usize].place = Place::Gone;
             w.reindex(id);
             w.budget_mut(ci, day).ein[t.mat] += got;
+            if w.big && t.label == "tuber" {
+                w.tuft_log[4][season_of(w.tick)] += 1;
+            }
             if t.wander > 0.0 {
                 while w.hop_caught.len() <= day {
                     w.hop_caught.push(0);
