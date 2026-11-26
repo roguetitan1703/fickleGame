@@ -376,7 +376,7 @@ pub struct World {
     /// things that wander taken in, per day.
     pub hive_broken: [u32; 3],
     pub hop_caught: Vec<u32>,
-    /// For reports: guard damage dealt while the thing was above the act's reach, and within it.
+    /// For reports: guard damage dealt by things with nothing inside (pieces), and by things holding contents.
     pub guard_hits: [u32; 2],
     /// For reports, by season: tubers grown inside tufts, tufts broken whole, empty tuft pieces broken, tubers
     /// set free by a break, tubers taken in.

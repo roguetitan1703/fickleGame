@@ -44,7 +44,7 @@ struct SeedRes {
     rain_cover: [[u64; 2]; 2],
     /// k: hives broken bare, with something held, while themselves held; comb energy taken in; damage from hives
     hives: [u32; 3],
-    /// guard hits while the thing was above the act's reach, and within it
+    /// guard hits on things with nothing inside (pieces), and on things holding contents
     guard_hits: [u32; 2],
     comb_kj: f64,
     hive_dmg: f64,
@@ -519,7 +519,7 @@ pub fn season_report(a: &crate::Args) {
         let (mut kb, mut kc, mut kd, mut kg) = ([0u32; 3], 0.0f64, 0.0f64, [0u32; 2]);
         for r in res.iter() {
             out.push_str(&format!(
-                "  seed {}: bare {}, holding something {}, itself held {}; comb taken in {:.0} kJ; damage from hives {:.3} (hits {} with the hive above the act's reach, {} within it)\n",
+                "  seed {}: bare {}, holding something {}, itself held {}; comb taken in {:.0} kJ; damage from hives {:.3} (hits {} on empty pieces, {} on hives with comb)\n",
                 r.seed, r.hives[0], r.hives[1], r.hives[2], r.comb_kj, r.hive_dmg, r.guard_hits[0], r.guard_hits[1]
             ));
             for k in 0..3 {
@@ -532,7 +532,7 @@ pub fn season_report(a: &crate::Args) {
         }
         let seeds_held = res.iter().filter(|r| r.hives[1] > r.hives[0]).count();
         out.push_str(&format!(
-            "  total: bare {}, holding something {}, itself held {}; comb taken in {:.0} kJ; damage from hives {:.3} (hits {} above reach, {} within); seeds with more broken holding something than bare: {} of {}\n",
+            "  total: bare {}, holding something {}, itself held {}; comb taken in {:.0} kJ; damage from hives {:.3} (hits {} on empty pieces, {} on hives with comb); seeds with more broken holding something than bare: {} of {}\n",
             kb[0], kb[1], kb[2], kc, kd, kg[0], kg[1], seeds_held, res.len()
         ));
         // l

@@ -64,6 +64,8 @@ pub fn break_thing(w: &mut World, id: u32, at: (i32, i32)) -> bool {
         let mut h = t.clone();
         h.weight = t.weight / 2.0;
         h.cover = t.cover / 2.0;
+        // Lead, third pass: the pieces of a broken guarded thing guard nothing
+        h.guard = 0.0;
         h.by_creature = false;
         h.len = t.len / 2.0;
         h.payload = 0.0;
@@ -111,17 +113,18 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
     // A2: a guarded thing hurts a creature that strikes, pushes, grips or takes it in with a reach (its part
     // plus what the part holds) shorter than the thing's guard reach. The act still happens.
     // Lead, second pass: only when the act reaches it; an act that fails as "above reach" does no harm.
+    // Lead, third pass: and only while it still holds its contents (payload above 0 at the moment of the act).
     let mut guard: Option<(f64, &'static str, bool)> = None;
     if let Target::Thing(id) = o.target {
         let t = &w.things[id as usize];
-        if t.guard > 0.0 && matches!(o.act, act::STRIKE | act::PUSH | act::GRIP | act::TAKEIN) {
+        if t.guard > 0.0 && t.payload > 0.0 && matches!(o.act, act::STRIKE | act::PUSH | act::GRIP | act::TAKEIN) {
             // a mouth lets go of what it holds to take something in, so its reach is then the bare part's
             let hl = if o.act == act::TAKEIN { 0.0 } else { held_len(w, ci, pi) };
             let reach = w.creatures[ci].parts[pi].reach(hl);
             // the reach the act itself checks (a strike counts what is held; push, grip and take in do not)
             let act_reach = w.creatures[ci].parts[pi].reach(if o.act == act::STRIKE { hl } else { 0.0 });
             if reach < t.guard_reach && t.height <= act_reach {
-                guard = Some((t.guard, w.tables.mats[t.mat].name, false));
+                guard = Some((t.guard, w.tables.mats[t.mat].name, t.payload <= 0.0));
             }
         }
     }
@@ -162,8 +165,8 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
         act::RELEASE => release(w, ci, pi, o.target, &mut out),
         _ => {}
     }
-    if let Some((g, src, above)) = guard {
-        w.guard_hits[if above { 0 } else { 1 }] += 1;
+    if let Some((g, src, empty)) = guard {
+        w.guard_hits[if empty { 0 } else { 1 }] += 1;
         w.hurt(ci, g, src);
         if g >= out.harm {
             out.harm_src = src;
