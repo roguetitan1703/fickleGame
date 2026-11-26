@@ -1,0 +1,183 @@
+# Brain: a proposal (27 Nov 2026, not yet accepted)
+
+Status: the lead's proposal after Om's direction of 26 and 27 Nov. Nothing here is built. Where it
+disagrees with KERNEL.md section 3 ("the picture"), this note is the newer thinking and KERNEL.md
+is changed only once Om accepts it.
+
+## The problem
+
+- The pen's mind is one lookup table. It senses in classes (5 sizes, 3 hardnesses), matches
+  exactly, stores one average per act, and blames whatever act was under way. Five passes of hand
+  corrections in one week were all this one fault.
+- Ten brain parts each with its own rules would never be finished.
+- One memory searched by likeness is only the memory part of a brain, and its cost grows with
+  what the animal has learned.
+
+## What is asked for
+
+1. Made in the image of a real animal brain, part by part.
+2. One substance, so parts are regions of it and more can be added later.
+3. A small, fixed cost per animal per minute, whatever it has learned. Thousands of animals.
+4. Genes lay it out; breeding mixes it; a brain can be saved to a file.
+5. Repeatable: whole numbers, seeded draws, no sin or exp.
+6. Not over-reaching. A good simple animal first. Chains such as "carry a stone to a nut" later.
+
+## What real animal brains do (from fish to mammal, the shared plan)
+
+These are the findings the design copies. They are from the lead's knowledge, not fresh reading;
+each is to be checked when its part is written in full.
+
+1. **The body sets the drives.** The lowest part of the brain reads the body (energy, water,
+   heat, damage) and sends a few slow signals over the whole brain. A salt-starved rat wants salt
+   at once, with no new learning: what a thing gives is learned once, how much it is wanted is
+   set by the body at that moment.
+2. **Movements are ready-made.** Walking, biting, swallowing are finished programmes low in the
+   brain. The rest of the brain only picks one and aims it.
+3. **A newborn already responds.** Simple detectors (small and moving, looming, sweet, bitter,
+   pain) are wired straight to approach, flee, take in, spit out. This is inherited.
+4. **Situations are held as a sparse pattern.** In the insect learning centre, in the cerebellum
+   and elsewhere, a few inputs are spread over very many cells, each watching a small mix of
+   inputs, and only a few per cent fire at once. Like situations share cells, unlike ones do not.
+   That is how one bad meal generalises to similar food without spoiling everything else.
+5. **Learning sits in one layer of links, changed by one signal.** The links from those cells
+   onward change only when a body-wide signal says "better than expected" or "worse than
+   expected". Harm teaches in one go, even hours later (taste aversion); mild good teaches slowly.
+6. **Choosing is a contest.** Every ready-made movement is held back all the time. The urges
+   compete, one is let go, and it holds the floor for a while so the animal does not dither.
+7. **Place has its own cells** of the same sparse kind, and sleep replays the day into them.
+8. **A bigger brain is more of the same cells**, which buys finer distinctions and, with cells
+   that fade slowly, holding a goal and looking a step ahead.
+
+## The design
+
+One substance: **cells and links**. Three kinds of thing are done with it, and no more.
+
+### A. Fixed links (inherited, never change in life)
+
+- From body readings to the **drive signals**: hunger, thirst, hurt, tired, alone, cold, full
+  (as now), plus alarm and, later, season and mating.
+- From simple sense detectors to act urges: the **inborn responses**. Sweet smell: approach and
+  take in. Pain on contact: let go and withdraw. Something large moving fast toward me: retreat.
+  Today's four "born knowing" entries become these.
+- These come from the genes and are the animal on its first day.
+
+### B. Banded cells (the sparse layer)
+
+- Senses arrive as **amounts**, not classes: size against own trunk, hardness felt, height
+  against own reach, distance, moving or still, and smell and colour as a few amounts each.
+  Inner senses arrive the same way: each drive, gut fill, wet, light, holding or not.
+- A **cell** watches two or three of these amounts and fires for one band of each. The cells are
+  arranged in sets; in each set the bands are shifted a little, so every situation fires exactly
+  one cell per set. Close situations share most of their cells; distant ones share none.
+  (This is the cerebellum model of the 1970s, which became the standard cheap way to learn over
+  amounts. It needs a handful of whole-number steps per set.)
+- Which amounts each set watches, how wide its bands are, and how many sets there are, are in
+  the genes. More sets is more nerve and costs food.
+
+### C. Learned links, changed by one teaching signal
+
+From the cells that fire, two bundles of links run on:
+
+- **What it gives** (the fear-and-liking part): for the thing attended to, the expected change in
+  each need from having it. Wanting is this times the drives of the moment, so a thing known to
+  hold water is wanted the instant the animal is thirsty.
+- **What to do** (the habit part): a strength for each act urge in this situation.
+
+After each act the brain forms **one number: did discomfort change by more or less than this
+situation led it to expect?** That number changes only the links of the cells that fired lately
+(each keeps a mark that fades over a few acts, so the step before a reward gets some credit
+too). Worse-than-expected from pain or sickness uses a high rate; better-than-expected a low one.
+
+Because the signal is measured against what the situation alone predicted, an act is no longer
+blamed for rain that would have fallen anyway.
+
+### Choosing
+
+1. Each thing in view gets a pull: inborn response plus what it is expected to give, times the
+   drives. The strongest pull takes attention. Novelty adds to the pull when the drives are quiet.
+2. For the attended thing, the act urges compete: inborn links plus habit strengths.
+3. The winner is let go and keeps a bonus while it runs. Alarm sharpens the contest; calm
+   loosens it, which is where trying new things comes from.
+
+### Regions, and what is added later
+
+| Region | Real counterpart | Made of | When |
+|---|---|---|---|
+| Drives and body signals | lowest brain, body chemistry | fixed links | first |
+| Inborn responses | brainstem and midbrain detectors | fixed links | first |
+| Sparse layer | insect learning centre, cerebellum, cortex | banded cells | first |
+| What it gives | fear-and-liking centre | learned links | first |
+| What to do, and the contest | selection centre | learned links | first |
+| Teaching signal | the "better or worse than expected" signal | one number | first |
+| Place cells | map centre | banded cells over position | second |
+| Sleep | replay | decay and replay of marks | second |
+| Holding a goal | slow-fading cells | banded cells that fade slowly | later |
+| Looking a step ahead | prediction | links from cells to next cells | later |
+| Others and signals | social parts | banded cells over individuals and calls | later |
+
+Every later row is more cells and links of the same kind. Nothing is rebuilt to add one.
+
+### Genes
+
+- Body growth numbers (as LIFE.md).
+- The fixed links: drive comfort levels and inborn responses.
+- For the sparse layer: number of sets, what each watches, band widths.
+- Rates: teaching rate for good and for harm, how fast marks fade, how strong the winner's bonus.
+- Not inherited: every learned link. It dies with the animal and passes only by watching.
+
+### What each of this week's faults becomes
+
+| Fault found by tracing | Why it cannot arise in this form |
+|---|---|
+| "Eating fills me", learned full, expected when empty | gut fill is an input; full and empty fire different cells |
+| Rest blamed for rain | credit is the difference from what the situation predicted |
+| A drink untaught by drinking when sated | thirst is an input; sated drinking teaches only the sated cells |
+| A new colour is a wholly new thing | nearby bands share cells |
+| Either tried or not: 0 or 1 | strengths move by degrees, shared across like things |
+
+## Cost, by hand (estimate, to be measured)
+
+- Now: 0.48 s per pen day for 50 animals, which is about 7 millionths of a second per animal
+  per minute for everything.
+- Proposed, per decision: up to 9 things in view, 16 sets each, a few steps per set: about 500
+  steps to find the firing cells; 16 links times 7 needs for each thing: about 1,000; 16 links
+  times about 25 act urges for the attended thing: 400; the update afterwards about 500.
+  Under 3,000 simple steps, a few millionths of a second.
+- So a brain costs about as much as the present table mind, and stays the same after years of
+  learning. A thousand animals for a 60-day year: roughly ten minutes. Unmeasured.
+- Memory: 1,024 cells times (7 needs + 25 urges) small numbers is about 64 KB an animal;
+  10,000 animals about 640 MB. Storing only cells ever fired would cut this several times.
+
+## Expectations to write before any build (the jobs, as behaviour to see)
+
+In the small pen, the new brain beside the old table mind, same seeds:
+
+1. Day one: a newborn approaches and eats sweet-smelling food with no learning.
+2. Poison: after one pale cap, at most one more in 30 days (the table mind took six or seven).
+3. Likeness: a fruit of a shifted colour is eaten on first meeting; a cap of a shifted colour
+   is still avoided.
+4. Body sets wanting: an animal made thirsty walks to water it found while not thirsty.
+5. No dithering: fewer than a set number of changes of mind per hour beside food.
+6. Fullness: no drinking or eating when full, without the hand-made refusal rule.
+7. Speed: at most the present cost per animal, and no slower on day 60 than on day 1.
+8. All the small pen's present checks still pass.
+
+## Risks
+
+- This kind of learner needs many tries. Strong inborn responses and the high rate for harm are
+  the real brain's answer; whether they are enough here is the first thing to measure.
+- Chains of several acts come only through the fading marks until "looking a step ahead" is
+  added. Cracking a nut with a stone may be lost for a while. Accepted for now.
+- Harder to read than a table. Every cell is tied to named amounts, and a trace must print, for
+  a thing, what the brain expects it to give and its three strongest urges.
+- The band layout has to be chosen well. It is in the genes so it can be tuned by breeding
+  later, but the first layout is the lead's to work out by hand.
+
+## Order of work
+
+1. Om accepts or changes this note.
+2. Lead writes the exact rules for the "first" rows (inputs, band layout, rates, the contest)
+   and the fixed boundary: senses in, act out, change in needs back.
+3. A builder puts the boundary in and the new brain behind it; the table mind stays as it is.
+4. Small pen, both brains, the eight expectations above.
+5. Only then the bigger pen, the winter sums with body organs, and breeding.
