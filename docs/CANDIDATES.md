@@ -614,6 +614,24 @@ rests and over moves in which nothing was taken in, `r += 0.05 × (sample − r)
 
 Cost: about 64 × 3 + 6 × 7 × 4 + 60 bytes more an animal; measured.
 
+*Rules the first build (e4b4a62) found unwritten, now ruled:*
+- The block stood in at the first decision counts as entered. Entering is judged at
+  decisions. "Entered longest ago" goes by each block's latest entry. A block chosen but
+  not held is taken in with c = 1.
+- **Aiming.** Choosing the same block as at the previous decision is not a new choice and
+  adds nothing. While the animal keeps aiming at a block and each decision finds it nearer
+  the block's centre than the last, that block is valued at the newness it had when first
+  chosen. The hold ends when it enters the block, chooses anything else, or is no nearer
+  than at the previous decision (so ground that cannot be reached is given up). Without
+  this a block's worth would fall the moment it was chosen and the walk be dropped.
+- Nearest is by the larger of the two offsets to the block's centre; ties by y, then x.
+- A place made by eating opens a visit that counts the helping that made it; until that
+  visit ends its yield is the sum so far. A place noticed again keeps the larger of its
+  old and new noticed yield. A move ending in the same cell gives no pace sample. Moves are
+  approach, retreat, move on and go-to.
+- The kit's upkeep of these is charged to the minds that use them (C3b, C7), not to C3,
+  whose cost stays as measured (about 625 operations, 540 bytes).
+
 ### 17.3 C7: reckon each option by how much better off it leaves the body
 
 **Discomfort.** `D(h) = Σ h[n]² over all needs but damage + W_D × h[2]`, W_D = 2 [tune].
