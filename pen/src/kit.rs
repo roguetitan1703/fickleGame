@@ -529,7 +529,8 @@ impl Kit {
     }
 
     /// The mind has chosen block b as a place to go and look (call it once a decision, after `begin`). Choosing the
-    /// same block as at the previous decision is not a new choice and adds nothing (17.2, aiming). A new choice: +1 (a
+    /// same block as at the previous decision is not a new choice and adds nothing (17.2, aiming), unless the hold
+    /// ended at this decision by being no nearer (that ends the aim, so this is a new choice). A new choice: +1 (a
     /// block not held is taken into memory with c = 1 and counts as entered now for "entered longest ago"; a held block
     /// keeps its place in that order), and the aiming hold begins at the newness the block had just before this
     /// choice.
@@ -567,7 +568,10 @@ impl Kit {
     }
 
     /// At each decision (from `begin`): the aim lapses if its block was not chosen at the previous decision; the hold
-    /// ends if the animal now stands in the block or is no nearer its centre than at the previous decision.
+    /// ends if the animal now stands in the block, or if it is no nearer its centre than at the previous decision, in
+    /// which case the block's count gets +1 and the aim ends, so choosing the block again is a new choice (17.2,
+    /// aiming, as ruled after e2aa6cd). A block no longer held is taken in with c = 1 (as for a block chosen but not
+    /// held; literal reading).
     fn judge_aim(&mut self, hx: f64, hy: f64, up: &mut Meter) {
         let a = match self.aim.as_mut() {
             Some(a) => a,
@@ -582,8 +586,17 @@ impl Kit {
         if a.holding {
             let (cx, cy) = block_centre(a.block);
             let d = cells_apart(cx, cy, hx, hy);
-            if block_at(hx, hy) == a.block || d >= a.dist {
+            if block_at(hx, hy) == a.block {
                 a.holding = false;
+            } else if d >= a.dist {
+                // no nearer: +1 to the block's count, and the aim ends
+                let b = a.block;
+                self.aim = None;
+                up.add(1);
+                match self.blocks.get_mut(&b) {
+                    Some(k) => k.c += 1,
+                    None => self.take_block(b, 1, up),
+                }
             } else {
                 a.dist = d;
             }
@@ -1410,9 +1423,9 @@ pub fn selfcheck() -> String {
         let c00b = k.block_count((0, 0));
         k.mark_look((2, 0));
         let c20 = k.block_count((2, 0));
-        // a decision without choosing it, then a new choice of it
-        step(&mut k, 4, (0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
-        step(&mut k, 5, (0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        // a decision nearer it (so the hold goes on) that does not choose it, then a new choice of it
+        step(&mut k, 4, (0.75, 0.5), &[], Some(&moved), act::REST, &mut m);
+        step(&mut k, 5, (0.75, 0.5), &[], Some(&moved), act::REST, &mut m);
         k.mark_look((2, 0));
         let (c20b, n20) = (k.block_count((2, 0)), k.block_newness((2, 0)));
         let pass = c10 == 1 && c00 == 1 && c10b == 1 && c00b == 2 && c20 == 1 && c20b == 2 && (n20 - 1.0 / 9.0).abs() < 1e-12;
@@ -1431,7 +1444,8 @@ pub fn selfcheck() -> String {
         let pass = full == 64 && k.blocks.len() == 64 && k.block_count((1, 0)) == 0 && k.block_count((0, 0)) == 2 && k.block_count((64, 0)) == 1 && k.block_count((2, 0)) == 1;
         line("ground: with 64 held (the birth block and 63 entered), a 65th drops the block entered longest ago (the birth block re-entered just before, so block 1 goes)", pass, format!("held {}; after the 65th {}; counts: birth block {}, block 1 {}, block 2 {}, block 64 {}", full, k.blocks.len(), k.block_count((0, 0)), k.block_count((1, 0)), k.block_count((2, 0)), k.block_count((64, 0))));
     }
-    // 6b. aiming: choosing the same block as at the previous decision adds nothing
+    // 6b. aiming: choosing the same block as at the previous decision adds nothing while it nears; a decision that finds
+    //     it no nearer adds 1 and ends the aim, so choosing it then is a new choice (+1)
     {
         let mut k = Kit::new();
         step(&mut k, 0, (0.5, 0.5), &[], None, act::REST, &mut m);
@@ -1443,7 +1457,7 @@ pub fn selfcheck() -> String {
         step(&mut k, 2, (0.75, 0.5), &[], Some(&moved), act::REST, &mut m);
         k.mark_look((2, 0));
         let c = k.block_count((2, 0));
-        line("aiming: choosing the same block as at the previous decision adds nothing (nearing it, or not)", a == 1 && b == 1 && c == 1, format!("count after the first choice {}; chosen again, nearer {}; chosen again, no nearer {}", a, b, c));
+        line("aiming: choosing the same block as at the previous decision adds nothing while nearing it; no nearer adds 1 and ends the aim, so choosing it again is new (+1): 1, 1, 3", a == 1 && b == 1 && c == 3, format!("count after the first choice {}; chosen again, nearer {}; no nearer, then chosen again {}", a, b, c));
     }
     // 6c. aiming: valued at the newness it had when first chosen while nearing it; the hold lapses on entering, on
     //     being no nearer, and on a decision that chooses anything else
@@ -1470,7 +1484,8 @@ pub fn selfcheck() -> String {
         k.mark_look((1, 0));
         step(&mut k, 1, (0.75, 0.5), &[], Some(&moved), act::REST, &mut m);
         let n1 = nl(&k, 1, (0.75, 0.5), &mut m);
-        line("aiming: a decision that finds the animal no nearer ends the hold (newness from the count, c 1: 0.25)", n1 == 0.25, format!("newness {:.4}", n1));
+        let ended = k.aim.is_none();
+        line("aiming: a decision that finds the animal no nearer ends the hold and the aim, adding 1 (newness from the count, c 2: 1/9)", (n1 - 1.0 / 9.0).abs() < 1e-12 && ended && k.block_count((1, 0)) == 2, format!("newness {:.4}; c {}; aim ended {}", n1, k.block_count((1, 0)), ended));
         // another option chosen
         let mut k = Kit::new();
         step(&mut k, 0, (0.75, 0.5), &[], None, act::REST, &mut m);
