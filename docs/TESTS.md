@@ -148,9 +148,9 @@ break in.
 
 `plan` alone remembers two places: where it last ate and where it last drank, each kept as
 its inner sense of its own place at that moment. In its "get X", between steps 2 and 3: if it
-remembers a place for X, it takes the offset from where it is now to that place, rounded to
-whole blocks; if the offset is not zero it chooses go-to-block with it; if the offset is zero
-and no X is sensed, it forgets that place and goes on to step 3. `forager` has no such memory and stays the crude null.
+remembers a place for X, it takes the offset from where it is now to that place, unrounded. If the
+place is more than 2 cells away it chooses the go-to option with that offset. If it is within
+2 cells and no X is sensed, it forgets that place and goes on to step 3. `forager` has no such memory and stays the crude null.
 
 Neither grips or strikes, so neither can crack a nut.
 
@@ -281,3 +281,11 @@ Changed after it, with reasons:
 
 These are the last changes to the situations before candidates are built. What the floor
 shows after them stands as the floor.
+
+## 14. After the third floor run (7ce4683): the go-to ruling was wrong a second time
+
+The ruling in section 13 still left the act doing nothing at the edges of the ground (97 stuck
+runs, all `plan`), and `plan` scored worse than before it had a memory. Two misses on one
+point, so the point was rethought, not patched: the block is gone from the interface and a
+mind asks to go to a place in the same fine measure in which it senses its own
+(`BOUNDARY.md`, "Settled", item 9). No situation is changed by this.

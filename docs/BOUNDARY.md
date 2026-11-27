@@ -170,3 +170,13 @@ rulings on what the two found:
    offset (dx, dy in blocks) is counted from the cell the animal stands in: the point 8 cells
    away for each block of offset, held inside the ground. The animal goes to the block holding
    that point. A mind's own sense of place and its go-to now use the same measure.
+9. **Go-to, corrected again 27 Nov; item 8 is withdrawn.** Item 8 still failed at the edges of
+   the ground: a point held inside the ground could fall in the block the animal already stood
+   in, and the act did nothing (97 stuck runs). The fault is the block itself: a mind senses
+   its own place as a fine amount, and was made to ask for a coarse one. The rule now: the
+   go-to option takes an offset (dx, dy) in the same measure as the mind's sense of its own
+   place (blocks of 8 cells, with fractions). The target is the cell at that offset from where
+   the animal stands, held inside the ground. The animal walks toward that cell for up to 10
+   minutes and the act ends when it is within 1 cell of it. An offset shorter than 1 cell ends
+   after one minute without moving. No grid of blocks is part of what crosses the boundary.
+   The table mind's own go-to is not touched.
