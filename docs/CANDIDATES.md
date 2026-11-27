@@ -930,3 +930,7 @@ confirmed only if they are the same.
    on a side replaces the old; bounds are never cleared. On ground with things in the way
    this will shut off land that can be reached another way. It is right for the pens of
    this rung and is written down as a limit to lift before open land.
+
+**Closed (20c0bd6).** No switch was set in the shell; with the switches and every read of
+the environment removed, T1, T3, T4 and T10 on seeds 1 to 10 are the same as pass 3 in
+every line and column. **C3b's six of eleven on the tuning seeds stands as measured.**
