@@ -169,6 +169,9 @@ pub struct MinuteOut {
     pub digested: f64,
     /// the cold need, 0 to 1
     pub cold_need: f64,
+    /// the cold need held to 0 from below but not to 1 from above (what a boundary Outcome's change is taken from,
+    /// docs/BOUNDARY.md item 10)
+    pub cold_unheld: f64,
     /// damage from heat it could not make
     pub cold_dmg: f64,
     /// litres of water lost to overheating
@@ -385,7 +388,8 @@ impl Body {
         let b = self.b;
         o.activity = a / DAY_MIN;
         o.spent = spend_day / DAY_MIN;
-        o.cold_need = ((h - a) / b).max(0.0).min(1.0);
+        o.cold_unheld = ((h - a) / b).max(0.0);
+        o.cold_need = o.cold_unheld.min(1.0);
         if h > COLD_CEILING * b {
             o.cold_dmg = COLD_DAMAGE * (h - COLD_CEILING * b) / b / DAY_MIN;
         }

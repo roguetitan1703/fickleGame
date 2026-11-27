@@ -283,16 +283,16 @@ pub fn relief(o: &Outcome) -> [f64; NN] {
     r
 }
 
-/// What an act is taught by (docs/CANDIDATES.md section 4, rule of section 11): only what the act itself caused,
-/// gain[n] = max(0, -need_change[n]), the fall in each need over the act; for damage, less the act's own harm
-/// (`Outcome.damage` is harm added straight to the damage need, so it is already in that need's units). A rise that
-/// time brings is charged to no act.
+/// What an act is taught by (docs/CANDIDATES.md section 4, rules of sections 11 and 13): only what the act itself
+/// caused, gain[n] = max(0, -need_change[n]), the fall in each need over the act; for damage only the act's own harm,
+/// gain[2] = -Outcome.damage (healing is time's doing and is credited to no act). A rise that time brings is charged
+/// to no act.
 pub fn gain(o: &Outcome) -> [f64; NN] {
     let mut g = [0.0; NN];
     for n in 0..NN.min(o.need_change.len()) {
         g[n] = (-o.need_change[n]).max(0.0);
     }
-    g[DAMAGE] -= o.damage;
+    g[DAMAGE] = -o.damage;
     g
 }
 
@@ -417,11 +417,17 @@ impl Kit {
             }
             if l.act == act::TAKEIN {
                 if let Some(sg) = l.sign {
-                    // the cue table: P += 0.2 (relief - P)
+                    // the cue table: the first take-in of a sign sets P to the relief felt; later ones
+                    // P += 0.2 (relief - P) (section 13, change 2). Link 1 above only writes to signs already taken
+                    // in, so it never comes before a sign's first take-in.
                     let untried = self.untried(sg);
                     let c = self.cues.entry(sg).or_default();
                     for n in 0..NN {
-                        c.p[n] += CUE_RATE * (r[n] - c.p[n]);
+                        if c.n == 0 {
+                            c.p[n] = r[n];
+                        } else {
+                            c.p[n] += CUE_RATE * (r[n] - c.p[n]);
+                        }
                     }
                     c.n += 1;
                     meter.add(1 + NN as u64);
@@ -707,13 +713,41 @@ pub fn selfcheck() -> String {
     let mut out = String::from("kit checks (docs/CANDIDATES.md section 3)\n");
     let mut m = Meter::default();
     let mut line = |name: &str, pass: bool, got: String| out.push_str(&format!("{}: {}; {}\n", if pass { "pass" } else { "FAIL" }, name, got));
-    // 0. gain: a fall of 0.2 gives 0.2, a rise of 0.2 gives 0; for damage the act's own harm is subtracted
+    // 0. gain: a fall of 0.2 gives 0.2, a rise of 0.2 gives 0; for damage only the act's own harm (no credit for a fall)
     {
         let g = gain(&outcome(10, [-0.2, 0.2, 0.01, 0.0, 0.0, 0.0, 0.0], 0.0, 0.01));
         let g2 = gain(&outcome(10, [0.0, 0.0, -0.05, 0.0, 0.0, 0.0, 0.0], 0.0, 0.0));
         let g3 = gain(&outcome(10, [0.0, 0.0, -0.05, 0.0, 0.0, 0.0, 0.0], 0.0, 0.02));
-        let pass = g[ENERGY] == 0.2 && g[WATER] == 0.0 && (g[DAMAGE] + 0.01).abs() < 1e-12 && (g2[DAMAGE] - 0.05).abs() < 1e-12 && (g3[DAMAGE] - 0.03).abs() < 1e-12;
-        line("gain: a fall of 0.2 gives 0.2, a rise of 0.2 gives 0, the act's own harm is subtracted for damage", pass, format!("energy fell 0.2: {:.4}; water rose 0.2: {:.4}; damage rose 0.01, all of it the act's own harm 0.01: {:.4}; damage fell 0.05, no harm: {:.4}; damage fell 0.05, harm 0.02: {:.4}", g[ENERGY], g[WATER], g[DAMAGE], g2[DAMAGE], g3[DAMAGE]));
+        let pass = g[ENERGY] == 0.2 && g[WATER] == 0.0 && (g[DAMAGE] + 0.01).abs() < 1e-12 && g2[DAMAGE] == 0.0 && (g3[DAMAGE] + 0.02).abs() < 1e-12;
+        line("gain: a fall of 0.2 gives 0.2, a rise of 0.2 gives 0, damage gives minus the act's own harm only", pass, format!("energy fell 0.2: {:.4}; water rose 0.2: {:.4}; damage rose 0.01, all of it the act's own harm 0.01: {:.4}; damage fell 0.05, no harm: {:.4}; damage fell 0.05, harm 0.02: {:.4}", g[ENERGY], g[WATER], g[DAMAGE], g2[DAMAGE], g3[DAMAGE]));
+    }
+    // 0b. the cue table: the first take-in of a sign sets P to the relief felt, later ones average at rate 0.2
+    {
+        let sg = (7, 7);
+        let things = [(30u64, sg, 1.0, 0.0, false)];
+        let take = |k: &mut Kit, t: i64, last: Option<&Outcome>, m: &mut Meter| {
+            let s = senses_for(t, (0.0, 0.0), &things);
+            let opts = k.begin(&s, last, m);
+            let o = opts.iter().find(|o| o.token == Some(30) && o.act == act::TAKEIN).unwrap().clone();
+            k.chose(&s, &o);
+        };
+        let ate = |r: f64| outcome(1, [-r, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 50.0, 0.0);
+        // take-ins with these reliefs in turn; P for energy after each is learned
+        let p_after = |reliefs: &[f64], m: &mut Meter| -> Vec<f64> {
+            let mut k = Kit::new();
+            let mut got = vec![];
+            take(&mut k, 0, None, m);
+            for (i, &r) in reliefs.iter().enumerate() {
+                take(&mut k, 1 + i as i64, Some(&ate(r)), m);
+                got.push(k.cues.get(&sg).map_or(0.0, |c| c.p[ENERGY]));
+            }
+            got
+        };
+        let a = p_after(&[0.036], &mut m);
+        let b = p_after(&[0.036, 0.036], &mut m);
+        let c = p_after(&[0.036, 0.0], &mut m);
+        let pass = (a[0] - 0.036).abs() < 1e-12 && (b[1] - 0.036).abs() < 1e-12 && (c[1] - 0.0288).abs() < 1e-12;
+        line("cue table: a first take-in with relief 0.036 sets P to 0.036; a second with 0.036 leaves 0.036; a second with 0 leaves 0.0288", pass, format!("after the first {:.6}; after a second with 0.036 {:.6}; after a second with 0 {:.6}", a[0], b[1], c[1]));
     }
     // 1. a wet untried thing offers 0.2 for water
     {

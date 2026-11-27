@@ -358,6 +358,8 @@ pub struct OpenAct {
     pub mark: u8,
     pub target: Option<Props>,
     pub needs0: [f64; NN],
+    /// the needs at the start held to 0 from below but not to 1 from above (docs/BOUNDARY.md item 10)
+    pub unheld0: [f64; NN],
     pub held0: Vec<Option<u32>>,
     pub energy_in: f64,
     pub water_in: f64,
@@ -536,15 +538,27 @@ fn senses(w: &World, ci: usize, born: (i32, i32)) -> (Senses, Vec<Opt>) {
     (Senses { tick: w.tick, needs: g.to_vec(), inner: inner(w, ci, born), things, options }, world_opts)
 }
 
+/// The seven needs held to 0 from below but not to 1 from above (docs/BOUNDARY.md item 10), in the order and from
+/// the same sources as `mind::gaps`: energy and water from the body before its ceiling, damage as the world keeps it,
+/// cold from the last minute before its ceiling. Tired and alone are kept by the world at most 1, and full cannot pass
+/// 1 (the gut refuses what does not fit), so for those three this equals the sensed value.
+pub fn needs_unheld(w: &World, ci: usize) -> [f64; NN] {
+    let c = &w.creatures[ci];
+    let b = &c.body;
+    [b.energy_need_raw().max(0.0), b.water_need_raw().max(0.0), c.damage.max(0.0), c.tired.max(0.0), c.alone.max(0.0), c.cold_unheld, (b.g / b.room()).max(0.0)]
+}
+
 /// Start an act: what the world needs to measure it when it ends.
 fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64; NN], cause: Cause) {
     let held0 = w.creatures[ci].held.clone();
+    let unheld0 = needs_unheld(w, ci);
     w.creatures[ci].open = Some(Box::new(OpenAct {
         tick0: w.tick,
         act: opt.act,
         mark: if opt.part != 255 { opt.mark } else { 255 },
         target,
         needs0,
+        unheld0,
         held0,
         energy_in: 0.0,
         water_in: 0.0,
@@ -585,9 +599,11 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
             }
         }
     }
+    // docs/BOUNDARY.md item 10: the change is taken before the ceiling (held to 0 from below only)
+    let unheld1 = needs_unheld(w, ci);
     let mut change = vec![0.0; NN];
     for k in 0..NN {
-        change[k] = needs1[k] - op.needs0[k];
+        change[k] = unheld1[k] - op.unheld0[k];
     }
     let name = match w.creatures[ci].brain.as_ref() {
         Some(b) => b.mind.name(),

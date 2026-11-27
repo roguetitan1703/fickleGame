@@ -303,6 +303,9 @@ pub struct Creature {
     pub alone: f64,
     /// The sixth need: 0 (warm) to 1 (cold), as of the last minute (docs/BODY.md section 5).
     pub cold: f64,
+    /// The cold need not held to 1 from above, as of the last minute (read only for a boundary Outcome's change,
+    /// docs/BOUNDARY.md item 10).
+    pub cold_unheld: f64,
     /// Wet until this tick (it stood in water).
     pub wet_until: i64,
     /// 0 to 1 for each need: how often moving on has lately led to an answer to it. Scales the pull to search.
@@ -1215,6 +1218,7 @@ impl World {
             ease_hot: vec![],
             alone: 0.0,
             cold: 0.0,
+            cold_unheld: 0.0,
             wet_until: -1,
             hope: [[1.0; NN]; 2],
             rest_run: 0.0,
@@ -1826,6 +1830,7 @@ impl World {
         {
             let c = &mut self.creatures[ci];
             c.cold = out.cold_need;
+            c.cold_unheld = out.cold_unheld;
             if out.cold_dmg > 0.0 {
                 c.damage += out.cold_dmg;
                 *c.dmg_src.entry("cold").or_insert(0.0) += out.cold_dmg;

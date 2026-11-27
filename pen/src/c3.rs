@@ -145,10 +145,19 @@ impl Mind for C3 {
                 }
             }
         }
+        // for each need: does a go-to option the kit made answer it (10 x strength at least 0.05; section 13, change 5)
+        let mut remembered = [false; NN];
+        for o in opts.iter() {
+            if let Some(n) = o.goto_need {
+                meter.add(1);
+                if STIM * o.goto_strength >= ANSWERS {
+                    remembered[n] = true;
+                }
+            }
+        }
         let mut boxes: Vec<Inbox> = Vec::with_capacity(opts.len());
         for o in opts.iter() {
             let mut ib = Inbox::default();
-            let of = self.kit.offer_of(o, meter);
             let (st, untried) = match o.sign {
                 Some(sg) => stim_of(&self.kit, sg, o.wet, meter),
                 None => ([0.0; NN], false),
@@ -167,9 +176,11 @@ impl Mind for C3 {
                             ib.q.push(v);
                         }
                     }
-                    // holding back: fullness, for a take-in whose target offers energy
-                    if of[ENERGY] > 0.0 && h(FULL) > 0.0 {
-                        ib.q.push(-h(FULL));
+                    // holding back: fullness, the need squared, for a take-in whose target has a stimulus above 0 for
+                    // energy (an untried thing's born guess counts; section 13, change 4)
+                    if st[ENERGY] > 0.0 && h(FULL) > 0.0 {
+                        meter.add(1);
+                        ib.q.push(-(h(FULL) * h(FULL)));
                     }
                 }
                 x if x == act::APPROACH && !o.in_reach => {
@@ -188,10 +199,10 @@ impl Mind for C3 {
                     }
                 }
                 x if x == act::MOVEON => {
-                    // look about: only for a need nothing sensed answers
+                    // look about: only for a need nothing sensed answers and no remembered place answers
                     for &n in LOOK_NEEDS.iter() {
                         meter.add(1);
-                        if !answered[n] {
+                        if !answered[n] && !remembered[n] {
                             Self::node(&mut ib, n, a[n], false, PEN_LOOK);
                         }
                     }
