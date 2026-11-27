@@ -8,11 +8,11 @@ use crate::boundary::*;
 use crate::kit::*;
 use crate::mind::act;
 
-/// [tune] top-level gain per need (all 1).
-const GAIN: [f64; NN] = [1.0; NN];
-/// [tune] the factor that turns a relief of a tenth of a need into a full-strength stimulus (offers of things only;
-/// a place's strength is used as it is).
-const STIM: f64 = 10.0;
+/// [tune] top-level gain per need (as written all 1; energy tuned to 1.1, tuning pass 9).
+const GAIN: [f64; NN] = [1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
+/// [tune] the factor on a thing's offer for its stimulus (offers of things only; a place's strength is used as it
+/// is). As written 10; tuned to 12 (tuning pass 8).
+const STIM: f64 = 12.0;
 /// [tune] if no option's activity is above this, it rests.
 const REST_FLOOR: f64 = 0.02;
 /// [tune] the born guess of the stimulus of a never-tried thing, for energy and for water (inborn link 4).
