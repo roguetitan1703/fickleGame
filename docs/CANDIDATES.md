@@ -196,17 +196,24 @@ chosen above the level of the acts.
 **[tune: gain per need]**. The full need has no system of its own; it only holds back
 (below).
 
-**Middle level.** Under the system for need `n`:
-- **Consume:** for each take-in option on a thing in reach: `A[n] × (10 × offer[n])`, the
-  bracket held to between −1 and 1. For the tired need: the rest option, `A[3] × 1`.
+**Middle level.** Which systems have which nodes: energy and water have all four below;
+cold and alone have consume, approach and go-to but do not look about; tired and damage
+drive only the rest option (`A[3] × 1`, `A[2] × 1`).
+
+**The stimulus of a thing for need `n`** is `10 × offer[n]`, held to between −1 and 1; but
+for a thing whose sign has never been taken in, it is a born guess of `0.6` for energy and
+for water **[tune: 0.6]** (inborn link 4), and 0 for the other needs.
+
+Under the system for need `n`:
+- **Consume:** for each take-in option on a thing in reach: `A[n] ×` its stimulus.
 - **Approach what is sensed:** for each approach option on a thing out of reach:
-  `A[n] × (10 × offer[n])`, held likewise, with penalties `−0.08` (time) and `−0.02` (doubt)
-  fed in as two holdings-back.
+  `A[n] ×` its stimulus, with penalties `−0.08` (time) and `−0.02` (doubt) fed in as two
+  holdings-back.
 - **Go where it is remembered:** for each go-to option the kit made for need `n`:
   `A[n] × (10 × strength)`, held likewise, with penalties `−0.20` and `−0.35`.
-- **Look about:** the move-on option: `A[n] × 1`, with penalties `−0.25` and `−0.35`.
-- **Try:** for each take-in option on an untried thing in reach: `A[0] × 0.3`
-  (inborn link 4) **[tune: 0.3]**.
+- **Look about** (energy and water only): the move-on option: `A[n] × 1`, with penalties
+  `−0.25` and `−0.35`, and only when no sensed thing has a stimulus of 0.05 or more for
+  need `n`. It looks elsewhere for a need only when nothing it can sense answers it.
 
 The penalties are Tyrrell's own final figures. The factor 10 turns a relief of a tenth of a
 need into a full-strength stimulus **[tune: 10]**. Penalties apply only when the node's
@@ -214,7 +221,8 @@ drive is above 0.
 
 **Holding back.** Any take-in whose target offers energy receives `−h[6]` (full). Any act on
 a thing whose sign has `P[2] < 0` (it has hurt) receives `A[2]`-independent holding back of
-`10 × P[2]`, held to between −1 and 0. The damage system itself drives only rest: `A[2] × 1`.
+`10 × P[2]`, held to between −1 and 0. A stimulus below 0 is sent as a holding-back, with
+no penalties, and a holding-back of 0 is not sent.
 
 **Bottom level.** Each option gathers everything sent to it, the drives `p` (above 0) and
 the holdings-back `q` (below 0), and Tyrrell's rule gives its activity:
@@ -348,3 +356,28 @@ I expected.
 This is the rethink the rule asks for after two misses. If `c1` meets fewer than five after
 it, C1 as a candidate is set down as failed on our animal and the round goes on with C3 and
 whatever C2 can be without it.
+
+## 12. After the first build of C3 (5346768): it met nothing, and why
+
+Tuning seeds, one run: no situation met; T10 9 of 30 pairs. In T1a seed 1 it moved on 1,038
+times, drank 21 times, never ate, and died about day 10. Cost: 152 operations a decision and
+250 bytes an animal (C1: 1,738 and 4,713). Reasons (T14): the copy chose otherwise in 70 to
+100% of sampled decisions.
+
+The faults were in the lead's rules for the tree, not in the build:
+
+1. **Looking about beat everything present.** Every system fed the move-on option at full
+   strength, and the combining rule adds them, so with hunger at 0.94 and thirst at 0.76
+   moving on scored about 0.68 against 0.28 for trying a food in reach. In Tyrrell's tree
+   looking for a thing is what is done when it is not perceived; I had left that out. Now a
+   need looks about only when nothing sensed answers it.
+2. **An untried food had one weak route** (a try at 0.3 of hunger, in reach only, never
+   approached). Now an untried thing carries a born guess, for energy and for water, at both
+   the consume and the approach node.
+3. **Which systems had which nodes was not written,** so tiredness and loneliness also pushed
+   it to move on. Now written.
+
+Not chosen: lowering the weight on looking about until it loses. That is tuning a number to
+hide a missing rule, and the right number would change with how many needs are pressing.
+
+This is the first miss for C3. The expectations in section 8 are not changed.
