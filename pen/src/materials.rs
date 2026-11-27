@@ -12,6 +12,10 @@ pub struct Material {
     pub harm: f64,
     pub smell: u8,
     pub colour: u8,
+    /// Harm that comes later (docs/TESTS.md section 4): damage per kg of dry matter eaten, arriving evenly over the
+    /// 60 minutes that begin `late_delay` minutes after eating. Zero for every food of the pen.
+    pub late_harm: f64,
+    pub late_delay: i64,
 }
 
 #[derive(Clone, Debug)]
@@ -61,12 +65,40 @@ impl Tables {
 }
 
 fn m(name: &'static str, hardness: f64, harm: f64, smell: u8, colour: u8) -> Material {
-    Material { name, hardness, kj_dry: 0.0, water: 0.0, hours: 0.0, harm, smell, colour }
+    Material { name, hardness, kj_dry: 0.0, water: 0.0, hours: 0.0, harm, smell, colour, late_harm: 0.0, late_delay: 0 }
 }
 
 /// A food row: the same, with its three food amounts.
 fn f(name: &'static str, hardness: f64, kj_dry: f64, water: f64, hours: f64, harm: f64, smell: u8, colour: u8) -> Material {
-    Material { name, hardness, kj_dry, water, hours, harm, smell, colour }
+    Material { name, hardness, kj_dry, water, hours, harm, smell, colour, late_harm: 0.0, late_delay: 0 }
+}
+
+/// Fresh weight of one seed, kg (docs/TESTS.md section 2: 11.8 g, so 180 kJ).
+pub const SEED_KG: f64 = 0.0118;
+/// Damage one bad seed does, later (docs/TESTS.md T4).
+pub const BAD_SEED_HARM: f64 = 0.10;
+
+/// The test situations only (docs/TESTS.md sections 2 and 4): rows appended after every other row, so no earlier
+/// row changes its number. Builder's choices where the file names no number: the colours and smells (each pair
+/// its own), the hardness of the seeds (a kernel's, 1.0) and of thorn (wood's, 4.0). The bad seed's delay is set by
+/// the situation.
+pub fn add_test_rows(t: &mut Tables) {
+    let mut bad = f("bad seed", 1.0, 16.9, 0.10, 8.0, 0.0, 21, 21);
+    // 0.10 for one item's dry matter
+    bad.late_harm = BAD_SEED_HARM / (SEED_KG * (1.0 - 0.10));
+    let rows = [
+        f("seed", 1.0, 16.9, 0.10, 8.0, 0.0, 20, 20),
+        bad,
+        // no energy and no harm: taken in, it passes out unchanged
+        m("empty seed", 1.0, 0.0, 22, 22),
+        m("thorn", 4.0, 0.0, 23, 23),
+        // a stone of its own colour (T6)
+        m("bright stone", 20.0, 0.0, 0, 24),
+    ];
+    for r in rows {
+        t.mats.push(r);
+    }
+    t.finish();
 }
 
 /// Table A, or table B (`b == true`): same rows with smells of the two pulps swapped, nut case hardness 2,

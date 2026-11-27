@@ -85,7 +85,7 @@ pub fn break_thing(w: &mut World, id: u32, at: (i32, i32)) -> bool {
     let kids: Vec<u32> = w.things.iter().filter(|x| x.place == Place::Inside(id) || x.place == Place::Under(id)).map(|x| x.id).collect();
     // for reports only (labels are report text): tufts broken whole or as empty pieces, tubers set free
     if w.big {
-        let s = season_of(w.tick);
+        let s = w.season(w.tick);
         if t.label == "tuft" {
             w.tuft_log[if t.payload > 0.0 { 1 } else { 2 }][s] += 1;
         }
@@ -513,6 +513,11 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
                 return;
             }
             w.hurt(ci, m.harm * grams, m.name);
+            // docs/TESTS.md section 4: harm that comes later is booked, not done now (it is not the act's damage)
+            if m.late_harm > 0.0 {
+                let tick = w.tick;
+                w.creatures[ci].late.push(Late { start: tick + m.late_delay, per_min: m.late_harm * dm / 60.0, left: 60 });
+            }
             out.harm = m.harm * grams;
             out.harm_src = m.name;
             out.energy_in = got;
@@ -523,7 +528,7 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             w.reindex(id);
             w.budget_mut(ci, day).ein[t.mat] += got;
             if w.big && t.label == "tuber" {
-                w.tuft_log[4][season_of(w.tick)] += 1;
+                w.tuft_log[4][w.season(w.tick)] += 1;
             }
             if t.wander > 0.0 {
                 while w.hop_caught.len() <= day {

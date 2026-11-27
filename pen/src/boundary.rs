@@ -256,6 +256,8 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
     match name {
         "still" => Some(Box::new(Still)),
         "random" => Some(Box::new(Random { count: 0 })),
+        "forager" => Some(Box::new(crate::hand::Forager::new())),
+        "plan" => Some(Box::new(crate::hand::Plan::new())),
         _ => None,
     }
 }
@@ -265,6 +267,8 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
     match name {
         "still" => Some(Box::new(Still::load(bytes))),
         "random" => Some(Box::new(Random::load(bytes))),
+        "forager" => Some(Box::new(crate::hand::Forager::load(bytes))),
+        "plan" => Some(Box::new(crate::hand::Plan::load(bytes))),
         _ => None,
     }
 }
@@ -314,7 +318,23 @@ pub struct Brain {
     pub meter: u64,
     /// nanoseconds spent in `decide`, for reports only
     pub ns: u128,
+    /// The reasons check (docs/TESTS.md T14), counted only when the world's `t14` is on: decisions sampled whose
+    /// cause named a need, of those the ones where the copy chose otherwise, and sampled decisions naming no need.
+    pub t14_n: u64,
+    pub t14_differ: u64,
+    pub t14_no_need: u64,
 }
+
+impl Brain {
+    pub fn new(mind: Box<dyn Mind>, born: (i32, i32)) -> Brain {
+        Brain { mind, born, decisions: 0, meter: 0, ns: 0, t14_n: 0, t14_differ: 0, t14_no_need: 0 }
+    }
+}
+
+/// One decision in this many is sampled for the reasons check (docs/TESTS.md T14).
+pub const T14_EVERY: u64 = 50;
+/// The purpose number of the sampling draw (a hash only; nothing in the world reads it).
+const T14_PURPOSE: u64 = (1 << 40) - 14;
 
 /// The act a creature is carrying out, as the world measures it (for the Outcome and the act log).
 pub struct OpenAct {
@@ -587,14 +607,37 @@ pub fn decide(w: &mut World, ci: usize) {
     let (s, opts) = senses(w, ci, born);
     let draws = Draws::new(w.seed, ci, w.tick);
     let mut meter = Meter::default();
+    // the reasons check: at one decision in 50, chosen by a seeded draw, the mind is saved before it decides
+    let sampled = w.t14 && h4(w.seed, ci as u64, w.tick as u64, T14_PURPOSE) % T14_EVERY == 0;
     let choice = {
         let b = w.creatures[ci].brain.as_mut().unwrap();
+        let saved = if sampled { Some(b.mind.save()) } else { None };
         let t0 = Instant::now();
         let ch = b.mind.decide(&s, last.as_ref(), &draws, &mut meter);
         // timed for reports only; never read by the world
         b.ns += t0.elapsed().as_nanos();
         b.meter += meter.n;
         b.decisions += 1;
+        if let Some(bytes) = saved {
+            match ch.cause.need {
+                None => b.t14_no_need += 1,
+                Some(k) => {
+                    // a copy, asked with the need named in the cause set to 0 in the senses, on a meter of its own;
+                    // it is thrown away and the real run is untouched
+                    let mut copy = load_named(b.mind.name(), &bytes).expect("a boundary mind loads what it saved");
+                    let mut s2 = s.clone();
+                    if (k as usize) < s2.needs.len() {
+                        s2.needs[k as usize] = 0.0;
+                    }
+                    let mut m2 = Meter::default();
+                    let ch2 = copy.decide(&s2, last.as_ref(), &draws, &mut m2);
+                    b.t14_n += 1;
+                    if ch2.which != ch.which {
+                        b.t14_differ += 1;
+                    }
+                }
+            }
+        }
         ch
     };
     let (opt, target) = match choice.which {

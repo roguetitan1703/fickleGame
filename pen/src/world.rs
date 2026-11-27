@@ -85,14 +85,23 @@ pub struct Site {
     pub timer: u32,
 }
 
-/// 0 spring, 1 summer, 2 autumn, 3 winter.
+/// 0 spring, 1 summer, 2 autumn, 3 winter (with the default start day; a world uses its own, `World::season`).
 pub fn season_of(tick: i64) -> usize {
-    (((tick / DAY + YEAR_START) % YEAR) / 15) as usize
+    season_at(tick, YEAR_START)
+}
+
+/// The season of a tick for a run whose first day is day `start` of the year (docs/TESTS.md T2: a setting).
+pub fn season_at(tick: i64, start: i64) -> usize {
+    (((tick / DAY + start) % YEAR) / 15) as usize
 }
 
 /// Mean air temperature of a day: each season's value belongs to its middle day (day 7 of 15), straight lines between.
 pub fn day_mean(day: i64) -> f64 {
-    let yd = (day + YEAR_START) % YEAR;
+    day_mean_at(day, YEAR_START)
+}
+
+pub fn day_mean_at(day: i64, start: i64) -> f64 {
+    let yd = (day + start) % YEAR;
     let u = (yd + 8) % YEAR; // days since winter's middle day
     let a = ((u / 15 + 3) % 4) as usize;
     let b = (a + 1) % 4;
@@ -102,17 +111,25 @@ pub fn day_mean(day: i64) -> f64 {
 
 /// Air temperature: coldest at 05:00 (mean - 6), warmest at 15:00 (mean + 6), straight lines between, wrapping midnight.
 pub fn air_at(tick: i64) -> f64 {
-    air_shape(day_mean(tick / DAY), DAY_SWING, (tick % DAY) as f64)
+    air_at_start(tick, YEAR_START)
+}
+
+pub fn air_at_start(tick: i64, start: i64) -> f64 {
+    air_shape(day_mean_at(tick / DAY, start), DAY_SWING, (tick % DAY) as f64)
 }
 
 /// The year's signal for a day of the run: day length D in minutes, and whether the days are getting shorter. D runs
 /// in straight lines from 960 on the middle day of summer to 480 on the middle day of winter (the middles `day_mean`
 /// uses); the small pen has no seasons and keeps 960 (docs/BODY.md section 8).
 pub fn day_length_of(big: bool, day: i64) -> (f64, bool) {
+    day_length_at(big, day, YEAR_START)
+}
+
+pub fn day_length_at(big: bool, day: i64, start: i64) -> (f64, bool) {
     if !big {
         return (960.0, false);
     }
-    let yd = (day + YEAR_START) % YEAR;
+    let yd = (day + start) % YEAR;
     let u = (yd + 8) % YEAR; // days since winter's middle day
     let tri = if u <= 30 { -1.0 + 2.0 * u as f64 / 30.0 } else { 1.0 - 2.0 * (u - 30) as f64 / 30.0 };
     (720.0 + 240.0 * tri, u > 30 || u == 0)
@@ -160,13 +177,15 @@ pub struct Settings {
     pub lazy_rest: bool,
     /// What moving on is worth per unit of discomfort that nothing here eases (tune).
     pub search: f64,
+    /// The day of the year (0 = the first day of spring) the run starts on; YEAR_START unless set (docs/TESTS.md T2).
+    pub year_start: i64,
 }
 impl Default for Settings {
     fn default() -> Self {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1 }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START }
     }
 }
 
@@ -188,6 +207,19 @@ pub struct Plant {
     pub seasons: u8,
     /// Big world: ticks between leaves it drops in autumn (0 = none).
     pub leaf_every: i64,
+    /// It drops nothing while this many whole things of what it drops lie on the ground (0 = no limit; docs/TESTS.md T34).
+    pub drop_cap: usize,
+}
+
+/// Harm that comes later, booked when a food that carries it is eaten (docs/TESTS.md section 4).
+#[derive(Clone, Debug)]
+pub struct Late {
+    /// first tick it arrives
+    pub start: i64,
+    /// damage a minute
+    pub per_min: f64,
+    /// minutes still to come
+    pub left: u32,
 }
 
 #[derive(Clone, Copy)]
@@ -293,6 +325,11 @@ pub struct Creature {
     pub open: Option<Box<crate::boundary::OpenAct>>,
     /// Water cells it has touched (kept only while `open` is in use; for the hardness it senses).
     pub touched_water: BTreeSet<(i32, i32)>,
+    /// Harm booked to come later (docs/TESTS.md section 4); empty in the pen today.
+    pub late: Vec<Late>,
+    /// For the test runner: cells with harm entered, and the harm they did.
+    pub cell_hits: u32,
+    pub cell_harm_sum: f64,
 }
 
 #[derive(Clone)]
@@ -378,6 +415,10 @@ pub struct World {
     pub tuft_log: [[u64; 4]; 5],
     /// The act log (docs/BOUNDARY.md): kept only when asked for.
     pub act_log: Option<Vec<crate::boundary::Row>>,
+    /// Harm done to an animal each time it enters a cell (docs/TESTS.md section 4); empty means none anywhere.
+    pub cell_harm: Vec<f64>,
+    /// The test runner's reasons check (docs/TESTS.md T14): off except in `bench`.
+    pub t14: bool,
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -404,10 +445,18 @@ pub const P_COMB: usize = 16;
 
 impl World {
     pub fn bare(tables: Tables, seed: u64, settings: Settings) -> World {
+        let (gw, gh) = if settings.big { (96, 96) } else { (48, 48) };
+        World::bare_sized(tables, seed, settings, gw, gh)
+    }
+
+    /// Bare ground of a given size, with nothing on it (docs/TESTS.md section 2). The grid of 8 m blocks is square,
+    /// as many blocks a side as cover the longer side; the height must not exceed the width.
+    pub fn bare_sized(tables: Tables, seed: u64, settings: Settings, gw: i32, gh: i32) -> World {
+        assert!(gh <= gw, "a pen may not be taller than it is wide");
         let water_mat = tables.id("water");
         let flesh_mat = tables.id("flesh");
-        let (gw, gh) = if settings.big { (96, 96) } else { (48, 48) };
-        let nb = gw / BLOCK;
+        // the same as gw / BLOCK for the pens of 48 and 96
+        let nb = (gw + BLOCK - 1) / BLOCK;
         let mut w = World {
             seed,
             tick: 0,
@@ -444,9 +493,62 @@ impl World {
             guard_hits: [0; 2],
             tuft_log: [[0; 4]; 5],
             act_log: None,
+            cell_harm: vec![],
+            t14: false,
         };
         w.build_protos();
         w
+    }
+
+    /// The season of a tick, from this run's start day.
+    pub fn season(&self, tick: i64) -> usize {
+        season_at(tick, self.settings.year_start)
+    }
+
+    /// A cell of shallow water (the test situations' ponds).
+    pub fn add_water(&mut self, x: i32, y: i32) {
+        let i = (y * self.gw + x) as usize;
+        if self.terrain[i] == 0 {
+            self.terrain[i] = 1;
+            let b = self.bidx(x, y);
+            self.water_blocks[b].push((x, y));
+            // keep the order a scan by rows gives
+            self.water_blocks[b].sort_by_key(|&(x, y)| (y, x));
+        }
+    }
+
+    /// The cell is dry ground again.
+    pub fn remove_water(&mut self, x: i32, y: i32) {
+        let i = (y * self.gw + x) as usize;
+        self.terrain[i] = 0;
+        let b = self.bidx(x, y);
+        self.water_blocks[b].retain(|&c| c != (x, y));
+    }
+
+    /// Harm done each time an animal enters a cell (docs/TESTS.md section 4).
+    pub fn set_cell_harm(&mut self, x: i32, y: i32, h: f64) {
+        if self.cell_harm.is_empty() {
+            self.cell_harm = vec![0.0; (self.gw * self.gh) as usize];
+        }
+        self.cell_harm[(y * self.gw + x) as usize] = h;
+    }
+
+    /// A creature has just stepped into the cell it stands on: harm from the cell, booked to the act that moved it.
+    fn entered(&mut self, ci: usize) {
+        if self.cell_harm.is_empty() {
+            return;
+        }
+        let (x, y) = (self.creatures[ci].x, self.creatures[ci].y);
+        let h = self.cell_harm[(y * self.gw + x) as usize];
+        if h > 0.0 {
+            self.hurt(ci, h, "entering a cell");
+            let c = &mut self.creatures[ci];
+            c.cell_hits += 1;
+            c.cell_harm_sum += h;
+            if let Some(op) = c.open.as_mut() {
+                op.damage += h;
+            }
+        }
     }
 
     fn build_protos(&mut self) {
@@ -654,7 +756,7 @@ impl World {
     /// (docs/BODY.md is silent on it; see the report).
     pub fn air_now(&self) -> f64 {
         if self.big {
-            air_at(self.tick)
+            air_at_start(self.tick, self.settings.year_start)
         } else {
             SMALL_PEN_AIR
         }
@@ -683,7 +785,7 @@ impl World {
 
     /// The day length in minutes and whether the days are getting shorter, for a day of the run.
     pub fn day_length(&self, day: i64) -> (f64, bool) {
-        day_length_of(self.big, day)
+        day_length_at(self.big, day, self.settings.year_start)
     }
 
     /// Damage to a creature, with its source for the reports.
@@ -717,7 +819,7 @@ impl World {
         c.place = if inside { Place::Inside(parent) } else { Place::Under(parent) };
         let wgt = c.weight;
         if self.big && proto == P_TUBER {
-            self.tuft_log[0][season_of(self.tick)] += 1;
+            self.tuft_log[0][self.season(self.tick)] += 1;
         }
         let id = self.add_thing(c);
         if inside {
@@ -764,7 +866,7 @@ impl World {
         self.add_thing(stem);
         // A2: trees and nut trees drop leaves in autumn (big world only; set-up may read names)
         let leaf_every = if self.big && (label == "tree" || label == "nut tree") { LEAF_EVERY } else { 0 };
-        self.plants.push(Plant { label, x, y, proto, height, every, cap, fall_after, shake, drop_every, drop_radius: 3, offset, fruit: vec![], seasons, leaf_every });
+        self.plants.push(Plant { label, x, y, proto, height, every, cap, fall_after, shake, drop_every, drop_radius: 3, offset, fruit: vec![], seasons, leaf_every, drop_cap: 0 });
         idx
     }
 
@@ -782,7 +884,7 @@ impl World {
 
     /// A2: whether a day rains, and if so the minutes of the day it starts and stops (by the seed and the day).
     pub fn rain_of_day(&self, day: i64) -> Option<(i64, i64)> {
-        let s = season_of(day * DAY);
+        let s = self.season(day * DAY);
         let mut d = Draw::new(self.seed, day as u64, 0, p::RAIN);
         if d.f() < RAIN_CHANCE[s] {
             let start = d.below(19) as i64 * 60;
@@ -1074,7 +1176,7 @@ impl World {
             }
             let ci = w.add_creature(x, y);
             if let Some(m) = minds.get(ci).and_then(|n| crate::boundary::make(n)) {
-                w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain { mind: m, born: (x, y), decisions: 0, meter: 0, ns: 0 }));
+                w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain::new(m, (x, y))));
             }
         }
         w
@@ -1119,6 +1221,9 @@ impl World {
             brain: None,
             open: None,
             touched_water: BTreeSet::new(),
+            late: vec![],
+            cell_hits: 0,
+            cell_harm_sum: 0.0,
         });
         let ci = self.creatures.len() - 1;
         self.reindex_creature(ci);
@@ -1153,7 +1258,7 @@ impl World {
         let t = self.tick;
         for pi in 0..self.plants.len() {
             let (every, drop_every, offset) = (self.plants[pi].every, self.plants[pi].drop_every, self.plants[pi].offset);
-            let in_season = !self.big || self.plants[pi].seasons & (1u8 << season_of(t)) != 0;
+            let in_season = !self.big || self.plants[pi].seasons & (1u8 << self.season(t)) != 0;
             if every > 0 && (t + offset) % every == 0 && in_season {
                 let alive: Vec<u32> = self.plants[pi]
                     .fruit
@@ -1169,7 +1274,7 @@ impl World {
                     self.spawn_fruit(pi);
                 }
             }
-            if drop_every > 0 && (t + offset) % drop_every == 0 && in_season {
+            if drop_every > 0 && (t + offset) % drop_every == 0 && in_season && !self.drop_full(pi) {
                 let (px, py, r, proto) = (self.plants[pi].x, self.plants[pi].y, self.plants[pi].drop_radius, self.plants[pi].proto);
                 let mut cand = vec![];
                 for y in (py - r).max(0)..=(py + r).min(self.gh - 1) {
@@ -1185,7 +1290,7 @@ impl World {
             }
             // A2: a leaf in autumn, dropped as nuts are
             let leaf_every = self.plants[pi].leaf_every;
-            if leaf_every > 0 && (t + offset) % leaf_every == 0 && S_LEAF & (1u8 << season_of(t)) != 0 {
+            if leaf_every > 0 && (t + offset) % leaf_every == 0 && S_LEAF & (1u8 << self.season(t)) != 0 {
                 let (px, py, r) = (self.plants[pi].x, self.plants[pi].y, self.plants[pi].drop_radius);
                 let mut cand = vec![];
                 for y in (py - r).max(0)..=(py + r).min(self.gh - 1) {
@@ -1202,14 +1307,28 @@ impl World {
         }
     }
 
+    /// Whether a plant with a drop cap already has that many whole things of what it drops (its material, with
+    /// their contents still in them) lying on the ground. Never true without a cap.
+    fn drop_full(&self, pi: usize) -> bool {
+        let cap = self.plants[pi].drop_cap;
+        if cap == 0 {
+            return false;
+        }
+        let proto = &self.protos[self.plants[pi].proto];
+        // a thing made with something inside it is whole while it still holds it
+        let inside = proto.birth.map_or(false, |b| b.1);
+        let n = self.things.iter().filter(|t| t.place == Place::Ground && t.mat == proto.mat && !t.attached && (!inside || t.payload > 0.0)).count();
+        n >= cap
+    }
+
     /// A2, big world only: rain, hoppers (appearing, wandering, shying, gone in winter), tufts and hives
     /// growing back.
     fn a2_tick(&mut self) {
         let t = self.tick;
-        let s = season_of(t);
+        let s = self.season(t);
         self.rain_now = self.raining(t);
         // the first minute of winter: every thing that wanders is gone
-        if t > 0 && t % DAY == 0 && s == 3 && season_of(t - 1) != 3 {
+        if t > 0 && t % DAY == 0 && s == 3 && self.season(t - 1) != 3 {
             let ids = std::mem::take(&mut self.movers);
             for id in ids {
                 match self.things[id as usize].place {
@@ -1326,7 +1445,7 @@ impl World {
             if (t + off) % 1080 != 0 {
                 continue;
             }
-            if self.big && S_CAP & (1u8 << season_of(t)) == 0 {
+            if self.big && S_CAP & (1u8 << self.season(t)) == 0 {
                 continue;
             }
             let lid = self.logs[li];
@@ -1410,7 +1529,7 @@ impl World {
                     continue;
                 }
                 if let Some(r) = self.things[i].regen.clone() {
-                    if self.big && r.seasons & (1u8 << season_of(tick)) == 0 {
+                    if self.big && r.seasons & (1u8 << self.season(tick)) == 0 {
                         continue;
                     }
                     let mut r = r;
@@ -1475,6 +1594,7 @@ impl World {
             }
             self.creatures[ci].x = best.1;
             self.creatures[ci].y = best.2;
+            self.entered(ci);
             moved = true;
         }
         moved
@@ -1501,6 +1621,7 @@ impl World {
             }
             self.creatures[ci].x = best.1;
             self.creatures[ci].y = best.2;
+            self.entered(ci);
             moved = true;
         }
         moved
@@ -1518,6 +1639,7 @@ impl World {
                     self.creatures[ci].x = cx + dx;
                     self.creatures[ci].y = cy + dy;
                     self.creatures[ci].heading = k as u8;
+                    self.entered(ci);
                     done = true;
                     break;
                 }
@@ -1691,6 +1813,22 @@ impl World {
             if out.cold_dmg > 0.0 {
                 c.damage += out.cold_dmg;
                 *c.dmg_src.entry("cold").or_insert(0.0) += out.cold_dmg;
+            }
+            // harm booked to come later arrives (docs/TESTS.md section 4); nothing is booked in the pen today
+            if !c.late.is_empty() {
+                let tick = self.tick;
+                let mut got = 0.0;
+                for l in c.late.iter_mut() {
+                    if l.start <= tick && l.left > 0 {
+                        got += l.per_min;
+                        l.left -= 1;
+                    }
+                }
+                c.late.retain(|l| l.left > 0);
+                if got > 0.0 {
+                    c.damage += got;
+                    *c.dmg_src.entry("later harm").or_insert(0.0) += got;
+                }
             }
             c.damage = (c.damage - HEAL).max(0.0);
             // hope creeps back toward 1 over about five days

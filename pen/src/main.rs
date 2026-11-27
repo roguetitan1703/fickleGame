@@ -3,6 +3,7 @@
 mod body;
 mod boundary;
 mod diary;
+mod hand;
 mod materials;
 mod meet;
 mod mind;
@@ -69,6 +70,8 @@ fn parse(args: &[String]) -> Args {
             "--world" => a.settings.big = v == "big",
             "--lazy-rest" => a.settings.lazy_rest = v == "on" || v == "1" || v == "true",
             "--search" => a.settings.search = v.parse().unwrap(),
+            // the day of the year the run starts on: 0 the first day of spring, 15 of summer (the default), 22 midsummer
+            "--year-start" => a.settings.year_start = v.parse().unwrap(),
             "--years" => a.years = v.parse().unwrap(),
             "--at" => a.at = v.parse().unwrap(),
             "--kind" => a.kind = v,
