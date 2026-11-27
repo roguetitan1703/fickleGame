@@ -516,6 +516,8 @@ fn build(s: &Setup, seed: u64, mind: &str) -> Built {
     }
     w.act_log = Some(vec![]);
     w.t14 = true;
+    // one animal: the alone need is held at 0 for the whole run (docs/TESTS.md section 18)
+    w.alone_off = true;
     Built { w, things, protos }
 }
 

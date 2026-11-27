@@ -420,6 +420,9 @@ pub struct World {
     pub cell_harm: Vec<f64>,
     /// The test runner's reasons check (docs/TESTS.md T14): off except in `bench`.
     pub t14: bool,
+    /// The alone need held at 0 for every creature (docs/TESTS.md section 18: set by the one-animal test
+    /// situations; off in the pens).
+    pub alone_off: bool,
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -496,6 +499,7 @@ impl World {
             act_log: None,
             cell_harm: vec![],
             t14: false,
+            alone_off: false,
         };
         w.build_protos();
         w
@@ -1782,7 +1786,10 @@ impl World {
         }
         // the alone gap: rises 1 per 12 hours while no living creature is within sense range, falls 1 per hour
         // while one is within 6 m. SPEC GAP 6: within 6 m wins where both would apply (at night).
-        {
+        // Held at 0 where the world says so (the one-animal test situations, docs/TESTS.md section 18).
+        if self.alone_off {
+            self.creatures[ci].alone = 0.0;
+        } else {
             let r2 = if is_day(self.tick) { 144 } else { 9 };
             let (cx, cy) = (self.creatures[ci].x, self.creatures[ci].y);
             let (mut near, mut close) = (false, false);

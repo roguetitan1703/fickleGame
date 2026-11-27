@@ -13,7 +13,7 @@
 //!   `kit.offer(sign, wet, meter)` / `kit.offer_of(senses, opt, meter)`
 //!                                                 what a thing offers each need (P, with the wet rule for water)
 //!   `kit.untried(sign)`                           never taken in
-//!   `kit.newness(opt, meter)`                     0.05 / (1 + N)^2 of the option's key of form 2 (0 without one)
+//!   `kit.newness(opt, meter)`                     0.02 / (1 + N)^2 of the option's key of form 2 (0 without one)
 //!   `kit.times(key)`                              how often a key of form 2 (or a go-to key) has been chosen
 //!   `kit.same_as_last(opt)`                       the same act on the same target as the act last chosen
 //!   `kit.chose(senses, opt)`                      remember the choice (the kit keeps what was chosen last) and count
@@ -125,6 +125,8 @@ pub struct KOpt {
     /// for a go-to: the need its place serves and the place's strength
     pub goto_need: Option<usize>,
     pub goto_strength: f64,
+    /// for a go-to: where its place is stored, in the own measure (places never move, so this finds it again)
+    pub goto_at: (f64, f64),
 }
 
 impl KOpt {
@@ -166,6 +168,8 @@ impl KOpt {
         }
         put_opt_u32(v, self.goto_need.map(|n| n as u32));
         put_f64(v, self.goto_strength);
+        put_f64(v, self.goto_at.0);
+        put_f64(v, self.goto_at.1);
     }
     pub fn load_from(r: &mut Reader) -> KOpt {
         let which = if r.u8() == 0 { Which::Option(r.u32() as usize) } else { Which::GoTo(r.f64(), r.f64()) };
@@ -179,7 +183,8 @@ impl KOpt {
         let keys = (0..nk).map(|_| r.key()).collect();
         let goto_need = r.opt_u32().map(|n| n as usize);
         let goto_strength = r.f64();
-        KOpt { which, act, target, token, sign, wet, in_reach, keys, goto_need, goto_strength }
+        let goto_at = (r.f64(), r.f64());
+        KOpt { which, act, target, token, sign, wet, in_reach, keys, goto_need, goto_strength, goto_at }
     }
 }
 
@@ -241,7 +246,7 @@ pub const BLAME_MIN: f64 = 0.001;
 // ---------- newness (3.5) ----------
 
 /// [tune] newness = NEW / ((1 + N) (1 + N)).
-pub const NEW: f64 = 0.05;
+pub const NEW: f64 = 0.02;
 
 /// What was chosen last, kept by the kit.
 #[derive(Clone, Debug)]
@@ -323,7 +328,7 @@ impl Kit {
         self.counts.get(k).copied().unwrap_or(0)
     }
 
-    /// Newness of an option: that of its key of form 2, 0.05 / ((1 + N)(1 + N)); 0 without one.
+    /// Newness of an option: that of its key of form 2, 0.02 / ((1 + N)(1 + N)); 0 without one.
     pub fn newness(&self, o: &KOpt, meter: &mut Meter) -> f64 {
         match o.sign_key() {
             Some(k) => {
@@ -470,7 +475,7 @@ impl Kit {
                 }
                 keys.push(Key::Shape(o.act, t.props[P_HEIGHT] > 0.0, wet));
             }
-            out.push(KOpt { which: Which::Option(i), act: o.act, target: o.target, token, sign, wet, in_reach, keys, goto_need: None, goto_strength: 0.0 });
+            out.push(KOpt { which: Which::Option(i), act: o.act, target: o.target, token, sign, wet, in_reach, keys, goto_need: None, goto_strength: 0.0, goto_at: (0.0, 0.0) });
         }
         // go-to options: for each need, the strongest place more than 4 cells away (ties to the first stored)
         for n in 0..NN {
@@ -493,6 +498,7 @@ impl Kit {
                     keys: vec![Key::GoTo(n as u8)],
                     goto_need: Some(n),
                     goto_strength: p.s,
+                    goto_at: (p.x, p.y),
                 });
             }
         }

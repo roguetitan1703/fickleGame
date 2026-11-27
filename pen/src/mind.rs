@@ -824,6 +824,10 @@ pub fn raw_gaps(w: &World, ci: usize) -> [f64; 2] {
 
 /// What the alone gap would do each tick if the creature stayed where it is.
 pub fn alone_rate(w: &World, ci: usize) -> f64 {
+    // held at 0, it does nothing (docs/TESTS.md section 18)
+    if w.alone_off {
+        return 0.0;
+    }
     let r2 = if is_day(w.tick) { 144 } else { 9 };
     let c = &w.creatures[ci];
     let (mut near, mut close) = (false, false);
