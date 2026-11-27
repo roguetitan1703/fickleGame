@@ -69,16 +69,19 @@ throughout and is "untried".
 ### 3.3 Places
 
 For each need the kit remembers up to 6 places, each a point in the animal's own measure of
-place with a strength.
-- **By having:** after a take-in with relief `r > 0.01` of need `n`, the spot is stored for
-  `n` with strength `r`, or merged into a stored place within 3 cells (keeping the larger
-  strength).
+place with a strength between 0 and 1: how surely that need is answered there (not how much
+one helping eases it; section 15).
+- **By having:** after a take-in with relief above 0.005 of need `n`, the spot is stored for
+  `n`, or merged into a stored place within 3 cells, and its strength moves halfway to 1
+  (a new place starts at 0.5) **[tune: half]**.
 - **By noticing:** at each decision, every sensed thing out of reach whose offer for need `n`
-  is above 0.05 is stored for `n` at its own spot with that offer as strength, or merged. This
-  is how water seen when not thirsty is still known later.
-- **Forgetting:** when the animal is within 2 cells of a place and senses nothing whose offer
-  for that need is above 0.05, the place's strength is halved; under 0.01 it is dropped. When
-  a seventh place is wanted the weakest goes.
+  is above 0.005 is stored for `n` at its own spot with strength 0.3 **[tune: 0.3]**, or
+  merged keeping the larger. This is how water seen when not thirsty is still known later.
+- **Forgetting:** judged once, on arriving. At the first decision at which the animal is
+  within 2 cells of a place, having been farther at the decision before, if it senses
+  nothing whose offer for that need is above 0.005, the strength is halved; under 0.05 the
+  place is dropped. Standing at a place it has just eaten bare does not count against it.
+  When a seventh place is wanted the weakest goes.
 - **Options:** at each decision, for each need, the strongest place more than 4 cells away
   becomes a go-to option with its offset.
 
@@ -210,7 +213,7 @@ Under the system for need `n`:
   `A[n] ×` its stimulus, with penalties `−0.08` (time) and `−0.02` (doubt) fed in as two
   holdings-back.
 - **Go where it is remembered:** for each go-to option the kit made for need `n`:
-  `A[n] × (10 × strength)`, held likewise, with penalties `−0.20` and `−0.35`.
+  `A[n] × strength`, with penalties `−0.20` and `−0.35`.
 - **Look about** (energy and water only): the move-on option: `A[n] × 1`, with penalties
   `−0.25` and `−0.35`, and only when no other node under the system for need `n` ends above 0 (its drive plus its
   own penalties). Looking about is a system's fallback (section 14).
@@ -232,7 +235,7 @@ the holdings-back `q` (below 0), and Tyrrell's rule gives its activity:
 with `a = 1 / (count of p)²` and `b = 1 / (count of q)²`; a side with none counts 0.
 
 The option with the highest activity is chosen; equal activities by seeded draw. If none is
-above 0, it rests.
+above `0.02` **[tune: 0.02]**, it rests: a drive that small is not worth an act (section 15).
 
 **What it learns in life:** the cue table and the places, through the kit. The tree's own
 strengths stay as born. That is the candidate: instinct that is competent on the first day
@@ -473,3 +476,39 @@ its shape; I had been approximating it with gates.
 
 **Then tuning.** With the rules settled, a builder may tune C3's marked constants within the
 counted passes (4 used after the next run, 20 allowed), on tuning seeds only.
+
+## 15. After C3's fourth to sixth passes (8cde580): four situations met; places rewritten
+
+With looking about as a fallback and the constants as written, C3 meets four situations (T3,
+T5, T6, T11), as many as the old mind (T1, T5, T6, T10) and one more than the hand-written
+forager. Two tuning passes on the system gains and the factor on offers brought no gain and
+the builder stopped, as told, because what is missing is a rule. Six passes used of twenty.
+Cost about 500 operations a decision and 520 bytes; reasons (T14) 57 to 99%.
+
+**What the traces show.**
+- *No food place is ever kept.* I had made a place's strength the size of one helping's
+  relief, with 0.05 as the least worth keeping. A seed eases hunger by 0.036. So a food
+  place was stored, halved at the next decision (the seed just eaten being gone) and
+  dropped. In T1a seed 1: 0 go-tos to food against 164 to water in 30 days. Every search
+  for food was a blind walk, and the animal starved slowly from day 18 beside a bush it
+  could not find again.
+- *It drinks every ten minutes at no thirst* (748 of 802 drinks at a water need under
+  0.05): a drive of 0.002 wins when nothing else is above 0.
+- *A satisfied animal never moves,* so it never sees what it does not yet need (T10: 467
+  rests and no steps in three days). Tyrrell's tree has no curiosity; this is a real limit
+  of the candidate and is left as found.
+- *T4's mark may ask too much:* it wants 1,700 kJ a day eaten, and a well-fed animal there
+  eats about 1,360 (the old mind too). Not changed now; to be looked at before the final
+  comparison, in the open, for all minds alike.
+
+**Changes (the kit's, so for every later candidate too).**
+1. A place's strength is how surely the need is answered there, between 0 and 1: halfway
+   to 1 at each helping, 0.3 when only seen, halved on arriving to find nothing, and judged
+   only on arriving. C3's go-to uses the strength as it is.
+2. C3 rests unless some option is above 0.02.
+
+**Not chosen.** Lowering the 0.05 to fit a seed: the fault is that one number was doing two
+jobs (how much, and how sure), and the next food with a smaller helping would fall under
+any line again.
+
+Section 8's expectations are not changed. C3 was expected to meet six or seven.
