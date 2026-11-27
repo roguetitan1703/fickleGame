@@ -1233,3 +1233,28 @@ three curiosity numbers put back by hand (curiosity 0.05, its cost per cell 0.00
 place trusted at 0.9). Expected: T10 met again (20 or more of 30) and the other seven kept,
 eight in all. If T10 stays low, the bred pulls themselves have crowded curiosity out
 (sated is rarer when a need acts from 0.005) and the fix is in the rule, not the numbers.
+
+**Measured (`pen/out/r2k/`; settings kept in `pen/genomes/c3c-bred-curious.txt`).** The bred
+values with the three curiosity numbers put back by hand:
+
+| | Bred | Bred, curiosity put back |
+|---|---|---|
+| T10 pairs of 30 (mark 20) | 11 | **24, met** (9 / 10 / 5) |
+| T1, T3, T6 | all 10 | all 10 |
+| T4 | 10/10/9 | 10/10/6 |
+| T7a | 10 | 10 |
+| T11 | 10/9/9 | 9/9/9 |
+| T5 group b | 8 of 10 | 8 of 10 |
+| **Situations met** | 7 | **8: T1, T3, T4, T5, T6, T7, T10, T11** |
+
+As expected this time: T10 back, the seven kept, **eight of eleven**. So breeding had not
+crowded curiosity out; it had only priced it down, because the score does not pay for it.
+Curiosity's cost shows again where it always has, T4 at the longest delay (9 to 6).
+
+**Standing on the tuning seeds:** old mind 4, forager 3, C3 5, C3b 7, C3c by hand 7,
+**C3c bred with curiosity kept 8**; N1 bred 1 to 2. Not met by anything: T2 (winter), T8
+(going round harm), T34 (the two-act meal).
+
+To do, so the eight is not a patch by hand: put what T10 tests into the breeding score
+(a life in which what was seen while sated is needed later), and breed again with nothing
+put back.
