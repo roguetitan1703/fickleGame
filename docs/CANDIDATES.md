@@ -1146,3 +1146,53 @@ starting draws are running to see whether 0.60 is the method's ceiling or one ru
   seeds the bred tree keeps seven and may reach eight (T10 back). If breeding lowers the
   count while raising the score, the score is rewarding something the situations do not,
   and that is the finding.
+
+## 28. Three breedings of N1; N2 starts from the tree (27 Nov)
+
+| N1, 170 generations | Score at generation 30 / 100 / 170 | Situations met (tuning seeds) |
+|---|---|---|
+| Starting draw 1 | 0.59 / 0.60 / 0.60 | 2: T4 (b), T5 |
+| Starting draw 2 | 0.44 / 0.44 / 0.44 | 1: T4 (a, b, c all 10 of 10) |
+| Starting draw 3 | 0.56 / 0.63 / 0.63 | 1: T4 (a, b, c all 10 of 10) |
+
+So 0.6 is the method's ceiling here, not one run's luck, and where a breeding ends depends
+on where it began (0.44 to 0.63). Every breeding learned to refuse the bad seed; none
+learned to keep two needs met. Breeding 289 numbers from nothing on a whole-life score does
+not reach the tree (0.76 to 0.78, 7 situations).
+
+**Two things N1 could not do by its make, whatever its weights:**
+- It scores each option alone. The tree's strongest rules are about options *together*:
+  food in view before food remembered; look about only when nothing else answers the need.
+  N1's row tells it nothing of the other options.
+- It starts knowing nothing, where the tree starts with a working life.
+
+### 28.1 N2: a wider row, and a start copied from the tree
+
+- **Row of 37.** N1's 23, and: for each of the seven needs, the largest "given" among the
+  take-in and approach options now on offer (7 numbers), and the largest sureness among
+  the remembered places on offer for that need (7 numbers). These 14 are the same for
+  every option at a decision. Sixteen hidden units; 609 weights. All else as N1.
+- **Copying (`imitate`).** The teacher, C3c, lives the six training situations and T5 and
+  T11a on seeds 11 to 50; every decision is kept as the rows of all options and which was
+  done (at most 300,000 decisions, taken evenly). N2's weights start as small seeded draws
+  (−0.1 to 0.1) and are fitted so that the teacher's choice outscores every other option
+  by a margin of 1: for each decision and each other option, when
+  `score(other) + 1 > score(chosen)` the weights step down that difference's slope, step
+  0.01, 20 times through the decisions in seeded order. No exp or log is needed. This is
+  training outside the life, which the programme allows; the mind in the life is still
+  + − × ÷.
+- **Agreement** is measured on seeds 51 to 60, which the fitting never saw: the share of
+  decisions at which N2's highest score is the option the teacher did.
+- **Then bred** from the copied weights (`evolve --from-genome`, each weight moved in
+  proportion to its size as for the tree), 170 generations.
+
+### 28.2 Expected, before any run
+
+- Agreement 85 to 95%. Rests are most decisions and easy; the rare decisions (leaving,
+  looking about) are where it will differ, and those decide lives.
+- N2 copied, not bred: 3 to 5 of 11, below its teacher's 7, because a few wrong choices in
+  a hundred compound over a life.
+- N2 copied then bred: at least what the copy meets; it reaches the teacher's count only
+  if breeding can mend the copy's errors. I doubt it passes the tree.
+- If agreement is under 80%, the row still lacks something the tree uses, and which
+  decisions it gets wrong is the finding.
