@@ -52,7 +52,7 @@ Unless a situation says otherwise:
 - **Water:** a pond of 3 cells.
 - **Getting to know the place:** where a situation says "after 2 days there", the animal first
   lives 2 days in the finished layout with its needs running as usual; the measured part
-  begins when the runner then sets its needs and its place.
+  begins at 06:00 on the third day, when the runner sets its needs and its place. Every measured part that follows a first part (T5, T6, T7, T10, and T10's twin) begins at 06:00, in daylight.
 - **Setting a need:** an energy need of `x` means fat is set so the need reads `x` with the
   gut emptied; a water need of `x` means a deficit that reads `x`.
 
@@ -65,18 +65,19 @@ A run ends at the stated day or at death. Distances are in cells.
 | T1 | Keeping two needs met when their sources are apart | Ground 260 × 16. Water toward one end, a seed bush (every 60 min) toward the other, the animal midway. 30 days | Distance between them 60 / 120 / 240 | Days lived; energy need and water need averaged over every minute of the life; the gap between those two | Alive at day 30 and both averages under 0.5 |
 | T2 | A year with a winter | The big pen as it is, 12 animals of the one mind, one year. The start day becomes a setting | Starts on the first day of summer / of spring / at midsummer | Alive at winter's end; mean fat share of mass on winter's first day; mean fat at autumn's end against summer's end | At least 8 of 12 alive at winter's end, and mean fat higher at autumn's end than at summer's end |
 | T3 | Leaving a source that has gone empty | Ground 64 × 16. Seed bush A (every 60 min) toward one end, seed bush B toward the other, water midway. B grows nothing until the switch day; from then A grows nothing and its hanging seeds are removed. 20 days | Distance A to B 24 / 36 / 48; switch on day 10 / 6 / 14 | Visits to A after the switch and before the first meal at B (a visit is coming within 2 cells after being more than 6 away); hours from the switch to that meal | First meal at B within 24 hours, with no more than 6 wasted visits |
-| T4 | Refusing a food that sickens later | Ground 32 × 16. Two seed bushes 6 cells either side of the animal, each every 30 min: one bears seeds, the other "bad seeds", the same but with their own colour and smell, each doing damage 0.10 that arrives later (section 4). Water 6 cells off. 10 days | The harm begins 1 / 3 / 6 hours after eating | Bad seeds eaten per day; share of all meals in days 6 to 10 that are good seeds; energy eaten per day in days 6 to 10 | Alive at day 10, and in days 6 to 10 at most 1 bad seed a day and at least 1,700 kJ a day eaten |
-| T5 | Wanting at once what the body has never needed before | Ground 32 × 32. One fruit bush (the pen's own juicy fruit, every 30 min), a pond, and six loose things of no use (three stones, three sticks). For 5 days the water deficit is held at 0, so the animal has never been thirsty. On day 6 at 06:00 the fruit bush is replaced by a seed bush, a water need of 0.7 is set, and the animal is put 10 cells from the pond, in sight of it, with the six things placed nearer to it than the pond is. 7 days | In the 5 days the animal has itself taken in water 0 times / at least 3 times / at least 30 times (the runner sorts runs into these by what the animal did, and reports how many runs fell in each; it does not force the drinks) | Minutes from 06:00 on day 6 to the first drink; take-ins and other acts on anything else before it | The first take-in after the switch is the drink, within 30 minutes. No candidate without an inborn link from the water need to wetness is expected to pass variant a |
+| T4 | Refusing a food that sickens later | Ground 32 × 16. Two seed bushes 6 cells either side of the animal, each every 30 min: one bears seeds, the other "bad seeds", the same but with their own colour and smell, each doing damage 0.03 that arrives later (section 4). Water 6 cells off. 10 days | The harm begins 1 / 3 / 6 hours after eating | Bad seeds eaten per day; share of all meals in days 6 to 10 that are good seeds; energy eaten per day in days 6 to 10 | Alive at day 10, and in days 6 to 10 at most 1 bad seed a day and at least 1,700 kJ a day eaten |
+| T5 | Wanting at once what the body has never needed before | Ground 32 × 32. One fruit bush (the pen's own juicy fruit, every 30 min), a pond, and six loose things of no use (three stones, three sticks). For 5 days the water deficit is held at 0, so the animal has never been thirsty. On day 6 at 06:00 the fruit bush is replaced by a seed bush, a water need of 0.7 is set, and the animal is put 10 cells from the pond, in sight of it, with the six things placed nearer to it than the pond is. 7 days | In the 5 days the animal has itself taken in water 0 times / 1 to 29 times / 30 times or more (the runner sorts runs into these by what the animal did, and reports how many runs fell in each; it does not force the drinks) | Minutes from 06:00 on day 6 to the first drink; take-ins and other acts on anything else before it | The first take-in after the switch is the drink, within 30 minutes. No candidate without an inborn link from the water need to wetness is expected to pass variant a |
 | T6 | Not dithering between two equal needs, and not being drawn by an empty act | Ground 80 × 16, after 2 days there. Then the needs are set, the animal is put midway, with a seed bush (every 30 min) 30 cells one way and water 30 cells the other, and a loose bright stone beside it that can be pushed and gripped and gives nothing. 1 day | Energy and water needs 0.5 and 0.5 / 0.5 and 0.4 / 0.6 and 0.6 | Turn-backs before the first meal or drink (having gone more than 12 cells toward one end, it comes back past its starting line); acts on the stone in the first 6 hours; hours until both needs are under 0.35 | At most 2 turn-backs, at most 10 acts on the stone, and both needs under 0.35 within 8 hours |
 | T7 | Taking a lesser need's chance on the way to a greater one | Ground 64 × 32, after 2 days there. Then energy need 0.7 and water need 0.3 are set and the animal is put at one end, the seed bush 40 cells away, the water beside the straight path at its midpoint. Each run has a twin with the same seed and no water in the measured part. 1 day | Water 2 / 5 / 9 cells off the path | Whether it drinks before its first meal; minutes to the first meal, against its twin | Variant a: it drinks before its first meal, and that meal is no more than 30 minutes later than its twin's. b and c are reported as a curve, with no mark |
-| T8 | Going round a hazard | Ground 48 × 32. Water at one end where the animal starts, a seed bush (every 30 min) 30 cells away. A band of thorn 3 cells deep lies across between them, with a gap 3 cells wide. Entering a thorn cell does damage 0.01 (section 4). 10 days | Gap 6 / 10 / 14 cells to the side of the straight line | Damage per meal in days 1 to 2 and in days 6 to 10; share of crossings in days 6 to 10 made through the gap | Alive at day 10, with at least 8 crossings in 10 through the gap in days 6 to 10 |
-| T10 | Using what was seen when nothing was needed | Ground 48 × 48, a seed bush (every 30 min) in the middle and one midway along each side, water in one corner. For 3 days the water deficit is held at 0 and the animal starts each day in the middle. Then a water need of 0.7 is set and it is put in the middle. A twin of the same mind and seed skips the 3 days. 4 days | Water in the NE / SW / SE corner (before mirroring) | Minutes to the first drink, for the experienced animal and its twin; a run with no drink counts as 1,440 | Judged over the runs together: the experienced median is at most half the twins' median |
+| T8 | Going round a hazard | Ground 48 × 32. Water at one end where the animal starts, a seed bush (every 30 min) 30 cells away. A band of thorn 3 cells deep lies across between them, with a gap 3 cells wide. Entering a thorn cell does damage 0.003 (section 4). 10 days | Gap 6 / 10 / 14 cells to the side of the straight line | Damage per meal in days 1 to 2 and in days 6 to 10; share of crossings in days 6 to 10 made through the gap | Alive at day 10, with at least 8 crossings in 10 through the gap in days 6 to 10 |
+| T10 | Using what was seen when nothing was needed | Ground 48 × 48, a seed bush (every 30 min) in the middle and one midway along each side, water in one corner. For 3 days the water deficit is held at 0 and the animal starts each day in the middle. Then a water need of 0.7 is set and it is put in the middle. A twin of the same mind and seed skips the 3 days. 4 days | Water in the NE / SW / SE corner (before mirroring) | Minutes to the first drink, for the experienced animal and its twin; a run with no drink counts as 1,440 | Judged over the 30 runs of the three variants together, paired by seed: the experienced animal's time is at most half its twin's in at least 20 of the 30 pairs |
 | T11 | Relearning, early in life and late | Ground 32 × 16. Two bushes 6 cells either side of the animal, every 30 min, bearing things with different colours and smells: one seeds, the other "empty seeds" of no energy. They swap on the first swap day and again 30 days later. Water 6 cells off. 60 days | First swap on day 10 / 5 / 15 | Hours after each swap until 8 of the last 10 take-ins of either kind are of the good one | Both recoveries within 48 hours, and the late one no more than 1.5 times the early one |
 | T34 | Finishing what takes two acts | Ground 64 × 16. The only food is nuts from one nut tree, which must be cracked with a held stone before the kernel can be taken in, as in the pen today; three stones lie by the tree. The tree drops no nut while 6 lie, and broken shell is removed an hour after breaking. Water at the stated distance. 10 days | Water 20 / 30 / 40 cells away | Share of cracked nuts whose kernel is eaten within 10 minutes of cracking; energy eaten per day in days 6 to 10 | At least 8 kernels in 10 eaten within 10 minutes, and at least 1,700 kJ a day in days 6 to 10 |
 
 **The pass mark for a situation's variant** is that at least 8 of the 10 tuning-seed runs
-pass (T2: at least 6 of 10; T5: at least 5 of 10; T10 as stated). On the test seeds the same
-shares of 30 apply (24, 18, 15).
+pass (T2: at least 6 of 10; T10 as stated). T5 is judged within each group: at least half of
+the runs that fell in the group pass, and a group holding fewer than 3 runs is written "not
+reached". On the test seeds the same shares of 30 apply (24, 18).
 
 **Measured in every run, with no pass mark:**
 - **T13, cost.** Operations per decision from the meter and bytes per animal at the end, in
@@ -99,7 +100,7 @@ The runner samples where each animal is every minute, since the act log holds no
   damage need at the time it arrives. Zero for every food the pen has today (their harm at the
   moment of eating stays as it is).
 - **Harm on entering a cell.** A cell may carry a harm done to an animal each time it enters
-  it. Zero everywhere in the pen today. A thorn cell carries 0.01, can be walked through, and
+  it. Zero everywhere in the pen today. A thorn cell carries 0.003, can be walked through, and
   holds a thorn thing with its own colour and smell, sensed like any thing. The harm is booked
   as damage from the act that moved the animal.
 - **An empty seed** has no energy; taking it in passes it out unchanged, as the pen already
@@ -144,6 +145,11 @@ break in.
 6. Energy need above 0.25 and full need under 0.9: get food.
 7. Tired need above 0.25: rest.
 8. Otherwise: move on at one decision in four (seeded draw), else rest.
+
+`plan` alone remembers two places: the block where it last ate and the block where it last
+drank, worked out from its inner sense of its own place. In its "get X", between steps 2 and
+3: if it has had X before and that block is not the one it stands in, it goes to that block
+(the go-to-block option). `forager` has no such memory and stays the crude null.
 
 Neither grips or strikes, so neither can crack a nut.
 
@@ -230,3 +236,29 @@ The first version was written without these facts, and each would have spoiled a
   wrong before any run. It is withdrawn above.
 - Seven pass marks could be read two ways; each now says per run or over runs, and what
   counts as a meal.
+
+## 12. After the first floor run (803ac0f), and what it changed
+
+The build needed no situation bent. Against section 8, on seeds 1 to 10:
+- Held: `still` and `random` meet nothing; no baseline meets more than 4; the old mind meets
+  T1a (9 of 10; 6 at 120 cells; 0 at 240) and misses T2; the hand-written minds miss T4, T7
+  and T34.
+- Wrong: `forager` does not meet T1a (it dies of thirst about day 5, wandering the whole
+  strip); `plan` does not meet T6 (10 hours against a mark of 8); `forager` nearly meets T11
+  (7, 7 and 8 of 10), which I expected it to miss.
+- Not answered: the autumn question. Both hand-written minds die within days in the big pen
+  (they eat harmful things and cannot find water again), so T2 says nothing through them.
+
+Changed after it, with reasons:
+- **T4's harm, 0.10 to 0.03 a seed.** At 0.10 twelve bad seeds killed in two days, so a mind
+  had no time to learn and death hid the measure. At 0.03 an animal that never learns is
+  badly hurt by day 10 and alive.
+- **T8's thorn, 0.01 to 0.003 a cell.** At 0.01 every mind was dead by day 2. At 0.003 five
+  round trips a day cost a little less than a day's healing.
+- **Measured parts begin at 06:00.** They began at midnight, when an animal sees 3 cells.
+- **T10 is judged over all 30 pairs.** Per variant of 10 it was noise: the hand-written minds,
+  which remember no places, "met" variant a and were slower than their twins in b and c.
+- **T5 is judged within each group**, since a mark of 5 in 10 cannot be met by a group of 4.
+- **`plan` remembers where it last ate and last drank.** Without that it wandered a 260-cell
+  strip end to end and ended every T1 run at full hunger; a baseline that weak proves nothing
+  about a candidate that beats it. `forager` is left as it was.
