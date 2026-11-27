@@ -145,6 +145,25 @@ for the act under way; or the action-picker circuit).
 C2 joined, with the choice between them by how sure each is, because that is what gives all
 three animal patterns.
 
+### 6.2a What round one changed (27 Nov; details in `CANDIDATES.md` sections 10 to 17)
+
+- **Outcome on the tuning seeds:** old mind 4 of 11 situations, hand-written forager 3,
+  C3 5. C1 failed by the line written before its run (0; 3 with replay). C2 was not built,
+  its judges being C1. The lead's guess above ("C1 wins") was wrong.
+- **Why:** a stored worth for an act on a kind of thing cannot see where the thing is or
+  how high the needs stand. C3 works because it works worth out from what is so now.
+- **Round two** is therefore two candidates: C7, which learns facts about the world and
+  reckons each option by how much better off it leaves the body per minute, and C3b, C3
+  with each known limit patched by a rule of its own. C4, C5 and C6 come after, since the
+  misses so far were missing rules and not a lack of capacity.
+- **Changed in the practice of the tests:** eleven situations with three variants each
+  (`TESTS.md`); two hand-written baselines (forager, plan) beside the old mind; the alone
+  need held at 0 where there is one animal; what an act changed is taken before a need's
+  ceiling (`BOUNDARY.md` item 10); T4 and T34 judge "fed" by the energy need, not by a
+  figure in kJ; tuning seeds 1 to 10 with counted passes, test seeds 101 to 130 run once at
+  the end for every mind together.
+- **A fifth inborn link** was needed by every candidate: an untried thing is worth a try.
+
 ### 6.3 Fair conditions
 
 - Same seeds, same founder bodies, same hand-fed instincts where a candidate can take them.
@@ -196,7 +215,8 @@ any network runs in whole-number arithmetic inside it; training may happen outsi
 2. The body specification (lead), then built; the calibration table checked.
 3. The test situations built as pen set-ups; the table mind run through them for the floor.
 4. Candidate specifications, one page each (lead); built in the order C1, C2, C3, then C6, C4,
-   C5, since the last three need the earlier-lives tooling.
+   C5, since the last three need the earlier-lives tooling. *As it went (27 Nov):* C1 and C3
+   built, C2 not; then round two, C3b and C7 (section 6.2a); the networks after that.
 5. The comparison, written up with spread; the choice recorded with its reasons.
 6. Rung 2, one addition at a time.
 

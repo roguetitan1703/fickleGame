@@ -566,3 +566,126 @@ What was written before the builds was wrong in rules ten times in one day; each
 recorded above with its numbers. The next round's candidates must each bring one of the
 missing abilities: place and need level inside what is learned (C1's successor), curiosity
 when sated, and looking ahead along a path.
+
+## 17. Round two: two candidates, written before any build (27 Nov)
+
+### 17.1 What round one says to build
+
+- C3 works because what it decides on is *worked out from what is so now* (how high the
+  need stands, what the thing offers, how sure the place is). C1 failed because what it
+  decided on was *a learned average of worth*, which cannot see place or need level.
+- So the round's question: **learn the world, work out the worth.** The mind learns facts
+  (what a kind of thing gives, where things are, how fast each need rises, how long a walk
+  takes) and works the worth of each option out afresh at every decision from the needs as
+  they stand. This is C1's successor: place and need level are in it because nothing about
+  worth is stored at all. It is the "what follows what, valued by present needs" side of
+  `PROGRAMME.md` 6.1, done over options and places, not raw banded senses.
+- Three of C3's limits are one missing thing, the cost of getting there: a far sure place
+  beating food in view, no drink on the way (T7), not going round harm (T8). A mind that
+  reckons time should get the first two from one rule. That is what is tested.
+- The comparison that tells us most is **one rule against many hand rules**: C7 below
+  against C3 with each limit patched by its own rule (C3b).
+
+Not built this round, with reasons: C4, C5, C6 (networks). Round one's misses were all
+missing rules, none a lack of capacity, and each network needs the 50,000-lives tooling
+before it can show anything. They stay in the programme, after this round. C2 (a habit doer
+taught by judges) returns only as a habit layer over whichever mind stands, since its
+judges were C1.
+
+### 17.2 Added to the shared kit (both candidates use it; C3 as built must not change)
+
+**Ground known.** The mind keeps up to 64 blocks of ground, a block being 8 × 8 cells
+counted from its birth place. Each holds a count `c`: +1 when the animal enters the block
+from another, +1 when the block is chosen as a place to go and look (so a block that cannot
+be reached stops being tried). When full, the block entered longest ago is dropped.
+`newness(b) = 1 / (1 + c)²`; a block not held has c = 0. *Blocks to look at:* the four
+side-neighbours of every held block that are not themselves held, and the four
+side-neighbours of the block stood in; of these the three nearest.
+
+**What a place yields.** Each remembered place also keeps `yield`: the sum of gains in its
+need between arriving within 2 cells and next being more than 4 cells away, averaged
+`yield += 0.3 × (visit − yield)`, first visit sets it. A place only noticed has
+`yield = 3 × offer` of the thing seen [tune]. `ybar[n]` = mean yield over held places for
+need n; with none, 0.2 for energy and water, 0 for the rest.
+
+**Rates.** `rise_still[n]` and `rise_walk[n]`: the change in each need per minute over
+rests and over moves in which nothing was taken in, `r += 0.05 × (sample − r)`, born 0.
+`pace`: minutes per cell over its own moves, same rate, born 1.
+
+Cost: about 64 × 3 + 6 × 7 × 4 + 60 bytes more an animal; measured.
+
+### 17.3 C7: reckon each option by how much better off it leaves the body
+
+**Discomfort.** `D(h) = Σ h[n]² over all needs but damage + W_D × h[2]`, W_D = 2 [tune].
+Squares, so one high need outweighs two middling ones. Damage is straight-line because a
+squared term makes the first harm from zero almost free, and harm is never free.
+
+**Options** are the kit's, as for C3: take in a thing in reach; approach a sensed thing;
+go to a remembered place more than 4 cells away; go and look at a block; rest.
+
+**For each option** work out:
+- `T`, its minutes: 1 for a take-in; cells × pace for a move, plus 1 for each helping
+  expected at the end.
+- `h_end`: needs after it. Start from h, add `rise_walk × T` (take-in: `rise_still`), then
+  take off what it gives, each need held at 0 below:
+  - take-in or approach of a thing: `P[n]` of its kind (the kit's table; an untried kind
+    0.6 × `ybar[n]` for energy and water; harm by the kit's blame adds to damage);
+  - a remembered place for need n: `sureness × min(yield, need then)`;
+  - a block to look at: `E × newness × ybar[n]` for energy and water, E = 0.3 [tune].
+- `h_rest`: h + `rise_still × T`, what lying still for the same time would leave.
+- **`worth = (D(h_rest) − D(h_end) + bonus) / T`**, where bonus is `CUR × newness` for a
+  block to look at (CUR = 0.01 [tune]) and 0 otherwise. So worth is *how much better off
+  per minute than lying still*.
+- The option aimed at the same thing or place as the last decision has its worth × 1.1
+  [tune].
+
+**Choice.** The highest worth, if above `REST_RATE` = 0.0002 [tune]; else rest. No draw.
+The cause given (T14) is the need with the largest share of `D(h_rest) − D(h_end)`; for a
+block chosen on its bonus, no need.
+
+**Variant c7-two.** As C7, and also every ordered pair of the four best single options as
+one plan (first, then second from where the first ends; T and what is given both summed).
+If a pair is best, the animal does its first part. This is the switch that tests whether
+looking two steps ahead buys anything over one.
+
+What it does not have: any stored worth, any learning from reward, a route round harm
+(only straight walks), a chain of acts (T34), anything for a season (T2).
+
+### 17.4 C3b: the instinct tree with each limit patched by a rule
+
+C3 as it stands, and:
+1. *Distance.* The go-to node's penalty is `−0.10 − 0.004 × cells` [tune] in place of the
+   fixed pair, so a far place no longer outranks food in view.
+2. *Leaving an emptied source.* A need's look-about fires when no other node of that system
+   ends above 0, **or** when the animal has just arrived at that need's strongest place and
+   found nothing (the arrival that halves sureness), whatever the level of the need.
+3. *Curiosity.* A new system with one node, go and look at a block: `0.05 × newness −
+   0.002 × cells` [tune], counted only when no other system's best node is above the rest
+   floor. Tired still drives rest and beats it.
+4. *No drink at no thirst.* A consume node counts only when its need is above 0.1 [tune].
+
+### 17.5 Expected, before any run (tuning seeds)
+
+My record in round one: ten rules wrong in a day and two of C3's seven calls wrong. Read
+these with that in mind.
+
+| | C3 now | C3b | C7 | c7-two |
+|---|---|---|---|---|
+| T1, T3, T5, T6, T11 | met | met | met | met |
+| T4 (corrected mark) | not met | met: food in view now wins | met | met |
+| T10 using what was seen | 6 of 30 | met | met | met |
+| T7a a drink on the way | not met | not met | met, when it passes within 2 cells | met |
+| T2, T8, T34 | – | – | – | – |
+| Situations met | 5 | 7 | 8 | 8 |
+| Operations a decision | 625 | about 700 | 800 to 1,500 | 2 to 4 times C7 |
+
+- Least sure: C7 on T1c (240 cells apart). Its rule is short-sighted: it leaves food for
+  far water only when nearly full, and I have not worked the 30 days by hand.
+- If c7-two does no better than C7 anywhere, looking two steps ahead is dropped as not
+  worth its cost on these situations.
+- If C3b reaches the same count as C7, hand rules are still keeping up and the choice turns
+  on cost, reasons and the situations neither meets.
+
+**Stop lines.** C7 is set down as failed if, after at most two rewrites of its rules, it
+meets fewer than five (it must at least equal C3). C3b must keep C3's five; a patch that
+loses one is taken out. Tuning: each of c3b, c7, c7-two has 20 counted passes of its own.

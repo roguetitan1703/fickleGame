@@ -380,3 +380,54 @@ and T34 by none.
 
 The old mind left an emptied source quickly before only because being alone kept it walking.
 That was the confound at work, in its favour.
+
+## 20. T4 and T34: the "fed" part of the mark corrected (27 Nov, before any test seed)
+
+T4 and T34 each ask two things: the ability (refuse the bad seed; eat the kernel just
+cracked) and that the animal is fed, so that refusing by not eating does not pass. "Fed" was
+written as at least 1,700 kJ a day eaten in days 6 to 10. That figure came from the big
+pen's summer spending. On these small grounds a well-fed animal walks little and eats what
+it spends, 1,360 to 1,440 kJ a day, the old mind included, so no mind could meet either mark
+however well it did.
+
+**The mark now:** in place of "at least 1,700 kJ a day", *the energy need averaged over
+every minute of days 6 to 10 is under 0.5*. The rest of each mark stands. It is the same
+measure and the same line as T1, and it holds whatever the body or the ground costs. The
+kJ figure is still reported.
+
+Not chosen: lowering 1,700 to about 1,300 (a number fitted to what today's animals happen
+to eat on this ground; it would be wrong again with the next change to the body); dropping
+"fed" (an animal that eats nothing would pass T4).
+
+It applies to every mind, and every mind's T4 and T34 are run again on the tuning seeds.
+
+**Expected, written before the run:**
+- Old mind: meets T4 in a and b (it ate 0.0 bad seeds a day there in days 6 to 10) and
+  probably not c (1.0 a day on average, so some day has two). That would make it five.
+- Forager and plan: miss T4. They cannot tie a harm that comes hours later to what was eaten.
+  If either meets it, the situation leaks and is looked at.
+- C3: does not meet T4. Its inborn link marks the bad seed, but with two food places it can
+  walk between them and go hungry (section 16 of `CANDIDATES.md`); I expect 3 to 6 runs of
+  10 in each variant.
+- T34: no mind meets it. None can crack a nut, so no kernel is counted.
+- Nothing else changes: every other situation's figures are the same byte for byte.
+
+**Measured (1cc9335, tuning seeds, `pen/out/t4mark/`).** Runs passing of 10, variants a / b / c:
+
+| | T4 passes | Bad seeds a day, days 6-10 | kJ a day | Mean energy need |
+|---|---|---|---|---|
+| Old mind | 5 / 6 / 3 | 1.4 / 1.1 / 2.1 | 1,329 / 1,385 / 986 | 0.14 / 0.14 / 0.15 |
+| Forager | 0 / 0 / 0 | 4.1 / 4.2 / 4.3 | about 1,270 | 0.37 |
+| Plan | 0 / 0 / 0 | 3.6 / 3.6 / 3.7 | about 1,580 | 0.36 |
+| C3 | 7 / 4 / 5 | 0.0 / 0.0 / 0.0 | 991 / 574 / 714 | 0.43 / 0.69 / 0.60 |
+
+T34: no mind cracks a nut; 0 of 10 everywhere. Reference hashes, body bench and kit check
+unchanged.
+
+**Still no mind meets T4** (the mark is 8 of 10). Against what I wrote: wrong on the old
+mind (I said it meets a and b; it is fed but still eats more than one bad seed on some day
+in about half its runs); right on forager, plan, T34; right on C3 within the range I gave.
+C3 never eats a bad seed in days 6 to 10 in any run, and every one of its failures is an
+animal dead before day 6: it refuses the bad food perfectly and starves beside the good
+one. That is its limit 1 (`CANDIDATES.md` section 16), not a fault of the mark. The counts
+of situations met stand: old mind 4, forager 3, C3 5.
