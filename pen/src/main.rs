@@ -2,17 +2,20 @@
 
 mod body;
 mod boundary;
+mod breed;
 mod c1;
 mod c2;
 mod c3;
 mod c3b;
 mod c7;
 mod diary;
+mod evolve;
 mod hand;
 mod kit;
 mod materials;
 mod meet;
 mod mind;
+mod n1;
 mod replay;
 mod report;
 mod rng;
@@ -451,7 +454,22 @@ fn bench(out: &str) {
 fn main() {
     let argv: Vec<String> = std::env::args().collect();
     let cmd = argv.get(1).cloned().unwrap_or_default();
-    let rest: Vec<String> = argv.iter().skip(2).cloned().collect();
+    let mut rest: Vec<String> = argv.iter().skip(2).cloned().collect();
+    // --genome FILE (any command): the weights every fresh n1 of this run gets (docs/CANDIDATES.md 23.2); one number
+    // per line, as `evolve` writes its gen-NNN.txt
+    if let Some(i) = rest.iter().position(|s| s == "--genome") {
+        let path = rest.get(i + 1).cloned().unwrap_or_default();
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
+            eprintln!("--genome {}: {}", path, e);
+            std::process::exit(2);
+        });
+        let w = breed::from_text(&text).and_then(n1::set_genome);
+        if let Err(e) = w {
+            eprintln!("--genome {}: {}", path, e);
+            std::process::exit(2);
+        }
+        rest.drain(i..(i + 2).min(rest.len()));
+    }
     // commands that make their own worlds do not honour --minds or --acts: say so instead of ignoring them
     if matches!(cmd.as_str(), "remove" | "replay" | "season-report" | "meetings") && rest.iter().any(|s| s == "--minds" || s == "--acts") {
         eprintln!("the {} command does not honour --minds or --acts", cmd);
@@ -536,6 +554,68 @@ fn main() {
         }
         "bench-check" => situations::selfcheck(),
         "kit-check" => print!("{}", kit::selfcheck()),
+        "evolve" => {
+            // breed a mind's settings (docs/CANDIDATES.md 23.2)
+            let a = evolve::parse_args(&rest);
+            if let Err(e) = evolve::evolve(&a) {
+                eprintln!("evolve: {}", e);
+                std::process::exit(1);
+            }
+        }
+        "evolve-check" => {
+            // evolve-check [--out DIR] [--threads N]: DIR is made for the check's runs and removed when all pass
+            let mut dir = "pen/out/evo/check".to_string();
+            let mut threads = 6;
+            let mut i = 0;
+            while i + 1 < rest.len() {
+                match rest[i].as_str() {
+                    "--out" => dir = rest[i + 1].clone(),
+                    "--threads" => threads = rest[i + 1].parse::<usize>().unwrap().max(1),
+                    f => {
+                        eprintln!("unknown flag {}", f);
+                        std::process::exit(2);
+                    }
+                }
+                i += 2;
+            }
+            let (text, ok) = evolve::selfcheck(&dir, threads);
+            print!("{}", text);
+            if !ok {
+                std::process::exit(1);
+            }
+        }
+        "evolve-yardstick" => {
+            // evolve-yardstick --from DIR --gen G --mind a,b [--threads N] [--genome FILE]: the life scores of named
+            // minds over the training lives of generation G of a run (seeds read from DIR/history.txt)
+            let (mut dir, mut g, mut minds, mut threads) = (String::new(), 1usize, vec![], 6usize);
+            let mut i = 0;
+            while i + 1 < rest.len() {
+                let v = rest[i + 1].clone();
+                match rest[i].as_str() {
+                    "--from" => dir = v,
+                    "--gen" => g = v.parse().unwrap(),
+                    "--mind" => minds = v.split(',').map(|s| s.to_string()).collect(),
+                    "--threads" => threads = v.parse::<usize>().unwrap().max(1),
+                    f => {
+                        eprintln!("unknown flag {}", f);
+                        std::process::exit(2);
+                    }
+                }
+                i += 2;
+            }
+            match evolve::yardstick(&dir, g, &minds, threads) {
+                Ok(rows) => {
+                    for (m, mean, scores) in rows {
+                        let s: Vec<String> = scores.iter().map(|x| format!("{:.4}", x)).collect();
+                        println!("{} generation {} lives: mean score {:.6}; lives {}", m, g, mean, s.join(" "));
+                    }
+                }
+                Err(e) => {
+                    eprintln!("evolve-yardstick: {}", e);
+                    std::process::exit(1);
+                }
+            }
+        }
         "season-report" => {
             let a = parse(&rest);
             season::season_report(&a);

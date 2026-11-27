@@ -268,6 +268,7 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         "c3b" => Some(crate::c3b::new()),
         "c7" => Some(Box::new(crate::c7::C7::new(crate::c7::Variant::One))),
         "c7-two" => Some(Box::new(crate::c7::C7::new(crate::c7::Variant::Two))),
+        "n1" => Some(crate::n1::new()),
         _ => None,
     }
 }
@@ -286,6 +287,7 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         "c3" => Some(crate::c3::load(bytes)),
         "c3b" => Some(crate::c3b::load(bytes)),
         "c7" | "c7-two" => Some(crate::c7::load(bytes)),
+        "n1" => Some(crate::n1::load(bytes)),
         _ => None,
     }
 }

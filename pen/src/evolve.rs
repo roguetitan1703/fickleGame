@@ -1,0 +1,416 @@
+//! The earlier-lives tooling (docs/CANDIDATES.md section 23.2): breed the settings of a mind over generations.
+//!
+//! A population of 24. Generation 1: every number drawn evenly from -0.5 to 0.5. Each generation every animal lives
+//! the 12 training lives (T1a, T3a, T4b, T6a, T7a, T10a, the main animal only, on 2 seeds each drawn afresh from 11
+//! to 60); its score is the mean of the life scores. The 6 best are kept (and scored again next generation); 18
+//! children each take a kept parent in turn and add sigma (u1 + u2 + u3 + u4) / 2 to every number, each u even on
+//! -1..1. Sigma starts at 0.3, x 0.98 a generation, not below 0.03. All draws come from one seeded generator.
+//!
+//! Files in the out folder: `gen-NNN.txt` (the best settings of generation NNN, one number per line, readable by
+//! `--genome`), `history.txt` (one line a generation: generation, best score, mean score, sigma, the 12 seeds in life
+//! order, seconds), `state.txt` (the generator and the population to be scored next, for `--resume`).
+//! Threads only spread whole lives; their results are gathered in a fixed order.
+
+use crate::breed;
+use crate::rng::{h4, mix};
+use crate::situations::{run_with, setups, Sit};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+use std::time::Instant;
+
+pub const POP: usize = 24;
+pub const KEEP: usize = 6;
+pub const FIRST_SPAN: f64 = 0.5;
+pub const SIGMA0: f64 = 0.3;
+pub const SIGMA_MUL: f64 = 0.98;
+pub const SIGMA_MIN: f64 = 0.03;
+/// Seeds of the training lives are drawn from these, both included (1..10 tuning and 101..130 test never).
+pub const SEED_LO: u64 = 11;
+pub const SEED_HI: u64 = 60;
+pub const SEEDS_PER_SIT: usize = 2;
+/// The training situations and their variants (0 a, 1 b, 2 c).
+pub const TRAIN: [(Sit, usize, &str); 6] = [(Sit::T1, 0, "T1a"), (Sit::T3, 0, "T3a"), (Sit::T4, 1, "T4b"), (Sit::T6, 0, "T6a"), (Sit::T7, 0, "T7a"), (Sit::T10, 0, "T10a")];
+pub const LIVES: usize = TRAIN.len() * SEEDS_PER_SIT;
+/// The purpose number of the generator's key (a hash only).
+const GEN_PURPOSE: u64 = 0x0E70_17E0;
+
+/// The one seeded generator: a counter hashed with a key; its whole state is (key, n).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Gen {
+    key: u64,
+    n: u64,
+}
+
+impl Gen {
+    pub fn new(seed: u64) -> Gen {
+        Gen { key: h4(seed, 0, 0, GEN_PURPOSE), n: 0 }
+    }
+    fn u(&mut self) -> u64 {
+        self.n += 1;
+        mix(self.key ^ mix(self.n))
+    }
+    /// 0 <= f < 1
+    fn f(&mut self) -> f64 {
+        (self.u() >> 11) as f64 / (1u64 << 53) as f64
+    }
+    /// even on lo..hi
+    fn even(&mut self, lo: f64, hi: f64) -> f64 {
+        lo + (hi - lo) * self.f()
+    }
+    fn below(&mut self, n: u64) -> u64 {
+        self.u() % n
+    }
+}
+
+/// A life's score: 1 - the mean, over every minute of the span, of the largest of the energy, water and damage needs;
+/// a minute after death (a minute not in `kept`) counts 1. `kept` holds the minutes lived, from minute 0.
+pub fn life_score(kept: &[[f64; 3]], span: i64) -> f64 {
+    let lived = (kept.len() as i64).min(span).max(0);
+    let mut sum = 0.0;
+    for m in kept.iter().take(lived as usize) {
+        sum += m[0].max(m[1]).max(m[2]);
+    }
+    sum += (span - lived) as f64;
+    1.0 - sum / span as f64
+}
+
+/// The sigma of generation g (1 is the first): 0.3 x 0.98^(g - 1), not below 0.03 (by repeated multiplying).
+pub fn sigma_of(g: usize) -> f64 {
+    let mut s = SIGMA0;
+    for _ in 1..g {
+        s = (s * SIGMA_MUL).max(SIGMA_MIN);
+    }
+    s
+}
+
+/// One generation's training lives: (situation, variant, seed), in the order of `TRAIN`, two seeds each.
+/// RULE UNWRITTEN (literal reading): the two seeds are drawn separately for each situation, and the two of one
+/// situation differ (a repeat is drawn again), so the 12 lives are 12 different runs.
+fn draw_lives(g: &mut Gen) -> Vec<(Sit, usize, u64)> {
+    let span = SEED_HI - SEED_LO + 1;
+    let mut out = Vec::with_capacity(LIVES);
+    for &(sit, v, _) in TRAIN.iter() {
+        let mut got: Vec<u64> = vec![];
+        while got.len() < SEEDS_PER_SIT {
+            let s = SEED_LO + g.below(span);
+            if !got.contains(&s) {
+                got.push(s);
+            }
+        }
+        for s in got {
+            out.push((sit, v, s));
+        }
+    }
+    out
+}
+
+/// The score of one life of a mind made by `make`.
+pub fn score_life(sit: Sit, v: usize, seed: u64, make: &(dyn Fn() -> Option<Box<dyn crate::boundary::Mind>> + Sync)) -> f64 {
+    let s = &setups(sit, v, seed)[0];
+    let log = run_with(s, seed, make);
+    life_score(&log.kept, s.end())
+}
+
+/// Run `jobs` (whole lives) over `threads`; the results in the jobs' order.
+fn spread<J: Sync>(jobs: &[J], threads: usize, f: &(dyn Fn(&J) -> f64 + Sync)) -> Vec<f64> {
+    let results: Mutex<Vec<f64>> = Mutex::new(vec![f64::NAN; jobs.len()]);
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|sc| {
+        for _ in 0..threads.min(jobs.len()).max(1) {
+            sc.spawn(|| loop {
+                let i = next.fetch_add(1, Ordering::SeqCst);
+                if i >= jobs.len() {
+                    break;
+                }
+                let r = f(&jobs[i]);
+                results.lock().unwrap()[i] = r;
+            });
+        }
+    });
+    results.into_inner().unwrap()
+}
+
+pub struct EvoArgs {
+    pub mind: String,
+    pub seed: u64,
+    pub gens: usize,
+    pub out: String,
+    pub threads: usize,
+    pub resume: bool,
+    /// print a line per generation
+    pub quiet: bool,
+}
+
+pub fn parse_args(rest: &[String]) -> EvoArgs {
+    let mut a = EvoArgs { mind: String::new(), seed: 0, gens: 0, out: String::new(), threads: 6, resume: false, quiet: false };
+    let mut seed_set = false;
+    let mut i = 0;
+    while i < rest.len() {
+        let v = rest.get(i + 1).cloned().unwrap_or_default();
+        match rest[i].as_str() {
+            "--mind" => a.mind = v,
+            "--seed" => {
+                a.seed = v.parse().expect("--seed S");
+                seed_set = true;
+            }
+            "--gens" => a.gens = v.parse().expect("--gens G"),
+            "--out" => a.out = v,
+            "--threads" => a.threads = v.parse::<usize>().expect("--threads N").max(1),
+            "--resume" => {
+                a.resume = true;
+                i += 1;
+                continue;
+            }
+            _ => {
+                eprintln!("unknown flag {}", rest[i]);
+                std::process::exit(2);
+            }
+        }
+        i += 2;
+    }
+    if a.mind.is_empty() || !seed_set || a.gens == 0 || a.out.is_empty() {
+        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume]");
+        std::process::exit(2);
+    }
+    a
+}
+
+struct State {
+    mind: String,
+    seed: u64,
+    /// generations done
+    done: usize,
+    gen: Gen,
+    pop: Vec<Vec<f64>>,
+}
+
+fn nums(v: &[f64]) -> String {
+    v.iter().map(|x| format!("{:?}", x)).collect::<Vec<_>>().join(" ")
+}
+
+fn state_text(s: &State) -> String {
+    let mut t = format!("mind {}\nseed {}\ndone {}\ngen {} {}\npop {}\n", s.mind, s.seed, s.done, s.gen.key, s.gen.n, s.pop.len());
+    for p in s.pop.iter() {
+        t.push_str(&nums(p));
+        t.push('\n');
+    }
+    t
+}
+
+fn state_from(t: &str) -> Result<State, String> {
+    let mut lines = t.lines();
+    let mut field = |name: &str| -> Result<String, String> {
+        let l = lines.next().ok_or(format!("state: no {} line", name))?;
+        l.strip_prefix(&format!("{} ", name)).map(|x| x.to_string()).ok_or(format!("state: expected {}, got {}", name, l))
+    };
+    let mind = field("mind")?;
+    let seed: u64 = field("seed")?.parse().map_err(|_| "state: seed")?;
+    let done: usize = field("done")?.parse().map_err(|_| "state: done")?;
+    let g = field("gen")?;
+    let (k, n) = g.split_once(' ').ok_or("state: gen")?;
+    let gen = Gen { key: k.parse().map_err(|_| "state: gen key")?, n: n.parse().map_err(|_| "state: gen n")? };
+    let np: usize = field("pop")?.parse().map_err(|_| "state: pop")?;
+    let mut pop = vec![];
+    for _ in 0..np {
+        let l = lines.next().ok_or("state: population cut short")?;
+        let v: Result<Vec<f64>, _> = l.split_whitespace().map(|x| x.parse::<f64>()).collect();
+        pop.push(v.map_err(|_| "state: a bad number")?);
+    }
+    Ok(State { mind, seed, done, gen, pop })
+}
+
+fn write(path: &str, text: &str) -> Result<(), String> {
+    std::fs::write(path, text.as_bytes()).map_err(|e| format!("write {}: {}", path, e))
+}
+
+const HISTORY_HEAD: &str = "# generation, best score, mean score, sigma, seeds (T1a T1a T3a T3a T4b T4b T6a T6a T7a T7a T10a T10a), seconds";
+
+/// Breed. Returns the history lines written by this call.
+pub fn evolve(a: &EvoArgs) -> Result<(), String> {
+    let n_set = breed::settings_len(&a.mind).ok_or(format!("{} has no settings to breed", a.mind))?;
+    std::fs::create_dir_all(&a.out).map_err(|e| format!("out dir {}: {}", a.out, e))?;
+    let state_path = format!("{}/state.txt", a.out);
+    let hist_path = format!("{}/history.txt", a.out);
+    let mut st = if a.resume {
+        let t = std::fs::read_to_string(&state_path).map_err(|e| format!("--resume: {}: {}", state_path, e))?;
+        let st = state_from(&t)?;
+        if st.mind != a.mind || st.seed != a.seed {
+            return Err(format!("--resume: the state is of mind {} seed {}, not {} seed {}", st.mind, st.seed, a.mind, a.seed));
+        }
+        // the history keeps exactly the generations the state has done (a line written after the last state is
+        // dropped; that generation is run again and gives the same line)
+        let h = std::fs::read_to_string(&hist_path).unwrap_or_default();
+        let mut keep = String::new();
+        for l in h.lines() {
+            let g = l.split_whitespace().next().and_then(|x| x.parse::<usize>().ok());
+            if l.starts_with('#') || g.map_or(false, |g| g <= st.done) {
+                keep.push_str(l);
+                keep.push('\n');
+            }
+        }
+        write(&hist_path, &keep)?;
+        st
+    } else {
+        if std::path::Path::new(&hist_path).exists() || std::path::Path::new(&state_path).exists() {
+            return Err(format!("{} already holds a run; use --resume or another folder", a.out));
+        }
+        let mut gen = Gen::new(a.seed);
+        let mut pop = Vec::with_capacity(POP);
+        for _ in 0..POP {
+            let v: Vec<f64> = (0..n_set).map(|_| gen.even(-FIRST_SPAN, FIRST_SPAN)).collect();
+            pop.push(v);
+        }
+        write(&hist_path, &format!("{}\n", HISTORY_HEAD))?;
+        State { mind: a.mind.clone(), seed: a.seed, done: 0, gen, pop }
+    };
+    while st.done < a.gens {
+        let g = st.done + 1;
+        let t0 = Instant::now();
+        let lives = draw_lives(&mut st.gen);
+        // every animal lives every life; jobs are (animal, life)
+        let jobs: Vec<(usize, usize)> = (0..POP).flat_map(|i| (0..LIVES).map(move |l| (i, l))).collect();
+        let pop = &st.pop;
+        let mind = a.mind.as_str();
+        let lives_ref = &lives;
+        let scores = spread(&jobs, a.threads, &|&(i, l): &(usize, usize)| {
+            let (sit, v, seed) = lives_ref[l];
+            let mk = || Some(breed::make_with(mind, Some(&pop[i])).expect("a breedable mind").0);
+            score_life(sit, v, seed, &mk)
+        });
+        // each animal's mean over its lives, summed in life order
+        let mut means = vec![0.0; POP];
+        for i in 0..POP {
+            let mut s = 0.0;
+            for l in 0..LIVES {
+                s += scores[i * LIVES + l];
+            }
+            means[i] = s / LIVES as f64;
+        }
+        // rank: best mean first; equal means to the lower place in the population
+        let mut order: Vec<usize> = (0..POP).collect();
+        order.sort_by(|&x, &y| means[y].partial_cmp(&means[x]).unwrap().then(x.cmp(&y)));
+        let best = means[order[0]];
+        let mean = means.iter().sum::<f64>() / POP as f64;
+        // RULE UNWRITTEN (literal reading): the sigma of generation g, 0.3 x 0.98^(g - 1) held at 0.03, is the one its
+        // children (generation g + 1's new animals) are made with, and the one its history line shows
+        let sigma = sigma_of(g);
+        write(&format!("{}/gen-{:03}.txt", a.out, g), &breed::to_text(&st.pop[order[0]]))?;
+        // the next population: the 6 kept, best first, then 18 children, child c from kept parent c mod 6
+        let kept: Vec<Vec<f64>> = order[..KEEP].iter().map(|&i| st.pop[i].clone()).collect();
+        let mut next = kept.clone();
+        for c in 0..(POP - KEEP) {
+            let parent = &kept[c % KEEP];
+            let mut child = Vec::with_capacity(n_set);
+            for &x in parent.iter() {
+                let u = st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0);
+                child.push(x + sigma * u / 2.0);
+            }
+            next.push(child);
+        }
+        st.pop = next;
+        st.done = g;
+        let secs = t0.elapsed().as_secs_f64();
+        let seeds: Vec<String> = lives.iter().map(|l| l.2.to_string()).collect();
+        let line = format!("{} {:.6} {:.6} {:.6} {} {:.1}", g, best, mean, sigma, seeds.join(","), secs);
+        // the history line first, then the state (written whole, then put in place): a stop between the two leaves a
+        // line the state has not done, which --resume drops and makes again
+        let mut h = std::fs::read_to_string(&hist_path).unwrap_or_default();
+        h.push_str(&line);
+        h.push('\n');
+        write(&hist_path, &h)?;
+        let tmp = format!("{}/state.tmp", a.out);
+        write(&tmp, &state_text(&st))?;
+        std::fs::rename(&tmp, &state_path).map_err(|e| format!("state: {}", e))?;
+        if !a.quiet {
+            println!("{}", line);
+        }
+    }
+    Ok(())
+}
+
+/// The scores of named minds (`still`, `c3`, a breedable mind with no settings given...) over the training lives of
+/// one generation of a run, read from its history: (mind, mean score, the 12 scores).
+pub fn yardstick(dir: &str, g: usize, minds: &[String], threads: usize) -> Result<Vec<(String, f64, Vec<f64>)>, String> {
+    let h = std::fs::read_to_string(format!("{}/history.txt", dir)).map_err(|e| format!("{}/history.txt: {}", dir, e))?;
+    let line = h.lines().find(|l| l.split_whitespace().next() == Some(&g.to_string())).ok_or(format!("no generation {} in the history", g))?;
+    let seeds: Vec<u64> = line.split_whitespace().nth(4).ok_or("history line")?.split(',').map(|x| x.parse().unwrap()).collect();
+    if seeds.len() != LIVES {
+        return Err("history line: not 12 seeds".into());
+    }
+    let lives: Vec<(Sit, usize, u64)> = (0..LIVES).map(|l| (TRAIN[l / SEEDS_PER_SIT].0, TRAIN[l / SEEDS_PER_SIT].1, seeds[l])).collect();
+    let mut out = vec![];
+    for m in minds.iter() {
+        if !crate::boundary::known(m) {
+            return Err(format!("unknown mind {}", m));
+        }
+        let name = m.as_str();
+        let scores = spread(&lives, threads, &|&(sit, v, seed): &(Sit, usize, u64)| {
+            let mk = || if name == crate::boundary::TABLE { None } else { crate::boundary::make(name) };
+            score_life(sit, v, seed, &mk)
+        });
+        let mean = scores.iter().sum::<f64>() / LIVES as f64;
+        out.push((m.clone(), mean, scores));
+    }
+    Ok(out)
+}
+
+/// `evolve-check`: the same seed twice gives the same history for 2 generations; a run resumed after generation 1
+/// gives the same generation 2; the life score of an animal dead from minute 0 is 0 and matches a hand sum on a tiny
+/// made-up log; settings text gives back the same bits. Uses `dir` for its runs and removes it at the end.
+pub fn selfcheck(dir: &str, threads: usize) -> (String, bool) {
+    let mut out = String::from("evolve checks (docs/CANDIDATES.md section 23.2)\n");
+    let mut all = true;
+    let mut line = |out: &mut String, ok: bool, text: String| {
+        all &= ok;
+        out.push_str(&format!("{}: {}\n", if ok { "pass" } else { "FAIL" }, text));
+    };
+    // life score
+    let dead0 = life_score(&[], 5000);
+    line(&mut out, dead0 == 0.0, format!("an animal dead from minute 0 scores {} (0 expected)", dead0));
+    let tiny = [[0.1, 0.2, 0.0], [0.3, 0.1, 0.5], [0.0, 0.0, 0.0], [0.7, 0.2, 0.4]];
+    // by hand: the largest each minute 0.2, 0.5, 0, 0.7 = 1.4; one dead minute of a span of 5: 1; 1 - 2.4 / 5 = 0.52
+    let got = life_score(&tiny, 5);
+    line(&mut out, (got - 0.52).abs() < 1e-12, format!("tiny log (4 minutes lived of 5): {} (0.52 by hand)", got));
+    let whole = life_score(&[[0.0; 3]; 10], 10);
+    line(&mut out, whole == 1.0, format!("all needs 0 for the whole span scores {} (1 expected)", whole));
+    // settings text round trip
+    let mut g = Gen::new(99);
+    let v: Vec<f64> = (0..1000).map(|i| g.even(-3.0, 3.0) * if i % 7 == 0 { 1e-9 } else { 1.0 }).chain([0.1, -0.0, 1e300, 5e-324, 1.0 / 3.0]).collect();
+    let back = breed::from_text(&breed::to_text(&v)).unwrap_or_default();
+    let same_bits = back.len() == v.len() && back.iter().zip(v.iter()).all(|(a, b)| a.to_bits() == b.to_bits());
+    line(&mut out, same_bits, format!("settings text gives back the same bits for {} numbers", v.len()));
+    // runs: generator seed 4242 (a generator seed, not a world seed; world seeds are drawn from 11..60)
+    let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, quiet: true };
+    let _ = std::fs::remove_dir_all(dir);
+    let t0 = Instant::now();
+    let r = evolve(&mk("a", 2, false)).and_then(|_| evolve(&mk("b", 2, false))).and_then(|_| evolve(&mk("c", 1, false))).and_then(|_| evolve(&mk("c", 2, true)));
+    if let Err(e) = r {
+        line(&mut out, false, format!("runs: {}", e));
+        return (out, false);
+    }
+    let hist = |sub: &str| -> Vec<String> {
+        // every column but the seconds
+        std::fs::read_to_string(format!("{}/{}/history.txt", dir, sub))
+            .unwrap_or_default()
+            .lines()
+            .map(|l| {
+                let mut f: Vec<&str> = l.split_whitespace().collect();
+                if !l.starts_with('#') {
+                    f.pop();
+                }
+                f.join(" ")
+            })
+            .collect()
+    };
+    let file = |sub: &str, name: &str| std::fs::read(format!("{}/{}/{}", dir, sub, name)).unwrap_or_default();
+    let (ha, hb, hc) = (hist("a"), hist("b"), hist("c"));
+    let files_ab = ["gen-001.txt", "gen-002.txt", "state.txt"].iter().all(|n| !file("a", n).is_empty() && file("a", n) == file("b", n));
+    line(&mut out, ha.len() == 3 && ha == hb && files_ab, format!("same seed twice, 2 generations: histories equal {} (lines {:?}), best settings and state equal {}", ha == hb, ha, files_ab));
+    let files_ac = ["gen-001.txt", "gen-002.txt", "state.txt"].iter().all(|n| file("a", n) == file("c", n));
+    line(&mut out, ha == hc && files_ac, format!("resumed after generation 1: history equal {}, best settings and state equal {}", ha == hc, files_ac));
+    out.push_str(&format!("(runs took {:.1} s)\n", t0.elapsed().as_secs_f64()));
+    if all {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    (out, all)
+}

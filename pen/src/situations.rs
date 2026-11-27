@@ -133,7 +133,7 @@ impl Setup {
     }
 
     /// The tick the run ends at.
-    fn end(&self) -> i64 {
+    pub fn end(&self) -> i64 {
         self.days * DAY + self.extra
     }
 
@@ -460,7 +460,19 @@ const THORN_HARM: f64 = 0.003;
 /// A measured part that follows a first part begins at 06:00 (docs/TESTS.md section 2).
 const SIX: i64 = 360;
 
+/// What makes the animal's mind: a boundary mind, or none for the table mind.
+pub type Maker<'a> = &'a (dyn Fn() -> Option<Box<dyn boundary::Mind>> + Sync);
+
+/// The maker of a mind by its name (none for the table mind).
+fn by_name(mind: &str) -> impl Fn() -> Option<Box<dyn boundary::Mind>> + Sync + '_ {
+    move || if mind == boundary::TABLE { None } else { Some(boundary::make(mind).expect("a boundary mind")) }
+}
+
 fn build(s: &Setup, seed: u64, mind: &str) -> Built {
+    build_with(s, seed, &by_name(mind))
+}
+
+fn build_with(s: &Setup, seed: u64, mk: Maker) -> Built {
     let settings = Settings { creatures: 1, ..Settings::default() };
     let mut w = World::bare_sized(test_tables(), seed, settings, s.w, s.h);
     let pi = 3.14159265;
@@ -512,7 +524,7 @@ fn build(s: &Setup, seed: u64, mind: &str) -> Built {
         things.push(w.spawn(protos[&kind_code(k)], x, y));
     }
     if s.enter == 0 {
-        add_animal(&mut w, s, seed, mind);
+        add_animal(&mut w, s, seed, mk);
     }
     w.act_log = Some(vec![]);
     w.t14 = true;
@@ -522,11 +534,10 @@ fn build(s: &Setup, seed: u64, mind: &str) -> Built {
 }
 
 /// The animal enters the ground at its starting place, by the world's own rule for a new creature.
-fn add_animal(w: &mut World, s: &Setup, seed: u64, mind: &str) {
+fn add_animal(w: &mut World, s: &Setup, seed: u64, mk: Maker) {
     let ci = w.add_creature(s.animal.0, s.animal.1);
     w.creatures[ci].heading = (h4(seed, ci as u64, 0, HEADING) % 8) as u8;
-    if mind != boundary::TABLE {
-        let m = boundary::make(mind).expect("a boundary mind");
+    if let Some(m) = mk() {
         w.creatures[ci].brain = Some(Box::new(boundary::Brain::new(m, s.animal)));
     }
 }
@@ -635,6 +646,9 @@ pub struct RunLog {
     /// have done it so far (cumulative), and how many harmful cells it has entered
     pub pos: Vec<(i16, i16)>,
     pub needs: Vec<[f32; 2]>,
+    /// the energy, water and damage needs at the start of every minute run, unrounded (for the life score of
+    /// docs/CANDIDATES.md 23.2; 0 before the animal enters)
+    pub kept: Vec<[f64; 3]>,
     pub harm: Vec<f32>,
     pub hits: Vec<u32>,
     pub rows: Vec<Row>,
@@ -699,12 +713,18 @@ fn cost_of(w: &World) -> Cost {
 }
 
 pub fn run(s: &Setup, seed: u64, mind: &str) -> RunLog {
-    let mut b = build(s, seed, mind);
+    run_with(s, seed, &by_name(mind))
+}
+
+/// One run of a set-up with the mind `mk` makes (called when the animal enters).
+pub fn run_with(s: &Setup, seed: u64, mk: Maker) -> RunLog {
+    let mut b = build_with(s, seed, mk);
     let end_t = s.end();
     let n = end_t as usize;
     let mut dmg_days: Vec<BTreeMap<&'static str, f64>> = vec![];
     let mut pos = Vec::with_capacity(n);
     let mut needs = Vec::with_capacity(n);
+    let mut kept = Vec::with_capacity(n);
     let mut harm = Vec::with_capacity(n);
     let mut hits = Vec::with_capacity(n);
     let (case, kernel) = (b.w.tables.id("nut case"), b.w.tables.id("nut kernel"));
@@ -716,12 +736,13 @@ pub fn run(s: &Setup, seed: u64, mind: &str) -> RunLog {
     let mut t = 0;
     while t < end_t {
         if t == s.enter && s.enter > 0 {
-            add_animal(&mut b.w, s, seed, mind);
+            add_animal(&mut b.w, s, seed, mk);
         }
         if b.w.creatures.is_empty() {
             // before the animal enters: the ground runs alone, and its place is sampled as where it will enter
             pos.push((s.animal.0 as i16, s.animal.1 as i16));
             needs.push([0.0, 0.0]);
+            kept.push([0.0; 3]);
             harm.push(0.0);
             hits.push(0);
             b.w.tick();
@@ -745,6 +766,7 @@ pub fn run(s: &Setup, seed: u64, mind: &str) -> RunLog {
             pos.push((c.x as i16, c.y as i16));
             let g = crate::mind::gaps(w, 0);
             needs.push([g[0] as f32, g[1] as f32]);
+            kept.push([g[0], g[1], g[2]]);
             harm.push(c.cell_harm_sum as f32);
             hits.push(c.cell_hits);
         }
@@ -793,7 +815,7 @@ pub fn run(s: &Setup, seed: u64, mind: &str) -> RunLog {
     b.w.finish();
     let w = &mut b.w;
     let kernels = kernel_state.values().filter_map(|e| e.1.map(|c| (c, e.2))).collect();
-    RunLog { end: t, died: w.creatures[0].death, pos, needs, harm, hits, rows: w.act_log.take().unwrap_or_default(), kernels, dmg_days, cost: cost_of(w) }
+    RunLog { end: t, died: w.creatures[0].death, pos, needs, kept, harm, hits, rows: w.act_log.take().unwrap_or_default(), kernels, dmg_days, cost: cost_of(w) }
 }
 
 // ---------- measures ----------
