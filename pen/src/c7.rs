@@ -1,15 +1,18 @@
 //! Candidate C7, reckon each option by how much better off it leaves the body (docs/CANDIDATES.md section 17.3), and
 //! its variant c7-two (also every ordered pair of the four best single options as one plan). Nothing about worth is
-//! stored: the mind learns facts through the shared kit (what a kind gives, where places are and what they yield,
+//! stored: the mind learns facts through the shared kit (what a kind gives, where places are and how they refill,
 //! how fast each need rises, its pace, the ground it knows) and works each option's worth out afresh at every
-//! decision from the needs as they stand:
+//! decision from the needs as they stand. First rewrite (section 19.2): two hours on.
 //!
 //!   D(h)  = sum of h[n]^2 over all needs but damage + W_D h[2]
-//!   worth = (D(h_rest) - D(h_end) + bonus) / T,  h_rest = h + rise_still T,  h_end = the needs after the option
+//!   h_end = do the option (T minutes at the walking rates, then what it gives), then lie still for the rest of H
+//!   h_rest = lie still for the same span, max(T, H); needs held to 0..1 throughout
+//!   worth = D(h_rest) - D(h_end) + bonus  (not divided by time)
 //!
-//! The highest worth is chosen if above REST_RATE; else it rests. No draw.
+//! The highest worth is chosen if above REST_D; else it rests. No draw.
 //!
-//! Readings the builder had to take where 17.3 leaves a rule unwritten are marked "UNWRITTEN (literal reading)".
+//! Readings the builder had to take where 17.3 or 19.2 leave a rule unwritten are marked "UNWRITTEN (literal
+//! reading)".
 
 use crate::boundary::*;
 use crate::kit::*;
@@ -19,12 +22,14 @@ use crate::mind::act;
 const W_D: f64 = 2.0;
 /// [tune] a block to look at gives E x newness x ybar[n] for energy and water.
 const E_LOOK: f64 = 0.3;
-/// [tune] the bonus of a block to look at: CUR x newness.
-const CUR: f64 = 0.01;
+/// [tune] the bonus of a block to look at: CUR x newness, in units of D (19.2).
+const CUR: f64 = 0.002;
 /// [tune] the option aimed at the same thing or place as at the last decision has its worth multiplied by this.
 const SAME_AIM: f64 = 1.1;
-/// [tune] the highest worth is chosen only if above this; else it rests.
-const REST_RATE: f64 = 0.0002;
+/// [tune] the rest line: the highest worth is chosen only if above this, in units of D (19.2); else it rests.
+const REST_D: f64 = 0.0005;
+/// [tune] the span looked ahead, minutes (19.2): do the option, then lie still for the rest of H.
+const H_SPAN: f64 = 120.0;
 /// An untried kind gives this x ybar[n] for energy and water (17.3; not marked for tuning).
 const UNTRIED_SHARE: f64 = 0.6;
 /// c7-two: pairs are made of this many best single options.
@@ -52,8 +57,8 @@ impl Variant {
 enum Gives {
     /// a take-in or an approach of a thing: what its kind gives each need (fixed)
     Thing([f64; NN]),
-    /// a remembered place for need n: sureness x min(yield, need then)
-    Place { n: usize, s: f64, yld: f64 },
+    /// a remembered place for need n: sureness x min(stock, need then) (19.2)
+    Place { n: usize, s: f64, stock: f64 },
     /// a block to look at: E x newness x ybar[n] for energy and water, and a bonus CUR x newness
     Look { newness: f64 },
 }
@@ -76,12 +81,18 @@ struct Cand {
     same: bool,
 }
 
-/// One option or plan worked out: its minutes, the needs after it, and its bonus.
+/// One option or plan worked out: its minutes T, the needs once it is done (after the walk and what it gives, before
+/// lying still for the rest of H), and its bonus.
 #[derive(Clone, Copy)]
 struct Reckon {
     t: f64,
-    h_end: [f64; NN],
+    h_done: [f64; NN],
     bonus: f64,
+}
+
+/// A need held to 0..1.
+fn hold(x: f64) -> f64 {
+    x.max(0.0).min(1.0)
 }
 
 /// One term of the discomfort: h^2 for every need but damage, W_D h for damage.
@@ -115,25 +126,30 @@ pub struct C7 {
     kit: Kit,
     /// decisions made
     count: u64,
+    /// TEMPORARY trace (C7_TRACE set): a fresh mind prints its decisions to stderr; a loaded one (the T14 copy) never
+    /// does. Not saved; reads nothing the simulation uses.
+    trace: bool,
 }
 
 impl C7 {
     pub fn new(v: Variant) -> C7 {
-        C7 { v, kit: Kit::new(), count: 0 }
+        C7 { v, kit: Kit::new(), count: 0, trace: std::env::var("C7_TRACE").is_ok() }
     }
 
     /// Work out one option from needs `h0`, starting where the animal stands (`from` none) or, for the second part of
     /// a pair, from the point `from` where the first part ends.
     ///
-    /// T: 1 for a take-in; cells x pace for a move, plus 1 for each helping expected at the end. h_end: h0 + rise x T
-    /// (rise_still for a take-in, rise_walk for a move), then less what it gives, each need held at 0 below.
+    /// T: 1 for a take-in; cells x pace for a move, plus 1 for each helping expected at the end. Done: h0 + rise_walk x
+    /// T, then less what it gives, each need held to 0..1 (19.2: "T minutes at the walking rates, then what it gives").
+    /// UNWRITTEN (literal reading): 19.2 says "for each option ... T minutes at the walking rates", so a take-in's one
+    /// minute is now reckoned at rise_walk too (17.3 had rise_still for it).
     fn reckon(&self, c: &Cand, h0: &[f64; NN], from: Option<(f64, f64)>, ybar: &[f64; NN], meter: &mut Meter) -> Reckon {
         // cells to walk, and whether this is a take-in where it stands
         let (cells, takein) = match from {
             None => (c.cells, c.takein),
             // UNWRITTEN (literal reading): the second part of a pair is reckoned from where the first ends. An option
-            // on a thing is a take-in (1 minute, rise_still) if the thing is then within 1 cell, else a walk to it of
-            // cells x pace plus 1 for its helping (rise_walk), whether the option was a take-in or an approach.
+            // on a thing is a take-in (1 minute) if the thing is then within 1 cell, else a walk to it of cells x pace
+            // plus 1 for its helping, whether the option was a take-in or an approach.
             Some(p) => {
                 let d = cells_between(p, c.at);
                 match c.gives {
@@ -149,53 +165,58 @@ impl C7 {
             Gives::Thing(_) | Gives::Place { .. } => 1.0,
             Gives::Look { .. } => 0.0,
         };
-        let (t, rise) = if takein { (1.0, &self.kit.rise_still) } else { (cells * self.kit.pace + helpings, &self.kit.rise_walk) };
-        // the needs when it gets there (held at 0 below), before what it gives
+        let t = if takein { 1.0 } else { cells * self.kit.pace + helpings };
+        let rise = &self.kit.rise_walk;
+        // the needs when it gets there (held to 0..1), before what it gives
         let mut h = [0.0; NN];
         for n in 0..NN {
-            h[n] = (h0[n] + rise[n] * t).max(0.0);
+            h[n] = hold(h0[n] + rise[n] * t);
         }
         meter.add(NN as u64);
         let mut bonus = 0.0;
         match c.gives {
             Gives::Thing(g) => {
                 for n in 0..NN {
-                    h[n] = (h[n] - g[n]).max(0.0);
+                    h[n] = hold(h[n] - g[n]);
                 }
                 meter.add(NN as u64);
             }
-            Gives::Place { n, s, yld } => {
-                // sureness x min(yield, need then)
-                let g = s * yld.min(h[n]);
-                h[n] = (h[n] - g).max(0.0);
+            Gives::Place { n, s, stock } => {
+                // sureness x min(stock, need then)
+                let g = s * stock.min(h[n]);
+                h[n] = hold(h[n] - g);
                 meter.add(2);
             }
             Gives::Look { newness } => {
                 for &n in [ENERGY, WATER].iter() {
-                    h[n] = (h[n] - E_LOOK * newness * ybar[n]).max(0.0);
+                    h[n] = hold(h[n] - E_LOOK * newness * ybar[n]);
                 }
                 bonus = CUR * newness;
                 meter.add(3);
             }
         }
-        Reckon { t, h_end: h, bonus }
+        Reckon { t, h_done: h, bonus }
     }
 
-    /// The worth of a plan worked out as `r` from needs h: (D(h_rest) - D(h_end) + bonus) / T, with
-    /// h_rest = h + rise_still x T. Also each need's share of D(h_rest) - D(h_end) (for the cause).
+    /// The worth of a plan worked out as `r` from needs h (19.2, two hours on): the span is max(T, H); h_end is the
+    /// needs once done, then lying still (rise_still) for the rest of the span; h_rest is h after lying still for the
+    /// whole span; needs held to 0..1. worth = D(h_rest) - D(h_end) + bonus. Also each need's share of
+    /// D(h_rest) - D(h_end) (for the cause).
     fn worth(&self, h: &[f64; NN], r: &Reckon, meter: &mut Meter) -> (f64, [f64; NN]) {
-        // UNWRITTEN (literal reading): h_rest is held at 0 below, as h_end is (a need cannot fall under 0, and a
-        // negative need would add to a squared discomfort).
+        let span = r.t.max(H_SPAN);
+        let after = span - r.t;
         let mut h_rest = [0.0; NN];
+        let mut h_end = [0.0; NN];
         let mut share = [0.0; NN];
         for n in 0..NN {
-            h_rest[n] = (h[n] + self.kit.rise_still[n] * r.t).max(0.0);
-            share[n] = term(n, h_rest[n]) - term(n, r.h_end[n]);
+            h_rest[n] = hold(h[n] + self.kit.rise_still[n] * span);
+            h_end[n] = hold(r.h_done[n] + self.kit.rise_still[n] * after);
+            share[n] = term(n, h_rest[n]) - term(n, h_end[n]);
         }
-        meter.add(2 * NN as u64);
-        let gain = discomfort(&h_rest, meter) - discomfort(&r.h_end, meter);
+        meter.add(4 * NN as u64 + 2);
+        let gain = discomfort(&h_rest, meter) - discomfort(&h_end, meter);
         meter.add(2);
-        ((gain + r.bonus) / r.t, share)
+        (gain + r.bonus, share)
     }
 }
 
@@ -251,11 +272,13 @@ impl Mind for C7 {
                 cands.push(Cand { oi, gives: Gives::Thing(g), at, takein: o.act == act::TAKEIN, cells: props[P_DIST], untried, same });
             } else if o.act == act::GOTO && o.goto_need.is_some() {
                 let n = o.goto_need.unwrap();
-                let yld = self.kit.place_of(o).map_or(0.0, |p| p.yield_now());
-                meter.add(1);
+                // UNWRITTEN (literal reading): stock is read at the decision ("now" is the decision's time), not at the
+                // time the animal would arrive
+                let stock = self.kit.place_of(o).map_or(0.0, |p| p.stock(s.tick));
+                meter.add(3);
                 let same = last_choice.as_ref().map_or(false, |l| l.act == act::GOTO && l.goto_need == Some(n) && l.goto_at == Some(o.goto_at));
                 let cells = cells_between((hx, hy), o.goto_at);
-                cands.push(Cand { oi, gives: Gives::Place { n, s: o.goto_strength, yld }, at: o.goto_at, takein: false, cells, untried: false, same });
+                cands.push(Cand { oi, gives: Gives::Place { n, s: o.goto_strength, stock }, at: o.goto_at, takein: false, cells, untried: false, same });
             }
         }
         for l in looks.iter() {
@@ -303,9 +326,11 @@ impl Mind for C7 {
                     if i == j {
                         continue;
                     }
+                    // 19.2: the pair on the same span: both parts done, then lying still for the rest of H (the span is
+                    // the pair's T if that is over H)
                     let r1 = singles[i].2;
-                    let r2 = self.reckon(&cands[j], &r1.h_end, Some(cands[i].at), &ybar, meter);
-                    let r = Reckon { t: r1.t + r2.t, h_end: r2.h_end, bonus: r1.bonus + r2.bonus };
+                    let r2 = self.reckon(&cands[j], &r1.h_done, Some(cands[i].at), &ybar, meter);
+                    let r = Reckon { t: r1.t + r2.t, h_done: r2.h_done, bonus: r1.bonus + r2.bonus };
                     let (mut w, share) = self.worth(&h, &r, meter);
                     if cands[i].same {
                         w *= SAME_AIM;
@@ -318,10 +343,11 @@ impl Mind for C7 {
                 }
             }
         }
-        // choice: the highest worth, if above REST_RATE; else rest
+        // choice: the highest worth, if above REST_D; else rest. UNWRITTEN (literal reading, kept from 17.3): the 1.1
+        // for the same aim multiplies the worth whatever its sign (a worth below 0 is made lower).
         let rest = opts.iter().position(|o| o.act == act::REST);
         let (chosen, cause) = match pick {
-            Some((ci, w, share, bonus)) if w > REST_RATE || rest.is_none() => {
+            Some((ci, w, share, bonus)) if w > REST_D || rest.is_none() => {
                 let c = &cands[ci];
                 // the cause (T14): the need with the largest share of D(h_rest) - D(h_end); for a block chosen on its
                 // bonus, no need. UNWRITTEN (literal reading): a block is "chosen on its bonus" when the bonus is
@@ -344,10 +370,79 @@ impl Mind for C7 {
                 cs.kind = kind;
                 (c.oi, cs)
             }
-            // UNWRITTEN (literal reading): resting because nothing is worth more than REST_RATE names no need (its own
+            // UNWRITTEN (literal reading): resting because nothing is worth more than REST_D names no need (its own
             // D(h_rest) - D(h_end) is 0 for every need); kind other
             _ => (rest.unwrap_or(0), Cause { need: None, kind: K_OTHER, strength: 0.0 }),
         };
+        if self.trace {
+            // TEMPORARY trace (C7_TRACE, to be taken out): D line (the decision), O lines (each option: gain is
+            // D(h_rest) - D(h_end) over the span, worth after the 1.1), S line (learned values; each place's cap,
+            // emptied, rate and stock)
+            let mut dm = Meter::default();
+            let kind_of = |c: &Cand| -> String {
+                match c.gives {
+                    Gives::Thing(_) => {
+                        let o = &opts[c.oi];
+                        let sg = o.sign.unwrap_or((0, 0));
+                        format!("{} sign {}/{}{}", if c.takein { "takein" } else { "approach" }, sg.0, sg.1, if o.wet { " wet" } else { "" })
+                    }
+                    Gives::Place { n, .. } => format!("place need {}", n),
+                    Gives::Look { .. } => "look".to_string(),
+                }
+            };
+            let ck = cands.iter().find(|c| c.oi == chosen).map_or("rest".to_string(), |c| kind_of(c));
+            let (lei, lwi, lmin) = last.map_or((0.0, 0.0, 0), |o| (o.energy_in, o.water_in, o.minutes));
+            let lact = last_choice.as_ref().map_or(255, |l| l.act);
+            eprintln!(
+                "C7T D tick {} chose {} | needs {:.4} {:.4} {:.4} {:.4} {:.4} {:.4} {:.4} | at {:.4} {:.4} | last act {} ein {:.2} win {:.4} min {}",
+                s.tick, ck, h[0], h[1], h[2], h[3], h[4], h[5], h[6], hx, hy, lact, lei, lwi, lmin
+            );
+            for (i, c) in cands.iter().enumerate() {
+                let r = &singles[i].2;
+                let (w0, _) = self.worth(&h, r, &mut dm);
+                eprintln!(
+                    "C7T O tick {} {} | cells {:.2} | T {:.3} | gain {:.6} | bonus {:.6} | worth {:.7}{}{}",
+                    s.tick,
+                    kind_of(c),
+                    c.cells,
+                    r.t,
+                    w0 - r.bonus,
+                    r.bonus,
+                    singles[i].0,
+                    if c.same { " same" } else { "" },
+                    if c.oi == chosen { " CHOSEN" } else { "" }
+                );
+            }
+            let k = &self.kit;
+            let mut st = format!(
+                "C7T S tick {} | still {:.7} {:.7} {:.7} {:.7} | walk {:.7} {:.7} {:.7} {:.7} | pace {:.4} | ybar {:.5} {:.5} | places",
+                s.tick, k.rise_still[0], k.rise_still[1], k.rise_still[3], k.rise_still[6], k.rise_walk[0], k.rise_walk[1], k.rise_walk[3], k.rise_walk[6], k.pace, ybar[ENERGY], ybar[WATER]
+            );
+            for n in 0..NN {
+                for p in k.places[n].iter() {
+                    let em = p.emptied.map_or("-".to_string(), |e| format!("{}", e));
+                    let rt = match p.rate {
+                        Some(r) => format!("{:.6}", r),
+                        None => format!("born {:.6}", p.rate_now()),
+                    };
+                    st.push_str(&format!(
+                        " [{} s {:.3} cap {:.4} emptied {} rate {} stock {:.4} c {:.1}]",
+                        n,
+                        p.s,
+                        p.cap,
+                        em,
+                        rt,
+                        p.stock(s.tick),
+                        cells_between((hx, hy), (p.x, p.y))
+                    ));
+                }
+            }
+            st.push_str(" | cues");
+            for (sg, cu) in k.cues.iter() {
+                st.push_str(&format!(" [{}/{} n {} E {:.4} W {:.4} D {:.4}]", sg.0, sg.1, cu.n, cu.p[ENERGY], cu.p[WATER], cu.p[DAMAGE]));
+            }
+            eprintln!("{}", st);
+        }
         let o = opts[chosen].clone();
         if let Some(b) = o.look {
             self.kit.mark_look(b);
@@ -375,7 +470,7 @@ impl Mind for C7 {
         let mut r = Reader::new(body_of(v.name(), bytes));
         let count = r.u64();
         let kit = Kit::load_from(&mut r);
-        C7 { v, kit, count }
+        C7 { v, kit, count, trace: false }
     }
 
     fn size_bytes(&self) -> usize {
