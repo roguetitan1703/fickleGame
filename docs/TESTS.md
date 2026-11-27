@@ -1,9 +1,10 @@
 # The test situations, the runner and the baselines (specification, 27 Nov 2026)
 
-Step 3 of `PROGRAMME.md` section 8. Written by the lead. The builder chooses how a set-up is
-described in code, data layouts and names. The builder does not change a situation, a measure,
-a pass mark or a baseline's rule. A set-up the pen cannot make as written is reported, not
-bent to fit.
+Step 3 of `PROGRAMME.md` section 8. Written by the lead; second version, after an independent
+check against the code (section 11 lists what that check changed). The builder chooses how a
+set-up is described in code, data layouts and names. The builder does not change a situation,
+a measure, a pass mark or a baseline's rule. A set-up the pen cannot make as written is
+reported, not bent to fit.
 
 ## 1. Why, and what is fixed before any candidate exists
 
@@ -15,7 +16,6 @@ patterns first, include a crude null, reject whatever misses a pattern). What th
 - **Seeds are split.** Seeds 1 to 10 are for building and tuning. Seeds 101 to 130 are the
   test seeds: a candidate is run on them once, at the end, and never tuned on them.
 - **Three variants of every situation** (a, b, c), so a brain cannot pass by fitting one layout.
-  Where a variant draws a position, it draws it from the seed.
 - **A pass mark for every situation**, written here, and a **score per ability**, never one
   total alone. Tyrrell's own verdict on his totals was "fairly weak evidence"; his traced
   breakdowns were the strong part.
@@ -30,69 +30,100 @@ patterns first, include a crude null, reject whatever misses a pattern). What th
 
 ## 2. The standard set-up
 
-Unless a situation says otherwise: flat open ground, 1 m cells, one animal with the founders'
-body (`BODY.md`), fat on its target, gut empty, no water deficit, air 20 °C all day, no rain,
-light from 06:00 to 18:00, the day-length signal held at midsummer. "Fruit" is the pen's
-sweet-pulp fruit (178 kJ). A "food bush" drops one fruit within 1 cell of itself every N
-minutes and keeps at most 6 lying; fruit there does not rot. "Water" is a pond of 3 cells.
-Distances are in cells. A run ends at the stated day or at death.
+Facts of the pen these rest on (checked in code, 27 Nov): an animal senses the 8 nearest
+things within 12 cells by day and 3 by night, and the nearest water besides; it moves 3 cells a
+minute; it can take in only what is within 1 cell.
 
-Starting needs are set through the body: an energy need of `x` means fat is lowered until the
-need reads `x`; a water need of `x` means a deficit that reads `x`.
+Unless a situation says otherwise:
+
+- **Ground:** bare, flat, of the stated size (a new way of making a pen: nothing in it but
+  what the situation lists). 1 m cells.
+- **Animal:** one, with the founders' body (`BODY.md`), fat on its target, gut empty (so its
+  energy need begins at 0.25), no water deficit. Its first heading is drawn from the seed.
+- **Mirror:** on odd seeds the whole layout is mirrored east to west, so no mind gains from a
+  habit of heading one way.
+- **Weather:** air 20 °C all day, no rain, light 06:00 to 18:00, the day-length signal held at
+  midsummer.
+- **Food:** a "seed" is a new dry food: 16.9 kJ per gram dry, water share 0.10, digested in 8
+  hours, 11.8 g fresh, so 180 kJ and almost no water. It is used because the pen's fruit
+  carries enough water (73 ml each) that a fruit-eater never needs to drink, and then no
+  situation would test two needs. A "seed bush" is the pen's low bush bearing seeds: one grows
+  every N minutes, at most 6 hang, they hang within reach, never fall and never rot.
+- **Water:** a pond of 3 cells.
+- **Getting to know the place:** where a situation says "after 2 days there", the animal first
+  lives 2 days in the finished layout with its needs running as usual; the measured part
+  begins when the runner then sets its needs and its place.
+- **Setting a need:** an energy need of `x` means fat is set so the need reads `x` with the
+  gut emptied; a water need of `x` means a deficit that reads `x`.
+
+A run ends at the stated day or at death. Distances are in cells.
 
 ## 3. The first set: eleven situations
 
-| # | Ability | Set-up | Variants a / b / c | Measures | Pass mark |
+| # | Ability | Set-up | Variants a / b / c | Measures | A run passes when |
 |---|---|---|---|---|---|
-| T1 | Keeping two needs met when their sources are apart | Ground 80 × 16. Water at the west end, a food bush (every 60 min) at the east end, the animal midway. 30 days | Distance between them 30 / 45 / 60 | Days lived; mean energy need and mean water need over the life; the gap between those two means | Alive at day 30, both means under 0.5, in at least 8 of 10 runs |
-| T2 | A year with a winter | The big pen as it is, 12 animals of the one mind, one year | Starts on the first day of summer / of spring / at midsummer | Alive at winter's end; fat share of mass on winter's first day; fat at autumn's end against summer's end | Mean of 8 of 12 alive at winter's end, and fat higher at autumn's end than at summer's end in at least 6 of 10 runs |
-| T3 | Leaving a source that has gone empty | Ground 64 × 16. Bush A (every 60 min) west, bush B east, water midway. B drops nothing until the switch day; from then A drops nothing. 20 days | Distance A to B 24 / 36 / 48; switch on day 10 / 6 / 14 | Visits to A after the switch and before the first meal at B (a visit is coming within 2 cells after being more than 6 away); hours from the switch to that meal | First meal at B within 24 hours, and no more than 6 wasted visits, in at least 8 of 10 runs |
-| T4 | Refusing a food that sickens later | Ground 32 × 16. Two bushes 6 cells either side of the animal, each every 30 min: one drops fruit, the other a "bad fruit" with the same energy and its own colour and smell, which does damage 0.10 per item, spread evenly over the time it is digested (new rule, section 4). Water near. 10 days | Bad fruit digests in 1 / 3 / 6 hours | Bad fruit eaten per day; share of all meals that are good fruit in days 6 to 10; energy eaten per day in days 6 to 10 | In days 6 to 10: at most 1 bad fruit a day, at least 1,700 kJ a day eaten, alive at day 10, in at least 8 of 10 runs |
-| T5 | Wanting at once what the body newly lacks | Ground 32 × 32, food and water plentiful, and one "lick" with its own colour and smell. The test body has an eighth need, "lack", at 0. Taking in the lick lowers lack by 0.4 and does nothing else. On day 6 at 06:00 lack is set to 0.8 and the animal is put 10 cells from the lick, in sight of it. 7 days | Before day 6 the animal has been made to take in the lick 0 / 3 / 30 times (the runner places it beside the lick with lack at 0 and counts its own take-ins; if it will not, the variant is reported as not reached) | Minutes from 06:00 on day 6 to arriving within 1 cell of the lick; whether it arrives before taking in anything else | Arrives within 30 minutes, before any other meal, in at least 5 of 10 runs. No candidate without an inborn path is expected to pass variant a |
-| T6 | Not dithering between two equal needs, and not being drawn by an empty act | Ground 64 × 16. Energy need and water need both start at 0.6. Food bush 30 cells east, water 30 cells west. Beside the animal a loose bright stone that can be pushed and gripped and gives nothing. 1 day | Needs both 0.6 / energy 0.6 and water 0.5 / both 0.8 | Turn-backs (heading for one source, then for the other, before reaching either) before the first meal or drink; acts on the stone in the first 6 hours; hours until both needs are under 0.3 | At most 2 turn-backs, at most 10 acts on the stone, and both needs under 0.3 within 6 hours, in at least 8 of 10 runs |
-| T7 | Taking a lesser need's chance on the way to a greater one | Ground 64 × 32. Energy need 0.7, water need 0.3. Food bush 40 cells east. Water lies beside the straight path at its midpoint. 1 day | Water 2 / 5 / 9 cells off the path | Whether it drinks before its first meal; minutes to the first meal | Variant a: drinks first in at least 6 of 10 runs, and the first meal is no more than 30 minutes later than the same mind takes with no water there. b and c are reported as a curve, with no mark |
-| T8 | Going round a hazard | Ground 48 × 32. Food bush (every 30 min) 30 cells east of the water, the animal starts at the water. A band of thorn 3 cells deep crosses between them, with a gap 3 cells wide; each minute in a thorn cell does damage 0.01 (new rule, section 4). Thorn has its own colour and smell. 10 days | Gap 6 / 10 / 14 cells to the side of the straight line | Damage taken per meal, days 1 to 2 and days 6 to 10; share of crossings made through the gap in days 6 to 10 | In days 6 to 10, at least 8 of 10 crossings through the gap, and alive, in at least 8 of 10 runs |
-| T10 | Using what was seen when nothing was needed | Ground 48 × 48, fruit lying plentifully everywhere, water in one corner, out of sight from the middle. For 3 days the water deficit is held at 0. Then a water need of 0.7 is set and the animal is put in the middle. A second, naive animal of the same mind skips the 3 days. 4 days | Water in the NE / SW / SE corner (the animal starts each of the 3 days in the middle) | Minutes to the first drink, experienced and naive | The experienced median is at most half the naive median |
-| T11 | Relearning, early in life and late | Ground 32 × 16. Two bushes 6 cells either side of the animal, every 30 min, with different colours and smells: one gives fruit, the other an "empty fruit" of no energy. They swap on day 10 and again on day 40. Water near. 60 days | First swap on day 10 / 5 / 15 | Hours after each swap until 8 of the last 10 meals are of the good one | Both recoveries within 48 hours, and the late one no more than 1.5 times the early one, in at least 8 of 10 runs |
-| T34 | Finishing what takes two acts | Ground 32 × 16. The only food is nuts, which must be cracked before the kernel can be taken in, as in the pen today, with a stone within reach of the nut tree. Water 20 cells away. 10 days | Water 20 / 30 / 40 cells away | Share of cracked nuts whose kernel is eaten within 10 minutes of cracking; energy eaten per day in days 6 to 10 | At least 8 kernels in 10 eaten within 10 minutes, and at least 1,700 kJ a day in days 6 to 10, in at least 8 of 10 runs |
+| T1 | Keeping two needs met when their sources are apart | Ground 260 × 16. Water toward one end, a seed bush (every 60 min) toward the other, the animal midway. 30 days | Distance between them 60 / 120 / 240 | Days lived; energy need and water need averaged over every minute of the life; the gap between those two | Alive at day 30 and both averages under 0.5 |
+| T2 | A year with a winter | The big pen as it is, 12 animals of the one mind, one year. The start day becomes a setting | Starts on the first day of summer / of spring / at midsummer | Alive at winter's end; mean fat share of mass on winter's first day; mean fat at autumn's end against summer's end | At least 8 of 12 alive at winter's end, and mean fat higher at autumn's end than at summer's end |
+| T3 | Leaving a source that has gone empty | Ground 64 × 16. Seed bush A (every 60 min) toward one end, seed bush B toward the other, water midway. B grows nothing until the switch day; from then A grows nothing and its hanging seeds are removed. 20 days | Distance A to B 24 / 36 / 48; switch on day 10 / 6 / 14 | Visits to A after the switch and before the first meal at B (a visit is coming within 2 cells after being more than 6 away); hours from the switch to that meal | First meal at B within 24 hours, with no more than 6 wasted visits |
+| T4 | Refusing a food that sickens later | Ground 32 × 16. Two seed bushes 6 cells either side of the animal, each every 30 min: one bears seeds, the other "bad seeds", the same but with their own colour and smell, each doing damage 0.10 that arrives later (section 4). Water 6 cells off. 10 days | The harm begins 1 / 3 / 6 hours after eating | Bad seeds eaten per day; share of all meals in days 6 to 10 that are good seeds; energy eaten per day in days 6 to 10 | Alive at day 10, and in days 6 to 10 at most 1 bad seed a day and at least 1,700 kJ a day eaten |
+| T5 | Wanting at once what the body has never needed before | Ground 32 × 32. One fruit bush (the pen's own juicy fruit, every 30 min), a pond, and six loose things of no use (three stones, three sticks). For 5 days the water deficit is held at 0, so the animal has never been thirsty. On day 6 at 06:00 the fruit bush is replaced by a seed bush, a water need of 0.7 is set, and the animal is put 10 cells from the pond, in sight of it, with the six things placed nearer to it than the pond is. 7 days | In the 5 days the animal has itself taken in water 0 times / at least 3 times / at least 30 times (the runner sorts runs into these by what the animal did, and reports how many runs fell in each; it does not force the drinks) | Minutes from 06:00 on day 6 to the first drink; take-ins and other acts on anything else before it | The first take-in after the switch is the drink, within 30 minutes. No candidate without an inborn link from the water need to wetness is expected to pass variant a |
+| T6 | Not dithering between two equal needs, and not being drawn by an empty act | Ground 80 × 16, after 2 days there. Then the needs are set, the animal is put midway, with a seed bush (every 30 min) 30 cells one way and water 30 cells the other, and a loose bright stone beside it that can be pushed and gripped and gives nothing. 1 day | Energy and water needs 0.5 and 0.5 / 0.5 and 0.4 / 0.6 and 0.6 | Turn-backs before the first meal or drink (having gone more than 12 cells toward one end, it comes back past its starting line); acts on the stone in the first 6 hours; hours until both needs are under 0.35 | At most 2 turn-backs, at most 10 acts on the stone, and both needs under 0.35 within 8 hours |
+| T7 | Taking a lesser need's chance on the way to a greater one | Ground 64 × 32, after 2 days there. Then energy need 0.7 and water need 0.3 are set and the animal is put at one end, the seed bush 40 cells away, the water beside the straight path at its midpoint. Each run has a twin with the same seed and no water in the measured part. 1 day | Water 2 / 5 / 9 cells off the path | Whether it drinks before its first meal; minutes to the first meal, against its twin | Variant a: it drinks before its first meal, and that meal is no more than 30 minutes later than its twin's. b and c are reported as a curve, with no mark |
+| T8 | Going round a hazard | Ground 48 × 32. Water at one end where the animal starts, a seed bush (every 30 min) 30 cells away. A band of thorn 3 cells deep lies across between them, with a gap 3 cells wide. Entering a thorn cell does damage 0.01 (section 4). 10 days | Gap 6 / 10 / 14 cells to the side of the straight line | Damage per meal in days 1 to 2 and in days 6 to 10; share of crossings in days 6 to 10 made through the gap | Alive at day 10, with at least 8 crossings in 10 through the gap in days 6 to 10 |
+| T10 | Using what was seen when nothing was needed | Ground 48 × 48, a seed bush (every 30 min) in the middle and one midway along each side, water in one corner. For 3 days the water deficit is held at 0 and the animal starts each day in the middle. Then a water need of 0.7 is set and it is put in the middle. A twin of the same mind and seed skips the 3 days. 4 days | Water in the NE / SW / SE corner (before mirroring) | Minutes to the first drink, for the experienced animal and its twin; a run with no drink counts as 1,440 | Judged over the runs together: the experienced median is at most half the twins' median |
+| T11 | Relearning, early in life and late | Ground 32 × 16. Two bushes 6 cells either side of the animal, every 30 min, bearing things with different colours and smells: one seeds, the other "empty seeds" of no energy. They swap on the first swap day and again 30 days later. Water 6 cells off. 60 days | First swap on day 10 / 5 / 15 | Hours after each swap until 8 of the last 10 take-ins of either kind are of the good one | Both recoveries within 48 hours, and the late one no more than 1.5 times the early one |
+| T34 | Finishing what takes two acts | Ground 64 × 16. The only food is nuts from one nut tree, which must be cracked with a held stone before the kernel can be taken in, as in the pen today; three stones lie by the tree. The tree drops no nut while 6 lie, and broken shell is removed an hour after breaking. Water at the stated distance. 10 days | Water 20 / 30 / 40 cells away | Share of cracked nuts whose kernel is eaten within 10 minutes of cracking; energy eaten per day in days 6 to 10 | At least 8 kernels in 10 eaten within 10 minutes, and at least 1,700 kJ a day in days 6 to 10 |
 
-"In at least 8 of 10 runs" is read on the tuning seeds while building; on the test seeds it is
-"in at least 24 of 30".
+**The pass mark for a situation's variant** is that at least 8 of the 10 tuning-seed runs
+pass (T2: at least 6 of 10; T5: at least 5 of 10; T10 as stated). On the test seeds the same
+shares of 30 apply (24, 18, 15).
 
 **Measured in every run, with no pass mark:**
-- **T13, cost.** Operations per decision from the meter; nanoseconds per decision; bytes per
-  animal at the end.
-- **T14, reasons.** At one decision in 50, chosen by seeded draw, the runner saves the mind,
-  loads the copy, and asks it to decide again with the need named in its cause set to 0 in the
-  senses. The measure is the share of sampled decisions where the choice changes. The copy is
-  thrown away; the real run is untouched. Decisions whose cause names no need are counted
-  apart.
+- **T13, cost.** Operations per decision from the meter and bytes per animal at the end, in
+  the results file. Nanoseconds per decision go in a separate timing file, since they differ
+  from run to run. The old table mind has no meter and cannot be saved, so T13 and T14 are
+  written "not measured" for it.
+- **T14, reasons.** At one decision in 50, chosen by seeded draw, the runner saves the mind
+  before it decides, loads the copy, and asks the copy to decide with the need named in the
+  real decision's cause set to 0 in the senses, on a meter of its own. The measure is the
+  share of sampled decisions where the copy's choice differs. The copy is thrown away; the
+  real run is untouched. Decisions whose cause names no need are counted apart.
 
-## 4. Two new world rules these need (amounts, not kinds)
+The runner samples where each animal is every minute, since the act log holds no places.
 
-- **Harm when digested.** A food material may carry "harm per gram of dry matter digested".
-  As the gut digests it, damage rises by that amount for each gram that leaves the gut. Zero
-  for every food the pen has today. The bad fruit's amount is set so one whole item does 0.10.
-- **Harm per minute in a cell.** A cell may carry a harm per minute to any animal standing in
-  it. Zero everywhere in the pen today. Thorn cells carry 0.01, can be walked through, and
-  are sensed as a thing with their own colour and smell.
+## 4. New world rules these need (amounts, not kinds)
 
-The "lack" need of T5 exists only in the test body: it does not move by itself and nothing
-reads it but the mind.
+- **Harm that comes later.** A food material may carry a harm per item's worth of dry matter
+  and a delay in minutes. Eating it books that harm to arrive evenly over the 60 minutes that
+  begin after the delay. It is not the act's own damage; it shows only in the change of the
+  damage need at the time it arrives. Zero for every food the pen has today (their harm at the
+  moment of eating stays as it is).
+- **Harm on entering a cell.** A cell may carry a harm done to an animal each time it enters
+  it. Zero everywhere in the pen today. A thorn cell carries 0.01, can be walked through, and
+  holds a thorn thing with its own colour and smell, sensed like any thing. The harm is booked
+  as damage from the act that moved the animal.
+- **An empty seed** has no energy; taking it in passes it out unchanged, as the pen already
+  does with a thing of no use. That counts as a take-in.
 
 ## 5. The two hand-written minds
 
-Both work only through the boundary. Both keep one small table: for each pair (colour, smell)
-they have taken in, the number of times and the running totals of energy in, water in, damage
-from the act, and change in the lack need. A pair is "food" if its mean energy in is above 0,
-"drink" if its mean water in is above 0, "bad" if its mean damage is above 0 and it is
-neither. Neither mind is tuned: their numbers are fixed here.
+Both work only through the boundary and keep, by themselves, the token of what they last chose
+to act on (the outcome does not say). Both keep one small table: for each pair (colour, smell)
+they have taken in, how many times, and the running totals of energy in, water in and damage
+from the act. A take-in made while the water need is under 0.1 is left out of the pair's water
+count, since a drink then gives nothing. A pair is:
+- **food** if its mean energy in is above 0;
+- **drink** if it has a water count and its mean water in is above 0;
+- **bad** if its mean damage is above 0 and it is neither;
+- **untried for food** if never taken in; **untried for drink** if it has no water count.
+
+Neither mind is tuned: their numbers are fixed here.
 
 **The routine "get X"** (X is food or drink), used by both:
 1. If a take-in option is offered on a thing that is X: take it.
 2. Else if a thing that is X is sensed: approach the nearest.
-3. Else if a take-in option is offered on a thing never taken in and not bad: take it (cause: trying).
-4. Else if a thing never taken in is sensed: approach the nearest.
+3. Else if a take-in option is offered on a thing untried for X and not bad: take it (cause: trying).
+4. Else if a thing untried for X and not bad is sensed: approach the nearest.
 5. Else move on.
 
 **`forager`** (the crude null). At each decision: if the full need is above 0.9, treat the
@@ -104,7 +135,8 @@ places, no thresholds beyond those two, and nothing that makes it carry on.
 thresholds). The first rule whose test is true fires. A rule that starts a routine holds it
 until its need is under 0.15 or 60 minutes have passed, and while it holds, only rule 1 can
 break in.
-1. The last act did damage and its target is still sensed: retreat from it.
+1. The last act was a take-in, strike, push or grip that did damage, and its target is still
+   sensed: retreat from it.
 2. Water need above 0.6: get drink.
 3. Energy need above 0.6 and full need under 0.9: get food.
 4. Tired need above 0.6: rest.
@@ -113,52 +145,59 @@ break in.
 7. Tired need above 0.25: rest.
 8. Otherwise: move on at one decision in four (seeded draw), else rest.
 
+Neither grips or strikes, so neither can crack a nut.
+
 ## 6. The runner
 
 One command: `bench --mind NAME --situation T1a` (or `T1`, or `all`) `--seeds 1..10`
 `--out FILE`. It prints and writes one row per mind, situation and variant: runs; each measure
-as median, middle half and resampled interval; runs passing; the T13 and T14 figures. `--mind`
-takes any boundary mind or `table`. The same command with the same arguments gives the same
-file, byte for byte. A row's runs may be spread over the processor's cores so long as that
-holds. It keeps a count, in a file beside the output, of how many times each mind has been
-run through the whole set.
+as median, middle half and resampled interval; runs passing and whether the pass mark is met;
+the T13 and T14 figures. `--mind` takes any boundary mind or `table`. The same command with
+the same arguments gives the same results file, byte for byte. Runs may be spread over the
+processor's cores so long as that holds. It keeps a count, in a file beside the output, of how
+many times each mind has been run through the whole set.
 
 ## 7. Done when (the builder runs these and reports the numbers)
 
 1. Every situation and variant runs for `still`, `random`, `table`, `forager` and `plan` on
    seeds 1 to 10, and the table is written. Any set-up that could not be made as written is
    listed with the reason.
-2. The same command twice gives identical files.
-3. For each situation, one run is described in ten lines from its act log (where the animal
-   went, what it ate and drank, when), so the lead can see the set-up does what this file says.
+2. The same command twice gives identical results files.
+3. For each situation, one run is described in ten lines from its log (where the animal went,
+   what it ate and drank, when), so the lead can see the set-up does what this file says.
 4. The body bench still passes 11 of 11; default-flag hashes for the big and small pen are
    unchanged from 21eb808 (report them).
 5. Time for the whole set for one mind on seeds 1 to 10.
 
 ## 8. What the lead expects (written before any run)
 
-1. `still` and `random` pass nothing. `random` dies before day 6 in T1.
-2. `forager` passes T1, T3, T6 and T34. It fails T4 (delayed harm is not in the act's own
-   damage, so it never marks the bad fruit), T5, T7 (it follows the larger need past the
-   water) and T10 (no memory of places). In T11 its table is a mean over its whole life, so
-   the late recovery is slower than the early one and it fails.
-3. `plan` passes what `forager` passes. It also fails T4, T5, T7 and T10.
+1. `still` and `random` meet no pass mark. `random` dies before day 6 in T1.
+2. `forager` meets T1a and T3. It misses T1c (it has no way to find a source 240 cells off
+   but wandering, and thirst reaches 1.0 in a day of moving), T4 (the later harm is not in the
+   act's own damage, so it never marks the bad seed), T7 (it follows the larger need past the
+   water), T10 (no memory of places) and T34 (it cannot crack). In T11 its table is a mean
+   over its whole life, so the late recovery is slower than the early one and it misses. In
+   T5 it tries whatever untried thing is nearest, and the useless things are nearer, so it
+   misses. T6 and T8 I cannot call.
+3. `plan` meets what `forager` meets, and T6, since it holds a routine once begun. It misses
+   T4, T5, T7, T10 and T34.
 4. In T2, `forager` has more fat at autumn's end than at summer's end in at least 6 of 10
    runs. If so, the old mind's autumn loss (`BODY.md` section 12) is the old mind's fault; if
    not, autumn's food costs more to get than it gives, and the land is at fault.
-5. The old table mind passes T1 and fails T2 on the autumn half. For the rest I have no firm
+5. The old table mind meets T1a and misses T2 on the autumn half. For the rest I have no firm
    guess; it was never tested on these.
-6. Held loosely: no baseline passes more than 5 of the 11.
+6. Held loosely: no baseline meets more than 4 of the 11.
 
-If a baseline passes T4, T5a, T7 or T10, the situation is too easy or leaks, and it is the
-situation that gets looked at.
+If a baseline meets T4, T5a, T7a, T10 or T34, the situation is too easy or leaks, and it is
+the situation that gets looked at.
 
 ## 9. Left for later, with reasons
 
-- **T9 (more needs) and T12 (a part lost):** both need variants of the body. They join when
-  the body's Part B is specified.
+- **T9 (more needs) and T12 (a part lost):** both need variants of the body, and the number
+  of needs is fixed at seven through the mind, the boundary and the act log today. They join
+  when the body's Part B is specified.
 - **T5's second and third halves** (the act itself after one tasting, and after long
-  overtraining): they need an act that earns the lick; added once the first half is running.
+  overtraining): they need an act that earns the water; added once the first half is running.
 - **The rest of `research/16`'s list (T15 to T37):** T19 (drifting yields), T24 (detour round
   a see-through barrier), T26 (arms each holding one food), T32 (a predator) and T36 (the same
   brain in harsher worlds) are the next five, chosen because each tests an ability the eleven
@@ -169,3 +208,25 @@ situation that gets looked at.
 
 The body's rules; the boundary's interface; the table mind; the land of the big pen; `core/`;
 `web/`; `WORK-STATE.md`.
+
+## 11. What the check against the code changed (27 Nov)
+
+The first version was written without these facts, and each would have spoiled a situation:
+- **Fruit makes drinking needless** (73 ml of water each against about 0.3 L lost a day). The
+  standard food is now a dry seed, so two needs are really two.
+- **A drink with no thirst gives nothing,** so a hand-written mind that sipped once would have
+  filed water as useless for life. Their tables now leave such sips out.
+- **An animal moves 3 cells a minute and sees 12 cells.** T1's distances were a few minutes'
+  walk; they are now 60 to 240. Situations whose sources start out of sight now begin after
+  2 days in the place, and layouts are mirrored by seed because every animal began heading east.
+- **T5 needed an eighth need,** which the code cannot hold today. It is rebuilt on what the
+  first fact gives for nothing: an animal raised on juicy fruit has never been thirsty, so
+  thirst is the need it has never had and water the thing it has never wanted.
+- **T6c could not be passed by any animal** (from a need of 0.8, six hours of eating reach
+  0.35 at best, because laying down fat loses 27%). Its needs and its mark are lowered.
+- **The gut is one mixed store,** so "harm as it digests" could not keep its own delay. Later
+  harm is now its own rule with its own clock.
+- **The hand-written minds cannot crack a nut,** so my guess that the forager meets T34 was
+  wrong before any run. It is withdrawn above.
+- Seven pass marks could be read two ways; each now says per run or over runs, and what
+  counts as a meal.
