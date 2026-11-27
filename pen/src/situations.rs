@@ -1094,11 +1094,20 @@ fn mean_fat(w: &World) -> f64 {
 }
 
 pub fn run_t2(v: usize, seed: u64, mind: &str) -> T2Log {
+    run_t2_world(v, seed, mind, None).0
+}
+
+/// `run_t2`, handing the finished world back; with an observer the act log is on and the observer is called with the
+/// world and the tick before every tick (and once more at the end). The observer only reads.
+pub fn run_t2_world(v: usize, seed: u64, mind: &str, mut obs: Option<&mut dyn FnMut(&World, i64)>) -> (T2Log, World) {
     let start = [15, 0, 22][v];
     let settings = Settings { big: true, creatures: 12, year_start: start, ..Settings::default() };
     let minds: Vec<String> = if mind == boundary::TABLE { vec![] } else { vec![mind.to_string(); 12] };
     let mut w = World::new_with(seed, false, settings, &minds);
     w.t14 = true;
+    if obs.is_some() {
+        w.act_log = Some(vec![]);
+    }
     // days of the run at which the year reaches summer's end (day 30 of the year), autumn's end (45) and winter's end
     let day_of = |y: i64| (y - start).rem_euclid(YEAR);
     let (se, ae) = (day_of(30), day_of(45));
@@ -1132,6 +1141,9 @@ pub fn run_t2(v: usize, seed: u64, mind: &str) -> T2Log {
                 periods.push((alive, mean_fat(&w), kj / per, l / per));
             }
         }
+        if let Some(o) = obs.as_mut() {
+            o(&w, t);
+        }
         if t >= total {
             break;
         }
@@ -1141,7 +1153,8 @@ pub fn run_t2(v: usize, seed: u64, mind: &str) -> T2Log {
     w.finish();
     let mut deaths: Vec<(i64, &'static str)> = w.creatures.iter().filter_map(|c| c.death).collect();
     deaths.sort();
-    T2Log { alive_winter_end: alive_we, fat_winter_first: fa, fat_summer_end: fs, fat_autumn_end: fa, periods, deaths, cost: cost_of(&w) }
+    let log = T2Log { alive_winter_end: alive_we, fat_winter_first: fa, fat_summer_end: fs, fat_autumn_end: fa, periods, deaths, cost: cost_of(&w) };
+    (log, w)
 }
 
 fn measure_t2(l: &T2Log) -> Measured {

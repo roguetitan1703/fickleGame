@@ -1516,5 +1516,22 @@ inborn drink 0.39. Reading, not yet checked against behaviour: the written mind 
 when full and spent effort on company; the bred one eats past comfort and lays down fat.
 
 The expectation was wrong in size: most of the starving was numbers. Seeds 101-130 remain unused.
-Not yet done: a side-by-side record of what the two do all day (the earlier study's report tool
-was never committed and must be rebuilt as a command).
+What the two do all day (`life-report`, start b, seeds 1 and 2, per animal). My reading above was
+wrong: the bred mind does not eat more, it spends less.
+
+| Days | Rest share written / bred | Cells walked a day | Meals a day | Hunger (energy need) | Fat |
+|---|---|---|---|---|---|
+| 1-10 | 0.51 / 0.88 | 929 / 229 | 21.7 / 10.4 | 0.22 / 0.04 | 0.098 / 0.102 |
+| 11-20 | 0.60 / 0.98 | 929 / 18 | 18.6 / 7.7 | 0.30 / 0.01 | 0.095 / 0.103 |
+| 21-30 | 0.45 / 0.96 | 1618 / 60 | 21.8 / 8.4 | 0.60 / 0.04 | 0.082 / 0.103 |
+| 31-40 | 0.38 / 0.84 | 2241 / 417 | 24.9 / 18.6 | 0.93 / 0.15 | 0.056 / 0.103 |
+| 41-50 | 0.42 / 0.61 | 2093 / 1297 | 24.0 / 22.3 | 1.00 / 1.00 | 0.039 / 0.103 |
+| 51-60 | 0.59 / 0.70 | 1356 / 863 | 8.0 / 6.7 | 1.00 / 0.95 | 0.027 / 0.077 |
+
+The written mind walks itself thin: it eats twice the meals in summer and still loses fat from day
+one, because walking and handling (300 strike, push, grip and release acts a day against 63) cost
+more than they bring. The bred mind sits by sweet fruit, eats what it needs, keeps its fat, and
+starts to range and handle only when the fruit goes (days 31 on). Deaths over the two seeds: 15
+against none. Two things to hold against the bred mind: it is hungry at the limit from day 41 like
+the other, and lives the winter on kept fat, not on food found; and in summer it lies still nine
+minutes in ten, which keeps it alive but is little to watch.

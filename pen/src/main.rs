@@ -15,6 +15,7 @@ mod evolve;
 mod hand;
 mod imitate;
 mod kit;
+mod life;
 mod materials;
 mod meet;
 mod mind;
@@ -567,6 +568,13 @@ fn main() {
         "t2-alive" => situations::t2_alive_command(&rest),
         "bench-check" => situations::selfcheck(),
         "kit-check" => print!("{}", kit::selfcheck()),
+        "life-report" => {
+            // life-report --mind NAME [--genome FILE] --seed N --variant a|b|c --out FILE
+            if let Err(e) = life::life_report(&rest) {
+                eprintln!("life-report: {}", e);
+                std::process::exit(2);
+            }
+        }
         "evolve" => {
             // breed a mind's settings (docs/CANDIDATES.md 23.2)
             let a = evolve::parse_args(&rest);
