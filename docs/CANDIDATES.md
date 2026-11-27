@@ -1041,3 +1041,29 @@ way) must not change: the detour there is 60 cells.
 and a way round as a remembered waypoint; the two-act meal (T34) needs "this act on this
 thing makes that thing"; winter (T2) needs the big pen. Each gets its own section when its
 turn comes.
+
+## 25. C3b uses what it saw: seven of eleven (27 Nov, tuning passes 4 and 5)
+
+The sureness C3b gives a place it has only seen was a marked constant at 0.3. Tried at 0.7
+and 0.9, one full run each (passes 4 and 5 of 20):
+
+| | 0.3 (pass 3) | 0.7 | 0.9 |
+|---|---|---|---|
+| T10 pairs of 30 (mark 20) | 6 | 19 | **20, met** |
+| T10 minutes to first drink, experienced against twin (a / b / c) | | 9.5 v 49; 15 v 114; 10.5 v 43 | 8 v 49; 15 v 114; 9 v 43 |
+| T3 | 9/9/9 | 9/9/9 | 9/10/6 |
+| T1, T4, T6 | all 10 | all 10 | all 10 |
+| T11 | 9/6/2 | 9/6/2 | 9/6/2 |
+| Situations met | 6 | 6 | **7: T1, T3, T4, T5, T6, T10, T11** |
+
+**0.9 is kept** (`NOTICE_S_C3B`). The builder had put 0.3 back, having read T11 as lost;
+T11 is met in variant a at 9 of 10 in all three runs, as the result files say. I set the
+value myself and the next build confirms T10 against the 0.9 run.
+
+The animal that explored while sated now reaches water in 8 to 15 minutes where its twin
+takes 43 to 114. T10 is met on the mark exactly (20 of 30), so it is the weakest of the
+seven and the one most likely to fall on the test seeds. A cost shows in T3c (9 to 6): a
+bush seen and trusted at 0.9 holds the animal longer at a source that has gone empty.
+
+**Standing on the tuning seeds:** old mind 4, forager 3, C3 5, **C3b 7**. Five of twenty
+passes used.

@@ -29,7 +29,7 @@ const CUR_CELLS: f64 = 0.002;
 /// [tune] change 4: a consume node counts only when its need is above this.
 const CONSUME_MIN: f64 = 0.1;
 /// [tune] the strength of a place only seen (the kit default is 0.3); passes 4 (0.7) and 5 (0.9) kept it at 0.3.
-const NOTICE_S_C3B: f64 = 0.3;
+const NOTICE_S_C3B: f64 = 0.9;
 
 /// Everything sent to one option: drives p (above 0) and holdings-back q (below 0), and where the drives came from.
 #[derive(Default)]
