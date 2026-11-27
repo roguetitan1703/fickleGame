@@ -291,7 +291,7 @@ pub fn setups(sit: Sit, v: usize, seed: u64) -> Vec<Setup> {
             s.bushes.push(Bush { x: 26, y: 16, kind: Kind::Fruit, every: 30 });
             s.things = vec![(Kind::Stone, 12, 8), (Kind::Stone, 20, 8), (Kind::Stone, 16, 26), (Kind::Stick, 12, 24), (Kind::Stick, 20, 24), (Kind::Stick, 22, 12)];
             s.animal = (16, 16);
-            s.hold_water = (0, 5 * DAY);
+            s.hold_water = (0, 5 * DAY + 360);
             let t = 5 * DAY + 360;
             s.events.push((t, Ev::Bears { bush: 0, kind: Kind::Seed }));
             s.events.push((t, Ev::Needs { energy: None, water: Some(0.7) }));
@@ -361,7 +361,7 @@ pub fn setups(sit: Sit, v: usize, seed: u64) -> Vec<Setup> {
             let (px, py) = [(45, 1), (2, 46), (45, 46)][v];
             s.water = pond_row(px, py);
             s.animal = (24, 24);
-            s.hold_water = (0, 3 * DAY);
+            s.hold_water = (0, 3 * DAY + SIX);
             s.events.push((DAY, Ev::Put { x: 24, y: 24 }));
             s.events.push((2 * DAY, Ev::Put { x: 24, y: 24 }));
             let t = 3 * DAY + SIX;
@@ -876,12 +876,15 @@ fn measure(sit: Sit, v: usize, s: &[Setup], logs: &[RunLog], p: &Pairs) -> Measu
             let good_w = l.rows.iter().filter(in_w).filter(|r| is_meal(r) && pair(r) == Some(p.seed)).count() as f64;
             let kj = l.energy_in(a, b) / 5.0;
             let share = if meals_w > 0.0 { good_w / meals_w } else { NA };
-            let pass = l.alive_to(full) && bad_w / 5.0 <= 1.0 && kj >= 1700.0;
+            let each_day = (5..10).all(|d| {
+                l.rows.iter().filter(|r| r.tick0 >= d * DAY && r.tick0 < (d + 1) * DAY && is_meal(r) && pair(r) == Some(p.bad)).count() <= 1
+            });
+            let pass = l.alive_to(full) && each_day && kj >= 1700.0;
             Measured { values: vec![bad_all / 10.0, bad_w / 5.0, share, kj], pass: Some(pass), group: None }
         }
         Sit::T5 => {
             let sw = st.ticks[0];
-            let water_n = l.rows.iter().filter(|r| r.tick0 < 5 * DAY && r.act == act::TAKEIN && pair(r) == Some(p.water)).count();
+            let water_n = l.rows.iter().filter(|r| r.tick0 < 5 * DAY + 360 && r.act == act::TAKEIN && pair(r) == Some(p.water)).count();
             let group = match water_n {
                 0 => Some(0),
                 1..=29 => Some(1),
@@ -1655,8 +1658,8 @@ pub fn bench_command(a: &BenchArgs) {
         }
     }
     // how many times each mind has been run through the whole set
-    if a.all {
-        let path = format!("{}.count", a.out);
+    if a.all && a.seeds.0 >= 1 && a.seeds.1 <= 10 {
+        let path = "pen/out/tests/tuning-count.txt".to_string();
         let mut counts: BTreeMap<String, u64> = BTreeMap::new();
         if let Ok(s) = std::fs::read_to_string(&path) {
             for line in s.lines() {
@@ -1669,6 +1672,9 @@ pub fn bench_command(a: &BenchArgs) {
             *counts.entry(m.clone()).or_default() += 1;
         }
         let s: String = counts.iter().map(|(k, v)| format!("{} {}\n", k, v)).collect();
+        if let Some(dir) = std::path::Path::new(&path).parent() {
+            std::fs::create_dir_all(dir).expect("count dir");
+        }
         std::fs::write(&path, s.as_bytes()).expect("write count");
     }
 }
