@@ -1317,3 +1317,40 @@ breeding on the T10 pass mark itself (the marks are not bred for).
 (curiosity above 0.03, trust above 0.5); T10 met; eight of eleven, the same eight; score on
 the six old lives 0.93 or more. If T10 is still lost, two hours in fourteen lives is too
 small a share and the weight is what gets looked at.
+
+## 32. The same brains in the real pen for a year: the score flatters them (27 Nov)
+
+Om asked whether the results are skewed by what is tested. Ten of the eleven situations
+are one animal alone in a small ground made for one ability; I wrote both them and the
+tree's rules. So the leaders were run through T2 as it is, the big pen, 12 animals, a year
+(`pen/out/year/`, tuning seeds, three start days a / b / c):
+
+| | Alive of 12 at winter's end, mean (least to most) | Small situations met |
+|---|---|---|
+| Old mind | **8.0 (3-12) / 4.2 (1-7) / 10.3 (8-12)** | 4 |
+| C3c, hand numbers | 0.1 / 0.0 / 0.1 | 7 |
+| C3c bred, curiosity kept | **0.0 / 0.0 / 0.0** | 8 |
+
+Seed 1, start a: the bred tree's twelve were all dead **by day 4, of damage**. The
+hand-numbered tree's died of thirst (5, days 3 to 16) and hunger (7, by day 43).
+
+**The brain that passes eight small situations cannot live a week in the pen; the one that
+passes four keeps most of its animals to spring.** The count of small situations met is
+therefore not a measure of a brain for this world, and nothing above this section should
+be read as "the tree is the better brain". What it measures is narrower: abilities shown
+one at a time, alone, where nothing hurts but one food.
+
+Why, as far as is known before tracing: the small grounds hold no other animals and
+nothing harmful to walk into or handle, so neither my rules nor the breeding ever met what
+kills in the pen; breeding cut the pull of damage to a fifth because in its lives damage
+hardly mattered. The traces come first, then rules.
+
+Also found: the T2 measure "fat on winter's first day" is filled with the autumn's-end
+value in `situations.rs`; the two are one number until that is mended.
+
+**What changes in the method:**
+- Every brain is reported with two numbers from now on: small situations met, and animals
+  alive of 12 at winter's end in the pen.
+- Breeding lives must include the pen itself, not only the small grounds.
+- The final comparison on the test seeds is not run until a candidate at least matches the
+  old mind in the pen.
