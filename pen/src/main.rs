@@ -5,6 +5,8 @@ mod boundary;
 mod c1;
 mod c2;
 mod c3;
+mod c3b;
+mod c7;
 mod diary;
 mod hand;
 mod kit;

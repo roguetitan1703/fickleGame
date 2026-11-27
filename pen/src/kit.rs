@@ -22,6 +22,18 @@
 //!   `pow_steps(base, m)`                          base multiplied by itself m times (no powf)
 //!   `cause(per_need, parts, strength)`            the cause given with a choice (section 3.6)
 //!   `pick_best(worths, draws, stream, meter)`     the highest worth, equal worths settled by a seeded draw
+//!
+//! Added in round two (section 17.2), kept up to date by `begin` for every mind that owns a kit (round-one minds do
+//! not read it, and its operations go to `kit.upkeep`, not the meter):
+//!   `block_at(x, y)` / `block_centre(b)`          the block holding a point of the own measure / its centre
+//!   `kit.block_count(b)` / `kit.block_newness(b)` c of a block (0 if not held) / 1 / (1 + c)^2
+//!   `kit.looks(senses, meter)`                    the three blocks to look at: block, go-to to its centre, cells, newness
+//!   `Look::opt()`                                 a look as a KOpt (act go-to, `look` set, no key)
+//!   `kit.mark_look(b)`                            the mind chose block b to go and look: +1
+//!   `place.yield_now()` / `kit.ybar(n, meter)`    what a place yields / mean over held places of need n (0.2, 0.2, 0...)
+//!   `kit.place_of(opt)`                           the stored place a kit go-to aims at
+//!   `kit.rise_still[n]`, `kit.rise_walk[n]`, `kit.pace`   change per minute resting / moving; minutes per cell
+//!   `kit.upkeep`                                  operations of the round-two upkeep in the last `begin`
 //!   `header(name)`, `body_of(name, bytes)`, `Reader`, `put_*`, `put_key`, `Reader::key`,
 //!   `kit.save_into(&mut v)`, `Kit::load_from(&mut r)`, `KOpt::save_into`, `KOpt::load_from`
 //!
@@ -126,8 +138,11 @@ pub struct KOpt {
     /// for a go-to: the need its place serves and the place's strength
     pub goto_need: Option<usize>,
     pub goto_strength: f64,
-    /// for a go-to: where its place is stored, in the own measure (places never move, so this finds it again)
+    /// for a go-to: where its place is stored, in the own measure (places never move, so this finds it again); for a
+    /// go-and-look, the centre of its block
     pub goto_at: (f64, f64),
+    /// for a go-and-look (section 17.2): the block it aims at
+    pub look: Option<(i32, i32)>,
 }
 
 impl KOpt {
@@ -171,6 +186,7 @@ impl KOpt {
         put_f64(v, self.goto_strength);
         put_f64(v, self.goto_at.0);
         put_f64(v, self.goto_at.1);
+        put_opt_block(v, self.look);
     }
     pub fn load_from(r: &mut Reader) -> KOpt {
         let which = if r.u8() == 0 { Which::Option(r.u32() as usize) } else { Which::GoTo(r.f64(), r.f64()) };
@@ -185,7 +201,8 @@ impl KOpt {
         let goto_need = r.opt_u32().map(|n| n as usize);
         let goto_strength = r.f64();
         let goto_at = (r.f64(), r.f64());
-        KOpt { which, act, target, token, sign, wet, in_reach, keys, goto_need, goto_strength, goto_at }
+        let look = r.opt_block();
+        KOpt { which, act, target, token, sign, wet, in_reach, keys, goto_need, goto_strength, goto_at, look }
     }
 }
 
@@ -214,6 +231,33 @@ pub struct PlaceMem {
     pub s: f64,
     /// the animal was within 2 cells of it at the last decision (so arriving can be told from standing there)
     pub near: bool,
+    // ---- what the place yields (section 17.2); read it with `yield_now` ----
+    /// the yield: the running mean of finished visits, or 3 x offer while only noticed
+    pub yld: f64,
+    /// a visit is open: arrived within 2 cells, not yet more than 4 cells away
+    pub inside: bool,
+    /// the sum of gains in the place's need over the open visit
+    pub vsum: f64,
+    /// at least one visit has finished (so the yield is the visits' mean)
+    pub visited: bool,
+    /// something was taken in here (so the place is no longer "only noticed")
+    pub had: bool,
+}
+
+impl PlaceMem {
+    /// What the place yields now (section 17.2): the mean of finished visits; before any visit has finished, 3 x
+    /// offer for a place only noticed. PROVISIONAL (17.2 gives no value; reported to the lead): a place had but with
+    /// no finished visit yet reads the sum of gains so far in its open visit (a place made by having opens a visit
+    /// that counts the helping that made it).
+    pub fn yield_now(&self) -> f64 {
+        if self.visited {
+            self.yld
+        } else if self.had && self.inside {
+            self.vsum
+        } else {
+            self.yld
+        }
+    }
 }
 
 pub const PLACES_PER_NEED: usize = 6;
@@ -235,6 +279,90 @@ pub const FORGET_CELLS: f64 = 2.0;
 pub const DROP_UNDER: f64 = 0.05;
 /// The strongest place more than this many cells away is a go-to option.
 pub const GOTO_CELLS: f64 = 4.0;
+
+// ---------- added in round two (section 17.2): ground known, what a place yields, rates ----------
+
+/// Blocks of ground kept at most.
+pub const BLOCKS_KEEP: usize = 64;
+/// Blocks to look at offered: the nearest this many.
+pub const LOOKS: usize = 3;
+/// A visit to a place begins on arriving within this many cells of it ...
+pub const VISIT_ARRIVE: f64 = 2.0;
+/// ... and ends at the first decision more than this many cells away.
+pub const VISIT_LEAVE: f64 = 4.0;
+/// yield += this x (visit - yield).
+pub const YIELD_RATE: f64 = 0.3;
+/// [tune] a place only noticed yields this x the offer of the thing seen.
+pub const YIELD_NOTICE: f64 = 3.0;
+/// ybar[n] with no place held for need n: 0.2 for energy and water, 0 for the rest.
+pub const YBAR_NONE: [f64; NN] = [0.2, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0];
+/// The rate of rise_still, rise_walk and pace.
+pub const RATE_RATE: f64 = 0.05;
+/// pace at birth, minutes per cell.
+pub const PACE_BORN: f64 = 1.0;
+
+/// The acts that move the animal itself (for rise_walk and pace). Literal reading: approach, retreat, move on, go-to.
+pub fn is_move(a: u8) -> bool {
+    a == act::APPROACH || a == act::RETREAT || a == act::MOVEON || a == act::GOTO
+}
+
+/// The largest whole number not above v (no floor function).
+fn floor_i(v: f64) -> i32 {
+    let t = v as i32;
+    if (t as f64) > v {
+        t - 1
+    } else {
+        t
+    }
+}
+
+/// The block (8 x 8 cells, counted from the birth place) holding a point in the own measure: block (i, j) holds own x
+/// from i to i + 1 and own y from j to j + 1 (the birth cell is the block (0, 0)'s corner cell; literal reading).
+pub fn block_at(x: f64, y: f64) -> (i32, i32) {
+    (floor_i(x), floor_i(y))
+}
+
+/// The centre of a block in the own measure (where a go-and-look option aims).
+pub fn block_centre(b: (i32, i32)) -> (f64, f64) {
+    (b.0 as f64 + 0.5, b.1 as f64 + 0.5)
+}
+
+/// One block of ground held: its count c, and when it was last entered (a sequence number: larger is later).
+#[derive(Clone, Copy, Debug)]
+pub struct Block {
+    pub c: u32,
+    pub stamp: u64,
+}
+
+/// A block to look at: which block, the go-to that aims at its centre, cells to its centre (as the boundary measures
+/// distance, the larger of the two offsets) and its newness 1 / (1 + c)^2.
+#[derive(Clone, Copy, Debug)]
+pub struct Look {
+    pub block: (i32, i32),
+    pub which: Which,
+    pub cells: f64,
+    pub newness: f64,
+}
+
+impl Look {
+    /// The look as a kit option (act go-to, no target, no key). Choosing it does not count it: call `Kit::mark_look`.
+    pub fn opt(&self) -> KOpt {
+        KOpt {
+            which: self.which,
+            act: act::GOTO,
+            target: None,
+            token: None,
+            sign: None,
+            wet: false,
+            in_reach: false,
+            keys: vec![],
+            goto_need: None,
+            goto_strength: 0.0,
+            goto_at: block_centre(self.block),
+            look: Some(self.block),
+        }
+    }
+}
 
 /// Cells between two points in the own measure (the larger of the two offsets, as the boundary measures distance).
 fn cells_apart(ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
@@ -265,6 +393,10 @@ pub struct Last {
     pub sign: Option<Sign>,
     pub goto_need: Option<usize>,
     pub tick: i64,
+    /// for a go-to made by the kit, where its place is (the option's `goto_at`); else none
+    pub goto_at: Option<(f64, f64)>,
+    /// for a go-and-look, its block; else none
+    pub look: Option<(i32, i32)>,
 }
 
 /// The kit's whole state.
@@ -280,6 +412,22 @@ pub struct Kit {
     pub counts: BTreeMap<Key, u32>,
     /// what was chosen last
     pub last: Option<Last>,
+    // ---- added in round two (section 17.2) ----
+    /// ground known: up to 64 blocks, by block
+    pub blocks: BTreeMap<(i32, i32), Block>,
+    /// the next entry stamp (not saved: rebuilt on loading from the order the blocks are saved in)
+    pub stamp_next: u64,
+    /// change in each need per minute over rests in which nothing was taken in
+    pub rise_still: [f64; NN],
+    /// change in each need per minute over moves in which nothing was taken in
+    pub rise_walk: [f64; NN],
+    /// minutes per cell over its own moves
+    pub pace: f64,
+    /// own place at the last decision
+    pub prev_at: Option<(f64, f64)>,
+    /// operations of the round-two upkeep in the last `begin` (not saved; not added to the meter by `begin`, so the
+    /// minds of round one cost what they did; a mind that uses the round-two kit adds it to its own meter)
+    pub upkeep: u64,
 }
 
 /// Relief of each need over an act: -need_change.
@@ -315,7 +463,119 @@ pub fn pow_steps(base: f64, m: i64) -> f64 {
 
 impl Kit {
     pub fn new() -> Kit {
-        Kit::default()
+        Kit { pace: PACE_BORN, ..Kit::default() }
+    }
+
+    // ---------- ground known (17.2) ----------
+
+    /// The count c of a block (0 for a block not held).
+    pub fn block_count(&self, b: (i32, i32)) -> u32 {
+        self.blocks.get(&b).map_or(0, |k| k.c)
+    }
+
+    /// newness(b) = 1 / (1 + c)^2.
+    pub fn block_newness(&self, b: (i32, i32)) -> f64 {
+        let n1 = 1.0 + self.block_count(b) as f64;
+        1.0 / (n1 * n1)
+    }
+
+    /// Take a block into memory with count c, as the latest entered; when 64 are held, first drop the block entered
+    /// longest ago (the smallest stamp).
+    fn take_block(&mut self, b: (i32, i32), c: u32, up: &mut Meter) {
+        if self.blocks.len() >= BLOCKS_KEEP {
+            let mut old: Option<((i32, i32), u64)> = None;
+            for (k, v) in self.blocks.iter() {
+                up.add(1);
+                if old.map_or(true, |o| v.stamp < o.1) {
+                    old = Some((*k, v.stamp));
+                }
+            }
+            if let Some(o) = old {
+                self.blocks.remove(&o.0);
+            }
+        }
+        self.blocks.insert(b, Block { c, stamp: self.stamp_next });
+        self.stamp_next += 1;
+    }
+
+    /// The animal has entered block b from another: +1, and b is now the block entered latest.
+    fn enter_block(&mut self, b: (i32, i32), up: &mut Meter) {
+        up.add(1);
+        let st = self.stamp_next;
+        match self.blocks.get_mut(&b) {
+            Some(k) => {
+                k.c += 1;
+                k.stamp = st;
+                self.stamp_next += 1;
+            }
+            None => self.take_block(b, 1, up),
+        }
+    }
+
+    /// The mind has chosen block b as a place to go and look: +1. PROVISIONAL (17.2 is silent; reported): a block not
+    /// held is taken into memory with c = 1 and counts as entered now for the "entered longest ago" rule; a held block
+    /// keeps its place in that order.
+    pub fn mark_look(&mut self, b: (i32, i32)) {
+        let mut up = Meter::default();
+        match self.blocks.get_mut(&b) {
+            Some(k) => k.c += 1,
+            None => self.take_block(b, 1, &mut up),
+        }
+    }
+
+    /// Blocks to look at (17.2): the side-neighbours of every held block that are not themselves held, and the four
+    /// side-neighbours of the block stood in (held or not; literal reading); of these the three nearest, by cells
+    /// from the animal to the block's centre. PROVISIONAL (reported): equal distances are settled by block y, then x.
+    /// Call after `begin` at the same decision.
+    pub fn looks(&self, s: &Senses, meter: &mut Meter) -> Vec<Look> {
+        let (hx, hy) = (s.inner[I_X], s.inner[I_Y]);
+        let here = block_at(hx, hy);
+        const SIDES: [(i32, i32); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
+        let mut cand: Vec<(i32, i32)> = Vec::with_capacity(4 * self.blocks.len() + 4);
+        for b in self.blocks.keys() {
+            for d in SIDES.iter() {
+                meter.add(1);
+                let nb = (b.0 + d.0, b.1 + d.1);
+                if !self.blocks.contains_key(&nb) {
+                    cand.push(nb);
+                }
+            }
+        }
+        for d in SIDES.iter() {
+            cand.push((here.0 + d.0, here.1 + d.1));
+        }
+        cand.sort();
+        cand.dedup();
+        let mut out: Vec<Look> = cand
+            .iter()
+            .map(|&b| {
+                meter.add(2);
+                let (cx, cy) = block_centre(b);
+                Look { block: b, which: Which::GoTo(cx - hx, cy - hy), cells: cells_apart(cx, cy, hx, hy), newness: self.block_newness(b) }
+            })
+            .collect();
+        out.sort_by(|a, b| a.cells.partial_cmp(&b.cells).unwrap().then((a.block.1, a.block.0).cmp(&(b.block.1, b.block.0))));
+        out.truncate(LOOKS);
+        out
+    }
+
+    // ---------- what a place yields (17.2) ----------
+
+    /// ybar[n]: the mean yield (`PlaceMem::yield_now`) over held places for need n; with none, 0.2 for energy and
+    /// water and 0 for the rest.
+    pub fn ybar(&self, n: usize, meter: &mut Meter) -> f64 {
+        let ps = &self.places[n];
+        if ps.is_empty() {
+            return YBAR_NONE[n];
+        }
+        meter.add(ps.len() as u64);
+        ps.iter().map(|p| p.yield_now()).sum::<f64>() / ps.len() as f64
+    }
+
+    /// The stored place a go-to option of the kit aims at (none for any other option).
+    pub fn place_of(&self, o: &KOpt) -> Option<&PlaceMem> {
+        let n = o.goto_need?;
+        self.places[n].iter().find(|p| p.x == o.goto_at.0 && p.y == o.goto_at.1)
     }
 
     /// Never taken in.
@@ -385,9 +645,9 @@ impl Kit {
 
     /// A new place for need n; when a seventh is wanted the weakest of the seven goes (the new one, if it is the
     /// weakest). A new place is not judged at the decision it is made (`near` starts true; section 3.3).
-    fn add_place(&mut self, n: usize, x: f64, y: f64, s: f64) {
+    fn add_place(&mut self, n: usize, new: PlaceMem) {
+        let s = new.s;
         let ps = &mut self.places[n];
-        let new = PlaceMem { x, y, s, near: true };
         if ps.len() < PLACES_PER_NEED {
             ps.push(new);
             return;
@@ -404,31 +664,76 @@ impl Kit {
     }
 
     /// By noticing: store a place for need n at strength s, or merge it into a stored place within 3 cells keeping
-    /// the larger strength.
-    pub fn store_place(&mut self, n: usize, x: f64, y: f64, s: f64, meter: &mut Meter) {
+    /// the larger strength. `yld` is the noticed yield, 3 x the thing's offer (17.2): a new place takes it; a place
+    /// still only noticed (never had, no visit finished) keeps the larger, as its strength does (PROVISIONAL, reported).
+    pub fn store_place(&mut self, n: usize, x: f64, y: f64, s: f64, yld: f64, meter: &mut Meter) {
         match self.merge_target(n, x, y, meter) {
-            Some(i) => self.places[n][i].s = self.places[n][i].s.max(s),
-            None => self.add_place(n, x, y, s),
+            Some(i) => {
+                let p = &mut self.places[n][i];
+                p.s = p.s.max(s);
+                if !p.visited && !p.had {
+                    p.yld = p.yld.max(yld);
+                }
+            }
+            None => self.add_place(n, PlaceMem { x, y, s, near: true, yld, inside: false, vsum: 0.0, visited: false, had: false }),
         }
     }
 
     /// By having: the spot is stored for need n, or merged into a stored place within 3 cells, and its strength moves
-    /// HAVE_STEP of the way to 1 (a new place from 0, so at 0.5).
-    pub fn have_place(&mut self, n: usize, x: f64, y: f64, meter: &mut Meter) {
+    /// HAVE_STEP of the way to 1 (a new place from 0, so at 0.5). `g` is the helping's gain in need n: a new place
+    /// opens a visit that counts it (PROVISIONAL, reported).
+    pub fn have_place(&mut self, n: usize, x: f64, y: f64, g: f64, meter: &mut Meter) {
         meter.add(1);
         match self.merge_target(n, x, y, meter) {
             Some(i) => {
                 let p = &mut self.places[n][i];
                 p.s += HAVE_STEP * (1.0 - p.s);
+                p.had = true;
             }
-            None => self.add_place(n, x, y, HAVE_STEP),
+            None => self.add_place(n, PlaceMem { x, y, s: HAVE_STEP, near: true, yld: g, inside: true, vsum: g, visited: false, had: true }),
         }
     }
 
     /// Learn from the outcome of the act last chosen, notice, forget, and list the options.
     pub fn begin(&mut self, s: &Senses, last: Option<&Outcome>, meter: &mut Meter) -> Vec<KOpt> {
         let (hx, hy) = (s.inner[I_X], s.inner[I_Y]);
+        // the round-two upkeep is counted apart (see `upkeep`)
+        let mut up = Meter::default();
+        let g = last.map(gain);
         if let (Some(o), Some(l)) = (last, self.last.clone()) {
+            // 17.2, what a place yields: every place with a visit open when the act was chosen adds the act's gain in
+            // its need (the kit's `gain`)
+            let gn = g.unwrap();
+            for n in 0..NN {
+                for p in self.places[n].iter_mut() {
+                    up.add(1);
+                    if p.inside {
+                        p.vsum += gn[n];
+                    }
+                }
+            }
+            // 17.2, rates: rise_still over rests, rise_walk over moves, each only when nothing was taken in; pace over
+            // the animal's own moves (a move that left it in the same cell gives no sample)
+            if o.minutes > 0 {
+                let mins = o.minutes as f64;
+                let nothing_in = o.energy_in <= 0.0 && o.water_in <= 0.0;
+                if nothing_in && (l.act == act::REST || is_move(l.act)) {
+                    let r = if l.act == act::REST { &mut self.rise_still } else { &mut self.rise_walk };
+                    for n in 0..NN.min(o.need_change.len()) {
+                        up.add(2);
+                        r[n] += RATE_RATE * (o.need_change[n] / mins - r[n]);
+                    }
+                }
+                if is_move(l.act) {
+                    if let Some(p) = self.prev_at {
+                        let cells = cells_apart(p.0, p.1, hx, hy);
+                        up.add(2);
+                        if cells > 0.0 {
+                            self.pace += RATE_RATE * (mins / cells - self.pace);
+                        }
+                    }
+                }
+            }
             let r = relief(o);
             // inborn link 1: damage the act itself did not do is blamed on the kept take-ins, by 1 - age / 480
             let surplus = o.need_change.get(DAMAGE).copied().unwrap_or(0.0) - o.damage;
@@ -474,7 +779,7 @@ impl Kit {
                 // places by having: the spot where it took the thing in, for each need relieved by more than 0.005
                 for n in 0..NN {
                     if r[n] > HAVE_MIN {
-                        self.have_place(n, hx, hy, meter);
+                        self.have_place(n, hx, hy, gn[n], meter);
                     }
                 }
             }
@@ -490,7 +795,8 @@ impl Kit {
                 for n in 0..NN {
                     meter.add(1);
                     if of[n] > NOTICE_MIN {
-                        self.store_place(n, tx, ty, NOTICE_S, meter);
+                        up.add(1);
+                        self.store_place(n, tx, ty, NOTICE_S, YIELD_NOTICE * of[n], meter);
                     }
                 }
             }
@@ -504,14 +810,43 @@ impl Kit {
             let ps = &mut self.places[n];
             for p in ps.iter_mut() {
                 meter.add(1);
-                let within = cells_apart(p.x, p.y, hx, hy) <= FORGET_CELLS;
+                let d = cells_apart(p.x, p.y, hx, hy);
+                let within = d <= FORGET_CELLS;
                 if within && !p.near && !offered {
                     p.s *= 0.5;
                 }
                 p.near = within;
+                // 17.2: a visit ends at the first decision more than 4 cells away (the first visit sets the yield,
+                // later ones average at 0.3) and begins on arriving within 2 cells
+                up.add(1);
+                if p.inside && d > VISIT_LEAVE {
+                    up.add(1);
+                    if p.visited {
+                        p.yld += YIELD_RATE * (p.vsum - p.yld);
+                    } else {
+                        p.yld = p.vsum;
+                    }
+                    p.visited = true;
+                    p.inside = false;
+                    p.vsum = 0.0;
+                } else if !p.inside && d <= VISIT_ARRIVE {
+                    p.inside = true;
+                    p.vsum = 0.0;
+                }
             }
             ps.retain(|p| p.s >= DROP_UNDER);
         }
+        // 17.2, ground known: entering a block from another counts +1 (seen at decisions: the block stood in now
+        // against the block stood in at the last decision)
+        let here = block_at(hx, hy);
+        if let Some(p) = self.prev_at {
+            up.add(1);
+            if block_at(p.0, p.1) != here {
+                self.enter_block(here, &mut up);
+            }
+        }
+        self.prev_at = Some((hx, hy));
+        self.upkeep = up.n;
         // the body's options, in its order
         let mut out = Vec::with_capacity(s.options.len() + NN);
         for (i, o) in s.options.iter().enumerate() {
@@ -531,7 +866,7 @@ impl Kit {
                 }
                 keys.push(Key::Shape(o.act, t.props[P_HEIGHT] > 0.0, wet));
             }
-            out.push(KOpt { which: Which::Option(i), act: o.act, target: o.target, token, sign, wet, in_reach, keys, goto_need: None, goto_strength: 0.0, goto_at: (0.0, 0.0) });
+            out.push(KOpt { which: Which::Option(i), act: o.act, target: o.target, token, sign, wet, in_reach, keys, goto_need: None, goto_strength: 0.0, goto_at: (0.0, 0.0), look: None });
         }
         // go-to options: for each need, the strongest place more than 4 cells away (ties to the first stored)
         for n in 0..NN {
@@ -555,6 +890,7 @@ impl Kit {
                     goto_need: Some(n),
                     goto_strength: p.s,
                     goto_at: (p.x, p.y),
+                    look: None,
                 });
             }
         }
@@ -566,7 +902,8 @@ impl Kit {
         if let Some(k) = o.main_key() {
             *self.counts.entry(k).or_default() += 1;
         }
-        self.last = Some(Last { act: o.act, token: o.token, sign: o.sign, goto_need: o.goto_need, tick: s.tick });
+        let goto_at = if o.goto_need.is_some() { Some(o.goto_at) } else { None };
+        self.last = Some(Last { act: o.act, token: o.token, sign: o.sign, goto_need: o.goto_need, tick: s.tick, goto_at, look: o.look });
     }
 
     pub fn save_into(&self, v: &mut Vec<u8>) {
@@ -584,7 +921,9 @@ impl Kit {
                 put_f64(v, p.x);
                 put_f64(v, p.y);
                 put_f64(v, p.s);
-                put_u8(v, p.near as u8);
+                put_u8(v, p.near as u8 | (p.inside as u8) << 1 | (p.visited as u8) << 2 | (p.had as u8) << 3);
+                put_f64(v, p.yld);
+                put_f64(v, p.vsum);
             }
         }
         put_u8(v, self.eaten.len() as u8);
@@ -611,6 +950,36 @@ impl Kit {
                 put_opt_sign(v, l.sign);
                 put_opt_u32(v, l.goto_need.map(|n| n as u32));
                 put_i64(v, l.tick);
+                match l.goto_at {
+                    Some((x, y)) => {
+                        put_u8(v, 1);
+                        put_f64(v, x);
+                        put_f64(v, y);
+                    }
+                    None => put_u8(v, 0),
+                }
+                put_opt_block(v, l.look);
+            }
+            None => put_u8(v, 0),
+        }
+        // round two (17.2): blocks in the order entered (oldest first), with their counts; rates; own place
+        let mut bl: Vec<(&(i32, i32), &Block)> = self.blocks.iter().collect();
+        bl.sort_by_key(|e| e.1.stamp);
+        put_u8(v, bl.len() as u8);
+        for (b, k) in bl.iter() {
+            put_i32(v, b.0);
+            put_i32(v, b.1);
+            put_u32(v, k.c);
+        }
+        for x in self.rise_still.iter().chain(self.rise_walk.iter()) {
+            put_f64(v, *x);
+        }
+        put_f64(v, self.pace);
+        match self.prev_at {
+            Some((x, y)) => {
+                put_u8(v, 1);
+                put_f64(v, x);
+                put_f64(v, y);
             }
             None => put_u8(v, 0),
         }
@@ -632,7 +1001,9 @@ impl Kit {
             let n = r.u8();
             for _ in 0..n {
                 let (x, y, s) = (r.f64(), r.f64(), r.f64());
-                ps.push(PlaceMem { x, y, s, near: r.u8() == 1 });
+                let f = r.u8();
+                let (yld, vsum) = (r.f64(), r.f64());
+                ps.push(PlaceMem { x, y, s, near: f & 1 != 0, inside: f & 2 != 0, visited: f & 4 != 0, had: f & 8 != 0, yld, vsum });
             }
         }
         let ne = r.u8();
@@ -653,8 +1024,25 @@ impl Kit {
             let sign = r.opt_sign();
             let goto_need = r.opt_u32().map(|n| n as usize);
             let tick = r.i64();
-            k.last = Some(Last { act, token, sign, goto_need, tick });
+            let goto_at = if r.u8() == 1 { Some((r.f64(), r.f64())) } else { None };
+            let look = r.opt_block();
+            k.last = Some(Last { act, token, sign, goto_need, tick, goto_at, look });
         }
+        let nb = r.u8();
+        for i in 0..nb {
+            let b = (r.i32(), r.i32());
+            let c = r.u32();
+            k.blocks.insert(b, Block { c, stamp: i as u64 });
+        }
+        k.stamp_next = nb as u64;
+        for x in k.rise_still.iter_mut() {
+            *x = r.f64();
+        }
+        for x in k.rise_walk.iter_mut() {
+            *x = r.f64();
+        }
+        k.pace = r.f64();
+        k.prev_at = if r.u8() == 1 { Some((r.f64(), r.f64())) } else { None };
         k
     }
 }
@@ -913,6 +1301,120 @@ pub fn selfcheck() -> String {
         rest_at(&mut k, 8, (0.0, 0.0), &mut m);
         line("a place at 0.06, arriving to nothing, is dropped (0.03 is under 0.05)", k.places[ENERGY].is_empty(), format!("food places left {}", k.places[ENERGY].len()));
     }
+    // ---- round two (section 17.2) ----
+    // one decision at a spot, seeing these things, after this outcome, choosing the first option of this act
+    let step = |k: &mut Kit, t: i64, at: (f64, f64), things: &[(u64, Sign, f64, f64, bool)], last: Option<&Outcome>, a: u8, m: &mut Meter| {
+        let s = senses_for(t, at, things);
+        let opts = k.begin(&s, last, m);
+        let o = opts.iter().find(|o| o.act == a).unwrap().clone();
+        k.chose(&s, &o);
+    };
+    let moved = outcome(1, [0.0; NN], 0.0, 0.0);
+    // 5. ground known: a block's count rises on entering it from another and on being chosen to go and look
+    {
+        let mut k = Kit::new();
+        step(&mut k, 0, (0.5, 0.5), &[], None, act::REST, &mut m);
+        step(&mut k, 1, (1.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        let (c10, c00) = (k.block_count((1, 0)), k.block_count((0, 0)));
+        step(&mut k, 2, (1.2, 0.9), &[], Some(&moved), act::REST, &mut m);
+        let c10b = k.block_count((1, 0));
+        step(&mut k, 3, (0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        let c00b = k.block_count((0, 0));
+        k.mark_look((2, 0));
+        let c20 = k.block_count((2, 0));
+        k.mark_look((2, 0));
+        let (c20b, n20) = (k.block_count((2, 0)), k.block_newness((2, 0)));
+        let pass = c10 == 1 && c00 == 0 && c10b == 1 && c00b == 1 && c20 == 1 && c20b == 2 && (n20 - 1.0 / 9.0).abs() < 1e-12;
+        line("ground: entering a block from another counts +1 (moving inside it does not); being chosen to go and look counts +1 each time; newness 1 / (1 + c)^2", pass, format!("birth block at birth {}; block entered {}, after a move inside it {}; birth block re-entered {}; a block chosen once {}, twice {}, its newness {:.6}", c00, c10, c10b, c00b, c20, c20b, n20));
+    }
+    // 6. a 65th block drops the block entered longest ago
+    {
+        let mut k = Kit::new();
+        step(&mut k, 0, (0.5, 0.5), &[], None, act::REST, &mut m);
+        for i in 1..=64 {
+            step(&mut k, i as i64, (i as f64 + 0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        }
+        let full = k.blocks.len();
+        step(&mut k, 65, (1.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        step(&mut k, 66, (65.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        let pass = full == 64 && k.blocks.len() == 64 && k.block_count((2, 0)) == 0 && k.block_count((1, 0)) == 2 && k.block_count((65, 0)) == 1 && k.block_count((3, 0)) == 1;
+        line("ground: with 64 held, a 65th drops the block entered longest ago (block 1 re-entered just before, so block 2 goes)", pass, format!("held after 64 entered {}; after the 65th {}; counts: block 1 {}, block 2 {}, block 3 {}, block 65 {}", full, k.blocks.len(), k.block_count((1, 0)), k.block_count((2, 0)), k.block_count((3, 0)), k.block_count((65, 0))));
+    }
+    // 7. blocks to look at: the three nearest, aimed at the block's centre
+    {
+        let mut k = Kit::new();
+        let s = senses_for(0, (0.25, 0.5), &[]);
+        k.begin(&s, None, &mut m);
+        let ls = k.looks(&s, &mut m);
+        let got: Vec<((i32, i32), f64)> = ls.iter().map(|l| (l.block, l.cells)).collect();
+        let aim = ls.first().map(|l| l.which);
+        let pass = got == vec![((-1, 0), 6.0), ((0, -1), 8.0), ((0, 1), 8.0)] && aim == Some(Which::GoTo(-0.75, 0.0));
+        line("blocks to look at, 2 cells into block (0, 0) from its west side, nothing held: the three nearest by cells to the centre (west 6, then north and south 8; east 10 left out), the go-to aimed at the centre", pass, format!("{:?}; first go-to {:?}", got, aim));
+    }
+    // 8. what a place yields: set by the first visit, averaged at 0.3 by the second
+    let food = [(30u64, (7, 7), 1.0, 0.0, false)];
+    let ate = outcome(1, [-0.036, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 180.0, 0.0);
+    {
+        let away = (5.0 / 8.0, 0.0);
+        let mut k = Kit::new();
+        step(&mut k, 0, (0.0, 0.0), &food, None, act::TAKEIN, &mut m);
+        step(&mut k, 1, (0.0, 0.0), &food, Some(&ate), act::TAKEIN, &mut m);
+        let open1 = k.places[ENERGY][0].yield_now();
+        step(&mut k, 2, (0.0, 0.0), &food, Some(&ate), act::MOVEON, &mut m);
+        step(&mut k, 3, away, &[], Some(&moved), act::MOVEON, &mut m);
+        let first = (k.places[ENERGY][0].yld, k.places[ENERGY][0].visited);
+        step(&mut k, 4, (0.0, 0.0), &food, Some(&moved), act::TAKEIN, &mut m);
+        step(&mut k, 5, (0.0, 0.0), &food, Some(&ate), act::MOVEON, &mut m);
+        step(&mut k, 6, away, &[], Some(&moved), act::REST, &mut m);
+        let second = k.places[ENERGY][0].yld;
+        let pass = (first.0 - 0.072).abs() < 1e-12 && first.1 && (second - 0.0612).abs() < 1e-12;
+        line("yield: two helpings of 0.036 then leaving past 4 cells sets it to 0.072; a second visit of one helping averages it to 0.0612", pass, format!("first visit {:.6} (finished {}); second {:.6}; (read during the first visit, after one helping: {:.6})", first.0, first.1, second, open1));
+    }
+    // 9. a place only noticed yields 3 x the offer of the thing seen; ybar
+    {
+        let mut k = Kit::new();
+        let s = senses_for(0, (0.0, 0.0), &[(20, (5, 5), 6.0, 0.0, true)]);
+        k.begin(&s, None, &mut m);
+        let y = k.places[WATER].first().map_or(-1.0, |p| p.yield_now());
+        let (bw, be, bc) = (k.ybar(WATER, &mut m), k.ybar(ENERGY, &mut m), k.ybar(COLD, &mut m));
+        let pass = (y - 0.6).abs() < 1e-12 && (bw - 0.6).abs() < 1e-12 && be == 0.2 && bc == 0.0;
+        line("yield of a place only noticed (a wet untried thing, water offer 0.2) is 0.6; ybar water 0.6; with no place, ybar energy 0.2 and cold 0", pass, format!("yield {:.4}; ybar water {:.4}, energy {:.4}, cold {:.4}", y, bw, be, bc));
+    }
+    // 10. rates over rests and over moves, not over a take-in; pace
+    {
+        let mut k = Kit::new();
+        let at = (3.0 / 8.0, 0.0);
+        step(&mut k, 0, (0.0, 0.0), &[], None, act::REST, &mut m);
+        step(&mut k, 1, (0.0, 0.0), &[], Some(&outcome(10, [0.01, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0], 0.0, 0.0)), act::MOVEON, &mut m);
+        let still = k.rise_still;
+        step(&mut k, 11, at, &food, Some(&outcome(6, [0.012, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 0.0, 0.0)), act::TAKEIN, &mut m);
+        let (walk, still2, pace) = (k.rise_walk, k.rise_still, k.pace);
+        step(&mut k, 17, at, &food, Some(&ate), act::MOVEON, &mut m);
+        let (walk3, still3, pace3) = (k.rise_walk, k.rise_still, k.pace);
+        step(&mut k, 18, at, &[], Some(&outcome(2, [0.004, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 0.0, 0.0)), act::REST, &mut m);
+        let pace4 = k.pace;
+        let pass_r = (still[ENERGY] - 0.00005).abs() < 1e-15 && (still[WATER] - 0.0001).abs() < 1e-15 && (walk[ENERGY] - 0.0001).abs() < 1e-15 && still2 == still && walk3 == walk && still3 == still;
+        line("rates: a 10-minute rest with energy +0.01 gives rise_still 0.00005 (water +0.02: 0.0001); a 6-minute move with +0.012 gives rise_walk 0.0001 and leaves rise_still; a take-in changes neither", pass_r, format!("after the rest: still energy {:.7}, water {:.7}; after the move: walk energy {:.7}, still energy {:.7}; after the take-in: walk {:.7}, still {:.7}", still[ENERGY], still[WATER], walk[ENERGY], still2[ENERGY], walk3[ENERGY], still3[ENERGY]));
+        let pass_p = (pace - 1.05).abs() < 1e-12 && pace3 == pace && pace4 == pace;
+        line("pace: born 1; a move of 3 cells in 6 minutes takes it to 1.05; a take-in, and a move that ends in the same cell, leave it", pass_p, format!("after the move {:.6}; after the take-in {:.6}; after a move going nowhere {:.6}", pace, pace3, pace4));
+        // 11. everything added is saved and loaded
+        let mut v = vec![];
+        k.save_into(&mut v);
+        let k2 = Kit::load_from(&mut Reader::new(&v));
+        let mut v2 = vec![];
+        k2.save_into(&mut v2);
+        let mut v3 = vec![];
+        let mut kb = Kit::new();
+        step(&mut kb, 0, (0.5, 0.5), &food, None, act::TAKEIN, &mut m);
+        step(&mut kb, 1, (1.5, 0.5), &food, Some(&ate), act::REST, &mut m);
+        kb.mark_look((4, 4));
+        kb.save_into(&mut v3);
+        let kb2 = Kit::load_from(&mut Reader::new(&v3));
+        let mut v4 = vec![];
+        kb2.save_into(&mut v4);
+        let pass = v == v2 && v3 == v4 && k2.pace == k.pace && k2.rise_walk == k.rise_walk && kb2.block_count((4, 4)) == 1 && kb2.places[ENERGY].len() == kb.places[ENERGY].len();
+        line("save and load carry the round-two state (blocks, yields, rates, pace, own place)", pass, format!("{} and {} bytes saved, each the same after loading and saving again: {}", v.len(), v3.len(), v == v2 && v3 == v4));
+    }
     out
 }
 
@@ -967,6 +1469,16 @@ pub fn put_opt_u32(v: &mut Vec<u8>, x: Option<u32>) {
         Some(x) => {
             put_u8(v, 1);
             put_u32(v, x);
+        }
+        None => put_u8(v, 0),
+    }
+}
+pub fn put_opt_block(v: &mut Vec<u8>, b: Option<(i32, i32)>) {
+    match b {
+        Some(b) => {
+            put_u8(v, 1);
+            put_i32(v, b.0);
+            put_i32(v, b.1);
         }
         None => put_u8(v, 0),
     }
@@ -1041,6 +1553,14 @@ impl<'a> Reader<'a> {
     pub fn opt_sign(&mut self) -> Option<Sign> {
         if self.u8() == 1 {
             Some(self.sign())
+        } else {
+            None
+        }
+    }
+    pub fn opt_block(&mut self) -> Option<(i32, i32)> {
+        if self.u8() == 1 {
+            let a = self.i32();
+            Some((a, self.i32()))
         } else {
             None
         }
