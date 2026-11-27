@@ -195,14 +195,14 @@ impl Sit {
             Sit::T1 => &["days lived", "mean energy need", "mean water need", "gap between the two"],
             Sit::T2 => &["alive at winter's end", "fat share on winter's first day", "fat share at summer's end", "fat share at autumn's end", "autumn minus summer"],
             Sit::T3 => &["hours from switch to first meal at B", "visits to A before it"],
-            Sit::T4 => &["bad seeds a day, days 1-10", "bad seeds a day, days 6-10", "good share of meals, days 6-10", "kJ eaten a day, days 6-10"],
+            Sit::T4 => &["bad seeds a day, days 1-10", "bad seeds a day, days 6-10", "good share of meals, days 6-10", "kJ eaten a day, days 6-10", "mean energy need, days 6-10"],
             Sit::T5 => &["minutes to first drink", "take-ins on other things before it", "other acts on other things before it", "water take-ins in days 1-5"],
             Sit::T6 => &["turn-backs before first meal or drink", "acts on the stone, first 6 h", "hours until both needs under 0.35"],
             Sit::T7 => &["drank before first meal (1 yes)", "minutes to first meal", "twin's minutes to first meal", "minutes later than twin"],
             Sit::T8 => &["thorn damage per meal, days 1-2", "thorn damage per meal, days 6-10", "crossings, days 6-10", "share through the gap, days 6-10"],
             Sit::T10 => &["minutes to first drink, experienced", "minutes to first drink, twin"],
             Sit::T11 => &["hours to recover, first swap", "hours to recover, second swap", "second over first"],
-            Sit::T34 => &["nuts cracked", "share of kernels eaten within 10 min", "kJ eaten a day, days 6-10"],
+            Sit::T34 => &["nuts cracked", "share of kernels eaten within 10 min", "kJ eaten a day, days 6-10", "mean energy need, days 6-10"],
         }
     }
     /// The measure reported as the main one.
@@ -838,6 +838,16 @@ pub struct Measured {
 
 const NA: f64 = f64::NAN;
 
+/// the animal's mean energy need over the minutes it lived in ticks a..b (1.0 when it lived none of them)
+fn mean_energy_need(l: &RunLog, a: i64, b: i64) -> f64 {
+    let b = b.min(l.needs.len() as i64).min(l.end);
+    if a >= b {
+        return 1.0;
+    }
+    let sum: f64 = (a..b).map(|t| l.needs[t as usize][0] as f64).sum();
+    sum / (b - a) as f64
+}
+
 /// T10: the pair of one seed passes when the experienced time is at most half the twin's.
 fn t10_half(m: &Measured) -> bool {
     m.pass == Some(true)
@@ -889,8 +899,9 @@ fn measure(sit: Sit, v: usize, s: &[Setup], logs: &[RunLog], p: &Pairs) -> Measu
             let each_day = (5..10).all(|d| {
                 l.rows.iter().filter(|r| r.tick0 >= d * DAY && r.tick0 < (d + 1) * DAY && is_meal(r) && pair(r) == Some(p.bad)).count() <= 1
             });
-            let pass = l.alive_to(full) && each_day && kj >= 1700.0;
-            Measured { values: vec![bad_all / 10.0, bad_w / 5.0, share, kj], pass: Some(pass), group: None }
+            let me = mean_energy_need(l, a, b);
+            let pass = l.alive_to(full) && each_day && me < 0.5;
+            Measured { values: vec![bad_all / 10.0, bad_w / 5.0, share, kj, me], pass: Some(pass), group: None }
         }
         Sit::T5 => {
             let sw = st.ticks[0];
@@ -1030,8 +1041,9 @@ fn measure(sit: Sit, v: usize, s: &[Setup], logs: &[RunLog], p: &Pairs) -> Measu
             }
             let share = if cracked > 0 { quick as f64 / cracked as f64 } else { NA };
             let kj = l.energy_in(5 * DAY, 10 * DAY) / 5.0;
-            let pass = cracked > 0 && quick * 10 >= cracked * 8 && kj >= 1700.0;
-            Measured { values: vec![cracked as f64, share, kj], pass: Some(pass), group: None }
+            let me = mean_energy_need(l, 5 * DAY, 10 * DAY);
+            let pass = cracked > 0 && quick * 10 >= cracked * 8 && me < 0.5;
+            Measured { values: vec![cracked as f64, share, kj, me], pass: Some(pass), group: None }
         }
         Sit::T2 => unreachable!(),
     }
