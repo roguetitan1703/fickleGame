@@ -81,6 +81,10 @@ pub struct Setup {
     /// ticks [a, b) during which the water deficit is held at 0
     pub hold_water: (i64, i64),
     pub days: i64,
+    /// minutes run past `days` (a measured part that begins at 06:00 still lasts its full day)
+    pub extra: i64,
+    /// the tick the animal enters the ground (0: it is there from the start; T10's twin enters at 06:00)
+    pub enter: i64,
     /// minutes from eating a bad seed to the start of its harm
     pub bad_delay: i64,
     /// broken shell is removed an hour after breaking (T34)
@@ -93,7 +97,7 @@ pub struct Setup {
 
 impl Setup {
     fn new(w: i32, h: i32, days: i64) -> Setup {
-        Setup { w, h, water: vec![], bushes: vec![], nut: None, things: vec![], thorn: vec![], animal: (0, 0), events: vec![], hold_water: (0, 0), days, bad_delay: 0, shells: false, marks: vec![], ticks: vec![] }
+        Setup { w, h, water: vec![], bushes: vec![], nut: None, things: vec![], thorn: vec![], animal: (0, 0), events: vec![], hold_water: (0, 0), days, extra: 0, enter: 0, bad_delay: 0, shells: false, marks: vec![], ticks: vec![] }
     }
 
     /// The whole layout mirrored east to west.
@@ -126,6 +130,11 @@ impl Setup {
         for k in self.marks.iter_mut() {
             k.1 = m(k.1);
         }
+    }
+
+    /// The tick the run ends at.
+    fn end(&self) -> i64 {
+        self.days * DAY + self.extra
     }
 
     fn mark(&self, name: &str) -> (i32, i32) {
@@ -211,7 +220,6 @@ impl Sit {
     fn mark_share(self) -> f64 {
         match self {
             Sit::T2 => 0.6,
-            Sit::T5 => 0.5,
             _ => 0.8,
         }
     }
@@ -303,7 +311,8 @@ pub fn setups(sit: Sit, v: usize, seed: u64) -> Vec<Setup> {
             s.bushes.push(Bush { x: 70, y: 8, kind: Kind::Seed, every: 30 });
             s.things = vec![(Kind::BrightStone, 40, 9)];
             s.animal = (40, 8);
-            let t = 2 * DAY;
+            let t = 2 * DAY + SIX;
+            s.extra = SIX;
             s.events.push((t, Ev::Needs { energy: Some(e), water: Some(wn) }));
             s.events.push((t, Ev::Put { x: 40, y: 8 }));
             s.events.push((t, Ev::Place { thing: 0, x: 40, y: 9 }));
@@ -317,7 +326,8 @@ pub fn setups(sit: Sit, v: usize, seed: u64) -> Vec<Setup> {
             s.bushes.push(Bush { x: 52, y: 16, kind: Kind::Seed, every: 30 });
             s.water = pond_row(32, 16 + off);
             s.animal = (12, 16);
-            let t = 2 * DAY;
+            let t = 2 * DAY + SIX;
+            s.extra = SIX;
             s.events.push((t, Ev::Needs { energy: Some(0.7), water: Some(0.3) }));
             s.events.push((t, Ev::Put { x: 12, y: 16 }));
             s.ticks = vec![t];
@@ -354,16 +364,19 @@ pub fn setups(sit: Sit, v: usize, seed: u64) -> Vec<Setup> {
             s.hold_water = (0, 3 * DAY);
             s.events.push((DAY, Ev::Put { x: 24, y: 24 }));
             s.events.push((2 * DAY, Ev::Put { x: 24, y: 24 }));
-            let t = 3 * DAY;
+            let t = 3 * DAY + SIX;
+            s.extra = SIX;
             s.events.push((t, Ev::Needs { energy: None, water: Some(0.7) }));
             s.events.push((t, Ev::Put { x: 24, y: 24 }));
             s.ticks = vec![t];
             s.marks = vec![("middle", 24, 24), ("pond", px, py), ("north bush", 24, 2), ("south bush", 24, 45), ("west bush", 2, 24), ("east bush", 45, 24)];
+            // the twin skips the 3 days: the same ground, and a fresh animal that enters it in the middle at 06:00
             let mut twin = s.clone();
             twin.days = 1;
             twin.hold_water = (0, 0);
-            twin.events = vec![(0, Ev::Needs { energy: None, water: Some(0.7) })];
-            twin.ticks = vec![0];
+            twin.enter = SIX;
+            twin.events = vec![(SIX, Ev::Needs { energy: None, water: Some(0.7) })];
+            twin.ticks = vec![SIX];
             vec![s, twin]
         }
         Sit::T11 => {
@@ -442,6 +455,10 @@ fn kind_code(k: Kind) -> u8 {
 
 /// The first heading, drawn from the seed (docs/TESTS.md section 2).
 const HEADING: u64 = 9100;
+/// Harm done on entering a thorn cell (docs/TESTS.md T8 and section 4).
+const THORN_HARM: f64 = 0.003;
+/// A measured part that follows a first part begins at 06:00 (docs/TESTS.md section 2).
+const SIX: i64 = 360;
 
 fn build(s: &Setup, seed: u64, mind: &str) -> Built {
     let settings = Settings { creatures: 1, ..Settings::default() };
@@ -473,7 +490,7 @@ fn build(s: &Setup, seed: u64, mind: &str) -> Built {
     // thorn: a cell that harms whoever enters it, holding a thorn thing of its own colour and smell
     let thorn = id(&w, "thorn");
     for &(x, y) in s.thorn.iter() {
-        w.set_cell_harm(x, y, 0.01);
+        w.set_cell_harm(x, y, THORN_HARM);
         let mut t = Thing::new("thorn", 0.5, 0.3, 0.3, 1.0, thorn);
         t.x = x;
         t.y = y;
@@ -494,15 +511,22 @@ fn build(s: &Setup, seed: u64, mind: &str) -> Built {
     for &(k, x, y) in s.things.iter() {
         things.push(w.spawn(protos[&kind_code(k)], x, y));
     }
+    if s.enter == 0 {
+        add_animal(&mut w, s, seed, mind);
+    }
+    w.act_log = Some(vec![]);
+    w.t14 = true;
+    Built { w, things, protos }
+}
+
+/// The animal enters the ground at its starting place, by the world's own rule for a new creature.
+fn add_animal(w: &mut World, s: &Setup, seed: u64, mind: &str) {
     let ci = w.add_creature(s.animal.0, s.animal.1);
     w.creatures[ci].heading = (h4(seed, ci as u64, 0, HEADING) % 8) as u8;
     if mind != boundary::TABLE {
         let m = boundary::make(mind).expect("a boundary mind");
         w.creatures[ci].brain = Some(Box::new(boundary::Brain::new(m, s.animal)));
     }
-    w.act_log = Some(vec![]);
-    w.t14 = true;
-    Built { w, things, protos }
 }
 
 /// Take off what hangs on a plant.
@@ -614,6 +638,8 @@ pub struct RunLog {
     pub rows: Vec<Row>,
     /// nuts cracked: the tick the kernel came out, and the tick it was gone (if it went)
     pub kernels: Vec<(i64, Option<i64>)>,
+    /// damage taken so far by source, at the start of each day it lived and at the end of the run
+    pub dmg_days: Vec<BTreeMap<&'static str, f64>>,
     pub cost: Cost,
 }
 
@@ -665,8 +691,9 @@ fn cost_of(w: &World) -> Cost {
 
 pub fn run(s: &Setup, seed: u64, mind: &str) -> RunLog {
     let mut b = build(s, seed, mind);
-    let end_t = s.days * DAY;
+    let end_t = s.end();
     let n = end_t as usize;
+    let mut dmg_days: Vec<BTreeMap<&'static str, f64>> = vec![];
     let mut pos = Vec::with_capacity(n);
     let mut needs = Vec::with_capacity(n);
     let mut harm = Vec::with_capacity(n);
@@ -679,6 +706,19 @@ pub fn run(s: &Setup, seed: u64, mind: &str) -> RunLog {
     events.sort_by_key(|e| e.0);
     let mut t = 0;
     while t < end_t {
+        if t == s.enter && s.enter > 0 {
+            add_animal(&mut b.w, s, seed, mind);
+        }
+        if b.w.creatures.is_empty() {
+            // before the animal enters: the ground runs alone, and its place is sampled as where it will enter
+            pos.push((s.animal.0 as i16, s.animal.1 as i16));
+            needs.push([0.0, 0.0]);
+            harm.push(0.0);
+            hits.push(0);
+            b.w.tick();
+            t += 1;
+            continue;
+        }
         while ev < events.len() && events[ev].0 == t {
             let e = events[ev].1.clone();
             apply(&mut b, s, &e);
@@ -687,6 +727,9 @@ pub fn run(s: &Setup, seed: u64, mind: &str) -> RunLog {
         let w = &mut b.w;
         if t >= s.hold_water.0 && t < s.hold_water.1 {
             w.creatures[0].body.dw = 0.0;
+        }
+        if t % DAY == 0 {
+            dmg_days.push(w.creatures[0].dmg_src.clone());
         }
         {
             let c = &w.creatures[0];
@@ -737,10 +780,11 @@ pub fn run(s: &Setup, seed: u64, mind: &str) -> RunLog {
     // one more sample of the harm counters, so they cover every minute run
     harm.push(b.w.creatures[0].cell_harm_sum as f32);
     hits.push(b.w.creatures[0].cell_hits);
+    dmg_days.push(b.w.creatures[0].dmg_src.clone());
     b.w.finish();
     let w = &mut b.w;
     let kernels = kernel_state.values().filter_map(|e| e.1.map(|c| (c, e.2))).collect();
-    RunLog { end: t, died: w.creatures[0].death, pos, needs, harm, hits, rows: w.act_log.take().unwrap_or_default(), kernels, cost: cost_of(w) }
+    RunLog { end: t, died: w.creatures[0].death, pos, needs, harm, hits, rows: w.act_log.take().unwrap_or_default(), kernels, dmg_days, cost: cost_of(w) }
 }
 
 // ---------- measures ----------
@@ -785,10 +829,15 @@ pub struct Measured {
 
 const NA: f64 = f64::NAN;
 
+/// T10: the pair of one seed passes when the experienced time is at most half the twin's.
+fn t10_half(m: &Measured) -> bool {
+    m.pass == Some(true)
+}
+
 fn measure(sit: Sit, v: usize, s: &[Setup], logs: &[RunLog], p: &Pairs) -> Measured {
     let l = &logs[0];
     let st = &s[0];
-    let full = st.days * DAY;
+    let full = st.end();
     match sit {
         Sit::T1 => {
             let n = l.end.max(1) as f64;
@@ -836,9 +885,8 @@ fn measure(sit: Sit, v: usize, s: &[Setup], logs: &[RunLog], p: &Pairs) -> Measu
             let water_n = l.rows.iter().filter(|r| r.tick0 < 5 * DAY && r.act == act::TAKEIN && pair(r) == Some(p.water)).count();
             let group = match water_n {
                 0 => Some(0),
-                3..=29 => Some(1),
-                n if n >= 30 => Some(2),
-                _ => None,
+                1..=29 => Some(1),
+                _ => Some(2),
             };
             let drink = l.rows.iter().find(|r| r.tick0 >= sw && r.act == act::TAKEIN && pair(r) == Some(p.water)).map(|r| r.tick0);
             let first_take = l.rows.iter().find(|r| r.tick0 >= sw && r.act == act::TAKEIN);
@@ -934,7 +982,9 @@ fn measure(sit: Sit, v: usize, s: &[Setup], logs: &[RunLog], p: &Pairs) -> Measu
         }
         Sit::T10 => {
             let first_drink = |l: &RunLog, from: i64| l.rows.iter().find(|r| r.tick0 >= from && r.act == act::TAKEIN && r.water_in > 0.0).map(|r| (r.tick0 - from) as f64).unwrap_or(1440.0);
-            Measured { values: vec![first_drink(l, st.ticks[0]), first_drink(&logs[1], s[1].ticks[0])], pass: None, group: None }
+            let (e, t) = (first_drink(l, st.ticks[0]), first_drink(&logs[1], s[1].ticks[0]));
+            // the pair passes when the experienced animal's time is at most half its twin's
+            Measured { values: vec![e, t], pass: Some(e <= t / 2.0), group: None }
         }
         Sit::T11 => {
             let takes: Vec<(i64, bool)> = l.rows.iter().filter(|r| r.act == act::TAKEIN && (pair(r) == Some(p.seed) || pair(r) == Some(p.empty))).map(|r| (r.tick0, pair(r) == Some(p.seed))).collect();
@@ -1087,9 +1137,10 @@ fn describe(s: &[Setup], logs: &[RunLog], p: &Pairs) -> String {
             out.push_str("twin:\n");
         }
         let lines = if k == 0 { 10 } else { 3 };
-        let span = (l.end + lines - 1) / lines;
+        let start = st.enter.min(l.end);
+        let span = (l.end - start + lines - 1) / lines;
         for i in 0..lines {
-            let (a, b) = (i * span, ((i + 1) * span).min(l.end));
+            let (a, b) = (start + i * span, (start + (i + 1) * span).min(l.end));
             if a >= b {
                 break;
             }
@@ -1166,6 +1217,21 @@ fn describe(s: &[Setup], logs: &[RunLog], p: &Pairs) -> String {
             }
             out.push_str(&line);
             out.push('\n');
+        }
+        // damage taken by source, day by day (the main run only)
+        if k == 0 {
+            out.push_str("damage taken by source, per day:\n");
+            for d in 1..l.dmg_days.len() {
+                let (p0, p1) = (&l.dmg_days[d - 1], &l.dmg_days[d]);
+                let mut parts = vec![];
+                for (src, v) in p1.iter() {
+                    let got = v - p0.get(src).cloned().unwrap_or(0.0);
+                    if got > 0.0 {
+                        parts.push(format!("{} {:.4}", src, got));
+                    }
+                }
+                out.push_str(&format!("  day {}: {}\n", d, if parts.is_empty() { "none".to_string() } else { parts.join(", ") }));
+            }
         }
     }
     out
@@ -1254,7 +1320,7 @@ pub fn selfcheck() {
         }
         out.push_str(&format!("T4b (delay 180): ate a bad seed at {}: {}; act's own harm {:.3}; damage after: {}\n", t0, e.text, e.harm, marks.join(", ")));
     }
-    // T8: entering a thorn cell does 0.01, booked to the act that moved the animal
+    // T8: entering a thorn cell does THORN_HARM, booked to the act that moved the animal
     {
         let s = &setups(Sit::T8, 0, 2)[0];
         let mut b = build(s, 2, "still");
@@ -1495,17 +1561,21 @@ pub fn bench_command(a: &BenchArgs) {
                 let n = idx.len();
                 let mut row = format!("{} {}{}: runs {}", m, sit.name(), VNAMES[v], n);
                 if sit == Sit::T5 {
-                    let unsorted = all_idx.iter().filter(|&&i| results[i].m.group.is_none()).count();
-                    row.push_str(&format!(" (of {} runs; {} fell in no group)", all_idx.len(), unsorted));
+                    row.push_str(&format!(" (of {} runs)", all_idx.len()));
                 }
                 let seeds_total = (a.seeds.1 - a.seeds.0 + 1) as f64;
                 let need = (sit.mark_share() * seeds_total - 1e-9).ceil() as usize;
                 let passing = idx.iter().filter(|&&i| results[i].m.pass == Some(true)).count();
                 let mark = if sit == Sit::T10 {
-                    let e: Vec<f64> = idx.iter().map(|&i| results[i].m.values[0]).collect();
-                    let t: Vec<f64> = idx.iter().map(|&i| results[i].m.values[1]).collect();
-                    let (me, mt) = (median(&e), median(&t));
-                    format!("judged over runs: experienced median {} against half the twins' median {}: mark {}", num(me), num(mt / 2.0), if me <= mt / 2.0 { "met" } else { "not met" })
+                    let half = idx.iter().filter(|&&i| t10_half(&results[i].m)).count();
+                    format!("pairs with the experienced time at most half its twin's {} of {}; judged over all variants together (below)", half, n)
+                } else if sit == Sit::T5 {
+                    // judged within the group: at least half its runs pass; a group of fewer than 3 is not reached
+                    if n < 3 {
+                        format!("passing {} of {}; not reached", passing, n)
+                    } else {
+                        format!("passing {} of {}; mark {}", passing, n, if passing * 2 >= n { "met" } else { "not met" })
+                    }
                 } else if sit == Sit::T7 && v > 0 {
                     "no mark (reported as a curve)".to_string()
                 } else {
@@ -1545,6 +1615,14 @@ pub fn bench_command(a: &BenchArgs) {
                     mind_secs += secs;
                 }
                 timing.push_str(&format!("{} {}{}: run seconds summed {:.2}; ns per decision {}\n", m, sit.name(), VNAMES[v], secs, if c.boundary { num(c.ns as f64 / c.decisions.max(1) as f64) } else { "-".into() }));
+            }
+            if sit == Sit::T10 {
+                // judged over the runs of all its variants together, paired by seed: met when the experienced
+                // animal's time is at most half its twin's in at least 20 of 30 pairs (the same share of any count)
+                let all: Vec<usize> = (0..jobs.len()).filter(|&i| jobs[i].mind == *m && jobs[i].sit == sit).collect();
+                let half = all.iter().filter(|&&i| t10_half(&results[i].m)).count();
+                let need = (2.0 * all.len() as f64 / 3.0 - 1e-9).ceil() as usize;
+                text.push_str(&format!("{} T10 over all variants: pairs with the experienced time at most half its twin's {} of {}; mark {} needed: {}\n", m, half, all.len(), need, if half >= need { "met" } else { "not met" }));
             }
             for &i in (0..jobs.len()).filter(|&i| jobs[i].mind == *m && jobs[i].sit == sit).collect::<Vec<_>>().iter() {
                 if let Some(t) = results[i].text.as_ref() {

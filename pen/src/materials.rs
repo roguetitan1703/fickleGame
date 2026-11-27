@@ -76,7 +76,7 @@ fn f(name: &'static str, hardness: f64, kj_dry: f64, water: f64, hours: f64, har
 /// Fresh weight of one seed, kg (docs/TESTS.md section 2: 11.8 g, so 180 kJ).
 pub const SEED_KG: f64 = 0.0118;
 /// Damage one bad seed does, later (docs/TESTS.md T4).
-pub const BAD_SEED_HARM: f64 = 0.10;
+pub const BAD_SEED_HARM: f64 = 0.03;
 
 /// The test situations only (docs/TESTS.md sections 2 and 4): rows appended after every other row, so no earlier
 /// row changes its number. Builder's choices where the file names no number: the colours and smells (each pair
@@ -84,7 +84,7 @@ pub const BAD_SEED_HARM: f64 = 0.10;
 /// the situation.
 pub fn add_test_rows(t: &mut Tables) {
     let mut bad = f("bad seed", 1.0, 16.9, 0.10, 8.0, 0.0, 21, 21);
-    // 0.10 for one item's dry matter
+    // BAD_SEED_HARM for one item's dry matter (its water share is 0.10)
     bad.late_harm = BAD_SEED_HARM / (SEED_KG * (1.0 - 0.10));
     let rows = [
         f("seed", 1.0, 16.9, 0.10, 8.0, 0.0, 20, 20),

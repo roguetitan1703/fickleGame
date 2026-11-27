@@ -1,7 +1,7 @@
 //! The two hand-written minds of the test set (docs/TESTS.md section 5): `forager`, the crude null, and `plan`,
 //! an ordered plan after Bryson. Both work only through the boundary, keep by themselves what they last chose to
 //! act on (the outcome does not say), and keep one small table of what each (colour, smell) gave when taken in.
-//! Their numbers are fixed by the file; neither is tuned.
+//! `plan` alone also remembers the block where it last ate and the block where it last drank. Their numbers are fixed by the file; neither is tuned.
 
 use crate::boundary::*;
 use crate::mind::act;
@@ -149,22 +149,31 @@ impl Memory {
         untried && !is_bad(&r)
     }
 
-    /// The routine "get X": (option index, cause kind).
-    fn get(&self, x: Want, s: &Senses, meter: &mut Meter) -> (usize, u8) {
+    /// The routine "get X": (what is chosen, cause kind). `place` is the remembered block where X was last had
+    /// (plan only; forager passes none).
+    fn get(&self, x: Want, s: &Senses, place: Option<Blk>, meter: &mut Meter) -> (Which, u8) {
         // 1. a take-in on a thing that is X
         for (i, o) in s.options.iter().enumerate() {
             meter.add(1);
             if o.act == act::TAKEIN {
                 if let Some(t) = o.target {
                     if self.is_x(x, pair_of(&s.things[t].props), meter) {
-                        return (i, LEARNED);
+                        return (Which::Option(i), LEARNED);
                     }
                 }
             }
         }
         // 2. approach the nearest thing that is X
         if let Some(i) = approach_nearest(s, meter, |k, m| self.is_x(x, k, m)) {
-            return (i, LEARNED);
+            return (Which::Option(i), LEARNED);
+        }
+        // between 2 and 3 (plan): X had before, and its block is not the one it stands in: go to that block
+        if let Some(b) = place {
+            meter.add(1);
+            let here = block_of(s);
+            if b != here {
+                return (Which::GoToBlock(b.0 - here.0, b.1 - here.1), LEARNED);
+            }
         }
         // 3. a take-in on a thing untried for X and not bad
         for (i, o) in s.options.iter().enumerate() {
@@ -172,17 +181,17 @@ impl Memory {
             if o.act == act::TAKEIN {
                 if let Some(t) = o.target {
                     if self.untried_ok(x, pair_of(&s.things[t].props), meter) {
-                        return (i, TRYING);
+                        return (Which::Option(i), TRYING);
                     }
                 }
             }
         }
         // 4. approach the nearest thing untried for X and not bad
         if let Some(i) = approach_nearest(s, meter, |k, m| self.untried_ok(x, k, m)) {
-            return (i, TRYING);
+            return (Which::Option(i), TRYING);
         }
         // 5. move on
-        (find(s, act::MOVEON), INBORN)
+        (Which::Option(find(s, act::MOVEON)), INBORN)
     }
 
     fn save_into(&self, v: &mut Vec<u8>) {
@@ -258,8 +267,20 @@ fn find(s: &Senses, a: u8) -> usize {
 }
 
 fn choice(i: usize, need: Option<usize>, kind: u8, s: &Senses) -> Choice {
+    choice_of(Which::Option(i), need, kind, s)
+}
+
+fn choice_of(which: Which, need: Option<usize>, kind: u8, s: &Senses) -> Choice {
     let strength = need.map_or(0.0, |k| s.needs[k]);
-    Choice { which: Which::Option(i), cause: Cause { need: need.map(|k| k as u8), kind, strength } }
+    Choice { which, cause: Cause { need: need.map(|k| k as u8), kind, strength } }
+}
+
+/// A block of the animal's own sense of place: its inner own x and y (in blocks from where it was born), each
+/// rounded down.
+type Blk = (i32, i32);
+
+fn block_of(s: &Senses) -> Blk {
+    (s.inner[7].floor() as i32, s.inner[8].floor() as i32)
 }
 
 struct Reader<'a> {
@@ -337,8 +358,8 @@ impl Mind for Forager {
             choice(find(s, act::REST), Some(TIRED), INBORN, s)
         } else {
             let x = if big.1 == ENERGY { Want::Food } else { Want::Drink };
-            let (i, kind) = self.m.get(x, s, meter);
-            choice(i, Some(big.1), kind, s)
+            let (which, kind) = self.m.get(x, s, None, meter);
+            choice_of(which, Some(big.1), kind, s)
         };
         self.m.chose(s, &c);
         c
@@ -371,18 +392,47 @@ struct Hold {
 pub struct Plan {
     m: Memory,
     hold: Option<Hold>,
+    /// the block where it last ate and the block where it last drank (docs/TESTS.md section 5)
+    ate: Option<Blk>,
+    drank: Option<Blk>,
 }
 
 impl Plan {
     pub fn new() -> Plan {
-        Plan { m: Memory::new(), hold: None }
+        Plan { m: Memory::new(), hold: None, ate: None, drank: None }
+    }
+
+    /// The routine "get X", with the block where X was last had.
+    fn get(&self, x: Want, s: &Senses, meter: &mut Meter) -> (Which, u8) {
+        let place = if x == Want::Food { self.ate } else { self.drank };        self.m.get(x, s, place, meter)
     }
 
     /// A rule that starts the routine "get X" for need k.
     fn start(&mut self, x: Want, k: usize, s: &Senses, meter: &mut Meter) -> Choice {
         self.hold = Some(Hold { x, need: k, t0: s.tick });
-        let (i, kind) = self.m.get(x, s, meter);
-        choice(i, Some(k), kind, s)
+        let (which, kind) = self.get(x, s, meter);
+        choice_of(which, Some(k), kind, s)
+    }
+}
+
+fn save_blk(v: &mut Vec<u8>, b: Option<Blk>) {
+    match b {
+        Some((x, y)) => {
+            v.push(1);
+            v.extend_from_slice(&x.to_le_bytes());
+            v.extend_from_slice(&y.to_le_bytes());
+        }
+        None => v.push(0),
+    }
+}
+
+fn load_blk(r: &mut Reader) -> Option<Blk> {
+    if r.u8() == 1 {
+        let x = i32::from_le_bytes(r.take(4).try_into().unwrap());
+        let y = i32::from_le_bytes(r.take(4).try_into().unwrap());
+        Some((x, y))
+    } else {
+        None
     }
 }
 
@@ -396,6 +446,17 @@ impl Mind for Plan {
     }
     fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
         self.m.learn(last);
+        // where it last ate and last drank: the block it stands in after a take-in that gave energy or water
+        if self.m.last_act == act::TAKEIN {
+            if let Some(o) = last {
+                if o.energy_in > 0.0 {
+                    self.ate = Some(block_of(s));
+                }
+                if o.water_in > 0.0 {
+                    self.drank = Some(block_of(s));
+                }
+            }
+        }
         let n = &s.needs;
         // 1. the last act was a take-in, strike, push or grip that did damage, and its target is still sensed
         let hurt = last.map_or(false, |o| o.damage > 0.0) && matches!(self.m.last_act, act::TAKEIN | act::STRIKE | act::PUSH | act::GRIP);
@@ -418,8 +479,8 @@ impl Mind for Plan {
                 }
             }
             if let Some(h) = self.hold {
-                let (i, _) = self.m.get(h.x, s, meter);
-                choice(i, Some(h.need), CARRYING_ON, s)
+                let (which, _) = self.get(h.x, s, meter);
+                choice_of(which, Some(h.need), CARRYING_ON, s)
             } else if n[WATER] > 0.6 {
                 self.start(Want::Drink, WATER, s, meter)
             } else if n[ENERGY] > 0.6 && n[FULL] < 0.9 {
@@ -454,6 +515,8 @@ impl Mind for Plan {
             }
             None => v.push(0),
         }
+        save_blk(&mut v, self.ate);
+        save_blk(&mut v, self.drank);
         v
     }
     fn load(bytes: &[u8]) -> Self {
@@ -467,7 +530,9 @@ impl Mind for Plan {
         } else {
             None
         };
-        Plan { m, hold }
+        let ate = load_blk(&mut r);
+        let drank = load_blk(&mut r);
+        Plan { m, hold, ate, drank }
     }
     fn size_bytes(&self) -> usize {
         self.save().len()
