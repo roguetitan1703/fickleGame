@@ -25,6 +25,8 @@ pub fn make_with(name: &str, v: Option<&[f64]>) -> Option<(Box<dyn Mind>, usize)
     match name {
         // a fresh n1 with no settings given has all weights 0 (or the bench's genome); evolve always gives them
         "n1" => Some(boxed(crate::n1::N1::new(), v)),
+        // a fresh n2 with no settings given has all weights 0 (or the bench's genome)
+        "n2" => Some(boxed(crate::n2::N2::new(), v)),
         "c3c" => Some(boxed(crate::c3c::C3c::new(), v)),
         _ => None,
     }

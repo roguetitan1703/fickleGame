@@ -145,12 +145,16 @@ pub struct EvoArgs {
     pub resume: bool,
     /// docs/CANDIDATES.md section 27: start from the mind's default settings; a change of v is sigma x |v| x (u1+u2+u3+u4)/2
     pub from_default: bool,
+    /// docs/CANDIDATES.md section 28.1: start from the settings in this file (one number per line); every change is
+    /// proportional, as for `--from-default`. RULE UNWRITTEN: a run resumed must be given the flag again (the file is
+    /// not read again on resuming; the flag only makes the children's steps proportional), as for `--from-default`.
+    pub from_genome: Option<String>,
     /// print a line per generation
     pub quiet: bool,
 }
 
 pub fn parse_args(rest: &[String]) -> EvoArgs {
-    let mut a = EvoArgs { mind: String::new(), seed: 0, gens: 0, out: String::new(), threads: 6, resume: false, from_default: false, quiet: false };
+    let mut a = EvoArgs { mind: String::new(), seed: 0, gens: 0, out: String::new(), threads: 6, resume: false, from_default: false, from_genome: None, quiet: false };
     let mut seed_set = false;
     let mut i = 0;
     while i < rest.len() {
@@ -164,6 +168,7 @@ pub fn parse_args(rest: &[String]) -> EvoArgs {
             "--gens" => a.gens = v.parse().expect("--gens G"),
             "--out" => a.out = v,
             "--threads" => a.threads = v.parse::<usize>().expect("--threads N").max(1),
+            "--from-genome" => a.from_genome = Some(v),
             "--resume" => {
                 a.resume = true;
                 i += 1;
@@ -181,8 +186,8 @@ pub fn parse_args(rest: &[String]) -> EvoArgs {
         }
         i += 2;
     }
-    if a.mind.is_empty() || !seed_set || a.gens == 0 || a.out.is_empty() {
-        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume] [--from-default]");
+    if a.mind.is_empty() || !seed_set || a.gens == 0 || a.out.is_empty() || (a.from_default && a.from_genome.is_some()) {
+        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume] [--from-default | --from-genome FILE]");
         std::process::exit(2);
     }
     a
@@ -269,10 +274,20 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
         }
         let mut gen = Gen::new(a.seed);
         let mut pop = Vec::with_capacity(POP);
-        if a.from_default {
-            // animal 1 is the default; each other animal is the default changed with the generation 1 sigma.
-            // RULE UNWRITTEN (literal reading): sigma 0.3 (generation 1's), draws in animal order, number order.
-            let d = breed::default_settings(&a.mind).ok_or(format!("{} has no default settings", a.mind))?;
+        if a.from_default || a.from_genome.is_some() {
+            // animal 1 is the default (or the file's settings); each other animal is it changed with the generation 1
+            // sigma. RULE UNWRITTEN (literal reading): sigma 0.3 (generation 1's), draws in animal order, number order.
+            let d = match a.from_genome.as_ref() {
+                Some(path) => {
+                    let t = std::fs::read_to_string(path).map_err(|e| format!("--from-genome {}: {}", path, e))?;
+                    let d = breed::from_text(&t).map_err(|e| format!("--from-genome {}: {}", path, e))?;
+                    if d.len() != n_set {
+                        return Err(format!("--from-genome {}: {} numbers, {} has {} settings", path, d.len(), a.mind, n_set));
+                    }
+                    d
+                }
+                None => breed::default_settings(&a.mind).ok_or(format!("{} has no default settings", a.mind))?,
+            };
             pop.push(d.clone());
             for _ in 1..POP {
                 pop.push(d.iter().map(|&x| proportional(&mut gen, x, SIGMA0)).collect());
@@ -326,7 +341,7 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
             let mut child = Vec::with_capacity(n_set);
             for &x in parent.iter() {
                 let u = st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0);
-                if a.from_default {
+                if a.from_default || a.from_genome.is_some() {
                     // draws as in the plain rule (four per number), but the step is proportional to |x|
                     child.push(x + sigma * x.abs() * u / 2.0);
                 } else {
@@ -408,8 +423,8 @@ pub fn selfcheck(dir: &str, threads: usize) -> (String, bool) {
     let same_bits = back.len() == v.len() && back.iter().zip(v.iter()).all(|(a, b)| a.to_bits() == b.to_bits());
     line(&mut out, same_bits, format!("settings text gives back the same bits for {} numbers", v.len()));
     // runs: generator seed 4242 (a generator seed, not a world seed; world seeds are drawn from 11..60)
-    let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: false, quiet: true };
-    let mkd = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "c3c".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: true, quiet: true };
+    let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: false, from_genome: None, quiet: true };
+    let mkd = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "c3c".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: true, from_genome: None, quiet: true };
     let _ = std::fs::remove_dir_all(dir);
     let t0 = Instant::now();
     let r = evolve(&mk("a", 2, false)).and_then(|_| evolve(&mk("b", 2, false))).and_then(|_| evolve(&mk("c", 1, false))).and_then(|_| evolve(&mk("c", 2, true)));
@@ -454,6 +469,17 @@ pub fn selfcheck(dir: &str, threads: usize) -> (String, bool) {
             // animal 1 of generation 1 is the default: the generation-1 best, if it is animal 1, equals it; the population
             // after generation 1 has the kept six first, so check instead that the state's numbers are finite and as many as the settings
             line(&mut out, st.map_or(false, |s| s.pop.len() == POP && s.pop.iter().all(|p| p.len() == def.len() && p.iter().all(|x| x.is_finite()))) && first.len() == def.len(), "--from-default state has 24 animals of the right length".to_string());
+            // --from-genome (section 28.1): c3c's default written to a file gives the same 2 generations as --from-default
+            let gpath = format!("{}/c3c-default.txt", dir);
+            let rg = write(&gpath, &breed::to_text(&def)).and_then(|_| evolve(&EvoArgs { from_default: false, from_genome: Some(gpath.clone()), ..mkd("ga", 2, false) }));
+            match rg {
+                Err(e) => line(&mut out, false, format!("--from-genome run: {}", e)),
+                Ok(()) => {
+                    let ga = hist("ga");
+                    let same = fl.iter().all(|n| !file("ga", n).is_empty() && file("ga", n) == file("da", n));
+                    line(&mut out, ga.len() == 3 && ga == da && same, format!("--from-genome with c3c's default in a file equals --from-default: history {}, files {}", ga == da, same));
+                }
+            }
         }
     }
     out.push_str(&format!("(runs took {:.1} s)\n", t0.elapsed().as_secs_f64()));

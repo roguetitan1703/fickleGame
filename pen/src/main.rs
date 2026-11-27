@@ -12,11 +12,13 @@ mod c7;
 mod diary;
 mod evolve;
 mod hand;
+mod imitate;
 mod kit;
 mod materials;
 mod meet;
 mod mind;
 mod n1;
+mod n2;
 mod replay;
 mod report;
 mod rng;
@@ -464,9 +466,13 @@ fn main() {
             eprintln!("--genome {}: {}", path, e);
             std::process::exit(2);
         });
-        // the genome belongs to the mind named by --mind / --minds (c3c, else n1)
-        let named_c3c = rest.iter().position(|s| s == "--mind" || s == "--minds").and_then(|j| rest.get(j + 1)).map_or(false, |v| v == "c3c");
-        let w = breed::from_text(&text).and_then(|w| if named_c3c { c3c::set_genome(w) } else { n1::set_genome(w) });
+        // the genome belongs to the mind named by --mind / --minds (c3c, n2, else n1)
+        let named = rest.iter().position(|s| s == "--mind" || s == "--minds").and_then(|j| rest.get(j + 1)).cloned().unwrap_or_default();
+        let w = breed::from_text(&text).and_then(|w| match named.as_str() {
+            "c3c" => c3c::set_genome(w),
+            "n2" => n2::set_genome(w),
+            _ => n1::set_genome(w),
+        });
         if let Err(e) = w {
             eprintln!("--genome {}: {}", path, e);
             std::process::exit(2);
@@ -562,6 +568,14 @@ fn main() {
             let a = evolve::parse_args(&rest);
             if let Err(e) = evolve::evolve(&a) {
                 eprintln!("evolve: {}", e);
+                std::process::exit(1);
+            }
+        }
+        "imitate" => {
+            // copy a teacher into n2's weights (docs/CANDIDATES.md 28.1)
+            let a = imitate::parse_args(&rest);
+            if let Err(e) = imitate::imitate(&a) {
+                eprintln!("imitate: {}", e);
                 std::process::exit(1);
             }
         }
