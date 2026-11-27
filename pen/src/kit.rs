@@ -17,7 +17,8 @@
 //!   `kit.times(key)`                              how often a key of form 2 (or a go-to key) has been chosen
 //!   `kit.same_as_last(opt)`                       the same act on the same target as the act last chosen
 //!   `kit.chose(senses, opt)`                      remember the choice (the kit keeps what was chosen last) and count
-//!   `relief(outcome)`                             -need_change, per need
+//!   `relief(outcome)`                             -need_change, per need (what the cue table learns from)
+//!   `gain(outcome)`                               max(0, -need_change) per need, less the act's own harm for damage
 //!   `pow_steps(base, m)`                          base multiplied by itself m times (no powf)
 //!   `cause(per_need, parts, strength)`            the cause given with a choice (section 3.6)
 //!   `pick_best(worths, draws, stream, meter)`     the highest worth, equal worths settled by a seeded draw
@@ -280,6 +281,19 @@ pub fn relief(o: &Outcome) -> [f64; NN] {
         r[n] = -o.need_change[n];
     }
     r
+}
+
+/// What an act is taught by (docs/CANDIDATES.md section 4, rule of section 11): only what the act itself caused,
+/// gain[n] = max(0, -need_change[n]), the fall in each need over the act; for damage, less the act's own harm
+/// (`Outcome.damage` is harm added straight to the damage need, so it is already in that need's units). A rise that
+/// time brings is charged to no act.
+pub fn gain(o: &Outcome) -> [f64; NN] {
+    let mut g = [0.0; NN];
+    for n in 0..NN.min(o.need_change.len()) {
+        g[n] = (-o.need_change[n]).max(0.0);
+    }
+    g[DAMAGE] -= o.damage;
+    g
 }
 
 /// base multiplied by itself m times (1 for m <= 0).
@@ -693,6 +707,14 @@ pub fn selfcheck() -> String {
     let mut out = String::from("kit checks (docs/CANDIDATES.md section 3)\n");
     let mut m = Meter::default();
     let mut line = |name: &str, pass: bool, got: String| out.push_str(&format!("{}: {}; {}\n", if pass { "pass" } else { "FAIL" }, name, got));
+    // 0. gain: a fall of 0.2 gives 0.2, a rise of 0.2 gives 0; for damage the act's own harm is subtracted
+    {
+        let g = gain(&outcome(10, [-0.2, 0.2, 0.01, 0.0, 0.0, 0.0, 0.0], 0.0, 0.01));
+        let g2 = gain(&outcome(10, [0.0, 0.0, -0.05, 0.0, 0.0, 0.0, 0.0], 0.0, 0.0));
+        let g3 = gain(&outcome(10, [0.0, 0.0, -0.05, 0.0, 0.0, 0.0, 0.0], 0.0, 0.02));
+        let pass = g[ENERGY] == 0.2 && g[WATER] == 0.0 && (g[DAMAGE] + 0.01).abs() < 1e-12 && (g2[DAMAGE] - 0.05).abs() < 1e-12 && (g3[DAMAGE] - 0.03).abs() < 1e-12;
+        line("gain: a fall of 0.2 gives 0.2, a rise of 0.2 gives 0, the act's own harm is subtracted for damage", pass, format!("energy fell 0.2: {:.4}; water rose 0.2: {:.4}; damage rose 0.01, all of it the act's own harm 0.01: {:.4}; damage fell 0.05, no harm: {:.4}; damage fell 0.05, harm 0.02: {:.4}", g[ENERGY], g[WATER], g[DAMAGE], g2[DAMAGE], g3[DAMAGE]));
+    }
     // 1. a wet untried thing offers 0.2 for water
     {
         let k = Kit::new();

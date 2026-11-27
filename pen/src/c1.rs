@@ -1,11 +1,12 @@
 //! Candidate C1, need columns (docs/CANDIDATES.md section 4, as revised after the first build), on the shared kit
 //! (kit.rs). For every key a row of 7 numbers W[key][n], all starting at 0: what experience has added to the expected
-//! relief of need n. What it is born expecting, B[n](option), is read live from the cue table and the places at every
+//! gain of need n, now and later. What it is born expecting, B[n](option), is read live from the cue table and the places at every
 //! use and never copied in. Q[n](option) = B[n](option) + the sum of W[key][n] over the option's keys.
 //! Worth = sum of w[n] Q[n] + newness + 0.002 for the same act on the same target. Learning is Sarsa with traces on
-//! the act actually taken, judged against rbar[n], the life's running mean of relief per minute. Three names: `c1`;
-//! `c1-replay` (after each rest act it relearns 20 remembered acts); `c1-one` (one number per key, learning from
-//! sum of w[n] relief[n] as weighed when the act was done).
+//! the act actually taken, taught only by what the act caused (the kit's `gain`: the fall in each need, less its own
+//! harm for damage; section 11); no average is kept. Three names: `c1`; `c1-replay` (after each rest act it relearns
+//! 20 remembered acts); `c1-one` (one number per key, learning from sum of w[n] gain[n] as weighed when the act was
+//! done).
 
 use crate::boundary::*;
 use crate::kit::*;
@@ -22,8 +23,6 @@ const DISCOUNT: f64 = 0.998;
 const TRACE_FALL: f64 = 0.8;
 /// [tune] the learning rate.
 const RATE: f64 = 0.1;
-/// The rate of rbar, the running mean of relief per minute.
-const RBAR_RATE: f64 = 0.01;
 /// Only this many keys with the freshest traces are kept.
 const TRACES_KEPT: usize = 64;
 /// Born expectations: an approach is this share of the target's offer; a go-to this share of its place's strength.
@@ -110,16 +109,16 @@ struct Done {
     act: u8,
     keys: Vec<Key>,
     born: Born,
-    /// the weights when it was chosen (c1-one learns from sum of w[n] relief[n] weighed then)
+    /// the weights when it was chosen (c1-one learns from sum of w[n] gain[n] weighed then)
     w: [f64; NN],
 }
 
-/// One remembered act for replay: the option done, its relief, minutes and g, and the option chosen next.
+/// One remembered act for replay: the option done, its gain, minutes and g, and the option chosen next.
 #[derive(Clone)]
 struct Memo {
     done: Vec<Key>,
     done_born: Born,
-    relief: [f64; NN],
+    gain: [f64; NN],
     minutes: i64,
     g: f64,
     next: Vec<Key>,
@@ -139,8 +138,6 @@ pub struct C1 {
     kit: Kit,
     /// W[key]; c1-one uses column 0 only
     rows: BTreeMap<Key, [f64; NN]>,
-    /// the running mean of relief per minute, per need; c1-one uses rbar[0] only, on sum of w[n] relief[n]
-    rbar: [f64; NN],
     traces: Vec<Trace>,
     done: Option<Done>,
     /// decisions made (stream numbers of the draws, and trace stamps)
@@ -151,7 +148,7 @@ pub struct C1 {
 
 impl C1 {
     pub fn new(v: Variant) -> C1 {
-        C1 { v, kit: Kit::new(), rows: BTreeMap::new(), rbar: [0.0; NN], traces: vec![], done: None, count: 0, memos: vec![] }
+        C1 { v, kit: Kit::new(), rows: BTreeMap::new(), traces: vec![], done: None, count: 0, memos: vec![] }
     }
 
     /// The sum of W[key][n] over an option's keys (rows absent read 0).
@@ -239,64 +236,56 @@ impl C1 {
         }
     }
 
-    /// The amount learned from: relief per need; c1-one, in column 0, sum of w[n] relief[n] weighed when the act was
-    /// done.
-    fn amount(&self, relief: &[f64; NN], w_done: &[f64; NN], meter: &mut Meter) -> [f64; NN] {
+    /// The amount learned from: gain per need; c1-one, in column 0, sum of w[n] gain[n] weighed when the act was done.
+    fn amount(&self, gain: &[f64; NN], w_done: &[f64; NN], meter: &mut Meter) -> [f64; NN] {
         if self.v == Variant::One {
             let mut b = 0.0;
             for n in 0..NN {
-                b += w_done[n] * relief[n];
+                b += w_done[n] * gain[n];
             }
             meter.add(NN as u64);
             let mut a = [0.0; NN];
             a[0] = b;
             a
         } else {
-            *relief
+            *gain
         }
     }
 
-    /// d[n] = amount[n] - m rbar[n] + g Q[n](next) - Q[n](done), both Q with B as it stands now and the weights now.
+    /// d[n] = amount[n] + g Q[n](next) - Q[n](done), both Q with B as it stands now and the weights now.
     #[allow(clippy::too_many_arguments)]
-    fn delta(&self, done: &[Key], done_b: &Born, amount: &[f64; NN], m: f64, g: f64, next: &[Key], next_b: &Born, w_now: &[f64; NN], meter: &mut Meter) -> [f64; NN] {
+    fn delta(&self, done: &[Key], done_b: &Born, amount: &[f64; NN], g: f64, next: &[Key], next_b: &Born, w_now: &[f64; NN], meter: &mut Meter) -> [f64; NN] {
         let qn = self.q(next, next_b, w_now, meter);
         let qd = self.q(done, done_b, w_now, meter);
         let mut d = [0.0; NN];
         for n in 0..self.v.cols() {
-            d[n] = amount[n] - m * self.rbar[n] + g * qn[n] - qd[n];
+            d[n] = amount[n] + g * qn[n] - qd[n];
         }
         meter.add(self.v.cols() as u64);
         d
     }
 
-    /// Sarsa with traces, from the act just done to the option chosen next; then rbar moves toward this act's relief
-    /// per minute.
+    /// Sarsa with traces, from the act just done to the option chosen next.
     fn learn(&mut self, done: &Done, o: &Outcome, next: &[Key], next_b: &Born, w_now: &[f64; NN], d: &Draws, meter: &mut Meter) {
-        let relief = relief(o);
+        let gain = gain(o);
         let g = pow_steps(DISCOUNT, o.minutes);
-        // an act takes at least one minute; the floor only keeps a division by zero out
-        let m = o.minutes.max(1) as f64;
-        let amount = self.amount(&relief, &done.w, meter);
-        let delta = self.delta(&done.keys, &done.born, &amount, m, g, next, next_b, w_now, meter);
-        for n in 0..self.v.cols() {
-            self.rbar[n] += RBAR_RATE * (amount[n] / m - self.rbar[n]);
-        }
-        meter.add(self.v.cols() as u64);
+        let amount = self.amount(&gain, &done.w, meter);
+        let delta = self.delta(&done.keys, &done.born, &amount, g, next, next_b, w_now, meter);
         // traces: all fall by g 0.8, then each key of the option just done gains 1 / (number of its keys)
         let fall = g * TRACE_FALL;
         for t in self.traces.iter_mut() {
             t.e *= fall;
         }
         meter.add(self.traces.len() as u64);
-        let gain = 1.0 / done.keys.len() as f64;
+        let share = 1.0 / done.keys.len() as f64;
         for &k in done.keys.iter() {
             meter.add(1);
             match self.traces.iter_mut().find(|t| t.key == k) {
                 Some(t) => {
-                    t.e += gain;
+                    t.e += share;
                     t.stamp = self.count;
                 }
-                None => self.traces.push(Trace { key: k, e: gain, stamp: self.count }),
+                None => self.traces.push(Trace { key: k, e: share, stamp: self.count }),
             }
         }
         if self.traces.len() > TRACES_KEPT {
@@ -307,18 +296,17 @@ impl C1 {
         let moved: Vec<(Key, f64)> = self.traces.iter().map(|t| (t.key, t.e)).collect();
         self.step(&moved, &delta, meter);
         if self.v == Variant::Replay {
-            self.memos.push(Memo { done: done.keys.clone(), done_born: done.born, relief, minutes: o.minutes, g, next: next.to_vec(), next_born: *next_b });
+            self.memos.push(Memo { done: done.keys.clone(), done_born: done.born, gain, minutes: o.minutes, g, next: next.to_vec(), next_born: *next_b });
             if self.memos.len() > REPLAY_KEEP {
                 self.memos.remove(0);
             }
             if done.act == act::REST {
                 // relearn 20 remembered acts, drawn from the last 500, with the same rule and no traces: each key of
-                // the remembered option moves by its share 1 / (number of its keys). B is read as it stands now;
-                // rbar, a mean over the life lived, is read but not moved by acts relived.
+                // the remembered option moves by its share 1 / (number of its keys). B is read as it stands now.
                 for i in 0..REPLAYS {
                     let mm = self.memos[d.below(self.count * 64 + 8 + i as u64, self.memos.len())].clone();
-                    let amount = self.amount(&mm.relief, &done.w, meter);
-                    let delta = self.delta(&mm.done, &mm.done_born, &amount, mm.minutes.max(1) as f64, mm.g, &mm.next, &mm.next_born, w_now, meter);
+                    let amount = self.amount(&mm.gain, &done.w, meter);
+                    let delta = self.delta(&mm.done, &mm.done_born, &amount, mm.g, &mm.next, &mm.next_born, w_now, meter);
                     let share = 1.0 / mm.done.len() as f64;
                     let moved: Vec<(Key, f64)> = mm.done.iter().map(|&k| (k, share)).collect();
                     self.step(&moved, &delta, meter);
@@ -394,9 +382,6 @@ impl Mind for C1 {
         let mut v = header(self.v.name());
         let cols = self.v.cols();
         put_u64(&mut v, self.count);
-        for x in self.rbar.iter() {
-            put_f64(&mut v, *x);
-        }
         self.kit.save_into(&mut v);
         put_u32(&mut v, self.rows.len() as u32);
         for (k, r) in self.rows.iter() {
@@ -433,7 +418,7 @@ impl Mind for C1 {
                 put_key(&mut v, k);
             }
             m.done_born.save_into(&mut v);
-            for x in m.relief.iter() {
+            for x in m.gain.iter() {
                 put_f64(&mut v, *x);
             }
             put_i64(&mut v, m.minutes);
@@ -469,10 +454,6 @@ pub fn load(v: Variant, bytes: &[u8]) -> C1 {
     let mut r = Reader::new(body_of(v.name(), bytes));
     let cols = v.cols();
     let count = r.u64();
-    let mut rbar = [0.0; NN];
-    for x in rbar.iter_mut() {
-        *x = r.f64();
-    }
     let kit = Kit::load_from(&mut r);
     let nr = r.u32();
     let mut rows = BTreeMap::new();
@@ -511,8 +492,8 @@ pub fn load(v: Variant, bytes: &[u8]) -> C1 {
         let nd = r.u8();
         let done: Vec<Key> = (0..nd).map(|_| r.key()).collect();
         let done_born = Born::load_from(&mut r);
-        let mut relief = [0.0; NN];
-        for x in relief.iter_mut() {
+        let mut gain = [0.0; NN];
+        for x in gain.iter_mut() {
             *x = r.f64();
         }
         let minutes = r.i64();
@@ -520,7 +501,7 @@ pub fn load(v: Variant, bytes: &[u8]) -> C1 {
         let nn = r.u8();
         let next: Vec<Key> = (0..nn).map(|_| r.key()).collect();
         let next_born = Born::load_from(&mut r);
-        memos.push(Memo { done, done_born, relief, minutes, g, next, next_born });
+        memos.push(Memo { done, done_born, gain, minutes, g, next, next_born });
     }
-    C1 { v, kit, rows, rbar, traces, done, count, memos }
+    C1 { v, kit, rows, traces, done, count, memos }
 }
