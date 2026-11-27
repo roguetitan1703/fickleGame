@@ -377,6 +377,8 @@ pub struct World {
     pub tick: i64,
     pub tables: Tables,
     pub settings: Settings,
+    /// The table mind's settings (docs: mind.rs `Tune`); the defaults unless a genome was given.
+    pub tt: crate::mind::Tune,
     pub big: bool,
     pub gw: i32,
     pub gh: i32,
@@ -469,6 +471,7 @@ impl World {
             tick: 0,
             tables,
             settings,
+            tt: crate::mind::tune_for(&settings),
             big: settings.big,
             gw,
             gh,
@@ -1195,7 +1198,7 @@ impl World {
         let n = parts.len();
         let bw = body_weight(&parts);
         let mut pic = Picture::new();
-        pic.born(water_bundle(self));
+        pic.born(water_bundle(self), &self.tt);
         self.creatures.push(Creature {
             alive: true,
             death: None,

@@ -472,6 +472,7 @@ fn main() {
         let w = breed::from_text(&text).and_then(|w| match named.as_str() {
             "c3c" => c3c::set_genome(w),
             "c3d" => c3d::set_genome(w),
+            "table" => mind::set_genome(w),
             "n2" => n2::set_genome(w),
             _ => n1::set_genome(w),
         });
@@ -563,6 +564,7 @@ fn main() {
             // the test situations (docs/TESTS.md section 6)
             situations::bench_command(&situations::parse_args(&rest));
         }
+        "t2-alive" => situations::t2_alive_command(&rest),
         "bench-check" => situations::selfcheck(),
         "kit-check" => print!("{}", kit::selfcheck()),
         "evolve" => {

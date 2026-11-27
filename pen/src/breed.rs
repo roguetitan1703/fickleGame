@@ -38,12 +38,17 @@ pub fn default_settings(name: &str) -> Option<Vec<f64>> {
     match name {
         "c3c" => Some(crate::c3c::Tune::default_tune_vec()),
         "c3d" => Some(crate::c3d::Tune::default_tune_vec()),
+        // the old table mind: its settings live in the world (`mind::Tune`), set per life by `evolve` (a thread's genome)
+        "table" => Some(crate::mind::Tune::default_vec()),
         _ => None,
     }
 }
 
 /// How many settings a breedable kind has.
 pub fn settings_len(name: &str) -> Option<usize> {
+    if name == "table" {
+        return Some(crate::mind::N_TUNE);
+    }
     make_with(name, None).map(|m| m.1)
 }
 

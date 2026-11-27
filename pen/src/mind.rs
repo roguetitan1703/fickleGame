@@ -48,7 +48,134 @@ pub const NN: usize = 7;
 // gap, so "eating fills me by a quarter", learned at a nearly full gut, was expected on an empty one and
 // outweighed the food. 101 of 120 starved in the first summer. Fullness is now felt in proportion from empty,
 // weakly: a fruit on an empty gut costs 0.006 against a worth of 0.02; the same fruit at six tenths full costs 0.04.)
-pub const WEIGHTS: [f64; NN] = [1.0, 1.0, 2.0, 0.6, 0.5, 1.5, 1.0];
+// (The old WEIGHTS table [1.0, 1.0, 2.0, 0.6, 0.5, 1.5, 1.0] is now six of the table mind's settings below; its damage
+// entry 2.0 was never read: damage is felt as dmg_lin x g + dmg_sq x g^2.)
+
+/// The table mind's settings (bred with `evolve --mind table`): every constant that shapes its behaviour, as one flat
+/// list. The default is the constants the mind had before they were settings, so a mind with no genome behaves as it
+/// always did. Structural sizes (number of needs, acts, grains, memory capacity, sense range, the act lengths) are not
+/// settings. A genome read from a file is held to each setting's sane range (`sanitize`); the defaults are not touched.
+pub const N_TUNE: usize = 33;
+pub const K_W_ENERGY: usize = 0;
+pub const K_W_WATER: usize = 1;
+pub const K_W_TIRED: usize = 2;
+pub const K_W_ALONE: usize = 3;
+pub const K_W_COLD: usize = 4;
+pub const K_W_FULL: usize = 5;
+pub const K_DMG_LIN: usize = 6;
+pub const K_DMG_SQ: usize = 7;
+pub const K_FULL_ONSET: usize = 8;
+pub const K_FULL_SCALE: usize = 9;
+pub const K_LOOK_PRIOR: usize = 10;
+pub const K_SEEN_WEIGHT: usize = 11;
+pub const K_EVICT_DD: usize = 12;
+pub const K_SURPRISE_EPS: usize = 13;
+pub const K_SURPRISE_CAP: usize = 14;
+pub const K_RATE_FLOOR: usize = 15;
+pub const K_GAMMA: usize = 16;
+pub const K_GOTO_GAMMA: usize = 17;
+pub const K_BORN_EAT: usize = 18;
+pub const K_BORN_DRINK: usize = 19;
+pub const K_BORN_NEAR: usize = 20;
+pub const K_BORN_COMPANY: usize = 21;
+pub const K_CURIOSITY: usize = 22;
+pub const K_EFFORT: usize = 23;
+pub const K_SEARCH: usize = 24;
+pub const K_WATCH_TRUST: usize = 25;
+pub const K_WATCH_RATE: usize = 26;
+pub const K_WATCH_ATE: usize = 27;
+pub const K_WATCH_HARM_MIN: usize = 28;
+pub const K_HOPE_RATE: usize = 29;
+pub const K_EASE_RATE: usize = 30;
+pub const K_EASE_DECAY: usize = 31;
+pub const K_EASE_THRESH: usize = 32;
+
+pub const TUNE_NAMES: [&str; N_TUNE] = [
+    "w_energy", "w_water", "w_tired", "w_alone", "w_cold", "w_full", "dmg_lin", "dmg_sq", "full_onset", "full_scale", "look_prior", "seen_weight",
+    "evict_dd", "surprise_eps", "surprise_cap", "rate_floor", "gamma", "goto_gamma", "born_eat", "born_drink", "born_near", "born_company", "curiosity",
+    "effort", "search", "watch_trust", "watch_rate", "watch_ate", "watch_harm_min", "hope_rate", "ease_rate", "ease_decay", "ease_thresh",
+];
+/// The constants the mind had (curiosity, effort, search and watch_trust are the world Settings' defaults, which a run
+/// with no genome still takes from its Settings, as before).
+pub const TUNE_DEFAULT: [f64; N_TUNE] = [
+    1.0, 1.0, 0.6, 0.5, 1.5, 1.0, 0.5, 1.0, 0.5, 2.0, 2.0, 0.5, 50.0, 0.01, 3.0, 0.15, 0.8, 0.8, -0.05, -0.13, -0.03, -0.05, 0.005, 0.0003, 0.1, 0.5, 0.3, -0.03,
+    0.005, 0.2, 0.3, 0.7, -0.005,
+];
+const POS: (f64, f64) = (1e-9, 1e9);
+const FRAC: (f64, f64) = (1e-9, 1.0);
+const NEG: (f64, f64) = (-1e9, -1e-9);
+const TUNE_RANGE: [(f64, f64); N_TUNE] = [
+    POS, POS, POS, POS, POS, POS, POS, POS, (0.01, 0.95), POS, POS, FRAC, POS, POS, POS, FRAC, FRAC, FRAC, NEG, NEG, NEG, NEG, POS, POS, POS, FRAC, FRAC, NEG, POS,
+    FRAC, FRAC, FRAC, NEG,
+];
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tune {
+    pub v: [f64; N_TUNE],
+}
+
+impl Tune {
+    /// The defaults, with the four world Settings that are also mind settings taken from `s`.
+    pub fn default_for(s: &Settings) -> Tune {
+        let mut v = TUNE_DEFAULT;
+        v[K_CURIOSITY] = s.curiosity;
+        v[K_EFFORT] = s.effort;
+        v[K_SEARCH] = s.search;
+        v[K_WATCH_TRUST] = s.watch_trust;
+        Tune { v }
+    }
+    pub fn default_vec() -> Vec<f64> {
+        TUNE_DEFAULT.to_vec()
+    }
+    /// From a genome, each number held inside its setting's range (non-numbers take the default).
+    pub fn from_slice(g: &[f64]) -> Tune {
+        assert_eq!(g.len(), N_TUNE, "a table genome has {} settings", N_TUNE);
+        let mut v = [0.0; N_TUNE];
+        for i in 0..N_TUNE {
+            let x = if g[i].is_finite() { g[i] } else { TUNE_DEFAULT[i] };
+            v[i] = x.max(TUNE_RANGE[i].0).min(TUNE_RANGE[i].1);
+        }
+        Tune { v }
+    }
+    #[inline]
+    fn weight(&self, need: usize) -> f64 {
+        match need {
+            0 => self.v[K_W_ENERGY],
+            1 => self.v[K_W_WATER],
+            3 => self.v[K_W_TIRED],
+            4 => self.v[K_W_ALONE],
+            5 => self.v[K_W_COLD],
+            _ => self.v[K_W_FULL],
+        }
+    }
+}
+
+/// The settings every fresh world of this run gives its table-mind creatures (from `--genome FILE` with `--mind table`).
+static GENOME: std::sync::OnceLock<Tune> = std::sync::OnceLock::new();
+thread_local! {
+    /// Set by `evolve` on a worker thread for the life it is scoring (animals differ, threads share the process).
+    static THREAD_GENOME: std::cell::RefCell<Option<Tune>> = std::cell::RefCell::new(None);
+}
+
+pub fn set_genome(w: Vec<f64>) -> Result<(), String> {
+    if w.len() != N_TUNE {
+        return Err(format!("a table genome has {} numbers; got {}", N_TUNE, w.len()));
+    }
+    GENOME.set(Tune::from_slice(&w)).map_err(|_| "the table genome is already set".to_string())
+}
+
+/// For `evolve`: the table settings of every world made on this thread from now on (none: back to the run's own).
+pub fn set_thread_genome(g: Option<&[f64]>) {
+    THREAD_GENOME.with(|c| *c.borrow_mut() = g.map(Tune::from_slice));
+}
+
+/// The table settings a new world gets: this thread's (evolve), else the run's genome, else the defaults.
+pub fn tune_for(s: &Settings) -> Tune {
+    if let Some(t) = THREAD_GENOME.with(|c| *c.borrow()) {
+        return t;
+    }
+    GENOME.get().copied().unwrap_or_else(|| Tune::default_for(s))
+}
 
 pub const CR_BASE: u32 = 1_000_000_000;
 /// The alone gap rises by 1 in this many ticks while no creature is within sense range (12 hours).
@@ -57,7 +184,7 @@ pub const ALONE_RISE_TICKS: f64 = 720.0;
 // an unlimited memory); 1,200 holds about four tenths of that.
 pub const MAX_ENTRIES: usize = 1200;
 
-pub fn disc(g: &[f64; NN]) -> f64 {
+pub fn disc(g: &[f64; NN], t: &Tune) -> f64 {
     let mut d = 0.0;
     for i in 0..NN {
         if i == 2 {
@@ -70,17 +197,17 @@ pub fn disc(g: &[f64; NN]) -> f64 {
             // from 0.6 to 0.61 felt no worse than its first, and starving creatures struck hard things with
             // bare limbs until they died of it (30 of 115 deaths). A strike now costs 0.005 when whole and
             // 0.017 at 0.6.
-            d += 0.5 * g[i] + g[i] * g[i];
+            d += t.v[K_DMG_LIN] * g[i] + t.v[K_DMG_SQ] * (g[i] * g[i]);
         } else if i == 6 {
             // Lead, 27 Nov, third pass: a gut is not felt until it is half full, then steeply (1 when full). Felt in
             // proportion from empty, one drink (a fifth of the gut) made a fruit cost 0.018 against a worth
             // of 0.021: a hungry creature (seed 1, creature 3, day 20) pushed three fruit about and left
             // them, and summer fattening fell from 630 to 160 kJ a day. The gap itself stays the plain share,
             // so what an act is learned to add is the same at any fill; only the feeling bends.
-            let over = ((g[i] - 0.5) * 2.0).max(0.0);
-            d += WEIGHTS[i] * over * over;
+            let over = ((g[i] - t.v[K_FULL_ONSET]) * t.v[K_FULL_SCALE]).max(0.0);
+            d += t.weight(i) * over * over;
         } else {
-            d += WEIGHTS[i] * g[i] * g[i];
+            d += t.weight(i) * g[i] * g[i];
         }
     }
     d
@@ -278,28 +405,29 @@ impl Picture {
     }
     /// Born knowing: three entries entered as tried 3 times. SPEC GAP 1: "a thing smelling 2" is held as a wildcard
     /// entry (grain 4) keyed by act, part mark and smell; the water entry is an exact-bundle entry.
-    pub fn born(&mut self, water: Bundle) {
+    pub fn born(&mut self, water: Bundle, t: &Tune) {
+        let (eat, drink, near, company) = (t.v[K_BORN_EAT], t.v[K_BORN_DRINK], t.v[K_BORN_NEAR], t.v[K_BORN_COMPANY]);
         let mk = |own: [f64; NN], ev: [f64; NN]| Entry { tried: 3, seen: 0, own, eventual: ev, dd: 0.0, spread: 0.0, last_day: 0, after: vec![] };
         self.put(
             Key { grain: 4, act: act::TAKEIN, mark: 2, tgt: 2, held: 0 },
-            mk([-0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [-0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+            mk([eat, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [eat, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
         );
         self.put(
             Key { grain: 0, act: act::TAKEIN, mark: 2, tgt: water.pack(), held: 255 },
-            mk([0.0, -0.13, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, -0.13, 0.0, 0.0, 0.0, 0.0, 0.0]),
+            mk([0.0, drink, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, drink, 0.0, 0.0, 0.0, 0.0, 0.0]),
         );
         self.put(
             Key { grain: 4, act: act::APPROACH, mark: 0, tgt: 2, held: 0 },
-            mk([0.0; NN], [-0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+            mk([0.0; NN], [near, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
         );
         // Step 2: approaching a thing smelling 1 (another creature) eases the alone gap by 0.05.
         self.put(
             Key { grain: 4, act: act::APPROACH, mark: 0, tgt: 1, held: 0 },
-            mk([0.0; NN], [0.0, 0.0, 0.0, 0.0, -0.05, 0.0, 0.0]),
+            mk([0.0; NN], [0.0, 0.0, 0.0, 0.0, company, 0.0, 0.0]),
         );
     }
 
-    pub fn lookup(&self, keys: &[Key; 5]) -> Look {
+    pub fn lookup(&self, keys: &[Key; 5], t: &Tune) -> Look {
         let es: [Option<&Entry>; 5] = [self.get(&keys[0]), self.get(&keys[1]), self.get(&keys[2]), self.get(&keys[3]), self.get(&keys[4])];
         // Lead, 27 Nov: what counts as "new" is a new use of a part on a new sort of thing (act, part, the
         // thing's size and feel, holding or not), not the same stone seen moving, or before it was touched.
@@ -317,11 +445,11 @@ impl Picture {
         let mut ev = [0.0; NN];
         let mut left = 1.0;
         for e in es.iter().flatten() {
-            let n = e.tried as f64 + 0.5 * e.seen as f64;
+            let n = e.tried as f64 + t.v[K_SEEN_WEIGHT] * e.seen as f64;
             if n <= 0.0 {
                 continue;
             }
-            let wgt = left * n / (n + 2.0);
+            let wgt = left * n / (n + t.v[K_LOOK_PRIOR]);
             for k in 0..NN {
                 ev[k] += wgt * e.eventual[k];
             }
@@ -330,7 +458,7 @@ impl Picture {
         Look { eventual: ev, fine_tried }
     }
 
-    fn entry(&mut self, key: Key, day: i64) -> &mut Entry {
+    fn entry(&mut self, key: Key, day: i64, t: &Tune) -> &mut Entry {
         if self.entries.contains_key(&key) {
             return self.entries.get_mut(&key).unwrap();
         }
@@ -342,7 +470,7 @@ impl Picture {
                 // Lead, 27 Nov: what mattered is kept longer. A poisoning met once was the first thing forgotten
                 // (rare and old), so it was eaten again. An entry's usual change in D now counts like tries:
                 // 0.02 of D is worth one try.
-                let v = (1.0 + e.tried as f64 + 50.0 * e.dd.abs()) / (1.0 + since);
+                let v = (1.0 + e.tried as f64 + t.v[K_EVICT_DD] * e.dd.abs()) / (1.0 + since);
                 // the lowest key among equals, as a walk in key order with a strict test gave
                 if v < best || (v == best && victim.map_or(false, |vk| *k < vk)) {
                     best = v;
@@ -359,14 +487,14 @@ impl Picture {
 
     /// One experience updates four entries (grains 0..3).
     /// `room` is how much of each need there was to ease when the act began.
-    pub fn learn(&mut self, keys: &[Key; 5], gaps0: &[f64; NN], room: &[f64; NN], actual: [f64; NN], dd: f64, next_ev: [f64; NN], after: After, day: i64) {
+    pub fn learn(&mut self, keys: &[Key; 5], gaps0: &[f64; NN], room: &[f64; NN], actual: [f64; NN], dd: f64, next_ev: [f64; NN], after: After, day: i64, t: &Tune) {
         for &gi in &[0usize, 1, 2, 3, 4] {
             let key = keys[gi];
             // Lead, 26 Nov: an instinct (index 1) is corrected by experience where it exists; none is created.
             if gi == 1 && !self.entries.contains_key(&key) {
                 continue;
             }
-            let e = self.entry(key, day);
+            let e = self.entry(key, day, t);
             let tried = e.tried as f64;
             let predicted = if e.tried == 0 {
                 0.0
@@ -375,13 +503,13 @@ impl Picture {
                 for k in 0..NN {
                     g[k] += e.own[k];
                 }
-                disc(&clampg(g)) - disc(gaps0)
+                disc(&clampg(g), t) - disc(gaps0, t)
             };
-            let mut surprise = (dd - predicted).abs() / (e.spread + 0.01);
-            if surprise > 3.0 {
-                surprise = 3.0;
+            let mut surprise = (dd - predicted).abs() / (e.spread + t.v[K_SURPRISE_EPS]);
+            if surprise > t.v[K_SURPRISE_CAP] {
+                surprise = t.v[K_SURPRISE_CAP];
             }
-            let mut rate = (1.0 / (tried + 1.0)).max(0.15) * (1.0 + surprise);
+            let mut rate = (1.0 / (tried + 1.0)).max(t.v[K_RATE_FLOOR]) * (1.0 + surprise);
             if rate > 1.0 {
                 rate = 1.0;
             }
@@ -394,7 +522,7 @@ impl Picture {
                     continue;
                 }
                 e.own[k] += rate * (actual[k] - e.own[k]);
-                let target = actual[k] + 0.8 * next_ev[k];
+                let target = actual[k] + t.v[K_GAMMA] * next_ev[k];
                 e.eventual[k] += rate * (target - e.eventual[k]);
             }
             let dev = (dd - e.dd).abs();
@@ -408,16 +536,16 @@ impl Picture {
 
     /// Step 2: this creature saw another do the act. Every grain `learn` would touch moves toward what was
     /// inferred at `rate` (0.3 x trust); `eventual` also takes 0.8 x `best`. `tried` is not raised.
-    pub fn watch(&mut self, keys: &[Key; 5], inferred: [f64; NN], best: [f64; NN], after: After, rate: f64, day: i64) {
+    pub fn watch(&mut self, keys: &[Key; 5], inferred: [f64; NN], best: [f64; NN], after: After, rate: f64, day: i64, t: &Tune) {
         for &gi in &[0usize, 1, 2, 3, 4] {
             let key = keys[gi];
             if gi == 1 && !self.entries.contains_key(&key) {
                 continue;
             }
-            let e = self.entry(key, day);
+            let e = self.entry(key, day, t);
             for k in 0..NN {
                 e.own[k] += rate * (inferred[k] - e.own[k]);
-                let target = inferred[k] + 0.8 * best[k];
+                let target = inferred[k] + t.v[K_GAMMA] * best[k];
                 e.eventual[k] += rate * (target - e.eventual[k]);
             }
             e.seen += 1;
@@ -428,8 +556,8 @@ impl Picture {
     /// The best `eventual` W knows (by worth at its present gaps `g`) for things of this bundle, over every act
     /// and part mark; nothing if none is worth anything. SPEC GAP 2: only exact-bundle (grain 0) entries are
     /// read, whatever is held.
-    pub fn best_known(&self, bundle: u32, g: &[f64; NN]) -> [f64; NN] {
-        let d0 = disc(g);
+    pub fn best_known(&self, bundle: u32, g: &[f64; NN], t: &Tune) -> [f64; NN] {
+        let d0 = disc(g, t);
         let mut best = (0.0, [0.0; NN]);
         let mut best_key: Option<Key> = None;
         if let Some(list) = self.by_bundle.get(&bundle) {
@@ -445,7 +573,7 @@ impl Picture {
                 for i in 0..NN {
                     g2[i] += e.eventual[i];
                 }
-                let worth = -(disc(&clampg(g2)) - d0);
+                let worth = -(disc(&clampg(g2), t) - d0);
                 // the first in key order among the best, as a walk in key order with a strict test gave
                 if worth > best.0 || (worth == best.0 && best_key.map_or(false, |bk| *k < bk)) {
                     best = (worth, e.eventual);
@@ -864,7 +992,10 @@ pub fn largest(g: &[f64; NN]) -> f64 {
 
 pub fn decide(w: &mut World, ci: usize) {
     let g = gaps(w, ci);
-    let d0 = disc(&g);
+    let tt = w.tt;
+    let tt = &tt;
+    let d0 = disc(&g, tt);
+    let ease_thresh = tt.v[K_EASE_THRESH];
     // what the act that just ended did; and what this spot has eased: forgotten when the creature leaves the
     // spot, noted when an act eases a need (known before choosing, so it is not driven off the spot it just reached)
     let early: Option<[f64; NN]> = w.creatures[ci].pending.as_ref().map(|p| act_effects(w, ci, p, &g));
@@ -875,7 +1006,7 @@ pub fn decide(w: &mut World, ci: usize) {
             c.relief = [false; NN];
         }
         for k in 0..NN {
-            if actual[k] < -0.005 {
+            if actual[k] < ease_thresh {
                 c.relief[k] = true;
             }
         }
@@ -899,16 +1030,16 @@ pub fn decide(w: &mut World, ci: usize) {
             None => false,
         };
     let opts = if lazy { vec![(Opt { act: act::REST, part: 255, mark: 0, target: Target::None }, None)] } else { enumerate(w, ci, &sensed) };
-    let curiosity = w.settings.curiosity;
+    let curiosity = tt.v[K_CURIOSITY];
     let mut cands: Vec<Cand> = Vec::with_capacity(opts.len());
     for (opt, bundle) in opts {
         let keys = keys_for(w, ci, &opt, bundle);
-        let look = w.creatures[ci].pic.lookup(&keys);
+        let look = w.creatures[ci].pic.lookup(&keys, tt);
         let mut g2 = g;
         for k in 0..NN {
             g2[k] += look.eventual[k];
         }
-        let worth = -(disc(&clampg(g2)) - d0);
+        let worth = -(disc(&clampg(g2), tt) - d0);
         // Lead, 27 Nov, second pass: moving on is not scored from the picture. What it leads to depends on the place, which
         // the picture does not hold, so its entry was an average of every place ever left (colder, lonelier)
         // and kept a starving creature sitting by the pond. Its worth is the search term below, and its effort.
@@ -933,7 +1064,7 @@ pub fn decide(w: &mut World, ci: usize) {
                     continue;
                 }
                 let ease = c.ease[bi as usize];
-                if !ease.iter().any(|&e| e < -0.005) {
+                if !ease.iter().any(|&e| e < ease_thresh) {
                     continue;
                 }
                 if block_goal(w, bx, by).is_none() {
@@ -941,13 +1072,13 @@ pub fn decide(w: &mut World, ci: usize) {
                 }
                 let mut ev = [0.0; NN];
                 for k in 0..NN {
-                    ev[k] = 0.8 * ease[k];
+                    ev[k] = tt.v[K_GOTO_GAMMA] * ease[k];
                 }
                 let mut g2 = g;
                 for k in 0..NN {
                     g2[k] += ev[k];
                 }
-                let worth = -(disc(&clampg(g2)) - d0);
+                let worth = -(disc(&clampg(g2), tt) - d0);
                 let opt = Opt { act: act::GOTO, part: 255, mark: 0, target: Target::Block(bx, by) };
                 let keys = keys_for(w, ci, &opt, None);
                 extra.push(Cand { opt, bundle: None, keys, look: Look { eventual: ev, fine_tried: 0 }, score: worth });
@@ -960,7 +1091,7 @@ pub fn decide(w: &mut World, ci: usize) {
     // for the same time (kJ, estimated from the act and the distance), at `effort` per kJ.
     {
         let (cx, cy) = (w.creatures[ci].x, w.creatures[ci].y);
-        let effort = w.settings.effort;
+        let effort = tt.v[K_EFFORT];
         // kJ a minute of moving beyond resting (3 times basal less once), and of resting (basal)
         let rest_min = w.creatures[ci].body.b / 1440.0;
         let walk = 2.0 * rest_min;
@@ -1002,7 +1133,7 @@ pub fn decide(w: &mut World, ci: usize) {
         // each unanswered need pulls by its discomfort times its hope (see finish_act)
         let mut pull = 0.0;
         for k in 0..NN {
-            answered[k] = cands.iter().any(|cd| cd.opt.act != act::MOVEON && cd.score > 0.0 && cd.look.eventual[k] < -0.005);
+            answered[k] = cands.iter().any(|cd| cd.opt.act != act::MOVEON && cd.score > 0.0 && cd.look.eventual[k] < ease_thresh);
             // tiredness and fullness are answered by staying, not by going
             if answered[k] || w.creatures[ci].relief[k] || k == 3 || k == 6 {
                 continue;
@@ -1010,9 +1141,9 @@ pub fn decide(w: &mut World, ci: usize) {
             unmet[k] = true;
             let mut one = [0.0; NN];
             one[k] = g[k];
-            pull += disc(&one) * w.creatures[ci].hope[is_day(w.tick) as usize][k];
+            pull += disc(&one, tt) * w.creatures[ci].hope[is_day(w.tick) as usize][k];
         }
-        let search = w.settings.search;
+        let search = tt.v[K_SEARCH];
         for cd in cands.iter_mut() {
             if cd.opt.act == act::MOVEON {
                 cd.score += search * pull;
@@ -1268,6 +1399,9 @@ fn act_effects(w: &World, ci: usize, pend: &Pending, g1: &[f64; NN]) -> [f64; NN
 
 fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answered: [bool; NN], next_ev: [f64; NN], next_key: Key, day: i64) {
     let nb = w.nb;
+    let tt = w.tt;
+    let tt = &tt;
+    let ease_thresh = tt.v[K_EASE_THRESH];
     // Lead, 27 Nov, second pass: the promise of what can be done next is judged like everything else, against what could be
     // done anyway. An act used to be credited with 0.8 of the best thing on offer after it, whether or not it
     // had brought that about, so a jaw closed on something too wide, or a grip and release, inherited most of
@@ -1286,16 +1420,16 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
                 let found = if answered[k] { 1.0 } else { 0.0 };
                 // (filed under day or night by when the walk began)
                 let dn = is_day(pend.tick0) as usize;
-                c.hope[dn][k] += 0.2 * (found - c.hope[dn][k]);
+                c.hope[dn][k] += tt.v[K_HOPE_RATE] * (found - c.hope[dn][k]);
             }
         }
     }
     let next_ev = if pend.offer.contains(&next_key) { [0.0; NN] } else { next_ev };
-    if act::meeting(pend.opt.act) && actual.iter().any(|&a| a < -0.005) {
+    if act::meeting(pend.opt.act) && actual.iter().any(|&a| a < ease_thresh) {
         let c = &mut w.creatures[ci];
         let bi = ((c.y / BLOCK) * nb + c.x / BLOCK) as usize;
         for k in 0..NN {
-            c.ease[bi][k] += 0.3 * (actual[k].min(0.0) - c.ease[bi][k]);
+            c.ease[bi][k] += tt.v[K_EASE_RATE] * (actual[k].min(0.0) - c.ease[bi][k]);
         }
         if let Err(p) = c.ease_hot.binary_search(&(bi as u16)) {
             c.ease_hot.insert(p, bi as u16);
@@ -1305,7 +1439,7 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
     for k in 0..NN {
         g_rel[k] += actual[k];
     }
-    let dd = disc(&clampg(g_rel)) - pend.d0;
+    let dd = disc(&clampg(g_rel), tt) - pend.d0;
     // after: what the target became, and the most salient new thing at that place
     let mut a_target = NONE32;
     let mut a_new = NONE32;
@@ -1365,7 +1499,7 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
             if c.x / BLOCK == bx && c.y / BLOCK == by {
                 let bi = (by * nb + bx) as usize;
                 for k in 0..NN {
-                    c.ease[bi][k] *= 0.7;
+                    c.ease[bi][k] *= tt.v[K_EASE_DECAY];
                 }
             }
         }
@@ -1376,7 +1510,7 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
         let e_floor = w.creatures[ci].body.energy_need_at_cap();
         room[0] = pend.raw0[0] - e_floor;
         room[1] = pend.raw0[1];
-        w.creatures[ci].pic.learn(&pend.keys, &pend.gaps0, &room, actual, dd, next_ev, after, day);
+        w.creatures[ci].pic.learn(&pend.keys, &pend.gaps0, &room, actual, dd, next_ev, after, day, tt);
     }
     if let Some(mut text) = pend.text.clone() {
         text.push_str(&format!(
@@ -1458,7 +1592,7 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
         };
         w.diary.record(combo, info, dd < -0.001);
         // watching: every living creature that senses this one now learns from the act
-        if w.settings.watch_trust > 0.0 {
+        if tt.v[K_WATCH_TRUST] > 0.0 {
             // SPEC GAP 7: "took something in" is read as took a thing in, not a drink of water. Read literally
             // (water too), every creature at the pond saw the others drink, inferred that drinking eased energy,
             // and sat drinking until it starved (batch seeds 1..3: most creatures dead by day 5).
@@ -1473,15 +1607,15 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
                 }
                 let mut inferred = [0.0; NN];
                 if took {
-                    inferred[0] = -0.03;
+                    inferred[0] = tt.v[K_WATCH_ATE];
                 }
-                if o.harm >= 0.005 {
+                if o.harm >= tt.v[K_WATCH_HARM_MIN] {
                     inferred[2] = o.harm;
                 }
                 let g = gaps(w, wi);
-                let best = if result == NONE32 { [0.0; NN] } else { w.creatures[wi].pic.best_known(result, &g) };
-                let rate = 0.3 * w.settings.watch_trust;
-                w.creatures[wi].pic.watch(&pend.keys, inferred, best, after, rate, day);
+                let best = if result == NONE32 { [0.0; NN] } else { w.creatures[wi].pic.best_known(result, &g, tt) };
+                let rate = tt.v[K_WATCH_RATE] * tt.v[K_WATCH_TRUST];
+                w.creatures[wi].pic.watch(&pend.keys, inferred, best, after, rate, day, tt);
                 w.diary.watched.insert((wi as u8, kind), (w.tick, ci as u8));
             }
         }

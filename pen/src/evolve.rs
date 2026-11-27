@@ -434,12 +434,21 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
         let pen_days = a.pen_days;
         let scores = spread(&jobs, a.threads, &|&(i, l): &(usize, usize)| {
             let (sit, v, seed, kind) = lives_ref[l];
-            let mk = || Some(breed::make_with(mind, Some(&pop[i])).expect("a breedable mind").0);
-            match kind {
+            // the table mind is not a boundary mind: its settings go to the worlds this thread makes, and it is made as None
+            let table = mind == crate::boundary::TABLE;
+            if table {
+                crate::mind::set_thread_genome(Some(&pop[i]));
+            }
+            let mk = || if table { None } else { Some(breed::make_with(mind, Some(&pop[i])).expect("a breedable mind").0) };
+            let r = match kind {
                 1 => score_after(seed, &mk),
                 2 => score_pen(seed, pen_days, &mk),
                 _ => score_life(sit, v, seed, &mk),
+            };
+            if table {
+                crate::mind::set_thread_genome(None);
             }
+            r
         });
         // each animal's mean over its lives, summed in life order; the pen life (v3) counts as 12 lives (weight 12), the
         // others 1 (a weight of 1.0 leaves the v1 and v2 sums bit-identical)
@@ -567,6 +576,14 @@ pub fn selfcheck(dir: &str, threads: usize) -> (String, bool) {
     let back = breed::from_text(&breed::to_text(&v)).unwrap_or_default();
     let same_bits = back.len() == v.len() && back.iter().zip(v.iter()).all(|(a, b)| a.to_bits() == b.to_bits());
     line(&mut out, same_bits, format!("settings text gives back the same bits for {} numbers", v.len()));
+    // the table mind's genome: its default through text and back is held to its ranges unchanged, and equals the default tune
+    {
+        let def = breed::default_settings("table").unwrap_or_default();
+        let back = breed::from_text(&breed::to_text(&def)).unwrap_or_default();
+        let t = crate::mind::Tune::from_slice(&back);
+        let ok = def.len() == crate::mind::N_TUNE && breed::settings_len("table") == Some(def.len()) && t == crate::mind::Tune::default_for(&Settings::default());
+        line(&mut out, ok, format!("table genome: {} settings, the default through text and back is the default tune: {}", def.len(), ok));
+    }
     // runs: generator seed 4242 (a generator seed, not a world seed; world seeds are drawn from 11..60)
     let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: false, from_genome: None, v2: false, v3: false, pen_days: PEN_DAYS, quiet: true };
     let mkd = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "c3c".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: true, from_genome: None, v2: false, v3: false, pen_days: PEN_DAYS, quiet: true };

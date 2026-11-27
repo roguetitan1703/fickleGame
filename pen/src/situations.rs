@@ -1557,6 +1557,55 @@ pub fn parse_args(rest: &[String]) -> BenchArgs {
     a
 }
 
+/// `t2-alive --mind NAME --seeds A..B [--threads N]`: for each T2 start (a, b, c) the animals alive of 12 at winter's end and
+/// at day 30 of the run, per seed and as a mean (a report only: the same runs as the bench's T2).
+pub fn t2_alive_command(rest: &[String]) {
+    let mut mind = boundary::TABLE.to_string();
+    let (mut lo, mut hi, mut threads) = (1u64, 10u64, 6usize);
+    let mut i = 0;
+    while i + 1 < rest.len() {
+        match rest[i].as_str() {
+            "--mind" => mind = rest[i + 1].clone(),
+            "--seeds" => {
+                let (a, b) = rest[i + 1].split_once("..").expect("--seeds A..B");
+                lo = a.parse().unwrap();
+                hi = b.parse().unwrap();
+            }
+            "--threads" => threads = rest[i + 1].parse::<usize>().unwrap().max(1),
+            f => {
+                eprintln!("unknown flag {}", f);
+                std::process::exit(2);
+            }
+        }
+        i += 2;
+    }
+    let jobs: Vec<(usize, u64)> = (0..3).flat_map(|v| (lo..=hi).map(move |s| (v, s))).collect();
+    let results: std::sync::Mutex<Vec<(usize, usize)>> = std::sync::Mutex::new(vec![(0, 0); jobs.len()]);
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|sc| {
+        for _ in 0..threads.min(jobs.len()) {
+            sc.spawn(|| loop {
+                let k = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                if k >= jobs.len() {
+                    break;
+                }
+                let l = run_t2(jobs[k].0, jobs[k].1, &mind);
+                let d30 = l.periods.get(4).map_or(0, |p| p.0);
+                results.lock().unwrap()[k] = (l.alive_winter_end, d30);
+            });
+        }
+    });
+    let r = results.into_inner().unwrap();
+    let n = (hi - lo + 1) as usize;
+    for v in 0..3 {
+        let rows = &r[v * n..(v + 1) * n];
+        let mw = rows.iter().map(|x| x.0 as f64).sum::<f64>() / n as f64;
+        let m30 = rows.iter().map(|x| x.1 as f64).sum::<f64>() / n as f64;
+        let list = rows.iter().map(|x| format!("{}/{}", x.0, x.1)).collect::<Vec<_>>().join(" ");
+        println!("T2{}: mean alive at winter's end {:.2}, mean alive at day 30 {:.2}; per seed (winter end/day 30): {}", ["a", "b", "c"][v], mw, m30, list);
+    }
+}
+
 pub fn bench_command(a: &BenchArgs) {
     let p = pairs();
     // the jobs, in a fixed order; T5 is one run per seed, sorted into its variants afterwards
