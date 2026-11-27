@@ -22,9 +22,7 @@ const HARM_K: f64 = 10.0;
 /// Penalties (time, doubt), Tyrrell's final figures, as holdings-back.
 const PEN_APPROACH: (f64, f64) = (-0.08, -0.02);
 const PEN_LOOK: (f64, f64) = (-0.25, -0.35);
-/// [tune] change 1: the go-to node's penalty is -(GOTO_PEN_BASE + GOTO_PEN_PER_CELL x cells).
-const GOTO_PEN_BASE: f64 = 0.10;
-const GOTO_PEN_PER_CELL: f64 = 0.004;
+const PEN_GOTO: (f64, f64) = (-0.20, -0.35);
 /// [tune] change 3: curiosity value = CUR_NEWNESS x newness - CUR_CELLS x cells.
 const CUR_NEWNESS: f64 = 0.05;
 const CUR_CELLS: f64 = 0.002;
@@ -125,6 +123,15 @@ pub struct C3b {
     /// change 2: per need, the strongest stored place at the last decision (x, y, strength), after that decision's
     /// `begin`. The kit does not say when a place's sureness was halved on arriving, so it is detected from this.
     strongest: [Option<(f64, f64, f64)>; NN],
+    /// TEMPORARY switches for ablation runs only (environment variables, not saved): a patch off for a run.
+    no_arrival: bool,
+    no_curiosity: bool,
+    no_threshold: bool,
+}
+
+/// TEMPORARY: an environment switch is on when the variable is set.
+fn env_on(k: &str) -> bool {
+    std::env::var_os(k).is_some()
 }
 
 impl C3b {
@@ -204,6 +211,8 @@ impl Mind for C3b {
         };
         // for each need: does some node under its system (other than looking about) end above 0 (section 14)
         let mut ends = [false; NN];
+        // a consume or approach node of the system ends above 0 (gates the go-to node)
+        let mut ca = [false; NN];
         let mut moveons: Vec<usize> = vec![];
         let mut boxes: Vec<Inbox> = Vec::with_capacity(opts.len());
         for (oi, o) in opts.iter().enumerate() {
@@ -238,15 +247,18 @@ impl Mind for C3b {
                     for &n in NODE_NEEDS.iter() {
                         meter.add(1);
                         // change 4: a consume node counts only when its need is above 0.1
-                        if h(n) <= CONSUME_MIN {
+                        if h(n) <= CONSUME_MIN && !self.no_threshold {
                             continue;
                         }
                         // consume has no penalties
                         let v = a[n] * st[n];
                         if v > 0.0 {
                             ib.drive(n, v, learned_of(n));
-                            if LOOK_NEEDS.contains(&n) && !ends[n] {
-                                ends[n] = ends_above(v, None, &extra, meter);
+                            if ends_above(v, None, &extra, meter) {
+                                ca[n] = true;
+                                if LOOK_NEEDS.contains(&n) {
+                                    ends[n] = true;
+                                }
                             }
                         } else if v < 0.0 {
                             ib.q.push(v);
@@ -262,8 +274,11 @@ impl Mind for C3b {
                         meter.add(1);
                         let v = a[n] * st[n];
                         Self::node(&mut ib, n, v, learned_of(n), PEN_APPROACH);
-                        if LOOK_NEEDS.contains(&n) && !ends[n] {
-                            ends[n] = ends_above(v, Some(PEN_APPROACH), &extra, meter);
+                        if ends_above(v, Some(PEN_APPROACH), &extra, meter) {
+                            ca[n] = true;
+                            if LOOK_NEEDS.contains(&n) {
+                                ends[n] = true;
+                            }
                         }
                     }
                 }
@@ -272,19 +287,16 @@ impl Mind for C3b {
                         if NODE_NEEDS.contains(&n) {
                             // A[n] x the place's strength, how surely the need is answered there (section 15)
                             meter.add(2);
-                            let v = a[n] * o.goto_strength;
-                            // change 1: one holding-back, -0.10 - 0.004 x cells, in place of the fixed pair. RULE
-                            // UNWRITTEN: read as a single holding-back (the pair is replaced by one value).
-                            let cells = cells_between(o.goto_at.0, o.goto_at.1, hx, hy);
-                            let pen = -(GOTO_PEN_BASE + GOTO_PEN_PER_CELL * cells);
-                            if v > 0.0 {
-                                ib.drive(n, v, true);
-                                ib.q.push(pen);
-                            } else if v < 0.0 {
-                                ib.q.push(v);
-                            }
-                            if LOOK_NEEDS.contains(&n) && !ends[n] {
-                                ends[n] = ends_above(v, None, &[pen], meter);
+                            // Change 1 (revised): C3's fixed pair of penalties; the go-to node of a system counts only
+                            // when no consume node and no approach node of the same system ends above 0 (`ca`; the
+                            // body's options come before the kit's go-tos, so `ca` is complete here). RULE UNWRITTEN:
+                            // the gate covers all four systems with nodes, not only the two that look about.
+                            if !ca[n] {
+                                let v = a[n] * o.goto_strength;
+                                Self::node(&mut ib, n, v, true, PEN_GOTO);
+                                if LOOK_NEEDS.contains(&n) && !ends[n] {
+                                    ends[n] = ends_above(v, Some(PEN_GOTO), &[], meter);
+                                }
                             }
                         }
                     }
@@ -316,7 +328,7 @@ impl Mind for C3b {
         for &oi in moveons.iter() {
             for &n in LOOK_NEEDS.iter() {
                 meter.add(1);
-                if !ends[n] || arrived[n] {
+                if !ends[n] || (arrived[n] && !self.no_arrival) {
                     Self::node(&mut boxes[oi], n, a[n], false, PEN_LOOK);
                 }
             }
@@ -328,7 +340,7 @@ impl Mind for C3b {
         // "no other system's best node above the floor" is read as no option's activity above the floor (so tired's
         // rest, when above the floor, beats it).
         let mut look_pick: Option<Look> = None;
-        if worths[best] <= REST_FLOOR {
+        if worths[best] <= REST_FLOOR && !self.no_curiosity {
             let looks = self.kit.looks(s, meter);
             let mut top = f64::NEG_INFINITY;
             for l in looks.iter() {
@@ -393,7 +405,7 @@ impl Mind for C3b {
             }
         }
         let kit = Kit::load_from(&mut r);
-        C3b { kit, count, strongest }
+        C3b { kit, count, strongest, no_arrival: env_on("C3B_NO_ARRIVAL"), no_curiosity: env_on("C3B_NO_CURIOSITY"), no_threshold: env_on("C3B_NO_THRESHOLD") }
     }
 
     fn size_bytes(&self) -> usize {
@@ -403,7 +415,7 @@ impl Mind for C3b {
 
 /// A fresh mind, for `boundary::make`.
 pub fn new() -> Box<dyn Mind> {
-    Box::new(C3b { kit: Kit::new(), count: 0, strongest: [None; NN] })
+    Box::new(C3b { kit: Kit::new(), count: 0, strongest: [None; NN], no_arrival: env_on("C3B_NO_ARRIVAL"), no_curiosity: env_on("C3B_NO_CURIOSITY"), no_threshold: env_on("C3B_NO_THRESHOLD") })
 }
 
 /// A mind from what `save` gave, for `boundary::load_named`.
