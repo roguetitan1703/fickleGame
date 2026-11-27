@@ -180,3 +180,10 @@ rulings on what the two found:
    minutes and the act ends when it is within 1 cell of it. An offset shorter than 1 cell ends
    after one minute without moving. No grid of blocks is part of what crosses the boundary.
    The table mind's own go-to is not touched.
+
+10. **What an act changed is taken before the ceiling (27 Nov).** `Outcome.need_change[n]` is
+    the change in need `n` with the need held to 0 from below but not to 1 from above. What
+    is sensed (`Senses.needs`) stays between 0 and 1. As built, a starving animal that ate
+    was still at 1.0 and the outcome said nothing had changed, so no mind could learn that
+    food answers hunger once it was starving (`CANDIDATES.md` section 13). The old table
+    mind does not read this and is not changed by it.

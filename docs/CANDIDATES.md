@@ -115,9 +115,9 @@ every table read and every multiply-add. Save and load carry the whole state.
 has added to the expected gain for need `n`, now and later.
 
 **What an act is taught by (the kit's `gain`, used by C1 and C2; rule of section 11).** Only
-what the act itself caused: `gain[n] = max(0, −need_change[n])` for every need, the fall in
-that need over the act; and for damage, less the act's own harm (`Outcome.damage`, in the
-units of the damage need). A rise in a need that time brings is charged to no act. What an
+what the act itself caused: `gain[n] = max(0, −need_change[n])` for every need but damage, the fall
+in that need over the act; for damage, `gain[2] = −Outcome.damage`, the act's own harm and
+nothing else (healing is time's doing, section 13). A rise in a need that time brings is charged to no act. What an
 act costs is the time it takes, through `g` below.
 
 **What it is born expecting (read live, never copied in).** `B[n](option)` is: for a take-in,
@@ -213,13 +213,15 @@ Under the system for need `n`:
   `A[n] × (10 × strength)`, held likewise, with penalties `−0.20` and `−0.35`.
 - **Look about** (energy and water only): the move-on option: `A[n] × 1`, with penalties
   `−0.25` and `−0.35`, and only when no sensed thing has a stimulus of 0.05 or more for
-  need `n`. It looks elsewhere for a need only when nothing it can sense answers it.
+  need `n` and no go-to option for need `n` has `10 × strength` of 0.05 or more. It looks
+  elsewhere for a need only when nothing it can sense or remember answers it.
 
 The penalties are Tyrrell's own final figures. The factor 10 turns a relief of a tenth of a
 need into a full-strength stimulus **[tune: 10]**. Penalties apply only when the node's
 drive is above 0.
 
-**Holding back.** Any take-in whose target offers energy receives `−h[6]` (full). Any act on
+**Holding back.** Any take-in whose target has a stimulus above 0 for energy receives `−h[6] × h[6]` (full; it
+bites near a full gut and hardly at all near an empty one, section 13). Any act on
 a thing whose sign has `P[2] < 0` (it has hurt) receives `A[2]`-independent holding back of
 `10 × P[2]`, held to between −1 and 0. A stimulus below 0 is sent as a holding-back, with
 no penalties, and a holding-back of 0 is not sent.
@@ -381,3 +383,52 @@ Not chosen: lowering the weight on looking about until it loses. That is tuning 
 hide a missing rule, and the right number would change with how many needs are pressing.
 
 This is the first miss for C3. The expectations in section 8 are not changed.
+
+## 13. After C1's third build (5573b20) and C3's second (596c78a): a fault under all of them
+
+Tuning seeds. Situations met: `c1` 0, `c1-replay` 1, `c1-one` 1, C3 2 (T3 and T5). In T1a
+C1 now lives 14 days (4 before) and C3 14; both then starve. The old mind eats about 9 seeds
+a day there and lives the 30 days.
+
+**What the traces show (T1a, seed 1).**
+- *C3:* 14 of its 20 meals fall in days 1 to 3. One seed eases hunger by 0.036. After each
+  meal it rested: the eat option scored about 0.004, because the fullness holding-back was
+  taken at full strength with the gut 6 to 20% full. From day 4 hunger and thirst both stand
+  at 1.0. After that a seed eaten shows no fall at all (relief 0.000 at the 20th meal), the
+  table's value for the seed sinks, the place is forgotten, and no remembered place for food
+  ever exists again. It moved on 1,127 times; in 1,104 of those it had a remembered place for
+  water and passed it by.
+- *C1:* hunger stood at 1.00 for most of the life (mean 0.975). Energy worths stayed near 0
+  for every act, so the small water and rest terms decided, and it drank 3,700 to 7,600 times
+  at a thirst of 0.04.
+
+**The shared fault: the ceiling hides relief.** A need is sensed between 0 and 1, and what
+an act changed was taken from the sensed values. A starving animal that eats is still at
+1.0, so eating looked worthless exactly when it mattered most, and no candidate could climb
+out. This is the set-up's fault (the boundary's), not a candidate's. `BOUNDARY.md` item 10:
+the change an act brought is taken from the need before it is held to 1.
+
+**Changes, each for all who use the part:**
+1. **Boundary:** as above.
+2. **Kit, the table of what things offer:** the first take-in of a sign sets its value to the
+   relief felt; later ones average as before. A mean starts at its first sample; starting it
+   at 0 made a known seed look a fifth of its worth after one meal and still short after ten.
+3. **Kit, what an act is taught by:** for damage, only the act's own harm. Healing is a fall
+   that time brings and was being credited to whatever act was under way.
+4. **C3, fullness:** the holding-back is the full need squared.
+5. **C3, looking about:** not for a need that a remembered place answers.
+
+**On C1's stop line.** Section 11 said C1 would be set down as failed if it met fewer than
+five after the rethink. It met none. I am not applying the line on this run, and say so
+plainly: the run was made with relief hidden at the ceiling, which no rule of C1's could
+have survived. C1's own rules are not changed (change 3 is the kit's and follows section
+11's own principle). The line applies to the next run as written.
+
+**Not chosen.**
+- *Teach from the energy taken in (`energy_in`) in place of the fall in need.* Nearer to how
+  a gut signals, and I expect to come back to it; but it needs the mind to hold a scale from
+  kilojoules to need, which belongs to the body and is meant to be inherited.
+- *Raise C3's factor of 10.* That is tuning, and comes after the rules are right.
+
+Section 8's expectations are not changed. After this run the marked constants may be tuned
+by a builder within the counted passes.
