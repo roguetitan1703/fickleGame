@@ -1438,3 +1438,43 @@ So the small grounds alone had bred a glutton for a world with no cost to eating
 
 **Next, started:** the pen life in breeding is 20 summer days, so nothing in it prices
 winter. Breed again with the pen life a whole year.
+
+## 35. Stepping back: what the old mind is and does (27 Nov, at Om's call)
+
+Om: too many rounds of passes and fixes; which root assumptions are wrong? Four, the
+lead's own: the small situations were made the judge where the pen should be; behaviour
+was written by hand where breeding in the pen should shape it; the old mind was treated as
+a floor to beat and never studied; the form of the brain was taken for the main question
+when the start and the shaping world mattered more. And the stop rule (two misses, then
+rethink) was applied to candidates and never to the method.
+
+**The old mind, read from `pen/src/mind.rs`.** It is a general learner, not a set of
+instincts. For every act on every thing it keeps what the act did to each need, at five
+grains at once (this exact look; this smell; this size and feel; any thing; the act
+alone). It scores each option by how much discomfort it expects to remove, less the
+effort, plus a small bonus for the little-tried, and does the best. It learns after each
+act from what changed against resting, with one step of looking ahead, and from watching
+others. Four inborn entries only (sweet smell feeds, water answers thirst, approaching
+sweet smell pays, approaching flesh-smell eases loneliness). It can strike, push, grip,
+release and retreat as well as eat, approach, walk and rest.
+
+**A year in the pen, start a, seeds 1 and 2, side by side (days 1 to 6 unless said):**
+
+| | Old mind | C3d bred with the pen |
+|---|---|---|
+| Share of time resting | 0.48 | 0.94 |
+| Cells walked a day | 1,164 | 212 (40 by days 13-18) |
+| Meals and kJ a day | 20; 2,519 | 5; 757 |
+| Strikes, pushes, grips, releases in six days | 19,417 (8,000 broke or changed the thing) | 0 |
+| Foods eaten over the year | fruit, leaf, hopper, tuber, nut kernel, berry, grub | fruit, leaf, berry, hopper |
+| Dead of thirst before day 30 | 0 of 24 | 8 of 24 |
+| Alive at day 60 | 5 and 7 | 3 and 1 |
+
+The tree can do five things; the old mind does ten and feeds on what has to be dug,
+cracked or broken open. Every candidate of mine left the handling acts out, because no
+small situation but T34 needed them and none met T34. The old mind is also what C1 and C7
+were reaching for (learned effects per need, worth worked out from present needs), already
+working, because it learns over every act and every grain and tries things.
+
+The old mind is not safe either: its hunger stands at 1.0 from day 25 and its fat falls
+from 0.10 to 0.03; five to seven of twelve see day 60.
