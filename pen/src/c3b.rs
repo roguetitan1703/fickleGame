@@ -28,6 +28,8 @@ const CUR_NEWNESS: f64 = 0.05;
 const CUR_CELLS: f64 = 0.002;
 /// [tune] change 4: a consume node counts only when its need is above this.
 const CONSUME_MIN: f64 = 0.1;
+/// [tune] the strength of a place only seen (the kit default is 0.3); passes 4 (0.7) and 5 (0.9) kept it at 0.3.
+const NOTICE_S_C3B: f64 = 0.3;
 
 /// Everything sent to one option: drives p (above 0) and holdings-back q (below 0), and where the drives came from.
 #[derive(Default)]
@@ -406,7 +408,9 @@ impl Mind for C3b {
 
 /// A fresh mind, for `boundary::make`.
 pub fn new() -> Box<dyn Mind> {
-    Box::new(C3b { kit: Kit::new(), count: 0, strongest: [None; NN] })
+    let mut kit = Kit::new();
+    kit.set_notice_s(NOTICE_S_C3B);
+    Box::new(C3b { kit, count: 0, strongest: [None; NN] })
 }
 
 /// A mind from what `save` gave, for `boundary::load_named`.

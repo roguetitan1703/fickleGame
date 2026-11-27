@@ -482,6 +482,8 @@ pub struct Kit {
     /// operations of the round-two upkeep in the last `begin` (not saved; not added to the meter by `begin`, so the
     /// minds of round one cost what they did; a mind that uses the round-two kit adds it to its own meter)
     pub upkeep: u64,
+    /// the strength a place only seen is stored at (default NOTICE_S; saved; set by a mind with `set_notice_s`)
+    pub notice_s: f64,
 }
 
 /// Relief of each need over an act: -need_change.
@@ -519,7 +521,12 @@ impl Kit {
     pub fn new() -> Kit {
         let mut rise_still = [0.0; NN];
         rise_still[TIRED] = RISE_STILL_TIRED_BORN;
-        Kit { pace: PACE_BORN, rise_still, ..Kit::default() }
+        Kit { pace: PACE_BORN, rise_still, notice_s: NOTICE_S, ..Kit::default() }
+    }
+
+    /// Set the strength a place only seen is stored at.
+    pub fn set_notice_s(&mut self, s: f64) {
+        self.notice_s = s;
     }
 
     /// A block wholly beyond a bound of the known edge (section 20). Block (i, j) holds own x from i up to (not
@@ -978,7 +985,7 @@ impl Kit {
                     meter.add(1);
                     if of[n] > NOTICE_MIN {
                         up.add(1);
-                        self.store_place(n, tx, ty, NOTICE_S, CAP_NOTICE * of[n], meter);
+                        self.store_place(n, tx, ty, self.notice_s,CAP_NOTICE * of[n], meter);
                     }
                 }
             }
@@ -1239,6 +1246,7 @@ impl Kit {
         for e in self.edge.iter().flatten() {
             put_f64(v, *e);
         }
+        put_f64(v, self.notice_s);
     }
 
     pub fn load_from(r: &mut Reader) -> Kit {
@@ -1314,6 +1322,7 @@ impl Kit {
                 k.edge[i] = Some(r.f64());
             }
         }
+        k.notice_s = r.f64();
         k
     }
 }
