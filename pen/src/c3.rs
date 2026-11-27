@@ -1,39 +1,251 @@
-//! Candidate C3, an instinct tree (docs/CANDIDATES.md section 6). Not built yet: this file holds only a stub, so
-//! the builder of C3 edits only this file (and uses kit.rs without editing it).
+//! Candidate C3, an instinct tree (docs/CANDIDATES.md section 6), on the shared kit (kit.rs). After Tyrrell's extended
+//! free-flow hierarchy: one system per need (not the full need) with activity A[n] = h[n] gain[n]; a middle level of
+//! consume, approach, go where it is remembered, look about and try; holdings-back from fullness and from harm; and a
+//! bottom level where each option gathers every drive p and holding-back q sent to it and Tyrrell's rule gives its
+//! activity. The tree's own strengths stay as born; the mind learns only through the kit's cue table and places.
 
 use crate::boundary::*;
+use crate::kit::*;
+use crate::mind::act;
 
-pub struct C3;
+/// [tune] top-level gain per need (all 1).
+const GAIN: [f64; NN] = [1.0; NN];
+/// [tune] the factor that turns a relief of a tenth of a need into a full-strength stimulus.
+const STIM: f64 = 10.0;
+/// [tune] the drive of trying an untried thing in reach, times A[0].
+const TRY: f64 = 0.3;
+/// Penalties (time, doubt), Tyrrell's final figures, as holdings-back.
+const PEN_APPROACH: (f64, f64) = (-0.08, -0.02);
+const PEN_GOTO: (f64, f64) = (-0.20, -0.35);
+const PEN_LOOK: (f64, f64) = (-0.25, -0.35);
+
+/// Everything sent to one option: drives p (above 0) and holdings-back q (below 0), and where the drives came from.
+#[derive(Default)]
+struct Inbox {
+    p: Vec<f64>,
+    q: Vec<f64>,
+    /// drive by need (for the cause)
+    by_need: [f64; NN],
+    inborn: f64,
+    learned: f64,
+}
+
+impl Inbox {
+    fn drive(&mut self, n: usize, v: f64, learned: bool) {
+        self.p.push(v);
+        self.by_need[n] += v;
+        if learned {
+            self.learned += v;
+        } else {
+            self.inborn += v;
+        }
+    }
+    /// Tyrrell's rule for the activity of an option.
+    fn activity(&self, meter: &mut Meter) -> f64 {
+        let mut top = 0.0;
+        if !self.p.is_empty() {
+            let mut mx = f64::NEG_INFINITY;
+            let mut sum = 0.0;
+            for &x in self.p.iter() {
+                if x > mx {
+                    mx = x;
+                }
+                sum += x;
+            }
+            let c = self.p.len() as f64;
+            let a = 1.0 / (c * c);
+            top = (mx + a * sum) / (1.0 + a);
+            meter.add(self.p.len() as u64 + 3);
+        }
+        let mut bot = 0.0;
+        if !self.q.is_empty() {
+            let mut mn = f64::INFINITY;
+            let mut sum = 0.0;
+            for &x in self.q.iter() {
+                if x < mn {
+                    mn = x;
+                }
+                sum += x;
+            }
+            let c = self.q.len() as f64;
+            let b = 1.0 / (c * c);
+            bot = (mn + b * sum) / (1.0 + b);
+            meter.add(self.q.len() as u64 + 3);
+        }
+        top + bot
+    }
+}
+
+fn clamp(x: f64, lo: f64, hi: f64) -> f64 {
+    x.max(lo).min(hi)
+}
+
+pub struct C3 {
+    kit: Kit,
+    /// decisions made (stream numbers of the draws)
+    count: u64,
+}
+
+impl C3 {
+    pub fn new() -> C3 {
+        C3 { kit: Kit::new(), count: 0 }
+    }
+
+    /// A drive node: drive v = A[n] x bracket. Above 0 it is sent as a drive, with the node's penalties as two
+    /// holdings-back; below 0 it is sent as a holding-back; 0 sends nothing.
+    fn node(ib: &mut Inbox, n: usize, v: f64, learned: bool, pen: (f64, f64)) {
+        if v > 0.0 {
+            ib.drive(n, v, learned);
+            ib.q.push(pen.0);
+            ib.q.push(pen.1);
+        } else if v < 0.0 {
+            ib.q.push(v);
+        }
+    }
+}
 
 impl Mind for C3 {
     fn name(&self) -> &'static str {
         "c3"
     }
-    fn decide(&mut self, _s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
-        stop()
-    }
-    fn save(&self) -> Vec<u8> {
-        stop()
-    }
-    fn load(_bytes: &[u8]) -> Self {
-        stop()
-    }
-    fn size_bytes(&self) -> usize {
-        0
-    }
-}
 
-fn stop() -> ! {
-    eprintln!("the mind c3 is not built yet (docs/CANDIDATES.md section 6)");
-    std::process::exit(2)
+    fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+        let opts = self.kit.begin(s, last, meter);
+        let h = |n: usize| s.needs.get(n).copied().unwrap_or(0.0);
+        // top level: the activity of each need's system (the full need has none)
+        let mut a = [0.0; NN];
+        for n in 0..NN {
+            a[n] = h(n) * GAIN[n];
+        }
+        a[FULL] = 0.0;
+        meter.add(NN as u64);
+        // the needs whose systems have middle-level nodes (damage drives only rest; full has no system)
+        const NODE_NEEDS: [usize; 5] = [ENERGY, WATER, TIRED, ALONE, COLD];
+        let mut boxes: Vec<Inbox> = Vec::with_capacity(opts.len());
+        for o in opts.iter() {
+            let mut ib = Inbox::default();
+            let of = self.kit.offer_of(o, meter);
+            // whether the offer for a need rests on what was learned: the cue table's value, not the born wet floor
+            let cue = o.sign.and_then(|sg| self.kit.cues.get(&sg)).map(|c| c.p);
+            let learned_of = |n: usize| cue.map_or(false, |p| p[n] > 0.0 && p[n] >= of[n]);
+            match o.act {
+                x if x == act::TAKEIN && o.in_reach => {
+                    for &n in NODE_NEEDS.iter() {
+                        if n == TIRED {
+                            continue;
+                        }
+                        let br = clamp(STIM * of[n], -1.0, 1.0);
+                        meter.add(2);
+                        // consume has no penalties
+                        let v = a[n] * br;
+                        if v > 0.0 {
+                            ib.drive(n, v, learned_of(n));
+                        } else if v < 0.0 {
+                            ib.q.push(v);
+                        }
+                    }
+                    // try: an untried thing in reach (inborn link 4)
+                    if o.sign.map_or(false, |sg| self.kit.untried(sg)) {
+                        let v = a[ENERGY] * TRY;
+                        if v > 0.0 {
+                            ib.drive(ENERGY, v, false);
+                        }
+                    }
+                    // holding back: fullness, for a take-in whose target offers energy
+                    if of[ENERGY] > 0.0 && h(FULL) > 0.0 {
+                        ib.q.push(-h(FULL));
+                    }
+                }
+                x if x == act::APPROACH && !o.in_reach => {
+                    for &n in NODE_NEEDS.iter() {
+                        if n == TIRED {
+                            continue;
+                        }
+                        let br = clamp(STIM * of[n], -1.0, 1.0);
+                        meter.add(2);
+                        Self::node(&mut ib, n, a[n] * br, learned_of(n), PEN_APPROACH);
+                    }
+                }
+                x if x == act::GOTO => {
+                    if let Some(n) = o.goto_need {
+                        if NODE_NEEDS.contains(&n) {
+                            let br = clamp(STIM * o.goto_strength, -1.0, 1.0);
+                            meter.add(2);
+                            Self::node(&mut ib, n, a[n] * br, true, PEN_GOTO);
+                        }
+                    }
+                }
+                x if x == act::MOVEON => {
+                    // look about: the system of each need with a node sends its activity
+                    for &n in NODE_NEEDS.iter() {
+                        meter.add(1);
+                        Self::node(&mut ib, n, a[n], false, PEN_LOOK);
+                    }
+                }
+                x if x == act::REST => {
+                    // consume for tired; the damage system drives only rest
+                    meter.add(2);
+                    if a[TIRED] > 0.0 {
+                        ib.drive(TIRED, a[TIRED], false);
+                    }
+                    if a[DAMAGE] > 0.0 {
+                        ib.drive(DAMAGE, a[DAMAGE], false);
+                    }
+                }
+                _ => {}
+            }
+            // holding back: any act on a thing whose sign has hurt
+            if o.sign.is_some() {
+                let p2 = self.kit.cues.get(&o.sign.unwrap()).map_or(0.0, |c| c.p[DAMAGE]);
+                meter.add(1);
+                if p2 < 0.0 {
+                    ib.q.push(clamp(STIM * p2, -1.0, 0.0));
+                }
+            }
+            boxes.push(ib);
+        }
+        let worths: Vec<f64> = boxes.iter().map(|b| b.activity(meter)).collect();
+        let base = self.count * 64;
+        let best = pick_best(&worths, d, base + 2, meter);
+        let pick = if worths[best] > 0.0 {
+            best
+        } else {
+            // none above 0: it rests
+            opts.iter().position(|o| o.act == act::REST).unwrap_or(best)
+        };
+        let chosen = &opts[pick];
+        let ib = &boxes[pick];
+        let c = cause(&ib.by_need, Parts { inborn: ib.inborn, learned: ib.learned, newness: 0.0, carrying: 0.0 }, worths[pick]);
+        self.kit.chose(s, chosen);
+        self.count += 1;
+        Choice { which: chosen.which, cause: c }
+    }
+
+    fn save(&self) -> Vec<u8> {
+        let mut v = header("c3");
+        put_u64(&mut v, self.count);
+        self.kit.save_into(&mut v);
+        v
+    }
+
+    fn load(bytes: &[u8]) -> Self {
+        let mut r = Reader::new(body_of("c3", bytes));
+        let count = r.u64();
+        let kit = Kit::load_from(&mut r);
+        C3 { kit, count }
+    }
+
+    fn size_bytes(&self) -> usize {
+        self.save().len()
+    }
 }
 
 /// A fresh mind, for `boundary::make`.
 pub fn new() -> Box<dyn Mind> {
-    stop()
+    Box::new(C3::new())
 }
 
 /// A mind from what `save` gave, for `boundary::load_named`.
-pub fn load(_bytes: &[u8]) -> Box<dyn Mind> {
-    stop()
+pub fn load(bytes: &[u8]) -> Box<dyn Mind> {
+    Box::new(<C3 as Mind>::load(bytes))
 }
