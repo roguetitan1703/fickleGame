@@ -259,6 +259,12 @@ pub fn parse_args(rest: &[String]) -> EvoArgs {
             "--out" => a.out = v,
             "--threads" => a.threads = v.parse::<usize>().expect("--threads N").max(1),
             "--from-genome" => a.from_genome = Some(v),
+            // days of the pen life of `--lives v3` (default 20; 60 is the whole T2 year). Not stored: a resumed run must be
+            // given it again, and it is not checked against the history.
+            "--pen-days" => a.pen_days = v.parse::<i64>().ok().filter(|&n| n >= 1).unwrap_or_else(|| {
+                eprintln!("--pen-days N (a whole number of days, 1 or more)");
+                std::process::exit(2);
+            }),
             "--lives" => match v.as_str() {
                 "v1" => {
                     a.v2 = false;
@@ -295,7 +301,7 @@ pub fn parse_args(rest: &[String]) -> EvoArgs {
         i += 2;
     }
     if a.mind.is_empty() || !seed_set || a.gens == 0 || a.out.is_empty() || (a.from_default && a.from_genome.is_some()) {
-        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume] [--from-default | --from-genome FILE] [--lives v1|v2|v3]");
+        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume] [--from-default | --from-genome FILE] [--lives v1|v2|v3] [--pen-days N]");
         std::process::exit(2);
     }
     a
