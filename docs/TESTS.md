@@ -339,3 +339,11 @@ re-run: T2 and the old mind's set. Rulings on what it found:
   "damage per meal" counts thorn harm only. T5's "other acts" leave out approach and retreat.
   The hand-written minds measure "nearest" in a straight line. A go-to that is already within
   1 cell costs a minute.
+
+## 17. The floor after the review fixes (f6c2ffa)
+
+One number in section 15 moved. With thirst held until the switch, the old mind's T10 goes
+from 19 pairs to 21 of 30, so it now meets T10. It is the only mind here that remembers
+places from before it needed them, so this is a pass a place memory should earn, not a leak.
+Every other T4, T5 and T10 figure is unchanged. Situations met in at least one variant:
+still 0, random 0, forager 3, plan 3, old mind 4. Nothing meets T2, T4, T5, T7, T8 or T34.
