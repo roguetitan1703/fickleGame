@@ -26,7 +26,7 @@ pub fn settings_text(w: &World, days: i64) -> String {
 ");
         s.push_str("cold need (H - A) / B with H = C x (38 - T); heat-making stops at 5 x basal, damage 0.5 a day for each basal rate of shortfall; overheating loses water 1 ml per 2.43 kJ
 ");
-        s.push_str("fat target share f_now moves with the day-length clock; hunger need = 1 - (fat + gut energy) / (f_now x full lean x 33,500 kJ)
+        s.push_str("fat target share f_now moves with the day-length clock; hunger need = (F_t + B - fat - gut energy) / (4 B) held to 0..1, F_t = f_now x full lean x 33,500 kJ, B = day's basal kJ
 ");
     } else {
         s.push_str("pen 48x48 cells of 1 m, pond 60 cells, tick = 1 minute, 1440 ticks a day, light 06:00-18:00\n");

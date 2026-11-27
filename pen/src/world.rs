@@ -1677,7 +1677,7 @@ impl World {
         // the body's minute (docs/BODY.md): rain wets, then spending and heat, digesting and the budget
         let (cx, cy) = (self.creatures[ci].x, self.creatures[ci].y);
         // A2: rain wets a creature in a cell with cover below RAIN_COVER, as standing in water does
-        if self.big && (self.terr(cx, cy) > 0 || (self.rain_now && self.cell_cover(cx, cy) < RAIN_COVER)) {
+        if (self.terr(cx, cy) > 0 || (self.rain_now && self.cell_cover(cx, cy) < RAIN_COVER)) {
             self.creatures[ci].wet_until = self.tick + WET_TICKS;
         }
         let temp = self.local_temp(cx, cy);

@@ -246,16 +246,24 @@ impl Body {
     pub fn fat_cap(&self) -> f64 {
         FAT_CAP_SHARE * self.lean_full * FAT_KJ_PER_KG
     }
-    /// 1 - (fat + gut energy) / (f_now x full lean x 33,500), not held to 0..1
+    /// the fat target, kJ: f_now x full lean x 33,500
+    pub fn fat_target(&self) -> f64 {
+        self.f_now * self.lean_full * FAT_KJ_PER_KG
+    }
+    /// (F_t + B - F - e_g) / (4 B), not held to 0..1 (docs/BODY.md section 7)
     pub fn energy_need_raw(&self) -> f64 {
-        1.0 - (self.fat + self.e_g) / (self.f_now * self.lean_full * FAT_KJ_PER_KG)
+        (self.fat_target() + self.b - self.fat - self.e_g) / (4.0 * self.b)
+    }
+    /// the change in the raw energy need made by spending this many kJ
+    pub fn energy_need_per_kj(&self) -> f64 {
+        1.0 / (4.0 * self.b)
     }
     pub fn energy_need(&self) -> f64 {
         self.energy_need_raw().max(0.0).min(1.0)
     }
     /// the energy need when fat is at its cap and the gut is empty
     pub fn energy_need_at_cap(&self) -> f64 {
-        1.0 - FAT_CAP_SHARE / self.f_now
+        (self.fat_target() + self.b - self.fat_cap()) / (4.0 * self.b)
     }
     pub fn water_need_raw(&self) -> f64 {
         self.dw / (WATER_NEED_SHARE * self.m_ref)

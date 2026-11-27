@@ -292,7 +292,8 @@ fn bench(out: &str) {
         } else {
             let flat = (-10..=25).step_by(5).all(|a| (v(a).1 - 1123.0).abs() < 2.0);
             let cold = (v(-20).1 - 1278.0).abs() < 3.0;
-            rows.push(BenchRow { n, expect: "flat down to -13; 1,278 at -20", got: format!("-10: {:.1}; -20: {:.0}", v(-10).1, v(-20).1), pass: flat && cold });
+            let above = v(-15).1 > 1123.0 && (v(-15).1 - 1168.0).abs() < 3.0;
+            rows.push(BenchRow { n, expect: "flat down to -13; 1,168 at -15 (above basal); 1,278 at -20", got: format!("-10: {:.1}; -15: {:.0}; -20: {:.0}", v(-10).1, v(-15).1, v(-20).1), pass: flat && cold && above });
         }
     }
     // 3: moving all day, summer coat, air 28
@@ -331,7 +332,7 @@ fn bench(out: &str) {
         let mut r = Run::new(ref_body());
         r.go(20, false, 960.0, &|m| (if (360..1080).contains(&m) { 3.0 } else { 1.0 }, 15.0));
         let (dd, cause) = r.dead.unwrap_or((0, "alive"));
-        rows.push(BenchRow { n: 6, expect: "death on day 2 to 3", got: format!("day {} ({})", dd, cause), pass: within(dd as f64, 2.0, 3.0) });
+        rows.push(BenchRow { n: 6, expect: "death on day 2 to 3", got: format!("day {} ({})", dd, cause), pass: within(dd as f64, 2.0, 3.0) && cause == "thirst" });
     }
     // 7: gut kept full for a day
     {

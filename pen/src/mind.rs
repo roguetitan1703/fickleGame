@@ -1198,7 +1198,7 @@ fn act_effects(w: &World, ci: usize, pend: &Pending, g1: &[f64; NN]) -> [f64; NN
     let (rest_e, rest_w) = {
         let b = &w.creatures[ci].body;
         (
-            pend.rest_kj * dur / (b.f_now * b.lean_full * crate::body::FAT_KJ_PER_KG),
+            pend.rest_kj * dur * b.energy_need_per_kj(),
             (crate::body::WATER_PER_KJ - crate::body::WATER_FROM_FUEL) * pend.rest_kj * dur / (crate::body::WATER_NEED_SHARE * b.m_ref),
         )
     };
