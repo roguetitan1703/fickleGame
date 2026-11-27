@@ -166,3 +166,7 @@ rulings on what the two found:
    acts stand as built.
 7. **Known and left:** a removal between ticks would count one minute too many; table minds do
    not watch boundary minds' acts (to be settled with the watching hook).
+8. **Go-to-block, corrected 27 Nov after the test set showed no mind could use it.** The
+   offset (dx, dy in blocks) is counted from the cell the animal stands in: the point 8 cells
+   away for each block of offset, held inside the ground. The animal goes to the block holding
+   that point. A mind's own sense of place and its go-to now use the same measure.
