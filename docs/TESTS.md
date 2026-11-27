@@ -289,3 +289,34 @@ runs, all `plan`), and `plan` scored worse than before it had a memory. Two miss
 point, so the point was rethought, not patched: the block is gone from the interface and a
 mind asks to go to a place in the same fine measure in which it senses its own
 (`BOUNDARY.md`, "Settled", item 9). No situation is changed by this.
+
+## 15. The floor (1057674), seeds 1 to 10
+
+No go-to ends where it began (0 stuck runs in 27,373 go-tos). Runs passing of 10 for variants
+a / b / c; M where the mark is met; these are the numbers every candidate is set beside.
+
+| Situation | still | random | forager | plan | old mind |
+|---|---|---|---|---|---|
+| T1 two needs apart | 0 | 0 | 0 | 4 / 0 / 2 | 9 M / 6 / 0 |
+| T2 a year with winter | 0 | 0 | 0 | 0 | 0 |
+| T3 leaving an empty source | 0 | 0 / 1 / 0 | 10 M all | 10 M all | 10 M / 9 M / 9 M |
+| T4 food that sickens later | 0 | 0 | 0 | 0 | 0 |
+| T5 a first-time need | 0 | 0 | 0 | 0 | group b: 4 of 9 |
+| T6 two equal needs | 0 | 0 | 10 M all | 10 M all | 5 / 4 / 8 M |
+| T7a a drink on the way | 0 | 0 | 0 | 0 | 3 |
+| T8 going round a hazard | 0 | 0 | 0 | 0 | 0 |
+| T10 using what was seen (pairs of 30, 20 needed) | 0 | 0 | 11 | 8 | 19 |
+| T11 relearning early and late | 0 | 0 | 7 / 7 / 8 M | 9 M / 10 M / 8 M | 2 / 3 / 3 |
+| T34 a meal of two acts | 0 | 0 | 0 | 0 | 0 |
+
+Situations met in at least one variant: still 0, random 0, forager 3, plan 3, old mind 3.
+Nothing meets T2, T4, T5, T7, T8, T10 or T34. T3 is met by every mind that eats, so it
+separates nothing among these; it stays for candidates whose habits may be too strong to leave.
+
+Against section 8: 1 held. 2: wrong on T1a (the forager dies of thirst about day 5) and on
+T11 (it nearly meets it); right on T4, T7, T10 and T34. 3: wrong that `plan` meets everything
+`forager` does plus T6 by holding a routine, since `forager` meets T6 too; right on its
+misses. 4: not answered. 5 held. 6 held.
+
+The cost of the whole set on ten seeds is 82 to 144 run-seconds for a boundary mind and about
+1,040 for the old mind.
