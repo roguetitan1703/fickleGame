@@ -861,3 +861,46 @@ runs, and what was seen while sated is still not used.
 
 **Expected:** C7 three to six. Its line stands: fewer than five and it is set down as
 failed, the count and what it did first (T4a, T7a, T10 by c7-two) recorded.
+
+## 21. Round two, third runs: C7 set down; C3b at six (27 Nov, 1a29f25)
+
+| Tuning seeds, pass 3 | Expected | Met |
+|---|---|---|
+| C3b | (six, from section 19) | **6: T1 (10/10/10), T3 (9/9/9), T4 (10/10/10), T5, T6 (10/10/10), T11 (9/6/2)** |
+| C7 | three to six | 2: T5, T10 (23 of 30 pairs) |
+| c7-two | | 1: T5 |
+
+Cost: C3b 915 operations a decision and about 1,200 bytes; C7 881; c7-two 1,448. Reasons
+(T14): C3b 0.97, C7 0.80.
+
+**C7 is set down as failed** by the line written before its first run: under five after
+two rewrites (1, 2, 2). In T1a it still dies of thirst within two to five days, having
+walked the whole strip and never drunk. I do not chase the cause; the line is there to stop
+a fourth patch. What is kept from it:
+- *Its first results:* T4a at first run, T7a in 5 of 10 (the only mind to drink on the
+  way), T10 at 23 and 26 pairs of 30 (the only new mind to use what it saw while sated).
+  Each came and went between rewrites, so none is a result; they say the abilities are
+  within reach of reckoning by time, not that C7 has them.
+- *Why it failed, as far as the traces go:* every quantity it reckons with has to be
+  learned first (rates, paces, what places hold), and a wrong early value steers it away
+  from the experience that would correct it: it never rested so never learned rest; it
+  never drank so never learned water. C3 does not have this weakness because its links
+  are born. **A reckoning mind needs born values good enough to live on from the first
+  hour**, which is the instinct tree's content. The next attempt at looking ahead is
+  therefore a layer on the tree's born links, not a mind beside it.
+- *Two kit rules made for it are what lifted C3b:* the known edge, and "a visit teaches
+  only what was tested".
+
+**C3b at six** is one more than C3 and the first mind to meet T4, in all three delays with
+no animal dead. Between pass 2 (five; T4 5/5/5 with half dead) and pass 3 no rule of C3b
+changed; only the kit under its curiosity did (the known edge). So the earlier deaths in T4
+were curiosity walking it at the edge of the ground, not the bad-food rule.
+Still not met by C3b: T10 (6 of 30: it sees the water and never goes, a seen place being
+trusted at 0.3), T7, T8, T34, T2. Seventeen tuning passes are left to it.
+
+**Against what I wrote:** C3b six expected in section 19, six got, a pass late. C7: wrong
+three times.
+
+**Standing on the tuning seeds:** old mind 4, forager 3, C3 5, **C3b 6**. C1 and C7 failed;
+C2 not built. Not yet a result: C3b and the round-two kit have not been independently
+reviewed, and the test seeds are not run.
