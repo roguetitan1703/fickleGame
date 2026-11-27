@@ -1196,3 +1196,40 @@ not reach the tree (0.76 to 0.78, 7 situations).
   if breeding can mend the copy's errors. I doubt it passes the tree.
 - If agreement is under 80%, the row still lacks something the tree uses, and which
   decisions it gets wrong is the finding.
+
+## 29. The tree bred over the same allowance (27 Nov, 11cc7f6)
+
+C3c's 16 marked constants, bred from the hand-set values over 170 generations (48,960
+lives, seeds 11 to 60). Body-keeping score: **0.75 by hand, 0.95 bred** (generation 1 best
+0.81; 10: 0.90; 20: 0.92; 50 on: 0.95).
+
+| Tuning seeds (never seen in breeding) | C3c by hand | C3c bred |
+|---|---|---|
+| T1 | 10/10/10 | 10/10/10 |
+| T3 | 6/10/5 | **10/10/10** |
+| T4 | 10/10/5 (5 dead) | **10/10/9** (1 dead) |
+| T6 | 10/10/10 | 10/10/10 |
+| T7a | 10 | 10 |
+| T11 | 8/9/7 | **10/9/9** |
+| T5 group b | 9 of 10 | 8 of 10 |
+| T10 pairs of 30 | 18 | **11** |
+| Situations met | 7 | 7 (same seven), but nearly every variant now at 9 or 10 |
+
+**What breeding changed:** the pulls of hunger and thirst up eight- and elevenfold (1.1 to
+8.9, 1.0 to 11.3) and the factor on what things offer from 12 to 67, which is to say my
+hand-set penalties were several times too heavy against the pulls; a need now acts from
+almost nothing (the line of 0.1 down to 0.005); loneliness, damage and fullness pulls cut
+to a fifth to a third. And curiosity cut (0.05 to 0.019, its cost per cell up fourfold)
+with the trust in a place only seen cut from 0.9 to 0.25.
+
+**Against what I wrote:** score to "0.80 or a little over": it went to 0.95, far past.
+"Keeps seven, may reach eight with T10 back": seven kept, T10 went the other way. And the
+case I named: the score rose while a situation fell, so the score does not pay for what
+T10 tests. Looking about while sated costs energy now and pays only on a later day in a
+different need; a mean over a 4-day life with water set scarce once hardly sees it.
+
+**One run to split the two causes (expected written first).** The bred values with the
+three curiosity numbers put back by hand (curiosity 0.05, its cost per cell 0.002, a seen
+place trusted at 0.9). Expected: T10 met again (20 or more of 30) and the other seven kept,
+eight in all. If T10 stays low, the bred pulls themselves have crowded curiosity out
+(sated is rarer when a need acts from 0.005) and the fix is in the rule, not the numbers.
