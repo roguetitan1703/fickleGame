@@ -320,3 +320,22 @@ misses. 4: not answered. 5 held. 6 held.
 
 The cost of the whole set on ten seeds is 82 to 144 run-seconds for a boundary mind and about
 1,040 for the old mind.
+
+## 16. The independent review of the build (27 Nov)
+
+A reviewer who did not build it re-ran the default hashes (unchanged, also against the commit
+before the build), re-ran three situations for `plan` with 6 threads and with 1 (identical to
+the builder's files, byte for byte), recomputed four measures by hand from run descriptions
+(all matched), and found the floor table matches the results files cell for cell. Not
+re-run: T2 and the old mind's set. Rulings on what it found:
+
+- **To fix:** the count of tuning passes was kept per output file, so the cap of 20 could not
+  be enforced; it becomes one file, per mind, counting only whole-set runs on the tuning
+  seeds. T4's "at most 1 bad seed a day" was read as the mean over days 6 to 10; it means each
+  of those days. In T5 and T10 the hold on thirst ended six hours before the switch; it now
+  lasts until the switch, and T5 sorts runs by drinks up to the switch.
+- **Accepted as built, and now stated:** T11's "last 10 take-ins" are those after the swap.
+  T7's animal starts 12 cells in from the end and its bush grows every 30 minutes. T8's
+  "damage per meal" counts thorn harm only. T5's "other acts" leave out approach and retreat.
+  The hand-written minds measure "nearest" in a straight line. A go-to that is already within
+  1 cell costs a minute.
