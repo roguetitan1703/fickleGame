@@ -99,7 +99,7 @@ place with a strength.
 ### 3.5 Trying things out
 
 Each key of form 2 counts how often it has been chosen, `N`. Its **newness** is
-`0.05 / ((1 + N) × (1 + N))` **[tune: 0.05]**: what is left to find out falls with the square
+`0.02 / ((1 + N) × (1 + N))` **[tune: 0.02]**: what is left to find out falls with the square
 of the times tried, as in the pen today.
 
 ### 3.6 What every candidate reports
@@ -111,22 +111,31 @@ every table read and every multiply-add. Save and load carry the whole state.
 
 ## 4. C1: need columns
 
-**Stores.** For each key, a row of 7 numbers `W[key][n]`: its share of the expected relief of
-need `n`, now and later. `Q[n](option)` is the sum of `W[key][n]` over the option's keys.
+**Stores.** For each key, a row of 7 numbers `W[key][n]`, all starting at 0: what experience
+has added to the expected relief of need `n`, now and later. For each need, a running mean
+`rbar[n]` of relief per minute over its whole life, starting at 0.
 
-**Starting values, from the inborn links.** When a key of form 2 is first met: for a take-in,
-`W = P` of the sign (with the wet rule); for an approach, `0.9 × P`; for a go-to key,
-`0.5 ×` the place's strength for its need; all others 0.
+**What it is born expecting (read live, never copied in).** `B[n](option)` is: for a take-in,
+the target's offer for `n` from the cue table as it stands now; for an approach, 0.9 times
+that; for a go-to option, 0.5 times its place's strength for the place's need; for move on,
+0.03 for energy and for water **[tune: 0.03]** (inborn link 5: when a need presses and nothing
+here answers it, looking about is worth something); otherwise 0.
+
+`Q[n](option) = B[n](option) + the sum of W[key][n] over the option's keys.` So when the cue
+table changes (a sickness blamed, a first thirst), the worth changes at that moment.
 
 **Choosing.** Worth of an option = `sum over n of w[n] × Q[n](option)` + its newness
-+ `0.02` if it is the same act on the same target as the last one **[tune: 0.02]**. The
++ `0.002` if it is the same act on the same target as the last one **[tune: 0.002]**. The
 highest wins; equal worths are settled by a seeded draw. At one decision in 50, by seeded
 draw, it picks evenly among the options instead **[tune: 50]**.
 
 **Learning, from the act actually taken** (Sarsa with traces; "on the act taken" is what makes
 the sum over needs exact, `research/09`). After each act, with `m` its minutes and
 `g = 0.998` multiplied by itself `m` times **[tune: 0.998]**:
-- for each need, `d[n] = relief[n] + g × Q[n](the option chosen next) − Q[n](the option just done)`;
+- for each need, `d[n] = relief[n] − m × rbar[n] + g × Q[n](the option chosen next) − Q[n](the option just done)`,
+  and then `rbar[n] += 0.01 × (relief[n] / m − rbar[n])`. An act is judged against what a
+  minute of this life usually brings, so the slow rise of every need with time is not charged
+  to whichever act happened to be under way;
 - every key carries a trace; all traces are first multiplied by `g × 0.8` **[tune: 0.8]**,
   then each key of the option just done gains `1 / (number of its keys)`;
 - every traced key's row moves by `0.1 × d[n] × its trace` **[tune: 0.1]**. Only the 64 keys
@@ -265,3 +274,28 @@ Runs meeting each mark, as a guess for the tuning seeds, constants as written:
 
 The body; the boundary's interface; the test set and its marks; the hand-written minds; the
 table mind; `core/`; `web/`; `WORK-STATE.md`.
+
+## 10. After the first build of C1 (bff5a77): it met nothing, and why
+
+With the constants as first written, `c1` met no mark (floor: the old mind meets four). The
+kit's own checks all passed. The faults were in the lead's rules for C1 and in one thing the
+test set had left running:
+
+1. **The slow rise of needs was charged to acts.** Every need rises with time, so every act
+   showed a loss; acts tried early, while a need was still climbing, kept the worst marks and
+   were never tried again, and the animal settled on whatever it had corrected most recently
+   (in T1a it drank 559 times in three days and ate 3 seeds in 26). Now an act is judged
+   against the life's own average per minute (the average-reward form of the same learning
+   rule).
+2. **Born expectations were copied in once.** A later change in the cue table (a sickness
+   blamed on a food) never reached the worths. They are now read live, and experience adds to
+   them.
+3. **Nothing made it look about.** Moving on had no worth of its own. A fifth inborn link
+   gives it a little when hunger or thirst presses.
+4. **The two bonuses were ten times the size of the worths they were added to** (worths run
+   from 0.003 to 0.03). Newness is now 0.02 and carrying on 0.002.
+5. **The alone need stood at 1.00 in every one-animal situation,** outweighing all else and
+   answerable by nothing. That is a fault of the set-up, not of a candidate: `TESTS.md`
+   section 18 now holds it at 0 where there is one animal.
+
+This is the first miss for C1. The expectations in section 8 are not changed.

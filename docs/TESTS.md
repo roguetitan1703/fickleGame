@@ -347,3 +347,12 @@ from 19 pairs to 21 of 30, so it now meets T10. It is the only mind here that re
 places from before it needed them, so this is a pass a place memory should earn, not a leak.
 Every other T4, T5 and T10 figure is unchanged. Situations met in at least one variant:
 still 0, random 0, forager 3, plan 3, old mind 4. Nothing meets T2, T4, T5, T7, T8 or T34.
+
+## 18. One more change to the set-up, made after the first candidate ran (27 Nov)
+
+In every situation with one animal the alone need is held at 0. It stood at 1.00 throughout,
+could be answered by nothing in the place, and is no part of any ability these situations
+test. I had said the situations would not change again; this one is changed in the open
+because it is a confound for every mind that reads its needs, not a help to one. T2, with
+twelve animals, keeps it. The old mind reads the alone need, so its floor is run again and
+section 19 gives the new figures; the hand-written minds ignore it and do not move.
