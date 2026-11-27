@@ -1,6 +1,6 @@
 //! Candidate C3, an instinct tree (docs/CANDIDATES.md section 6), on the shared kit (kit.rs). After Tyrrell's extended
 //! free-flow hierarchy: one system per need (not the full need) with activity A[n] = h[n] gain[n]; a middle level of
-//! consume, approach, go where it is remembered, look about and try; holdings-back from fullness and from harm; and a
+//! consume, approach, go where it is remembered, and look about as a system's fallback; holdings-back from fullness and from harm; and a
 //! bottom level where each option gathers every drive p and holding-back q sent to it and Tyrrell's rule gives its
 //! activity. The tree's own strengths stay as born; the mind learns only through the kit's cue table and places.
 
@@ -14,8 +14,10 @@ const GAIN: [f64; NN] = [1.0; NN];
 const STIM: f64 = 10.0;
 /// [tune] the born guess of the stimulus of a never-tried thing, for energy and for water (inborn link 4).
 const BORN_GUESS: f64 = 0.6;
-/// A thing answers a need when its stimulus is at least this (look about holds off).
-const ANSWERS: f64 = 0.05;
+/// [tune] the strength of the fullness holding-back (a multiplier on the full need squared).
+const FULL_K: f64 = 1.0;
+/// The factor on a hurtful sign's P[2] for its holding-back (not marked for tuning).
+const HARM_K: f64 = 10.0;
 /// Penalties (time, doubt), Tyrrell's final figures, as holdings-back.
 const PEN_APPROACH: (f64, f64) = (-0.08, -0.02);
 const PEN_GOTO: (f64, f64) = (-0.20, -0.35);
@@ -59,23 +61,43 @@ impl Inbox {
             top = (mx + a * sum) / (1.0 + a);
             meter.add(self.p.len() as u64 + 3);
         }
-        let mut bot = 0.0;
-        if !self.q.is_empty() {
-            let mut mn = f64::INFINITY;
-            let mut sum = 0.0;
-            for &x in self.q.iter() {
-                if x < mn {
-                    mn = x;
-                }
-                sum += x;
-            }
-            let c = self.q.len() as f64;
-            let b = 1.0 / (c * c);
-            bot = (mn + b * sum) / (1.0 + b);
-            meter.add(self.q.len() as u64 + 3);
-        }
-        top + bot
+        top + low_side(&self.q, meter)
     }
+}
+
+/// The holdings-back side of Tyrrell's rule: (lowest q + b sum q) / (1 + b), b = 1 / (count of q)^2; 0 with none.
+fn low_side(q: &[f64], meter: &mut Meter) -> f64 {
+    if q.is_empty() {
+        return 0.0;
+    }
+    let mut mn = f64::INFINITY;
+    let mut sum = 0.0;
+    for &x in q.iter() {
+        if x < mn {
+            mn = x;
+        }
+        sum += x;
+    }
+    let c = q.len() as f64;
+    let b = 1.0 / (c * c);
+    meter.add(q.len() as u64 + 3);
+    (mn + b * sum) / (1.0 + b)
+}
+
+/// Whether a node ends above 0 (section 6, look about): its drive above 0, and its drive plus the holdings-back side
+/// of Tyrrell's rule over its own penalties and the fullness and harm holdings-back sent to the same option, above 0.
+/// A node has one drive, so the drive side is the drive itself.
+fn ends_above(drive: f64, pen: Option<(f64, f64)>, extra: &[f64], meter: &mut Meter) -> bool {
+    if drive <= 0.0 {
+        return false;
+    }
+    let mut q: Vec<f64> = Vec::with_capacity(4);
+    if let Some(p) = pen {
+        q.push(p.0);
+        q.push(p.1);
+    }
+    q.extend_from_slice(extra);
+    drive + low_side(&q, meter) > 0.0
 }
 
 fn clamp(x: f64, lo: f64, hi: f64) -> f64 {
@@ -135,28 +157,11 @@ impl Mind for C3 {
             meter.add(NN as u64);
             (st, untried)
         };
-        // for each need: is anything sensed that answers it
-        let mut answered = [false; NN];
-        for t in s.things.iter() {
-            let (st, _) = stim_of(&self.kit, sign_of(&t.props), t.props[P_WET] > 0.5, meter);
-            for n in 0..NN {
-                if st[n] >= ANSWERS {
-                    answered[n] = true;
-                }
-            }
-        }
-        // for each need: does a go-to option the kit made answer it (10 x strength at least 0.05; section 13, change 5)
-        let mut remembered = [false; NN];
-        for o in opts.iter() {
-            if let Some(n) = o.goto_need {
-                meter.add(1);
-                if STIM * o.goto_strength >= ANSWERS {
-                    remembered[n] = true;
-                }
-            }
-        }
+        // for each need: does some node under its system (other than looking about) end above 0 (section 14)
+        let mut ends = [false; NN];
+        let mut moveons: Vec<usize> = vec![];
         let mut boxes: Vec<Inbox> = Vec::with_capacity(opts.len());
-        for o in opts.iter() {
+        for (oi, o) in opts.iter().enumerate() {
             let mut ib = Inbox::default();
             let (st, untried) = match o.sign {
                 Some(sg) => stim_of(&self.kit, sg, o.wet, meter),
@@ -164,29 +169,53 @@ impl Mind for C3 {
             };
             // whether a need's stimulus rests on what was learned (a tried sign's cue table), not the born guess
             let learned_of = |_n: usize| !untried;
+            // holding back: any act on a thing whose sign has hurt
+            let mut harm: Option<f64> = None;
+            if o.sign.is_some() {
+                let p2 = self.kit.cues.get(&o.sign.unwrap()).map_or(0.0, |c| c.p[DAMAGE]);
+                meter.add(1);
+                if p2 < 0.0 {
+                    harm = Some(clamp(HARM_K * p2, -1.0, 0.0));
+                }
+            }
             match o.act {
                 x if x == act::TAKEIN && o.in_reach => {
+                    // holding back: fullness, the need squared, for a take-in whose target has a stimulus above 0 for
+                    // energy (an untried thing's born guess counts; section 13, change 4)
+                    let full = if st[ENERGY] > 0.0 && h(FULL) > 0.0 {
+                        meter.add(1);
+                        Some(-(FULL_K * h(FULL) * h(FULL)))
+                    } else {
+                        None
+                    };
+                    // the fullness and harm holdings-back sent to this option count as each consume node's own
+                    let extra: Vec<f64> = full.iter().chain(harm.iter()).copied().collect();
                     for &n in NODE_NEEDS.iter() {
                         meter.add(1);
                         // consume has no penalties
                         let v = a[n] * st[n];
                         if v > 0.0 {
                             ib.drive(n, v, learned_of(n));
+                            if LOOK_NEEDS.contains(&n) && !ends[n] {
+                                ends[n] = ends_above(v, None, &extra, meter);
+                            }
                         } else if v < 0.0 {
                             ib.q.push(v);
                         }
                     }
-                    // holding back: fullness, the need squared, for a take-in whose target has a stimulus above 0 for
-                    // energy (an untried thing's born guess counts; section 13, change 4)
-                    if st[ENERGY] > 0.0 && h(FULL) > 0.0 {
-                        meter.add(1);
-                        ib.q.push(-(h(FULL) * h(FULL)));
+                    if let Some(f) = full {
+                        ib.q.push(f);
                     }
                 }
                 x if x == act::APPROACH && !o.in_reach => {
+                    let extra: Vec<f64> = harm.iter().copied().collect();
                     for &n in NODE_NEEDS.iter() {
                         meter.add(1);
-                        Self::node(&mut ib, n, a[n] * st[n], learned_of(n), PEN_APPROACH);
+                        let v = a[n] * st[n];
+                        Self::node(&mut ib, n, v, learned_of(n), PEN_APPROACH);
+                        if LOOK_NEEDS.contains(&n) && !ends[n] {
+                            ends[n] = ends_above(v, Some(PEN_APPROACH), &extra, meter);
+                        }
                     }
                 }
                 x if x == act::GOTO => {
@@ -194,18 +223,17 @@ impl Mind for C3 {
                         if NODE_NEEDS.contains(&n) {
                             let br = clamp(STIM * o.goto_strength, -1.0, 1.0);
                             meter.add(2);
-                            Self::node(&mut ib, n, a[n] * br, true, PEN_GOTO);
+                            let v = a[n] * br;
+                            Self::node(&mut ib, n, v, true, PEN_GOTO);
+                            if LOOK_NEEDS.contains(&n) && !ends[n] {
+                                ends[n] = ends_above(v, Some(PEN_GOTO), &[], meter);
+                            }
                         }
                     }
                 }
                 x if x == act::MOVEON => {
-                    // look about: only for a need nothing sensed answers and no remembered place answers
-                    for &n in LOOK_NEEDS.iter() {
-                        meter.add(1);
-                        if !answered[n] && !remembered[n] {
-                            Self::node(&mut ib, n, a[n], false, PEN_LOOK);
-                        }
-                    }
+                    // look about is filled in below, once every other node is known
+                    moveons.push(oi);
                 }
                 x if x == act::REST => {
                     // tired and damage drive only the rest option
@@ -219,15 +247,20 @@ impl Mind for C3 {
                 }
                 _ => {}
             }
-            // holding back: any act on a thing whose sign has hurt
-            if o.sign.is_some() {
-                let p2 = self.kit.cues.get(&o.sign.unwrap()).map_or(0.0, |c| c.p[DAMAGE]);
-                meter.add(1);
-                if p2 < 0.0 {
-                    ib.q.push(clamp(STIM * p2, -1.0, 0.0));
-                }
+            if let Some(q) = harm {
+                ib.q.push(q);
             }
             boxes.push(ib);
+        }
+        // look about (energy and water only): the move-on option, only when no other node under the need's system
+        // ends above 0; looking about is a system's fallback (section 14)
+        for &oi in moveons.iter() {
+            for &n in LOOK_NEEDS.iter() {
+                meter.add(1);
+                if !ends[n] {
+                    Self::node(&mut boxes[oi], n, a[n], false, PEN_LOOK);
+                }
+            }
         }
         let worths: Vec<f64> = boxes.iter().map(|b| b.activity(meter)).collect();
         let base = self.count * 64;
