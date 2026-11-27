@@ -210,21 +210,29 @@ pub struct PlaceMem {
     /// in the animal's own measure of place (blocks of 8 cells from where it was born)
     pub x: f64,
     pub y: f64,
+    /// how surely the need is answered there, 0 to 1 (section 3.3)
     pub s: f64,
+    /// the animal was within 2 cells of it at the last decision (so arriving can be told from standing there)
+    pub near: bool,
 }
 
 pub const PLACES_PER_NEED: usize = 6;
 /// A take-in with relief above this stores the spot for that need.
-pub const HAVE_MIN: f64 = 0.01;
-/// A sensed thing out of reach whose offer is above this is noticed; a place is kept while something with an offer
-/// above this is sensed near it.
-pub const NOTICE_MIN: f64 = 0.05;
+pub const HAVE_MIN: f64 = 0.005;
+/// [tune: half] at each helping a place's strength moves this share of the way to 1 (a new place starts from 0, so
+/// at 0.5).
+pub const HAVE_STEP: f64 = 0.5;
+/// A sensed thing out of reach whose offer is above this is noticed; on arriving at a place, sensing something whose
+/// offer is above this keeps it whole.
+pub const NOTICE_MIN: f64 = 0.005;
+/// [tune: 0.3] the strength of a place only seen.
+pub const NOTICE_S: f64 = 0.3;
 /// A new place within this many cells of a stored one is merged into it.
 pub const MERGE_CELLS: f64 = 3.0;
-/// Within this many cells of a place, sensing nothing that offers its need, the place's strength is halved.
+/// Arriving within this many cells of a place, sensing nothing that offers its need, halves the place's strength.
 pub const FORGET_CELLS: f64 = 2.0;
 /// Under this strength a place is dropped.
-pub const DROP_UNDER: f64 = 0.01;
+pub const DROP_UNDER: f64 = 0.05;
 /// The strongest place more than this many cells away is a go-to option.
 pub const GOTO_CELLS: f64 = 4.0;
 
@@ -362,24 +370,26 @@ impl Kit {
         }
     }
 
-    /// Store a place for need n, or merge it into a stored place within 3 cells (keeping the larger strength); when
-    /// a seventh is wanted the weakest of the seven goes.
-    pub fn store_place(&mut self, n: usize, x: f64, y: f64, s: f64, meter: &mut Meter) {
-        let ps = &mut self.places[n];
+    /// The stored place for need n nearest to (x, y) within 3 cells, if any.
+    fn merge_target(&self, n: usize, x: f64, y: f64, meter: &mut Meter) -> Option<usize> {
         let mut near: Option<(f64, usize)> = None;
-        for (i, p) in ps.iter().enumerate() {
+        for (i, p) in self.places[n].iter().enumerate() {
             meter.add(1);
             let d = cells_apart(p.x, p.y, x, y);
             if d <= MERGE_CELLS && near.map_or(true, |b| d < b.0) {
                 near = Some((d, i));
             }
         }
-        if let Some((_, i)) = near {
-            ps[i].s = ps[i].s.max(s);
-            return;
-        }
+        near.map(|b| b.1)
+    }
+
+    /// A new place for need n; when a seventh is wanted the weakest of the seven goes (the new one, if it is the
+    /// weakest). A new place is not judged at the decision it is made (`near` starts true; section 3.3).
+    fn add_place(&mut self, n: usize, x: f64, y: f64, s: f64) {
+        let ps = &mut self.places[n];
+        let new = PlaceMem { x, y, s, near: true };
         if ps.len() < PLACES_PER_NEED {
-            ps.push(PlaceMem { x, y, s });
+            ps.push(new);
             return;
         }
         let mut weak = 0;
@@ -389,7 +399,29 @@ impl Kit {
             }
         }
         if s > ps[weak].s {
-            ps[weak] = PlaceMem { x, y, s };
+            ps[weak] = new;
+        }
+    }
+
+    /// By noticing: store a place for need n at strength s, or merge it into a stored place within 3 cells keeping
+    /// the larger strength.
+    pub fn store_place(&mut self, n: usize, x: f64, y: f64, s: f64, meter: &mut Meter) {
+        match self.merge_target(n, x, y, meter) {
+            Some(i) => self.places[n][i].s = self.places[n][i].s.max(s),
+            None => self.add_place(n, x, y, s),
+        }
+    }
+
+    /// By having: the spot is stored for need n, or merged into a stored place within 3 cells, and its strength moves
+    /// HAVE_STEP of the way to 1 (a new place from 0, so at 0.5).
+    pub fn have_place(&mut self, n: usize, x: f64, y: f64, meter: &mut Meter) {
+        meter.add(1);
+        match self.merge_target(n, x, y, meter) {
+            Some(i) => {
+                let p = &mut self.places[n][i];
+                p.s += HAVE_STEP * (1.0 - p.s);
+            }
+            None => self.add_place(n, x, y, HAVE_STEP),
         }
     }
 
@@ -439,10 +471,10 @@ impl Kit {
                         }
                     }
                 }
-                // places by having: the spot where it took the thing in, for each need relieved by more than 0.01
+                // places by having: the spot where it took the thing in, for each need relieved by more than 0.005
                 for n in 0..NN {
                     if r[n] > HAVE_MIN {
-                        self.store_place(n, hx, hy, r[n], meter);
+                        self.have_place(n, hx, hy, meter);
                     }
                 }
             }
@@ -451,28 +483,32 @@ impl Kit {
         }
         // what each sensed thing offers
         let offers: Vec<[f64; NN]> = s.things.iter().map(|t| self.offer_seen(t, meter)).collect();
-        // places by noticing: a thing out of reach offering a need more than 0.05, stored at its own spot
+        // places by noticing: a thing out of reach offering a need more than 0.005, stored at its own spot at 0.3
         for (t, of) in s.things.iter().zip(offers.iter()) {
             if t.props[P_DIST] > 1.0 {
                 let (tx, ty) = (hx + t.props[P_EAST] / CELLS_PER_UNIT, hy + t.props[P_SOUTH] / CELLS_PER_UNIT);
                 for n in 0..NN {
                     meter.add(1);
                     if of[n] > NOTICE_MIN {
-                        self.store_place(n, tx, ty, of[n], meter);
+                        self.store_place(n, tx, ty, NOTICE_S, meter);
                     }
                 }
             }
         }
-        // forgetting: within 2 cells of a place and sensing nothing that offers its need more than 0.05: halved
+        // forgetting, judged once on arriving: at the first decision within 2 cells of a place, having been farther at
+        // the decision before, sensing nothing that offers its need more than 0.005, the strength is halved; under
+        // 0.05 the place is dropped
         for n in 0..NN {
             let offered = offers.iter().any(|of| of[n] > NOTICE_MIN);
             meter.add(offers.len() as u64);
             let ps = &mut self.places[n];
             for p in ps.iter_mut() {
                 meter.add(1);
-                if !offered && cells_apart(p.x, p.y, hx, hy) <= FORGET_CELLS {
+                let within = cells_apart(p.x, p.y, hx, hy) <= FORGET_CELLS;
+                if within && !p.near && !offered {
                     p.s *= 0.5;
                 }
+                p.near = within;
             }
             ps.retain(|p| p.s >= DROP_UNDER);
         }
@@ -548,6 +584,7 @@ impl Kit {
                 put_f64(v, p.x);
                 put_f64(v, p.y);
                 put_f64(v, p.s);
+                put_u8(v, p.near as u8);
             }
         }
         put_u8(v, self.eaten.len() as u8);
@@ -594,7 +631,8 @@ impl Kit {
         for ps in k.places.iter_mut() {
             let n = r.u8();
             for _ in 0..n {
-                ps.push(PlaceMem { x: r.f64(), y: r.f64(), s: r.f64() });
+                let (x, y, s) = (r.f64(), r.f64(), r.f64());
+                ps.push(PlaceMem { x, y, s, near: r.u8() == 1 });
             }
         }
         let ne = r.u8();
@@ -814,7 +852,8 @@ pub fn selfcheck() -> String {
         let pass = if heal { pa < -0.02 && pb == 0.0 && pc == 0.0 } else { (pa + 0.03).abs() <= 0.0005 + 1e-9 && pb == 0.0 && pc == 0.0 };
         line(name, pass, format!("P[2] of the sign eaten {:.6}; of a sign seen and never eaten {:.6}; of a sign eaten 10 hours before it {:.6}", pa, pb, pc));
     }
-    // 3. a thing offering more than 0.05, seen out of reach: a place, and a go-to option when more than 4 cells away
+    // 3. a thing offering more than 0.005, seen out of reach: a place at 0.3, and a go-to option when more than 4 cells
+    //    away
     for east in [6.0, 3.0] {
         let mut k = Kit::new();
         let s = senses_for(0, (0.0, 0.0), &[(20, (5, 5), east, 0.0, true)]);
@@ -828,18 +867,51 @@ pub fn selfcheck() -> String {
             },
             None => (0.0, 0.0, "none".into()),
         };
-        let pass = if east > 4.0 { place.map_or(false, |p| p.s == 0.2) && goto.len() == 1 && gx == 0.75 && gy == 0.0 } else { place.map_or(false, |p| p.s == 0.2) && goto.is_empty() };
-        line(&format!("a wet thing {} cells off becomes a water place{}", east, if east > 4.0 { " and a go-to option" } else { ", and no go-to option (within 4 cells)" }), pass, format!("place {:?}; go-to options {} (offset {:.3}, {:.3} blocks, keys {})", place.map(|p| (p.x, p.y, p.s)), goto.len(), gx, gy, gk));
-        // 4. the place visited with nothing there: halved
-        if east > 4.0 {
-            let s2 = senses_for(1, (0.75, 0.0), &[]);
-            let _ = k.begin(&s2, None, &mut m);
-            let p1 = k.places[WATER].first().map_or(0.0, |p| p.s);
-            let s3 = senses_for(2, (0.75, 0.0), &[]);
-            let _ = k.begin(&s3, None, &mut m);
-            let p2 = k.places[WATER].first().map_or(0.0, |p| p.s);
-            line("a place visited with nothing there halves (each decision within 2 cells)", p1 == 0.1 && p2 == 0.05, format!("strength 0.2 -> {:.4} after one decision there -> {:.4} after a second", p1, p2));
-        }
+        let pass = if east > 4.0 { place.map_or(false, |p| p.s == 0.3) && goto.len() == 1 && gx == 0.75 && gy == 0.0 } else { place.map_or(false, |p| p.s == 0.3) && goto.is_empty() };
+        line(&format!("a wet thing {} cells off, only seen, becomes a water place at 0.3{}", east, if east > 4.0 { " and a go-to option" } else { ", and no go-to option (within 4 cells)" }), pass, format!("place {:?}; go-to options {} (offset {:.3}, {:.3} blocks, keys {})", place.map(|p| (p.x, p.y, p.s)), goto.len(), gx, gy, gk));
+    }
+    // 4. places by having, and forgetting judged once on arriving
+    {
+        let sg = (7, 7);
+        let things = [(30u64, sg, 1.0, 0.0, false)];
+        let ate = outcome(1, [-0.036, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 180.0, 0.0);
+        let take = |k: &mut Kit, t: i64, last: Option<&Outcome>, m: &mut Meter| {
+            let s = senses_for(t, (0.0, 0.0), &things);
+            let opts = k.begin(&s, last, m);
+            let o = opts.iter().find(|o| o.token == Some(30) && o.act == act::TAKEIN).unwrap().clone();
+            k.chose(&s, &o);
+        };
+        // a decision at a spot with nothing sensed, resting
+        let rest_at = |k: &mut Kit, t: i64, at: (f64, f64), m: &mut Meter| {
+            let s = senses_for(t, at, &[]);
+            let opts = k.begin(&s, None, m);
+            k.chose(&s, &opts[0]);
+        };
+        let st = |k: &Kit| k.places[ENERGY].first().map(|p| p.s);
+        let mut k = Kit::new();
+        take(&mut k, 0, None, &mut m);
+        take(&mut k, 1, Some(&ate), &mut m);
+        let first = st(&k);
+        let mut k2 = k.clone();
+        take(&mut k2, 2, Some(&ate), &mut m);
+        let second = st(&k2);
+        line("a take-in that eases hunger makes a new food place at 0.5; a second helping there takes it to 0.75", first == Some(0.5) && second == Some(0.75), format!("after one helping {:?}; after a second {:?}", first, second));
+        // the 0.5 place: rest there (eaten bare: no judging), go 8 cells off, come back to find nothing, stay
+        rest_at(&mut k, 2, (0.0, 0.0), &mut m);
+        let bare = st(&k);
+        rest_at(&mut k, 3, (1.0, 0.0), &mut m);
+        let away = st(&k);
+        rest_at(&mut k, 4, (0.0, 0.0), &mut m);
+        let back = st(&k);
+        rest_at(&mut k, 5, (0.0, 0.0), &mut m);
+        rest_at(&mut k, 6, (0.0, 0.0), &mut m);
+        let stay = st(&k);
+        line("standing at a place just eaten bare leaves it at 0.5; arriving back from 8 cells off to nothing halves it to 0.25; standing there afterwards halves it no further", bare == Some(0.5) && away == Some(0.5) && back == Some(0.25) && stay == Some(0.25), format!("eaten bare {:?}; 8 cells off {:?}; arrived back {:?}; after two more decisions there {:?}", bare, away, back, stay));
+        // a place at 0.06 arriving to nothing is dropped
+        k.places[ENERGY][0].s = 0.06;
+        rest_at(&mut k, 7, (1.0, 0.0), &mut m);
+        rest_at(&mut k, 8, (0.0, 0.0), &mut m);
+        line("a place at 0.06, arriving to nothing, is dropped (0.03 is under 0.05)", k.places[ENERGY].is_empty(), format!("food places left {}", k.places[ENERGY].len()));
     }
     out
 }

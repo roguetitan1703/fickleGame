@@ -10,8 +10,11 @@ use crate::mind::act;
 
 /// [tune] top-level gain per need (all 1).
 const GAIN: [f64; NN] = [1.0; NN];
-/// [tune] the factor that turns a relief of a tenth of a need into a full-strength stimulus.
+/// [tune] the factor that turns a relief of a tenth of a need into a full-strength stimulus (offers of things only;
+/// a place's strength is used as it is).
 const STIM: f64 = 10.0;
+/// [tune] if no option's activity is above this, it rests.
+const REST_FLOOR: f64 = 0.02;
 /// [tune] the born guess of the stimulus of a never-tried thing, for energy and for water (inborn link 4).
 const BORN_GUESS: f64 = 0.6;
 /// [tune] the strength of the fullness holding-back (a multiplier on the full need squared).
@@ -221,9 +224,9 @@ impl Mind for C3 {
                 x if x == act::GOTO => {
                     if let Some(n) = o.goto_need {
                         if NODE_NEEDS.contains(&n) {
-                            let br = clamp(STIM * o.goto_strength, -1.0, 1.0);
-                            meter.add(2);
-                            let v = a[n] * br;
+                            // A[n] x the place's strength, how surely the need is answered there (section 15)
+                            meter.add(1);
+                            let v = a[n] * o.goto_strength;
                             Self::node(&mut ib, n, v, true, PEN_GOTO);
                             if LOOK_NEEDS.contains(&n) && !ends[n] {
                                 ends[n] = ends_above(v, Some(PEN_GOTO), &[], meter);
@@ -265,10 +268,10 @@ impl Mind for C3 {
         let worths: Vec<f64> = boxes.iter().map(|b| b.activity(meter)).collect();
         let base = self.count * 64;
         let best = pick_best(&worths, d, base + 2, meter);
-        let pick = if worths[best] > 0.0 {
+        let pick = if worths[best] > REST_FLOOR {
             best
         } else {
-            // none above 0: it rests
+            // none above 0.02: it rests (a drive that small is not worth an act)
             opts.iter().position(|o| o.act == act::REST).unwrap_or(best)
         };
         let chosen = &opts[pick];
