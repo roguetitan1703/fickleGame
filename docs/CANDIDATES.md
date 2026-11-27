@@ -212,9 +212,8 @@ Under the system for need `n`:
 - **Go where it is remembered:** for each go-to option the kit made for need `n`:
   `A[n] × (10 × strength)`, held likewise, with penalties `−0.20` and `−0.35`.
 - **Look about** (energy and water only): the move-on option: `A[n] × 1`, with penalties
-  `−0.25` and `−0.35`, and only when no sensed thing has a stimulus of 0.05 or more for
-  need `n` and no go-to option for need `n` has `10 × strength` of 0.05 or more. It looks
-  elsewhere for a need only when nothing it can sense or remember answers it.
+  `−0.25` and `−0.35`, and only when no other node under the system for need `n` ends above 0 (its drive plus its
+  own penalties). Looking about is a system's fallback (section 14).
 
 The penalties are Tyrrell's own final figures. The factor 10 turns a relief of a tenth of a
 need into a full-strength stimulus **[tune: 10]**. Penalties apply only when the node's
@@ -432,3 +431,45 @@ have survived. C1's own rules are not changed (change 3 is the kit's and follows
 
 Section 8's expectations are not changed. After this run the marked constants may be tuned
 by a builder within the counted passes.
+
+## 14. After the run with the ceiling fixed (b6b42fb): C1 is set down; C3 goes on
+
+Tuning seeds, situations met of eleven: old mind 4, forager 3, `c1` 0, `c1-replay` 3 (T3,
+T4, T5), `c1-one` 1, C3 2 (T5, T6). The old mind and the forager did not move by a byte.
+
+**C1 is set down as failed on our animal, by the line written in section 11** (fewer than
+five; the line was written for `c1`, and its best variant also falls under it). What it
+leaves behind:
+
+- *Why it fails, as far as the numbers show.* A worth belongs to an act on a kind of thing
+  and learns partly from the worth of whatever is done next. With nothing in the key that
+  says where the animal is or how its needs stand, "what comes next" is nearly the same
+  after every act, so all worths drift toward the life's average and the differences that
+  should decide are small beside it. At the end of a life, resting carried a learned water
+  worth of 0.27 and moving on 0.18, while drinking itself carried −0.007; the animal drank
+  3,058 times and took in a worthless thing 129 times.
+- *Replay helped, against what I wrote.* I expected `c1-replay` to be no better. It met
+  three where `c1` met none and lived the 30 days in T1a and T1b where `c1` lived 16.
+- *One learner against seven:* not settled; both were too broken to compare.
+- *Not a verdict on learning of this family.* A fair successor needs the animal's place and
+  the level of its needs in what it learns over. That is a different candidate and goes to
+  the next round with C4 to C6.
+
+**C2 is not built this round.** Its judges were C1 whole. Its doer (a habit of repetition
+with sureness) is untested and stays on the list for a round where it has judges that work.
+
+**C3, what the run shows.** It now eats (T1a seed 1: 29, 24, 20 meals in the first three
+3-day spans) and settles two needs in under an hour (T6: 10, 10 and 9 runs of 10). Then
+from day 13 it never eats again: hunger at 1.0, about 410 rests and 206 drinks in every
+3-day span, no moving at all, alive at day 30 only because 30 days is short of starving.
+The cause is my gate from section 13: a remembered food place too weak to pull the animal
+(its go-to ends below 0 after penalties) was still enough to forbid looking about, so the
+hunger system sent nothing. The same gate cost it T3 (10, 10, 10 runs before; 2, 5, 4 now).
+
+**Looking about, rethought (third rule on this point, so not another threshold).** Looking
+about is the fallback of a system: it fires when no other node under that system ends above
+0, and not otherwise. The two thresholds of 0.05 go. This is what Tyrrell's tree does by
+its shape; I had been approximating it with gates.
+
+**Then tuning.** With the rules settled, a builder may tune C3's marked constants within the
+counted passes (4 used after the next run, 20 allowed), on tuning seeds only.
