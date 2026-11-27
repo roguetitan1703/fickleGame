@@ -1369,3 +1369,47 @@ place trusted fully (0.9 to 1.06).
 nothing yet about the pen, where the earlier bred tree lost all twelve by day 4. Breeding
 again cut the pull of damage to a fifth (1.0 to 0.22). It is run in the pen next, with the
 trace of the pen deaths, before anything else is built on it.
+
+## 34. What killed the trees in the pen, and C3d (27 Nov; trace of seed 1, start a)
+
+**Bred tree: poisoned itself in four days, knowingly.** All the damage (14.5 over 290
+events) was its own eating of one thing, the bitter berry, 0.05 a bite. After its first
+bite every animal's table said the berry hurts (−0.0499) and the brake was on at −0.5 at
+every one of the next 278 bites. It ate them anyway: 290 of its 426 meals. The brake is a
+fixed size (ten times the harm, held at 1); breeding raised the pull of hunger ninefold;
+nothing raised the brake with it, because the brake's factor was not among the numbers
+bred and the small grounds have no food that hurts at once. A pull of about 5 against a
+brake of 0.5.
+
+**Hand-numbered tree: walked instead of eating.** Of 17,886 decisions in six days, 9,630
+were walks to remembered places; 1,047 were bites of fruit; 2,198 were attempts to *eat
+another animal*, which gives nothing. Meals fell from 6 a day to under 2 while the old
+mind eats 20. Four of the five that died of thirst held a water place they were sure of
+(0.90 to 0.97), 24 to 70 cells off, and spent their last 200 decisions walking elsewhere.
+A place only seen is trusted at 0.9, the value I tuned on T10; with twelve animals eating
+the same fruit, most places seen are empty by the time they are reached.
+
+**Old mind, same pen:** 20 meals a day, hunger steady at 0.25, all twelve alive; it takes
+damage too (comb walls, striking, berries: 8.8 in six days among twelve) and lives.
+
+Each fault is a rule that was right on a ground with one animal and nothing harmful. They
+could not have been found there.
+
+### 34.1 C3d, and breeding with the pen in it (written before the run)
+
+- **C3d** is C3c with one rule changed: the brake on a thing that hurts is
+  `HARM_K × its believed harm`, with **no ceiling**, and `HARM_K` (10 by hand) is one of
+  the bred numbers, seventeen in all. So the brake is in the same coin as the pulls and
+  breeding can set one against the other.
+- **Breeding set v3** = v2 and one life in the pen itself: the big pen as T2 start a sets
+  it up, all twelve animals with the same settings, 20 days, scored as the mean over the
+  twelve of the usual body-keeping score. It counts as 12 lives: 26 lives an animal, 624 a
+  generation, **80 generations (49,920 lives)**.
+- No other rule is changed by hand. Whether an untried thing is worth a bite, how far a
+  seen place is trusted and how much a walk costs are already bred numbers; the pen life
+  is what now prices them.
+
+**Expected:** in the pen the berry deaths stop; all or nearly all twelve alive at day 20;
+alive at winter's end above 0 and below the old mind's 8 (start a), say 2 to 6, because
+nothing in the tree yet lays up fat or seeks cover. Small situations: seven or eight, T10
+the one at risk since trust in seen places should fall.
