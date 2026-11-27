@@ -162,6 +162,7 @@ pub trait Mind {
     fn name(&self) -> &'static str;
     fn decide(&mut self, senses: &Senses, last_outcome: Option<&Outcome>, draws: &Draws, meter: &mut Meter) -> Choice;
     /// the whole state of the mind
+    /// the whole state of the mind, beginning with the mind's name (see `header`)
     fn save(&self) -> Vec<u8>;
     fn load(bytes: &[u8]) -> Self
     where
@@ -192,9 +193,10 @@ impl Mind for Still {
         Choice { which: Which::Option(pick), cause: Cause { need: None, kind: 4, strength: 0.0 } }
     }
     fn save(&self) -> Vec<u8> {
-        vec![]
+        header("still")
     }
-    fn load(_bytes: &[u8]) -> Self {
+    fn load(bytes: &[u8]) -> Self {
+        let _ = strip_header("still", bytes);
         Still
     }
     fn size_bytes(&self) -> usize {
@@ -202,25 +204,48 @@ impl Mind for Still {
     }
 }
 
-/// Chooses evenly among the options with a seeded draw.
-pub struct Random;
+/// Chooses evenly among the options with a seeded draw. It counts its decisions and uses the count as the
+/// stream number of its draw, so its saved state is real.
+pub struct Random {
+    count: u64,
+}
 impl Mind for Random {
     fn name(&self) -> &'static str {
         "random"
     }
     fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
         meter.add(1);
-        Choice { which: Which::Option(d.below(0, s.options.len())), cause: Cause { need: None, kind: 4, strength: 0.0 } }
+        let stream = self.count;
+        self.count += 1;
+        Choice { which: Which::Option(d.below(stream, s.options.len())), cause: Cause { need: None, kind: 4, strength: 0.0 } }
     }
     fn save(&self) -> Vec<u8> {
-        vec![]
+        let mut v = header("random");
+        v.extend_from_slice(&self.count.to_le_bytes());
+        v
     }
-    fn load(_bytes: &[u8]) -> Self {
-        Random
+    fn load(bytes: &[u8]) -> Self {
+        let b = strip_header("random", bytes);
+        let mut a = [0u8; 8];
+        a.copy_from_slice(&b[..8]);
+        Random { count: u64::from_le_bytes(a) }
     }
     fn size_bytes(&self) -> usize {
-        0
+        8
     }
+}
+
+/// Saved bytes begin with the mind's name: one length byte, then the name.
+fn header(name: &str) -> Vec<u8> {
+    let mut v = vec![name.len() as u8];
+    v.extend_from_slice(name.as_bytes());
+    v
+}
+
+fn strip_header<'a>(name: &str, bytes: &'a [u8]) -> &'a [u8] {
+    let h = header(name);
+    assert!(bytes.starts_with(&h), "saved bytes do not begin with the name {}", name);
+    &bytes[h.len()..]
 }
 
 /// The name of the old table mind on the command line and in the act log.
@@ -230,12 +255,12 @@ pub const TABLE: &str = "table";
 pub fn make(name: &str) -> Option<Box<dyn Mind>> {
     match name {
         "still" => Some(Box::new(Still)),
-        "random" => Some(Box::new(Random)),
+        "random" => Some(Box::new(Random { count: 0 })),
         _ => None,
     }
 }
 
-/// A mind of a named kind, from what `save` gave.
+/// A mind of a named kind, from what `save` gave (which begins with the name).
 pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
     match name {
         "still" => Some(Box::new(Still::load(bytes))),
@@ -503,7 +528,10 @@ pub fn note_meeting(op: &mut OpenAct, out: &meet::Outcome) {
     op.energy_in += out.energy_in;
     op.water_in += out.water_in;
     op.damage += out.harm;
-    op.changed |= out.broke || out.changed;
+    // letting go does not change the thing acted on (docs/BOUNDARY.md, settled item 5)
+    if op.act != act::RELEASE {
+        op.changed |= out.broke || out.changed;
+    }
 }
 
 /// End the act in progress: write its row (when the log is on) and give its Outcome.
@@ -578,6 +606,8 @@ pub fn decide(w: &mut World, ci: usize) {
             (opts[i], s.options[i].target.map(|k| s.things[k].props))
         }
         Which::GoToBlock(dx, dy) => {
+            // held to 64 blocks either way before use
+            let (dx, dy) = (dx.max(-64).min(64), dy.max(-64).min(64));
             let c = &w.creatures[ci];
             (Opt { act: act::GOTO, part: 255, mark: 0, target: Target::Block(c.x / BLOCK + dx, c.y / BLOCK + dy) }, None)
         }

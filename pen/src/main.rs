@@ -174,6 +174,11 @@ fn main() {
     let argv: Vec<String> = std::env::args().collect();
     let cmd = argv.get(1).cloned().unwrap_or_default();
     let rest: Vec<String> = argv.iter().skip(2).cloned().collect();
+    // commands that make their own worlds do not honour --minds or --acts: say so instead of ignoring them
+    if matches!(cmd.as_str(), "remove" | "replay" | "season-report" | "meetings") && rest.iter().any(|s| s == "--minds" || s == "--acts") {
+        eprintln!("the {} command does not honour --minds or --acts", cmd);
+        std::process::exit(2);
+    }
     match cmd.as_str() {
         "run" => {
             let a = parse(&rest);
