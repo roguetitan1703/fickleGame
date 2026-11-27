@@ -652,6 +652,8 @@ pub struct Cost {
     pub t14_n: u64,
     pub t14_differ: u64,
     pub t14_no_need: u64,
+    /// decisions by cause kind 0 to 4 (written to the .causes file beside the results)
+    pub kinds: [u64; 5],
 }
 
 impl Cost {
@@ -663,6 +665,9 @@ impl Cost {
         self.t14_n += o.t14_n;
         self.t14_differ += o.t14_differ;
         self.t14_no_need += o.t14_no_need;
+        for k in 0..5 {
+            self.kinds[k] += o.kinds[k];
+        }
     }
 }
 
@@ -678,6 +683,9 @@ fn cost_of(w: &World) -> Cost {
             c.t14_n += b.t14_n;
             c.t14_differ += b.t14_differ;
             c.t14_no_need += b.t14_no_need;
+            for k in 0..5 {
+                c.kinds[k] += b.kinds[k];
+            }
             c.bytes += b.mind.size_bytes() as f64;
             n += 1;
         }
@@ -1550,6 +1558,7 @@ pub fn bench_command(a: &BenchArgs) {
     let mut text = format!("bench: seeds {}..{}; one row per mind, situation and variant. Each measure: median [middle half] (interval of the median from 1,000 seeded resamplings), n runs with a value.\n\n", a.seeds.0, a.seeds.1);
     let mut timing = format!("timing (not repeatable; never read by the world): wall {:.1} s for this command with {} threads\n", wall, a.threads);
     let mut descr: Vec<(String, String)> = vec![];
+    let mut causes = String::from("decisions by the cause kind each gave, over the runs of each row (boundary minds only)\n");
     for m in a.minds.iter() {
         let mut mind_secs = 0.0;
         for &(sit, only) in a.sits.iter() {
@@ -1608,6 +1617,9 @@ pub fn bench_command(a: &BenchArgs) {
                         num(share),
                         c.t14_no_need
                     ));
+                    let tot = c.kinds.iter().sum::<u64>().max(1) as f64;
+                    let sh: Vec<String> = c.kinds.iter().map(|&k| num(k as f64 / tot)).collect();
+                    causes.push_str(&format!("{} {}{}: decisions {}; share by cause kind 0 inborn {}, 1 learned {}, 2 trying {}, 3 carrying on {}, 4 other {}\n", m, sit.name(), VNAMES[v], c.decisions, sh[0], sh[1], sh[2], sh[3], sh[4]));
                 } else {
                     row.push_str("    T13 not measured; T14 not measured\n");
                 }
@@ -1650,6 +1662,7 @@ pub fn bench_command(a: &BenchArgs) {
     std::fs::write(&a.out, text.as_bytes()).expect("write results");
     std::fs::write(format!("{}.runs", a.out), runs.as_bytes()).expect("write runs");
     std::fs::write(format!("{}.timing", a.out), timing.as_bytes()).expect("write timing");
+    std::fs::write(format!("{}.causes", a.out), causes.as_bytes()).expect("write causes");
     eprint!("{}", timing);
     if let Some(dir) = a.describe.as_ref() {
         std::fs::create_dir_all(dir).expect("describe dir");

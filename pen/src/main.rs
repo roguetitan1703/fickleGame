@@ -2,8 +2,12 @@
 
 mod body;
 mod boundary;
+mod c1;
+mod c2;
+mod c3;
 mod diary;
 mod hand;
+mod kit;
 mod materials;
 mod meet;
 mod mind;
@@ -529,6 +533,7 @@ fn main() {
             situations::bench_command(&situations::parse_args(&rest));
         }
         "bench-check" => situations::selfcheck(),
+        "kit-check" => print!("{}", kit::selfcheck()),
         "season-report" => {
             let a = parse(&rest);
             season::season_report(&a);

@@ -260,6 +260,11 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         "random" => Some(Box::new(Random { count: 0 })),
         "forager" => Some(Box::new(crate::hand::Forager::new())),
         "plan" => Some(Box::new(crate::hand::Plan::new())),
+        "c1" => Some(Box::new(crate::c1::C1::new(crate::c1::Variant::Full))),
+        "c1-replay" => Some(Box::new(crate::c1::C1::new(crate::c1::Variant::Replay))),
+        "c1-one" => Some(Box::new(crate::c1::C1::new(crate::c1::Variant::One))),
+        "c2" => Some(crate::c2::new()),
+        "c3" => Some(crate::c3::new()),
         _ => None,
     }
 }
@@ -271,6 +276,11 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         "random" => Some(Box::new(Random::load(bytes))),
         "forager" => Some(Box::new(crate::hand::Forager::load(bytes))),
         "plan" => Some(Box::new(crate::hand::Plan::load(bytes))),
+        "c1" => Some(Box::new(crate::c1::load(crate::c1::Variant::Full, bytes))),
+        "c1-replay" => Some(Box::new(crate::c1::load(crate::c1::Variant::Replay, bytes))),
+        "c1-one" => Some(Box::new(crate::c1::load(crate::c1::Variant::One, bytes))),
+        "c2" => Some(crate::c2::load(bytes)),
+        "c3" => Some(crate::c3::load(bytes)),
         _ => None,
     }
 }
@@ -325,11 +335,13 @@ pub struct Brain {
     pub t14_n: u64,
     pub t14_differ: u64,
     pub t14_no_need: u64,
+    /// decisions by the cause kind the mind gave (0 to 4), for reports only
+    pub kinds: [u64; 5],
 }
 
 impl Brain {
     pub fn new(mind: Box<dyn Mind>, born: (i32, i32)) -> Brain {
-        Brain { mind, born, decisions: 0, meter: 0, ns: 0, t14_n: 0, t14_differ: 0, t14_no_need: 0 }
+        Brain { mind, born, decisions: 0, meter: 0, ns: 0, t14_n: 0, t14_differ: 0, t14_no_need: 0, kinds: [0; 5] }
     }
 }
 
@@ -629,6 +641,7 @@ pub fn decide(w: &mut World, ci: usize) {
         b.ns += t0.elapsed().as_nanos();
         b.meter += meter.n;
         b.decisions += 1;
+        b.kinds[(ch.cause.kind as usize).min(4)] += 1;
         if let Some(bytes) = saved {
             match ch.cause.need {
                 None => b.t14_no_need += 1,
