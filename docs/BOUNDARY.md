@@ -138,3 +138,31 @@ and mean minutes per act; any place where this specification was unclear or impo
 ## Not to be touched
 
 The table mind's rules; the world's rules and constants; `core/`; `web/`; `WORK-STATE.md`.
+
+## Settled after the build and its review (27 Nov 2026)
+
+Built in 883e7c6. An independent reviewer reproduced the hashes and read the code. The lead's
+rulings on what the two found:
+
+1. **A creature can be told by its smell and colour** (flesh), since no other thing is made of
+   flesh. Accepted: that is a sensed amount, as it is for a real animal. "Nothing marks it as a
+   creature" means no flag and no kind number, and that holds.
+2. **Colour and smell together nearly name a material.** Accepted; the specification allows it.
+3. **Outcome's damage is the harm the act itself did** (guard included). Cold, blows from
+   others and healing show only in `need_change`. `need_change` covers everything that
+   happened to the body over the act's minutes, caused by the act or not; a mind has to learn
+   through that, as an animal does.
+4. **Needs-after is read when the next decision is made.** Nothing of the animal's own body
+   changes in between; only another's blow can. Kept. Check 3 as built therefore proves that
+   rows are in sequence and complete, not that the measuring is right; the body bench
+   (`BODY.md` section 9) is the check on the measuring.
+5. **To fix:** on a release, `target_changed` is false. A go-to-block offset is held to 64
+   blocks either way before use. Saved bytes begin with the mind's name. The `random` mind
+   counts its decisions, uses the count as its stream number and saves it, so the save-and-load
+   check carries real state. A command that does not honour `--minds` or `--acts` stops with a
+   message when given either.
+6. **Kept as built:** an option index out of range stops the run, so a faulty mind is loud.
+   The choices the builder listed for water, held things, other creatures, draws and cut-short
+   acts stand as built.
+7. **Known and left:** a removal between ticks would count one minute too many; table minds do
+   not watch boundary minds' acts (to be settled with the watching hook).
