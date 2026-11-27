@@ -123,15 +123,6 @@ pub struct C3b {
     /// change 2: per need, the strongest stored place at the last decision (x, y, strength), after that decision's
     /// `begin`. The kit does not say when a place's sureness was halved on arriving, so it is detected from this.
     strongest: [Option<(f64, f64, f64)>; NN],
-    /// TEMPORARY switches for ablation runs only (environment variables, not saved): a patch off for a run.
-    no_arrival: bool,
-    no_curiosity: bool,
-    no_threshold: bool,
-}
-
-/// TEMPORARY: an environment switch is on when the variable is set.
-fn env_on(k: &str) -> bool {
-    std::env::var_os(k).is_some()
 }
 
 impl C3b {
@@ -247,7 +238,7 @@ impl Mind for C3b {
                     for &n in NODE_NEEDS.iter() {
                         meter.add(1);
                         // change 4: a consume node counts only when its need is above 0.1
-                        if h(n) <= CONSUME_MIN && !self.no_threshold {
+                        if h(n) <= CONSUME_MIN {
                             continue;
                         }
                         // consume has no penalties
@@ -328,7 +319,7 @@ impl Mind for C3b {
         for &oi in moveons.iter() {
             for &n in LOOK_NEEDS.iter() {
                 meter.add(1);
-                if !ends[n] || (arrived[n] && !self.no_arrival) {
+                if !ends[n] || arrived[n] {
                     Self::node(&mut boxes[oi], n, a[n], false, PEN_LOOK);
                 }
             }
@@ -340,7 +331,7 @@ impl Mind for C3b {
         // "no other system's best node above the floor" is read as no option's activity above the floor (so tired's
         // rest, when above the floor, beats it).
         let mut look_pick: Option<Look> = None;
-        if worths[best] <= REST_FLOOR && !self.no_curiosity {
+        if worths[best] <= REST_FLOOR {
             let looks = self.kit.looks(s, meter);
             let mut top = f64::NEG_INFINITY;
             for l in looks.iter() {
@@ -405,7 +396,7 @@ impl Mind for C3b {
             }
         }
         let kit = Kit::load_from(&mut r);
-        C3b { kit, count, strongest, no_arrival: env_on("C3B_NO_ARRIVAL"), no_curiosity: env_on("C3B_NO_CURIOSITY"), no_threshold: env_on("C3B_NO_THRESHOLD") }
+        C3b { kit, count, strongest }
     }
 
     fn size_bytes(&self) -> usize {
@@ -415,7 +406,7 @@ impl Mind for C3b {
 
 /// A fresh mind, for `boundary::make`.
 pub fn new() -> Box<dyn Mind> {
-    Box::new(C3b { kit: Kit::new(), count: 0, strongest: [None; NN], no_arrival: env_on("C3B_NO_ARRIVAL"), no_curiosity: env_on("C3B_NO_CURIOSITY"), no_threshold: env_on("C3B_NO_THRESHOLD") })
+    Box::new(C3b { kit: Kit::new(), count: 0, strongest: [None; NN] })
 }
 
 /// A mind from what `save` gave, for `boundary::load_named`.
