@@ -1112,3 +1112,37 @@ each, by different sevens; between them eight of the eleven are met by some tree
 on its mark in C3b and sits two under in C3c: it is a coin's edge in both and the test
 seeds will say more than another pass here. The deaths in T4c are a real cost of the rule
 and are traced before anything else is changed.
+
+## 27. N1 bred: two of eleven; the tree gets the same allowance next (27 Nov)
+
+Tool and mind built and checked (5932375). 170 generations, 48,960 lives, took about three
+minutes, not the hours I had assumed.
+
+| Breeding score (how well the body was kept; same kind of lives) | |
+|---|---|
+| An animal that only rests; N1 unbred | 0.22 |
+| N1 best, generation 1 / 19 / 29 / 99 / 170 | 0.31 / 0.53 / 0.59 / 0.60 / 0.60 |
+| C3 / C3b (never bred) | 0.78 / 0.76 |
+
+**On the eleven situations (tuning seeds, which breeding never saw): N1 meets 2, T4
+(b: 10 of 10; a and c 5) and T5.** Nothing else: T1, T3, T6, T7, T10, T11 all 0. About
+1,350 to 1,700 operations a decision and 2,600 bytes, against the tree's 820 to 915.
+
+Against what I wrote (2 to 4; T1, T6, perhaps T3 or T5): the count is right, the
+situations mostly wrong. It rose fast, as I said it must by generation 20, and then
+**stopped at 0.60 from about generation 30**; 140 more generations added 0.02. So it is
+not short of lives. It found one way of living that keeps the body two thirds as well as
+the tree does and could not leave it by small changes. Two more breedings from other
+starting draws are running to see whether 0.60 is the method's ceiling or one run's luck.
+
+**The tree's turn at the same allowance.** `PROGRAMME.md` 6.3 gives every candidate
+50,000 earlier lives. The tree's marked constants are its settings.
+- `evolve --from-default`: animal 1 of generation 1 has the hand-set values; the others
+  have each value v changed by `σ × |v| × (u1 + u2 + u3 + u4) / 2` (σ and its schedule as
+  before), so each number moves in proportion to its own size and keeps its sign. Later
+  generations the same.
+- Bred: C3c, every constant marked tune in its file and the sureness of a seen place.
+- **Expected:** the score rises from about 0.76 to 0.80 or a little over; on the tuning
+  seeds the bred tree keeps seven and may reach eight (T10 back). If breeding lowers the
+  count while raising the score, the score is rewarding something the situations do not,
+  and that is the finding.
