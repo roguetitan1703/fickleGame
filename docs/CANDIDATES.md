@@ -1,0 +1,267 @@
+# The first three candidate brains (specification, 27 Nov 2026)
+
+Step 4 of `PROGRAMME.md` section 8. Written by the lead. Each candidate is a mind behind the
+boundary (`BOUNDARY.md`) and is measured on the test set (`TESTS.md`). The builder chooses
+data layouts and names, and may tune only constants marked **[tune]**, within the counted
+allowance of 20 passes over the tuning seeds. Every rule and formula is fixed here. A gap is
+reported, not filled.
+
+## 1. What is being compared, and how it is kept fair
+
+Three ways of deciding what to do next, each one the lead would be content to keep:
+
+- **C1, need columns.** Learns, for every act on every kind of thing, how much it will ease
+  each need in the hours ahead, and weighs those by how pressing each need is now.
+- **C2, judges and a doer.** The same judges as C1, plus a habit of repeating what it has
+  done, which takes over when the world has stopped surprising it and hands back when it is
+  surprised.
+- **C3, an instinct tree.** A fixed tree after Tyrrell's extended free-flow hierarchy
+  (`research/17`): needs and what the surroundings offer flow down to the acts, which are
+  chosen only at the bottom. It learns only how strongly each kind of thing answers each need.
+
+So that the comparison is about the deciding and not about the eyes or the memory, all three
+are given **one shared kit** (section 3): the same way of naming what is sensed, the same
+table of what each kind of thing offers, the same memory of places, the same four inborn
+links. They differ only in sections 4 to 6.
+
+Not chosen for this round, with reasons: one learner for all needs together (kept only as a
+switch on C1, since two studies found it worse, `research/09`); a contest circuit as the
+picker (a factor to cross later, `research/10`); thinking ahead by trying acts in the head
+(rung 6); the three later candidates C4 to C6, which follow once these three are measured.
+
+**Earlier lives.** `PROGRAMME.md` allows each candidate 0 and 50,000 earlier lives. This round
+measures all three at 0: founders with the inborn links below and nothing else. The second
+allowance, spent on breeding each candidate's marked settings, comes after.
+
+## 2. Words used below
+
+- Needs are numbered in the body's order: 0 energy, 1 water, 2 damage, 3 tired, 4 alone,
+  5 cold, 6 full. `h[n]` is need `n` now, from 0 to 1.
+- **Relief** of need `n` over an act is `−need_change[n]` from the outcome: positive when the
+  need fell.
+- A thing's **sign** is its pair (colour, smell). **In reach** means distance at most 1 cell.
+- **Weight of a need now:** `w[n] = s[n] × (e[n] + h[n] × h[n])`. So a need presses by its
+  square (a convex drive, after Keramati and Gutkin, `research/09`), with a small floor so a
+  met need still counts a little. `s = 1` and `e = 0.02` for every need but damage, where
+  `s = 10` and `e = 0.1`: an unhurt animal still shuns harm **[tune: s and e, per need]**.
+
+## 3. The shared kit
+
+### 3.1 Keys: how an option is named
+
+For each option the body offers, the kit makes up to four keys:
+1. `(act)`
+2. `(act, sign of the target)`, if there is a target
+3. `(act, sign of the target, sign of what the acting part holds)`, if the part holds something
+4. `(act, target is above reach or not, target is wet or not)`, if there is a target
+
+"Above reach" is the height prop being more than 0. A go-to option made by the kit (3.3) has
+the single key `(go-to, the need its place serves)`.
+
+### 3.2 What each kind of thing offers (the cue table)
+
+For each sign the kit keeps `P[n]`, the relief of each need that taking it in has brought, as
+a running mean: after a take-in of that sign, `P[n] += 0.2 × (relief[n] − P[n])`.
+A thing's offer for need `n` is `P[n]` of its sign, except that for water it is the larger of
+that and `0.2` if the thing is wet (inborn link 2). A sign never taken in has `P = 0`
+throughout and is "untried".
+
+### 3.3 Places
+
+For each need the kit remembers up to 6 places, each a point in the animal's own measure of
+place with a strength.
+- **By having:** after a take-in with relief `r > 0.01` of need `n`, the spot is stored for
+  `n` with strength `r`, or merged into a stored place within 3 cells (keeping the larger
+  strength).
+- **By noticing:** at each decision, every sensed thing out of reach whose offer for need `n`
+  is above 0.05 is stored for `n` at its own spot with that offer as strength, or merged. This
+  is how water seen when not thirsty is still known later.
+- **Forgetting:** when the animal is within 2 cells of a place and senses nothing whose offer
+  for that need is above 0.05, the place's strength is halved; under 0.01 it is dropped. When
+  a seventh place is wanted the weakest goes.
+- **Options:** at each decision, for each need, the strongest place more than 4 cells away
+  becomes a go-to option with its offset.
+
+### 3.4 The four inborn links (the same for all three)
+
+1. **What was eaten is blamed for sickness that comes later.** The kit keeps the last 32
+   take-ins that gave energy or were of an untried sign, each for 8 hours. Whenever an act's
+   outcome shows damage that the act itself did not do (`need_change[2] − damage > 0.001`),
+   that surplus is shared among the kept take-ins in proportion to `1 − age / 480 minutes`,
+   and each share is taken from `P[2]` of that take-in's sign at once (no running mean). This
+   is the long-delay food aversion real animals are born ready for; without something like it
+   no learner links a meal to an illness hours on.
+2. **Wet answers thirst** (in 3.2).
+3. **Approaching brings into reach.** The worth of approaching a thing starts from the worth
+   of taking it in (used in sections 4 to 6).
+4. **An untried thing in reach is worth one try.** In sections 4 to 6 as a small bonus.
+
+### 3.5 Trying things out
+
+Each key of form 2 counts how often it has been chosen, `N`. Its **newness** is
+`0.05 / ((1 + N) × (1 + N))` **[tune: 0.05]**: what is left to find out falls with the square
+of the times tried, as in the pen today.
+
+### 3.6 What every candidate reports
+
+The cause it gives with a choice: the need with the largest share of the chosen option's
+worth; kind 0 if the inborn links gave most of it, 1 if learned values did, 2 if newness did,
+3 if it was carried on by habit or by holding to the act under way. The meter counts one for
+every table read and every multiply-add. Save and load carry the whole state.
+
+## 4. C1: need columns
+
+**Stores.** For each key, a row of 7 numbers `W[key][n]`: its share of the expected relief of
+need `n`, now and later. `Q[n](option)` is the sum of `W[key][n]` over the option's keys.
+
+**Starting values, from the inborn links.** When a key of form 2 is first met: for a take-in,
+`W = P` of the sign (with the wet rule); for an approach, `0.9 × P`; for a go-to key,
+`0.5 ×` the place's strength for its need; all others 0.
+
+**Choosing.** Worth of an option = `sum over n of w[n] × Q[n](option)` + its newness
++ `0.02` if it is the same act on the same target as the last one **[tune: 0.02]**. The
+highest wins; equal worths are settled by a seeded draw. At one decision in 50, by seeded
+draw, it picks evenly among the options instead **[tune: 50]**.
+
+**Learning, from the act actually taken** (Sarsa with traces; "on the act taken" is what makes
+the sum over needs exact, `research/09`). After each act, with `m` its minutes and
+`g = 0.998` multiplied by itself `m` times **[tune: 0.998]**:
+- for each need, `d[n] = relief[n] + g × Q[n](the option chosen next) − Q[n](the option just done)`;
+- every key carries a trace; all traces are first multiplied by `g × 0.8` **[tune: 0.8]**,
+  then each key of the option just done gains `1 / (number of its keys)`;
+- every traced key's row moves by `0.1 × d[n] × its trace` **[tune: 0.1]**. Only the 64 keys
+  with the freshest traces are kept.
+- At death nothing follows, so `Q` of the next option is 0.
+
+**Switches, each a variant reported apart:**
+- `c1`: as above.
+- `c1-replay`: while resting, after each rest act it also relearns 20 remembered acts, drawn
+  by seeded draw from its last 500, with the same rule and no traces.
+- `c1-one`: one number per key in place of seven, learning from the single amount
+  `sum of w[n] × relief[n]` as weighed when the act was done. This is the "one learner for
+  all" that the reading says is worse; it is here to check that on our animal.
+
+## 5. C2: judges and a doer
+
+**The judges** are C1 whole: the same rows, the same learning, the same choosing. Call that
+the goal side.
+
+**The doer** is a habit with no notion of worth (after Miller and others 2019,
+`research/16`). A **setting** is the pair (which need has the largest weight now, day or
+night). For each setting and each key of form 2 it keeps a strength `H` from 0 to 1 and a
+running mean `R` of what choosing it has brought.
+- After every decision, in the current setting: the chosen option's key gains
+  `0.02 × (1 − H)`; every other offered option's key that has an entry loses `0.02 × H`
+  **[tune: 0.02]**.
+- What an act brought is `b = sum of w[n] × relief[n]`. Then `R += 0.1 × (b − R)` for its key.
+
+**Surprise** `u` is a running mean with rate 0.05. On the goal side it follows the size of
+`sum of w[n] × d[n]`; on the habit side it follows the size of `b − R` taken before `R` is
+updated.
+
+**Who decides** (one or the other, never a blend, since only switching one off saves work,
+`research/16`):
+- The habit decides when `u < 0.01` and some offered option has `H` of at least 0.7 in the
+  current setting **[tune: 0.01, 0.7]**. It then picks the offered option with the largest
+  `H + sum over n of w[n] × offer[n] of its target`. The judges' rows are neither read nor
+  taught while it decides.
+- It hands back to the goal side when `u > 0.03`, or when no offered option has `H` of at
+  least 0.5 **[tune: 0.03, 0.5]**.
+- The cue table, the places and the inborn links are kept up in both states.
+
+The term `w × offer` is the third path the reading called for: what a thing offers is weighed
+by the body as it is now, even while a habit is running. So a newly thirsty animal is drawn
+to wet things at first sight, while a habit of pressing on to food is not otherwise rethought
+until it surprises.
+
+## 6. C3: an instinct tree
+
+After Tyrrell's extended free-flow hierarchy, with his rule for combining what reaches a node
+and his penalties for time and for doubt (`research/17`, his pages 197 to 207). Nothing is
+chosen above the level of the acts.
+
+**Top level.** One system per need, with activity `A[n] = h[n] × gain[n]`, all gains 1
+**[tune: gain per need]**. The full need has no system of its own; it only holds back
+(below).
+
+**Middle level.** Under the system for need `n`:
+- **Consume:** for each take-in option on a thing in reach: `A[n] × (10 × offer[n])`, the
+  bracket held to between −1 and 1. For the tired need: the rest option, `A[3] × 1`.
+- **Approach what is sensed:** for each approach option on a thing out of reach:
+  `A[n] × (10 × offer[n])`, held likewise, with penalties `−0.08` (time) and `−0.02` (doubt)
+  fed in as two holdings-back.
+- **Go where it is remembered:** for each go-to option the kit made for need `n`:
+  `A[n] × (10 × strength)`, held likewise, with penalties `−0.20` and `−0.35`.
+- **Look about:** the move-on option: `A[n] × 1`, with penalties `−0.25` and `−0.35`.
+- **Try:** for each take-in option on an untried thing in reach: `A[0] × 0.3`
+  (inborn link 4) **[tune: 0.3]**.
+
+The penalties are Tyrrell's own final figures. The factor 10 turns a relief of a tenth of a
+need into a full-strength stimulus **[tune: 10]**. Penalties apply only when the node's
+drive is above 0.
+
+**Holding back.** Any take-in whose target offers energy receives `−h[6]` (full). Any act on
+a thing whose sign has `P[2] < 0` (it has hurt) receives `A[2]`-independent holding back of
+`10 × P[2]`, held to between −1 and 0. The damage system itself drives only rest: `A[2] × 1`.
+
+**Bottom level.** Each option gathers everything sent to it, the drives `p` (above 0) and
+the holdings-back `q` (below 0), and Tyrrell's rule gives its activity:
+
+`(largest p + a × sum of p) / (1 + a) + (lowest q + b × sum of q) / (1 + b)`,
+with `a = 1 / (count of p)²` and `b = 1 / (count of q)²`; a side with none counts 0.
+
+The option with the highest activity is chosen; equal activities by seeded draw. If none is
+above 0, it rests.
+
+**What it learns in life:** the cue table and the places, through the kit. The tree's own
+strengths stay as born. That is the candidate: instinct that is competent on the first day
+and tuned only in what things mean.
+
+## 7. Building and checking
+
+Files: the kit in one file, each candidate in its own, so builders never share a file. Names
+for `--mind`: `c1`, `c1-replay`, `c1-one`, `c2`, `c3`.
+
+Done when, for each name: it runs the whole test set on seeds 1 to 10 with no error; the same
+command twice gives identical files; save and load mid-run gives the same hash as the
+unbroken run; default-flag hashes and the body bench are unchanged; and the builder reports
+the full pass table, each situation's main measure, operations per decision and bytes, the
+share of decisions by cause kind, and for `c2` the share of decisions the habit made, per
+situation. Tuning passes are counted by the runner. Report first the results with the
+constants as written here, before any tuning.
+
+## 8. What the lead expects (written before any build)
+
+Runs meeting each mark, as a guess for the tuning seeds, constants as written:
+
+| Situation | C1 | C2 | C3 | Why |
+|---|---|---|---|---|
+| T1 two needs apart | meets a and b | as C1 | meets a and b | places are remembered; 240 cells (c) I cannot call |
+| T2 a year with winter | misses | misses | misses | nothing here plans a season ahead; autumn fattening is the body's appetite only |
+| T3 leaving an empty source | meets | meets, with more wasted visits than C1 | meets | the place is halved each empty visit |
+| T4 food that sickens later | meets a, b, c | as C1 | meets | inborn link 1; without it all three would miss |
+| T5 a first-time need | meets | meets | meets | inborn link 2; this tests the link, not the learner |
+| T6 two equal needs | meets | meets | misses a (exactly equal needs, nothing to make it persist), meets b | Tyrrell names this weakness himself |
+| T7 a drink on the way | misses | misses | misses | at a water need of 0.3 the weight is a sixth of hunger's at 0.7; none sums the two along a path |
+| T8 going round a hazard | misses | misses | misses | harm from a cell is booked to the walk, and none has a notion of a path |
+| T10 using what was seen | meets | meets | meets | noticing |
+| T11 relearning early and late | meets | meets, slower late than C1 | meets, fastest | C3 has only the cue table to relearn |
+| T34 a meal of two acts | misses | misses | misses | C3 cannot chain at all; C1 and C2 could, but I doubt ten days of trying finds it |
+
+- Count: C1 seven, C2 seven, C3 six or seven. They will be told apart by the measures inside
+  the marks and by cost, not by the count.
+- `c1-one` meets fewer than `c1`, worst on T1 and T6.
+- `c1-replay` is no better than `c1` on these; replay earns its keep on chains, and T34 is
+  the only chain.
+- C2 uses at least 30% fewer operations per decision than C1 over a 30-day run, and its habit
+  decides more than half of decisions in T1 after day 10.
+- Reasons (T14): all three change their choice in more than 80% of sampled decisions when the
+  named need is removed.
+- If the three tie as guessed, that is itself the finding of this round: with the same kit,
+  the deciding matters less than the kit. The next round then has to come from what none of
+  them can do: a path (T7, T8), a chain (T34) and a season (T2).
+
+## 9. Not to be touched
+
+The body; the boundary's interface; the test set and its marks; the hand-written minds; the
+table mind; `core/`; `web/`; `WORK-STATE.md`.
