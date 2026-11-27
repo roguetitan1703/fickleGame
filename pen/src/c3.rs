@@ -12,8 +12,10 @@ use crate::mind::act;
 const GAIN: [f64; NN] = [1.0; NN];
 /// [tune] the factor that turns a relief of a tenth of a need into a full-strength stimulus.
 const STIM: f64 = 10.0;
-/// [tune] the drive of trying an untried thing in reach, times A[0].
-const TRY: f64 = 0.3;
+/// [tune] the born guess of the stimulus of a never-tried thing, for energy and for water (inborn link 4).
+const BORN_GUESS: f64 = 0.6;
+/// A thing answers a need when its stimulus is at least this (look about holds off).
+const ANSWERS: f64 = 0.05;
 /// Penalties (time, doubt), Tyrrell's final figures, as holdings-back.
 const PEN_APPROACH: (f64, f64) = (-0.08, -0.02);
 const PEN_GOTO: (f64, f64) = (-0.20, -0.35);
@@ -120,35 +122,49 @@ impl Mind for C3 {
         a[FULL] = 0.0;
         meter.add(NN as u64);
         // the needs whose systems have middle-level nodes (damage drives only rest; full has no system)
-        const NODE_NEEDS: [usize; 5] = [ENERGY, WATER, TIRED, ALONE, COLD];
+        const NODE_NEEDS: [usize; 4] = [ENERGY, WATER, ALONE, COLD];
+        const LOOK_NEEDS: [usize; 2] = [ENERGY, WATER];
+        // stimulus of a thing for each need: 10 x offer held to -1..1; a never-tried sign: a born guess
+        let stim_of = |kit: &Kit, sg: Sign, wet: bool, meter: &mut Meter| -> ([f64; NN], bool) {
+            let of = kit.offer(sg, wet, meter);
+            let untried = kit.untried(sg);
+            let mut st = [0.0; NN];
+            for n in 0..NN {
+                st[n] = if untried { if n == ENERGY || n == WATER { BORN_GUESS } else { 0.0 } } else { clamp(STIM * of[n], -1.0, 1.0) };
+            }
+            meter.add(NN as u64);
+            (st, untried)
+        };
+        // for each need: is anything sensed that answers it
+        let mut answered = [false; NN];
+        for t in s.things.iter() {
+            let (st, _) = stim_of(&self.kit, sign_of(&t.props), t.props[P_WET] > 0.5, meter);
+            for n in 0..NN {
+                if st[n] >= ANSWERS {
+                    answered[n] = true;
+                }
+            }
+        }
         let mut boxes: Vec<Inbox> = Vec::with_capacity(opts.len());
         for o in opts.iter() {
             let mut ib = Inbox::default();
             let of = self.kit.offer_of(o, meter);
-            // whether the offer for a need rests on what was learned: the cue table's value, not the born wet floor
-            let cue = o.sign.and_then(|sg| self.kit.cues.get(&sg)).map(|c| c.p);
-            let learned_of = |n: usize| cue.map_or(false, |p| p[n] > 0.0 && p[n] >= of[n]);
+            let (st, untried) = match o.sign {
+                Some(sg) => stim_of(&self.kit, sg, o.wet, meter),
+                None => ([0.0; NN], false),
+            };
+            // whether a need's stimulus rests on what was learned (a tried sign's cue table), not the born guess
+            let learned_of = |_n: usize| !untried;
             match o.act {
                 x if x == act::TAKEIN && o.in_reach => {
                     for &n in NODE_NEEDS.iter() {
-                        if n == TIRED {
-                            continue;
-                        }
-                        let br = clamp(STIM * of[n], -1.0, 1.0);
-                        meter.add(2);
+                        meter.add(1);
                         // consume has no penalties
-                        let v = a[n] * br;
+                        let v = a[n] * st[n];
                         if v > 0.0 {
                             ib.drive(n, v, learned_of(n));
                         } else if v < 0.0 {
                             ib.q.push(v);
-                        }
-                    }
-                    // try: an untried thing in reach (inborn link 4)
-                    if o.sign.map_or(false, |sg| self.kit.untried(sg)) {
-                        let v = a[ENERGY] * TRY;
-                        if v > 0.0 {
-                            ib.drive(ENERGY, v, false);
                         }
                     }
                     // holding back: fullness, for a take-in whose target offers energy
@@ -158,12 +174,8 @@ impl Mind for C3 {
                 }
                 x if x == act::APPROACH && !o.in_reach => {
                     for &n in NODE_NEEDS.iter() {
-                        if n == TIRED {
-                            continue;
-                        }
-                        let br = clamp(STIM * of[n], -1.0, 1.0);
-                        meter.add(2);
-                        Self::node(&mut ib, n, a[n] * br, learned_of(n), PEN_APPROACH);
+                        meter.add(1);
+                        Self::node(&mut ib, n, a[n] * st[n], learned_of(n), PEN_APPROACH);
                     }
                 }
                 x if x == act::GOTO => {
@@ -176,14 +188,16 @@ impl Mind for C3 {
                     }
                 }
                 x if x == act::MOVEON => {
-                    // look about: the system of each need with a node sends its activity
-                    for &n in NODE_NEEDS.iter() {
+                    // look about: only for a need nothing sensed answers
+                    for &n in LOOK_NEEDS.iter() {
                         meter.add(1);
-                        Self::node(&mut ib, n, a[n], false, PEN_LOOK);
+                        if !answered[n] {
+                            Self::node(&mut ib, n, a[n], false, PEN_LOOK);
+                        }
                     }
                 }
                 x if x == act::REST => {
-                    // consume for tired; the damage system drives only rest
+                    // tired and damage drive only the rest option
                     meter.add(2);
                     if a[TIRED] > 0.0 {
                         ib.drive(TIRED, a[TIRED], false);
