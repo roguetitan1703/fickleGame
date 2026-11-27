@@ -934,3 +934,73 @@ confirmed only if they are the same.
 **Closed (20c0bd6).** No switch was set in the shell; with the switches and every read of
 the environment removed, T1, T3, T4 and T10 on seeds 1 to 10 are the same as pass 3 in
 every line and column. **C3b's six of eleven on the tuning seeds stands as measured.**
+
+## 23. The network candidate and the earlier-lives tooling (27 Nov; Om asked for it now)
+
+I had put the networks after round two. Om asked where they went. They start now, beside
+the work on C3b, not after it.
+
+**What round two changes about the network.** C7 failed because everything it used had to
+be learned in life before it could live. A network learning from nothing in one life has
+the same weakness, worse. So the first network is the kind the reading supports best
+(`PROGRAMME.md` 6.1): **weights fixed in life and bred across earlier lives; what is
+learned in life is the kit's facts** (what things give, where they are, the ground known).
+It is C5's shape at C4's size. A network that also changes its weights in life (C6) is a
+later switch on the same mind.
+
+### 23.1 N1: a small network that scores options
+
+Kit and options exactly as C3b (take in, approach, go to a place, go and look at a block,
+rest; `mark_look` when a block is chosen). For each option a row of 23 numbers:
+- 1 to 7: the needs as sensed.
+- 8 to 14: what the option is believed to give each need: a thing, `12 × P[n]` held to
+  −1..1 (an untried thing 0.6 for energy and water); a place for need n, its sureness at n
+  and 0 elsewhere; a block or rest, all 0.
+- 15: cells away ÷ 32, held to 1. 16: newness for a block, else 0.
+- 17 to 21: which kind of option it is (one of five set to 1).
+- 22: 1 if it aims where the last decision aimed. 23: always 1.
+
+Twelve hidden units: `z = W1 · row`, `a = z / (1 + |z|)`, `score = w2 · a + b`. The
+highest score is done; equal scores go to the first listed. No draw. 289 weights
+(23 × 12 + 12 + 1), the same for every option, held by the animal as its inheritance, saved
+and loaded. Cause for T14: the need with the largest `h[n] × |given[n]|` for the chosen
+option, or none. Operations counted on the meter.
+
+An unbred animal has all weights 0, scores every option the same and does the first
+listed. **N1 cannot start with no earlier lives; that is recorded as a finding**, as
+`PROGRAMME.md` 6.3 says.
+
+### 23.2 The earlier-lives tooling (`evolve`), usable by any mind with settings to breed
+
+- A mind offers its settings as a flat list of numbers that can be read and set.
+- A population of 24. Generation 1: every number drawn evenly from −0.5 to 0.5.
+- Each generation every animal lives the **training lives**: T1a, T3a, T4b, T6a, T7a, T10a
+  (the experienced animal), on 2 seeds each, the 12 lives the same for all 24. Seeds are
+  drawn afresh each generation from 11 to 60, so nothing can be learned by heart. Seeds 1
+  to 10 (tuning) and 101 to 130 (test) are never used.
+- **A life's score** is `1 −` the mean, over every minute of the situation's span, of the
+  largest of the energy, water and damage needs; a dead minute counts 1. It is how well the
+  body was kept, not any situation's pass mark, so the marks are not what is bred for.
+- The 6 with the best mean score are kept and scored again next generation with the rest.
+  The other 18 are children: each takes one kept parent in turn and adds to every number
+  `σ × (u1 + u2 + u3 + u4) / 2`, each u drawn evenly from −1 to 1. σ starts at 0.3 and is
+  multiplied by 0.98 each generation, not below 0.03.
+- All draws from one seeded generator; the same seed gives the same history.
+- 288 lives a generation; **170 generations, 48,960 lives**, inside the 50,000 allowance.
+  Every generation the best settings and the population's best and mean score are written
+  out, and a run can be taken up again from the last generation written.
+- The bench takes `--mind n1 --genome FILE`.
+
+The same tooling will breed C3b's own constants (its 50,000 lives), so the comparison at
+the allowance is fair to both.
+
+### 23.3 Expected, before any run
+
+- N1 unbred: 0 of 11. N1 after 170 generations: **2 to 4 of 11** on the tuning seeds
+  (T1, T6, perhaps T3 or T5), below C3b's 6. Chief doubt: 289 numbers bred on 49,000
+  lives with a score that only says how the whole life went.
+- The population's mean score should rise within the first 20 generations; if the best
+  score has not passed the score of an animal that only rests by generation 30, the row of
+  23 numbers is not telling the network enough and is what gets looked at.
+- If N1 reaches C3b's count, the tree's hand-set links are not needed and the network is
+  the brain to carry forward. I do not expect that.
