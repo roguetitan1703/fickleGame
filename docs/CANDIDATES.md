@@ -1067,3 +1067,28 @@ bush seen and trusted at 0.9 holds the animal longer at a source that has gone e
 
 **Standing on the tuning seeds:** old mind 4, forager 3, C3 5, **C3b 7**. Five of twenty
 passes used.
+
+## 26. C3c first run: a miss; the rule corrected (27 Nov)
+
+First run (not committed): T7a 0 of 10; T4 5/5/5 with half dead; T3 5/10/0; T11 4/8/10.
+Six met (T1, T3, T5, T6, T10, T11) against C3b's seven. Expected: T7 gained, six kept.
+
+**From the traces (T7a and T4a, seed 1):**
+1. *It went to the water and did not drink.* At the first decision the remembered water
+   (21 cells, detour 0) was taken as on the way, as meant. One cell from the water, the
+   drink in reach (0.30) lost to the food's pull (0.38) as it always had, and the animal
+   walked on. My rule covered walking to a thing and not using it on arrival.
+2. *It stood still for days.* In T4a from the second day the animal chose "go to the
+   remembered water, 6 cells, on the way to food" 2,230 times, every four minutes, without
+   moving, and starved. The tree itself never uses a remembered place while the same need
+   has something in sight (section 19.1's gate); my rule went round that gate, and nothing
+   noticed that the walk was getting nowhere.
+
+**Rule as corrected (first rewrite):**
+- Candidates are: a take-in of a thing in reach (detour 0); an approach; a go-to that
+  passes the tree's own gate (no consume or approach node of its system ends above 0).
+- An option done as on the way at the previous decision is not a candidate now if the
+  animal is no nearer to it than it was then.
+- All else as section 24.
+
+**Expected:** T7a met; T4 back to 10/10/10; seven of C3b's kept, eight in all.
