@@ -1413,3 +1413,28 @@ could not have been found there.
 alive at winter's end above 0 and below the old mind's 8 (start a), say 2 to 6, because
 nothing in the tree yet lays up fat or seeks cover. Small situations: seven or eight, T10
 the one at risk since trust in seen places should fall.
+
+**Measured (845b1d7; settings in `pen/genomes/c3d-bred-v3.txt`; 80 generations, 14 s each).**
+
+| | Alive of 12 at winter's end, start a / b / c, mean (least to most) | Small situations met |
+|---|---|---|
+| Old mind | 8.0 (3-12) / 4.2 (1-7) / 10.3 (8-12) | 4 |
+| C3c bred on v2 (no pen in breeding) | 0 / 0 / 0 | 8 |
+| C3d, hand numbers | 0.1 / 0.0 / 0.1 | – |
+| **C3d bred on v3 (pen in breeding)** | **2.6 (1-4) / 3.5 (1-6) / 3.9 (1-6)** | 7: T1, T3 (c), T4, T5, T6, T7, T11 |
+
+As expected (2 to 6): the first tree with animals alive in spring, in every one of 30
+runs, and still well under the old mind on two of three start days (level with it on b).
+T10 fell to 14 of 30, as foreseen: with twelve animals a place only seen is worth less
+(trust bred from 0.9 to 0.43, curiosity to a third). T3 weakened (0/2/8).
+
+What breeding in the pen did to the numbers: hunger and thirst pulls back down near my
+hand values (1.8 and 1.4, where the small grounds alone had driven them to 14 and 17);
+the pull to company up four and a half times; an untried thing worth half as much a try.
+So the small grounds alone had bred a glutton for a world with no cost to eating anything.
+
+**Standing, two numbers each:** old mind 4 and 8.0 / 4.2 / 10.3; C3d bred 7 and 2.6 / 3.5 /
+3.9. No candidate matches the old mind in the pen yet.
+
+**Next, started:** the pen life in breeding is 20 summer days, so nothing in it prices
+winter. Breed again with the pen life a whole year.
