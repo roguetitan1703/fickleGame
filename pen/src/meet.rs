@@ -481,11 +481,8 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
     let day = (w.tick / DAY) as usize;
     match target {
         Target::Water(..) => {
-            let c = &mut w.creatures[ci];
-            // a drink is what the store and the gut have room for (water counts at half its weight in the gut)
-            let d = (WATER_FULL - c.water).min(0.2).min((GUT_FULL - c.gut) * 2.0).max(0.0);
-            c.water += d;
-            c.gut += d * 0.5;
+            // docs/BODY.md section 8: a drink is at most 0.2 L and never more than the deficit; it takes no gut room
+            let d = w.creatures[ci].body.drink();
             out.water_in = d;
             out.took_label = "water";
             out.text = format!("drank {:.3} L", d);
@@ -503,22 +500,18 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             }
             let m = w.tables.mats[t.mat].clone();
             // SPEC GAP 8: things with contents, and things whose material gives neither energy nor harm, pass out unchanged
-            if t.payload > 0.0 || (m.energy == 0.0 && m.harm == 0.0) {
+            if t.payload > 0.0 || (m.kj_dry == 0.0 && m.harm == 0.0) {
                 out.text = "passed out unchanged".into();
                 return;
             }
-            if w.creatures[ci].gut >= GUT_FULL {
+            // docs/BODY.md section 6: the item's dry matter, energy and water go into the gut, if its dry matter fits
+            let grams = t.weight * 1000.0;
+            let dm = t.weight * (1.0 - m.water);
+            let got = dm * 1000.0 * m.kj_dry;
+            if !w.creatures[ci].body.eat(dm, got, t.weight * m.water, m.hours * 60.0) {
                 out.text = "no room".into();
                 return;
             }
-            w.creatures[ci].gut += t.weight;
-            let grams = t.weight * 1000.0;
-            let gain = m.energy * grams;
-            let cap = w.energy_cap();
-            let c = &mut w.creatures[ci];
-            let before = c.energy;
-            c.energy = (c.energy + gain).min(cap);
-            let got = c.energy - before;
             w.hurt(ci, m.harm * grams, m.name);
             out.harm = m.harm * grams;
             out.harm_src = m.name;

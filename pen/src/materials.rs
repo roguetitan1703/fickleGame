@@ -4,7 +4,11 @@
 pub struct Material {
     pub name: &'static str,
     pub hardness: f64,
-    pub energy: f64,
+    /// Food (docs/BODY.md section 6): energy per gram of dry matter, share of water, hours to digest.
+    /// All zero for what is not food.
+    pub kj_dry: f64,
+    pub water: f64,
+    pub hours: f64,
     pub harm: f64,
     pub smell: u8,
     pub colour: u8,
@@ -56,30 +60,35 @@ impl Tables {
     }
 }
 
-fn m(name: &'static str, hardness: f64, energy: f64, harm: f64, smell: u8, colour: u8) -> Material {
-    Material { name, hardness, energy, harm, smell, colour }
+fn m(name: &'static str, hardness: f64, harm: f64, smell: u8, colour: u8) -> Material {
+    Material { name, hardness, kj_dry: 0.0, water: 0.0, hours: 0.0, harm, smell, colour }
+}
+
+/// A food row: the same, with its three food amounts.
+fn f(name: &'static str, hardness: f64, kj_dry: f64, water: f64, hours: f64, harm: f64, smell: u8, colour: u8) -> Material {
+    Material { name, hardness, kj_dry, water, hours, harm, smell, colour }
 }
 
 /// Table A, or table B (`b == true`): same rows with smells of the two pulps swapped, nut case hardness 2,
 /// bark hardness 8 and every colour moved one step on. The reaction rows are the same rows.
 pub fn table(b: bool) -> Tables {
     let mut mats = vec![
-        m("flesh", 2.0, 0.0, 0.0, 1, 1),
-        m("tooth", 6.0, 0.0, 0.0, 0, 0),
-        m("sweet pulp", 0.2, 3.0, 0.0, 2, 2),
+        m("flesh", 2.0, 0.0, 1, 1),
+        m("tooth", 6.0, 0.0, 0, 0),
+        f("sweet pulp", 0.2, 6.6, 0.73, 4.0, 0.0, 2, 2),
         // Lead, 26 Nov: doses reworked by hand against healing (0.1 a day). A berry was 0.15 and a rotten fruit
         // 0.10, so one a day killed. Now a berry costs 0.05 and a rotten fruit 0.02.
-        m("bitter pulp", 0.2, 2.0, 0.001, 3, 2),
-        m("nut case", 8.0, 0.0, 0.0, 0, 3),
-        m("nut kernel", 1.0, 8.0, 0.0, 4, 4),
-        m("grub flesh", 0.5, 5.0, 0.0, 5, 4),
-        m("rotten pulp", 0.1, 1.0, 0.0002, 6, 3),
-        m("bark", 1.5, 0.0, 0.0, 7, 3),
-        m("wood", 4.0, 0.0, 0.0, 7, 3),
-        m("stone", 20.0, 0.0, 0.0, 0, 5),
-        m("water", 0.0, 0.0, 0.0, 0, 0),
+        f("bitter pulp", 0.2, 6.6, 0.73, 4.0, 0.001, 3, 2),
+        m("nut case", 8.0, 0.0, 0, 3),
+        f("nut kernel", 1.0, 16.9, 0.10, 8.0, 0.0, 4, 4),
+        f("grub flesh", 0.5, 18.7, 0.66, 4.0, 0.0, 5, 4),
+        f("rotten pulp", 0.1, 2.2, 0.73, 4.0, 0.0002, 6, 3),
+        m("bark", 1.5, 0.0, 7, 3),
+        m("wood", 4.0, 0.0, 7, 3),
+        m("stone", 20.0, 0.0, 0, 5),
+        m("water", 0.0, 0.0, 0, 0),
         // Step 2: a real poison. One 20 g cap costs 0.30 damage.
-        m("pale flesh", 0.3, 2.0, 0.015, 6, 0),
+        f("pale flesh", 0.3, 10.0, 0.90, 6.0, 0.015, 6, 0),
     ];
     if b {
         let si = mats.iter().position(|x| x.name == "sweet pulp").unwrap();
@@ -112,13 +121,13 @@ pub fn table(b: bool) -> Tables {
 pub fn add_big_rows(t: &mut Tables) {
     let shift = if t.name == "B" { 1 } else { 0 };
     let rows = [
-        m("leaf", 0.1, 0.2, 0.0, 8, 6 + shift),
-        m("leaf mould", 0.1, 0.0, 0.0, 12, 7 + shift),
-        m("tough stalk", 3.0, 0.0, 0.0, 7, 8 + shift),
-        m("tuber flesh", 1.0, 4.0, 0.0, 9, 9 + shift),
-        m("hopper flesh", 0.5, 6.0, 0.0, 10, 10 + shift),
-        m("comb wall", 1.0, 0.0, 0.0, 0, 11 + shift),
-        m("comb", 0.5, 12.0, 0.0, 11, 12 + shift),
+        f("leaf", 0.1, 11.5, 0.67, 15.0, 0.0, 8, 6 + shift),
+        m("leaf mould", 0.1, 0.0, 12, 7 + shift),
+        m("tough stalk", 3.0, 0.0, 7, 8 + shift),
+        f("tuber flesh", 1.0, 14.0, 0.75, 8.0, 0.0, 9, 9 + shift),
+        f("hopper flesh", 0.5, 18.7, 0.66, 4.0, 0.0, 10, 10 + shift),
+        m("comb wall", 1.0, 0.0, 0, 11 + shift),
+        f("comb", 0.5, 16.0, 0.20, 2.0, 0.0, 11, 12 + shift),
     ];
     for r in rows {
         t.mats.push(r);

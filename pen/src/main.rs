@@ -170,6 +170,273 @@ fn write(path: &str, text: &str) {
     std::fs::write(path, text.as_bytes()).expect("write");
 }
 
+// ---------- the body bench (docs/BODY.md section 9) ----------
+
+/// The reference animal: 5.4 kg lean, 6 kg whole, founder set-points.
+fn ref_body() -> body::Body {
+    body::Body::new(5.4)
+}
+
+fn at_rest(temp: f64) -> body::MinuteIn {
+    body::MinuteIn { temp, k: 1.0, held: 0.0, wet: false, huddle: 0 }
+}
+
+/// One minute of the reference animal (a fresh one each time): (kJ a day spent, ml a day lost to heat).
+fn one_minute(coat: f64, i: body::MinuteIn) -> (f64, f64) {
+    let mut b = ref_body();
+    b.coat = coat;
+    let o = b.minute(&i);
+    (o.spent * 1440.0, o.panted * 1440.0 * 1000.0)
+}
+
+struct BenchRow {
+    n: u32,
+    expect: &'static str,
+    got: String,
+    pass: bool,
+}
+
+fn within(v: f64, lo: f64, hi: f64) -> bool {
+    v >= lo && v <= hi
+}
+
+/// Run a script of minutes. `plan(minute_of_run) -> (k, air, water_given, food)` is called each minute.
+struct Run {
+    b: body::Body,
+    spent: f64,
+    day_spent: Vec<f64>,
+    fat_line_day: Option<i64>,
+    dead: Option<(i64, &'static str)>,
+    start_mass: f64,
+}
+
+impl Run {
+    fn new(b: body::Body) -> Run {
+        let m = b.mass();
+        Run { b, spent: 0.0, day_spent: vec![], fat_line_day: None, dead: None, start_mass: m }
+    }
+    /// Run `days` days; `plan(minute of the day) -> (k, air)`; water is given when `water` is true.
+    fn go(&mut self, days: i64, water: bool, d_len: f64, plan: &dyn Fn(i64) -> (f64, f64)) {
+        for day in 0..days {
+            self.b.new_day(d_len, false);
+            let mut today = 0.0;
+            for m in 0..1440 {
+                let (k, air) = plan(m);
+                let o = self.b.minute(&body::MinuteIn { temp: air, k, held: 0.0, wet: false, huddle: 0 });
+                today += o.spent;
+                if water {
+                    self.b.dw = 0.0;
+                }
+                if self.fat_line_day.is_none() && self.b.fat <= self.b.fat_line() {
+                    self.fat_line_day = Some(day + 1);
+                }
+                if self.dead.is_none() {
+                    if let Some(c) = o.dead {
+                        self.dead = Some((day + 1, c));
+                    }
+                }
+                if self.dead.is_some() {
+                    self.day_spent.push(today);
+                    self.spent += today;
+                    return;
+                }
+            }
+            self.day_spent.push(today);
+            self.spent += today;
+        }
+    }
+}
+
+/// The gut kept full of one food for a day (by weight); kJ digested in the day.
+fn gut_day(kj_dry: f64, water: f64, hours: f64) -> f64 {
+    let mut b = ref_body();
+    let mut digested = 0.0;
+    for _ in 0..1440 {
+        let missing = (b.room() - b.g) * (1.0 - 1e-9);
+        if missing > 0.0 {
+            // dry matter in kg; its water in L is dm x water / (1 - water)
+            b.eat(missing, missing * 1000.0 * kj_dry, missing * water / (1.0 - water), hours * 60.0);
+        }
+        let o = b.minute(&at_rest(15.0));
+        digested += o.digested;
+    }
+    digested
+}
+
+fn bench(out: &str) {
+    let mut rows: Vec<BenchRow> = vec![];
+    let mut detail = String::new();
+    // 1 and 2: rest, dry, no cover, air -20 to 35
+    for (n, coat) in [(1u32, 1.0f64), (2, 0.68)] {
+        let mut cells = vec![];
+        let mut vals: Vec<(i32, f64, f64)> = vec![];
+        let mut air = -20;
+        while air <= 35 {
+            let (kj, ml) = one_minute(coat, at_rest(air as f64));
+            vals.push((air, kj, ml));
+            cells.push(format!("{}:{:.0} kJ/{:.1} ml", air, kj, ml));
+            air += 5;
+        }
+        detail.push_str(&format!("row {} (coat {}): {}\n", n, coat, cells.join(", ")));
+        let v = |a: i32| vals.iter().find(|x| x.0 == a).unwrap();
+        if n == 1 {
+            let flat = (5..=25).step_by(5).all(|a| (v(a).1 - 1123.0).abs() < 2.0);
+            let cold = (v(-20).1 - 1879.0).abs() < 3.0 && (v(-10).1 - 1555.0).abs() < 3.0;
+            let water = v(30).2 < 10.0 && v(35).2 > v(30).2;
+            rows.push(BenchRow {
+                n,
+                expect: "1,123 from 5 to 25; 1,879 at -20, 1,555 at -10; heat water under 10 ml at 30, more at 35",
+                got: format!("5..25: {:.1}..{:.1}; -20: {:.0}; -10: {:.0}; 30: {:.1} ml; 35: {:.1} ml", v(5).1, v(25).1, v(-20).1, v(-10).1, v(30).2, v(35).2),
+                pass: flat && cold && water,
+            });
+        } else {
+            let flat = (-10..=25).step_by(5).all(|a| (v(a).1 - 1123.0).abs() < 2.0);
+            let cold = (v(-20).1 - 1278.0).abs() < 3.0;
+            rows.push(BenchRow { n, expect: "flat down to -13; 1,278 at -20", got: format!("-10: {:.1}; -20: {:.0}", v(-10).1, v(-20).1), pass: flat && cold });
+        }
+    }
+    // 3: moving all day, summer coat, air 28
+    {
+        let mut b = ref_body();
+        let mut ml = 0.0;
+        for _ in 0..1440 {
+            let o = b.minute(&body::MinuteIn { temp: 28.0, k: 3.0, held: 0.0, wet: false, huddle: 0 });
+            ml += o.panted * 1000.0;
+        }
+        rows.push(BenchRow { n: 3, expect: "water lost to heat 0.50 to 0.56 L a day", got: format!("{:.3} L", ml / 1000.0), pass: within(ml / 1000.0, 0.50, 0.56) });
+    }
+    // 4: fast at rest, 15 degrees, water given
+    {
+        let mut r = Run::new(ref_body());
+        r.go(60, true, 960.0, &|_| (1.0, 15.0));
+        let (dd, cause) = r.dead.unwrap_or((0, "alive"));
+        let lost = (r.start_mass - r.b.mass()) / r.start_mass;
+        let fl = r.fat_line_day.unwrap_or(0);
+        rows.push(BenchRow {
+            n: 4,
+            expect: "fat at the line on day 13 to 15; death by starving on day 23 to 29; 40 to 50% of mass lost",
+            got: format!("line day {}; death day {} ({}); lost {:.1}% of {:.3} kg", fl, dd, cause, lost * 100.0, r.start_mass),
+            pass: within(fl as f64, 13.0, 15.0) && within(dd as f64, 23.0, 29.0) && cause == "hunger" && within(lost, 0.40, 0.50),
+        });
+    }
+    // 5: no water, at rest, 15 degrees, no food
+    {
+        let mut r = Run::new(ref_body());
+        r.go(20, false, 960.0, &|_| (1.0, 15.0));
+        let (dd, cause) = r.dead.unwrap_or((0, "alive"));
+        rows.push(BenchRow { n: 5, expect: "death by thirst on day 4 to 5", got: format!("day {} ({})", dd, cause), pass: within(dd as f64, 4.0, 5.0) && cause == "thirst" });
+    }
+    // 6: no water, moving 12 h a day (06:00 to 18:00), 15 degrees
+    {
+        let mut r = Run::new(ref_body());
+        r.go(20, false, 960.0, &|m| (if (360..1080).contains(&m) { 3.0 } else { 1.0 }, 15.0));
+        let (dd, cause) = r.dead.unwrap_or((0, "alive"));
+        rows.push(BenchRow { n: 6, expect: "death on day 2 to 3", got: format!("day {} ({})", dd, cause), pass: within(dd as f64, 2.0, 3.0) });
+    }
+    // 7: gut kept full for a day
+    {
+        let (l, f, k) = (gut_day(11.5, 0.67, 15.0), gut_day(6.6, 0.73, 4.0), gut_day(16.9, 0.10, 8.0));
+        rows.push(BenchRow {
+            n: 7,
+            expect: "leaves 2,750 to 3,050; fruit 5,900 to 6,500; kernels 7,500 to 8,300 kJ digested",
+            got: format!("leaves {:.0}; fruit {:.0}; kernels {:.0}", l, f, k),
+            pass: within(l, 2750.0, 3050.0) && within(f, 5900.0, 6500.0) && within(k, 7500.0, 8300.0),
+        });
+    }
+    // 8: sizes
+    {
+        let mut cells = vec![];
+        let mut pass = true;
+        for (m, bb, cold) in [(0.01f64, 9.3f64, 31.0f64), (6.0, 1123.0, 3.0), (100.0, 9266.0, -32.0)] {
+            let b = body::Body::new(0.9 * m);
+            // the air at which the body starts to make heat: the warmest air where the heat needed exceeds the activity
+            let mut t = 40.0;
+            let mut onset = f64::NAN;
+            while t > -60.0 {
+                let (a, h, _) = b.rates(&at_rest(t));
+                if h > a {
+                    onset = t;
+                    break;
+                }
+                t -= 0.01;
+            }
+            cells.push(format!("M_ref {}: basal {:.1}, cold begins {:.1}", m, b.b, onset));
+            pass &= (b.b - bb).abs() / bb < 0.01 && (onset - cold).abs() <= 0.5;
+        }
+        rows.push(BenchRow { n: 8, expect: "basal 9.3, 1,123, 9,266; cold begins near 31, 3, -32", got: cells.join("; "), pass });
+    }
+    // 9 and 10: winter with no food, 15 days, air 2 swinging 6, winter coat, 6 h moving a day (09:00 to 15:00)
+    for (n, share) in [(9u32, 0.25f64), (10, 0.10)] {
+        let mut b = ref_body();
+        b.coat = 0.68;
+        // fat as a share of whole mass: fat kg = share / (1 - share) x lean
+        b.fat = share / (1.0 - share) * b.lean * body::FAT_KJ_PER_KG;
+        let mut r = Run::new(b);
+        r.go(15, true, 480.0, &|m| (if (540..900).contains(&m) { 3.0 } else { 1.0 }, body::air_shape(2.0, 6.0, m as f64)));
+        let mean = r.spent / r.day_spent.len().max(1) as f64;
+        let alive = r.dead.is_none();
+        let fs = r.b.fat_mass_share();
+        let ls = r.b.lean_share();
+        if n == 9 {
+            rows.push(BenchRow {
+                n,
+                expect: "mean spending 1,700 to 1,850 a day; alive at the end with 14 to 18% fat",
+                got: format!("mean {:.0} a day; {} ({}); fat {:.1}% of mass", mean, if alive { "alive" } else { "dead" }, r.dead.map_or("-".to_string(), |d| format!("day {} {}", d.0, d.1)), fs * 100.0),
+                pass: within(mean, 1700.0, 1850.0) && alive && within(fs, 0.14, 0.18),
+            });
+        } else {
+            let fl = r.fat_line_day.unwrap_or(0);
+            rows.push(BenchRow {
+                n,
+                expect: "fat under the line by day 9 to 11; alive on day 15, lean 0.65 to 0.80 of full",
+                got: format!("line day {}; {} ({}); lean {:.3} of full", fl, if alive { "alive" } else { "dead" }, r.dead.map_or("-".to_string(), |d| format!("day {} {}", d.0, d.1)), ls),
+                pass: within(fl as f64, 9.0, 11.0) && alive && within(ls, 0.65, 0.80),
+            });
+        }
+    }
+    // 11: the clock over a year, fed to hunger (only the clock runs)
+    {
+        let mut b = ref_body();
+        let mut f_series = vec![];
+        let mut i_series = vec![];
+        let mut cells = vec![];
+        for day in 0..60i64 {
+            let (d, shortening) = world::day_length_of(true, day);
+            b.new_day(d, shortening);
+            f_series.push(b.f_now);
+            i_series.push(b.coat);
+            let u = ((day + world::YEAR_START) % world::YEAR + 8) % world::YEAR;
+            cells.push(format!("d{} u{} D{:.0} f{:.4} I{:.3}", day + 1, u, d, b.f_now, b.coat));
+        }
+        detail.push_str(&format!("row 11 by day (u = days since midwinter):\n  {}\n", cells.join("\n  ")));
+        let u_of = |day: i64| ((day + world::YEAR_START) % world::YEAR + 8) % world::YEAR;
+        // quiet days: u from 5 to 45 (after the fall back, before the rise)
+        let quiet = (0..60i64).filter(|&d| (5..=45).contains(&u_of(d))).all(|d| (f_series[d as usize] - body::F_LO).abs() < 1e-9);
+        let day_of_u = |u: i64| (0..60i64).find(|&d| u_of(d) == u).unwrap();
+        let peak = f_series[day_of_u(0) as usize];
+        // straight line: equal steps on the rise from u = 46 to u = 60 (= 0 of the next winter)
+        let rise: Vec<f64> = (46..60).map(|u| f_series[day_of_u(u) as usize]).chain(std::iter::once(peak)).collect();
+        let steps: Vec<f64> = rise.windows(2).map(|w| w[1] - w[0]).collect();
+        let straight = steps.iter().all(|s| (s - steps[0]).abs() < 1e-9) && steps[0] > 0.0;
+        let back = f_series[day_of_u(5) as usize];
+        let (i_mid_summer, i_mid_winter) = (i_series[day_of_u(30) as usize], i_series[day_of_u(0) as usize]);
+        rows.push(BenchRow {
+            n: 11,
+            expect: "f_now 0.11 in spring and summer, straight rise to 0.33 at midwinter, 0.11 within 5 days after; I 1.0 at midsummer, 0.68 at midwinter",
+            got: format!("quiet days at 0.11: {}; rise step {:.5} a day, straight {}; peak {:.4}; 5 days after {:.4}; I midsummer {:.3}, midwinter {:.3}", quiet, steps[0], straight, peak, back, i_mid_summer, i_mid_winter),
+            pass: quiet && straight && (peak - 0.33).abs() < 0.005 && (back - 0.11).abs() < 1e-9 && (i_mid_summer - 1.0).abs() < 1e-9 && (i_mid_winter - 0.68).abs() < 0.005,
+        });
+    }
+    let mut s = String::from("body bench (docs/BODY.md section 9)\n\n| # | expected | got | result |\n|---|---|---|---|\n");
+    for r in rows.iter() {
+        s.push_str(&format!("| {} | {} | {} | {} |\n", r.n, r.expect, r.got, if r.pass { "pass" } else { "MISS" }));
+    }
+    s.push_str(&format!("\n{} of {} pass\n\ndetail:\n{}", rows.iter().filter(|r| r.pass).count(), rows.len(), detail));
+    std::fs::create_dir_all(out).expect("out dir");
+    write(&format!("{}/bench.txt", out), &s);
+    println!("{}", s);
+}
+
 fn main() {
     let argv: Vec<String> = std::env::args().collect();
     let cmd = argv.get(1).cloned().unwrap_or_default();
@@ -247,6 +514,10 @@ fn main() {
             w.finish();
             let (h1, h2) = (w1.state_hash(), w.state_hash());
             println!("seed {} days {}: unbroken {:016x}; saved and loaded {} minds ({} alive, {} bytes) at day {}: {:016x}; equal {}", a.seed, a.days, h1, n, living, bytes, a.at, h2, h1 == h2);
+        }
+        "body" => {
+            let a = parse(&rest);
+            bench(&a.out);
         }
         "season-report" => {
             let a = parse(&rest);

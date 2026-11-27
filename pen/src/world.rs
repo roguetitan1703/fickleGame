@@ -10,22 +10,8 @@ use crate::things::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const DAY: i64 = 1440;
-pub const ENERGY_FULL: f64 = 6000.0;
-pub const WATER_FULL: f64 = 1.5;
-pub const REST_COST: f64 = 0.85;
-pub const MOVE_COST: f64 = 2.55;
-pub const ACT_COST: f64 = 1.7;
-pub const WATER_LOSS: f64 = 0.00035;
+/// The body's budget (energy, water, heat, the gut) is in `body.rs` and docs/BODY.md.
 pub const HEAL: f64 = 0.1 / 1440.0;
-/// The gut holds this many kg (water counts at half its weight) and empties in four hours.
-pub const GUT_FULL: f64 = 0.5;
-pub const GUT_EMPTY: f64 = GUT_FULL / 240.0;
-// Lead, 27 Nov, second pass: deep rest. A body that goes on resting burns less: from REST_COST down to
-// REST_DEEP over two unbroken hours. Measured: lying still all winter cost 26,000 kJ against a store of 12,500
-// at autumn's end, so no behaviour could live through it. A winter spent mostly resting now costs about
-// 15,000 under good cover and 21,000 in the open: the fat and sheltered live, the lean or exposed do not.
-pub const REST_DEEP: f64 = 0.45;
-pub const REST_DEEP_TICKS: f64 = 120.0;
 pub const N_CREATURES: usize = 6;
 pub const BLOCK: i32 = 8;
 /// Days in a year of the big world; four seasons of 15 days, spring first.
@@ -36,12 +22,7 @@ pub const SEASON_MEAN: [f64; 4] = [12.0, 22.0, 10.0, 2.0];
 /// Lead, 27 Nov: a run starts on the first day of summer. Starting in spring starved every founder by day 6.
 pub const YEAR_START: i64 = 15;
 pub const DAY_SWING: f64 = 6.0;
-/// Felt temperature below which the body is cold.
-pub const COMFORT_TEMP: f64 = 18.0;
 pub const WET_TICKS: i64 = 60;
-/// Big world: the store fills to this many ENERGY_FULL, and each one above the first adds this share to MOVE_COST.
-pub const FAT_MAX: f64 = 4.0;
-pub const FAT_MOVE: f64 = 0.1;
 pub const TERRAIN_OVERHANG: u8 = 1;
 pub const TERRAIN_THICKET: u8 = 2;
 pub const COVER_OVERHANG: f64 = 0.8;
@@ -121,14 +102,20 @@ pub fn day_mean(day: i64) -> f64 {
 
 /// Air temperature: coldest at 05:00 (mean - 6), warmest at 15:00 (mean + 6), straight lines between, wrapping midnight.
 pub fn air_at(tick: i64) -> f64 {
-    let mean = day_mean(tick / DAY);
-    let m = (tick % DAY) as f64;
-    if m >= 300.0 && m <= 900.0 {
-        mean - DAY_SWING + 2.0 * DAY_SWING * (m - 300.0) / 600.0
-    } else {
-        let mm = if m < 300.0 { m + 1440.0 } else { m };
-        mean + DAY_SWING - 2.0 * DAY_SWING * (mm - 900.0) / 840.0
+    air_shape(day_mean(tick / DAY), DAY_SWING, (tick % DAY) as f64)
+}
+
+/// The year's signal for a day of the run: day length D in minutes, and whether the days are getting shorter. D runs
+/// in straight lines from 960 on the middle day of summer to 480 on the middle day of winter (the middles `day_mean`
+/// uses); the small pen has no seasons and keeps 960 (docs/BODY.md section 8).
+pub fn day_length_of(big: bool, day: i64) -> (f64, bool) {
+    if !big {
+        return (960.0, false);
     }
+    let yd = (day + YEAR_START) % YEAR;
+    let u = (yd + 8) % YEAR; // days since winter's middle day
+    let tri = if u <= 30 { -1.0 + 2.0 * u as f64 / 30.0 } else { 1.0 - 2.0 * (u - 30) as f64 / 30.0 };
+    (720.0 + 240.0 * tri, u > 30 || u == 0)
 }
 
 /// The cell to go to for a block: its centre cell, or the nearest walkable cell of the block
@@ -232,17 +219,17 @@ pub struct Pending {
     pub alone_rate: f64,
     /// What was sensed when it was chosen, as one number (for lazy rest).
     pub sig: u64,
-    /// Big world: per-tick change of the cold gap and extra burn (kJ) if the creature stayed where it is, and the
-    /// water it has lost over the act so far (water loss doubles in heat, so it is summed tick by tick).
-    pub cold_burn: f64,
+    /// kJ a minute it would have spent resting where it began (heat included).
+    pub rest_kj: f64,
     /// Where it stood and until when it was wet when the act began, and which needs had no answer there.
     pub pos0: (i32, i32),
     pub wet0: i64,
+    /// Dry matter in the gut (kg) and its mean digestion time (minutes) when the act began.
     pub gut0: f64,
+    pub tau0: f64,
     pub unmet: [bool; NN],
     /// Every act (as its finest key) that was on offer when this one was chosen.
     pub offer: Vec<Key>,
-    pub w_loss: f64,
 }
 
 #[derive(Clone)]
@@ -253,8 +240,10 @@ pub struct Budget {
     pub act: f64,
     pub win: f64,
     pub wout: f64,
-    /// Extra burn of the cold (big world).
+    /// What the cold added to the minute's spending beyond activity.
     pub cold: f64,
+    /// Litres lost to overheating.
+    pub panted: f64,
 }
 
 pub struct Creature {
@@ -264,8 +253,6 @@ pub struct Creature {
     pub y: i32,
     pub parts: Vec<Part>,
     pub held: Vec<Option<u32>>,
-    pub energy: f64,
-    pub water: f64,
     pub damage: f64,
     pub tired: f64,
     pub heading: u8,
@@ -275,25 +262,24 @@ pub struct Creature {
     pub touched: BTreeSet<u32>,
     pub budget: Vec<Budget>,
     pub body_weight: f64,
+    /// The budget: lean and fat, gut, water, coat (docs/BODY.md).
+    pub body: Body,
     pub ease: Vec<[f64; NN]>,
     /// Blocks (ascending) whose ease was ever written; the rest are all zero.
     pub ease_hot: Vec<u16>,
     /// The fifth need: 0 (company) to 1 (alone for 12 hours).
     pub alone: f64,
-    /// The sixth need: 0 (warm) to 1 (cold). Always 0 in the small pen.
+    /// The sixth need: 0 (warm) to 1 (cold), as of the last minute (docs/BODY.md section 5).
     pub cold: f64,
     /// Wet until this tick (it stood in water).
     pub wet_until: i64,
     /// 0 to 1 for each need: how often moving on has lately led to an answer to it. Scales the pull to search.
     /// Kept apart for night (0) and day (1): searching in the dark, with 3 m of sight, pays differently.
     pub hope: [[f64; NN]; 2],
-    /// What the gut holds, in kg; and minutes of unbroken rest so far.
-    pub gut: f64,
+    /// Minutes of unbroken rest so far (zero when it did not rest last minute).
     pub rest_run: f64,
     /// Needs that the spot it stands on has eased since it came there.
     pub relief: [bool; NN],
-    /// Body number: the store at which the hunger gap is zero, in ENERGY_FULL (big world).
-    pub fat_target: f64,
     /// Damage taken, by source (for reports).
     pub dmg_src: BTreeMap<&'static str, f64>,
     /// Last tick this creature changed cell (for the "motion" feature others sense).
@@ -664,54 +650,40 @@ impl World {
         n.min(3)
     }
 
-    /// What a creature feels at a cell: the air, less the shelter's share of the gap to 18, plus the warmth of
-    /// company, less 6 if wet.
-    pub fn felt_at(&self, ci: usize, x: i32, y: i32) -> f64 {
-        self.felt_with(ci, x, y, self.tick <= self.creatures[ci].wet_until)
-    }
-
-    pub fn felt_with(&self, ci: usize, x: i32, y: i32, wet: bool) -> f64 {
-        let air = air_at(self.tick);
-        air + self.cell_cover(x, y) * 0.8 * (COMFORT_TEMP - air) + 3.0 * self.company_at(ci, x, y) as f64 - if wet { 6.0 } else { 0.0 }
-    }
-
-    pub fn felt(&self, ci: usize) -> f64 {
-        let c = &self.creatures[ci];
-        self.felt_at(ci, c.x, c.y)
-    }
-
-    /// The extra burn of the cold in a tick at a felt temperature, in kJ.
-    pub fn cold_burn(felt: f64) -> f64 {
-        if felt < COMFORT_TEMP {
-            0.03 * (COMFORT_TEMP - felt)
-        } else {
-            0.0
-        }
-    }
-
-    /// The cold gap at a felt temperature: (18 - felt) / 20, between 0 and 1.
-    /// Lead, 27 Nov, second pass: cold is felt at once. The gap used to creep toward this over hours, so stepping under
-    /// cover, beside another creature or into water changed nothing a creature could notice before its act
-    /// was over, and nothing it did was ever linked to being warmer. Only the harm of cold is slow now.
-    pub fn cold_target(felt: f64) -> f64 {
-        ((COMFORT_TEMP - felt) / 20.0).max(0.0).min(1.0)
-    }
-
-    /// Cost of a step of moving for this creature: MOVE_COST, plus 10% for each ENERGY_FULL of store above the first.
-    pub fn move_cost(&self, ci: usize) -> f64 {
+    /// The air now: the day's weather in the big pen; in the small pen, which has no seasons, a fixed mild air
+    /// (docs/BODY.md is silent on it; see the report).
+    pub fn air_now(&self) -> f64 {
         if self.big {
-            MOVE_COST * (1.0 + FAT_MOVE * (self.creatures[ci].energy / ENERGY_FULL - 1.0).max(0.0))
+            air_at(self.tick)
         } else {
-            MOVE_COST
+            SMALL_PEN_AIR
         }
     }
 
-    pub fn energy_cap(&self) -> f64 {
-        if self.big {
-            FAT_MAX * ENERGY_FULL
-        } else {
-            ENERGY_FULL
+    /// Local temperature at a cell: the air plus 4 degrees for each unit of the cell's cover (docs/BODY.md section 5).
+    pub fn local_temp(&self, x: i32, y: i32) -> f64 {
+        self.air_now() + COVER_WARMTH * self.cell_cover(x, y)
+    }
+
+    /// Other living creatures at rest within 1 m of a cell, at most 3 (what a resting animal huddles with).
+    pub fn huddle_at(&self, ci: usize, x: i32, y: i32) -> u32 {
+        let mut n = 0;
+        for (j, o) in self.creatures.iter().enumerate() {
+            if j != ci && o.alive && o.rest_run > 0.0 && (o.x - x).abs() <= 1 && (o.y - y).abs() <= 1 {
+                n += 1;
+            }
         }
+        n.min(3)
+    }
+
+    /// What resting at a cell would be now: (cold need, kJ spent a minute). The table mind compares places by it.
+    pub fn resting_at(&self, ci: usize, x: i32, y: i32, wet: bool) -> (f64, f64) {
+        self.creatures[ci].body.resting_here(self.local_temp(x, y), wet, self.huddle_at(ci, x, y))
+    }
+
+    /// The day length in minutes and whether the days are getting shorter, for a day of the run.
+    pub fn day_length(&self, day: i64) -> (f64, bool) {
+        day_length_of(self.big, day)
     }
 
     /// Damage to a creature, with its source for the reports.
@@ -1121,10 +1093,6 @@ impl World {
             y,
             parts,
             held: vec![None; n],
-            // the big pen's founders start with one ENERGY_FULL of store
-            energy: if self.big { ENERGY_FULL } else { 3000.0 },
-            // Lead, 27 Nov, second pass: big pen founders start with a full store of water (3 days), as they do of energy
-            water: if self.big { WATER_FULL } else { 1.0 },
             damage: 0.0,
             tired: 0.0,
             heading: 0,
@@ -1134,16 +1102,16 @@ impl World {
             touched: BTreeSet::new(),
             budget: vec![],
             body_weight: bw,
+            // docs/BODY.md section 4: full lean mass is 0.9 of the parts' weight; founders start at it, fat at f_lo
+            body: Body::new(0.9 * bw),
             ease: vec![[0.0; NN]; (self.nb * self.nb) as usize],
             ease_hot: vec![],
             alone: 0.0,
             cold: 0.0,
             wet_until: -1,
             hope: [[1.0; NN]; 2],
-            gut: 0.0,
             rest_run: 0.0,
             relief: [false; NN],
-            fat_target: 3.0,
             dmg_src: BTreeMap::new(),
             moved: -1000,
             touched_cr: BTreeSet::new(),
@@ -1469,7 +1437,7 @@ impl World {
         let n = self.tables.mats.len();
         let c = &mut self.creatures[ci];
         while c.budget.len() <= day {
-            c.budget.push(Budget { ein: vec![0.0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0, cold: 0.0 });
+            c.budget.push(Budget { ein: vec![0.0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0, cold: 0.0, panted: 0.0 });
         }
         &mut c.budget[day]
     }
@@ -1564,6 +1532,17 @@ impl World {
         if !self.creatures[ci].alive {
             return;
         }
+        // the first minute of a day: the clock moves the fat target and the coat, the derived rates follow the lean
+        // mass, and strength as a mover follows lean over full lean (docs/BODY.md sections 4, 7 and 8)
+        if self.tick % DAY == 0 {
+            let (d, shortening) = self.day_length(self.tick / DAY);
+            let c = &mut self.creatures[ci];
+            c.body.new_day(d, shortening);
+            let share = c.body.lean_share();
+            for p in c.parts.iter_mut() {
+                p.mover = p.mover0 * share;
+            }
+        }
         if self.creatures[ci].doing.is_none() {
             if self.creatures[ci].brain.is_some() {
                 crate::boundary::decide(self, ci);
@@ -1580,7 +1559,8 @@ impl World {
         let o = doing.opt;
         let day = (self.tick / DAY) as usize;
         let mut ended = false;
-        let mut energy_cost;
+        // what the minute asks of the body (docs/BODY.md section 5): 1 at rest, 2 for an act that is not moving, 3 for moving
+        let mut k = 2.0;
         let mut resting = false;
         let pos0 = (self.creatures[ci].x, self.creatures[ci].y);
         match o.act {
@@ -1609,8 +1589,7 @@ impl World {
                 if !moved || (tx - cx).abs().max((ty - cy).abs()) <= 1 {
                     ended = true;
                 }
-                energy_cost = self.move_cost(ci) * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
-                self.budget_mut(ci, day).mv += energy_cost;
+                k = 3.0;
             }
             act::GOTO => {
                 if let Target::Block(bx, by) = o.target {
@@ -1625,8 +1604,7 @@ impl World {
                         }
                     }
                 }
-                energy_cost = self.move_cost(ci) * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
-                self.budget_mut(ci, day).mv += energy_cost;
+                k = 3.0;
             }
             act::RETREAT => {
                 if let Target::Thing(id) = o.target {
@@ -1637,8 +1615,7 @@ impl World {
                     let (tx, ty) = (self.creatures[j].x, self.creatures[j].y);
                     self.move_away(ci, tx, ty);
                 }
-                energy_cost = self.move_cost(ci) * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
-                self.budget_mut(ci, day).mv += energy_cost;
+                k = 3.0;
             }
             act::MOVEON => {
                 if doing.left == 10 {
@@ -1648,13 +1625,11 @@ impl World {
                     c.heading = ((c.heading as i32 + r as i32 - 1).rem_euclid(8)) as u8;
                 }
                 self.move_on(ci);
-                energy_cost = self.move_cost(ci) * (1.0 + self.held_weight(ci) / self.creatures[ci].body_weight);
-                self.budget_mut(ci, day).mv += energy_cost;
+                k = 3.0;
             }
             act::REST => {
                 resting = true;
-                energy_cost = REST_COST - (REST_COST - REST_DEEP) * (self.creatures[ci].rest_run / REST_DEEP_TICKS).min(1.0);
-                self.budget_mut(ci, day).rest += energy_cost;
+                k = 1.0;
             }
             _ => {
                 let out = crate::meet::resolve(self, ci, &o);
@@ -1667,8 +1642,6 @@ impl World {
                 if let Some(pd) = self.creatures[ci].pending.as_mut() {
                     pd.outcome = out;
                 }
-                energy_cost = ACT_COST;
-                self.budget_mut(ci, day).act += energy_cost;
                 ended = true;
             }
         }
@@ -1701,42 +1674,29 @@ impl World {
                 c.alone = (c.alone + 1.0 / ALONE_RISE_TICKS).min(1.0);
             }
         }
-        // body per tick. Big pen: the felt temperature moves the cold gap and burns extra; heat doubles water loss.
-        let mut cold_burn = 0.0;
-        let mut water_loss = WATER_LOSS;
-        let mut cold_dmg = 0.0;
-        if self.big {
-            let (cx, cy) = (self.creatures[ci].x, self.creatures[ci].y);
-            // A2: rain wets a creature in a cell with cover below RAIN_COVER, as standing in water does
-            if self.terr(cx, cy) > 0 || (self.rain_now && self.cell_cover(cx, cy) < RAIN_COVER) {
-                self.creatures[ci].wet_until = self.tick + WET_TICKS;
-            }
-            let felt = self.felt(ci);
-            let c = &mut self.creatures[ci];
-            c.cold = World::cold_target(felt);
-            cold_burn = World::cold_burn(felt);
-            // Lead, 27 Nov: damage grows from nothing at a gap of 0.8 to 0.2 a day at 1.0
-            if c.cold > 0.8 {
-                cold_dmg = 0.2 / 1440.0 * (c.cold - 0.8) / 0.2;
-            }
-            if air_at(self.tick) > 26.0 {
-                water_loss = 2.0 * WATER_LOSS;
-            }
+        // the body's minute (docs/BODY.md): rain wets, then spending and heat, digesting and the budget
+        let (cx, cy) = (self.creatures[ci].x, self.creatures[ci].y);
+        // A2: rain wets a creature in a cell with cover below RAIN_COVER, as standing in water does
+        if self.big && (self.terr(cx, cy) > 0 || (self.rain_now && self.cell_cover(cx, cy) < RAIN_COVER)) {
+            self.creatures[ci].wet_until = self.tick + WET_TICKS;
         }
+        let temp = self.local_temp(cx, cy);
+        let wet = self.tick <= self.creatures[ci].wet_until;
+        let huddle = if resting { self.huddle_at(ci, cx, cy) } else { 0 };
+        let held = if k >= 3.0 { self.held_weight(ci) } else { 0.0 };
+        let out = self.creatures[ci].body.minute(&MinuteIn { temp, k, held, wet, huddle });
         {
             let c = &mut self.creatures[ci];
-            c.energy -= energy_cost + cold_burn;
-            c.water -= water_loss;
-            if cold_dmg > 0.0 {
-                c.damage += cold_dmg;
-                *c.dmg_src.entry("cold").or_insert(0.0) += cold_dmg;
+            c.cold = out.cold_need;
+            if out.cold_dmg > 0.0 {
+                c.damage += out.cold_dmg;
+                *c.dmg_src.entry("cold").or_insert(0.0) += out.cold_dmg;
             }
             c.damage = (c.damage - HEAL).max(0.0);
             // hope creeps back toward 1 over about five days
             for h in c.hope.iter_mut().flatten() {
                 *h += (1.0 - *h) / (5 * DAY) as f64;
             }
-            c.gut = (c.gut - GUT_EMPTY).max(0.0);
             c.rest_run = if resting { c.rest_run + 1.0 } else { 0.0 };
             if resting {
                 c.tired = (c.tired - 1.0 / 360.0).max(0.0);
@@ -1744,22 +1704,24 @@ impl World {
                 c.tired = (c.tired + 1.0 / 960.0).min(1.0);
             }
         }
-        self.budget_mut(ci, day).wout += water_loss;
-        if self.big {
-            self.budget_mut(ci, day).cold += cold_burn;
-            if let Some(pd) = self.creatures[ci].pending.as_mut() {
-                pd.w_loss += water_loss;
+        {
+            let b = self.budget_mut(ci, day);
+            if k < 2.0 {
+                b.rest += out.activity;
+            } else if k < 3.0 {
+                b.act += out.activity;
+            } else {
+                b.mv += out.activity;
             }
+            b.cold += out.spent - out.activity;
+            b.panted += out.panted;
+            b.wout += out.thirst + out.panted;
         }
-        energy_cost = 0.0;
-        let _ = energy_cost;
         // death
         let cause = {
             let c = &self.creatures[ci];
-            if c.energy <= 0.0 {
-                Some("hunger")
-            } else if c.water <= 0.0 {
-                Some("thirst")
+            if let Some(d) = out.dead {
+                Some(d)
             } else if c.damage >= 1.0 {
                 Some("damage")
             } else {
@@ -1854,12 +1816,17 @@ impl World {
             u(c.alive as u64);
             u(c.x as u64);
             u(c.y as u64);
-            for f in [c.energy, c.water, c.damage, c.tired, c.alone] {
+            for f in [c.damage, c.tired, c.alone] {
                 u(f.to_bits());
+            }
+            {
+                let b = &c.body;
+                for f in [b.lean, b.fat, b.g, b.e_g, b.w_g, b.tau, b.dw, b.coat, b.f_now] {
+                    u(f.to_bits());
+                }
             }
             if self.big {
                 u(c.cold.to_bits());
-                u(c.gut.to_bits());
                 u(c.rest_run.to_bits());
                 for h in c.hope.iter().flatten() {
                     u(h.to_bits());

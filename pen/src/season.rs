@@ -24,6 +24,14 @@ struct SeedRes {
     /// mean whole-day cost per season (kJ), with its count of creature-days; energy taken in per pen day by season
     cost: [(f64, f64); 4],
     ein_per_day: [f64; 4],
+    /// BODY.md section 10: at the end of each season, (sum, count) over living creatures of the store (energy), and
+    /// per season the creature-day sums of rest, moving, acts and cold spending (kJ)
+    store_end: Vec<(f64, f64)>,
+    /// at the end of each season: sums over living creatures of fat as a share of mass and lean as a share of full
+    body_end: Vec<(f64, f64)>,
+    /// litres lost to overheating per season, summed over creature-days
+    panted: [f64; 4],
+    split: [[f64; 4]; 4],
     /// cells holding 5 or more loose sticks or logs last moved by a creature: (x, y, count, winter nights rested in)
     piles: Vec<(i32, i32, usize, usize)>,
     kinds_total: usize,
@@ -52,16 +60,22 @@ struct SeedRes {
     heaps: Vec<(i32, i32, usize, usize)>,
 }
 
+/// Energy of one item of a material and fresh weight (kg), in kJ.
+pub fn food_item_kj(w: &World, mat: usize, weight: f64) -> f64 {
+    let m = &w.tables.mats[mat];
+    m.kj_dry * weight * (1.0 - m.water) * 1000.0
+}
+
 /// Food energy (kJ) the plants and the grub-bearing things can deliver in one day of a season (upper bound: one
 /// item at every growth or drop time, as if all were taken at once).
 pub fn food_on_offer(w: &World, season: usize) -> f64 {
     let bit = 1u8 << season;
     let item = |proto: usize| -> f64 {
         let t = &w.protos[proto];
-        let mut e = w.tables.mats[t.mat].energy * t.weight * 1000.0;
+        let mut e = food_item_kj(w, t.mat, t.weight);
         if let Some((cp, true)) = t.birth {
             let c = &w.protos[cp];
-            e += w.tables.mats[c.mat].energy * c.weight * 1000.0;
+            e += food_item_kj(w, c.mat, c.weight);
         }
         e
     };
@@ -141,9 +155,15 @@ fn run_seed(seed: u64, years: i64, base: &crate::Args) -> SeedRes {
         // end of a season
         if w.tick % (15 * DAY) == 0 {
             r.alive.push(w.creatures.iter().filter(|c| c.alive).count());
+            {
+                let live: Vec<&Creature> = w.creatures.iter().filter(|c| c.alive).collect();
+                let n = live.len() as f64;
+                r.store_end.push((live.iter().map(|c| c.body.fat + c.body.e_g).sum::<f64>(), n));
+                r.body_end.push((live.iter().map(|c| c.body.fat_mass_share()).sum::<f64>(), live.iter().map(|c| c.body.lean_share()).sum::<f64>()));
+            }
             let end_day = (day + YEAR_START) % YEAR;
             let mean_store = || {
-                let live: Vec<f64> = w.creatures.iter().filter(|c| c.alive).map(|c| c.energy).collect();
+                let live: Vec<f64> = w.creatures.iter().filter(|c| c.alive).map(|c| c.body.fat + c.body.e_g).collect();
                 if live.is_empty() {
                     0.0
                 } else {
@@ -199,6 +219,11 @@ fn run_seed(seed: u64, years: i64, base: &crate::Args) -> SeedRes {
                     }
                 }
                 sums[s].0 += b.rest + b.mv + b.act + b.cold;
+                r.split[s][0] += b.rest;
+                r.split[s][1] += b.mv;
+                r.split[s][2] += b.act;
+                r.split[s][3] += b.cold;
+                r.panted[s] += b.panted;
                 sums[s].1 += 1.0;
             }
         }
@@ -397,18 +422,18 @@ pub fn season_report(a: &crate::Args) {
     // food on offer
     {
         let w = World::new(a.seeds.0, a.table_b, a.settings);
-        out.push_str(&format!("\nfood on offer per day by season (kJ, upper bound from growth and drop times; 12 creatures eat about 12 x 1750 = {} a day):\n", 12 * 1750));
-        let cells: Vec<String> = (0..4).map(|s| format!("{} {:.0} ({:.2} x)", SEASON_NAMES[s], food_on_offer(&w, s), food_on_offer(&w, s) / (12.0 * 1750.0))).collect();
+        out.push_str(&format!("\nfood on offer per day by season (kJ, upper bound from growth and drop times; 12 creatures eat about 12 x 2000 = {} a day):\n", 12 * 2000));
+        let cells: Vec<String> = (0..4).map(|s| format!("{} {:.0} ({:.2} x)", SEASON_NAMES[s], food_on_offer(&w, s), food_on_offer(&w, s) / (12.0 * 2000.0))).collect();
         out.push_str(&format!("  {}\n", cells.join(", ")));
         // what stands there at the start (fruit, nuts, grubs inside logs and under stones; not poison)
         let mut stock = 0.0;
         for t in w.things.iter() {
             let m = &w.tables.mats[t.mat];
-            if t.place != Place::Gone && m.energy > 0.0 && m.harm < 0.01 {
-                stock += m.energy * t.weight * 1000.0;
+            if t.place != Place::Gone && m.kj_dry > 0.0 && m.harm < 0.01 {
+                stock += food_item_kj(&w, t.mat, t.weight);
             }
         }
-        out.push_str(&format!("  standing food at the start of the run: {:.0} kJ ({:.2} x one day of 12 x 1750)\n", stock, stock / (12.0 * 1750.0)));
+        out.push_str(&format!("  standing food at the start of the run: {:.0} kJ ({:.2} x one day of 12 x 2000)\n", stock, stock / (12.0 * 2000.0)));
         out.push_str(&format!("  plants {}, fruit interval {} ticks, creatures {}\n", w.plants.len(), BIG_FRUIT_EVERY, w.creatures.len()));
     }
     // h
@@ -550,6 +575,103 @@ pub fn season_report(a: &crate::Args) {
         let seeds_heap = res.iter().filter(|r| r.heaps.iter().any(|h| h.3 >= 5)).count();
         let n_heaps: usize = res.iter().map(|r| r.heaps.len()).sum();
         out.push_str(&format!("  total: {} cells; seeds with such a cell rested in on 5 or more winter nights: {} of {}\n", n_heaps, seeds_heap, res.len()));
+    }
+    // m: the table of docs/BODY.md section 10
+    {
+        out.push_str("
+m. BODY.md section 10 table, by season, all seeds together (a season is 15 days; the run starts at the first day of summer):
+");
+        let names: Vec<&str> = {
+            let w0 = World::new(a.seeds.0, a.table_b, a.settings);
+            w0.tables.mats.iter().map(|m| m.name).collect()
+        };
+        let nm = names.len();
+        for y in 0..years as usize {
+            for s in 0..4usize {
+                let idx = y * 4 + s;
+                let alive: usize = res.iter().map(|r| r.alive.get(idx).cloned().unwrap_or(0)).sum();
+                let (mut ss, mut sc) = (0.0, 0.0);
+                for r in res.iter() {
+                    if let Some((a1, b1)) = r.store_end.get(idx) {
+                        ss += a1;
+                        sc += b1;
+                    }
+                }
+                let (mut fs, mut ls) = (0.0, 0.0);
+                for r in res.iter() {
+                    if let Some((a1, b1)) = r.body_end.get(idx) {
+                        fs += a1;
+                        ls += b1;
+                    }
+                }
+                out.push_str(&format!(
+                    "  y{} end of {}: alive {} of {}, mean store (fat plus gut energy) at the end {:.0} kJ, fat share of mass {:.3}, lean share of full {:.3}
+",
+                    y + 1,
+                    SEASON_NAMES[(s + 1) % 4],
+                    alive,
+                    n_cr * res.len(),
+                    if sc > 0.0 { ss / sc } else { 0.0 },
+                    if sc > 0.0 { fs / sc } else { 0.0 },
+                    if sc > 0.0 { ls / sc } else { 0.0 }
+                ));
+            }
+        }
+        // per seed: fat as a share of mass at the end of summer and of autumn (year 1), and how many seeds are higher in autumn
+        {
+            let mut up = 0;
+            let mut cells = vec![];
+            for r in res.iter() {
+                let share = |i: usize| match (r.body_end.get(i), r.store_end.get(i)) {
+                    (Some((f, _)), Some((_, n))) if *n > 0.0 => Some(f / n),
+                    _ => None,
+                };
+                if let (Some(su), Some(au)) = (share(0), share(1)) {
+                    if au > su {
+                        up += 1;
+                    }
+                    cells.push(format!("seed {} {:.3} to {:.3}", r.seed, su, au));
+                } else {
+                    cells.push(format!("seed {} n/a", r.seed));
+                }
+            }
+            out.push_str(&format!("  fat share of mass, end of summer to end of autumn, per seed: {}; seeds higher in autumn: {} of {}\n", cells.join(", "), up, res.len()));
+        }
+        out.push_str("  mean day's spending split per creature-day by season (kJ): rest, moving, acts, cold; eating by food kind (kJ per creature-day):
+");
+        for s in 0..4usize {
+            let mut sp = [0.0f64; 4];
+            let mut days = 0.0;
+            let mut ein = vec![0.0f64; nm];
+            for r in res.iter() {
+                for k in 0..4 {
+                    sp[k] += r.split[s][k];
+                }
+                days += r.cost[s].1;
+                for k in 0..nm.min(r.ein_mat[s].len()) {
+                    ein[k] += r.ein_mat[s][k];
+                }
+            }
+            let cd: f64 = res.iter().map(|r| r.cdays[s]).sum();
+            let eat: Vec<String> = (0..nm).filter(|&k| ein[k] > 0.0).map(|k| format!("{} {:.0}", names[k], ein[k] / cd.max(1.0))).collect();
+            let d = days.max(1.0);
+            let pant: f64 = res.iter().map(|r| r.panted[s]).sum::<f64>() * 1000.0 / d;
+            out.push_str(&format!("    {} ({} creature-days): rest {:.0}, moving {:.0}, acts {:.0}, cold {:.0}; water lost to heat {:.0} ml; eating: {}
+", SEASON_NAMES[s], days, sp[0] / d, sp[1] / d, sp[2] / d, sp[3] / d, pant, eat.join(", ")));
+        }
+        // energy per item of each food, and what the land offers
+        {
+            let w = World::new(a.seeds.0, a.table_b, a.settings);
+            out.push_str("  energy per item by food (kJ):");
+            for (pi, p) in w.protos.iter().enumerate() {
+                let m = &w.tables.mats[p.mat];
+                let _ = pi;
+                if p.mat < w.tables.mats.len() && food_item_kj(&w, p.mat, p.weight) > 0.0 && m.harm < 0.5 {
+                    out.push_str(&format!(" {} {:.1};", p.label, food_item_kj(&w, p.mat, p.weight)));
+                }
+            }
+            out.push_str("\n");
+        }
     }
     // most survivors
     let mut best = (0usize, 0u64);

@@ -22,23 +22,28 @@ pub fn settings_text(w: &World, days: i64) -> String {
     if w.big {
         s.push_str(&format!("pen {}x{} cells of 1 m (big world), two ponds of 60 cells, tick = 1 minute, 1440 ticks a day, light 06:00-18:00\n", w.gw, w.gh));
         s.push_str("year of 60 days (spring 0-14, summer 15-29, autumn 30-44, winter 45-59), season means 12, 22, 10, -2 degrees, day swing +-6 (coldest 05:00, warmest 15:00)\n");
-        s.push_str("cover: tree 0.3, bush 0.15, log 0.15, stick 0.03, stone 0.05, overhang cells 0.8, thicket cells 0.5, cap 0.9; felt = air + cover*0.6*(18-air) + 3 per creature within 1 m (3 at most) - 6 if wet\n");
-        s.push_str("cold gap: +(18-felt)/18/360 a tick below 18, -1/120 at or above; extra burn 0.05 kJ a degree below 18; damage 0.2 a day at gap 1; water loss doubles above 26 degrees\n");
-        s.push_str("fat: store up to 4 x 6000 kJ, +10% move cost per 6000 above the first; hunger gap = 1 - store / (fat_target 2.0 x 6000); founders start at 6000\n");
+        s.push_str("cover: tree 0.3, bush 0.15, log 0.15, stick 0.03, stone 0.05, overhang cells 0.8, thicket cells 0.5, cap 0.9; local temperature = air + 4 x cover (docs/BODY.md section 5)
+");
+        s.push_str("cold need (H - A) / B with H = C x (38 - T); heat-making stops at 5 x basal, damage 0.5 a day for each basal rate of shortfall; overheating loses water 1 ml per 2.43 kJ
+");
+        s.push_str("fat target share f_now moves with the day-length clock; hunger need = 1 - (fat + gut energy) / (f_now x full lean x 33,500 kJ)
+");
     } else {
         s.push_str("pen 48x48 cells of 1 m, pond 60 cells, tick = 1 minute, 1440 ticks a day, light 06:00-18:00\n");
     }
     s.push_str("sense range 12 m day, 3 m night, 8 things, speed 3 cells a tick, picture 400 entries\n");
-    s.push_str("energy full 6000 kJ start 3000, water full 1.5 L start 1.0, water loss 0.00035 L/tick, heal 0.1/day\n");
-    s.push_str("costs per tick: rest 0.85, move 2.55*(1+held/body), meeting act 1.7 kJ\n");
+    s.push_str("body: lean mass and fat, basal 293 x M^0.75 kJ a day, water deficit, gut of dry matter (docs/BODY.md); heal 0.1/day
+");
+    s.push_str("spending per tick: activity k x basal (rest 1, other acts 2, moving 3 x mass/M_ref) or the heat needed, whichever is more
+");
     if w.big {
-        s.push_str("needs weights 1,1,2,0.6,0.5,1.5 (energy, water, damage, tired, alone, cold); comfort 70% for water; the hunger gap is against the creature's fat target\n");
+        s.push_str("needs weights 1,1,2,0.6,0.5,1.5 (energy, water, damage, tired, alone, cold); comfort 70% for water; the hunger need is against the creature's fat target\n");
     } else {
         s.push_str("needs weights 1,1,2,0.6,0.5 (energy, water, damage, tired, alone); comfort 70% for energy and water\n");
     }
     s.push_str("materials:\n");
     for m in &w.tables.mats {
-        s.push_str(&format!("  {} hardness {} energy {} harm {} smell {} colour {}\n", m.name, m.hardness, m.energy, m.harm, m.smell, m.colour));
+        s.push_str(&format!("  {} hardness {} kJ per g dry {} water {} hours {} harm {} smell {} colour {}\n", m.name, m.hardness, m.kj_dry, m.water, m.hours, m.harm, m.smell, m.colour));
     }
     s
 }

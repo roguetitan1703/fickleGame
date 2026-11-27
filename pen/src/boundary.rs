@@ -19,8 +19,8 @@ use std::time::Instant;
 // ---------- what crosses ----------
 
 /// Inner senses, in this fixed order:
-/// 0 light (1 day, 0 night); 1 minutes of daylight today / 1440; 2 felt temperature in degrees / 40;
-/// 3 wet (0 or 1); 4 gut fill 0..1; 5 weight held / body weight; 6 minutes rested without a break / 120
+/// 0 light (1 day, 0 night); 1 the inner day length D (docs/BODY.md section 8) / 1440; 2 local temperature in degrees / 40;
+/// 3 wet (0 or 1); 4 the full need 0..1; 5 weight held / body weight; 6 minutes rested without a break / 120
 /// (capped at 1); 7 own x / 8 and 8 own y / 8, in 8 m blocks from where it was born (fractional).
 pub const N_INNER: usize = 9;
 
@@ -460,17 +460,14 @@ fn seen(w: &World, ci: usize, s: &WorldSensed) -> Seen {
     Seen { token: token(w, ci, id), props: target_props(w, ci, s.target).unwrap_or([0.0; N_PROPS]) }
 }
 
-/// Minutes of daylight in a day: the world's day (`is_day`) runs from 06:00 to 18:00 all year.
-const DAYLIGHT_MINUTES: f64 = 720.0;
-
 fn inner(w: &World, ci: usize, born: (i32, i32)) -> [f64; N_INNER] {
     let c = &w.creatures[ci];
     [
         if is_day(w.tick) { 1.0 } else { 0.0 },
-        DAYLIGHT_MINUTES / DAY as f64,
-        w.felt(ci) / 40.0,
+        w.day_length(w.tick / DAY).0 / DAY as f64,
+        w.local_temp(c.x, c.y) / 40.0,
         if w.tick <= c.wet_until { 1.0 } else { 0.0 },
-        (c.gut / GUT_FULL).max(0.0).min(1.0),
+        c.body.full_need(),
         w.held_weight(ci) / c.body_weight,
         (c.rest_run / 120.0).min(1.0),
         (c.x - born.0) as f64 / BLOCK as f64,

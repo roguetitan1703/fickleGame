@@ -42,21 +42,17 @@ pub const NN: usize = 7;
 /// energy, water, damage, tired, alone, cold, full
 // Om, 27 Nov: a full creature should feel full and not want to eat or drink until the need returns. Fullness is
 // the seventh need: the gut fills with what is taken in and empties in four hours; above six tenths full it
-// is felt, and a full gut takes nothing more. Before this a sated creature drank nothing 267 times a day.
+// is felt, and a full gut takes nothing more (now: dry matter against the room in the gut, docs/BODY.md section 6).
+// Before this a sated creature drank nothing 267 times a day.
 // (First tried felt only above six tenths full, at weight 1: what a creature learns is an amount added to the
 // gap, so "eating fills me by a quarter", learned at a nearly full gut, was expected on an empty one and
 // outweighed the food. 101 of 120 starved in the first summer. Fullness is now felt in proportion from empty,
 // weakly: a fruit on an empty gut costs 0.006 against a worth of 0.02; the same fruit at six tenths full costs 0.04.)
 pub const WEIGHTS: [f64; NN] = [1.0, 1.0, 2.0, 0.6, 0.5, 1.5, 1.0];
 
-/// The fullness gap of a gut holding `gut` kg: its share of GUT_FULL.
-pub fn full_gap(gut: f64) -> f64 {
-    (gut / crate::world::GUT_FULL).max(0.0).min(1.0)
-}
 pub const CR_BASE: u32 = 1_000_000_000;
 /// The alone gap rises by 1 in this many ticks while no creature is within sense range (12 hours).
 pub const ALONE_RISE_TICKS: f64 = 720.0;
-pub const COMFORT: f64 = 0.7;
 // Lead, 27 Nov: 400 was never worked out. A creature meets about 2,800 entries' worth in 30 days (measured with
 // an unlimited memory); 1,200 holds about four tenths of that.
 pub const MAX_ENTRIES: usize = 1200;
@@ -815,27 +811,15 @@ pub fn enumerate(w: &World, ci: usize, sensed: &[Sensed]) -> Vec<(Opt, Option<Bu
 
 pub fn gaps(w: &World, ci: usize) -> [f64; NN] {
     let c = &w.creatures[ci];
-    // Big pen: the hunger gap is how far the store is below the creature's own target (fat_target x ENERGY_FULL).
-    let ge = if w.big {
-        // Lead, 27 Nov: hunger was felt only against the fat target, so a founder with a normal store felt two
-        // thirds starved from the first minute. Now most of hunger is the old near-term gap and fat is a small pull.
-        // Lead, 27 Nov, second pass: that left a fed creature with no appetite (a fruit eased it by a thousandth), so nobody
-        // fattened: they met winter with 6,800 kJ, a third of what a winter costs, and 91 of 120 starved.
-        // Hunger is now simply how far the store is below the fat target. A founder at one full store feels
-        // two thirds hungry, and a fruit is worth 0.02 to it; near the target a fruit is not worth the walk.
-        (1.0 - c.energy / (c.fat_target * ENERGY_FULL)).max(0.0).min(1.0)
-    } else {
-        ((COMFORT - c.energy / ENERGY_FULL) / COMFORT).max(0.0).min(1.0)
-    };
-    let gw = ((COMFORT - c.water / WATER_FULL) / COMFORT).max(0.0).min(1.0);
-    [ge, gw, c.damage.max(0.0).min(1.0), c.tired.max(0.0).min(1.0), c.alone.max(0.0).min(1.0), c.cold.max(0.0).min(1.0), full_gap(c.gut)]
+    // docs/BODY.md: the needs are the body's own (energy against the fat target, water deficit, cold, full)
+    let b = &c.body;
+    [b.energy_need(), b.water_need(), c.damage.max(0.0).min(1.0), c.tired.max(0.0).min(1.0), c.alone.max(0.0).min(1.0), c.cold.max(0.0).min(1.0), b.full_need()]
 }
 
-/// Energy and water gaps not cut off at comfort: below zero when the store is above its comfortable level.
+/// Energy and water needs not cut off above one: negative when the animal is fatter than its target.
 pub fn raw_gaps(w: &World, ci: usize) -> [f64; 2] {
-    let c = &w.creatures[ci];
-    let e = if w.big { 1.0 - c.energy / (c.fat_target * ENERGY_FULL) } else { (COMFORT - c.energy / ENERGY_FULL) / COMFORT };
-    [e, (COMFORT - c.water / WATER_FULL) / COMFORT]
+    let b = &w.creatures[ci].body;
+    [b.energy_need_raw(), b.water_need_raw()]
 }
 
 /// What the alone gap would do each tick if the creature stayed where it is.
@@ -973,7 +957,9 @@ pub fn decide(w: &mut World, ci: usize) {
     {
         let (cx, cy) = (w.creatures[ci].x, w.creatures[ci].y);
         let effort = w.settings.effort;
-        let walk = crate::world::MOVE_COST - crate::world::REST_COST;
+        // kJ a minute of moving beyond resting (3 times basal less once), and of resting (basal)
+        let rest_min = w.creatures[ci].body.b / 1440.0;
+        let walk = 2.0 * rest_min;
         for cd in cands.iter_mut() {
             let ticks_to = |x: i32, y: i32| -> f64 {
                 let d = (x - cx).abs().max((y - cy).abs()) as f64;
@@ -993,7 +979,7 @@ pub fn decide(w: &mut World, ci: usize) {
                 },
                 act::RETREAT => walk * 5.0,
                 act::MOVEON | act::GOTO => walk * 10.0,
-                _ => crate::world::REST_COST,
+                _ => rest_min,
             };
             cd.score -= effort * kj;
         }
@@ -1126,8 +1112,11 @@ pub fn decide(w: &mut World, ci: usize) {
         Target::Water(..) => ("water", true, 0.0),
         Target::None | Target::Block(..) => ("", false, 0.0),
     };
-    // the cold's extra burn where it stands (big pen only)
-    let cold_burn = if w.big { World::cold_burn(w.felt(ci)) } else { 0.0 };
+    // what resting where it stands would spend a minute, heat included
+    let rest_kj = {
+        let c = &w.creatures[ci];
+        w.resting_at(ci, c.x, c.y, w.tick <= c.wet_until).1
+    };
     let pend = Pending {
         opt: o,
         tick0: w.tick,
@@ -1148,13 +1137,13 @@ pub fn decide(w: &mut World, ci: usize) {
         gapmax: largest(&g),
         alone_rate: alone_rate(w, ci),
         sig,
-        cold_burn,
+        rest_kj,
         pos0: (w.creatures[ci].x, w.creatures[ci].y),
         wet0: w.creatures[ci].wet_until,
-        gut0: w.creatures[ci].gut,
+        gut0: w.creatures[ci].body.g,
+        tau0: w.creatures[ci].body.tau,
         unmet,
         offer,
-        w_loss: 0.0,
     };
     let c = &mut w.creatures[ci];
     let left = match o.act {
@@ -1204,13 +1193,14 @@ fn act_effects(w: &World, ci: usize, pend: &Pending, g1: &[f64; NN]) -> [f64; NN
     // Lead, 26 Nov: an act is judged against doing nothing for the same time. The hunger and thirst that
     // resting would have brought anyway are not blamed on the act.
     let dur = (w.tick - pend.tick0).max(1) as f64;
-    let (rest_e, rest_w) = if w.big {
-        // big pen: resting in the same cell would have burned the rest cost and the cold's extra, and lost the
-        // water this act lost (heat doubles it)
-        let ft = w.creatures[ci].fat_target;
-        ((crate::world::REST_COST + pend.cold_burn) * dur / (ft * crate::world::ENERGY_FULL), pend.w_loss / (COMFORT * crate::world::WATER_FULL))
-    } else {
-        (crate::world::REST_COST * dur / (COMFORT * crate::world::ENERGY_FULL), crate::world::WATER_LOSS * dur / (COMFORT * crate::world::WATER_FULL))
+    // docs/BODY.md: resting here would have spent the resting rate (heat included) and made the water that goes
+    // with spending
+    let (rest_e, rest_w) = {
+        let b = &w.creatures[ci].body;
+        (
+            pend.rest_kj * dur / (b.f_now * b.lean_full * crate::body::FAT_KJ_PER_KG),
+            (crate::body::WATER_PER_KJ - crate::body::WATER_FROM_FUEL) * pend.rest_kj * dur / (crate::body::WATER_NEED_SHARE * b.m_ref),
+        )
     };
     // Lead, 27 Nov: what is learned is the change in the store itself, not in the gap cut off at comfort.
     // A creature that ate while full was learning that food does nothing, and a kick that brought fruit
@@ -1242,11 +1232,21 @@ fn act_effects(w: &World, ci: usize, pend: &Pending, g1: &[f64; NN]) -> [f64; NN
         let wet = pend.wet0 >= w.tick
             || w.terr(pend.pos0.0, pend.pos0.1) > 0
             || (w.rain_now && w.cell_cover(pend.pos0.0, pend.pos0.1) < crate::world::RAIN_COVER);
-        let stay = World::cold_target(w.felt_with(ci, pend.pos0.0, pend.pos0.1, wet));
-        actual[5] = World::cold_target(w.felt(ci)) - stay;
+        let stay = w.resting_at(ci, pend.pos0.0, pend.pos0.1, wet).0;
+        let c = &w.creatures[ci];
+        actual[5] = w.resting_at(ci, c.x, c.y, w.tick <= c.wet_until).0 - stay;
     }
     // the gut empties by itself: what it would hold now had nothing been taken in
-    actual[6] = g1[6] - full_gap((pend.gut0 - crate::world::GUT_EMPTY * dur).max(0.0));
+    // (the share 1 / tau of the dry matter leaves each minute)
+    let mut g_left = pend.gut0;
+    if pend.tau0 > 1.0 {
+        for _ in 0..(dur as i64) {
+            g_left -= g_left / pend.tau0;
+        }
+    } else {
+        g_left = 0.0;
+    }
+    actual[6] = g1[6] - w.creatures[ci].body.full_of(g_left.max(0.0));
     // an act that does not move the creature is not blamed for where another creature pushed it: a creature
     // shoved out of its shelter while resting learned that resting makes it cold (+0.16)
     let mover = matches!(pend.opt.act, act::APPROACH | act::RETREAT | act::MOVEON | act::GOTO);
@@ -1368,9 +1368,10 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
     } else {
         // room to ease: the gap itself; for the two stores, how far the store was below full
         let mut room = pend.gaps0;
-        let e_floor = if w.big { 1.0 - crate::world::FAT_MAX / w.creatures[ci].fat_target } else { (COMFORT - 1.0) / COMFORT };
+        // the energy need at the fat cap; the water need when fully watered is zero
+        let e_floor = w.creatures[ci].body.energy_need_at_cap();
         room[0] = pend.raw0[0] - e_floor;
-        room[1] = pend.raw0[1] - (COMFORT - 1.0) / COMFORT;
+        room[1] = pend.raw0[1];
         w.creatures[ci].pic.learn(&pend.keys, &pend.gaps0, &room, actual, dd, next_ev, after, day);
     }
     if let Some(mut text) = pend.text.clone() {
