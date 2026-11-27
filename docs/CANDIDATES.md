@@ -817,3 +817,47 @@ doubtful (it must give up a place whose rate falls to 0, never tried); T10 and T
 c7-two more than by C7. Five to seven. C3b: six (T1, T3, T4, T5, T6, T11). After ten wrong
 rules in round one and both calls wrong here, the plain statement is that I do not yet
 predict these minds well; the numbers decide.
+
+## 20. Round two, second runs; C7's last rewrite (27 Nov)
+
+| Tuning seeds, pass 2 (ec07fc6, 85899f0) | Expected | Met |
+|---|---|---|
+| C3b | 6 | 5: T1, T3 (b), T5, T6, T11. T4 5/5/5, half dead before day 6. T10 6 of 30 |
+| C7 | 5 to 7 | 2: T3, T5 |
+| c7-two | 5 to 7 | 1: T3 |
+
+Cost: C3b 930 operations a decision, C7 1,074, c7-two 1,726; about 1,470 bytes each.
+
+**C3b stands level with C3** (five each) at half again the cost. Its patches moved runs
+about but bought no situation: T4 is refused perfectly and still starved beside in half the
+runs, and what was seen while sated is still not used.
+
+**C7, from the trace of T1a seed 1** (dead of thirst in 1.5 days; 416 looks, 154 go-tos,
+6 take-ins, **0 rests**):
+1. *It never lay down, so it never learned that lying down rests.* The rate of tiredness
+   at rest is born 0 and is only learned by resting; resting is only chosen when it looks
+   worth it. Tiredness stood at 1.0 from the first day.
+2. *The ground's edge ate the search.* On a strip 16 cells deep every known block has
+   neighbours beyond the edge. Each must be tried and fail before it drops out, there are
+   more of them than the 64 blocks the mind can hold, and the oldest are forgotten and
+   tried again. In 1.5 days it never reached water 30 cells along the strip.
+3. *Walking past water while sated wiped it out.* A place only seen had its worth replaced
+   by its first visit's gain, which is 0 when nothing is drunk. T10 fell from 18 and 26
+   pairs of 30 to 0.
+
+**Rules changed (second and last rewrite):**
+- **Inborn: lying still rests.** `rise_still` for tiredness is born −0.002 [tune], not 0.
+  It is the same inborn knowledge C3 has in "tired drives rest".
+- **The known edge.** When an aim ends by getting no nearer, the mind keeps the limit it
+  met in that direction: the animal's own place at that decision bounds the ground on the
+  side the block lay (one bound each for left, right, up, down). Blocks wholly beyond a
+  bound are never listed again. Four numbers, saved. This assumes ground with straight
+  edges, which every pen here has; it is to be looked at again on open land.
+- **A visit teaches only what was tested.** A visit changes `cap` only if something was
+  taken in there for that need; `cap` then becomes the larger of the old and the visit's
+  sum (a place only noticed: the visit's sum replaces the noticed guess at its first
+  take-in). A visit with no take-in gives a rate sample (of 0) only when nothing was on
+  offer; passing a source without using it teaches nothing.
+
+**Expected:** C7 three to six. Its line stands: fewer than five and it is set down as
+failed, the count and what it did first (T4a, T7a, T10 by c7-two) recorded.
