@@ -640,8 +640,7 @@ pub struct RunLog {
     pub kernels: Vec<(i64, Option<i64>)>,
     /// damage taken so far by source, at the start of each day it lived and at the end of the run
     pub dmg_days: Vec<BTreeMap<&'static str, f64>>,
-    pub cost: Cost,
-}
+    pub cost: Cost,}
 
 #[derive(Clone, Copy, Default)]
 pub struct Cost {

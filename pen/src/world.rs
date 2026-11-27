@@ -327,7 +327,8 @@ pub struct Creature {
     pub touched_water: BTreeSet<(i32, i32)>,
     /// Harm booked to come later (docs/TESTS.md section 4); empty in the pen today.
     pub late: Vec<Late>,
-    /// For the test runner: cells with harm entered, and the harm they did.
+    /// The cell a boundary mind's go-to walks toward (docs/BOUNDARY.md, settled item 9).
+    pub goto_cell: Option<(i32, i32)>,    /// For the test runner: cells with harm entered, and the harm they did.
     pub cell_hits: u32,
     pub cell_harm_sum: f64,
 }
@@ -1222,7 +1223,7 @@ impl World {
             open: None,
             touched_water: BTreeSet::new(),
             late: vec![],
-            cell_hits: 0,
+            goto_cell: None,            cell_hits: 0,
             cell_harm_sum: 0.0,
         });
         let ci = self.creatures.len() - 1;
@@ -1714,6 +1715,14 @@ impl World {
                 k = 3.0;
             }
             act::GOTO => {
+                // a boundary mind's go-to (docs/BOUNDARY.md, settled item 9): toward a cell, ending within 1 cell of
+                // it; already within 1 cell, it ends after this minute without moving
+                if o.target == Target::None {
+                    let (tx, ty) = self.creatures[ci].goto_cell.unwrap_or((self.creatures[ci].x, self.creatures[ci].y));
+                    let near = |s: &World| (tx - s.creatures[ci].x).abs().max((ty - s.creatures[ci].y).abs()) <= 1;
+                    if near(self) || !self.move_toward(ci, tx, ty) || near(self) {
+                        ended = true;
+                    }                }
                 if let Target::Block(bx, by) = o.target {
                     let inside = |s: &World| s.creatures[ci].x / BLOCK == bx && s.creatures[ci].y / BLOCK == by;
                     if inside(self) {

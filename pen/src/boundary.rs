@@ -79,9 +79,10 @@ pub struct Senses {
 pub enum Which {
     /// an index into `Senses::options`
     Option(usize),
-    /// go to a remembered block: offset in blocks counted from the cell it stands in (BLOCK cells a block); it goes
-    /// to the block holding that point, held inside the ground
-    GoToBlock(i32, i32),
+    /// go to a place: an offset (east, south) from where it stands, in the measure of the inner own place (BLOCK
+    /// cells to one, with fractions); it walks toward that cell, held inside the ground, for up to 10 minutes and
+    /// stops within 1 cell of it
+    GoTo(f64, f64),
 }
 
 /// Why, for the act log.
@@ -601,6 +602,15 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     Some(Outcome { minutes, need_change: change, energy_in: op.energy_in, water_in: op.water_in, damage: op.damage, target_changed: op.changed, now_holding })
 }
 
+/// The nearest whole cell, halves away from zero (by truncation, no rounding function).
+fn round_cell(v: f64) -> i32 {
+    if v >= 0.0 {
+        (v + 0.5) as i32
+    } else {
+        -((-v + 0.5) as i32)
+    }
+}
+
 /// A boundary creature with nothing to do: end the last act, sense, ask the mind, start the chosen act.
 pub fn decide(w: &mut World, ci: usize) {
     let last = close(w, ci, End::Next);
@@ -646,14 +656,16 @@ pub fn decide(w: &mut World, ci: usize) {
             assert!(i < opts.len(), "mind {} chose option {} of {}", w.creatures[ci].brain.as_ref().unwrap().mind.name(), i, opts.len());
             (opts[i], s.options[i].target.map(|k| s.things[k].props))
         }
-        Which::GoToBlock(dx, dy) => {
-            // held to 64 blocks either way before use; counted from the cell it stands in (docs/BOUNDARY.md, settled
-            // item 8): the point BLOCK cells away for each block of offset, held inside the ground, and the block
-            // that holds that point
-            let (dx, dy) = (dx.max(-64).min(64), dy.max(-64).min(64));
-            let c = &w.creatures[ci];
-            let px = (c.x + BLOCK * dx).max(0).min(w.gw - 1);
-            let py = (c.y + BLOCK * dy).max(0).min(w.gh - 1);            (Opt { act: act::GOTO, part: 255, mark: 0, target: Target::Block(px / BLOCK, py / BLOCK) }, None)
+        Which::GoTo(dx, dy) => {
+            // docs/BOUNDARY.md, settled item 9: the offset is in the measure of the inner own place (BLOCK cells to
+            // one); held to 64 either way; the target cell is the own cell plus the offset in cells, rounded to the
+            // nearest cell (halves away from zero) and held inside the ground. The walk is the world's (act GOTO with
+            // no target names this cell).
+            let (dx, dy) = (dx.max(-64.0).min(64.0), dy.max(-64.0).min(64.0));
+            let c = &mut w.creatures[ci];
+            let tx = round_cell(c.x as f64 + BLOCK as f64 * dx).max(0).min(w.gw - 1);
+            let ty = round_cell(c.y as f64 + BLOCK as f64 * dy).max(0).min(w.gh - 1);
+            c.goto_cell = Some((tx, ty));            (Opt { act: act::GOTO, part: 255, mark: 0, target: Target::None }, None)
         }
     };
     let mut needs0 = [0.0; NN];

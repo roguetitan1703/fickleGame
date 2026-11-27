@@ -126,7 +126,7 @@ impl Memory {
                 self.last_act = o.act;
                 self.last_target = o.target.map(|t| (s.things[t].token, pair_of(&s.things[t].props)));
             }
-            Which::GoToBlock(..) => {
+            Which::GoTo(..) => {
                 self.last_act = act::GOTO;
                 self.last_target = None;
             }
@@ -168,13 +168,13 @@ impl Memory {
         if let Some(i) = approach_nearest(s, meter, |k, m| self.is_x(x, k, m)) {
             return (Which::Option(i), LEARNED, false);
         }
-        // between 2 and 3 (plan): the offset from here to the place X was last had, in whole blocks; not zero: go to
-        // it; zero and no X sensed: forget the place
+        // between 2 and 3 (plan): the offset from here to the place X was last had, unrounded; more than 2 cells
+        // away (the larger axis): go to it; within 2 cells and no X sensed: forget the place
         if let Some(p) = place {
             meter.add(1);
             let (dx, dy) = offset_to(p, s);
-            if (dx, dy) != (0, 0) {
-                return (Which::GoToBlock(dx, dy), LEARNED, false);
+            if CELLS_PER_UNIT * dx.abs().max(dy.abs()) > PLACE_NEAR {
+                return (Which::GoTo(dx, dy), LEARNED, false);
             }
             let mut sensed = false;
             for t in s.things.iter() {
@@ -293,12 +293,16 @@ fn place_of(s: &Senses) -> Place {
     (s.inner[7], s.inner[8])
 }
 
-/// The offset from where it is now to a remembered place, each axis rounded to the nearest whole block (halves
-/// away from zero).
-fn offset_to(p: Place, s: &Senses) -> (i32, i32) {
+/// The offset from where it is now to a remembered place, unrounded, in the measure of its sense of place.
+fn offset_to(p: Place, s: &Senses) -> (f64, f64) {
     let here = place_of(s);
-    ((p.0 - here.0).round() as i32, (p.1 - here.1).round() as i32)
+    (p.0 - here.0, p.1 - here.1)
 }
+
+/// Cells to one unit of the inner own-place sense (docs/BOUNDARY.md: own x / 8).
+const CELLS_PER_UNIT: f64 = 8.0;
+/// A remembered place within this many cells (the larger axis) counts as reached (docs/TESTS.md section 5).
+const PLACE_NEAR: f64 = 2.0;
 
 struct Reader<'a> {
     b: &'a [u8],
