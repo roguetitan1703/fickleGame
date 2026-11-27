@@ -689,3 +689,33 @@ these with that in mind.
 **Stop lines.** C7 is set down as failed if, after at most two rewrites of its rules, it
 meets fewer than five (it must at least equal C3). C3b must keep C3's five; a patch that
 loses one is taken out. Tuning: each of c3b, c7, c7-two has 20 counted passes of its own.
+
+## 18. Independent review of the kit and C3 as built (27 Nov, f51b916)
+
+A reviewer who built none of it read `kit.rs` and `c3.rs` against sections 3, 6 and 12 to
+16 and `BOUNDARY.md`. Found: no plain bug, no mix-up between needs, nothing read across
+the boundary, nothing unrepeatable, everything saved and loaded, every constant as written.
+So C3's five of eleven was not got by a mistake or by seeing what it should not.
+
+It also found places where my wording left the builder a choice. They stand as built, and
+are now the rule:
+1. *Look-about gate.* A node "ends above 0" after its drive, its own penalties **and** the
+   fullness and harm holdings-back sent to the same option, combined by Tyrrell's rule (not
+   a plain sum). So food in reach that the animal is too full for, or that hurts, does not
+   stop it looking about.
+2. A stimulus below 0 is sent as `A[n] × stimulus`, scaled by the need like any other.
+3. An untried wet thing has the born guess 0.6 for water, not the wet rule's floor.
+4. The table of what things offer learns from every take-in, one that took nothing in
+   included; so a nut bitten uncracked is learned as worth nothing as it is. This matters
+   for two-act food (T34) and is looked at again when a candidate is built for that.
+5. A place got by having is put at the animal's own spot; when a seventh place is wanted
+   and the new one is the weakest, the new one is not kept.
+6. A place is halved on arriving only if nothing sensed *anywhere in range* offers the
+   need. A water place is therefore never forgotten while any water is in range. Left as
+   built so C3 stays the same mind it was measured as; C3b and C7 inherit it.
+7. For T14, a pull from a tried thing is booked "learned" even where it came from the wet
+   rule. Reporting only.
+
+These were six rules I had not written. A specification that leaves the builder a rule is
+not finished; section 17 is to be read by its builder with that warning, and any rule found
+missing there is reported back, not chosen.
