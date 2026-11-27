@@ -1092,3 +1092,23 @@ Six met (T1, T3, T5, T6, T10, T11) against C3b's seven. Expected: T7 gained, six
 - All else as section 24.
 
 **Expected:** T7a met; T4 back to 10/10/10; seven of C3b's kept, eight in all.
+
+**C3c second run (corrected rule, pass 2, `pen/out/r2g/`).**
+
+| | C3b (0.9) | C3c |
+|---|---|---|
+| T7a a drink on the way | 0 | **10 of 10** (b and c also 10; the meal 1 minute later than the twin's) |
+| T10 pairs of 30 (mark 20) | 20 | 18, **lost** |
+| T4 | 10/10/10 | 10/10/5 (5 dead before day 6 in c) |
+| T3 | 9/10/6 | 6/10/5 |
+| T11 | 9/6/2 | 8/9/7 |
+| T1, T6 | all 10 | all 10 |
+| Situations met | 7 | 7: T1, T3, T4, T5, T6, T7, T11 |
+| Operations a decision | about 915 | 821 |
+
+Against what I wrote (eight): T7 gained as said, in all three distances and at almost no
+delay; T4 back in a and b but not c; T10 lost by two pairs, which I did not foresee. Seven
+each, by different sevens; between them eight of the eleven are met by some tree. T10 sat
+on its mark in C3b and sits two under in C3c: it is a coin's edge in both and the test
+seeds will say more than another pass here. The deaths in T4c are a real cost of the rule
+and are traced before anything else is changed.

@@ -7,6 +7,7 @@ mod c1;
 mod c2;
 mod c3;
 mod c3b;
+mod c3c;
 mod c7;
 mod diary;
 mod evolve;
