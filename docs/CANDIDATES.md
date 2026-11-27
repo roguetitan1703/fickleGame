@@ -739,3 +739,81 @@ are now the rule:
 These were six rules I had not written. A specification that leaves the builder a rule is
 not finished; section 17 is to be read by its builder with that warning, and any rule found
 missing there is reported back, not chosen.
+
+## 19. Round two, first runs: both miss; what the traces show; the rules corrected (27 Nov)
+
+| Tuning seeds, first run, no tuning | Expected | Met |
+|---|---|---|
+| C3b (e4c2653) | 7 | 4: T1, T5, T6, T11. Lost T3. T4: 30 of 30 dead before day 6 |
+| C7 (496709c) | 8 | 1: T5 |
+| c7-two | 8 | 2: T5, T10 (26 of 30 pairs) |
+
+Cost: C3b about 950 operations a decision, C7 705, c7-two 1,200. New in C7 all the same:
+T4a 10 of 10 (c7-two also b), the first T4 variant any mind has met; T7a 5 of 10.
+
+### 19.1 C3b
+
+- **Patch 1 was my arithmetic.** `−0.10 − 0.004 × cells` is a weaker penalty than the old
+  pair (about −0.39 once combined) at every distance under 70 cells, so remembered places
+  pulled harder, the opposite of the aim. **Replaced by a rule (1b21f2a):** a system's
+  go-to node counts only when no consume or approach node of that system ends above 0;
+  the old penalties are back. Food in view comes before food remembered.
+- Single-situation runs after that: T1 9/7/10, T3 9/7/0, **T4 6/10/5 (b met)**, T11
+  5/7/10, T10 6 of 30. If T5 and T6 hold, that is six.
+- Each patch switched off in turn: curiosity off gives T4 10/10/8 and T3 3/10/0; on, T4
+  6/10/5 and T3 9/7/0. Curiosity costs lives in T4 (7 of 30 dead against 2) and buys
+  nothing in T10: the sated animal does cover the ground (52 blocks in 3 days) and does
+  hold the water place it saw, at sureness 0.3, but a place only seen pulls
+  `0.7 × 0.3 = 0.21` against a penalty of 0.39 and is never walked to. Left as it is for
+  the full run; the sureness of a seen place is a marked constant for C3b's tuning.
+
+### 19.2 C7: four faults, from the traces of T6a and T1a seed 1
+
+1. **The set-up's jumps were learned as the body's rates.** When a situation sets a need,
+   the mind took the jump as "what a minute of lying still does": in T6a hunger was
+   believed to *fall* 0.0055 a minute at rest, so every walk looked worse than lying down,
+   and the animal lay beside the water at hunger 0.5 to 0.57 for the whole measured day.
+2. **A place was worth one visit's helping.** A bush that bears a seed an hour gives one
+   seed a visit (0.013 to 0.03), which never pays for a 40-cell walk. Nothing told the mind
+   that a source refills, or that a pond does not run out.
+3. **Too short a view.** Worth was the gain over the minutes of the walk only. Walking
+   tires and lying still rests, so over those minutes lying still wins; that tiredness can
+   be slept off afterwards and hunger cannot was outside the sum. T1a seed 1, day 14:
+   hunger 0.76, food known 42 cells off, every option under lying still.
+4. **The blocks to look at were the three nearest, whatever their count.** On a ground 16
+   cells deep the nearest are beyond the edge; they were tried, failed, and stayed the
+   nearest three, so the real frontier was never offered. In T6a's two days the animal
+   never met the seed bush 30 cells away. In T1a it made 500 looks a day instead.
+
+**Rules changed (first rewrite of two allowed).**
+
+*Kit:*
+- **Rates.** A per-minute sample larger in size than 0.004 [tune] is not taken (the
+  fastest true rate here is tiredness falling at rest, 0.0028).
+- **Blocks to look at.** Of the candidates, the three with the lowest count; ties to the
+  nearest. Blocks that cannot be reached climb in count and drop out.
+- **A place is a source that refills.** In place of `yield`, each place keeps:
+  - `cap`: the largest sum of gains in one visit (a place only noticed: 3 × the offer seen);
+  - `emptied`: set to the time of leaving (first decision more than 4 cells away) when at
+    the last decision within 2 cells nothing sensed offered the need above 0.005; cleared
+    when it left with something still on offer;
+  - `rate`: on a visit begun at time t, with `emptied` = e set, that gains g (0 counts):
+    sample `g / (t − e)`, averaged at 0.3, the first sample sets it. Before any sample,
+    `cap / 60` [tune].
+  - **`stock`** = `cap` if not emptied, else `min(cap, rate × (now − emptied))`.
+  - `ybar[n]` = mean cap over held places; with none, 0.05 [tune] for energy and water.
+
+*C7:*
+- **Two hours on.** `H` = 120 minutes [tune]. For each option: do it (T minutes at the
+  walking rates, then what it gives), then lie still for the rest of H (if T is over H,
+  the span is T). `h_rest`: lie still for the same span. Needs held to 0..1 throughout.
+  **`worth = D(h_rest) − D(h_end) + bonus`**, not divided by time.
+- A remembered place gives `sureness × min(stock, need then)`.
+- `CUR` = 0.002 and the rest line `REST_D` = 0.0005, both [tune], now in units of D.
+- c7-two unchanged in form: pairs of the four best, on the same span.
+
+**Expected, second run.** C7: T1 in a and b, T5, T6, T11, T4 in at least one variant; T3
+doubtful (it must give up a place whose rate falls to 0, never tried); T10 and T7 by
+c7-two more than by C7. Five to seven. C3b: six (T1, T3, T4, T5, T6, T11). After ten wrong
+rules in round one and both calls wrong here, the plain statement is that I do not yet
+predict these minds well; the numbers decide.
