@@ -270,3 +270,19 @@ minds, seeds 1 to 5, 60 days):
 
 The table mind's rules, apart from where it reads the body's needs; the boundary and its
 interface; the land's amounts and seasons; `core/`; `web/`; `WORK-STATE.md`.
+
+## 12. The run with the changed energy need (21eb808)
+
+Bench 11 of 11. Big pen, 12 table minds, seeds 1 to 5, one year, against section 10a:
+1. Held: a summer day's eating is 2,269 kJ (gut fill is not in any report, so that half is unread).
+2. Held, by estimate: fat at the end of summer is about 0.94 of the target.
+3. Failed: fat is lower at the end of autumn than at the end of summer on 5 of 5 seeds
+   (0.094 to 0.076 of mass). In autumn moving costs 1,815 kJ a day against 918 in summer.
+4. Held: 47 of 60 alive at winter's end (the first build had 13, the old body 2). 28 of 60
+   are alive after spring; 18 starve in spring.
+
+Not known: why autumn loses fat. Hunger stands at full all autumn because the target rises by
+about 3,000 kJ a day, faster than any animal can eat; whether the loss is the old mind running
+about on full hunger, or autumn's food costing more to get than it gives, the numbers gathered
+do not say. The body is not changed again for this. The hand-written forager of the test set
+answers it: if that one fattens in autumn, the fault is the old mind's.
