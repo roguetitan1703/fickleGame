@@ -334,6 +334,20 @@ pub struct Block {
     pub stamp: u64,
 }
 
+/// The block the animal is aiming at (17.2, aiming).
+#[derive(Clone, Copy, Debug)]
+pub struct Aim {
+    pub block: (i32, i32),
+    /// the newness it had just before it was first chosen
+    pub held: f64,
+    /// cells from the animal to its centre at the last decision that judged it
+    pub dist: f64,
+    /// the hold is on: the block is valued at `held`
+    pub holding: bool,
+    /// chosen at the current decision (judged at the next)
+    pub chosen: bool,
+}
+
 /// A block to look at: which block, the go-to that aims at its centre, cells to its centre (as the boundary measures
 /// distance, the larger of the two offsets) and its newness 1 / (1 + c)^2.
 #[derive(Clone, Copy, Debug)]
@@ -425,6 +439,8 @@ pub struct Kit {
     pub pace: f64,
     /// own place at the last decision
     pub prev_at: Option<(f64, f64)>,
+    /// the block aimed at, while it is chosen at decision after decision
+    pub aim: Option<Aim>,
     /// operations of the round-two upkeep in the last `begin` (not saved; not added to the meter by `begin`, so the
     /// minds of round one cost what they did; a mind that uses the round-two kit adds it to its own meter)
     pub upkeep: u64,
@@ -512,14 +528,65 @@ impl Kit {
         }
     }
 
-    /// The mind has chosen block b as a place to go and look: +1. PROVISIONAL (17.2 is silent; reported): a block not
-    /// held is taken into memory with c = 1 and counts as entered now for the "entered longest ago" rule; a held block
-    /// keeps its place in that order.
+    /// The mind has chosen block b as a place to go and look (call it once a decision, after `begin`). Choosing the
+    /// same block as at the previous decision is not a new choice and adds nothing (17.2, aiming). A new choice: +1 (a
+    /// block not held is taken into memory with c = 1 and counts as entered now for "entered longest ago"; a held block
+    /// keeps its place in that order), and the aiming hold begins at the newness the block had just before this
+    /// choice.
     pub fn mark_look(&mut self, b: (i32, i32)) {
+        if let Some(a) = self.aim.as_mut() {
+            if a.block == b {
+                // the aim survives `begin` only if this block was chosen at the previous decision
+                a.chosen = true;
+                return;
+            }
+        }
+        let held = self.block_newness(b);
         let mut up = Meter::default();
         match self.blocks.get_mut(&b) {
             Some(k) => k.c += 1,
             None => self.take_block(b, 1, &mut up),
+        }
+        let dist = match self.prev_at {
+            Some((x, y)) => {
+                let (cx, cy) = block_centre(b);
+                cells_apart(cx, cy, x, y)
+            }
+            None => f64::MAX,
+        };
+        self.aim = Some(Aim { block: b, held, dist, holding: true, chosen: true });
+    }
+
+    /// The newness a block is valued at now: the held newness while the animal is aiming at it and nearing it
+    /// (17.2, aiming); else 1 / (1 + c)^2.
+    pub fn look_newness(&self, b: (i32, i32)) -> f64 {
+        match self.aim {
+            Some(a) if a.holding && a.block == b => a.held,
+            _ => self.block_newness(b),
+        }
+    }
+
+    /// At each decision (from `begin`): the aim lapses if its block was not chosen at the previous decision; the hold
+    /// ends if the animal now stands in the block or is no nearer its centre than at the previous decision.
+    fn judge_aim(&mut self, hx: f64, hy: f64, up: &mut Meter) {
+        let a = match self.aim.as_mut() {
+            Some(a) => a,
+            None => return,
+        };
+        up.add(2);
+        if !a.chosen {
+            self.aim = None;
+            return;
+        }
+        a.chosen = false;
+        if a.holding {
+            let (cx, cy) = block_centre(a.block);
+            let d = cells_apart(cx, cy, hx, hy);
+            if block_at(hx, hy) == a.block || d >= a.dist {
+                a.holding = false;
+            } else {
+                a.dist = d;
+            }
         }
     }
 
@@ -551,7 +618,7 @@ impl Kit {
             .map(|&b| {
                 meter.add(2);
                 let (cx, cy) = block_centre(b);
-                Look { block: b, which: Which::GoTo(cx - hx, cy - hy), cells: cells_apart(cx, cy, hx, hy), newness: self.block_newness(b) }
+                Look { block: b, which: Which::GoTo(cx - hx, cy - hy), cells: cells_apart(cx, cy, hx, hy), newness: self.look_newness(b) }
             })
             .collect();
         out.sort_by(|a, b| a.cells.partial_cmp(&b.cells).unwrap().then((a.block.1, a.block.0).cmp(&(b.block.1, b.block.0))));
@@ -837,14 +904,19 @@ impl Kit {
             ps.retain(|p| p.s >= DROP_UNDER);
         }
         // 17.2, ground known: entering a block from another counts +1 (seen at decisions: the block stood in now
-        // against the block stood in at the last decision)
+        // against the block stood in at the last decision); the block stood in at the first decision counts as entered;
+        // then the aim is judged (17.2, aiming)
         let here = block_at(hx, hy);
-        if let Some(p) = self.prev_at {
-            up.add(1);
-            if block_at(p.0, p.1) != here {
-                self.enter_block(here, &mut up);
+        up.add(1);
+        match self.prev_at {
+            Some(p) => {
+                if block_at(p.0, p.1) != here {
+                    self.enter_block(here, &mut up);
+                }
             }
+            None => self.enter_block(here, &mut up),
         }
+        self.judge_aim(hx, hy, &mut up);
         self.prev_at = Some((hx, hy));
         self.upkeep = up.n;
         // the body's options, in its order
@@ -983,6 +1055,16 @@ impl Kit {
             }
             None => put_u8(v, 0),
         }
+        match self.aim {
+            Some(a) => {
+                put_u8(v, 1 | (a.holding as u8) << 1 | (a.chosen as u8) << 2);
+                put_i32(v, a.block.0);
+                put_i32(v, a.block.1);
+                put_f64(v, a.held);
+                put_f64(v, a.dist);
+            }
+            None => put_u8(v, 0),
+        }
     }
 
     pub fn load_from(r: &mut Reader) -> Kit {
@@ -1043,6 +1125,12 @@ impl Kit {
         }
         k.pace = r.f64();
         k.prev_at = if r.u8() == 1 { Some((r.f64(), r.f64())) } else { None };
+        let f = r.u8();
+        if f & 1 != 0 {
+            let block = (r.i32(), r.i32());
+            let (held, dist) = (r.f64(), r.f64());
+            k.aim = Some(Aim { block, held, dist, holding: f & 2 != 0, chosen: f & 4 != 0 });
+        }
         k
     }
 }
@@ -1322,23 +1410,80 @@ pub fn selfcheck() -> String {
         let c00b = k.block_count((0, 0));
         k.mark_look((2, 0));
         let c20 = k.block_count((2, 0));
+        // a decision without choosing it, then a new choice of it
+        step(&mut k, 4, (0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        step(&mut k, 5, (0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
         k.mark_look((2, 0));
         let (c20b, n20) = (k.block_count((2, 0)), k.block_newness((2, 0)));
-        let pass = c10 == 1 && c00 == 0 && c10b == 1 && c00b == 1 && c20 == 1 && c20b == 2 && (n20 - 1.0 / 9.0).abs() < 1e-12;
-        line("ground: entering a block from another counts +1 (moving inside it does not); being chosen to go and look counts +1 each time; newness 1 / (1 + c)^2", pass, format!("birth block at birth {}; block entered {}, after a move inside it {}; birth block re-entered {}; a block chosen once {}, twice {}, its newness {:.6}", c00, c10, c10b, c00b, c20, c20b, n20));
+        let pass = c10 == 1 && c00 == 1 && c10b == 1 && c00b == 2 && c20 == 1 && c20b == 2 && (n20 - 1.0 / 9.0).abs() < 1e-12;
+        line("ground: the block stood in at the first decision counts as entered (c = 1); entering a block from another counts +1 (moving inside it does not); a choice to go and look counts +1, and so does a later new choice; newness 1 / (1 + c)^2", pass, format!("birth block after the first decision {}; block entered {}, after a move inside it {}; birth block re-entered {}; a block chosen once {}, chosen again after a decision without it {}, its newness {:.6}", c00, c10, c10b, c00b, c20, c20b, n20));
     }
     // 6. a 65th block drops the block entered longest ago
     {
         let mut k = Kit::new();
         step(&mut k, 0, (0.5, 0.5), &[], None, act::REST, &mut m);
-        for i in 1..=64 {
+        for i in 1..=63 {
             step(&mut k, i as i64, (i as f64 + 0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
         }
         let full = k.blocks.len();
-        step(&mut k, 65, (1.5, 0.5), &[], Some(&moved), act::REST, &mut m);
-        step(&mut k, 66, (65.5, 0.5), &[], Some(&moved), act::REST, &mut m);
-        let pass = full == 64 && k.blocks.len() == 64 && k.block_count((2, 0)) == 0 && k.block_count((1, 0)) == 2 && k.block_count((65, 0)) == 1 && k.block_count((3, 0)) == 1;
-        line("ground: with 64 held, a 65th drops the block entered longest ago (block 1 re-entered just before, so block 2 goes)", pass, format!("held after 64 entered {}; after the 65th {}; counts: block 1 {}, block 2 {}, block 3 {}, block 65 {}", full, k.blocks.len(), k.block_count((1, 0)), k.block_count((2, 0)), k.block_count((3, 0)), k.block_count((65, 0))));
+        step(&mut k, 64, (0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        step(&mut k, 65, (64.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        let pass = full == 64 && k.blocks.len() == 64 && k.block_count((1, 0)) == 0 && k.block_count((0, 0)) == 2 && k.block_count((64, 0)) == 1 && k.block_count((2, 0)) == 1;
+        line("ground: with 64 held (the birth block and 63 entered), a 65th drops the block entered longest ago (the birth block re-entered just before, so block 1 goes)", pass, format!("held {}; after the 65th {}; counts: birth block {}, block 1 {}, block 2 {}, block 64 {}", full, k.blocks.len(), k.block_count((0, 0)), k.block_count((1, 0)), k.block_count((2, 0)), k.block_count((64, 0))));
+    }
+    // 6b. aiming: choosing the same block as at the previous decision adds nothing
+    {
+        let mut k = Kit::new();
+        step(&mut k, 0, (0.5, 0.5), &[], None, act::REST, &mut m);
+        k.mark_look((2, 0));
+        let a = k.block_count((2, 0));
+        step(&mut k, 1, (0.75, 0.5), &[], Some(&moved), act::REST, &mut m);
+        k.mark_look((2, 0));
+        let b = k.block_count((2, 0));
+        step(&mut k, 2, (0.75, 0.5), &[], Some(&moved), act::REST, &mut m);
+        k.mark_look((2, 0));
+        let c = k.block_count((2, 0));
+        line("aiming: choosing the same block as at the previous decision adds nothing (nearing it, or not)", a == 1 && b == 1 && c == 1, format!("count after the first choice {}; chosen again, nearer {}; chosen again, no nearer {}", a, b, c));
+    }
+    // 6c. aiming: valued at the newness it had when first chosen while nearing it; the hold lapses on entering, on
+    //     being no nearer, and on a decision that chooses anything else
+    {
+        let nl = |k: &Kit, t: i64, at: (f64, f64), m: &mut Meter| -> f64 {
+            let s = senses_for(t, at, &[]);
+            k.looks(&s, m).iter().find(|l| l.block == (1, 0)).map_or(-1.0, |l| l.newness)
+        };
+        // nearing, then entering
+        let mut k = Kit::new();
+        step(&mut k, 0, (0.75, 0.5), &[], None, act::REST, &mut m);
+        k.mark_look((1, 0));
+        let h0 = nl(&k, 0, (0.75, 0.5), &mut m);
+        step(&mut k, 1, (0.875, 0.5), &[], Some(&moved), act::REST, &mut m);
+        let h1 = nl(&k, 1, (0.875, 0.5), &mut m);
+        k.mark_look((1, 0));
+        step(&mut k, 2, (1.125, 0.5), &[], Some(&moved), act::REST, &mut m);
+        let h2 = k.look_newness((1, 0));
+        let pass1 = h0 == 1.0 && h1 == 1.0 && (h2 - 1.0 / 9.0).abs() < 1e-12 && k.block_count((1, 0)) == 2;
+        line("aiming: a block first chosen at newness 1 (c = 0) is valued at 1 while each decision finds the animal nearer its centre; on entering it the hold ends (c 2, newness 1/9)", pass1, format!("at the choice {:.4}; a decision later, nearer {:.4}; after entering {:.4} (c {})", h0, h1, h2, k.block_count((1, 0))));
+        // no nearer
+        let mut k = Kit::new();
+        step(&mut k, 0, (0.75, 0.5), &[], None, act::REST, &mut m);
+        k.mark_look((1, 0));
+        step(&mut k, 1, (0.75, 0.5), &[], Some(&moved), act::REST, &mut m);
+        let n1 = nl(&k, 1, (0.75, 0.5), &mut m);
+        line("aiming: a decision that finds the animal no nearer ends the hold (newness from the count, c 1: 0.25)", n1 == 0.25, format!("newness {:.4}", n1));
+        // another option chosen
+        let mut k = Kit::new();
+        step(&mut k, 0, (0.75, 0.5), &[], None, act::REST, &mut m);
+        k.mark_look((1, 0));
+        step(&mut k, 1, (0.875, 0.5), &[], Some(&moved), act::REST, &mut m);
+        let still_held = nl(&k, 1, (0.875, 0.5), &mut m);
+        // no mark_look at this decision: it chose something else
+        step(&mut k, 2, (0.9, 0.5), &[], Some(&moved), act::REST, &mut m);
+        let lapsed = nl(&k, 2, (0.9, 0.5), &mut m);
+        k.mark_look((1, 0));
+        let again = (k.block_count((1, 0)), nl(&k, 2, (0.9, 0.5), &mut m));
+        let pass3 = still_held == 1.0 && lapsed == 0.25 && again.0 == 2 && again.1 == 0.25;
+        line("aiming: a decision that chooses anything else ends the hold; a later choice is new (+1, held at the newness it had then)", pass3, format!("held before {:.4}; after a decision choosing something else {:.4}; chosen again: c {}, valued at {:.4}", still_held, lapsed, again.0, again.1));
     }
     // 7. blocks to look at: the three nearest, aimed at the block's centre
     {
@@ -1349,7 +1494,7 @@ pub fn selfcheck() -> String {
         let got: Vec<((i32, i32), f64)> = ls.iter().map(|l| (l.block, l.cells)).collect();
         let aim = ls.first().map(|l| l.which);
         let pass = got == vec![((-1, 0), 6.0), ((0, -1), 8.0), ((0, 1), 8.0)] && aim == Some(Which::GoTo(-0.75, 0.0));
-        line("blocks to look at, 2 cells into block (0, 0) from its west side, nothing held: the three nearest by cells to the centre (west 6, then north and south 8; east 10 left out), the go-to aimed at the centre", pass, format!("{:?}; first go-to {:?}", got, aim));
+        line("blocks to look at, 2 cells into block (0, 0) from its west side, only that block held: the three nearest by cells to the centre (west 6, then north and south 8; east 10 left out), the go-to aimed at the centre", pass, format!("{:?}; first go-to {:?}", got, aim));
     }
     // 8. what a place yields: set by the first visit, averaged at 0.3 by the second
     let food = [(30u64, (7, 7), 1.0, 0.0, false)];
