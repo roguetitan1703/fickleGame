@@ -1004,3 +1004,40 @@ the allowance is fair to both.
   23 numbers is not telling the network enough and is what gets looked at.
 - If N1 reaches C3b's count, the tree's hand-set links are not needed and the network is
   the brain to carry forward. I do not expect that.
+
+## 24. C3c: taking what lies on the way (27 Nov, written before any build)
+
+The first piece of looking ahead laid on the tree, as section 21 concluded: reckoning by
+distance with born values, not learned ones. It aims at T7 only.
+
+**Why the tree walks past the water (T7a, hunger 0.7, thirst 0.3).** The food's pull is
+about 0.38 and the water's about 0.22, so food wins every decision, and nothing in the
+tree knows that the water costs four cells of detour.
+
+**The rule.** C3b decides as now and picks a winner. If the winner is a move toward a
+target (approach or go-to), then for every other approach or go-to option X whose need is
+above 0.1:
+- `detour` = cells from the animal to X, plus cells from X to the winner's target, less
+  cells from the animal to the winner's target (never below 0);
+- X is **on the way** if `detour × 0.02 [tune] < X's drive before its penalties`
+  (need × gain × stimulus, or need × gain × sureness for a place) and X's harm
+  holding-back is 0.
+If any option is on the way, the one with the smallest detour is done in place of the
+winner (ties to the first listed). The cause given is X's need. Nothing else changes;
+with no option on the way C3c is C3b to the letter.
+
+Not chosen: adding the two pulls together when they point the same way (Tyrrell's rule
+already forbids summing across systems, for good reason: two weak pulls must not beat one
+strong need); lowering the water's penalties (a number that would have to change with
+every distance).
+
+**Expected:** T7a met (detour about 4 cells: 0.08 against a drive of 0.3); in b and c the
+animal still drinks (0.16 and 0.28 against 0.3; c is marginal). The six C3b meets are
+kept; T4 is the one at risk, since the bad bush lies near the path to the good one, which
+is why a thing that hurts is never "on the way". T6 (equal needs 30 cells apart either
+way) must not change: the detour there is 60 cells.
+
+**Left without a candidate still:** going round harm (T8) needs remembered places of harm
+and a way round as a remembered waypoint; the two-act meal (T34) needs "this act on this
+thing makes that thing"; winter (T2) needs the big pen. Each gets its own section when its
+turn comes.
