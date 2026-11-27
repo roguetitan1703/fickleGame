@@ -1486,3 +1486,35 @@ mind 8.0 / 4.2 / 10.3). Small situations: seven (T1, T3, T4, T5, T6, T7, T11); T
 A year of winter in its breeding bought nothing: the tree's seventeen numbers are at their
 ceiling, and what it lacks is not a number. That agrees with the study above: it has five
 acts and cannot work for food.
+
+## 36. The old mind bred in the pen (28 Nov 2026)
+
+Expectation written before the run: making the old mind's hand-set numbers heritable and breeding
+them with a pen life in the score would show how much of its autumn starving is bad numbers. I
+expected a modest gain.
+
+What was done: 33 settings of `mind.rs` (need weights, discomfort shape, memory and learning
+rates, the four inborn entries, curiosity, effort, search, watching, hope and ease) became a
+genome. With no genome the mind is unchanged (hash `7893a699eac57686`). Bred with
+`evolve --mind table --from-default --lives v3`, 60 generations, about 12 s each; score 0.796 to
+0.912. Genome: `pen/genomes/table-bred-v3.txt`.
+
+Animals alive of 12 at winter's end, starts a / b / c:
+
+| Mind | Tuning seeds 1-10 | Fresh seeds 61-100 | Fresh seeds, worst single run |
+|---|---|---|---|
+| Old mind as written | 8.0 / 4.2 / 10.3 | 9.25 / 5.60 / 10.30 | 6 / 1 / 8 |
+| Old mind bred | 11.7 / 11.6 / 11.4 | 11.68 / 11.82 / 11.45 | 10 / 10 / 9 |
+
+On fresh seeds the written mind ended 25 of 40 start-b runs with six or fewer alive; the bred
+mind ended none so. T2 is met in all three starts, the first mind of any kind to meet it. Small
+situations met: 3 of 11 (T2, T6, T10), against 4 for the written mind.
+
+Largest moves (bred / written): search 0.12, weight of company 0.13, weight of fullness 0.15,
+fullness onset pushed to its upper bound, rate floor 0.31, effort 0.34, weight seen 0.36,
+inborn drink 0.39. Reading, not yet checked against behaviour: the written mind stopped eating
+when full and spent effort on company; the bred one eats past comfort and lays down fat.
+
+The expectation was wrong in size: most of the starving was numbers. Seeds 101-130 remain unused.
+Not yet done: a side-by-side record of what the two do all day (the earlier study's report tool
+was never committed and must be rebuilt as a command).
