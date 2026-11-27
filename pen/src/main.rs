@@ -11,6 +11,7 @@ mod replay;
 mod report;
 mod rng;
 mod season;
+mod situations;
 mod things;
 mod world;
 
@@ -523,6 +524,11 @@ fn main() {
             let a = parse(&rest);
             bench(&a.out);
         }
+        "bench" => {
+            // the test situations (docs/TESTS.md section 6)
+            situations::bench_command(&situations::parse_args(&rest));
+        }
+        "bench-check" => situations::selfcheck(),
         "season-report" => {
             let a = parse(&rest);
             season::season_report(&a);
