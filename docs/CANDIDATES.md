@@ -1354,3 +1354,18 @@ value in `situations.rs`; the two are one number until that is mended.
 - Breeding lives must include the pen itself, not only the small grounds.
 - The final comparison on the test seeds is not run until a candidate at least matches the
   old mind in the pen.
+
+## 33. Breeding set v2: eight small situations with nothing put back (27 Nov, fbc2b2f)
+
+C3c bred from its hand values on set v2 (145 generations, 48,720 lives); settings in
+`pen/genomes/c3c-bred-v2.txt`. Score 0.80 to 0.95 (old lives 0.96, the new life 0.94).
+
+On the tuning seeds: T1 10/10/10, T3 10/10/10, **T4 10/10/10 with none dead**, T5 8 of 10,
+T6 10/10/10, T7a 10, **T10 27 of 30**, T11 10/8/8. **Eight met, no number set by hand.**
+As expected: curiosity kept (0.05 to 0.030, its cost per cell cut to a third) and a seen
+place trusted fully (0.9 to 1.06).
+
+**Read with section 32:** this is the best the small situations have seen and it says
+nothing yet about the pen, where the earlier bred tree lost all twelve by day 4. Breeding
+again cut the pull of damage to a fifth (1.0 to 0.22). It is run in the pen next, with the
+trace of the pen deaths, before anything else is built on it.
