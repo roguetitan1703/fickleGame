@@ -904,3 +904,29 @@ three times.
 **Standing on the tuning seeds:** old mind 4, forager 3, C3 5, **C3b 6**. C1 and C7 failed;
 C2 not built. Not yet a result: C3b and the round-two kit have not been independently
 reviewed, and the test seeds are not run.
+
+## 22. Independent review of C3b and the round-two kit (27 Nov, 1a29f25)
+
+A reviewer who built none of it found: no plain bug, no mix-up between needs, nothing read
+across the boundary, nothing unrepeatable, all new state saved and loaded, every constant
+as written, and C3b's tree the same as C3's apart from the four patches. The known edge is
+learned only from the animal's own place after its own failed walk; it does not read the
+ground's size. C3 cannot be touched by the kit changes (it never looks at blocks).
+
+**One risk in how it was run, being closed.** C3b carried three temporary switches read
+from the environment, used for the runs of section 19.1. A switch left set in a shell
+would have turned a patch off in a later run without trace. They are being removed and T1,
+T3, T4 and T10 run again to be compared line for line with pass 3; the count of six is
+confirmed only if they are the same.
+
+**Readings the builder had to take, now the rule as built:**
+1. Curiosity counts when no option's *finished* activity (after penalties) is above the
+   rest floor, so a pull that its own penalties cancel does not hold curiosity back.
+2. Under patch 4 a consume node at a need of 0.1 or less is left out altogether, its vote
+   in the look-about and go-to gates included.
+3. The go-to gate (food in view before food remembered) applies to every system with
+   nodes, alone and cold as well.
+4. The known edge is set by any walk that ends no nearer, whatever stopped it; a new bound
+   on a side replaces the old; bounds are never cleared. On ground with things in the way
+   this will shut off land that can be reached another way. It is right for the pens of
+   this rung and is written down as a limit to lift before open land.
