@@ -1,7 +1,7 @@
 //! The two hand-written minds of the test set (docs/TESTS.md section 5): `forager`, the crude null, and `plan`,
 //! an ordered plan after Bryson. Both work only through the boundary, keep by themselves what they last chose to
 //! act on (the outcome does not say), and keep one small table of what each (colour, smell) gave when taken in.
-//! `plan` alone also remembers the block where it last ate and the block where it last drank. Their numbers are fixed by the file; neither is tuned.
+//! `plan` alone also remembers its own place when it last ate and when it last drank. Their numbers are fixed by the file; neither is tuned.
 
 use crate::boundary::*;
 use crate::mind::act;
@@ -149,31 +149,42 @@ impl Memory {
         untried && !is_bad(&r)
     }
 
-    /// The routine "get X": (what is chosen, cause kind). `place` is the remembered block where X was last had
-    /// (plan only; forager passes none).
-    fn get(&self, x: Want, s: &Senses, place: Option<Blk>, meter: &mut Meter) -> (Which, u8) {
+    /// The routine "get X": (what is chosen, cause kind, whether to forget the place). `place` is the remembered
+    /// own place where X was last had (plan only; forager passes none).
+    fn get(&self, x: Want, s: &Senses, place: Option<Place>, meter: &mut Meter) -> (Which, u8, bool) {
+        let mut forget = false;
         // 1. a take-in on a thing that is X
         for (i, o) in s.options.iter().enumerate() {
             meter.add(1);
             if o.act == act::TAKEIN {
                 if let Some(t) = o.target {
                     if self.is_x(x, pair_of(&s.things[t].props), meter) {
-                        return (Which::Option(i), LEARNED);
+                        return (Which::Option(i), LEARNED, false);
                     }
                 }
             }
         }
         // 2. approach the nearest thing that is X
         if let Some(i) = approach_nearest(s, meter, |k, m| self.is_x(x, k, m)) {
-            return (Which::Option(i), LEARNED);
+            return (Which::Option(i), LEARNED, false);
         }
-        // between 2 and 3 (plan): X had before, and its block is not the one it stands in: go to that block
-        if let Some(b) = place {
+        // between 2 and 3 (plan): the offset from here to the place X was last had, in whole blocks; not zero: go to
+        // it; zero and no X sensed: forget the place
+        if let Some(p) = place {
             meter.add(1);
-            let here = block_of(s);
-            if b != here {
-                return (Which::GoToBlock(b.0 - here.0, b.1 - here.1), LEARNED);
+            let (dx, dy) = offset_to(p, s);
+            if (dx, dy) != (0, 0) {
+                return (Which::GoToBlock(dx, dy), LEARNED, false);
             }
+            let mut sensed = false;
+            for t in s.things.iter() {
+                meter.add(1);
+                if self.is_x(x, pair_of(&t.props), meter) {
+                    sensed = true;
+                    break;
+                }
+            }
+            forget = !sensed;
         }
         // 3. a take-in on a thing untried for X and not bad
         for (i, o) in s.options.iter().enumerate() {
@@ -181,17 +192,17 @@ impl Memory {
             if o.act == act::TAKEIN {
                 if let Some(t) = o.target {
                     if self.untried_ok(x, pair_of(&s.things[t].props), meter) {
-                        return (Which::Option(i), TRYING);
+                        return (Which::Option(i), TRYING, forget);
                     }
                 }
             }
         }
         // 4. approach the nearest thing untried for X and not bad
         if let Some(i) = approach_nearest(s, meter, |k, m| self.untried_ok(x, k, m)) {
-            return (Which::Option(i), TRYING);
+            return (Which::Option(i), TRYING, forget);
         }
         // 5. move on
-        (Which::Option(find(s, act::MOVEON)), INBORN)
+        (Which::Option(find(s, act::MOVEON)), INBORN, forget)
     }
 
     fn save_into(&self, v: &mut Vec<u8>) {
@@ -275,12 +286,18 @@ fn choice_of(which: Which, need: Option<usize>, kind: u8, s: &Senses) -> Choice 
     Choice { which, cause: Cause { need: need.map(|k| k as u8), kind, strength } }
 }
 
-/// A block of the animal's own sense of place: its inner own x and y (in blocks from where it was born), each
-/// rounded down.
-type Blk = (i32, i32);
+/// The animal's own sense of place, as given: its inner own x and y, in blocks from where it was born.
+type Place = (f64, f64);
 
-fn block_of(s: &Senses) -> Blk {
-    (s.inner[7].floor() as i32, s.inner[8].floor() as i32)
+fn place_of(s: &Senses) -> Place {
+    (s.inner[7], s.inner[8])
+}
+
+/// The offset from where it is now to a remembered place, each axis rounded to the nearest whole block (halves
+/// away from zero).
+fn offset_to(p: Place, s: &Senses) -> (i32, i32) {
+    let here = place_of(s);
+    ((p.0 - here.0).round() as i32, (p.1 - here.1).round() as i32)
 }
 
 struct Reader<'a> {
@@ -358,7 +375,7 @@ impl Mind for Forager {
             choice(find(s, act::REST), Some(TIRED), INBORN, s)
         } else {
             let x = if big.1 == ENERGY { Want::Food } else { Want::Drink };
-            let (which, kind) = self.m.get(x, s, None, meter);
+            let (which, kind, _) = self.m.get(x, s, None, meter);
             choice_of(which, Some(big.1), kind, s)
         };
         self.m.chose(s, &c);
@@ -392,9 +409,9 @@ struct Hold {
 pub struct Plan {
     m: Memory,
     hold: Option<Hold>,
-    /// the block where it last ate and the block where it last drank (docs/TESTS.md section 5)
-    ate: Option<Blk>,
-    drank: Option<Blk>,
+    /// its own place when it last ate and when it last drank (docs/TESTS.md section 5)
+    ate: Option<Place>,
+    drank: Option<Place>,
 }
 
 impl Plan {
@@ -402,9 +419,18 @@ impl Plan {
         Plan { m: Memory::new(), hold: None, ate: None, drank: None }
     }
 
-    /// The routine "get X", with the block where X was last had.
-    fn get(&self, x: Want, s: &Senses, meter: &mut Meter) -> (Which, u8) {
-        let place = if x == Want::Food { self.ate } else { self.drank };        self.m.get(x, s, place, meter)
+    /// The routine "get X", with the place where X was last had; a place reached with no X in sight is forgotten.
+    fn get(&mut self, x: Want, s: &Senses, meter: &mut Meter) -> (Which, u8) {
+        let place = if x == Want::Food { self.ate } else { self.drank };
+        let (which, kind, forget) = self.m.get(x, s, place, meter);
+        if forget {
+            if x == Want::Food {
+                self.ate = None;
+            } else {
+                self.drank = None;
+            }
+        }
+        (which, kind)
     }
 
     /// A rule that starts the routine "get X" for need k.
@@ -415,8 +441,8 @@ impl Plan {
     }
 }
 
-fn save_blk(v: &mut Vec<u8>, b: Option<Blk>) {
-    match b {
+fn save_place(v: &mut Vec<u8>, p: Option<Place>) {
+    match p {
         Some((x, y)) => {
             v.push(1);
             v.extend_from_slice(&x.to_le_bytes());
@@ -426,10 +452,10 @@ fn save_blk(v: &mut Vec<u8>, b: Option<Blk>) {
     }
 }
 
-fn load_blk(r: &mut Reader) -> Option<Blk> {
+fn load_place(r: &mut Reader) -> Option<Place> {
     if r.u8() == 1 {
-        let x = i32::from_le_bytes(r.take(4).try_into().unwrap());
-        let y = i32::from_le_bytes(r.take(4).try_into().unwrap());
+        let x = r.f64();
+        let y = r.f64();
         Some((x, y))
     } else {
         None
@@ -446,14 +472,14 @@ impl Mind for Plan {
     }
     fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
         self.m.learn(last);
-        // where it last ate and last drank: the block it stands in after a take-in that gave energy or water
+        // where it last ate and last drank: its own place after a take-in that gave energy or water
         if self.m.last_act == act::TAKEIN {
             if let Some(o) = last {
                 if o.energy_in > 0.0 {
-                    self.ate = Some(block_of(s));
+                    self.ate = Some(place_of(s));
                 }
                 if o.water_in > 0.0 {
-                    self.drank = Some(block_of(s));
+                    self.drank = Some(place_of(s));
                 }
             }
         }
@@ -515,8 +541,8 @@ impl Mind for Plan {
             }
             None => v.push(0),
         }
-        save_blk(&mut v, self.ate);
-        save_blk(&mut v, self.drank);
+        save_place(&mut v, self.ate);
+        save_place(&mut v, self.drank);
         v
     }
     fn load(bytes: &[u8]) -> Self {
@@ -530,8 +556,8 @@ impl Mind for Plan {
         } else {
             None
         };
-        let ate = load_blk(&mut r);
-        let drank = load_blk(&mut r);
+        let ate = load_place(&mut r);
+        let drank = load_place(&mut r);
         Plan { m, hold, ate, drank }
     }
     fn size_bytes(&self) -> usize {

@@ -321,17 +321,17 @@ pub fn setups(sit: Sit, v: usize, seed: u64) -> Vec<Setup> {
             vec![s]
         }
         Sit::T7 => {
-            let off = [2, 5, 9][v];
-            let mut s = Setup::new(64, 32, 3);
-            s.bushes.push(Bush { x: 52, y: 16, kind: Kind::Seed, every: 30 });
-            s.water = pond_row(32, 16 + off);
-            s.animal = (12, 16);
+            let off = [2, 4, 7][v];
+            let mut s = Setup::new(64, 16, 3);
+            s.bushes.push(Bush { x: 52, y: 8, kind: Kind::Seed, every: 30 });
+            s.water = pond_row(32, 8 + off);
+            s.animal = (12, 8);
             let t = 2 * DAY + SIX;
             s.extra = SIX;
             s.events.push((t, Ev::Needs { energy: Some(0.7), water: Some(0.3) }));
-            s.events.push((t, Ev::Put { x: 12, y: 16 }));
+            s.events.push((t, Ev::Put { x: 12, y: 8 }));
             s.ticks = vec![t];
-            s.marks = vec![("start", 12, 16), ("pond", 32, 16 + off), ("seed bush", 52, 16)];
+            s.marks = vec![("start", 12, 8), ("pond", 32, 8 + off), ("seed bush", 52, 8)];
             let mut twin = s.clone();
             twin.events.push((t, Ev::Dry));
             vec![s, twin]

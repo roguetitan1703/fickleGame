@@ -79,7 +79,8 @@ pub struct Senses {
 pub enum Which {
     /// an index into `Senses::options`
     Option(usize),
-    /// go to a remembered block: offset in blocks from the block it stands in
+    /// go to a remembered block: offset in blocks counted from the cell it stands in (BLOCK cells a block); it goes
+    /// to the block holding that point, held inside the ground
     GoToBlock(i32, i32),
 }
 
@@ -646,10 +647,13 @@ pub fn decide(w: &mut World, ci: usize) {
             (opts[i], s.options[i].target.map(|k| s.things[k].props))
         }
         Which::GoToBlock(dx, dy) => {
-            // held to 64 blocks either way before use
+            // held to 64 blocks either way before use; counted from the cell it stands in (docs/BOUNDARY.md, settled
+            // item 8): the point BLOCK cells away for each block of offset, held inside the ground, and the block
+            // that holds that point
             let (dx, dy) = (dx.max(-64).min(64), dy.max(-64).min(64));
             let c = &w.creatures[ci];
-            (Opt { act: act::GOTO, part: 255, mark: 0, target: Target::Block(c.x / BLOCK + dx, c.y / BLOCK + dy) }, None)
+            let px = (c.x + BLOCK * dx).max(0).min(w.gw - 1);
+            let py = (c.y + BLOCK * dy).max(0).min(w.gh - 1);            (Opt { act: act::GOTO, part: 255, mark: 0, target: Target::Block(px / BLOCK, py / BLOCK) }, None)
         }
     };
     let mut needs0 = [0.0; NN];
