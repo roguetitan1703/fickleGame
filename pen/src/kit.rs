@@ -27,12 +27,15 @@
 //! not read it, and its operations go to `kit.upkeep`, not the meter):
 //!   `block_at(x, y)` / `block_centre(b)`          the block holding a point of the own measure / its centre
 //!   `kit.block_count(b)` / `kit.block_newness(b)` c of a block (0 if not held) / 1 / (1 + c)^2
-//!   `kit.looks(senses, meter)`                    the three blocks to look at: block, go-to to its centre, cells, newness
+//!   `kit.looks(senses, meter)`                    the three blocks to look at of lowest count (19.2): block, go-to to its
+//!                                                 centre, cells, newness
 //!   `Look::opt()`                                 a look as a KOpt (act go-to, `look` set, no key)
 //!   `kit.mark_look(b)`                            the mind chose block b to go and look: +1
-//!   `place.yield_now()` / `kit.ybar(n, meter)`    what a place yields / mean over held places of need n (0.2, 0.2, 0...)
+//!   `place.stock(now)` / `kit.ybar(n, meter)`     a place as a source that refills (19.2: cap, emptied, rate, stock) /
+//!                                                 mean cap over held places of need n (0.05, 0.05, 0...)
 //!   `kit.place_of(opt)`                           the stored place a kit go-to aims at
-//!   `kit.rise_still[n]`, `kit.rise_walk[n]`, `kit.pace`   change per minute resting / moving; minutes per cell
+//!   `kit.rise_still[n]`, `kit.rise_walk[n]`, `kit.pace`   change per minute resting / moving (samples larger in size
+//!                                                 than 0.004 not taken, 19.2); minutes per cell
 //!   `kit.upkeep`                                  operations of the round-two upkeep in the last `begin`
 //!   `header(name)`, `body_of(name, bytes)`, `Reader`, `put_*`, `put_key`, `Reader::key`,
 //!   `kit.save_into(&mut v)`, `Kit::load_from(&mut r)`, `KOpt::save_into`, `KOpt::load_from`
@@ -231,32 +234,46 @@ pub struct PlaceMem {
     pub s: f64,
     /// the animal was within 2 cells of it at the last decision (so arriving can be told from standing there)
     pub near: bool,
-    // ---- what the place yields (section 17.2); read it with `yield_now` ----
-    /// the yield: the running mean of finished visits, or 3 x offer while only noticed
-    pub yld: f64,
+    // ---- a place as a source that refills (section 19.2, in place of 17.2's yield); read it with `stock` ----
+    /// cap: the largest sum of gains in one visit; while the place is only noticed, 3 x the offer seen
+    pub cap: f64,
+    /// cap comes from visits (something was taken in here, or a visit has finished), not from noticing
+    pub real: bool,
     /// a visit is open: arrived within 2 cells, not yet more than 4 cells away
     pub inside: bool,
     /// the sum of gains in the place's need over the open visit
     pub vsum: f64,
-    /// at least one visit has finished (so the yield is the visits' mean)
-    pub visited: bool,
-    /// something was taken in here (so the place is no longer "only noticed")
-    pub had: bool,
+    /// the time (tick) the open visit began
+    pub vstart: i64,
+    /// `emptied` as it stood when the open visit began (the e of the rate's sample)
+    pub vemptied: Option<i64>,
+    /// at the last decision within 2 cells of it, something sensed offered its need above 0.005
+    pub offered: bool,
+    /// emptied: the time of leaving (the first decision more than 4 cells away) when nothing was on offer at the last
+    /// decision within 2 cells; none when it was left with something still on offer
+    pub emptied: Option<i64>,
+    /// rate: the running mean (0.3) of g / (t - e) over visits begun after an emptying; none before any sample
+    pub rate: Option<f64>,
 }
 
 impl PlaceMem {
-    /// What the place yields now (section 17.2): the mean of finished visits; before any visit has finished, 3 x
-    /// offer for a place only noticed. PROVISIONAL (17.2 gives no value; reported to the lead): a place had but with
-    /// no finished visit yet reads the sum of gains so far in its open visit (a place made by having opens a visit
-    /// that counts the helping that made it).
-    pub fn yield_now(&self) -> f64 {
-        if self.visited {
-            self.yld
-        } else if self.had && self.inside {
-            self.vsum
-        } else {
-            self.yld
+    /// The rate the place refills at: the learned rate, or cap / 60 before any sample (19.2).
+    pub fn rate_now(&self) -> f64 {
+        match self.rate {
+            Some(r) => r,
+            None => self.cap / RATE_BORN_MINUTES,
         }
+    }
+    /// stock = cap if not emptied, else min(cap, rate x (now - emptied)) (19.2).
+    pub fn stock(&self, now: i64) -> f64 {
+        match self.emptied {
+            None => self.cap,
+            Some(e) => self.cap.min(self.rate_now() * (now - e) as f64),
+        }
+    }
+    /// A place only noticed, with the noticed cap.
+    fn noticed(x: f64, y: f64, s: f64, cap: f64) -> PlaceMem {
+        PlaceMem { x, y, s, near: true, cap, real: false, inside: false, vsum: 0.0, vstart: 0, vemptied: None, offered: true, emptied: None, rate: None }
     }
 }
 
@@ -284,20 +301,26 @@ pub const GOTO_CELLS: f64 = 4.0;
 
 /// Blocks of ground kept at most.
 pub const BLOCKS_KEEP: usize = 64;
-/// Blocks to look at offered: the nearest this many.
+/// Blocks to look at offered: this many, of lowest count (19.2).
 pub const LOOKS: usize = 3;
 /// A visit to a place begins on arriving within this many cells of it ...
 pub const VISIT_ARRIVE: f64 = 2.0;
 /// ... and ends at the first decision more than this many cells away.
 pub const VISIT_LEAVE: f64 = 4.0;
-/// yield += this x (visit - yield).
-pub const YIELD_RATE: f64 = 0.3;
-/// [tune] a place only noticed yields this x the offer of the thing seen.
-pub const YIELD_NOTICE: f64 = 3.0;
-/// ybar[n] with no place held for need n: 0.2 for energy and water, 0 for the rest.
-pub const YBAR_NONE: [f64; NN] = [0.2, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0];
+/// rate += this x (sample - rate) (19.2).
+pub const REFILL_RATE: f64 = 0.3;
+/// [tune] before any sample a place refills at cap / this many minutes (19.2).
+pub const RATE_BORN_MINUTES: f64 = 60.0;
+/// [tune] a place only noticed has cap this x the offer of the thing seen.
+pub const CAP_NOTICE: f64 = 3.0;
+/// [tune] ybar[n] with no place held for need n: 0.05 for energy and water, 0 for the rest (19.2).
+pub const YBAR_NONE: [f64; NN] = [0.05, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0];
+/// Emptied: nothing sensed offered the need above this at the last decision within 2 cells (19.2).
+pub const EMPTY_UNDER: f64 = 0.005;
 /// The rate of rise_still, rise_walk and pace.
 pub const RATE_RATE: f64 = 0.05;
+/// [tune] a per-minute sample of rise_still or rise_walk larger in size than this is not taken (19.2).
+pub const RATE_GUARD: f64 = 0.004;
 /// pace at birth, minutes per cell.
 pub const PACE_BORN: f64 = 1.0;
 
@@ -603,9 +626,11 @@ impl Kit {
         }
     }
 
-    /// Blocks to look at (17.2): the side-neighbours of every held block that are not themselves held, and the four
-    /// side-neighbours of the block stood in (held or not; literal reading); of these the three nearest, by cells
-    /// from the animal to the block's centre. PROVISIONAL (reported): equal distances are settled by block y, then x.
+    /// Blocks to look at (17.2, 19.2): the side-neighbours of every held block that are not themselves held, and the
+    /// four side-neighbours of the block stood in (held or not; literal reading); of these the three with the lowest
+    /// count c, ties to the nearest by cells from the animal to the block's centre, then by block y, then x.
+    /// UNWRITTEN (literal reading): the block being aimed at gets no place of its own in the candidates; once chosen it
+    /// is held (c >= 1), so it is offered again only while it is a side-neighbour of the block stood in.
     /// Call after `begin` at the same decision.
     pub fn looks(&self, s: &Senses, meter: &mut Meter) -> Vec<Look> {
         let (hx, hy) = (s.inner[I_X], s.inner[I_Y]);
@@ -626,30 +651,29 @@ impl Kit {
         }
         cand.sort();
         cand.dedup();
-        let mut out: Vec<Look> = cand
+        let mut out: Vec<(u32, Look)> = cand
             .iter()
             .map(|&b| {
-                meter.add(2);
+                meter.add(3);
                 let (cx, cy) = block_centre(b);
-                Look { block: b, which: Which::GoTo(cx - hx, cy - hy), cells: cells_apart(cx, cy, hx, hy), newness: self.look_newness(b) }
+                (self.block_count(b), Look { block: b, which: Which::GoTo(cx - hx, cy - hy), cells: cells_apart(cx, cy, hx, hy), newness: self.look_newness(b) })
             })
             .collect();
-        out.sort_by(|a, b| a.cells.partial_cmp(&b.cells).unwrap().then((a.block.1, a.block.0).cmp(&(b.block.1, b.block.0))));
+        out.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cells.partial_cmp(&b.1.cells).unwrap()).then((a.1.block.1, a.1.block.0).cmp(&(b.1.block.1, b.1.block.0))));
         out.truncate(LOOKS);
-        out
+        out.into_iter().map(|e| e.1).collect()
     }
 
-    // ---------- what a place yields (17.2) ----------
+    // ---------- a place as a source that refills (19.2) ----------
 
-    /// ybar[n]: the mean yield (`PlaceMem::yield_now`) over held places for need n; with none, 0.2 for energy and
-    /// water and 0 for the rest.
+    /// ybar[n]: the mean cap over held places for need n; with none, 0.05 for energy and water and 0 for the rest.
     pub fn ybar(&self, n: usize, meter: &mut Meter) -> f64 {
         let ps = &self.places[n];
         if ps.is_empty() {
             return YBAR_NONE[n];
         }
         meter.add(ps.len() as u64);
-        ps.iter().map(|p| p.yield_now()).sum::<f64>() / ps.len() as f64
+        ps.iter().map(|p| p.cap).sum::<f64>() / ps.len() as f64
     }
 
     /// The stored place a go-to option of the kit aims at (none for any other option).
@@ -744,33 +768,43 @@ impl Kit {
     }
 
     /// By noticing: store a place for need n at strength s, or merge it into a stored place within 3 cells keeping
-    /// the larger strength. `yld` is the noticed yield, 3 x the thing's offer (17.2): a new place takes it; a place
-    /// still only noticed (never had, no visit finished) keeps the larger, as its strength does (PROVISIONAL, reported).
-    pub fn store_place(&mut self, n: usize, x: f64, y: f64, s: f64, yld: f64, meter: &mut Meter) {
+    /// the larger strength. `cap` is the noticed cap, 3 x the thing's offer (19.2): a new place takes it; a place
+    /// still only noticed (nothing taken in there, no visit finished) keeps the larger, as its strength does (ruled
+    /// in 17.2 for the yield).
+    pub fn store_place(&mut self, n: usize, x: f64, y: f64, s: f64, cap: f64, meter: &mut Meter) {
         match self.merge_target(n, x, y, meter) {
             Some(i) => {
                 let p = &mut self.places[n][i];
                 p.s = p.s.max(s);
-                if !p.visited && !p.had {
-                    p.yld = p.yld.max(yld);
+                if !p.real {
+                    p.cap = p.cap.max(cap);
                 }
             }
-            None => self.add_place(n, PlaceMem { x, y, s, near: true, yld, inside: false, vsum: 0.0, visited: false, had: false }),
+            None => self.add_place(n, PlaceMem::noticed(x, y, s, cap)),
         }
     }
 
     /// By having: the spot is stored for need n, or merged into a stored place within 3 cells, and its strength moves
     /// HAVE_STEP of the way to 1 (a new place from 0, so at 0.5). `g` is the helping's gain in need n: a new place
-    /// opens a visit that counts it (PROVISIONAL, reported).
-    pub fn have_place(&mut self, n: usize, x: f64, y: f64, g: f64, meter: &mut Meter) {
+    /// opens a visit, begun at `now`, that counts it (ruled in 17.2), and its cap is the sum so far. A place only
+    /// noticed until now stops being only noticed: its cap becomes the sum of gains of its open visit so far (which
+    /// already counts this helping). UNWRITTEN (literal reading): a place only noticed that is merged into with no
+    /// visit open (the helping 2 to 3 cells from it) takes cap = g, the helping, as a place made by having would.
+    pub fn have_place(&mut self, n: usize, x: f64, y: f64, g: f64, now: i64, meter: &mut Meter) {
         meter.add(1);
         match self.merge_target(n, x, y, meter) {
             Some(i) => {
                 let p = &mut self.places[n][i];
                 p.s += HAVE_STEP * (1.0 - p.s);
-                p.had = true;
+                if !p.real {
+                    p.real = true;
+                    p.cap = if p.inside { p.vsum } else { g };
+                }
             }
-            None => self.add_place(n, PlaceMem { x, y, s: HAVE_STEP, near: true, yld: g, inside: true, vsum: g, visited: false, had: true }),
+            None => self.add_place(
+                n,
+                PlaceMem { x, y, s: HAVE_STEP, near: true, cap: g, real: true, inside: true, vsum: g, vstart: now, vemptied: None, offered: true, emptied: None, rate: None },
+            ),
         }
     }
 
@@ -781,27 +815,36 @@ impl Kit {
         let mut up = Meter::default();
         let g = last.map(gain);
         if let (Some(o), Some(l)) = (last, self.last.clone()) {
-            // 17.2, what a place yields: every place with a visit open when the act was chosen adds the act's gain in
-            // its need (the kit's `gain`)
+            // 17.2, a visit's gains: every place with a visit open when the act was chosen adds the act's gain in its
+            // need (the kit's `gain`); 19.2, cap: a place whose cap comes from visits keeps the largest sum of gains
+            // in one visit, the open one's sum so far included
             let gn = g.unwrap();
             for n in 0..NN {
                 for p in self.places[n].iter_mut() {
                     up.add(1);
                     if p.inside {
                         p.vsum += gn[n];
+                        if p.real {
+                            p.cap = p.cap.max(p.vsum);
+                        }
                     }
                 }
             }
             // 17.2, rates: rise_still over rests, rise_walk over moves, each only when nothing was taken in; pace over
-            // the animal's own moves (a move that left it in the same cell gives no sample)
+            // the animal's own moves (a move that left it in the same cell gives no sample). 19.2: a per-minute sample
+            // larger in size than RATE_GUARD is not taken. UNWRITTEN (literal reading): the guard is judged need by
+            // need (a need whose sample is too large is skipped, the others are taken); pace is not guarded.
             if o.minutes > 0 {
                 let mins = o.minutes as f64;
                 let nothing_in = o.energy_in <= 0.0 && o.water_in <= 0.0;
                 if nothing_in && (l.act == act::REST || is_move(l.act)) {
                     let r = if l.act == act::REST { &mut self.rise_still } else { &mut self.rise_walk };
                     for n in 0..NN.min(o.need_change.len()) {
-                        up.add(2);
-                        r[n] += RATE_RATE * (o.need_change[n] / mins - r[n]);
+                        up.add(3);
+                        let sample = o.need_change[n] / mins;
+                        if sample.abs() <= RATE_GUARD {
+                            r[n] += RATE_RATE * (sample - r[n]);
+                        }
                     }
                 }
                 if is_move(l.act) {
@@ -859,7 +902,7 @@ impl Kit {
                 // places by having: the spot where it took the thing in, for each need relieved by more than 0.005
                 for n in 0..NN {
                     if r[n] > HAVE_MIN {
-                        self.have_place(n, hx, hy, gn[n], meter);
+                        self.have_place(n, hx, hy, gn[n], s.tick, meter);
                     }
                 }
             }
@@ -876,7 +919,7 @@ impl Kit {
                     meter.add(1);
                     if of[n] > NOTICE_MIN {
                         up.add(1);
-                        self.store_place(n, tx, ty, NOTICE_S, YIELD_NOTICE * of[n], meter);
+                        self.store_place(n, tx, ty, NOTICE_S, CAP_NOTICE * of[n], meter);
                     }
                 }
             }
@@ -887,6 +930,11 @@ impl Kit {
         for n in 0..NN {
             let offered = offers.iter().any(|of| of[n] > NOTICE_MIN);
             meter.add(offers.len() as u64);
+            // 19.2, emptied: whether anything sensed offers the need above 0.005. UNWRITTEN (literal reading): anything
+            // sensed anywhere in range, as for forgetting (section 18 item 6), not only things at the place.
+            let on_offer = offers.iter().any(|of| of[n] > EMPTY_UNDER);
+            up.add(offers.len() as u64);
+            let now = s.tick;
             let ps = &mut self.places[n];
             for p in ps.iter_mut() {
                 meter.add(1);
@@ -896,22 +944,40 @@ impl Kit {
                     p.s *= 0.5;
                 }
                 p.near = within;
-                // 17.2: a visit ends at the first decision more than 4 cells away (the first visit sets the yield,
-                // later ones average at 0.3) and begins on arriving within 2 cells
-                up.add(1);
+                // 17.2: a visit ends at the first decision more than 4 cells away and begins on arriving within 2
+                // cells. 19.2: at its end, cap is the largest sum of gains in one visit (the first finished visit of a
+                // place only noticed replaces the noticed cap, 0 included); a visit begun at t with emptied = e set
+                // gives the rate a sample g / (t - e), the first setting it, later ones at 0.3; then emptied is set to
+                // the time of leaving if nothing was on offer at the last decision within 2 cells, else cleared.
+                up.add(2);
+                if within {
+                    p.offered = on_offer;
+                }
                 if p.inside && d > VISIT_LEAVE {
-                    up.add(1);
-                    if p.visited {
-                        p.yld += YIELD_RATE * (p.vsum - p.yld);
+                    up.add(4);
+                    if p.real {
+                        p.cap = p.cap.max(p.vsum);
                     } else {
-                        p.yld = p.vsum;
+                        p.cap = p.vsum;
+                        p.real = true;
                     }
-                    p.visited = true;
+                    if let Some(e) = p.vemptied {
+                        if p.vstart > e {
+                            let sample = p.vsum / (p.vstart - e) as f64;
+                            p.rate = Some(match p.rate {
+                                Some(r) => r + REFILL_RATE * (sample - r),
+                                None => sample,
+                            });
+                        }
+                    }
+                    p.emptied = if p.offered { None } else { Some(now) };
                     p.inside = false;
                     p.vsum = 0.0;
                 } else if !p.inside && d <= VISIT_ARRIVE {
                     p.inside = true;
                     p.vsum = 0.0;
+                    p.vstart = now;
+                    p.vemptied = p.emptied;
                 }
             }
             ps.retain(|p| p.s >= DROP_UNDER);
@@ -1006,9 +1072,22 @@ impl Kit {
                 put_f64(v, p.x);
                 put_f64(v, p.y);
                 put_f64(v, p.s);
-                put_u8(v, p.near as u8 | (p.inside as u8) << 1 | (p.visited as u8) << 2 | (p.had as u8) << 3);
-                put_f64(v, p.yld);
+                put_u8(
+                    v,
+                    p.near as u8 | (p.inside as u8) << 1 | (p.real as u8) << 2 | (p.offered as u8) << 3 | (p.emptied.is_some() as u8) << 4 | (p.vemptied.is_some() as u8) << 5 | (p.rate.is_some() as u8) << 6,
+                );
+                put_f64(v, p.cap);
                 put_f64(v, p.vsum);
+                put_i64(v, p.vstart);
+                if let Some(e) = p.emptied {
+                    put_i64(v, e);
+                }
+                if let Some(e) = p.vemptied {
+                    put_i64(v, e);
+                }
+                if let Some(r) = p.rate {
+                    put_f64(v, r);
+                }
             }
         }
         put_u8(v, self.eaten.len() as u8);
@@ -1097,8 +1176,11 @@ impl Kit {
             for _ in 0..n {
                 let (x, y, s) = (r.f64(), r.f64(), r.f64());
                 let f = r.u8();
-                let (yld, vsum) = (r.f64(), r.f64());
-                ps.push(PlaceMem { x, y, s, near: f & 1 != 0, inside: f & 2 != 0, visited: f & 4 != 0, had: f & 8 != 0, yld, vsum });
+                let (cap, vsum, vstart) = (r.f64(), r.f64(), r.i64());
+                let emptied = if f & 16 != 0 { Some(r.i64()) } else { None };
+                let vemptied = if f & 32 != 0 { Some(r.i64()) } else { None };
+                let rate = if f & 64 != 0 { Some(r.f64()) } else { None };
+                ps.push(PlaceMem { x, y, s, near: f & 1 != 0, inside: f & 2 != 0, real: f & 4 != 0, offered: f & 8 != 0, cap, vsum, vstart, vemptied, emptied, rate });
             }
         }
         let ne = r.u8();
@@ -1462,10 +1544,9 @@ pub fn selfcheck() -> String {
     // 6c. aiming: valued at the newness it had when first chosen while nearing it; the hold lapses on entering, on
     //     being no nearer, and on a decision that chooses anything else
     {
-        let nl = |k: &Kit, t: i64, at: (f64, f64), m: &mut Meter| -> f64 {
-            let s = senses_for(t, at, &[]);
-            k.looks(&s, m).iter().find(|l| l.block == (1, 0)).map_or(-1.0, |l| l.newness)
-        };
+        // the newness block (1, 0) is valued at (read directly: under 19.2's lowest count the block, held at c >= 1
+        // once chosen, is not among the three looks offered here, where three blocks of c 0 are)
+        let nl = |k: &Kit, _t: i64, _at: (f64, f64), _m: &mut Meter| -> f64 { k.look_newness((1, 0)) };
         // nearing, then entering
         let mut k = Kit::new();
         step(&mut k, 0, (0.75, 0.5), &[], None, act::REST, &mut m);
@@ -1511,34 +1592,92 @@ pub fn selfcheck() -> String {
         let pass = got == vec![((-1, 0), 6.0), ((0, -1), 8.0), ((0, 1), 8.0)] && aim == Some(Which::GoTo(-0.75, 0.0));
         line("blocks to look at, 2 cells into block (0, 0) from its west side, only that block held: the three nearest by cells to the centre (west 6, then north and south 8; east 10 left out), the go-to aimed at the centre", pass, format!("{:?}; first go-to {:?}", got, aim));
     }
-    // 8. what a place yields: set by the first visit, averaged at 0.3 by the second
+    // 7b. blocks to look at by lowest count, ties to the nearest
+    {
+        let mut k = Kit::new();
+        step(&mut k, 0, (0.5, 0.5), &[], None, act::REST, &mut m);
+        step(&mut k, 1, (-0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        step(&mut k, 2, (0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        step(&mut k, 3, (-0.5, 0.5), &[], Some(&moved), act::REST, &mut m);
+        step(&mut k, 4, (0.25, 0.5), &[], Some(&moved), act::REST, &mut m);
+        let s = senses_for(5, (0.25, 0.5), &[]);
+        let ls = k.looks(&s, &mut m);
+        let got: Vec<((i32, i32), u32, f64)> = ls.iter().map(|l| (l.block, k.block_count(l.block), l.cells)).collect();
+        let pass = got == vec![((-1, -1), 0, 8.0), ((0, -1), 0, 8.0), ((-1, 1), 0, 8.0)] && k.block_count((-1, 0)) == 2;
+        line("blocks to look at by lowest count: 2 cells into block (0, 0) from its west side, the block west of it held at c 2 and 6 cells off is left out for three of c 0 at 8 cells (by y, then x); those at 10 and 14 cells left out", pass, format!("{:?}", got));
+    }
+    // 8. a place as a source that refills (19.2): cap, emptied set and cleared, rate, stock
     let food = [(30u64, (7, 7), 1.0, 0.0, false)];
     let ate = outcome(1, [-0.036, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 180.0, 0.0);
     {
         let away = (5.0 / 8.0, 0.0);
         let mut k = Kit::new();
+        let pl = |k: &Kit| k.places[ENERGY][0];
         step(&mut k, 0, (0.0, 0.0), &food, None, act::TAKEIN, &mut m);
         step(&mut k, 1, (0.0, 0.0), &food, Some(&ate), act::TAKEIN, &mut m);
-        let open1 = k.places[ENERGY][0].yield_now();
+        let open1 = pl(&k).cap;
         step(&mut k, 2, (0.0, 0.0), &food, Some(&ate), act::MOVEON, &mut m);
         step(&mut k, 3, away, &[], Some(&moved), act::MOVEON, &mut m);
-        let first = (k.places[ENERGY][0].yld, k.places[ENERGY][0].visited);
+        let first = pl(&k);
         step(&mut k, 4, (0.0, 0.0), &food, Some(&moved), act::TAKEIN, &mut m);
         step(&mut k, 5, (0.0, 0.0), &food, Some(&ate), act::MOVEON, &mut m);
         step(&mut k, 6, away, &[], Some(&moved), act::REST, &mut m);
-        let second = k.places[ENERGY][0].yld;
-        let pass = (first.0 - 0.072).abs() < 1e-12 && first.1 && (second - 0.0612).abs() < 1e-12;
-        line("yield: two helpings of 0.036 then leaving past 4 cells sets it to 0.072; a second visit of one helping averages it to 0.0612", pass, format!("first visit {:.6} (finished {}); second {:.6}; (read during the first visit, after one helping: {:.6})", first.0, first.1, second, open1));
+        let second = pl(&k);
+        let pass = (open1 - 0.036).abs() < 1e-12 && (first.cap - 0.072).abs() < 1e-12 && first.emptied.is_none() && (first.stock(3) - 0.072).abs() < 1e-12 && (second.cap - 0.072).abs() < 1e-12;
+        line("cap: one helping of 0.036 in an open visit gives 0.036; two then leaving past 4 cells 0.072; a later visit of one helping leaves the largest, 0.072; left with food on offer, not emptied, stock = cap", pass, format!("after one helping {:.6}; first visit {:.6} (emptied {:?}, stock {:.6}); after a second visit {:.6}", open1, first.cap, first.emptied, first.stock(3), second.cap));
+        // arrive to nothing on offer and leave: emptied at the time of leaving; stock refills at the born rate cap / 60
+        step(&mut k, 7, (0.0, 0.0), &[], Some(&moved), act::MOVEON, &mut m);
+        step(&mut k, 8, away, &[], Some(&moved), act::REST, &mut m);
+        let e = pl(&k);
+        let pass = e.emptied == Some(8) && e.rate.is_none() && (e.rate_now() - 0.0012).abs() < 1e-15 && e.stock(8) == 0.0 && (e.stock(38) - 0.036).abs() < 1e-12 && (e.stock(200) - 0.072).abs() < 1e-12 && (e.cap - 0.072).abs() < 1e-12;
+        line("emptied: left after a decision within 2 cells with nothing on offer, emptied = the time of leaving (8); born rate cap / 60 = 0.0012; stock 0 at 8, 0.036 at 38, 0.072 (cap) at 200", pass, format!("emptied {:?}; rate {:?}, born {:.6}; stock at 8 {:.6}, at 38 {:.6}, at 200 {:.6}; cap {:.6}", e.emptied, e.rate, e.rate_now(), e.stock(8), e.stock(38), e.stock(200), e.cap));
+        // a visit begun at 20 after the emptying at 8 gains 0.036: rate 0.036 / 12 = 0.003; left with food on offer:
+        // emptied cleared, stock = cap
+        step(&mut k, 20, (0.0, 0.0), &food, Some(&moved), act::TAKEIN, &mut m);
+        step(&mut k, 21, (0.0, 0.0), &food, Some(&ate), act::MOVEON, &mut m);
+        step(&mut k, 22, away, &[], Some(&moved), act::REST, &mut m);
+        let r1 = pl(&k);
+        let pass = r1.rate.map_or(false, |r| (r - 0.003).abs() < 1e-15) && r1.emptied.is_none() && (r1.stock(22) - 0.072).abs() < 1e-12;
+        line("rate: a visit begun at 20, emptied at 8, gaining 0.036 sets it to 0.036 / 12 = 0.003; left with food on offer, emptied is cleared and stock = cap", pass, format!("rate {:?}; emptied {:?}; stock {:.6}", r1.rate, r1.emptied, r1.stock(22)));
+        // emptied again at 24; a visit begun at 30 gaining 0 counts: rate 0.003 + 0.3 (0 - 0.003) = 0.0021
+        step(&mut k, 23, (0.0, 0.0), &[], Some(&moved), act::MOVEON, &mut m);
+        step(&mut k, 24, away, &[], Some(&moved), act::MOVEON, &mut m);
+        step(&mut k, 30, (0.0, 0.0), &[], Some(&moved), act::MOVEON, &mut m);
+        step(&mut k, 31, away, &[], Some(&moved), act::REST, &mut m);
+        let r2 = pl(&k);
+        let pass = r2.rate.map_or(false, |r| (r - 0.0021).abs() < 1e-15) && r2.emptied == Some(31) && (r2.stock(41) - 0.021).abs() < 1e-12;
+        line("rate: a visit gaining 0 counts (begun at 30, emptied at 24): 0.003 + 0.3 (0 - 0.003) = 0.0021; emptied 31; stock at 41 is 0.021", pass, format!("rate {:?}; emptied {:?}; stock at 41 {:.6}", r2.rate, r2.emptied, r2.stock(41)));
+        // the refill state is saved and loaded
+        let mut v = vec![];
+        k.save_into(&mut v);
+        let k2 = Kit::load_from(&mut Reader::new(&v));
+        let mut v2 = vec![];
+        k2.save_into(&mut v2);
+        let q = k2.places[ENERGY][0];
+        let pass = v == v2 && q.rate == r2.rate && q.emptied == r2.emptied && q.cap == r2.cap && q.real && q.vstart == r2.vstart;
+        line("save and load carry cap, emptied, rate and the visit", pass, format!("{} bytes, the same after loading and saving again: {}", v.len(), v == v2));
     }
-    // 9. a place only noticed yields 3 x the offer of the thing seen; ybar
+    // 9. a place only noticed has cap 3 x the offer of the thing seen; ybar; the born ybar
     {
         let mut k = Kit::new();
         let s = senses_for(0, (0.0, 0.0), &[(20, (5, 5), 6.0, 0.0, true)]);
         k.begin(&s, None, &mut m);
-        let y = k.places[WATER].first().map_or(-1.0, |p| p.yield_now());
+        let y = k.places[WATER].first().map_or(-1.0, |p| p.cap);
+        let st = k.places[WATER].first().map_or(-1.0, |p| p.stock(0));
         let (bw, be, bc) = (k.ybar(WATER, &mut m), k.ybar(ENERGY, &mut m), k.ybar(COLD, &mut m));
-        let pass = (y - 0.6).abs() < 1e-12 && (bw - 0.6).abs() < 1e-12 && be == 0.2 && bc == 0.0;
-        line("yield of a place only noticed (a wet untried thing, water offer 0.2) is 0.6; ybar water 0.6; with no place, ybar energy 0.2 and cold 0", pass, format!("yield {:.4}; ybar water {:.4}, energy {:.4}, cold {:.4}", y, bw, be, bc));
+        let pass = (y - 0.6).abs() < 1e-12 && (st - 0.6).abs() < 1e-12 && (bw - 0.6).abs() < 1e-12 && be == 0.05 && bc == 0.0;
+        line("cap of a place only noticed (a wet untried thing, water offer 0.2) is 0.6, its stock 0.6; ybar water 0.6; with no place, ybar energy 0.05 and cold 0", pass, format!("cap {:.4}; stock {:.4}; ybar water {:.4}, energy {:.4}, cold {:.4}", y, st, bw, be, bc));
+    }
+    // 9b. the guard on rate samples: a per-minute sample larger in size than 0.004 is not taken (need by need)
+    {
+        let mut k = Kit::new();
+        step(&mut k, 0, (0.0, 0.0), &[], None, act::REST, &mut m);
+        step(&mut k, 10, (0.0, 0.0), &[], Some(&outcome(10, [0.05, 0.0, 0.0, -0.03, 0.0, 0.0, 0.0], 0.0, 0.0)), act::MOVEON, &mut m);
+        let (e1, t1) = (k.rise_still[ENERGY], k.rise_still[TIRED]);
+        step(&mut k, 20, (0.375, 0.0), &[], Some(&outcome(10, [-0.06, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 0.0, 0.0)), act::REST, &mut m);
+        let w1 = k.rise_walk[ENERGY];
+        let pass = e1 == 0.0 && (t1 + 0.00015).abs() < 1e-15 && w1 == 0.0;
+        line("rate guard: a 10-minute rest with energy +0.05 (0.005 a minute) is not taken, tiredness -0.03 (-0.003) is: rise_still energy 0, tired -0.00015; a move with energy -0.06 (-0.006) is not taken", pass, format!("still energy {:.7}, tired {:.7}; walk energy {:.7}", e1, t1, w1));
     }
     // 10. rates over rests and over moves, not over a take-in; pace
     {
@@ -1573,7 +1712,7 @@ pub fn selfcheck() -> String {
         let mut v4 = vec![];
         kb2.save_into(&mut v4);
         let pass = v == v2 && v3 == v4 && k2.pace == k.pace && k2.rise_walk == k.rise_walk && kb2.block_count((4, 4)) == 1 && kb2.places[ENERGY].len() == kb.places[ENERGY].len();
-        line("save and load carry the round-two state (blocks, yields, rates, pace, own place)", pass, format!("{} and {} bytes saved, each the same after loading and saving again: {}", v.len(), v3.len(), v == v2 && v3 == v4));
+        line("save and load carry the round-two state (blocks, places as sources, rates, pace, own place)", pass, format!("{} and {} bytes saved, each the same after loading and saving again: {}", v.len(), v3.len(), v == v2 && v3 == v4));
     }
     out
 }
