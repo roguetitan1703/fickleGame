@@ -1516,7 +1516,8 @@ pub fn bench_command(a: &BenchArgs) {
                     let vals: Vec<f64> = idx.iter().map(|&i| results[i].m.values[k]).collect();
                     let key = sit.index() * 10_000 + v as u64 * 100 + k as u64;
                     let (cnt, med, q1, q3, lo, hi) = spread(&vals, key);
-                    row.push_str(&format!("    {}: {} [{}, {}] ({}, {}) n {}\n", name, num(med), num(q1), num(q3), num(lo), num(hi), cnt));
+                    let star = if k == sit.main_measure() { " (main)" } else { "" };
+                    row.push_str(&format!("    {}{}: {} [{}, {}] ({}, {}) n {}\n", name, star, num(med), num(q1), num(q3), num(lo), num(hi), cnt));
                 }
                 let mut c = Cost::default();
                 let mut bytes = vec![];
@@ -1553,6 +1554,13 @@ pub fn bench_command(a: &BenchArgs) {
         }
         timing.push_str(&format!("{}: run seconds summed over the whole command {:.1}\n", m, mind_secs));
     }
+    // every run's measures, in job order (repeatable, as the results file)
+    let mut runs = String::from("mind situation variant seed: each measure in order; pass\n");
+    for (j, r) in jobs.iter().zip(results.iter()) {
+        let v = if j.sit == Sit::T5 { r.m.group.map_or("none", |g| VNAMES[g]) } else { VNAMES[j.v] };
+        let vals: Vec<String> = r.m.values.iter().map(|&x| num(x)).collect();
+        runs.push_str(&format!("{} {} {} {}: {}; pass {}\n", j.mind, j.sit.name(), v, j.seed, vals.join(", "), r.m.pass.map_or("-", |p| if p { "yes" } else { "no" })));
+    }
     print!("{}", text);
     if let Some(dir) = std::path::Path::new(&a.out).parent() {
         if !dir.as_os_str().is_empty() {
@@ -1560,6 +1568,7 @@ pub fn bench_command(a: &BenchArgs) {
         }
     }
     std::fs::write(&a.out, text.as_bytes()).expect("write results");
+    std::fs::write(format!("{}.runs", a.out), runs.as_bytes()).expect("write runs");
     std::fs::write(format!("{}.timing", a.out), timing.as_bytes()).expect("write timing");
     eprint!("{}", timing);
     if let Some(dir) = a.describe.as_ref() {
