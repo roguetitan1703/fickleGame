@@ -437,6 +437,8 @@ impl Mind for C7 {
                     ));
                 }
             }
+            let ed = |e: Option<f64>| e.map_or("-".to_string(), |v| format!("{:.4}", v));
+            st.push_str(&format!(" | edge L {} R {} U {} D {}", ed(k.edge[EDGE_LEFT]), ed(k.edge[EDGE_RIGHT]), ed(k.edge[EDGE_UP]), ed(k.edge[EDGE_DOWN])));
             st.push_str(" | cues");
             for (sg, cu) in k.cues.iter() {
                 st.push_str(&format!(" [{}/{} n {} E {:.4} W {:.4} D {:.4}]", sg.0, sg.1, cu.n, cu.p[ENERGY], cu.p[WATER], cu.p[DAMAGE]));
