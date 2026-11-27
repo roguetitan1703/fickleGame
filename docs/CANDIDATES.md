@@ -1478,3 +1478,11 @@ working, because it learns over every act and every grain and tries things.
 
 The old mind is not safe either: its hunger stands at 1.0 from day 25 and its fat falls
 from 0.10 to 0.03; five to seven of twelve see day 60.
+
+**C3d bred 80 more generations with the pen life a whole year (`pen/genomes/c3d-bred-year.txt`).**
+The score did not rise (best 0.52 to 0.58 throughout). Alive of 12 at winter's end, median
+over ten seeds: **3.5 / 4.0 / 2.0** (bred on 20 summer days: means 2.6 / 3.5 / 3.9; old
+mind 8.0 / 4.2 / 10.3). Small situations: seven (T1, T3, T4, T5, T6, T7, T11); T10 6 of 30.
+A year of winter in its breeding bought nothing: the tree's seventeen numbers are at their
+ceiling, and what it lacks is not a number. That agrees with the study above: it has five
+acts and cannot work for food.
