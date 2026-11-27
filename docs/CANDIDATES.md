@@ -1258,3 +1258,40 @@ Curiosity's cost shows again where it always has, T4 at the longest delay (9 to 
 To do, so the eight is not a patch by hand: put what T10 tests into the breeding score
 (a life in which what was seen while sated is needed later), and breed again with nothing
 put back.
+
+## 30. N2: copied from the tree, then bred (27 Nov, 4eaa454)
+
+**The copy.** 857,682 of the teacher's decisions recorded on seeds 11 to 50 (90% of them
+rests); fitted on 300,000. On seeds 51 to 60 N2 chooses as the tree did in **93.3%** of
+decisions: rest 99.2%, look 89%, approach 79%, go-to 72%, **take-in 24%**. It copied when
+to lie still and not when to eat.
+
+| Tuning seeds | N2 copied | N2 copied then bred (170 generations) | C3c bred, curiosity kept |
+|---|---|---|---|
+| Body-keeping score | 0.51 | **0.91** (0.66 at generation 10, 0.80 at 30, 0.90 at 100) | 0.95 |
+| T1 | 0/0/0 | 10/9/7 | 10/10/10 |
+| T3 | 5/0/0 | 9/0/0 | 10/10/10 |
+| T4 | 10/10/10 | 10/10/5 | 10/10/6 |
+| T5 | – | group b 3 of 3 | 8 of 10 |
+| T6 | 0/0/0 | 10/5/5 | 10/10/10 |
+| T7a | 5 | 5 | 10 |
+| T10 pairs of 30 | 0 | 9 | 24 |
+| T11 | 0/5/0 | 2/0/5 | 9/9/9 |
+| **Situations met** | 1 | **5: T1, T3, T4, T5, T6** | 8 |
+| Operations a decision | 3,000 to 7,800 | 3,600 to 8,500 | about 820 |
+
+**Against what I wrote:** agreement 85 to 95%: 93%. Copy alone 3 to 5: one; I underrated
+how much a life turns on the rare decisions, and eating was the one it copied worst.
+Bred at least the copy: five. Doubt it passes the tree: it does not.
+
+**What this says.** A network started from nothing stops at 0.6 and one or two situations
+(section 28). The same kind of network started from the tree's behaviour and bred reaches
+0.91 and five. So the weights were never the trouble; the start was. A network can hold
+most of what the tree does and breeding can mend a poor copy, but as it stands it costs
+four to ten times the tree, gives reasons less surely, and is behind it on every
+situation but T4.
+
+Faults in how the copy was made, to mend before N2 is judged again: the copying animal's
+own memory trusted seen places at 0.3 while its teacher's used 0.9, so some rows did not
+match what the teacher saw; and every decision counted the same in fitting, so the nine
+rests in ten drowned the meals.
