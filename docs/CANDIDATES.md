@@ -622,7 +622,9 @@ Cost: about 64 × 3 + 6 × 7 × 4 + 60 bytes more an animal; measured.
   adds nothing. While the animal keeps aiming at a block and each decision finds it nearer
   the block's centre than the last, that block is valued at the newness it had when first
   chosen. The hold ends when it enters the block, chooses anything else, or is no nearer
-  than at the previous decision (so ground that cannot be reached is given up). Without
+  than at the previous decision (so ground that cannot be reached is given up). A hold
+  that ends by not getting nearer adds 1 to the block's count and ends the aim, so choosing
+  it again is a new choice. The newness held is the value just before the choice's +1. Without
   this a block's worth would fall the moment it was chosen and the walk be dropped.
 - Nearest is by the larger of the two offsets to the block's centre; ties by y, then x.
 - A place made by eating opens a visit that counts the helping that made it; until that
