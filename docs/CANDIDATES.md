@@ -112,8 +112,13 @@ every table read and every multiply-add. Save and load carry the whole state.
 ## 4. C1: need columns
 
 **Stores.** For each key, a row of 7 numbers `W[key][n]`, all starting at 0: what experience
-has added to the expected relief of need `n`, now and later. For each need, a running mean
-`rbar[n]` of relief per minute over its whole life, starting at 0.
+has added to the expected gain for need `n`, now and later.
+
+**What an act is taught by (the kit's `gain`, used by C1 and C2; rule of section 11).** Only
+what the act itself caused: `gain[n] = max(0, −need_change[n])` for every need, the fall in
+that need over the act; and for damage, less the act's own harm (`Outcome.damage`, in the
+units of the damage need). A rise in a need that time brings is charged to no act. What an
+act costs is the time it takes, through `g` below.
 
 **What it is born expecting (read live, never copied in).** `B[n](option)` is: for a take-in,
 the target's offer for `n` from the cue table as it stands now; for an approach, 0.9 times
@@ -132,22 +137,20 @@ draw, it picks evenly among the options instead **[tune: 50]**.
 **Learning, from the act actually taken** (Sarsa with traces; "on the act taken" is what makes
 the sum over needs exact, `research/09`). After each act, with `m` its minutes and
 `g = 0.998` multiplied by itself `m` times **[tune: 0.998]**:
-- for each need, `d[n] = relief[n] − m × rbar[n] + g × Q[n](the option chosen next) − Q[n](the option just done)`,
-  and then `rbar[n] += 0.01 × (relief[n] / m − rbar[n])`. An act is judged against what a
-  minute of this life usually brings, so the slow rise of every need with time is not charged
-  to whichever act happened to be under way;
+- for each need, `d[n] = gain[n] + g × Q[n](the option chosen next) − Q[n](the option just done)`;
 - every key carries a trace; all traces are first multiplied by `g × 0.8` **[tune: 0.8]**,
   then each key of the option just done gains `1 / (number of its keys)`;
 - every traced key's row moves by `0.1 × d[n] × its trace` **[tune: 0.1]**. Only the 64 keys
   with the freshest traces are kept.
-- At death nothing follows, so `Q` of the next option is 0.
+- The last act before death is not learned from (a mind is not called after its animal
+  dies). Left so in this round and the same for every candidate.
 
 **Switches, each a variant reported apart:**
 - `c1`: as above.
 - `c1-replay`: while resting, after each rest act it also relearns 20 remembered acts, drawn
   by seeded draw from its last 500, with the same rule and no traces.
 - `c1-one`: one number per key in place of seven, learning from the single amount
-  `sum of w[n] × relief[n]` as weighed when the act was done. This is the "one learner for
+  `sum of w[n] × gain[n]` as weighed when the act was done. This is the "one learner for
   all" that the reading says is worse; it is here to check that on our animal.
 
 ## 5. C2: judges and a doer
@@ -162,7 +165,7 @@ running mean `R` of what choosing it has brought.
 - After every decision, in the current setting: the chosen option's key gains
   `0.02 × (1 − H)`; every other offered option's key that has an entry loses `0.02 × H`
   **[tune: 0.02]**.
-- What an act brought is `b = sum of w[n] × relief[n]`. Then `R += 0.1 × (b − R)` for its key.
+- What an act brought is `b = sum of w[n] × gain[n]`. Then `R += 0.1 × (b − R)` for its key.
 
 **Surprise** `u` is a running mean with rate 0.05. On the goal side it follows the size of
 `sum of w[n] × d[n]`; on the habit side it follows the size of `b − R` taken before `R` is
@@ -299,3 +302,49 @@ test set had left running:
    section 18 now holds it at 0 where there is one animal.
 
 This is the first miss for C1. The expectations in section 8 are not changed.
+
+## 11. After the second build of C1 (37aaf30): a second miss on the same point, so a rethink
+
+Second run, tuning seeds, six minds (results in `pen/out/cand2/`). Situations met: old mind 4,
+forager 3, plan 3, `c1` 1 (T5 only), `c1-replay` 0, `c1-one` 1. In T1a `c1` never ate on
+seeds 1 to 3; on two of them it moved on 36 times, never met food or water, then rested 559
+times in a row and died of thirst on day 5.
+
+**Why, from the numbers.** The life's average started at 0 and moved a hundredth an act, so
+for hours every act was still charged the needs' rise. Moving on fell to −0.095 against a born
++0.061. Once hunger and thirst stood at 1.0 they could rise no further, so resting showed no
+loss against a negative average and its worth climbed. The worst state it can be in looked
+like the best.
+
+**The point that failed twice** is how the body's slow drift enters the teaching signal. Both
+rules tried to subtract the drift (not at all; then by a learned average). The fault under
+both: C1's worths belong to keys (an act on a kind of thing), and a key cannot see how high
+the needs stand. Anything that depends on the level (the drift, the ceiling at 1.0) reaches
+a key as noise, and it is charged to whatever act was under way.
+
+**The rule now.** An act is taught only by what it itself caused: a fall in a need, and its
+own harm. Rises that time brings are charged to no act. An act's cost is the time it takes,
+through the discount. No average is kept.
+
+**Considered and not chosen.**
+- *Charge the level of need each minute, in place of its change.* This is the usual way to
+  write a life with no end, and it has no ceiling fault. But the good of a meal would then
+  show only as cheaper minutes afterwards, which keys that cannot see the level cannot hold.
+  It needs worths that depend on the level; that is a different candidate.
+- *Keep the learned average and start it at the true drift.* The ceiling fault stays.
+- *Give the mind the body's own drift to subtract.* It works only while the mind's copy of
+  the body is right, and the body is meant to change by inheritance.
+
+**What this gives up.** The extra energy that walking burns, against resting, no longer
+teaches anything; only the time does. If a candidate walks itself thin where a nearer food
+would do, this is where to look.
+
+**Against section 8.** `c1-one` met as many as `c1` and did better inside most marks (T1a
+22.8 against 4.1; T10 15 of 30 pairs against 7). I had written that it would meet fewer.
+With `c1` itself broken this says little yet; it is read again after the third build.
+Reasons (T14): the copy chose otherwise in 10 to 37% of sampled decisions, against the 80%
+I expected.
+
+This is the rethink the rule asks for after two misses. If `c1` meets fewer than five after
+it, C1 as a candidate is set down as failed on our animal and the round goes on with C3 and
+whatever C2 can be without it.

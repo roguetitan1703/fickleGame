@@ -356,3 +356,27 @@ test. I had said the situations would not change again; this one is changed in t
 because it is a confound for every mind that reads its needs, not a help to one. T2, with
 twelve animals, keeps it. The old mind reads the alone need, so its floor is run again and
 section 19 gives the new figures; the hand-written minds ignore it and do not move.
+
+## 19. The old mind's floor with the alone need held at 0 (37aaf30, tuning seeds)
+
+Runs meeting the mark out of 10, variants a / b / c, before -> after:
+
+| Situation | Before (section 17) | After |
+|---|---|---|
+| T1 | 9 / 6 / 0 | 10 / 8 / 0 (a and b met) |
+| T3 | 10 / 9 / 9, met | 1 / 0 / 5, **no longer met** (hours to the first meal at the second source: 66.6, 61.7, 23.3) |
+| T4 (bad seeds a day) | 2.7 / 4.4 / 3.4 | 0.0 / 0.0 / 1.0, pass counts still 0 |
+| T5 group b | 4 of 9 | 6 of 9, **now met** |
+| T6 | 5 / 4 / 8 | 9 / 10 / 9, all met |
+| T7a | 3 | 1 |
+| T10 | 21 of 30 pairs | 20 of 30, still met |
+| T11c | 3 | 2 |
+| T2, T8, T34 | 0 | 0 |
+
+The old mind still meets four situations, now T1, T5, T6 and T10 (T3 lost, T5 gained). The
+forager's results are the same byte for byte; the plan's pass counts are the same. So the
+floor to beat is: T1, T3, T5, T6, T10 and T11 are each met by some baseline; T2, T4, T7, T8
+and T34 by none.
+
+The old mind left an emptied source quickly before only because being alone kept it walking.
+That was the confound at work, in its favour.
