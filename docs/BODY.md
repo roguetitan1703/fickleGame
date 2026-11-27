@@ -156,9 +156,18 @@ Nagy's diet classes; that match is the lead's choice, not a measurement.
 - **Death by starving** when `L < 0.6 × L_full` [calc from 14 item 5: death at 40 to 50% of
   body mass lost, of which fat is about a tenth].
 
-**The energy need** is `1 − (F + e_g) / (f_now × L_full × 33,500)`, held between 0 and 1.
-Food in the gut counts, so eating eases hunger at once, as it does today and as it does in
-animals.
+**The energy need** is `(F_t + B − F − e_g) / (4 × B)`, held between 0 and 1, where
+`F_t = f_now × L_full × 33,500` is the fat target and `B` is a day's basal spending. Food in
+the gut counts, so eating eases hunger at once, as it does today and as it does in animals.
+So an animal on its target with an empty gut is a quarter hungry, one fruit eases it by 0.04,
+and hunger is full after about two and a half days' shortfall.
+
+*Changed 27 Nov after the first run.* The first form, `1 − (F + e_g) / F_t`, measured hunger
+on the scale of the whole fat store. Measured on seeds 1 and 2: founders began at 0 hunger,
+were at 0.19 on day 5 and 0.53 on day 15, a whole fruit eased it by 0.008, and the animals
+rested 1,000 minutes a day with the gut at 0.13 of full while about 130 fruit a day rotted on
+the ground. That was the lead's error in the scale, not the land or the mind. Hunger in
+animals follows the last days' balance, with the fat store moving the target slowly.
 
 **Edits allowed outside the body's own code,** and only these: wherever the table mind reads a
 body amount (`mind.rs` near 820 to 840, 1130, 1210, 1245, 1371) it reads the new body's
@@ -235,6 +244,27 @@ The lead's expectations, written now:
 4. Guess, held loosely because each food's energy changes: at least 8 of 12 alive at winter's
    end. If the land yields less than 12 × 2,000 kJ a day in summer, the land is short and its
    amounts are the lead's to set next, not the builder's.
+
+## 10a. After the first build (7b9626c) and its review
+
+All eleven bench rows were in band at the first run with no constant tuned, and an independent
+reviewer found no formula or constant differing from this file. Of the four expectations
+above: 1 just missed (1,805), 2 held (16 to 19 kJ), 3 and 4 failed (fat fell from summer to
+autumn on 5 of 5 seeds; 13 of 60 alive at winter's end). The cause was the scale of the energy
+need (section 7, now changed).
+
+Rulings on the builder's choices: the small pen's air is 20 °C; winter's middle day counts as
+still shortening; strength is rescaled once a day; a gut holding under 0.1 mg is emptied. To
+fix: animals get wet in the small pen as in the big one; bench row 6 also checks the death is
+by thirst, and row 2 also checks −15 °C costs more than basal.
+
+Expectations for the run with the changed energy need, written before it (big pen, 12 table
+minds, seeds 1 to 5, 60 days):
+1. A summer day's eating is at least 1,700 kJ and the gut's mean fill is above 0.25.
+2. Fat at the end of summer is at least 0.9 of the target.
+3. Fat is higher at the end of autumn than at the end of summer in at least 4 of 5 seeds.
+4. Held loosely: at least 6 of 12 alive at winter's end. Winter offers no food on this land,
+   so this rests on how much fat autumn allows.
 
 ## 11. Not to be touched
 
