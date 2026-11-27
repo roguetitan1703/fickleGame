@@ -1295,3 +1295,25 @@ Faults in how the copy was made, to mend before N2 is judged again: the copying 
 own memory trusted seen places at 0.3 while its teacher's used 0.9, so some rows did not
 match what the teacher saw; and every decision counted the same in fitting, so the nine
 rests in ten drowned the meals.
+
+## 31. A breeding score that pays for what was seen (27 Nov, written before the run)
+
+The eight of section 29 has three numbers set back by hand. To get there with nothing put
+back, the score must pay for what curiosity buys.
+
+**Added training life, "after the change":** T10a's experienced animal again, scored only
+over the 120 minutes after the water need is set: `1 −` the mean of the largest of the
+energy, water and damage needs over those minutes. An animal that knows where water is
+ends its thirst in 10 minutes; one that does not carries it for an hour or two. Two seeds
+a generation, as the others. This is training set **v2**: the six lives of 23.2 and this
+one, 14 lives an animal, 336 a generation, **145 generations (48,720 lives)**. Set v1
+stays available so earlier breedings can be repeated.
+
+Not chosen: making thirst kill faster in that life (a body rule changed to get a result);
+breeding on the T10 pass mark itself (the marks are not bred for).
+
+**Run:** C3c from its hand-set values on v2, nothing put back.
+**Expected:** curiosity and the trust in a seen place stay near their hand values or rise
+(curiosity above 0.03, trust above 0.5); T10 met; eight of eleven, the same eight; score on
+the six old lives 0.93 or more. If T10 is still lost, two hours in fourteen lives is too
+small a share and the weight is what gets looked at.
