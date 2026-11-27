@@ -8,6 +8,7 @@ mod c2;
 mod c3;
 mod c3b;
 mod c3c;
+mod c3d;
 mod c7;
 mod diary;
 mod evolve;
@@ -470,6 +471,7 @@ fn main() {
         let named = rest.iter().position(|s| s == "--mind" || s == "--minds").and_then(|j| rest.get(j + 1)).cloned().unwrap_or_default();
         let w = breed::from_text(&text).and_then(|w| match named.as_str() {
             "c3c" => c3c::set_genome(w),
+            "c3d" => c3d::set_genome(w),
             "n2" => n2::set_genome(w),
             _ => n1::set_genome(w),
         });

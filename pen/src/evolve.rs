@@ -14,6 +14,7 @@
 use crate::breed;
 use crate::rng::{h4, mix};
 use crate::situations::{run_with, setups, Sit};
+use crate::world::{Settings, World, DAY};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
@@ -111,12 +112,15 @@ fn proportional(gen: &mut Gen, v: f64, sigma: f64) -> f64 {
 /// Set v2 (section 31) adds, after those draws (so v1's draws are unchanged), two seeds for the life after the change
 /// (T10a again, scored over the 120 minutes from the water need being set), drawn the same way (the two differ).
 /// The fourth field is true for that life.
-fn draw_lives(g: &mut Gen, v2: bool) -> Vec<(Sit, usize, u64, bool)> {
+/// Set v3 (section 34.1) adds, after the v2 draws (so v1's and v2's draws are unchanged), one seed for the pen life,
+/// drawn evenly from 11..60 (one draw). The fourth field is the kind of life: 0 a training life, 1 the life after the
+/// change, 2 the pen life (its situation and variant are placeholders).
+fn draw_lives(g: &mut Gen, v2: bool, v3: bool) -> Vec<(Sit, usize, u64, u8)> {
     let span = SEED_HI - SEED_LO + 1;
-    let mut out = Vec::with_capacity(LIVES + SEEDS_PER_SIT);
-    let mut groups: Vec<(Sit, usize, bool)> = TRAIN.iter().map(|&(s, v, _)| (s, v, false)).collect();
+    let mut out = Vec::with_capacity(LIVES + SEEDS_PER_SIT + 1);
+    let mut groups: Vec<(Sit, usize, u8)> = TRAIN.iter().map(|&(s, v, _)| (s, v, 0u8)).collect();
     if v2 {
-        groups.push((Sit::T10, 0, true));
+        groups.push((Sit::T10, 0, 1));
     }
     for &(sit, v, after) in groups.iter() {
         let mut got: Vec<u64> = vec![];
@@ -130,7 +134,54 @@ fn draw_lives(g: &mut Gen, v2: bool) -> Vec<(Sit, usize, u64, bool)> {
             out.push((sit, v, s, after));
         }
     }
+    if v3 {
+        let s = SEED_LO + g.below(span);
+        out.push((Sit::T2, 0, s, 2));
+    }
     out
+}
+
+/// Days of the pen life (section 34.1).
+pub const PEN_DAYS: i64 = 20;
+/// The weight of the pen life in an animal's total: it counts as 12 lives (one per pen animal).
+pub const PEN_WEIGHT: f64 = 12.0;
+
+/// The score of the pen life (section 34.1): the big pen as T2 start a sets it up (12 animals, the year starting at
+/// day 15), all 12 animals made by `mk` (the same settings), `days` days; the mean over the 12 animals of
+/// `1 - mean over the minutes of the largest of the energy, water and damage needs` (a dead minute counts 1).
+/// RULE UNWRITTEN (literal reading): needs are read at the start of each tick before it runs, as `run_with` does;
+/// a minute is a tick; the world's t14 switch is set on as `run_t2` does; the mean over the animals is the sum of
+/// the 12 scores in animal order over 12.
+pub fn score_pen(seed: u64, days: i64, make: &(dyn Fn() -> Option<Box<dyn crate::boundary::Mind>> + Sync)) -> f64 {
+    let start = 15;
+    let settings = Settings { big: true, creatures: 12, year_start: start, ..Settings::default() };
+    let mut w = World::new_with(seed, false, settings, &[]);
+    w.t14 = true;
+    for ci in 0..w.creatures.len() {
+        let (x, y) = (w.creatures[ci].x, w.creatures[ci].y);
+        if let Some(m) = make() {
+            w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain::new(m, (x, y))));
+        }
+    }
+    let n = w.creatures.len();
+    let span = days * DAY;
+    let mut sums = vec![0.0f64; n];
+    for _ in 0..span {
+        for ci in 0..n {
+            sums[ci] += if w.creatures[ci].alive {
+                let g = crate::mind::gaps(&w, ci);
+                g[0].max(g[1]).max(g[2])
+            } else {
+                1.0
+            };
+        }
+        w.tick();
+    }
+    let mut total = 0.0;
+    for ci in 0..n {
+        total += 1.0 - sums[ci] / span as f64;
+    }
+    total / n as f64
 }
 
 /// The score of one life after the change: T10a's experienced animal, over the 120 minutes from the situation's switch
@@ -183,12 +234,17 @@ pub struct EvoArgs {
     /// docs/CANDIDATES.md section 31: training set v2 (`--lives v2`); false is v1. RULE UNWRITTEN: a run resumed must be
     /// given the flag again (the state file does not hold it, so v1's files stay bit-identical).
     pub v2: bool,
+    /// docs/CANDIDATES.md section 34.1: training set v3 (`--lives v3`) = v2 plus one pen life (v3 implies v2). The same
+    /// RULE UNWRITTEN as v2: a resumed run is given the flag again.
+    pub v3: bool,
+    /// days of the pen life (20; the check uses fewer, for speed)
+    pub pen_days: i64,
     /// print a line per generation
     pub quiet: bool,
 }
 
 pub fn parse_args(rest: &[String]) -> EvoArgs {
-    let mut a = EvoArgs { mind: String::new(), seed: 0, gens: 0, out: String::new(), threads: 6, resume: false, from_default: false, from_genome: None, v2: false, quiet: false };
+    let mut a = EvoArgs { mind: String::new(), seed: 0, gens: 0, out: String::new(), threads: 6, resume: false, from_default: false, from_genome: None, v2: false, v3: false, pen_days: PEN_DAYS, quiet: false };
     let mut seed_set = false;
     let mut i = 0;
     while i < rest.len() {
@@ -204,10 +260,20 @@ pub fn parse_args(rest: &[String]) -> EvoArgs {
             "--threads" => a.threads = v.parse::<usize>().expect("--threads N").max(1),
             "--from-genome" => a.from_genome = Some(v),
             "--lives" => match v.as_str() {
-                "v1" => a.v2 = false,
-                "v2" => a.v2 = true,
+                "v1" => {
+                    a.v2 = false;
+                    a.v3 = false;
+                }
+                "v2" => {
+                    a.v2 = true;
+                    a.v3 = false;
+                }
+                "v3" => {
+                    a.v2 = true;
+                    a.v3 = true;
+                }
                 _ => {
-                    eprintln!("--lives v1 or v2");
+                    eprintln!("--lives v1, v2 or v3");
                     std::process::exit(2);
                 }
             },
@@ -229,7 +295,7 @@ pub fn parse_args(rest: &[String]) -> EvoArgs {
         i += 2;
     }
     if a.mind.is_empty() || !seed_set || a.gens == 0 || a.out.is_empty() || (a.from_default && a.from_genome.is_some()) {
-        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume] [--from-default | --from-genome FILE] [--lives v1|v2]");
+        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume] [--from-default | --from-genome FILE] [--lives v1|v2|v3]");
         std::process::exit(2);
     }
     a
@@ -340,7 +406,9 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
                 pop.push(v);
             }
         }
-        if a.v2 {
+        if a.v3 {
+            write(&hist_path, "# generation, best score, mean score, sigma, seeds (T1a T1a T3a T3a T4b T4b T6a T6a T7a T7a T10a T10a, after-change after-change, pen), old (best animal's mean on the six v1 lives), new (on the life after the change), pen (its pen score), seconds\n")?;
+        } else if a.v2 {
             write(&hist_path, "# generation, best score, mean score, sigma, seeds (T1a T1a T3a T3a T4b T4b T6a T6a T7a T7a T10a T10a, after-change after-change), old (best animal's mean on the six v1 lives), new (on the life after the change), seconds\n")?;
         } else {
             write(&hist_path, &format!("{}\n", HISTORY_HEAD))?;
@@ -350,30 +418,34 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
     while st.done < a.gens {
         let g = st.done + 1;
         let t0 = Instant::now();
-        let lives = draw_lives(&mut st.gen, a.v2);
+        let lives = draw_lives(&mut st.gen, a.v2, a.v3);
         let nl = lives.len();
         // every animal lives every life; jobs are (animal, life)
         let jobs: Vec<(usize, usize)> = (0..POP).flat_map(|i| (0..nl).map(move |l| (i, l))).collect();
         let pop = &st.pop;
         let mind = a.mind.as_str();
         let lives_ref = &lives;
+        let pen_days = a.pen_days;
         let scores = spread(&jobs, a.threads, &|&(i, l): &(usize, usize)| {
-            let (sit, v, seed, after) = lives_ref[l];
+            let (sit, v, seed, kind) = lives_ref[l];
             let mk = || Some(breed::make_with(mind, Some(&pop[i])).expect("a breedable mind").0);
-            if after {
-                score_after(seed, &mk)
-            } else {
-                score_life(sit, v, seed, &mk)
+            match kind {
+                1 => score_after(seed, &mk),
+                2 => score_pen(seed, pen_days, &mk),
+                _ => score_life(sit, v, seed, &mk),
             }
         });
-        // each animal's mean over its lives, summed in life order
+        // each animal's mean over its lives, summed in life order; the pen life (v3) counts as 12 lives (weight 12), the
+        // others 1 (a weight of 1.0 leaves the v1 and v2 sums bit-identical)
+        let weight = |l: usize| if lives[l].3 == 2 { PEN_WEIGHT } else { 1.0 };
+        let wsum: f64 = (0..nl).map(weight).sum();
         let mut means = vec![0.0; POP];
         for i in 0..POP {
             let mut s = 0.0;
             for l in 0..nl {
-                s += scores[i * nl + l];
+                s += scores[i * nl + l] * weight(l);
             }
-            means[i] = s / nl as f64;
+            means[i] = s / wsum;
         }
         // rank: best mean first; equal means to the lower place in the population
         let mut order: Vec<usize> = (0..POP).collect();
@@ -405,7 +477,14 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
         st.done = g;
         let secs = t0.elapsed().as_secs_f64();
         let seeds: Vec<String> = lives.iter().map(|l| l.2.to_string()).collect();
-        let line = if a.v2 {
+        let line = if a.v3 {
+            // v3: as v2 (the new life is the two lives after the change) and the best animal's pen score
+            let b = order[0];
+            let old = (0..LIVES).map(|l| scores[b * nl + l]).sum::<f64>() / LIVES as f64;
+            let new = (LIVES..LIVES + SEEDS_PER_SIT).map(|l| scores[b * nl + l]).sum::<f64>() / SEEDS_PER_SIT as f64;
+            let pen = scores[b * nl + nl - 1];
+            format!("{} {:.6} {:.6} {:.6} {} old {:.6} new {:.6} pen {:.6} {:.1}", g, best, mean, sigma, seeds.join(","), old, new, pen, secs)
+        } else if a.v2 {
             // v2 only: the generation's best animal's mean on the six v1 lives alone and on the new life alone
             // (columns "old" and "new", before the seconds)
             let b = order[0];
@@ -483,8 +562,8 @@ pub fn selfcheck(dir: &str, threads: usize) -> (String, bool) {
     let same_bits = back.len() == v.len() && back.iter().zip(v.iter()).all(|(a, b)| a.to_bits() == b.to_bits());
     line(&mut out, same_bits, format!("settings text gives back the same bits for {} numbers", v.len()));
     // runs: generator seed 4242 (a generator seed, not a world seed; world seeds are drawn from 11..60)
-    let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: false, from_genome: None, v2: false, quiet: true };
-    let mkd = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "c3c".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: true, from_genome: None, v2: false, quiet: true };
+    let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: false, from_genome: None, v2: false, v3: false, pen_days: PEN_DAYS, quiet: true };
+    let mkd = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "c3c".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: true, from_genome: None, v2: false, v3: false, pen_days: PEN_DAYS, quiet: true };
     let _ = std::fs::remove_dir_all(dir);
     let t0 = Instant::now();
     let r = evolve(&mk("a", 2, false)).and_then(|_| evolve(&mk("b", 2, false))).and_then(|_| evolve(&mk("c", 1, false))).and_then(|_| evolve(&mk("c", 2, true)));
@@ -558,6 +637,25 @@ pub fn selfcheck(dir: &str, threads: usize) -> (String, bool) {
             let same_ac = fl.iter().all(|n| file("va", n) == file("vc", n));
             line(&mut out, va.len() == 3 && va == vb && same_ab, format!("--lives v2, same seed twice: histories equal {}, files equal {}", va == vb, same_ab));
             line(&mut out, va == vc && same_ac, format!("--lives v2, resumed after generation 1: history equal {}, files equal {}", va == vc, same_ac));
+        }
+    }
+    // set v3 (section 34.1): c3d, the pen life shortened to 1 day for speed in this check; same seed twice and resumed
+    // after generation 1 give the same history and files
+    let mk3 = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "c3d".into(), v2: true, v3: true, pen_days: 1, ..mkd(sub, gens, resume) };
+    let r3 = evolve(&mk3("wa", 2, false)).and_then(|_| evolve(&mk3("wb", 2, false))).and_then(|_| evolve(&mk3("wc", 1, false))).and_then(|_| evolve(&mk3("wc", 2, true)));
+    match r3 {
+        Err(e) => line(&mut out, false, format!("--lives v3 runs: {}", e)),
+        Ok(()) => {
+            let (wa, wb, wc) = (hist("wa"), hist("wb"), hist("wc"));
+            let fl = ["gen-001.txt", "gen-002.txt", "state.txt"];
+            let same_ab = fl.iter().all(|n| !file("wa", n).is_empty() && file("wa", n) == file("wb", n));
+            let same_ac = fl.iter().all(|n| file("wa", n) == file("wc", n));
+            line(&mut out, wa.len() == 3 && wa == wb && same_ab, format!("--lives v3 (c3d, pen life of 1 day), same seed twice: histories equal {}, files equal {}", wa == wb, same_ab));
+            line(&mut out, wa == wc && same_ac, format!("--lives v3, resumed after generation 1: history equal {}, files equal {}", wa == wc, same_ac));
+            // 15 lives, the last a pen life of a seed in 11..60
+            let mut gg = Gen::new(7);
+            let ls = draw_lives(&mut gg, true, true);
+            line(&mut out, ls.len() == 15 && ls[14].3 == 2 && (SEED_LO..=SEED_HI).contains(&ls[14].2) && draw_lives(&mut Gen::new(7), true, false) == ls[..14].to_vec(), "v3 draws: 15 lives, the pen seed last in 11..60, the first 14 draws equal v2's".to_string());
         }
     }
     out.push_str(&format!("(runs took {:.1} s)\n", t0.elapsed().as_secs_f64()));

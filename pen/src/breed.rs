@@ -28,6 +28,7 @@ pub fn make_with(name: &str, v: Option<&[f64]>) -> Option<(Box<dyn Mind>, usize)
         // a fresh n2 with no settings given has all weights 0 (or the bench's genome)
         "n2" => Some(boxed(crate::n2::N2::new(), v)),
         "c3c" => Some(boxed(crate::c3c::C3c::new(), v)),
+        "c3d" => Some(boxed(crate::c3d::C3d::new(), v)),
         _ => None,
     }
 }
@@ -36,6 +37,7 @@ pub fn make_with(name: &str, v: Option<&[f64]>) -> Option<(Box<dyn Mind>, usize)
 pub fn default_settings(name: &str) -> Option<Vec<f64>> {
     match name {
         "c3c" => Some(crate::c3c::Tune::default_tune_vec()),
+        "c3d" => Some(crate::c3d::Tune::default_tune_vec()),
         _ => None,
     }
 }
