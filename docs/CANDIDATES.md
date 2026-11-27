@@ -512,3 +512,57 @@ jobs (how much, and how sure), and the next food with a smaller helping would fa
 any line again.
 
 Section 8's expectations are not changed. C3 was expected to meet six or seven.
+
+## 16. Where the first round stands (f51b916, tuning seeds, 27 Nov)
+
+With places kept as sureness, C3 meets five situations of eleven; two tuning passes after
+that (factor on offers 10 to 12, energy gain 1 to 1.1) raised runs passing but not the
+count. Nine counted passes used of twenty; tuning is stopped because the misses left are
+rules, not numbers.
+
+| | Old mind | Forager | C3 |
+|---|---|---|---|
+| T1 two needs apart | met (a, b) | – | met (a, b, c: 10, 10, 10 runs) |
+| T3 leaving an empty source | – | met | met (b only; a 3, c 7 runs) |
+| T5 a first-time need | met | – | met |
+| T6 two equal needs | met | met | met (10, 10, 9) |
+| T10 using what was seen | met (20 of 30 pairs) | – | 6 of 30 pairs |
+| T11 relearning | – | met | met (9, 10, 10) |
+| T2, T4, T7, T8, T34 | – | – | – |
+| Situations met | 4 | 3 | 5 |
+
+Cost: C3 about 625 operations a decision and 540 bytes an animal. Reasons (T14): the choice
+changes in 53 to 100% of sampled decisions when the named need is removed.
+
+**Against what I wrote in section 8 for C3** (six or seven):
+- T1: I said a and b, and could not call c. It meets all three.
+- T3, T5, T11: met, as said. T6: I said it would miss the exactly-equal case; it meets it.
+- T10: I said met, by noticing. **Wrong.** A satisfied animal never moves, so it never sees
+  what it does not yet need; the old mind does this and C3 cannot.
+- T4: I said met, by the inborn link. **Not met**, and not for that reason: nobody, the old
+  mind included, eats the 1,700 kJ a day the mark asks (about 1,360 to 1,440 when well fed).
+  The mark is at fault and is to be corrected for all minds before the final comparison.
+- T2, T7, T8, T34: missed, as said.
+
+**What C3 cannot do, from the traces (rules, for the next round):**
+1. *A sure place far off outranks food in view.* A remembered place pulls at about hunger
+   less 0.39; a seed in sight at about 0.43 of hunger less 0.08. Past a hunger of about 0.5
+   the far place wins, and with two food places the animal can walk between them and starve
+   (T4a seed 2: 2,709 go-tos, hunger at 1.0 from day 4).
+2. *It waits for hunger to cross a fixed line before looking for a source gone empty,* so
+   whether it leaves in daylight depends on how hungry it was at the switch (T3 first meals
+   fall at 6 to 17 hours or at 31, nothing between).
+3. *No curiosity.* Nothing moves it when its needs are met (T10).
+4. *It drinks at no thirst* whenever the pull just clears the rest floor (about 180 of 200
+   drinks).
+5. Nothing sums two needs along a path (T7), goes round harm (T8), chains two acts (T34) or
+   prepares for a season (T2). None of the three first candidates was built to.
+
+**Standing of the round.** One candidate of three stands. C1 failed by its written line;
+C2 was not built. C3 is ahead of the old mind on the tuning seeds by one situation, at a
+cost that is small and with reasons that hold. That is not yet a result: the test seeds
+(101 to 130) have not been run and are run once, at the end, for every mind together.
+What was written before the builds was wrong in rules ten times in one day; each is
+recorded above with its numbers. The next round's candidates must each bring one of the
+missing abilities: place and need level inside what is learned (C1's successor), curiosity
+when sated, and looking ahead along a path.
