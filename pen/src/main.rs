@@ -464,7 +464,9 @@ fn main() {
             eprintln!("--genome {}: {}", path, e);
             std::process::exit(2);
         });
-        let w = breed::from_text(&text).and_then(n1::set_genome);
+        // the genome belongs to the mind named by --mind / --minds (c3c, else n1)
+        let named_c3c = rest.iter().position(|s| s == "--mind" || s == "--minds").and_then(|j| rest.get(j + 1)).map_or(false, |v| v == "c3c");
+        let w = breed::from_text(&text).and_then(|w| if named_c3c { c3c::set_genome(w) } else { n1::set_genome(w) });
         if let Err(e) = w {
             eprintln!("--genome {}: {}", path, e);
             std::process::exit(2);

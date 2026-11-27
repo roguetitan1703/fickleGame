@@ -121,7 +121,71 @@ fn cells_between(ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
     dx.abs().max(dy.abs())
 }
 
+/// The settings to breed (docs/CANDIDATES.md section 27): every constant marked [tune] in this file, per animal. Order in
+/// the flat list (`Settable`): 0..6 GAIN (energy, water, alone, cold, tired, damage, full), 7 STIM, 8 REST_FLOOR,
+/// 9 BORN_GUESS, 10 FULL_K, 11 CUR_NEWNESS, 12 CUR_CELLS, 13 CONSUME_MIN, 14 NOTICE_S_C3B (the sureness of a seen place,
+/// set into the kit), 15 DETOUR_COST. Default = the constants above. RULE UNWRITTEN: GAIN counts as seven settings (one
+/// per need, the full need's is unused by the rule, a(full)=0, and is bred as dead weight).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Tune {
+    gain: [f64; NN],
+    stim: f64,
+    rest_floor: f64,
+    born_guess: f64,
+    full_k: f64,
+    cur_newness: f64,
+    cur_cells: f64,
+    consume_min: f64,
+    notice_s: f64,
+    detour_cost: f64,
+}
+
+pub const N_TUNE: usize = NN + 9;
+
+impl Tune {
+    pub fn default_tune() -> Tune {
+        Tune { gain: GAIN, stim: STIM, rest_floor: REST_FLOOR, born_guess: BORN_GUESS, full_k: FULL_K, cur_newness: CUR_NEWNESS, cur_cells: CUR_CELLS, consume_min: CONSUME_MIN, notice_s: NOTICE_S_C3B, detour_cost: DETOUR_COST }
+    }
+    pub fn default_tune_vec() -> Vec<f64> {
+        Tune::default_tune().to_vec()
+    }
+    fn to_vec(&self) -> Vec<f64> {
+        let mut v = self.gain.to_vec();
+        v.extend_from_slice(&[self.stim, self.rest_floor, self.born_guess, self.full_k, self.cur_newness, self.cur_cells, self.consume_min, self.notice_s, self.detour_cost]);
+        v
+    }
+    fn from_slice(v: &[f64]) -> Tune {
+        assert_eq!(v.len(), N_TUNE, "a c3c has {} settings", N_TUNE);
+        let mut gain = [0.0; NN];
+        gain.copy_from_slice(&v[..NN]);
+        let o = NN;
+        Tune { gain, stim: v[o], rest_floor: v[o + 1], born_guess: v[o + 2], full_k: v[o + 3], cur_newness: v[o + 4], cur_cells: v[o + 5], consume_min: v[o + 6], notice_s: v[o + 7], detour_cost: v[o + 8] }
+    }
+}
+
+/// The settings every fresh `c3c` gets (from the bench's `--genome FILE`); unset: the constants above.
+static GENOME: std::sync::OnceLock<Tune> = std::sync::OnceLock::new();
+
+/// Set the settings every fresh `c3c` of this run gets. Once per run.
+pub fn set_genome(w: Vec<f64>) -> Result<(), String> {
+    if w.len() != N_TUNE {
+        return Err(format!("a c3c genome has {} numbers; got {}", N_TUNE, w.len()));
+    }
+    GENOME.set(Tune::from_slice(&w)).map_err(|_| "the c3c genome is already set".to_string())
+}
+
+impl crate::breed::Settable for C3c {
+    fn settings(&self) -> Vec<f64> {
+        self.t.to_vec()
+    }
+    fn set_settings(&mut self, v: &[f64]) {
+        self.t = Tune::from_slice(v);
+        self.kit.set_notice_s(self.t.notice_s);
+    }
+}
+
 pub struct C3c {
+    t: Tune,
     kit: Kit,
     /// decisions made (stream numbers of the draws)
     count: u64,
@@ -182,6 +246,7 @@ impl Mind for C3c {
     }
 
     fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+        let t = self.t;
         let opts = self.kit.begin(s, last, meter);
         meter.add(self.kit.upkeep);
         let (hx, hy) = (s.inner[I_X], s.inner[I_Y]);
@@ -190,7 +255,7 @@ impl Mind for C3c {
         // top level: the activity of each need's system (the full need has none)
         let mut a = [0.0; NN];
         for n in 0..NN {
-            a[n] = h(n) * GAIN[n];
+            a[n] = h(n) * t.gain[n];
         }
         a[FULL] = 0.0;
         meter.add(NN as u64);
@@ -203,7 +268,7 @@ impl Mind for C3c {
             let untried = kit.untried(sg);
             let mut st = [0.0; NN];
             for n in 0..NN {
-                st[n] = if untried { if n == ENERGY || n == WATER { BORN_GUESS } else { 0.0 } } else { clamp(STIM * of[n], -1.0, 1.0) };
+                st[n] = if untried { if n == ENERGY || n == WATER { t.born_guess } else { 0.0 } } else { clamp(t.stim * of[n], -1.0, 1.0) };
             }
             meter.add(NN as u64);
             (st, untried)
@@ -242,7 +307,7 @@ impl Mind for C3c {
                     // energy (an untried thing's born guess counts; section 13, change 4)
                     let full = if st[ENERGY] > 0.0 && h(FULL) > 0.0 {
                         meter.add(1);
-                        Some(-(FULL_K * h(FULL) * h(FULL)))
+                        Some(-(t.full_k * h(FULL) * h(FULL)))
                     } else {
                         None
                     };
@@ -251,7 +316,7 @@ impl Mind for C3c {
                     for &n in NODE_NEEDS.iter() {
                         meter.add(1);
                         // change 4: a consume node counts only when its need is above 0.1
-                        if h(n) <= CONSUME_MIN {
+                        if h(n) <= t.consume_min {
                             continue;
                         }
                         // consume has no penalties
@@ -284,7 +349,7 @@ impl Mind for C3c {
                         let v = a[n] * st[n];
                         // RULE UNWRITTEN: an approach option may serve several needs; its "need" is the one with the
                         // largest drive (above 0 and with the need above 0.1), first listed on a tie.
-                        if v > 0.0 && h(n) > CONSUME_MIN && way.map_or(true, |w| v > w.1) {
+                        if v > 0.0 && h(n) > t.consume_min && way.map_or(true, |w| v > w.1) {
                             way = Some((n, v));
                         }
                         Self::node(&mut ib, n, v, learned_of(n), PEN_APPROACH);
@@ -303,7 +368,7 @@ impl Mind for C3c {
                             meter.add(2);
                             // section 26: a go-to is a candidate only if it passes the tree's own gate (`ca`); its drive
                             // before penalties is A[n] x strength; its need must be above 0.1 and the drive above 0.
-                            if !ca[n] && h(n) > CONSUME_MIN && a[n] * o.goto_strength > 0.0 {
+                            if !ca[n] && h(n) > t.consume_min && a[n] * o.goto_strength > 0.0 {
                                 way = Some((n, a[n] * o.goto_strength));
                             }
                             // Change 1 (revised): C3's fixed pair of penalties; the go-to node of a system counts only
@@ -361,16 +426,16 @@ impl Mind for C3c {
         // "no other system's best node above the floor" is read as no option's activity above the floor (so tired's
         // rest, when above the floor, beats it).
         let mut look_pick: Option<Look> = None;
-        if worths[best] <= REST_FLOOR {
+        if worths[best] <= t.rest_floor {
             let looks = self.kit.looks(s, meter);
             let mut top = f64::NEG_INFINITY;
             for l in looks.iter() {
                 meter.add(2);
-                let v = CUR_NEWNESS * l.newness - CUR_CELLS * l.cells;
+                let v = t.cur_newness * l.newness - t.cur_cells * l.cells;
                 if v > top {
                     top = v;
                     // it must itself be above the rest floor to be chosen
-                    look_pick = if v > REST_FLOOR { Some(*l) } else { None };
+                    look_pick = if v > t.rest_floor { Some(*l) } else { None };
                 }
             }
         }
@@ -379,10 +444,10 @@ impl Mind for C3c {
             self.kit.chose(s, &o);
             self.kit.mark_look(l.block);
             // cause for T14: no need
-            let strength = CUR_NEWNESS * l.newness - CUR_CELLS * l.cells;
+            let strength = t.cur_newness * l.newness - t.cur_cells * l.cells;
             Choice { which: l.which, cause: Cause { need: None, kind: K_NEWNESS, strength } }
         } else {
-            let pick = if worths[best] > REST_FLOOR {
+            let pick = if worths[best] > t.rest_floor {
                 best
             } else {
                 // none above 0.02: it rests (a drive that small is not worth an act)
@@ -448,7 +513,7 @@ impl Mind for C3c {
                     let detour = if takein { 0.0 } else { (cells_between(hx, hy, xt.0, xt.1) + cells_between(xt.0, xt.1, w.0, w.1) - direct).max(0.0) };
                     // section 26 (b): done as on the way last time and the animal is no nearer to it: not a candidate
                     let stuck = !takein && self.last_way.map_or(false, |l| (l.0 - xt.0).abs() < 1e-6 && (l.1 - xt.1).abs() < 1e-6 && cells_between(hx, hy, xt.0, xt.1) >= l.2);
-                    let on = detour * DETOUR_COST < drive && harms[xi] == 0.0 && !stuck;
+                    let on = detour * t.detour_cost < drive && harms[xi] == 0.0 && !stuck;
                     if trace {
                         tr.push_str(&format!(
                             " | cand {} need {} from-animal {:.1} to-winner {:.1} detour {:.1} drive {:.3} harm {:.2} on-way {}",
@@ -493,6 +558,9 @@ impl Mind for C3c {
     fn save(&self) -> Vec<u8> {
         let mut v = header("c3c");
         put_u64(&mut v, self.count);
+        for x in self.t.to_vec() {
+            put_f64(&mut v, x);
+        }
         for n in 0..NN {
             match self.strongest[n] {
                 Some((x, y, s)) => {
@@ -520,6 +588,8 @@ impl Mind for C3c {
     fn load(bytes: &[u8]) -> Self {
         let mut r = Reader::new(body_of("c3c", bytes));
         let count = r.u64();
+        let tv: Vec<f64> = (0..N_TUNE).map(|_| r.f64()).collect();
+        let t = Tune::from_slice(&tv);
         let mut strongest = [None; NN];
         for n in 0..NN {
             if r.u8() == 1 {
@@ -528,7 +598,7 @@ impl Mind for C3c {
         }
         let last_way = if r.u8() == 1 { Some((r.f64(), r.f64(), r.f64())) } else { None };
         let kit = Kit::load_from(&mut r);
-        C3c { kit, count, strongest, last_way }
+        C3c { t, kit, count, strongest, last_way }
     }
 
     fn size_bytes(&self) -> usize {
@@ -538,9 +608,20 @@ impl Mind for C3c {
 
 /// A fresh mind, for `boundary::make`.
 pub fn new() -> Box<dyn Mind> {
-    let mut kit = Kit::new();
-    kit.set_notice_s(NOTICE_S_C3B);
-    Box::new(C3c { kit, count: 0, strongest: [None; NN], last_way: None })
+    Box::new(C3c::fresh())
+}
+
+impl C3c {
+    /// A fresh mind with the bench's genome if one was given, else the default settings.
+    pub fn new() -> C3c {
+        C3c::fresh()
+    }
+    fn fresh() -> C3c {
+        let t = GENOME.get().copied().unwrap_or_else(Tune::default_tune);
+        let mut kit = Kit::new();
+        kit.set_notice_s(t.notice_s);
+        C3c { t, kit, count: 0, strongest: [None; NN], last_way: None }
+    }
 }
 
 /// A mind from what `save` gave, for `boundary::load_named`.

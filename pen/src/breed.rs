@@ -25,6 +25,15 @@ pub fn make_with(name: &str, v: Option<&[f64]>) -> Option<(Box<dyn Mind>, usize)
     match name {
         // a fresh n1 with no settings given has all weights 0 (or the bench's genome); evolve always gives them
         "n1" => Some(boxed(crate::n1::N1::new(), v)),
+        "c3c" => Some(boxed(crate::c3c::C3c::new(), v)),
+        _ => None,
+    }
+}
+
+/// The default settings of a breedable kind (what a fresh mind with no genome holds).
+pub fn default_settings(name: &str) -> Option<Vec<f64>> {
+    match name {
+        "c3c" => Some(crate::c3c::Tune::default_tune_vec()),
         _ => None,
     }
 }

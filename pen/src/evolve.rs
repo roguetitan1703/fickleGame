@@ -83,6 +83,12 @@ pub fn sigma_of(g: usize) -> f64 {
     s
 }
 
+/// A value changed in proportion to its own size: v + sigma x |v| x (u1 + u2 + u3 + u4) / 2.
+fn proportional(gen: &mut Gen, v: f64, sigma: f64) -> f64 {
+    let u = gen.even(-1.0, 1.0) + gen.even(-1.0, 1.0) + gen.even(-1.0, 1.0) + gen.even(-1.0, 1.0);
+    v + sigma * v.abs() * u / 2.0
+}
+
 /// One generation's training lives: (situation, variant, seed), in the order of `TRAIN`, two seeds each.
 /// RULE UNWRITTEN (literal reading): the two seeds are drawn separately for each situation, and the two of one
 /// situation differ (a repeat is drawn again), so the 12 lives are 12 different runs.
@@ -137,12 +143,14 @@ pub struct EvoArgs {
     pub out: String,
     pub threads: usize,
     pub resume: bool,
+    /// docs/CANDIDATES.md section 27: start from the mind's default settings; a change of v is sigma x |v| x (u1+u2+u3+u4)/2
+    pub from_default: bool,
     /// print a line per generation
     pub quiet: bool,
 }
 
 pub fn parse_args(rest: &[String]) -> EvoArgs {
-    let mut a = EvoArgs { mind: String::new(), seed: 0, gens: 0, out: String::new(), threads: 6, resume: false, quiet: false };
+    let mut a = EvoArgs { mind: String::new(), seed: 0, gens: 0, out: String::new(), threads: 6, resume: false, from_default: false, quiet: false };
     let mut seed_set = false;
     let mut i = 0;
     while i < rest.len() {
@@ -161,6 +169,11 @@ pub fn parse_args(rest: &[String]) -> EvoArgs {
                 i += 1;
                 continue;
             }
+            "--from-default" => {
+                a.from_default = true;
+                i += 1;
+                continue;
+            }
             _ => {
                 eprintln!("unknown flag {}", rest[i]);
                 std::process::exit(2);
@@ -169,7 +182,7 @@ pub fn parse_args(rest: &[String]) -> EvoArgs {
         i += 2;
     }
     if a.mind.is_empty() || !seed_set || a.gens == 0 || a.out.is_empty() {
-        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume]");
+        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume] [--from-default]");
         std::process::exit(2);
     }
     a
@@ -256,9 +269,19 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
         }
         let mut gen = Gen::new(a.seed);
         let mut pop = Vec::with_capacity(POP);
-        for _ in 0..POP {
-            let v: Vec<f64> = (0..n_set).map(|_| gen.even(-FIRST_SPAN, FIRST_SPAN)).collect();
-            pop.push(v);
+        if a.from_default {
+            // animal 1 is the default; each other animal is the default changed with the generation 1 sigma.
+            // RULE UNWRITTEN (literal reading): sigma 0.3 (generation 1's), draws in animal order, number order.
+            let d = breed::default_settings(&a.mind).ok_or(format!("{} has no default settings", a.mind))?;
+            pop.push(d.clone());
+            for _ in 1..POP {
+                pop.push(d.iter().map(|&x| proportional(&mut gen, x, SIGMA0)).collect());
+            }
+        } else {
+            for _ in 0..POP {
+                let v: Vec<f64> = (0..n_set).map(|_| gen.even(-FIRST_SPAN, FIRST_SPAN)).collect();
+                pop.push(v);
+            }
         }
         write(&hist_path, &format!("{}\n", HISTORY_HEAD))?;
         State { mind: a.mind.clone(), seed: a.seed, done: 0, gen, pop }
@@ -303,7 +326,12 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
             let mut child = Vec::with_capacity(n_set);
             for &x in parent.iter() {
                 let u = st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0);
-                child.push(x + sigma * u / 2.0);
+                if a.from_default {
+                    // draws as in the plain rule (four per number), but the step is proportional to |x|
+                    child.push(x + sigma * x.abs() * u / 2.0);
+                } else {
+                    child.push(x + sigma * u / 2.0);
+                }
             }
             next.push(child);
         }
@@ -380,7 +408,8 @@ pub fn selfcheck(dir: &str, threads: usize) -> (String, bool) {
     let same_bits = back.len() == v.len() && back.iter().zip(v.iter()).all(|(a, b)| a.to_bits() == b.to_bits());
     line(&mut out, same_bits, format!("settings text gives back the same bits for {} numbers", v.len()));
     // runs: generator seed 4242 (a generator seed, not a world seed; world seeds are drawn from 11..60)
-    let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, quiet: true };
+    let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: false, quiet: true };
+    let mkd = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "c3c".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: true, quiet: true };
     let _ = std::fs::remove_dir_all(dir);
     let t0 = Instant::now();
     let r = evolve(&mk("a", 2, false)).and_then(|_| evolve(&mk("b", 2, false))).and_then(|_| evolve(&mk("c", 1, false))).and_then(|_| evolve(&mk("c", 2, true)));
@@ -408,6 +437,25 @@ pub fn selfcheck(dir: &str, threads: usize) -> (String, bool) {
     line(&mut out, ha.len() == 3 && ha == hb && files_ab, format!("same seed twice, 2 generations: histories equal {} (lines {:?}), best settings and state equal {}", ha == hb, ha, files_ab));
     let files_ac = ["gen-001.txt", "gen-002.txt", "state.txt"].iter().all(|n| file("a", n) == file("c", n));
     line(&mut out, ha == hc && files_ac, format!("resumed after generation 1: history equal {}, best settings and state equal {}", ha == hc, files_ac));
+    // --from-default (section 27): c3c, same seed twice, and resumed after generation 1
+    let rd = evolve(&mkd("da", 2, false)).and_then(|_| evolve(&mkd("db", 2, false))).and_then(|_| evolve(&mkd("dc", 1, false))).and_then(|_| evolve(&mkd("dc", 2, true)));
+    match rd {
+        Err(e) => line(&mut out, false, format!("--from-default runs: {}", e)),
+        Ok(()) => {
+            let (da, db, dc) = (hist("da"), hist("db"), hist("dc"));
+            let fl = ["gen-001.txt", "gen-002.txt", "state.txt"];
+            let same_ab = fl.iter().all(|n| !file("da", n).is_empty() && file("da", n) == file("db", n));
+            let same_ac = fl.iter().all(|n| file("da", n) == file("dc", n));
+            line(&mut out, da.len() == 3 && da == db && same_ab, format!("--from-default, c3c, same seed twice: histories equal {}, files equal {}", da == db, same_ab));
+            line(&mut out, da == dc && same_ac, format!("--from-default, c3c, resumed after generation 1: history equal {}, files equal {}", da == dc, same_ac));
+            let st = state_from(&String::from_utf8_lossy(&file("da", "state.txt"))).ok();
+            let def = breed::default_settings("c3c").unwrap_or_default();
+            let first = std::fs::read_to_string(format!("{}/da/gen-001.txt", dir)).ok().and_then(|t| breed::from_text(&t).ok()).unwrap_or_default();
+            // animal 1 of generation 1 is the default: the generation-1 best, if it is animal 1, equals it; the population
+            // after generation 1 has the kept six first, so check instead that the state's numbers are finite and as many as the settings
+            line(&mut out, st.map_or(false, |s| s.pop.len() == POP && s.pop.iter().all(|p| p.len() == def.len() && p.iter().all(|x| x.is_finite()))) && first.len() == def.len(), "--from-default state has 24 animals of the right length".to_string());
+        }
+    }
     out.push_str(&format!("(runs took {:.1} s)\n", t0.elapsed().as_secs_f64()));
     if all {
         let _ = std::fs::remove_dir_all(dir);
