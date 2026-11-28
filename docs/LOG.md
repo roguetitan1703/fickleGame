@@ -162,3 +162,34 @@ inherited setting from the default and nothing else.
 Not settable without code, held for after: the network learns toward the change plus the
 look-ahead rather than the bare change; replays drawn evenly from the store.
 **Result.** Not yet in.
+
+## E7. Mending the hunger the old mind learns from (28 Nov 2026; Om: "yes, fix it")
+
+**The fault (E5, item 1).** The mind learns what an act did from the change in each need as it
+reads it, held between 0 and 1. When the true energy need is above 1 a meal lowers the true need
+and leaves the held one at 1, so the mind learns that eating did nothing. The lower end already
+has a rule for this (a need at 0 cannot show relief, and the mind does not learn from that); the
+upper end has none.
+
+**The mend, one change.** How bad the animal feels stays as it is: held between 0 and 1. What it
+learns an act did is taken from the unheld need: the change a meal makes is the same size
+whether the animal is a little hungry or far past the limit. Only the energy and water needs are
+touched (the others cannot pass 1 in the body's rules, or are checked and reported if they can).
+In choosing, nothing changes: a pinned hunger of 1 less the learned relief is below 1, so eating
+is favoured when it should be. For both `table` and `net`. Behind a switch that is off by
+default, so every earlier figure stays reproducible; it becomes the default only on the evidence.
+
+**Left alone on purpose.** In autumn the fat target climbs about 3,000 kJ a day and pins hunger
+at 1 for weeks. Real animals do eat hard before winter, so this may be right; it is a second
+question and is not changed here.
+
+**Prediction, before the build.** Old mind as written, worlds 61 to 100, switch on against off:
+meals a day in days 31 to 60 rise; its guessing error for energy in days 41 to 60 (0.007 and
+0.016 with the fault) falls by half; alive at winter's end on start b rises from 5.6 to above 7.
+The mind bred under the fault (`table-bred-v3`) changes little, since it was shaped to live
+without that signal. I am least sure of the last.
+
+**Stop line.** If alive at winter's end falls by more than 1 on any start day with the switch on,
+the mend is wrong or incomplete and is not made the default.
+
+**Result.** Not yet in.
