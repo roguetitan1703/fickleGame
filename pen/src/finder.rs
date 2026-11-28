@@ -384,6 +384,16 @@ fn cell(t: &Thing) -> (i32, i32) {
     (t.x, t.y)
 }
 
+/// What a take-in would give as the finder is told it (docs/LOG.md E28, `--told`): by the materials as they are now
+/// (told the new rule; the behaviour before the switch), or with `--told old`, from the change day on, by the materials as
+/// they were before the change (a material the change made is unknown to it).
+pub fn known_take_in(w: &World, part: &Part, t: &Thing) -> Result<meet::TakeInCalc, &'static str> {
+    match (w.settings.told_old, w.mats_before.as_ref()) {
+        (true, Some(old)) => meet::take_in_calc_mats(old, part, t),
+        _ => meet::take_in_calc(w, part, t),
+    }
+}
+
 /// The what-if on a thing as the finder knows it: as `knower::predict`, but the contents freed are those it knows of
 /// (`kids`: id and whether inside, sorted by id) and the hanging fruit a shake brings down are those it knows of
 /// (`fruit`), never the world's own lists.
@@ -481,9 +491,9 @@ impl<'a> Ctx<'a> {
         let r = if fallen && t.height > 0.0 {
             let mut f = t.clone();
             f.height = 0.0;
-            meet::take_in_calc(self.w, &self.parts[self.jaw], &f)
+            known_take_in(self.w, &self.parts[self.jaw], &f)
         } else {
-            meet::take_in_calc(self.w, &self.parts[self.jaw], t)
+            known_take_in(self.w, &self.parts[self.jaw], t)
         };
         match r {
             Ok(tc) if tc.kj > 0.0 && tc.harm == 0.0 && tc.late_harm == 0.0 => Some((tc.dm, tc.kj)),
@@ -820,7 +830,7 @@ impl Finder {
                 S_ACT => {
                     p.fail_on = p.target;
                     let free = |f: u32| match self.find(f) {
-                        Some(m) => m.snap.place == Place::Ground && meet::take_in_calc(w, &me.parts[jaw], &m.snap).is_ok(),
+                        Some(m) => m.snap.place == Place::Ground && known_take_in(w, &me.parts[jaw], &m.snap).is_ok(),
                         None => false,
                     };
                     if p.acted {
@@ -884,7 +894,7 @@ impl Finder {
                         if th.place != Place::Ground {
                             continue;
                         }
-                        let tc = match meet::take_in_calc(w, &me.parts[jaw], th) {
+                        let tc = match known_take_in(w, &me.parts[jaw], th) {
                             Ok(tc) => tc,
                             Err(_) => continue,
                         };

@@ -2058,7 +2058,7 @@ pub fn selfcheck() -> String {
     }
     {
         let e = crate::situations::E15::all();
-        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None, hold_at: None };
+        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None, hold_at: None, window: None };
         let (a, _, da) = crate::judge::judge_a_m_text("random", "none", 11, 14, 1, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
         let (b, _, db) = crate::judge::judge_a_m_text("random", "none", 11, 14, 4, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
         line("world A judge with the measures, 12 random (every E15 setting on; worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db && a.contains("MEASURES"), format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
@@ -2141,7 +2141,7 @@ pub fn selfcheck() -> String {
         let mut e = crate::situations::E15::all();
         e.contract2 = true;
         e.watch = true;
-        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: Some(2), hold_at: None };
+        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: Some(2), hold_at: None, window: None };
         let inb = [1.0, 2.0];
         let (a, _, da) = crate::judge::judge_a_c_text(crate::finder::NAME, "none", 11, 14, 1, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo, &inb);
         let (b, _, db) = crate::judge::judge_a_c_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo, &inb);
@@ -2170,7 +2170,7 @@ pub fn selfcheck() -> String {
         e.fat_limit = 0.2;
         e.sizes = true;
         e.ground = true;
-        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None, hold_at: None };
+        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None, hold_at: None, window: None };
         let (a, _, da) = crate::judge::judge_a_m_text(crate::finder::NAME, "none", 11, 14, 1, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo);
         let (b, _, db) = crate::judge::judge_a_m_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo);
         line("world A judge, 6 finders with the fat limit 0.2, sizes and the ground dealt, the ledger and the measures (worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db, format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
@@ -2185,7 +2185,145 @@ pub fn selfcheck() -> String {
         let (pass, got) = sleeper_check();
         line("E26 sleeper: in the exam world, sleepers started on a summer day (year day 50) walk and eat on it; sleepers lying down on a hard-season day (year day 120) do not walk; sleepers started on year day 70 walk on it and on the autumn day 77; sleepers lying down on year day 120 with a water need of 0.7 walk, drink and end the day with the need below 0.5", pass, got);
     }
+    // review six: the registry, the newborn copy, the inborn grid, the sleeper by name, the table animal, the told switch
+    {
+        let (pass, got) = reborn_made_check();
+        line("review six A2, --reborn-at: a mind made as random that calls itself still is made afresh as random (the name it was made under)", pass, got);
+    }
+    {
+        let (pass, got) = inborn_grid_check();
+        line("review six: the judge rounds each inborn number to the nearest multiple of 1/256 (halves away from zero) and holds it within -8 and 8; --inborn-zero hands over zeros of the same length; --inborn-scale multiplies before the rounding; a list holding NaN is refused", pass, got);
+    }
+    {
+        let (pass, got) = sleeper_named_check();
+        line("review six: the sleeper is a named tool: made and loaded by name, on the tools list, allowed with plain readings and under contract 2; admit's sleepers are made as sleeper", pass, got);
+    }
+    {
+        let (pass, got) = table_animal_check();
+        line("E27 table animal: made by name, asks for no truth, allowed with plain readings and under contract 2, gives back and saves its inborn list; a row is in a box only when every bounded place lies within; in the exam world with an all-zeros list it walks by day, eats nothing and never lies down", pass, got);
+    }
+    {
+        let (pass, got) = told_check();
+        line("E28 --told: with the change harm on day 1, the finder told old judges a sweet pulp take-in harmless and the finder told new judges it harmful; with no change, told old changes nothing the finder reads", pass, got);
+    }
     out
+}
+
+/// Review six A2: `reborn_all` makes the fresh mind under the name it was made under, not the name it gives itself.
+fn reborn_made_check() -> (bool, String) {
+    use crate::world::*;
+    let mut w = c2_bare(1, false);
+    let ci = w.add_creature(10, 10);
+    w.creatures[ci].brain = Some(Box::new(Brain::made_as(make("still").unwrap(), (10, 10), "random")));
+    w.reborn_at = Some(1);
+    let before = w.creatures[ci].brain.as_ref().unwrap().mind.name();
+    while w.tick < DAY + 5 {
+        w.tick();
+    }
+    let after = w.creatures[ci].brain.as_ref().unwrap().mind.name();
+    let pass = before == "still" && after == "random" && w.creatures[ci].alive;
+    (pass, format!("calls itself {} before day 1; after the first minute of day 1 {}; alive {}", before, after, w.creatures[ci].alive))
+}
+
+/// Review six: the inborn grid.
+fn inborn_grid_check() -> (bool, String) {
+    use crate::judge::inborn_hand;
+    let list = vec![0.1, 9.0, -9.5, 1.0 / 512.0, -1.0 / 512.0, 0.25];
+    let want = vec![26.0 / 256.0, 8.0, -8.0, 1.0 / 256.0, -1.0 / 256.0, 0.25];
+    let got = inborn_hand(list.clone(), None, false, None).unwrap_or_default();
+    let zero = inborn_hand(list.clone(), None, true, None).unwrap_or_default();
+    let half = inborn_hand(list.clone(), None, false, Some(0.5)).unwrap_or_default();
+    let want_half = vec![13.0 / 256.0, 4.5, -4.75, 0.0, 0.0, 0.125];
+    let nan = inborn_hand(vec![1.0, f64::NAN], None, false, None);
+    let pass = got == want && zero == vec![0.0; 6] && half == want_half && nan.is_err();
+    (pass, format!("{:?} handed over as {:?}; all zeros {:?}; halved {:?}; NaN refused {}", list, got, zero, half, nan.is_err()))
+}
+
+/// Review six: the sleeper made by name.
+fn sleeper_named_check() -> (bool, String) {
+    let m = make("sleeper");
+    let made = m.is_some();
+    let truth = m.as_ref().map_or(false, |m| m.reads_truth());
+    let refused = m.as_ref().map_or(true, |m| contract_refusal(m.as_ref()).is_some());
+    let loads = m.as_ref().map_or(false, |m| load_named("sleeper", &m.save()).map_or(false, |l| l.save() == m.save()));
+    let w = crate::admit::world_of(11, "sleeper", 2, crate::admit::exam());
+    let named = w.creatures.iter().all(|c| c.brain.as_ref().map_or(false, |b| b.made == "sleeper" && b.mind.name() == "sleeper"));
+    let pass = made && truth && TOOLS.contains(&"sleeper") && !refused && loads && reads_plain("sleeper") && named;
+    (pass, format!("made {}, reads truth {}, on the tools list {}, refused under contract 2 {}, loads what it saved {}, plain {}, admit's sleepers made as sleeper {}", made, truth, TOOLS.contains(&"sleeper"), refused, loads, reads_plain("sleeper"), named))
+}
+
+/// E27: the table animal.
+fn table_animal_check() -> (bool, String) {
+    use crate::table::*;
+    use crate::world::*;
+    let mut m = make(NAME).expect("the table animal is made by name");
+    let list: Vec<f64> = (0..N_INBORN).map(|k| k as f64 / 8.0).collect();
+    m.set_inborn(&list);
+    let loaded = load_named(NAME, &m.save()).expect("loads");
+    let saves = loaded.save() == m.save() && loaded.inborn() == list;
+    let no_truth = !m.reads_truth() && !m.reads_world() && contract_refusal(m.as_ref()).is_none();
+    // a box: places length, width, height, colour, smell within [lo, hi]
+    let mut b = TableAnimal::new();
+    let mut inb = vec![0.0; N_INBORN];
+    for k in 0..NP {
+        inb[I_FOOD_LO + k] = -1.0;
+        inb[I_FOOD_HI + k] = 1.0;
+    }
+    b.set_inborn(&inb);
+    let mut row = ROW_UNKNOWN;
+    for k in 0..NP {
+        row[PLACES[k]] = 0.5 / SCALE[k];
+    }
+    let marks_in = {
+        let mut meter = Meter::default();
+        let a = b.in_box(&row, I_FOOD_LO, I_FOOD_HI, &mut meter);
+        let mut row2 = row;
+        row2[PLACES[NP - 1]] = 2.0 / SCALE[NP - 1];
+        let c = b.in_box(&row2, I_FOOD_LO, I_FOOD_HI, &mut meter);
+        let water = b.in_box(&row, I_WATER_LO, I_WATER_HI, &mut meter);
+        a && !c && !water
+    };
+    // the exam world, an all-zeros list, one summer day
+    let mut e = crate::admit::exam();
+    e.start_day = 50;
+    let mut w = crate::admit::world_of(11, NAME, 4, e);
+    give_inborn(&mut w, &vec![0.0; N_INBORN]);
+    for _ in 0..DAY {
+        w.tick();
+    }
+    let day: Vec<(bool, u32, f64)> = w.creatures.iter().map(|c| (c.alive, c.budget.first().map_or(0, |b| b.mins[2]), c.budget.first().map_or(0.0, |b| b.ein.iter().sum::<f64>()))).collect();
+    let walks = day.iter().all(|x| x.0 && x.1 > 0 && x.2 == 0.0);
+    let pass = saves && no_truth && reads_plain(NAME) && marks_in && walks;
+    (pass, format!("saves and loads its list {}, asks for no truth {}, plain {}, box test {}; exam world 11 on year day 50 with zeros: {}", saves, no_truth, reads_plain(NAME), marks_in, day.iter().map(|x| format!("{} {} min {:.0} kJ", if x.0 { "alive" } else { "dead" }, x.1, x.2)).collect::<Vec<_>>().join("; ")))
+}
+
+/// E28: the told switch.
+fn told_check() -> (bool, String) {
+    use crate::world::*;
+    let judge = |told_old: bool, change: bool| -> (Option<f64>, bool) {
+        let mut e = crate::admit::exam();
+        e.look_limit = 120;
+        if change {
+            e.change = CH_HARM;
+            e.change_at = 1;
+        }
+        e.told_old = told_old;
+        let mut w = crate::situations::world_a_e15(11, crate::finder::NAME, true, true, 2, true, true, e);
+        while w.tick < DAY + 1 {
+            w.tick();
+        }
+        let sweet = w.tables.id("sweet pulp");
+        let jaw = w.creatures[0].parts.iter().position(|p| p.lined).unwrap();
+        let part = w.creatures[0].parts[jaw].clone();
+        let h = w.things.iter().filter(|t| t.mat == sweet && t.place == crate::things::Place::Ground).find_map(|t| crate::finder::known_take_in(&w, &part, t).ok()).map(|tc| tc.harm);
+        (h, w.mats_before.is_some())
+    };
+    let (old, kept) = judge(true, true);
+    let (new, kept_new) = judge(false, true);
+    let (none_old, kept_none) = judge(true, false);
+    let (none_new, _) = judge(false, false);
+    let pass = old == Some(0.0) && new.map_or(false, |h| h > 0.0) && kept && !kept_new && !kept_none && none_old == none_new;
+    (pass, format!("a sweet pulp take-in's harm as the finder judges it after the change: told old {:?} (old materials kept {}), told new {:?} (kept {}); no change: told old {:?}, told new {:?} (kept {})", old, kept, new, kept_new, none_old, none_new, kept_none))
 }
 
 /// docs/LOG.md E25: shape dealt changes widths and fixed heights only; with sizes dealt and the supply held (E24) as well,
@@ -3287,7 +3425,8 @@ fn door_check() -> (bool, String) {
 /// that only the shuffle seed decides.
 fn inborn_cap_check() -> (bool, String) {
     use crate::judge::inborn_ready;
-    let list: Vec<f64> = (0..10).map(|k| k as f64).collect();
+    // review six: numbers within -8 and 8 on the 1/256 grid, which the judge's rounding leaves as they are
+    let list: Vec<f64> = (0..10).map(|k| k as f64 / 2.0).collect();
     let long = inborn_ready(vec![0.0; 65], None);
     let full = inborn_ready(vec![0.5; 64], None).map(|v| v.len());
     let plain = inborn_ready(list.clone(), None).unwrap_or_default();
