@@ -1031,10 +1031,24 @@ pub fn decide(w: &mut World, ci: usize) {
         };
     let opts = if lazy { vec![(Opt { act: act::REST, part: 255, mark: 0, target: Target::None }, None)] } else { enumerate(w, ci, &sensed) };
     let curiosity = tt.v[K_CURIOSITY];
+    // The net mind (docs/CANDIDATES.md section 37): every belief read here asks the network. Its picture holds only the
+    // inborn entries, so the lookup below is the inborn belief and the network's answer is added to it. The bonus for
+    // trying is curiosity x scale x the act's running error instead of curiosity over the squared tries.
+    let is_net = w.creatures[ci].net.is_some();
+    let inner_now = if w.any_net { Some(crate::boundary::inner(w, ci, w.creatures[ci].born)) } else { None };
+    let mut rows: Vec<crate::net::Row> = vec![];
     let mut cands: Vec<Cand> = Vec::with_capacity(opts.len());
     for (opt, bundle) in opts {
         let keys = keys_for(w, ci, &opt, bundle);
-        let look = w.creatures[ci].pic.lookup(&keys, tt);
+        let mut look = w.creatures[ci].pic.lookup(&keys, tt);
+        if is_net {
+            let r = crate::net::row(w, ci, &opt, &g, inner_now.as_ref().unwrap());
+            let out = w.creatures[ci].net.as_ref().unwrap().ask(&r);
+            for k in 0..NN {
+                look.eventual[k] += out[k];
+            }
+            rows.push(r);
+        }
         let mut g2 = g;
         for k in 0..NN {
             g2[k] += look.eventual[k];
@@ -1048,7 +1062,13 @@ pub fn decide(w: &mut World, ci: usize) {
         // a creature that is not tired: on a winter night at cold 0.8 (seed 5, creature 2, day 33) it gripped,
         // let go and pushed nuts 700 times and never lay still long enough to rest deeply.
         let tries = 1.0 + look.fine_tried as f64;
-        let score = if opt.act == act::MOVEON { 0.0 } else { worth + curiosity / (tries * tries) };
+        let score = if opt.act == act::MOVEON {
+            0.0
+        } else if is_net {
+            worth + curiosity * w.nt[crate::net::X_BONUS] * w.creatures[ci].net.as_ref().unwrap().err[(opt.act as usize).min(9)]
+        } else {
+            worth + curiosity / (tries * tries)
+        };
         cands.push(Cand { opt, bundle, keys, look, score });
     }
     // remembered places: one option per other block with any remembered discomfort
@@ -1171,6 +1191,15 @@ pub fn decide(w: &mut World, ci: usize) {
         vec![]
     };
     let next_ev = cands[best].look.eventual;
+    // the chosen act's input row, for the net mind's own learning and for any net mind that watches (going to a
+    // remembered place is not learned from and has none)
+    let net_row: Option<Box<crate::net::Row>> = if !w.any_net || cands[best].opt.act == act::GOTO {
+        None
+    } else if best < rows.len() {
+        Some(Box::new(rows[best]))
+    } else {
+        Some(Box::new(crate::net::row(w, ci, &cands[best].opt, &g, inner_now.as_ref().unwrap())))
+    };
     // (a thing seen moving and the same thing seen still are one offer: the motion bits are left out)
     let still = |k: Key| if k.tgt != NONE32 { Key { tgt: k.tgt & !(3u32 << 3), ..k } } else { k };
     let next_key = still(cands[best].keys[0]);
@@ -1180,6 +1209,12 @@ pub fn decide(w: &mut World, ci: usize) {
     let day = w.tick / DAY;
     if let Some(pend) = w.creatures[ci].pending.take() {
         finish_act(w, ci, pend, early.unwrap_or([0.0; NN]), answered, next_ev, next_key, day);
+    }
+    // the net mind: at each decision a few pairs from its store, picked by the mind's seeded draws, are learned again
+    if is_net {
+        let d = crate::boundary::Draws::new(w.seed, ci, w.tick);
+        let lr = w.nt[crate::net::X_STEP] * w.nt[crate::net::X_SHARE];
+        w.creatures[ci].net.as_mut().unwrap().replay(&d, lr);
     }
 
     // trace header
@@ -1279,6 +1314,8 @@ pub fn decide(w: &mut World, ci: usize) {
         tau0: w.creatures[ci].body.tau,
         unmet,
         offer,
+        belief: next_ev,
+        net_row,
     };
     let c = &mut w.creatures[ci];
     let left = match o.act {
@@ -1293,6 +1330,76 @@ pub fn decide(w: &mut World, ci: usize) {
     // all-acts record for expectation 5
     let sf = cd.bundle.map_or(255u32, |b| b.sf());
     w.plays.push(PlayRec { ci: ci as u8, day: day as u16, act: o.act, mark: o.mark, sf: sf as u16, gapmax: largest(&g) as f32 });
+}
+
+/// The net mind's `best_known`: the best belief (by worth at its gaps `g`) over every act and part mark it could
+/// turn on `target`, the inborn entries plus the network; nothing if none is worth anything. The table read only its
+/// exact-bundle entries of that thing; the network is asked about every act it could do to it, as `enumerate` would
+/// offer them next to it (approach and retreat, and per part mark strike, push, grip, take in and release).
+fn net_best_known(w: &World, wi: usize, target: Target, g: &[f64; NN], tt: &Tune) -> [f64; NN] {
+    let c = &w.creatures[wi];
+    let net = match c.net.as_ref() {
+        Some(n) => n,
+        None => return [0.0; NN],
+    };
+    let (bundle, is_thing) = match target {
+        Target::Thing(id) => (bundle_of(w, wi, &w.things[id as usize]), true),
+        Target::Creature(j) => (bundle_of_creature(w, wi, j), true),
+        Target::Water(..) => (water_bundle(w), false),
+        Target::None | Target::Block(..) => return [0.0; NN],
+    };
+    let mut opts: Vec<Opt> = vec![Opt { act: act::APPROACH, part: 255, mark: 0, target }];
+    if is_thing {
+        opts.push(Opt { act: act::RETREAT, part: 255, mark: 0, target });
+    }
+    let mut marks: Vec<u8> = vec![];
+    for pt in c.parts.iter() {
+        if !marks.contains(&pt.mark) {
+            marks.push(pt.mark);
+        }
+    }
+    for &mk in &marks {
+        let pt0 = c.parts.iter().find(|p| p.mark == mk).unwrap();
+        let first = (0..c.parts.len()).find(|&i| c.parts[i].mark == mk);
+        let holding = (0..c.parts.len()).find(|&i| c.parts[i].mark == mk && c.held[i].is_some());
+        let empty = (0..c.parts.len()).find(|&i| c.parts[i].mark == mk && c.held[i].is_none());
+        if is_thing && pt0.mover > 0.0 {
+            if let Some(i) = holding.or(first) {
+                opts.push(Opt { act: act::STRIKE, part: i as u8, mark: mk, target });
+                opts.push(Opt { act: act::PUSH, part: i as u8, mark: mk, target });
+            }
+            if let Some(i) = empty {
+                opts.push(Opt { act: act::GRIP, part: i as u8, mark: mk, target });
+            }
+        }
+        if pt0.lined {
+            if let Some(i) = empty.or(first) {
+                opts.push(Opt { act: act::TAKEIN, part: i as u8, mark: mk, target });
+            }
+        }
+        if let Some(i) = holding {
+            opts.push(Opt { act: act::RELEASE, part: i as u8, mark: mk, target });
+        }
+    }
+    let inner = crate::boundary::inner(w, wi, c.born);
+    let d0 = disc(g, tt);
+    let mut best = (0.0, [0.0; NN]);
+    for o in opts.iter() {
+        let keys = keys_for(w, wi, o, Some(bundle));
+        let mut belief = c.pic.lookup(&keys, tt).eventual;
+        let out = net.ask(&crate::net::row(w, wi, o, g, &inner));
+        let mut g2 = *g;
+        for k in 0..NN {
+            belief[k] += out[k];
+            g2[k] += belief[k];
+        }
+        let worth = -(disc(&clampg(g2), tt) - d0);
+        // the first among the best, as the table's walk with a strict test gave
+        if worth > best.0 {
+            best = (worth, belief);
+        }
+    }
+    best.1
 }
 
 pub fn opt_text(w: &World, ci: usize, o: &Opt) -> String {
@@ -1444,6 +1551,9 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
     let mut a_target = NONE32;
     let mut a_new = NONE32;
     let mut tb_after = NONE32;
+    // the same two as targets, for a net mind that watches (it asks its network about the result, not a table)
+    let mut t_target: Option<Target> = None;
+    let mut t_new: Option<Target> = None;
     match pend.opt.target {
         Target::Thing(id) => {
             let t = &w.things[id as usize];
@@ -1451,6 +1561,7 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
                 let b = bundle_of(w, ci, t);
                 a_target = b.pack();
                 tb_after = a_target;
+                t_target = Some(Target::Thing(id));
             }
             let mut best: Option<(u8, u8, u32)> = None;
             for id in w.things_at(pend.tpos.0, pend.tpos.1) {
@@ -1465,11 +1576,13 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
             }
             if let Some((_, _, id2)) = best {
                 a_new = bundle_of(w, ci, &w.things[id2 as usize]).pack();
+                t_new = Some(Target::Thing(id2));
             }
         }
         Target::Creature(j) => {
             if w.creatures[j].alive {
                 a_target = bundle_of_creature(w, ci, j).pack();
+                t_target = Some(Target::Creature(j));
             }
             let mut best: Option<(u8, u8, u32)> = None;
             for id in w.things_at(pend.tpos.0, pend.tpos.1) {
@@ -1484,14 +1597,19 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
             }
             if let Some((_, _, id2)) = best {
                 a_new = bundle_of(w, ci, &w.things[id2 as usize]).pack();
+                t_new = Some(Target::Thing(id2));
             }
         }
         Target::Water(..) => {
             a_target = pend.bundle.map_or(NONE32, |b| b.pack());
+            if a_target != NONE32 {
+                t_target = Some(pend.opt.target);
+            }
         }
         Target::None | Target::Block(..) => {}
     }
     let _ = tb_after;
+    let t_result = if a_new != NONE32 { t_new } else { t_target };
     let after = After { target: a_target, new: a_new };
     if pend.opt.act == act::GOTO {
         if let Target::Block(bx, by) = pend.opt.target {
@@ -1510,7 +1628,24 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
         let e_floor = w.creatures[ci].body.energy_need_at_cap();
         room[0] = pend.raw0[0] - e_floor;
         room[1] = pend.raw0[1];
-        w.creatures[ci].pic.learn(&pend.keys, &pend.gaps0, &room, actual, dd, next_ev, after, day, tt);
+        if w.creatures[ci].net.is_some() {
+            // the net mind: where the table learned, one step toward the same target the table's expected change took
+            // (what the act did plus gamma x what the next act was believed to bring), with the table's room rule
+            if let Some(row) = pend.net_row.as_ref() {
+                let inborn = w.creatures[ci].pic.lookup(&pend.keys, tt).eventual;
+                let mut target = [0.0; NN];
+                let mut at_room = [false; NN];
+                for k in 0..NN {
+                    target[k] = actual[k] + tt.v[K_GAMMA] * next_ev[k];
+                    at_room[k] = actual[k] <= -room[k] + 1e-6;
+                }
+                let p = crate::net::Pair { row: **row, inborn, target, actual, at_room };
+                let lr = w.nt[crate::net::X_STEP];
+                w.creatures[ci].net.as_mut().unwrap().learn_own(pend.opt.act, p, lr);
+            }
+        } else {
+            w.creatures[ci].pic.learn(&pend.keys, &pend.gaps0, &room, actual, dd, next_ev, after, day, tt);
+        }
     }
     if let Some(mut text) = pend.text.clone() {
         text.push_str(&format!(
@@ -1613,6 +1748,25 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
                     inferred[2] = o.harm;
                 }
                 let g = gaps(w, wi);
+                if w.creatures[wi].net.is_some() {
+                    // a net mind watching: the best it believes of the result is asked of its network, and the act (as the
+                    // actor's input row) is learned the same way as its own, the step times the trust in watching
+                    let best = match t_result {
+                        Some(t) if result != NONE32 => net_best_known(w, wi, t, &g, tt),
+                        _ => [0.0; NN],
+                    };
+                    if let Some(row) = pend.net_row.as_ref() {
+                        let inborn = w.creatures[wi].pic.lookup(&pend.keys, tt).eventual;
+                        let mut target = [0.0; NN];
+                        for k in 0..NN {
+                            target[k] = inferred[k] + tt.v[K_GAMMA] * best[k];
+                        }
+                        let lr = w.nt[crate::net::X_STEP] * tt.v[K_WATCH_TRUST];
+                        w.creatures[wi].net.as_mut().unwrap().watch(row, &inborn, &target, lr);
+                    }
+                    w.diary.watched.insert((wi as u8, kind), (w.tick, ci as u8));
+                    continue;
+                }
                 let best = if result == NONE32 { [0.0; NN] } else { w.creatures[wi].pic.best_known(result, &g, tt) };
                 let rate = tt.v[K_WATCH_RATE] * tt.v[K_WATCH_TRUST];
                 w.creatures[wi].pic.watch(&pend.keys, inferred, best, after, rate, day, tt);

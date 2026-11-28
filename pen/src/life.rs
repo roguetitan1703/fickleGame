@@ -23,6 +23,10 @@ struct Block {
     counts: [f64; 13],
     meals: BTreeMap<String, f64>,
     energy_in: f64,
+    /// the old mind's family (table, net): over acts begun in the block, the sum of |believed change - the change the
+    /// Outcome reported| per need, and the number of acts
+    guess_err: [f64; NN],
+    guesses: f64,
 }
 
 pub fn life_report(rest: &[String]) -> Result<(), String> {
@@ -116,6 +120,12 @@ pub fn life_report(rest: &[String]) -> Result<(), String> {
                 r.act as usize
             };
             let b0 = (r.tick0 / bl) as usize;
+            if let Some(bel) = r.belief.as_ref() {
+                for k in 0..NN {
+                    blocks[b0].guess_err[k] += (bel[k] - r.change[k]).abs();
+                }
+                blocks[b0].guesses += 1.0;
+            }
             blocks[b0].counts[code] += 1.0;
             blocks[b0].energy_in += r.energy_in;
             if eat {
@@ -167,6 +177,22 @@ pub fn life_report(rest: &[String]) -> Result<(), String> {
             s.push_str(&line);
         }
         s.push_str(&format!("need order: {}\n", NEEDS.join(", ")));
+        // the guessing error (the old mind's family only): what it believed the chosen act would do to each need,
+        // against the change the act's Outcome reported
+        if blocks.iter().any(|k| k.guesses > 0.0) {
+            s.push_str("guessing error per block: block, days, acts, mean |believed change - reported change| per need (energy, water, damage, tired, alone, cold, full), mean of the seven\n");
+            for (b, k) in blocks.iter().enumerate() {
+                let n = k.guesses.max(1e-9);
+                let mut line = format!("guess\t{}\t{}-{}\t{}", b + 1, b as i64 * BLOCK_DAYS + 1, (b as i64 + 1) * BLOCK_DAYS, k.guesses);
+                let mut sum = 0.0;
+                for i in 0..NN {
+                    line.push_str(&format!("\t{:.5}", k.guess_err[i] / n));
+                    sum += k.guess_err[i] / n;
+                }
+                line.push_str(&format!("\t{:.5}\n", sum / NN as f64));
+                s.push_str(&line);
+            }
+        }
         if let Some(dir) = std::path::Path::new(&out).parent() {
             if !dir.as_os_str().is_empty() {
                 std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;

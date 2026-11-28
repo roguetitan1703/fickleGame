@@ -299,7 +299,21 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
 }
 
 pub fn known(name: &str) -> bool {
-    name == TABLE || make(name).is_some()
+    name == TABLE || name == crate::net::NAME || make(name).is_some()
+}
+
+/// The old mind's family (not boundary minds): the table mind and `net` (the table mind with a network for its table).
+pub fn in_world(name: &str) -> bool {
+    name == TABLE || name == crate::net::NAME
+}
+
+/// The name of a creature's mind for reports and the act log.
+pub fn mind_name(c: &Creature) -> &'static str {
+    match c.brain.as_ref() {
+        Some(b) => b.mind.name(),
+        None if c.net.is_some() => crate::net::NAME,
+        None => TABLE,
+    }
 }
 
 /// `--minds NAME` or `--minds a:6,b:6`: one name per creature, in creature order. Creatures past the listed
@@ -379,6 +393,8 @@ pub struct OpenAct {
     pub damage: f64,
     pub changed: bool,
     pub cause: Cause,
+    /// The old mind's family only: what it believed the chosen act would do to each need (for reports only).
+    pub belief: Option<[f64; NN]>,
 }
 
 /// One row of the act log.
@@ -397,6 +413,9 @@ pub struct Row {
     pub damage: f64,
     pub changed: bool,
     pub cause: Cause,
+    /// what the mind believed the act would do (the old mind's family only) and the change the Outcome reported
+    pub belief: Option<[f64; NN]>,
+    pub change: [f64; NN],
 }
 
 /// How an act came to an end.
@@ -509,7 +528,7 @@ fn seen(w: &World, ci: usize, s: &WorldSensed) -> Seen {
     Seen { token: token(w, ci, id), props: target_props(w, ci, s.target).unwrap_or([0.0; N_PROPS]) }
 }
 
-fn inner(w: &World, ci: usize, born: (i32, i32)) -> [f64; N_INNER] {
+pub fn inner(w: &World, ci: usize, born: (i32, i32)) -> [f64; N_INNER] {
     let c = &w.creatures[ci];
     [
         if is_day(w.tick) { 1.0 } else { 0.0 },
@@ -562,7 +581,7 @@ pub fn needs_unheld(w: &World, ci: usize) -> [f64; NN] {
 }
 
 /// Start an act: what the world needs to measure it when it ends.
-fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64; NN], cause: Cause) {
+fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64; NN], cause: Cause, belief: Option<[f64; NN]>) {
     let held0 = w.creatures[ci].held.clone();
     let unheld0 = needs_unheld(w, ci);
     w.creatures[ci].open = Some(Box::new(OpenAct {
@@ -578,6 +597,7 @@ fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64
         damage: 0.0,
         changed: false,
         cause,
+        belief,
     }));
 }
 
@@ -618,10 +638,9 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     for k in 0..NN {
         change[k] = unheld1[k] - op.unheld0[k];
     }
-    let name = match w.creatures[ci].brain.as_ref() {
-        Some(b) => b.mind.name(),
-        None => TABLE,
-    };
+    let name = mind_name(&w.creatures[ci]);
+    let mut change_a = [0.0; NN];
+    change_a.copy_from_slice(&change[..NN]);
     if let Some(log) = w.act_log.as_mut() {
         log.push(Row {
             tick0: op.tick0,
@@ -638,6 +657,8 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
             damage: op.damage,
             changed: op.changed,
             cause: op.cause,
+            belief: op.belief,
+            change: change_a,
         });
     }
     Some(Outcome { minutes, need_change: change, energy_in: op.energy_in, water_in: op.water_in, damage: op.damage, target_changed: op.changed, now_holding })
@@ -712,7 +733,7 @@ pub fn decide(w: &mut World, ci: usize) {
     };
     let mut needs0 = [0.0; NN];
     needs0.copy_from_slice(&s.needs[..NN]);
-    open(w, ci, &opt, target, needs0, choice.cause);
+    open(w, ci, &opt, target, needs0, choice.cause, None);
     w.creatures[ci].doing = Some(Doing { opt, left: act_left(opt.act) });
     w.decisions += 1;
 }
@@ -725,7 +746,8 @@ pub fn opened_by_table(w: &mut World, ci: usize) {
     };
     let target = target_props(w, ci, opt.target);
     let g = mind::gaps(w, ci);
-    open(w, ci, &opt, target, g, Cause { need: None, kind: 4, strength: 0.0 });
+    let belief = w.creatures[ci].pending.as_ref().map(|p| p.belief);
+    open(w, ci, &opt, target, g, Cause { need: None, kind: 4, strength: 0.0 }, belief);
 }
 
 // ---------- the act log as text ----------

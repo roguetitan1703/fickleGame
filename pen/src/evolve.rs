@@ -436,17 +436,26 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
             let (sit, v, seed, kind) = lives_ref[l];
             // the table mind is not a boundary mind: its settings go to the worlds this thread makes, and it is made as None
             let table = mind == crate::boundary::TABLE;
+            // the net mind likewise (its 36 settings go to this thread's worlds), and the creatures this thread makes
+            // get a network
+            let net = mind == crate::net::NAME;
             if table {
                 crate::mind::set_thread_genome(Some(&pop[i]));
             }
-            let mk = || if table { None } else { Some(breed::make_with(mind, Some(&pop[i])).expect("a breedable mind").0) };
-            let r = match kind {
+            if net {
+                crate::net::set_thread_genome(Some(&pop[i]));
+            }
+            let mk = || if table || net { None } else { Some(breed::make_with(mind, Some(&pop[i])).expect("a breedable mind").0) };
+            let r = crate::net::with_net(net, || match kind {
                 1 => score_after(seed, &mk),
                 2 => score_pen(seed, pen_days, &mk),
                 _ => score_life(sit, v, seed, &mk),
-            };
+            });
             if table {
                 crate::mind::set_thread_genome(None);
+            }
+            if net {
+                crate::net::set_thread_genome(None);
             }
             r
         });
@@ -542,8 +551,8 @@ pub fn yardstick(dir: &str, g: usize, minds: &[String], threads: usize) -> Resul
         }
         let name = m.as_str();
         let scores = spread(&lives, threads, &|&(sit, v, seed): &(Sit, usize, u64)| {
-            let mk = || if name == crate::boundary::TABLE { None } else { crate::boundary::make(name) };
-            score_life(sit, v, seed, &mk)
+            let mk = || if crate::boundary::in_world(name) { None } else { crate::boundary::make(name) };
+            crate::net::with_net(name == crate::net::NAME, || score_life(sit, v, seed, &mk))
         });
         let mean = scores.iter().sum::<f64>() / LIVES as f64;
         out.push((m.clone(), mean, scores));
@@ -583,6 +592,21 @@ pub fn selfcheck(dir: &str, threads: usize) -> (String, bool) {
         let t = crate::mind::Tune::from_slice(&back);
         let ok = def.len() == crate::mind::N_TUNE && breed::settings_len("table") == Some(def.len()) && t == crate::mind::Tune::default_for(&Settings::default());
         line(&mut out, ok, format!("table genome: {} settings, the default through text and back is the default tune: {}", def.len(), ok));
+    }
+    // the net mind's genome (docs/CANDIDATES.md section 37): 36 settings, the table's 33 then the three of its own; the
+    // default through text and back gives the same bits, the default tune and the default extras
+    {
+        let def = breed::default_settings("net").unwrap_or_default();
+        let back = breed::from_text(&breed::to_text(&def)).unwrap_or_default();
+        let n = crate::mind::N_TUNE;
+        let ok = def.len() == n + crate::net::N_EXTRA
+            && breed::settings_len("net") == Some(def.len())
+            && back.len() == def.len()
+            && back.iter().zip(def.iter()).all(|(a, b)| a.to_bits() == b.to_bits())
+            && crate::mind::Tune::from_slice(&back[..n]) == crate::mind::Tune::default_for(&Settings::default())
+            && crate::net::extra_from_slice(&back[n..]) == crate::net::EXTRA_DEFAULT
+            && def[n..] == crate::net::EXTRA_DEFAULT[..];
+        line(&mut out, ok, format!("net genome: {} settings, the default through text and back is the default tune and extras {:?}: {}", def.len(), crate::net::EXTRA_DEFAULT, ok));
     }
     // runs: generator seed 4242 (a generator seed, not a world seed; world seeds are drawn from 11..60)
     let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: false, from_genome: None, v2: false, v3: false, pen_days: PEN_DAYS, quiet: true };

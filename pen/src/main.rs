@@ -21,6 +21,7 @@ mod meet;
 mod mind;
 mod n1;
 mod n2;
+mod net;
 mod replay;
 mod report;
 mod rng;
@@ -154,7 +155,7 @@ fn simulate(a: &Args, table_b: bool, trace: Option<TraceCfg>) -> (World, f64) {
 fn minds_text(w: &World) -> String {
     let mut kinds: std::collections::BTreeMap<&str, (usize, usize, u64, i64, u64, u128)> = std::collections::BTreeMap::new();
     for c in w.creatures.iter() {
-        let name = c.brain.as_ref().map_or(boundary::TABLE, |b| b.mind.name());
+        let name = boundary::mind_name(c);
         let lived = match c.death {
             Some((t, _)) => t + 1,
             None => w.tick,
@@ -171,8 +172,8 @@ fn minds_text(w: &World) -> String {
     }
     let mut s = String::new();
     for (name, e) in kinds.iter() {
-        if *name == boundary::TABLE {
-            s.push_str(&format!("mind table: creatures {}, alive {}\n", e.0, e.1));
+        if boundary::in_world(name) {
+            s.push_str(&format!("mind {}: creatures {}, alive {}\n", name, e.0, e.1));
         } else {
             let d = e.2.max(1) as f64;
             s.push_str(&format!(
@@ -474,6 +475,7 @@ fn main() {
             "c3c" => c3c::set_genome(w),
             "c3d" => c3d::set_genome(w),
             "table" => mind::set_genome(w),
+            "net" => net::set_genome(w),
             "n2" => n2::set_genome(w),
             _ => n1::set_genome(w),
         });
@@ -547,6 +549,14 @@ fn main() {
                     let saved = b.mind.save();
                     bytes += saved.len();
                     b.mind = boundary::load_named(b.mind.name(), &saved).expect("load");
+                    n += 1;
+                }
+                // the net mind: weights, store and error means (its inborn entries are the world's, never changed)
+                if let Some(m) = c.net.as_mut() {
+                    living += c.alive as usize;
+                    let saved = m.save();
+                    bytes += saved.len();
+                    *m = Box::new(net::Net::load(&saved));
                     n += 1;
                 }
             }

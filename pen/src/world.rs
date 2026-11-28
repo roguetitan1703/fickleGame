@@ -262,6 +262,11 @@ pub struct Pending {
     pub unmet: [bool; NN],
     /// Every act (as its finest key) that was on offer when this one was chosen.
     pub offer: Vec<Key>,
+    /// What the mind believed the chosen act would do to each need (read by reports only).
+    pub belief: [f64; NN],
+    /// The network's input row of the chosen act (kept only in worlds with a net mind: its own learning and what
+    /// watchers learn from it).
+    pub net_row: Option<Box<crate::net::Row>>,
 }
 
 #[derive(Clone)]
@@ -334,6 +339,11 @@ pub struct Creature {
     pub goto_cell: Option<(i32, i32)>,    /// For the test runner: cells with harm entered, and the harm they did.
     pub cell_hits: u32,
     pub cell_harm_sum: f64,
+    /// The net mind (docs/CANDIDATES.md section 37): the table mind with its learned table replaced by this network
+    /// (`pic` then holds only the inborn entries and is never written).
+    pub net: Option<Box<crate::net::Net>>,
+    /// Where it entered the world (the origin of its inner sense of its own place).
+    pub born: (i32, i32),
 }
 
 #[derive(Clone)]
@@ -379,6 +389,10 @@ pub struct World {
     pub settings: Settings,
     /// The table mind's settings (docs: mind.rs `Tune`); the defaults unless a genome was given.
     pub tt: crate::mind::Tune,
+    /// The net mind's three extra settings (docs: net.rs); read only by net creatures.
+    pub nt: [f64; crate::net::N_EXTRA],
+    /// Some creature has the net mind (then every old-family creature keeps its chosen act's input row, for watchers).
+    pub any_net: bool,
     pub big: bool,
     pub gw: i32,
     pub gh: i32,
@@ -472,6 +486,8 @@ impl World {
             tables,
             settings,
             tt: crate::mind::tune_for(&settings),
+            nt: crate::net::extra_for(),
+            any_net: false,
             big: settings.big,
             gw,
             gh,
@@ -1189,6 +1205,10 @@ impl World {
             if let Some(m) = minds.get(ci).and_then(|n| crate::boundary::make(n)) {
                 w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain::new(m, (x, y))));
             }
+            if minds.get(ci).map_or(false, |n| n == crate::net::NAME) && w.creatures[ci].net.is_none() {
+                w.creatures[ci].net = Some(Box::new(crate::net::Net::new(w.seed)));
+                w.any_net = true;
+            }
         }
         w
     }
@@ -1236,7 +1256,12 @@ impl World {
             late: vec![],
             goto_cell: None,            cell_hits: 0,
             cell_harm_sum: 0.0,
+            net: if crate::net::thread_net() { Some(Box::new(crate::net::Net::new(self.seed))) } else { None },
+            born: (x, y),
         });
+        if crate::net::thread_net() {
+            self.any_net = true;
+        }
         let ci = self.creatures.len() - 1;
         self.reindex_creature(ci);
         ci
@@ -2031,6 +2056,10 @@ impl World {
                     u(a.new as u64);
                     u(*n as u64);
                 }
+            }
+            // the net mind's whole state (no other creature has one, so the table mind's hash is as it was)
+            if let Some(n) = c.net.as_ref() {
+                n.hash_into(&mut u);
             }
         }
         for p in self.plants.iter() {

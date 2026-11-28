@@ -136,3 +136,29 @@ the store in `net` is relearned evenly. The sources say an even store loses rare
 (UNREAL sampled half rewarding and half not; prioritised replay halved learning time). If E4's
 error record shows meals and drinks guessed worse than rests, the first change tried is a skewed
 store, as one change.
+
+**E4 result (28 Nov, unbred, worlds 61 to 100).** The prediction was wrong and the stop line is
+reached. Animals alive of 12 at winter's end, starts a / b / c: `net` 0.10 / 0.07 / 0.23 against
+`table` 9.25 / 5.60 / 10.30; every one of 120 runs ended with six or fewer. Checks all passed
+(table unchanged, `7893a699eac57686`; a newborn `net` chooses as a newborn `table`).
+From one recorded life (world 61, start b), table / net:
+- guessing error, mean over needs: days 1-10 0.0044 / 0.0110; days 21-30 0.0040 / 0.0107. The
+  network's error is two to three times the table's and does not fall. It did not learn well.
+- cells walked a day: 588 / 1,594 rising to 2,654; handling acts a day 246 / 63; meals 20 / 13.
+  It walks itself thin.
+Reading, to be tested, not yet known: its wish to try things is tied to its error, and since the
+error never falls it never loses interest in anything and wanders. No breeding, by the stop line.
+
+## E4b. Why did `net` fail: three single changes (28 Nov 2026)
+
+Diagnosis only, worlds 61 to 70, start b, no claim made from ten worlds. Each changes one
+inherited setting from the default and nothing else.
+- **A, no error bonus (scale 0).** Prediction: cells walked in days 1-10 fall under 1,000 and
+  more than 3 of 12 are alive at winter's end. If so, unfading interest was what killed it.
+- **B, error bonus one seventh** (the mean over needs, not the sum). Prediction: between default
+  and A.
+- **C, learning step 0.2; D, learning step 0.01.** Prediction: neither halves the error by days
+  21-30; if one does, the step was the fault.
+Not settable without code, held for after: the network learns toward the change plus the
+look-ahead rather than the bare change; replays drawn evenly from the store.
+**Result.** Not yet in.

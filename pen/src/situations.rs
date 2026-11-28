@@ -465,11 +465,12 @@ pub type Maker<'a> = &'a (dyn Fn() -> Option<Box<dyn boundary::Mind>> + Sync);
 
 /// The maker of a mind by its name (none for the table mind).
 fn by_name(mind: &str) -> impl Fn() -> Option<Box<dyn boundary::Mind>> + Sync + '_ {
-    move || if mind == boundary::TABLE { None } else { Some(boundary::make(mind).expect("a boundary mind")) }
+    move || if boundary::in_world(mind) { None } else { Some(boundary::make(mind).expect("a boundary mind")) }
 }
 
 fn build(s: &Setup, seed: u64, mind: &str) -> Built {
-    build_with(s, seed, &by_name(mind))
+    // the net mind is the table mind's family: the creatures this thread makes get a network (see `net::with_net`)
+    crate::net::with_net(mind == crate::net::NAME, || build_with(s, seed, &by_name(mind)))
 }
 
 fn build_with(s: &Setup, seed: u64, mk: Maker) -> Built {
@@ -713,7 +714,7 @@ fn cost_of(w: &World) -> Cost {
 }
 
 pub fn run(s: &Setup, seed: u64, mind: &str) -> RunLog {
-    run_with(s, seed, &by_name(mind))
+    crate::net::with_net(mind == crate::net::NAME, || run_with(s, seed, &by_name(mind)))
 }
 
 /// One run of a set-up with the mind `mk` makes (called when the animal enters).
@@ -1102,6 +1103,7 @@ pub fn run_t2(v: usize, seed: u64, mind: &str) -> T2Log {
 pub fn run_t2_world(v: usize, seed: u64, mind: &str, mut obs: Option<&mut dyn FnMut(&World, i64)>) -> (T2Log, World) {
     let start = [15, 0, 22][v];
     let settings = Settings { big: true, creatures: 12, year_start: start, ..Settings::default() };
+    // (the net mind is named per creature: the world gives each a network)
     let minds: Vec<String> = if mind == boundary::TABLE { vec![] } else { vec![mind.to_string(); 12] };
     let mut w = World::new_with(seed, false, settings, &minds);
     w.t14 = true;

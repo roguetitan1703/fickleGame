@@ -40,6 +40,8 @@ pub fn default_settings(name: &str) -> Option<Vec<f64>> {
         "c3d" => Some(crate::c3d::Tune::default_tune_vec()),
         // the old table mind: its settings live in the world (`mind::Tune`), set per life by `evolve` (a thread's genome)
         "table" => Some(crate::mind::Tune::default_vec()),
+        // the net mind: the table's 33 then its three (learning step, share for repeated pairs, error-bonus scale)
+        "net" => Some(crate::net::default_vec()),
         _ => None,
     }
 }
@@ -48,6 +50,9 @@ pub fn default_settings(name: &str) -> Option<Vec<f64>> {
 pub fn settings_len(name: &str) -> Option<usize> {
     if name == "table" {
         return Some(crate::mind::N_TUNE);
+    }
+    if name == "net" {
+        return Some(crate::mind::N_TUNE + crate::net::N_EXTRA);
     }
     make_with(name, None).map(|m| m.1)
 }
