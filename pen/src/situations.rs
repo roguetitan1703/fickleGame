@@ -1122,9 +1122,18 @@ pub fn settings_a(decay: bool) -> Settings {
     Settings { big: true, creatures: 12, year_start: A_START, cal: CAL_A, decay: if decay { DECAY_A } else { DECAY_OLD }, ..Settings::default() }
 }
 
+/// World A's settings with food by rate (docs/LOG.md E11) on or off.
+pub fn settings_a_food(decay: bool, food: bool) -> Settings {
+    Settings { food: if food { FOOD_RATE } else { FOOD_OLD }, ..settings_a(decay) }
+}
+
 pub fn world_a(seed: u64, mind: &str, decay: bool) -> World {
+    world_a_food(seed, mind, decay, false)
+}
+
+pub fn world_a_food(seed: u64, mind: &str, decay: bool, food: bool) -> World {
     let minds: Vec<String> = if mind == boundary::TABLE { vec![] } else { vec![mind.to_string(); 12] };
-    let mut w = World::new_with(seed, false, settings_a(decay), &minds);
+    let mut w = World::new_with(seed, false, settings_a_food(decay, food), &minds);
     w.t14 = true;
     w
 }

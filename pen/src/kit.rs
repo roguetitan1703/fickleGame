@@ -1918,7 +1918,80 @@ pub fn selfcheck() -> String {
         let (pass, got) = world_a_saveload_check();
         line("world A saveload (decay on, 4 random, 4 idlers, 4 grazers, world 11): every mind saved and loaded at day 50 of 100 ends as the unbroken run", pass, got);
     }
+    // world A, food by rate (docs/LOG.md E11)
+    {
+        let (pass, got) = world_a_stand_check();
+        line("world A food by rate: every stand bears 10 days in 40 (days 0-39), grows fruit only on days it bears, and each stand fruit is 20 kJ (within 0.1)", pass, got);
+    }
+    {
+        let (pass, got) = food_off_unchanged_check();
+        line("food by rate off: earlier results unchanged (state hashes as before step 3: world A step 1 and step 2 with 12 grazers, world 11, 30 days; the small pen, world 1, 5 days)", pass, got);
+    }
+    {
+        let (a, _) = crate::judge::judge_a_food_text("random", "none", 11, 14, 1, true, true, 3);
+        let (b, _) = crate::judge::judge_a_food_text("random", "none", 11, 14, 4, true, true, 3);
+        line("world A judge with calendar, decay and food by rate (random mind, worlds 11..14, 3 days): the same text at 1 and 4 threads", a == b, format!("{} and {} bytes, equal {}", a.len(), b.len(), a == b));
+    }
     out
+}
+
+/// World A with food by rate and no animals, world 11, 40 days: each stand's bearing days over days 0-39, the day each
+/// new stand fruit appeared against its stand's cycle, and a stand fruit's energy.
+fn world_a_stand_check() -> (bool, String) {
+    use crate::world::*;
+    let mut settings = crate::situations::settings_a_food(true, true);
+    settings.creatures = 0;
+    let mut w = World::new_with(11, false, settings, &[]);
+    let stands: Vec<usize> = (0..w.plants.len()).filter(|&i| w.plants[i].cycle > 0).collect();
+    let bear_days: Vec<usize> = stands.iter().map(|&i| (0..40).filter(|&d| w.plants[i].bearing(d)).count()).collect();
+    let all_ten = bear_days.iter().all(|&n| n == 10);
+    let mut grew = vec![0u32; w.plants.len()];
+    let mut off_day = 0u32;
+    let mut kj = (f64::INFINITY, 0.0f64);
+    for _ in 0..(40 * DAY) {
+        let n0 = w.things.len();
+        let day = w.tick / DAY;
+        w.tick();
+        for id in n0..w.things.len() {
+            let pl = w.things[id].plant;
+            if pl >= 0 && w.plants[pl as usize].cycle > 0 && w.things[id].label == "fruit" {
+                grew[pl as usize] += 1;
+                if !w.plants[pl as usize].bearing(day) {
+                    off_day += 1;
+                }
+                let e = w.food_kj(id as u32);
+                kj = (kj.0.min(e), kj.1.max(e));
+            }
+        }
+    }
+    let every_grew = stands.iter().all(|&i| grew[i] > 0);
+    let pass = stands.len() == 120 && all_ten && off_day == 0 && every_grew && (kj.0 - 20.0).abs() < 0.1 && (kj.1 - 20.0).abs() < 0.1;
+    (pass, format!("{} stands; bearing days in 0-39 all 10: {}; fruit grown {} (on a bare day {}); every stand grew fruit: {}; a stand fruit {:.3} to {:.3} kJ", stands.len(), all_ten, grew.iter().sum::<u32>(), off_day, every_grew, kj.0, kj.1))
+}
+
+/// State hashes recorded before food by rate was built (docs/LOG.md E11), against the same runs now with it off.
+fn food_off_unchanged_check() -> (bool, String) {
+    use crate::world::*;
+    let run = |settings: Settings, seed: u64, minds: &[String], days: i64| {
+        let mut w = World::new_with(seed, false, settings, minds);
+        for _ in 0..(days * DAY) {
+            w.tick();
+        }
+        w.finish();
+        w.state_hash()
+    };
+    let grazers = vec!["grazer".to_string(); 12];
+    let (h1, h2, h0) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| run(crate::situations::settings_a_food(false, false), 11, &grazers, 30));
+        let b = sc.spawn(|| run(crate::situations::settings_a_food(true, false), 11, &grazers, 30));
+        let c = sc.spawn(|| run(Settings::default(), 1, &[], 5));
+        (a.join().unwrap(), b.join().unwrap(), c.join().unwrap())
+    });
+    let want = (0x66451a5ed0ff581fu64, 0x7297badf4b481a2au64, 0x7893a699eac57686u64);
+    (
+        (h1, h2, h0) == want,
+        format!("step 1 {:016x} (was {:016x}); step 2 {:016x} (was {:016x}); small pen {:016x} (was {:016x})", h1, want.0, h2, want.1, h0, want.2),
+    )
 }
 
 /// World A's calendar against its design, and the old calendar against the old formulas (copied here as they were).

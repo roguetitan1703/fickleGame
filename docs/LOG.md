@@ -443,4 +443,54 @@ generous or too easy to bank and the paper is corrected before the knower is bui
 grazers are dead before day 75, open food is too poor for any animal to start on and the paper
 is corrected the other way.
 
+**Result** (worlds 11 to 20; files `pen/out/e11/`; 43 world checks pass; old fingerprints
+unchanged). Alive of 12 at days 40 / 75 / 110 / 160, and reserve of the living at day 110.
+
+| animal | old food (step 2) | food by rate (step 3) |
+|---|---|---|
+| random | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+| idler | 4.0 / 2.8 / 2.3 / 1.3 | 1.4 / 0 / 0 / 0 |
+| grazer | 12 / 12 / 12 / 0; 39,800 kJ | 4.1 / 3.6 / 3.6 / 0; 17,500 kJ |
+| thrifty | 12 / 12 / 12 / 0; 65,200 kJ | 4.3 / 3.8 / 3.8 / 0; 6,100 kJ |
+
+Against the predictions. (a) **Wrong:** the thrifty grazer does not live the year on the old
+food. It does bank more (65,000 kJ against 40,000) but then walks 500 to 700 minutes a day
+through the hard season looking for open food that is not there, and starves on about day 143.
+The lead's model of these scripts has now been wrong twice in the same way: they do not rest
+when resting is right, because nothing in them weighs it. That is a fact about scripts, and it
+is the thing a brain has to do better. (b) **Right:** with food by rate the idler is at 0 by
+day 75, both grazers are at 0 at day 160, and living grazers hold under 30,000 kJ at day 110.
+Neither stop line is reached (3.6 to 3.8 alive at day 75; none at 160).
+
+Paper against program, where they differ by more than a tenth: the paper said the ground
+carries about 8 grazers at break-even; it carries about 4. The paper gave the grazer 210
+minutes of walking a day; it walks 550 to 690, because it does not know where the bearing
+stands are and has to look (mean 9 cells to the nearest bearing stand, against the paper's 12).
+Finding costs three times what gathering does. `HAND-DAY.md` is corrected on this. Supply
+matches the paper: open 13,100 to 13,400 kJ a day (paper 12,600), guarded 15,400 to 21,800
+(paper 15,600), hard season guarded 5,940 (paper 5,900). One block of cells reaches 550 kJ a
+day when two hoppers appear beside a stand (stands alone 359; limit 370).
+
+What is not yet known, and decides whether the world passes: whether anything can live in it.
+
+
+## E12. Stage A: can anything live here? The knower (28 Nov 2026)
+
+**What.** The fourth scripted animal, in world A with the long year, decay and food by rate. It
+is told the whole world. By day it goes for whichever food gives the most energy per minute
+after the cost of the walk and the acts, working out what opens a thing from the world's own
+breaking rule (bare part first, else the nearest stone or stick that would do it), taking only
+harmless food and no way that hurts it; it drinks when thirsty and rests at night, when full,
+or when nothing pays. A measuring tool, never a brain and never a mark to copy.
+
+**Prediction (lead, before the build).** 10 or more of 12 alive at day 160. Reserve at day 110
+between 60,000 and 125,000 kJ. Time on a growing-season day: under 150 minutes moving and
+handling together (it knows where everything is). In the hard season it lives on kernels and
+tubers plus reserve and ends the year above its starting 22,519 kJ.
+
+**Stop line.** Fewer than 8 alive: either the world cannot feed twelve (then its energy books
+show supply short of need) or the knower is weak (then they show food left uneaten). The books
+decide which is corrected. If 12 knowers live but six do no better than twelve, food is not
+scarce enough to make others matter (law 5), to be run as six against twelve.
+
 **Result.** Not yet in.

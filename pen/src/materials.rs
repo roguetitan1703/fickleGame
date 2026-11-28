@@ -198,9 +198,9 @@ pub fn add_big_rows(t: &mut Tables) {
     let (leaf, mould) = (t.id("leaf"), t.id("leaf mould"));
     // a leaf on the ground turns to leaf mould after 30 days
     t.reactions.push(Reaction::Becomes { material: leaf, to: mould, ticks: 30 * 1440 });
-    // decay times (docs/HAND-DAY.md section 4). Tuber flesh is not in the design's list and keeps the old rule, never
-    // (see the report).
-    for (name, days) in [("leaf", 20), ("leaf mould", 20), ("tough stalk", 20), ("hopper flesh", 3), ("comb wall", 120), ("comb", 120)] {
+    // decay times (docs/HAND-DAY.md section 4). Tuber flesh: the lead, docs/LOG.md E10, a tuber out of its tuft is gone
+    // after 20 days on the ground (inside a tuft it lies nowhere and the tuft's own time holds).
+    for (name, days) in [("leaf", 20), ("leaf mould", 20), ("tough stalk", 20), ("hopper flesh", 3), ("comb wall", 120), ("comb", 120), ("tuber flesh", 20)] {
         set_gone(t, name, days);
     }
     t.finish();

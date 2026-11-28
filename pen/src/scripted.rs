@@ -1,7 +1,7 @@
-//! Two scripted animals of docs/LOG.md E9 (`WORLD-AND-MEASURES.md` section 4): measuring tools, not candidates.
-//! The third, the random one, is `boundary::Random`. Both read the world's `Truth` about what they sense (is it a
+//! Scripted animals of docs/LOG.md E9 and E11 (`WORLD-AND-MEASURES.md` section 4): measuring tools, not candidates:
+//! the idler, the grazer and the thrifty grazer (E11). The random one is `boundary::Random`. They read the world's `Truth` about what they sense (is it a
 //! thing that can be eaten as it is, the energy it gives, the harm it does, whether it fits in the gut; where the
-//! nearest water of the pen is) and do nothing beyond their description. Neither draws a number, strikes, pushes,
+//! nearest water of the pen is) and do nothing beyond their description. None draws a number, strikes, pushes,
 //! grips or releases.
 
 use crate::boundary::*;
@@ -231,37 +231,7 @@ impl Mind for Grazer {
         panic!("the grazer is a measuring tool and decides only with the world's truth (time {})", s.tick)
     }
     fn decide_true(&mut self, s: &Senses, t: &Truth, _last: Option<&Outcome>, _d: &Draws, meter: &mut Meter) -> Choice {
-        meter.add(1);
-        if self.drinking && s.needs[WATER] < QUENCHED {
-            self.drinking = false;
-        }
-        if !self.drinking && s.needs[WATER] > THIRSTY {
-            self.drinking = true;
-        }
-        // 1. drink
-        if self.drinking {
-            return choice(drink_step(s, t), Some(WATER), INBORN, s);
-        }
-        // 2. night: rest
-        if s.inner[I_LIGHT] == 0.0 {
-            return choice(Which::Option(find(s, act::REST)), None, OTHER, s);
-        }
-        // 3. the nearest harmless food that fits: take it in, or approach it
-        if let Some(ti) = nearest(s, meter, |ti| good(t, ti)) {
-            if let Some(i) = option_on(s, act::TAKEIN, ti) {
-                return choice(Which::Option(i), Some(ENERGY), INBORN, s);
-            }
-            if let Some(i) = option_on(s, act::APPROACH, ti) {
-                return choice(Which::Option(i), Some(ENERGY), INBORN, s);
-            }
-        }
-        // 4. nothing such sensed and the gut not full: move on
-        let any = (0..s.things.len()).any(|ti| good_any_room(t, ti));
-        if !any && s.needs[FULL] < 1.0 {
-            return choice(Which::Option(find(s, act::MOVEON)), Some(ENERGY), INBORN, s);
-        }
-        // 5. rest
-        choice(Which::Option(find(s, act::REST)), None, OTHER, s)
+        graze(&mut self.drinking, GRAZER_MOVE_BELOW, s, t, meter)
     }
     fn save(&self) -> Vec<u8> {
         let mut v = header_of("grazer");
@@ -271,6 +241,87 @@ impl Mind for Grazer {
     fn load(bytes: &[u8]) -> Self {
         let b = body_of("grazer", bytes);
         Grazer { drinking: b[0] == 1 }
+    }
+    fn size_bytes(&self) -> usize {
+        1
+    }
+}
+
+/// The grazer moves on while the full need is below 1 (the gut not full).
+const GRAZER_MOVE_BELOW: f64 = 1.0;
+/// The thrifty grazer moves on only while the full need is below 0.5 (docs/LOG.md E11).
+const THRIFTY_MOVE_BELOW: f64 = 0.5;
+
+/// The grazer's rules, with step 4's bound on the full need given (`move_below`).
+fn graze(drinking: &mut bool, move_below: f64, s: &Senses, t: &Truth, meter: &mut Meter) -> Choice {
+    meter.add(1);
+    if *drinking && s.needs[WATER] < QUENCHED {
+        *drinking = false;
+    }
+    if !*drinking && s.needs[WATER] > THIRSTY {
+        *drinking = true;
+    }
+    // 1. drink
+    if *drinking {
+        return choice(drink_step(s, t), Some(WATER), INBORN, s);
+    }
+    // 2. night: rest
+    if s.inner[I_LIGHT] == 0.0 {
+        return choice(Which::Option(find(s, act::REST)), None, OTHER, s);
+    }
+    // 3. the nearest harmless food that fits: take it in, or approach it
+    if let Some(ti) = nearest(s, meter, |ti| good(t, ti)) {
+        if let Some(i) = option_on(s, act::TAKEIN, ti) {
+            return choice(Which::Option(i), Some(ENERGY), INBORN, s);
+        }
+        if let Some(i) = option_on(s, act::APPROACH, ti) {
+            return choice(Which::Option(i), Some(ENERGY), INBORN, s);
+        }
+    }
+    // 4. nothing such sensed and the full need below the bound: move on
+    let any = (0..s.things.len()).any(|ti| good_any_room(t, ti));
+    if !any && s.needs[FULL] < move_below {
+        return choice(Which::Option(find(s, act::MOVEON)), Some(ENERGY), INBORN, s);
+    }
+    // 5. rest
+    choice(Which::Option(find(s, act::REST)), None, OTHER, s)
+}
+
+// ---------- thrifty grazer ----------
+
+/// Exactly the grazer, except at step 4: with no harmless food it can eat as it is sensed, it moves on only while its
+/// full need is below 0.5; otherwise it rests (docs/LOG.md E11).
+pub struct Thrifty {
+    drinking: bool,
+}
+
+impl Thrifty {
+    pub fn new() -> Thrifty {
+        Thrifty { drinking: false }
+    }
+}
+
+impl Mind for Thrifty {
+    fn name(&self) -> &'static str {
+        "thrifty"
+    }
+    fn reads_truth(&self) -> bool {
+        true
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        panic!("the thrifty grazer is a measuring tool and decides only with the world's truth (time {})", s.tick)
+    }
+    fn decide_true(&mut self, s: &Senses, t: &Truth, _last: Option<&Outcome>, _d: &Draws, meter: &mut Meter) -> Choice {
+        graze(&mut self.drinking, THRIFTY_MOVE_BELOW, s, t, meter)
+    }
+    fn save(&self) -> Vec<u8> {
+        let mut v = header_of("thrifty");
+        v.push(self.drinking as u8);
+        v
+    }
+    fn load(bytes: &[u8]) -> Self {
+        let b = body_of("thrifty", bytes);
+        Thrifty { drinking: b[0] == 1 }
     }
     fn size_bytes(&self) -> usize {
         1

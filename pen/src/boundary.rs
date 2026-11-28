@@ -307,6 +307,7 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         "n2" => Some(crate::n2::new()),
         "idler" => Some(Box::new(crate::scripted::Idler::new())),
         "grazer" => Some(Box::new(crate::scripted::Grazer::new())),
+        "thrifty" => Some(Box::new(crate::scripted::Thrifty::new())),
         _ => None,
     }
 }
@@ -331,6 +332,7 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         "n2" => Some(crate::n2::load(bytes)),
         "idler" => Some(Box::new(crate::scripted::Idler::load(bytes))),
         "grazer" => Some(Box::new(crate::scripted::Grazer::load(bytes))),
+        "thrifty" => Some(Box::new(crate::scripted::Thrifty::load(bytes))),
         _ => None,
     }
 }

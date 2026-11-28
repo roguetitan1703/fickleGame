@@ -63,7 +63,7 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
 pub fn replay_t2_command(rest: &[String]) -> Result<(), String> {
     let usage = "replay-t2 --mind NAME --seed N --start a|b|c [--days D] [--every M] --out FILE; or replay-t2 --world a [--decay on] --mind NAME --seed N [--days D] [--every M] --out FILE";
     let (mut mind, mut seed, mut v, mut days, mut every, mut out) = (String::new(), 1u64, 0usize, 0i64, 1i64, String::new());
-    let (mut world_a, mut decay) = (false, false);
+    let (mut world_a, mut decay, mut food) = (false, false, false);
     let mut i = 0;
     while i < rest.len() {
         let val = rest.get(i + 1).cloned().ok_or(format!("{} needs a value; {}", rest[i], usage))?;
@@ -79,6 +79,7 @@ pub fn replay_t2_command(rest: &[String]) -> Result<(), String> {
                 }
             }
             "--decay" => decay = val == "on",
+            "--food" => food = val == "rate",
             "--days" => days = val.parse::<i64>().ok().filter(|&d| d >= 1).ok_or(format!("--days D, got {}", val))?,
             "--every" => every = val.parse::<i64>().ok().filter(|&m| m >= 1).ok_or(format!("--every M (1 or more), got {}", val))?,
             "--out" => out = val,
@@ -97,24 +98,25 @@ pub fn replay_t2_command(rest: &[String]) -> Result<(), String> {
     }
     if world_a {
         // world A (docs/LOG.md E10): one start, year day 0; its calendar and decay setting go into the meta
-        let w = crate::situations::world_a(seed, &mind, decay);
+        let w = crate::situations::world_a_food(seed, &mind, decay, food);
         let settings = w.settings;
         let c = settings.cal;
         let label = format!(
-            ",\"mind\":{},\"worldName\":\"a\",\"start\":\"a\",\"yearStart\":{},\"seasonStarts\":[{},{},{},{}],\"decay\":{}",
+            ",\"mind\":{},\"worldName\":\"a\",\"start\":\"a\",\"yearStart\":{},\"seasonStarts\":[{},{},{},{}],\"decay\":{}{}",
             esc(&mind),
             settings.year_start,
             c.starts[0],
             c.starts[1],
             c.starts[2],
             c.starts[3],
-            settings.decay.on
+            settings.decay.on,
+            if food { ",\"food\":\"rate\"" } else { "" }
         );
         record(w, seed, false, settings, 1, if days == 0 { c.year } else { days }, every, &label, &out);
         return Ok(());
     }
-    if decay {
-        return Err("--decay is for --world a".to_string());
+    if decay || food {
+        return Err("--decay and --food are for --world a".to_string());
     }
     let w = crate::situations::t2_world(v, seed, &mind);
     let settings = w.settings;

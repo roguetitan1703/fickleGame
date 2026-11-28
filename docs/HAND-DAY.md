@@ -92,6 +92,12 @@ Said plainly: the knower will still be idle most of its day, because it is told 
 everything is. An animal that has to find things out will not be. So "how it spends its day"
 (measure 4) is read against the grazer and the random one, not against the knower.
 
+**Corrected after the first runs (LOG E11).** The grazer row above assumed it knows where the
+bearing stands are. It does not, and looking costs three times what gathering does: it walks
+550 to 690 minutes a day, not 210, and the ground carries about 4 grazers, not 8. Both grazers
+are dead by day 160 as predicted. The rest of the supply figures match the program within a
+tenth.
+
 If more than 2 of 12 grazers live, or a knower with no reserve lives through the hard season,
 the world is at fault and this page is corrected before any brain is blamed.
 

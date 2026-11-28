@@ -180,6 +180,55 @@ pub struct Decay {
 pub const DECAY_OLD: Decay = Decay { on: false, hang_max: 0, wander_life: 0 };
 pub const DECAY_A: Decay = Decay { on: true, hang_max: 5 * 1440, wander_life: 20 * DAY };
 
+/// Food by rate (a setting a world carries; docs/LOG.md E11, docs/HAND-DAY.md sections 2 and 3). Off is the old food.
+/// On, set-up and growth read these amounts instead of the old ones: low bushes become scattered stands bearing in
+/// turn, with small fruit; fruit trees, nut trees and root patches grow at their own rates. Berries, leaves, hoppers,
+/// caps, grubs and hives are as before.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FoodRate {
+    pub on: bool,
+    /// Fresh weight (kg) of a fruit on a stand (a tree's fruit keeps the prototype's weight).
+    pub stand_fruit_kg: f64,
+    /// Stands, each placed on a random land cell by seeded draw, no two closer than `stand_gap` cells (straight-line
+    /// distance between cell centres).
+    pub stands: u32,
+    pub stand_gap: i32,
+    /// Each stand's cycle in days, with a phase drawn once (whole days, 0 to cycle - 1): it bears on the first `stand_bear`
+    /// days of each cycle and is bare for the rest.
+    pub stand_cycle: i64,
+    pub stand_bear: i64,
+    /// While bearing: one fruit every `stand_every` minutes (spring to autumn) or `stand_every_hard` (the hard season)
+    /// while fewer than `stand_cap` hang. At the start a bearing stand holds `stand_start`, a bare one none.
+    pub stand_every: i64,
+    pub stand_every_hard: i64,
+    pub stand_cap: usize,
+    pub stand_start: usize,
+    /// Minutes between fruit on a fruit tree (its cap, seasons, falling and shaking as before).
+    pub tree_every: i64,
+    /// Minutes between nuts dropped by a nut tree, in autumn.
+    pub nut_every: i64,
+    /// Root patches (regrowth as before).
+    pub patches: u64,
+}
+
+pub const FOOD_OLD: FoodRate = FoodRate { on: false, stand_fruit_kg: 0.0, stands: 0, stand_gap: 0, stand_cycle: 0, stand_bear: 0, stand_every: 0, stand_every_hard: 0, stand_cap: 0, stand_start: 0, tree_every: 0, nut_every: 0, patches: 0 };
+/// docs/LOG.md E11 (b): the lead's amounts.
+pub const FOOD_RATE: FoodRate = FoodRate {
+    on: true,
+    stand_fruit_kg: 0.0112,
+    stands: 120,
+    stand_gap: 5,
+    stand_cycle: 40,
+    stand_bear: 10,
+    stand_every: 80,
+    stand_every_hard: 400,
+    stand_cap: 2,
+    stand_start: 1,
+    tree_every: 480,
+    nut_every: 1440,
+    patches: 12,
+};
+
 /// 0 spring, 1 summer, 2 autumn, 3 winter (with the default start day; a world uses its own, `World::season`).
 pub fn season_of(tick: i64) -> usize {
     season_at(tick, YEAR_START)
@@ -271,13 +320,15 @@ pub struct Settings {
     pub cal: Calendar,
     /// How things decay (DECAY_OLD unless set).
     pub decay: Decay,
+    /// Food by rate (FOOD_OLD unless set; read only in the big world).
+    pub food: FoodRate,
 }
 impl Default for Settings {
     fn default() -> Self {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD }
     }
 }
 
@@ -301,6 +352,21 @@ pub struct Plant {
     pub leaf_every: i64,
     /// It drops nothing while this many whole things of what it drops lie on the ground (0 = no limit; docs/TESTS.md T34).
     pub drop_cap: usize,
+    /// Food by rate: fresh weight (kg) of each fruit it grows (0 = the prototype's).
+    pub fruit_kg: f64,
+    /// Food by rate, a stand: a cycle of this many days (0 = none), bearing on the first `bear` days of each, with
+    /// this phase in days; in the hard season one fruit every `every_hard` minutes instead of `every`.
+    pub cycle: i64,
+    pub bear: i64,
+    pub phase: i64,
+    pub every_hard: i64,
+}
+
+impl Plant {
+    /// Whether it bears on run day `day` (always, for a plant without a cycle).
+    pub fn bearing(&self, day: i64) -> bool {
+        self.cycle == 0 || (day + self.phase) % self.cycle < self.bear
+    }
 }
 
 /// Harm that comes later, booked when a food that carries it is eaten (docs/TESTS.md section 4).
@@ -1001,7 +1067,7 @@ impl World {
         self.add_thing(stem);
         // A2: trees and nut trees drop leaves in autumn (big world only; set-up may read names)
         let leaf_every = if self.big && (label == "tree" || label == "nut tree") { LEAF_EVERY } else { 0 };
-        self.plants.push(Plant { label, x, y, proto, height, every, cap, fall_after, shake, drop_every, drop_radius: 3, offset, fruit: vec![], seasons, leaf_every, drop_cap: 0 });
+        self.plants.push(Plant { label, x, y, proto, height, every, cap, fall_after, shake, drop_every, drop_radius: 3, offset, fruit: vec![], seasons, leaf_every, drop_cap: 0, fruit_kg: 0.0, cycle: 0, bear: 0, phase: 0, every_hard: 0 });
         idx
     }
 
@@ -1042,21 +1108,56 @@ impl World {
     }
 
     pub fn spawn_fruit(&mut self, pi: usize) {
-        let (proto, x, y, height, fall) = {
+        let (proto, x, y, height, fall, kg) = {
             let p = &self.plants[pi];
-            (p.proto, p.x, p.y, p.height, p.fall_after)
+            (p.proto, p.x, p.y, p.height, p.fall_after, p.fruit_kg)
         };
         // decay on: fruit falls after hang_max minutes hanging at most (trees, which drop sooner, keep their time)
         let dc = self.settings.decay;
         let fall = if dc.on && (fall == 0 || fall > dc.hang_max) { dc.hang_max } else { fall };
         let id = self.spawn(proto, x, y);
         let t = &mut self.things[id as usize];
+        // food by rate: a stand's small fruit (same size and material, less of it)
+        if kg > 0.0 {
+            t.weight = kg;
+        }
         t.attached = true;
         t.height = height;
         t.hold = 5.0;
         t.fall_after = fall;
         t.plant = pi as i32;
         self.plants[pi].fruit.push(id);
+    }
+
+    /// Food by rate: the stands, placed one by one on random land cells by seeded draw, each at least `stand_gap` cells
+    /// (straight line between cell centres) from every stand before it; a drawn cell that fails is drawn again. Each
+    /// stand's phase is drawn once. Stands are low bushes that grow in every season while bearing.
+    fn place_stands(&mut self, f: &FoodRate) {
+        let mut d = Draw::new(self.seed, 9000, 0, p::MAP);
+        let mut cells: Vec<(i32, i32)> = vec![];
+        let gap2 = f.stand_gap * f.stand_gap;
+        let mut tries = 0;
+        while cells.len() < f.stands as usize && tries < 1_000_000 {
+            tries += 1;
+            let x = d.below(self.gw as usize) as i32;
+            let y = d.below(self.gh as usize) as i32;
+            if self.terr(x, y) != 0 || cells.iter().any(|&(a, b)| (a - x) * (a - x) + (b - y) * (b - y) < gap2) {
+                continue;
+            }
+            cells.push((x, y));
+        }
+        assert!(cells.len() == f.stands as usize, "only {} of {} stands found room", cells.len(), f.stands);
+        for (k, &(x, y)) in cells.iter().enumerate() {
+            let pi = self.add_plant("low bush", x, y, P_FRUIT, 0.3, f.stand_every, f.stand_cap, 0, 0.0, 0, 0.6);
+            let phase = Draw::new(self.seed, 9100 + k as u64, 0, p::GROW).below(f.stand_cycle as usize) as i64;
+            let pl = &mut self.plants[pi];
+            pl.seasons = S_ALL;
+            pl.fruit_kg = f.stand_fruit_kg;
+            pl.cycle = f.stand_cycle;
+            pl.bear = f.stand_bear;
+            pl.phase = phase;
+            pl.every_hard = f.stand_every_hard;
+        }
     }
 
     /// Big world: a fixed sheltering thing (a rock overhang or a thicket) on a random land cell.
@@ -1201,13 +1302,24 @@ impl World {
         } else {
             (sc(w.settings.bushes), sc(4), sc(3), 2, sc(12), sc(8), sc(8), sc(8), sc(3), (DAY as u32 / sc(10)) as i64, 240)
         };
-        for _ in 0..n_bush {
-            let (x, y) = next(&w, &mut pd);
-            w.add_plant("low bush", x, y, P_FRUIT, 0.3, fruit_every, 3, 0, 0.0, 0, 0.6);
+        // food by rate (big world only): stands in place of the low bushes; trees and nut trees at their own rates
+        let food = if big { w.settings.food } else { FOOD_OLD };
+        let (tree_every, nut_every) = if food.on { (food.tree_every, food.nut_every) } else { (fruit_every, nut_every) };
+        if food.on {
+            // the old bushes' draws are still made, so trees, berry bushes and nut trees keep the cells they have
+            for _ in 0..n_bush {
+                next(&w, &mut pd);
+            }
+            w.place_stands(&food);
+        } else {
+            for _ in 0..n_bush {
+                let (x, y) = next(&w, &mut pd);
+                w.add_plant("low bush", x, y, P_FRUIT, 0.3, fruit_every, 3, 0, 0.0, 0, 0.6);
+            }
         }
         for _ in 0..n_tree {
             let (x, y) = next(&w, &mut pd);
-            w.add_plant("tree", x, y, P_FRUIT, 1.2, fruit_every, 6, 2880, 40.0, 0, 3.0);
+            w.add_plant("tree", x, y, P_FRUIT, 1.2, tree_every, 6, 2880, 40.0, 0, 3.0);
         }
         for _ in 0..n_berry {
             let (x, y) = next(&w, &mut pd);
@@ -1254,9 +1366,19 @@ impl World {
             let (x, y) = next(&w, &mut pd);
             w.add_plant("nut tree", x, y, P_NUT, 0.0, 0, 0, 0, 0.0, nut_every, 3.0);
         }
-        // SPEC GAP 5: each fruit plant starts with half its cap of fruit (rounded up)
+        // SPEC GAP 5: each fruit plant starts with half its cap of fruit (rounded up); food by rate: a stand bearing on
+        // day 0 holds its start number, a bare one none
         for pi in 0..w.plants.len() {
-            let n = (w.plants[pi].cap + 1) / 2;
+            let pl = &w.plants[pi];
+            let n = if pl.cycle > 0 {
+                if pl.bearing(0) {
+                    food.stand_start
+                } else {
+                    0
+                }
+            } else {
+                (pl.cap + 1) / 2
+            };
             for _ in 0..n {
                 w.spawn_fruit(pi);
             }
@@ -1283,7 +1405,8 @@ impl World {
         }
         // A2 (big world): root patches with a tuft each, and hives on six of the trees
         if big {
-            for i in 0..ROOT_PATCHES {
+            let n_patches = if food.on { food.patches } else { ROOT_PATCHES };
+            for i in 0..n_patches {
                 let mut d = Draw::new(seed, 8000 + i, 0, p::MAP);
                 let (x, y) = w.land_cell(&mut d);
                 let id = w.spawn(P_TUFT, x, y);
@@ -1409,8 +1532,15 @@ impl World {
     fn growth(&mut self) {
         let t = self.tick;
         for pi in 0..self.plants.len() {
-            let (every, drop_every, offset) = (self.plants[pi].every, self.plants[pi].drop_every, self.plants[pi].offset);
-            let in_season = !self.big || self.plants[pi].seasons & (1u8 << self.season(t)) != 0;
+            let (mut every, drop_every, offset) = (self.plants[pi].every, self.plants[pi].drop_every, self.plants[pi].offset);
+            let mut in_season = !self.big || self.plants[pi].seasons & (1u8 << self.season(t)) != 0;
+            // food by rate, a stand: it grows only on the days of its cycle that it bears, more slowly in the hard season
+            if self.plants[pi].cycle > 0 {
+                in_season = in_season && self.plants[pi].bearing(t / DAY);
+                if self.season(t) == 3 {
+                    every = self.plants[pi].every_hard;
+                }
+            }
             if every > 0 && (t + offset) % every == 0 && in_season {
                 let alive: Vec<u32> = self.plants[pi]
                     .fruit

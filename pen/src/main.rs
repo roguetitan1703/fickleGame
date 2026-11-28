@@ -29,6 +29,7 @@ mod rng;
 mod scripted;
 mod season;
 mod situations;
+mod supply;
 mod things;
 mod world;
 
@@ -94,6 +95,7 @@ fn parse(args: &[String]) -> Args {
                 }
             }
             "--decay" => a.settings.decay = if v == "on" { world::DECAY_A } else { world::DECAY_OLD },
+            "--food" => a.settings.food = if v == "rate" { world::FOOD_RATE } else { world::FOOD_OLD },
             "--lazy-rest" => a.settings.lazy_rest = v == "on" || v == "1" || v == "true",
             "--search" => a.settings.search = v.parse().unwrap(),
             // the day of the year the run starts on: 0 the first day of spring, 15 of summer (the default), 22 midsummer
@@ -592,6 +594,13 @@ fn main() {
             // judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed]
             if let Err(e) = judge::judge_command(&rest, genome_path.as_deref()) {
                 eprintln!("judge: {}", e);
+                std::process::exit(2);
+            }
+        }
+        "supply" => {
+            // supply [--seed N] [--days D] [--decay on|off] [--food rate|old] --out FILE: world A with no animals, what grows
+            if let Err(e) = supply::supply_command(&rest) {
+                eprintln!("supply: {}", e);
                 std::process::exit(2);
             }
         }
