@@ -28,6 +28,41 @@ Om ruled, after the first round of candidates (`CANDIDATES.md` 32 to 36):
      brain (C7), the first learner (C1), and the network copied from the instinct tree (N2).
 5. Seeds 101 to 130 stay unused until a final comparison.
 
+## 0a. Method, from 28 Nov 2026 (Om: "approach this as serious research")
+
+What was not research in the work up to section 36 of `CANDIDATES.md`, stated plainly: results
+rested on one training run each; no spread was reported; there were no floor or ceiling runs in
+the pen, so nobody knew whether the pen can tell a good brain from a trivial one; the measure
+was changed after seeing results; and brains were dropped on evidence later found unsound.
+
+Rules from now on. A result that breaks one of them is reported as "not yet a result".
+
+1. **A question, a prediction and a stop line are written before a run**, in the log
+   (`docs/LOG.md`, one dated entry per experiment: question, prediction, exact commands, numbers,
+   what was concluded, what would overturn it). Misses stay in the log.
+2. **Seeds are split and never mixed.** Training worlds 11 to 60. Checking worlds 61 to 100,
+   used to compare brains; they have now been looked at, so they are no longer blind. Sealed
+   worlds 101 to 130, opened once, for the final comparison only. Worlds 1 to 10 are for
+   debugging and prove nothing.
+3. **Every trained result is repeated.** At least five trainings from different starting draws.
+   A claim is made about the spread of the five, never about the best one.
+4. **Numbers come with their spread**: mean, lowest and highest run, and a 95% interval over
+   worlds. A difference smaller than the spread between repeat trainings is not a difference.
+5. **Every comparison has a floor and a ceiling.** Floor: brains that are trivial on purpose
+   (rest and eat what is in reach; wander at random). Ceiling: the best figure any brain has
+   reached. If a floor brain scores near a real one, the judge is at fault and is mended before
+   any brain is.
+6. **The judge is checked like any instrument**: the same brain judged twice gives the same
+   figure (it must, the world is repeatable); the figure moves when a known fault is put in; and
+   it does not move for a change that should not matter.
+7. **One change at a time.** When a brain improves, the changed settings are put back one group
+   at a time to find which change did the work, before anything is said about why.
+8. **A brain is retired only on pen evidence under these rules.** Retirements made before today
+   on lab evidence (first learner, small network) are marked weak; the small network is being
+   retried for that reason.
+9. **Reading before designing.** A design choice cites what was read (`docs/research/`) or says
+   that nothing was found.
+
 ## 1. The goal, in Om's words
 
 A simulation modelled after the real world, represented so that its essence is kept: land,
