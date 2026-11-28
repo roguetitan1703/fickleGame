@@ -2063,6 +2063,34 @@ pub fn selfcheck() -> String {
         let (b, _, db) = crate::judge::judge_a_m_text("random", "none", 11, 14, 4, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
         line("world A judge with the measures, 12 random (every E15 setting on; worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db && a.contains("MEASURES"), format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
     }
+    // docs/LOG.md E18 to E20: the fat limit, sizes dealt, the ground dealt
+    {
+        let (pass, got) = e18_off_unchanged_check();
+        line("E18 to E20 off: world A (6 finders, every E15 setting on, world 11, 3 days) hashes as recorded before they were built, left off and set off explicitly; sizes dealt and ground dealt each change it", pass, got);
+    }
+    {
+        let (pass, got) = fat_limit_check();
+        line("E18 fat limit 0.2: a body fed all it holds reaches 0.2 x full lean x 33,500 kJ and never passes it; in world A every animal's limit is that and no fat passes it in 5 days", pass, got);
+    }
+    {
+        let (pass, got) = sizes_dealt_check();
+        line("E19 sizes dealt: two worlds give a kind different factors, two things of a kind differ, lengths go by the square root of the weight, a kernel by its nut's factor, and the ledger closes over 4 days of 6 finders", pass, got);
+    }
+    {
+        let (pass, got) = ground_dealt_check();
+        line("E20 ground dealt: worlds 11..20 have two ponds of 60 cells wholly on the ground at least 30 cells apart, worlds 11 and 12 differ, and every founder starts within 48 m of its pond", pass, got);
+    }
+    {
+        let mut e = crate::situations::E15::all();
+        e.ledger = true;
+        e.fat_limit = 0.2;
+        e.sizes = true;
+        e.ground = true;
+        let mo = crate::judge::Meas { on: true, freeze_at: None };
+        let (a, _, da) = crate::judge::judge_a_m_text(crate::finder::NAME, "none", 11, 14, 1, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo);
+        let (b, _, db) = crate::judge::judge_a_m_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo);
+        line("world A judge, 6 finders with the fat limit 0.2, sizes and the ground dealt, the ledger and the measures (worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db, format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
+    }
     out
 }
 
@@ -2281,6 +2309,175 @@ fn measures_read_only_check() -> (bool, String) {
 }
 
 /// World A worlds built for the E16 checks: `n` finders (none for 0), every E15 setting on, the E16 settings given.
+/// docs/LOG.md E18 to E20: world A with 6 finders, every E15 setting on, the ledger kept, and the three world settings as
+/// given (fat limit 0 = off).
+fn e18_world(seed: u64, fat_limit: f64, sizes: bool, ground: bool) -> crate::world::World {
+    let mut e = crate::situations::E15::all();
+    e.ledger = true;
+    e.fat_limit = fat_limit;
+    e.sizes = sizes;
+    e.ground = ground;
+    crate::situations::world_a_e15(seed, crate::finder::NAME, true, true, 6, true, false, e)
+}
+
+fn run_hash(mut w: crate::world::World, days: i64) -> u64 {
+    for _ in 0..(days * crate::world::DAY) {
+        w.tick();
+    }
+    w.finish();
+    w.state_hash()
+}
+
+/// The world the fickle-pen `hash` command makes with `--world a --decay on --food rate --reach on --readings plain
+/// --tired cost --looks dealt --look-limit 120 --creatures 6 --minds finder` and the three E18 to E20 settings as given.
+fn e18_hash_world(seed: u64, fat_limit: f64, sizes: bool, ground: bool) -> crate::world::World {
+    use crate::world::*;
+    let mut s = crate::situations::settings_a_food(true, true);
+    s.creatures = 6;
+    s.reach = REACH_A;
+    s.look_limit = 120;
+    s.readings = READINGS_PLAIN;
+    s.tired = TIRED_COST;
+    s.looks_dealt = true;
+    s.fat_cap = if fat_limit > 0.0 { fat_limit } else { crate::body::FAT_CAP_SHARE };
+    s.sizes_dealt = sizes;
+    s.ground_dealt = ground;
+    World::new_with(seed, false, s, &vec![crate::finder::NAME.to_string(); 6])
+}
+
+/// E18 to E20 off: world 11 for 3 days hashes as recorded before the three settings were built (the `hash` command of
+/// that build, `e18_hash_world`), with each left off and with each set off explicitly (fat limit 0.8, the body's own;
+/// sizes and ground fixed); sizes dealt and ground dealt each change the hash.
+fn e18_off_unchanged_check() -> (bool, String) {
+    let want = 0xfcecc24df99efae0u64;
+    let (h0, h1, hf, hs, hg) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| run_hash(e18_hash_world(11, 0.0, false, false), 3));
+        let b = sc.spawn(|| run_hash(e18_hash_world(11, crate::body::FAT_CAP_SHARE, false, false), 3));
+        let c = sc.spawn(|| run_hash(e18_hash_world(11, 0.2, false, false), 3));
+        let d = sc.spawn(|| run_hash(e18_hash_world(11, 0.0, true, false), 3));
+        let e = sc.spawn(|| run_hash(e18_hash_world(11, 0.0, false, true), 3));
+        (a.join().unwrap(), b.join().unwrap(), c.join().unwrap(), d.join().unwrap(), e.join().unwrap())
+    });
+    // the fat limit acts only once some fat passes 0.2 of lean weight; whether that happens in 3 days is not asked
+    let pass = h0 == want && h1 == want && hs != want && hg != want;
+    (pass, format!("off {:016x}, fat limit 0.8 set {:016x} (recorded {:016x}); fat limit 0.2 {:016x}; sizes dealt {:016x}; ground dealt {:016x}", h0, h1, want, hf, hs, hg))
+}
+
+/// E18: a body fed all it can hold at rest for 80 days with the fat limit 0.2 reaches the limit (0.2 x full lean x 33,500
+/// kJ) and never passes it; and in world A with the limit every animal's limit is that share of its lean mass and no
+/// animal's fat passes it at any minute of 5 days.
+fn fat_limit_check() -> (bool, String) {
+    use crate::body::*;
+    let mut b = Body::new(5.4);
+    b.cap_share = 0.2;
+    let cap = 0.2 * 5.4 * FAT_KJ_PER_KG;
+    let mut over = 0.0f64;
+    let mut top = 0.0f64;
+    let i = MinuteIn { temp: 20.0, k: 1.0, held: 0.0, wet: false, huddle: 0, effort: 1.0 };
+    for _day in 0..80 {
+        b.new_day(720.0, false);
+        for _m in 0..1440 {
+            // a gram of dry matter at 20 kJ a gram whenever it fits
+            b.eat(0.001, 20.0, 0.002, 120.0);
+            b.minute(&i);
+            over = over.max(b.fat - b.fat_cap());
+            top = top.max(b.fat);
+        }
+    }
+    let body_ok = (b.fat_cap() - cap).abs() < 1e-9 && over <= 0.0 && (top - cap).abs() < 1e-6;
+    let mut w = e18_world(11, 0.2, false, false);
+    let caps_ok = w.creatures.iter().all(|c| (c.body.fat_cap() - 0.2 * c.body.lean_full * FAT_KJ_PER_KG).abs() < 1e-9);
+    let mut wover = f64::NEG_INFINITY;
+    for _ in 0..(5 * crate::world::DAY) {
+        w.tick();
+        for c in w.creatures.iter() {
+            wover = wover.max(c.body.fat - c.body.fat_cap());
+        }
+    }
+    (
+        body_ok && caps_ok && wover <= 0.0,
+        format!("body: limit {:.1} kJ, highest fat {:.3} kJ, most above the limit {:.3e}; world 11: limits at 0.2 of lean {}, most above the limit {:.1} kJ", b.fat_cap(), top, over, caps_ok, wover),
+    )
+}
+
+/// E19: with sizes dealt, worlds 11 and 12 give the nut and the small stone different kind factors; two small stones of
+/// world 11 differ in weight; every thing's length over its kind's is the square root of its weight over its kind's;
+/// a nut's kernel is scaled by the nut's own factor; and the ledger closes over 4 days of 6 finders.
+fn sizes_dealt_check() -> (bool, String) {
+    use crate::world::*;
+    let a = e18_world(11, 0.0, true, false);
+    let b = e18_world(12, 0.0, true, false);
+    let kinds_differ = a.kind_factor(P_NUT) != b.kind_factor(P_NUT) && a.kind_factor(P_SMALL) != b.kind_factor(P_SMALL);
+    let stones: Vec<f64> = a.things.iter().filter(|t| t.label == "small stone").map(|t| t.weight).collect();
+    let things_differ = stones.len() >= 2 && stones[0] != stones[1];
+    let mut worst = 0.0f64;
+    for t in a.things.iter() {
+        if let Some(p) = a.protos.iter().find(|p| p.label == t.label && p.weight > 0.0 && p.len > 0.0) {
+            // a stand's fruit has its own weight (food by rate), scaled by its factor
+            let stand_fruit = t.plant >= 0 && a.plants[t.plant as usize].cycle > 0;
+            if t.place == crate::things::Place::Gone || stand_fruit {
+                continue;
+            }
+            worst = worst.max(((t.len / p.len) - (t.weight / p.weight).sqrt()).abs());
+        }
+    }
+    // a nut made now holds a kernel of the kernel's prototype weight times the nut's factor
+    let mut a = a;
+    let nut = a.spawn(P_NUT, 30, 30);
+    let mut kernel_ok = a.things.iter().filter(|t| t.place == crate::things::Place::Inside(nut)).count() == 1 && a.things[nut as usize].size != 1.0;
+    for t in a.things.iter() {
+        if let crate::things::Place::Inside(n) = t.place {
+            if a.things[n as usize].label == "nut" {
+                kernel_ok &= (t.weight - a.protos[P_KERNEL].weight * a.things[n as usize].size).abs() < 1e-12;
+            }
+        }
+    }
+    let mut w = e18_world(11, 0.0, true, false);
+    for _ in 0..(4 * DAY) {
+        w.tick();
+    }
+    w.finish();
+    let l = w.ledger.as_ref().unwrap();
+    let st = crate::ledger::Stock::of(&w);
+    let (rk, rg) = l.residual(&st);
+    let grown = (l.grown.kj + l.placed.kj, l.grown.g + l.placed.g);
+    let ledger_ok = rk.abs() < 1e-6 * grown.0 && rg.abs() < 1e-6 * grown.1;
+    (
+        kinds_differ && things_differ && worst < 1e-9 && kernel_ok && ledger_ok,
+        format!(
+            "nut factor world 11 {:.4}, world 12 {:.4}; small stone {:.4} and {:.4}; first two small stones {:.4} and {:.4} kg; worst length against root of weight {:.2e}; kernels scaled by their nut {}; ledger residual {:.3e} kJ of {:.0}, {:.3e} g of {:.0}",
+            a.kind_factor(P_NUT), b.kind_factor(P_NUT), a.kind_factor(P_SMALL), b.kind_factor(P_SMALL), stones.first().copied().unwrap_or(0.0), stones.get(1).copied().unwrap_or(0.0), worst, kernel_ok, rk, grown.0, rg, grown.1
+        ),
+    )
+}
+
+/// E20: with the ground dealt, worlds 11 to 20 each have two ponds of 60 cells wholly on the ground at least 30 cells
+/// apart, worlds 11 and 12 put them in different places, and every founder starts within 48 m of its pond's centre.
+fn ground_dealt_check() -> (bool, String) {
+    let mut ok = true;
+    let mut places = vec![];
+    let mut far = 0.0f64;
+    for seed in 11..=20u64 {
+        let w = e18_world(seed, 0.0, false, true);
+        let water = w.terrain.iter().filter(|&&t| t > 0).count();
+        let (a, b) = (w.ponds[0], w.ponds[1]);
+        let gap = (a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1);
+        let (px, py) = w.ponds[w.founder_pond];
+        for c in w.creatures.iter() {
+            let d2 = (c.x - px) * (c.x - px) + (c.y - py) * (c.y - py);
+            far = far.max((d2 as f64).sqrt());
+            ok &= d2 <= 2304;
+        }
+        ok &= water == 120 && gap >= 900;
+        places.push((a, b, w.founder_pond));
+    }
+    let differ = places[0].0 != places[1].0 && places[0].1 != places[1].1;
+    (
+        ok && differ,
+        format!("world 11 ponds {:?} and {:?} (founders by pond {}), world 12 {:?} and {:?} (pond {}); founders' farthest from their pond over worlds 11..20 {:.1} m; every pond 60 cells on the ground, 30 apart, founders within 48 m: {}", places[0].0, places[0].1, places[0].2 + 1, places[1].0, places[1].1, places[1].2 + 1, far, ok),
+    )
+}
+
 fn e16_world(n: u32, dead: bool, ledger: bool, change: u8, at: i64) -> crate::world::World {
     let mut e = crate::situations::E15::all();
     e.dead = dead;

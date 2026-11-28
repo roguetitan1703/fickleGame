@@ -334,6 +334,21 @@ pub fn deal_looks_on(t: &mut Tables, seed: u64, purpose: u64) {
     }
 }
 
+/// docs/LOG.md E19, sizes dealt: scale a thing as it is made by the mass factor `f`. Its weight (and so the energy and
+/// water it holds) by f; its length, width, thickness and skin by the square root of f; its end area by f. Hardness,
+/// toughness, colour, smell and decay belong to its material and do not change; `edge` is a share (sharpness), not a
+/// length, and does not change.
+pub fn deal_size(t: &mut Thing, f: f64) {
+    let r = f.sqrt();
+    t.size = f;
+    t.weight *= f;
+    t.len *= r;
+    t.wid *= r;
+    t.thick *= r;
+    t.skin *= r;
+    t.end_area *= f;
+}
+
 pub fn is_day(tick: i64) -> bool {
     let m = tick % DAY;
     (360..1080).contains(&m)
@@ -384,6 +399,13 @@ pub struct Settings {
     pub dead_body: bool,
     /// docs/LOG.md E16 (b): a change of the world on a given day (none unless set).
     pub change: Change,
+    /// docs/LOG.md E18: the most fat a body may hold, as a share of its full lean mass in kJ/33,500 (FAT_CAP_SHARE unless
+    /// set).
+    pub fat_cap: f64,
+    /// docs/LOG.md E19: sizes dealt per world and per thing (off unless set).
+    pub sizes_dealt: bool,
+    /// docs/LOG.md E20: the big pen's ponds placed by the seed and the founders' pond drawn (off unless set).
+    pub ground_dealt: bool,
 }
 
 /// A change of the world (docs/LOG.md E16 (b)), applied at the first minute of run day `at`, before anything else of
@@ -460,7 +482,7 @@ impl Default for Settings {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, fat_cap: crate::body::FAT_CAP_SHARE, sizes_dealt: false, ground_dealt: false }
     }
 }
 
@@ -756,6 +778,10 @@ pub struct World {
     pub measures: Option<Box<crate::measures::Rec>>,
     /// docs/LOG.md E17, measure 2's harness: at the first minute of this run day every mind is told to stop learning.
     pub freeze_at: Option<i64>,
+    /// The ponds' centre cells as set up (a corner each unless the ground is dealt, docs/LOG.md E20), and the index of
+    /// the pond the founders start within 48 m of (big pen).
+    pub ponds: Vec<(i32, i32)>,
+    pub founder_pond: usize,
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -848,6 +874,8 @@ impl World {
             stand_mat: None,
             measures: None,
             freeze_at: None,
+            ponds: vec![],
+            founder_pond: 0,
         };
         let nm = w.tables.mats.len();
         w.decay_n = vec![0; nm];
@@ -1176,6 +1204,10 @@ impl World {
     /// A free thing from a prototype, with its birth child (a kernel inside a nut, a grub under a flat stone).
     pub fn spawn(&mut self, proto: usize, x: i32, y: i32) -> u32 {
         let mut t = self.protos[proto].clone();
+        if self.settings.sizes_dealt {
+            let f = self.kind_factor(proto) * self.thing_factor(self.things.len() as u32);
+            deal_size(&mut t, f);
+        }
         t.x = x;
         t.y = y;
         t.place = Place::Ground;
@@ -1187,6 +1219,18 @@ impl World {
             self.spawn_child(id, cp, inside);
         }
         id
+    }
+
+    /// docs/LOG.md E19, sizes dealt: a kind's mass factor in this world, uniform in 0.7..1.4, from a draw keyed on the
+    /// world's seed and the kind (its prototype); it consumes nothing that another draw reads.
+    pub fn kind_factor(&self, proto: usize) -> f64 {
+        0.7 + 0.7 * Draw::new(self.seed, proto as u64, 0, p::SIZE).f()
+    }
+
+    /// docs/LOG.md E19, sizes dealt: a thing's own mass factor, uniform in 0.8..1.2, keyed on the world's seed and the
+    /// number the thing is given when made.
+    pub fn thing_factor(&self, id: u32) -> f64 {
+        0.8 + 0.4 * Draw::new(self.seed, id as u64, 1, p::SIZE).f()
     }
 
     /// Energy (kJ) and dry matter (g) of one thing as it is.
@@ -1206,6 +1250,12 @@ impl World {
 
     pub fn spawn_child(&mut self, parent: u32, proto: usize, inside: bool) -> u32 {
         let mut c = self.protos[proto].clone();
+        // docs/LOG.md E19: what is made inside a thing is scaled by that thing's factor; what is made under one is a thing
+        // of its own kind
+        if self.settings.sizes_dealt {
+            let f = if inside { self.things[parent as usize].size } else { self.kind_factor(proto) * self.thing_factor(self.things.len() as u32) };
+            deal_size(&mut c, f);
+        }
         let (px, py) = (self.things[parent as usize].x, self.things[parent as usize].y);
         c.x = px;
         c.y = py;
@@ -1319,9 +1369,10 @@ impl World {
         // docs/LOG.md E16 change `harm-stand`: a stand's fruit grows of the stands' own material
         let stand_mat = if self.plants[pi].cycle > 0 { self.stand_mat } else { None };
         let t = &mut self.things[id as usize];
-        // food by rate: a stand's small fruit (same size and material, less of it)
+        // food by rate: a stand's small fruit (same size and material, less of it); with sizes dealt (docs/LOG.md E19) its
+        // weight scaled by the fruit's own factor (1 otherwise)
         if kg > 0.0 {
-            t.weight = kg;
+            t.weight = kg * t.size;
         }
         if let Some(m) = stand_mat {
             t.mat = m;
@@ -1557,6 +1608,29 @@ impl World {
         if big {
             corners.push((0, 0));
         }
+        // docs/LOG.md E20, the ground dealt (big pen): each pond's centre drawn anywhere its 60 cells lie wholly on the
+        // ground (the 60 nearest cells to a centre lie within 4 cells of it on each axis), the second at least 30 cells
+        // from the first (straight line between centres); a drawn centre that fails is drawn again
+        let mut founder_pond = 0;
+        if big && settings.ground_dealt {
+            let mut d = Draw::new(seed, 0, 0, p::GROUND);
+            let mut c: Vec<(i32, i32)> = vec![];
+            let mut tries = 0;
+            while c.len() < 2 && tries < 1_000_000 {
+                tries += 1;
+                let x = 4 + d.below((gw - 8) as usize) as i32;
+                let y = 4 + d.below((gh - 8) as usize) as i32;
+                if c.iter().any(|&(a, b)| (a - x) * (a - x) + (b - y) * (b - y) < 900) {
+                    continue;
+                }
+                c.push((x, y));
+            }
+            assert!(c.len() == 2, "the ponds found no room");
+            corners = c;
+            founder_pond = Draw::new(seed, 1, 0, p::GROUND).below(2);
+        }
+        w.ponds = corners.clone();
+        w.founder_pond = founder_pond;
         let mut water = vec![false; (gw * gh) as usize];
         for &(cx, cy) in corners.iter() {
             let mut cells: Vec<(i32, usize)> = vec![];
@@ -1748,7 +1822,7 @@ impl World {
             // Lead, 27 Nov: big pen founders start within 48 m of the first pond (20 m was tried: too crowded, they ate the place bare). Scattered over 96 m,
             // 27 of 120 died of thirst before finding water.
             if big {
-                let (px, py) = corners[0];
+                let (px, py) = corners[founder_pond];
                 let mut k = 0;
                 while (x - px) * (x - px) + (y - py) * (y - py) > 2304 && k < 2000 {
                     let c = w.land_cell(&mut d);
@@ -1792,7 +1866,11 @@ impl World {
             budget: vec![],
             body_weight: bw,
             // docs/BODY.md section 4: full lean mass is 0.9 of the parts' weight; founders start at it, fat at f_lo
-            body: Body::new(0.9 * bw),
+            body: {
+                let mut b = Body::new(0.9 * bw);
+                b.cap_share = self.settings.fat_cap;
+                b
+            },
             ease: vec![[0.0; NN]; (self.nb * self.nb) as usize],
             ease_hot: vec![],
             alone: 0.0,
