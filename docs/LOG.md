@@ -170,7 +170,21 @@ inherited setting from the default and nothing else.
   21-30; if one does, the step was the fault.
 Not settable without code, held for after: the network learns toward the change plus the
 look-ahead rather than the bare change; replays drawn evenly from the store.
-**Result.** Not yet in.
+**Result (28 Nov; ten worlds each, a pointer and not a claim).** Alive of 12 at winter's end,
+starts a / b / c, and cells walked a day in days 1-10 of world 61:
+- default: 0.1 / 0.2 / 0.3; 1,594 cells
+- A, no error bonus: 0.4 / 0.1 / 0.4; 1,887 cells
+- B, a seventh of it: 0.5 / 0.1 / 0.4; 1,908 cells
+- C, learning step 0.2: 0.0 / 0.0 / 0.0; 2,091 cells
+- D, learning step 0.01: 2.0 / 1.2 / 3.4; 1,877 cells
+(the table as written walks 588 cells and keeps 5 to 10.)
+Prediction A was wrong: without the bonus it walks as much and dies as surely, so unfading
+interest is not what kills it. C and D point the other way from what I expected: the faster it
+learns the worse it lives, the slower the better, and none comes near the table. So what the
+network learns makes its beliefs worse than the inborn ones it starts with. Suspects left, both
+needing code: it learns toward the change plus its own look-ahead (a target that moves with its
+own errors), and the even store. The error figures are not used (E7). Nothing further is changed
+until the independent review reports.
 
 ## E7. Mending the hunger the old mind learns from (28 Nov 2026; Om: "yes, fix it")
 
