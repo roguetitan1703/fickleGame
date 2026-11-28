@@ -147,6 +147,25 @@ Breeding settings outside the world on a score the lead wrote is ended, for ever
 How a brain is produced before stage F exists is part of each brain's own proposal (section 7)
 and must be stated there; it may not be a search against the measures of section 5.
 
+## 6a. No build-train-widen-train loop (Om, 28 Nov)
+
+Building a pen, training in it, adding to the pen and training again throws away the training
+at every turn, and is the loop the last three days fell into. It is ruled out by three choices:
+
+1. **What is fixed is the contract, not the content.** What a brain is given (the body's
+   readings, things as amounts, the acts the body offers) and the laws of section 3 are settled
+   once in stage A and then frozen. Foods, ground, seasons and hazards are settings of a world,
+   and can grow without touching the contract.
+2. **A brain is never trained on a pen.** A brain is a way of learning plus a small set of
+   inherited numbers. If adding a food or a season means it must be trained again, it has
+   failed: that is exactly measure 2. So a wider world is the exam, not a reason to retrain.
+3. **Brain work does not wait for the whole world.** As soon as stage A's one world passes its
+   scripted-animal test, the brain agents start against the frozen contract, while the world
+   family is built beside them. Their brains are then tested on worlds they were not built in.
+
+Om does not need to watch runs. The replay is the lead's tool for finding faults; no stage
+waits on anyone watching it.
+
 ## 7. The brains
 
 There is no candidate today. The old table brain is retired as candidate and as reference. The
