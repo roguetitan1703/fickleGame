@@ -661,4 +661,60 @@ tenth, because an animal that rests at night is seldom tired; the random one die
 from each world's seed, so a number means nothing from one world to the next. **Prediction:**
 every scripted animal's result is unchanged to the byte (they read amounts, not looks).
 
+**Result** (files `pen/out/e15/`; 58 world checks pass; old fingerprints unchanged; every new
+setting, switched off, reproduces the earlier results).
+
+Step 1, looking limited to 120 minutes a day (worlds 11 to 14, two years; alive / reserve):
+
+| day | 6 finders | 8 finders | 12 finders |
+|---|---|---|---|
+| 160 | 6 / 82,100 | 8 / 28,500 | 0 |
+| 320 | 6 / 94,500 | 7.25 / 13,200 | 0 |
+
+The reading of E14 holds in its main part: restless looking is what killed eight in their first
+hard season; with the limit all eight live it, and six become steady and gain (82,100 then
+94,500, against 30,300 then 18,900 without the limit). **Wrong in part:** eight are not safe
+over two years. Three of 32 die in the last five days of the second hard season and the rest
+end with 13,200 kJ, below the 20,000 predicted. Twelve still all die, as predicted. So without
+an oracle the ground carries six in comfort and eight on the edge.
+
+Step 2a, plain readings: finder, knower, grazer, thrifty grazer and the random one are
+unchanged to the byte, as predicted. Step 2b, tiredness with a cost: four finders are steady;
+six fall to 5.5 alive with 7,200 kJ at day 320 (18,900 without the cost); reserve at day 110
+falls by 2%, as predicted, but in the hard season the restless finder is tired (0.26 mean, 0.75
+at its daily worst) and pays for it, which the prediction did not foresee. The random one dies
+no later. Step 3, looks dealt per world: unchanged to the byte, as predicted, and no rule of
+the world reads a colour or a smell.
+
+**Where this leaves the exam's scale** (two years, world A with every setting on):
+
+| animals | restless finder | patient finder | oracle knower (one year) |
+|---|---|---|---|
+| 4 | lives, steady | | |
+| 6 | 5.5 of 6, reserve falling | 6 of 6, gaining | |
+| 8 | none | 7.25 of 8, falling | |
+| 12 | none | none | 12 of 12 |
+
+A brain is read against this table, not against one pass mark. (The patient finder's row was
+run before tiredness had a cost.)
+
+
+## E16. The books for everything, and worlds that change (28 Nov 2026)
+
+**What.** (a) A dead animal leaves its body as a thing of flesh that rots like other flesh, and
+a ledger check covers all energy and matter: grown, eaten, spent by bodies, held, rotted, lying
+and standing, the dead included. (b) A world can change a rule on a given day. Five changes,
+written here before any brain exists: (1) the looks of all materials are dealt again; (2) the
+richest open food becomes harmful (as harmful per gram as a berry); (3) the hard season comes
+20 days early that year; (4) every stand moves to a new place; (5) a new food appears: a root
+that any bare limb can dig, half as rich as a tuber, in 40 scattered places. Each is applied at
+day 200 of a two-year run. (c) A second starting day: midsummer, year day 55.
+
+**Prediction (lead, before the build).** (a) The ledger closes to within one part in a million
+in every run already made; if it does not, the gap is a fault to be found before anything
+else. (b) The finder reads the truth of what it perceives, so it should lose little: under
+change 1 nothing at all (to the byte); under 2 and 5 six finders still all live; under 3 and 4
+six live year one and lose at most one animal in year two. (c) From midsummer six finders all
+live the first hard season.
+
 **Result.** Not yet in.

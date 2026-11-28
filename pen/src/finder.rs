@@ -35,8 +35,8 @@ use crate::world::*;
 pub const NAME: &str = "finder";
 
 const ENERGY: usize = 0;
-const WATER: usize = 1;
-const FULL: usize = 6;
+/// water is second among both orders of the readings; fullness is found by `boundary::r_full` (docs/LOG.md E15 step 2a)
+const WATER: usize = R_WATER;
 const INBORN: u8 = 0;
 const OTHER: u8 = 4;
 const I_LIGHT: usize = 0;
@@ -252,6 +252,11 @@ pub struct Finder {
     /// remembered water cells: (x, y, minute last perceived)
     water: Vec<(i32, i32, i64)>,
     tallies: Vec<(u32, u64)>,
+    /// the look limit's count (docs/LOG.md E15 step 1): the run day counted, minutes of moving on in it so far, and the
+    /// minute the move-on under way began (-1 when the act under way is not a move-on)
+    look_day: i64,
+    look_min: i64,
+    look_from: i64,
     // derived from the world (not state): the (contents, holder) index, used only to read the contents of a thing
     // perceived now
     seen_len: usize,
@@ -260,7 +265,7 @@ pub struct Finder {
 
 impl Finder {
     pub fn new() -> Finder {
-        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], seen_len: 0, kids: vec![] }
+        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![] }
     }
 
     fn tally(&mut self, code: u32, n: u64) {
@@ -459,7 +464,7 @@ impl<'a> Ctx<'a> {
         let temp = w.local_temp(c.x, c.y);
         let wet = w.tick <= c.wet_until;
         let b = &c.body;
-        let per = |k: f64| b.rates(&MinuteIn { temp, k, held: 0.0, wet, huddle: 0 }).2 / DAY as f64;
+        let per = |k: f64| b.rates(&MinuteIn { temp, k, held: 0.0, wet, huddle: 0, effort: 1.0 }).2 / DAY as f64;
         let mut marks: Vec<(u8, usize)> = vec![];
         for (i, pt) in c.parts.iter().enumerate() {
             if pt.mover > 0.0 && !marks.iter().any(|m| m.0 == pt.mark) {
@@ -470,7 +475,7 @@ impl<'a> Ctx<'a> {
     }
     fn move_held_kj(&self, held: f64) -> f64 {
         let b = &self.w.creatures[self.ci].body;
-        b.rates(&MinuteIn { temp: self.temp, k: 3.0, held, wet: self.wet, huddle: 0 }).2 / DAY as f64
+        b.rates(&MinuteIn { temp: self.temp, k: 3.0, held, wet: self.wet, huddle: 0, effort: 1.0 }).2 / DAY as f64
     }
     fn food(&self, t: &Thing, fallen: bool) -> Option<(f64, f64)> {
         let r = if fallen && t.height > 0.0 {
@@ -948,6 +953,17 @@ impl Finder {
     fn decide_inner(&mut self, s: &Senses, w: &World, ci: usize, last: Option<&Outcome>, meter: &mut Meter) -> Choice {
         self.refresh_kids(w);
         let tick = w.tick;
+        // the day's minutes of moving on (docs/LOG.md E15 step 1): the last act's minutes since the day's first minute,
+        // when it was a move-on
+        let today = tick / DAY;
+        if self.look_day != today {
+            self.look_day = today;
+            self.look_min = 0;
+        }
+        if self.look_from >= 0 {
+            self.look_min += tick - self.look_from.max(today * DAY);
+            self.look_from = -1;
+        }
         self.skip.retain(|&(_, until)| until > tick);
         let sensed = mind::sense(w, ci);
         if w.settings.reach.on {
@@ -1010,6 +1026,7 @@ impl Finder {
                 None => {
                     self.tally(T_LOOK_DAY + day, 1);
                     self.tally(T_LOOK_BASE, 1);
+                    self.look_from = tick;
                     return look_about(s, WATER);
                 }
             }
@@ -1036,10 +1053,17 @@ impl Finder {
                 }
             }
         }
-        // 5. look about while the gut is under half full, else rest
-        if s.needs[FULL] < LOOK_FULL_BELOW {
+        // 5. look about while the gut is under half full, else rest; with the look limit (docs/LOG.md E15 step 1), only
+        // while the day's minutes of moving on leave room for one more move-on act, else rest
+        if s.needs[r_full(s)] < LOOK_FULL_BELOW {
+            let limit = w.settings.look_limit;
+            if limit > 0 && self.look_min + act_left(act::MOVEON) as i64 > limit {
+                self.tally(T_LOOK_BASE + 4, 1);
+                return rest(s);
+            }
             self.tally(T_LOOK_DAY + day, 1);
             self.tally(T_LOOK_BASE + 1, 1);
+            self.look_from = tick;
             return look_about(s, ENERGY);
         }
         rest(s)
@@ -1114,6 +1138,9 @@ impl Mind for Finder {
             put_u32(&mut v, k);
             put_u64(&mut v, n);
         }
+        put_i64(&mut v, self.look_day);
+        put_i64(&mut v, self.look_min);
+        put_i64(&mut v, self.look_from);
         v
     }
     fn load(bytes: &[u8]) -> Self {
@@ -1159,7 +1186,8 @@ impl Mind for Finder {
         let water = (0..n).map(|_| (r.i32(), r.i32(), r.i64())).collect();
         let n = r.u32() as usize;
         let tallies = (0..n).map(|_| (r.u32(), r.u64())).collect();
-        Finder { plan, drinking, skip, mem, water, tallies, seen_len: 0, kids: vec![] }
+        let (look_day, look_min, look_from) = (r.i64(), r.i64(), r.i64());
+        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![] }
     }
     fn size_bytes(&self) -> usize {
         self.save().len()
@@ -1187,14 +1215,19 @@ pub fn tally_text(t: &[(u32, u64)]) -> String {
     if decs == 0 {
         return String::new();
     }
+    // the look limit (docs/LOG.md E15 step 1): written only when it stopped a look about, so a run without it reads as
+    // before
+    let limited = get(T_LOOK_BASE + 4);
+    let lim = if limited > 0 { format!("; rested instead of looking about because the day's look limit was reached {}", limited) } else { String::new() };
     format!(
-        "the finder's own counts: decisions {}; looked about {} (thirsty and no water remembered {}, nothing known scored above resting with the gut under half full {}); things remembered per decision, mean {:.1}; things forgotten for not being there when it came within reach {}; things dropped from memory for room {}\n",
+        "the finder's own counts: decisions {}; looked about {} (thirsty and no water remembered {}, nothing known scored above resting with the gut under half full {}); things remembered per decision, mean {:.1}; things forgotten for not being there when it came within reach {}; things dropped from memory for room {}{}\n",
         decs,
         looks,
         get(T_LOOK_BASE),
         get(T_LOOK_BASE + 1),
         mems as f64 / decs as f64,
         get(T_LOOK_BASE + 2),
-        get(T_LOOK_BASE + 3)
+        get(T_LOOK_BASE + 3),
+        lim
     )
 }

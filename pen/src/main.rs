@@ -102,6 +102,11 @@ fn parse(args: &[String]) -> Args {
             // docs/LOG.md E13: the body's reach, and the knower's passing over food another animal is nearer to
             "--reach" => a.settings.reach = if v == "on" { world::REACH_A } else { world::REACH_OLD },
             "--yield" => a.settings.yields = v == "on",
+            // docs/LOG.md E15: the finder's look limit, plain readings, tiredness's cost, looks dealt per world
+            "--look-limit" => a.settings.look_limit = v.parse().unwrap(),
+            "--readings" => a.settings.readings = if v == "plain" { world::READINGS_PLAIN } else { world::READINGS_OLD },
+            "--tired" => a.settings.tired = if v == "cost" { world::TIRED_COST } else { world::TIRED_OLD },
+            "--looks" => a.settings.looks_dealt = v == "dealt",
             "--lazy-rest" => a.settings.lazy_rest = v == "on" || v == "1" || v == "true",
             "--search" => a.settings.search = v.parse().unwrap(),
             // the day of the year the run starts on: 0 the first day of spring, 15 of summer (the default), 22 midsummer
@@ -215,7 +220,7 @@ fn ref_body() -> body::Body {
 }
 
 fn at_rest(temp: f64) -> body::MinuteIn {
-    body::MinuteIn { temp, k: 1.0, held: 0.0, wet: false, huddle: 0 }
+    body::MinuteIn { temp, k: 1.0, held: 0.0, wet: false, huddle: 0, effort: 1.0 }
 }
 
 /// One minute of the reference animal (a fresh one each time): (kJ a day spent, ml a day lost to heat).
@@ -259,7 +264,7 @@ impl Run {
             let mut today = 0.0;
             for m in 0..1440 {
                 let (k, air) = plan(m);
-                let o = self.b.minute(&body::MinuteIn { temp: air, k, held: 0.0, wet: false, huddle: 0 });
+                let o = self.b.minute(&body::MinuteIn { temp: air, k, held: 0.0, wet: false, huddle: 0, effort: 1.0 });
                 today += o.spent;
                 if water {
                     self.b.dw = 0.0;
@@ -338,7 +343,7 @@ fn bench(out: &str) {
         let mut b = ref_body();
         let mut ml = 0.0;
         for _ in 0..1440 {
-            let o = b.minute(&body::MinuteIn { temp: 28.0, k: 3.0, held: 0.0, wet: false, huddle: 0 });
+            let o = b.minute(&body::MinuteIn { temp: 28.0, k: 3.0, held: 0.0, wet: false, huddle: 0, effort: 1.0 });
             ml += o.panted * 1000.0;
         }
         rows.push(BenchRow { n: 3, expect: "water lost to heat 0.50 to 0.56 L a day", got: format!("{:.3} L", ml / 1000.0), pass: within(ml / 1000.0, 0.50, 0.56) });

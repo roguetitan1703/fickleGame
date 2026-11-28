@@ -355,6 +355,20 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
     }
 }
 
+/// The minds that run with plain readings (docs/LOG.md E15 step 2a): those that read no need but water and fullness, or
+/// none. Every other mind indexes the seven needs and is refused.
+pub fn reads_plain(name: &str) -> bool {
+    matches!(name, "still" | "random" | "idler" | "grazer" | "thrifty" | "knower" | "finder")
+}
+
+/// Why a mind is refused with plain readings.
+pub fn plain_refusal(name: &str) -> String {
+    format!(
+        "mind {} cannot run with plain readings (--readings plain, docs/LOG.md E15 step 2a): it reads the seven old needs by position; only still, random, idler, grazer, thrifty, knower and finder are made to read the six plain amounts",
+        name
+    )
+}
+
 pub fn known(name: &str) -> bool {
     name == TABLE || name == crate::net::NAME || make(name).is_some()
 }
@@ -454,6 +468,9 @@ pub struct OpenAct {
     pub belief: Option<[f64; NN]>,
     /// The act as the world carries it out (read by the replay only, never by a mind).
     pub opt: Opt,
+    /// With plain readings on (docs/LOG.md E15 step 2a): the plain amounts at the start, which the Outcome's change is
+    /// taken from instead of the seven needs.
+    pub plain0: Option<[f64; N_PLAIN]>,
 }
 
 /// One row of the act log.
@@ -629,9 +646,38 @@ fn senses(w: &World, ci: usize, born: (i32, i32), want_truth: bool) -> (Senses, 
         options.push(OptionSense { act: o.act, part, target });
         world_opts.push(*o);
     }
-    let g = mind::gaps(w, ci);
     let truth = if want_truth { Some(truth_of(w, ci, &sensed)) } else { None };
-    (Senses { tick: w.tick, needs: g.to_vec(), inner: inner(w, ci, born), things, options }, world_opts, truth)
+    (Senses { tick: w.tick, needs: readings(w, ci), inner: inner(w, ci, born), things, options }, world_opts, truth)
+}
+
+/// The body's readings a boundary mind gets as `Senses::needs`: the seven needs of `mind::gaps`, or with the world's plain
+/// readings on (docs/LOG.md E15 step 2a) the six plain amounts of `plain_readings`.
+pub fn readings(w: &World, ci: usize) -> Vec<f64> {
+    if w.settings.readings.plain {
+        plain_readings(w, ci).to_vec()
+    } else {
+        mind::gaps(w, ci).to_vec()
+    }
+}
+
+/// The six plain amounts (docs/LOG.md E15 step 2a), in this order: reserve = (fat kJ + energy in the gut kJ) / the world's
+/// reserve unit; water missing (the water need, not clipped); damage; tiredness; cold (not clipped); fullness (dry matter
+/// in the gut over the room in the gut, not clipped). The fat target enters none of them.
+pub fn plain_readings(w: &World, ci: usize) -> [f64; N_PLAIN] {
+    let c = &w.creatures[ci];
+    let b = &c.body;
+    [(b.fat + b.e_g) / w.settings.readings.reserve_kj, b.water_need_raw(), c.damage, c.tired, c.cold_unheld, b.g / b.room()]
+}
+
+/// Where water and fullness are among a mind's readings: water is second in both orders; fullness is seventh of the
+/// seven needs and sixth of the six plain amounts.
+pub const R_WATER: usize = 1;
+pub fn r_full(s: &Senses) -> usize {
+    if s.needs.len() == N_PLAIN {
+        5
+    } else {
+        6
+    }
 }
 
 /// The world's truth about what creature `ci` senses (measuring tools only). Reads the world; draws nothing.
@@ -696,7 +742,9 @@ pub fn needs_unheld(w: &World, ci: usize) -> [f64; NN] {
 fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64; NN], cause: Cause, belief: Option<[f64; NN]>) {
     let held0 = w.creatures[ci].held.clone();
     let unheld0 = needs_unheld(w, ci);
+    let plain0 = if w.settings.readings.plain { Some(plain_readings(w, ci)) } else { None };
     w.creatures[ci].open = Some(Box::new(OpenAct {
+        plain0,
         tick0: w.tick,
         act: opt.act,
         mark: if opt.part != 255 { opt.mark } else { 255 },
@@ -754,6 +802,12 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     let name = mind_name(&w.creatures[ci]);
     let mut change_a = [0.0; NN];
     change_a.copy_from_slice(&change[..NN]);
+    // plain readings (docs/LOG.md E15 step 2a): the Outcome gives the change in the six plain amounts; the act log keeps
+    // the seven needs
+    if let Some(p0) = op.plain0 {
+        let p1 = plain_readings(w, ci);
+        change = (0..N_PLAIN).map(|k| p1[k] - p0[k]).collect();
+    }
     if let Some(log) = w.act_log.as_mut() {
         log.push(Row {
             tick0: op.tick0,
@@ -879,8 +933,14 @@ pub fn decide(w: &mut World, ci: usize) {
             c.goto_cell = Some((tx, ty));            (Opt { act: act::GOTO, part: 255, mark: 0, target: Target::None }, None)
         }
     };
-    let mut needs0 = [0.0; NN];
-    needs0.copy_from_slice(&s.needs[..NN]);
+    // the act log keeps the seven needs (with plain readings the senses hold the plain amounts instead)
+    let needs0 = if s.needs.len() == NN {
+        let mut n0 = [0.0; NN];
+        n0.copy_from_slice(&s.needs[..NN]);
+        n0
+    } else {
+        mind::gaps(w, ci)
+    };
     open(w, ci, &opt, target, needs0, choice.cause, None);
     w.creatures[ci].doing = Some(Doing { opt, left: act_left(opt.act) });
     w.decisions += 1;

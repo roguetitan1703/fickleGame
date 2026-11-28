@@ -51,4 +51,6 @@ pub mod p {
     pub const RAIN: u64 = 30;
     pub const LEAF: u64 = 31;
     pub const HOP: u64 = 32;
+    /// docs/LOG.md E15 step 3: the materials' looks dealt at set-up (id 0 colours, id 1 smells)
+    pub const LOOKS: u64 = 40;
 }

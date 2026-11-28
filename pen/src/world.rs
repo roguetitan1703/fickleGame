@@ -306,6 +306,28 @@ pub fn block_goal(w: &World, bx: i32, by: i32) -> Option<(i32, i32)> {
     best.map(|b| (b.1, b.2))
 }
 
+/// docs/LOG.md E15 step 3: the materials' colour numbers permuted among themselves, and their smell numbers among
+/// themselves, by seeded draws from the world's seed on a stream of their own (`p::LOOKS`), so no other draw of the world
+/// changes. A shuffle from the last row down: row i takes the number of a row drawn from 0..=i. Numbers shared before
+/// may be shared after; how many distinct numbers there are stays.
+pub fn deal_looks(t: &mut Tables, seed: u64) {
+    let n = t.mats.len();
+    let mut d = Draw::new(seed, 0, 0, p::LOOKS);
+    for i in (1..n).rev() {
+        let j = d.below(i + 1);
+        let c = t.mats[i].colour;
+        t.mats[i].colour = t.mats[j].colour;
+        t.mats[j].colour = c;
+    }
+    let mut d = Draw::new(seed, 1, 0, p::LOOKS);
+    for i in (1..n).rev() {
+        let j = d.below(i + 1);
+        let s = t.mats[i].smell;
+        t.mats[i].smell = t.mats[j].smell;
+        t.mats[j].smell = s;
+    }
+}
+
 pub fn is_day(tick: i64) -> bool {
     let m = tick % DAY;
     (360..1080).contains(&m)
@@ -342,13 +364,55 @@ pub struct Settings {
     /// The knower (a measuring tool, docs/LOG.md E13) passes over food that another living animal is nearer to. Read
     /// only by the knower; off unless set.
     pub yields: bool,
+    /// docs/LOG.md E15 step 1, a setting of the finder (read only by it): it looks about for at most this many minutes
+    /// of moving on a day; 0 = no limit (the default).
+    pub look_limit: i64,
+    /// docs/LOG.md E15 step 2a: what the body reports to a boundary mind (READINGS_OLD unless set).
+    pub readings: Readings,
+    /// docs/LOG.md E15 step 2b: what tiredness costs (TIRED_OLD unless set).
+    pub tired: TiredCost,
+    /// docs/LOG.md E15 step 3: the colour and smell numbers of the materials dealt afresh from the world's seed at set-up
+    /// (off unless set).
+    pub looks_dealt: bool,
 }
+
+/// What the body reports to a boundary mind (docs/LOG.md E15 step 2a, docs/HAND-DAY.md section 5). Off: the seven needs
+/// of `mind::gaps`. On: six plain amounts, in this order: reserve = (fat kJ + energy in the gut kJ) / `reserve_kj`; water
+/// missing (the water need not clipped); damage; tiredness; cold (not clipped); fullness (dry matter in the gut over the
+/// room in the gut). No loneliness, and the climbing fat target enters none of them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Readings {
+    pub plain: bool,
+    /// the reserve's unit, kJ: the founder's starting fat (a world setting)
+    pub reserve_kj: f64,
+}
+
+pub const READINGS_OLD: Readings = Readings { plain: false, reserve_kj: 22_519.0 };
+pub const READINGS_PLAIN: Readings = Readings { plain: true, reserve_kj: 22_519.0 };
+/// The number of plain readings.
+pub const N_PLAIN: usize = 6;
+
+/// What tiredness costs, by the minute (docs/LOG.md E15 step 2b). On, with t the animal's tiredness (0 to 1) at the
+/// minute's start: every part's strength as a mover (so its push, strike and grip) is its strength after the day's
+/// reset by lean multiplied by (1 - strength t), and the activity cost of a moving minute is multiplied by
+/// (1 + moving t).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TiredCost {
+    pub on: bool,
+    pub strength: f64,
+    pub moving: f64,
+}
+
+pub const TIRED_OLD: TiredCost = TiredCost { on: false, strength: 0.0, moving: 0.0 };
+/// docs/LOG.md E15: the lead's amounts.
+pub const TIRED_COST: TiredCost = TiredCost { on: true, strength: 0.3, moving: 0.3 };
+
 impl Default for Settings {
     fn default() -> Self {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false }
     }
 }
 
@@ -524,6 +588,8 @@ pub struct Creature {
     pub net: Option<Box<crate::net::Net>>,
     /// Where it entered the world (the origin of its inner sense of its own place).
     pub born: (i32, i32),
+    /// Lean over full lean at the day's first minute (the day's strength reset; read by tiredness's cost, E15 step 2b).
+    pub lean_day: f64,
 }
 
 #[derive(Clone)]
@@ -716,6 +782,9 @@ impl World {
         let nm = w.tables.mats.len();
         w.decay_n = vec![0; nm];
         w.decay_kj = vec![0.0; nm];
+        if settings.looks_dealt {
+            deal_looks(&mut w.tables, seed);
+        }
         w.build_protos();
         w
     }
@@ -1243,6 +1312,15 @@ impl World {
     /// As `new`, with a mind named for each creature in order (`boundary::parse_minds`); creatures past the
     /// list, and those named "table", have the table mind.
     pub fn new_with(seed: u64, table_b: bool, settings: Settings, minds: &[String]) -> World {
+        // docs/LOG.md E15 step 2a: the old minds index the seven needs and are not made to read plain amounts
+        if settings.readings.plain {
+            for ci in 0..settings.creatures as usize {
+                let name = minds.get(ci).map_or(crate::boundary::TABLE, |s| s.as_str());
+                if !crate::boundary::reads_plain(name) {
+                    panic!("{}", crate::boundary::plain_refusal(name));
+                }
+            }
+        }
         let mut tb = table(table_b);
         if settings.big {
             add_big_rows(&mut tb);
@@ -1516,6 +1594,7 @@ impl World {
             cell_harm_sum: 0.0,
             net: if crate::net::thread_net() { Some(Box::new(crate::net::Net::new(self.seed))) } else { None },
             born: (x, y),
+            lean_day: 1.0,
         });
         if crate::net::thread_net() {
             self.any_net = true;
@@ -2045,8 +2124,20 @@ impl World {
             let c = &mut self.creatures[ci];
             c.body.new_day(d, shortening);
             let share = c.body.lean_share();
+            c.lean_day = share;
             for p in c.parts.iter_mut() {
                 p.mover = p.mover0 * share;
+            }
+        }
+        // docs/LOG.md E15 step 2b: tiredness costs strength by the minute, on top of the day's reset (before the creature
+        // decides, so a what-if made now uses the strength the act will use)
+        let tc = self.settings.tired;
+        if tc.on {
+            let c = &mut self.creatures[ci];
+            let f = 1.0 - tc.strength * c.tired;
+            let share = c.lean_day;
+            for p in c.parts.iter_mut() {
+                p.mover = p.mover0 * share * f;
             }
         }
         if self.creatures[ci].doing.is_none() {
@@ -2201,7 +2292,9 @@ impl World {
         let wet = self.tick <= self.creatures[ci].wet_until;
         let huddle = if resting { self.huddle_at(ci, cx, cy) } else { 0 };
         let held = if k >= 3.0 { self.held_weight(ci) } else { 0.0 };
-        let out = self.creatures[ci].body.minute(&MinuteIn { temp, k, held, wet, huddle });
+        // docs/LOG.md E15 step 2b: a moving minute's activity cost grows with tiredness (as of the minute's start)
+        let effort = if tc.on && k >= 3.0 { 1.0 + tc.moving * self.creatures[ci].tired } else { 1.0 };
+        let out = self.creatures[ci].body.minute(&MinuteIn { temp, k, held, wet, huddle, effort });
         {
             let c = &mut self.creatures[ci];
             c.cold = out.cold_need;

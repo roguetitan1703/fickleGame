@@ -1974,7 +1974,246 @@ pub fn selfcheck() -> String {
         let (pass, got) = finder_saveload_check();
         line("world A saveload, 6 finders (decay, food by rate, reach, world 11): every finder saved and loaded at a minute from day 3 when one is mid-plan ends as the unbroken run (world and every finder's saved state at day 6)", pass, got);
     }
+    // docs/LOG.md E15: the look limit, plain readings, tiredness's cost, looks dealt
+    {
+        let (pass, got) = e15_off_unchanged_check();
+        line("E15 settings off (look limit 0, readings old, tiredness free, looks fixed, each set explicitly): world A state hashes as recorded before E15 (6 finders, and 4 random + 4 grazers + 4 knowers; decay, food by rate, reach, world 11, 10 days)", pass, got);
+    }
+    {
+        let (pass, got) = plain_readings_check();
+        line("plain readings: a hand-made body reads the six amounts (reserve 2.0 with fat twice the start and an empty gut; water missing, damage, tiredness, cold and fullness as set, unclipped); an animal 4 x B below the old fat target reads exactly as one at it; the old minds are refused", pass, got);
+    }
+    {
+        let (pass, got) = tired_cost_check();
+        line("tiredness costs: a fully tired animal's strike energy is 0.7 of a rested one's and its moving minute's activity 1.3 times; off, the two are equal", pass, got);
+    }
+    {
+        let (pass, got) = looks_dealt_check();
+        line("looks dealt: worlds 11 and 12 deal different looks, world 11 twice deals the same; each deal is a permutation (the same numbers, as many distinct); off, the table's own looks", pass, got);
+    }
+    {
+        let e = crate::situations::E15::all();
+        let (a, _) = crate::judge::judge_a_e15_text(crate::finder::NAME, "none", 11, 14, 1, true, true, 3, 6, true, false, e);
+        let (b, _) = crate::judge::judge_a_e15_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false, e);
+        line("world A judge, 6 finders with every E15 setting on (look limit 120, plain readings, tiredness costs, looks dealt; decay, food by rate, reach; worlds 11..14, 3 days): the same text at 1 and 4 threads", a == b, format!("{} and {} bytes, equal {}", a.len(), b.len(), a == b));
+    }
+    {
+        let (pass, got) = e15_saveload_check();
+        line("world A saveload, 6 finders with every E15 setting on (world 11): every finder saved and loaded at a minute from day 3 when one is mid-plan ends as the unbroken run (world and every finder's saved state at day 6)", pass, got);
+    }
     out
+}
+
+/// State hashes recorded before E15 was built, against the same runs now with each E15 setting set to off explicitly.
+fn e15_off_unchanged_check() -> (bool, String) {
+    use crate::world::*;
+    let run = |minds: Vec<String>, n: u32| {
+        let mut s = crate::situations::settings_a_food(true, true);
+        s.creatures = n;
+        s.reach = REACH_A;
+        s.look_limit = 0;
+        s.readings = READINGS_OLD;
+        s.tired = TIRED_OLD;
+        s.looks_dealt = false;
+        let mut w = World::new_with(11, false, s, &minds);
+        for _ in 0..(10 * DAY) {
+            w.tick();
+        }
+        w.finish();
+        w.state_hash()
+    };
+    let (h1, h2) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| run(vec![crate::finder::NAME.to_string(); 6], 6));
+        let b = sc.spawn(|| run(crate::boundary::parse_minds("random:4,grazer:4,knower:4", 12).expect("minds"), 12));
+        (a.join().unwrap(), b.join().unwrap())
+    });
+    let want = (0xcbacf4bbf376a7d0u64, 0x65b8644969fa7836u64);
+    ((h1, h2) == want, format!("6 finders {:016x} (was {:016x}); random, grazers, knowers {:016x} (was {:016x})", h1, want.0, h2, want.1))
+}
+
+/// Plain readings on a bare world A ground: one animal with a hand-made body (fat twice the reserve unit, gut empty, water
+/// missing 0.07 L, damage 0.2, tiredness 0.4, cold unheld 1.6), then a second with the same body whose fat target sits 4 x B
+/// above its fat. And `World::new_with` refuses a table mind with plain readings.
+fn plain_readings_check() -> (bool, String) {
+    use crate::materials::*;
+    use crate::world::*;
+    let mut tb = table(false);
+    add_big_rows(&mut tb);
+    add_decay_rows(&mut tb);
+    let mut settings = crate::situations::settings_a_food(true, true);
+    settings.creatures = 0;
+    settings.readings = READINGS_PLAIN;
+    let mut w = World::bare(tb, 1, settings);
+    let a = w.add_creature(10, 10);
+    let b2 = w.add_creature(20, 20);
+    for &ci in [a, b2].iter() {
+        let c = &mut w.creatures[ci];
+        c.body.fat = 2.0 * READINGS_PLAIN.reserve_kj;
+        c.body.g = 0.0;
+        c.body.e_g = 0.0;
+        c.body.dw = 0.07;
+        c.damage = 0.2;
+        c.tired = 0.4;
+        c.cold_unheld = 1.6;
+    }
+    // the second: its fat target 4 x B above its fat (the old energy need (F_t + B - F) / 4B = 1.25, clipped to 1)
+    {
+        let bd = &mut w.creatures[b2].body;
+        bd.f_now = (bd.fat + 4.0 * bd.b) / (bd.lean_full * crate::body::FAT_KJ_PER_KG);
+    }
+    let r1 = crate::boundary::plain_readings(&w, a);
+    let r2 = crate::boundary::plain_readings(&w, b2);
+    let s1 = crate::boundary::readings(&w, a);
+    let bd = &w.creatures[a].body;
+    let want = [2.0, 0.07 / (crate::body::WATER_NEED_SHARE * bd.m_ref), 0.2, 0.4, 1.6, 0.0];
+    let old_need2 = w.creatures[b2].body.energy_need_raw();
+    let mut ok = s1.len() == N_PLAIN && s1 == r1.to_vec() && r1 == r2;
+    for k in 0..N_PLAIN {
+        ok &= (r1[k] - want[k]).abs() < 1e-12;
+    }
+    ok &= (old_need2 - 1.25).abs() < 1e-9;
+    // a gut with food: reserve counts the energy in the gut
+    w.creatures[a].body.e_g = 0.5 * READINGS_PLAIN.reserve_kj;
+    w.creatures[a].body.g = 0.5 * w.creatures[a].body.room();
+    let r3 = crate::boundary::plain_readings(&w, a);
+    ok &= (r3[0] - 2.5).abs() < 1e-12 && (r3[5] - 0.5).abs() < 1e-12;
+    // the old minds refused
+    let refused = std::panic::catch_unwind(|| {
+        let mut s = crate::situations::settings_a_food(true, true);
+        s.creatures = 1;
+        s.readings = READINGS_PLAIN;
+        World::new_with(11, false, s, &["c3".to_string()])
+    })
+    .is_err();
+    ok &= refused;
+    (ok, format!("readings {:?} (want {:?}); 4 x B below the target (old energy need {:.4}): {:?}; with half a gut of food worth half the unit: reserve {:.4}, fullness {:.4}; c3 refused {}", r1, want, old_need2, r2, r3[0], r3[5], refused))
+}
+
+/// Tiredness's cost on a bare world A ground at midday in summer (warm, so a moving minute's spending is its activity):
+/// two animals, one rested (tiredness 0), one fully tired (1), each moving on for one minute; their parts' strike energy
+/// after the minute (strength set at its start) and the minute's moving activity in the books. With the cost on and off.
+fn tired_cost_check() -> (bool, String) {
+    use crate::materials::*;
+    use crate::mind::{act, Opt, Target};
+    use crate::world::*;
+    let go = |cost: bool| -> ([f64; 2], [f64; 2]) {
+        let mut tb = table(false);
+        add_big_rows(&mut tb);
+        add_decay_rows(&mut tb);
+        let mut settings = crate::situations::settings_a_food(true, true);
+        settings.creatures = 0;
+        if cost {
+            settings.tired = TIRED_COST;
+        }
+        let mut w = World::bare(tb, 1, settings);
+        let a = w.add_creature(30, 30);
+        let b = w.add_creature(60, 60);
+        w.tick = 55 * DAY + 720;
+        w.creatures[a].tired = 0.0;
+        w.creatures[b].tired = 1.0;
+        let mut strike = [0.0; 2];
+        let mut mv = [0.0; 2];
+        for (k, &ci) in [a, b].iter().enumerate() {
+            w.creatures[ci].doing = Some(Doing { opt: Opt { act: act::MOVEON, part: 255, mark: 0, target: Target::None }, left: 10 });
+            w.creature_step(ci);
+            let c = &w.creatures[ci];
+            strike[k] = c.parts[2].strike_energy(0.0);
+            mv[k] = c.budget.iter().map(|bu| bu.mv).sum::<f64>();
+        }
+        (strike, mv)
+    };
+    let (s_on, m_on) = go(true);
+    let (s_off, m_off) = go(false);
+    let pass = (s_on[1] / s_on[0] - 0.7).abs() < 1e-12 && (m_on[1] / m_on[0] - 1.3).abs() < 1e-12 && s_off[0] == s_off[1] && m_off[0] == m_off[1];
+    (
+        pass,
+        format!(
+            "cost on: forelimb strike {:.4} J rested, {:.4} J tired (ratio {:.6}); moving activity {:.6} kJ rested, {:.6} kJ tired (ratio {:.6}); cost off: strike {:.4} / {:.4}, moving {:.6} / {:.6}",
+            s_on[0], s_on[1], s_on[1] / s_on[0], m_on[0], m_on[1], m_on[1] / m_on[0], s_off[0], s_off[1], m_off[0], m_off[1]
+        ),
+    )
+}
+
+/// Looks dealt: the colours and smells of world A's materials for worlds 11, 12 and 11 again with the setting on, and
+/// world 11 with it off.
+fn looks_dealt_check() -> (bool, String) {
+    use crate::world::*;
+    let looks = |seed: u64, on: bool| -> (Vec<u8>, Vec<u8>) {
+        let mut s = crate::situations::settings_a_food(true, true);
+        s.creatures = 0;
+        s.looks_dealt = on;
+        let w = World::new_with(seed, false, s, &[]);
+        (w.tables.mats.iter().map(|m| m.colour).collect(), w.tables.mats.iter().map(|m| m.smell).collect())
+    };
+    let base = looks(11, false);
+    let a = looks(11, true);
+    let b = looks(12, true);
+    let a2 = looks(11, true);
+    let sorted = |v: &Vec<u8>| {
+        let mut x = v.clone();
+        x.sort();
+        x
+    };
+    let distinct = |v: &Vec<u8>| {
+        let mut x = sorted(v);
+        x.dedup();
+        x.len()
+    };
+    let perm = |d: &(Vec<u8>, Vec<u8>)| sorted(&d.0) == sorted(&base.0) && sorted(&d.1) == sorted(&base.1) && distinct(&d.0) == distinct(&base.0) && distinct(&d.1) == distinct(&base.1);
+    // with the setting off the world keeps the table's own looks
+    let mut tb = crate::materials::table(false);
+    crate::materials::add_big_rows(&mut tb);
+    crate::materials::add_decay_rows(&mut tb);
+    let own = (tb.mats.iter().map(|m| m.colour).collect::<Vec<u8>>(), tb.mats.iter().map(|m| m.smell).collect::<Vec<u8>>());
+    let pass = a == a2 && a != b && a.0 != b.0 && a.1 != b.1 && perm(&a) && perm(&b) && base == own && a != base;
+    (pass, format!("off (world 11) colours {:?} smells {:?}; world 11 colours {:?} smells {:?}; world 12 colours {:?} smells {:?}; world 11 again equal {}", base.0, base.1, a.0, a.1, b.0, b.1, a == a2))
+}
+
+/// `finder_saveload_check` with every E15 setting on.
+fn e15_saveload_check() -> (bool, String) {
+    use crate::world::*;
+    let make = || crate::situations::world_a_e15(11, crate::finder::NAME, true, true, 6, true, false, crate::situations::E15::all());
+    let end = 6 * DAY;
+    let saves = |w: &World| -> Vec<Vec<u8>> { w.creatures.iter().filter_map(|c| c.brain.as_ref().map(|b| b.mind.save())).collect() };
+    let ((h1, s1), (h2, s2, at, mid)) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| {
+            let mut w = make();
+            for _ in 0..end {
+                w.tick();
+            }
+            w.finish();
+            (w.state_hash(), saves(&w))
+        });
+        let b = sc.spawn(|| {
+            let mut w = make();
+            while w.tick < 3 * DAY {
+                w.tick();
+            }
+            let mut mid = 0;
+            while w.tick < end {
+                mid = w.creatures.iter().filter(|c| c.brain.as_ref().map_or(false, |b| crate::finder::saved_mid_plan(&b.mind.save()))).count();
+                if mid > 0 {
+                    break;
+                }
+                w.tick();
+            }
+            let at = w.tick;
+            for c in w.creatures.iter_mut() {
+                if let Some(b) = c.brain.as_mut() {
+                    let saved = b.mind.save();
+                    b.mind = crate::boundary::load_named(b.mind.name(), &saved).expect("load");
+                }
+            }
+            while w.tick < end {
+                w.tick();
+            }
+            w.finish();
+            (w.state_hash(), saves(&w), at, mid)
+        });
+        (a.join().unwrap(), b.join().unwrap())
+    });
+    let pass = h1 == h2 && s1 == s2 && mid > 0;
+    (pass, format!("unbroken {:016x}; saved and loaded at minute {} ({} finders mid-plan): {:016x}; finders' saved states at the end equal {}", h1, at, mid, h2, s1 == s2))
 }
 
 /// The finder perceives before it knows: a bare world A ground at midday, one finder at (24, 24) heading west with an

@@ -8,8 +8,8 @@ use crate::boundary::*;
 use crate::mind::act;
 
 const ENERGY: usize = 0;
-const WATER: usize = 1;
-const FULL: usize = 6;
+/// water is second among both orders of the readings; fullness is found by `boundary::r_full` (docs/LOG.md E15 step 2a)
+const WATER: usize = R_WATER;
 
 /// Cause kinds (docs/BOUNDARY.md).
 const INBORN: u8 = 0;
@@ -280,7 +280,7 @@ fn graze(drinking: &mut bool, move_below: f64, s: &Senses, t: &Truth, meter: &mu
     }
     // 4. nothing such sensed and the full need below the bound: move on
     let any = (0..s.things.len()).any(|ti| good_any_room(t, ti));
-    if !any && s.needs[FULL] < move_below {
+    if !any && s.needs[r_full(s)] < move_below {
         return choice(Which::Option(find(s, act::MOVEON)), Some(ENERGY), INBORN, s);
     }
     // 5. rest

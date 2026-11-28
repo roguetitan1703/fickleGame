@@ -1145,11 +1145,88 @@ pub fn world_a_animals(seed: u64, mind: &str, decay: bool, food: bool, n: u32) -
 /// animal is nearer to on or off (both off give exactly `world_a_animals`).
 #[allow(clippy::too_many_arguments)]
 pub fn world_a_reach(seed: u64, mind: &str, decay: bool, food: bool, n: u32, reach: bool, yields: bool) -> World {
+    world_a_e15(seed, mind, decay, food, n, reach, yields, E15::default())
+}
+
+/// The settings of docs/LOG.md E15, each off by default: the finder's look limit (minutes a day, 0 none), plain readings,
+/// tiredness's cost and looks dealt per world.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct E15 {
+    pub look_limit: i64,
+    pub plain: bool,
+    pub tired: bool,
+    pub looks: bool,
+}
+
+impl E15 {
+    /// Every setting on (look limit 120), for the checks.
+    pub fn all() -> E15 {
+        E15 { look_limit: 120, plain: true, tired: true, looks: true }
+    }
+    pub fn apply(&self, s: &mut Settings) {
+        s.look_limit = self.look_limit;
+        s.readings = if self.plain { READINGS_PLAIN } else { READINGS_OLD };
+        s.tired = if self.tired { TIRED_COST } else { TIRED_OLD };
+        s.looks_dealt = self.looks;
+    }
+    /// What a report's first line adds: nothing when every setting is off.
+    pub fn header(&self) -> String {
+        let mut s = String::new();
+        if self.look_limit > 0 {
+            s.push_str(&format!("; the finder looks about at most {} minutes a day", self.look_limit));
+        }
+        if self.plain {
+            s.push_str(&format!("; plain readings (reserve over {:.0} kJ, water, damage, tiredness, cold, fullness)", READINGS_PLAIN.reserve_kj));
+        }
+        if self.tired {
+            s.push_str(&format!("; tiredness costs (strength x (1 - {} t), moving x (1 + {} t))", TIRED_COST.strength, TIRED_COST.moving));
+        }
+        if self.looks {
+            s.push_str("; looks dealt per world");
+        }
+        s
+    }
+    /// Read one of the E15 flags (`--look-limit M`, `--readings plain|old`, `--tired cost|off`, `--looks dealt|fixed`);
+    /// false when the flag is not one of them.
+    pub fn flag(&mut self, f: &str, v: &str) -> Result<bool, String> {
+        match f {
+            "--look-limit" => self.look_limit = v.parse::<i64>().ok().filter(|&m| m >= 0).ok_or(format!("--look-limit M (minutes, 0 for none), got {}", v))?,
+            "--readings" => {
+                self.plain = match v {
+                    "plain" => true,
+                    "old" => false,
+                    _ => return Err(format!("--readings plain|old, got {}", v)),
+                }
+            }
+            "--tired" => {
+                self.tired = match v {
+                    "cost" => true,
+                    "off" => false,
+                    _ => return Err(format!("--tired cost|off, got {}", v)),
+                }
+            }
+            "--looks" => {
+                self.looks = match v {
+                    "dealt" => true,
+                    "fixed" => false,
+                    _ => return Err(format!("--looks dealt|fixed, got {}", v)),
+                }
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+}
+
+/// `world_a_reach` with the settings of docs/LOG.md E15 (all off give exactly `world_a_reach`).
+#[allow(clippy::too_many_arguments)]
+pub fn world_a_e15(seed: u64, mind: &str, decay: bool, food: bool, n: u32, reach: bool, yields: bool, e: E15) -> World {
     let minds: Vec<String> = if mind == boundary::TABLE { vec![] } else { vec![mind.to_string(); n as usize] };
     let mut settings = settings_a_food(decay, food);
     settings.creatures = n;
     settings.reach = if reach { REACH_A } else { REACH_OLD };
     settings.yields = yields;
+    e.apply(&mut settings);
     let mut w = World::new_with(seed, false, settings, &minds);
     w.t14 = true;
     w

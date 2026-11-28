@@ -31,13 +31,18 @@ fn dmg_sum(c: &Creature) -> f64 {
 }
 
 pub fn command(rest: &[String]) -> Result<(), String> {
-    let usage = "knower-books [--seed N] [--animals N] [--days D] [--reach on|off] [--yield on|off (default: as --reach)] [--mind knower|finder] [--block D (default 20)] --out FILE";
+    let usage = "knower-books [--seed N] [--animals N] [--days D] [--reach on|off] [--yield on|off (default: as --reach)] [--mind knower|finder] [--block D (default 20)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] --out FILE";
+    let mut e15 = crate::situations::E15::default();
     let (mut seed, mut animals, mut days, mut out) = (11u64, 12u32, CAL_A.year, String::new());
     let (mut mind, mut bd) = (crate::knower::NAME.to_string(), BLOCK_DAYS);
     let (mut reach, mut yields): (bool, Option<bool>) = (false, None);
     let mut i = 0;
     while i < rest.len() {
         let v = rest.get(i + 1).cloned().ok_or(format!("{} needs a value; {}", rest[i], usage))?;
+        if e15.flag(&rest[i], &v)? {
+            i += 2;
+            continue;
+        }
         match rest[i].as_str() {
             "--seed" => seed = v.parse().map_err(|_| format!("--seed N, got {}", v))?,
             "--animals" => animals = v.parse::<u32>().ok().filter(|&n| (1..=12).contains(&n)).ok_or(format!("--animals N, got {}", v))?,
@@ -64,7 +69,7 @@ pub fn command(rest: &[String]) -> Result<(), String> {
         return Err(format!("seed {} is one of the sealed worlds 101..130", seed));
     }
     let t0 = std::time::Instant::now();
-    let text = books(seed, &mind, animals, days, reach, yields, bd);
+    let text = books(seed, &mind, animals, days, reach, yields, bd, e15);
     let mut text = text;
     text.push_str(&format!("\nwall: {:.1} s\n", t0.elapsed().as_secs_f64()));
     if let Some(dir) = std::path::Path::new(&out).parent() {
@@ -76,11 +81,20 @@ pub fn command(rest: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bool, bd: i64) -> String {
-    let mut w = crate::situations::world_a_reach(seed, mind, true, true, animals, reach, yields);
+#[allow(clippy::too_many_arguments)]
+fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bool, bd: i64, e15: crate::situations::E15) -> String {
+    let mut w = crate::situations::world_a_e15(seed, mind, true, true, animals, reach, yields, e15);
     let n = w.creatures.len();
     let nb = ((days + bd - 1) / bd) as usize;
     let mut cells = vec![vec![Cell::default(); nb]; n];
+    // with any E15 setting on: tiredness summed over each animal's minutes alive (after the minute), and each day's peak
+    // summed over the animal's days, by block
+    let e15_on = e15 != crate::situations::E15::default();
+    let mut tired_sum = vec![vec![0.0f64; nb]; n];
+    let mut tired_min = vec![vec![0u64; nb]; n];
+    let mut tired_peak = vec![0.0f64; n];
+    let mut peak_sum = vec![vec![0.0f64; nb]; n];
+    let mut peak_days = vec![vec![0u64; nb]; n];
     let mut dmg0: Vec<f64> = w.creatures.iter().map(dmg_sum).collect();
     let mut grown = [[0.0; NK]; 4];
     let mut eaten = [[0.0; NK]; 4];
@@ -115,7 +129,26 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
         }
         let b = (t / DAY / bd) as usize;
         let n0 = w.things.len();
+        let alive0: Vec<bool> = w.creatures.iter().map(|c| c.alive).collect();
         w.tick();
+        if e15_on {
+            for ci in 0..n {
+                if !alive0[ci] {
+                    continue;
+                }
+                let c = &w.creatures[ci];
+                if c.alive {
+                    tired_sum[ci][b] += c.tired;
+                    tired_min[ci][b] += 1;
+                    tired_peak[ci] = tired_peak[ci].max(c.tired);
+                }
+                if (t + 1) % DAY == 0 || !c.alive {
+                    peak_sum[ci][b] += tired_peak[ci];
+                    peak_days[ci][b] += 1;
+                    tired_peak[ci] = 0.0;
+                }
+            }
+        }
         // what the animals took in this minute (an act begun and resolved in this tick)
         let mut ate: Vec<u32> = vec![];
         for ci in 0..n {
@@ -198,14 +231,15 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
         }
     }
     let mut s = format!(
-        "knower-books: world A, seed {}, {} {}s, {} days from year day {}; decay on; food by rate{}{}\n",
+        "knower-books: world A, seed {}, {} {}s, {} days from year day {}; decay on; food by rate{}{}{}\n",
         seed,
         n,
         mind,
         days,
         crate::situations::A_START,
         if reach { format!("; reach on (every thing and animal within reach, up to {}; then the {} nearest beyond)", REACH_A.cap, REACH_A.beyond) } else { String::new() },
-        if yields { "; the knower passes over food another animal is nearer to" } else { "" }
+        if yields { "; the knower passes over food another animal is nearer to" } else { "" },
+        e15.header()
     );
     s.push_str("reserve = fat in kJ (start 22,519 kJ); damage = all damage taken in the block (it heals 0.1 a day)\n");
     // the block table: means per animal-day lived in the block
@@ -239,7 +273,8 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
         s.push_str(&format!("\t{}", k));
     }
     s.push_str("\tall kJ\trest\thandle\tmove\tdrinks\treserve\tdamage");
-    s.push_str(if finder { "\tremembered\tlooks\n" } else { "\n" });
+    s.push_str(if finder { "\tremembered\tlooks" } else { "" });
+    s.push_str(if e15_on { "\ttired mean\ttired peak\n" } else { "\n" });
     for b in 0..nb {
         let ad: u64 = (0..n).map(|ci| lived[ci][b]).sum();
         let a = ad.max(1) as f64;
@@ -270,7 +305,29 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
             let decs: u64 = (0..n).map(|ci| fcount[ci][b][2]).sum();
             s.push_str(&format!("\t{:.1}\t{:.2}", mems as f64 / decs.max(1) as f64, looks as f64 / a));
         }
+        if e15_on {
+            let ts: f64 = (0..n).map(|ci| tired_sum[ci][b]).sum();
+            let tm: u64 = (0..n).map(|ci| tired_min[ci][b]).sum();
+            let ps: f64 = (0..n).map(|ci| peak_sum[ci][b]).sum();
+            let pd: u64 = (0..n).map(|ci| peak_days[ci][b]).sum();
+            s.push_str(&format!("\t{:.4}\t{:.4}", ts / tm.max(1) as f64, ps / pd.max(1) as f64));
+        }
         s.push('\n');
+    }
+    if e15_on {
+        s.push_str("  (tired mean: tiredness after each minute, mean over the animal-minutes lived in the block; tired peak: each animal-day's highest tiredness, mean over the animal-days)\n");
+        let ts: f64 = tired_sum.iter().flatten().sum();
+        let tm: u64 = tired_min.iter().flatten().sum();
+        let ps: f64 = peak_sum.iter().flatten().sum();
+        let pd: u64 = peak_days.iter().flatten().sum();
+        s.push_str(&format!("  whole run: tiredness mean over animal-minutes {:.4}; mean of the daily peak over animal-days {:.4}\n", ts / tm.max(1) as f64, ps / pd.max(1) as f64));
+        for ci in 0..n {
+            let ts: f64 = tired_sum[ci].iter().sum();
+            let tm: u64 = tired_min[ci].iter().sum();
+            let ps: f64 = peak_sum[ci].iter().sum();
+            let pd: u64 = peak_days[ci].iter().sum();
+            s.push_str(&format!("    animal {}: tiredness mean {:.4}, daily peak mean {:.4} over {} days\n", ci + 1, ts / tm.max(1) as f64, ps / pd.max(1) as f64, pd));
+        }
     }
     // per animal
     s.push_str("\n2. per animal and block (days lived in the block; kJ eaten a day by food in the order above; all; rest/handle/move minutes a day; drinks a day; reserve at the block's end; damage in the block):\n");

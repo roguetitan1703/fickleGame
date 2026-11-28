@@ -156,6 +156,8 @@ pub struct MinuteIn {
     pub wet: bool,
     /// other animals at rest within one cell, at most 3 (counts only while this animal rests)
     pub huddle: u32,
+    /// a moving minute's activity is multiplied by this (1 unless tiredness costs, docs/LOG.md E15 step 2b)
+    pub effort: f64,
 }
 
 /// What one minute did.
@@ -294,7 +296,7 @@ impl Body {
     /// Daily rates (kJ a day): activity, heat needed, energy spent.
     pub fn rates(&self, i: &MinuteIn) -> (f64, f64, f64) {
         let moving = i.k >= 3.0;
-        let a = i.k * self.b * if moving { (self.mass() + i.held) / self.m_ref } else { 1.0 };
+        let a = i.k * self.b * if moving { (self.mass() + i.held) / self.m_ref * i.effort } else { 1.0 };
         let resting = i.k < 2.0;
         let mut c = self.c0 * self.coat;
         if !resting {
@@ -330,7 +332,7 @@ impl Body {
     /// The cold need if the animal rested here (what the table mind compares places by), and the kJ a minute it
     /// would spend.
     pub fn resting_here(&self, temp: f64, wet: bool, huddle: u32) -> (f64, f64) {
-        let (a, h, spend) = self.rates(&MinuteIn { temp, k: 1.0, held: 0.0, wet, huddle });
+        let (a, h, spend) = self.rates(&MinuteIn { temp, k: 1.0, held: 0.0, wet, huddle, effort: 1.0 });
         (((h - a) / self.b).max(0.0).min(1.0), spend / DAY_MIN)
     }
 

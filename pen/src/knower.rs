@@ -339,7 +339,7 @@ impl<'a> Ctx<'a> {
         let temp = w.local_temp(c.x, c.y);
         let wet = w.tick <= c.wet_until;
         let b = &c.body;
-        let per = |k: f64| b.rates(&MinuteIn { temp, k, held: 0.0, wet, huddle: 0 }).2 / DAY as f64;
+        let per = |k: f64| b.rates(&MinuteIn { temp, k, held: 0.0, wet, huddle: 0, effort: 1.0 }).2 / DAY as f64;
         let mut marks: Vec<(u8, usize)> = vec![];
         for (i, pt) in c.parts.iter().enumerate() {
             if pt.mover > 0.0 && !marks.iter().any(|m| m.0 == pt.mark) {
@@ -350,7 +350,7 @@ impl<'a> Ctx<'a> {
     }
     fn move_held_kj(&self, held: f64) -> f64 {
         let b = &self.w.creatures[self.ci].body;
-        b.rates(&MinuteIn { temp: self.temp, k: 3.0, held, wet: self.wet, huddle: 0 }).2 / DAY as f64
+        b.rates(&MinuteIn { temp: self.temp, k: 3.0, held, wet: self.wet, huddle: 0, effort: 1.0 }).2 / DAY as f64
     }
     /// A harmless food's dry kg and kJ if taken in by the mouth as it lies (or, `fallen`, once at ground height).
     fn food(&self, t: &Thing, fallen: bool) -> Option<(f64, f64)> {
