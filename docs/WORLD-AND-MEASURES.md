@@ -30,8 +30,22 @@ watch within days**, puts a mind in it next, and only then widens.
 | What-if worlds | The same animal is put in worlds with different basic conditions, and Om can set them |
 | Seeded, then evolution continues | Birth, inheritance with variation (of body and of mind), and death inside the world |
 
-Later, in the big world and with a named place in the plan after stage F: animals making things,
-rare inventions surviving imperfect copying, the long arc. Not attempted in the pen.
+| Later make things | An animal changes a thing, the change lasts, and it or another animal uses the changed thing (stage D, once amounts decide what opens what) |
+
+**Checked against the long plan (Om, 28 Nov: "you tell me the list").** The single design
+(`KERNEL.md`) is one process, try-keep-copy-vary, on four materials: heredity, learning, custom,
+made things. The list above has all four: learning and using the body (learning), copying
+(custom), the changed thing that is used again (made things, in its smallest form), birth and
+inheritance (heredity). Self-recording, watching and what-if worlds are the three things Om
+asked of every stage. Draft 2 had left made things out of the pen; that would have left one of
+the four materials unproved before the big world, so it is added.
+
+What keeps the pen from becoming another dead end like the dish: the pen's laws are the big
+world's laws. Whatever passes here is carried into the game by its code, not rewritten, and
+every stage is shown on the game page. After stage F the order is: the pen's world and animals
+moved into the big world; the recorder telling what led to what; then the questions only the big
+world can ask (does a rare invention survive imperfect copying, do inventions arise twice,
+kinds changing over long ages, camps and beyond). None of those is attempted in the pen.
 
 ## 3. Laws of the world
 
