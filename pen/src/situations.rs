@@ -1174,6 +1174,11 @@ pub struct E15 {
     pub fat_limit: f64,
     pub sizes: bool,
     pub ground: bool,
+    /// docs/LOG.md E24 (`--supply held|dealt`): with sizes dealt the supply is held unless this is set (`--supply dealt`,
+    /// the food supply dealt with the sizes as before E24)
+    pub supply_dealt: bool,
+    /// docs/LOG.md E25 (`--shape dealt|fixed`, off by default): shape and heights dealt
+    pub shape: bool,
 }
 
 impl E15 {
@@ -1195,6 +1200,8 @@ impl E15 {
         s.fat_cap = if self.fat_limit > 0.0 { self.fat_limit } else { crate::body::FAT_CAP_SHARE };
         s.sizes_dealt = self.sizes;
         s.ground_dealt = self.ground;
+        s.supply_held = self.sizes && !self.supply_dealt;
+        s.shape_dealt = self.shape;
     }
     /// What a report's first line adds: nothing when every setting is off.
     pub fn header(&self) -> String {
@@ -1238,6 +1245,12 @@ impl E15 {
         }
         if self.ground {
             s.push_str("; ground dealt (ponds by the seed)");
+        }
+        if self.sizes && !self.supply_dealt {
+            s.push_str("; supply held (a kind dealt f times larger grows 1/f as many)");
+        }
+        if self.shape {
+            s.push_str("; shape dealt (width against length: kind 0.8-1.25, thing 0.9-1.1; fixed heights 0.8-1.25)");
         }
         s
     }
@@ -1306,6 +1319,20 @@ impl E15 {
                     "dealt" => true,
                     "fixed" => false,
                     _ => return Err(format!("--ground dealt|fixed, got {}", v)),
+                }
+            }
+            "--supply" => {
+                self.supply_dealt = match v {
+                    "dealt" => true,
+                    "held" => false,
+                    _ => return Err(format!("--supply held|dealt, got {}", v)),
+                }
+            }
+            "--shape" => {
+                self.shape = match v {
+                    "dealt" => true,
+                    "fixed" => false,
+                    _ => return Err(format!("--shape dealt|fixed, got {}", v)),
                 }
             }
             "--start-day" => self.start_day = v.parse::<i64>().ok().filter(|&d| d >= 0 && d < CAL_A.year).ok_or(format!("--start-day Y (a year day, 0 to {}), got {}", CAL_A.year - 1, v))?,
