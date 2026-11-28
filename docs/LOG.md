@@ -1047,3 +1047,77 @@ order.
 dealt sizes fall badly); whether such a world should be admitted is law 11's question and has
 no written test yet beyond "finder lives, grazer dies". Twelve patient finders have not been
 run on the merged program.
+
+## Review five, and what is done about it (29 Nov 2026)
+
+`research/24-review-five.md`. Two verdicts: **do not freeze the contract yet** (near; four small
+mends and one decision), and **do not hand out the exam sheet** (the scale's spread is an
+accident, the floor is too low, the learning test has no quantity). Every figure of E21 and E22
+it re-ran on worlds 31 to 34 held. The program it was given was the merged build (built before
+the commit; only pages changed after).
+
+**Withdrawn, in the reviewer's words and mine.**
+- E22: "the fat limit, by the rule written before the run: not adopted" as a finding about the
+  world. I wrote the rule beside my own prediction that it would fail, on a number (0.2) that
+  nobody derived, and held to that number as if it came from paper. The reviewer ran 0.25: six
+  finders live in every world. One step turns nobody into everybody. E22 shows only that 0.2
+  is on the wrong side of a cliff.
+- E22: "that gap, 280 against 560, is real room for a brain". The all-knowing animal eats more
+  because it is told where things are; a brain knows less than the finder, not more.
+- E22: world 21 "harsh by chance". It drew the lowest fruit size, and sizes dealt scales the
+  energy of every fruit without changing how many there are. My setting dealt the food supply
+  by up to twice, and I did not see it though E19's spread showed it.
+- E21: "every finder figure since E14 was depressed". True at eight; at six the difference is 4%.
+- The exam sheet: "an animal that starts with nothing cannot live its first year". Under the
+  mended list order plain food carries a grazer to day 110 with more fat than it was born with.
+
+**What is true about the hard season (the reviewer's sum, which I accept).** A finder's
+hard-season day: 136 minutes moving and 11 handling to find 280 kJ, at a cost of about 254 kJ
+over lying still. The search is a wash. The hard season in this world is a fifty-day fast,
+with or without a fat limit, and nothing an animal does in it is examined. Law 6 will be made
+true from one sum worked on paper (what a full body holds; what a looking minute earns against
+what it costs in the hard season), as two numbers from one equation, in the world family. It
+is a world setting and does not touch the contract. The exam sheet must not call the present
+hard season a test of anything.
+
+**Decisions.**
+- Contract: all five accepted. The watching block gets the places it lacks (the thing acted on
+  as it was when the act began; a value meaning "me"; whether the act changed its thing and
+  whether the other fed; minutes since; which parts hold something; spare places) at a fixed
+  size, and is marked as the one block still open until a scripted copier has proved it
+  (measure 5, stage D); in the exam it is off and reads unknown. Rows go to 24 places and what
+  is told back gains spare places, one used now: how far the act went as a share of what was
+  needed, so that "nearly" exists. Shell thickness, attachment and guard are not given as
+  amounts; an animal learns them by that share and by harm. The page says acts and parts may
+  number up to 15, the list of offered acts may grow, the number of parts may differ, and
+  which things beyond reach are listed is the world's choice. The truth door is checked at
+  every decision. "Touched" needs an act that reached.
+- World: a kind dealt larger grows proportionally fewer, so each kind's energy a day is what
+  the hand-worked day says. Shape (width against length) and heights are dealt too. Hardness
+  stays exact per material; the sheet lists it as a known key.
+- Scale: a new scripted animal, the sleeper (a thrifty grazer that lies still from the day the
+  inner day length falls below its autumn value). An exam world is admitted for N animals only
+  if N patient finders all live two years, the grazer and the sleeper die, and the restless
+  finder loses at least two. A brain is read only against the tools on the same world.
+- Exam item 2: quantity (energy taken in per animal a day over the 60 days after the change,
+  and animal-days lived), twelve paired worlds, margin twice what the same procedure gives the
+  scripted finder, change on day 200; and a freeze the brain's author does not write (the
+  world puts the brain back each morning to its saved state of the change day).
+- Inborn numbers: the judge refuses more than 64; a brain's code holds sizes and nothing else.
+- A pass line is written on the sheet once the sleeper and the admitted worlds are known.
+
+**Predictions (worlds 11 to 14, 21 to 24, 31 to 34).**
+- **E23, the sleeper on today's program.** Lying still for 50 days costs about 64,500 kJ; a
+  body has 9,778 kJ of lean above the death line, so it needs about 55,000 kJ of fat on day
+  110. Thrifty grazers have 12,000 to 68,000. Prediction: at six, the sleeper lives in the
+  worlds whose fruit drew large (factor above about 1.2) and dies elsewhere: alive at day 160
+  in 2 to 4 of the 12 worlds.
+- **E24, supply held when sizes are dealt.** Fat at day 110 for thrifty grazers and sleepers
+  about 40,000 kJ in every world (within a quarter); the sleeper dead by day 160 in at least
+  10 of 12 worlds at six and in all at eight. Eight patient finders' fat at day 320 within a
+  factor of two across worlds (today 9,000 to 105,000), mean 50,000 to 65,000; no world
+  collapses. **Stop line:** if after E24 at least half the sleepers are alive at day 160 in
+  more than 2 of 12 worlds, the world fails its own test (eat what is near, then lie still,
+  passes), and no exam sheet goes out until the growing seasons' plain food is worked again on
+  paper.
+- **E25, shape and heights dealt:** patient finders 6 of 6; fat at day 320 within 10% of E24.
