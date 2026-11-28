@@ -1,5 +1,6 @@
 //! fickle-pen: one small pen, step 2. Commands: run, trace, twice, batch, remove, meetings.
 
+mod admit;
 mod body;
 mod boundary;
 mod breed;
@@ -643,6 +644,13 @@ fn main() {
             // dealt --seeds A..B --out FILE: world A's kind factors and ponds per world (docs/LOG.md E19, E20)
             if let Err(e) = dealt::command(&rest) {
                 eprintln!("dealt: {}", e);
+                std::process::exit(2);
+            }
+        }
+        "admit" => {
+            // admit --seeds A..B --animals N --out FILE (review five B7), or admit --tool NAME ...: the scale per world
+            if let Err(e) = admit::command(&rest) {
+                eprintln!("admit: {}", e);
                 std::process::exit(2);
             }
         }

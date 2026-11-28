@@ -99,6 +99,10 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
     let mut peak_sum = vec![vec![0.0f64; nb]; n];
     let mut peak_days = vec![vec![0u64; nb]; n];
     let mut dmg0: Vec<f64> = w.creatures.iter().map(dmg_sum).collect();
+    // docs/LOG.md E24: per block, summed over the animals: take-ins that gave energy, by food; handling minutes by what the
+    // act in hand was aimed at (a food thing, or a thing holding one, as that food; water; any other thing or none)
+    let mut times = vec![[0u64; NK]; nb];
+    let mut handle = vec![[0u64; NK + 2]; nb];
     let mut grown = [[0.0; NK]; 4];
     let mut eaten = [[0.0; NK]; 4];
     let mut removed = [[0.0; NK]; 4];
@@ -133,7 +137,31 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
         let b = (t / DAY / bd) as usize;
         let n0 = w.things.len();
         let alive0: Vec<bool> = w.creatures.iter().map(|c| c.alive).collect();
+        let day = (t / DAY) as usize;
+        let hm0: Vec<u32> = w.creatures.iter().map(|c| c.budget.get(day).map_or(0, |b| b.mins[1])).collect();
         w.tick();
+        for ci in 0..n {
+            let c = &w.creatures[ci];
+            if c.budget.get(day).map_or(0, |b| b.mins[1]) <= hm0[ci] {
+                continue;
+            }
+            let col = match c.open.as_ref().map(|op| op.opt.target) {
+                Some(Target::Thing(id)) => {
+                    let th = &w.things[id as usize];
+                    if is_food(th) {
+                        kind_of(&w, th)
+                    } else {
+                        match w.things.iter().find(|x| (x.place == Place::Inside(id) || x.place == Place::Under(id)) && is_food(x)) {
+                            Some(x) => kind_of(&w, x),
+                            None => NK + 1,
+                        }
+                    }
+                }
+                Some(Target::Water(..)) => NK,
+                _ => NK + 1,
+            };
+            handle[b][col] += 1;
+        }
         if e15_on {
             for ci in 0..n {
                 if !alive0[ci] {
@@ -163,6 +191,7 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
                             let k = kind_of(&w, &w.things[id as usize]);
                             eaten[s][k] += op.energy_in;
                             cells[ci][b].kj[k] += op.energy_in;
+                            times[b][k] += 1;
                             ate.push(id);
                         }
                         Target::Water(..) if op.water_in > 0.0 => cells[ci][b].drinks += 1,
@@ -401,5 +430,17 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
     s.push_str("\n4. ");
     s.push_str(&crate::knower::tally_text(&t));
     s.push_str(&crate::finder::tally_text(&t));
+    // docs/LOG.md E24
+    s.push_str(&format!("\n5. per block of {} days, summed over the animals (a-days: animal-days lived in it): per food, kJ eaten / take-ins that gave energy / handling minutes with the act in hand aimed at it (a thing holding it counts as it); handling minutes at water and at any other thing or none; moving minutes\n", bd));
+    for b in 0..nb {
+        let ad: u64 = (0..n).map(|ci| lived[ci][b]).sum();
+        s.push_str(&format!("  d{}-{}: a-days {};", b as i64 * bd + 1, ((b as i64 + 1) * bd).min(days), ad));
+        for k in 0..nkw {
+            let kj: f64 = (0..n).map(|ci| cells[ci][b].kj[k]).sum();
+            s.push_str(&format!(" {} {:.0}/{}/{};", KINDS[k], kj, times[b][k], handle[b][k]));
+        }
+        let mv: u64 = (0..n).map(|ci| mins[ci][b][2]).sum();
+        s.push_str(&format!(" water handling {}; other or none {}; moving {}\n", handle[b][NK], handle[b][NK + 1], mv));
+    }
     s
 }

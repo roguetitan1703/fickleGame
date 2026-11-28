@@ -2175,7 +2175,114 @@ pub fn selfcheck() -> String {
         let (b, _, db) = crate::judge::judge_a_m_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo);
         line("world A judge, 6 finders with the fat limit 0.2, sizes and the ground dealt, the ledger and the measures (worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db, format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
     }
+    // docs/LOG.md E24 and E25: the supply held and shape dealt
+    {
+        let (pass, got) = shape_check();
+        line("E25 shape dealt (sizes fixed): every made thing keeps its kind's length, thickness and weight and has a width of 0.72 to 1.375 times its kind's; kinds differ; hives and tree fruit hang at a dealt height (0.8 to 1.25 times); with sizes dealt, the supply held and shape dealt the ledger closes over 4 days of 6 finders", pass, got);
+    }
+    // docs/LOG.md E23, E26: the sleeper
+    {
+        let (pass, got) = sleeper_check();
+        line("E26 sleeper: in the exam world, sleepers started on a summer day (year day 50) walk and eat on it; sleepers lying down on a hard-season day (year day 120) do not walk; sleepers started on year day 70 walk on it and on the autumn day 77; sleepers lying down on year day 120 with a water need of 0.7 walk, drink and end the day with the need below 0.5", pass, got);
+    }
     out
+}
+
+/// docs/LOG.md E25: shape dealt changes widths and fixed heights only; with sizes dealt and the supply held (E24) as well,
+/// the ledger still closes.
+fn shape_check() -> (bool, String) {
+    use crate::world::*;
+    let mk = |sizes: bool| {
+        let mut e = crate::situations::E15::all();
+        e.ledger = true;
+        e.sizes = sizes;
+        e.shape = true;
+        crate::situations::world_a_e15(11, crate::finder::NAME, true, true, 6, true, false, e)
+    };
+    let a = mk(false);
+    let (mut lo, mut hi, mut kept) = (f64::INFINITY, 0.0f64, true);
+    let mut n = 0;
+    for t in a.things.iter() {
+        if let Some(p) = a.protos.iter().find(|p| p.label == t.label && p.wid > 0.0) {
+            let stand_fruit = t.plant >= 0 && a.plants[t.plant as usize].cycle > 0;
+            let r = t.wid / p.wid;
+            lo = lo.min(r);
+            hi = hi.max(r);
+            kept &= t.len == p.len && t.thick == p.thick && (stand_fruit || t.weight == p.weight);
+            n += 1;
+        }
+    }
+    let differ = a.shape_kind(P_NUT) != a.shape_kind(P_SMALL);
+    let hive = a.things.iter().find(|t| t.label == "hive" && t.attached).map_or(0.0, |t| t.height / HIVE_HEIGHT);
+    let tree = a.plants.iter().find(|p| p.label == "tree").map_or(0.0, |p| p.height / 1.2);
+    let heights_ok = (0.8..=1.25).contains(&hive) && hive != 1.0 && (0.8..=1.25).contains(&tree) && tree != 1.0;
+    let mut w = mk(true);
+    let held = w.held();
+    for _ in 0..(4 * DAY) {
+        w.tick();
+    }
+    w.finish();
+    let l = w.ledger.as_ref().unwrap();
+    let st = crate::ledger::Stock::of(&w);
+    let (rk, rg) = l.residual(&st);
+    let grown = (l.grown.kj + l.placed.kj, l.grown.g + l.placed.g);
+    let ledger_ok = rk.abs() < 1e-6 * grown.0 && rg.abs() < 1e-6 * grown.1;
+    let pass = lo >= 0.72 - 1e-12 && hi <= 1.375 + 1e-12 && kept && n > 100 && differ && heights_ok && held && ledger_ok;
+    (pass, format!("{} things: width against the kind's {:.4} to {:.4}, length, thickness and weight kept {}; nut and small stone shape {:.4} and {:.4}; hive height x{:.4}, tree fruit x{:.4}; supply held {}; ledger residual {:.3e} kJ of {:.0}, {:.3e} g of {:.0}", n, lo, hi, kept, a.shape_kind(P_NUT), a.shape_kind(P_SMALL), hive, tree, held, rk, grown.0, rg, grown.1))
+}
+
+/// docs/LOG.md E23, E26: the sleeper grazes on a summer day and on autumn days, does not walk on a hard-season day once
+/// it has lain down, and walks to water and drinks when thirsty while lying down. Exam world (contract 2, sizes and the
+/// ground dealt), world 11, 4 sleepers; moving minutes, kJ eaten and litres drunk per animal on one run day, from the
+/// budgets, and the water need at the day's end.
+fn sleeper_check() -> (bool, String) {
+    use crate::world::*;
+    // (alive, moving minutes, kJ eaten, litres drunk, water need at the end)
+    let day_of = |start: i64, asleep: bool, thirst: bool, day: i64| -> Vec<(bool, u32, f64, f64, f64)> {
+        let mut e = crate::admit::exam();
+        e.start_day = start;
+        let mut w = crate::admit::world_of(11, "sleeper", 4, e);
+        if asleep {
+            // a sleeper as it is after lying down and the days shortening past the first of spring's value
+            let mut bytes = vec![7u8];
+            bytes.extend_from_slice(b"sleeper");
+            bytes.extend_from_slice(&[0, 1, 1]);
+            for c in w.creatures.iter_mut() {
+                c.brain.as_mut().unwrap().mind = Box::new(crate::scripted::Sleeper::load(&bytes));
+            }
+        }
+        if thirst {
+            // a water need of 0.7 (above the grazer's 0.5)
+            for c in w.creatures.iter_mut() {
+                c.body.dw = 0.7 * crate::body::WATER_NEED_SHARE * c.body.m_ref;
+            }
+        }
+        for _ in 0..(day + 1) * DAY {
+            w.tick();
+        }
+        w.creatures
+            .iter()
+            .map(|c| {
+                let b = c.budget.get(day as usize);
+                (c.alive, b.map_or(0, |b| b.mins[2]), b.map_or(0.0, |b| b.ein.iter().sum::<f64>()), b.map_or(0.0, |b| b.win), c.body.water_need())
+            })
+            .collect()
+    };
+    let (summer, hard, autumn, thirsty) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| day_of(50, false, false, 0));
+        let b = sc.spawn(|| day_of(120, true, false, 0));
+        let c = sc.spawn(|| (day_of(70, false, false, 0), day_of(70, false, false, 7)));
+        let d = sc.spawn(|| day_of(120, true, true, 0));
+        (a.join().unwrap(), b.join().unwrap(), c.join().unwrap(), d.join().unwrap())
+    });
+    type R = Vec<(bool, u32, f64, f64, f64)>;
+    let walk_eat = |v: &R| v.iter().all(|x| x.0 && x.1 > 0 && x.2 > 0.0);
+    let walks = |v: &R| v.iter().all(|x| x.0 && x.1 > 0);
+    let still = |v: &R| v.iter().any(|x| x.0) && v.iter().filter(|x| x.0).all(|x| x.1 == 0);
+    let drank = |v: &R| v.iter().all(|x| x.0 && x.1 > 0 && x.3 > 0.0 && x.4 < 0.5);
+    let pass = walk_eat(&summer) && still(&hard) && walks(&autumn.0) && walks(&autumn.1) && drank(&thirsty);
+    let f = |v: &R| v.iter().map(|x| format!("{}{} min {:.0} kJ {:.2} l need {:.2}", if x.0 { "" } else { "dead, " }, x.1, x.2, x.3, x.4)).collect::<Vec<_>>().join("; ");
+    (pass, format!("year day 50: {}; year day 120 (lain down): {}; year day 70: {}; year day 77: {}; year day 120 (lain down, water need 0.7): {}", f(&summer), f(&hard), f(&autumn.0), f(&autumn.1), f(&thirsty)))
 }
 
 /// docs/LOG.md E17, the measures' hand-made case (kit only): reads the world, as the knower does, to find what lies on

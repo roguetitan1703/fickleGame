@@ -1163,3 +1163,31 @@ of the 12 worlds; deaths about days 125 to 130 where fruit drew small and days 1
 where it drew large. At eight, the same or sooner. The stop line of E24 stands for this run.
 If the richest worlds' sleepers die within five days of spring, the floor is too near and that
 is said on the sheet.
+
+### E26 result (29 Nov): the mended sleeper dies everywhere; the stop line is not reached
+
+Builder's numbers (`pen-a2-floor` e16e296, merged); fingerprints and checks rerun by the lead
+on the merged program (three fingerprints unchanged; 101 checks pass, none fail).
+
+- **Six sleepers: none alive at day 160 in any of the 12 worlds.** Prediction holds. Deaths on
+  days 125 to 132 where fruit drew small (predicted 125 to 130) and days 139 to 156 where it
+  drew large (predicted 140 to 150): the rich end lasts about six days longer than the sum
+  said. The last sleeper of world 13 dies on day 156, four days short of spring. By the line
+  written beforehand the floor is too near, and the sheet says so.
+- **Eight sleepers: none alive at day 160; all dead by day 141.** Sooner, as predicted. In 8
+  of 12 worlds one to five of them starve before day 75: eight animals that only graze
+  crowd the plain food.
+- **The stop line is not reached** (no world has half its sleepers alive at day 160).
+- **Admission.** At eight, with the restless clause, 22 of 22 worlds are admitted (patient 8
+  of 8, grazer and sleeper none, restless 0 to 2). At six, without the clause, 22 of 22.
+- **Shape dealt (E25), fuller reading:** patient finders identical to E24 in 8 of 12 worlds;
+  in world 33 eight finders fall from 33,558 to 18,241 kJ of fat at day 320. The range across
+  worlds with the full exam flags is therefore 18,000 to 64,000, wider than E24's.
+- **Not right yet:** with supply held, the comb's energy a day is off by up to 21% in 10 of 12
+  worlds, because hives regrow in whole numbers; every other kind is within 5%. The sleeper
+  is made by swapping a thrifty grazer's mind and is not yet a named brain in the contract's
+  file.
+
+**What this does and does not show.** The world's own test passes: eat what is near and then
+lie still does not live. It passes by a few days in rich worlds, on a hard season that is only
+a fast. The hard-season day still has to be worked on paper before the world family (stage D).

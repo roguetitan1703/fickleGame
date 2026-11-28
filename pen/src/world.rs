@@ -349,6 +349,23 @@ pub fn deal_size(t: &mut Thing, f: f64) {
     t.end_area *= f;
 }
 
+/// docs/LOG.md E24, the supply held: what a draw of `World::held_draw` is for (its lane): fruit grown at set-up and
+/// later; nuts and leaves dropped; hoppers made; caps grown by a log; what grows in or under a thing; a tuft's, a hive's
+/// and a root's regrowth time; what is made under a thing with it; a log's grubs at set-up. Caps on how many may hang,
+/// stand, wander or lie in or under a holder are not changed.
+const L_FRUIT_START: u64 = 1;
+const L_FRUIT: u64 = 2;
+const L_NUT: u64 = 3;
+const L_LEAF: u64 = 4;
+const L_HOPPER: u64 = 5;
+const L_CAP: u64 = 7;
+const L_REGEN: u64 = 10;
+const L_TUFT: u64 = 11;
+const L_HIVE: u64 = 12;
+const L_ROOT: u64 = 13;
+const L_UNDER: u64 = 14;
+const L_LOG_START: u64 = 15;
+
 pub fn is_day(tick: i64) -> bool {
     let m = tick % DAY;
     (360..1080).contains(&m)
@@ -413,6 +430,15 @@ pub struct Settings {
     pub sizes_dealt: bool,
     /// docs/LOG.md E20: the big pen's ponds placed by the seed and the founders' pond drawn (off unless set).
     pub ground_dealt: bool,
+    /// docs/LOG.md E24 (review five B1), the supply held when sizes are dealt: a kind dealt by the factor f is grown
+    /// proportionally fewer (1/f as many at each growing, as a whole number by a seeded draw; a single thing regrowing at
+    /// a site f times as slowly), so that its energy a day is what it is with sizes fixed; caps on how many may hang,
+    /// stand or lie are not changed. Read only with `sizes_dealt` (off unless set).
+    pub supply_held: bool,
+    /// docs/LOG.md E25 (review five B2), shape dealt: each kind's width against its length dealt per world (0.8..1.25)
+    /// and each thing's further (0.9..1.1), weight and energy unchanged; each fixed height at which things hang or stand
+    /// dealt per world (0.8..1.25) (off unless set).
+    pub shape_dealt: bool,
 }
 
 /// `--contract-off` parts (for diagnosis only): the clock given; the plain rows and no spare places; the reserve reading
@@ -508,7 +534,7 @@ impl Default for Settings {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, fat_cap: crate::body::FAT_CAP_SHARE, sizes_dealt: false, ground_dealt: false }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, fat_cap: crate::body::FAT_CAP_SHARE, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false }
     }
 }
 
@@ -1241,6 +1267,7 @@ impl World {
             let f = self.kind_factor(proto) * self.thing_factor(self.things.len() as u32);
             deal_size(&mut t, f);
         }
+        self.deal_shape(&mut t, proto);
         t.x = x;
         t.y = y;
         t.place = Place::Ground;
@@ -1249,7 +1276,16 @@ impl World {
         let id = self.add_thing(t);
         self.book_new(id);
         if let Some((cp, inside)) = birth {
-            self.spawn_child(id, cp, inside);
+            if inside {
+                // what is made inside a thing is that thing's content: one, scaled by the container
+                self.spawn_child(id, cp, inside);
+            } else {
+                // docs/LOG.md E24: what is made under a thing is of its own kind
+                let n = self.held_count(|| self.kind_factor(cp), L_UNDER, id as u64, 0);
+                for _ in 0..n {
+                    self.spawn_child(id, cp, inside);
+                }
+            }
         }
         id
     }
@@ -1265,6 +1301,80 @@ impl World {
     pub fn thing_factor(&self, id: u32) -> f64 {
         0.8 + 0.4 * Draw::new(self.seed, id as u64, 1, p::SIZE).f()
     }
+
+    /// docs/LOG.md E25, shape dealt: a kind's factor for its width against its length in this world, uniform in
+    /// 0.8..1.25, keyed on the world's seed and the kind (its prototype).
+    pub fn shape_kind(&self, proto: usize) -> f64 {
+        0.8 + 0.45 * Draw::new(self.seed, proto as u64, 0, p::SHAPE).f()
+    }
+
+    /// docs/LOG.md E25, shape dealt: a thing's further width factor, uniform in 0.9..1.1, keyed on the number it is given
+    /// when made.
+    pub fn shape_thing(&self, id: u32) -> f64 {
+        0.9 + 0.2 * Draw::new(self.seed, id as u64, 1, p::SHAPE).f()
+    }
+
+    /// docs/LOG.md E25, shape dealt: the factor for a fixed height at which things hang or stand, uniform in 0.8..1.25,
+    /// keyed on what hangs there (its prototype) and the height it had (in millimetres).
+    pub fn height_factor(&self, proto: usize, height: f64) -> f64 {
+        let key = proto as u64 * 100_000 + (height * 1000.0 + 0.5) as u64;
+        0.8 + 0.45 * Draw::new(self.seed, key, 2, p::SHAPE).f()
+    }
+
+    /// docs/LOG.md E25: a thing as it is made gets its width scaled by its kind's and its own shape factor (length,
+    /// thickness, end area, weight and energy kept).
+    fn deal_shape(&self, t: &mut Thing, proto: usize) {
+        if self.settings.shape_dealt {
+            t.wid *= self.shape_kind(proto) * self.shape_thing(self.things.len() as u32);
+        }
+    }
+
+    /// docs/LOG.md E24: the supply is held (sizes dealt, and the supply held).
+    pub fn held(&self) -> bool {
+        self.settings.sizes_dealt && self.settings.supply_held
+    }
+
+    /// docs/LOG.md E24: a draw in 0..1 for the supply held, keyed on what it is for (`lane`, one of `L_*`), a number and a
+    /// minute; it consumes nothing that another draw reads. Made only with the supply held.
+    fn held_draw(&self, lane: u64, id: u64, t: i64) -> f64 {
+        Draw::new(self.seed, id, (t as u64).wrapping_mul(32).wrapping_add(lane), p::SUPPLY).f()
+    }
+
+    /// A whole number whose mean is q: q's whole part, and one more when a draw falls below the part left over.
+    fn held_whole(&self, q: f64, lane: u64, id: u64, t: i64) -> usize {
+        let n = q as usize;
+        if self.held_draw(lane, id, t) < q - n as f64 {
+            n + 1
+        } else {
+            n
+        }
+    }
+
+    /// docs/LOG.md E24: how many things of a kind one growing makes: 1; with the supply held, 1/f as a whole number, f
+    /// the factor its energy is scaled by (the kind's world factor, or the container's for what grows inside one).
+    pub fn held_count(&self, f: impl FnOnce() -> f64, lane: u64, id: u64, t: i64) -> usize {
+        if self.held() {
+            self.held_whole(1.0 / f(), lane, id, t)
+        } else {
+            1
+        }
+    }
+
+    /// docs/LOG.md E24: a regrowth time counted in steps of `step` minutes: as it is; with the supply held, f times as
+    /// long as a whole number of steps, drawn once per regrowth (`id`: the number of the thing that was there before).
+    pub fn held_back(&self, back: u32, step: u32, f: impl FnOnce() -> f64, lane: u64, id: u64, t: i64) -> u32 {
+        if self.held() {
+            self.held_whole(back as f64 * f() / step as f64, lane, id, t) as u32 * step
+        } else {
+            back
+        }
+    }
+
+    /// docs/LOG.md E24: the kind factor a thing was made with (its mass factor over its own thing factor).
+    fn made_kind_factor(&self, id: usize) -> f64 {
+        self.things[id].size / self.thing_factor(id as u32)
+    }
+
 
     /// Energy (kJ) and dry matter (g) of one thing as it is.
     pub fn em_of(&self, id: u32) -> (f64, f64) {
@@ -1289,6 +1399,7 @@ impl World {
             let f = if inside { self.things[parent as usize].size } else { self.kind_factor(proto) * self.thing_factor(self.things.len() as u32) };
             deal_size(&mut c, f);
         }
+        self.deal_shape(&mut c, proto);
         let (px, py) = (self.things[parent as usize].x, self.things[parent as usize].y);
         c.x = px;
         c.y = py;
@@ -1329,6 +1440,9 @@ impl World {
 
     pub fn add_plant(&mut self, label: &'static str, x: i32, y: i32, proto: usize, height: f64, every: i64, cap: usize, fall_after: u32, shake: f64, drop_every: i64, tall: f64) -> usize {
         let idx = self.plants.len();
+        // docs/LOG.md E25: with shape dealt each fixed height at which fruit hangs is dealt per world (by the fruit's kind
+        // and the height)
+        let height = if self.settings.shape_dealt && height > 0.0 { height * self.height_factor(proto, height) } else { height };
         let offset = (h4(self.seed, 3000 + idx as u64, 0, p::GROW) % 240) as i64;
         let (seasons, cover) = World::plant_traits(label);
         self.add_stem(label, x, y, idx, tall, cover);
@@ -1356,9 +1470,11 @@ impl World {
     pub fn spawn_hive(&mut self, si: usize) {
         let (x, y) = (self.hives[si].x, self.hives[si].y);
         let id = self.spawn(P_HIVE, x, y);
+        // docs/LOG.md E25: with shape dealt the hives' height is dealt per world
+        let height = if self.settings.shape_dealt { HIVE_HEIGHT * self.height_factor(P_HIVE, HIVE_HEIGHT) } else { HIVE_HEIGHT };
         let t = &mut self.things[id as usize];
         t.attached = true;
-        t.height = HIVE_HEIGHT;
+        t.height = height;
         t.hold = 5.0;
         self.hives[si].id = id;
         self.hives[si].timer = 0;
@@ -1804,8 +1920,16 @@ impl World {
             } else {
                 (pl.cap + 1) / 2
             };
-            for _ in 0..n {
-                w.spawn_fruit(pi);
+            // docs/LOG.md E24: with the supply held each of these makes 1/f fruit (a whole number), within the plant's cap
+            let proto = w.plants[pi].proto;
+            let cap = w.plants[pi].cap;
+            for k in 0..n {
+                let m = w.held_count(|| w.kind_factor(proto), L_FRUIT_START, pi as u64, k as i64);
+                for _ in 0..m {
+                    if w.plants[pi].fruit.len() < cap {
+                        w.spawn_fruit(pi);
+                    }
+                }
             }
         }
         // loose things
@@ -1824,8 +1948,12 @@ impl World {
             let (x, y) = w.land_cell(&mut d);
             let id = w.spawn(P_LOG, x, y);
             w.logs.push(id);
-            for _ in 0..3 {
-                w.spawn_child(id, P_GRUB, true); // SPEC GAP 6: a log starts with 3 grubs
+            for k in 0..3 {
+                // SPEC GAP 6: a log starts with 3 grubs (docs/LOG.md E24: with the supply held, 1/f each, f the log's)
+                let m = w.held_count(|| w.kind_factor(P_LOG), L_LOG_START, id as u64, k);
+                for _ in 0..m {
+                    w.spawn_child(id, P_GRUB, true);
+                }
             }
         }
         // A2 (big world): root patches with a tuft each, and hives on six of the trees
@@ -2016,8 +2144,16 @@ impl World {
                     })
                     .collect();
                 self.plants[pi].fruit = alive;
-                if self.plants[pi].fruit.len() < self.plants[pi].cap {
-                    self.spawn_fruit(pi);
+                // docs/LOG.md E24: with the supply held, 1/f fruit (a whole number) within the plant's cap
+                let cap = self.plants[pi].cap;
+                if self.plants[pi].fruit.len() < cap {
+                    let proto = self.plants[pi].proto;
+                    let n = self.held_count(|| self.kind_factor(proto), L_FRUIT, pi as u64, t);
+                    for _ in 0..n {
+                        if self.plants[pi].fruit.len() < cap {
+                            self.spawn_fruit(pi);
+                        }
+                    }
                 }
             }
             if drop_every > 0 && (t + offset) % drop_every == 0 && in_season && !self.drop_full(pi) {
@@ -2031,8 +2167,15 @@ impl World {
                     }
                 }
                 let mut d = Draw::new(self.seed, 5000 + pi as u64, t as u64, p::NUT);
-                let (x, y) = cand[d.below(cand.len())];
-                self.spawn(proto, x, y);
+                // docs/LOG.md E24: with the supply held, 1/f of them (a whole number), the cells from the same stream
+                let n = self.held_count(|| self.kind_factor(proto), L_NUT, pi as u64, t);
+                for j in 0..n {
+                    if j > 0 && self.drop_full(pi) {
+                        break;
+                    }
+                    let (x, y) = cand[d.below(cand.len())];
+                    self.spawn(proto, x, y);
+                }
             }
             // A2: a leaf in autumn, dropped as nuts are
             let leaf_every = self.plants[pi].leaf_every;
@@ -2047,8 +2190,11 @@ impl World {
                     }
                 }
                 let mut d = Draw::new(self.seed, 5000 + pi as u64, t as u64, p::LEAF);
-                let (x, y) = cand[d.below(cand.len())];
-                self.spawn(P_LEAF, x, y);
+                let n = self.held_count(|| self.kind_factor(P_LEAF), L_LEAF, pi as u64, t);
+                for _ in 0..n {
+                    let (x, y) = cand[d.below(cand.len())];
+                    self.spawn(P_LEAF, x, y);
+                }
             }
         }
     }
@@ -2110,10 +2256,18 @@ impl World {
         if t % HOPPER_EVERY == 0 && S_HOPPER & (1u8 << s) != 0 {
             let things = &self.things;
             self.movers.retain(|&id| things[id as usize].place != Place::Gone);
-            if self.movers.len() < HOPPER_MAX {
+            // docs/LOG.md E24: with the supply held, how many one hour makes is divided by f
+            let max = HOPPER_MAX;
+            if self.movers.len() < max {
                 let mut d = Draw::new(self.seed, 8200, t as u64, p::HOP);
-                let (x, y) = self.land_cell(&mut d);
-                self.spawn(P_HOPPER, x, y);
+                let n = self.held_count(|| self.kind_factor(P_HOPPER), L_HOPPER, 0, t);
+                for _ in 0..n {
+                    if self.movers.len() >= max {
+                        break;
+                    }
+                    let (x, y) = self.land_cell(&mut d);
+                    self.spawn(P_HOPPER, x, y);
+                }
             }
         }
         // each minute: a thing that wanders moves away from a creature within 1 m (chance `shy`), or else
@@ -2182,7 +2336,9 @@ impl World {
                 continue;
             }
             self.roots[i].timer += 1;
-            if self.roots[i].timer >= ROOT_BACK {
+            // docs/LOG.md E24: with the supply held, f times as long (f the spot's kind's, whose size its root takes)
+            let back = self.held_back(ROOT_BACK, 1, || self.kind_factor(self.p_spot), L_ROOT, self.roots[i].id as u64, 0);
+            if self.roots[i].timer >= back {
                 let nid = self.spawn_child(self.root_spot[i], self.p_root, true);
                 self.roots[i].id = nid;
                 self.roots[i].timer = 0;
@@ -2199,7 +2355,9 @@ impl World {
                     continue;
                 }
                 self.patches[i].timer += 60;
-                if self.patches[i].timer >= TUFT_BACK {
+                // docs/LOG.md E24: with the supply held, f times as long (f the tuft's kind's, whose size its tuber takes)
+                let back = self.held_back(TUFT_BACK, 60, || self.kind_factor(P_TUFT), L_TUFT, id as u64, 0);
+                if self.patches[i].timer >= back {
                     let nid = self.spawn(P_TUFT, x, y);
                     self.things[nid as usize].site = i as i32;
                     self.patches[i].id = nid;
@@ -2212,7 +2370,9 @@ impl World {
                         continue;
                     }
                     self.hives[i].timer += 60;
-                    if self.hives[i].timer >= HIVE_BACK {
+                    // docs/LOG.md E24: with the supply held, f times as long (f the hive's kind's, whose size its comb takes)
+                    let back = self.held_back(HIVE_BACK, 60, || self.kind_factor(P_HIVE), L_HIVE, self.hives[i].id as u64, 0);
+                    if self.hives[i].timer >= back {
                         self.spawn_hive(i);
                     }
                 }
@@ -2234,7 +2394,9 @@ impl World {
             let lid = self.logs[li];
             let (lx, ly) = (self.things[lid as usize].x, self.things[lid as usize].y);
             let standing = self.things.iter().filter(|c| c.mat == self.protos[P_CAP].mat && c.place == Place::Ground && (c.x - lx) * (c.x - lx) + (c.y - ly) * (c.y - ly) <= 4).count();
-            if standing >= 2 {
+            // docs/LOG.md E24: with the supply held, how many one growing makes is divided by f
+            let most = 2;
+            if standing >= most {
                 continue;
             }
             let mut cand = vec![];
@@ -2249,8 +2411,14 @@ impl World {
                 continue;
             }
             let mut d = Draw::new(self.seed, 6000 + li as u64, t as u64, p::NUT);
-            let (x, y) = cand[d.below(cand.len())];
-            self.spawn(P_CAP, x, y);
+            let n = self.held_count(|| self.kind_factor(P_CAP), L_CAP, li as u64, t);
+            for j in 0..n {
+                if standing + j >= most {
+                    break;
+                }
+                let (x, y) = cand[d.below(cand.len())];
+                self.spawn(P_CAP, x, y);
+            }
         }
     }
 
@@ -2396,9 +2564,15 @@ impl World {
                         continue;
                     }
                     let mut r = r;
+                    // docs/LOG.md E24: with the supply held, the time between growings is f times as long (f the
+                    // container's kind's for what grows inside it, the child's own kind's for what grows under it), as a
+                    // whole number of hours drawn once per wait (keyed on the minute the wait began); a growing makes one
+                    // as before, so the cap on what lies in or under it is kept
                     if cnt[i] < r.cap {
                         r.timer += 60;
-                        if r.timer >= r.every {
+                        let f = || if r.inside { self.made_kind_factor(i) } else { self.kind_factor(r.child) };
+                        let every = self.held_back(r.every, 60, f, L_REGEN, i as u64, tick - r.timer as i64);
+                        if r.timer >= every {
                             r.timer = 0;
                             self.things[i].regen = Some(r.clone());
                             self.spawn_child(i as u32, r.child, r.inside);

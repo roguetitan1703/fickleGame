@@ -40,8 +40,10 @@ with evidence, and that report is wanted, not penalised.
 - **Worlds it never sees:** the exam's seeds and its changed worlds, chosen after hand-in by
   an outside reviewer who has not seen the brain or its figures (section 5).
 - **The scale** (`LOG.md` E24 to E26; twelve worlds, two years, eight animals). Grazer and
-  thrifty grazer: all alive at day 110, none at day 160. Sleeper: SLEEPER-LINE. Restless
-  finder: 0 to 2 of eight alive. Patient finder: all eight alive in every world, with 25,000
+  thrifty grazer: all alive at day 110, none at day 160. Sleeper (eats plain food, lies still through the hard season, walks only to water): none
+  alive at day 160 in any world; where fruit was dealt large the last of six die on days 150
+  to 156, a few days short of spring, so this floor is near and is watched. Restless
+  finder: 0 to 2 of eight alive. Patient finder: all eight alive in every world, with 18,000
   to 64,000 kJ of fat at day 320. At six animals both finders keep all six, so six tells
   little and carries no bar. The scripted animals are told the world's rules and read its
   truth; they are a scale, and their code may not be copied into a brain. A brain inside the

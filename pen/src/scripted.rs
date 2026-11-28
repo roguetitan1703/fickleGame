@@ -1,5 +1,5 @@
 //! Scripted animals of docs/LOG.md E9 and E11 (`WORLD-AND-MEASURES.md` section 4): measuring tools, not candidates:
-//! the idler, the grazer and the thrifty grazer (E11). The random one is `boundary::Random`. They read the world's `Truth` about what they sense (is it a
+//! the idler, the grazer, the thrifty grazer (E11) and the sleeper (E23). The random one is `boundary::Random`. They read the world's `Truth` about what they sense (is it a
 //! thing that can be eaten as it is, the energy it gives, the harm it does, whether it fits in the gut; where the
 //! nearest water of the pen is) and do nothing beyond their description. None draws a number, strikes, pushes,
 //! grips or releases.
@@ -252,18 +252,26 @@ const GRAZER_MOVE_BELOW: f64 = 1.0;
 /// The thrifty grazer moves on only while the full need is below 0.5 (docs/LOG.md E11).
 const THRIFTY_MOVE_BELOW: f64 = 0.5;
 
-/// The grazer's rules, with step 4's bound on the full need given (`move_below`).
-fn graze(drinking: &mut bool, move_below: f64, s: &Senses, t: &Truth, meter: &mut Meter) -> Choice {
-    meter.add(1);
+/// The grazer's step 1: from a water need above 0.5 until it is below 0.1, drink (approach water, take it in).
+fn drink_branch(drinking: &mut bool, s: &Senses, t: &Truth) -> Option<Choice> {
     if *drinking && s.needs[WATER] < QUENCHED {
         *drinking = false;
     }
     if !*drinking && s.needs[WATER] > THIRSTY {
         *drinking = true;
     }
-    // 1. drink
     if *drinking {
-        return choice(drink_step(s, t), Some(WATER), INBORN, s);
+        return Some(choice(drink_step(s, t), Some(WATER), INBORN, s));
+    }
+    None
+}
+
+/// The grazer's rules, with step 4's bound on the full need given (`move_below`).
+fn graze(drinking: &mut bool, move_below: f64, s: &Senses, t: &Truth, meter: &mut Meter) -> Choice {
+    meter.add(1);
+    // 1. drink
+    if let Some(c) = drink_branch(drinking, s, t) {
+        return c;
     }
     // 2. night: rest
     if s.inner[I_LIGHT] == 0.0 {
@@ -325,5 +333,99 @@ impl Mind for Thrifty {
     }
     fn size_bytes(&self) -> usize {
         1
+    }
+}
+
+// ---------- sleeper (review five B3, docs/LOG.md E23) ----------
+
+/// Inner sense 1: the inner day length D / 1440.
+const I_DAYLEN: usize = 1;
+
+/// The inner day length sense on a year day of world A's calendar (the formula the world's sense uses).
+fn daylen_sense(year_day: i64) -> f64 {
+    crate::world::CAL_A.day_length(true, 0, year_day).0 / crate::world::DAY as f64
+}
+
+/// Exactly the thrifty grazer, except: from the first day on which its inner day length sense reads below the value that
+/// sense has on the first day of the hard season, having been above it earlier (docs/LOG.md E26; E23 used autumn's), it
+/// lies down: short of water (the grazer's rule: from a water need above 0.5 until it is below 0.1) it drinks exactly as
+/// the grazer does (walks to water, takes it in); else it eats what lies within reach as the idler does (a take-in on a
+/// thing that gives energy, does no harm and fits in the gut); else it rests. It never walks for food while lying down.
+/// It takes up grazing again on the first day that sense rises above its value on the first day of spring (having been
+/// at or below it since it lay down). The two values are world A's calendar's.
+pub struct Sleeper {
+    drinking: bool,
+    asleep: bool,
+    /// awake: the sense has been above the hard-season value; asleep: it has been at or below the spring value
+    primed: bool,
+}
+
+impl Sleeper {
+    pub fn new() -> Sleeper {
+        Sleeper { drinking: false, asleep: false, primed: false }
+    }
+}
+
+impl Mind for Sleeper {
+    fn name(&self) -> &'static str {
+        "sleeper"
+    }
+    fn reads_truth(&self) -> bool {
+        true
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        panic!("the sleeper is a measuring tool and decides only with the world's truth (time {})", s.tick)
+    }
+    fn decide_true(&mut self, s: &Senses, t: &Truth, _last: Option<&Outcome>, _d: &Draws, meter: &mut Meter) -> Choice {
+        let d = s.inner[I_DAYLEN];
+        let (hard, spring) = (daylen_sense(crate::world::CAL_A.starts[3]), daylen_sense(crate::world::CAL_A.starts[0]));
+        if !self.asleep {
+            if d > hard {
+                self.primed = true;
+            } else if self.primed && d < hard {
+                self.asleep = true;
+                self.primed = false;
+            }
+        } else if d <= spring {
+            self.primed = true;
+        } else if self.primed {
+            self.asleep = false;
+            self.primed = false;
+        }
+        if !self.asleep {
+            return graze(&mut self.drinking, THRIFTY_MOVE_BELOW, s, t, meter);
+        }
+        meter.add(1);
+        // 1. short of water: the grazer's drinking (walks to water, drinks until quenched)
+        if let Some(c) = drink_branch(&mut self.drinking, s, t) {
+            return c;
+        }
+        // 2. eat what lies within reach (the idler's step 1)
+        for (i, o) in s.options.iter().enumerate() {
+            meter.add(1);
+            if o.act == act::TAKEIN {
+                if let Some(ti) = o.target {
+                    if good(t, ti) {
+                        return choice(Which::Option(i), Some(ENERGY), INBORN, s);
+                    }
+                }
+            }
+        }
+        // 3. rest
+        choice(Which::Option(find(s, act::REST)), None, OTHER, s)
+    }
+    fn save(&self) -> Vec<u8> {
+        let mut v = header_of("sleeper");
+        v.push(self.drinking as u8);
+        v.push(self.asleep as u8);
+        v.push(self.primed as u8);
+        v
+    }
+    fn load(bytes: &[u8]) -> Self {
+        let b = body_of("sleeper", bytes);
+        Sleeper { drinking: b[0] == 1, asleep: b[1] == 1, primed: b[2] == 1 }
+    }
+    fn size_bytes(&self) -> usize {
+        3
     }
 }

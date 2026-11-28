@@ -270,10 +270,84 @@ fn table(ty: &Tally, harvest: bool) -> String {
     s
 }
 
-/// `supply [--seed N] [--days D] [--decay on|off] [--food rate|old] --out FILE`
+/// docs/LOG.md E24: the three ways of a world's sizes compared: fixed, dealt with the supply held, dealt with the supply
+/// dealt (as before E24).
+const WAYS: [&str; 3] = ["fixed", "held", "dealt"];
+
+/// docs/LOG.md E24, `supply --compare on --seeds A..B`: world A (decay on, food by rate, the ground dealt) with no
+/// animals, worlds lo..=hi, each run with sizes fixed, dealt with the supply held, and dealt with the supply dealt; both
+/// of `run`'s ways (every food thing taken away as it appears; left untouched). Per world and kind of food: kJ grown a
+/// day over the run, and held against fixed.
+fn compare(lo: u64, hi: u64, days: i64, threads: usize) -> String {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+    let jobs: Vec<(u64, usize, bool)> = (lo..=hi).flat_map(|s| (0..3).flat_map(move |v| [true, false].into_iter().map(move |h| (s, v, h)))).collect();
+    let results: Mutex<Vec<Option<[f64; 10]>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|sc| {
+        for _ in 0..threads.min(jobs.len()).max(1) {
+            sc.spawn(|| loop {
+                let k = next.fetch_add(1, Ordering::SeqCst);
+                if k >= jobs.len() {
+                    break;
+                }
+                let (seed, v, harvest) = jobs[k];
+                let mut st = crate::situations::settings_a_food(true, true);
+                st.creatures = 0;
+                st.ground_dealt = true;
+                st.sizes_dealt = v > 0;
+                st.supply_held = v == 1;
+                let (ty, _) = run(seed, days, st, harvest);
+                let nd: u32 = ty.days.iter().sum();
+                let mut per = [0.0; 10];
+                for (kind, p) in per.iter_mut().enumerate() {
+                    *p = (0..4).map(|s| ty.kj[s][kind]).sum::<f64>() / nd.max(1) as f64;
+                }
+                results.lock().unwrap()[k] = Some(per);
+            });
+        }
+    });
+    let r: Vec<[f64; 10]> = results.into_inner().unwrap().into_iter().map(|x| x.expect("every job ran")).collect();
+    let at = |seed: u64, v: usize, harvest: bool| -> [f64; 10] { r[jobs.iter().position(|j| *j == (seed, v, harvest)).unwrap()] };
+    let mut s = format!("supply --compare: world A with no animals (decay on, food by rate, the ground dealt), worlds {}..{}, {} days from year day 0; kJ of food grown a day over the run, by kind; sizes {}, {}, {} (held: dealt with the supply held; dealt: dealt with the supply dealt, as before E24)\n", lo, hi, days, WAYS[0], WAYS[1], WAYS[2]);
+    for harvest in [true, false] {
+        s.push_str(if harvest { "\n1. every food thing taken away the minute it appears (what the ground yields at its rates):\n" } else { "\n2. left untouched (caps on what hangs, stands or lies then hold growth back):\n" });
+        s.push_str("  per world and kind: fixed / held / dealt kJ a day; held against fixed (%); dealt against fixed (%)\n");
+        let mut worst = [(0.0f64, 0u64); 10];
+        let mut worst_dealt = [0.0f64; 10];
+        for seed in lo..=hi {
+            let (f, h, d) = (at(seed, 0, harvest), at(seed, 1, harvest), at(seed, 2, harvest));
+            s.push_str(&format!("  world {}:", seed));
+            for k in 0..10 {
+                let e = if f[k] > 0.0 { 100.0 * (h[k] / f[k] - 1.0) } else { 0.0 };
+                let ed = if f[k] > 0.0 { 100.0 * (d[k] / f[k] - 1.0) } else { 0.0 };
+                if e.abs() > worst[k].0.abs() {
+                    worst[k] = (e, seed);
+                }
+                worst_dealt[k] = worst_dealt[k].max(ed.abs());
+                s.push_str(&format!(" {} {:.0}/{:.0}/{:.0} ({:+.1}%, {:+.1}%);", KINDS[k], f[k], h[k], d[k], e, ed));
+            }
+            s.push('\n');
+        }
+        s.push_str("  largest difference of held from fixed over the worlds, by kind (and the world); the largest of dealt from fixed:\n");
+        let mut all = (0.0f64, 0u64, 0usize);
+        for k in 0..10 {
+            s.push_str(&format!("    {:<24}\theld {:+.2}% (world {})\tdealt {:.1}%\n", KINDS[k], worst[k].0, worst[k].1, worst_dealt[k]));
+            if worst[k].0.abs() > all.0.abs() {
+                all = (worst[k].0, worst[k].1, k);
+            }
+        }
+        s.push_str(&format!("  worst of all: {} {:+.2}% in world {}; every kind within 5% in every world: {}\n", KINDS[all.2], all.0, all.1, all.0.abs() <= 5.0));
+    }
+    s
+}
+
+/// `supply [--seed N] [--days D] [--decay on|off] [--food rate|old] --out FILE`, or `supply --compare on --seeds A..B
+/// [--days D] [--threads T] --out FILE`
 pub fn supply_command(rest: &[String]) -> Result<(), String> {
-    let usage = "supply [--seed N] [--days D] [--decay on|off] [--food rate|old] --out FILE";
+    let usage = "supply [--seed N] [--days D] [--decay on|off] [--food rate|old] --out FILE | supply --compare on --seeds A..B [--days D] [--threads T] --out FILE";
     let (mut seed, mut days, mut decay, mut food, mut out) = (11u64, CAL_A.year, true, true, String::new());
+    let (mut cmp, mut seeds, mut threads) = (false, None, 4usize);
     let mut i = 0;
     while i < rest.len() {
         let v = rest.get(i + 1).cloned().ok_or(format!("{} needs a value; {}", rest[i], usage))?;
@@ -283,12 +357,36 @@ pub fn supply_command(rest: &[String]) -> Result<(), String> {
             "--decay" => decay = v == "on",
             "--food" => food = v == "rate",
             "--out" => out = v,
+            "--compare" => cmp = crate::judge::on_off("--compare", &v)?,
+            "--threads" => threads = v.parse::<usize>().ok().filter(|&t| (1..=4).contains(&t)).ok_or(format!("--threads T (1 to 4), got {}", v))?,
+            "--seeds" => {
+                let (a, b) = v.split_once("..").ok_or(format!("--seeds A..B, got {}", v))?;
+                let a: u64 = a.parse().map_err(|_| format!("--seeds A..B, got {}", v))?;
+                let b: u64 = b.parse().map_err(|_| format!("--seeds A..B, got {}", v))?;
+                seeds = Some((a, b));
+            }
             f => return Err(format!("unknown flag {}; {}", f, usage)),
         }
         i += 2;
     }
     if out.is_empty() {
         return Err(usage.to_string());
+    }
+    if cmp {
+        let (lo, hi) = seeds.ok_or(usage.to_string())?;
+        if lo > hi || crate::judge::touches_sealed(lo, hi) {
+            return Err(format!("--seeds {}..{}: A at most B, and not the sealed worlds 101..130", lo, hi));
+        }
+        let t0 = std::time::Instant::now();
+        let mut s = compare(lo, hi, days, threads);
+        s.push_str(&format!("\nwall: {:.1} s with {} threads\n", t0.elapsed().as_secs_f64(), threads));
+        if let Some(dir) = std::path::Path::new(&out).parent() {
+            if !dir.as_os_str().is_empty() {
+                std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", out, e))?;
+            }
+        }
+        std::fs::write(&out, s.as_bytes()).map_err(|e| format!("{}: {}", out, e))?;
+        return Ok(());
     }
     if crate::judge::touches_sealed(seed, seed) {
         return Err(format!("seed {} is one of the sealed worlds 101..130", seed));

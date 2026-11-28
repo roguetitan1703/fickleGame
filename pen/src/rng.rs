@@ -61,4 +61,9 @@ pub mod p {
     pub const SIZE: u64 = 42;
     /// docs/LOG.md E20, the ground dealt: the ponds' places (id 0) and the founders' pond (id 1)
     pub const GROUND: u64 = 43;
+    /// docs/LOG.md E24, the supply held: how many of a kind one growing makes, and a holder's cap (`World::held_draw`)
+    pub const SUPPLY: u64 = 44;
+    /// docs/LOG.md E25, shape dealt: a kind's width factor (id = the kind's prototype, tick 0), a thing's (id = the
+    /// thing's number, tick 1), a fixed height's (id = its key, tick 2)
+    pub const SHAPE: u64 = 45;
 }
