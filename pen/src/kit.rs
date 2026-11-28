@@ -1960,7 +1960,147 @@ pub fn selfcheck() -> String {
         let (b, _) = crate::judge::judge_a_reach_text("knower", "none", 11, 14, 4, true, true, 3, 12, true, true);
         line("world A judge with calendar, decay, food by rate and reach, knower passing over food another is nearer to (worlds 11..14, 3 days): the same text at 1 and 4 threads", a == b, format!("{} and {} bytes, equal {}", a.len(), b.len(), a == b));
     }
+    // the finder (docs/LOG.md E14)
+    {
+        let (pass, got) = finder_unseen_check();
+        line("finder: six fruit 22 cells away (out of sense range) are never chosen nor remembered while they stay out of range; moved to 6 cells away, they are remembered and its next decision walks to one", pass, got);
+    }
+    {
+        let (a, _) = crate::judge::judge_a_reach_text(crate::finder::NAME, "none", 11, 14, 1, true, true, 3, 6, true, false);
+        let (b, _) = crate::judge::judge_a_reach_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false);
+        line("world A judge, 6 finders (calendar, decay, food by rate, reach; worlds 11..14, 3 days): the same text at 1 and 4 threads", a == b, format!("{} and {} bytes, equal {}", a.len(), b.len(), a == b));
+    }
+    {
+        let (pass, got) = finder_saveload_check();
+        line("world A saveload, 6 finders (decay, food by rate, reach, world 11): every finder saved and loaded at a minute from day 3 when one is mid-plan ends as the unbroken run (world and every finder's saved state at day 6)", pass, got);
+    }
     out
+}
+
+/// The finder perceives before it knows: a bare world A ground at midday, one finder at (24, 24) heading west with an
+/// empty gut; six fruit at (46, 24), 22 cells away. For up to 20 minutes, while the fruit stay more than 12 cells (the
+/// day's sense range) from it, no decision acts on them and none is remembered. Then the fruit are moved to 6 cells east
+/// of it, and the world runs to its next decision: the fruit are remembered and the decision approaches one of them.
+fn finder_unseen_check() -> (bool, String) {
+    use crate::materials::*;
+    use crate::mind::{act, Target};
+    use crate::world::*;
+    let mut tb = table(false);
+    add_big_rows(&mut tb);
+    add_decay_rows(&mut tb);
+    let mut settings = crate::situations::settings_a_food(true, true);
+    settings.creatures = 0;
+    settings.reach = REACH_A;
+    let mut w = World::bare(tb, 1, settings);
+    let ci = w.add_creature(24, 24);
+    w.creatures[ci].heading = 4;
+    w.creatures[ci].body.g = 0.0;
+    w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain::new(crate::boundary::make(crate::finder::NAME).unwrap(), (24, 24))));
+    let fruit: Vec<u32> = (0..6).map(|_| w.spawn(P_FRUIT, 46, 24)).collect();
+    w.tick = 720;
+    let on_fruit = |t: Target| matches!(t, Target::Thing(id) if fruit.contains(&id));
+    let remembered = |w: &World| -> usize {
+        let bytes = w.creatures[ci].brain.as_ref().unwrap().mind.save();
+        crate::finder::saved_memory(&bytes).iter().filter(|id| fruit.contains(id)).count()
+    };
+    let (mut far_decisions, mut far_bad, mut far_acts) = (0, 0, vec![]);
+    let mut far_mem = 0;
+    for _ in 0..20 {
+        let t = w.tick;
+        let c = &w.creatures[ci];
+        let (fx, fy) = (w.things[fruit[0] as usize].x, w.things[fruit[0] as usize].y);
+        if (c.x - fx).abs().max((c.y - fy).abs()) <= 12 {
+            break;
+        }
+        w.tick();
+        if let Some(op) = w.creatures[ci].open.as_ref() {
+            if op.tick0 == t {
+                far_decisions += 1;
+                far_acts.push(op.opt.act);
+                if on_fruit(op.opt.target) || op.opt.act == act::GOTO {
+                    far_bad += 1;
+                }
+            }
+        }
+        far_mem = far_mem.max(remembered(&w));
+    }
+    // move the fruit to 6 cells east of where it stands
+    let (cx, cy) = (w.creatures[ci].x, w.creatures[ci].y);
+    for &f in fruit.iter() {
+        w.things[f as usize].x = cx + 6;
+        w.things[f as usize].y = cy;
+        w.reindex(f);
+    }
+    let mut near = None;
+    for _ in 0..60 {
+        let t = w.tick;
+        w.tick();
+        if let Some(op) = w.creatures[ci].open.as_ref() {
+            if op.tick0 == t {
+                near = Some((op.opt.act, on_fruit(op.opt.target)));
+                break;
+            }
+        }
+    }
+    let near_mem = remembered(&w);
+    let pass = far_decisions > 0 && far_bad == 0 && far_mem == 0 && near == Some((act::APPROACH, true)) && near_mem == 6;
+    (
+        pass,
+        format!(
+            "out of range: {} decisions (acts {:?}), {} on the fruit or a go-to, fruit remembered at most {}; moved within range: the next decision {:?} (act, on a fruit), fruit remembered {}",
+            far_decisions, far_acts, far_bad, far_mem, near, near_mem
+        ),
+    )
+}
+
+/// World A with 6 finders (decay on, food by rate, reach on), world 11: 6 days unbroken against a run in which every
+/// finder is saved and loaded at the first minute from day 3 at which one of them is mid-plan. Side by side.
+fn finder_saveload_check() -> (bool, String) {
+    use crate::world::*;
+    let make = || crate::situations::world_a_reach(11, crate::finder::NAME, true, true, 6, true, false);
+    let end = 6 * DAY;
+    let saves = |w: &World| -> Vec<Vec<u8>> { w.creatures.iter().filter_map(|c| c.brain.as_ref().map(|b| b.mind.save())).collect() };
+    let ((h1, s1), (h2, s2, at, mid, bytes)) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| {
+            let mut w = make();
+            for _ in 0..end {
+                w.tick();
+            }
+            w.finish();
+            (w.state_hash(), saves(&w))
+        });
+        let b = sc.spawn(|| {
+            let mut w = make();
+            while w.tick < 3 * DAY {
+                w.tick();
+            }
+            let mut mid = 0;
+            while w.tick < end {
+                mid = w.creatures.iter().filter(|c| c.brain.as_ref().map_or(false, |b| crate::finder::saved_mid_plan(&b.mind.save()))).count();
+                if mid > 0 {
+                    break;
+                }
+                w.tick();
+            }
+            let at = w.tick;
+            let mut bytes = 0;
+            for c in w.creatures.iter_mut() {
+                if let Some(b) = c.brain.as_mut() {
+                    let saved = b.mind.save();
+                    bytes += saved.len();
+                    b.mind = crate::boundary::load_named(b.mind.name(), &saved).expect("load");
+                }
+            }
+            while w.tick < end {
+                w.tick();
+            }
+            w.finish();
+            (w.state_hash(), saves(&w), at, mid, bytes)
+        });
+        (a.join().unwrap(), b.join().unwrap())
+    });
+    let pass = h1 == h2 && s1 == s2 && mid > 0;
+    (pass, format!("unbroken {:016x}; saved and loaded at minute {} ({} finders mid-plan, {} bytes saved in all): {:016x}; finders' saved states at the end equal {}", h1, at, mid, bytes, h2, s1 == s2))
 }
 
 /// Reach on a bare world A ground at midday: one animal at (10, 10); 12 things on the nine cells within reach (its own cell

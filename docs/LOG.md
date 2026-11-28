@@ -609,4 +609,56 @@ handling in the growing seasons: 300 to 600 minutes a day, because it now has to
 without an oracle. Then supply and perception are reworked on paper and reviewed before
 anything more is built.
 
+**Result** (worlds 11 to 14, two years; files `pen/out/e14/`; 52 world checks pass; old
+fingerprints unchanged; the E13 knower runs still reproduce). The new tool is called the
+finder. Alive / reserve of the living in kJ (start 22,519).
+
+| day | 4 finders | 6 finders | 8 finders | 12 finders |
+|---|---|---|---|---|
+| 110 | 4 / 163,800 | 6 / 132,600 | 8 / 70,700 | 9.8 / 29,000 |
+| 160 | 4 / 61,600 | 6 / 30,300 | 0 | 0 |
+| 270 | 4 / 160,800 | 6 / 115,500 | | |
+| 320 | 4 / 59,400 | 6 / 18,900 | | |
+
+Against the prediction. Right: twelve do not live (none, not "fewer than 6"); four all live
+and are steady (61,600 then 59,400 at the two hard seasons' ends); six all live; moving and
+handling in the growing seasons is 276 to 441 minutes a day. **Wrong:** six are not steady;
+their reserve at the end of the second hard season is 18,900 against 30,300 at the end of the
+first. The stop line is not reached.
+
+What the books show beyond the prediction: eight finders reach day 110 with 70,700 kJ each,
+which is more than a resting animal spends in a 50-day hard season (about 61,600), and all
+die between days 144 and 159. In the hard season a finder walks 709 minutes a day looking for
+food it does not know of and eats about 320 kJ. It walks its reserve away. This is the same
+fault as the grazers (E10, E11): a script does not rest when resting is right.
+
+So, inside the contract: an animal that knows the rules and finds things for itself lives at
+four, barely at six, and not at eight. With an oracle twelve live a year. Between those lies
+what a brain has to add: knowing when looking does not pay, and not all going for the same
+food. That gap is the first exam with a floor and a ceiling that are both real.
+
+
+## E15. One test of the reading of E14, then the body's readings (28 Nov 2026)
+
+One change at a time, each with its own run.
+
+**Step 1. Is restless looking what kills eight?** The finder with one change: it looks about
+for at most 120 minutes a day. Run at 6, 8 and 12 for two years. **Prediction:** eight live
+both years with reserve at the end of the second hard season above 20,000 kJ; six become
+steady; twelve still die. **If wrong**, the ground carries six at most, the lead's reading of
+E14 is withdrawn, and the exam is set at six without further change to any tool.
+
+**Step 2. The body reports plain amounts (laws 3 and 4), as settings of world A.**
+(a) Readings are amounts, not clipped, and the climbing autumn target is out of them: reserve
+(fat plus what is in the gut, over the starting reserve), water missing, damage, tiredness,
+cold, fullness. Loneliness is no longer a reading. **Prediction:** every scripted animal's
+result is unchanged to the byte, since none of them reads the reserve. (b) Tiredness costs: up
+to three tenths off strength and three tenths on the cost of moving at full tiredness, by the
+minute. **Prediction:** finders at 4 and 6 still live; reserve at day 110 falls by under a
+tenth, because an animal that rests at night is seldom tired; the random one dies no later.
+
+**Step 3. Looks dealt per world.** The colour and smell numbers of materials are dealt afresh
+from each world's seed, so a number means nothing from one world to the next. **Prediction:**
+every scripted animal's result is unchanged to the byte (they read amounts, not looks).
+
 **Result.** Not yet in.

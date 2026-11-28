@@ -31,8 +31,9 @@ fn dmg_sum(c: &Creature) -> f64 {
 }
 
 pub fn command(rest: &[String]) -> Result<(), String> {
-    let usage = "knower-books [--seed N] [--animals N] [--days D] [--reach on|off] [--yield on|off (default: as --reach)] --out FILE";
+    let usage = "knower-books [--seed N] [--animals N] [--days D] [--reach on|off] [--yield on|off (default: as --reach)] [--mind knower|finder] [--block D (default 20)] --out FILE";
     let (mut seed, mut animals, mut days, mut out) = (11u64, 12u32, CAL_A.year, String::new());
+    let (mut mind, mut bd) = (crate::knower::NAME.to_string(), BLOCK_DAYS);
     let (mut reach, mut yields): (bool, Option<bool>) = (false, None);
     let mut i = 0;
     while i < rest.len() {
@@ -44,7 +45,14 @@ pub fn command(rest: &[String]) -> Result<(), String> {
             "--out" => out = v,
             "--reach" => reach = crate::judge::on_off("--reach", &v)?,
             "--yield" => yields = Some(crate::judge::on_off("--yield", &v)?),
-            f => return Err(format!("unknown flag {}; {}", f, usage)),
+            "--mind" => {
+                mind = match v.as_str() {
+                    "knower" | "finder" => v.clone(),
+                    _ => return Err(format!("--mind knower|finder, got {}", v)),
+                }
+            }
+            "--block" => bd = v.parse::<i64>().ok().filter(|&d| d >= 1).ok_or(format!("--block D, got {}", v))?,
+            f =>return Err(format!("unknown flag {}; {}", f, usage)),
         }
         i += 2;
     }
@@ -56,7 +64,7 @@ pub fn command(rest: &[String]) -> Result<(), String> {
         return Err(format!("seed {} is one of the sealed worlds 101..130", seed));
     }
     let t0 = std::time::Instant::now();
-    let text = books(seed, animals, days, reach, yields);
+    let text = books(seed, &mind, animals, days, reach, yields, bd);
     let mut text = text;
     text.push_str(&format!("\nwall: {:.1} s\n", t0.elapsed().as_secs_f64()));
     if let Some(dir) = std::path::Path::new(&out).parent() {
@@ -68,10 +76,10 @@ pub fn command(rest: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> String {
-    let mut w = crate::situations::world_a_reach(seed, crate::knower::NAME, true, true, animals, reach, yields);
+fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bool, bd: i64) -> String {
+    let mut w = crate::situations::world_a_reach(seed, mind, true, true, animals, reach, yields);
     let n = w.creatures.len();
-    let nb = ((days + BLOCK_DAYS - 1) / BLOCK_DAYS) as usize;
+    let nb = ((days + bd - 1) / bd) as usize;
     let mut cells = vec![vec![Cell::default(); nb]; n];
     let mut dmg0: Vec<f64> = w.creatures.iter().map(dmg_sum).collect();
     let mut grown = [[0.0; NK]; 4];
@@ -105,7 +113,7 @@ fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> Strin
         if t > 0 && w.season(t - 1) != s {
             stand_end[w.season(t - 1)] = standing(&live);
         }
-        let b = (t / DAY / BLOCK_DAYS) as usize;
+        let b = (t / DAY / bd) as usize;
         let n0 = w.things.len();
         w.tick();
         // what the animals took in this minute (an act begun and resolved in this tick)
@@ -160,7 +168,7 @@ fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> Strin
         }
         // the end of a block
         let d1 = (t + 1) / DAY;
-        if (t + 1) % DAY == 0 && (d1 % BLOCK_DAYS == 0 || d1 == days) {
+        if (t + 1) % DAY == 0 && (d1 % bd == 0 || d1 == days) {
             for ci in 0..n {
                 let c = &w.creatures[ci];
                 let dm = dmg_sum(c);
@@ -179,7 +187,7 @@ fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> Strin
     let mut lived = vec![vec![0u64; nb]; n];
     for ci in 0..n {
         for (d, bu) in w.creatures[ci].budget.iter().enumerate() {
-            let b = d / BLOCK_DAYS as usize;
+            let b = d / bd as usize;
             if b >= nb {
                 continue;
             }
@@ -190,9 +198,10 @@ fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> Strin
         }
     }
     let mut s = format!(
-        "knower-books: world A, seed {}, {} knowers, {} days from year day {}; decay on; food by rate{}{}\n",
+        "knower-books: world A, seed {}, {} {}s, {} days from year day {}; decay on; food by rate{}{}\n",
         seed,
         n,
+        mind,
         days,
         crate::situations::A_START,
         if reach { format!("; reach on (every thing and animal within reach, up to {}; then the {} nearest beyond)", REACH_A.cap, REACH_A.beyond) } else { String::new() },
@@ -200,18 +209,43 @@ fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> Strin
     );
     s.push_str("reserve = fat in kJ (start 22,519 kJ); damage = all damage taken in the block (it heals 0.1 a day)\n");
     // the block table: means per animal-day lived in the block
-    s.push_str("\n1. per block of 20 days, per animal-day lived in it (mean over the animals): kJ eaten a day by food; minutes a day resting / handling / moving; drinks a day; reserve of the living at the block's end (mean); damage taken in the block per animal that lived in it\n");
+    // the finder's own counts by block, from each animal's tallies by run day: looks about, things remembered summed over
+    // decisions, decisions
+    let finder = mind == crate::finder::NAME;
+    let mut fcount = vec![vec![[0u64; 3]; nb]; n];
+    if finder {
+        for ci in 0..n {
+            if let Some(b) = w.creatures[ci].brain.as_ref() {
+                for (code, v) in b.mind.tallies() {
+                    for (j, base) in [crate::finder::T_LOOK_DAY, crate::finder::T_MEM_DAY, crate::finder::T_DEC_DAY].iter().enumerate() {
+                        if code >= *base && code < *base + 1_000_000 {
+                            let k = ((code - *base) as i64 / bd) as usize;
+                            if k < nb {
+                                fcount[ci][k][j] += v;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    s.push_str(&format!(
+        "\n1. per block of {} days, per animal-day lived in it (mean over the animals): kJ eaten a day by food; minutes a day resting / handling / moving; drinks a day; reserve of the living at the block's end (mean); damage taken in the block per animal that lived in it{}\n",
+        bd,
+        if finder { "; things remembered per decision (mean over the decisions in the block); times it looked about a day" } else { "" }
+    ));
     s.push_str(&format!("  {:<9}\t{:>5}\t{:>7}", "block", "alive", "a-days"));
     for k in KINDS.iter() {
         s.push_str(&format!("\t{}", k));
     }
-    s.push_str("\tall kJ\trest\thandle\tmove\tdrinks\treserve\tdamage\n");
+    s.push_str("\tall kJ\trest\thandle\tmove\tdrinks\treserve\tdamage");
+    s.push_str(if finder { "\tremembered\tlooks\n" } else { "\n" });
     for b in 0..nb {
         let ad: u64 = (0..n).map(|ci| lived[ci][b]).sum();
         let a = ad.max(1) as f64;
         let alive_end = (0..n).filter(|&ci| cells[ci][b].fat_end.is_some()).count();
         let lived_in = (0..n).filter(|&ci| lived[ci][b] > 0).count().max(1) as f64;
-        s.push_str(&format!("  d{}-{}\t{}\t{}", b as i64 * BLOCK_DAYS + 1, ((b as i64 + 1) * BLOCK_DAYS).min(days), alive_end, ad));
+        s.push_str(&format!("  d{}-{}\t{}\t{}", b as i64 * bd + 1, ((b as i64 + 1) * bd).min(days), alive_end, ad));
         let mut all = 0.0;
         for k in 0..NK {
             let v: f64 = (0..n).map(|ci| cells[ci][b].kj[k]).sum::<f64>() / a;
@@ -229,7 +263,14 @@ fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> Strin
         } else {
             s.push_str(&format!("\t{:.0}", fats.iter().sum::<f64>() / fats.len() as f64));
         }
-        s.push_str(&format!("\t{:.4}\n", (0..n).map(|ci| cells[ci][b].damage).sum::<f64>() / lived_in));
+        s.push_str(&format!("\t{:.4}", (0..n).map(|ci| cells[ci][b].damage).sum::<f64>() / lived_in));
+        if finder {
+            let looks: u64 = (0..n).map(|ci| fcount[ci][b][0]).sum();
+            let mems: u64 = (0..n).map(|ci| fcount[ci][b][1]).sum();
+            let decs: u64 = (0..n).map(|ci| fcount[ci][b][2]).sum();
+            s.push_str(&format!("\t{:.1}\t{:.2}", mems as f64 / decs.max(1) as f64, looks as f64 / a));
+        }
+        s.push('\n');
     }
     // per animal
     s.push_str("\n2. per animal and block (days lived in the block; kJ eaten a day by food in the order above; all; rest/handle/move minutes a day; drinks a day; reserve at the block's end; damage in the block):\n");
@@ -248,10 +289,16 @@ fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> Strin
             let cl = &cells[ci][b];
             let kj: Vec<String> = (0..NK).map(|k| format!("{:.0}", cl.kj[k] / a)).collect();
             let all: f64 = cl.kj.iter().sum::<f64>() / a;
+            let extra = if finder {
+                let f = fcount[ci][b];
+                format!("; remembered {:.1}; looks {:.2} a day", f[1] as f64 / f[2].max(1) as f64, f[0] as f64 / a)
+            } else {
+                String::new()
+            };
             s.push_str(&format!(
-                "    d{}-{}: {} d; {} = {:.0} kJ; {:.0}/{:.0}/{:.0} min; {:.2} drinks; reserve {}; damage {:.4}\n",
-                b as i64 * BLOCK_DAYS + 1,
-                ((b as i64 + 1) * BLOCK_DAYS).min(days),
+                "    d{}-{}: {} d; {} = {:.0} kJ; {:.0}/{:.0}/{:.0} min; {:.2} drinks; reserve {}; damage {:.4}{}\n",
+                b as i64 * bd + 1,
+                ((b as i64 + 1) * bd).min(days),
                 lived[ci][b],
                 kj.join("/"),
                 all,
@@ -260,12 +307,13 @@ fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> Strin
                 mins[ci][b][2] as f64 / a,
                 cl.drinks as f64 / a,
                 cl.fat_end.map_or("-".to_string(), |f| format!("{:.0}", f)),
-                cl.damage
+                cl.damage,
+                extra
             ));
         }
     }
     // the books
-    s.push_str("\n3. the pen's food books per season, kJ (food things by label: fruit on the stands and on trees, rotten fruit included; other = berries and caps, both harmful). grown = food things that appeared (a nut's kernel, a tuft's tuber, a hive's comb, grubs grown in logs and under stones); eaten = taken in by the knowers; removed = gone by decay or at the end of a wandering thing's life; spoiled = energy lost as sweet pulp became rotten pulp; check = standing at the start + grown - eaten - removed - spoiled - standing at the end (0 when the books close)\n");
+    s.push_str(&format!("\n3. the pen's food books per season, kJ (food things by label: fruit on the stands and on trees, rotten fruit included; other = berries and caps, both harmful). grown = food things that appeared (a nut's kernel, a tuft's tuber, a hive's comb, grubs grown in logs and under stones); eaten = taken in by the {}s; removed = gone by decay or at the end of a wandering thing's life; spoiled = energy lost as sweet pulp became rotten pulp; check = standing at the start + grown - eaten - removed - spoiled - standing at the end (0 when the books close)\n", mind));
     for k4 in 0..4 {
         if !seen_season[k4] {
             continue;
@@ -292,5 +340,6 @@ fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> Strin
     }
     s.push_str("\n4. ");
     s.push_str(&crate::knower::tally_text(&t));
+    s.push_str(&crate::finder::tally_text(&t));
     s
 }

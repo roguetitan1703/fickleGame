@@ -12,6 +12,7 @@ mod c3d;
 mod c7;
 mod diary;
 mod evolve;
+mod finder;
 mod hand;
 mod imitate;
 mod judge;

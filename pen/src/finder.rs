@@ -1,0 +1,1200 @@
+//! The finder (docs/LOG.md E14): a scripted animal, a measuring tool, never a candidate. It knows the world's rules (it
+//! works out what an act would do with the meeting rules' own functions, `meet::strike_calc`, `push_calc`, `grip_calc`,
+//! `take_in_calc`, `guard_calc`, `strike_shakes`, as the knower does) but knows of things and animals only what it has
+//! itself perceived (`mind::sense`, the list the body's senses are made from).
+//!
+//! What it may read, and when:
+//! - a thing in its current perceived list: its true place, cell, material, weight, contents (the things inside or
+//!   under it, with their own truth), attachment (attached, hold, fixed, the plant it hangs on), height, size, wetness
+//!   and guard, as of now; these are copied into its memory with the minute;
+//! - a remembered thing not perceived now: only the copy made when it was last perceived;
+//! - another animal: only its cell, and only while it is in the current perceived list;
+//! - water: a water cell only once perceived (the sensed water), remembered with the minute, up to 8;
+//! - itself: its body, its parts, what it holds, the temperature and cover of its own cell, who huddles beside it
+//!   (`World::resting_at`), as the knower does; the world's minute, night rule and terrain (where a push may go).
+//!
+//! Memory: a plain vector of remembered things (sorted by thing id), at most 400 (the oldest-seen dropped first, ties
+//! to the lower id). At each decision every perceived thing is added or refreshed; a remembered thing whose remembered
+//! cell is within reach (at most 1 cell each way) but which is not perceived is forgotten (it has gone).
+//!
+//! Its rule is the knower's (knower.rs) with these differences: it chooses among the foods it perceives or remembers
+//! and the stones and sticks it perceives or remembers; it passes over a food only for another animal it perceives now
+//! that is nearer to it by cells; a remembered food's gain is multiplied by 1 / (1 + days since perceived / DISCOUNT_DAYS);
+//! it drinks at the nearest remembered water; when it is thirsty and remembers no water, or when nothing scores above
+//! resting and its gut is under half full, it looks about (the body's move-on act). Draws no numbers.
+
+use crate::body::{MinuteIn, Part};
+use crate::boundary::*;
+use crate::kit::{body_of, header, put_f64, put_i32, put_i64, put_u32, put_u64, put_u8, Reader};
+use crate::knower::kind_of;
+use crate::meet;
+use crate::mind::{self, act, Target};
+use crate::things::{Place, Thing};
+use crate::world::*;
+
+pub const NAME: &str = "finder";
+
+const ENERGY: usize = 0;
+const WATER: usize = 1;
+const FULL: usize = 6;
+const INBORN: u8 = 0;
+const OTHER: u8 = 4;
+const I_LIGHT: usize = 0;
+const THIRSTY: f64 = 0.5;
+const QUENCHED: f64 = 0.1;
+const DAMAGE_MAX: f64 = 0.01;
+const CELLS_A_MINUTE: i32 = 3;
+const SKIP_MINUTES: i64 = 60;
+const NONE: u32 = u32::MAX;
+/// Most things remembered.
+pub const MEMORY_CAP: usize = 400;
+/// Most water cells remembered.
+pub const WATER_CAP: usize = 8;
+/// marked (a setting): a remembered food's gain is multiplied by 1 / (1 + days since perceived / DISCOUNT_DAYS).
+pub const DISCOUNT_DAYS: f64 = 1.0;
+/// It looks about when nothing scores above resting and the full need is below this (the gut under half full).
+const LOOK_FULL_BELOW: f64 = 0.5;
+
+const S_FETCH: u8 = 0;
+const S_GO: u8 = 1;
+const S_ACT: u8 = 2;
+const S_EAT: u8 = 3;
+const S_RELEASE: u8 = 4;
+
+const W_PLAIN: u8 = 0;
+const W_BARE: u8 = 1;
+const W_TOOL: u8 = 2;
+
+// reasons, as the knower's (its tally_text reads them)
+const R_GONE: u32 = 1;
+const R_TOOL_LOST: u32 = 2;
+const R_OUT_OF_REACH: u32 = 3;
+const R_ACT_FAILED: u32 = 4;
+const R_WHATIF_NOW: u32 = 5;
+const R_NOTHING_EATEN: u32 = 6;
+const R_STUCK: u32 = 7;
+
+// tally bases, the knower's codes (so `knower::tally_text` reads them), then the finder's own
+const T_DONE: u32 = 0;
+const T_BEGUN: u32 = 1_000_000;
+const T_KJ: u32 = 2_000_000;
+const T_FAIL: u32 = 3_000_000;
+const T_REFUSED: u32 = 4_000_000;
+const T_NOSTART: u32 = 5_000_000;
+const T_SEEN: u32 = 6_000_000;
+/// times it looked about, by run day: T_LOOK_DAY + day
+pub const T_LOOK_DAY: u32 = 7_000_000;
+/// things remembered, summed over the decisions of a run day: T_MEM_DAY + day
+pub const T_MEM_DAY: u32 = 8_000_000;
+/// decisions, by run day: T_DEC_DAY + day
+pub const T_DEC_DAY: u32 = 9_000_000;
+/// looked about because it was thirsty and remembered no water: T_LOOK_BASE + 0; because nothing it knew of scored above
+/// resting: + 1; things forgotten because they were not there when it came within reach: + 2; things dropped from
+/// memory for room: + 3
+const T_LOOK_BASE: u32 = 10_000_000;
+
+/// A thing as it was when last perceived: the fields the meeting rules read, and nothing else (so a copy loaded from
+/// saved bytes is the same thing).
+fn snap(t: &Thing) -> Thing {
+    let mut s = Thing::new("", t.len, t.wid, t.thick, t.weight, t.mat);
+    s.id = t.id;
+    s.place = t.place;
+    s.x = t.x;
+    s.y = t.y;
+    s.height = t.height;
+    s.skin = t.skin;
+    s.end_area = t.end_area;
+    s.edge = t.edge;
+    s.payload = t.payload;
+    s.attached = t.attached;
+    s.hold = t.hold;
+    s.fixed = t.fixed;
+    s.wet = t.wet;
+    s.plant = t.plant;
+    s.guard = t.guard;
+    s.guard_reach = t.guard_reach;
+    s
+}
+
+fn put_thing(v: &mut Vec<u8>, t: &Thing) {
+    put_u32(v, t.id);
+    match t.place {
+        Place::Ground => put_u8(v, 0),
+        Place::Held(a, b) => {
+            put_u8(v, 1);
+            put_u8(v, a);
+            put_u8(v, b);
+        }
+        Place::Inside(p) => {
+            put_u8(v, 2);
+            put_u32(v, p);
+        }
+        Place::Under(p) => {
+            put_u8(v, 3);
+            put_u32(v, p);
+        }
+        Place::Gone => put_u8(v, 4),
+    }
+    put_i32(v, t.x);
+    put_i32(v, t.y);
+    for f in [t.height, t.len, t.wid, t.thick, t.skin, t.end_area, t.edge, t.weight, t.payload, t.hold, t.wet, t.guard, t.guard_reach] {
+        put_f64(v, f);
+    }
+    put_u32(v, t.mat as u32);
+    put_u8(v, t.attached as u8);
+    put_u8(v, t.fixed as u8);
+    put_i32(v, t.plant);
+}
+
+fn get_thing(r: &mut Reader) -> Thing {
+    let id = r.u32();
+    let place = match r.u8() {
+        0 => Place::Ground,
+        1 => {
+            let a = r.u8();
+            Place::Held(a, r.u8())
+        }
+        2 => Place::Inside(r.u32()),
+        3 => Place::Under(r.u32()),
+        _ => Place::Gone,
+    };
+    let x = r.i32();
+    let y = r.i32();
+    let mut f = [0.0; 13];
+    for v in f.iter_mut() {
+        *v = r.f64();
+    }
+    let mat = r.u32() as usize;
+    let attached = r.u8() == 1;
+    let fixed = r.u8() == 1;
+    let plant = r.i32();
+    let mut s = Thing::new("", f[1], f[2], f[3], f[7], mat);
+    s.id = id;
+    s.place = place;
+    s.x = x;
+    s.y = y;
+    s.height = f[0];
+    s.skin = f[4];
+    s.end_area = f[5];
+    s.edge = f[6];
+    s.payload = f[8];
+    s.hold = f[9];
+    s.wet = f[10];
+    s.guard = f[11];
+    s.guard_reach = f[12];
+    s.attached = attached;
+    s.fixed = fixed;
+    s.plant = plant;
+    s
+}
+
+#[derive(Clone, Debug)]
+struct Kid {
+    snap: Thing,
+    inside: bool,
+    kind: u8,
+}
+
+/// One remembered thing: its copy as last perceived (cell included), the minute, its kind (report only) and its
+/// contents as they were then (sorted by id).
+#[derive(Clone, Debug)]
+struct Mem {
+    id: u32,
+    seen: i64,
+    kind: u8,
+    snap: Thing,
+    kids: Vec<Kid>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Plan {
+    way: u8,
+    act: u8,
+    mark: u8,
+    tool_kind: u8,
+    tool: u32,
+    target: u32,
+    foods: Vec<u32>,
+    step: u8,
+    acted: bool,
+    last: u32,
+    eaten: u32,
+    kj: f64,
+    kind: u8,
+    walked: bool,
+    walk_from: (i32, i32),
+    fail_on: u32,
+}
+
+impl Plan {
+    fn way_code(&self) -> u32 {
+        let a = match (self.way, self.act) {
+            (W_PLAIN, _) => 0,
+            (_, act::STRIKE) => 1,
+            _ => 2,
+        };
+        let mark = if self.way == W_PLAIN { 0 } else { self.mark as u32 };
+        a * 100 + mark * 10 + if self.way == W_TOOL { self.tool_kind as u32 } else { 0 }
+    }
+    fn set_step(&mut self, s: u8) {
+        self.step = s;
+        self.acted = false;
+        self.walked = false;
+    }
+}
+
+pub struct Finder {
+    plan: Option<Plan>,
+    drinking: bool,
+    skip: Vec<(u32, i64)>,
+    /// remembered things, sorted by id
+    mem: Vec<Mem>,
+    /// remembered water cells: (x, y, minute last perceived)
+    water: Vec<(i32, i32, i64)>,
+    tallies: Vec<(u32, u64)>,
+    // derived from the world (not state): the (contents, holder) index, used only to read the contents of a thing
+    // perceived now
+    seen_len: usize,
+    kids: Vec<(u32, u32)>,
+}
+
+impl Finder {
+    pub fn new() -> Finder {
+        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], seen_len: 0, kids: vec![] }
+    }
+
+    fn tally(&mut self, code: u32, n: u64) {
+        match self.tallies.binary_search_by_key(&code, |e| e.0) {
+            Ok(i) => self.tallies[i].1 += n,
+            Err(i) => self.tallies.insert(i, (code, n)),
+        }
+    }
+
+    fn refresh_kids(&mut self, w: &World) {
+        for id in self.seen_len..w.things.len() {
+            match w.things[id].place {
+                Place::Inside(p) | Place::Under(p) => self.kids.push((id as u32, p)),
+                _ => {}
+            }
+        }
+        self.seen_len = w.things.len();
+        self.kids.retain(|&(k, p)| matches!(w.things[k as usize].place, Place::Inside(q) | Place::Under(q) if q == p));
+        self.kids.sort_by_key(|&(k, p)| (p, k));
+    }
+
+    fn find(&self, id: u32) -> Option<&Mem> {
+        self.mem.binary_search_by_key(&id, |m| m.id).ok().map(|i| &self.mem[i])
+    }
+
+    /// The memory brought up to date with what is perceived now.
+    fn remember(&mut self, w: &World, ci: usize, sensed: &[mind::Sensed]) {
+        let tick = w.tick;
+        let me = &w.creatures[ci];
+        let pos = (me.x, me.y);
+        let mut now: Vec<u32> = vec![];
+        for s in sensed.iter() {
+            match s.target {
+                Target::Thing(id) => now.push(id),
+                Target::Water(x, y) => {
+                    if let Some(e) = self.water.iter_mut().find(|e| e.0 == x && e.1 == y) {
+                        e.2 = tick;
+                    } else {
+                        self.water.push((x, y, tick));
+                        if self.water.len() > WATER_CAP {
+                            // the oldest-seen dropped, ties to the lowest y then x
+                            let mut k = 0;
+                            for i in 1..self.water.len() {
+                                let (a, b) = (self.water[i], self.water[k]);
+                                if (a.2, a.1, a.0) < (b.2, b.1, b.0) {
+                                    k = i;
+                                }
+                            }
+                            self.water.remove(k);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        now.sort();
+        for &id in now.iter() {
+            let t = &w.things[id as usize];
+            let start = self.kids.partition_point(|&(_, p)| p < id);
+            let mut kids = vec![];
+            for &(k, p) in self.kids[start..].iter() {
+                if p != id {
+                    break;
+                }
+                let th = &w.things[k as usize];
+                match th.place {
+                    Place::Inside(q) if q == id => kids.push(Kid { snap: snap(th), inside: true, kind: kind_of(w, th) as u8 }),
+                    Place::Under(q) if q == id => kids.push(Kid { snap: snap(th), inside: false, kind: kind_of(w, th) as u8 }),
+                    _ => {}
+                }
+            }
+            let m = Mem { id, seen: tick, kind: kind_of(w, t) as u8, snap: snap(t), kids };
+            match self.mem.binary_search_by_key(&id, |e| e.id) {
+                Ok(i) => self.mem[i] = m,
+                Err(i) => self.mem.insert(i, m),
+            }
+        }
+        // a remembered thing within reach that is not perceived has gone
+        let before = self.mem.len();
+        self.mem.retain(|m| cheb(pos, (m.snap.x, m.snap.y)) > 1 || now.binary_search(&m.id).is_ok());
+        let gone = (before - self.mem.len()) as u64;
+        if gone > 0 {
+            self.tally(T_LOOK_BASE + 2, gone);
+        }
+        let mut dropped = 0;
+        while self.mem.len() > MEMORY_CAP {
+            let mut k = 0;
+            for i in 1..self.mem.len() {
+                if self.mem[i].seen < self.mem[k].seen {
+                    k = i;
+                }
+            }
+            self.mem.remove(k);
+            dropped += 1;
+        }
+        if dropped > 0 {
+            self.tally(T_LOOK_BASE + 3, dropped);
+        }
+    }
+}
+
+fn cheb(a: (i32, i32), b: (i32, i32)) -> i32 {
+    (a.0 - b.0).abs().max((a.1 - b.1).abs())
+}
+
+fn walk_min(a: (i32, i32), b: (i32, i32)) -> i64 {
+    let d = cheb(a, b) - 1;
+    if d <= 0 {
+        0
+    } else {
+        ((d + CELLS_A_MINUTE - 1) / CELLS_A_MINUTE) as i64
+    }
+}
+
+fn cell(t: &Thing) -> (i32, i32) {
+    (t.x, t.y)
+}
+
+/// The what-if on a thing as the finder knows it: as `knower::predict`, but the contents freed are those it knows of
+/// (`kids`: id and whether inside, sorted by id) and the hanging fruit a shake brings down are those it knows of
+/// (`fruit`), never the world's own lists.
+struct Pred {
+    frees: Vec<u32>,
+    damage: f64,
+    tool_breaks: bool,
+}
+
+fn predict(w: &World, kids: &[(u32, bool)], fruit: &[u32], part: &Part, held: Option<&Thing>, o: &Thing, a: u8, from: (i32, i32)) -> Pred {
+    let mut p = Pred { frees: vec![], damage: 0.0, tool_breaks: false };
+    match a {
+        act::STRIKE => {
+            let sc = meet::strike_calc(w, part, held, o);
+            if sc.above {
+                return p;
+            }
+            if held.is_none() {
+                p.damage += sc.back_depth / part.thick * w.settings.hurt_share;
+            }
+            p.damage += meet::guard_calc(part, act::STRIKE, sc.hl, o).unwrap_or(0.0);
+            p.tool_breaks = held.map_or(false, |h| sc.back_depth > h.break_thick());
+            if meet::strike_shakes(w, o, sc.e) {
+                p.frees.extend(fruit.iter().cloned());
+            }
+            if sc.depth > o.break_thick() {
+                if o.fixed {
+                    if let Some(&(k, _)) = kids.iter().find(|k| k.1) {
+                        p.frees.push(k);
+                    }
+                } else if o.weight >= 0.001 {
+                    for &(k, _) in kids.iter() {
+                        p.frees.push(k);
+                    }
+                }
+            }
+        }
+        act::PUSH => {
+            let pc = meet::push_calc(w, part, o, from);
+            let hl = held.map_or(0.0, |h| h.len);
+            if pc.above {
+                return p;
+            }
+            p.damage += meet::guard_calc(part, act::PUSH, hl, o).unwrap_or(0.0);
+            if !pc.fixed && !pc.held_on && !pc.heavy && pc.dest.is_some() {
+                for &(k, inside) in kids.iter() {
+                    if !inside {
+                        p.frees.push(k);
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    p.frees.sort();
+    p.frees.dedup();
+    p
+}
+
+struct Ctx<'a> {
+    w: &'a World,
+    ci: usize,
+    pos: (i32, i32),
+    parts: &'a [Part],
+    jaw: usize,
+    room: f64,
+    move_kj: f64,
+    act_kj: f64,
+    temp: f64,
+    wet: bool,
+    marks: Vec<(u8, usize)>,
+}
+
+impl<'a> Ctx<'a> {
+    fn new(w: &'a World, ci: usize) -> Ctx<'a> {
+        let c = &w.creatures[ci];
+        let pos = (c.x, c.y);
+        let temp = w.local_temp(c.x, c.y);
+        let wet = w.tick <= c.wet_until;
+        let b = &c.body;
+        let per = |k: f64| b.rates(&MinuteIn { temp, k, held: 0.0, wet, huddle: 0 }).2 / DAY as f64;
+        let mut marks: Vec<(u8, usize)> = vec![];
+        for (i, pt) in c.parts.iter().enumerate() {
+            if pt.mover > 0.0 && !marks.iter().any(|m| m.0 == pt.mark) {
+                marks.push((pt.mark, i));
+            }
+        }
+        Ctx { w, ci, pos, parts: &c.parts, jaw: c.parts.iter().position(|p| p.lined).unwrap_or(0), room: b.room() - b.g, move_kj: per(3.0), act_kj: per(2.0), temp, wet, marks }
+    }
+    fn move_held_kj(&self, held: f64) -> f64 {
+        let b = &self.w.creatures[self.ci].body;
+        b.rates(&MinuteIn { temp: self.temp, k: 3.0, held, wet: self.wet, huddle: 0 }).2 / DAY as f64
+    }
+    fn food(&self, t: &Thing, fallen: bool) -> Option<(f64, f64)> {
+        let r = if fallen && t.height > 0.0 {
+            let mut f = t.clone();
+            f.height = 0.0;
+            meet::take_in_calc(self.w, &self.parts[self.jaw], &f)
+        } else {
+            meet::take_in_calc(self.w, &self.parts[self.jaw], t)
+        };
+        match r {
+            Ok(tc) if tc.kj > 0.0 && tc.harm == 0.0 && tc.late_harm == 0.0 => Some((tc.dm, tc.kj)),
+            _ => None,
+        }
+    }
+    /// The known foods among `ids` taken in, in order, while they fit the gut: (kJ, each food's kJ multiplied by its
+    /// discount, which). `known` gives a food's copy and discount.
+    fn gain(&self, ids: &[u32], known: &dyn Fn(u32) -> Option<(Thing, f64)>) -> (f64, Vec<u32>) {
+        let (mut room, mut kj, mut took) = (self.room, 0.0, vec![]);
+        for &f in ids {
+            if let Some((t, disc)) = known(f) {
+                if let Some((dm, e)) = self.food(&t, true) {
+                    if dm <= room {
+                        room -= dm;
+                        kj += e * disc;
+                        took.push(f);
+                    }
+                }
+            }
+        }
+        (kj, took)
+    }
+}
+
+struct Way {
+    score: f64,
+    dist: i32,
+    key: u32,
+    plan: Plan,
+}
+
+fn better(a: &Way, b: &Option<Way>) -> bool {
+    match b {
+        None => true,
+        Some(b) => a.score > b.score || (a.score == b.score && (a.dist < b.dist || (a.dist == b.dist && a.key < b.key))),
+    }
+}
+
+fn new_plan(way: u8, a: u8, mark: u8, tool: u32, tool_kind: u8, target: u32, foods: Vec<u32>, kind: u8) -> Plan {
+    let step = if way == W_TOOL { S_FETCH } else { S_GO };
+    Plan { way, act: a, mark, tool_kind, tool, target, foods, step, acted: false, last: NONE, eaten: 0, kj: 0.0, kind, walked: false, walk_from: (0, 0), fail_on: target }
+}
+
+fn choice(which: Which, need: Option<usize>, kind: u8, s: &Senses) -> Choice {
+    let strength = need.map_or(0.0, |k| s.needs[k]);
+    Choice { which, cause: Cause { need: need.map(|k| k as u8), kind, strength } }
+}
+
+fn rest(s: &Senses) -> Choice {
+    let i = s.options.iter().position(|o| o.act == act::REST && o.target.is_none()).expect("rest is always offered");
+    choice(Which::Option(i), None, OTHER, s)
+}
+
+fn look_about(s: &Senses, need: usize) -> Choice {
+    let i = s.options.iter().position(|o| o.act == act::MOVEON && o.target.is_none()).expect("move on is always offered");
+    choice(Which::Option(i), Some(need), INBORN, s)
+}
+
+fn sidx(sensed: &[mind::Sensed], t: Target) -> Option<usize> {
+    sensed.iter().position(|x| x.target == t)
+}
+
+fn opt_on(s: &Senses, a: u8, mark: Option<u8>, ti: usize) -> Option<usize> {
+    s.options.iter().position(|o| o.act == a && o.target == Some(ti) && mark.map_or(true, |m| o.part.as_ref().map_or(false, |p| p.mark == m)))
+}
+
+fn walk_to(s: &Senses, sensed: &[mind::Sensed], pos: (i32, i32), id: u32, at: (i32, i32)) -> Which {
+    if let Some(ti) = sidx(sensed, Target::Thing(id)) {
+        if let Some(i) = opt_on(s, act::APPROACH, None, ti) {
+            return Which::Option(i);
+        }
+    }
+    Which::GoTo((at.0 - pos.0) as f64 / BLOCK as f64, (at.1 - pos.1) as f64 / BLOCK as f64)
+}
+
+fn part_for(c: &Creature, mark: u8) -> Option<usize> {
+    let mut first = None;
+    for (i, pt) in c.parts.iter().enumerate() {
+        if pt.mark == mark {
+            if c.held[i].is_some() {
+                return Some(i);
+            }
+            if first.is_none() {
+                first = Some(i);
+            }
+        }
+    }
+    first
+}
+
+impl Finder {
+    /// The discount of a remembered thing's food: 1 / (1 + days since perceived / DISCOUNT_DAYS).
+    fn discount(seen: i64, tick: i64) -> f64 {
+        let days = (tick - seen) as f64 / DAY as f64;
+        1.0 / (1.0 + days / DISCOUNT_DAYS)
+    }
+
+    /// A food it knows of: its own remembered copy, or a content of a remembered holder (holder given), with its discount.
+    fn known_food(&self, f: u32, holder: Option<u32>, tick: i64) -> Option<(Thing, f64)> {
+        if let Some(m) = self.find(f) {
+            return Some((m.snap.clone(), Self::discount(m.seen, tick)));
+        }
+        let h = self.find(holder?)?;
+        h.kids.iter().find(|k| k.snap.id == f).map(|k| (k.snap.clone(), Self::discount(h.seen, tick)))
+    }
+
+    /// The known hanging fruit of plant `pl`, attached and on the ground (remembered things), sorted by id.
+    fn known_fruit(&self, pl: i32) -> Vec<u32> {
+        self.mem.iter().filter(|m| m.snap.plant == pl && !m.snap.fixed && m.snap.attached && m.snap.place == Place::Ground).map(|m| m.id).collect()
+    }
+
+    /// Rule 4 over what it knows: the best way to the best food, or none above resting.
+    fn choose(&self, w: &World, ci: usize, sensed: &[mind::Sensed], meter: &mut Meter) -> Option<Plan> {
+        let cx = Ctx::new(w, ci);
+        if cx.room <= 0.0 {
+            return None;
+        }
+        let me = &w.creatures[ci];
+        let tick = w.tick;
+        let rest_kj = w.resting_at(ci, me.x, me.y, cx.wet).1;
+        let skipped = |id: u32| self.skip.iter().any(|&(k, until)| k == id && until > tick);
+        // the other animals it perceives now: their cells
+        let others: Vec<(i32, i32)> = sensed.iter().filter(|x| matches!(x.target, Target::Creature(_))).map(|x| (x.x, x.y)).collect();
+        let mut best: Option<Way> = None;
+        let mut need_tool: Vec<(u32, Vec<u32>, u8)> = vec![];
+        let stone = w.tables.id("stone");
+        let wood = w.tables.id("wood");
+        let mut tools: Vec<(i32, u32)> = vec![];
+        for m in self.mem.iter() {
+            meter.add(1);
+            let id = m.id;
+            let t = &m.snap;
+            if skipped(id) || t.place != Place::Ground {
+                continue;
+            }
+            if (t.mat == stone || t.mat == wood) && !t.fixed && !t.attached && t.payload == 0.0 {
+                tools.push((cheb(cx.pos, cell(t)), id));
+            }
+            let dist = cheb(cx.pos, cell(t));
+            if others.iter().any(|&p| cheb(p, cell(t)) < dist) {
+                continue;
+            }
+            let disc = Self::discount(m.seen, tick);
+            if let Some((dm, kj)) = cx.food(t, false) {
+                if dm <= cx.room {
+                    let wm = walk_min(cx.pos, cell(t));
+                    let minutes = wm + 1;
+                    let cost = wm as f64 * cx.move_kj + cx.act_kj;
+                    let way = Way { score: (kj * disc - cost) / minutes as f64, dist, key: id, plan: new_plan(W_PLAIN, act::TAKEIN, 0, NONE, 0, id, vec![id], m.kind) };
+                    if better(&way, &best) {
+                        best = Some(way);
+                    }
+                }
+            }
+            // a holder of food it knows of: a plant's hanging fruit it remembers, or the contents it saw
+            let mut foods: Vec<u32> = vec![];
+            let mut fruit: Vec<u32> = vec![];
+            if t.fixed && t.plant >= 0 && w.plants[t.plant as usize].shake > 0.0 {
+                fruit = self.known_fruit(t.plant);
+                for &f in fruit.iter() {
+                    if let Some(fm) = self.find(f) {
+                        if cx.food(&fm.snap, true).is_some() {
+                            foods.push(f);
+                        }
+                    }
+                }
+            }
+            let kids: Vec<(u32, bool)> = m.kids.iter().map(|k| (k.snap.id, k.inside)).collect();
+            for k in m.kids.iter() {
+                if cx.food(&k.snap, true).is_some() {
+                    foods.push(k.snap.id);
+                }
+            }
+            if foods.is_empty() {
+                continue;
+            }
+            foods.sort();
+            let kind = self.find(foods[0]).map(|f| f.kind).or_else(|| m.kids.iter().find(|k| k.snap.id == foods[0]).map(|k| k.kind)).unwrap_or(8);
+            let known = |f: u32| self.known_food(f, Some(id), tick);
+            let wm = walk_min(cx.pos, cell(t));
+            let from = if cx.pos == cell(t) { cx.pos } else { (t.x + (cx.pos.0 - t.x).signum(), t.y + (cx.pos.1 - t.y).signum()) };
+            let mut opened = false;
+            for &(mark, pi) in cx.marks.iter() {
+                for a in [act::STRIKE, act::PUSH] {
+                    meter.add(1);
+                    let p = predict(w, &kids, &fruit, &cx.parts[pi], None, t, a, from);
+                    if p.damage > DAMAGE_MAX {
+                        continue;
+                    }
+                    let freed: Vec<u32> = p.frees.iter().cloned().filter(|f| foods.contains(f)).collect();
+                    let (kj, took) = cx.gain(&freed, &known);
+                    if took.is_empty() {
+                        continue;
+                    }
+                    opened = true;
+                    let minutes = wm + 1 + took.len() as i64;
+                    let cost = wm as f64 * cx.move_kj + (1 + took.len()) as f64 * cx.act_kj;
+                    let way = Way { score: (kj - cost) / minutes as f64, dist, key: id, plan: new_plan(W_BARE, a, mark, NONE, 0, id, took, kind) };
+                    if better(&way, &best) {
+                        best = Some(way);
+                    }
+                }
+            }
+            if !opened {
+                need_tool.push((id, foods, kind));
+            }
+        }
+        tools.sort();
+        for (id, foods, kind) in need_tool {
+            let m = self.find(id).expect("a holder looked at is remembered");
+            let t = &m.snap;
+            let dist = cheb(cx.pos, cell(t));
+            let wm0 = walk_min(cx.pos, cell(t));
+            let known = |f: u32| self.known_food(f, Some(id), tick);
+            let (all_kj, all) = cx.gain(&foods, &known);
+            if all.is_empty() {
+                continue;
+            }
+            let lb_min = wm0 + 3;
+            let ub = (all_kj - wm0 as f64 * cx.move_kj - 3.0 * cx.act_kj) / lb_min as f64;
+            if let Some(b) = best.as_ref() {
+                if ub < b.score {
+                    continue;
+                }
+            }
+            let kids: Vec<(u32, bool)> = m.kids.iter().map(|k| (k.snap.id, k.inside)).collect();
+            let fruit = if t.fixed && t.plant >= 0 && w.plants[t.plant as usize].shake > 0.0 { self.known_fruit(t.plant) } else { vec![] };
+            for &(mark, pi) in cx.marks.iter() {
+                let part = &cx.parts[pi];
+                for &(_, tid) in tools.iter() {
+                    meter.add(1);
+                    let tool = &self.find(tid).expect("a tool looked at is remembered").snap;
+                    if meet::grip_calc(part, false, tool).is_some() {
+                        continue;
+                    }
+                    let p = predict(w, &kids, &fruit, part, Some(tool), t, act::STRIKE, cell(t));
+                    if p.damage > DAMAGE_MAX {
+                        continue;
+                    }
+                    let freed: Vec<u32> = p.frees.iter().cloned().filter(|f| foods.contains(f)).collect();
+                    let (kj, took) = cx.gain(&freed, &known);
+                    if took.is_empty() {
+                        continue;
+                    }
+                    let w1 = walk_min(cx.pos, cell(tool));
+                    let w2 = walk_min(cell(tool), cell(t));
+                    let release = if part.lined || p.tool_breaks { 0 } else { 1 };
+                    let acts = 2 + took.len() as i64 + release;
+                    let minutes = w1 + w2 + acts;
+                    let cost = w1 as f64 * cx.move_kj + w2 as f64 * cx.move_held_kj(tool.total_weight()) + acts as f64 * cx.act_kj;
+                    let tk = if tool.mat == stone { 1 } else { 2 };
+                    let way = Way { score: (kj - cost) / minutes as f64, dist, key: id, plan: new_plan(W_TOOL, act::STRIKE, mark, tid, tk, id, took, kind) };
+                    if better(&way, &best) {
+                        best = Some(way);
+                    }
+                    break;
+                }
+            }
+        }
+        match best {
+            Some(b) if b.score > rest_kj => Some(b.plan),
+            _ => None,
+        }
+    }
+
+    /// Rule 1 over what it knows: the plan's next step; Err(0) when done, Err(reason) when dropped.
+    fn step(&mut self, p: &mut Plan, s: &Senses, w: &World, ci: usize, sensed: &[mind::Sensed], last: Option<&Outcome>) -> Result<Which, u32> {
+        let me = &w.creatures[ci];
+        let pos = (me.x, me.y);
+        let jaw = me.parts.iter().position(|q| q.lined).unwrap_or(0);
+        // what it holds is its own (read from its body)
+        let holds = |id: u32| matches!(w.things[id as usize].place, Place::Held(a, _) if a as usize == ci);
+        for _ in 0..8 {
+            match p.step {
+                S_FETCH => {
+                    if holds(p.tool) {
+                        p.set_step(S_GO);
+                        continue;
+                    }
+                    if p.acted {
+                        return Err(R_ACT_FAILED);
+                    }
+                    let tool = match self.find(p.tool) {
+                        Some(m) => m.snap.clone(),
+                        None => return Err(R_TOOL_LOST),
+                    };
+                    if tool.place != Place::Ground || tool.attached {
+                        return Err(R_TOOL_LOST);
+                    }
+                    p.fail_on = p.tool;
+                    if cheb(pos, cell(&tool)) <= 1 {
+                        let ti = sidx(sensed, Target::Thing(p.tool)).ok_or(R_OUT_OF_REACH)?;
+                        let i = opt_on(s, act::GRIP, Some(p.mark), ti).ok_or(R_OUT_OF_REACH)?;
+                        p.acted = true;
+                        return Ok(Which::Option(i));
+                    }
+                    if p.walked && p.walk_from == pos {
+                        return Err(R_STUCK);
+                    }
+                    p.walked = true;
+                    p.walk_from = pos;
+                    return Ok(walk_to(s, sensed, pos, p.tool, cell(&tool)));
+                }
+                S_GO => {
+                    p.fail_on = p.target;
+                    if p.way == W_TOOL && !holds(p.tool) {
+                        return Err(R_TOOL_LOST);
+                    }
+                    let t = match self.find(p.target) {
+                        Some(m) => m.snap.clone(),
+                        None => return Err(R_GONE),
+                    };
+                    if t.place != Place::Ground {
+                        return Err(R_GONE);
+                    }
+                    if cheb(pos, cell(&t)) <= 1 {
+                        p.set_step(if p.way == W_PLAIN { S_EAT } else { S_ACT });
+                        continue;
+                    }
+                    if p.walked && p.walk_from == pos {
+                        return Err(R_STUCK);
+                    }
+                    p.walked = true;
+                    p.walk_from = pos;
+                    return Ok(walk_to(s, sensed, pos, p.target, cell(&t)));
+                }
+                S_ACT => {
+                    p.fail_on = p.target;
+                    let free = |f: u32| match self.find(f) {
+                        Some(m) => m.snap.place == Place::Ground && meet::take_in_calc(w, &me.parts[jaw], &m.snap).is_ok(),
+                        None => false,
+                    };
+                    if p.acted {
+                        if p.foods.iter().any(|&f| free(f)) {
+                            p.set_step(S_EAT);
+                            continue;
+                        }
+                        return Err(R_ACT_FAILED);
+                    }
+                    if p.way == W_TOOL && !holds(p.tool) {
+                        return Err(R_TOOL_LOST);
+                    }
+                    let m = match self.find(p.target) {
+                        Some(m) => m,
+                        None => return Err(R_GONE),
+                    };
+                    let t = m.snap.clone();
+                    if t.place != Place::Ground {
+                        return Err(R_GONE);
+                    }
+                    if cheb(pos, cell(&t)) > 1 {
+                        p.set_step(S_GO);
+                        continue;
+                    }
+                    let kids: Vec<(u32, bool)> = m.kids.iter().map(|k| (k.snap.id, k.inside)).collect();
+                    let fruit = if t.fixed && t.plant >= 0 && w.plants[t.plant as usize].shake > 0.0 { self.known_fruit(t.plant) } else { vec![] };
+                    let pi = part_for(me, p.mark).ok_or(R_OUT_OF_REACH)?;
+                    let held = me.held[pi].map(|h| &w.things[h as usize]);
+                    let pr = predict(w, &kids, &fruit, &me.parts[pi], held, &t, p.act, pos);
+                    if pr.damage > DAMAGE_MAX || !pr.frees.iter().any(|f| p.foods.contains(f)) {
+                        return Err(R_WHATIF_NOW);
+                    }
+                    let ti = sidx(sensed, Target::Thing(p.target)).ok_or(R_OUT_OF_REACH)?;
+                    let i = opt_on(s, p.act, Some(p.mark), ti).ok_or(R_OUT_OF_REACH)?;
+                    p.acted = true;
+                    return Ok(Which::Option(i));
+                }
+                S_EAT => {
+                    p.fail_on = p.target;
+                    if p.acted {
+                        p.acted = false;
+                        let f = p.last;
+                        let got = last.map_or(0.0, |o| o.energy_in);
+                        if got > 0.0 {
+                            p.eaten += 1;
+                            p.kj += got;
+                        } else {
+                            let k = self.find(f).map_or(8, |m| m.kind) as u32;
+                            self.tally(T_REFUSED + k, 1);
+                        }
+                        p.foods.retain(|&x| x != f);
+                    }
+                    let room = me.body.room() - me.body.g;
+                    let mut walk_back = false;
+                    let mut pick = None;
+                    for &f in p.foods.iter() {
+                        let th = match self.find(f) {
+                            Some(m) => &m.snap,
+                            None => continue,
+                        };
+                        if th.place != Place::Ground {
+                            continue;
+                        }
+                        let tc = match meet::take_in_calc(w, &me.parts[jaw], th) {
+                            Ok(tc) => tc,
+                            Err(_) => continue,
+                        };
+                        if tc.dm > room {
+                            continue;
+                        }
+                        if cheb(pos, cell(th)) > 1 {
+                            if p.way == W_PLAIN {
+                                walk_back = true;
+                                break;
+                            }
+                            continue;
+                        }
+                        let ti = match sidx(sensed, Target::Thing(f)) {
+                            Some(ti) => ti,
+                            None => continue,
+                        };
+                        if let Some(i) = opt_on(s, act::TAKEIN, None, ti) {
+                            pick = Some((f, i));
+                            break;
+                        }
+                    }
+                    if walk_back {
+                        p.set_step(S_GO);
+                        continue;
+                    }
+                    if let Some((f, i)) = pick {
+                        p.acted = true;
+                        p.last = f;
+                        return Ok(Which::Option(i));
+                    }
+                    if p.way == W_PLAIN && p.eaten == 0 {
+                        return Err(if self.find(p.target).is_none() { R_GONE } else { R_OUT_OF_REACH });
+                    }
+                    if p.eaten == 0 {
+                        return Err(R_NOTHING_EATEN);
+                    }
+                    p.set_step(S_RELEASE);
+                    continue;
+                }
+                S_RELEASE => {
+                    if let Some(pi) = (0..me.held.len()).find(|&i| me.held[i].is_some()) {
+                        if p.acted {
+                            return Err(R_ACT_FAILED);
+                        }
+                        if let Some(i) = s.options.iter().position(|o| o.act == act::RELEASE && o.target.is_none() && o.part.as_ref().map_or(false, |q| q.index as usize == pi)) {
+                            p.acted = true;
+                            return Ok(Which::Option(i));
+                        }
+                        return Err(R_ACT_FAILED);
+                    }
+                    return Err(0);
+                }
+                _ => return Err(R_ACT_FAILED),
+            }
+        }
+        Err(R_ACT_FAILED)
+    }
+
+    fn end_plan(&mut self, p: &Plan, reason: u32) {
+        let kind = p.kind as u32;
+        let wc = p.way_code();
+        if p.eaten > 0 {
+            self.tally(T_DONE + kind * 1000 + wc, 1);
+            self.tally(T_KJ + kind * 1000 + wc, (p.kj + 0.5) as u64);
+        }
+        if reason != 0 {
+            self.tally(T_FAIL + reason * 1000 + kind, 1);
+        }
+    }
+
+    fn decide_inner(&mut self, s: &Senses, w: &World, ci: usize, last: Option<&Outcome>, meter: &mut Meter) -> Choice {
+        self.refresh_kids(w);
+        let tick = w.tick;
+        self.skip.retain(|&(_, until)| until > tick);
+        let sensed = mind::sense(w, ci);
+        if w.settings.reach.on {
+            let n = sensed.iter().filter(|x| !matches!(x.target, Target::Water(..))).count();
+            self.tally(T_SEEN + n as u32, 1);
+        }
+        self.remember(w, ci, &sensed);
+        let day = (tick / DAY) as u32;
+        self.tally(T_DEC_DAY + day, 1);
+        let n = self.mem.len() as u64;
+        self.tally(T_MEM_DAY + day, n);
+        let me = &w.creatures[ci];
+        // 1. the plan under way
+        if let Some(mut p) = self.plan.take() {
+            match self.step(&mut p, s, w, ci, &sensed, last) {
+                Ok(which) => {
+                    self.plan = Some(p);
+                    return choice(which, Some(ENERGY), INBORN, s);
+                }
+                Err(r) => {
+                    if r == R_OUT_OF_REACH || r == R_STUCK {
+                        self.skip.push((p.fail_on, tick + SKIP_MINUTES));
+                    }
+                    self.end_plan(&p, r)
+                }
+            }
+        }
+        // a tool no plan needs any more is let go
+        if let Some(pi) = (0..me.held.len()).find(|&i| me.held[i].is_some()) {
+            if let Some(i) = s.options.iter().position(|o| o.act == act::RELEASE && o.target.is_none() && o.part.as_ref().map_or(false, |q| q.index as usize == pi)) {
+                return choice(Which::Option(i), None, OTHER, s);
+            }
+        }
+        // 2. water: the nearest remembered water cell (squared distance, ties to the lowest y then x)
+        if self.drinking && s.needs[WATER] < QUENCHED {
+            self.drinking = false;
+        }
+        if !self.drinking && s.needs[WATER] > THIRSTY {
+            self.drinking = true;
+        }
+        if self.drinking {
+            let mut best: Option<(i32, i32, i32)> = None;
+            for &(x, y, _) in self.water.iter() {
+                let d2 = (x - me.x) * (x - me.x) + (y - me.y) * (y - me.y);
+                if best.map_or(true, |b| (d2, y, x) < (b.0, b.2, b.1)) {
+                    best = Some((d2, x, y));
+                }
+            }
+            match best {
+                Some((_, x, y)) => {
+                    if cheb((me.x, me.y), (x, y)) <= 1 {
+                        if let Some(ti) = sidx(&sensed, Target::Water(x, y)) {
+                            if let Some(i) = opt_on(s, act::TAKEIN, None, ti) {
+                                return choice(Which::Option(i), Some(WATER), INBORN, s);
+                            }
+                        }
+                    }
+                    return choice(Which::GoTo((x - me.x) as f64 / BLOCK as f64, (y - me.y) as f64 / BLOCK as f64), Some(WATER), INBORN, s);
+                }
+                None => {
+                    self.tally(T_LOOK_DAY + day, 1);
+                    self.tally(T_LOOK_BASE, 1);
+                    return look_about(s, WATER);
+                }
+            }
+        }
+        // 3. night
+        if s.inner[I_LIGHT] == 0.0 {
+            return rest(s);
+        }
+        // 4. choose a food it knows of
+        for _ in 0..8 {
+            let mut p = match self.choose(w, ci, &sensed, meter) {
+                Some(p) => p,
+                None => break,
+            };
+            self.tally(T_BEGUN + p.kind as u32 * 1000 + p.way_code(), 1);
+            match self.step(&mut p, s, w, ci, &sensed, last) {
+                Ok(which) => {
+                    self.plan = Some(p);
+                    return choice(which, Some(ENERGY), INBORN, s);
+                }
+                Err(r) => {
+                    self.tally(T_NOSTART + r * 1000 + p.kind as u32, 1);
+                    self.skip.push((p.fail_on, tick + SKIP_MINUTES));
+                }
+            }
+        }
+        // 5. look about while the gut is under half full, else rest
+        if s.needs[FULL] < LOOK_FULL_BELOW {
+            self.tally(T_LOOK_DAY + day, 1);
+            self.tally(T_LOOK_BASE + 1, 1);
+            return look_about(s, ENERGY);
+        }
+        rest(s)
+    }
+}
+
+impl Mind for Finder {
+    fn name(&self) -> &'static str {
+        NAME
+    }
+    fn reads_world(&self) -> bool {
+        true
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        panic!("the finder is a measuring tool and decides only with the world lent to it (time {})", s.tick)
+    }
+    fn decide_world(&mut self, s: &Senses, w: &World, ci: usize, last: Option<&Outcome>, _d: &Draws, meter: &mut Meter) -> Choice {
+        self.decide_inner(s, w, ci, last, meter)
+    }
+    fn tallies(&self) -> Vec<(u32, u64)> {
+        self.tallies.clone()
+    }
+    fn save(&self) -> Vec<u8> {
+        let mut v = header(NAME);
+        put_u8(&mut v, self.drinking as u8);
+        match &self.plan {
+            None => put_u8(&mut v, 0),
+            Some(p) => {
+                put_u8(&mut v, 1);
+                for b in [p.way, p.act, p.mark, p.tool_kind, p.step, p.acted as u8, p.kind, p.walked as u8] {
+                    put_u8(&mut v, b);
+                }
+                put_u32(&mut v, p.tool);
+                put_u32(&mut v, p.target);
+                put_u32(&mut v, p.last);
+                put_u32(&mut v, p.eaten);
+                put_f64(&mut v, p.kj);
+                put_i32(&mut v, p.walk_from.0);
+                put_i32(&mut v, p.walk_from.1);
+                put_u32(&mut v, p.foods.len() as u32);
+                for &f in p.foods.iter() {
+                    put_u32(&mut v, f);
+                }
+            }
+        }
+        put_u32(&mut v, self.skip.len() as u32);
+        for &(k, until) in self.skip.iter() {
+            put_u32(&mut v, k);
+            put_i64(&mut v, until);
+        }
+        put_u32(&mut v, self.mem.len() as u32);
+        for m in self.mem.iter() {
+            put_u32(&mut v, m.id);
+            put_i64(&mut v, m.seen);
+            put_u8(&mut v, m.kind);
+            put_thing(&mut v, &m.snap);
+            put_u32(&mut v, m.kids.len() as u32);
+            for k in m.kids.iter() {
+                put_thing(&mut v, &k.snap);
+                put_u8(&mut v, k.inside as u8);
+                put_u8(&mut v, k.kind);
+            }
+        }
+        put_u32(&mut v, self.water.len() as u32);
+        for &(x, y, t) in self.water.iter() {
+            put_i32(&mut v, x);
+            put_i32(&mut v, y);
+            put_i64(&mut v, t);
+        }
+        put_u32(&mut v, self.tallies.len() as u32);
+        for &(k, n) in self.tallies.iter() {
+            put_u32(&mut v, k);
+            put_u64(&mut v, n);
+        }
+        v
+    }
+    fn load(bytes: &[u8]) -> Self {
+        let mut r = Reader::new(body_of(NAME, bytes));
+        let drinking = r.u8() == 1;
+        let plan = if r.u8() == 1 {
+            let mut b = [0u8; 8];
+            for x in b.iter_mut() {
+                *x = r.u8();
+            }
+            let tool = r.u32();
+            let target = r.u32();
+            let last = r.u32();
+            let eaten = r.u32();
+            let kj = r.f64();
+            let wf = (r.i32(), r.i32());
+            let n = r.u32() as usize;
+            let foods = (0..n).map(|_| r.u32()).collect();
+            Some(Plan { way: b[0], act: b[1], mark: b[2], tool_kind: b[3], step: b[4], acted: b[5] == 1, kind: b[6], walked: b[7] == 1, tool, target, foods, last, eaten, kj, walk_from: wf, fail_on: target })
+        } else {
+            None
+        };
+        let n = r.u32() as usize;
+        let skip = (0..n).map(|_| (r.u32(), r.i64())).collect();
+        let n = r.u32() as usize;
+        let mut mem = Vec::with_capacity(n);
+        for _ in 0..n {
+            let id = r.u32();
+            let seen = r.i64();
+            let kind = r.u8();
+            let snap = get_thing(&mut r);
+            let nk = r.u32() as usize;
+            let mut kids = Vec::with_capacity(nk);
+            for _ in 0..nk {
+                let s = get_thing(&mut r);
+                let inside = r.u8() == 1;
+                let kind = r.u8();
+                kids.push(Kid { snap: s, inside, kind });
+            }
+            mem.push(Mem { id, seen, kind, snap, kids });
+        }
+        let n = r.u32() as usize;
+        let water = (0..n).map(|_| (r.i32(), r.i32(), r.i64())).collect();
+        let n = r.u32() as usize;
+        let tallies = (0..n).map(|_| (r.u32(), r.u64())).collect();
+        Finder { plan, drinking, skip, mem, water, tallies, seen_len: 0, kids: vec![] }
+    }
+    fn size_bytes(&self) -> usize {
+        self.save().len()
+    }
+}
+
+/// Whether saved finder bytes hold a plan under way (for the save-and-load check).
+pub fn saved_mid_plan(bytes: &[u8]) -> bool {
+    let b = body_of(NAME, bytes);
+    b.len() > 1 && b[1] == 1
+}
+
+/// The things a saved finder remembers (ids, ascending), for the checks.
+pub fn saved_memory(bytes: &[u8]) -> Vec<u32> {
+    let f = Finder::load(bytes);
+    f.mem.iter().map(|m| m.id).collect()
+}
+
+/// The finder's own counts as report lines (looking about, forgetting), summed over animals and worlds.
+pub fn tally_text(t: &[(u32, u64)]) -> String {
+    let get = |code: u32| t.iter().find(|e| e.0 == code).map_or(0, |e| e.1);
+    let looks: u64 = t.iter().filter(|e| e.0 >= T_LOOK_DAY && e.0 < T_MEM_DAY).map(|e| e.1).sum();
+    let decs: u64 = t.iter().filter(|e| e.0 >= T_DEC_DAY && e.0 < T_LOOK_BASE).map(|e| e.1).sum();
+    let mems: u64 = t.iter().filter(|e| e.0 >= T_MEM_DAY && e.0 < T_DEC_DAY).map(|e| e.1).sum();
+    if decs == 0 {
+        return String::new();
+    }
+    format!(
+        "the finder's own counts: decisions {}; looked about {} (thirsty and no water remembered {}, nothing known scored above resting with the gut under half full {}); things remembered per decision, mean {:.1}; things forgotten for not being there when it came within reach {}; things dropped from memory for room {}\n",
+        decs,
+        looks,
+        get(T_LOOK_BASE),
+        get(T_LOOK_BASE + 1),
+        mems as f64 / decs as f64,
+        get(T_LOOK_BASE + 2),
+        get(T_LOOK_BASE + 3)
+    )
+}

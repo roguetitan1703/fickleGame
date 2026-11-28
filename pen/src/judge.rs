@@ -262,8 +262,9 @@ pub fn judge_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, li
 
 // ---------- world A (docs/LOG.md E10) ----------
 
-/// The run days at which world A is read.
-pub const A_MARKS: [i64; 4] = [40, 75, 110, 160];
+/// The run days at which world A is read (those past the run's end are not read or written): the ends of the first
+/// year's spring, summer, autumn and hard season, then the second year's (docs/LOG.md E14).
+pub const A_MARKS: [i64; 8] = [40, 75, 110, 160, 200, 235, 270, 320];
 /// Days in a block of the per-world table.
 pub const A_BLOCK: i64 = 20;
 
@@ -271,9 +272,9 @@ pub const A_BLOCK: i64 = 20;
 pub struct PenYearA {
     pub days: i64,
     /// animals alive at the marks (those past the run's end are not read)
-    pub alive_at: [usize; 4],
+    pub alive_at: [usize; 8],
     /// mean fat (kJ) of those alive at each mark, none when nobody is
-    pub fat_at: [Option<f64>; 4],
+    pub fat_at: [Option<f64>; 8],
     pub lived: Vec<i64>,
     pub fat0: Vec<f64>,
     pub fat_end: Vec<f64>,
@@ -311,9 +312,9 @@ pub fn pen_year_a(mut w: World, days: i64) -> PenYearA {
     let total = days * DAY;
     let fat0: Vec<f64> = w.creatures.iter().map(|c| c.body.fat).collect();
     let count = |w: &World| w.creatures.iter().filter(|c| c.alive).count();
-    let mut alive_at = [0usize; 4];
-    let mut fat_at = [None; 4];
-    let mut ground = vec![vec![]; 4];
+    let mut alive_at = [0usize; 8];
+    let mut fat_at = [None; 8];
+    let mut ground = vec![vec![]; 8];
     let nblocks = ((days + A_BLOCK - 1) / A_BLOCK) as usize;
     let mut block_alive = vec![0usize; nblocks];
     let mut block_fat: Vec<Option<f64>> = vec![None; nblocks];
@@ -555,6 +556,7 @@ pub fn judge_a_reach_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: u
     if !tallies.is_empty() {
         s.push_str(&format!("\nsummed over the {} worlds: ", n));
         s.push_str(&crate::knower::tally_text(&tallies));
+        s.push_str(&crate::finder::tally_text(&tallies));
     }
     // things lying on the ground
     s.push_str("\nthings lying on the ground (place ground, not attached; contents not counted), mean over the worlds:\n");
