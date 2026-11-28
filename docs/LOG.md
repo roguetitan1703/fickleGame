@@ -40,7 +40,18 @@ not a candidate.)
 bred 2 to 4, as on worlds 1 to 10. If the rest-and-eat floor keeps 9 or more alive, the pen as it
 stands does not ask enough of a brain and the judge is mended first.
 
-**Result.** Not yet in.
+**Result (28 Nov; old judge, so the count is at run day 45 / 60 / 38 by start).** Alive of 12,
+worlds 61 to 100, starts a / b / c: forager 0.00 / 0.00 / 0.00; plan 0.05 / 0.00 / 0.10; c3d as
+written 0.03 / 0.05 / 0.00; c3d bred 3.43 / 3.43 / 3.98. The predictions held (c3d bred a little
+above the 2 to 4 I gave on one start). So the pen does tell brains apart: simple minds keep
+nobody. The floor that matters most, a mind that only rests and eats what is in reach, is still
+not built, and the review (H2) is right that without it the resting way of life of the bred old
+mind is not yet shown to be more than that floor. To be rerun under the new judge.
+
+Also from these runs, bearing on E1: the two trainings that die scored 0.898 and 0.905 in
+training, the three that winter 0.876 to 0.912. The training score does not separate them. In
+the failed ones the animals eat about 44 meals a day in days 41 to 50, twice the others, and die
+of damage: eating harmful food under a hunger felt at its limit (review H5).
 
 ## E3. Small network trained in the pen, first fair trial (28 Nov 2026)
 
