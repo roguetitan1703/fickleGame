@@ -1121,3 +1121,45 @@ hard season a test of anything.
   passes), and no exam sheet goes out until the growing seasons' plain food is worked again on
   paper.
 - **E25, shape and heights dealt:** patient finders 6 of 6; fat at day 320 within 10% of E24.
+
+### E23 to E25, first reading (29 Nov), and why the sleeper result is void
+
+Read by the lead from the builder's files before its report (`pen-a2-floor`, 66bf53f).
+
+- **The sleeper as built tests nothing.** It lay down on the first day of autumn (day 76) and
+  drank only when water happened to be within reach. In every world it was dead by day 117,
+  most of thirst on day 81. The rule was the lead's ("lies still from the day the inner day
+  length falls below its autumn value") and it was a poor one twice over: autumn is a growing
+  season in which the thrifty grazer still gains, and an animal that will not walk to water
+  cannot sit out fifty days. E23 and the sleeper half of E24 are neither right nor wrong; they
+  are void. The stop line has not been tested.
+- **E24, supply held. Thrifty grazers at day 110: prediction wrong.** Predicted about 40,000 kJ
+  in every world. Got 10,800 to 35,700, still ordered by the fruit's size factor (0.71 gives
+  11,300; 1.35 gives 35,700). Likely cause, not yet checked: holding supply fixes the energy a
+  day but not the size of a helping, and a walker's earning per minute goes with the helping.
+- **E24, eight patient finders: all 8 alive at day 320 in all 12 worlds.** Fat at day 320 is
+  25,200 to 64,300 kJ, mean 47,700. Predicted within a factor of two (got 2.55) and mean
+  50,000 to 65,000 (got just under): both narrowly wrong. "No world collapses" holds; world
+  21, which collapsed in E22, now keeps 8 with 25,200. Six patient finders: about 103,000 to
+  106,000 in every world. Restless finders at eight: 0, 0, 2 and 1 alive in worlds 11 to 14.
+- **E25, shape and heights dealt:** patient finders unchanged in three worlds of four and
+  within 7% in the fourth. Prediction holds.
+- **Admission.** At eight, worlds 11 to 14 are admitted. At six no world of 18 is admitted,
+  because the restless finder keeps all six everywhere, so the clause "the restless finder
+  loses at least two" can never hold at six.
+
+**Decisions.**
+- The sleeper is mended: it grazes as the thrifty grazer until the first day its day-length
+  sense reads below the value of the first day of the hard season; from then it rests, eats
+  what lies within reach, and when short of water walks to water exactly as the grazer does,
+  drinks and rests again. It wakes as before.
+- The exam's bar is read at eight animals, where the scale tells the tools apart. Six is run
+  and reported and carries no bar. The admission test at six drops the restless clause.
+
+**Prediction, E26 (mended sleeper, supply held, shape dealt, 12 worlds).** Resting costs about
+1,250 kJ a day with the walks to water. Fat at day 110 as the thrifty grazer's (11,000 to
+36,000) plus 9,778 of lean gives 17 to 37 days. So: at six, no sleeper alive at day 160 in any
+of the 12 worlds; deaths about days 125 to 130 where fruit drew small and days 140 to 150
+where it drew large. At eight, the same or sooner. The stop line of E24 stands for this run.
+If the richest worlds' sleepers die within five days of spring, the floor is too near and that
+is said on the sheet.

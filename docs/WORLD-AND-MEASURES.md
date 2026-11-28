@@ -1,4 +1,11 @@
-# The world and its measures: one design (draft 2, 28 Nov 2026; nothing built)
+# The world and its measures: one design (draft 2, 28 Nov 2026)
+
+**Read this as the design's reasons, not as the state of things (note of 29 Nov).** Since it
+was written the world, the contract and the measures were built and five outside reviews
+answered. Where this page differs from `CONTRACT.md`, `ML-TASK.md` (draft 3) or `LOG.md`, they
+win. Known to be out of date here: "nothing built"; four scripted animals (there are seven);
+the counts of ways of using the body (see `LOG.md` E17, E21); and law 6, which does not hold
+for a fat body in the world as built (`HAND-DAY.md`, correction after review four).
 
 For Om to read and change. It answers the two independent reviews (`research/20`, `research/21`)
 and Om's ruling of 28 Nov: no brain is trained until the world and the method are right, checked
