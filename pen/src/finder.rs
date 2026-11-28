@@ -551,6 +551,12 @@ fn opt_on(s: &Senses, a: u8, mark: Option<u8>, ti: usize) -> Option<usize> {
     s.options.iter().position(|o| o.act == a && o.target == Some(ti) && mark.map_or(true, |m| o.part.as_ref().map_or(false, |p| p.mark == m)))
 }
 
+/// `opt_on` for a part of the sort `mark`, read from its own body by the part's place (under contract 2 an option's part
+/// carries no sort number; this picks the same option either way).
+fn opt_on_mark(s: &Senses, a: u8, mark: u8, ti: usize, me: &Creature) -> Option<usize> {
+    s.options.iter().position(|o| o.act == a && o.target == Some(ti) && o.part.as_ref().map_or(false, |p| me.parts[p.index as usize].mark == mark))
+}
+
 fn walk_to(s: &Senses, sensed: &[mind::Sensed], pos: (i32, i32), id: u32, at: (i32, i32)) -> Which {
     if let Some(ti) = sidx(sensed, Target::Thing(id)) {
         if let Some(i) = opt_on(s, act::APPROACH, None, ti) {
@@ -777,7 +783,7 @@ impl Finder {
                     p.fail_on = p.tool;
                     if cheb(pos, cell(&tool)) <= 1 {
                         let ti = sidx(sensed, Target::Thing(p.tool)).ok_or(R_OUT_OF_REACH)?;
-                        let i = opt_on(s, act::GRIP, Some(p.mark), ti).ok_or(R_OUT_OF_REACH)?;
+                        let i = opt_on_mark(s, act::GRIP, p.mark, ti, me).ok_or(R_OUT_OF_REACH)?;
                         p.acted = true;
                         return Ok(Which::Option(i));
                     }
@@ -848,7 +854,7 @@ impl Finder {
                         return Err(R_WHATIF_NOW);
                     }
                     let ti = sidx(sensed, Target::Thing(p.target)).ok_or(R_OUT_OF_REACH)?;
-                    let i = opt_on(s, p.act, Some(p.mark), ti).ok_or(R_OUT_OF_REACH)?;
+                    let i = opt_on_mark(s, p.act, p.mark, ti, me).ok_or(R_OUT_OF_REACH)?;
                     p.acted = true;
                     return Ok(Which::Option(i));
                 }

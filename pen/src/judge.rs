@@ -306,6 +306,8 @@ pub struct PenYearA {
 pub struct Meas {
     pub on: bool,
     pub freeze_at: Option<i64>,
+    /// review four B4's control: the run day at whose first minute every living animal's mind is made afresh
+    pub reborn_at: Option<i64>,
 }
 
 fn ground_counts(w: &World) -> Vec<u64> {
@@ -472,6 +474,13 @@ pub fn judge_a_e16_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usi
 /// and measure 2's harness; also the diary (empty with the measures off).
 #[allow(clippy::too_many_arguments)]
 pub fn judge_a_m_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, decay: bool, food: bool, days: i64, animals: u32, reach: bool, yields: bool, e15: crate::situations::E15, marks_at: &[i64], mo: Meas) -> (String, Vec<f64>, String) {
+    judge_a_c_text(mind, genome, lo, hi, threads, decay, food, days, animals, reach, yields, e15, marks_at, mo, &[])
+}
+
+/// `judge_a_m_text` with an inborn list handed to every animal's mind at its making (review four A6; empty gives exactly
+/// its text).
+#[allow(clippy::too_many_arguments)]
+pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, decay: bool, food: bool, days: i64, animals: u32, reach: bool, yields: bool, e15: crate::situations::E15, marks_at: &[i64], mo: Meas, inborn: &[f64]) -> (String, Vec<f64>, String) {
     let jobs: Vec<u64> = (lo..=hi).collect();
     let results: Mutex<Vec<Option<PenYearA>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
     let next = AtomicUsize::new(0);
@@ -487,6 +496,10 @@ pub fn judge_a_m_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
                     w.measures = Some(Box::new(crate::measures::Rec::new(&w)));
                 }
                 w.freeze_at = mo.freeze_at;
+                w.reborn_at = mo.reborn_at;
+                if !inborn.is_empty() {
+                    crate::boundary::give_inborn(&mut w, inborn);
+                }
                 let py = pen_year_marks(w, days, marks_at);
                 results.lock().unwrap()[k] = Some(py);
             });
@@ -519,7 +532,14 @@ pub fn judge_a_m_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
         days * DAY,
         animals
     );
-    s.push_str("intervals: mean +/- 1.96 x sd / sqrt(n), sd over worlds with n - 1\n\n");
+    s.push_str("intervals: mean +/- 1.96 x sd / sqrt(n), sd over worlds with n - 1\n");
+    if let Some(d) = mo.reborn_at {
+        s.push_str(&format!("every living animal's mind made afresh (as at birth) at the first minute of day {}\n", d));
+    }
+    if !inborn.is_empty() {
+        s.push_str(&format!("every mind given an inborn list of {} numbers at its making\n", inborn.len()));
+    }
+    s.push('\n');
     for &(k, m) in marks.iter() {
         let v: Vec<f64> = r.iter().map(|p| p.alive_at[k] as f64).collect();
         s.push_str(&stat_line(&format!("alive at day {} (of {})", m, animals), &v, 2));
@@ -711,8 +731,9 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--marks D,D,...] [--measures on|off] [--diary FILE] [--freeze-at D]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--marks D,D,...] [--measures on|off] [--diary FILE] [--freeze-at D] [--contract 1|2 [--watch on|off]] [--reborn-at D] [--inborn FILE]]";
     let mut mo = Meas::default();
+    let mut inborn: Vec<f64> = vec![];
     let mut diary_out: Option<String> = None;
     let mut marks: Vec<i64> = A_MARKS.to_vec();
     let mut e15 = crate::situations::E15::default();
@@ -768,6 +789,19 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--measures" => mo.on = on_off("--measures", &v)?,
             "--diary" => diary_out = Some(v),
             "--freeze-at" => mo.freeze_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--freeze-at D (a run day), got {}", v))?),
+            "--reborn-at" => mo.reborn_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--reborn-at D (a run day), got {}", v))?),
+            "--inborn" => {
+                let text = std::fs::read_to_string(&v).map_err(|e| format!("--inborn {}: {}", v, e))?;
+                let mut list = vec![];
+                for (n, l) in text.lines().enumerate() {
+                    let l = l.trim();
+                    if l.is_empty() {
+                        continue;
+                    }
+                    list.push(l.parse::<f64>().map_err(|_| format!("--inborn {}: line {} is not a number: {}", v, n + 1, l))?);
+                }
+                inborn = list;
+            }
             "--marks" => {
                 marks = v.split(',').map(|x| x.parse::<i64>().map_err(|_| format!("--marks D,D,..., got {}", v))).collect::<Result<Vec<i64>, String>>()?;
             }
@@ -786,14 +820,28 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     if touches_sealed(lo, hi) && !sealed {
         return Err(format!("seeds {}..{} include the sealed worlds 101..130; give --sealed to run them", lo, hi));
     }
-    if !world_a && (decay || food || days != CAL_A.year || animals != 12 || reach || yields || e15 != crate::situations::E15::default() || marks != A_MARKS.to_vec() || mo != Meas::default() || diary_out.is_some()) {
-        return Err("--decay, --food, --days, --animals, --reach, --yield, --look-limit, --readings, --tired, --looks, --measures, --diary and --freeze-at are for --world a".to_string());
+    if !world_a && (decay || food || days != CAL_A.year || animals != 12 || reach || yields || e15 != crate::situations::E15::default() || marks != A_MARKS.to_vec() || mo != Meas::default() || diary_out.is_some() || !inborn.is_empty()) {
+        return Err("--decay, --food, --days, --animals, --reach, --yield, --look-limit, --readings, --tired, --looks, --contract, --watch, --measures, --diary, --freeze-at, --reborn-at and --inborn are for --world a".to_string());
     }
     if diary_out.is_some() && !mo.on {
         return Err("--diary needs --measures on".to_string());
     }
     if e15.plain && !crate::boundary::reads_plain(&mind) {
         return Err(crate::boundary::plain_refusal(&mind));
+    }
+    if e15.contract2 && !e15.plain {
+        return Err("--contract 2 needs --readings plain".to_string());
+    }
+    if e15.watch && !e15.contract2 {
+        return Err("--watch is a setting of --contract 2".to_string());
+    }
+    // review four A8: under contract 2 only the named tools may ask for the whole world or the truth
+    if e15.contract2 {
+        if let Some(m) = crate::boundary::make(&mind) {
+            if let Some(why) = crate::boundary::contract_refusal(m.as_ref()) {
+                return Err(why);
+            }
+        }
     }
     let text = if world_a {
         if lives.is_some() {
@@ -803,7 +851,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         if (e15.change == CH_MOVE || e15.change == CH_HARM_STAND) && !food {
             return Err("--change move and harm-stand act on the stands of --food rate".to_string());
         }
-        let (mut t, secs, diary) = judge_a_m_text(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days, animals, reach, yields, e15, &marks, mo);
+        let (mut t, secs, diary) = judge_a_c_text(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days, animals, reach, yields, e15, &marks, mo, &inborn);
         if let Some(p) = diary_out.as_ref() {
             if let Some(dir) = std::path::Path::new(p).parent() {
                 if !dir.as_os_str().is_empty() {

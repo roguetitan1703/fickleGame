@@ -695,13 +695,24 @@ pub fn nearest(w: &World, ci: usize) -> Vec<(i32, u32)> {
             }
         }
     }
-    v.sort();
+    // review four A5: under contract 2 ties in distance are broken by this creature's token for the thing, not its id
+    let c2 = w.settings.contract == 2;
+    let by_token = |v: &mut Vec<(i32, u32)>| v.sort_by_key(|&(d2, id)| (d2, crate::boundary::token_of(w, ci, id as u64), id));
+    if c2 {
+        by_token(&mut v);
+    } else {
+        v.sort();
+    }
     if !reach.on {
         v.truncate(8);
         return v;
     }
     v.truncate(reach.beyond);
-    near.sort();
+    if c2 {
+        by_token(&mut near);
+    } else {
+        near.sort();
+    }
     near.truncate(reach.cap);
     near.extend(v);
     near
@@ -736,8 +747,8 @@ pub fn sees(w: &World, wi: usize, x: usize) -> bool {
     if dx * dx + dy * dy > r2 {
         return false;
     }
-    // with reach on (docs/LOG.md E13), what `nearest` gives
-    if w.settings.reach.on {
+    // with reach on (docs/LOG.md E13), or contract 2 (ties broken by token), what `nearest` gives
+    if w.settings.reach.on || w.settings.contract == 2 {
         return nearest(w, wi).iter().any(|e| e.1 == CR_BASE + x as u32);
     }
     // is it among the 8 nearest? it is if fewer than 8 senses rank before it (distance, then id)

@@ -384,6 +384,10 @@ pub struct Settings {
     pub dead_body: bool,
     /// docs/LOG.md E16 (b): a change of the world on a given day (none unless set).
     pub change: Change,
+    /// The contract between body and brain (docs/CONTRACT.md): 1 unless set; 2 (world A, plain readings) is version 2.
+    pub contract: u8,
+    /// Contract 2: each perceived animal's row carries what it is doing (off unless set; read only under contract 2).
+    pub watch: bool,
 }
 
 /// A change of the world (docs/LOG.md E16 (b)), applied at the first minute of run day `at`, before anything else of
@@ -460,7 +464,7 @@ impl Default for Settings {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false }
     }
 }
 
@@ -756,6 +760,8 @@ pub struct World {
     pub measures: Option<Box<crate::measures::Rec>>,
     /// docs/LOG.md E17, measure 2's harness: at the first minute of this run day every mind is told to stop learning.
     pub freeze_at: Option<i64>,
+    /// Review four B4's control: at the first minute of this run day every living animal's mind is made afresh.
+    pub reborn_at: Option<i64>,
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -848,6 +854,7 @@ impl World {
             stand_mat: None,
             measures: None,
             freeze_at: None,
+            reborn_at: None,
         };
         let nm = w.tables.mats.len();
         w.decay_n = vec![0; nm];
@@ -1827,6 +1834,11 @@ impl World {
     // ---------- the tick ----------
 
     pub fn tick(&mut self) {
+        // review four B4's control: every living animal's mind made afresh at the first minute of the day given (before a
+        // freeze of the same day, which then reaches the fresh minds)
+        if self.reborn_at == Some(self.tick / DAY) && self.tick % DAY == 0 {
+            crate::boundary::reborn_all(self);
+        }
         // docs/LOG.md E17, measure 2's harness: every mind is told to stop learning at the first minute of the day given
         if let Some(d) = self.freeze_at {
             if self.tick == d * DAY {
@@ -2815,10 +2827,29 @@ impl World {
             if let Some(n) = c.net.as_ref() {
                 n.hash_into(&mut u);
             }
+            // review four B7: under contract 2 every brain's saved state (no other world's hash changes)
+            if self.settings.contract == 2 {
+                if let Some(b) = c.brain.as_ref() {
+                    let bytes = b.mind.save();
+                    u(bytes.len() as u64);
+                    for ch in bytes.chunks(8) {
+                        let mut a = [0u8; 8];
+                        a[..ch.len()].copy_from_slice(ch);
+                        u(u64::from_le_bytes(a));
+                    }
+                }
+            }
         }
         for p in self.plants.iter() {
             for f in p.fruit.iter() {
                 u(*f as u64);
+            }
+        }
+        // review four B7: under contract 2 the timers of root patches, hives and root spots
+        if self.settings.contract == 2 {
+            for s in self.patches.iter().chain(self.hives.iter()).chain(self.roots.iter()) {
+                u(s.id as u64);
+                u(s.timer as u64);
             }
         }
         u(self.decisions);

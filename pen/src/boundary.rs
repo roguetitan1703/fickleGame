@@ -32,11 +32,49 @@ pub const N_INNER: usize = 9;
 pub const N_PROPS: usize = 10;
 pub type Props = [f64; N_PROPS];
 
+// ---------- contract 2 (docs/CONTRACT.md version 2; world setting `--contract 2`) ----------
+
+/// Places of a thing's row under contract 2: the ten props, then 10 width / own trunk length; 11 weight (its own with
+/// what is inside it) / own body weight, known once this animal has gripped or pushed it; 12 edge (0 to 1) and 13 end
+/// area (square metres), known once this animal has touched it; 14 and 15 spare. A place not known reads UNKNOWN.
+pub const N_ROW: usize = 16;
+pub type Row16 = [f64; N_ROW];
+pub const R_WIDTH: usize = 10;
+pub const R_WEIGHT: usize = 11;
+pub const R_EDGE: usize = 12;
+pub const R_END: usize = 13;
+/// The coding of a place not known (the same as hardness before a touch).
+pub const UNKNOWN: f64 = -1.0;
+pub const ROW_UNKNOWN: Row16 = [UNKNOWN; N_ROW];
+/// Readings under contract 2: the six plain amounts (reserve as `reserve_sum`), then two spare reading 0.
+pub const N_READ2: usize = 8;
+/// Inner senses under contract 2: the nine, then three spare reading 0.
+pub const N_INNER2: usize = 12;
+
+/// What a perceived animal is doing (contract 2, the world setting `--watch`): the act it last began, the place in its
+/// body of the part doing it, the perceiver's own token for the thing acted on when the perceiver perceives that thing,
+/// and the row (as the perceiver knows it) of what that part holds. With watching off, and for a thing that is not an
+/// animal, every place is unknown: `Watch::UNKNOWN`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Watch {
+    pub act: Option<u8>,
+    pub part: Option<u8>,
+    pub on: Option<u64>,
+    pub holds: Row16,
+}
+impl Watch {
+    pub const UNKNOWN: Watch = Watch { act: None, part: None, on: None, holds: ROW_UNKNOWN };
+}
+
 /// One sensed thing or creature (or the nearest water).
 #[derive(Clone, Debug)]
 pub struct Seen {
     pub token: u64,
     pub props: Props,
+    /// contract 2 only: the 16-place row (its first ten are `props`)
+    pub row: Option<Row16>,
+    /// contract 2 only: the doing block, on every row (all unknown for a thing that is not an animal or watching off)
+    pub doing: Option<Watch>,
 }
 
 /// The part that does an act, with its own amounts.
@@ -44,6 +82,7 @@ pub struct Seen {
 pub struct PartSense {
     /// which part of the body (its place in the body's list of parts)
     pub index: u8,
+    /// the part's sort number (reads 0 under contract 2)
     pub mark: u8,
     pub len: f64,
     /// strength as a mover
@@ -51,6 +90,8 @@ pub struct PartSense {
     pub lined: bool,
     /// props of what it holds, if anything
     pub holds: Option<Props>,
+    /// contract 2 only: the 16-place row of what it holds, every place known
+    pub holds_row: Option<Row16>,
 }
 
 /// One thing the body can do now.
@@ -64,11 +105,12 @@ pub struct OptionSense {
 
 #[derive(Clone, Debug)]
 pub struct Senses {
-    /// minute of the world (for the mind's own timing only)
+    /// minute of the world (for the mind's own timing only); 0 under contract 2
     pub tick: i64,
-    /// one number per need, 0 (comfortable) to 1; the body gives n
+    /// one number per need, 0 (comfortable) to 1; the body gives n (8 places under contract 2)
     pub needs: Vec<f64>,
-    pub inner: [f64; N_INNER],
+    /// N_INNER places (N_INNER2 under contract 2)
+    pub inner: Vec<f64>,
     /// up to 9: the 8 nearest things and creatures in sense range, then the nearest water in range; with the world's
     /// reach on (docs/LOG.md E13), up to 24 + 8 + 1: every one within reach (up to 24), the 8 nearest beyond, the water
     /// (`mind::nearest`)
@@ -119,6 +161,8 @@ pub struct Outcome {
     pub target_changed: bool,
     /// props of anything newly held
     pub now_holding: Option<Props>,
+    /// contract 2 only: the 16-place row of anything newly held, every place known
+    pub now_holding_row: Option<Row16>,
 }
 
 /// What a take-in of a sensed thing would do now, as the world knows it (measuring tools only, docs/LOG.md E9).
@@ -221,8 +265,40 @@ pub trait Mind {
     /// docs/LOG.md E17, measure 2: learning switched off (false) or on (true) from now on. A mind that does not learn
     /// (every scripted animal) does nothing.
     fn set_learning(&mut self, _on: bool) {}
-    // Room is left here for a second method (watching others, the hook for copying). It is specified when
-    // that rung comes; nothing is invented for it now.
+    /// Review four A6: the mind's inborn numbers, as a plain list (empty for a mind that has none).
+    fn inborn(&self) -> Vec<f64> {
+        vec![]
+    }
+    /// Review four A6: the mind is given an inborn list at its making (before its first decision). A mind that has no
+    /// inborn numbers ignores it.
+    fn set_inborn(&mut self, _list: &[f64]) {}
+    // Watching others (the hook for copying) is the doing block of each perceived animal's row (contract 2, `Watch`).
+}
+
+/// A fresh boundary mind by name, given an inborn list at its making (review four A6).
+pub fn make_with(name: &str, inborn: &[f64]) -> Option<Box<dyn Mind>> {
+    let mut m = make(name)?;
+    m.set_inborn(inborn);
+    Some(m)
+}
+
+/// Review four A8: the only minds a judged run with contract 2 lets ask for the whole world or the truth about what it
+/// senses (measuring tools).
+pub const TOOLS: [&str; 2] = ["knower", "finder"];
+
+/// Why a mind is refused under contract 2 (review four A8): it asks for the whole world or for the truth about what it
+/// senses and its name is not in `TOOLS`. None when it may run.
+pub fn contract_refusal(m: &dyn Mind) -> Option<String> {
+    if (m.reads_world() || m.reads_truth()) && !TOOLS.contains(&m.name()) {
+        Some(format!(
+            "mind {} is refused under --contract 2: it asks for {} and only the measuring tools {} may (docs/CONTRACT.md)",
+            m.name(),
+            if m.reads_world() { "the whole world" } else { "the truth about what it senses" },
+            TOOLS.join(" and ")
+        ))
+    } else {
+        None
+    }
 }
 
 // ---------- two minds to prove the boundary ----------
@@ -327,6 +403,7 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         "thrifty" => Some(Box::new(crate::scripted::Thrifty::new())),
         "knower" => Some(Box::new(crate::knower::Knower::new())),
         "finder" => Some(Box::new(crate::finder::Finder::new())),
+        crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::new())),
         _ => None,
     }
 }
@@ -354,6 +431,7 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         "thrifty" => Some(Box::new(crate::scripted::Thrifty::load(bytes))),
         "knower" => Some(Box::new(crate::knower::Knower::load(bytes))),
         "finder" => Some(Box::new(crate::finder::Finder::load(bytes))),
+        crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::load(bytes))),
         _ => None,
     }
 }
@@ -438,11 +516,44 @@ pub struct Brain {
     pub t14_no_need: u64,
     /// decisions by the cause kind the mind gave (0 to 4), for reports only
     pub kinds: [u64; 5],
+    /// Contract 2: what this animal has gripped or pushed (ids as tokens are made of: thing id, or CR_BASE + animal
+    /// index), sorted; its weight is known to it from then on. Kept by the world, never handed to the mind.
+    pub handled: Vec<u64>,
+    /// The inborn list the mind was given at its making (review four A6), kept for a rebirth (`reborn_all`).
+    pub inborn: Vec<f64>,
+    /// The mind was just made afresh (`reborn_all`): its first decision is given no outcome, as at birth.
+    pub reborn: bool,
 }
 
 impl Brain {
     pub fn new(mind: Box<dyn Mind>, born: (i32, i32)) -> Brain {
-        Brain { mind, born, decisions: 0, meter: 0, ns: 0, t14_n: 0, t14_differ: 0, t14_no_need: 0, kinds: [0; 5] }
+        Brain { mind, born, decisions: 0, meter: 0, ns: 0, t14_n: 0, t14_differ: 0, t14_no_need: 0, kinds: [0; 5], handled: vec![], inborn: vec![], reborn: false }
+    }
+}
+
+/// Hand every animal's mind the inborn list (judge flag `--inborn FILE`, review four A6), before its first decision.
+pub fn give_inborn(w: &mut World, list: &[f64]) {
+    for c in w.creatures.iter_mut() {
+        if let Some(b) = c.brain.as_mut() {
+            b.mind.set_inborn(list);
+            b.inborn = list.to_vec();
+        }
+    }
+}
+
+/// `--reborn-at D` (review four B4's control): every living animal's mind is replaced by a fresh one made exactly as at
+/// birth (the same name, the same inborn list). The body and what the world keeps for it are unchanged; the act in
+/// progress runs on, and the fresh mind's first decision is given no outcome.
+pub fn reborn_all(w: &mut World) {
+    for c in w.creatures.iter_mut() {
+        if !c.alive {
+            continue;
+        }
+        if let Some(b) = c.brain.as_mut() {
+            let name = b.mind.name();
+            b.mind = make_with(name, &b.inborn).unwrap_or_else(|| panic!("mind {} cannot be made afresh by name", name));
+            b.reborn = true;
+        }
     }
 }
 
@@ -473,7 +584,7 @@ pub struct OpenAct {
     pub opt: Opt,
     /// With plain readings on (docs/LOG.md E15 step 2a): the plain amounts at the start, which the Outcome's change is
     /// taken from instead of the seven needs.
-    pub plain0: Option<[f64; N_PLAIN]>,
+    pub plain0: Option<Vec<f64>>,
 }
 
 /// One row of the act log.
@@ -525,6 +636,22 @@ pub fn act_left(a: u8) -> u32 {
 fn token(w: &World, ci: usize, id: u64) -> u64 {
     h4(w.seed, ci as u64, id, TOKEN)
 }
+
+/// Creature `ci`'s token for a sensed id (thing id, or CR_BASE + animal index), as its senses name it. Under contract 2
+/// the sensing list breaks ties in distance by it (review four A5).
+pub fn token_of(w: &World, ci: usize, id: u64) -> u64 {
+    token(w, ci, id)
+}
+
+/// The id a token is made of, for a target (water cells apart from thing and animal ids).
+fn target_id(t: Target) -> u64 {
+    match t {
+        Target::Thing(id) => id as u64,
+        Target::Creature(j) => CR_BASE as u64 + j as u64,
+        Target::Water(x, y) => WATER_ID + (y as u64) * 1000 + x as u64,
+        Target::None | Target::Block(..) => u64::MAX,
+    }
+}
 const TOKEN: u64 = (1 << 40) - 1;
 /// Ids for tokens of creatures and water cells, apart from thing ids (as the table mind's sense signature).
 const WATER_ID: u64 = 2_000_000_000;
@@ -537,8 +664,15 @@ fn still_of(tick: i64, moved: i64) -> f64 {
 pub fn thing_props(w: &World, ci: usize, id: u32, held: bool) -> Props {
     let c = &w.creatures[ci];
     let t = &w.things[id as usize];
-    let m = &w.tables.mats[t.mat];
     let (dx, dy) = if held { (0, 0) } else { (t.x - c.x, t.y - c.y) };
+    thing_props_off(w, ci, id, dx, dy)
+}
+
+/// `thing_props` with the offset given (a thing held by another animal is where that animal is).
+fn thing_props_off(w: &World, ci: usize, id: u32, dx: i32, dy: i32) -> Props {
+    let c = &w.creatures[ci];
+    let t = &w.things[id as usize];
+    let m = &w.tables.mats[t.mat];
     [
         t.len / c.parts[0].len,
         dx.abs().max(dy.abs()) as f64,
@@ -601,14 +735,101 @@ pub fn target_props(w: &World, ci: usize, t: Target) -> Option<Props> {
     }
 }
 
-fn seen(w: &World, ci: usize, s: &WorldSensed) -> Seen {
-    let id = match s.target {
-        Target::Thing(id) => id as u64,
-        Target::Creature(j) => CR_BASE as u64 + j as u64,
-        Target::Water(x, y) => WATER_ID + (y as u64) * 1000 + x as u64,
-        Target::None | Target::Block(..) => u64::MAX,
+fn seen(w: &World, ci: usize, s: &WorldSensed, sensed: &[WorldSensed]) -> Seen {
+    let id = target_id(s.target);
+    let props = target_props(w, ci, s.target).unwrap_or([0.0; N_PROPS]);
+    if w.settings.contract != 2 {
+        return Seen { token: token(w, ci, id), props, row: None, doing: None };
+    }
+    let row = match s.target {
+        Target::Thing(tid) => {
+            let t = &w.things[tid as usize];
+            let c = &w.creatures[ci];
+            thing_row(w, ci, tid, t.x - c.x, t.y - c.y, false)
+        }
+        Target::Creature(j) => creature_row(w, ci, j, &props),
+        Target::Water(..) => water_row(w, ci, &props),
+        Target::None | Target::Block(..) => ROW_UNKNOWN,
     };
-    Seen { token: token(w, ci, id), props: target_props(w, ci, s.target).unwrap_or([0.0; N_PROPS]) }
+    let doing = match s.target {
+        Target::Creature(j) => watch_of(w, ci, j, sensed),
+        _ => Watch::UNKNOWN,
+    };
+    Seen { token: token(w, ci, id), props, row: Some(row), doing: Some(doing) }
+}
+
+/// Contract 2: whether creature `ci` has gripped or pushed the thing or animal with this id.
+fn handled(w: &World, ci: usize, id: u64) -> bool {
+    w.creatures[ci].brain.as_ref().map_or(false, |b| b.handled.binary_search(&id).is_ok())
+}
+
+/// Contract 2: a thing's 16-place row as creature `ci` knows it, at offset (dx, dy) from it. `all_known` for what one of
+/// its own parts holds (hardness, weight, edge and end area all known).
+pub fn thing_row(w: &World, ci: usize, id: u32, dx: i32, dy: i32, all_known: bool) -> Row16 {
+    let c = &w.creatures[ci];
+    let t = &w.things[id as usize];
+    let p = thing_props_off(w, ci, id, dx, dy);
+    let mut r = ROW_UNKNOWN;
+    r[..N_PROPS].copy_from_slice(&p);
+    let touched = all_known || c.touched.contains(&id);
+    if all_known {
+        r[8] = w.hard(t);
+    }
+    r[R_WIDTH] = t.wid / c.parts[0].len;
+    if all_known || handled(w, ci, id as u64) {
+        r[R_WEIGHT] = t.total_weight() / c.body_weight;
+    }
+    if touched {
+        r[R_EDGE] = t.edge;
+        r[R_END] = t.end_area;
+    }
+    r
+}
+
+/// Contract 2: another animal's row (its trunk is its length and width; its edge and end area are never read by the
+/// world's rules, since an animal cannot be held, and read unknown).
+fn creature_row(w: &World, ci: usize, j: usize, props: &Props) -> Row16 {
+    let c = &w.creatures[ci];
+    let o = &w.creatures[j];
+    let mut r = ROW_UNKNOWN;
+    r[..N_PROPS].copy_from_slice(props);
+    r[R_WIDTH] = o.parts[0].wid / c.parts[0].len;
+    if handled(w, ci, CR_BASE as u64 + j as u64) {
+        r[R_WEIGHT] = o.body_weight / c.body_weight;
+    }
+    r
+}
+
+/// Contract 2: a water cell's row: one cell (1 m) wide; it cannot be gripped or pushed and has no edge or end.
+fn water_row(w: &World, ci: usize, props: &Props) -> Row16 {
+    let c = &w.creatures[ci];
+    let mut r = ROW_UNKNOWN;
+    r[..N_PROPS].copy_from_slice(props);
+    r[R_WIDTH] = 1.0 / c.parts[0].len;
+    r
+}
+
+/// Contract 2: the doing block of animal `j` as creature `ci` perceives it (all unknown with watching off).
+fn watch_of(w: &World, ci: usize, j: usize, sensed: &[WorldSensed]) -> Watch {
+    if !w.settings.watch {
+        return Watch::UNKNOWN;
+    }
+    let o = &w.creatures[j];
+    let opt = match o.open.as_ref() {
+        Some(op) => op.opt,
+        None => return Watch::UNKNOWN,
+    };
+    let part = if opt.part != 255 { Some(opt.part) } else { None };
+    let on = match opt.target {
+        Target::None | Target::Block(..) => None,
+        t => sensed.iter().find(|s| s.target == t).map(|_| token(w, ci, target_id(t))),
+    };
+    let c = &w.creatures[ci];
+    let holds = match part.and_then(|pi| o.held.get(pi as usize).copied().flatten()) {
+        Some(h) => thing_row(w, ci, h, o.x - c.x, o.y - c.y, false),
+        None => ROW_UNKNOWN,
+    };
+    Watch { act: Some(opt.act), part, on, holds }
 }
 
 pub fn inner(w: &World, ci: usize, born: (i32, i32)) -> [f64; N_INNER] {
@@ -630,15 +851,25 @@ pub fn inner(w: &World, ci: usize, born: (i32, i32)) -> [f64; N_INNER] {
 fn senses(w: &World, ci: usize, born: (i32, i32), want_truth: bool) -> (Senses, Vec<Opt>, Option<Truth>) {
     let sensed = mind::sense(w, ci);
     let opts = mind::enumerate(w, ci, &sensed);
-    let things: Vec<Seen> = sensed.iter().map(|s| seen(w, ci, s)).collect();
+    let things: Vec<Seen> = sensed.iter().map(|s| seen(w, ci, s, &sensed)).collect();
     let c = &w.creatures[ci];
+    let c2 = w.settings.contract == 2;
     let mut options = Vec::with_capacity(opts.len());
     let mut world_opts = Vec::with_capacity(opts.len());
     for (o, _) in opts.iter() {
         let part = if o.part != 255 {
             let pi = o.part as usize;
             let pt = &c.parts[pi];
-            Some(PartSense { index: o.part, mark: pt.mark, len: pt.len, mover: pt.mover, lined: pt.lined, holds: c.held[pi].map(|h| thing_props(w, ci, h, true)) })
+            Some(PartSense {
+                index: o.part,
+                // review four A7 item 5: under contract 2 a part carries no number for its sort
+                mark: if c2 { 0 } else { pt.mark },
+                len: pt.len,
+                mover: pt.mover,
+                lined: pt.lined,
+                holds: c.held[pi].map(|h| thing_props(w, ci, h, true)),
+                holds_row: if c2 { c.held[pi].map(|h| thing_row(w, ci, h, 0, 0, true)) } else { None },
+            })
         } else {
             None
         };
@@ -650,17 +881,50 @@ fn senses(w: &World, ci: usize, born: (i32, i32), want_truth: bool) -> (Senses, 
         world_opts.push(*o);
     }
     let truth = if want_truth { Some(truth_of(w, ci, &sensed)) } else { None };
-    (Senses { tick: w.tick, needs: readings(w, ci), inner: inner(w, ci, born), things, options }, world_opts, truth)
+    let mut inn = inner(w, ci, born).to_vec();
+    if c2 {
+        inn.resize(N_INNER2, 0.0);
+    }
+    // review four A1: under contract 2 the world's minute is not given (the time an act took is in its outcome)
+    let tick = if c2 { 0 } else { w.tick };
+    (Senses { tick, needs: readings(w, ci), inner: inn, things, options }, world_opts, truth)
+}
+
+/// The senses creature `ci` would be given if it decided now (the kit's checks; reads only).
+pub fn peek(w: &World, ci: usize) -> Senses {
+    let born = w.creatures[ci].brain.as_ref().map_or(w.creatures[ci].born, |b| b.born);
+    senses(w, ci, born, false).0
 }
 
 /// The body's readings a boundary mind gets as `Senses::needs`: the seven needs of `mind::gaps`, or with the world's plain
 /// readings on (docs/LOG.md E15 step 2a) the six plain amounts of `plain_readings`.
 pub fn readings(w: &World, ci: usize) -> Vec<f64> {
     if w.settings.readings.plain {
-        plain_readings(w, ci).to_vec()
+        if w.settings.contract == 2 {
+            readings2(w, ci).to_vec()
+        } else {
+            plain_readings(w, ci).to_vec()
+        }
     } else {
         mind::gaps(w, ci).to_vec()
     }
+}
+
+/// Review four A4: what the animal lives on, in kJ: fat, the energy in the gut, and lean tissue above the line below
+/// which it dies of hunger (at the kJ a gram that lean gives when burned).
+pub fn reserve_sum(b: &crate::body::Body) -> f64 {
+    use crate::body::{LEAN_BURN_KJ_PER_KG, LEAN_DEATH};
+    b.fat + b.e_g + (b.lean - LEAN_DEATH * b.lean_full).max(0.0) * LEAN_BURN_KJ_PER_KG
+}
+
+/// The readings under contract 2: reserve = `reserve_sum` over a founder's starting value of the same sum (a founder's
+/// body made for this animal's full lean mass); then water missing, damage, tiredness, cold, fullness as the plain
+/// readings give them; then two spare reading 0.
+pub fn readings2(w: &World, ci: usize) -> [f64; N_READ2] {
+    let p = plain_readings(w, ci);
+    let b = &w.creatures[ci].body;
+    let founder = reserve_sum(&crate::body::Body::new(b.lean_full));
+    [reserve_sum(b) / founder, p[1], p[2], p[3], p[4], p[5], 0.0, 0.0]
 }
 
 /// The six plain amounts (docs/LOG.md E15 step 2a), in this order: reserve = (fat kJ + energy in the gut kJ) / the world's
@@ -676,10 +940,10 @@ pub fn plain_readings(w: &World, ci: usize) -> [f64; N_PLAIN] {
 /// seven needs and sixth of the six plain amounts.
 pub const R_WATER: usize = 1;
 pub fn r_full(s: &Senses) -> usize {
-    if s.needs.len() == N_PLAIN {
-        5
-    } else {
+    if s.needs.len() == NN {
         6
+    } else {
+        5
     }
 }
 
@@ -745,7 +1009,7 @@ pub fn needs_unheld(w: &World, ci: usize) -> [f64; NN] {
 fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64; NN], cause: Cause, belief: Option<[f64; NN]>) {
     let held0 = w.creatures[ci].held.clone();
     let unheld0 = needs_unheld(w, ci);
-    let plain0 = if w.settings.readings.plain { Some(plain_readings(w, ci)) } else { None };
+    let plain0 = if w.settings.readings.plain { Some(readings(w, ci)) } else { None };
     w.creatures[ci].open = Some(Box::new(OpenAct {
         plain0,
         tick0: w.tick,
@@ -785,14 +1049,30 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
         End::Next | End::RunEnd => w.tick - op.tick0,
     };
     let mut now_holding = None;
+    let mut now_holding_row = None;
     {
         let c = &w.creatures[ci];
         for (i, h) in c.held.iter().enumerate() {
             if let Some(id) = *h {
                 if op.held0.get(i).copied().flatten() != Some(id) {
                     now_holding = Some(thing_props(w, ci, id, true));
+                    if w.settings.contract == 2 {
+                        now_holding_row = Some(thing_row(w, ci, id, 0, 0, true));
+                    }
                     break;
                 }
+            }
+        }
+    }
+    // contract 2: a grip or a push made known the weight of what it was made on
+    if op.act == act::GRIP || op.act == act::PUSH {
+        let id = match op.opt.target {
+            Target::Thing(_) | Target::Creature(_) => Some(target_id(op.opt.target)),
+            _ => None,
+        };
+        if let (Some(id), Some(b)) = (id, w.creatures[ci].brain.as_mut()) {
+            if let Err(k) = b.handled.binary_search(&id) {
+                b.handled.insert(k, id);
             }
         }
     }
@@ -807,9 +1087,9 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     change_a.copy_from_slice(&change[..NN]);
     // plain readings (docs/LOG.md E15 step 2a): the Outcome gives the change in the six plain amounts; the act log keeps
     // the seven needs
-    if let Some(p0) = op.plain0 {
-        let p1 = plain_readings(w, ci);
-        change = (0..N_PLAIN).map(|k| p1[k] - p0[k]).collect();
+    if let Some(p0) = op.plain0.as_ref() {
+        let p1 = readings(w, ci);
+        change = (0..p0.len()).map(|k| p1[k] - p0[k]).collect();
     }
     if let Some(log) = w.act_log.as_mut() {
         log.push(Row {
@@ -836,7 +1116,7 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     if let Some(m) = w.measures.as_mut() {
         m.closed(ci, op.tick0, op.tick0 + minutes, op.damage, op.changed);
     }
-    Some(Outcome { minutes, need_change: change, energy_in: op.energy_in, water_in: op.water_in, damage: op.damage, target_changed: op.changed, now_holding })
+    Some(Outcome { minutes, need_change: change, energy_in: op.energy_in, water_in: op.water_in, damage: op.damage, target_changed: op.changed, now_holding, now_holding_row })
 }
 
 /// The nearest whole cell, halves away from zero (by truncation, no rounding function).
@@ -850,9 +1130,14 @@ fn round_cell(v: f64) -> i32 {
 
 /// A boundary creature with nothing to do: end the last act, sense, ask the mind, start the chosen act.
 pub fn decide(w: &mut World, ci: usize) {
-    let last = close(w, ci, End::Next);
+    let mut last = close(w, ci, End::Next);
     let (born, reads, reads_world) = {
-        let b = w.creatures[ci].brain.as_ref().unwrap();
+        let b = w.creatures[ci].brain.as_mut().unwrap();
+        // a mind just made afresh (`reborn_all`) decides first with no outcome, as at birth
+        if b.reborn {
+            b.reborn = false;
+            last = None;
+        }
         (b.born, b.mind.reads_truth(), b.mind.reads_world())
     };
     let (s, opts, truth) = senses(w, ci, born, reads);

@@ -1163,6 +1163,10 @@ pub struct E15 {
     pub change: u8,
     pub change_at: i64,
     pub start_day: i64,
+    /// docs/CONTRACT.md version 2 (`--contract 2`, needs plain readings), and watching others under it (`--watch on`);
+    /// both off by default
+    pub contract2: bool,
+    pub watch: bool,
 }
 
 impl E15 {
@@ -1178,6 +1182,8 @@ impl E15 {
         s.dead_body = self.dead;
         s.change = Change { kind: self.change, at: self.change_at };
         s.year_start = A_START + self.start_day;
+        s.contract = if self.contract2 { 2 } else { 1 };
+        s.watch = self.watch;
     }
     /// What a report's first line adds: nothing when every setting is off.
     pub fn header(&self) -> String {
@@ -1202,6 +1208,12 @@ impl E15 {
         }
         if self.ledger {
             s.push_str("; ledger kept");
+        }
+        if self.contract2 {
+            s.push_str("; contract 2 (docs/CONTRACT.md version 2)");
+        }
+        if self.watch {
+            s.push_str("; watching others on");
         }
         s
     }
@@ -1239,6 +1251,14 @@ impl E15 {
                 }
             }
             "--ledger" => self.ledger = crate::judge::on_off("--ledger", v)?,
+            "--contract" => {
+                self.contract2 = match v {
+                    "2" => true,
+                    "1" => false,
+                    _ => return Err(format!("--contract 1|2, got {}", v)),
+                }
+            }
+            "--watch" => self.watch = crate::judge::on_off("--watch", v)?,
             "--change" => self.change = change_kind(v).ok_or(format!("--change one of {:?}, got {}", CHANGE_NAMES, v))?,
             "--change-at" => self.change_at = v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--change-at D (a run day), got {}", v))?,
             "--start-day" => self.start_day = v.parse::<i64>().ok().filter(|&d| d >= 0 && d < CAL_A.year).ok_or(format!("--start-day Y (a year day, 0 to {}), got {}", CAL_A.year - 1, v))?,
