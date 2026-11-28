@@ -1489,6 +1489,14 @@ acts and cannot work for food.
 
 ## 36. The old mind bred in the pen (28 Nov 2026)
 
+> **Withdrawn in part, 28 Nov (LOG E1, independent review C1 to C3).** The figures below are one
+> training. Of five trainings of the same command, three give an animal that winters (11.5 to
+> 11.9 of 12) and two give one that dies (0.2 to 4.3). The count "at winter's end" was taken at
+> run day 45, 60 or 38 by start, so the three starts are not one test and the written mind's
+> figures are flattered (3 to 6 are alive at day 60 where this section says 8 to 10). The file
+> values of the bred settings are not all the values in effect (fullness onset is held to 0.95).
+> "Most of the starving was numbers" is not shown.
+
 Expectation written before the run: making the old mind's hand-set numbers heritable and breeding
 them with a pen life in the score would show how much of its autumn starving is bad numbers. I
 expected a modest gain.

@@ -15,7 +15,19 @@ to find the same way of living (rest share above 0.8 in days 1 to 30).
 **Stop line.** If two or more of the five trainings end below 9 on any start day, the claim "pen
 training fixes the old mind" is withdrawn and the training, not the brain, is studied next.
 
-**Result.** Not yet in.
+**Result (28 Nov): the stop line is reached and the claim is withdrawn.** Alive of 12 at the
+judge's count, worlds 61 to 100, starts a / b / c, for the five trainings of the same command:
+- draw 4301: 11.68 / 11.82 / 11.45
+- draw 4311: 0.35 / 0.20 / 0.30
+- draw 4312: 11.80 / 11.70 / 11.85
+- draw 4313: 11.45 / 11.50 / 11.53
+- draw 4314: 1.88 / 1.20 / 4.33
+Three trainings give an animal that winters and two give one that dies; the prediction (all four
+repeats above 10.5) was wrong. "Pen training fixes the old mind" is withdrawn. What stands: some
+settings of the old mind's 33 numbers winter nearly every animal, and this training finds one
+about three times in five and cannot tell which it has found. I reported the first as a win on
+one run, and did not read the repeats as they landed; the independent review found the first
+failed repeat before I did (`docs/research/20-independent-review.md`, C1).
 
 ## E2. Can the pen tell a brain from a trivial one? (28 Nov 2026)
 
@@ -231,3 +243,39 @@ Two things this turned up:
    cells walked and meals are. The instrument is to be mended before any error figure is used.
 2. The open question is now the one E7 set aside: hunger felt at 1 for weeks in autumn, so the
    animal cannot tell hungry from very hungry.
+
+## E8. Acting on the independent review: the judge and the training (28 Nov 2026)
+
+The review (`docs/research/20-independent-review.md`; 3 critical, 5 high, 8 medium, 6 low) is
+accepted. In its order:
+
+**The judge (C3, H2, M4, M5).** "Alive at winter's end" was counted at run day 45, 60 or 38 by
+start, so the three starts were three tests and later deaths went uncounted. New judge, one
+command: every start runs the full 60 days; it reports animals alive at day 60, the share of
+animal-days lived (a death on day 20 costs more than one on day 59), and the fat of the living
+against their starting fat; each with mean, lowest, highest and a 95% interval over worlds.
+Figures per animal are given over all twelve where that has a meaning, and never for a block
+with nobody alive. The guessing error compares the belief with the very figure the mind learns
+toward, for every need.
+
+**The training (C2).** The pen life in the score was 20 summer days of one start in one world,
+and the genome handed back was the best of the last generation on that one world. New training
+score (`--lives v4`): pen lives only, whole 60-day years, two worlds a generation with the start
+rotating; score = 0.7 x share of animal-days lived + 0.3 x fat kept by the living (the dead
+count nothing); the six best of the last generation are scored again on ten fixed training
+worlds over all three starts, and the best of those is handed back with all six figures.
+
+**Prediction.** Under the new judge the old mind as written falls well below its old figures
+(the review saw 3 to 6 at day 60 where the old judge said 8 to 10); the three good trainings
+stay at 10 or more. With the new training, at least four of five trainings end at 10 or more
+alive at day 60 on every start, worlds 61 to 100.
+
+**Stop line.** Fewer than three of five: the training is still unsound and is studied before any
+brain is.
+
+**After this, in order:** the floor brains under the new judge; the world mends (tubers doubled
+by pushing a tuft, H1; litter filling the eight things sensed, H4); the autumn question, now
+sharper (H5: hunger felt at 1 makes harmful food worth eating, which is what killed the failed
+trainings); the weaker checks (M1: the fingerprint ignores mind state).
+
+**Result.** Not yet in.
