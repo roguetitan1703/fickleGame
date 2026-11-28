@@ -191,7 +191,8 @@ pub fn command(rest: &[String]) -> Result<(), String> {
     std::fs::write(&out, text.as_bytes()).map_err(|e| format!("{}: {}", out, e))?;
     // the report
     let handed = crate::judge::inborn_round(thr);
-    let lie = (0..CAL_A.year).find(|&d| d > 0 && daylen_sense(d - 1) > handed && daylen_sense(d) < handed);
+    // as the table animal's rule reads it: the first day below the threshold after a day above it
+    let lie = (1..CAL_A.year).find(|&d| daylen_sense(d) < handed && (0..d).any(|e| daylen_sense(e) > handed));
     let wake = lie.and_then(|l| (l + 1..l + CAL_A.year).find(|&d| daylen_sense(d % CAL_A.year) > handed));
     let mut r = format!("table-fit: worlds {}..{}, {} grazers with a recorder each, {} days; exam world (EXAM flags, shape dealt)\n", lo, hi, n, days);
     r.push_str(&format!("take-ins recorded: {} (per world: {})\n", recs.len(), per.iter().map(|v| v.len().to_string()).collect::<Vec<_>>().join(" ")));

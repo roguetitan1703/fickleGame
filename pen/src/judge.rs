@@ -755,6 +755,15 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
             let per = if ad > 0.0 { format!("{:.1}", kj / ad) } else { "-".to_string() };
             s.push_str(&format!("    window {}\t{:.0}\t{:.3}\t{}\t{}\n", lo + i as u64, kj, ad, per, nb));
         }
+        s.push_str("per world: seed; mean fat (kJ) of the living at the marks (- when none alive)");
+        for &(_, m) in marks.iter() {
+            s.push_str(&format!(" d{}", m));
+        }
+        s.push('\n');
+        for (i, p) in r.iter().enumerate() {
+            let f: Vec<String> = marks.iter().map(|&(k, _)| p.fat_at[k].map_or("-".to_string(), |x| format!("{:.0}", x))).collect();
+            s.push_str(&format!("    fat {}\t{}\n", lo + i as u64, f.join("\t")));
+        }
     }
     // docs/LOG.md E16: the ledger of each world, when kept
     if r.iter().any(|p| p.ledger.is_some()) {
