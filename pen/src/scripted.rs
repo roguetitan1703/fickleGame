@@ -252,18 +252,26 @@ const GRAZER_MOVE_BELOW: f64 = 1.0;
 /// The thrifty grazer moves on only while the full need is below 0.5 (docs/LOG.md E11).
 const THRIFTY_MOVE_BELOW: f64 = 0.5;
 
-/// The grazer's rules, with step 4's bound on the full need given (`move_below`).
-fn graze(drinking: &mut bool, move_below: f64, s: &Senses, t: &Truth, meter: &mut Meter) -> Choice {
-    meter.add(1);
+/// The grazer's step 1: from a water need above 0.5 until it is below 0.1, drink (approach water, take it in).
+fn drink_branch(drinking: &mut bool, s: &Senses, t: &Truth) -> Option<Choice> {
     if *drinking && s.needs[WATER] < QUENCHED {
         *drinking = false;
     }
     if !*drinking && s.needs[WATER] > THIRSTY {
         *drinking = true;
     }
-    // 1. drink
     if *drinking {
-        return choice(drink_step(s, t), Some(WATER), INBORN, s);
+        return Some(choice(drink_step(s, t), Some(WATER), INBORN, s));
+    }
+    None
+}
+
+/// The grazer's rules, with step 4's bound on the full need given (`move_below`).
+fn graze(drinking: &mut bool, move_below: f64, s: &Senses, t: &Truth, meter: &mut Meter) -> Choice {
+    meter.add(1);
+    // 1. drink
+    if let Some(c) = drink_branch(drinking, s, t) {
+        return c;
     }
     // 2. night: rest
     if s.inner[I_LIGHT] == 0.0 {
@@ -339,15 +347,16 @@ fn daylen_sense(year_day: i64) -> f64 {
 }
 
 /// Exactly the thrifty grazer, except: from the first day on which its inner day length sense reads below the value that
-/// sense has on the first day of autumn, having been above it earlier, it only rests, drinks when water is within reach
-/// (a take-in on the sensed water is offered) and it is short of water (the grazer's rule: from a water need above 0.5
-/// until it is below 0.1), and eats what lies within reach as the idler does (a take-in on a thing that gives energy, does
-/// no harm and fits in the gut); it takes up grazing again on the first day that sense rises above its value on the
-/// first day of spring (having been at or below it since it lay down). The two values are world A's calendar's.
+/// sense has on the first day of the hard season, having been above it earlier (docs/LOG.md E26; E23 used autumn's), it
+/// lies down: short of water (the grazer's rule: from a water need above 0.5 until it is below 0.1) it drinks exactly as
+/// the grazer does (walks to water, takes it in); else it eats what lies within reach as the idler does (a take-in on a
+/// thing that gives energy, does no harm and fits in the gut); else it rests. It never walks for food while lying down.
+/// It takes up grazing again on the first day that sense rises above its value on the first day of spring (having been
+/// at or below it since it lay down). The two values are world A's calendar's.
 pub struct Sleeper {
     drinking: bool,
     asleep: bool,
-    /// awake: the sense has been above the autumn value; asleep: it has been at or below the spring value
+    /// awake: the sense has been above the hard-season value; asleep: it has been at or below the spring value
     primed: bool,
 }
 
@@ -369,11 +378,11 @@ impl Mind for Sleeper {
     }
     fn decide_true(&mut self, s: &Senses, t: &Truth, _last: Option<&Outcome>, _d: &Draws, meter: &mut Meter) -> Choice {
         let d = s.inner[I_DAYLEN];
-        let (autumn, spring) = (daylen_sense(crate::world::CAL_A.starts[2]), daylen_sense(crate::world::CAL_A.starts[0]));
+        let (hard, spring) = (daylen_sense(crate::world::CAL_A.starts[3]), daylen_sense(crate::world::CAL_A.starts[0]));
         if !self.asleep {
-            if d > autumn {
+            if d > hard {
                 self.primed = true;
-            } else if self.primed && d < autumn {
+            } else if self.primed && d < hard {
                 self.asleep = true;
                 self.primed = false;
             }
@@ -387,19 +396,9 @@ impl Mind for Sleeper {
             return graze(&mut self.drinking, THRIFTY_MOVE_BELOW, s, t, meter);
         }
         meter.add(1);
-        if self.drinking && s.needs[WATER] < QUENCHED {
-            self.drinking = false;
-        }
-        if !self.drinking && s.needs[WATER] > THIRSTY {
-            self.drinking = true;
-        }
-        // 1. short of water and water within reach: drink
-        if self.drinking {
-            if let Some(wi) = t.water_seen {
-                if let Some(i) = option_on(s, act::TAKEIN, wi) {
-                    return choice(Which::Option(i), Some(WATER), INBORN, s);
-                }
-            }
+        // 1. short of water: the grazer's drinking (walks to water, drinks until quenched)
+        if let Some(c) = drink_branch(&mut self.drinking, s, t) {
+            return c;
         }
         // 2. eat what lies within reach (the idler's step 1)
         for (i, o) in s.options.iter().enumerate() {
