@@ -4,6 +4,30 @@ Written by the lead after three rounds of reading (`docs/research/00` to `13`). 
 build table in `PLAN.md`. `PROBLEM.md` remains the statement of the problem; where this file
 and that one differ on aim or method, this one is later and wins.
 
+## 0. Ruling of 28 Nov 2026 (later than sections 6 and 8, and wins over them)
+
+Om ruled, after the first round of candidates (`CANDIDATES.md` 32 to 36):
+
+1. **One test: the pen.** The small one-animal situations are dropped as a score and are no
+   longer reported. A brain is judged by living a whole year in the pen among others, and the
+   same run records what the animals did, so that the judge and the fault-finder are one tool.
+   Work goes into making that one tool better, not into more tests.
+2. **No hand-written behaviour.** The lead does not write rules for what an animal should do.
+   The lead may change only three things: what the judge counts; how a brain is trained (how
+   long, in which lives); and the design a brain is given to work with (what it can sense and do,
+   what it remembers, what is inherited, and the body and world around it).
+3. **The judge must not count survival alone.** Counting only who is alive bred an animal that
+   lies still all summer. The judge is not to reward activity directly either, for that is a
+   behaviour rule by another door. It is to count what a life in nature is paid in: condition at
+   winter's end, and later young raised. The record beside it shows what the animals do.
+4. **Brains kept and retired.**
+   - Kept, main line: the old mind (the learner in `mind.rs`), with its settings inherited.
+   - Kept, on trial: the small network trained from nothing, now trained in the pen. It stays
+     only if pen training lifts it; it gets one fair trial with a written stop line.
+   - Retired: the instinct tree (C3 to C3d; kept in the code only as a yardstick), the reckoning
+     brain (C7), the first learner (C1), and the network copied from the instinct tree (N2).
+5. Seeds 101 to 130 stay unused until a final comparison.
+
 ## 1. The goal, in Om's words
 
 A simulation modelled after the real world, represented so that its essence is kept: land,
