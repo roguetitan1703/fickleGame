@@ -558,6 +558,12 @@ predicted); six all alive. **Not met:** E12's line that the knower ends the year
 start. Twelve end at 0.92 of it (0.54 to 1.08 by world): the hard season takes all that twelve
 can bank. Six end at five times their start.
 
+**Withdrawn on 28 Nov after the third outside review (`research/22-review-world-a.md`); see
+E14.** The figures are true and the conclusion is not: the knower lived only because its rule
+of passing over food "another animal is nearer to" read the place of every animal in the pen,
+which nothing with senses could know. With that rule off, twelve knowers fall to 0.5 alive
+(reviewer, worlds 21 to 24). The first wording is kept below.
+
 So world A passes its own test as written: the random one, the idler and both grazers all die,
 the knower lives, and six live far better than twelve. What the test does not show, said
 before anyone else says it: the knower rests 1,300 minutes a day, so nothing here yet shows a
@@ -566,3 +572,41 @@ tested; ten worlds from one maker, one kind of year; and perception still hit it
 within reach plus 8) in 6.7% of decisions, with 18,800 targets still lost from the list.
 
 Stage A as built goes to outside review before anything is added.
+
+
+## E14. After the third review: a knower that lives inside the contract (28 Nov 2026)
+
+**What the review found** (`research/22-review-world-a.md`; it re-ran everything on worlds 21 to
+24 and the figures held). Critical: (1) the knower's yielding rule was an oracle, and E13
+changed two things at once, which hid it: reach on and yielding on 12.0 alive; reach on alone
+0.5; yielding alone 0.25. Animals that do not know where all the others are live at about 4 to
+5 on this ground, not 12. (2) Even with the oracle, twelve are not stable: over three years 6
+of 48 died and the mean reserve fell to 12,500 kJ. High: laws 3 and 4 (the body's readings)
+are unbuilt, so nothing can be frozen; the grazers do die by arithmetic, but only when there
+are twelve; no single way of feeding lives alone. Medium: one strategy lives (bank about
+60,000 kJ, then sit out the hard season); "time is scarce" is false for an animal told
+everything (it rests 1,300 minutes a day); one start day; no general ledger of matter. Low:
+colour and smell numbers act as labels; the exam sheet is not fit to hand over.
+
+**The lead's errors, plainly.** E13 claimed a pass from a tool that used knowledge no animal
+can have. E13 changed two things at once against PROGRAMME 0a rule 7. The number of animals was
+never derived; twelve was carried over from the old pen.
+
+**What changes.**
+- The ceiling tool must live inside the contract. The knower is rebuilt to know the world's
+  rules but only the things and animals it has itself perceived, remembered with where and
+  when; it looks about when nothing it knows of pays; it yields only to animals it perceives.
+- How many animals the ground carries is measured, not assumed: 4, 6, 8 and 12 such animals,
+  two years each (320 days), from the first day of spring.
+- One change at a time from here on, with no exception.
+
+**Prediction (lead, before the build).** With no oracle the ground carries fewer than twelve:
+at 12, fewer than 6 alive after two years; at 6, 5 or more alive with reserve at the end of the
+second hard season no lower than at the end of the first; at 4, all alive. Time moving and
+handling in the growing seasons: 300 to 600 minutes a day, because it now has to find things.
+
+**Stop line.** If at 4 animals fewer than 3 live two years, the world cannot be lived in
+without an oracle. Then supply and perception are reworked on paper and reviewed before
+anything more is built.
+
+**Result.** Not yet in.
