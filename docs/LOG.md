@@ -98,3 +98,9 @@ well, the world is mended before any brain is judged on it.
 way each (the sweet fruit moved; one food made harmful; the cold season come early; water
 scarce). A brain that learns in life should lose less than one whose behaviour is all inborn.
 The changed pens are to be written down before any brain is run in them.
+
+Note on E4 from the reading (`docs/research/18-brain-as-circuit.md`), added before E4's result:
+the store in `net` is relearned evenly. The sources say an even store loses rare vital events
+(UNREAL sampled half rewarding and half not; prioritised replay halved learning time). If E4's
+error record shows meals and drinks guessed worse than rests, the first change tried is a skewed
+store, as one change.
