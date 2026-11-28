@@ -825,3 +825,75 @@ growing-season days and nearly all its hard-season days.
 brain is handed in and frozen, inside limits fixed now (only settings of the world; nothing
 that alters `CONTRACT.md`). Worlds that do not exist yet cannot leak into a brain's making,
 which a flag in the program could not promise.
+
+## Review four, and what is done about it (28 Nov 2026)
+
+`research/23-review-four.md`. Verdict: **do not freeze the contract.** Every figure it re-ran
+held on four new worlds (21 to 24), including eight patient finders (7.75 alive, 12,231 kJ at
+day 320) and grazers dying at six and at eight. What it found, and the lead's decision on each:
+
+**The pattern I had not named.** Every missed prediction since E9 erred the same way: I
+expected an animal to bank energy and it walked it away. It is one fact, met six times: moving
+costs three times resting and food is thin, so doing nothing is nearly always right. And after
+each miss I changed the tool or the measure (thrifty grazer, reach, finder, look limit,
+stricter count), never the world. From here a miss is first read as a statement about the
+world. `HAND-DAY.md` section 0 ("time is scarce") is wrong as built: energy for moving is
+what is scarce.
+
+**Law 6 is false as built (its C1), and I was wrong to put it off.** A body may hold 163,775 kJ
+of fat: 133 days of rest against a 50-day hard season. So fattening and lying still is the only
+way to live, and any brain that lives would look the same. This is tried as E18 below.
+
+**Contract (its A1 to A8), all accepted.** Built as contract version 2, a setting, so every
+earlier run can be repeated: the world's clock is no longer given; a thing's row gains width,
+weight once lifted or pushed, edge and end area once touched, and spare places; what another
+animal is doing and holding has its places, filled only when a world setting switches watching
+on; the reserve reading counts lean tissue above the death line; ties in the list are broken by
+the token, not by the thing's number; a brain can be given and can give back its inborn
+numbers; a part no longer carries a number for its sort; the judge refuses any brain that asks
+for the whole world unless it is one of the named tools. The page is then rewritten from the
+code, field by field.
+
+**Exam (its B1 to B8), all accepted.**
+- B1, length is a label: sizes are dealt (E19).
+- B2 and B3, what is examined: a start with nothing cannot live year one, and a start fitted in
+  the building worlds passes with a table. Decided: inborn numbers may be set by any means but
+  are capped in count and every figure is given twice, with that start and with a start set
+  from the body's physics alone; the claim of learning rests on curves within a life and on
+  measure 2, never on year-one survival; exam worlds differ from building worlds in sizes,
+  looks and the lie of the ground (E19, E20).
+- B4, measure 2: one figure, (learning minus frozen) in the changed world minus the same in
+  the unchanged world, paired seeds, margin stated beforehand; plus a control that needs
+  nothing from the brain's author: on the change day the brain is swapped for a newborn copy.
+  The early hard season is dropped from measure 2 (no learner can help itself that year).
+- B5, measure 3: headline by the stricter rule; what the jaw holds is left out of a take-in;
+  like limbs count as one; a way holds for an animal only if it brought at least 1% of that
+  animal's energy, and in a world when it holds for two animals (not "half the living", which
+  would hide one animal's find); a grip pays only when the held thing is then used on another
+  thing in an act that pays.
+- B6: the exam's seeds are named after hand-in. B7: a brain's saved state goes into the
+  fingerprint. B8: mended on the sheet.
+
+**Predictions for the three world experiments (one change at a time; worlds 11 to 14 and 21 to
+24; then all three together).**
+
+- **E18, a fat limit of 0.2 of lean weight (40,900 kJ, about 33 days of rest).** The patient
+  finder now takes in only about 200 kJ a day in the hard season. Unless that rises, a capped
+  finder runs out near day 45 of 50. Prediction: six patient finders, 0 to 3 alive at day 160;
+  restless finders no better; six oracle knowers live (the ground's hard-season guarded food
+  is 4,700 kJ a day against about 2,900 needed); twelve knowers lose 2 to 5. Rest in the hard
+  season falls below 1,200 minutes a day for whoever lives. Stop line: if six oracle knowers
+  cannot live, the world with this limit cannot be lived in at this hard-season supply; the
+  limit is not adopted at that value and the choice (a higher limit or more hard-season food)
+  goes back to paper, not to a second trial. If knowers live and finders die, the gap is the
+  worth of finding food in the hard season, and no tool is altered to close it.
+- **E19, sizes dealt:** each kind's mass is scaled per world by a factor between 0.7 and 1.4,
+  and each thing by a further 0.8 to 1.2; lengths by the square root. Prediction: six patient
+  finders 6 of 6 in at least six of the eight worlds; grazers dead by day 160 in at least
+  seven; the ledger still closes. A world where the grazer lives is rejected and logged, as
+  law 11 says.
+- **E20, the ground dealt:** ponds placed by the seed, founders born near one of them.
+  Prediction: finders 6 of 6, reserve at day 320 within 15% of the undealt figure; grazers dead.
+- **E21, contract version 2 and the mended measure 3:** scripted figures move only through the
+  tie-break. Prediction: six patient finders 6 of 6, reserve at day 320 within 10% of 97,500;
+  ways that hold: finder 6 to 10, grazer and idler 1 to 2, random 1 to 3.
