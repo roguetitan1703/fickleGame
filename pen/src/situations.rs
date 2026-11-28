@@ -1114,6 +1114,134 @@ pub fn t2_world(v: usize, seed: u64, mind: &str) -> World {
     w
 }
 
+/// Review finding H1 (docs/research/20-independent-review.md): what the patches' growth rule did over a run.
+#[derive(Default, Debug)]
+pub struct TuberDups {
+    /// new tufts grown by the patches
+    pub regrown: u64,
+    /// of those, grown while the patch's old tuft still existed (not gone): on the ground elsewhere, held, inside
+    pub old_alive: [u64; 3],
+    /// tubers still inside those old tufts when the new tuft grew: tubers made by moving a thing
+    pub tubers_dup: u64,
+    /// every tuber grown in a tuft (the world's own count, start included)
+    pub tubers_grown: u64,
+    /// at the end: patches whose tuft exists but is off its patch (moved, not broken)
+    pub off_patch_end: u64,
+    /// tubers taken in, and animals alive at the end
+    pub tubers_eaten: u64,
+    pub alive_end: u64,
+}
+
+/// The table mind in the judged pen (`t2_world`) for `days`, counting new tufts grown while the old one still
+/// exists and the tubers inside those old tufts. The counter only reads the world between ticks.
+pub fn tuber_dups(v: usize, seed: u64, days: i64) -> TuberDups {
+    let mut w = t2_world(v, seed, boundary::TABLE);
+    let tuber = w.protos[P_TUBER].mat;
+    let mut r = TuberDups::default();
+    let mut before: Vec<(u32, usize, u64)> = vec![];
+    for _ in 0..(days * DAY) {
+        // the patches are looked at in the ticks whose number is a multiple of 60
+        let check = w.tick % 60 == 0;
+        if check {
+            let mut inside = vec![0u64; w.things.len()];
+            for th in w.things.iter() {
+                if let Place::Inside(p) = th.place {
+                    if th.mat == tuber {
+                        inside[p as usize] += 1;
+                    }
+                }
+            }
+            before = w
+                .patches
+                .iter()
+                .map(|p| {
+                    let th = &w.things[p.id as usize];
+                    let state = match th.place {
+                        Place::Gone => 3,
+                        Place::Ground if th.x == p.x && th.y == p.y => 4,
+                        Place::Ground => 0,
+                        Place::Held(..) => 1,
+                        _ => 2,
+                    };
+                    (p.id, state, inside[p.id as usize])
+                })
+                .collect();
+        }
+        w.tick();
+        if check {
+            for (i, p) in w.patches.iter().enumerate() {
+                if p.id != before[i].0 {
+                    r.regrown += 1;
+                    if before[i].1 < 3 {
+                        r.old_alive[before[i].1] += 1;
+                        r.tubers_dup += before[i].2;
+                    }
+                }
+            }
+        }
+    }
+    r.tubers_grown = w.tuft_log[0].iter().sum();
+    r.tubers_eaten = w.tuft_log[4].iter().sum();
+    r.alive_end = w.creatures.iter().filter(|c| c.alive).count() as u64;
+    r.off_patch_end = w
+        .patches
+        .iter()
+        .filter(|p| {
+            let th = &w.things[p.id as usize];
+            th.place != Place::Gone && !(th.place == Place::Ground && th.x == p.x && th.y == p.y)
+        })
+        .count() as u64;
+    r
+}
+
+/// The permanent check for H1, on a big pen with no animals (world seed 61): patch 0's tuft is pushed one cell off
+/// its patch and patch 1's tuft is gone with its tuber; after TUFT_BACK and two hours more, patch 0 must have grown
+/// nothing (the pushed tuft keeps its tuber, no second one) and patch 1 must have grown a new tuft with one tuber,
+/// so the tubers not gone are as many as at the start.
+pub fn tuft_move_check() -> (bool, String) {
+    let settings = Settings { big: true, creatures: 0, ..Settings::default() };
+    let mut w = World::new_with(61, false, settings, &[]);
+    let tuber = w.protos[P_TUBER].mat;
+    let count = |w: &World| w.things.iter().filter(|t| t.mat == tuber && t.place != Place::Gone).count();
+    let n0 = count(&w);
+    let (a, b) = (w.patches[0].id, w.patches[1].id);
+    let (ax, ay) = (w.patches[0].x, w.patches[0].y);
+    let to = DIRS.iter().map(|&(dx, dy)| (ax + dx, ay + dy)).find(|&(x, y)| x >= 0 && y >= 0 && x < w.gw && y < w.gh && w.terr(x, y) == 0);
+    let Some((tx, ty)) = to else {
+        return (false, "patch 0 has no land cell beside it".into());
+    };
+    w.things[a as usize].x = tx;
+    w.things[a as usize].y = ty;
+    w.reindex(a);
+    let kids: Vec<u32> = w.things.iter().filter(|t| t.place == Place::Inside(b)).map(|t| t.id).collect();
+    for k in kids {
+        w.things[k as usize].place = Place::Gone;
+    }
+    w.things[b as usize].place = Place::Gone;
+    w.reindex(b);
+    let n1 = count(&w);
+    for _ in 0..(TUFT_BACK as i64 + 120) {
+        w.tick();
+    }
+    let n2 = count(&w);
+    let (a2, b2) = (w.patches[0].id, w.patches[1].id);
+    let a_tubers = w.things.iter().filter(|t| t.mat == tuber && t.place == Place::Inside(a)).count();
+    let b_tubers = w.things.iter().filter(|t| t.mat == tuber && t.place == Place::Inside(b2)).count();
+    let pass = a2 == a && a_tubers == 1 && b2 != b && b_tubers == 1 && n2 == n0;
+    let got = format!(
+        "tubers not gone: at the start {}, after the push and the loss {}, {:.2} days later {}; pushed patch grew a new tuft: {} (its moved tuft holds {} tuber); emptied patch grew a new tuft: {} (holding {} tuber)",
+        n0,
+        n1,
+        (TUFT_BACK as f64 + 120.0) / 1440.0,
+        n2,
+        a2 != a,
+        a_tubers,
+        b2 != b,
+        b_tubers
+    );
+    (pass, got)
+}
+
 pub fn run_t2_world(v: usize, seed: u64, mind: &str, mut obs: Option<&mut dyn FnMut(&World, i64)>) -> (T2Log, World) {
     let start = T2_STARTS[v];
     let mut w = t2_world(v, seed, mind);

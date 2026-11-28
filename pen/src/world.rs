@@ -57,7 +57,8 @@ pub const S_CAP: u8 = 4;
 /// In autumn each tree and nut tree drops a leaf this often (ticks), within 3 m.
 pub const LEAF_EVERY: i64 = 180;
 pub const S_LEAF: u8 = 4;
-/// Root patches, each growing one tuft; a new tuft this many ticks after the last was broken or taken.
+/// Root patches, each growing one tuft; a new tuft this many ticks after the last is gone (broken); a tuft
+/// moved off its patch is still the patch's one tuft.
 // Lead, second pass: 48 patches and 3 days gave only 427 kJ per creature a day; now 96 and 2 days.
 pub const ROOT_PATCHES: u64 = 96;
 pub const TUFT_BACK: u32 = 2 * 1440;
@@ -1448,8 +1449,9 @@ impl World {
         if t % 60 == 0 {
             for i in 0..self.patches.len() {
                 let (x, y, id) = (self.patches[i].x, self.patches[i].y, self.patches[i].id);
-                let th = &self.things[id as usize];
-                if th.place == Place::Ground && th.x == x && th.y == y {
+                // a tuft pushed or carried off its patch still holds its tuber: the patch grows anew only once the
+                // tuft is gone, as a hive does (review finding H1: moving a thing must not make food)
+                if self.things[id as usize].place != Place::Gone {
                     self.patches[i].timer = 0;
                     continue;
                 }

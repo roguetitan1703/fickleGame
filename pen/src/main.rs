@@ -588,6 +588,26 @@ fn main() {
         }
         "bench-check" => situations::selfcheck(),
         "kit-check" => print!("{}", kit::selfcheck()),
+        "tuber-dups" => {
+            // tuber-dups --seed N --start a|b|c --days D: review finding H1, the table mind in the judged pen; new
+            // tufts grown while the old one still exists, and the tubers inside those old tufts
+            let (mut seed, mut v, mut days) = (61u64, 0usize, 60i64);
+            let mut i = 0;
+            while i + 1 < rest.len() {
+                match rest[i].as_str() {
+                    "--seed" => seed = rest[i + 1].parse().expect("--seed"),
+                    "--start" => v = ["a", "b", "c"].iter().position(|s| *s == rest[i + 1]).expect("--start a|b|c"),
+                    "--days" => days = rest[i + 1].parse().expect("--days"),
+                    f => {
+                        eprintln!("unknown flag {}", f);
+                        std::process::exit(2);
+                    }
+                }
+                i += 2;
+            }
+            let r = situations::tuber_dups(v, seed, days);
+            println!("seed {} start {} days {}: new tufts grown {}; grown while the old tuft still existed {} (old one on the ground elsewhere {}, held {}, inside something {}); tubers inside those old tufts {}; tubers grown in tufts in all {}; patches whose tuft is off the patch at the end {}; tubers taken in {}; alive at the end {}", seed, ["a", "b", "c"][v], days, r.regrown, r.old_alive.iter().sum::<u64>(), r.old_alive[0], r.old_alive[1], r.old_alive[2], r.tubers_dup, r.tubers_grown, r.off_patch_end, r.tubers_eaten, r.alive_end);
+        }
         "life-report" => {
             // life-report --mind NAME [--genome FILE] --seed N --variant a|b|c --out FILE
             if let Err(e) = life::life_report(&rest) {

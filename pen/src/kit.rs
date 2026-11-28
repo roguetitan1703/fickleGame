@@ -1895,6 +1895,11 @@ pub fn selfcheck() -> String {
         let pass = (noticed - 0.6).abs() < 1e-12 && (mid.cap - 0.02).abs() < 1e-12 && mid.real && (end.cap - 0.02).abs() < 1e-12 && k.places[WATER].len() == 1;
         line("the first take-in at a place only noticed replaces the noticed cap (0.6) by the visit's sum (0.02), kept at leaving", pass, format!("noticed {:.4}; after the take-in {:.4} (real {}); after leaving {:.4}; water places {}", noticed, mid.cap, mid.real, end.cap, k.places[WATER].len()));
     }
+    // the world, review finding H1: moving a tuft off its patch makes no second tuber; a tuft gone grows back
+    {
+        let (pass, got) = crate::situations::tuft_move_check();
+        line("world: a tuft pushed off its patch keeps its one tuber and the patch grows no second; a patch whose tuft is gone grows a new one with one tuber", pass, got);
+    }
     out
 }
 
