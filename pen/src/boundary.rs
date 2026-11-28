@@ -36,34 +36,90 @@ pub type Props = [f64; N_PROPS];
 
 /// Places of a thing's row under contract 2: the ten props, then 10 width / own trunk length; 11 weight (its own with
 /// what is inside it) / own body weight, known once this animal has gripped or pushed it; 12 edge (0 to 1) and 13 end
-/// area (square metres), known once this animal has touched it; 14 and 15 spare. A place not known reads UNKNOWN.
-pub const N_ROW: usize = 16;
-pub type Row16 = [f64; N_ROW];
+/// area (square metres), known once an act of this animal has reached it; 14 how much it stands out (reserved, reads
+/// unknown); 15 to 23 spare (unknown). A place not known reads UNKNOWN.
+pub const N_ROW: usize = 24;
+pub type Row24 = [f64; N_ROW];
 pub const R_WIDTH: usize = 10;
 pub const R_WEIGHT: usize = 11;
 pub const R_EDGE: usize = 12;
 pub const R_END: usize = 13;
+/// Review five A3: set aside for how much a thing stands out (not built; reads unknown).
+pub const R_STANDOUT: usize = 14;
 /// The coding of a place not known (the same as hardness before a touch).
 pub const UNKNOWN: f64 = -1.0;
-pub const ROW_UNKNOWN: Row16 = [UNKNOWN; N_ROW];
+pub const ROW_UNKNOWN: Row24 = [UNKNOWN; N_ROW];
 /// Readings under contract 2: the six plain amounts (reserve as `reserve_sum`), then two spare reading 0.
 pub const N_READ2: usize = 8;
 /// Inner senses under contract 2: the nine, then three spare reading 0.
 pub const N_INNER2: usize = 12;
 
-/// What a perceived animal is doing (contract 2, the world setting `--watch`): the act it last began, the place in its
-/// body of the part doing it, the perceiver's own token for the thing acted on when the perceiver perceives that thing,
-/// and the row (as the perceiver knows it) of what that part holds. With watching off, and for a thing that is not an
-/// animal, every place is unknown: `Watch::UNKNOWN`.
+/// Places of the watching block for the parts of the other animal (review five A1).
+pub const WATCH_PARTS: usize = 16;
+/// Spare places of the watching block (read unknown).
+pub const WATCH_SPARE: usize = 8;
+/// The block describes the other animal's last strike, push, grip, take in or release for this many minutes after it
+/// began.
+pub const WATCH_MINUTES: i64 = 60;
+/// The value of `Watch::on` that means "me": the act was aimed at the watcher itself.
+pub const ME: u64 = u64::MAX;
+
+/// What a perceived animal is doing (contract 2, the world setting `--watch`; review five A1). The block is the same size
+/// with watching on or off and on every row; with watching off, and on a row that is not an animal, every place is
+/// unknown (`Watch::UNKNOWN`).
+///
+/// `now`: the act it last began, of any sort. Then its most recent strike, push, grip, take in or release, for up to
+/// WATCH_MINUTES minutes after it began (else these read unknown): `act`; `part` (the place in its body of the part doing
+/// it); `minutes` since it began (0 to 60); `on` (the watcher's own token for what it was aimed at, when the watcher
+/// perceived that when the act began or perceives it now; ME when it was aimed at the watcher; else none); `target`
+/// (that thing's 24-place row as it was when the act began, as the watcher then knew it, offsets from where the watcher
+/// then stood; unknown if the watcher did not perceive it then); `changed` (whether the act broke, opened, moved or took
+/// in its thing; a release never counts); `fed` (whether it took a thing into its gut by that act); `holds` (the row, as
+/// the watcher knows it, of what the acting part holds now, at the other animal's offset). `parts_hold`: for each of its
+/// parts, whether it holds something now (none beyond its parts). `spare`: unknown.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Watch {
+    pub now: Option<u8>,
     pub act: Option<u8>,
     pub part: Option<u8>,
+    pub minutes: f64,
     pub on: Option<u64>,
-    pub holds: Row16,
+    pub target: Row24,
+    pub changed: Option<bool>,
+    pub fed: Option<bool>,
+    pub parts_hold: [Option<bool>; WATCH_PARTS],
+    pub holds: Row24,
+    pub spare: [f64; WATCH_SPARE],
 }
 impl Watch {
-    pub const UNKNOWN: Watch = Watch { act: None, part: None, on: None, holds: ROW_UNKNOWN };
+    pub const UNKNOWN: Watch = Watch {
+        now: None,
+        act: None,
+        part: None,
+        minutes: UNKNOWN,
+        on: None,
+        target: ROW_UNKNOWN,
+        changed: None,
+        fed: None,
+        parts_hold: [None; WATCH_PARTS],
+        holds: ROW_UNKNOWN,
+        spare: [UNKNOWN; WATCH_SPARE],
+    };
+}
+
+/// What the world keeps of an animal's last strike, push, grip, take in or release, for the watching block (contract 2
+/// with watching on): when it began, the act, the part, what it was aimed at, for each other animal the target's row as
+/// that animal knew it when the act began (none when it did not perceive the target), and what the act did once it met
+/// its thing.
+#[derive(Clone, Debug)]
+pub struct Shown {
+    pub tick0: i64,
+    pub act: u8,
+    pub part: u8,
+    pub target: Target,
+    pub rows: Vec<Option<Row24>>,
+    pub changed: Option<bool>,
+    pub fed: Option<bool>,
 }
 
 /// One sensed thing or creature (or the nearest water).
@@ -71,8 +127,8 @@ impl Watch {
 pub struct Seen {
     pub token: u64,
     pub props: Props,
-    /// contract 2 only: the 16-place row (its first ten are `props`)
-    pub row: Option<Row16>,
+    /// contract 2 only: the 24-place row (its first ten are `props`)
+    pub row: Option<Row24>,
     /// contract 2 only: the doing block, on every row (all unknown for a thing that is not an animal or watching off)
     pub doing: Option<Watch>,
 }
@@ -90,8 +146,8 @@ pub struct PartSense {
     pub lined: bool,
     /// props of what it holds, if anything
     pub holds: Option<Props>,
-    /// contract 2 only: the 16-place row of what it holds, every place known
-    pub holds_row: Option<Row16>,
+    /// contract 2 only: the 24-place row of what it holds, every place known (but the spare and reserved places)
+    pub holds_row: Option<Row24>,
 }
 
 /// One thing the body can do now.
@@ -161,8 +217,19 @@ pub struct Outcome {
     pub target_changed: bool,
     /// props of anything newly held
     pub now_holding: Option<Props>,
-    /// contract 2 only: the 16-place row of anything newly held, every place known
-    pub now_holding_row: Option<Row16>,
+    /// contract 2 only: the 24-place row of anything newly held, every place known (but the spare and reserved places)
+    pub now_holding_row: Option<Row24>,
+    /// contract 2 only (review five A2), else UNKNOWN: how far the act went as a share of what was needed to change its
+    /// thing (`meet::Outcome::share`): a strike on a thing, the depth of the blow over the thickness it had to pass; a push,
+    /// its force over what moves the thing (over its hold while it is attached); a grip, its force over what lifts the
+    /// thing (and over its hold while it is attached); 0 for one of these that could not reach the thing; UNKNOWN for
+    /// every other act and where the rules have no such pair of amounts (a fixed thing, a strike on or a grip of an
+    /// animal, a grip by a part that holds something).
+    pub share: f64,
+    /// contract 2 (review five A2): whether the act was cut short; reads 0 always (no act can be broken off yet)
+    pub cut_short: f64,
+    /// contract 2 (review five A2): spare, UNKNOWN
+    pub spare: [f64; 4],
 }
 
 /// What a take-in of a sensed thing would do now, as the world knows it (measuring tools only, docs/LOG.md E9).
@@ -524,11 +591,39 @@ pub struct Brain {
     pub inborn: Vec<f64>,
     /// The mind was just made afresh (`reborn_all`): its first decision is given no outcome, as at birth.
     pub reborn: bool,
+    /// The name the mind was made under (`make`), which the truth doors are checked against at every decision under
+    /// contract 2 (review five A4); a mind put in by other code is taken under the name it gave itself at its making.
+    pub made: String,
+    /// Contract 2 with watching on: this animal's last strike, push, grip, take in or release, for others' watching block.
+    pub shown: Option<Shown>,
+    /// `--hold-at D` (review five B4): the mind's state saved at the first minute of run day D.
+    pub held_state: Option<Vec<u8>>,
 }
 
 impl Brain {
     pub fn new(mind: Box<dyn Mind>, born: (i32, i32)) -> Brain {
-        Brain { mind, born, decisions: 0, meter: 0, ns: 0, t14_n: 0, t14_differ: 0, t14_no_need: 0, kinds: [0; 5], handled: vec![], inborn: vec![], reborn: false }
+        let made = mind.name().to_string();
+        Brain::made_as(mind, born, &made)
+    }
+    /// A brain whose mind was made by name (`make(name)`): the name is kept for the truth doors' check.
+    pub fn made_as(mind: Box<dyn Mind>, born: (i32, i32), name: &str) -> Brain {
+        Brain {
+            mind,
+            born,
+            decisions: 0,
+            meter: 0,
+            ns: 0,
+            t14_n: 0,
+            t14_differ: 0,
+            t14_no_need: 0,
+            kinds: [0; 5],
+            handled: vec![],
+            inborn: vec![],
+            reborn: false,
+            made: name.to_string(),
+            shown: None,
+            held_state: None,
+        }
     }
 }
 
@@ -558,6 +653,26 @@ pub fn reborn_all(w: &mut World) {
     }
 }
 
+/// `--hold-at D` (review five B4, any world): at the first minute of run day D (`save` true) every living animal's mind
+/// state is saved; at the first minute of every later day (`save` false) that state is loaded back into its brain, by the
+/// name the mind was made under, with the contract's save and load. The body, the act in progress and what the world
+/// keeps for the animal are unchanged; an animal with no saved state is left alone.
+pub fn hold_all(w: &mut World, save: bool) {
+    for c in w.creatures.iter_mut() {
+        if !c.alive {
+            continue;
+        }
+        if let Some(b) = c.brain.as_mut() {
+            if save {
+                b.held_state = Some(b.mind.save());
+            } else if let Some(bytes) = b.held_state.as_ref() {
+                let name = if b.made.is_empty() { b.mind.name().to_string() } else { b.made.clone() };
+                b.mind = load_named(&name, bytes).unwrap_or_else(|| panic!("mind {} cannot be loaded by name for --hold-at", name));
+            }
+        }
+    }
+}
+
 /// One decision in this many is sampled for the reasons check (docs/TESTS.md T14).
 pub const T14_EVERY: u64 = 50;
 /// The purpose number of the sampling draw (a hash only; nothing in the world reads it).
@@ -580,6 +695,8 @@ pub struct OpenAct {
     pub changed: bool,
     /// The act lifted or moved what it was made on (a grip that took hold, a push that moved it): contract 2's weight.
     pub took: bool,
+    /// Review five A2: how far the act went as a share of what was needed (`meet::Outcome::share`), none when unknown.
+    pub share: Option<f64>,
     pub cause: Cause,
     /// The old mind's family only: what it believed the chosen act would do to each need (for reports only).
     pub belief: Option<[f64; NN]>,
@@ -767,9 +884,9 @@ fn handled(w: &World, ci: usize, id: u64) -> bool {
     w.creatures[ci].brain.as_ref().map_or(false, |b| b.handled.binary_search(&id).is_ok())
 }
 
-/// Contract 2: a thing's 16-place row as creature `ci` knows it, at offset (dx, dy) from it. `all_known` for what one of
+/// Contract 2: a thing's 24-place row as creature `ci` knows it, at offset (dx, dy) from it. `all_known` for what one of
 /// its own parts holds (hardness, weight, edge and end area all known).
-pub fn thing_row(w: &World, ci: usize, id: u32, dx: i32, dy: i32, all_known: bool) -> Row16 {
+pub fn thing_row(w: &World, ci: usize, id: u32, dx: i32, dy: i32, all_known: bool) -> Row24 {
     let c = &w.creatures[ci];
     let t = &w.things[id as usize];
     let p = thing_props_off(w, ci, id, dx, dy);
@@ -792,7 +909,7 @@ pub fn thing_row(w: &World, ci: usize, id: u32, dx: i32, dy: i32, all_known: boo
 
 /// Contract 2: another animal's row (its trunk is its length and width; its edge and end area are never read by the
 /// world's rules, since an animal cannot be held, and read unknown).
-fn creature_row(w: &World, ci: usize, j: usize, props: &Props) -> Row16 {
+fn creature_row(w: &World, ci: usize, j: usize, props: &Props) -> Row24 {
     let c = &w.creatures[ci];
     let o = &w.creatures[j];
     let mut r = ROW_UNKNOWN;
@@ -805,7 +922,7 @@ fn creature_row(w: &World, ci: usize, j: usize, props: &Props) -> Row16 {
 }
 
 /// Contract 2: a water cell's row: one cell (1 m) wide; it cannot be gripped or pushed and has no edge or end.
-fn water_row(w: &World, ci: usize, props: &Props) -> Row16 {
+fn water_row(w: &World, ci: usize, props: &Props) -> Row24 {
     let c = &w.creatures[ci];
     let mut r = ROW_UNKNOWN;
     r[..N_PROPS].copy_from_slice(props);
@@ -813,27 +930,46 @@ fn water_row(w: &World, ci: usize, props: &Props) -> Row16 {
     r
 }
 
-/// Contract 2: the doing block of animal `j` as creature `ci` perceives it (all unknown with watching off).
+/// Contract 2: the watching block of animal `j` as creature `ci` perceives it (all unknown with watching off).
 fn watch_of(w: &World, ci: usize, j: usize, sensed: &[WorldSensed]) -> Watch {
     if !w.settings.watch {
         return Watch::UNKNOWN;
     }
     let o = &w.creatures[j];
-    let opt = match o.open.as_ref() {
-        Some(op) => op.opt,
-        None => return Watch::UNKNOWN,
-    };
-    let part = if opt.part != 255 { Some(opt.part) } else { None };
-    let on = match opt.target {
-        Target::None | Target::Block(..) => None,
-        t => sensed.iter().find(|s| s.target == t).map(|_| token(w, ci, target_id(t))),
-    };
     let c = &w.creatures[ci];
-    let holds = match part.and_then(|pi| o.held.get(pi as usize).copied().flatten()) {
-        Some(h) => thing_row(w, ci, h, o.x - c.x, o.y - c.y, false),
-        None => ROW_UNKNOWN,
+    let mut v = Watch::UNKNOWN;
+    v.now = o.open.as_ref().map(|op| op.opt.act);
+    for (p, slot) in v.parts_hold.iter_mut().enumerate() {
+        if p < o.parts.len() {
+            *slot = Some(o.held.get(p).copied().flatten().is_some());
+        }
+    }
+    let sh = match o.brain.as_ref().and_then(|b| b.shown.as_ref()) {
+        Some(sh) if w.tick - sh.tick0 <= WATCH_MINUTES => sh,
+        _ => return v,
     };
-    Watch { act: Some(opt.act), part, on, holds }
+    v.act = Some(sh.act);
+    v.part = if sh.part != 255 { Some(sh.part) } else { None };
+    v.minutes = (w.tick - sh.tick0).max(0).min(WATCH_MINUTES) as f64;
+    let then = sh.rows.get(ci).copied().flatten();
+    v.on = match sh.target {
+        Target::None | Target::Block(..) => None,
+        Target::Creature(k) if k == ci => Some(ME),
+        t => {
+            if then.is_some() || sensed.iter().any(|s| s.target == t) {
+                Some(token(w, ci, target_id(t)))
+            } else {
+                None
+            }
+        }
+    };
+    v.target = then.unwrap_or(ROW_UNKNOWN);
+    v.changed = sh.changed;
+    v.fed = sh.fed;
+    if let Some(h) = v.part.and_then(|pi| o.held.get(pi as usize).copied().flatten()) {
+        v.holds = thing_row(w, ci, h, o.x - c.x, o.y - c.y, false);
+    }
+    v
 }
 
 pub fn inner(w: &World, ci: usize, born: (i32, i32)) -> [f64; N_INNER] {
@@ -1039,6 +1175,7 @@ fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64
         damage: 0.0,
         changed: false,
         took: false,
+        share: None,
         cause,
         belief,
         opt: *opt,
@@ -1055,6 +1192,72 @@ pub fn note_meeting(op: &mut OpenAct, out: &meet::Outcome) {
         op.changed |= out.broke || out.changed;
     }
     op.took |= out.took;
+    if out.share.is_some() {
+        op.share = out.share;
+    }
+}
+
+/// Contract 2 with watching on (review five A1): what creature `ci`'s act just did once it met its thing, kept for the
+/// watching block when the act is the one it shows (it began this minute: the acts it shows last one minute).
+pub fn note_shown(w: &mut World, ci: usize, out: &meet::Outcome) {
+    let tick = w.tick;
+    if let Some(sh) = w.creatures[ci].brain.as_mut().and_then(|b| b.shown.as_mut()) {
+        if sh.tick0 == tick {
+            sh.changed = Some(sh.act != act::RELEASE && (out.broke || out.changed));
+            sh.fed = Some(out.ate);
+        }
+    }
+}
+
+/// Contract 2 with watching on (review five A1): creature `ci` has just begun act `opt`; when it is a strike, push, grip,
+/// take in or release, keep it for the watching block, with the target's row as each other living animal with a brain
+/// knows it now, if that animal perceives the target now.
+fn keep_shown(w: &mut World, ci: usize, opt: &Opt) {
+    if !matches!(opt.act, act::STRIKE | act::PUSH | act::GRIP | act::TAKEIN | act::RELEASE) {
+        return;
+    }
+    let at = match opt.target {
+        Target::Thing(id) => {
+            let t = &w.things[id as usize];
+            Some((t.x, t.y))
+        }
+        Target::Creature(j) => Some((w.creatures[j].x, w.creatures[j].y)),
+        Target::Water(x, y) => Some((x, y)),
+        Target::None | Target::Block(..) => None,
+    };
+    let n = w.creatures.len();
+    let mut rows: Vec<Option<Row24>> = vec![None; n];
+    if let Some((tx, ty)) = at {
+        for k in 0..n {
+            let ck = &w.creatures[k];
+            if k == ci || !ck.alive || ck.brain.is_none() || opt.target == Target::Creature(k) {
+                continue;
+            }
+            // nothing farther than the day's sense range (144 square cells) is ever perceived
+            let d2 = (ck.x - tx) * (ck.x - tx) + (ck.y - ty) * (ck.y - ty);
+            if d2 > 144 {
+                continue;
+            }
+            let sensed = mind::sense(w, k);
+            if !sensed.iter().any(|s| s.target == opt.target) {
+                continue;
+            }
+            let (kx, ky) = (ck.x, ck.y);
+            rows[k] = Some(match opt.target {
+                Target::Thing(id) => {
+                    let t = &w.things[id as usize];
+                    thing_row(w, k, id, t.x - kx, t.y - ky, false)
+                }
+                Target::Creature(j) => creature_row(w, k, j, &creature_props(w, k, j)),
+                Target::Water(x, y) => water_row(w, k, &water_props(w, k, x, y)),
+                Target::None | Target::Block(..) => ROW_UNKNOWN,
+            });
+        }
+    }
+    let tick0 = w.tick;
+    if let Some(b) = w.creatures[ci].brain.as_mut() {
+        b.shown = Some(Shown { tick0, act: opt.act, part: opt.part, target: opt.target, rows, changed: None, fed: None });
+    }
 }
 
 /// End the act in progress: write its row (when the log is on) and give its Outcome.
@@ -1134,7 +1337,21 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     if let Some(m) = w.measures.as_mut() {
         m.closed(ci, op.tick0, op.tick0 + minutes, op.damage, op.changed);
     }
-    Some(Outcome { minutes, need_change: change, energy_in: op.energy_in, water_in: op.water_in, damage: op.damage, target_changed: op.changed, now_holding, now_holding_row })
+    // review five A2: under contract 2 how far the act went as a share of what was needed
+    let share = if w.settings.contract == 2 { op.share.unwrap_or(UNKNOWN) } else { UNKNOWN };
+    Some(Outcome {
+        minutes,
+        need_change: change,
+        energy_in: op.energy_in,
+        water_in: op.water_in,
+        damage: op.damage,
+        target_changed: op.changed,
+        now_holding,
+        now_holding_row,
+        share,
+        cut_short: 0.0,
+        spare: [UNKNOWN; 4],
+    })
 }
 
 /// The nearest whole cell, halves away from zero (by truncation, no rounding function).
@@ -1149,6 +1366,7 @@ fn round_cell(v: f64) -> i32 {
 /// A boundary creature with nothing to do: end the last act, sense, ask the mind, start the chosen act.
 pub fn decide(w: &mut World, ci: usize) {
     let mut last = close(w, ci, End::Next);
+    let contract2 = w.settings.contract == 2;
     let (born, reads, reads_world) = {
         let b = w.creatures[ci].brain.as_mut().unwrap();
         // a mind just made afresh (`reborn_all`) decides first with no outcome, as at birth
@@ -1156,7 +1374,19 @@ pub fn decide(w: &mut World, ci: usize) {
             b.reborn = false;
             last = None;
         }
-        (b.born, b.mind.reads_truth(), b.mind.reads_world())
+        let (reads, reads_world) = (b.mind.reads_truth(), b.mind.reads_world());
+        // review five A4: under contract 2 the truth doors are checked at every decision, against the name the mind was
+        // made under (not the name it gives itself)
+        if contract2 && (reads || reads_world) && !TOOLS.contains(&b.made.as_str()) {
+            panic!(
+                "the run stops: the mind made as {} (calling itself {}) asked at a decision for {} under --contract 2; only the measuring tools {} may (docs/CONTRACT.md)",
+                b.made,
+                b.mind.name(),
+                if reads_world { "the whole world" } else { "the truth about what it senses" },
+                TOOLS.join(", ")
+            );
+        }
+        (b.born, reads, reads_world)
     };
     let (s, opts, truth) = senses(w, ci, born, reads);
     let draws = Draws::new(w.seed, ci, w.tick);
@@ -1252,6 +1482,9 @@ pub fn decide(w: &mut World, ci: usize) {
         mind::gaps(w, ci)
     };
     open(w, ci, &opt, target, needs0, choice.cause, None);
+    if contract2 && w.settings.watch {
+        keep_shown(w, ci, &opt);
+    }
     w.creatures[ci].doing = Some(Doing { opt, left: act_left(opt.act) });
     w.decisions += 1;
 }

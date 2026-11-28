@@ -416,14 +416,16 @@ pub struct Settings {
 }
 
 /// `--contract-off` parts (for diagnosis only): the clock given; the plain rows and no spare places; the reserve reading
-/// without lean tissue; ties broken by thing number; a part's sort number given.
+/// without lean tissue; ties broken by thing number; a part's sort number given; a thing touched by any act made on it,
+/// also one that could not reach it (review five A5 item 2).
 pub const OFF_CLOCK: u8 = 1;
 pub const OFF_ROWS: u8 = 2;
 pub const OFF_RESERVE: u8 = 4;
 pub const OFF_ORDER: u8 = 8;
 pub const OFF_SORT: u8 = 16;
+pub const OFF_TOUCH: u8 = 32;
 /// The parts' names for `--contract-off`, by bit order.
-pub const OFF_NAMES: [&str; 5] = ["clock", "rows", "reserve", "order", "sort"];
+pub const OFF_NAMES: [&str; 6] = ["clock", "rows", "reserve", "order", "sort", "touch"];
 
 impl Settings {
     /// Contract 2 is on and the part `off` (an `OFF_*` bit) has not been turned back to contract 1.
@@ -804,6 +806,9 @@ pub struct World {
     pub freeze_at: Option<i64>,
     /// Review four B4's control: at the first minute of this run day every living animal's mind is made afresh.
     pub reborn_at: Option<i64>,
+    /// Review five B4, `--hold-at D`: at the first minute of run day D every living animal's mind state is saved, and at
+    /// the first minute of every later day loaded back (`boundary::hold_all`).
+    pub hold_at: Option<i64>,
     /// The ponds' centre cells as set up (a corner each unless the ground is dealt, docs/LOG.md E20), and the index of
     /// the pond the founders start within 48 m of (big pen).
     pub ponds: Vec<(i32, i32)>,
@@ -901,6 +906,7 @@ impl World {
             measures: None,
             freeze_at: None,
             reborn_at: None,
+            hold_at: None,
             ponds: vec![],
             founder_pond: 0,
         };
@@ -1859,8 +1865,11 @@ impl World {
                 }
             }
             let ci = w.add_creature(x, y);
-            if let Some(m) = minds.get(ci).and_then(|n| crate::boundary::make(n)) {
-                w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain::new(m, (x, y))));
+            if let Some(n) = minds.get(ci) {
+                if let Some(m) = crate::boundary::make(n) {
+                    // review five A4: the name it was made under is kept for the truth doors' check
+                    w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain::made_as(m, (x, y), n)));
+                }
             }
             if minds.get(ci).map_or(false, |n| n == crate::net::NAME) && w.creatures[ci].net.is_none() {
                 w.creatures[ci].net = Some(Box::new(crate::net::Net::new(w.seed)));
@@ -1936,6 +1945,13 @@ impl World {
         // freeze of the same day, which then reaches the fresh minds)
         if self.reborn_at == Some(self.tick / DAY) && self.tick % DAY == 0 {
             crate::boundary::reborn_all(self);
+        }
+        // review five B4: a hold the brain's author does not write: saved at the first minute of day D, loaded back at the
+        // first minute of every later day
+        if let Some(d) = self.hold_at {
+            if self.tick % DAY == 0 && self.tick / DAY >= d {
+                crate::boundary::hold_all(self, self.tick / DAY == d);
+            }
         }
         // docs/LOG.md E17, measure 2's harness: every mind is told to stop learning at the first minute of the day given
         if let Some(d) = self.freeze_at {
@@ -2641,6 +2657,10 @@ impl World {
                         self.creatures[ci].touched_water.insert((x, y));
                     }
                 }
+                // review five A1: what the act did, for others' watching block
+                if self.settings.contract == 2 && self.settings.watch {
+                    crate::boundary::note_shown(self, ci, &out);
+                }
                 if let Some(pd) = self.creatures[ci].pending.as_mut() {
                     pd.outcome = out;
                 }
@@ -2929,6 +2949,31 @@ impl World {
             if self.settings.contract == 2 {
                 if let Some(b) = c.brain.as_ref() {
                     let bytes = b.mind.save();
+                    u(bytes.len() as u64);
+                    for ch in bytes.chunks(8) {
+                        let mut a = [0u8; 8];
+                        a[..ch.len()].copy_from_slice(ch);
+                        u(u64::from_le_bytes(a));
+                    }
+                    // review five A1: with watching on, the act the watching block shows (no other world's hash changes)
+                    if self.settings.watch {
+                        if let Some(sh) = b.shown.as_ref() {
+                            u(sh.tick0 as u64);
+                            u(sh.act as u64 + ((sh.part as u64) << 8));
+                            u(sh.changed.map_or(2, |v| v as u64) + (sh.fed.map_or(2, |v| v as u64) << 2));
+                            for r in sh.rows.iter() {
+                                match r {
+                                    Some(r) => r.iter().for_each(|v| u(v.to_bits())),
+                                    None => u(u64::MAX),
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // review five B4: the state a hold loads back each day (only when `--hold-at` is set)
+            if self.hold_at.is_some() {
+                if let Some(bytes) = c.brain.as_ref().and_then(|b| b.held_state.as_ref()) {
                     u(bytes.len() as u64);
                     for ch in bytes.chunks(8) {
                         let mut a = [0u8; 8];

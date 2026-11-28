@@ -308,6 +308,30 @@ pub struct Meas {
     pub freeze_at: Option<i64>,
     /// review four B4's control: the run day at whose first minute every living animal's mind is made afresh
     pub reborn_at: Option<i64>,
+    /// review five B4: the run day at whose first minute every living animal's mind state is saved, to be loaded back at
+    /// the first minute of every later day
+    pub hold_at: Option<i64>,
+}
+
+/// Review five B5: the most inborn numbers the judge hands over.
+pub const INBORN_MAX: usize = 64;
+/// The purpose number of the draw that shuffles an inborn list (`--inborn-shuffle SEED`).
+const SHUFFLE_PURPOSE: u64 = 50;
+
+/// Review five B5: the inborn list as the judge hands it over: refused when longer than INBORN_MAX; with a shuffle seed,
+/// in an order shuffled by a seeded draw (each place from the last down takes a place drawn at or below it).
+pub fn inborn_ready(mut list: Vec<f64>, shuffle: Option<u64>) -> Result<Vec<f64>, String> {
+    if list.len() > INBORN_MAX {
+        return Err(format!("--inborn: the list has {} numbers; the judge hands over at most {} (review five B5)", list.len(), INBORN_MAX));
+    }
+    if let Some(seed) = shuffle {
+        let mut d = crate::rng::Draw::new(seed, 0, 0, SHUFFLE_PURPOSE);
+        for i in (1..list.len()).rev() {
+            let j = d.below(i + 1);
+            list.swap(i, j);
+        }
+    }
+    Ok(list)
 }
 
 fn ground_counts(w: &World) -> Vec<u64> {
@@ -497,6 +521,7 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
                 }
                 w.freeze_at = mo.freeze_at;
                 w.reborn_at = mo.reborn_at;
+                w.hold_at = mo.hold_at;
                 if !inborn.is_empty() {
                     crate::boundary::give_inborn(&mut w, inborn);
                 }
@@ -535,6 +560,9 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
     s.push_str("intervals: mean +/- 1.96 x sd / sqrt(n), sd over worlds with n - 1\n");
     if let Some(d) = mo.reborn_at {
         s.push_str(&format!("every living animal's mind made afresh (as at birth) at the first minute of day {}\n", d));
+    }
+    if let Some(d) = mo.hold_at {
+        s.push_str(&format!("every living animal's mind state saved at the first minute of day {} and loaded back at the first minute of every later day\n", d));
     }
     if !inborn.is_empty() {
         s.push_str(&format!("every mind given an inborn list of {} numbers at its making\n", inborn.len()));
@@ -731,9 +759,10 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--freeze-at D] [--contract 1|2 [--watch on|off] [--contract-off clock,rows,reserve,order,sort (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--inborn FILE]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--freeze-at D] [--contract 1|2 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers) [--inborn-shuffle SEED]]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
+    let mut shuffle: Option<u64> = None;
     let mut diary_out: Option<String> = None;
     let mut marks: Vec<i64> = A_MARKS.to_vec();
     let mut e15 = crate::situations::E15::default();
@@ -790,6 +819,8 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--diary" => diary_out = Some(v),
             "--freeze-at" => mo.freeze_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--freeze-at D (a run day), got {}", v))?),
             "--reborn-at" => mo.reborn_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--reborn-at D (a run day), got {}", v))?),
+            "--hold-at" => mo.hold_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--hold-at D (a run day), got {}", v))?),
+            "--inborn-shuffle" => shuffle = Some(v.parse::<u64>().map_err(|_| format!("--inborn-shuffle SEED (a whole number), got {}", v))?),
             "--inborn" => {
                 let text = std::fs::read_to_string(&v).map_err(|e| format!("--inborn {}: {}", v, e))?;
                 let mut list = vec![];
@@ -813,6 +844,11 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     if mind.is_empty() || out.is_empty() {
         return Err(usage.to_string());
     }
+    if shuffle.is_some() && inborn.is_empty() {
+        return Err("--inborn-shuffle needs --inborn FILE".to_string());
+    }
+    // review five B5: at most 64 inborn numbers, shuffled when asked
+    let inborn = inborn_ready(inborn, shuffle)?;
     let (lo, hi) = seeds.ok_or(usage.to_string())?;
     if !crate::boundary::known(&mind) {
         return Err(format!("unknown mind {}", mind));
@@ -821,7 +857,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         return Err(format!("seeds {}..{} include the sealed worlds 101..130; give --sealed to run them", lo, hi));
     }
     if !world_a && (decay || food || days != CAL_A.year || animals != 12 || reach || yields || e15 != crate::situations::E15::default() || marks != A_MARKS.to_vec() || mo != Meas::default() || diary_out.is_some() || !inborn.is_empty()) {
-        return Err("--decay, --food, --days, --animals, --reach, --yield, --look-limit, --readings, --tired, --looks, --contract, --watch, --measures, --diary, --freeze-at, --reborn-at and --inborn are for --world a".to_string());
+        return Err("--decay, --food, --days, --animals, --reach, --yield, --look-limit, --readings, --tired, --looks, --contract, --watch, --measures, --diary, --freeze-at, --reborn-at, --hold-at, --inborn and --inborn-shuffle are for --world a".to_string());
     }
     if diary_out.is_some() && !mo.on {
         return Err("--diary needs --measures on".to_string());
@@ -855,6 +891,9 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             return Err("--change move and harm-stand act on the stands of --food rate".to_string());
         }
         let (mut t, secs, diary) = judge_a_c_text(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days, animals, reach, yields, e15, &marks, mo, &inborn);
+        if let Some(sd) = shuffle {
+            t.push_str(&format!("\nthe inborn list was handed over in an order shuffled by the seeded draw of seed {}\n", sd));
+        }
         if let Some(p) = diary_out.as_ref() {
             if let Some(dir) = std::path::Path::new(p).parent() {
                 if !dir.as_os_str().is_empty() {

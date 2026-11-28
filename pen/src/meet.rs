@@ -22,6 +22,23 @@ pub struct Outcome {
     pub ate: bool,
     /// A grip took hold of the thing, or a push moved the thing or animal (contract 2: its weight becomes known).
     pub took: bool,
+    /// Review five A2 (told to a brain under contract 2 only): how far the act went as a share of what was needed to
+    /// change its thing, from the amounts the rules below already work out: a strike on a thing, depth over the thickness
+    /// it must pass (`break_thick`); a push on a thing, force over what moves it (0.6 of its weight in newtons), or over
+    /// its hold while it is attached; a push on an animal, force over 0.6 of its body weight in newtons; a grip, grip force
+    /// over its weight in newtons, or over its hold when that is larger while it is attached; 0 when the act could not
+    /// reach the thing. None (unknown) for every other act and where no such pair is worked out: a fixed thing, a strike on
+    /// or grip of an animal, a grip by a part that holds something, a take in, a release.
+    pub share: Option<f64>,
+}
+
+/// `num / den`, or none when `den` is not above 0.
+fn ratio(num: f64, den: f64) -> Option<f64> {
+    if den > 0.0 {
+        Some(num / den)
+    } else {
+        None
+    }
 }
 
 fn set_ground(w: &mut World, id: u32, x: i32, y: i32) {
@@ -107,7 +124,22 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
     let mut out = Outcome::default();
     let pi = o.part as usize;
     if let Target::Thing(id) = o.target {
-        w.creatures[ci].touched.insert(id);
+        // review five A5 item 2: under contract 2 a thing is touched only by an act that reaches it (an act the rules
+        // below would refuse as above reach does not); under contract 1 by any act made on it
+        let reached = if w.settings.c2(OFF_TOUCH) {
+            let t = &w.things[id as usize];
+            let part = &w.creatures[ci].parts[pi];
+            match o.act {
+                act::STRIKE => t.height <= part.reach(held_len(w, ci, pi)),
+                act::PUSH | act::GRIP | act::TAKEIN => t.height <= part.reach(0.0),
+                _ => true,
+            }
+        } else {
+            true
+        };
+        if reached {
+            w.creatures[ci].touched.insert(id);
+        }
     }
     if let Target::Creature(j) = o.target {
         w.creatures[ci].touched_cr.insert(j as u32);
@@ -355,12 +387,14 @@ pub fn strike(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) 
     let hl = sc.hl;
     if sc.above {
         out.text = format!("above reach ({:.2} m > {:.2} m)", t.height, part.reach(hl));
+        out.share = Some(0.0);
         return;
     }
     let e = sc.e;
     let depth = sc.depth;
     out.depth = depth;
     let bt = t.break_thick();
+    out.share = ratio(depth, bt);
     let mut notes = format!("E {:.1} J, depth {:.2} mm vs {:.2} mm", e, depth * 1000.0, bt * 1000.0);
     if t.attached && !t.fixed && e >= 1.0 {
         w.detach(tid);
@@ -479,6 +513,7 @@ fn push_creature(w: &mut World, ci: usize, pi: usize, tj: usize, out: &mut Outco
     let part = w.creatures[ci].parts[pi].clone();
     let force = part.push();
     let wt = w.creatures[tj].body_weight;
+    out.share = ratio(force, wt * 9.8 * 0.6);
     if force < wt * 9.8 * 0.6 {
         out.text = format!("too heavy ({:.0} N < {:.0} N)", force, wt * 9.8 * 0.6);
         return;
@@ -516,6 +551,7 @@ fn push(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
     let pc = push_calc(w, &part, &t, (w.creatures[ci].x, w.creatures[ci].y));
     if pc.above {
         out.text = "above reach".into();
+        out.share = Some(0.0);
         return;
     }
     let force = pc.force;
@@ -523,6 +559,7 @@ fn push(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
         out.text = "fixed".into();
         return;
     }
+    out.share = if t.attached { ratio(force, t.hold) } else { ratio(force, t.total_weight() * 9.8 * 0.6) };
     if t.attached {
         if pc.detaches {
             w.detach(tid);
@@ -563,6 +600,16 @@ fn set_ground_keep(w: &mut World, id: u32, x: i32, y: i32) {
 fn grip(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
     let part = w.creatures[ci].parts[pi].clone();
     let t = w.things[tid as usize].clone();
+    // review five A2: the grip's force over what lifts the thing (and over its hold while it is attached); 0 above reach;
+    // unknown for a fixed thing or a part that holds something (the rules work out no such pair for them)
+    out.share = if t.height > part.reach(0.0) {
+        Some(0.0)
+    } else if w.creatures[ci].held[pi].is_some() || t.fixed {
+        None
+    } else {
+        let need = t.total_weight() * 9.8;
+        ratio(part.grip(), if t.attached { need.max(t.hold) } else { need })
+    };
     if let Some(why) = grip_calc(&part, w.creatures[ci].held[pi].is_some(), &t) {
         out.text = why;
         return;

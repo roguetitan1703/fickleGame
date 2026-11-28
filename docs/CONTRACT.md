@@ -1,9 +1,15 @@
-# The contract between a body and its brain (version 2, 29 Nov 2026; written from the code; not frozen)
+# The contract between a body and its brain (version 2, 29 Nov 2026, mended after review five; written from the code; not frozen)
 
 What a brain is given, what it gives back, and what it may never have. `WORLD-AND-MEASURES.md`
 section 6a: this is settled once and then does not change; worlds grow by their settings, not by
 changing this page. Version 2 answers the fourth outside review (`research/23-review-four.md`, A1 to
-A8 and B7).
+A8 and B7), and is mended after the fifth (`research/24-review-five.md`, A1 to A5, B4, B5, B9).
+
+**One block is still open: what a brain sees another animal do (1e).** Its size is fixed and will
+not change. It reads unknown in the exam (watching is off there). What fills it may still change
+until a scripted animal that copies what it sees has shown, with watching on against off, that the
+block carries what copying needs. A brain must read it as unknown until told otherwise. Everything
+else on this page is meant to last.
 
 Version 2 is the world setting `--contract 2`. It is made for world A with plain readings, and the
 judge refuses it otherwise:
@@ -13,11 +19,12 @@ judge refuses it otherwise:
 Without the setting every run is as before (version 1), so earlier runs can be repeated. The code
 is `pen/src/boundary.rs` (what crosses: `Senses`, `Seen`, `Watch`, `OptionSense`, `PartSense`,
 `Choice`, `Outcome`, the trait `Mind`); the order of the list of things is `mind.rs` (`nearest`,
-`enumerate`). Every place below is written as the code fills it. Where this page and the code
-differ, that is a fault.
+`enumerate`); what a meeting works out is `meet.rs`. Every place below is written as the code
+fills it. Where this page and the code differ, that is a fault.
 
 Words used below. A **cell** is 1 m. A **block** is 8 cells. **Unknown** is written as -1 (the same
-coding hardness had in version 1). The animal's **trunk** is the first part of its body (0.35 m
+coding hardness had in version 1); for a place that holds a choice of values (an act, a part, a
+token, yes or no) unknown is "none". The animal's **trunk** is the first part of its body (0.35 m
 long in the seed body); its **body weight** is the weight of all its parts (6.79 kg in the seed
 body).
 
@@ -25,13 +32,16 @@ body).
 
 ### 1a. The clock (`tick`)
 
-Reads 0. The world's minute is not given (review A1). How long an act took is given back (2b).
+Reads 0: the world's minute is not given. That is not the same as having no clock, and a brain may
+rebuild one: the minutes each act took are told back (2b) and every founder is born at minute 0, so
+a brain that adds them up has the world's minute; light (1c, place 0) gives the hour; and the inner
+day length (1c, place 1) gives the date.
 
 ### 1b. The body's readings (`needs`), 8 places
 
 | # | Reading | Unit, range, cap |
 |---|---|---|
-| 0 | reserve | (fat + energy in the gut + lean tissue above the line below which it dies of hunger) in kJ, over a founder's starting value of the same sum. Lean is counted at 4 kJ a gram, the death line is 0.6 of full lean mass. A founder reads 1.0 (22,519 kJ of fat + 9,778 kJ of lean above the line in the seed body); it reads 0 when fat and gut are empty and lean is at the line. No cap. (`reserve_sum`, review A4) |
+| 0 | reserve | (fat + energy in the gut + lean tissue above the line below which it dies of hunger) in kJ, over a founder's starting value of the same sum. Lean is counted at 4 kJ a gram, the death line is 0.6 of full lean mass. A founder reads 1.0 (22,519 kJ of fat + 9,778 kJ of lean above the line in the seed body); it reads 0 when fat and gut are empty and lean is at the line. No cap. (`reserve_sum`) |
 | 1 | water missing | litres short over a tenth of the body's reference mass; 0 when not short; the body dies of thirst at 1.5. No cap |
 | 2 | damage | 0 unhurt; the body dies at 1. No cap |
 | 3 | tiredness | 0 rested to 1; the world keeps it at most 1 (it rises 1/960 a minute while not resting and falls 1/360 a minute resting). A tired body is weaker (strength x (1 - 0.3 t)) and a moving minute costs more (x (1 + 0.3 t)) |
@@ -57,16 +67,18 @@ Reads 0. The world's minute is not given (review A1). How long an act took is gi
 ### 1d. Things perceived (`things`)
 
 Which and in what order: every thing and animal within reach (at most 1 cell away each way), up to
-24; then the 8 nearest of the rest within sense range (squared distance at most 144 cells by day,
-9 at night); then the nearest water cell in range (the cell underfoot counts). Within reach and
-beyond reach each are ordered by squared distance, ties broken by this animal's token for the
-thing (review A5). Water is always the last row. A thing a part holds, its own or another's, is
-not a row. Dead animals are not rows (a body left by the dead is a thing).
+24; then up to 8 of the rest within sense range (squared distance at most 144 cells by day, 9 at
+night); then the nearest water cell in range (the cell underfoot counts). **Which things beyond
+reach are listed, up to eight, is the world's choice and may differ between worlds** (today: the
+eight nearest; a world may instead list the ones that stand out most, see 5). Within reach and
+beyond reach each are ordered by squared distance, ties broken by this animal's token for the thing.
+Water is always the last row. A thing a part holds, its own or another's, is not a row. Dead
+animals are not rows (a body left by the dead is a thing).
 
 Each row (`Seen`) has a **token** (`token`): a number by which this animal knows the same thing
 again. It is the same for one animal through its life, and differs for each animal and each world.
 
-Each row has 16 places (`row`; its first ten are also `props`):
+Each row has 24 places (`row`; its first ten are also `props`):
 
 | # | Amount | Unit, range | Known |
 |---|---|---|---|
@@ -84,9 +96,15 @@ Each row has 16 places (`row`; its first ten are also `props`):
 | 11 | weight | its weight with what is inside it, over own body weight | once an act of this animal has really lifted or moved it (a grip that took hold, a push that moved it; a failed attempt tells nothing); else -1 |
 | 12 | edge | 0 (blunt) to 1 (sharp) | once touched; else -1 |
 | 13 | end area | square metres (the area it strikes with when held) | once touched; else -1 |
-| 14, 15 | spare | -1 | never |
+| 14 | how much it stands out | set aside for that amount (`R_STANDOUT`); not built | never: -1 |
+| 15 to 23 | spare | -1 | never |
 
-"Touched" means this animal has made an act on it: strike, push, grip, take in, or let go onto it.
+**Touched** means an act of this animal has reached it (review five A5): a strike when the thing
+is no higher than the striking part reaches with what it holds; a push, grip or take in when the
+thing is no higher than the part's own reach; letting go onto it (the rules have no reach for that,
+so it always counts). An act the meeting rules refuse as "above reach" touches nothing, so a fruit
+hanging out of reach stays unknown however often it is struck at. Another animal is touched by any
+of these acts made on it, a water cell by any act made on it (the rules have no reach for either).
 
 Another animal as a row: length and width are those of its trunk; height is ground height; it is
 of flesh (colour, smell and hardness of flesh); weight is its body weight, known once this animal
@@ -95,20 +113,33 @@ them: an animal cannot be held). A water cell: 1 cell long and wide, at ground h
 the full 60 minutes, wet; hardness of water once this animal has made an act on that cell; weight,
 edge and end area -1 always.
 
-### 1e. What another animal is doing (`doing`, the `Watch` block)
+### 1e. What another animal is doing (`doing`, the watching block, `Watch`): THE ONE BLOCK STILL OPEN
 
-Every row carries this block; the shape is the same with watching on or off. With the world
-setting `--watch on` (off unless set), a row that is another animal holds:
+Every row carries this block, of the same fixed size with watching on or off. With the world
+setting `--watch on` (off unless set; off in the exam), a row that is another animal holds the
+places below. With watching off, and on every row that is not an animal, every place reads unknown.
 
 | Place | What | Unknown when |
 |---|---|---|
-| act | the act it last began (one of the ten of 1f, by its number) | it has not yet made its first decision |
-| part | the place in its body of the part doing that act | the act has no part (rest, approach, retreat, move on, go to) |
-| on | this animal's own token for the thing or animal that act is aimed at | the act has no target, or this animal does not perceive that target now (this includes the case where the target is this animal itself) |
-| holds | the 16-place row, as this animal knows it, of what that part holds now; its offsets are the other animal's own | the part holds nothing |
+| act now (`now`) | the act it last began, of any sort, by its number (1f) | it has not yet made its first decision |
+| act (`act`) | its most recent strike, push, grip, take in or release, for up to 60 minutes after that act began, even while it now rests or walks | no such act began in the last 60 minutes (then every place down to "fed" is unknown too) |
+| part (`part`) | the place in its body of the part doing that act | as act |
+| minutes since (`minutes`) | minutes since that act began, 0 to 60 | as act |
+| on (`on`) | this animal's own token for what that act was aimed at, when this animal perceived it when the act began or perceives it now; the set value "me" (`ME`, the largest whole number the place holds) when the act was aimed at this animal itself | the act had no target, or this animal perceived the target neither then nor now |
+| aimed at, as it was (`target`) | the 24-place row of what the act was aimed at, as it was when the act began and as this animal then knew it (offsets from where this animal then stood); it stays after the thing is eaten or broken | this animal did not perceive the target when the act began, or the target was this animal |
+| changed (`changed`) | yes or no: the act broke, opened, moved or took in its thing (a release never counts) | as act |
+| fed (`fed`) | yes or no: it took a thing into its gut by that act | as act |
+| parts holding (`parts_hold`) | 16 places, one per part of its body in order: yes if that part holds something now, else no | beyond its number of parts |
+| held by the acting part (`holds`) | the 24-place row, as this animal knows it, of what the part doing that act holds now; its offsets are the other animal's own | that part holds nothing, or act is unknown |
+| spare | 8 places | always |
 
-With watching off, and on every row that is not an animal, every place reads unknown (none for
-act, part and on; -1 in all 16 places of holds).
+**When a watcher sees an act.** An animal decides and carries out a one-minute act (strike, push,
+grip, take in, release) in the same step of the world, before the next animal looks. So a watcher
+sees such an act only after it is done: what was eaten or broken is gone by then, which is why the
+block keeps the target's row as it was when the act began. Animals are stepped in a fixed order
+each minute; a watcher stepped after the actor sees the act at "minutes since" 0, one stepped
+before it at 1. A watcher that is resting or walking is asked again only when its own act ends
+(up to ten minutes), which is why the block holds an act for an hour.
 
 ### 1f. The acts the body offers now (`options`)
 
@@ -125,21 +156,27 @@ it is aimed at (an index into the list of things, or none). In this order:
    move; take in (an empty part of that sort, else the first, which lets go of what it holds),
    when the part is lined; release onto it, when a part of that sort holds something.
 
-The ten acts, by number: 0 approach, 1 retreat, 2 move on, 3 rest, 4 strike, 5 push, 6 grip,
-7 take in, 8 release, 9 go to. Go to is never offered; it is the walk the brain may name itself
-(2a). Minutes an act runs at most: approach, move on, rest and go to 10; retreat 5; the rest 1. The
-brain is asked again only when the act ends; a rest or a walk cannot be broken off.
+The ten acts of today, by number: 0 approach, 1 retreat, 2 move on, 3 rest, 4 strike, 5 push, 6
+grip, 7 take in, 8 release, 9 go to. Go to is never offered; it is the walk the brain may name
+itself (2a). Minutes an act runs at most: approach, move on, rest and go to 10; retreat 5; the
+rest 1. The brain is asked again only when the act ends; a rest or a walk cannot be broken off.
+
+**What may grow without a new version.** Act numbers up to 15 may appear (new acts are numbered
+10 to 15), and part places up to 15. The list of offered acts may grow longer, in a world or in a
+later stage, so a brain must not count on its length or on where an act stands in it beyond the
+first two. The number of parts may differ between animals (and between an animal and its young),
+so a brain must not count on seven parts or on what a place in the body is.
 
 The part (`PartSense`):
 
 | Place | What |
 |---|---|
 | index | its place in the body's list of parts (0 trunk, 1 jaw, 2 and 3 forelimbs, 4 and 5 hindlimbs, 6 tail in the seed body) |
-| sort | reads 0 (review A7: a number for the sort meant the same in every world) |
+| sort | reads 0 (a number for the sort meant the same in every world) |
 | length | metres |
 | strength as a mover | its strength now: at full lean mass the seed body's 0 (trunk) to 0.6 (hindlimb), times lean over full lean at the day's first minute, times (1 - 0.3 tiredness) |
 | lined | whether it can take food in |
-| holds | the 16-place row of what it holds, every place known (`holds_row`; `holds` is its first ten), or none |
+| holds | the 24-place row of what it holds, every place of 0 to 13 known (`holds_row`; `holds` is its first ten), or none |
 
 ## 2. What the brain gives back, and what it is told
 
@@ -156,8 +193,8 @@ One of:
 With it, **a reason** (`Cause`), for the act log and the reasons check: which reading weighed most
 (an index into the readings, or none), what kind of reason (0 inborn, 1 learned, 2 trying
 something out, 3 carrying on, 4 other) and how strongly (a number). In judged runs, at one
-decision in 50 (chosen by a seeded draw) a copy of the brain is asked again with the named reading set to 0 and the world
-counts how often it chooses otherwise.
+decision in 50 (chosen by a seeded draw) a copy of the brain is asked again with the named reading
+set to 0 and the world counts how often it chooses otherwise.
 
 And **its cost** (`Meter`): the brain adds one for each multiply-add or table read in its inner
 loops. The world adds the counts up for the cost table; it changes nothing in the world.
@@ -172,7 +209,10 @@ loops. The world adds the counts up for the cost table; it changes nothing in th
 | water in | litres that entered the gut |
 | damage | the harm the act did to its own body |
 | changed | whether the thing acted on broke, opened, moved or was taken in (letting go never counts) |
-| newly held | the 16-place row of anything a part holds now that it did not hold when the act began, every place known (`now_holding_row`), or none |
+| newly held | the 24-place row of anything a part holds now that it did not hold when the act began, every place of 0 to 13 known (`now_holding_row`), or none |
+| share (`share`) | how far the act went as a share of what was needed to change its thing, 0 to 1 or more (1 or more: enough), worked from the amounts the meeting rules already compute: **strike** on a thing, the depth of the blow over the thickness it had to pass (its shell or case, else its whole thickness); **push** on a thing, the force over what moves it (0.6 of its weight with contents, in newtons), or over its hold while it is attached; **push** on an animal, the force over 0.6 of its body weight in newtons; **grip**, the grip's force over the thing's weight with contents in newtons, or over its hold if that is larger while it is attached; 0 for a strike, push or grip that could not reach the thing. Unknown for rest, the walks, take in and release, and where the rules work out no such pair: a fixed thing (pushed or gripped), a strike on another animal, a grip of an animal, a grip by a part that already holds something. Under contract 1 unknown |
+| cut short (`cut_short`) | whether the act was cut short; reads 0 always (no act can be broken off yet, see 5) |
+| spare (`spare`) | 4 places, unknown |
 
 At its first decision, and at the first decision after it is made afresh (4), it is told nothing.
 
@@ -185,20 +225,28 @@ At its first decision, and at the first decision after it is made afresh (4), it
 - Nothing about a thing it does not perceive: not what is inside a thing, not where food or water
   is beyond its senses, not where other animals are beyond its senses. Weight, edge and end area
   only once its own body has met the thing.
-- No clock: the minute reads 0 (but see 5 for the inner day length).
+- No clock given (but see 1a: it may count one).
 - Nothing of the measures, the judge, the scripted animals' workings, the world's seed, or which
   world it is in.
-- Not the whole world, and not the world's truth about what it senses. A mind that asks for either
-  (`reads_world`, `reads_truth`) is refused by the judge under contract 2 unless it is one of the
-  scripted measuring tools (knower, finder, grazer, thrifty grazer, idler), which are never
-  candidates (review A8). The tools also read the world's minute. They are a scale, not brains
-  inside this contract.
+- Not the whole world, and not the world's truth about what it senses. Under contract 2 a mind
+  that asks for either (`reads_world`, `reads_truth`) is refused by the judge before the run, and
+  the world asks again at every decision (`boundary::decide`): if a mind asks at any decision and
+  the name it was **made under** (not the name it gives itself) is not one of the scripted
+  measuring tools (knower, finder, grazer, thrifty grazer, idler; `TOOLS`), the run stops with a
+  message that names it (review five A4). The tools are never candidates. They also read the
+  world's minute. They are a scale, not brains inside this contract.
 
 ## 4. What a brain must be (the trait `Mind`)
 
-- **Made by name**, with no other argument (`boundary::make`), and **given its inborn list at its
-  making** (`set_inborn`, a plain list of numbers; a brain with none ignores it). The judge's
-  `--inborn FILE` (one number per line) hands the same list to every animal.
+- **Made by name**, with no other argument, and **given its inborn list at its making**
+  (`set_inborn`, a plain list of numbers; a brain with none ignores it). The judge's `--inborn
+  FILE` (one number per line) hands the same list to every animal; **the judge refuses a list of
+  more than 64 numbers** (review five B5). `--inborn-shuffle SEED` hands the list over in an order
+  shuffled by a seeded draw of that seed, so the lead can see whether a brain really reads it.
+- **Written into three places to run at all**, all in `pen/src/boundary.rs`: where a brain is made
+  by name (`make`), where it is loaded by name from what it saved (`load_named`), and the list of
+  minds allowed with plain readings (`reads_plain`); a mind left off that list is refused under
+  `--readings plain`, so under contract 2 it cannot run.
 - **Gives its inborn list back** as a plain list (`inborn`; empty for a brain with none), so that
   inheritance inside the world can later vary it.
 - **Decides** (`decide`) from what 1 gives, with the outcome of 2b and the seeded draws: numbers
@@ -206,39 +254,54 @@ At its first decision, and at the first decision after it is made afresh (4), it
   names (`Draws`). All chance comes from them.
 - **Saved and loaded** (`save`, `load`): its whole state, beginning with its name. Under contract
   2 the world's fingerprint holds every brain's saved state (and the timers of root patches, hives
-  and root spots), so that a brain that is not repeatable shows (review B7).
+  and root spots; with watching on, the act each animal's watching block shows; with a hold, the
+  state held), so that a brain that is not repeatable shows.
 - **Repeatable**: the same world and seed give the same life. Only + - x / sqrt min max abs; no
   outside libraries.
 - **Learning switched off** from a given day (`set_learning(false)`, the judge's `--freeze-at D`,
-  for the frozen copy of measure 2). A brain that does not learn does nothing.
-- **Made afresh**: with the judge's `--reborn-at D` (any world, not only contract 2), at the first
-  minute of run day D every living animal's brain is replaced by a fresh one made exactly as at
-  birth: the same name, the same inborn list, learning on. The body, the act in progress and what
-  the world keeps for the animal (where it was born; what it has touched, gripped or pushed) are
-  unchanged. A freeze on the same day reaches the fresh brain.
+  for the frozen copy of measure 2). A brain that does not learn does nothing. This freeze is the
+  brain author's to write.
+- **Held by the world** (review five B4), a freeze the author does not write: with the judge's
+  `--hold-at D` (any world, not only contract 2), at the first minute of run day D the world saves
+  every living animal's brain with the contract's `save`; at the first minute of every later day it
+  loads that saved state back into the brain (`load`, by the name the brain was made under). Within
+  a day the brain runs and learns as it likes; each morning it is put back. The body, the act in
+  progress and what the world keeps for the animal are unchanged.
+- **Made afresh**: with the judge's `--reborn-at D` (any world), at the first minute of run day D
+  every living animal's brain is replaced by a fresh one made exactly as at birth: the same name,
+  the same inborn list, learning on. The body, the act in progress and what the world keeps for
+  the animal (where it was born; what it has touched, gripped or pushed) are unchanged. A freeze
+  on the same day reaches the fresh brain; a hold on the same day saves the fresh brain.
 - **Reports its size** in bytes (`size_bytes`), for the cost table.
 
 ## 5. Known limits of version 2, kept on purpose and to be revisited only as a measured change
 
-- Perception beyond reach is "the eight nearest". Om's design (things that stand out, a tilt from
-  the animal's state, fading of what never matters) is not built. It would change what a brain is
-  given, so it is a new version of this page with its own before-and-after runs, not an edit.
+- Which things beyond reach are listed is the world's choice (1d); today it is the eight nearest.
+  Om's design (things that stand out, a tilt from the animal's state, fading of what never matters)
+  is not built. It fits this page as a world setting: it chooses which rows are listed and fills
+  place 14 of the row (how much it stands out); nothing else changes.
 - Colour and smell are bare numbers though they are kinds. A brain should treat them as unordered.
-- A thing shows nothing of its contents until it is opened.
+- A thing shows nothing of its contents until it is opened. How thick its shell is, how firmly it
+  is attached and how strongly it is guarded are not given as amounts; a brain learns them from the
+  share an act reached (2b) and from the harm it took.
 - The six readings are the lead's choice of what a body reports. They are the body's physics, and
   each now has a cost in the body; they are still a choice.
 - The inner day length is a date in all but name: light lasts 12 hours every day, while the
   inner day length runs from 8 to 16 hours in straight lines over the year, so it tells the day
   of the year.
-- When more than 24 things lie within reach the list is cut, by distance and then by token, so
-  which of them a brain is shown is chance. With the old order (oldest first) this cut alone
-  halved what a finder could store (`LOG.md` E21). A body cannot attend to everything; the
-  number 24 is a choice.
+- When more than 24 things lie within reach the list is cut, by distance and then by token. A
+  body cannot attend to everything; the number 24 is a choice. The token is fixed for an animal's
+  life, so the same things lose every tie for the same animal: in crowded places each animal has a
+  lasting blind spot of its own, not fresh chance each time. With the old order (oldest first) this
+  cut alone halved what a finder could store (`LOG.md` E21).
 - A rest or a walk runs up to ten minutes and cannot be broken off; of two like limbs the world
   chooses which acts (the one that holds something, else the first). Both are the world's
-  decrees, to be mended before a hunting animal and before made things.
+  decrees, to be mended before a hunting animal and before made things. When the first is mended,
+  "cut short" (2b) will say when an act was broken off.
 - Water is always the last row, and it is the only row that cannot be struck, pushed, gripped or
   retreated from, so the offered acts mark it.
 - The token and the seeded draws are made by a mixing function that is in the same program. A
   brain written to cheat could work back from them to the world's seed and a thing's number in the
   world. Only reading the brain's code catches that.
+- For diagnosis only, `--contract-off` turns named parts of version 2 back to version 1: clock,
+  rows, reserve, order, sort, and touch (a thing touched by any act made on it).

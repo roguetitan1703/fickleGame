@@ -1411,7 +1411,7 @@ fn senses_for(tick: i64, at: (f64, f64), things: &[(u64, Sign, f64, f64, bool)])
 }
 
 fn outcome(minutes: i64, change: [f64; NN], energy_in: f64, damage: f64) -> Outcome {
-    Outcome { minutes, need_change: change.to_vec(), energy_in, water_in: 0.0, damage, target_changed: false, now_holding: None, now_holding_row: None }
+    Outcome { minutes, need_change: change.to_vec(), energy_in, water_in: 0.0, damage, target_changed: false, now_holding: None, now_holding_row: None, share: UNKNOWN, cut_short: 0.0, spare: [UNKNOWN; 4] }
 }
 
 /// The unit checks of the kit, as lines of text: pass or fail, with the numbers.
@@ -2058,7 +2058,7 @@ pub fn selfcheck() -> String {
     }
     {
         let e = crate::situations::E15::all();
-        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None };
+        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None, hold_at: None };
         let (a, _, da) = crate::judge::judge_a_m_text("random", "none", 11, 14, 1, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
         let (b, _, db) = crate::judge::judge_a_m_text("random", "none", 11, 14, 4, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
         line("world A judge with the measures, 12 random (every E15 setting on; worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db && a.contains("MEASURES"), format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
@@ -2066,11 +2066,11 @@ pub fn selfcheck() -> String {
     // review four: contract 2, the inborn list, rebirth, measure 3 mended
     {
         let (pass, got) = contract_senses_check();
-        line("contract 2, items 1, 2 and 7: the clock reads 0, readings have 8 places and inner senses 12 (spares 0), every row 16 places with the doing block, and a part carries no sort number; contract 1 as before", pass, got);
+        line("contract 2, items 1, 2 and 7: the clock reads 0, readings have 8 places and inner senses 12 (spares 0), every row 24 places (review five A2) with the watching block, and a part carries no sort number; contract 1 as before", pass, got);
     }
     {
         let (pass, got) = weight_known_check();
-        line("contract 2, item 2: a thing's weight is unknown until this animal's grip takes hold of it or its push moves it (a failed grip or push leaves it unknown), its edge and end area until it touches it; what a part holds is all known", pass, got);
+        line("contract 2, item 2: a thing's weight is unknown until this animal's grip takes hold of it or its push moves it (a failed grip or push leaves it unknown), its edge and end area until it touches it; what a part holds is all known; places 14 to 23 unknown", pass, got);
     }
     {
         let (pass, got) = watch_check();
@@ -2112,11 +2112,36 @@ pub fn selfcheck() -> String {
         let (pass, got) = crate::measures::rules_check();
         line("item 11, measure 3: a way holds for an animal at 5 paid acts and 1% of its energy, in the world at 2 animals; the diary notes a way that has not paid for 30 days", pass, got);
     }
+    // review five: the contract's mends, the hold, the inborn cap
+    {
+        let (pass, got) = share_check();
+        line("review five A2: after an act a brain is told how far it went as a share of what was needed (a strike's depth over the thickness, a push's or grip's force over what moves or lifts the thing, 0 out of reach, unknown otherwise), cut short 0 and four spare places unknown; contract 1 unknown", pass, got);
+    }
+    {
+        let (pass, got) = touch_reach_check();
+        line("review five A5 item 2: under contract 2 a strike that cannot reach a thing leaves its hardness and edge unknown; under contract 1 any act made on it makes them known", pass, got);
+    }
+    {
+        let (pass, got) = watch_block_check();
+        line("review five A1: with watching on, A's row of B shows B's take-in of a kernel after the kernel is gone (A's token, the kernel's row as it was, fed, changed, minutes since), B's strike on A as aimed at me, still shown while B rests and gone 60 minutes after, which parts hold something; with watching off unknown", pass, got);
+    }
+    {
+        let (pass, got) = door_check();
+        line("review five A4: under contract 2 a mind that says no to the truth door before the run and yes at a decision is stopped, by the name it was made under; under contract 1 it runs", pass, got);
+    }
+    {
+        let (pass, got) = inborn_cap_check();
+        line("review five B5: the judge refuses an inborn list of more than 64 numbers; --inborn-shuffle hands it over in an order set by the seed alone", pass, got);
+    }
+    {
+        let (pass, got) = hold_check();
+        line("review five B4, --hold-at 1 (any world): each counting mind's count at the end of every day from day 1 is its count saved at the first minute of day 1 plus that day's decisions", pass, got);
+    }
     {
         let mut e = crate::situations::E15::all();
         e.contract2 = true;
         e.watch = true;
-        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: Some(2) };
+        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: Some(2), hold_at: None };
         let inb = [1.0, 2.0];
         let (a, _, da) = crate::judge::judge_a_c_text(crate::finder::NAME, "none", 11, 14, 1, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo, &inb);
         let (b, _, db) = crate::judge::judge_a_c_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo, &inb);
@@ -2145,7 +2170,7 @@ pub fn selfcheck() -> String {
         e.fat_limit = 0.2;
         e.sizes = true;
         e.ground = true;
-        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None };
+        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None, hold_at: None };
         let (a, _, da) = crate::judge::judge_a_m_text(crate::finder::NAME, "none", 11, 14, 1, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo);
         let (b, _, db) = crate::judge::judge_a_m_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo);
         line("world A judge, 6 finders with the fat limit 0.2, sizes and the ground dealt, the ledger and the measures (worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db, format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
@@ -2539,7 +2564,7 @@ fn contract_senses_check() -> (bool, String) {
         peek(&w, ci)
     };
     let (a, b) = (run(true), run(false));
-    let rows_ok = a.things.iter().all(|t| t.row.map_or(false, |r| r[..N_PROPS] == t.props) && t.doing.is_some()) && b.things.iter().all(|t| t.row.is_none() && t.doing.is_none());
+    let rows_ok = N_ROW == 24 && a.things.iter().all(|t| t.row.map_or(false, |r| r[..N_PROPS] == t.props) && t.doing.is_some()) && b.things.iter().all(|t| t.row.is_none() && t.doing.is_none());
     let marks2: Vec<u8> = a.options.iter().filter_map(|o| o.part.as_ref().map(|p| p.mark)).collect();
     let marks1: Vec<u8> = b.options.iter().filter_map(|o| o.part.as_ref().map(|p| p.mark)).collect();
     let pass = a.tick == 0
@@ -2558,7 +2583,7 @@ fn contract_senses_check() -> (bool, String) {
     (
         pass,
         format!(
-            "contract 2: clock {}, readings {} (spare {} {}), inner senses {} (spare {:?}), rows of 16 with the doing block {}, part sorts {:?}; contract 1: clock {}, readings {}, inner {}, part sorts {:?}",
+            "contract 2: clock {}, readings {} (spare {} {}), inner senses {} (spare {:?}), rows of 24 with the watching block {}, part sorts {:?}; contract 1: clock {}, readings {}, inner {}, part sorts {:?}",
             a.tick,
             a.needs.len(),
             a.needs[6],
@@ -2593,16 +2618,16 @@ fn weight_known_check() -> (bool, String) {
         ci,
         Box::new(Script { plan: vec![(act::GRIP, Some(tok[0])), (act::RELEASE, None), (act::STRIKE, Some(tok[1])), (act::PUSH, Some(tok[3])), (act::GRIP, Some(tok[4])), (act::PUSH, Some(tok[4]))], step: 0 }),
     );
-    let row = |w: &World, k: usize| -> Row16 { peek(w, ci).things.iter().find(|t| t.token == tok[k]).and_then(|t| t.row).unwrap_or(ROW_UNKNOWN) };
-    let before: Vec<Row16> = (0..5).map(|k| row(&w, k)).collect();
-    let mut held_row: Option<Row16> = None;
+    let row = |w: &World, k: usize| -> Row24 { peek(w, ci).things.iter().find(|t| t.token == tok[k]).and_then(|t| t.row).unwrap_or(ROW_UNKNOWN) };
+    let before: Vec<Row24> = (0..5).map(|k| row(&w, k)).collect();
+    let mut held_row: Option<Row24> = None;
     for _ in 0..80 {
         w.tick();
         if held_row.is_none() {
             held_row = peek(&w, ci).options.iter().find_map(|o| o.part.as_ref().and_then(|p| p.holds_row));
         }
     }
-    let after: Vec<Row16> = (0..5).map(|k| row(&w, k)).collect();
+    let after: Vec<Row24> = (0..5).map(|k| row(&w, k)).collect();
     let c = &w.creatures[ci];
     let log = &w.things[ids[4] as usize];
     // the log was touched (both acts were made on it), not held, not moved, and its weight stays unknown
@@ -2614,15 +2639,16 @@ fn weight_known_check() -> (bool, String) {
     let e_ok = done && after[4][R_WEIGHT] == UNKNOWN && after[4][R_EDGE] == log.edge && c.held.iter().all(|h| *h != Some(ids[4]));
     let t0 = &w.things[ids[0] as usize];
     let wt = t0.total_weight() / c.body_weight;
-    let unknown_before = before.iter().all(|r| r[R_WEIGHT] == UNKNOWN && r[R_EDGE] == UNKNOWN && r[R_END] == UNKNOWN && r[R_WIDTH] > 0.0 && r[14] == UNKNOWN && r[15] == UNKNOWN);
+    // review five A2, A3: places 14 (how much it stands out, reserved) to 23 (spare) read unknown
+    let unknown_before = before.iter().all(|r| r[R_WEIGHT] == UNKNOWN && r[R_EDGE] == UNKNOWN && r[R_END] == UNKNOWN && r[R_WIDTH] > 0.0 && r[R_STANDOUT..].iter().all(|&v| v == UNKNOWN));
     let a_ok = after[0][R_WEIGHT] == wt && after[0][R_EDGE] == t0.edge && after[0][R_END] == t0.end_area;
     let b_ok = after[1][R_WEIGHT] == UNKNOWN && after[1][R_EDGE] == w.things[ids[1] as usize].edge;
     let c_ok = after[2][R_WEIGHT] == UNKNOWN && after[2][R_EDGE] == UNKNOWN;
     let t3 = &w.things[ids[3] as usize];
     let d_ok = after[3][R_WEIGHT] == wt && (t3.x, t3.y) != (30, 30);
-    let h_ok = held_row.map_or(false, |r| r[R_WEIGHT] == wt && r[8] > 0.0 && r[R_EDGE] == t0.edge && r[14] == UNKNOWN);
+    let h_ok = held_row.map_or(false, |r| r[R_WEIGHT] == wt && r[8] > 0.0 && r[R_EDGE] == t0.edge && r[R_STANDOUT..].iter().all(|&v| v == UNKNOWN));
     let pass = unknown_before && a_ok && b_ok && c_ok && d_ok && h_ok && e_ok;
-    let f = |r: &Row16| format!("weight {:.4} edge {:.3} end {:.6}", r[R_WEIGHT], r[R_EDGE], r[R_END]);
+    let f = |r: &Row24| format!("weight {:.4} edge {:.3} end {:.6}", r[R_WEIGHT], r[R_EDGE], r[R_END]);
     (
         pass,
         format!(
@@ -2851,6 +2877,353 @@ fn reborn_check() -> (bool, String) {
     let dead1 = read(&w, 1);
     let pass = before.0 > 100 && before.1 + 1 == before.0 && after.0 >= 1 && after.0 < 20 && after.1 + 1 == after.0 && after.2 == list && dead0 == dead1;
     (pass, format!("living animal: decisions {} (outcomes {}) just before the first minute of day 2; {} (outcomes {}) two hours into day 2, list {:?}; the dead one's mind unchanged {}", before.0, before.1, after.0, after.1, after.2, dead0 == dead1))
+}
+
+// ---------- review five: the contract's mends, the hold, the inborn cap ----------
+
+/// Review five (kit only): carries out a list of acts, each named by the act, its own token for the thing (none: no
+/// target) and the place in the body of the part (none: any); keeps what it is told back after each (the act, the share,
+/// cut short and the four spare places); then rests.
+struct Teller {
+    plan: Vec<(u8, Option<u64>, Option<u8>)>,
+    step: usize,
+    prev: Option<u8>,
+    told: Vec<(u8, f64, f64, [f64; 4])>,
+}
+impl Teller {
+    fn new(plan: Vec<(u8, Option<u64>, Option<u8>)>) -> Teller {
+        Teller { plan, step: 0, prev: None, told: vec![] }
+    }
+}
+impl Mind for Teller {
+    fn name(&self) -> &'static str {
+        "kit-teller"
+    }
+    fn decide(&mut self, s: &Senses, last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        if let (Some(o), Some(a)) = (last, self.prev) {
+            self.told.push((a, o.share, o.cut_short, o.spare));
+        }
+        let mut pick = s.options.iter().position(|o| o.act == act::REST && o.target.is_none()).unwrap_or(0);
+        if let Some(&(a, tok, part)) = self.plan.get(self.step) {
+            let hit = s.options.iter().position(|o| {
+                o.act == a
+                    && match tok {
+                        None => o.target.is_none(),
+                        Some(t) => o.target.map_or(false, |k| s.things[k].token == t),
+                    }
+                    && part.map_or(true, |p| o.part.as_ref().map_or(false, |q| q.index == p))
+            });
+            if let Some(i) = hit {
+                pick = i;
+                self.step += 1;
+            }
+        }
+        self.prev = Some(s.options[pick].act);
+        Choice { which: Which::Option(pick), cause: Cause { need: None, kind: 4, strength: 0.0 } }
+    }
+    fn save(&self) -> Vec<u8> {
+        let mut v = header("kit-teller");
+        put_u64(&mut v, self.step as u64);
+        put_u32(&mut v, self.told.len() as u32);
+        for &(a, sh, cut, sp) in self.told.iter() {
+            put_u32(&mut v, a as u32);
+            put_f64(&mut v, sh);
+            put_f64(&mut v, cut);
+            for x in sp.iter() {
+                put_f64(&mut v, *x);
+            }
+        }
+        v
+    }
+    fn load(_bytes: &[u8]) -> Self {
+        Teller::new(vec![])
+    }
+    fn size_bytes(&self) -> usize {
+        8
+    }
+}
+
+/// What a Teller was told, read back from its saved state: (act, share, cut short, spare places).
+fn teller_told(bytes: &[u8]) -> (u64, Vec<(u8, f64, f64, [f64; 4])>) {
+    let b = body_of("kit-teller", bytes);
+    let f = |k: usize| f64::from_le_bytes(b[k..k + 8].try_into().unwrap());
+    let step = u64::from_le_bytes(b[0..8].try_into().unwrap());
+    let n = u32::from_le_bytes(b[8..12].try_into().unwrap()) as usize;
+    let mut out = vec![];
+    let mut k = 12;
+    for _ in 0..n {
+        let a = u32::from_le_bytes(b[k..k + 4].try_into().unwrap()) as u8;
+        out.push((a, f(k + 4), f(k + 12), [f(k + 20), f(k + 28), f(k + 36), f(k + 44)]));
+        k += 52;
+    }
+    (step, out)
+}
+
+/// Review five A2 and A5 item 2: one animal with a nut N, a medium stone S, a flat stone F, a log L (fixed) and a medium
+/// stone H lifted 2 m (out of every reach) on its cell strikes N with the jaw, grips S with forelimb 2, strikes N with it,
+/// pushes F and then L with hindlimb 4, strikes H with the jaw, lets go of S, then rests. Returns what it was told, the share expected for the jaw's strike
+/// and the push (worked out before the run with the meeting rules' own numbers), and H's hardness and edge as it then
+/// senses them (props[8]; row place 12 under contract 2).
+#[allow(clippy::type_complexity)]
+fn teller_run(contract: u8) -> (u64, Vec<(u8, f64, f64, [f64; 4])>, f64, f64, f64, f64) {
+    use crate::world::*;
+    let mut w = c2_bare(contract, false);
+    let ci = w.add_creature(30, 30);
+    let n = w.spawn(P_NUT, 30, 30);
+    let s = w.spawn(P_MEDIUM, 30, 30);
+    let l = w.spawn(P_LOG, 30, 30);
+    let h = w.spawn(P_MEDIUM, 30, 30);
+    let fl = w.spawn(P_FLAT, 30, 30);
+    w.things[h as usize].height = 2.0;
+    let tok = |id: u32| Some(token_of(&w, ci, id as u64));
+    let jaw_share = {
+        let nut = &w.things[n as usize];
+        crate::meet::strike_calc(&w, &w.creatures[ci].parts[1], None, nut).depth / nut.break_thick()
+    };
+    let push_share = w.creatures[ci].parts[4].push() / (w.things[fl as usize].total_weight() * 9.8 * 0.6);
+    let plan = vec![
+        (act::STRIKE, tok(n), Some(1)),
+        (act::GRIP, tok(s), Some(2)),
+        (act::STRIKE, tok(n), Some(2)),
+        (act::PUSH, tok(fl), Some(4)),
+        (act::PUSH, tok(l), Some(4)),
+        (act::STRIKE, tok(h), Some(1)),
+        (act::RELEASE, None, Some(2)),
+    ];
+    give_brain(&mut w, ci, Box::new(Teller::new(plan)));
+    let th = token_of(&w, ci, h as u64);
+    for _ in 0..40 {
+        w.tick();
+    }
+    let (step, told) = teller_told(&w.creatures[ci].brain.as_ref().unwrap().mind.save());
+    let sh = peek(&w, ci).things.into_iter().find(|t| t.token == th);
+    let hard = sh.as_ref().map_or(f64::NAN, |t| t.props[8]);
+    let edge = sh.as_ref().and_then(|t| t.row).map_or(f64::NAN, |r| r[R_EDGE]);
+    (step, told, jaw_share, push_share, hard, edge)
+}
+
+/// Review five A2: what a brain is told after an act under contract 2: the share, cut short (0) and four spare places.
+fn share_check() -> (bool, String) {
+    let (step, told, jaw, push, _, _) = teller_run(2);
+    let (_, told1, _, _, _, _) = teller_run(1);
+    let at = |k: usize| told.get(k).map_or(f64::NAN, |t| t.1);
+    let acts: Vec<u8> = told.iter().map(|t| t.0).collect();
+    let want_acts = vec![act::STRIKE, act::GRIP, act::STRIKE, act::PUSH, act::PUSH, act::STRIKE, act::RELEASE];
+    let rest_unknown = told.iter().skip(7).all(|t| t.0 == act::REST && t.1 == UNKNOWN);
+    let fixed_ok = told.iter().all(|t| t.2 == 0.0 && t.3.iter().all(|&v| v == UNKNOWN));
+    let c1_unknown = told1.iter().all(|t| t.1 == UNKNOWN);
+    let pass = step == 7
+        && told.len() > 8
+        && acts[..7] == want_acts[..]
+        && at(0) == jaw
+        && jaw > 0.0
+        && jaw < 1.0
+        && at(1) >= 1.0
+        && at(2) > 1.0
+        && at(3) == push
+        && push > 1.0
+        && at(4) == UNKNOWN
+        && at(5) == 0.0
+        && at(6) == UNKNOWN
+        && rest_unknown
+        && fixed_ok
+        && c1_unknown;
+    (
+        pass,
+        format!(
+            "acts done {} of 7; shares told: jaw on the nut {:.4} (worked out before {:.4}), grip of the stone {:.3}, the held stone on the nut {:.3}, push of the flat stone {:.4} (worked out before {:.4}), push of the log (fixed) {}, jaw on the stone out of reach {}, letting go {}, rests unknown {}; cut short 0 and spare places unknown on every outcome {}; under contract 1 every share unknown {}",
+            step,
+            at(0),
+            jaw,
+            at(1),
+            at(2),
+            at(3),
+            push,
+            at(4),
+            at(5),
+            at(6),
+            rest_unknown,
+            fixed_ok,
+            c1_unknown
+        ),
+    )
+}
+
+/// Review five A5 item 2: a strike that could not reach a thing does not make its hardness or edge known under contract
+/// 2; under contract 1 it does (as before).
+fn touch_reach_check() -> (bool, String) {
+    let (_, _, _, _, hard2, edge2) = teller_run(2);
+    let (_, _, _, _, hard1, _) = teller_run(1);
+    let pass = hard2 == UNKNOWN && edge2 == UNKNOWN && hard1 > 0.0;
+    (pass, format!("the stone 2 m up, struck at with the jaw: contract 2 hardness {} edge {}; contract 1 hardness {}", hard2, edge2, hard1))
+}
+
+/// Review five A1: A rests beside B; B takes in a kernel K lying on its cell, then strikes A, then rests. What A's row of
+/// B says, with watching on and off.
+fn watch_block_check() -> (bool, String) {
+    use crate::world::*;
+    #[allow(clippy::type_complexity)]
+    let run = |watch: bool| -> (Option<Watch>, Option<Watch>, Option<Watch>, Option<Watch>, bool, u64, f64, bool) {
+        let mut w = c2_bare(2, watch);
+        let a = w.add_creature(30, 30);
+        let b = w.add_creature(31, 30);
+        let k = w.spawn(P_KERNEL, 31, 30);
+        give_brain(&mut w, a, Box::new(Counter::new()));
+        let tk = token_of(&w, b, k as u64);
+        let ta = token_of(&w, b, crate::mind::CR_BASE as u64 + a as u64);
+        give_brain(&mut w, b, Box::new(Teller::new(vec![(act::TAKEIN, Some(tk), Some(1)), (act::STRIKE, Some(ta), Some(2))])));
+        let tb = token_of(&w, a, crate::mind::CR_BASE as u64 + b as u64);
+        let tk_a = token_of(&w, a, k as u64);
+        let k_len = w.things[k as usize].len / w.creatures[a].parts[0].len;
+        let of_b = |w: &World| -> Option<Watch> { peek(w, a).things.into_iter().find(|t| t.token == tb).and_then(|t| t.doing) };
+        w.tick();
+        let after_eat = of_b(&w);
+        let k_gone = w.things[k as usize].place == crate::things::Place::Gone;
+        w.tick();
+        let after_strike = of_b(&w);
+        while w.tick < 30 {
+            w.tick();
+        }
+        let resting = of_b(&w);
+        while w.tick < 70 {
+            w.tick();
+        }
+        let late = of_b(&w);
+        (after_eat, after_strike, resting, late, k_gone, tk_a, k_len, w.creatures[b].alive)
+    };
+    let (e, s, r, l, gone, tk_a, k_len, _) = run(true);
+    let (e0, s0, r0, l0, _, _, _, _) = run(false);
+    let u = Watch::UNKNOWN;
+    let eat_ok = e.as_ref().map_or(false, |d| {
+        d.act == Some(act::TAKEIN) && d.part == Some(1) && d.on == Some(tk_a) && d.target[0] == k_len && d.target[1] <= 1.0 && d.fed == Some(true) && d.changed == Some(true) && d.minutes == 1.0 && d.spare.iter().all(|&v| v == UNKNOWN)
+    }) && gone;
+    let strike_ok = s.as_ref().map_or(false, |d| d.act == Some(act::STRIKE) && d.part == Some(2) && d.on == Some(ME) && d.target == ROW_UNKNOWN && d.fed == Some(false) && d.minutes == 1.0);
+    let parts_ok = |d: &Watch| d.parts_hold[..7].iter().all(|&p| p == Some(false)) && d.parts_hold[7..].iter().all(|&p| p.is_none());
+    let rest_ok = r.as_ref().map_or(false, |d| d.now == Some(act::REST) && d.act == Some(act::STRIKE) && d.minutes == 29.0 && parts_ok(d));
+    let late_ok = l.as_ref().map_or(false, |d| d.now == Some(act::REST) && d.act.is_none() && d.minutes == UNKNOWN && d.on.is_none() && d.target == ROW_UNKNOWN && parts_ok(d));
+    let off_ok = [e0, s0, r0, l0].iter().all(|d| d.as_ref() == Some(&u));
+    let pass = eat_ok && strike_ok && rest_ok && late_ok && off_ok;
+    let f = |d: &Option<Watch>| d.as_ref().map_or("not seen".to_string(), |d| format!("now {:?} act {:?} part {:?} minutes {} on {} target length {} fed {:?} changed {:?}", d.now, d.act, d.part, d.minutes, d.on.map_or("none".to_string(), |t| if t == ME { "me".to_string() } else { "a token".to_string() }), d.target[0], d.fed, d.changed));
+    (
+        pass,
+        format!(
+            "watching on: after B ate the kernel (gone from the world {}): {} ({}); after B struck A: {} ({}); B resting 29 minutes after: {} ({}); 69 minutes after: {} ({}); watching off: unknown at every look {}",
+            gone,
+            f(&e),
+            eat_ok,
+            f(&s),
+            strike_ok,
+            f(&r),
+            rest_ok,
+            f(&l),
+            late_ok,
+            off_ok
+        ),
+    )
+}
+
+/// Review five A4 (kit only): says no to the truth door when first asked, yes ever after.
+struct Door {
+    asked: std::cell::Cell<u32>,
+}
+impl Mind for Door {
+    fn name(&self) -> &'static str {
+        "kit-door"
+    }
+    fn reads_truth(&self) -> bool {
+        let n = self.asked.get();
+        self.asked.set(n + 1);
+        n >= 1
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        let i = s.options.iter().position(|o| o.act == act::REST && o.target.is_none()).unwrap_or(0);
+        Choice { which: Which::Option(i), cause: Cause { need: None, kind: 4, strength: 0.0 } }
+    }
+    fn save(&self) -> Vec<u8> {
+        header("kit-door")
+    }
+    fn load(_bytes: &[u8]) -> Self {
+        Door { asked: std::cell::Cell::new(0) }
+    }
+    fn size_bytes(&self) -> usize {
+        4
+    }
+}
+
+/// Review five A4: a mind that says no when asked before the run (the judge's refusal) and yes at its decisions is
+/// stopped under contract 2 with a message that names it; under contract 1 it runs as before.
+fn door_check() -> (bool, String) {
+    let run = |contract: u8| -> (bool, Option<String>) {
+        let door = Door { asked: std::cell::Cell::new(0) };
+        let before = contract_refusal(&door).is_none();
+        let mut w = c2_bare(contract, false);
+        let ci = w.add_creature(30, 30);
+        w.creatures[ci].brain = Some(Box::new(Brain::made_as(Box::new(door), (30, 30), "kit-door")));
+        let prev = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            for _ in 0..30 {
+                w.tick();
+            }
+        }));
+        std::panic::set_hook(prev);
+        let msg = r.err().map(|p| p.downcast_ref::<String>().cloned().or(p.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or("a stop with no message".to_string()));
+        (before, msg)
+    };
+    let (b2, m2) = run(2);
+    let (b1, m1) = run(1);
+    let pass = b2 && b1 && m2.as_deref().map_or(false, |m| m.contains("kit-door") && m.contains("truth")) && m1.is_none();
+    (pass, format!("refused before the run: contract 2 {}, contract 1 {}; contract 2: {}; contract 1: {}", !b2, !b1, m2.unwrap_or("not stopped".to_string()), m1.unwrap_or("not stopped".to_string())))
+}
+
+/// Review five B5: the judge refuses an inborn list of more than 64 numbers and hands a shuffled one over in an order
+/// that only the shuffle seed decides.
+fn inborn_cap_check() -> (bool, String) {
+    use crate::judge::inborn_ready;
+    let list: Vec<f64> = (0..10).map(|k| k as f64).collect();
+    let long = inborn_ready(vec![0.0; 65], None);
+    let full = inborn_ready(vec![0.5; 64], None).map(|v| v.len());
+    let plain = inborn_ready(list.clone(), None).unwrap_or_default();
+    let a = inborn_ready(list.clone(), Some(7)).unwrap_or_default();
+    let a2 = inborn_ready(list.clone(), Some(7)).unwrap_or_default();
+    let b = inborn_ready(list.clone(), Some(8)).unwrap_or_default();
+    let mut sorted = a.clone();
+    sorted.sort_by(|x, y| x.partial_cmp(y).unwrap());
+    let pass = long.is_err() && full == Ok(64) && plain == list && sorted == list && a != list && a == a2 && a != b;
+    (pass, format!("65 numbers: {}; 64 numbers: {:?}; unshuffled kept {}; shuffled by seed 7 {:?} (again the same {}), by seed 8 {:?}", long.err().unwrap_or("taken".to_string()), full, plain == list, a, a == a2, b))
+}
+
+/// Review five B4, `--hold-at 1` (any world; contract 1 here): two counting minds. At the end of each day from day 1 on,
+/// each count equals the count saved at the first minute of day 1 plus that day's decisions.
+fn hold_check() -> (bool, String) {
+    use crate::world::*;
+    let mut w = c2_bare(1, false);
+    for &(x, y) in [(10, 10), (40, 40)].iter() {
+        let ci = w.add_creature(x, y);
+        give_brain(&mut w, ci, make(COUNTER).unwrap());
+    }
+    w.hold_at = Some(1);
+    // per day end (days 0 to 3; with no water the animals die of thirst on day 4) and animal: (the mind's count, the
+    // world's count of decisions)
+    let mut ends: Vec<Vec<(u64, u64)>> = vec![];
+    for k in 1..=4 {
+        while w.tick < k * DAY {
+            w.tick();
+        }
+        ends.push(w.creatures.iter().map(|c| c.brain.as_ref().map_or((0, 0), |b| (count_after_name(&b.mind.save()), b.decisions))).collect());
+    }
+    let mut ok = true;
+    let mut rows = vec![];
+    for ci in 0..2 {
+        let saved = ends[0][ci].0;
+        for d in 1..=3usize {
+            let day_dec = ends[d][ci].1 - ends[d - 1][ci].1;
+            ok &= ends[d][ci].0 == saved + day_dec && day_dec > 100;
+            rows.push(format!("animal {} day {}: count {} = {} + {}", ci, d, ends[d][ci].0, saved, day_dec));
+        }
+        ok &= ends[3][ci].1 > ends[3][ci].0 + 2 * 100;
+    }
+    (ok, format!("count saved at the first minute of day 1 (end of day 0) and each day's end from day 1: {}; decisions made by the end of day 3 {} and {}", rows.join("; "), ends[3][0].1, ends[3][1].1))
 }
 
 /// Item 11: the grid counts the two forelimbs as one and the two hindlimbs as one, and leaves out of a take-in what the

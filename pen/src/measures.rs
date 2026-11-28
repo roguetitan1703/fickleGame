@@ -492,6 +492,18 @@ impl Rec {
         }
         self.paid.sort_by_key(|p| (p.t0, p.ci, p.way));
         let (holds, notes) = holding(&self.paid, &self.took, w.tick);
+        // review five B9: the same count with the part left out of the grid cell (every part counted as part 0)
+        let mut np: Vec<Paid> = self
+            .paid
+            .iter()
+            .map(|p| {
+                let mut wy = Way::of(p.way);
+                wy.part = 0;
+                Paid { way: wy.index(), ..*p }
+            })
+            .collect();
+        np.sort_by_key(|p| (p.t0, p.ci, p.way));
+        let holds_np = holding(&np, &self.took, w.tick).0.len();
         let mut by_way: Vec<(u16, u64, Vec<usize>)> = vec![];
         let mut sorted: Vec<Paid> = self.paid.clone();
         sorted.sort_by_key(|p| (p.way, p.ci));
@@ -532,7 +544,7 @@ impl Rec {
         }
         let drinks_paid = self.drinks_paid.iter().sum();
         let drinks_animals = self.drinks_paid.iter().filter(|&&n| n > 0).count();
-        Res { holds, notes, by_way, tried, tries, paid_n: self.paid.len() as u64, drinks_paid, drinks_animals, drinks_tried: self.drinks_tried, off_grid: self.off_grid, day }
+        Res { holds, holds_np, notes, by_way, tried, tries, paid_n: self.paid.len() as u64, drinks_paid, drinks_animals, drinks_tried: self.drinks_tried, off_grid: self.off_grid, day }
     }
 }
 
@@ -636,6 +648,8 @@ pub struct AnimalDay {
 
 pub struct Res {
     pub holds: Vec<Held>,
+    /// review five B9: how many ways hold in the world with the part left out of the grid cell
+    pub holds_np: usize,
     /// the diary's notes, in the order of their minutes
     pub notes: Vec<Note>,
     /// every way paid at least once: (way, paid count, animals)
@@ -700,8 +714,8 @@ pub fn text(mind: &str, lo: u64, r: &[&Res]) -> (String, String) {
     for (i, x) in r.iter().enumerate() {
         let seed = lo + i as u64;
         s.push_str(&format!(
-            "  world {}: ways that hold {}; ways tried {} ({} acts on the grid); paid acts {}; drinks {} tried, {} paid, by {} animals; acts of the four off the grid {}\n",
-            seed, x.holds.len(), x.tried, x.tries, x.paid_n, x.drinks_tried, x.drinks_paid, x.drinks_animals, x.off_grid
+            "  world {}: ways that hold {} (with the part left out of the cell: {}); ways tried {} ({} acts on the grid); paid acts {}; drinks {} tried, {} paid, by {} animals; acts of the four off the grid {}\n",
+            seed, x.holds.len(), x.holds_np, x.tried, x.tries, x.paid_n, x.drinks_tried, x.drinks_paid, x.drinks_animals, x.off_grid
         ));
         for h in x.holds.iter() {
             let who: Vec<String> = h.who.iter().map(|a| a.to_string()).collect();
@@ -720,8 +734,9 @@ pub fn text(mind: &str, lo: u64, r: &[&Res]) -> (String, String) {
         }
     }
     let holds: Vec<f64> = r.iter().map(|x| x.holds.len() as f64).collect();
+    let holds_np: Vec<f64> = r.iter().map(|x| x.holds_np as f64).collect();
     let tried: Vec<f64> = r.iter().map(|x| x.tried as f64).collect();
-    s.push_str(&format!("  over the worlds: ways that hold {}; ways tried {}\n", range_text(&holds, 2), range_text(&tried, 2)));
+    s.push_str(&format!("  over the worlds: ways that hold {}; with the part left out of the cell {}; ways tried {}\n", range_text(&holds, 2), range_text(&holds_np, 2), range_text(&tried, 2)));
     // the most-paid ways over the worlds
     let mut tot: Vec<(u16, u64, usize)> = vec![];
     for x in r.iter() {
@@ -794,9 +809,10 @@ pub fn text(mind: &str, lo: u64, r: &[&Res]) -> (String, String) {
         }
         let dd = if days > 0.0 { days } else { 1.0 };
         s.push_str(&format!(
-            "  world {}: ways that hold {} (tried {}); a day {:.0} resting / {:.0} moving / {:.0} handling / {:.0} near another (minutes, mean over animal-days)\n",
+            "  world {}: ways that hold {} (part left out: {}; tried {}); a day {:.0} resting / {:.0} moving / {:.0} handling / {:.0} near another (minutes, mean over animal-days)\n",
             lo + i as u64,
             x.holds.len(),
+            x.holds_np,
             x.tried,
             rest / dd,
             mv / dd,
@@ -804,6 +820,6 @@ pub fn text(mind: &str, lo: u64, r: &[&Res]) -> (String, String) {
             near / dd
         ));
     }
-    s.push_str(&format!("  overall: ways that hold {}; ways tried {}\n", range_text(&holds, 2), range_text(&tried, 2)));
+    s.push_str(&format!("  overall: ways that hold {}; with the part left out of the cell {}; ways tried {}\n", range_text(&holds, 2), range_text(&holds_np, 2), range_text(&tried, 2)));
     (s, diary)
 }
