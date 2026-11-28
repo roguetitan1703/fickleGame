@@ -1,177 +1,161 @@
-# The brain as a machine-learning task (draft, 28 Nov 2026)
+# The brain as an exam (draft 2, 28 Nov 2026)
 
-Om's idea: hand the brain to one or two agents the way a practical exam is set. A statement, the
-data, a required kind of approach, and a required report; the agent builds, trains, checks and
-improves by itself, and reports what it cannot do. The lead owns the statement, the judge and the
-final exam; the agent owns everything inside the model and its training.
+Om's idea: hand the brain to one or two agents the way a practical exam is set. A statement, a
+world to work in, a required kind of approach, a required report; the agent builds, checks and
+improves by itself and reports what it cannot do. Draft 1 fixed the old pen and its judge and
+gave recorded lives of the old brain as data. Both are withdrawn: a scripted grazer matches
+every brain trained in the old pen (`LOG.md` E9), and those lives are of an animal resting 93%
+of its time. This draft sets the exam against `WORLD-AND-MEASURES.md`.
 
-**Not to be started before** the independent review reports (`pen/out/review/REVIEW.md`) and the
-judge and world are mended on its findings. Sections marked (after review) are filled in then.
+**Starts when** stage A's world passes its own test (random, idler and grazer die; the knower
+lives) and the contract below is frozen. Not before.
 
 ## 1. The statement
 
-An animal in the pen decides about 570 times a day. At each decision it is given what it senses
-(its seven needs, nine inner senses, up to nine things nearby, and the acts its body can do now)
-and must pick one act. The world then says what happened. Build a brain that picks acts so that
-animals live the year in good condition, among eleven others, in worlds it has not met.
+Build a way of learning, with a small set of inborn numbers, that an animal carries through
+its life. Put in a world it was not built in, the animal must come to live there by what it
+finds out, and must recover when the world's rules change. It is never trained on a world: if
+it has to be built or tuned again for a new food or season, it has failed.
 
-## 2. What is fixed (the agent may not change it)
+## 2. The contract (frozen at the end of stage A)
 
-- The world, the body, and the boundary between them and the brain (`Senses`, `Choice`,
-  `Outcome` in `pen/src/boundary.rs`). The brain gets nothing else.
-- The judge and its worlds (after review).
-- The core's rules: repeatable (seeded draws only), no outside libraries, only + − × ÷ sqrt min
-  max abs, state saved and loaded, no reading of names.
-- If the agent believes the world or the judge is wrong, it stops and reports. It does not work
-  around it.
+- **In, at each decision:** the body's readings as plain amounts (reserve, water, damage, cold,
+  fullness, tiredness), a few inner senses (light, own motion, what each part holds), the
+  things perceived, each as a row of amounts (size, distance, hardness if touched, colour,
+  smell, wetness, motion), and the acts the body offers now.
+- **Out:** one act.
+- **Back:** what happened in the body and to the thing.
+- Nothing carries a name or a kind. No reward is given: what counts as good is the brain's own
+  to form from the body's readings, starting from its inborn numbers.
+- The brain's state is saved and loaded with the world; all chance comes from the world's
+  seeded draws; only + − × ÷ sqrt min max abs; no outside libraries.
+- The agent may not change the world, the body or the measures. If it believes one of them is
+  wrong it says so with evidence, and that report is wanted, not penalised.
 
-## 3. The data
+## 3. What the agent works with
 
-- **Recorded lives.** Rows from lives already lived by the old mind: what was sensed, what was
-  chosen, what happened. About 410,000 rows per pen-year. Meals are about 4% of rows and drinks
-  about 0.06%, so the rare rows are the ones that matter. Split by world: training worlds 11 to
-  60, checking worlds 61 to 100. (The export command is to be built, after review.)
-- **Live worlds.** The agent may run its brain in the pen on training and checking worlds as
-  often as its budget allows.
-- **Sealed worlds** 101 to 130 are refused by the program for the agent's runs (guard to be
-  built). Only the lead runs them, once, at the end.
+- **Worlds to build in:** the admitted worlds of stage A, any seed in the building range. The
+  agent may run its animal in them as often as its budget allows, and record anything.
+- **Worlds it never sees:** changed worlds written by the lead before the exam, and a sealed
+  set made by an outside reviewer. The program refuses them to the agent. The lead runs them.
+- **The scripted animals** (random, idler, grazer, knower) and their figures in every world, as
+  the scale its own figures are read on. They are measuring tools, not marks to imitate, and
+  their code may not be copied into a brain.
 
-## 4. The required approach (one per agent: the "class" the exam belongs to)
+## 4. The required approach (one per agent)
 
-Each agent is handed the whole of our thinking, not a one-line label. It must read, before it
-writes anything: this file; `docs/research/18-brain-as-circuit.md` in full (section numbers below
-are that file's); `docs/research/09`, `11`, `13`, `15`, `16` for what 18 points back to;
-`docs/CANDIDATES.md` 35 to 37; `docs/LOG.md` in full, the withdrawn and failed entries most of
-all; `pen/src/mind.rs` (the old mind, the mark to beat) and `pen/src/net.rs` (our failed first
-network); the independent review. Its first hand-in, before any code, is two pages: what it
-understood, what it thinks we have wrong, and its plan. The lead answers that before it builds.
+Each agent is handed the whole of our thinking. Before it writes anything it reads: this file;
+`WORLD-AND-MEASURES.md`; `research/18-brain-as-circuit.md` in full (section numbers below are
+that file's) and `research/09`, `11`, `13`, `15`, `16`; `LOG.md` in full, the withdrawn and
+failed entries most of all; `research/20` and `21`; `pen/src/net.rs` (our failed first
+network). Its first hand-in, before any code, is two pages: what it understood, what it thinks
+we still have wrong, and its plan. The lead answers before it builds.
 
 ### 4.0 The design both agents work inside: the brain as a circuit
 
-The brain is a circuit of parts with one job each (`research/18` ending (i) gives the evidence
-for each option):
-
-1. **Body sense.** The seven needs and nine inner senses arrive as input on every decision. They
-   are not learned. A learner with state also needs its own last act and a few steps of body
-   history; body readings alone failed in the one study that tried (18 §1.4).
-2. **Drive.** One discomfort figure from the needs, with inherited weights (need as the source of
-   reward: 18 §1.1 to 1.3; note that the source paper assumes the body is known exactly and never
-   has more than one need, so seven needs are our own ground).
-3. **Predictor.** For an act on offer: what will it do to each need. Learned in life from the
-   world's own answer.
-4. **Short state.** What I was doing and what just happened. A fixed random recurrent piece with
-   a trained read-out costs about a fifth of a GRU at the same size, and its memory is bounded by
-   its unit count (18 §4.1, 4.6); memory held in changing links survived a changed world where
-   memory held in activity did not (18 §4.5).
+1. **Body sense.** The readings arrive on every decision and are not learned. A learner with
+   state also needs its own last act and a few steps of body history; body readings alone
+   failed in the one study that tried (18 §1.4).
+2. **Drive.** How readings become wanting. Need as the source of reward is the best-supported
+   starting point (18 §1.1 to 1.3), with the warning that the source work assumes the body is
+   known exactly and never has more than one need at a time. Its weights are inborn numbers.
+3. **Predictor.** For an act on offer: what will it do to the body. Learned in life.
+4. **Short state.** What I was doing and what just happened. A fixed random recurrent piece
+   with a trained read-out costs about a fifth of a GRU at the same size and its memory is
+   bounded by its unit count (18 §4.1, 4.6); memory held in changing links survived a changed
+   world where memory held in activity did not (18 §4.5).
 5. **Long memory.** Places and striking events, written once on surprise, beside the slow
-   learner (18 §3.3, 3.4), with the warning that such a store can run away with the animal and
-   by design chases risk.
-6. **Chooser.** Picks the act; a few inborn reflexes may bypass it.
-7. **Inborn part.** Starting beliefs, drive weights, learning speeds: set by inheritance, not by
-   the agent's hand in the form of behaviour rules (18 §5).
-8. **Learning signal.** Surprise (I guessed wrong) and relief (a need fell), sent to the parts.
+   learner (18 §3.3, 3.4); such a store can run away with the animal and by design chases risk.
+6. **Chooser.** Picks the act.
+7. **Inborn part.** Starting beliefs over amounts, drive weights, learning speeds. Numbers,
+   never rules of behaviour, and never keyed to one thing's code (18 §5).
+8. **Learning signal.** Surprise and relief, sent to the parts.
 
-Each agent replaces one part with something learned and keeps the rest as given, so that its
-result can be read. An agent that wants to change a second part asks first.
+### 4.1 Agent A: learns what acts do, and chooses by it (parts 3 and 6)
 
-### 4.1 Agent A: the predictor (part 3), learned from data
+A predictor learned in life from the world's own answer, and a chooser that uses it.
 
-**The task.** Given the row for one option (needs, inner senses, the act, the part that does it,
-what it holds, the target's properties), predict what the mind's own learning takes as the act's
-effect on each need. Exactly what that target is must be taken from the code (`act_effects` in
-`mind.rs`: the change in the unheld energy and water need with the resting cost taken off, and
-the rest as written there), not from this sentence.
+What we already know, so it is not rediscovered:
+- Our first attempt (`net.rs`, `LOG.md` E4, E4b) kept almost no animal alive, and the faster it
+  learned the worse it lived. Suspects never separated: it learned toward the change plus a
+  look-ahead and not the bare change; its store was replayed evenly; its urge to try things was
+  tied to an error that never fell; colour and smell entered as bare numbers though they are
+  kinds.
+- What decides a life is rare. In the old pen meals were about 4% of decisions and drinks
+  0.06%. An even learner fits resting and walking and loses the rest (18 §3.1, 3.2: replaying
+  half rewarding and half ordinary moments learned ten times faster; prioritised replay halved
+  learning time).
+- A chooser exploits its predictor's mistakes: one agent scored 2,086 inside its model and 193
+  in the real task, below random (18 §2.1, 2.3). Short look-aheads restarted from real
+  remembered states, and several predictors whose disagreement marks where not to trust them
+  (18 §2.5), are the known remedies.
+- The property to show is generalising to things not met: a new food judged by its amounts
+  before it is tasted. A table cannot do that; it is why a learned predictor earns its place.
 
-**What we already know, so it is not rediscovered:**
-- Our first attempt (`net.rs`, CANDIDATES 37, LOG E4) kept almost no animal alive where the table
-  keeps 5 to 10. Why is not known: the error figure we used to judge it was unsound (LOG E7).
-  The diagnosis runs (E4b) will be in its hands.
-- Suspects, each to be tested alone: it learned toward the change plus the look-ahead and not the
-  bare change; its store was replayed evenly; its wish to try things was tied to an error that
-  never fell; inputs for colour and smell enter as bare numbers though they are kinds.
-- The data is skewed: meals are about 4% of rows, drinks about 0.06%. An even learner will fit
-  resting and walking and lose the rows that decide life (18 §3.1, 3.2: replaying half rewarding
-  and half ordinary moments learned ten times faster; prioritised replay halved learning time).
-- A learned predictor misses the small, rare and sudden, and a chooser trained on it exploits its
-  mistakes: one agent scored 2,086 inside its model and 193 in the real task, below random
-  (18 §2.1, 2.3). Short look-aheads restarted from real remembered states, and several predictors
-  whose disagreement marks where not to trust them (18 §2.5), are the known remedies.
-- The table is not a weak baseline. It keeps five grains of detail, starts from four inborn
-  entries, and forgets nothing rare. A network has to earn its place by generalising to things
-  the animal has not met, which the table cannot do. That is the property to demonstrate.
+### 4.2 Agent B: a policy with state, learned by its own drive (parts 4 and 6)
 
-**Stage 1, offline, must pass before stage 2.** On the recorded lives, split by world:
-- error on held-out worlds for every need, reported for all rows and separately for meals,
-  drinks, harmful acts and handling acts;
-- against three marks: always guessing no change; the table's own belief on the same rows; the
-  four inborn entries alone;
-- a generalisation test the table cannot pass: hold out one food kind entirely in training and
-  report the error on it.
-Stage 2 is not begun until the network at least matches the table's belief on the rare rows.
+A network that carries a small state between decisions and scores the acts on offer, taught in
+life by the fall and rise of its own drive.
 
-**Stage 2, in the pen**, learning as it lives, with the chooser as given.
-
-### 4.2 Agent B: a policy with state (parts 4 and 6), learned by reward
-
-**The task.** A network that carries a small state between decisions and scores the options on
-offer itself. Reward is the fall in discomfort (the old mind's own measure, with the inherited
-weights), so no behaviour is rewarded by name.
-
-**What we already know:**
-- A small stateless network bred from nothing on a score of our making reached 0.6 to 0.77 on
-  that score and kept no animal alive (LOG E3). It could also not handle food: it chose among
-  five simple options. Agent B's network must choose among all the acts the body offers.
-- Breeding alone searches thousands of weights with a few dozen animals. Learning within a life
-  is required here, and inheritance sets where it starts (18 §5.1, 5.2: learning in life mostly
-  cushions mutation, and animals bred with learning did poorly when it was switched off; both
-  are to be measured, not assumed).
+What we already know:
+- A small stateless network bred from nothing on a score of ours kept no animal alive
+  (`LOG.md` E3) and could not handle things at all. Breeding alone, with a few dozen animals,
+  does not search thousands of weights; and breeding on a score we write is ended.
+- Learning within a life is required; inheritance only sets where it starts (18 §5.1, 5.2:
+  learning in life mostly cushions mutation, and animals bred with learning did poorly when it
+  was switched off; both to be measured).
 - Training a recurrent piece online without unrolling time is its own problem (18 §4.4); the
-  cheap route is a fixed random recurrent piece with a trained read-out, trained by recursive
-  least squares since plain steps are too slow (18 §4.1).
-- Reward is sparse and late: a walk to food pays minutes later, getting wet costs an hour later.
-  Traces that carry credit back are part of the task, not an extra.
+  cheap route is a fixed random recurrent piece with a read-out trained by recursive least
+  squares (18 §4.1).
+- What an act earns arrives late: a walk to food pays minutes later, getting wet costs an hour
+  later. Carrying credit back is part of the task.
 
-**Stage 1** is a learning curve in a small pen with food in reach, to show that reward moves the
-choice at all, before any year-long run.
+### 4.3 Free to the agent, and its own ideas
 
-### 4.3 What the agent is free to choose
+Sizes, how inputs are coded, the learning rule, how rare events are kept, any diagnostic. One
+thing more is asked for, not merely allowed: **where the agent sees a better design than the
+circuit above, it proposes it** in its two pages, with the reason and the evidence it would
+need. We want the research used and something of our own added, not the circuit copied.
 
-Sizes, how inputs are scaled and coded, the learning rule, how rare events are kept, the
-training schedule, and any diagnostic it needs. It writes down each choice and what it tried
-instead.
+### 4.4 The inborn numbers
 
-### 4.4 What counts as an answer
+How the inborn numbers get their starting values must be stated and must not be a search
+against the exam's measures. Acceptable: set from the body's own physics; learned in the
+building worlds and then frozen; or left to inheritance inside the world once that exists.
+
+### 4.5 What counts as an answer
 
 "It does not work" is not an answer, and neither is a number that went up.
-- A weak first version is expected and is not the hand-in. The hand-in is the best version after
-  the budget is spent, with the path that led to it.
-- A failure is accepted only with its cause shown: which stage failed, the measurement that
-  shows it, what was tried against it (at least three distinct remedies from section 4.1 or 4.2,
-  each alone), and what would have to be true for the approach to work.
-- Every stage has its marks to beat written above. A stage that does not beat them is reported
-  as that, with the gap in numbers.
-- A success is accepted only with the checks of section 7 and a run by the lead on the sealed
-  worlds.
+- A weak first version is expected and is not the hand-in.
+- A failure is accepted only with its cause shown: which part failed, the measurement that
+  shows it, at least three distinct remedies tried one at a time, and what would have to be
+  true for the approach to work.
+- A result is accepted only if it clears the grazer by a clear margin on every measure it
+  claims, holds on the worlds the agent never saw, and survives the lead reading the code for
+  behaviour written in by hand.
 
-## 5. The target (after review)
+## 5. The exam (run by the lead, on worlds the agent never saw)
 
-More than "alive at winter's end". To be set with the floor (trivial brains) and the ceiling
-(an all-knowing scripted animal used only as a measure), and the old mind as the mark to beat.
+1. **Lives:** clears the grazer; read against the knower.
+2. **Learns:** in each changed world, the animal with learning on loses clearly less than the
+   same animal frozen, and the two do not differ in the unchanged world.
+3. **Uses its body:** ways that paid, on the fixed grid, against the random one's count.
+4. **Spends its day:** not lying still; read against the grazer.
+5. **Written by hand:** the agent lists every place its animal's behaviour is fixed by its
+   author; the lead switches each off in turn and reports what it was doing.
 
 ## 6. The budget
 
-A stated number of hours and of training runs per agent; at most one heavy job per agent at a
-time. Each agent works in its own copy of the project on its own branch.
+Stated hours and runs per agent; one heavy job per agent at a time; each in its own copy of the
+project on its own branch.
 
 ## 7. What is handed in
 
-1. The model and the exact commands that train it from nothing.
-2. A comparison table on the checking worlds: floor, old mind as written, old mind bred, its own
-   model; each with spread over at least five trainings.
-3. Learning curves, and for Agent A the offline error table.
-4. Cost: time per pen-year against the old mind, and total compute used.
+1. The brain and the exact commands that make it from nothing.
+2. Its figures on the building worlds beside the four scripted animals, with spread over at
+   least five independent makings.
+3. Learning curves within a life: what the animal could not do on day 1 and could on day N.
+4. Cost: time per pen-year, and total compute used.
 5. A log of every attempt, the failed ones included, and what each change did.
-6. What it changed in the design between its first and last version, and why.
-7. Anything it found wrong or could not do.
-
-The lead then runs the sealed worlds, reads the code, and reports to Om.
+6. The list of hand-written places (exam item 5).
+7. What it found wrong in the world, the body or the measures.
