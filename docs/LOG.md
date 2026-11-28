@@ -326,3 +326,26 @@ void on that ground too; their alive counts stand.
 18 minutes for the finalists. Five trainings of 60 generations from the written settings, draws
 4401 to 4405, started 28 Nov into `pen/out/evo/v4-1` to `v4-5`; each is then judged on worlds 61
 to 100. The prediction and stop line above stand. Not yet in.
+
+## E9. The floor the old pen never had: three scripted animals in the pen as it is (28 Nov 2026)
+
+**Why.** Both reviews say the simple floors were never run and that the old pen may ask for
+nothing beyond eating what is near. This is the cheapest way to know, and the three animals are
+needed for the new world anyway (`WORLD-AND-MEASURES.md` section 4). No brain is trained.
+
+**What.** Three scripted animals, measuring tools only, in the present pen (60-day year, tuber
+fix in), judged on worlds 11 to 20, all three starts: the random one; the idler (stays within 5
+cells of where it began, eats harmless food in reach, walks to water only when thirsty); the
+grazer (walks to the nearest harmless food it can eat as it is, drinks, rests at night; never
+strikes, pushes or grips). A replay of one life of each for Om to watch.
+
+**Prediction (lead, before the build).** Random: 0 alive at day 60. Idler: 0 to 3 of 12 (few
+start beside a bush). **Grazer: 9 or more of 12 alive on every start**, because open fruit
+regrows through three seasons and the 15-day winter is shorter than the starting reserve. If
+so, the old pen never required handling anything, and every "trained" result in it showed
+nothing beyond grazing.
+
+**Stop line.** If the grazer keeps fewer than 4 alive, the old pen was harder than the reviews
+say and the reading of E1 to E8 is revisited before the new world's numbers are trusted.
+
+**Result.** Not yet in.

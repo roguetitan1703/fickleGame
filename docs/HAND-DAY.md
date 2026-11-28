@@ -1,103 +1,109 @@
-# One animal's day and year, worked by hand (stage A, draft 1, 28 Nov 2026)
+# One animal's day and year, worked by hand (stage A, draft 2, 28 Nov 2026)
 
-Law 8 of `WORLD-AND-MEASURES.md`: the budget of one body is worked on paper before any run is
-read, and the program must then match the paper within a tenth. This page sets the first world's
-numbers from that budget, so that food supply is derived and not tuned by trial. The body's
-figures are the existing ones (`research/19-pen-ledger.md`); what changes is the world around
-it. Every figure marked (choice) is the lead's and is open to challenge.
+Law 8 of `WORLD-AND-MEASURES.md`: one body's budget is worked on paper before any run is read,
+and the program must then match the paper within a tenth. Body figures are the existing ones
+(`research/19-pen-ledger.md`, recomputed by an outside checker on 28 Nov). Figures marked
+(choice) are the lead's and open to challenge.
+
+## 0. What the checker found wrong in draft 1, and the principle that replaces it
+
+Draft 1 set supply as a share of a "working day" of four hours' walking. The checker showed
+that day was made up: with food in helpings the size of a fruit, a day's food is about fifteen
+items, each a few steps away, gathered in under an hour. **Nothing in the world made an animal
+spend its day.** That is the real reason the old pen bred animals that lie still 93% of the
+time: lying still was the correct answer. Draft 1 also killed the grazer by decree (no open
+food at all in the hard season), which is tuning by another name.
+
+The principle now: **time is what is scarce.** How fast each kind of food can be gathered sets
+everything else. Poor food that is easy to get keeps an animal busy all day and barely pays;
+rich food pays many times better but only to an animal that can get into it. Nothing is
+forbidden; the rates decide.
 
 ## 1. The body (unchanged)
 
 | | |
 |---|---|
 | Resting | 0.856 kJ a minute, 1,232 kJ a day |
-| Handling (strike, push, grip, eat) | 1.712 kJ a minute |
-| Moving | 2.565 kJ a minute at starting weight; more when fatter or carrying |
-| Water lost | 0.18 ml per kJ spent |
-| Reserve at the start | 22,519 kJ of fat; with no food and resting, death after 27.7 days |
-| Surplus food | 73% of it becomes reserve |
-| No water | death in 4.5 days resting, about 1 day moving |
+| Handling | 1.712 kJ a minute |
+| Moving | 2.565 kJ a minute at starting weight, 3 cells a minute; up to 1.27 times that when fat |
+| Energy to death with no food | about 32,300 kJ (fat, then lean): 26 to 28 days resting |
+| Surplus food | 73% becomes reserve |
+| Daylight | 720 minutes; at night an animal senses 3 m |
 
-## 2. Three ways of spending a day
+## 2. Open food: small, scattered, slow to return (choices)
 
-Night is 12 hours and an animal senses only 3 m then, so nights are mostly rest.
+- A helping is 20 kJ and takes a minute to eat.
+- Where open food grows, the next helping is on average 12 cells on: four minutes' walk.
+- Gathering therefore brings 5 kJ a minute and costs 2.35 (one minute handling, three moving).
+  Against simply resting, an animal gains 3.5 kJ for each minute spent gathering.
+- **To cover a resting day's 1,232 kJ takes about 350 minutes: six of the twelve daylight hours.**
+- Supply: 12,560 kJ a day for the whole ground in the growing seasons (1,047 per animal), about
+  630 helpings a day. No 3 by 3 block of cells yields more than 370 kJ a day, so no animal can
+  live by sitting in one spot.
+- It ripens in turn: each stand bears for about ten days and then is bare for thirty, at
+  different times in different places. Yesterday's knowledge goes stale, so looking about keeps
+  paying, even for an animal that knows the ground.
+- In the hard season open food does not vanish; stands bear a fifth as much. Gathering then
+  brings about 1 kJ a minute and no longer pays for itself.
 
-| | Rest | Move | Handle | kJ a day |
-|---|---|---|---|---|
-| Lying still | 1,440 min | 0 | 0 | 1,232 |
-| Near-idle (eats in reach) | 1,410 | 0 | 30 | 1,258 |
-| Grazing (walks to open food) | 1,110 | 300 | 30 | 1,771 |
-| **A working day** (choice) | 1,080 | 240 | 120 | **1,745** |
+## 3. Guarded food: rich, and worth the trouble (existing things, yields cut)
 
-The working day, W = 1,745 kJ, is the yardstick for supply. It is not a rule any animal is
-given; it is what an animal that walks four hours and handles things two hours a day spends.
+Kernels (760 kJ), tubers (280), comb (1,280), grubs (190): something must be broken, moved or
+reached first. Once an animal can do it they pay 25 to 140 kJ a minute, five to thirty times
+open food. Supply: 18,850 kJ a day for the ground in the growing seasons (1,570 per animal),
+4,700 a day in the hard season (about 390 per animal). Which thing is guarded by what stays as
+it is in stage A; law 9 (amounts decide, checked by a random prober) replaces it in stage D.
 
-## 3. The year (choice)
+## 4. The year (choice)
 
-160 days: spring 35, summer 40, autumn 35, hard season 50. Reason: the hard season must outlast
-what an unprepared animal can sit out. At the starting reserve that is 27.7 days resting; an
-animal that put on a little in the growing seasons lasts about 45. Fifty days is beyond both.
-The present 15-day winter is shorter than the starting reserve, which is why lying still paid.
+160 days: spring 35, summer 40, autumn 35, hard season 50. The hard season must outlast what an
+unprepared animal can sit out (26 to 28 days). The calendar, air temperatures and day length in
+the program are written for a 60-day year and must be redone for this one.
 
-## 4. Food supply, derived (choice of the ratios; the rest is arithmetic)
+**Decay** by what a thing is made of (choice): wet pulp spoiled in 1 day and gone in 5; flesh
+gone in 3; leaves and stalks in 20; dry kernels and shells in 120. Dry food can be kept for the
+hard season; fruit cannot.
 
-Twelve animals. Two classes of food by what the body must do, not by name: **open** (can be
-eaten as it is) and **guarded** (something must be broken, moved or reached first).
-
-| Season | Open food, per animal a day | Guarded food, per animal a day | Total |
-|---|---|---|---|
-| Growing seasons | 0.6 W = 1,047 kJ | 0.9 W = 1,570 kJ | 1.5 W = 2,617 kJ |
-| Hard season | 0 | 0.4 W = 698 kJ | 0.4 W |
-
-For the whole ground: 12,560 kJ of open food and 18,850 kJ of guarded food a day in the growing
-seasons; 8,380 kJ a day of guarded food in the hard season. Today's pen offers about 119,000 kJ
-a day in summer: supply falls to about a quarter.
-
-**No one plant feeds an animal.** No single plant or patch yields more than 500 kJ a day (0.4 of
-resting need). An animal cannot live by sitting beside one.
-
-**Decay** (law 2), from what a thing is made of (choice): wet pulp is spoiled in 1 day and gone
-in 5; flesh gone in 3; leaves and stalks in 20; dry kernels and shells in 120. So a store of
-dry food can be carried into the hard season and a store of fruit cannot.
-
-**Water** stays as it is in this first world (two ponds, never dry). Drought belongs to the
-world family, later.
+**Water** as now in this first world. Drought belongs to the world family.
 
 ## 5. What the body reports (laws 3 and 4; choices)
 
-- **Reserve** in kJ against the starting reserve, not clipped. The climbing autumn fat target is
-  removed: whether to fatten before the hard season is the animal's to learn or inherit.
-- **Water** missing, **damage**, **cold**, **fullness** of the gut: as now, not clipped.
-- **Tiredness** gets a cost: a tired body's strength falls and its moving costs more, by up to
-  three tenths at full tiredness. It is then a reading of something real.
-- **Loneliness is removed** as a reading. Being near others already has a real effect (animals
-  resting together lose less heat); that stays, for an animal to find.
+- **Reserve** in kJ against the starting reserve, not clipped; the climbing autumn fat target is
+  removed (two places in the program read it and both change).
+- **Water** missing, **damage**, **cold**, **fullness**: as now, not clipped.
+- **Tiredness** gets a cost applied each minute: up to three tenths off strength and three
+  tenths on the cost of moving at full tiredness.
+- **Loneliness is removed** as a reading. Resting beside others still saves heat, for an animal
+  to find. (The reading is indexed in many places in the program; the retired brains that use it
+  go first.)
 
-## 6. What the paper predicts for the four scripted animals
+## 6. Paper predictions for the four scripted animals in this world
 
-These are written before anything is built. A mismatch is a finding about the world or about
-this page.
+Written before anything is built.
 
-| Animal | Income | Spends | Paper says |
-|---|---|---|---|
-| Random | almost nothing; drinks only by chance | about 2,000 | All dead of thirst or harm within 10 days |
-| Idler | at most 500 a day from the plant beside it | 1,258 | Loses about 760 a day; all dead between day 40 and day 60 |
-| Grazer | open food only: 12,560 a day feeds 7 grazers at break-even | 1,771 | About 5 dead by midsummer; the rest alive at day 110 with little reserve; **none alive at day 160** |
-| Knower | up to 2,617 a day in the growing seasons | about 1,745, less in the hard season | 12 alive at day 160; reserve at day 110 up to about 22,500 + 110 x 872 x 0.73 = 92,500 kJ; ends the year above its start |
+| Animal | Paper says |
+|---|---|
+| Random | Starves or dies of thirst or harm; all dead within 20 days |
+| Idler | Best case sits in a block yielding 370 a day against 1,258 spent: dead by about day 45. Most have less and die sooner |
+| Grazer | Gathers open food only. Its share (1,047) takes 210 minutes and leaves it about 500 a day short; the ground carries about 8 grazers at break-even, none with a surplus. **About 4 dead by day 110; none alive at day 160**, because hard-season gathering loses energy |
+| Knower | Takes the rich food first, about an hour a day, spends 1,300 to 1,450. Reserve at day 110 between 60,000 and 125,000 kJ. Hard season: 390 a day in, about 1,280 out, 50 days: needs about 42,000 kJ beyond what it eats, so **only a knower that built reserve lives**. 12 alive at day 160 |
 
-The grazer is the tight one: a grazer that rests through the hard season on a good reserve
-could last about 45 days against 50. If more than 2 of 12 grazers live, the world is at fault
-(open food too generous or the hard season too short) and this page is corrected first.
+Said plainly: the knower will still be idle most of its day, because it is told where
+everything is. An animal that has to find things out will not be. So "how it spends its day"
+(measure 4) is read against the grazer and the random one, not against the knower.
+
+If more than 2 of 12 grazers live, or a knower with no reserve lives through the hard season,
+the world is at fault and this page is corrected before any brain is blamed.
 
 ## 7. Cost of a run
 
-A 60-day year with 12 animals took about 25 seconds. A 160-day year should take about 65
-seconds; to be measured in the first build and stated.
+A 60-day year with 12 animals took about 25 seconds; a 160-day year should take about 65. To be
+measured in the first build.
 
 ## 8. Not settled here
 
-- Which things carry the open and guarded food, and what amounts make a thing guarded. In stage
-  A the present things are kept with their yields cut to the table above; law 9 (amounts decide
-  what opens what) replaces them in stage D.
-- The size of the ground. Kept at 96 by 96 for stage A; the first runs of the grazer show
-  whether walking distance is the limit it should be.
+- The size of the ground. Kept at 96 by 96; the grazer's first runs show whether walking is the
+  limit this page says it is.
+- Still authored, and recorded as such: the helping size, the spacing, the four season lengths
+  and the hard-season fifth. They were set from the six-hour grazing day, not from any brain's
+  result.
