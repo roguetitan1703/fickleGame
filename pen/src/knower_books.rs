@@ -10,12 +10,13 @@ use crate::mind::{act, Target};
 use crate::things::{Place, Thing};
 use crate::world::*;
 
-const NK: usize = 9;
+/// kinds of food counted (the root's, the last, is written only in a world changed to have roots)
+const NK: usize = 10;
 const BLOCK_DAYS: i64 = 20;
 const SEASONS: [&str; 4] = ["spring", "summer", "autumn", "hard season"];
 
 fn is_food(t: &Thing) -> bool {
-    matches!(t.label, "fruit" | "nut kernel" | "tuber" | "grub" | "comb" | "hopper" | "leaf" | "berry" | "cap")
+    matches!(t.label, "fruit" | "nut kernel" | "tuber" | "grub" | "comb" | "hopper" | "leaf" | "berry" | "cap" | "root")
 }
 
 #[derive(Clone, Default)]
@@ -31,7 +32,7 @@ fn dmg_sum(c: &Creature) -> f64 {
 }
 
 pub fn command(rest: &[String]) -> Result<(), String> {
-    let usage = "knower-books [--seed N] [--animals N] [--days D] [--reach on|off] [--yield on|off (default: as --reach)] [--mind knower|finder] [--block D (default 20)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] --out FILE";
+    let usage = "knower-books [--seed N] [--animals N] [--days D] [--reach on|off] [--yield on|off (default: as --reach)] [--mind knower|finder] [--block D (default 20)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--change NAME --change-at D] [--start-day Y] --out FILE";
     let mut e15 = crate::situations::E15::default();
     let (mut seed, mut animals, mut days, mut out) = (11u64, 12u32, CAL_A.year, String::new());
     let (mut mind, mut bd) = (crate::knower::NAME.to_string(), BLOCK_DAYS);
@@ -85,6 +86,8 @@ pub fn command(rest: &[String]) -> Result<(), String> {
 fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bool, bd: i64, e15: crate::situations::E15) -> String {
     let mut w = crate::situations::world_a_e15(seed, mind, true, true, animals, reach, yields, e15);
     let n = w.creatures.len();
+    // the kinds written: the root's only in a world changed to have roots
+    let nkw = if e15.change == CH_ROOT { NK } else { NK - 1 };
     let nb = ((days + bd - 1) / bd) as usize;
     let mut cells = vec![vec![Cell::default(); nb]; n];
     // with any E15 setting on: tiredness summed over each animal's minutes alive (after the minute), and each day's peak
@@ -236,7 +239,7 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
         n,
         mind,
         days,
-        crate::situations::A_START,
+        crate::situations::A_START + e15.start_day,
         if reach { format!("; reach on (every thing and animal within reach, up to {}; then the {} nearest beyond)", REACH_A.cap, REACH_A.beyond) } else { String::new() },
         if yields { "; the knower passes over food another animal is nearer to" } else { "" },
         e15.header()
@@ -269,7 +272,7 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
         if finder { "; things remembered per decision (mean over the decisions in the block); times it looked about a day" } else { "" }
     ));
     s.push_str(&format!("  {:<9}\t{:>5}\t{:>7}", "block", "alive", "a-days"));
-    for k in KINDS.iter() {
+    for k in KINDS[..nkw].iter() {
         s.push_str(&format!("\t{}", k));
     }
     s.push_str("\tall kJ\trest\thandle\tmove\tdrinks\treserve\tdamage");
@@ -282,7 +285,7 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
         let lived_in = (0..n).filter(|&ci| lived[ci][b] > 0).count().max(1) as f64;
         s.push_str(&format!("  d{}-{}\t{}\t{}", b as i64 * bd + 1, ((b as i64 + 1) * bd).min(days), alive_end, ad));
         let mut all = 0.0;
-        for k in 0..NK {
+        for k in 0..nkw {
             let v: f64 = (0..n).map(|ci| cells[ci][b].kj[k]).sum::<f64>() / a;
             all += v;
             s.push_str(&format!("\t{:.0}", v));
@@ -344,7 +347,7 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
             }
             let a = lived[ci][b] as f64;
             let cl = &cells[ci][b];
-            let kj: Vec<String> = (0..NK).map(|k| format!("{:.0}", cl.kj[k] / a)).collect();
+            let kj: Vec<String> = (0..nkw).map(|k| format!("{:.0}", cl.kj[k] / a)).collect();
             let all: f64 = cl.kj.iter().sum::<f64>() / a;
             let extra = if finder {
                 let f = fcount[ci][b];
@@ -378,7 +381,7 @@ fn books(seed: u64, mind: &str, animals: u32, days: i64, reach: bool, yields: bo
         s.push_str(&format!("  {}:\n", SEASONS[k4]));
         s.push_str(&format!("    {:<12}\t{:>9}\t{:>9}\t{:>9}\t{:>9}\t{:>9}\t{:>9}\t{:>6}\n", "food", "start", "grown", "eaten", "removed", "spoiled", "end", "check"));
         let mut tot = [0.0; 6];
-        for k in 0..NK {
+        for k in 0..nkw {
             let v = [stand_start[k4][k], grown[k4][k], eaten[k4][k], removed[k4][k], rotted[k4][k], stand_end[k4][k]];
             for j in 0..6 {
                 tot[j] += v[j];

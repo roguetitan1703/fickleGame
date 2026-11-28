@@ -641,6 +641,9 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             out.ate = true;
             out.took_label = t.label;
             out.text = format!("took in {} g: energy +{:.1} kJ, harm {:.3}", grams, got, m.harm * grams);
+            if let Some(l) = w.ledger.as_mut() {
+                l.eaten.add(got, dm * 1000.0);
+            }
             w.things[id as usize].place = Place::Gone;
             w.reindex(id);
             w.budget_mut(ci, day).ein[t.mat] += got;

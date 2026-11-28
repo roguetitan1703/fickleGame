@@ -2001,7 +2001,365 @@ pub fn selfcheck() -> String {
         let (pass, got) = e15_saveload_check();
         line("world A saveload, 6 finders with every E15 setting on (world 11): every finder saved and loaded at a minute from day 3 when one is mid-plan ends as the unbroken run (world and every finder's saved state at day 6)", pass, got);
     }
+    // docs/LOG.md E16: the dead, the ledger, a change of the world on a given day, a second start
+    {
+        let (pass, got) = e16_off_unchanged_check();
+        line("E16 settings off (no bodies left, no change, no ledger, year day 0, each set explicitly): world A state hashes as recorded before E16 (6 finders with every E15 setting on; 12 knowers with reach and yield; decay, food by rate, world 11, 10 days)", pass, got);
+    }
+    {
+        let (pass, got) = dead_body_check();
+        line("the dead: an animal that dies leaves a thing of flesh on its cell weighing its lean mass plus its fat mass, what it held drops there, the body is not food, and it is gone after 3 days lying (decay on); with the setting off it leaves nothing", pass, got);
+    }
+    {
+        let (pass, got) = ledger_check();
+        line("ledger: energy and dry matter close to within one part in a million of what was grown and placed (6 finders, every E15 setting on, bodies left, roots from day 2, one animal killed on day 1; world 11, 4 days), and the kJ taken in agree with the animals' own budgets", pass, got);
+    }
+    {
+        use crate::world::*;
+        for kind in [CH_LOOKS, CH_HARM, CH_HARM_STAND, CH_EARLY, CH_MOVE, CH_ROOT] {
+            let (pass, got) = change_day_check(kind);
+            line(&format!("change {}: the world is as the unchanged one up to the first minute of day 2 (state hash), and the change has happened after it", CHANGE_NAMES[kind as usize]), pass, got);
+        }
+    }
+    {
+        let (pass, got) = root_skin_check();
+        line("change root: jaw, forelimb, hindlimb and tail, bare and at full strength, each break a root spot's skin (the what-if's depth against the skin), and the strike frees the root; a spot whose root is gone grows a new one 2,880 minutes later", pass, got);
+    }
+    {
+        let mut e = crate::situations::E15::all();
+        e.dead = true;
+        e.ledger = true;
+        e.change = crate::world::CH_ROOT;
+        e.change_at = 2;
+        let (a, _) = crate::judge::judge_a_e15_text(crate::finder::NAME, "none", 11, 14, 1, true, true, 3, 6, true, false, e);
+        let (b, _) = crate::judge::judge_a_e15_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false, e);
+        line("world A judge, 6 finders with every E15 setting on, bodies left, the ledger and roots from day 2 (worlds 11..14, 3 days): the same text at 1 and 4 threads", a == b, format!("{} and {} bytes, equal {}", a.len(), b.len(), a == b));
+    }
+    {
+        let (pass, got) = change_saveload_check();
+        line("world A saveload across a change: 6 finders, every E15 setting on, stands moved on day 4 (world 11): every finder saved and loaded at a minute of day 3 when one is mid-plan, run past day 4, ends as the unbroken run (world and every finder's saved state at day 6)", pass, got);
+    }
+    {
+        let (pass, got) = start_day_check();
+        line("a second start: from year day 55 the run's first day is midsummer, run day 55 the hard season's first and run day 105 the next spring's first", pass, got);
+    }
     out
+}
+
+/// World A worlds built for the E16 checks: `n` finders (none for 0), every E15 setting on, the E16 settings given.
+fn e16_world(n: u32, dead: bool, ledger: bool, change: u8, at: i64) -> crate::world::World {
+    let mut e = crate::situations::E15::all();
+    e.dead = dead;
+    e.ledger = ledger;
+    e.change = change;
+    e.change_at = at;
+    crate::situations::world_a_e15(11, crate::finder::NAME, true, true, n, true, false, e)
+}
+
+/// State hashes recorded before E16 was built (the fickle-pen `hash` command, docs/LOG.md E16), against the same runs
+/// now with each E16 setting set to off explicitly.
+fn e16_off_unchanged_check() -> (bool, String) {
+    use crate::world::*;
+    let run = |minds: Vec<String>, n: u32, e15: bool, yields: bool| {
+        let mut s = crate::situations::settings_a_food(true, true);
+        s.creatures = n;
+        s.reach = REACH_A;
+        s.yields = yields;
+        if e15 {
+            crate::situations::E15::all().apply(&mut s);
+        }
+        s.dead_body = false;
+        s.change = CHANGE_NONE;
+        s.year_start = crate::situations::A_START;
+        let mut w = World::new_with(11, false, s, &minds);
+        w.ledger = None;
+        for _ in 0..(10 * DAY) {
+            w.tick();
+        }
+        w.finish();
+        w.state_hash()
+    };
+    let (h1, h2) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| run(vec![crate::finder::NAME.to_string(); 6], 6, true, false));
+        let b = sc.spawn(|| run(vec![crate::knower::NAME.to_string(); 12], 12, false, true));
+        (a.join().unwrap(), b.join().unwrap())
+    });
+    let want = (0x03f7c9ba262bb655u64, 0x6b4828ce00fd1a02u64);
+    ((h1, h2) == want, format!("6 finders {:016x} (was {:016x}); 12 knowers {:016x} (was {:016x})", h1, want.0, h2, want.1))
+}
+
+/// The dead: a bare world A ground (decay on) with one animal holding a small stone in a forelimb; it dies of hunger.
+fn dead_body_check() -> (bool, String) {
+    use crate::materials::*;
+    use crate::things::Place;
+    use crate::world::*;
+    let go = |on: bool| -> (Option<(f64, f64, usize, (i32, i32), bool, String)>, bool, i64) {
+        let mut tb = table(false);
+        add_big_rows(&mut tb);
+        add_decay_rows(&mut tb);
+        let mut settings = crate::situations::settings_a_food(true, true);
+        settings.creatures = 0;
+        settings.dead_body = on;
+        let mut w = World::bare(tb, 1, settings);
+        let ci = w.add_creature(30, 30);
+        let s = w.spawn(P_SMALL, 30, 30);
+        w.things[s as usize].place = Place::Held(ci as u8, 2);
+        w.reindex(s);
+        w.creatures[ci].held[2] = Some(s);
+        let b = &mut w.creatures[ci].body;
+        b.lean = 0.59 * b.lean_full;
+        b.fat = 1234.0;
+        let want = b.lean + b.fat / crate::body::FAT_KJ_PER_KG;
+        let n0 = w.things.len();
+        w.die(ci, "hunger");
+        let stone_at = (w.things[s as usize].x, w.things[s as usize].y);
+        let stone_down = w.things[s as usize].place == Place::Ground && stone_at == (30, 30);
+        if w.things.len() == n0 {
+            return (None, stone_down, -1);
+        }
+        let id = n0 as u32;
+        let t = w.things[id as usize].clone();
+        let jaw = w.creatures[ci].parts.iter().position(|p| p.lined).unwrap();
+        let food = match crate::meet::take_in_calc(&w, &w.creatures[ci].parts[jaw], &t) {
+            Ok(tc) => format!("take-in {:.1} kJ", tc.kj),
+            Err(e) => e.to_string(),
+        };
+        // it lies, out of water: gone once it has lain 3 days
+        let mut gone_at = -1;
+        for m in 0..(4 * DAY) {
+            w.things_tick();
+            w.tick += 1;
+            if w.things[id as usize].place == Place::Gone {
+                gone_at = m + 1;
+                break;
+            }
+        }
+        (Some((t.weight, want, t.mat, (t.x, t.y), t.mat == w.flesh_mat, food)), stone_down, gone_at)
+    };
+    let (on, stone_on, gone) = go(true);
+    let (off, stone_off, _) = go(false);
+    let pass = match &on {
+        Some((kg, want, _, at, flesh, food)) => (kg - want).abs() < 1e-12 && *at == (30, 30) && *flesh && !food.starts_with("take-in") && gone == 3 * DAY,
+        None => false,
+    } && off.is_none()
+        && stone_on
+        && stone_off;
+    let on_txt = on.map_or("no body".to_string(), |(kg, want, _, at, flesh, food)| format!("body {:.6} kg (lean plus fat mass {:.6}) at {:?}, of flesh {}, take-in: {}", kg, want, at, flesh, food));
+    (pass, format!("{}; gone after {} minutes lying; the held stone dropped on the cell {}; setting off: {}, stone dropped {}", on_txt, gone, stone_on, if off.is_none() { "no body" } else { "a body" }, stone_off))
+}
+
+/// The ledger on a short world A run with everything that moves energy or matter: animals eating, digesting, laying and
+/// burning fat, a death that leaves a body, decay, spoiling, growth and roots placed by a change.
+fn ledger_check() -> (bool, String) {
+    use crate::world::*;
+    let mut w = e16_world(6, true, true, CH_ROOT, 2);
+    let end = 4 * DAY;
+    while w.tick < end {
+        if w.tick == DAY + 600 {
+            w.creatures[0].damage = 2.0;
+        }
+        w.tick();
+    }
+    w.finish();
+    let l = w.ledger.as_ref().unwrap();
+    let st = crate::ledger::Stock::of(&w);
+    let (rk, rg) = l.residual(&st);
+    let grown = (l.grown.kj + l.placed.kj, l.grown.g + l.placed.g);
+    let budget: f64 = w.creatures.iter().map(|c| c.budget.iter().map(|b| b.ein.iter().sum::<f64>()).sum::<f64>()).sum();
+    let bodies = w.things.iter().filter(|t| t.label == "body").count();
+    let pass = rk.abs() < 1e-6 * grown.0 && rg.abs() < 1e-6 * grown.1 && (budget - l.eaten.kj).abs() < 1e-6 * l.eaten.kj && bodies == 1 && l.death_kj > 0.0 && l.placed.kj > 0.0 && l.spoiled.kj > 0.0;
+    (
+        pass,
+        format!(
+            "residual {:.3e} kJ of {:.0} kJ grown and placed ({:.2e}); {:.3e} g of {:.0} g ({:.2e}); taken in {:.3} kJ, the budgets {:.3} kJ; bodies left 1 = {}; at death {:.0} kJ not carried; placed {:.0} kJ; spoiled {:.0} kJ; decayed {:.0} kJ",
+            rk, grown.0, rk / grown.0, rg, grown.1, rg / grown.1, l.eaten.kj, budget, bodies, l.death_kj, l.placed.kj, l.spoiled.kj, l.decayed.kj
+        ),
+    )
+}
+
+/// A change on day 2: the changed world and the unchanged one (6 finders, every E15 setting on, world 11) run to the
+/// first minute of day 2; their state hashes must agree there; then one minute more, and what the change does is read.
+fn change_day_check(kind: u8) -> (bool, String) {
+    use crate::things::Place;
+    use crate::world::*;
+    let at = 2;
+    let (mut base, mut ch) = (e16_world(6, false, false, CH_NONE, 0), e16_world(6, false, false, kind, at));
+    while base.tick < at * DAY {
+        base.tick();
+        ch.tick();
+    }
+    let same_before = base.state_hash() == ch.state_hash();
+    let looks = |w: &World| -> Vec<(u8, u8)> { w.tables.mats.iter().map(|m| (m.colour, m.smell)).collect() };
+    let looks_before = looks(&ch) == looks(&base);
+    let mats_before = ch.tables.mats.len() == base.tables.mats.len();
+    let stems = |w: &World| -> Vec<(i32, i32)> { w.things.iter().filter(|t| t.place == Place::Ground && t.fixed && t.plant >= 0 && w.plants[t.plant as usize].cycle > 0).map(|t| (t.x, t.y)).collect() };
+    let stems0 = stems(&ch);
+    base.tick();
+    ch.tick();
+    let (pass, got) = match kind {
+        CH_LOOKS => {
+            let mut want = base.tables.clone();
+            deal_looks_on(&mut want, 11, crate::rng::p::CHANGE);
+            let wl: Vec<(u8, u8)> = want.mats.iter().map(|m| (m.colour, m.smell)).collect();
+            let ok = looks(&ch) == wl && looks(&ch) != looks(&base);
+            (ok, format!("looks dealt again (as a deal of the old ones on the change's stream) {}; the state hash after the minute equal to the unchanged world's {}", ok, ch.state_hash() == base.state_hash()))
+        }
+        CH_HARM => {
+            let (s, b) = (ch.tables.id("sweet pulp"), ch.tables.id("bitter pulp"));
+            let ok = ch.tables.mats[s].harm == ch.tables.mats[b].harm && base.tables.mats[s].harm == 0.0;
+            (ok, format!("sweet pulp harm per gram {} (bitter pulp {}; unchanged world {})", ch.tables.mats[s].harm, ch.tables.mats[b].harm, base.tables.mats[s].harm))
+        }
+        CH_HARM_STAND => {
+            let sp = ch.tables.mats.iter().position(|m| m.name == "stand pulp");
+            let sweet = ch.tables.id("sweet pulp");
+            let stand = |w: &World, t: &crate::things::Thing| t.plant >= 0 && w.plants[t.plant as usize].cycle > 0 && !t.fixed;
+            let on_stand_sweet = ch.things.iter().filter(|t| t.place != Place::Gone && stand(&ch, t) && t.mat == sweet).count();
+            let on_stand_new = ch.things.iter().filter(|t| t.place != Place::Gone && stand(&ch, t) && Some(t.mat) == sp).count();
+            let tree_sweet = ch.things.iter().filter(|t| t.place != Place::Gone && !stand(&ch, t) && t.mat == sweet).count();
+            let harm = sp.map_or(-1.0, |m| ch.tables.mats[m].harm);
+            let ok = mats_before && sp.is_some() && on_stand_sweet == 0 && on_stand_new > 0 && tree_sweet > 0 && harm == ch.tables.mats[ch.tables.id("bitter pulp")].harm;
+            (ok, format!("stand fruit of stand pulp {} (of sweet pulp {}); other sweet pulp things (tree fruit) {}; stand pulp harm per gram {}", on_stand_new, on_stand_sweet, tree_sweet, harm))
+        }
+        CH_EARLY => {
+            let hard = CAL_A.starts[3];
+            let (s89, s90) = (ch.season((hard - EARLY_DAYS - 1) * DAY), ch.season((hard - EARLY_DAYS) * DAY));
+            let b90 = base.season((hard - EARLY_DAYS) * DAY);
+            let next = ch.season((CAL_A.year + hard - EARLY_DAYS) * DAY);
+            let before = ch.cal_at(at * DAY - 1) == CAL_A && ch.cal_at(at * DAY) != CAL_A;
+            let ok = s89 == 2 && s90 == 3 && b90 == 2 && next == 2 && before;
+            (ok, format!("run day {}: season {} (unchanged world {}); day {}: {}; the next year's day {}: {}; calendar unchanged up to the change's minute and changed from it {}", hard - EARLY_DAYS, s90, b90, hard - EARLY_DAYS - 1, s89, CAL_A.year + hard - EARLY_DAYS, next, before))
+        }
+        CH_MOVE => {
+            let st = stems(&ch);
+            let hanging = ch.things.iter().filter(|t| t.place == Place::Ground && t.attached && !t.fixed && t.plant >= 0 && ch.plants[t.plant as usize].cycle > 0).count();
+            let gap2 = ch.settings.food.stand_gap * ch.settings.food.stand_gap;
+            let spaced = st.iter().enumerate().all(|(i, a)| st.iter().skip(i + 1).all(|b| (a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1) >= gap2));
+            let at_plants = (0..ch.plants.len()).filter(|&i| ch.plants[i].cycle > 0).all(|i| st.contains(&(ch.plants[i].x, ch.plants[i].y)));
+            let moved = st.iter().filter(|c| !stems0.contains(c)).count();
+            let ok = st.len() == stems0.len() && st.len() == 120 && spaced && at_plants && moved > 100 && hanging <= st.len();
+            (ok, format!("stands {} (before {}), on new cells {}, at least {} cells apart {}, each at its plant's cell {}; fruit hanging on them a minute later {}", st.len(), stems0.len(), moved, ch.settings.food.stand_gap, spaced, at_plants, hanging))
+        }
+        CH_ROOT => {
+            let spots: Vec<&crate::things::Thing> = ch.things.iter().filter(|t| t.label == "root spot" && t.place == Place::Ground).collect();
+            let holds = spots.iter().all(|s| ch.things.iter().filter(|r| r.place == Place::Inside(s.id) && r.label == "root").count() == 1);
+            let land = spots.iter().all(|s| ch.terr(s.x, s.y) == 0);
+            let spaced = spots.iter().enumerate().all(|(i, a)| spots.iter().skip(i + 1).all(|b| (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) >= ROOT_GAP * ROOT_GAP));
+            let rkj = ch.food_kj(ch.roots[0].id);
+            let ok = !base.things.iter().any(|t| t.label == "root spot") && spots.len() == ROOT_SPOTS && holds && land && spaced && (rkj - 140.0).abs() < 1e-9;
+            (ok, format!("spots {} (unchanged world 0), each holding one root {}, on land {}, at least {} cells apart {}; a root {:.1} kJ", spots.len(), holds, land, ROOT_GAP, spaced, rkj))
+        }
+        _ => (false, String::new()),
+    };
+    (pass && same_before && looks_before && (mats_before || kind == CH_NONE), format!("same as the unchanged world at the first minute of day {}: state {} looks {} materials {}; {}", at, same_before, looks_before, mats_before, got))
+}
+
+/// Change root: what each bare limb at full strength drives into a spot's skin (what-if), and a strike that frees the
+/// root; then a spot whose root is taken away grows a new one.
+fn root_skin_check() -> (bool, String) {
+    use crate::mind::act;
+    use crate::things::Place;
+    use crate::world::*;
+    let mut w = e16_world(1, false, false, CH_ROOT, 1);
+    while w.tick < DAY + 1 {
+        w.tick();
+    }
+    let spot = w.root_spot[0];
+    let t = w.things[spot as usize].clone();
+    let parts = crate::body::seed_body(&w.tables);
+    let mut ok = true;
+    let mut cells = vec![];
+    for pi in [1usize, 2, 4, 6] {
+        let part = &parts[pi];
+        let sc = crate::meet::strike_calc(&w, part, None, &t);
+        let dmg = sc.back_depth / part.thick * w.settings.hurt_share;
+        // at the weakest a living body can strike: lean at 0.6 of full and fully tired (strength x 0.6 x 0.7)
+        let mut weak = part.clone();
+        weak.mover = part.mover0 * 0.6 * 0.7;
+        let sw = crate::meet::strike_calc(&w, &weak, None, &t);
+        ok &= !sc.above && sc.depth > t.break_thick();
+        cells.push(format!("{} {:.2} J, {:.1} mm into {:.1} mm (limb damage {:.4}; weakest {:.1} mm)", part.name, sc.e, sc.depth * 1000.0, t.break_thick() * 1000.0, dmg, sw.depth * 1000.0));
+    }
+    // a strike by the animal's hindlimb frees the root
+    let root = w.roots[0].id;
+    let (sx, sy) = (t.x, t.y);
+    w.creatures[0].x = sx;
+    w.creatures[0].y = sy;
+    let opt = crate::mind::Opt { act: act::STRIKE, part: 4, mark: 4, target: crate::mind::Target::Thing(spot) };
+    let o = crate::meet::resolve(&mut w, 0, &opt);
+    let freed = w.things[root as usize].place == Place::Ground;
+    ok &= o.broke && freed;
+    // the root taken away between two minutes: the minutes until the spot holds a new one
+    w.things[root as usize].place = Place::Gone;
+    w.reindex(root);
+    let t0 = w.tick;
+    let mut back = -1;
+    while w.tick < t0 + 4 * DAY {
+        w.tick();
+        if w.roots[0].id != root {
+            back = w.tick - t0;
+            break;
+        }
+    }
+    ok &= back == ROOT_BACK as i64;
+    (ok, format!("{}; the hindlimb's strike broke the skin {} and freed the root {}; a new root {} minutes after the last was taken away", cells.join("; "), o.broke, freed, back))
+}
+
+/// `e15_saveload_check` with the stands moved on day 4: the finders saved and loaded at a minute of day 3.
+fn change_saveload_check() -> (bool, String) {
+    use crate::world::*;
+    let make = || e16_world(6, false, false, CH_MOVE, 4);
+    let end = 6 * DAY;
+    let saves = |w: &World| -> Vec<Vec<u8>> { w.creatures.iter().filter_map(|c| c.brain.as_ref().map(|b| b.mind.save())).collect() };
+    let ((h1, s1), (h2, s2, at, mid)) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| {
+            let mut w = make();
+            while w.tick < end {
+                w.tick();
+            }
+            w.finish();
+            (w.state_hash(), saves(&w))
+        });
+        let b = sc.spawn(|| {
+            let mut w = make();
+            while w.tick < 3 * DAY {
+                w.tick();
+            }
+            let mut mid = 0;
+            while w.tick < 4 * DAY {
+                mid = w.creatures.iter().filter(|c| c.brain.as_ref().map_or(false, |b| crate::finder::saved_mid_plan(&b.mind.save()))).count();
+                if mid > 0 {
+                    break;
+                }
+                w.tick();
+            }
+            let at = w.tick;
+            for c in w.creatures.iter_mut() {
+                if let Some(b) = c.brain.as_mut() {
+                    let saved = b.mind.save();
+                    b.mind = crate::boundary::load_named(b.mind.name(), &saved).expect("load");
+                }
+            }
+            while w.tick < end {
+                w.tick();
+            }
+            w.finish();
+            (w.state_hash(), saves(&w), at, mid)
+        });
+        (a.join().unwrap(), b.join().unwrap())
+    });
+    let pass = h1 == h2 && s1 == s2 && mid > 0 && at < 4 * DAY;
+    (pass, format!("unbroken {:016x}; saved and loaded at minute {} ({} finders mid-plan): {:016x}; finders' saved states at the end equal {}", h1, at, mid, h2, s1 == s2))
+}
+
+/// A second start: world A from year day 55.
+fn start_day_check() -> (bool, String) {
+    use crate::world::*;
+    let mut e = crate::situations::E15::all();
+    e.start_day = 55;
+    let w = crate::situations::world_a_e15(11, crate::finder::NAME, true, true, 0, true, false, e);
+    let s = |d: i64| w.season(d * DAY);
+    let pass = w.settings.year_start == 55 && s(0) == 1 && s(54) == 2 && s(55) == 3 && s(104) == 3 && s(105) == 0;
+    (pass, format!("year start {}; seasons at run days 0, 54, 55, 104, 105: {} {} {} {} {}", w.settings.year_start, s(0), s(54), s(55), s(104), s(105)))
 }
 
 /// State hashes recorded before E15 was built, against the same runs now with each E15 setting set to off explicitly.
@@ -2077,7 +2435,9 @@ fn plain_readings_check() -> (bool, String) {
     w.creatures[a].body.g = 0.5 * w.creatures[a].body.room();
     let r3 = crate::boundary::plain_readings(&w, a);
     ok &= (r3[0] - 2.5).abs() < 1e-12 && (r3[5] - 0.5).abs() < 1e-12;
-    // the old minds refused
+    // the old minds refused (the refusal's panic message is not printed: the hook is silenced for the call only)
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
     let refused = std::panic::catch_unwind(|| {
         let mut s = crate::situations::settings_a_food(true, true);
         s.creatures = 1;
@@ -2085,6 +2445,7 @@ fn plain_readings_check() -> (bool, String) {
         World::new_with(11, false, s, &["c3".to_string()])
     })
     .is_err();
+    std::panic::set_hook(hook);
     ok &= refused;
     (ok, format!("readings {:?} (want {:?}); 4 x B below the target (old energy need {:.4}): {:?}; with half a gut of food worth half the unit: reserve {:.4}, fullness {:.4}; c3 refused {}", r1, want, old_need2, r2, r3[0], r3[5], refused))
 }

@@ -51,7 +51,7 @@ impl Tables {
             None => h,
         }
     }
-    fn finish(&mut self) {
+    pub fn finish(&mut self) {
         let n = self.mats.len();
         self.soak = vec![None; n];
         self.becomes = vec![None; n];
@@ -172,6 +172,40 @@ pub fn add_decay_rows(t: &mut Tables) {
     let (bitter, rotten) = (t.id("bitter pulp"), t.id("rotten bitter pulp"));
     t.reactions.push(Reaction::Becomes { material: bitter, to: rotten, ticks: 1440 });
     t.finish();
+}
+
+/// docs/LOG.md E16 change `root`: two rows appended after every other row when the change happens (so no earlier row
+/// changes its number): the root (the tuber's water share and digestion time, no harm, decays as tuber flesh does, 20
+/// days on the ground) and the skin of a root spot (not food, never decays). Builder's choices: the root's energy per
+/// gram of dry matter is the tuber's (14.0; a root of 40 g then holds 140 kJ); hardness 1.0 for both (tuber flesh's,
+/// comb wall's); smells and colours 14 and 15, numbers no other row has. Returns (root, skin).
+pub fn add_root_rows(t: &mut Tables) -> (usize, usize) {
+    let tuber = &t.mats[t.id("tuber flesh")];
+    let mut root = f("root", 1.0, ROOT_KJ_DRY, tuber.water, tuber.hours, 0.0, 14, 14);
+    root.gone = tuber.gone;
+    t.mats.push(root);
+    t.mats.push(m("root skin", ROOT_SKIN_HARD, 0.0, 15, 15));
+    t.finish();
+    (t.mats.len() - 2, t.mats.len() - 1)
+}
+
+/// marked: the root's energy per gram of dry matter (the tuber's).
+pub const ROOT_KJ_DRY: f64 = 14.0;
+/// marked: hardness of a root spot's skin (see `World::place_roots` for what each bare limb drives into it).
+pub const ROOT_SKIN_HARD: f64 = 1.0;
+
+/// docs/LOG.md E16 change `harm-stand`: the stand fruit's own material, appended when the change happens: sweet pulp's
+/// row with bitter pulp's harm per gram, spoiling to rotten pulp after a day on the ground as sweet pulp does. Returns its
+/// number.
+pub fn add_stand_pulp_row(t: &mut Tables) -> usize {
+    let mut r = t.mats[t.id("sweet pulp")].clone();
+    r.name = "stand pulp";
+    r.harm = t.mats[t.id("bitter pulp")].harm;
+    t.mats.push(r);
+    let (n, rotten) = (t.mats.len() - 1, t.id("rotten pulp"));
+    t.reactions.push(Reaction::Becomes { material: n, to: rotten, ticks: 1440 });
+    t.finish();
+    n
 }
 
 /// marked: the lead's to decide. Harm per gram of rotten bitter pulp (bitter pulp 0.001 plus rotten pulp's 0.0002).

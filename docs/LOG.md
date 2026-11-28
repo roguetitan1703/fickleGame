@@ -717,4 +717,31 @@ change 1 nothing at all (to the byte); under 2 and 5 six finders still all live;
 six live year one and lose at most one animal in year two. (c) From midsummer six finders all
 live the first hard season.
 
-**Result.** Not yet in.
+**Result** (files `pen/out/e16/`; 71 world checks pass; old fingerprints unchanged; every new
+setting off reproduces earlier results).
+
+(a) The ledger closes. Residual, as a share of all energy grown: 6 finders over two years
+-6e-12; 12 knowers over a year -6e-12; 12 grazers (all die) 5e-13; dry matter to a millionth
+of a gram in each. Predicted one part in a million; it is a million times closer. Where the
+body's own rules turn energy into something else (27% of a surplus lost in laying fat, lean
+built dear and burned cheap, fat above the body's limit) each has its own line. Two things are
+now plain that were not: food leaving the gut undigested leaves the world (there is no dung),
+and a dead body's energy is booked on a line of its own, since flesh is not food.
+
+(b) Six patient finders, all settings on, a change on day 200 of two years (worlds 11 to 14).
+Nobody dies in any run. Reserve at day 320, kJ: unchanged world 97,500; looks dealt again
+97,500 (to the byte); stands move 98,700; a new root 112,100; hard season 20 days early
+48,900; stand fruit turns harmful 77,700; all sweet fruit turns harmful 21,600 (lowest world
+13,400, under the starting reserve). All as predicted. The finder shows what each change is
+worth to an animal that reads the truth at once: nothing for looks and moved stands, a gain
+for the root, a heavy loss for the early season and for harmful fruit. A brain has to find
+these out; how much of the finder's figure it keeps is the measure.
+
+(c) From midsummer six finders all live both hard seasons (50,100 kJ at the end of the first).
+
+This also fills the gap in E15's table: six patient finders with every setting on, tiredness
+included, gain (80,900 at day 160, 97,500 at day 320).
+
+Decided by the lead on the builder's open points: both harm changes are kept (stand fruit
+alone, and all sweet fruit); the root is 40 g; a freed root left lying blocks regrowth; an
+early season moves temperature and day length with it; moved stands start bare.

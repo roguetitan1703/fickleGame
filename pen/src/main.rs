@@ -19,6 +19,7 @@ mod judge;
 mod kit;
 mod knower;
 mod knower_books;
+mod ledger;
 mod life;
 mod materials;
 mod meet;
@@ -107,6 +108,16 @@ fn parse(args: &[String]) -> Args {
             "--readings" => a.settings.readings = if v == "plain" { world::READINGS_PLAIN } else { world::READINGS_OLD },
             "--tired" => a.settings.tired = if v == "cost" { world::TIRED_COST } else { world::TIRED_OLD },
             "--looks" => a.settings.looks_dealt = v == "dealt",
+            // docs/LOG.md E16: the dead leave their bodies; a change of the world on a day; the run's first year day
+            "--dead" => a.settings.dead_body = v == "body",
+            "--change" => {
+                a.settings.change.kind = world::change_kind(&v).unwrap_or_else(|| {
+                    eprintln!("--change {}: one of {:?}", v, world::CHANGE_NAMES);
+                    std::process::exit(2);
+                })
+            }
+            "--change-at" => a.settings.change.at = v.parse().unwrap(),
+            "--start-day" => a.settings.year_start = v.parse().unwrap(),
             "--lazy-rest" => a.settings.lazy_rest = v == "on" || v == "1" || v == "true",
             "--search" => a.settings.search = v.parse().unwrap(),
             // the day of the year the run starts on: 0 the first day of spring, 15 of summer (the default), 22 midsummer

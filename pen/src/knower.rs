@@ -103,7 +103,9 @@ const T_NOSTART: u32 = 5_000_000;
 const T_SEEN: u32 = 6_000_000;
 
 /// Kinds of food, for reports only (by the thing's label, report text).
-pub const KINDS: [&str; 9] = ["stand fruit", "tree fruit", "kernel", "tuber", "grub", "comb", "hopper", "leaf", "other"];
+pub const KINDS: [&str; 10] = ["stand fruit", "tree fruit", "kernel", "tuber", "grub", "comb", "hopper", "leaf", "other", "root"];
+/// The kind of the root (docs/LOG.md E16 change `root`): written in reports only where a root was eaten or tried.
+pub const K_ROOT: usize = 9;
 pub const MARK_NAMES: [&str; 6] = ["?", "trunk", "jaw", "forelimb", "hindlimb", "tail"];
 
 /// The kind of a food thing (report text only).
@@ -122,6 +124,7 @@ pub fn kind_of(w: &World, t: &Thing) -> usize {
         "comb" => 5,
         "hopper" => 6,
         "leaf" => 7,
+        "root" => K_ROOT,
         _ => 8,
     }
 }
@@ -998,7 +1001,10 @@ pub fn tally_text(t: &[(u32, u64)]) -> String {
         }
         let refused = get(T_REFUSED + k as u32);
         if lines.is_empty() && refused == 0 {
-            s.push_str(&format!("  {}: never begun\n", name));
+            // the root exists only in a world changed to have it: its line is left out where it was never begun
+            if k != K_ROOT {
+                s.push_str(&format!("  {}: never begun\n", name));
+            }
             continue;
         }
         s.push_str(&format!("  {}:\n", name));

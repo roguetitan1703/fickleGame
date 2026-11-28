@@ -1156,18 +1156,28 @@ pub struct E15 {
     pub plain: bool,
     pub tired: bool,
     pub looks: bool,
+    /// docs/LOG.md E16, each off by default: the dead leave their bodies; the ledger kept; a change of the world (kind,
+    /// day); the run's first year day (world A's A_START unless set)
+    pub dead: bool,
+    pub ledger: bool,
+    pub change: u8,
+    pub change_at: i64,
+    pub start_day: i64,
 }
 
 impl E15 {
-    /// Every setting on (look limit 120), for the checks.
+    /// Every E15 setting on (look limit 120), for the checks; the E16 settings off.
     pub fn all() -> E15 {
-        E15 { look_limit: 120, plain: true, tired: true, looks: true }
+        E15 { look_limit: 120, plain: true, tired: true, looks: true, ..E15::default() }
     }
     pub fn apply(&self, s: &mut Settings) {
         s.look_limit = self.look_limit;
         s.readings = if self.plain { READINGS_PLAIN } else { READINGS_OLD };
         s.tired = if self.tired { TIRED_COST } else { TIRED_OLD };
         s.looks_dealt = self.looks;
+        s.dead_body = self.dead;
+        s.change = Change { kind: self.change, at: self.change_at };
+        s.year_start = A_START + self.start_day;
     }
     /// What a report's first line adds: nothing when every setting is off.
     pub fn header(&self) -> String {
@@ -1183,6 +1193,15 @@ impl E15 {
         }
         if self.looks {
             s.push_str("; looks dealt per world");
+        }
+        if self.dead {
+            s.push_str("; the dead leave their bodies (flesh, lean plus fat mass, rotting as flesh)");
+        }
+        if self.change != CH_NONE {
+            s.push_str(&format!("; change {} on day {}", CHANGE_NAMES[self.change as usize], self.change_at));
+        }
+        if self.ledger {
+            s.push_str("; ledger kept");
         }
         s
     }
@@ -1212,6 +1231,17 @@ impl E15 {
                     _ => return Err(format!("--looks dealt|fixed, got {}", v)),
                 }
             }
+            "--dead" => {
+                self.dead = match v {
+                    "body" => true,
+                    "off" => false,
+                    _ => return Err(format!("--dead body|off, got {}", v)),
+                }
+            }
+            "--ledger" => self.ledger = crate::judge::on_off("--ledger", v)?,
+            "--change" => self.change = change_kind(v).ok_or(format!("--change one of {:?}, got {}", CHANGE_NAMES, v))?,
+            "--change-at" => self.change_at = v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--change-at D (a run day), got {}", v))?,
+            "--start-day" => self.start_day = v.parse::<i64>().ok().filter(|&d| d >= 0 && d < CAL_A.year).ok_or(format!("--start-day Y (a year day, 0 to {}), got {}", CAL_A.year - 1, v))?,
             _ => return Ok(false),
         }
         Ok(true)
@@ -1229,6 +1259,9 @@ pub fn world_a_e15(seed: u64, mind: &str, decay: bool, food: bool, n: u32, reach
     e.apply(&mut settings);
     let mut w = World::new_with(seed, false, settings, &minds);
     w.t14 = true;
+    if e.ledger {
+        w.ledger = Some(Box::new(crate::ledger::Ledger::new(&w)));
+    }
     w
 }
 

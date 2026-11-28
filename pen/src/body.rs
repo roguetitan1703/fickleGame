@@ -183,6 +183,20 @@ pub struct MinuteOut {
     /// litres of water that came out of the gut with the food
     pub gut_water: f64,
     pub dead: Option<&'static str>,
+    // for the ledger only (docs/LOG.md E16; read by nothing that decides): what the minute did to the body's stores
+    /// dry matter that left the gut, kg (its energy all digested; the rules keep no dung)
+    pub gut_dm_out: f64,
+    /// lean built and burned, kg
+    pub lean_built: f64,
+    pub lean_burned: f64,
+    /// fat laid and burned, kJ
+    pub fat_laid: f64,
+    pub fat_burned: f64,
+    /// kJ the rules destroy: lean built at 13 kJ a gram holds the 4 kJ a gram burning it yields (the rest lost); of a
+    /// surplus laid as fat, the share 1 - 0.73 is lost; fat above its cap is lost
+    pub build_loss: f64,
+    pub lay_loss: f64,
+    pub cap_loss: f64,
 }
 
 /// The state of one animal's budget.
@@ -372,6 +386,7 @@ impl Body {
     /// One minute.
     pub fn minute(&mut self, i: &MinuteIn) -> MinuteOut {
         let mut o = MinuteOut::default();
+        let g0 = self.g;
         // digesting: the share 1 / tau of the gut leaves it
         if self.g > 0.0 {
             let share = if self.g < 1e-7 || self.tau <= 1.0 { 1.0 } else { 1.0 / self.tau };
@@ -386,6 +401,7 @@ impl Body {
                 self.w_g = 0.0;
             }
         }
+        o.gut_dm_out = g0 - self.g;
         let (a, h, spend_day) = self.rates(i);
         let b = self.b;
         o.activity = a / DAY_MIN;
@@ -410,8 +426,14 @@ impl Body {
                 let kg = (LEAN_REBUILD_DAY * self.lean_full / DAY_MIN).min(s / LEAN_BUILD_KJ_PER_KG).min(self.lean_full - self.lean);
                 self.lean += kg;
                 s -= kg * LEAN_BUILD_KJ_PER_KG;
+                o.lean_built = kg;
+                o.build_loss = kg * (LEAN_BUILD_KJ_PER_KG - LEAN_BURN_KJ_PER_KG);
             }
+            let f0 = self.fat;
             self.fat = (self.fat + FAT_LAID * s).min(self.fat_cap().max(self.fat));
+            o.fat_laid = self.fat - f0;
+            o.lay_loss = s - FAT_LAID * s;
+            o.cap_loss = FAT_LAID * s - o.fat_laid;
         } else {
             let s = -net;
             let line = self.fat_line();
@@ -424,6 +446,8 @@ impl Body {
             }
             self.fat -= from_fat;
             self.lean -= from_lean / LEAN_BURN_KJ_PER_KG;
+            o.fat_burned = from_fat;
+            o.lean_burned = from_lean / LEAN_BURN_KJ_PER_KG;
         }
         // water
         o.thirst = (WATER_PER_KJ - WATER_FROM_FUEL) * o.spent;

@@ -311,15 +311,21 @@ pub fn block_goal(w: &World, bx: i32, by: i32) -> Option<(i32, i32)> {
 /// changes. A shuffle from the last row down: row i takes the number of a row drawn from 0..=i. Numbers shared before
 /// may be shared after; how many distinct numbers there are stays.
 pub fn deal_looks(t: &mut Tables, seed: u64) {
+    deal_looks_on(t, seed, p::LOOKS);
+}
+
+/// `deal_looks` from the stream of `purpose` (docs/LOG.md E16 change `looks` deals the numbers the world has again, on
+/// the stream `p::CHANGE`).
+pub fn deal_looks_on(t: &mut Tables, seed: u64, purpose: u64) {
     let n = t.mats.len();
-    let mut d = Draw::new(seed, 0, 0, p::LOOKS);
+    let mut d = Draw::new(seed, 0, 0, purpose);
     for i in (1..n).rev() {
         let j = d.below(i + 1);
         let c = t.mats[i].colour;
         t.mats[i].colour = t.mats[j].colour;
         t.mats[j].colour = c;
     }
-    let mut d = Draw::new(seed, 1, 0, p::LOOKS);
+    let mut d = Draw::new(seed, 1, 0, purpose);
     for i in (1..n).rev() {
         let j = d.below(i + 1);
         let s = t.mats[i].smell;
@@ -374,6 +380,48 @@ pub struct Settings {
     /// docs/LOG.md E15 step 3: the colour and smell numbers of the materials dealt afresh from the world's seed at set-up
     /// (off unless set).
     pub looks_dealt: bool,
+    /// docs/LOG.md E16 (a): a dead animal leaves its body lying on its cell (off unless set).
+    pub dead_body: bool,
+    /// docs/LOG.md E16 (b): a change of the world on a given day (none unless set).
+    pub change: Change,
+}
+
+/// A change of the world (docs/LOG.md E16 (b)), applied at the first minute of run day `at`, before anything else of
+/// that minute. Kinds: CH_LOOKS every material's colour and smell numbers dealt again from a new seeded stream; CH_HARM
+/// the stand fruit's material (sweet pulp, which tree fruit is made of too) harmful per gram as bitter pulp; CH_HARM_STAND
+/// the stand fruit alone (its fruit moved to a material of its own, `materials::add_stand_pulp_row`); CH_EARLY the hard
+/// season of the year holding day `at` begins EARLY_DAYS sooner (every rule keyed to the calendar reads it:
+/// `World::cal_at`); CH_MOVE every stand removed with the fruit hanging on it and placed afresh; CH_ROOT root spots.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Change {
+    pub kind: u8,
+    pub at: i64,
+}
+
+pub const CH_NONE: u8 = 0;
+pub const CH_LOOKS: u8 = 1;
+pub const CH_HARM: u8 = 2;
+pub const CH_EARLY: u8 = 3;
+pub const CH_MOVE: u8 = 4;
+pub const CH_ROOT: u8 = 5;
+pub const CH_HARM_STAND: u8 = 6;
+/// The changes' names, by kind (the flag `--change NAME`).
+pub const CHANGE_NAMES: [&str; 7] = ["none", "looks", "harm", "early", "move", "root", "harm-stand"];
+pub const CHANGE_NONE: Change = Change { kind: CH_NONE, at: 0 };
+/// The lead's amounts (docs/LOG.md E16): days the hard season comes early; root spots, the least distance between two
+/// (cells, straight line between cell centres) and minutes after its last root is gone that a spot grows a new one.
+pub const EARLY_DAYS: i64 = 20;
+pub const ROOT_SPOTS: usize = 40;
+pub const ROOT_GAP: i32 = 5;
+pub const ROOT_BACK: u32 = 2880;
+/// Builder's choices (marked): a root's fresh weight (40 g at the tuber's water share and energy per gram: 140 kJ), size
+/// (within the jaw's width), the spot's skin thickness and weight.
+pub const ROOT_KG: f64 = 0.04;
+pub const ROOT_SKIN: f64 = 0.003;
+pub const ROOT_SPOT_KG: f64 = 0.02;
+
+pub fn change_kind(name: &str) -> Option<u8> {
+    CHANGE_NAMES.iter().position(|n| *n == name).map(|k| k as u8)
 }
 
 /// What the body reports to a boundary mind (docs/LOG.md E15 step 2a, docs/HAND-DAY.md section 5). Off: the seven needs
@@ -412,7 +460,7 @@ impl Default for Settings {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE }
     }
 }
 
@@ -694,6 +742,16 @@ pub struct World {
     pub decay_kj: Vec<f64>,
     pub aged_n: u64,
     pub aged_kj: f64,
+    /// docs/LOG.md E16 (a): the books of energy and matter, kept only when asked for (it reads; it changes nothing).
+    pub ledger: Option<Box<crate::ledger::Ledger>>,
+    /// docs/LOG.md E16 change `root`: the spots (the id held is the spot's last root), each spot's thing, and the
+    /// prototypes of a root and of a spot (set when the change happens).
+    pub roots: Vec<Site>,
+    pub root_spot: Vec<u32>,
+    pub p_root: usize,
+    pub p_spot: usize,
+    /// docs/LOG.md E16 change `harm-stand`: the material the stands' fruit grows of after the change.
+    pub stand_mat: Option<usize>,
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -778,6 +836,12 @@ impl World {
             decay_kj: vec![],
             aged_n: 0,
             aged_kj: 0.0,
+            ledger: None,
+            roots: vec![],
+            root_spot: vec![],
+            p_root: 0,
+            p_spot: 0,
+            stand_mat: None,
         };
         let nm = w.tables.mats.len();
         w.decay_n = vec![0; nm];
@@ -791,7 +855,24 @@ impl World {
 
     /// The season of a tick, from this run's start day.
     pub fn season(&self, tick: i64) -> usize {
-        self.settings.cal.season_at(tick, self.settings.year_start)
+        self.cal_at(tick).season_at(tick, self.settings.year_start)
+    }
+
+    /// The calendar in force at a tick: the world's own, except under the change `early` (docs/LOG.md E16) from its
+    /// day to the end of the year that holds that day, when the hard season begins EARLY_DAYS sooner (not before the
+    /// day after autumn's first).
+    pub fn cal_at(&self, tick: i64) -> Calendar {
+        let c = self.settings.cal;
+        let ch = self.settings.change;
+        if ch.kind == CH_EARLY && tick >= ch.at * DAY {
+            let ys = self.settings.year_start;
+            if (tick / DAY + ys) / c.year == (ch.at + ys) / c.year {
+                let mut e = c;
+                e.starts[3] = (c.starts[3] - EARLY_DAYS).max(c.starts[2] + 1);
+                return e;
+            }
+        }
+        c
     }
 
     /// A cell of shallow water (the test situations' ponds).
@@ -1045,7 +1126,7 @@ impl World {
     /// (docs/BODY.md is silent on it; see the report).
     pub fn air_now(&self) -> f64 {
         if self.big {
-            air_at_cal(&self.settings.cal, self.tick, self.settings.year_start)
+            air_at_cal(&self.cal_at(self.tick), self.tick, self.settings.year_start)
         } else {
             SMALL_PEN_AIR
         }
@@ -1074,7 +1155,7 @@ impl World {
 
     /// The day length in minutes and whether the days are getting shorter, for a day of the run.
     pub fn day_length(&self, day: i64) -> (f64, bool) {
-        self.settings.cal.day_length(self.big, day, self.settings.year_start)
+        self.cal_at(day * DAY).day_length(self.big, day, self.settings.year_start)
     }
 
     /// Damage to a creature, with its source for the reports.
@@ -1095,10 +1176,26 @@ impl World {
         t.born = self.tick;
         let birth = t.birth;
         let id = self.add_thing(t);
+        self.book_new(id);
         if let Some((cp, inside)) = birth {
             self.spawn_child(id, cp, inside);
         }
         id
+    }
+
+    /// Energy (kJ) and dry matter (g) of one thing as it is.
+    pub fn em_of(&self, id: u32) -> (f64, f64) {
+        let t = &self.things[id as usize];
+        let m = &self.tables.mats[t.mat];
+        (self.food_kj(id), t.weight * (1.0 - m.water) * 1000.0)
+    }
+
+    /// The ledger (when kept): a thing has come into the world.
+    fn book_new(&mut self, id: u32) {
+        if self.ledger.is_some() {
+            let (kj, g) = self.em_of(id);
+            self.ledger.as_mut().unwrap().new_thing(kj, g);
+        }
     }
 
     pub fn spawn_child(&mut self, parent: u32, proto: usize, inside: bool) -> u32 {
@@ -1112,6 +1209,7 @@ impl World {
             self.tuft_log[0][self.season(self.tick)] += 1;
         }
         let id = self.add_thing(c);
+        self.book_new(id);
         if inside {
             self.things[parent as usize].payload += wgt;
         }
@@ -1143,8 +1241,17 @@ impl World {
     pub fn add_plant(&mut self, label: &'static str, x: i32, y: i32, proto: usize, height: f64, every: i64, cap: usize, fall_after: u32, shake: f64, drop_every: i64, tall: f64) -> usize {
         let idx = self.plants.len();
         let offset = (h4(self.seed, 3000 + idx as u64, 0, p::GROW) % 240) as i64;
-        let wood = self.tables.id("wood");
         let (seasons, cover) = World::plant_traits(label);
+        self.add_stem(label, x, y, idx, tall, cover);
+        // A2: trees and nut trees drop leaves in autumn (big world only; set-up may read names)
+        let leaf_every = if self.big && (label == "tree" || label == "nut tree") { LEAF_EVERY } else { 0 };
+        self.plants.push(Plant { label, x, y, proto, height, every, cap, fall_after, shake, drop_every, drop_radius: 3, offset, fruit: vec![], seasons, leaf_every, drop_cap: 0, fruit_kg: 0.0, cycle: 0, bear: 0, phase: 0, every_hard: 0 });
+        idx
+    }
+
+    /// A plant's stem: a fixed thing of wood on its cell (1000 kg, 0.3 m wide), sheltering by its kind's cover.
+    fn add_stem(&mut self, label: &'static str, x: i32, y: i32, idx: usize, tall: f64, cover: f64) -> u32 {
+        let wood = self.tables.id("wood");
         let mut stem = Thing::new(label, tall, 0.3, 0.3, 1000.0, wood);
         stem.x = x;
         stem.y = y;
@@ -1153,11 +1260,7 @@ impl World {
         stem.hold = f64::INFINITY;
         stem.plant = idx as i32;
         stem.cover = cover;
-        self.add_thing(stem);
-        // A2: trees and nut trees drop leaves in autumn (big world only; set-up may read names)
-        let leaf_every = if self.big && (label == "tree" || label == "nut tree") { LEAF_EVERY } else { 0 };
-        self.plants.push(Plant { label, x, y, proto, height, every, cap, fall_after, shake, drop_every, drop_radius: 3, offset, fruit: vec![], seasons, leaf_every, drop_cap: 0, fruit_kg: 0.0, cycle: 0, bear: 0, phase: 0, every_hard: 0 });
-        idx
+        self.add_thing(stem)
     }
 
     /// A2: a new hive at a hive site, attached at HIVE_HEIGHT. SPEC GAP (builder): its hold is 5 N, as fruit's.
@@ -1205,11 +1308,23 @@ impl World {
         let dc = self.settings.decay;
         let fall = if dc.on && (fall == 0 || fall > dc.hang_max) { dc.hang_max } else { fall };
         let id = self.spawn(proto, x, y);
+        // the ledger booked the prototype as it is; what follows changes the fruit's weight or material
+        let before = if self.ledger.is_some() { Some(self.em_of(id)) } else { None };
+        // docs/LOG.md E16 change `harm-stand`: a stand's fruit grows of the stands' own material
+        let stand_mat = if self.plants[pi].cycle > 0 { self.stand_mat } else { None };
         let t = &mut self.things[id as usize];
         // food by rate: a stand's small fruit (same size and material, less of it)
         if kg > 0.0 {
             t.weight = kg;
         }
+        if let Some(m) = stand_mat {
+            t.mat = m;
+        }
+        if let Some((k0, g0)) = before {
+            let (k1, g1) = self.em_of(id);
+            self.ledger.as_mut().unwrap().new_thing(k1 - k0, g1 - g0);
+        }
+        let t = &mut self.things[id as usize];
         t.attached = true;
         t.height = height;
         t.hold = 5.0;
@@ -1223,19 +1338,7 @@ impl World {
     /// stand's phase is drawn once. Stands are low bushes that grow in every season while bearing.
     fn place_stands(&mut self, f: &FoodRate) {
         let mut d = Draw::new(self.seed, 9000, 0, p::MAP);
-        let mut cells: Vec<(i32, i32)> = vec![];
-        let gap2 = f.stand_gap * f.stand_gap;
-        let mut tries = 0;
-        while cells.len() < f.stands as usize && tries < 1_000_000 {
-            tries += 1;
-            let x = d.below(self.gw as usize) as i32;
-            let y = d.below(self.gh as usize) as i32;
-            if self.terr(x, y) != 0 || cells.iter().any(|&(a, b)| (a - x) * (a - x) + (b - y) * (b - y) < gap2) {
-                continue;
-            }
-            cells.push((x, y));
-        }
-        assert!(cells.len() == f.stands as usize, "only {} of {} stands found room", cells.len(), f.stands);
+        let cells = self.spaced_cells(&mut d, f.stands as usize, f.stand_gap, "stands");
         for (k, &(x, y)) in cells.iter().enumerate() {
             let pi = self.add_plant("low bush", x, y, P_FRUIT, 0.3, f.stand_every, f.stand_cap, 0, 0.0, 0, 0.6);
             let phase = Draw::new(self.seed, 9100 + k as u64, 0, p::GROW).below(f.stand_cycle as usize) as i64;
@@ -1246,6 +1349,117 @@ impl World {
             pl.bear = f.stand_bear;
             pl.phase = phase;
             pl.every_hard = f.stand_every_hard;
+        }
+    }
+
+    /// `n` land cells drawn one by one from `d`, each at least `gap` cells (straight line between cell centres) from every
+    /// cell before it; a drawn cell that fails is drawn again (the stands' placing rule).
+    fn spaced_cells(&self, d: &mut Draw, n: usize, gap: i32, what: &str) -> Vec<(i32, i32)> {
+        let mut cells: Vec<(i32, i32)> = vec![];
+        let gap2 = gap * gap;
+        let mut tries = 0;
+        while cells.len() < n && tries < 1_000_000 {
+            tries += 1;
+            let x = d.below(self.gw as usize) as i32;
+            let y = d.below(self.gh as usize) as i32;
+            if self.terr(x, y) != 0 || cells.iter().any(|&(a, b)| (a - x) * (a - x) + (b - y) * (b - y) < gap2) {
+                continue;
+            }
+            cells.push((x, y));
+        }
+        assert!(cells.len() == n, "only {} of {} {} found room", cells.len(), n, what);
+        cells
+    }
+
+    // ---------- docs/LOG.md E16: a change of the world ----------
+
+    /// Apply the world's change (called at the first minute of its day, before anything else of the minute). What it
+    /// puts into the world the ledger books as placed by the change, not as grown.
+    pub fn apply_change(&mut self) {
+        if let Some(l) = self.ledger.as_mut() {
+            l.placing = true;
+        }
+        match self.settings.change.kind {
+            CH_LOOKS => deal_looks_on(&mut self.tables, self.seed, p::CHANGE),
+            CH_HARM => {
+                let (s, b) = (self.tables.id("sweet pulp"), self.tables.id("bitter pulp"));
+                self.tables.mats[s].harm = self.tables.mats[b].harm;
+            }
+            CH_HARM_STAND => {
+                let sweet = self.tables.id("sweet pulp");
+                let m = add_stand_pulp_row(&mut self.tables);
+                for i in 0..self.things.len() {
+                    let t = &self.things[i];
+                    if t.place != Place::Gone && t.mat == sweet && t.plant >= 0 && self.plants[t.plant as usize].cycle > 0 {
+                        self.things[i].mat = m;
+                    }
+                }
+                self.stand_mat = Some(m);
+            }
+            CH_MOVE => self.move_stands(),
+            CH_ROOT => self.place_roots(),
+            _ => {}
+        }
+        if let Some(l) = self.ledger.as_mut() {
+            l.placing = false;
+        }
+    }
+
+    /// Change `move`: every stand's stem and the fruit hanging on it leave the world; the stands are placed afresh by
+    /// their placing rule on a new seeded stream, each keeping its cycle, phase and growth timing; they start bare.
+    fn move_stands(&mut self) {
+        let stands: Vec<usize> = (0..self.plants.len()).filter(|&i| self.plants[i].cycle > 0).collect();
+        for &pi in stands.iter() {
+            let ids: Vec<u32> = self.things.iter().filter(|t| t.place == Place::Ground && t.plant == pi as i32 && (t.fixed || t.attached)).map(|t| t.id).collect();
+            for id in ids {
+                if self.ledger.is_some() {
+                    let (kj, g) = self.em_of(id);
+                    self.ledger.as_mut().unwrap().removed_change.add(kj, g);
+                }
+                self.things[id as usize].place = Place::Gone;
+                self.reindex(id);
+            }
+            self.plants[pi].fruit.clear();
+        }
+        let mut d = Draw::new(self.seed, 9000, 0, p::CHANGE);
+        let gap = self.settings.food.stand_gap;
+        let cells = self.spaced_cells(&mut d, stands.len(), gap, "stands");
+        for (k, &pi) in stands.iter().enumerate() {
+            let (x, y) = cells[k];
+            let (label, cover) = (self.plants[pi].label, World::plant_traits(self.plants[pi].label).1);
+            self.plants[pi].x = x;
+            self.plants[pi].y = y;
+            let id = self.add_stem(label, x, y, pi, 0.6, cover);
+            self.book_new(id);
+        }
+    }
+
+    /// Change `root`: the root and skin rows and prototypes, then ROOT_SPOTS spots on land cells drawn from a new seeded
+    /// stream, at least ROOT_GAP cells apart, each a fixed thing of root skin holding one root. Builder's choices: a spot is
+    /// 0.1 x 0.08 x 0.08 m, 20 g, skin 3 mm; a root 0.06 x 0.04 x 0.04 m, 40 g. What a bare limb drives into the skin is
+    /// in the kit check (`kit::root_skin_check`).
+    fn place_roots(&mut self) {
+        let (root, skin) = add_root_rows(&mut self.tables);
+        let pi = 3.14159265;
+        let r = Thing::new("root", 0.06, 0.04, 0.04, ROOT_KG, root);
+        self.protos.push(r);
+        self.p_root = self.protos.len() - 1;
+        let mut s = Thing::new("root spot", 0.1, 0.08, 0.08, ROOT_SPOT_KG, skin);
+        s.skin = ROOT_SKIN;
+        s.end_area = pi / 4.0 * 0.08 * 0.08;
+        s.fixed = true;
+        s.attached = true;
+        s.hold = f64::INFINITY;
+        s.birth = Some((self.p_root, true));
+        self.protos.push(s);
+        self.p_spot = self.protos.len() - 1;
+        let mut d = Draw::new(self.seed, 9300, 0, p::CHANGE);
+        let cells = self.spaced_cells(&mut d, ROOT_SPOTS, ROOT_GAP, "root spots");
+        for &(x, y) in cells.iter() {
+            let spot = self.spawn(self.p_spot, x, y);
+            let root = self.things.len() as u32 - 1;
+            self.roots.push(Site { x, y, id: root, timer: 0 });
+            self.root_spot.push(spot);
         }
     }
 
@@ -1607,6 +1821,10 @@ impl World {
     // ---------- the tick ----------
 
     pub fn tick(&mut self) {
+        // docs/LOG.md E16 (b): the world's change, at the first minute of its day
+        if self.settings.change.kind != CH_NONE && self.tick == self.settings.change.at * DAY {
+            self.apply_change();
+        }
         if self.tick % DAY == 0 {
             for c in self.creatures.iter_mut() {
                 for e in c.ease.iter_mut() {
@@ -1733,6 +1951,10 @@ impl World {
                     Place::Held(a, b) => self.creatures[a as usize].held[b as usize] = None,
                     _ => {}
                 }
+                if self.ledger.is_some() {
+                    let (kj, g) = self.em_of(id);
+                    self.ledger.as_mut().unwrap().cleared.add(kj, g);
+                }
                 self.things[id as usize].place = Place::Gone;
                 self.reindex(id);
             }
@@ -1802,6 +2024,21 @@ impl World {
                 th.moved = t;
                 th.by_creature = false;
                 self.reindex(id);
+            }
+        }
+        // docs/LOG.md E16 change `root`: a spot grows a new root ROOT_BACK minutes (counted by the minute) after its last
+        // is gone (taken in, or rotted away after being freed), in every season; a root freed and still lying keeps the
+        // spot from growing, as a tuft off its patch does
+        for i in 0..self.roots.len() {
+            if self.things[self.roots[i].id as usize].place != Place::Gone {
+                self.roots[i].timer = 0;
+                continue;
+            }
+            self.roots[i].timer += 1;
+            if self.roots[i].timer >= ROOT_BACK {
+                let nid = self.spawn_child(self.root_spot[i], self.p_root, true);
+                self.roots[i].id = nid;
+                self.roots[i].timer = 0;
             }
         }
         // tufts and hives grow back (checked hourly)
@@ -1896,6 +2133,16 @@ impl World {
             }
             let e = self.food_kj(i);
             kj += e;
+            // the ledger: decay's removals, or (unbooked) things that wander at the end of their life
+            if self.ledger.is_some() {
+                let g = self.em_of(i).1;
+                let l = self.ledger.as_mut().unwrap();
+                if book {
+                    l.decayed.add(e, g);
+                } else {
+                    l.aged.add(e, g);
+                }
+            }
             if book {
                 let m = self.things[i as usize].mat;
                 if self.decay_n.len() <= m {
@@ -1961,8 +2208,14 @@ impl World {
                     let t = &mut self.things[i];
                     t.ground_age += 1;
                     if t.ground_age >= ticks {
+                        let before = if self.ledger.is_some() { Some(self.em_of(i as u32)) } else { None };
+                        let t = &mut self.things[i];
                         t.mat = to;
                         t.ground_age = 0;
+                        if let Some((k0, g0)) = before {
+                            let (k1, g1) = self.em_of(i as u32);
+                            self.ledger.as_mut().unwrap().spoiled.add(k0 - k1, g0 - g1);
+                        }
                     }
                 }
             }
@@ -2020,6 +2273,10 @@ impl World {
         let c = &mut self.creatures[ci];
         while c.budget.len() <= day {
             c.budget.push(Budget { ein: vec![0.0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0, cold: 0.0, panted: 0.0, mins: [0; 3] });
+        }
+        // a change of the world may add materials during a day (docs/LOG.md E16)
+        if c.budget[day].ein.len() < n {
+            c.budget[day].ein.resize(n, 0.0);
         }
         &mut c.budget[day]
     }
@@ -2295,6 +2552,9 @@ impl World {
         // docs/LOG.md E15 step 2b: a moving minute's activity cost grows with tiredness (as of the minute's start)
         let effort = if tc.on && k >= 3.0 { 1.0 + tc.moving * self.creatures[ci].tired } else { 1.0 };
         let out = self.creatures[ci].body.minute(&MinuteIn { temp, k, held, wet, huddle, effort });
+        if let Some(l) = self.ledger.as_mut() {
+            l.minute(&out);
+        }
         {
             let c = &mut self.creatures[ci];
             c.cold = out.cold_need;
@@ -2382,6 +2642,23 @@ impl World {
             t.x = x;
             t.y = y;
             self.reindex(h);
+        }
+        // docs/LOG.md E16 (a): the body stays where it died, a thing of flesh weighing its lean mass plus its fat mass
+        // (fat at 33.5 kJ a gram), rotting as flesh does. Builder's choice: the size of the trunk (0.35 x 0.12 x 0.10 m).
+        // Its gut's contents stay with the animal's record. Not for an animal removed by a command.
+        if self.settings.dead_body && cause != "removed" {
+            let b = &self.creatures[ci].body;
+            let (kg, kj) = (b.lean + b.fat / FAT_KJ_PER_KG, b.fat + b.lean * LEAN_BURN_KJ_PER_KG);
+            let mut t = Thing::new("body", 0.35, 0.12, 0.10, kg, self.flesh_mat);
+            t.x = x;
+            t.y = y;
+            t.place = Place::Ground;
+            t.born = tick;
+            self.add_thing(t);
+            if let Some(l) = self.ledger.as_mut() {
+                l.death_kj += kj;
+                l.death_g += kg * 1000.0;
+            }
         }
         let c = &mut self.creatures[ci];
         for h in c.held.iter_mut() {

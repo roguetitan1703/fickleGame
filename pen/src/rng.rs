@@ -53,4 +53,7 @@ pub mod p {
     pub const HOP: u64 = 32;
     /// docs/LOG.md E15 step 3: the materials' looks dealt at set-up (id 0 colours, id 1 smells)
     pub const LOOKS: u64 = 40;
+    /// docs/LOG.md E16: the draws of a change of the world (looks dealt again; stands placed afresh, id 9000; root
+    /// spots, id 9300)
+    pub const CHANGE: u64 = 41;
 }
