@@ -32,7 +32,7 @@ fn dmg_sum(c: &Creature) -> f64 {
 }
 
 pub fn command(rest: &[String]) -> Result<(), String> {
-    let usage = "knower-books [--seed N] [--animals N] [--days D] [--reach on|off] [--yield on|off (default: as --reach)] [--mind knower|finder] [--block D (default 20)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--change NAME --change-at D] [--start-day Y] --out FILE";
+    let usage = "knower-books [--seed N] [--animals N] [--days D] [--reach on|off] [--yield on|off (default: as --reach)] [--mind knower|finder] [--block D (default 20)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] --out FILE";
     let mut e15 = crate::situations::E15::default();
     let (mut seed, mut animals, mut days, mut out) = (11u64, 12u32, CAL_A.year, String::new());
     let (mut mind, mut bd) = (crate::knower::NAME.to_string(), BLOCK_DAYS);

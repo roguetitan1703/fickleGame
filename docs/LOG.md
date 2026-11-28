@@ -940,3 +940,110 @@ partly a cure for this).
 - Builder's choices confirmed: weight is known only after a lift or a push that moved the
   thing (another animal included); what a watched animal holds is shown with the watcher's own
   knowledge.
+
+## E18 to E20 results. Three world settings, each alone (29 Nov 2026)
+
+Built on the branch before contract version 2 (so with the old list order); worlds 11 to 14
+and 21 to 24; each setting off changes nothing to the byte. Read from the run files in the
+builder's copy (`pen/out/e18`, `e19`, `e20`).
+
+**E18, fat limit 0.2 of lean weight (40,944 kJ).**
+
+| Run | Alive at day 160 | At day 320 |
+|---|---|---|
+| Six patient finders | 0 (all dead of hunger, days 151 to 160) | 0 |
+| Six restless finders | 0 (days 135 to 138) | 0 |
+| Eight patient finders | 0 | 0 |
+| Six oracle knowers | 6 and 5.25 (one world, 24, loses three) | 6 and 5.0, with only 3,400 to 5,400 kJ left |
+| Twelve oracle knowers | 9.75 | 8.0 |
+
+Finders enter the hard season full (40,944 kJ) and take in 170 to 260 kJ a day through it.
+Prediction: right throughout (finders 0 to 3, six knowers live, twelve lose 2 to 5, death near
+day 45 of 50). The stop line (six knowers cannot live) was not reached, but only just: the
+oracle ends two years with a seventh of its starting reserve.
+
+**E19, sizes dealt.** Six patient finders: 6 of 6 in seven of eight worlds (world 12 loses two
+late in year two); reserve at day 320 between 70,000 and 106,000 kJ. Grazers dead by day 160 in
+all eight. Prediction right.
+
+**E20, the ground dealt.** Six patient finders 6 of 6 in all eight worlds, reserve 100,300 to
+103,200 kJ (undealt 97,500: within 15%). Grazers dead in all eight. Prediction right.
+
+**All three together:** finders die as with the fat limit alone (one survivor in one world);
+six knowers live; grazers die.
+
+**What the lead decides.**
+- Sizes dealt and the ground dealt are adopted for the exam world. Both do what they were for
+  and leave the scale standing.
+- The fat limit is **not decided here.** These runs used the old list order, which E21 showed
+  starves a finder of fresh food, and the hard season is where that bites. It is run once more
+  on the merged code (E22). I am not allowed a second value: 0.2 came from paper.
+
+## E22. The fat limit under contract version 2, and the scale restated (29 Nov 2026)
+
+**What.** The merged program (contract version 2, sizes dealt, ground dealt), worlds 11 to 14
+and 21 to 24, two years: patient and restless finders at six and eight, oracle knowers at six
+and twelve, grazers at six, each without and with the fat limit of 0.2.
+
+**Prediction.** Without the limit: six patient finders 6 of 6, about 100,000 kJ at day 320;
+eight 8 of 8, 30,000 to 50,000; restless finders now live at six (they failed under the old
+order). With the limit: a finder's hard-season intake rises from about 200 to 300 to 450 kJ a
+day, not the 480 it needs; six patient finders, 1 to 4 alive at day 160 and 0 to 2 at day 320.
+
+**Rule written before the run.** The limit is adopted for the exam world only if at least 5 of
+6 patient finders live two years in at least six of the eight worlds. Otherwise it is not
+adopted there; it becomes a setting of the world family (stage D), to be met together with
+hard-season food worked on paper, and the exam sheet says plainly that at six animals long
+rest is the right answer and the exam is read at eight, where the margin is thin.
+
+**E22 result (merged program; 93 checks pass; old fingerprints unchanged; ledger closes to
+1.3e-11).** Worlds 11 to 14 | 21 to 24. Alive at days 160 and 320, fat of the living at day 320
+in thousands of kJ, energy taken in per animal a day in the hard season.
+
+| Run | Alive 160 / 320 | Fat at 320 | Hard-season intake |
+|---|---|---|---|
+| Patient finder, 6 | 6 / 6 \| 6 / 6 | 104 \| 98 | 277 \| 280 |
+| Patient finder, 8 | 8 / 8 \| 8 / 6.25 (world 21 ends with one) | 59 \| 50 | 230 \| 236 |
+| Restless finder, 6 | 6 / 5.75 \| 5.25 / 5.25 | 29 \| 46 | 448 \| 461 |
+| Restless finder, 8 | 4 / 3.75 \| 2.25 / 2.25 | 8 \| 81 | 416 \| 345 |
+| Oracle knower, 6 | 6 / 6 \| 6 / 6 | 123 \| 122 | 455 \| 478 |
+| Oracle knower, 12 | 11.75 / 9.25 \| 9.5 / 9.5 | 41 \| 65 | 284 \| 296 |
+| Grazer, idler, random, 6 | 0 at day 160 in all eight worlds | | |
+| **With the fat limit:** patient finder, 6 | 1 / 0.75 \| 0.75 / 0.75 | 26 \| 25 | 283 \| 279 |
+| patient 8; restless 6 | 0 / 0 | | 233 to 399 |
+| oracle knower, 6 | 6 / 6 \| 6 / 6 | 5.4 \| 5.5 | 562 \| 563 |
+| oracle knower, 12 | 11.25 / 10.75 \| 10.25 / 9.5 | 1.6 \| 2.4 | 296 \| 306 |
+
+Ways that hold: finder and knower 13 to 15, grazer 2, idler and random about 1. Rest: patient
+finder 1,260 minutes a day in the growing seasons and 1,295 in the hard season; restless 1,165
+and 737.
+
+**Against the prediction.** Right: six patient finders (6 of 6, about 100,000); restless
+finders now live at six; with the limit, six patient finders about 1 alive at day 160. Off:
+eight patient finders hold 50,000 to 59,000, a little above the 30,000 to 50,000 predicted,
+and one world of eight (21) collapses in year two; the finder's hard-season intake under the
+limit is 280, just under the 300 to 450 predicted.
+
+**The fat limit, by the rule written before the run: not adopted for the exam world.** Fewer
+than 5 of 6 patient finders live in every world. It stays in the program as a setting and goes
+to the world family (stage D) with hard-season food worked on paper. What the runs say about
+why: the food is there (an oracle eats 560 kJ a day in the hard season under the limit; with
+the limit on, finders leave about 249,000 kJ standing over two years), but an animal that only
+knows what it has perceived finds half of it. That gap, 280 against 560, is real room for a
+brain, and it is the first thing a later, harder world will ask.
+
+**So law 6 is still not true in the exam world, and this is said on the exam sheet:** a fat
+body can sit out the hard season, and at six animals long rest is right. The exam is read at
+six and at eight; at eight the patient habit holds in seven worlds of eight and the restless
+habit loses half its animals.
+
+**The scale, restated (contract version 2, sizes and ground dealt, eight worlds, two years).**
+Grazer, idler, random: none alive. Restless finder: holds six, loses half at eight. Patient
+finder: holds six with about 100,000 kJ, holds eight with about 55,000. Oracle: holds six
+full; at twelve about 9.5. Earlier scales (E14 to E17) are withdrawn as depressed by the list
+order.
+
+**Open, for the fifth review.** World 21 is harsh for several kinds of animal at once (the
+dealt sizes fall badly); whether such a world should be admitted is law 11's question and has
+no written test yet beyond "finder lives, grazer dies". Twelve patient finders have not been
+run on the merged program.

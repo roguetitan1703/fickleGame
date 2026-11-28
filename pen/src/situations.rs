@@ -1169,6 +1169,11 @@ pub struct E15 {
     pub watch: bool,
     /// For diagnosis only (`--contract-off LIST`): parts of contract 2 turned back to contract 1 (bits `OFF_*`)
     pub contract_off: u8,
+    /// docs/LOG.md E18 to E20, each off by default: the most fat a body may hold in times its lean weight (0 = the body's
+    /// own FAT_CAP_SHARE); sizes dealt; the ground dealt
+    pub fat_limit: f64,
+    pub sizes: bool,
+    pub ground: bool,
 }
 
 impl E15 {
@@ -1187,6 +1192,9 @@ impl E15 {
         s.contract = if self.contract2 { 2 } else { 1 };
         s.watch = self.watch;
         s.contract_off = self.contract_off;
+        s.fat_cap = if self.fat_limit > 0.0 { self.fat_limit } else { crate::body::FAT_CAP_SHARE };
+        s.sizes_dealt = self.sizes;
+        s.ground_dealt = self.ground;
     }
     /// What a report's first line adds: nothing when every setting is off.
     pub fn header(&self) -> String {
@@ -1221,6 +1229,15 @@ impl E15 {
         if self.contract_off != 0 {
             let names: Vec<&str> = OFF_NAMES.iter().enumerate().filter(|(k, _)| self.contract_off & (1 << k) != 0).map(|(_, n)| *n).collect();
             s.push_str(&format!("; for diagnosis, contract 1's {} under contract 2", names.join(", ")));
+        }
+        if self.fat_limit > 0.0 {
+            s.push_str(&format!("; fat limit {} of lean weight", self.fat_limit));
+        }
+        if self.sizes {
+            s.push_str("; sizes dealt (kind 0.7-1.4, thing 0.8-1.2)");
+        }
+        if self.ground {
+            s.push_str("; ground dealt (ponds by the seed)");
         }
         s
     }
@@ -1276,6 +1293,21 @@ impl E15 {
             }
             "--change" => self.change = change_kind(v).ok_or(format!("--change one of {:?}, got {}", CHANGE_NAMES, v))?,
             "--change-at" => self.change_at = v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--change-at D (a run day), got {}", v))?,
+            "--fat-limit" => self.fat_limit = v.parse::<f64>().ok().filter(|&f| f > 0.0).ok_or(format!("--fat-limit F (times lean weight, more than 0), got {}", v))?,
+            "--sizes" => {
+                self.sizes = match v {
+                    "dealt" => true,
+                    "fixed" => false,
+                    _ => return Err(format!("--sizes dealt|fixed, got {}", v)),
+                }
+            }
+            "--ground" => {
+                self.ground = match v {
+                    "dealt" => true,
+                    "fixed" => false,
+                    _ => return Err(format!("--ground dealt|fixed, got {}", v)),
+                }
+            }
             "--start-day" => self.start_day = v.parse::<i64>().ok().filter(|&d| d >= 0 && d < CAL_A.year).ok_or(format!("--start-day Y (a year day, 0 to {}), got {}", CAL_A.year - 1, v))?,
             _ => return Ok(false),
         }

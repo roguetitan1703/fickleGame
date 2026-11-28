@@ -56,4 +56,9 @@ pub mod p {
     /// docs/LOG.md E16: the draws of a change of the world (looks dealt again; stands placed afresh, id 9000; root
     /// spots, id 9300)
     pub const CHANGE: u64 = 41;
+    /// docs/LOG.md E19, sizes dealt: a kind's mass factor (id = the kind's prototype, tick 0) and a thing's (id = the
+    /// thing's number, tick 1)
+    pub const SIZE: u64 = 42;
+    /// docs/LOG.md E20, the ground dealt: the ponds' places (id 0) and the founders' pond (id 1)
+    pub const GROUND: u64 = 43;
 }

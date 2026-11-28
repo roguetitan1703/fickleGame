@@ -69,6 +69,9 @@ pub struct Thing {
     pub born: i64,
     /// The root patch it grew on (index into `World::patches`), -1 for none.
     pub site: i32,
+    /// docs/LOG.md E19, sizes dealt: the factor its mass was scaled by when it was made (1 unless sizes are dealt; a
+    /// broken thing's pieces keep it).
+    pub size: f64,
 }
 
 impl Thing {
@@ -110,6 +113,7 @@ impl Thing {
             lain: 0,
             born: 0,
             site: -1,
+            size: 1.0,
         }
     }
     pub fn break_thick(&self) -> f64 {

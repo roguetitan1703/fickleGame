@@ -222,6 +222,9 @@ pub struct Body {
     pub m_ref: f64,
     pub b: f64,
     pub c0: f64,
+    /// docs/LOG.md E18: the most fat the body may hold, as a share of full lean mass in kJ/33,500 (FAT_CAP_SHARE unless
+    /// the world sets a fat limit)
+    pub cap_share: f64,
 }
 
 impl Body {
@@ -240,6 +243,7 @@ impl Body {
             m_ref: 0.0,
             b: 0.0,
             c0: 0.0,
+            cap_share: FAT_CAP_SHARE,
         };
         b.derive();
         b
@@ -263,7 +267,7 @@ impl Body {
         FAT_LINE_SHARE * self.lean_full * FAT_KJ_PER_KG
     }
     pub fn fat_cap(&self) -> f64 {
-        FAT_CAP_SHARE * self.lean_full * FAT_KJ_PER_KG
+        self.cap_share * self.lean_full * FAT_KJ_PER_KG
     }
     /// the fat target, kJ: f_now x full lean x 33,500
     pub fn fat_target(&self) -> f64 {

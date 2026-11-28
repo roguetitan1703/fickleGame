@@ -10,6 +10,7 @@ mod c3b;
 mod c3c;
 mod c3d;
 mod c7;
+mod dealt;
 mod diary;
 mod evolve;
 mod finder;
@@ -111,6 +112,9 @@ fn parse(args: &[String]) -> Args {
             "--looks" => a.settings.looks_dealt = v == "dealt",
             // docs/LOG.md E16: the dead leave their bodies; a change of the world on a day; the run's first year day
             "--dead" => a.settings.dead_body = v == "body",
+            "--fat-limit" => a.settings.fat_cap = v.parse().unwrap(),
+            "--sizes" => a.settings.sizes_dealt = v == "dealt",
+            "--ground" => a.settings.ground_dealt = v == "dealt",
             "--change" => {
                 a.settings.change.kind = world::change_kind(&v).unwrap_or_else(|| {
                     eprintln!("--change {}: one of {:?}", v, world::CHANGE_NAMES);
@@ -632,6 +636,13 @@ fn main() {
             // per animal and block of 20 days, and the pen's food books per season
             if let Err(e) = knower_books::command(&rest) {
                 eprintln!("knower-books: {}", e);
+                std::process::exit(2);
+            }
+        }
+        "dealt" => {
+            // dealt --seeds A..B --out FILE: world A's kind factors and ponds per world (docs/LOG.md E19, E20)
+            if let Err(e) = dealt::command(&rest) {
+                eprintln!("dealt: {}", e);
                 std::process::exit(2);
             }
         }
