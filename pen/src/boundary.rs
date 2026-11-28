@@ -283,8 +283,9 @@ pub fn make_with(name: &str, inborn: &[f64]) -> Option<Box<dyn Mind>> {
 }
 
 /// Review four A8: the only minds a judged run with contract 2 lets ask for the whole world or the truth about what it
-/// senses (measuring tools).
-pub const TOOLS: [&str; 2] = ["knower", "finder"];
+/// senses: the scripted measuring animals, never candidates (lead, after review four: the knower, the finder, the idler,
+/// the grazer and the thrifty).
+pub const TOOLS: [&str; 5] = ["knower", "finder", "idler", "grazer", "thrifty"];
 
 /// Why a mind is refused under contract 2 (review four A8): it asks for the whole world or for the truth about what it
 /// senses and its name is not in `TOOLS`. None when it may run.
@@ -294,7 +295,7 @@ pub fn contract_refusal(m: &dyn Mind) -> Option<String> {
             "mind {} is refused under --contract 2: it asks for {} and only the measuring tools {} may (docs/CONTRACT.md)",
             m.name(),
             if m.reads_world() { "the whole world" } else { "the truth about what it senses" },
-            TOOLS.join(" and ")
+            TOOLS.join(", ")
         ))
     } else {
         None
@@ -577,6 +578,8 @@ pub struct OpenAct {
     pub water_in: f64,
     pub damage: f64,
     pub changed: bool,
+    /// The act lifted or moved what it was made on (a grip that took hold, a push that moved it): contract 2's weight.
+    pub took: bool,
     pub cause: Cause,
     /// The old mind's family only: what it believed the chosen act would do to each need (for reports only).
     pub belief: Option<[f64; NN]>,
@@ -738,7 +741,8 @@ pub fn target_props(w: &World, ci: usize, t: Target) -> Option<Props> {
 fn seen(w: &World, ci: usize, s: &WorldSensed, sensed: &[WorldSensed]) -> Seen {
     let id = target_id(s.target);
     let props = target_props(w, ci, s.target).unwrap_or([0.0; N_PROPS]);
-    if w.settings.contract != 2 {
+    // `--contract-off rows` (diagnosis only): the plain rows of contract 1, no doing block
+    if !w.settings.c2(OFF_ROWS) {
         return Seen { token: token(w, ci, id), props, row: None, doing: None };
     }
     let row = match s.target {
@@ -853,7 +857,10 @@ fn senses(w: &World, ci: usize, born: (i32, i32), want_truth: bool) -> (Senses, 
     let opts = mind::enumerate(w, ci, &sensed);
     let things: Vec<Seen> = sensed.iter().map(|s| seen(w, ci, s, &sensed)).collect();
     let c = &w.creatures[ci];
-    let c2 = w.settings.contract == 2;
+    // each part of contract 2 unless `--contract-off` (diagnosis only) turned it back to contract 1
+    let rows2 = w.settings.c2(OFF_ROWS);
+    let sort2 = w.settings.c2(OFF_SORT);
+    let clock2 = w.settings.c2(OFF_CLOCK);
     let mut options = Vec::with_capacity(opts.len());
     let mut world_opts = Vec::with_capacity(opts.len());
     for (o, _) in opts.iter() {
@@ -863,12 +870,12 @@ fn senses(w: &World, ci: usize, born: (i32, i32), want_truth: bool) -> (Senses, 
             Some(PartSense {
                 index: o.part,
                 // review four A7 item 5: under contract 2 a part carries no number for its sort
-                mark: if c2 { 0 } else { pt.mark },
+                mark: if sort2 { 0 } else { pt.mark },
                 len: pt.len,
                 mover: pt.mover,
                 lined: pt.lined,
                 holds: c.held[pi].map(|h| thing_props(w, ci, h, true)),
-                holds_row: if c2 { c.held[pi].map(|h| thing_row(w, ci, h, 0, 0, true)) } else { None },
+                holds_row: if rows2 { c.held[pi].map(|h| thing_row(w, ci, h, 0, 0, true)) } else { None },
             })
         } else {
             None
@@ -882,11 +889,11 @@ fn senses(w: &World, ci: usize, born: (i32, i32), want_truth: bool) -> (Senses, 
     }
     let truth = if want_truth { Some(truth_of(w, ci, &sensed)) } else { None };
     let mut inn = inner(w, ci, born).to_vec();
-    if c2 {
+    if rows2 {
         inn.resize(N_INNER2, 0.0);
     }
     // review four A1: under contract 2 the world's minute is not given (the time an act took is in its outcome)
-    let tick = if c2 { 0 } else { w.tick };
+    let tick = if clock2 { 0 } else { w.tick };
     (Senses { tick, needs: readings(w, ci), inner: inn, things, options }, world_opts, truth)
 }
 
@@ -901,7 +908,15 @@ pub fn peek(w: &World, ci: usize) -> Senses {
 pub fn readings(w: &World, ci: usize) -> Vec<f64> {
     if w.settings.readings.plain {
         if w.settings.contract == 2 {
-            readings2(w, ci).to_vec()
+            let mut r = readings2(w, ci).to_vec();
+            // `--contract-off` (diagnosis only): reserve as contract 1 gives it (no lean tissue); no spare places
+            if !w.settings.c2(OFF_RESERVE) {
+                r[0] = plain_readings(w, ci)[0];
+            }
+            if !w.settings.c2(OFF_ROWS) {
+                r.truncate(N_PLAIN);
+            }
+            r
         } else {
             plain_readings(w, ci).to_vec()
         }
@@ -1023,6 +1038,7 @@ fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64
         water_in: 0.0,
         damage: 0.0,
         changed: false,
+        took: false,
         cause,
         belief,
         opt: *opt,
@@ -1038,6 +1054,7 @@ pub fn note_meeting(op: &mut OpenAct, out: &meet::Outcome) {
     if op.act != act::RELEASE {
         op.changed |= out.broke || out.changed;
     }
+    op.took |= out.took;
 }
 
 /// End the act in progress: write its row (when the log is on) and give its Outcome.
@@ -1056,7 +1073,7 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
             if let Some(id) = *h {
                 if op.held0.get(i).copied().flatten() != Some(id) {
                     now_holding = Some(thing_props(w, ci, id, true));
-                    if w.settings.contract == 2 {
+                    if w.settings.c2(OFF_ROWS) {
                         now_holding_row = Some(thing_row(w, ci, id, 0, 0, true));
                     }
                     break;
@@ -1064,8 +1081,9 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
             }
         }
     }
-    // contract 2: a grip or a push made known the weight of what it was made on
-    if op.act == act::GRIP || op.act == act::PUSH {
+    // contract 2: a grip that took hold or a push that moved the thing made known the weight of what it was made on (a
+    // failed attempt does not)
+    if (op.act == act::GRIP || op.act == act::PUSH) && op.took {
         let id = match op.opt.target {
             Target::Thing(_) | Target::Creature(_) => Some(target_id(op.opt.target)),
             _ => None,

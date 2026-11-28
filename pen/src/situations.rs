@@ -1167,6 +1167,8 @@ pub struct E15 {
     /// both off by default
     pub contract2: bool,
     pub watch: bool,
+    /// For diagnosis only (`--contract-off LIST`): parts of contract 2 turned back to contract 1 (bits `OFF_*`)
+    pub contract_off: u8,
 }
 
 impl E15 {
@@ -1184,6 +1186,7 @@ impl E15 {
         s.year_start = A_START + self.start_day;
         s.contract = if self.contract2 { 2 } else { 1 };
         s.watch = self.watch;
+        s.contract_off = self.contract_off;
     }
     /// What a report's first line adds: nothing when every setting is off.
     pub fn header(&self) -> String {
@@ -1214,6 +1217,10 @@ impl E15 {
         }
         if self.watch {
             s.push_str("; watching others on");
+        }
+        if self.contract_off != 0 {
+            let names: Vec<&str> = OFF_NAMES.iter().enumerate().filter(|(k, _)| self.contract_off & (1 << k) != 0).map(|(_, n)| *n).collect();
+            s.push_str(&format!("; for diagnosis, contract 1's {} under contract 2", names.join(", ")));
         }
         s
     }
@@ -1259,6 +1266,14 @@ impl E15 {
                 }
             }
             "--watch" => self.watch = crate::judge::on_off("--watch", v)?,
+            "--contract-off" => {
+                let mut bits = 0u8;
+                for part in v.split(',') {
+                    let k = OFF_NAMES.iter().position(|n| *n == part).ok_or(format!("--contract-off a comma list of {:?}, got {}", OFF_NAMES, v))?;
+                    bits |= 1 << k;
+                }
+                self.contract_off = bits;
+            }
             "--change" => self.change = change_kind(v).ok_or(format!("--change one of {:?}, got {}", CHANGE_NAMES, v))?,
             "--change-at" => self.change_at = v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--change-at D (a run day), got {}", v))?,
             "--start-day" => self.start_day = v.parse::<i64>().ok().filter(|&d| d >= 0 && d < CAL_A.year).ok_or(format!("--start-day Y (a year day, 0 to {}), got {}", CAL_A.year - 1, v))?,

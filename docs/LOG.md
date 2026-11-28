@@ -897,3 +897,46 @@ code, field by field.
 - **E21, contract version 2 and the mended measure 3:** scripted figures move only through the
   tie-break. Prediction: six patient finders 6 of 6, reserve at day 320 within 10% of 97,500;
   ways that hold: finder 6 to 10, grazer and idler 1 to 2, random 1 to 3.
+
+## E21 result. Contract version 2 and the mended measure 3 (29 Nov 2026)
+
+Built as the setting `--contract 2` (f608ee9 and the commit after); the three old fingerprints
+unchanged; 88 checks pass. Worlds 11 to 14 unless said.
+
+| Run | Contract 1 | Contract 2 |
+|---|---|---|
+| Six patient finders, alive and fat at day 320 | 6, 97,543 kJ | 6, 101,422 kJ |
+| Eight patient finders, alive and fat at day 320 | 7.75, 13,869 kJ | 8, 44,240 kJ |
+| Eight, worlds 21 to 24 | 7.75, 12,231 kJ | 8, 47,171 kJ |
+| Twelve knowers, fat at day 160 | 22,687 kJ | 23,602 kJ |
+| Grazers 12 / 6, idler 12, thrifty 6, random 12 at day 160 | all dead | all dead |
+
+Ways that hold by the mended count: finder 14 to 15, knower 13, grazer 2, idler 1.75, random
+1.25.
+
+**Against the prediction.** Right: six finders within 10% of 97,500; grazer, idler, random.
+**Wrong:** the finder's ways (predicted 6 to 10, got 14); and I predicted the scripted figures
+would barely move, while eight finders ended with three times the fat.
+
+**The cause was isolated, one part switched back at a time.** Switching back only the order of
+the list (ties broken by a thing's number in the world, as before) reproduces contract 1 to the
+byte. Switching back the clock, the wider rows, the reserve reading or the part's sort number
+changes nothing. So the whole difference is the fault review four called A5: when more than 24
+things lie within reach the list is cut, and the old order kept the oldest things (the tree,
+the stones, old litter) and dropped the newest (fresh food). Every finder figure since E14 was
+depressed by that. It is a fact about the old world's code, not about finders, and it is
+exactly the kind of miss I had been answering by altering the tool (the look limit of E15 was
+partly a cure for this).
+
+**What follows.**
+- The scale is restated under contract 2 only, after E18 to E20 are in, on eight worlds.
+- The cut at 24 things in reach decides a great deal. It stays (a body cannot attend to
+  everything) and is now neutral, but it is listed in the contract's known limits, and the
+  restless finder (no look limit) is run again, since its failure at six and eight may have
+  been the same fault.
+- The finder and the knower read the world's minute and the truth about what they perceive.
+  They are tools on a named list; they are not "inside the contract" and the pages no longer
+  say so.
+- Builder's choices confirmed: weight is known only after a lift or a push that moved the
+  thing (another animal included); what a watched animal holds is shown with the watcher's own
+  knowledge.

@@ -20,6 +20,8 @@ pub struct Outcome {
     pub harm_src: &'static str,
     /// A thing (not water) was taken in.
     pub ate: bool,
+    /// A grip took hold of the thing, or a push moved the thing or animal (contract 2: its weight becomes known).
+    pub took: bool,
 }
 
 fn set_ground(w: &mut World, id: u32, x: i32, y: i32) {
@@ -500,6 +502,7 @@ fn push_creature(w: &mut World, ci: usize, pi: usize, tj: usize, out: &mut Outco
             c.moved = tick;
             w.reindex_creature(tj);
             out.changed = true;
+            out.took = true;
             out.text = format!("moved to {},{}", tx + ax, ty + ay);
             return;
         }
@@ -537,6 +540,7 @@ fn push(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
                 set_ground(w, k, t.x, t.y);
             }
             out.changed = true;
+            out.took = true;
             out.text = format!("moved to {},{}", nx, ny);
             return;
         }
@@ -573,6 +577,7 @@ fn grip(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
     w.reindex(tid);
     w.creatures[ci].held[pi] = Some(tid);
     out.changed = true;
+    out.took = true;
     out.text = "held".into();
 }
 

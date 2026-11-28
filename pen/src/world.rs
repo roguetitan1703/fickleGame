@@ -388,6 +388,26 @@ pub struct Settings {
     pub contract: u8,
     /// Contract 2: each perceived animal's row carries what it is doing (off unless set; read only under contract 2).
     pub watch: bool,
+    /// For diagnosis only (`--contract-off LIST`): under contract 2, the parts named (bits `OFF_*`) behave as under
+    /// contract 1. 0 unless set; read only under contract 2.
+    pub contract_off: u8,
+}
+
+/// `--contract-off` parts (for diagnosis only): the clock given; the plain rows and no spare places; the reserve reading
+/// without lean tissue; ties broken by thing number; a part's sort number given.
+pub const OFF_CLOCK: u8 = 1;
+pub const OFF_ROWS: u8 = 2;
+pub const OFF_RESERVE: u8 = 4;
+pub const OFF_ORDER: u8 = 8;
+pub const OFF_SORT: u8 = 16;
+/// The parts' names for `--contract-off`, by bit order.
+pub const OFF_NAMES: [&str; 5] = ["clock", "rows", "reserve", "order", "sort"];
+
+impl Settings {
+    /// Contract 2 is on and the part `off` (an `OFF_*` bit) has not been turned back to contract 1.
+    pub fn c2(&self, off: u8) -> bool {
+        self.contract == 2 && self.contract_off & off == 0
+    }
 }
 
 /// A change of the world (docs/LOG.md E16 (b)), applied at the first minute of run day `at`, before anything else of
@@ -464,7 +484,7 @@ impl Default for Settings {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0 }
     }
 }
 

@@ -696,7 +696,8 @@ pub fn nearest(w: &World, ci: usize) -> Vec<(i32, u32)> {
         }
     }
     // review four A5: under contract 2 ties in distance are broken by this creature's token for the thing, not its id
-    let c2 = w.settings.contract == 2;
+    // (`--contract-off order`, diagnosis only: by number as under contract 1)
+    let c2 = w.settings.c2(OFF_ORDER);
     let by_token = |v: &mut Vec<(i32, u32)>| v.sort_by_key(|&(d2, id)| (d2, crate::boundary::token_of(w, ci, id as u64), id));
     if c2 {
         by_token(&mut v);

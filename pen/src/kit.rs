@@ -2070,7 +2070,7 @@ pub fn selfcheck() -> String {
     }
     {
         let (pass, got) = weight_known_check();
-        line("contract 2, item 2: a thing's weight is unknown until this animal grips or pushes it, its edge and end area until it touches it; what a part holds is all known", pass, got);
+        line("contract 2, item 2: a thing's weight is unknown until this animal's grip takes hold of it or its push moves it (a failed grip or push leaves it unknown), its edge and end area until it touches it; what a part holds is all known", pass, got);
     }
     {
         let (pass, got) = watch_check();
@@ -2090,7 +2090,7 @@ pub fn selfcheck() -> String {
     }
     {
         let (pass, got) = refusal_check();
-        line("contract 2, item 8: a mind that asks for the whole world or the truth is refused under its own name unless it is the knower or the finder", pass, got);
+        line("contract 2, item 8: a mind that asks for the whole world or the truth is refused under its own name unless it is one of the measuring tools (knower, finder, idler, grazer, thrifty)", pass, got);
     }
     {
         let (pass, got) = fingerprint_check();
@@ -2547,41 +2547,58 @@ fn contract_senses_check() -> (bool, String) {
     )
 }
 
-/// Item 2: weight unknown before a grip or push and known after; edge and end area known once touched; what a part holds
-/// all known. Four medium stones on the animal's cell: A gripped then let go, B struck, C left alone, D pushed.
+/// Item 2: weight unknown before a grip that takes hold or a push that moves the thing, and known after; unknown after a
+/// grip or push that fails; edge and end area known once touched; what a part holds all known. Four medium stones on
+/// the animal's cell: A gripped then let go, B struck, C left alone, D pushed; and a log E on the cell, gripped and
+/// pushed in vain (too heavy for either).
 fn weight_known_check() -> (bool, String) {
     use crate::mind::act;
     use crate::world::*;
     let mut w = c2_bare(2, false);
     let ci = w.add_creature(30, 30);
-    let ids: Vec<u32> = (0..4).map(|_| w.spawn(P_MEDIUM, 30, 30)).collect();
+    let mut ids: Vec<u32> = (0..4).map(|_| w.spawn(P_MEDIUM, 30, 30)).collect();
+    ids.push(w.spawn(P_LOG, 30, 30));
     let tok: Vec<u64> = ids.iter().map(|&id| token_of(&w, ci, id as u64)).collect();
-    give_brain(&mut w, ci, Box::new(Script { plan: vec![(act::GRIP, Some(tok[0])), (act::RELEASE, None), (act::STRIKE, Some(tok[1])), (act::PUSH, Some(tok[3]))], step: 0 }));
+    let (log_x, log_y) = (w.things[ids[4] as usize].x, w.things[ids[4] as usize].y);
+    give_brain(
+        &mut w,
+        ci,
+        Box::new(Script { plan: vec![(act::GRIP, Some(tok[0])), (act::RELEASE, None), (act::STRIKE, Some(tok[1])), (act::PUSH, Some(tok[3])), (act::GRIP, Some(tok[4])), (act::PUSH, Some(tok[4]))], step: 0 }),
+    );
     let row = |w: &World, k: usize| -> Row16 { peek(w, ci).things.iter().find(|t| t.token == tok[k]).and_then(|t| t.row).unwrap_or(ROW_UNKNOWN) };
-    let before: Vec<Row16> = (0..4).map(|k| row(&w, k)).collect();
+    let before: Vec<Row16> = (0..5).map(|k| row(&w, k)).collect();
     let mut held_row: Option<Row16> = None;
-    for _ in 0..40 {
+    for _ in 0..80 {
         w.tick();
         if held_row.is_none() {
             held_row = peek(&w, ci).options.iter().find_map(|o| o.part.as_ref().and_then(|p| p.holds_row));
         }
     }
-    let after: Vec<Row16> = (0..4).map(|k| row(&w, k)).collect();
+    let after: Vec<Row16> = (0..5).map(|k| row(&w, k)).collect();
     let c = &w.creatures[ci];
+    let log = &w.things[ids[4] as usize];
+    // the log was touched (both acts were made on it), not held, not moved, and its weight stays unknown
+    let steps = c.brain.as_ref().map_or(0, |b| {
+        let v = b.mind.save();
+        u64::from_le_bytes(v[v.len() - 8..].try_into().unwrap())
+    });
+    let done = steps == 6 && log.place == crate::things::Place::Ground && (log.x, log.y) == (log_x, log_y);
+    let e_ok = done && after[4][R_WEIGHT] == UNKNOWN && after[4][R_EDGE] == log.edge && c.held.iter().all(|h| *h != Some(ids[4]));
     let t0 = &w.things[ids[0] as usize];
     let wt = t0.total_weight() / c.body_weight;
     let unknown_before = before.iter().all(|r| r[R_WEIGHT] == UNKNOWN && r[R_EDGE] == UNKNOWN && r[R_END] == UNKNOWN && r[R_WIDTH] > 0.0 && r[14] == UNKNOWN && r[15] == UNKNOWN);
     let a_ok = after[0][R_WEIGHT] == wt && after[0][R_EDGE] == t0.edge && after[0][R_END] == t0.end_area;
     let b_ok = after[1][R_WEIGHT] == UNKNOWN && after[1][R_EDGE] == w.things[ids[1] as usize].edge;
     let c_ok = after[2][R_WEIGHT] == UNKNOWN && after[2][R_EDGE] == UNKNOWN;
-    let d_ok = after[3][R_WEIGHT] == wt;
+    let t3 = &w.things[ids[3] as usize];
+    let d_ok = after[3][R_WEIGHT] == wt && (t3.x, t3.y) != (30, 30);
     let h_ok = held_row.map_or(false, |r| r[R_WEIGHT] == wt && r[8] > 0.0 && r[R_EDGE] == t0.edge && r[14] == UNKNOWN);
-    let pass = unknown_before && a_ok && b_ok && c_ok && d_ok && h_ok;
+    let pass = unknown_before && a_ok && b_ok && c_ok && d_ok && h_ok && e_ok;
     let f = |r: &Row16| format!("weight {:.4} edge {:.3} end {:.6}", r[R_WEIGHT], r[R_EDGE], r[R_END]);
     (
         pass,
         format!(
-            "before: all unknown {}; after: gripped {} ({}); struck {} ({}); untouched {} ({}); pushed {} ({}); held, as the part's row: {} ({}); weight / body weight {:.4}",
+            "before: all unknown {}; after: gripped {} ({}); struck {} ({}); untouched {} ({}); pushed and moved {} ({}); log gripped and pushed in vain {} (acts done {} of 6, {}); held, as the part's row: {} ({}); weight / body weight {:.4}",
             unknown_before,
             a_ok,
             f(&after[0]),
@@ -2591,6 +2608,9 @@ fn weight_known_check() -> (bool, String) {
             f(&after[2]),
             d_ok,
             f(&after[3]),
+            e_ok,
+            steps,
+            f(&after[4]),
             h_ok,
             held_row.map_or("none seen".to_string(), |r| f(&r)),
             wt
@@ -2737,11 +2757,13 @@ fn refusal_check() -> (bool, String) {
     let test = contract_refusal(&cracker);
     let names = ["grazer", "idler", "thrifty", "finder", "knower", "random", "still"];
     let got: Vec<(&str, bool)> = names.iter().map(|n| (*n, contract_refusal(make(n).unwrap().as_ref()).is_some())).collect();
-    let args: Vec<String> = "--mind grazer --seeds 11..11 --out unused --world a --readings plain --contract 2".split(' ').map(|s| s.to_string()).collect();
+    // the judge passes the grazer under contract 2 and stops at the next check (no lives are made for world A), so
+    // nothing runs
+    let args: Vec<String> = "--mind grazer --seeds 11..11 --out unused --lives-out unused --world a --readings plain --contract 2".split(' ').map(|s| s.to_string()).collect();
     let judged = crate::judge::judge_command(&args, None);
-    let want = [true, true, true, false, false, false, false];
-    let pass = test.as_deref().map_or(false, |t| t.contains("kit-nutcracker")) && got.iter().zip(want.iter()).all(|(g, w)| g.1 == *w) && judged.as_ref().err().map_or(false, |e| e.contains("grazer"));
-    (pass, format!("a test mind that asks for the world: {}; refused {:?}; the judge with --contract 2 and the grazer: {}", test.unwrap_or("not refused".to_string()), got, judged.err().unwrap_or("ran".to_string())))
+    let want = [false; 7];
+    let pass = test.as_deref().map_or(false, |t| t.contains("kit-nutcracker")) && got.iter().zip(want.iter()).all(|(g, w)| g.1 == *w) && judged.as_ref().err().map_or(false, |e| e.contains("--lives-out"));
+    (pass, format!("a test mind that asks for the world: {}; refused {:?}; the judge with --contract 2 and the grazer gets past the refusal: {}", test.unwrap_or("not refused".to_string()), got, judged.err().unwrap_or("ran".to_string())))
 }
 
 /// Item 9: world A's fingerprint under contract 2 holds every brain's saved state and the timers of patches, hives and
