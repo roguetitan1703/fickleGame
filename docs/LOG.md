@@ -289,4 +289,40 @@ by pushing a tuft, H1; litter filling the eight things sensed, H4); the autumn q
 sharper (H5: hunger felt at 1 makes harmful food worth eating, which is what killed the failed
 trainings); the weaker checks (M1: the fingerprint ignores mind state).
 
-**Result.** Not yet in.
+**Result, part 1: the old trainings under the new judge** (worlds 61 to 100, 60 days on every
+start; files `pen/out/e8/judge-<name>.txt`; code a8e4ad5). Alive at day 60 of 12, mean (lowest
+to highest) / share of animal-days lived / fat kept by the living. Starts a, b, c.
+
+| brain | a | b | c |
+|---|---|---|---|
+| old mind as written | 4.78 (2–8) / 0.87 / 0.32 | 5.60 (1–10) / 0.92 / 0.31 | 4.80 (2–8) / 0.85 / 0.37 |
+| trained, draw 4301 | 11.00 (9–12) / 0.99 / 0.44 | 11.82 (10–12) / 1.00 / 0.37 | 10.53 (8–12) / 0.97 / 0.55 |
+| trained, draw 4311 | 0.23 (0–2) / 0.49 / – | 0.20 (0–2) / 0.73 / – | 0.20 (0–1) / 0.39 / – |
+| trained, draw 4312 | 10.55 (5–12) / 0.99 / 0.30 | 11.70 (10–12) / 1.00 / 0.38 | 8.47 (3–12) / 0.96 / 0.37 |
+| trained, draw 4313 | 10.15 (6–12) / 0.97 / 0.32 | 11.50 (10–12) / 0.99 / 0.27 | 9.45 (6–12) / 0.95 / 0.41 |
+| trained, draw 4314 | 1.65 (0–7) / 0.58 / – | 1.20 (0–6) / 0.76 / – | 3.80 (0–10) / 0.61 / – |
+| trained on whole years | 11.07 (8–12) / 0.97 / 0.83 | 11.07 (8–12) / 0.98 / 0.92 | 11.00 (8–12) / 0.97 / 0.86 |
+| forager (floor) | 0 / 0.11 | 0 / 0.15 | 0 / 0.10 |
+| instinct tree, bred | 2.73 (0–6) / 0.58 / 0.06 | 3.42 (0–8) / 0.66 / 0.30 | 0.60 (0–2) / 0.54 / 0.05 |
+
+Deaths: the as-written mind dies of energy (about 200 of 480 animals per start) and water (about
+70); draws 4311 and 4314 die of damage (400 to 470 of 480), mostly from rotten pulp, which is the
+review's H5 seen from the judge's side. The whole-year training loses most of its few dead to
+water.
+
+Against the prediction: the as-written mind fell as predicted (about 5 of 12, not 8 to 10). "The
+three good trainings stay at 10 or more" is **wrong for two of the three**: draws 4312 and 4313
+fall to 8.5 and 9.5 on start c, which the old judge had stopped at day 38. Not predicted and the
+most useful line in the table: the training that already scored whole years is the only one that
+is even across starts and the only one whose animals end the year with their fat (0.83 to 0.92
+against 0.27 to 0.55). One training only, so it is a pointer, not a claim.
+
+Also found by the builder, in the code before this work: with the act log on, the network mind
+lives a different life (water hardness reaches it only while the log is open), so every
+life-report of `net` so far showed a life the judge never ran. E4 and E4b's life-reports are
+void on that ground too; their alive counts stand.
+
+**Result, part 2: the new training.** Cost measured: about 264 s a generation at 4 threads, and
+18 minutes for the finalists. Five trainings of 60 generations from the written settings, draws
+4401 to 4405, started 28 Nov into `pen/out/evo/v4-1` to `v4-5`; each is then judged on worlds 61
+to 100. The prediction and stop line above stand. Not yet in.
