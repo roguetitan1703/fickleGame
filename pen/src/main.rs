@@ -16,6 +16,8 @@ mod hand;
 mod imitate;
 mod judge;
 mod kit;
+mod knower;
+mod knower_books;
 mod life;
 mod materials;
 mod meet;
@@ -601,6 +603,14 @@ fn main() {
             // supply [--seed N] [--days D] [--decay on|off] [--food rate|old] --out FILE: world A with no animals, what grows
             if let Err(e) = supply::supply_command(&rest) {
                 eprintln!("supply: {}", e);
+                std::process::exit(2);
+            }
+        }
+        "knower-books" => {
+            // knower-books [--seed N] [--animals N] [--days D] --out FILE: world A (decay on, food by rate) with knowers,
+            // per animal and block of 20 days, and the pen's food books per season
+            if let Err(e) = knower_books::command(&rest) {
+                eprintln!("knower-books: {}", e);
                 std::process::exit(2);
             }
         }

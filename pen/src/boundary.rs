@@ -204,6 +204,18 @@ pub trait Mind {
     fn decide_true(&mut self, senses: &Senses, _truth: &Truth, last_outcome: Option<&Outcome>, draws: &Draws, meter: &mut Meter) -> Choice {
         self.decide(senses, last_outcome, draws, meter)
     }
+    /// The knower only (docs/LOG.md E12, `knower.rs`): true asks for the whole world, read-only, at each decision; it is
+    /// then given to `decide_world` (with this creature's index) instead of calling `decide` or `decide_true`.
+    fn reads_world(&self) -> bool {
+        false
+    }
+    fn decide_world(&mut self, senses: &Senses, _w: &World, _ci: usize, last_outcome: Option<&Outcome>, draws: &Draws, meter: &mut Meter) -> Choice {
+        self.decide(senses, last_outcome, draws, meter)
+    }
+    /// Counts a measuring tool keeps for reports (code, count); none for every other mind.
+    fn tallies(&self) -> Vec<(u32, u64)> {
+        vec![]
+    }
     // Room is left here for a second method (watching others, the hook for copying). It is specified when
     // that rung comes; nothing is invented for it now.
 }
@@ -308,6 +320,7 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         "idler" => Some(Box::new(crate::scripted::Idler::new())),
         "grazer" => Some(Box::new(crate::scripted::Grazer::new())),
         "thrifty" => Some(Box::new(crate::scripted::Thrifty::new())),
+        "knower" => Some(Box::new(crate::knower::Knower::new())),
         _ => None,
     }
 }
@@ -333,6 +346,7 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         "idler" => Some(Box::new(crate::scripted::Idler::load(bytes))),
         "grazer" => Some(Box::new(crate::scripted::Grazer::load(bytes))),
         "thrifty" => Some(Box::new(crate::scripted::Thrifty::load(bytes))),
+        "knower" => Some(Box::new(crate::knower::Knower::load(bytes))),
         _ => None,
     }
 }
@@ -772,16 +786,47 @@ fn round_cell(v: f64) -> i32 {
 /// A boundary creature with nothing to do: end the last act, sense, ask the mind, start the chosen act.
 pub fn decide(w: &mut World, ci: usize) {
     let last = close(w, ci, End::Next);
-    let (born, reads) = {
+    let (born, reads, reads_world) = {
         let b = w.creatures[ci].brain.as_ref().unwrap();
-        (b.born, b.mind.reads_truth())
+        (b.born, b.mind.reads_truth(), b.mind.reads_world())
     };
     let (s, opts, truth) = senses(w, ci, born, reads);
     let draws = Draws::new(w.seed, ci, w.tick);
     let mut meter = Meter::default();
     // the reasons check: at one decision in 50, chosen by a seeded draw, the mind is saved before it decides
     let sampled = w.t14 && h4(w.seed, ci as u64, w.tick as u64, T14_PURPOSE) % T14_EVERY == 0;
-    let choice = {
+    let choice = if reads_world {
+        // the knower (a measuring tool) reads the whole world: its brain is taken out while it decides, so that the world
+        // can be lent to it whole, and put back unchanged
+        let mut b = w.creatures[ci].brain.take().unwrap();
+        let saved = if sampled { Some(b.mind.save()) } else { None };
+        let t0 = Instant::now();
+        let ch = b.mind.decide_world(&s, &*w, ci, last.as_ref(), &draws, &mut meter);
+        b.ns += t0.elapsed().as_nanos();
+        b.meter += meter.n;
+        b.decisions += 1;
+        b.kinds[(ch.cause.kind as usize).min(4)] += 1;
+        if let Some(bytes) = saved {
+            match ch.cause.need {
+                None => b.t14_no_need += 1,
+                Some(k) => {
+                    let mut copy = load_named(b.mind.name(), &bytes).expect("a boundary mind loads what it saved");
+                    let mut s2 = s.clone();
+                    if (k as usize) < s2.needs.len() {
+                        s2.needs[k as usize] = 0.0;
+                    }
+                    let mut m2 = Meter::default();
+                    let ch2 = copy.decide_world(&s2, &*w, ci, last.as_ref(), &draws, &mut m2);
+                    b.t14_n += 1;
+                    if ch2.which != ch.which {
+                        b.t14_differ += 1;
+                    }
+                }
+            }
+        }
+        w.creatures[ci].brain = Some(b);
+        ch
+    } else {
         let b = w.creatures[ci].brain.as_mut().unwrap();
         let saved = if sampled { Some(b.mind.save()) } else { None };
         let t0 = Instant::now();

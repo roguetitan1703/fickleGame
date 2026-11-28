@@ -1132,8 +1132,16 @@ pub fn world_a(seed: u64, mind: &str, decay: bool) -> World {
 }
 
 pub fn world_a_food(seed: u64, mind: &str, decay: bool, food: bool) -> World {
-    let minds: Vec<String> = if mind == boundary::TABLE { vec![] } else { vec![mind.to_string(); 12] };
-    let mut w = World::new_with(seed, false, settings_a_food(decay, food), &minds);
+    world_a_animals(seed, mind, decay, food, 12)
+}
+
+/// `world_a_food` with `n` animals instead of 12 (docs/LOG.md E12: six against twelve). The ground is the same: the big
+/// pen's counts do not scale with the animals, and the first n animals are placed where the first n of 12 are.
+pub fn world_a_animals(seed: u64, mind: &str, decay: bool, food: bool, n: u32) -> World {
+    let minds: Vec<String> = if mind == boundary::TABLE { vec![] } else { vec![mind.to_string(); n as usize] };
+    let mut settings = settings_a_food(decay, food);
+    settings.creatures = n;
+    let mut w = World::new_with(seed, false, settings, &minds);
     w.t14 = true;
     w
 }

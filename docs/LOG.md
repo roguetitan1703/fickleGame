@@ -493,4 +493,50 @@ show supply short of need) or the knower is weak (then they show food left uneat
 decide which is corrected. If 12 knowers live but six do no better than twelve, food is not
 scarce enough to make others matter (law 5), to be run as six against twelve.
 
+**Result** (worlds 11 to 20; files `pen/out/e12/`; 46 world checks pass; old fingerprints
+unchanged). Alive at days 40 / 75 / 110 / 160, and reserve of the living at day 110.
+
+| | alive | reserve at day 110 |
+|---|---|---|
+| twelve knowers | 11.1 / 7.5 / 6.9 / **0.4** of 12 | 30,200 kJ |
+| six knowers | 6 / 6 / 6 / **2.4** of 6 | 77,000 kJ |
+
+**The prediction was wrong (10 or more predicted) and the stop line is reached.** All deaths
+are hunger. The books decide which side is at fault, and they say the knower, through a fault
+of the body that the lead had not seen:
+
+- Food was left uneaten. Stands could grow 10,800 kJ a day and grew 1,300 to 3,500, because
+  their fruit hung unpicked. In the hard season of world 11, 15,200 kJ of kernels and 3,400 kJ
+  of tubers were still lying there when the last knower died, having walked 504 minutes a day
+  and eaten nothing.
+- The cause: **a body can act only on the eight nearest things it senses.** Standing beside a
+  nut among dropped tools, nut cases and other animals, the knower cannot touch the nut. Over
+  ten worlds 1.6 million plans could not take their first step and 340,000 lost their target
+  from the eight after starting. This is the fault Om named (the list of the N nearest), now
+  measured on an animal that knows everything. No brain could have done better.
+- Twelve animals that know the same world also run to the same best food: 226,000 grub plans
+  and 56,000 tree-fruit plans found the food already taken. So the knowers walked 530 minutes a
+  day (predicted under 150) and ate 1,500 to 2,200 kJ against 2,200 spent.
+
+What did hold: **six do far better than twelve** (all six alive at day 110 with 77,000 kJ,
+against 6.9 of 12 with 30,000). Others matter in this world, which law 5 asks. And the knower's
+what-if agrees with what then happens in all eight tested cases.
+
+
+## E13. Stage A: a body can touch what is in its reach (28 Nov 2026)
+
+**What.** One correction to the body in world A, as a setting (the old pen keeps its rule): an
+animal perceives, and can act on, every thing within its reach (nearest first, up to 24), and
+beyond reach the eight nearest as now. One correction to the knower: it passes over food that
+another animal is nearer to. Then twelve and six knowers again. This is the last correction to
+the knower before outside review; it is not to be tuned until it passes.
+
+**Prediction (lead, before the build).** Twelve: 9 or more alive at day 160; reserve at day
+110 above 50,000 kJ; moving and handling together under 300 minutes a day in the growing
+seasons; kernels standing at the end of the hard season under 5,000 kJ in world 11. Six: all
+alive at day 160. Plans that cannot take their first step fall by nine tenths.
+
+**Stop line.** Fewer than 8 of 12 again: the books are read once more and the finding goes to
+outside review as it stands, with no further change by the lead first.
+
 **Result.** Not yet in.

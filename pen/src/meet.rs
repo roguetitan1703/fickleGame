@@ -118,13 +118,8 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
     if let Target::Thing(id) = o.target {
         let t = &w.things[id as usize];
         if t.guard > 0.0 && t.payload > 0.0 && matches!(o.act, act::STRIKE | act::PUSH | act::GRIP | act::TAKEIN) {
-            // a mouth lets go of what it holds to take something in, so its reach is then the bare part's
-            let hl = if o.act == act::TAKEIN { 0.0 } else { held_len(w, ci, pi) };
-            let reach = w.creatures[ci].parts[pi].reach(hl);
-            // the reach the act itself checks (a strike counts what is held; push, grip and take in do not)
-            let act_reach = w.creatures[ci].parts[pi].reach(if o.act == act::STRIKE { hl } else { 0.0 });
-            if reach < t.guard_reach && t.height <= act_reach {
-                guard = Some((t.guard, w.tables.mats[t.mat].name, t.payload <= 0.0));
+            if let Some(g) = guard_calc(&w.creatures[ci].parts[pi], o.act, held_len(w, ci, pi), t) {
+                guard = Some((g, w.tables.mats[t.mat].name, t.payload <= 0.0));
             }
         }
     }
@@ -181,28 +176,187 @@ fn held_len(w: &World, ci: usize, pi: usize) -> f64 {
     w.creatures[ci].held[pi].map_or(0.0, |h| w.things[h as usize].len)
 }
 
-pub fn strike(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
-    let part = w.creatures[ci].parts[pi].clone();
-    let held = w.creatures[ci].held[pi];
-    let hl = held_len(w, ci, pi);
-    let t = w.things[tid as usize].clone();
-    if t.height > part.reach(hl) {
-        out.text = format!("above reach ({:.2} m > {:.2} m)", t.height, part.reach(hl));
-        return;
+// ---------- the rules' numbers, worked out without acting ----------
+// The acts below call these; the knower (knower.rs) calls the same ones as a what-if. None of them changes the world.
+
+/// A2: the damage a guarded thing does to a part that strikes, pushes, grips or takes it in, when the part (plus what it
+/// holds, `hl` metres long) reaches less far than the thing's guard reach and the act reaches it; none otherwise. Only
+/// while the thing still holds its contents.
+pub fn guard_calc(part: &crate::body::Part, a: u8, hl: f64, t: &Thing) -> Option<f64> {
+    if !(t.guard > 0.0 && t.payload > 0.0 && matches!(a, act::STRIKE | act::PUSH | act::GRIP | act::TAKEIN)) {
+        return None;
     }
+    // a mouth lets go of what it holds to take something in, so its reach is then the bare part's
+    let hl = if a == act::TAKEIN { 0.0 } else { hl };
+    let reach = part.reach(hl);
+    // the reach the act itself checks (a strike counts what is held; push, grip and take in do not)
+    let act_reach = part.reach(if a == act::STRIKE { hl } else { 0.0 });
+    if reach < t.guard_reach && t.height <= act_reach {
+        Some(t.guard)
+    } else {
+        None
+    }
+}
+
+/// A strike's numbers: the held length, whether the target is above reach, the energy, the depth driven into the
+/// target and back into the striker (into the held thing when one is held, else into the bare part).
+#[derive(Clone, Copy, Debug)]
+pub struct StrikeCalc {
+    pub hl: f64,
+    pub above: bool,
+    pub e: f64,
+    pub depth: f64,
+    pub back_depth: f64,
+}
+
+pub fn strike_calc(w: &World, part: &crate::body::Part, held: Option<&Thing>, t: &Thing) -> StrikeCalc {
+    let hl = held.map_or(0.0, |h| h.len);
+    let above = t.height > part.reach(hl);
     let e = part.strike_energy(hl);
     let (hs, edge, area) = match held {
-        Some(h) => {
-            let ht = &w.things[h as usize];
-            (w.hard(ht), ht.edge, ht.end_area)
-        }
+        Some(ht) => (w.hard(ht), ht.edge, ht.end_area),
         None => (w.tables.mats[part.mat].hardness, part.edge, part.contact_area()),
     };
     let area = area.max(1e-9);
-    let htg = w.hard(&t);
+    let htg = w.hard(t);
     let sum = (hs + htg).max(1e-9);
     let delivered = e * hs / sum;
     let depth = delivered * (1.0 + edge) / (htg.max(1e-9) * 1_000_000.0 * area);
+    let back = e * htg / sum;
+    let back_depth = back * (1.0 + edge) / (hs.max(1e-9) * 1_000_000.0 * area);
+    StrikeCalc { hl, above, e, depth, back_depth }
+}
+
+/// Whether a strike of energy `e` on thing `t` makes its plant's hanging fruit fall.
+pub fn strike_shakes(w: &World, t: &Thing, e: f64) -> bool {
+    if t.plant < 0 {
+        return false;
+    }
+    let sh = w.plants[t.plant as usize].shake;
+    sh > 0.0 && e >= sh
+}
+
+/// Where a push by a part standing at `from` would move thing `t`, as `push` decides it: above reach, fixed, held on
+/// (attached and the push no stronger than its hold), whether it comes loose first, too heavy, and the cell it moves to
+/// (none when every way is blocked). A push from the thing's own cell takes its way from the world's seeded draw for
+/// this minute.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PushCalc {
+    pub above: bool,
+    pub fixed: bool,
+    pub held_on: bool,
+    pub detaches: bool,
+    pub heavy: bool,
+    pub force: f64,
+    pub dest: Option<(i32, i32)>,
+}
+
+pub fn push_calc(w: &World, part: &crate::body::Part, t: &Thing, from: (i32, i32)) -> PushCalc {
+    let mut pc = PushCalc::default();
+    if t.height > part.reach(0.0) {
+        pc.above = true;
+        return pc;
+    }
+    let force = part.push();
+    pc.force = force;
+    if t.fixed {
+        pc.fixed = true;
+        return pc;
+    }
+    if t.attached {
+        if force > t.hold {
+            pc.detaches = true;
+        } else {
+            pc.held_on = true;
+            return pc;
+        }
+    }
+    if force >= t.total_weight() * 9.8 * 0.6 {
+        let (cx, cy) = from;
+        let mut dx = (t.x - cx).signum();
+        let mut dy = (t.y - cy).signum();
+        if dx == 0 && dy == 0 {
+            let mut d = Draw::new(w.seed, t.id as u64, w.tick as u64, p::PUSHDIR);
+            let (a, b) = DIRS[d.below(8)];
+            dx = a;
+            dy = b;
+        }
+        for (ax, ay) in [(dx, dy), (dx, 0), (0, dy)] {
+            if (ax, ay) != (0, 0) && w.walkable(t.x + ax, t.y + ay) {
+                pc.dest = Some((t.x + ax, t.y + ay));
+                break;
+            }
+        }
+    } else {
+        pc.heavy = true;
+    }
+    pc
+}
+
+/// Why a grip would fail (the text `grip` gives), or none when it would hold the thing.
+pub fn grip_calc(part: &crate::body::Part, part_busy: bool, t: &Thing) -> Option<String> {
+    if t.height > part.reach(0.0) {
+        return Some("above reach".into());
+    }
+    if part_busy {
+        return Some("part not empty".into());
+    }
+    if t.fixed {
+        return Some("fixed".into());
+    }
+    let g = part.grip();
+    if g < t.total_weight() * 9.8 {
+        return Some(format!("grip too weak ({:.0} N < {:.0} N)", g, t.total_weight() * 9.8));
+    }
+    if t.attached && g <= t.hold {
+        return Some("held on".into());
+    }
+    None
+}
+
+/// What taking a thing in with a (lined, empty) part would put in the gut, as `take_in` works it out: fresh grams, dry
+/// kg, kJ, water (L), harm done now and later harm per kg of dry matter; or why it would not (the gut's room is the
+/// body's to check).
+#[derive(Clone, Copy, Debug)]
+pub struct TakeInCalc {
+    pub grams: f64,
+    pub dm: f64,
+    pub kj: f64,
+    pub water: f64,
+    pub harm: f64,
+    pub late_harm: f64,
+}
+
+pub fn take_in_calc(w: &World, part: &crate::body::Part, t: &Thing) -> Result<TakeInCalc, &'static str> {
+    if t.height > part.reach(0.0) {
+        return Err("above reach");
+    }
+    if t.wid > part.wid {
+        return Err("wider than the part");
+    }
+    let m = &w.tables.mats[t.mat];
+    // SPEC GAP 8: things with contents, and things whose material gives neither energy nor harm, pass out unchanged
+    if t.payload > 0.0 || (m.kj_dry == 0.0 && m.harm == 0.0) {
+        return Err("passed out unchanged");
+    }
+    let grams = t.weight * 1000.0;
+    let dm = t.weight * (1.0 - m.water);
+    let got = dm * 1000.0 * m.kj_dry;
+    Ok(TakeInCalc { grams, dm, kj: got, water: t.weight * m.water, harm: m.harm * grams, late_harm: m.late_harm })
+}
+
+pub fn strike(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
+    let part = w.creatures[ci].parts[pi].clone();
+    let held = w.creatures[ci].held[pi];
+    let t = w.things[tid as usize].clone();
+    let sc = strike_calc(w, &part, held.map(|h| &w.things[h as usize]), &t);
+    let hl = sc.hl;
+    if sc.above {
+        out.text = format!("above reach ({:.2} m > {:.2} m)", t.height, part.reach(hl));
+        return;
+    }
+    let e = sc.e;
+    let depth = sc.depth;
     out.depth = depth;
     let bt = t.break_thick();
     let mut notes = format!("E {:.1} J, depth {:.2} mm vs {:.2} mm", e, depth * 1000.0, bt * 1000.0);
@@ -212,8 +366,7 @@ pub fn strike(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) 
         notes.push_str(", detached");
     }
     if t.plant >= 0 {
-        let sh = w.plants[t.plant as usize].shake;
-        if sh > 0.0 && e >= sh {
+        if strike_shakes(w, &t, e) {
             let fr = w.plants[t.plant as usize].fruit.clone();
             let mut n = 0;
             for f in fr {
@@ -240,8 +393,7 @@ pub fn strike(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) 
         }
     }
     // the rest goes back into the striker
-    let back = e * htg / sum;
-    let back_depth = back * (1.0 + edge) / (hs.max(1e-9) * 1_000_000.0 * area);
+    let back_depth = sc.back_depth;
     out.back_depth = back_depth;
     match held {
         Some(h) => {
@@ -358,17 +510,18 @@ fn push_creature(w: &mut World, ci: usize, pi: usize, tj: usize, out: &mut Outco
 fn push(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
     let part = w.creatures[ci].parts[pi].clone();
     let t = w.things[tid as usize].clone();
-    if t.height > part.reach(0.0) {
+    let pc = push_calc(w, &part, &t, (w.creatures[ci].x, w.creatures[ci].y));
+    if pc.above {
         out.text = "above reach".into();
         return;
     }
-    let force = part.push();
-    if t.fixed {
+    let force = pc.force;
+    if pc.fixed {
         out.text = "fixed".into();
         return;
     }
     if t.attached {
-        if force > t.hold {
+        if pc.detaches {
             w.detach(tid);
             out.changed = true;
         } else {
@@ -376,27 +529,16 @@ fn push(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
             return;
         }
     }
-    if force >= t.total_weight() * 9.8 * 0.6 {
-        let (cx, cy) = (w.creatures[ci].x, w.creatures[ci].y);
-        let mut dx = (t.x - cx).signum();
-        let mut dy = (t.y - cy).signum();
-        if dx == 0 && dy == 0 {
-            let mut d = Draw::new(w.seed, tid as u64, w.tick as u64, p::PUSHDIR);
-            let (a, b) = DIRS[d.below(8)];
-            dx = a;
-            dy = b;
-        }
-        for (ax, ay) in [(dx, dy), (dx, 0), (0, dy)] {
-            if (ax, ay) != (0, 0) && w.walkable(t.x + ax, t.y + ay) {
-                set_ground_keep(w, tid, t.x + ax, t.y + ay);
-                let kids: Vec<u32> = w.things.iter().filter(|x| x.place == Place::Under(tid)).map(|x| x.id).collect();
-                for k in kids {
-                    set_ground(w, k, t.x, t.y);
-                }
-                out.changed = true;
-                out.text = format!("moved to {},{}", t.x + ax, t.y + ay);
-                return;
+    if !pc.heavy {
+        if let Some((nx, ny)) = pc.dest {
+            set_ground_keep(w, tid, nx, ny);
+            let kids: Vec<u32> = w.things.iter().filter(|x| x.place == Place::Under(tid)).map(|x| x.id).collect();
+            for k in kids {
+                set_ground(w, k, t.x, t.y);
             }
+            out.changed = true;
+            out.text = format!("moved to {},{}", nx, ny);
+            return;
         }
         out.text = "blocked".into();
     } else {
@@ -417,25 +559,8 @@ fn set_ground_keep(w: &mut World, id: u32, x: i32, y: i32) {
 fn grip(w: &mut World, ci: usize, pi: usize, tid: u32, out: &mut Outcome) {
     let part = w.creatures[ci].parts[pi].clone();
     let t = w.things[tid as usize].clone();
-    if t.height > part.reach(0.0) {
-        out.text = "above reach".into();
-        return;
-    }
-    if w.creatures[ci].held[pi].is_some() {
-        out.text = "part not empty".into();
-        return;
-    }
-    if t.fixed {
-        out.text = "fixed".into();
-        return;
-    }
-    let g = part.grip();
-    if g < t.total_weight() * 9.8 {
-        out.text = format!("grip too weak ({:.0} N < {:.0} N)", g, t.total_weight() * 9.8);
-        return;
-    }
-    if t.attached && g <= t.hold {
-        out.text = "held on".into();
+    if let Some(why) = grip_calc(&part, w.creatures[ci].held[pi].is_some(), &t) {
+        out.text = why;
         return;
     }
     {
@@ -490,25 +615,17 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
         }
         Target::Thing(id) => {
             let t = w.things[id as usize].clone();
-            if t.height > part.reach(0.0) {
-                out.text = "above reach".into();
-                return;
-            }
-            if t.wid > part.wid {
-                out.text = "wider than the part".into();
-                return;
-            }
+            let tc = match take_in_calc(w, &part, &t) {
+                Ok(tc) => tc,
+                Err(why) => {
+                    out.text = why.into();
+                    return;
+                }
+            };
             let m = w.tables.mats[t.mat].clone();
-            // SPEC GAP 8: things with contents, and things whose material gives neither energy nor harm, pass out unchanged
-            if t.payload > 0.0 || (m.kj_dry == 0.0 && m.harm == 0.0) {
-                out.text = "passed out unchanged".into();
-                return;
-            }
             // docs/BODY.md section 6: the item's dry matter, energy and water go into the gut, if its dry matter fits
-            let grams = t.weight * 1000.0;
-            let dm = t.weight * (1.0 - m.water);
-            let got = dm * 1000.0 * m.kj_dry;
-            if !w.creatures[ci].body.eat(dm, got, t.weight * m.water, m.hours * 60.0) {
+            let (grams, dm, got) = (tc.grams, tc.dm, tc.kj);
+            if !w.creatures[ci].body.eat(dm, got, tc.water, m.hours * 60.0) {
                 out.text = "no room".into();
                 return;
             }

@@ -1932,7 +1932,163 @@ pub fn selfcheck() -> String {
         let (b, _) = crate::judge::judge_a_food_text("random", "none", 11, 14, 4, true, true, 3);
         line("world A judge with calendar, decay and food by rate (random mind, worlds 11..14, 3 days): the same text at 1 and 4 threads", a == b, format!("{} and {} bytes, equal {}", a.len(), b.len(), a == b));
     }
+    // the knower (docs/LOG.md E12)
+    {
+        let (pass, got) = knower_whatif_check();
+        line("knower: its what-if (food freed, damage to itself) for each guarded food agrees with what the act then does (nut with stone, tuft with stone, hive with stick, tree shaken, log struck, flat stone pushed; and a dry nut struck bare, a hive struck bare)", pass, got);
+    }
+    {
+        let (a, _) = crate::judge::judge_a_animals_text("knower", "none", 11, 14, 1, true, true, 3, 12);
+        let (b, _) = crate::judge::judge_a_animals_text("knower", "none", 11, 14, 4, true, true, 3, 12);
+        line("world A judge, knower (decay on, food by rate, worlds 11..14, 3 days): the same text at 1 and 4 threads", a == b, format!("{} and {} bytes, equal {}", a.len(), b.len(), a == b));
+    }
+    {
+        let (pass, got) = knower_saveload_check();
+        line("world A saveload, 12 knowers (decay on, food by rate, world 11): every knower saved and loaded at a minute when one is mid-plan ends as the unbroken run (world and every knower's saved state at day 4)", pass, got);
+    }
     out
+}
+
+/// The knower's what-if against the act itself, on a bare world A ground: one animal at (5, 5), the thing at (6, 5). For each
+/// case the knower's prediction (`knower::predict`, with the tool it would hold) is taken, then the act is done through the
+/// meeting rules (a grip of the tool first where there is one), and the food things that came free and the damage the act
+/// did are compared with the prediction.
+fn knower_whatif_check() -> (bool, String) {
+    use crate::materials::*;
+    use crate::mind::{act, Opt, Target};
+    use crate::things::Place;
+    use crate::world::*;
+    let fresh = || {
+        let mut tb = table(false);
+        add_big_rows(&mut tb);
+        add_decay_rows(&mut tb);
+        let mut settings = crate::situations::settings_a_food(true, true);
+        settings.creatures = 0;
+        let mut w = World::bare(tb, 1, settings);
+        w.add_creature(5, 5);
+        w
+    };
+    // (name, act, part, tool prototype or none, what is set up) -> agreement
+    let (jaw, fore, hind, tail) = (1usize, 2usize, 4usize, 6usize);
+    let cases: Vec<(&str, u8, usize, Option<usize>, u8)> = vec![
+        ("nut with stone", act::STRIKE, fore, Some(P_SMALL), 0),
+        ("tuft with stone", act::STRIKE, fore, Some(P_SMALL), 1),
+        ("hive with stick", act::STRIKE, tail, Some(P_STICK), 2),
+        ("tree shaken", act::STRIKE, hind, None, 3),
+        ("log struck", act::STRIKE, jaw, None, 4),
+        ("flat stone pushed", act::PUSH, jaw, None, 5),
+        ("dry nut struck bare", act::STRIKE, jaw, None, 0),
+        ("hive struck bare", act::STRIKE, hind, None, 2),
+    ];
+    let mut all = true;
+    let mut lines = vec![];
+    for (name, a, pi, tool, what) in cases {
+        let mut w = fresh();
+        let target = match what {
+            0 => w.spawn(P_NUT, 6, 5),
+            1 => w.spawn(P_TUFT, 6, 5),
+            2 => {
+                let id = w.spawn(P_HIVE, 6, 5);
+                let t = &mut w.things[id as usize];
+                t.attached = true;
+                t.height = HIVE_HEIGHT;
+                t.hold = 5.0;
+                id
+            }
+            3 => {
+                let pl = w.add_plant("tree", 6, 5, P_FRUIT, 1.2, 480, 6, 2880, 40.0, 0, 3.0);
+                for _ in 0..3 {
+                    w.spawn_fruit(pl);
+                }
+                w.things.iter().find(|t| t.plant == pl as i32 && t.fixed).unwrap().id
+            }
+            4 => {
+                let id = w.spawn(P_LOG, 6, 5);
+                for _ in 0..3 {
+                    w.spawn_child(id, P_GRUB, true);
+                }
+                id
+            }
+            _ => w.spawn(P_FLAT, 6, 5),
+        };
+        let tid = tool.map(|p| w.spawn(p, 5, 5));
+        // the food things that could come free, and whether each is free now
+        let kids = crate::knower::kids_index(&w);
+        let mut cand: Vec<u32> = kids.iter().filter(|&&(_, p)| p == target).map(|&(k, _)| k).collect();
+        let tp = w.things[target as usize].plant;
+        if tp >= 0 {
+            cand.extend(w.plants[tp as usize].fruit.iter().cloned());
+        }
+        let free = |w: &World, id: u32| {
+            let t = &w.things[id as usize];
+            t.place == Place::Ground && !t.attached
+        };
+        let before: Vec<bool> = cand.iter().map(|&c| free(&w, c)).collect();
+        let part = w.creatures[0].parts[pi].clone();
+        let pred = crate::knower::predict(&w, &kids, &part, tid.map(|t| &w.things[t as usize]), &w.things[target as usize].clone(), a, (5, 5));
+        // the act itself
+        let mark = part.mark;
+        let mut gripped = true;
+        if let Some(t) = tid {
+            let o = crate::meet::resolve(&mut w, 0, &Opt { act: act::GRIP, part: pi as u8, mark, target: Target::Thing(t) });
+            gripped = w.creatures[0].held[pi] == Some(t) && o.harm == 0.0;
+        }
+        let out = crate::meet::resolve(&mut w, 0, &Opt { act: a, part: pi as u8, mark, target: Target::Thing(target) });
+        let mut freed: Vec<u32> = cand.iter().zip(before.iter()).filter(|&(&c, &b)| !b && free(&w, c)).map(|(&c, _)| c).collect();
+        freed.sort();
+        let ok = gripped && freed == pred.frees && (out.harm - pred.damage).abs() < 1e-12;
+        all &= ok;
+        lines.push(format!("{}: predicted {} freed, damage {:.4}; did {} freed, damage {:.4}{}", name, pred.frees.len(), pred.damage, freed.len(), out.harm, if ok { "" } else { " DISAGREE" }));
+    }
+    (all, lines.join("; "))
+}
+
+/// World A with 12 knowers (decay on, food by rate), world 11: 4 days unbroken against a run in which every knower is saved
+/// and loaded at the first minute from day 2 at which one of them is mid-plan. The two runs go side by side.
+fn knower_saveload_check() -> (bool, String) {
+    use crate::world::*;
+    let make = || crate::situations::world_a_animals(11, crate::knower::NAME, true, true, 12);
+    let end = 4 * DAY;
+    let saves = |w: &World| -> Vec<Vec<u8>> { w.creatures.iter().filter_map(|c| c.brain.as_ref().map(|b| b.mind.save())).collect() };
+    let ((h1, s1), (h2, s2, at, mid)) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| {
+            let mut w = make();
+            for _ in 0..end {
+                w.tick();
+            }
+            w.finish();
+            (w.state_hash(), saves(&w))
+        });
+        let b = sc.spawn(|| {
+            let mut w = make();
+            while w.tick < 2 * DAY {
+                w.tick();
+            }
+            let mut mid = 0;
+            while w.tick < end {
+                mid = w.creatures.iter().filter(|c| c.brain.as_ref().map_or(false, |b| crate::knower::saved_mid_plan(&b.mind.save()))).count();
+                if mid > 0 {
+                    break;
+                }
+                w.tick();
+            }
+            let at = w.tick;
+            for c in w.creatures.iter_mut() {
+                if let Some(b) = c.brain.as_mut() {
+                    let saved = b.mind.save();
+                    b.mind = crate::boundary::load_named(b.mind.name(), &saved).expect("load");
+                }
+            }
+            while w.tick < end {
+                w.tick();
+            }
+            w.finish();
+            (w.state_hash(), saves(&w), at, mid)
+        });
+        (a.join().unwrap(), b.join().unwrap())
+    });
+    let pass = h1 == h2 && s1 == s2 && mid > 0;
+    (pass, format!("unbroken {:016x}; saved and loaded at minute {} ({} knowers mid-plan): {:016x}; knowers' saved states at the end equal {}", h1, at, mid, h2, s1 == s2))
 }
 
 /// World A with food by rate and no animals, world 11, 40 days: each stand's bearing days over days 0-39, the day each

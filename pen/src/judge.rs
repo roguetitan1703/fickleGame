@@ -292,6 +292,8 @@ pub struct PenYearA {
     /// per block: mean fat (kJ) of those alive at the block's end, none when nobody is
     pub block_fat: Vec<Option<f64>>,
     pub secs: f64,
+    /// the minds' own report counts (`Mind::tallies`), summed over the animals; empty for every mind but the knower
+    pub tallies: Vec<(u32, u64)>,
 }
 
 fn ground_counts(w: &World) -> Vec<u64> {
@@ -383,7 +385,13 @@ pub fn pen_year_a(mut w: World, days: i64) -> PenYearA {
     let mut decay_kj = w.decay_kj.clone();
     decay_n.resize(w.tables.mats.len(), 0);
     decay_kj.resize(w.tables.mats.len(), 0.0);
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64() }
+    let mut tallies = vec![];
+    for c in w.creatures.iter() {
+        if let Some(b) = c.brain.as_ref() {
+            crate::knower::add_tallies(&mut tallies, &b.mind.tallies());
+        }
+    }
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -403,6 +411,13 @@ pub fn judge_a_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, 
 /// `judge_a_text` with food by rate on or off (off gives exactly the text of `judge_a_text`; on adds the setting to the
 /// first line and each block's reserve to the per-world block table).
 pub fn judge_a_food_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, decay: bool, food: bool, days: i64) -> (String, Vec<f64>) {
+    judge_a_animals_text(mind, genome, lo, hi, threads, decay, food, days, 12)
+}
+
+/// `judge_a_food_text` with `animals` animals (12 gives exactly its text). A mind that keeps report counts (the knower)
+/// adds them, summed over the worlds.
+#[allow(clippy::too_many_arguments)]
+pub fn judge_a_animals_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, decay: bool, food: bool, days: i64, animals: u32) -> (String, Vec<f64>) {
     let jobs: Vec<u64> = (lo..=hi).collect();
     let results: Mutex<Vec<Option<PenYearA>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
     let next = AtomicUsize::new(0);
@@ -413,7 +428,7 @@ pub fn judge_a_food_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: us
                 if k >= jobs.len() {
                     break;
                 }
-                let py = pen_year_a(crate::situations::world_a_food(jobs[k], mind, decay, food), days);
+                let py = pen_year_a(crate::situations::world_a_animals(jobs[k], mind, decay, food, animals), days);
                 results.lock().unwrap()[k] = Some(py);
             });
         }
@@ -424,7 +439,7 @@ pub fn judge_a_food_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: us
     let cal = CAL_A;
     let marks: Vec<(usize, i64)> = A_MARKS.iter().cloned().enumerate().filter(|&(_, m)| m <= days).collect();
     let mut s = format!(
-        "judge, world A: mind {}, genome {}, worlds {}..{} ({}); calendar {} days (spring from day {}, summer {}, autumn {}, hard season {}); decay {}{}; year day {} start; {} days ({} minutes) with 12 animals\n",
+        "judge, world A: mind {}, genome {}, worlds {}..{} ({}); calendar {} days (spring from day {}, summer {}, autumn {}, hard season {}); decay {}{}; year day {} start; {} days ({} minutes) with {} animals\n",
         mind,
         genome,
         lo,
@@ -439,12 +454,13 @@ pub fn judge_a_food_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: us
         if food { "; food by rate (step 3)" } else { "" },
         crate::situations::A_START,
         days,
-        days * DAY
+        days * DAY,
+        animals
     );
     s.push_str("intervals: mean +/- 1.96 x sd / sqrt(n), sd over worlds with n - 1\n\n");
     for &(k, m) in marks.iter() {
         let v: Vec<f64> = r.iter().map(|p| p.alive_at[k] as f64).collect();
-        s.push_str(&stat_line(&format!("alive at day {} (of 12)", m), &v, 2));
+        s.push_str(&stat_line(&format!("alive at day {} (of {})", m, animals), &v, 2));
     }
     for &(k, m) in marks.iter() {
         let v: Vec<f64> = r.iter().filter_map(|p| p.fat_at[k]).collect();
@@ -522,6 +538,15 @@ pub fn judge_a_food_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: us
         s.push_str(&format!("  removed by decay, mean per world by material: {}\n", by_mat.join("; ")));
     }
     s.push_str(&format!("  things that wander gone of age, mean per world: {:.1}\n", r.iter().map(|p| p.aged.0).sum::<u64>() as f64 / n as f64));
+    // the mind's own counts (the knower's ways), summed over the worlds
+    let mut tallies = vec![];
+    for p in r.iter() {
+        crate::knower::add_tallies(&mut tallies, &p.tallies);
+    }
+    if !tallies.is_empty() {
+        s.push_str(&format!("\nsummed over the {} worlds: ", n));
+        s.push_str(&crate::knower::tally_text(&tallies));
+    }
     // things lying on the ground
     s.push_str("\nthings lying on the ground (place ground, not attached; contents not counted), mean over the worlds:\n");
     s.push_str(&format!("  {:<20}", "material"));
@@ -593,9 +618,9 @@ pub fn judge_a_food_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: us
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N]]";
     let (mut mind, mut seeds, mut threads, mut out, mut lives, mut sealed) = (String::new(), None, 1usize, String::new(), None, false);
-    let (mut world_a, mut decay, mut days, mut food) = (false, false, CAL_A.year, false);
+    let (mut world_a, mut decay, mut days, mut food, mut animals) = (false, false, CAL_A.year, false, 12u32);
     let mut i = 0;
     while i < rest.len() {
         let f = rest[i].as_str();
@@ -635,6 +660,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
                 }
             }
             "--days" => days = v.parse::<i64>().ok().filter(|&d| d >= 1).ok_or(format!("--days D, got {}", v))?,
+            "--animals" => animals = v.parse::<u32>().ok().filter(|&n| (1..=12).contains(&n)).ok_or(format!("--animals N (1 to 12), got {}", v))?,
             _ => return Err(format!("unknown flag {}; {}", f, usage)),
         }
         i += 2;
@@ -649,15 +675,15 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     if touches_sealed(lo, hi) && !sealed {
         return Err(format!("seeds {}..{} include the sealed worlds 101..130; give --sealed to run them", lo, hi));
     }
-    if !world_a && (decay || food || days != CAL_A.year) {
-        return Err("--decay, --food and --days are for --world a".to_string());
+    if !world_a && (decay || food || days != CAL_A.year || animals != 12) {
+        return Err("--decay, --food, --days and --animals are for --world a".to_string());
     }
     let text = if world_a {
         if lives.is_some() {
             return Err("--lives-out is not made for world A".to_string());
         }
         let t0 = std::time::Instant::now();
-        let (mut t, secs) = judge_a_food_text(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days);
+        let (mut t, secs) = judge_a_animals_text(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days, animals);
         t.push_str(&format!("\nwall: {:.1} s in all with {} threads; one world's {}-day run {:.1} s mean (lowest {:.1}, highest {:.1})\n", t0.elapsed().as_secs_f64(), threads, days, secs.iter().sum::<f64>() / secs.len() as f64, secs.iter().cloned().fold(f64::INFINITY, f64::min), secs.iter().cloned().fold(0.0, f64::max)));
         t
     } else {
