@@ -41,7 +41,12 @@ its score then 0.26 and visible to me: that is a weakness of this entry.
 **Stop line.** If the best score is under 0.45 at generation 150, one longer trial of 600
 generations with a population of 48 is run; if that also ends under 0.6, the form is retired.
 
-**Result.** Not yet in.
+**Result (training only; not yet judged in the pen).** Best score by generation: 25: 0.33,
+50: 0.36, 75: 0.54, 100: 0.49, 125: 0.60, 149: 0.66, 150: 0.60; highest of any generation 0.77
+(107). Each generation is scored on different worlds, so the figure jumps by about 0.1. The
+prediction (passes 0.6) is met at its edge and not cleanly; the stop line (under 0.45) is not
+reached. The score was still rising when the run ended. Not yet done: animals alive on worlds
+61 to 100, which is the judge; and a longer run, since 150 generations did not reach a level.
 
 Note on E3, added the same day: N1 chooses among the kit's five options and cannot strike, push,
 grip or release. Whatever E3 shows is about that small form, not about networks.
