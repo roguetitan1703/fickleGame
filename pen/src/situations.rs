@@ -1114,6 +1114,21 @@ pub fn t2_world(v: usize, seed: u64, mind: &str) -> World {
     w
 }
 
+/// World A (docs/LOG.md E10): the judged pen of `t2_world` with the 160-day calendar, from year day 0 (the first day
+/// of spring); with `decay`, step 2's decay too.
+pub const A_START: i64 = 0;
+
+pub fn settings_a(decay: bool) -> Settings {
+    Settings { big: true, creatures: 12, year_start: A_START, cal: CAL_A, decay: if decay { DECAY_A } else { DECAY_OLD }, ..Settings::default() }
+}
+
+pub fn world_a(seed: u64, mind: &str, decay: bool) -> World {
+    let minds: Vec<String> = if mind == boundary::TABLE { vec![] } else { vec![mind.to_string(); 12] };
+    let mut w = World::new_with(seed, false, settings_a(decay), &minds);
+    w.t14 = true;
+    w
+}
+
 /// Review finding H1 (docs/research/20-independent-review.md): what the patches' growth rule did over a run.
 #[derive(Default, Debug)]
 pub struct TuberDups {

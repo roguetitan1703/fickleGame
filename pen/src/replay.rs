@@ -61,8 +61,9 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
 /// `replay-t2 --mind NAME --seed N --start a|b|c [--days D] [--every M] --out FILE`: one judged life (`t2_world`, the
 /// pen `judge` runs) recorded from its first minute, one picture every M minutes (1 by default).
 pub fn replay_t2_command(rest: &[String]) -> Result<(), String> {
-    let usage = "replay-t2 --mind NAME --seed N --start a|b|c [--days D] [--every M] --out FILE";
-    let (mut mind, mut seed, mut v, mut days, mut every, mut out) = (String::new(), 1u64, 0usize, YEAR, 1i64, String::new());
+    let usage = "replay-t2 --mind NAME --seed N --start a|b|c [--days D] [--every M] --out FILE; or replay-t2 --world a [--decay on] --mind NAME --seed N [--days D] [--every M] --out FILE";
+    let (mut mind, mut seed, mut v, mut days, mut every, mut out) = (String::new(), 1u64, 0usize, 0i64, 1i64, String::new());
+    let (mut world_a, mut decay) = (false, false);
     let mut i = 0;
     while i < rest.len() {
         let val = rest.get(i + 1).cloned().ok_or(format!("{} needs a value; {}", rest[i], usage))?;
@@ -70,6 +71,14 @@ pub fn replay_t2_command(rest: &[String]) -> Result<(), String> {
             "--mind" => mind = val,
             "--seed" => seed = val.parse().map_err(|_| format!("--seed N, got {}", val))?,
             "--start" => v = ["a", "b", "c"].iter().position(|s| *s == val).ok_or(format!("--start a|b|c, got {}", val))?,
+            "--world" => {
+                world_a = match val.as_str() {
+                    "a" => true,
+                    "old" | "t2" => false,
+                    _ => return Err(format!("--world a (or old), got {}", val)),
+                }
+            }
+            "--decay" => decay = val == "on",
             "--days" => days = val.parse::<i64>().ok().filter(|&d| d >= 1).ok_or(format!("--days D, got {}", val))?,
             "--every" => every = val.parse::<i64>().ok().filter(|&m| m >= 1).ok_or(format!("--every M (1 or more), got {}", val))?,
             "--out" => out = val,
@@ -86,10 +95,31 @@ pub fn replay_t2_command(rest: &[String]) -> Result<(), String> {
     if crate::judge::touches_sealed(seed, seed) {
         return Err(format!("seed {} is one of the sealed worlds 101..130", seed));
     }
+    if world_a {
+        // world A (docs/LOG.md E10): one start, year day 0; its calendar and decay setting go into the meta
+        let w = crate::situations::world_a(seed, &mind, decay);
+        let settings = w.settings;
+        let c = settings.cal;
+        let label = format!(
+            ",\"mind\":{},\"worldName\":\"a\",\"start\":\"a\",\"yearStart\":{},\"seasonStarts\":[{},{},{},{}],\"decay\":{}",
+            esc(&mind),
+            settings.year_start,
+            c.starts[0],
+            c.starts[1],
+            c.starts[2],
+            c.starts[3],
+            settings.decay.on
+        );
+        record(w, seed, false, settings, 1, if days == 0 { c.year } else { days }, every, &label, &out);
+        return Ok(());
+    }
+    if decay {
+        return Err("--decay is for --world a".to_string());
+    }
     let w = crate::situations::t2_world(v, seed, &mind);
     let settings = w.settings;
     let label = format!(",\"mind\":{},\"start\":\"{}\",\"yearStart\":{}", esc(&mind), ["a", "b", "c"][v], crate::situations::T2_STARTS[v]);
-    record(w, seed, false, settings, 1, days, every, &label, &out);
+    record(w, seed, false, settings, 1, if days == 0 { YEAR } else { days }, every, &label, &out);
     Ok(())
 }
 
@@ -229,7 +259,7 @@ fn record(mut w: World, seed: u64, table_b: bool, settings: Settings, from_day: 
     let mut s = String::new();
     s.push_str(&format!(
         "{{\"meta\":{{\"seed\":{},\"table\":\"{}\",\"fromDay\":{},\"days\":{},\"ticks\":{},\"every\":{},\"minutes\":{},\"w\":{},\"h\":{},\"creatures\":{},\"watchTrust\":{},\"world\":\"{}\",\"yearDays\":{}{}}},",
-        seed, if table_b { "B" } else { "A" }, from_day, days, frames_n, every, ticks, w.gw, w.gh, n, settings.watch_trust, if settings.big { "big" } else { "small" }, if settings.big { YEAR } else { 0 }, extra
+        seed, if table_b { "B" } else { "A" }, from_day, days, frames_n, every, ticks, w.gw, w.gh, n, settings.watch_trust, if settings.big { "big" } else { "small" }, if settings.big { settings.cal.year } else { 0 }, extra
     ));
     s.push_str(&format!("\"terrain\":[{}],", terrain.join(",")));
     s.push_str(&format!("\"parts\":[{}],", parts.join(",")));

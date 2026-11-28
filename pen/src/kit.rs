@@ -1900,7 +1900,132 @@ pub fn selfcheck() -> String {
         let (pass, got) = crate::situations::tuft_move_check();
         line("world: a tuft pushed off its patch keeps its one tuber and the patch grows no second; a patch whose tuft is gone grows a new one with one tuber", pass, got);
     }
+    // world A (docs/LOG.md E10)
+    {
+        let (pass, got) = world_a_calendar_check();
+        line("world A calendar: season means 12 / 22 / 10 / 2 at the middle days 17 / 55 / 92 / 135; seasons of days 0, 34, 35, 74, 75, 109, 110, 159 are 0 0 1 1 2 2 3 3; day length 960 at midsummer, 480 at midwinter; the old calendar gives the old formulas on all 60 days", pass, got);
+    }
+    {
+        let (pass, got) = world_a_decay_check();
+        line("world A decay: a fruit on the ground is spoiled at 1 day (sweet pulp to rotten pulp) and gone at 5; a kernel gone at 120 days; a stone never", pass, got);
+    }
+    {
+        let (a, _) = crate::judge::judge_a_text("random", "none", 11, 14, 1, true, 3);
+        let (b, _) = crate::judge::judge_a_text("random", "none", 11, 14, 4, true, 3);
+        line("world A judge (decay on, random mind, worlds 11..14, 3 days): the same text at 1 and 4 threads", a == b, format!("{} and {} bytes, equal {}", a.len(), b.len(), a == b));
+    }
+    {
+        let (pass, got) = world_a_saveload_check();
+        line("world A saveload (decay on, 4 random, 4 idlers, 4 grazers, world 11): every mind saved and loaded at day 50 of 100 ends as the unbroken run", pass, got);
+    }
     out
+}
+
+/// World A's calendar against its design, and the old calendar against the old formulas (copied here as they were).
+fn world_a_calendar_check() -> (bool, String) {
+    use crate::world::*;
+    let c = CAL_A;
+    let mids: Vec<i64> = (0..4).map(|k| c.mid(k)).collect();
+    let means: Vec<f64> = mids.iter().map(|&d| c.day_mean(d, 0)).collect();
+    let days = [0i64, 34, 35, 74, 75, 109, 110, 159];
+    let seasons: Vec<usize> = days.iter().map(|&d| c.season_at(d * DAY, 0)).collect();
+    let (dl_s, _) = c.day_length(true, mids[1], 0);
+    let (dl_w, _) = c.day_length(true, mids[3], 0);
+    let mut old_ok = true;
+    for start in [0i64, 15, 22] {
+        for day in 0..60i64 {
+            let yd = (day + start) % 60;
+            let u = (yd + 8) % 60;
+            let a = ((u / 15 + 3) % 4) as usize;
+            let f = (u % 15) as f64 / 15.0;
+            let mean = SEASON_MEAN[a] * (1.0 - f) + SEASON_MEAN[(a + 1) % 4] * f;
+            let tri = if u <= 30 { -1.0 + 2.0 * u as f64 / 30.0 } else { 1.0 - 2.0 * (u - 30) as f64 / 30.0 };
+            let dl = (720.0 + 240.0 * tri, u > 30 || u == 0);
+            let s = (((day + start) % 60) / 15) as usize;
+            if CAL_OLD.day_mean(day, start).to_bits() != mean.to_bits() || CAL_OLD.day_length(true, day, start) != dl || CAL_OLD.season_at(day * DAY + 700, start) != s {
+                old_ok = false;
+            }
+        }
+    }
+    let pass = mids == vec![17, 55, 92, 135] && means == vec![12.0, 22.0, 10.0, 2.0] && seasons == vec![0, 0, 1, 1, 2, 2, 3, 3] && dl_s == 960.0 && dl_w == 480.0 && old_ok;
+    (pass, format!("middle days {:?}, means there {:?}; seasons {:?}; day length at midsummer {}, at midwinter {}; old calendar as the old formulas {}", mids, means, seasons, dl_s, dl_w, old_ok))
+}
+
+/// Decay on a bare world A ground (no plants, no animals): a fruit, a nut kernel and a small stone laid on dry land at
+/// minute 0; looked at after 1439 and 1440 minutes (spoiled), 7199 and 7200 (fruit gone), 172799 and 172800 (kernel
+/// gone), and the stone at the end.
+fn world_a_decay_check() -> (bool, String) {
+    use crate::materials::*;
+    use crate::things::Place;
+    use crate::world::*;
+    let mut tb = table(false);
+    add_big_rows(&mut tb);
+    add_decay_rows(&mut tb);
+    let mut settings = crate::situations::settings_a(true);
+    settings.creatures = 0;
+    let mut w = World::bare(tb, 1, settings);
+    let fruit = w.spawn(P_FRUIT, 40, 40);
+    let kernel = w.spawn(P_KERNEL, 44, 40);
+    let stone = w.spawn(P_SMALL, 48, 40);
+    let (sweet, rotten) = (w.tables.id("sweet pulp"), w.tables.id("rotten pulp"));
+    let here = |w: &World, id: u32| w.things[id as usize].place != Place::Gone;
+    let mut seen = vec![];
+    let marks = [1439i64, 1440, 7199, 7200, 172799, 172800];
+    for &m in marks.iter() {
+        while w.tick < m {
+            w.tick();
+        }
+        seen.push((m, here(&w, fruit), w.things[fruit as usize].mat, here(&w, kernel), here(&w, stone)));
+    }
+    let pass = seen[0].1 && seen[0].2 == sweet && seen[1].1 && seen[1].2 == rotten && seen[2].1 && !seen[3].1 && seen[4].3 && !seen[5].3 && seen[5].4;
+    let got: Vec<String> = seen
+        .iter()
+        .map(|&(m, f, mat, k, s)| format!("minute {}: fruit {} ({}), kernel {}, stone {}", m, if f { "here" } else { "gone" }, w.tables.mats[mat].name, if k { "here" } else { "gone" }, if s { "here" } else { "gone" }))
+        .collect();
+    let books: f64 = w.decay_kj.iter().sum();
+    (pass, format!("{}; decay's books {:.1} kJ removed", got.join("; "), books))
+}
+
+/// World A with decay, 4 random, 4 idlers and 4 grazers on world 11: 100 days unbroken against 50 days, every mind
+/// saved and loaded, then 50 more (the `saveload` command's check). The two runs go side by side.
+fn world_a_saveload_check() -> (bool, String) {
+    use crate::world::*;
+    let make = || {
+        let minds = crate::boundary::parse_minds("random:4,idler:4,grazer:4", 12).expect("minds");
+        World::new_with(11, false, crate::situations::settings_a(true), &minds)
+    };
+    let (h1, (h2, n, alive)) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| {
+            let mut w = make();
+            for _ in 0..(100 * DAY) {
+                w.tick();
+            }
+            w.finish();
+            w.state_hash()
+        });
+        let b = sc.spawn(|| {
+            let mut w = make();
+            for _ in 0..(50 * DAY) {
+                w.tick();
+            }
+            let (mut n, mut alive) = (0, 0);
+            for c in w.creatures.iter_mut() {
+                if let Some(b) = c.brain.as_mut() {
+                    alive += c.alive as usize;
+                    let saved = b.mind.save();
+                    b.mind = crate::boundary::load_named(b.mind.name(), &saved).expect("load");
+                    n += 1;
+                }
+            }
+            for _ in 0..(50 * DAY) {
+                w.tick();
+            }
+            w.finish();
+            (w.state_hash(), n, alive)
+        });
+        (a.join().unwrap(), b.join().unwrap())
+    });
+    (h1 == h2, format!("unbroken {:016x}; {} minds saved and loaded at day 50 ({} alive): {:016x}", h1, n, alive, h2))
 }
 
 // ---------- save and load helpers ----------

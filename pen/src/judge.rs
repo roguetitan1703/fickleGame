@@ -260,10 +260,316 @@ pub fn judge_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, li
     Ok(s)
 }
 
-/// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed]`
+// ---------- world A (docs/LOG.md E10) ----------
+
+/// The run days at which world A is read.
+pub const A_MARKS: [i64; 4] = [40, 75, 110, 160];
+/// Days in a block of the per-world table.
+pub const A_BLOCK: i64 = 20;
+
+/// What one world A run left.
+pub struct PenYearA {
+    pub days: i64,
+    /// animals alive at the marks (those past the run's end are not read)
+    pub alive_at: [usize; 4],
+    /// mean fat (kJ) of those alive at each mark, none when nobody is
+    pub fat_at: [Option<f64>; 4],
+    pub lived: Vec<i64>,
+    pub fat0: Vec<f64>,
+    pub fat_end: Vec<f64>,
+    pub alive_end: Vec<bool>,
+    pub causes: Vec<Option<(&'static str, &'static str)>>,
+    /// at each mark, things lying on the ground (place ground, not attached) by material
+    pub ground: Vec<Vec<u64>>,
+    pub mat_names: Vec<&'static str>,
+    /// decay's books by material (count, kJ) and things that wander gone of age (count, kJ)
+    pub decay_n: Vec<u64>,
+    pub decay_kj: Vec<f64>,
+    pub aged: (u64, f64),
+    /// per block of A_BLOCK days: kJ eaten, minutes resting, handling, moving (all summed over the animals' days
+    /// with a budget), animal-days with a budget, alive at the block's end
+    pub blocks: Vec<([f64; 4], u64, usize)>,
+    pub secs: f64,
+}
+
+fn ground_counts(w: &World) -> Vec<u64> {
+    let mut v = vec![0u64; w.tables.mats.len()];
+    for t in w.things.iter() {
+        if t.place == crate::things::Place::Ground && !t.attached {
+            v[t.mat] += 1;
+        }
+    }
+    v
+}
+
+pub fn pen_year_a(mut w: World, days: i64) -> PenYearA {
+    let t0 = std::time::Instant::now();
+    let total = days * DAY;
+    let fat0: Vec<f64> = w.creatures.iter().map(|c| c.body.fat).collect();
+    let count = |w: &World| w.creatures.iter().filter(|c| c.alive).count();
+    let mut alive_at = [0usize; 4];
+    let mut fat_at = [None; 4];
+    let mut ground = vec![vec![]; 4];
+    let nblocks = ((days + A_BLOCK - 1) / A_BLOCK) as usize;
+    let mut block_alive = vec![0usize; nblocks];
+    for t in 0..=total {
+        if t % DAY == 0 {
+            let d = t / DAY;
+            for (k, &m) in A_MARKS.iter().enumerate() {
+                if d == m {
+                    alive_at[k] = count(&w);
+                    ground[k] = ground_counts(&w);
+                    if alive_at[k] > 0 {
+                        fat_at[k] = Some(w.creatures.iter().filter(|c| c.alive).map(|c| c.body.fat).sum::<f64>() / alive_at[k] as f64);
+                    }
+                }
+            }
+            if d > 0 && (d % A_BLOCK == 0 || d == days) {
+                block_alive[((d - 1) / A_BLOCK) as usize] = count(&w);
+            }
+        }
+        if t == total {
+            break;
+        }
+        w.tick();
+    }
+    w.finish();
+    let mut blocks = vec![([0.0; 4], 0u64, 0usize); nblocks];
+    for c in w.creatures.iter() {
+        for (d, b) in c.budget.iter().enumerate() {
+            let k = d / A_BLOCK as usize;
+            if k >= nblocks {
+                continue;
+            }
+            blocks[k].0[0] += b.ein.iter().sum::<f64>();
+            for j in 0..3 {
+                blocks[k].0[1 + j] += b.mins[j] as f64;
+            }
+            blocks[k].1 += 1;
+        }
+    }
+    for k in 0..nblocks {
+        blocks[k].2 = block_alive[k];
+    }
+    let lived = w.creatures.iter().map(|c| c.death.map_or(total, |(t, _)| t.min(total))).collect();
+    let fat_end = w.creatures.iter().map(|c| c.body.fat).collect();
+    let alive_end = w.creatures.iter().map(|c| c.alive).collect();
+    let causes = w
+        .creatures
+        .iter()
+        .map(|c| {
+            c.death.map(|(_, cause)| {
+                let mut main: (&'static str, f64) = ("-", 0.0);
+                if cause == "damage" {
+                    for (k, v) in c.dmg_src.iter() {
+                        if *v > main.1 {
+                            main = (*k, *v);
+                        }
+                    }
+                }
+                (cause, main.0)
+            })
+        })
+        .collect();
+    let mat_names = w.tables.mats.iter().map(|m| m.name).collect();
+    let mut decay_n = w.decay_n.clone();
+    let mut decay_kj = w.decay_kj.clone();
+    decay_n.resize(w.tables.mats.len(), 0);
+    decay_kj.resize(w.tables.mats.len(), 0.0);
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, secs: t0.elapsed().as_secs_f64() }
+}
+
+fn need_of(cause: &str) -> &str {
+    match cause {
+        "hunger" => "energy",
+        "thirst" => "water",
+        o => o,
+    }
+}
+
+/// The judge's text for world A (`world_a`), worlds lo..=hi, `days` days from year day 0; and the wall seconds of each
+/// world's run (kept out of the text so that the text does not depend on the machine or the threads).
+pub fn judge_a_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, decay: bool, days: i64) -> (String, Vec<f64>) {
+    let jobs: Vec<u64> = (lo..=hi).collect();
+    let results: Mutex<Vec<Option<PenYearA>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|sc| {
+        for _ in 0..threads.min(jobs.len()).max(1) {
+            sc.spawn(|| loop {
+                let k = next.fetch_add(1, Ordering::SeqCst);
+                if k >= jobs.len() {
+                    break;
+                }
+                let py = pen_year_a(crate::situations::world_a(jobs[k], mind, decay), days);
+                results.lock().unwrap()[k] = Some(py);
+            });
+        }
+    });
+    let r: Vec<PenYearA> = results.into_inner().unwrap().into_iter().map(|x| x.expect("every job ran")).collect();
+    let secs: Vec<f64> = r.iter().map(|p| p.secs).collect();
+    let n = r.len();
+    let cal = CAL_A;
+    let marks: Vec<(usize, i64)> = A_MARKS.iter().cloned().enumerate().filter(|&(_, m)| m <= days).collect();
+    let mut s = format!(
+        "judge, world A: mind {}, genome {}, worlds {}..{} ({}); calendar {} days (spring from day {}, summer {}, autumn {}, hard season {}); decay {}; year day {} start; {} days ({} minutes) with 12 animals\n",
+        mind,
+        genome,
+        lo,
+        hi,
+        n,
+        cal.year,
+        cal.starts[0],
+        cal.starts[1],
+        cal.starts[2],
+        cal.starts[3],
+        if decay { "on (step 2)" } else { "off (step 1)" },
+        crate::situations::A_START,
+        days,
+        days * DAY
+    );
+    s.push_str("intervals: mean +/- 1.96 x sd / sqrt(n), sd over worlds with n - 1\n\n");
+    for &(k, m) in marks.iter() {
+        let v: Vec<f64> = r.iter().map(|p| p.alive_at[k] as f64).collect();
+        s.push_str(&stat_line(&format!("alive at day {} (of 12)", m), &v, 2));
+    }
+    for &(k, m) in marks.iter() {
+        let v: Vec<f64> = r.iter().filter_map(|p| p.fat_at[k]).collect();
+        if v.is_empty() {
+            s.push_str(&format!("  reserve (fat, kJ) of those alive at day {}: none alive in any world\n", m));
+        } else {
+            let (mean, lo2, hi2, _) = stats(&v);
+            s.push_str(&format!("  reserve (fat, kJ, not capped) of those alive at day {}: mean {:.0}, lowest {:.0}, highest {:.0} over {} worlds with anyone alive\n", m, mean, lo2, hi2, v.len()));
+        }
+    }
+    let share: Vec<f64> = r.iter().map(|p| p.lived.iter().sum::<i64>() as f64 / (p.lived.len().max(1) as f64 * (days * DAY) as f64)).collect();
+    s.push_str(&stat_line("share of animal-days lived", &share, 4));
+    // reserve at the end: fat in kJ of those alive, not capped; its ratio to the own start; and the capped fat kept
+    let mut fat_kj = vec![];
+    let mut ratio = vec![];
+    let mut capped = vec![];
+    for p in r.iter() {
+        let alive: Vec<usize> = (0..p.lived.len()).filter(|&i| p.alive_end[i]).collect();
+        if alive.is_empty() {
+            continue;
+        }
+        let na = alive.len() as f64;
+        fat_kj.push(alive.iter().map(|&i| p.fat_end[i]).sum::<f64>() / na);
+        ratio.push(alive.iter().map(|&i| p.fat_end[i] / p.fat0[i]).sum::<f64>() / na);
+        capped.push(alive.iter().map(|&i| (p.fat_end[i] / p.fat0[i]).min(1.0).max(0.0)).sum::<f64>() / na);
+    }
+    let fat_start = r.iter().map(|p| p.fat0.iter().sum::<f64>() / p.fat0.len().max(1) as f64).sum::<f64>() / n as f64;
+    if fat_kj.is_empty() {
+        s.push_str(&format!("  reserve at day {}: none alive in any world (reserve at the start {:.0} kJ)\n", days, fat_start));
+    } else {
+        s.push_str(&format!("  reserve at day {} (fat, kJ; per world the mean over those alive; {} worlds with anyone alive; start {:.0} kJ):\n", days, fat_kj.len(), fat_start));
+        s.push_str(&stat_line("  reserve in kJ, not capped", &fat_kj, 0));
+        s.push_str(&stat_line("  reserve / own reserve at the start, not capped", &ratio, 4));
+        s.push_str(&stat_line("  fat kept, capped at 1 (the old judge's figure)", &capped, 4));
+    }
+    // deaths by cause, with the day
+    let mut by: std::collections::BTreeMap<String, Vec<i64>> = std::collections::BTreeMap::new();
+    let mut src: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for p in r.iter() {
+        for (ci, c) in p.causes.iter().enumerate() {
+            if let Some((cause, main)) = c {
+                by.entry(need_of(cause).to_string()).or_default().push(p.lived[ci] / DAY + 1);
+                if *cause == "damage" {
+                    *src.entry(main).or_default() += 1;
+                }
+            }
+        }
+    }
+    if by.is_empty() {
+        s.push_str("  deaths: none\n");
+    }
+    for (cause, ds) in by.iter_mut() {
+        ds.sort();
+        s.push_str(&format!("  deaths by {}: {} over the worlds; day of death median {}, earliest {}, latest {}\n", cause, ds.len(), ds[ds.len() / 2], ds[0], ds[ds.len() - 1]));
+    }
+    if !src.is_empty() {
+        let t: Vec<String> = src.iter().map(|(k, v)| format!("{} {}", k, v)).collect();
+        s.push_str(&format!("  deaths by damage, by the largest source of damage over the life: {}\n", t.join(", ")));
+    }
+    // decay's books
+    let nm = r[0].mat_names.len();
+    let dkj: Vec<f64> = r.iter().map(|p| p.decay_kj.iter().sum::<f64>()).collect();
+    s.push_str(&stat_line("food removed by decay, kJ per world", &dkj, 0));
+    let aged: Vec<f64> = r.iter().map(|p| p.aged.1).collect();
+    s.push_str(&stat_line("food removed as things that wander reach the end of their life, kJ per world", &aged, 0));
+    let mut by_mat = vec![];
+    for m in 0..nm {
+        let cnt = r.iter().map(|p| p.decay_n[m]).sum::<u64>() as f64 / n as f64;
+        let kj = r.iter().map(|p| p.decay_kj[m]).sum::<f64>() / n as f64;
+        if cnt > 0.0 {
+            by_mat.push(format!("{} {:.1} things, {:.0} kJ", r[0].mat_names[m], cnt, kj));
+        }
+    }
+    if !by_mat.is_empty() {
+        s.push_str(&format!("  removed by decay, mean per world by material: {}\n", by_mat.join("; ")));
+    }
+    s.push_str(&format!("  things that wander gone of age, mean per world: {:.1}\n", r.iter().map(|p| p.aged.0).sum::<u64>() as f64 / n as f64));
+    // things lying on the ground
+    s.push_str("\nthings lying on the ground (place ground, not attached; contents not counted), mean over the worlds:\n");
+    s.push_str(&format!("  {:<20}", "material"));
+    for &(_, m) in marks.iter() {
+        s.push_str(&format!("\tday {}", m));
+    }
+    s.push('\n');
+    let mut tot = vec![0.0; marks.len()];
+    for mi in 0..nm {
+        let vals: Vec<f64> = marks.iter().map(|&(k, _)| r.iter().map(|p| p.ground[k].get(mi).cloned().unwrap_or(0) as f64).sum::<f64>() / n as f64).collect();
+        if vals.iter().all(|&v| v == 0.0) {
+            continue;
+        }
+        s.push_str(&format!("  {:<20}", r[0].mat_names[mi]));
+        for (j, v) in vals.iter().enumerate() {
+            s.push_str(&format!("\t{:.1}", v));
+            tot[j] += v;
+        }
+        s.push('\n');
+    }
+    s.push_str(&format!("  {:<20}", "all"));
+    for v in tot.iter() {
+        s.push_str(&format!("\t{:.1}", v));
+    }
+    s.push('\n');
+    // per world
+    s.push_str("\nper world: seed, alive at the marks, share of animal-days lived, reserve kJ of the living (mean), food removed by decay kJ, deaths (cause@day)\n");
+    for (i, p) in r.iter().enumerate() {
+        let mut d: Vec<(i64, String)> = vec![];
+        for (ci, c) in p.causes.iter().enumerate() {
+            if let Some((cause, _)) = c {
+                d.push((p.lived[ci], format!("{}@d{}", need_of(cause), p.lived[ci] / DAY + 1)));
+            }
+        }
+        d.sort();
+        let deaths = if d.is_empty() { "none".to_string() } else { d.into_iter().map(|x| x.1).collect::<Vec<_>>().join(",") };
+        let alive: Vec<usize> = (0..p.lived.len()).filter(|&j| p.alive_end[j]).collect();
+        let res = if alive.is_empty() { "none alive".to_string() } else { format!("{:.0}", alive.iter().map(|&j| p.fat_end[j]).sum::<f64>() / alive.len() as f64) };
+        let al: Vec<String> = marks.iter().map(|&(k, _)| p.alive_at[k].to_string()).collect();
+        s.push_str(&format!("    {}\t{}\t{:.4}\t{}\t{:.0}\t{}\n", lo + i as u64, al.join("\t"), share[i], res, p.decay_kj.iter().sum::<f64>(), deaths));
+    }
+    s.push_str(&format!("\nper world and block of {} days (per animal-day lived in the block: kJ eaten, minutes resting / handling / moving; alive at the block's end):\n", A_BLOCK));
+    for (i, p) in r.iter().enumerate() {
+        let cells: Vec<String> = p
+            .blocks
+            .iter()
+            .enumerate()
+            .map(|(k, (v, ad, al))| {
+                let a = (*ad).max(1) as f64;
+                format!("d{}-{}: {:.0} kJ, {:.0}/{:.0}/{:.0} min, alive {}", k as i64 * A_BLOCK + 1, ((k as i64 + 1) * A_BLOCK).min(p.days), v[0] / a, v[1] / a, v[2] / a, v[3] / a, al)
+            })
+            .collect();
+        s.push_str(&format!("    {}: {}\n", lo + i as u64, cells.join("; ")));
+    }
+    (s, secs)
+}
+
+/// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--days D]]";
     let (mut mind, mut seeds, mut threads, mut out, mut lives, mut sealed) = (String::new(), None, 1usize, String::new(), None, false);
+    let (mut world_a, mut decay, mut days) = (false, false, CAL_A.year);
     let mut i = 0;
     while i < rest.len() {
         let f = rest[i].as_str();
@@ -287,6 +593,15 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--threads" => threads = v.parse::<usize>().ok().filter(|&t| t >= 1).ok_or(format!("--threads N (1 or more), got {}", v))?,
             "--out" => out = v,
             "--lives-out" => lives = Some(v),
+            "--world" => {
+                world_a = match v.as_str() {
+                    "a" => true,
+                    "old" | "t2" => false,
+                    _ => return Err(format!("--world a (or old), got {}", v)),
+                }
+            }
+            "--decay" => decay = v == "on",
+            "--days" => days = v.parse::<i64>().ok().filter(|&d| d >= 1).ok_or(format!("--days D, got {}", v))?,
             _ => return Err(format!("unknown flag {}; {}", f, usage)),
         }
         i += 2;
@@ -301,7 +616,20 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     if touches_sealed(lo, hi) && !sealed {
         return Err(format!("seeds {}..{} include the sealed worlds 101..130; give --sealed to run them", lo, hi));
     }
-    let text = judge_text(&mind, genome.unwrap_or("none"), lo, hi, threads, lives.as_deref())?;
+    if !world_a && (decay || days != CAL_A.year) {
+        return Err("--decay and --days are for --world a".to_string());
+    }
+    let text = if world_a {
+        if lives.is_some() {
+            return Err("--lives-out is not made for world A".to_string());
+        }
+        let t0 = std::time::Instant::now();
+        let (mut t, secs) = judge_a_text(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, days);
+        t.push_str(&format!("\nwall: {:.1} s in all with {} threads; one world's {}-day run {:.1} s mean (lowest {:.1}, highest {:.1})\n", t0.elapsed().as_secs_f64(), threads, days, secs.iter().sum::<f64>() / secs.len() as f64, secs.iter().cloned().fold(f64::INFINITY, f64::min), secs.iter().cloned().fold(0.0, f64::max)));
+        t
+    } else {
+        judge_text(&mind, genome.unwrap_or("none"), lo, hi, threads, lives.as_deref())?
+    };
     if let Some(dir) = std::path::Path::new(&out).parent() {
         if !dir.as_os_str().is_empty() {
             std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", out, e))?;

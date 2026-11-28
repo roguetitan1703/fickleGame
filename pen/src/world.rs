@@ -86,6 +86,100 @@ pub struct Site {
     pub timer: u32,
 }
 
+/// The calendar a world carries (a setting, docs/HAND-DAY.md section 4): days in its year and the first year day of
+/// each season (spring, summer, autumn, winter; spring begins on day 0). Every rule keyed to a season reads it, so a
+/// season lasts as many days as the calendar gives it; rates per day do not change.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Calendar {
+    pub year: i64,
+    pub starts: [i64; 4],
+}
+
+/// The calendar of the old pen: 60 days, four seasons of 15.
+pub const CAL_OLD: Calendar = Calendar { year: YEAR, starts: [0, 15, 30, 45] };
+/// World A (docs/LOG.md E10): 160 days; spring days 0-34, summer 35-74, autumn 75-109, hard season 110-159.
+pub const CAL_A: Calendar = Calendar { year: 160, starts: [0, 35, 75, 110] };
+
+impl Calendar {
+    /// Days in season k.
+    pub fn len(&self, k: usize) -> i64 {
+        if k == 3 {
+            self.year - self.starts[3]
+        } else {
+            self.starts[k + 1] - self.starts[k]
+        }
+    }
+
+    /// The middle day of season k: its first day plus half its length, rounded down (day 7 of 15 in the old pen).
+    pub fn mid(&self, k: usize) -> i64 {
+        self.starts[k] + self.len(k) / 2
+    }
+
+    /// The season of a year day.
+    pub fn season_of_day(&self, yd: i64) -> usize {
+        let mut s = 0;
+        for k in 1..4 {
+            if yd >= self.starts[k] {
+                s = k;
+            }
+        }
+        s
+    }
+
+    /// The season of a tick for a run whose first day is year day `start`.
+    pub fn season_at(&self, tick: i64, start: i64) -> usize {
+        self.season_of_day((tick / DAY + start) % self.year)
+    }
+
+    /// Mean air temperature of a run day: each season's mean belongs to its middle day, straight lines between.
+    pub fn day_mean(&self, day: i64, start: i64) -> f64 {
+        let yd = (day + start) % self.year;
+        // the segment from the middle of season a to the middle of the next that holds this day
+        let mut a = 3;
+        for k in 0..4 {
+            let span = (self.mid((k + 1) % 4) - self.mid(k)).rem_euclid(self.year);
+            if (yd - self.mid(k)).rem_euclid(self.year) < span {
+                a = k;
+                break;
+            }
+        }
+        let b = (a + 1) % 4;
+        let span = (self.mid(b) - self.mid(a)).rem_euclid(self.year);
+        let f = (yd - self.mid(a)).rem_euclid(self.year) as f64 / span as f64;
+        SEASON_MEAN[a] * (1.0 - f) + SEASON_MEAN[b] * f
+    }
+
+    /// Day length in minutes and whether the days are getting shorter: straight lines from 480 on the middle day of
+    /// winter up to 960 on the middle day of summer and back (the middles `day_mean` uses).
+    pub fn day_length(&self, big: bool, day: i64, start: i64) -> (f64, bool) {
+        if !big {
+            return (960.0, false);
+        }
+        let yd = (day + start) % self.year;
+        let u = (yd - self.mid(3)).rem_euclid(self.year); // days since winter's middle day
+        let rise = (self.mid(1) - self.mid(3)).rem_euclid(self.year);
+        let fall = self.year - rise;
+        let tri = if u <= rise { -1.0 + 2.0 * u as f64 / rise as f64 } else { 1.0 - 2.0 * (u - rise) as f64 / fall as f64 };
+        (720.0 + 240.0 * tri, u > rise || u == 0)
+    }
+}
+
+/// How things decay (a setting a world carries; docs/LOG.md E10 step 2). Off is the old pen: only the material
+/// changes of the reaction table (sweet pulp to rotten pulp, leaf to leaf mould), nothing removed, every hopper gone
+/// at the hard season's first minute. On: a thing lying on the ground (not in water, not attached, not a tuft on its
+/// own patch, not a thing that wanders) is removed with its contents once it has lain there for its material's
+/// `gone` time (materials.rs); fruit falls after `hang_max` minutes hanging at most; a thing that wanders lives
+/// `wander_life` minutes and is no longer cleared at the hard season.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Decay {
+    pub on: bool,
+    pub hang_max: u32,
+    pub wander_life: i64,
+}
+
+pub const DECAY_OLD: Decay = Decay { on: false, hang_max: 0, wander_life: 0 };
+pub const DECAY_A: Decay = Decay { on: true, hang_max: 5 * 1440, wander_life: 20 * DAY };
+
 /// 0 spring, 1 summer, 2 autumn, 3 winter (with the default start day; a world uses its own, `World::season`).
 pub fn season_of(tick: i64) -> usize {
     season_at(tick, YEAR_START)
@@ -93,7 +187,7 @@ pub fn season_of(tick: i64) -> usize {
 
 /// The season of a tick for a run whose first day is day `start` of the year (docs/TESTS.md T2: a setting).
 pub fn season_at(tick: i64, start: i64) -> usize {
-    (((tick / DAY + start) % YEAR) / 15) as usize
+    CAL_OLD.season_at(tick, start)
 }
 
 /// Mean air temperature of a day: each season's value belongs to its middle day (day 7 of 15), straight lines between.
@@ -102,12 +196,7 @@ pub fn day_mean(day: i64) -> f64 {
 }
 
 pub fn day_mean_at(day: i64, start: i64) -> f64 {
-    let yd = (day + start) % YEAR;
-    let u = (yd + 8) % YEAR; // days since winter's middle day
-    let a = ((u / 15 + 3) % 4) as usize;
-    let b = (a + 1) % 4;
-    let f = (u % 15) as f64 / 15.0;
-    SEASON_MEAN[a] * (1.0 - f) + SEASON_MEAN[b] * f
+    CAL_OLD.day_mean(day, start)
 }
 
 /// Air temperature: coldest at 05:00 (mean - 6), warmest at 15:00 (mean + 6), straight lines between, wrapping midnight.
@@ -116,7 +205,11 @@ pub fn air_at(tick: i64) -> f64 {
 }
 
 pub fn air_at_start(tick: i64, start: i64) -> f64 {
-    air_shape(day_mean_at(tick / DAY, start), DAY_SWING, (tick % DAY) as f64)
+    air_at_cal(&CAL_OLD, tick, start)
+}
+
+pub fn air_at_cal(cal: &Calendar, tick: i64, start: i64) -> f64 {
+    air_shape(cal.day_mean(tick / DAY, start), DAY_SWING, (tick % DAY) as f64)
 }
 
 /// The year's signal for a day of the run: day length D in minutes, and whether the days are getting shorter. D runs
@@ -127,13 +220,7 @@ pub fn day_length_of(big: bool, day: i64) -> (f64, bool) {
 }
 
 pub fn day_length_at(big: bool, day: i64, start: i64) -> (f64, bool) {
-    if !big {
-        return (960.0, false);
-    }
-    let yd = (day + start) % YEAR;
-    let u = (yd + 8) % YEAR; // days since winter's middle day
-    let tri = if u <= 30 { -1.0 + 2.0 * u as f64 / 30.0 } else { 1.0 - 2.0 * (u - 30) as f64 / 30.0 };
-    (720.0 + 240.0 * tri, u > 30 || u == 0)
+    CAL_OLD.day_length(big, day, start)
 }
 
 /// The cell to go to for a block: its centre cell, or the nearest walkable cell of the block
@@ -180,13 +267,17 @@ pub struct Settings {
     pub search: f64,
     /// The day of the year (0 = the first day of spring) the run starts on; YEAR_START unless set (docs/TESTS.md T2).
     pub year_start: i64,
+    /// The world's calendar (CAL_OLD unless set; read only in the big world).
+    pub cal: Calendar,
+    /// How things decay (DECAY_OLD unless set).
+    pub decay: Decay,
 }
 impl Default for Settings {
     fn default() -> Self {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD }
     }
 }
 
@@ -282,6 +373,8 @@ pub struct Budget {
     pub cold: f64,
     /// Litres lost to overheating.
     pub panted: f64,
+    /// Minutes resting, handling and moving (for reports).
+    pub mins: [u32; 3],
 }
 
 pub struct Creature {
@@ -443,6 +536,12 @@ pub struct World {
     /// The alone need held at 0 for every creature (docs/TESTS.md section 18: set by the one-animal test
     /// situations; off in the pens).
     pub alone_off: bool,
+    /// Decay's books (decay on only), by material: things removed (contents included) and the food energy (kJ)
+    /// they held; and things that wander removed at the end of their life, with their kJ.
+    pub decay_n: Vec<u64>,
+    pub decay_kj: Vec<f64>,
+    pub aged_n: u64,
+    pub aged_kj: f64,
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -523,14 +622,21 @@ impl World {
             cell_harm: vec![],
             t14: false,
             alone_off: false,
+            decay_n: vec![],
+            decay_kj: vec![],
+            aged_n: 0,
+            aged_kj: 0.0,
         };
+        let nm = w.tables.mats.len();
+        w.decay_n = vec![0; nm];
+        w.decay_kj = vec![0.0; nm];
         w.build_protos();
         w
     }
 
     /// The season of a tick, from this run's start day.
     pub fn season(&self, tick: i64) -> usize {
-        season_at(tick, self.settings.year_start)
+        self.settings.cal.season_at(tick, self.settings.year_start)
     }
 
     /// A cell of shallow water (the test situations' ponds).
@@ -784,7 +890,7 @@ impl World {
     /// (docs/BODY.md is silent on it; see the report).
     pub fn air_now(&self) -> f64 {
         if self.big {
-            air_at_start(self.tick, self.settings.year_start)
+            air_at_cal(&self.settings.cal, self.tick, self.settings.year_start)
         } else {
             SMALL_PEN_AIR
         }
@@ -813,7 +919,7 @@ impl World {
 
     /// The day length in minutes and whether the days are getting shorter, for a day of the run.
     pub fn day_length(&self, day: i64) -> (f64, bool) {
-        day_length_at(self.big, day, self.settings.year_start)
+        self.settings.cal.day_length(self.big, day, self.settings.year_start)
     }
 
     /// Damage to a creature, with its source for the reports.
@@ -831,6 +937,7 @@ impl World {
         t.x = x;
         t.y = y;
         t.place = Place::Ground;
+        t.born = self.tick;
         let birth = t.birth;
         let id = self.add_thing(t);
         if let Some((cp, inside)) = birth {
@@ -939,6 +1046,9 @@ impl World {
             let p = &self.plants[pi];
             (p.proto, p.x, p.y, p.height, p.fall_after)
         };
+        // decay on: fruit falls after hang_max minutes hanging at most (trees, which drop sooner, keep their time)
+        let dc = self.settings.decay;
+        let fall = if dc.on && (fall == 0 || fall > dc.hang_max) { dc.hang_max } else { fall };
         let id = self.spawn(proto, x, y);
         let t = &mut self.things[id as usize];
         t.attached = true;
@@ -1015,6 +1125,9 @@ impl World {
         let mut tb = table(table_b);
         if settings.big {
             add_big_rows(&mut tb);
+        }
+        if settings.decay.on {
+            add_decay_rows(&mut tb);
         }
         let mut w = World::bare(tb, seed, settings);
         let (gw, gh) = (w.gw, w.gh);
@@ -1174,6 +1287,7 @@ impl World {
                 let mut d = Draw::new(seed, 8000 + i, 0, p::MAP);
                 let (x, y) = w.land_cell(&mut d);
                 let id = w.spawn(P_TUFT, x, y);
+                w.things[id as usize].site = w.patches.len() as i32;
                 w.patches.push(Site { x, y, id, timer: 0 });
             }
             let mut pool: Vec<usize> = (0..w.plants.len()).filter(|&i| w.plants[i].label == "tree").collect();
@@ -1365,8 +1479,24 @@ impl World {
         let t = self.tick;
         let s = self.season(t);
         self.rain_now = self.raining(t);
-        // the first minute of winter: every thing that wanders is gone
-        if t > 0 && t % DAY == 0 && s == 3 && self.season(t - 1) != 3 {
+        // decay on: a thing that wanders is gone at the end of its life, wherever it is
+        let dc = self.settings.decay;
+        if dc.on {
+            for k in 0..self.movers.len() {
+                let id = self.movers[k];
+                let (place, born) = (self.things[id as usize].place, self.things[id as usize].born);
+                if place == Place::Gone || t - born < dc.wander_life {
+                    continue;
+                }
+                if let Place::Held(a, b) = place {
+                    self.creatures[a as usize].held[b as usize] = None;
+                }
+                self.aged_n += 1;
+                self.aged_kj += self.remove_with_contents(id, false);
+            }
+        }
+        // the first minute of winter: every thing that wanders is gone (decay off)
+        if !dc.on && t > 0 && t % DAY == 0 && s == 3 && self.season(t - 1) != 3 {
             let ids = std::mem::take(&mut self.movers);
             for id in ids {
                 match self.things[id as usize].place {
@@ -1458,6 +1588,7 @@ impl World {
                 self.patches[i].timer += 60;
                 if self.patches[i].timer >= TUFT_BACK {
                     let nid = self.spawn(P_TUFT, x, y);
+                    self.things[nid as usize].site = i as i32;
                     self.patches[i].id = nid;
                     self.patches[i].timer = 0;
                 }
@@ -1510,6 +1641,57 @@ impl World {
         }
     }
 
+    /// Food energy of one thing as it is (kJ): its dry matter times its material's energy per gram.
+    pub fn food_kj(&self, id: u32) -> f64 {
+        let t = &self.things[id as usize];
+        let m = &self.tables.mats[t.mat];
+        t.weight * (1.0 - m.water) * 1000.0 * m.kj_dry
+    }
+
+    /// Take a thing out of the world with everything inside or under it; the food energy taken out (kJ). With
+    /// `book`, each removed thing is entered in decay's books by its material.
+    pub fn remove_with_contents(&mut self, id: u32, book: bool) -> f64 {
+        let mut todo = vec![id];
+        let mut kj = 0.0;
+        while let Some(i) = todo.pop() {
+            let has_kids = {
+                let t = &self.things[i as usize];
+                t.payload > 0.0 || t.birth.is_some() || t.regen.is_some()
+            };
+            if has_kids {
+                for th in self.things.iter() {
+                    if th.place == Place::Inside(i) || th.place == Place::Under(i) {
+                        todo.push(th.id);
+                    }
+                }
+            }
+            let e = self.food_kj(i);
+            kj += e;
+            if book {
+                let m = self.things[i as usize].mat;
+                if self.decay_n.len() <= m {
+                    self.decay_n.resize(m + 1, 0);
+                    self.decay_kj.resize(m + 1, 0.0);
+                }
+                self.decay_n[m] += 1;
+                self.decay_kj[m] += e;
+            }
+            self.things[i as usize].place = Place::Gone;
+            self.reindex(i);
+        }
+        kj
+    }
+
+    /// Decay on: whether a thing is still growing where it grew, and so does not decay (a tuft on its own patch).
+    fn growing(&self, i: usize) -> bool {
+        let t = &self.things[i];
+        if t.site < 0 {
+            return false;
+        }
+        let p = &self.patches[t.site as usize];
+        p.id == i as u32 && p.x == t.x && p.y == t.y
+    }
+
     pub fn detach(&mut self, id: u32) {
         let t = &mut self.things[id as usize];
         t.attached = false;
@@ -1520,6 +1702,7 @@ impl World {
 
     pub fn things_tick(&mut self) {
         let tick = self.tick;
+        let decay_on = self.settings.decay.on;
         for i in 0..self.things.len() {
             if self.things[i].place == Place::Gone {
                 continue;
@@ -1551,6 +1734,18 @@ impl World {
                     if t.ground_age >= ticks {
                         t.mat = to;
                         t.ground_age = 0;
+                    }
+                }
+            }
+            // decay on: a thing lying on the ground, out of water, not attached, not growing on its patch and not one
+            // that wanders, is gone with its contents once it has lain for its material's time (0 = never)
+            if decay_on && place == Place::Ground && !attached && !in_water {
+                let gone = self.tables.mats[self.things[i].mat].gone;
+                if gone > 0 && self.things[i].wander == 0.0 && !self.growing(i) {
+                    let t = &mut self.things[i];
+                    t.lain += 1;
+                    if t.lain >= gone {
+                        self.remove_with_contents(i as u32, true);
                     }
                 }
             }
@@ -1595,7 +1790,7 @@ impl World {
         let n = self.tables.mats.len();
         let c = &mut self.creatures[ci];
         while c.budget.len() <= day {
-            c.budget.push(Budget { ein: vec![0.0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0, cold: 0.0, panted: 0.0 });
+            c.budget.push(Budget { ein: vec![0.0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0, cold: 0.0, panted: 0.0, mins: [0; 3] });
         }
         &mut c.budget[day]
     }
@@ -1897,10 +2092,13 @@ impl World {
             let b = self.budget_mut(ci, day);
             if k < 2.0 {
                 b.rest += out.activity;
+                b.mins[0] += 1;
             } else if k < 3.0 {
                 b.act += out.activity;
+                b.mins[1] += 1;
             } else {
                 b.mv += out.activity;
+                b.mins[2] += 1;
             }
             b.cold += out.spent - out.activity;
             b.panted += out.panted;
@@ -1997,6 +2195,10 @@ impl World {
             u(t.ground_age as u64);
             u(t.hang_age as u64);
             u(t.moved as u64);
+            // decay's own count only where decay is on, so every other world's hash stays what it was
+            if self.settings.decay.on {
+                u(t.lain as u64);
+            }
             if let Some(r) = &t.regen {
                 u(r.timer as u64);
             }

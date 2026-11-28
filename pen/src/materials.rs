@@ -16,6 +16,10 @@ pub struct Material {
     /// 60 minutes that begin `late_delay` minutes after eating. Zero for every food of the pen.
     pub late_harm: f64,
     pub late_delay: i64,
+    /// Decay (docs/LOG.md E10 step 2; read only when the world's decay is on): minutes a thing of this material may
+    /// lie on the ground before it is gone, by what it is made of; 0 = never. Its spoiling, where it has one, is a
+    /// `Becomes` row (wet pulp to rotten pulp after 1 day).
+    pub gone: u32,
 }
 
 #[derive(Clone, Debug)]
@@ -65,12 +69,12 @@ impl Tables {
 }
 
 fn m(name: &'static str, hardness: f64, harm: f64, smell: u8, colour: u8) -> Material {
-    Material { name, hardness, kj_dry: 0.0, water: 0.0, hours: 0.0, harm, smell, colour, late_harm: 0.0, late_delay: 0 }
+    Material { name, hardness, kj_dry: 0.0, water: 0.0, hours: 0.0, harm, smell, colour, late_harm: 0.0, late_delay: 0, gone: 0 }
 }
 
 /// A food row: the same, with its three food amounts.
 fn f(name: &'static str, hardness: f64, kj_dry: f64, water: f64, hours: f64, harm: f64, smell: u8, colour: u8) -> Material {
-    Material { name, hardness, kj_dry, water, hours, harm, smell, colour, late_harm: 0.0, late_delay: 0 }
+    Material { name, hardness, kj_dry, water, hours, harm, smell, colour, late_harm: 0.0, late_delay: 0, gone: 0 }
 }
 
 /// Fresh weight of one seed, kg (docs/TESTS.md section 2: 11.8 g, so 180 kJ).
@@ -142,9 +146,36 @@ pub fn table(b: bool) -> Tables {
     let case = t.id("nut case");
     t.reactions.push(Reaction::Becomes { material: sweet, to: rotten, ticks: 1440 });
     t.reactions.push(Reaction::Soak { material: case, to_hardness: 2.0, wet_ticks: 480, dry_ticks: 1440 });
+    // decay times by what a thing is made of (docs/HAND-DAY.md section 4); stone, wood, bark, tooth and water never
+    for (name, days) in [("sweet pulp", 5), ("bitter pulp", 5), ("rotten pulp", 5), ("flesh", 3), ("grub flesh", 3), ("pale flesh", 3), ("nut kernel", 120), ("nut case", 120)] {
+        set_gone(&mut t, name, days);
+    }
     t.finish();
     t
 }
+
+/// Set-up: a material's decay time in days.
+fn set_gone(t: &mut Tables, name: &str, days: u32) {
+    let i = t.id(name);
+    t.mats[i].gone = days * 1440;
+}
+
+/// Decay on (docs/LOG.md E10 step 2): wet bitter pulp spoils as sweet pulp does, after 1 day on the ground, into its
+/// own rotten row appended after every other row (so no earlier row changes its number). Energy a third, as sweet pulp
+/// to rotten pulp; harm 0.001 + 0.0002 (rotten pulp's added harm): PROVISIONAL, the lead to decide (see the report).
+/// Builder's choices: hardness 0.1 (rotten pulp's), smell 13, colour 13 (table B one on).
+pub fn add_decay_rows(t: &mut Tables) {
+    let shift = if t.name == "B" { 1 } else { 0 };
+    let mut r = f("rotten bitter pulp", 0.1, 2.2, 0.73, 4.0, ROTTEN_BITTER_HARM, 13, 13 + shift);
+    r.gone = 5 * 1440;
+    t.mats.push(r);
+    let (bitter, rotten) = (t.id("bitter pulp"), t.id("rotten bitter pulp"));
+    t.reactions.push(Reaction::Becomes { material: bitter, to: rotten, ticks: 1440 });
+    t.finish();
+}
+
+/// marked: the lead's to decide. Harm per gram of rotten bitter pulp (bitter pulp 0.001 plus rotten pulp's 0.0002).
+pub const ROTTEN_BITTER_HARM: f64 = 0.0012;
 
 /// Big world only (milestone 2, build A2): rows for leaves, root patches, hoppers and hives, appended after the
 /// rows above so every earlier row keeps its number. Table B moves these colours one step on too.
@@ -167,5 +198,10 @@ pub fn add_big_rows(t: &mut Tables) {
     let (leaf, mould) = (t.id("leaf"), t.id("leaf mould"));
     // a leaf on the ground turns to leaf mould after 30 days
     t.reactions.push(Reaction::Becomes { material: leaf, to: mould, ticks: 30 * 1440 });
+    // decay times (docs/HAND-DAY.md section 4). Tuber flesh is not in the design's list and keeps the old rule, never
+    // (see the report).
+    for (name, days) in [("leaf", 20), ("leaf mould", 20), ("tough stalk", 20), ("hopper flesh", 3), ("comb wall", 120), ("comb", 120)] {
+        set_gone(t, name, days);
+    }
     t.finish();
 }

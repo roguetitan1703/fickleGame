@@ -391,4 +391,56 @@ hundred.
 of `HAND-DAY.md`) are reconsidered before they are built, since the hard season alone would
 then be doing the work.
 
+**Result** (worlds 11 to 20; files `pen/out/e10/`; old pen and fingerprints unchanged; 40 world
+checks pass). Alive of 12 at days 40 / 75 / 110 / 160.
+
+| animal | step 1: long year | step 2: + decay |
+|---|---|---|
+| random | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+| idler | 4.0 / 2.5 / 2.2 / 1.5 | 4.0 / 2.8 / 2.3 / 1.3 |
+| grazer | 12 / 12 / 12 / **0** | 12 / 12 / 12 / **0** |
+
+**The lead's prediction for the grazer was wrong** (8 or more predicted; none live), and the
+stop line is reached. Every grazer starves about 22 days into the hard season. Why the
+prediction failed: it assumed the grazer banks its surplus. It does not: it eats about 2,800 kJ
+a day and walks about 570 minutes a day looking for more, so its reserve rises only from
+22,500 to about 38,000 kJ in 110 days. Meanwhile the few idlers that began beside a bush reach
+73,000 kJ by day 110 and live the whole year (reserve at the end 41,000 to 50,000 kJ).
+
+Read plainly: (1) the long hard season does kill the grazer, but for a poor reason, the
+script's own restlessness, not the world's food; an animal that grazed and then rested would
+bank enough and live. So this grazer is not a clean middle rung, and a thrifty grazer (grazes
+until fed, then rests) is added beside it. (2) The idler beside a bush living the year shows
+the old food still feeds an animal that sits still: the world fails its own test at step 2, as
+the paper said it would until the food changes. The paper's food change stands and is built
+next; what is corrected is the lead's model of the grazer.
+
+Decay does what it should: things on the ground at day 160 fall from about 6,700 to 3,100
+(2,800 of those are whole nuts not yet 120 days old); rotten fruit from 2,310 to 0; 172,000 kJ
+of food per world is removed by decay in the grazer's pen, on the books. Predicted "a few
+hundred" left: wrong only by the nuts. A 160-day year takes 40 to 60 seconds.
+
+Decided by the lead on the builder's open points: spoiled berries carry harm 0.0012 per gram
+as built; a tuber out of its tuft is gone after 20 days; season middles at 55 and 135.
+
+
+## E11. Stage A, step 3: food by rate, and the thrifty grazer (28 Nov 2026)
+
+**What.** In world A, on top of steps 1 and 2: (a) a thrifty grazer, which grazes like the
+grazer but looks for more only while its gut is under half full and otherwise rests; (b) the
+food of `HAND-DAY.md` sections 2 and 3 as settings of the world.
+
+**Prediction (lead, before the build).** (a) alone, on step 2's world: the thrifty grazer lives
+the year, 8 or more of 12, ending above its starting reserve, because old-pen food lets it bank
+what the restless grazer walks off. With (b): open food pays about 3.5 kJ a minute over
+resting and its supply is about one animal's resting need each, so neither grazer can bank:
+both at 2 or fewer of 12 at day 160, and the idler at 0. Reserve of living grazers at day 110
+below 30,000 kJ. Time moving for the thrifty grazer in the growing seasons: 200 to 400 minutes
+a day (it was made to work for its food).
+
+**Stop line.** If the thrifty grazer keeps more than 2 alive with (b), open food is still too
+generous or too easy to bank and the paper is corrected before the knower is built. If both
+grazers are dead before day 75, open food is too poor for any animal to start on and the paper
+is corrected the other way.
+
 **Result.** Not yet in.

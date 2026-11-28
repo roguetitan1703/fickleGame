@@ -62,6 +62,13 @@ pub struct Thing {
     /// reach shorter than `guard_reach` (metres).
     pub guard: f64,
     pub guard_reach: f64,
+    /// Decay (read only when the world's decay is on): minutes it has lain on the ground, not in water and not
+    /// attached, since it first lay there; never set back (a change of material keeps it).
+    pub lain: u32,
+    /// The tick it was made (set by `World::spawn`; a broken thing's pieces keep it).
+    pub born: i64,
+    /// The root patch it grew on (index into `World::patches`), -1 for none.
+    pub site: i32,
 }
 
 impl Thing {
@@ -100,6 +107,9 @@ impl Thing {
             shy: 0.0,
             guard: 0.0,
             guard_reach: 0.0,
+            lain: 0,
+            born: 0,
+            site: -1,
         }
     }
     pub fn break_thick(&self) -> f64 {

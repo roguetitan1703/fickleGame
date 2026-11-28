@@ -85,7 +85,15 @@ fn parse(args: &[String]) -> Args {
                 a.settings.creatures = v.parse().unwrap();
                 a.creatures_set = true;
             }
-            "--world" => a.settings.big = v == "big",
+            "--world" => {
+                a.settings.big = v == "big" || v == "a";
+                // world A (docs/LOG.md E10): the big pen with the 160-day calendar from year day 0
+                if v == "a" {
+                    a.settings.cal = world::CAL_A;
+                    a.settings.year_start = situations::A_START;
+                }
+            }
+            "--decay" => a.settings.decay = if v == "on" { world::DECAY_A } else { world::DECAY_OLD },
             "--lazy-rest" => a.settings.lazy_rest = v == "on" || v == "1" || v == "true",
             "--search" => a.settings.search = v.parse().unwrap(),
             // the day of the year the run starts on: 0 the first day of spring, 15 of summer (the default), 22 midsummer
