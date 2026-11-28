@@ -26,6 +26,7 @@ mod net;
 mod replay;
 mod report;
 mod rng;
+mod scripted;
 mod season;
 mod situations;
 mod things;
@@ -692,6 +693,13 @@ fn main() {
         "replay" => {
             let a = parse(&rest);
             replay::replay(a.seed, a.table_b, a.settings, a.from_day, a.days, &a.out);
+        }
+        "replay-t2" => {
+            // replay-t2 --mind NAME --seed N --start a|b|c [--days D] [--every M] --out FILE: one judged life for the replay page
+            if let Err(e) = replay::replay_t2_command(&rest) {
+                eprintln!("replay-t2: {}", e);
+                std::process::exit(2);
+            }
         }
         "batch" => {
             let a = parse(&rest);

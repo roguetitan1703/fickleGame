@@ -55,8 +55,55 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
     for _ in 0..((from_day - 1).max(0) * DAY) {
         w.tick();
     }
+    record(w, seed, table_b, settings, from_day, days, 1, "", out);
+}
+
+/// `replay-t2 --mind NAME --seed N --start a|b|c [--days D] [--every M] --out FILE`: one judged life (`t2_world`, the
+/// pen `judge` runs) recorded from its first minute, one picture every M minutes (1 by default).
+pub fn replay_t2_command(rest: &[String]) -> Result<(), String> {
+    let usage = "replay-t2 --mind NAME --seed N --start a|b|c [--days D] [--every M] --out FILE";
+    let (mut mind, mut seed, mut v, mut days, mut every, mut out) = (String::new(), 1u64, 0usize, YEAR, 1i64, String::new());
+    let mut i = 0;
+    while i < rest.len() {
+        let val = rest.get(i + 1).cloned().ok_or(format!("{} needs a value; {}", rest[i], usage))?;
+        match rest[i].as_str() {
+            "--mind" => mind = val,
+            "--seed" => seed = val.parse().map_err(|_| format!("--seed N, got {}", val))?,
+            "--start" => v = ["a", "b", "c"].iter().position(|s| *s == val).ok_or(format!("--start a|b|c, got {}", val))?,
+            "--days" => days = val.parse::<i64>().ok().filter(|&d| d >= 1).ok_or(format!("--days D, got {}", val))?,
+            "--every" => every = val.parse::<i64>().ok().filter(|&m| m >= 1).ok_or(format!("--every M (1 or more), got {}", val))?,
+            "--out" => out = val,
+            f => return Err(format!("unknown flag {}; {}", f, usage)),
+        }
+        i += 2;
+    }
+    if mind.is_empty() || out.is_empty() {
+        return Err(usage.to_string());
+    }
+    if !crate::boundary::known(&mind) {
+        return Err(format!("unknown mind {}", mind));
+    }
+    if crate::judge::touches_sealed(seed, seed) {
+        return Err(format!("seed {} is one of the sealed worlds 101..130", seed));
+    }
+    let w = crate::situations::t2_world(v, seed, &mind);
+    let settings = w.settings;
+    let label = format!(",\"mind\":{},\"start\":\"{}\",\"yearStart\":{}", esc(&mind), ["a", "b", "c"][v], crate::situations::T2_STARTS[v]);
+    record(w, seed, false, settings, 1, days, every, &label, &out);
+    Ok(())
+}
+
+/// Record `days` days of a world as it stands into one JSON file, one picture every `every` minutes: the picture at
+/// frame k is the world after minute k x every. Events, diary lines and deaths carry the frame at which they are
+/// first seen. `extra` is added to the meta object as it is.
+#[allow(clippy::too_many_arguments)]
+fn record(mut w: World, seed: u64, table_b: bool, settings: Settings, from_day: i64, days: i64, every: i64, extra: &str, out: &str) {
     let ticks = days * DAY;
+    let frames_n = (ticks + every - 1) / every;
     let n = w.creatures.len();
+    // the act each creature is carrying out, kept between minutes (an act that ended in a minute is shown until the
+    // next begins)
+    let mut last_opt: Vec<Option<crate::mind::Opt>> = vec![None; n];
     let mut prev = snap(&w);
     let mut things0 = String::from("[");
     let mut n0 = 0;
@@ -75,9 +122,19 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
     let mut deaths: Vec<String> = vec![];
     let mut diary: Vec<String> = vec![];
     let mut was_alive: Vec<bool> = w.creatures.iter().map(|c| c.alive).collect();
-    for t in 0..ticks {
+    for tm in 0..ticks {
         let dl = w.diary.lines.len();
         w.tick();
+        for ci in 0..n {
+            let c = &w.creatures[ci];
+            // the act begun last: the table mind keeps it pending; a boundary mind's stays open until it decides again
+            // (a one-minute act, such as a take-in, has already ended when the tick is over)
+            if let Some(o) = c.pending.as_ref().map(|p| p.opt).or(c.open.as_ref().map(|op| op.opt)).or(c.doing.map(|d| d.opt)) {
+                last_opt[ci] = Some(o);
+            }
+        }
+        // the frame at which what happened in this minute is first seen
+        let t = (tm + every - 1) / every;
         // diary lines written this tick
         for l in w.diary.lines[dl..].iter() {
             // "day D HH:MM, creature N, at X,Y: text"
@@ -89,6 +146,17 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
             // SPEC GAP 3: the "creature N: " prefix is added to every line, as the diary's own stamp always names a creature.
             let full = if cn.is_empty() { text.to_string() } else { format!("creature {}: {}", cn, text) };
             diary.push(format!("[{},{}]", t, esc(&full)));
+        }
+        // deaths in this minute
+        for ci in 0..n {
+            let c = &w.creatures[ci];
+            if was_alive[ci] && !c.alive {
+                deaths.push(format!("[{},{},{}]", t, ci + 1, esc(c.death.map_or("", |d| d.1))));
+            }
+            was_alive[ci] = c.alive;
+        }
+        if tm % every != 0 {
+            continue;
         }
         // things
         let now = snap(&w);
@@ -117,16 +185,11 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
         // creatures
         for ci in 0..n {
             let c = &w.creatures[ci];
-            if was_alive[ci] && !c.alive {
-                deaths.push(format!("[{},{},{}]", t, ci + 1, esc(c.death.map_or("", |d| d.1))));
-            }
-            was_alive[ci] = c.alive;
             let g = gaps(&w, ci);
             let held = c.held.iter().flatten().next().map_or(-1i64, |&h| h as i64);
             let (a, part, tgt) = if !c.alive {
                 (-1i64, -1i64, -1i64)
-            } else if let Some(pd) = c.pending.as_ref() {
-                let o = pd.opt;
+            } else if let Some(o) = last_opt[ci] {
                 let tg = match o.target {
                     Target::Thing(id) => id as i64,
                     Target::Water(..) => -2,
@@ -140,8 +203,8 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
                 (-1, -1, -1)
             };
             frames[ci].push(format!(
-                "[{},{},{},{},{},{},{},{},{},{},{},{}]",
-                c.x, c.y, a, part, tgt, r100(g[0]), r100(g[1]), r100(g[2]), r100(g[3]), r100(g[4]), held, r100(g[5])
+                "[{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                c.x, c.y, a, part, tgt, r100(g[0]), r100(g[1]), r100(g[2]), r100(g[3]), r100(g[4]), held, r100(g[5]), r100(g[6])
             ));
         }
     }
@@ -165,8 +228,8 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
     let acts: Vec<String> = (0..=9u8).map(|a| esc(act::name(a))).collect();
     let mut s = String::new();
     s.push_str(&format!(
-        "{{\"meta\":{{\"seed\":{},\"table\":\"{}\",\"fromDay\":{},\"days\":{},\"ticks\":{},\"w\":{},\"h\":{},\"creatures\":{},\"watchTrust\":{},\"world\":\"{}\",\"yearDays\":{}}},",
-        seed, if table_b { "B" } else { "A" }, from_day, days, ticks, w.gw, w.gh, n, settings.watch_trust, if settings.big { "big" } else { "small" }, if settings.big { YEAR } else { 0 }
+        "{{\"meta\":{{\"seed\":{},\"table\":\"{}\",\"fromDay\":{},\"days\":{},\"ticks\":{},\"every\":{},\"minutes\":{},\"w\":{},\"h\":{},\"creatures\":{},\"watchTrust\":{},\"world\":\"{}\",\"yearDays\":{}{}}},",
+        seed, if table_b { "B" } else { "A" }, from_day, days, frames_n, every, ticks, w.gw, w.gh, n, settings.watch_trust, if settings.big { "big" } else { "small" }, if settings.big { YEAR } else { 0 }, extra
     ));
     s.push_str(&format!("\"terrain\":[{}],", terrain.join(",")));
     s.push_str(&format!("\"parts\":[{}],", parts.join(",")));
@@ -183,5 +246,5 @@ pub fn replay(seed: u64, table_b: bool, settings: Settings, from_day: i64, days:
         }
     }
     std::fs::write(out, s.as_bytes()).expect("write");
-    println!("things0 {} events {} diary {} deaths {}", n0, events.len(), diary.len(), deaths.len());
+    println!("things0 {} events {} diary {} deaths {} frames {} (every {} minutes) bytes {}", n0, events.len(), diary.len(), deaths.len(), frames_n, every, s.len());
 }

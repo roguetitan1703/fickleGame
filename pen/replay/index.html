@@ -73,32 +73,32 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
 <div class="wrap">
   <header>
     <h1>Fickle Pen Replay</h1>
-    <p>Six creatures in a 48 metre pen, days 6 and 7 of their lives. Nothing here is scripted: each one acts on what it has felt, tried and watched so far.</p>
+    <p id="lede">Six creatures in a 48 metre pen, days 6 and 7 of their lives. Nothing here is scripted: each one acts on what it has felt, tried and watched so far.</p>
   </header>
   <div class="stage">
     <div class="left">
       <div class="penbox">
         <canvas id="pen" width="768" height="768" aria-label="The pen seen from above"></canvas>
         <div class="clock" id="clock">Day 6, 00:00</div>
-        <div class="loading" id="loading">Loading the two days…</div>
+        <div class="loading" id="loading">Loading the replay…</div>
       </div>
       <div class="controls">
         <button id="play" type="button">Play</button>
         <div class="speeds" id="speeds" role="group" aria-label="Speed">
-          <button type="button" data-s="10">10</button><button type="button" data-s="30">30</button><button type="button" data-s="120">120</button><button type="button" data-s="480">480</button>
+          <button type="button" data-s="10">10</button><button type="button" data-s="30">30</button><button type="button" data-s="120">120</button><button type="button" data-s="480">480</button><button type="button" data-s="2880">2880</button>
         </div>
         <span class="speedlabel">pen minutes per second</span>
       </div>
       <div class="scrub">
         <input type="range" id="seek" min="0" max="2879" step="1" value="0" aria-label="Time in the replay">
         <div class="strip" id="strip"></div>
-        <div class="striplabels"><span>Day 6, 00:00</span><span>Day 7, 00:00</span><span>Day 7, 24:00</span></div>
+        <div class="striplabels" id="striplabels"><span>Day 6, 00:00</span><span>Day 7, 00:00</span><span>Day 7, 24:00</span></div>
       </div>
       <div class="legend" id="legend"></div>
-      <p class="note">A line from a creature shows what it is acting on. A white burst is a strike. Coloured marks on the time strip are diary lines; dark bands are night.</p>
+      <p class="note">A line from a creature shows what it is acting on. A white burst is a strike. Coloured marks on the time strip are diary lines, red marks are deaths; dark bands are night. A dead animal stays where it fell, faded.</p>
     </div>
     <div class="right">
-      <h2>The six</h2>
+      <h2 id="cardshead">The six</h2>
       <div class="cards" id="cards"></div>
       <div class="diarybox">
         <h2>Diary, written by the pen itself</h2>
@@ -112,8 +112,9 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
 <script>
 (function () {
   "use strict";
-  var CELL = 16, AP = 2;
-  var CCOL = ["#e4572e", "#f2c14e", "#5b7cfa", "#b388eb", "#4cc9f0", "#ff8fab"];
+  // CELL, W and H are set from the replay file (a 48 cell pen draws at 16 px a cell, the 96 cell pen at 8)
+  var CELL = 16, AP = 2, W = 48, H = 48, EVERY = 1;
+  var CCOL = ["#e4572e", "#f2c14e", "#5b7cfa", "#b388eb", "#4cc9f0", "#ff8fab", "#8bd450", "#ffffff", "#f08a24", "#3fd0b0", "#c0c0c0", "#d6336c"];
   function hash(a, b) { var h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 
   // ---- art: every sprite is a small pixel map; a dark edge is added around it so it reads on grass ----
@@ -177,20 +178,22 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
   var tickF = 330, playing = false, speed = 30, sel = -1, lastUi = -1, last = 0, facing = [];
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // land is ".", "o" (under a rock overhang) and "t" (thicket); "~" shallow and "#" deep water
+  function isLand(ch) { return ch === "." || ch === "o" || ch === "t"; }
   function buildGround() {
     ground = document.createElement("canvas"); ground.width = 768; ground.height = 768;
-    var g = ground.getContext("2d"), T = D.terrain;
-    function wet(x, y) { return y >= 0 && y < 48 && x >= 0 && x < 48 && T[y][x] !== "."; }
-    for (var y = 0; y < 48; y++) for (var x = 0; x < 48; x++) {
+    var g = ground.getContext("2d"), T = D.terrain, k8 = CELL / 16;
+    function wet(x, y) { return y >= 0 && y < H && x >= 0 && x < W && !isLand(T[y][x]); }
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
       var ch = T[y][x], n = hash(x, y);
-      if (ch === ".") {
+      if (isLand(ch)) {
         var shore = wet(x - 1, y) || wet(x + 1, y) || wet(x, y - 1) || wet(x, y + 1);
-        g.fillStyle = shore ? "#9aa565" : (n < 0.33 ? "#679a4c" : n < 0.66 ? "#6da050" : "#639548");
+        g.fillStyle = ch === "t" ? "#4f7f3c" : ch === "o" ? "#8a8a78" : shore ? "#9aa565" : (n < 0.33 ? "#679a4c" : n < 0.66 ? "#6da050" : "#639548");
         g.fillRect(x * CELL, y * CELL, CELL, CELL);
-        for (var k = 0; k < 3; k++) { g.fillStyle = k ? "#5a8a42" : "#82b35e"; g.fillRect(x * CELL + Math.floor(hash(x * 5 + k, y * 3) * 8) * 2, y * CELL + Math.floor(hash(x * 3, y * 5 + k) * 8) * 2, 2, 2); }
+        for (var k = 0; k < 3; k++) { g.fillStyle = k ? "#5a8a42" : "#82b35e"; g.fillRect(x * CELL + Math.floor(hash(x * 5 + k, y * 3) * 8) * 2 * k8, y * CELL + Math.floor(hash(x * 3, y * 5 + k) * 8) * 2 * k8, 2, 2); }
       } else {
         g.fillStyle = ch === "#" ? "#2c76a0" : "#4a9bc0"; g.fillRect(x * CELL, y * CELL, CELL, CELL);
-        if (n > 0.6) { g.fillStyle = "rgba(255,255,255,.28)"; g.fillRect(x * CELL + 4, y * CELL + Math.floor(n * 6) * 2, 6, 2); }
+        if (n > 0.6) { g.fillStyle = "rgba(255,255,255,.28)"; g.fillRect(x * CELL + 4 * k8, y * CELL + Math.floor(n * 6) * 2 * k8, 6 * k8, 2); }
       }
     }
   }
@@ -208,7 +211,7 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
     applied = t;
     if (dirty) { plants = []; loose = []; things.forEach(function (th) { if (th.st === 3 || th.st === 2) return; (PLANT[th.label] ? plants : loose).push(th); }); dirty = false; }
   }
-  function thingPos(th) { var r = th.st === 1 ? 9 : 5; return [th.x * CELL + 8 + (hash(th.id, 7) - 0.5) * 2 * r, th.y * CELL + 8 + (hash(th.id, 11) - 0.5) * 2 * r]; }
+  function thingPos(th) { var r = (th.st === 1 ? 9 : 5) * CELL / 16; return [th.x * CELL + CELL / 2 + (hash(th.id, 7) - 0.5) * 2 * r, th.y * CELL + CELL / 2 + (hash(th.id, 11) - 0.5) * 2 * r]; }
   function sprOf(label) { return S[label] || S["small stone"]; }
   function dark(t) { var m = t % 1440; if (m >= 420 && m <= 1020) return 0; if (m < 360 || m > 1080) return 1; return m < 420 ? (420 - m) / 60 : (m - 1020) / 60; }
 
@@ -216,19 +219,19 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
     var t = Math.min(D.meta.ticks - 1, Math.floor(tickF)), fr = tickF - t, t2 = Math.min(D.meta.ticks - 1, t + 1);
     sync(t);
     ctx.drawImage(ground, 0, 0);
-    var i, th, p;
-    for (i = 0; i < plants.length; i++) { th = plants[i]; put(sprOf(th.label), th.x * CELL + 8, th.y * CELL + 8); }
+    var i, th, p, half = CELL / 2, jump = 3 * EVERY + 5;
+    for (i = 0; i < plants.length; i++) { th = plants[i]; put(sprOf(th.label), th.x * CELL + half, th.y * CELL + half); }
     for (i = 0; i < loose.length; i++) { th = loose[i]; p = thingPos(th); put(sprOf(th.label), p[0], p[1]); }
     var pos = [];
     D.creatures.forEach(function (c, ci) {
-      var a = c.f[t], b = c.f[t2], dx = b[0] - a[0], dy = b[1] - a[1], far = Math.abs(dx) > 8 || Math.abs(dy) > 8;
-      var x = (a[0] + (far ? 0 : dx * fr)) * CELL + 8, y = (a[1] + (far ? 0 : dy * fr)) * CELL + 8;
+      var a = c.f[t], b = c.f[t2], dx = b[0] - a[0], dy = b[1] - a[1], far = Math.abs(dx) > jump || Math.abs(dy) > jump;
+      var x = (a[0] + (far ? 0 : dx * fr)) * CELL + half, y = (a[1] + (far ? 0 : dy * fr)) * CELL + half;
       if (dx > 0) facing[ci] = 0; else if (dx < 0) facing[ci] = 1;
       pos.push([x, y, a]);
       var act = a[2], tg = a[4] >= 0 ? things.get(a[4]) : null;
       if (tg && tg.st !== 3 && tg.st !== 2 && act !== 3) {
         var q = thingPos(tg);
-        ctx.strokeStyle = CCOL[ci % 6]; ctx.lineWidth = 2; ctx.globalAlpha = act === 0 ? 0.45 : 0.95;
+        ctx.strokeStyle = CCOL[ci % CCOL.length]; ctx.lineWidth = 2; ctx.globalAlpha = act === 0 ? 0.45 : 0.95;
         ctx.setLineDash(act === 0 ? [3, 5] : []); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
         if (act === 4) { ctx.strokeStyle = "#ffffff"; ctx.beginPath(); for (var k = 0; k < 4; k++) { var ax = k % 2 ? 7 : 0, ay = k % 2 ? 0 : 7, s2 = k < 2 ? 1 : 0.7; if (k >= 2) { ax = 5; ay = k === 2 ? 5 : -5; } ctx.moveTo(q[0] - ax * s2, q[1] - ay * s2); ctx.lineTo(q[0] + ax * s2, q[1] + ay * s2); } ctx.stroke(); }
       }
@@ -236,13 +239,16 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
     pos.forEach(function (pp, ci) {
       var a = pp[2], moving = a[2] === 0 || a[2] === 1 || a[2] === 2 || a[2] === 9, bob = moving && (Math.floor(tickF * 2) % 2) ? -1 : 0;
       if (ci === sel) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pp[0], pp[1] + 1, 15, 12, 0, 0, 6.2832); ctx.stroke(); }
-      put(CSPR[ci % 6][facing[ci] || 0], pp[0], pp[1] + bob);
+      var gone = deadAt[ci] !== undefined && deadAt[ci] <= t;
+      if (gone) ctx.globalAlpha = 0.35;
+      put(CSPR[ci % CCOL.length][facing[ci] || 0], pp[0], pp[1] + bob);
+      ctx.globalAlpha = 1;
       if (a[10] >= 0) { var lb = labelOf.get(a[10]); if (lb) put(sprOf(lb), pp[0] + (facing[ci] ? -9 : 9), pp[1] - 7 + bob); }
     });
     var dk = dark(t);
     if (dk > 0) { ctx.fillStyle = "rgba(10,18,52," + (0.5 * dk).toFixed(3) + ")"; ctx.fillRect(0, 0, 768, 768); }
     ctx.font = "bold 11px " + "ui-monospace, Consolas, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    pos.forEach(function (pp, ci) { var id = String(D.creatures[ci].id); ctx.fillStyle = "rgba(12,16,14,.85)"; ctx.fillRect(pp[0] - 6, pp[1] - 24, 12, 12); ctx.fillStyle = CCOL[ci % 6]; ctx.fillText(id, pp[0], pp[1] - 17.5); });
+    pos.forEach(function (pp, ci) { var id = String(D.creatures[ci].id); ctx.fillStyle = "rgba(12,16,14,.85)"; ctx.fillRect(pp[0] - 6, pp[1] - 24, 12, 12); ctx.fillStyle = CCOL[ci % CCOL.length]; ctx.fillText(id, pp[0], pp[1] - 17.5); });
     if (t !== lastUi) { ui(t); lastUi = t; }
   }
 
@@ -264,7 +270,9 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
     }
     return D.acts[a[2]] || "";
   }
-  function stamp(t) { var d = D.meta.fromDay + Math.floor(t / 1440), m = t % 1440, h = Math.floor(m / 60), mm = m % 60; return "Day " + d + ", " + (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm; }
+  // t is a frame; a frame is EVERY minutes of the pen
+  function stamp(t) { var mins = t * EVERY, d = D.meta.fromDay + Math.floor(mins / 1440), m = mins % 1440, h = Math.floor(m / 60), mm = m % 60; return "Day " + d + ", " + (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm; }
+  var CAUSE = { hunger: "hunger", thirst: "thirst", damage: "harm" };
   function plain(s) {
     var tag = "Did", body = s;
     if (/^first, /.test(body)) { tag = "First"; body = body.replace(/^first, /, ""); }
@@ -279,8 +287,9 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
   var clockEl = document.getElementById("clock"), seekEl = document.getElementById("seek"), playEl = document.getElementById("play");
   var cardRefs = [], diaryRefs = [];
   var NEEDS = [["Hunger", "--hunger", 5], ["Thirst", "--thirst", 6], ["Hurt", "--hurt", 7], ["Tired", "--tired", 8], ["Alone", "--alone", 9]];
+  var deadAt = [], deadWhy = [];
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
-  function chip(ci) { var c = el("span", "chip", String(D.creatures[ci].id)); c.style.background = CCOL[ci % 6]; return c; }
+  function chip(ci) { var c = el("span", "chip", String(D.creatures[ci].id)); c.style.background = CCOL[ci % CCOL.length]; return c; }
   function select(ci) { sel = sel === ci ? -1 : ci; cardRefs.forEach(function (r, i) { r.card.setAttribute("aria-pressed", i === sel ? "true" : "false"); }); if (!playing) draw(); }
   function buildSide() {
     var byId = {};
@@ -294,8 +303,15 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
       card.addEventListener("click", function () { select(ci); });
       cardsEl.appendChild(card); cardRefs.push({ card: card, doing: doingEl, hold: hold, bars: bars });
     });
-    var strip = document.getElementById("strip"), N = D.meta.ticks;
-    for (var d = 0; d * 1440 < N; d++) { [[0, 360], [1080, 1440]].forEach(function (r) { var n = el("div", "night"); n.style.left = ((d * 1440 + r[0]) / N * 100) + "%"; n.style.width = ((r[1] - r[0]) / N * 100) + "%"; strip.appendChild(n); }); }
+    var strip = document.getElementById("strip"), N = D.meta.ticks, NM = N * EVERY;
+    for (var d = 0; d * 1440 < NM; d++) { [[0, 360], [1080, 1440]].forEach(function (r) { var n = el("div", "night"); n.style.left = ((d * 1440 + r[0]) / NM * 100) + "%"; n.style.width = ((r[1] - r[0]) / NM * 100) + "%"; strip.appendChild(n); }); }
+    (D.deaths || []).forEach(function (row) {
+      var ci = byId[row[1]]; if (ci === undefined) return;
+      deadAt[ci] = row[0]; deadWhy[ci] = CAUSE[row[2]] || row[2];
+      var mk = el("div", "mark"); mk.style.left = (row[0] / N * 100) + "%"; mk.style.background = "var(--hurt)"; strip.appendChild(mk);
+    });
+    var sl = document.getElementById("striplabels"); sl.textContent = "";
+    [0, Math.floor((N - 1) / 2), N - 1].forEach(function (t) { sl.appendChild(el("span", "", stamp(t))); });
     for (var i = D.diary.length - 1; i >= 0; i--) {
       (function (row) {
         var m = /^creature (\d+): (.*)$/.exec(row[1]), ci = m ? byId[m[1]] : undefined, pl = plain(m ? m[2] : row[1]);
@@ -304,10 +320,10 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
         txt.appendChild(tag); txt.appendChild(document.createTextNode(pl[1]));
         if (ci !== undefined) li.appendChild(chip(ci)); else li.appendChild(el("span"));
         li.appendChild(tm); li.appendChild(txt);
-        function go() { tickF = Math.max(0, row[0] - 8); if (ci !== undefined && sel !== ci) select(ci); draw(); }
+        function go() { tickF = Math.max(0, row[0] - Math.ceil(8 / EVERY)); if (ci !== undefined && sel !== ci) select(ci); draw(); }
         li.addEventListener("click", go); li.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
         diaryEl.appendChild(li); diaryRefs.push({ t: row[0], li: li });
-        var mk = el("div", "mark"); mk.style.left = (row[0] / N * 100) + "%"; mk.style.background = ci !== undefined ? CCOL[ci % 6] : "var(--fg)"; strip.appendChild(mk);
+        var mk = el("div", "mark"); mk.style.left = (row[0] / N * 100) + "%"; mk.style.background = ci !== undefined ? CCOL[ci % CCOL.length] : "var(--fg)"; strip.appendChild(mk);
       })(D.diary[i]);
     }
   }
@@ -315,7 +331,7 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
     clockEl.textContent = stamp(t); seekEl.value = t;
     D.creatures.forEach(function (c, ci) {
       var a = c.f[t], r = cardRefs[ci];
-      r.doing.textContent = doing(a);
+      r.doing.textContent = deadAt[ci] !== undefined && deadAt[ci] <= t ? "Dead of " + deadWhy[ci] + " (" + stamp(deadAt[ci]) + ")" : doing(a);
       var lb = a[10] >= 0 ? labelOf.get(a[10]) : null; r.hold.textContent = lb ? "Holding a " + lb : "";
       NEEDS.forEach(function (n, k) { r.bars[k].style.width = Math.max(0, Math.min(100, a[n[2]])) + "%"; });
     });
@@ -327,7 +343,7 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
   function setPlaying(p) { playing = p; playEl.textContent = p ? "Pause" : "Play"; if (p) { last = performance.now(); requestAnimationFrame(loop); } }
   function loop(now) {
     if (!playing) return;
-    var dt = Math.min(0.1, (now - last) / 1000); last = now; tickF += dt * speed;
+    var dt = Math.min(0.1, (now - last) / 1000); last = now; tickF += dt * speed / EVERY;
     if (tickF >= D.meta.ticks - 1) { tickF = D.meta.ticks - 1; draw(); setPlaying(false); return; }
     draw(); requestAnimationFrame(loop);
   }
@@ -341,6 +357,13 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
 
   function start(data) {
     D = data;
+    W = D.meta.w || 48; H = D.meta.h || 48; CELL = 768 / Math.max(W, H); EVERY = D.meta.every || 1;
+    tickF = Math.floor(330 / EVERY);
+    if (D.meta.mind) {
+      var minds = { random: "the random one (picks any act its body offers, by chance)", idler: "the idler (stays near where it began, eats harmless food in reach, walks to water when thirsty)", grazer: "the grazer (walks to the nearest harmless food it can eat as it is, drinks, rests at night)" };
+      document.getElementById("lede").textContent = D.meta.creatures + " animals, each " + (minds[D.meta.mind] || "the mind " + D.meta.mind) + ", in the " + W + " metre pen of world " + D.meta.seed + ", start " + D.meta.start + " (year day " + D.meta.yearStart + "), days " + D.meta.fromDay + " to " + (D.meta.fromDay + D.meta.days - 1) + ". One picture every " + EVERY + " minute" + (EVERY > 1 ? "s" : "") + " of the pen.";
+      document.getElementById("cardshead").textContent = "The " + D.meta.creatures;
+    }
     D.things0.forEach(function (t) { labelOf.set(t[0], t[1]); });
     D.events.forEach(function (e) { if (e[1] === "add") labelOf.set(e[2], e[3]); });
     seekEl.max = D.meta.ticks - 1;
@@ -353,6 +376,8 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 600; text-transf
     if (!urls.length) { document.getElementById("loading").textContent = "The replay file did not load. Reload the page to try again."; return; }
     fetch(urls[0]).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(start, function () { load(urls.slice(1)); });
   }
-  load(["replay-s4.json", "../out/replay-s4.json"]);
+  // ?f=PATH loads that replay file (relative to this page), e.g. ?f=../out/e9/replay-grazer-s11-a.json
+  var asked = new URLSearchParams(location.search).get("f");
+  load(asked ? [asked] : ["replay-s4.json", "../out/replay-s4.json"]);
 })();
 </script>

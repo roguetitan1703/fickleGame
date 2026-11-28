@@ -348,4 +348,26 @@ nothing beyond grazing.
 **Stop line.** If the grazer keeps fewer than 4 alive, the old pen was harder than the reviews
 say and the reading of E1 to E8 is revisited before the new world's numbers are trusted.
 
-**Result.** Not yet in.
+**Result** (code committed with this entry; files `pen/out/e9/judge-<name>.txt`; checks and
+fingerprints unchanged, verified by the lead). Alive at day 60 of 12, mean (lowest to highest)
+/ share of animal-days lived. Starts a, b, c.
+
+| animal | a | b | c | dies of |
+|---|---|---|---|---|
+| random | 0 / 0.03 | 0 / 0.03 | 0 / 0.03 | its own strikes, within 4 days |
+| idler | 2.3 (1-5) / 0.60 | 2.5 (1-4) / 0.62 | 2.2 (1-5) / 0.60 | hunger |
+| grazer | 10.7 (6-12) / 0.97 | 11.5 (7-12) / 1.00 | 11.1 (7-12) / 0.97 | hunger |
+
+The prediction holds on all three. **An animal that walks to the nearest food and never handles
+anything keeps 10.7 to 11.5 of 12 alive.** The best trained brain on the judge (E8: 11.0 / 11.8
+/ 10.5, and 11.1 / 11.1 / 11.0) is not above it; the old mind as written (4.8 / 5.6 / 4.8) is
+far below it. The grazer ends with less reserve (0.16 to 0.37 of its starting fat) than the
+whole-year training (0.83 to 0.92), which is the only thing any training showed beyond grazing.
+On world 11 the grazer eats about 2,800 kJ a day in the growing seasons while moving about 560
+minutes a day, and 206 kJ a day in days 31 to 40.
+
+Read plainly: the old pen never required handling, tools or learning, and nothing reported in
+E1 to E8 as "trained" is evidence of more than grazing. Ten worlds, not forty, and worlds 11 to
+20, not 61 to 100; the gap is too large for that to change the reading.
+
+Not verified at the time of writing: the replay page in a browser.

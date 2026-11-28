@@ -119,6 +119,31 @@ pub struct Outcome {
     pub now_holding: Option<Props>,
 }
 
+/// What a take-in of a sensed thing would do now, as the world knows it (measuring tools only, docs/LOG.md E9).
+#[derive(Clone, Copy, Debug)]
+pub struct Food {
+    /// kJ it would give
+    pub kj: f64,
+    /// damage it would do, now and later (the material's harm and late harm)
+    pub harm: f64,
+    /// its dry matter fits in the gut now (the gut would not refuse it)
+    pub fits: bool,
+}
+
+/// The world's truth about what is sensed, for the measuring tools (`idler`, `grazer`) only.
+#[derive(Clone, Debug)]
+pub struct Truth {
+    /// One per entry of `Senses::things`: some when it is a thing that can be eaten as it is, that is, a take-in on it
+    /// now would put it in the gut: no wider than the mouth, not above the mouth's reach, holding no contents, and of a
+    /// material that gives energy or does harm (meet.rs `take_in`).
+    pub food: Vec<Option<Food>>,
+    /// which entry of `Senses::things` is water, if any is sensed
+    pub water_seen: Option<usize>,
+    /// offset (east, south) in cells from where it stands to the nearest water cell of the whole pen (nearest by
+    /// squared distance, ties to the lowest y then x, as sensing ranks water)
+    pub water: Option<(i32, i32)>,
+}
+
 /// Seeded numbers that depend only on (world seed, creature index, tick, a stream number the mind passes).
 pub struct Draws {
     seed: u64,
@@ -171,6 +196,14 @@ pub trait Mind {
         Self: Sized;
     /// for the cost table
     fn size_bytes(&self) -> usize;
+    /// Measuring tools only (docs/LOG.md E9, `scripted.rs`): true asks the world for its `Truth` at each decision,
+    /// which is then given to `decide_true` instead of calling `decide`. No candidate mind reads truth.
+    fn reads_truth(&self) -> bool {
+        false
+    }
+    fn decide_true(&mut self, senses: &Senses, _truth: &Truth, last_outcome: Option<&Outcome>, draws: &Draws, meter: &mut Meter) -> Choice {
+        self.decide(senses, last_outcome, draws, meter)
+    }
     // Room is left here for a second method (watching others, the hook for copying). It is specified when
     // that rung comes; nothing is invented for it now.
 }
@@ -272,6 +305,8 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         "c7-two" => Some(Box::new(crate::c7::C7::new(crate::c7::Variant::Two))),
         "n1" => Some(crate::n1::new()),
         "n2" => Some(crate::n2::new()),
+        "idler" => Some(Box::new(crate::scripted::Idler::new())),
+        "grazer" => Some(Box::new(crate::scripted::Grazer::new())),
         _ => None,
     }
 }
@@ -294,6 +329,8 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         "c7" | "c7-two" => Some(crate::c7::load(bytes)),
         "n1" => Some(crate::n1::load(bytes)),
         "n2" => Some(crate::n2::load(bytes)),
+        "idler" => Some(Box::new(crate::scripted::Idler::load(bytes))),
+        "grazer" => Some(Box::new(crate::scripted::Grazer::load(bytes))),
         _ => None,
     }
 }
@@ -395,6 +432,8 @@ pub struct OpenAct {
     pub cause: Cause,
     /// The old mind's family only: what it believed the chosen act would do to each need (for reports only).
     pub belief: Option<[f64; NN]>,
+    /// The act as the world carries it out (read by the replay only, never by a mind).
+    pub opt: Opt,
 }
 
 /// One row of the act log.
@@ -548,7 +587,7 @@ pub fn inner(w: &World, ci: usize, born: (i32, i32)) -> [f64; N_INNER] {
 }
 
 /// Fill the senses of a boundary creature; also the world's options, in the same order.
-fn senses(w: &World, ci: usize, born: (i32, i32)) -> (Senses, Vec<Opt>) {
+fn senses(w: &World, ci: usize, born: (i32, i32), want_truth: bool) -> (Senses, Vec<Opt>, Option<Truth>) {
     let sensed = mind::sense(w, ci);
     let opts = mind::enumerate(w, ci, &sensed);
     let things: Vec<Seen> = sensed.iter().map(|s| seen(w, ci, s)).collect();
@@ -571,7 +610,56 @@ fn senses(w: &World, ci: usize, born: (i32, i32)) -> (Senses, Vec<Opt>) {
         world_opts.push(*o);
     }
     let g = mind::gaps(w, ci);
-    (Senses { tick: w.tick, needs: g.to_vec(), inner: inner(w, ci, born), things, options }, world_opts)
+    let truth = if want_truth { Some(truth_of(w, ci, &sensed)) } else { None };
+    (Senses { tick: w.tick, needs: g.to_vec(), inner: inner(w, ci, born), things, options }, world_opts, truth)
+}
+
+/// The world's truth about what creature `ci` senses (measuring tools only). Reads the world; draws nothing.
+fn truth_of(w: &World, ci: usize, sensed: &[WorldSensed]) -> Truth {
+    let c = &w.creatures[ci];
+    // the mouth: the first part that can take in
+    let mouth = c.parts.iter().find(|p| p.lined);
+    let mut food = Vec::with_capacity(sensed.len());
+    let mut water_seen = None;
+    for (i, s) in sensed.iter().enumerate() {
+        let f = match (s.target, mouth) {
+            (Target::Thing(id), Some(pt)) => {
+                let t = &w.things[id as usize];
+                let m = &w.tables.mats[t.mat];
+                if t.height > pt.reach(0.0) || t.wid > pt.wid || t.payload > 0.0 || (m.kj_dry == 0.0 && m.harm == 0.0) {
+                    None
+                } else {
+                    let dm = t.weight * (1.0 - m.water);
+                    Some(Food { kj: dm * 1000.0 * m.kj_dry, harm: m.harm * t.weight * 1000.0 + m.late_harm * dm, fits: c.body.g + dm <= c.body.room() })
+                }
+            }
+            (Target::Water(..), _) => {
+                water_seen = Some(i);
+                None
+            }
+            _ => None,
+        };
+        food.push(f);
+    }
+    // the nearest water cell of the whole pen
+    let mut best: Option<(i32, i32, i32)> = None;
+    for wb in w.water_blocks.iter() {
+        for &(x, y) in wb.iter() {
+            let d2 = (x - c.x) * (x - c.x) + (y - c.y) * (y - c.y);
+            if best.map_or(true, |b| (d2, y, x) < (b.0, b.2, b.1)) {
+                best = Some((d2, x, y));
+            }
+        }
+    }
+    Truth { food, water_seen, water: best.map(|b| (b.1 - c.x, b.2 - c.y)) }
+}
+
+/// Ask a mind, with the world's truth when it reads it.
+fn ask(m: &mut dyn Mind, s: &Senses, truth: Option<&Truth>, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+    match truth {
+        Some(t) => m.decide_true(s, t, last, d, meter),
+        None => m.decide(s, last, d, meter),
+    }
 }
 
 /// The seven needs held to 0 from below but not to 1 from above (docs/BOUNDARY.md item 10), in the order and from
@@ -602,6 +690,7 @@ fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64
         changed: false,
         cause,
         belief,
+        opt: *opt,
     }));
 }
 
@@ -681,8 +770,11 @@ fn round_cell(v: f64) -> i32 {
 /// A boundary creature with nothing to do: end the last act, sense, ask the mind, start the chosen act.
 pub fn decide(w: &mut World, ci: usize) {
     let last = close(w, ci, End::Next);
-    let born = w.creatures[ci].brain.as_ref().unwrap().born;
-    let (s, opts) = senses(w, ci, born);
+    let (born, reads) = {
+        let b = w.creatures[ci].brain.as_ref().unwrap();
+        (b.born, b.mind.reads_truth())
+    };
+    let (s, opts, truth) = senses(w, ci, born, reads);
     let draws = Draws::new(w.seed, ci, w.tick);
     let mut meter = Meter::default();
     // the reasons check: at one decision in 50, chosen by a seeded draw, the mind is saved before it decides
@@ -691,7 +783,7 @@ pub fn decide(w: &mut World, ci: usize) {
         let b = w.creatures[ci].brain.as_mut().unwrap();
         let saved = if sampled { Some(b.mind.save()) } else { None };
         let t0 = Instant::now();
-        let ch = b.mind.decide(&s, last.as_ref(), &draws, &mut meter);
+        let ch = ask(b.mind.as_mut(), &s, truth.as_ref(), last.as_ref(), &draws, &mut meter);
         // timed for reports only; never read by the world
         b.ns += t0.elapsed().as_nanos();
         b.meter += meter.n;
@@ -709,7 +801,7 @@ pub fn decide(w: &mut World, ci: usize) {
                         s2.needs[k as usize] = 0.0;
                     }
                     let mut m2 = Meter::default();
-                    let ch2 = copy.decide(&s2, last.as_ref(), &draws, &mut m2);
+                    let ch2 = ask(copy.as_mut(), &s2, truth.as_ref(), last.as_ref(), &draws, &mut m2);
                     b.t14_n += 1;
                     if ch2.which != ch.which {
                         b.t14_differ += 1;
