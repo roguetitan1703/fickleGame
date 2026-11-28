@@ -1628,6 +1628,21 @@ fn finish_act(w: &mut World, ci: usize, pend: Pending, actual: [f64; NN], answer
         let e_floor = w.creatures[ci].body.energy_need_at_cap();
         room[0] = pend.raw0[0] - e_floor;
         room[1] = pend.raw0[1];
+        // for reports only (the act log, when kept): the quantity the learning step below is aimed at, the same sum the
+        // table's `learn` and the network's target form; written into this act's row, never read by the world
+        if w.act_log.is_some() && (w.creatures[ci].net.is_none() || pend.net_row.is_some()) {
+            let mut aim = [0.0; NN];
+            for k in 0..NN {
+                aim[k] = actual[k] + tt.v[K_GAMMA] * next_ev[k];
+            }
+            if let Some(log) = w.act_log.as_mut() {
+                if let Some(r) = log.iter_mut().rev().find(|r| r.ci == ci) {
+                    if r.tick0 == pend.tick0 {
+                        r.learn_target = Some(aim);
+                    }
+                }
+            }
+        }
         if w.creatures[ci].net.is_some() {
             // the net mind: where the table learned, one step toward the same target the table's expected change took
             // (what the act did plus gamma x what the next act was believed to bring), with the table's room rule

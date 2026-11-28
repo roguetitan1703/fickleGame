@@ -14,7 +14,10 @@
 use crate::breed;
 use crate::rng::{h4, mix};
 use crate::situations::{run_with, setups, Sit};
-use crate::world::{Settings, World, DAY};
+use crate::world::{Settings, World, DAY, YEAR};
+
+/// Minutes of a whole pen year.
+const YEAR_MIN: i64 = YEAR * DAY;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
@@ -184,6 +187,63 @@ pub fn score_pen(seed: u64, days: i64, make: &(dyn Fn() -> Option<Box<dyn crate:
     total / n as f64
 }
 
+/// Set v4 (docs/LOG.md E8): world seeds of the two pen lives of one generation, drawn from 11..60 by the run's generator
+/// (the two differ: a repeat is drawn again), and their starts (0 a, 1 b, 2 c): the first world's start is
+/// (generation - 1) mod 3 and the second's generation mod 3, so the start rotates with the generation and differs
+/// between the two worlds.
+fn draw_pens(g: &mut Gen, gen_no: usize) -> [(u64, usize); 2] {
+    let span = SEED_HI - SEED_LO + 1;
+    let s1 = SEED_LO + g.below(span);
+    let mut s2 = SEED_LO + g.below(span);
+    while s2 == s1 {
+        s2 = SEED_LO + g.below(span);
+    }
+    [(s1, (gen_no + 2) % 3), (s2, gen_no % 3)]
+}
+
+/// Set v4: pen lives per genome per generation.
+pub const V4_PENS: usize = 2;
+/// Set v4: the finalists (the best of the last generation) and the worlds they are scored again on, all three starts.
+pub const V4_FINALISTS: usize = 6;
+pub const V4_FINAL_SEEDS: (u64, u64) = (11, 20);
+
+/// The v4 score of one pen life: the big pen as T2 sets it up for start `v` (12 animals, all made by `make`, the reasons
+/// check on, as `score_pen`), the whole YEAR days; 0.7 x share of animal-days lived + 0.3 x fat kept (judge.rs).
+pub fn score_pen_v4(seed: u64, v: usize, make: &(dyn Fn() -> Option<Box<dyn crate::boundary::Mind>> + Sync)) -> f64 {
+    let settings = Settings { big: true, creatures: 12, year_start: crate::situations::T2_STARTS[v], ..Settings::default() };
+    let mut w = World::new_with(seed, false, settings, &[]);
+    w.t14 = true;
+    for ci in 0..w.creatures.len() {
+        let (x, y) = (w.creatures[ci].x, w.creatures[ci].y);
+        if let Some(m) = make() {
+            w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain::new(m, (x, y))));
+        }
+    }
+    crate::judge::v4_score(&crate::judge::pen_year(w))
+}
+
+/// Run `f` with the settings `genome` of `mind` in force on this thread: the table and net minds take them through the
+/// worlds this thread makes (and net creatures get a network); other minds are made by the maker handed to `f`.
+fn as_genome(mind: &str, genome: &[f64], f: impl FnOnce(&(dyn Fn() -> Option<Box<dyn crate::boundary::Mind>> + Sync)) -> f64) -> f64 {
+    let table = mind == crate::boundary::TABLE;
+    let net = mind == crate::net::NAME;
+    if table {
+        crate::mind::set_thread_genome(Some(genome));
+    }
+    if net {
+        crate::net::set_thread_genome(Some(genome));
+    }
+    let mk = || if table || net { None } else { Some(breed::make_with(mind, Some(genome)).expect("a breedable mind").0) };
+    let r = crate::net::with_net(net, || f(&mk));
+    if table {
+        crate::mind::set_thread_genome(None);
+    }
+    if net {
+        crate::net::set_thread_genome(None);
+    }
+    r
+}
+
 /// The score of one life after the change: T10a's experienced animal, over the 120 minutes from the situation's switch
 /// tick (the tick the water need is set).
 pub fn score_after(seed: u64, make: &(dyn Fn() -> Option<Box<dyn crate::boundary::Mind>> + Sync)) -> f64 {
@@ -237,6 +297,9 @@ pub struct EvoArgs {
     /// docs/CANDIDATES.md section 34.1: training set v3 (`--lives v3`) = v2 plus one pen life (v3 implies v2). The same
     /// RULE UNWRITTEN as v2: a resumed run is given the flag again.
     pub v3: bool,
+    /// docs/LOG.md E8: training set v4 (`--lives v4`): pen lives only, two whole years a generation, finalists scored again
+    /// at the end. The same RULE UNWRITTEN as v2: a resumed run is given the flag again.
+    pub v4: bool,
     /// days of the pen life (20; the check uses fewer, for speed)
     pub pen_days: i64,
     /// print a line per generation
@@ -244,7 +307,7 @@ pub struct EvoArgs {
 }
 
 pub fn parse_args(rest: &[String]) -> EvoArgs {
-    let mut a = EvoArgs { mind: String::new(), seed: 0, gens: 0, out: String::new(), threads: 6, resume: false, from_default: false, from_genome: None, v2: false, v3: false, pen_days: PEN_DAYS, quiet: false };
+    let mut a = EvoArgs { mind: String::new(), seed: 0, gens: 0, out: String::new(), threads: 6, resume: false, from_default: false, from_genome: None, v2: false, v3: false, v4: false, pen_days: PEN_DAYS, quiet: false };
     let mut seed_set = false;
     let mut i = 0;
     while i < rest.len() {
@@ -278,8 +341,13 @@ pub fn parse_args(rest: &[String]) -> EvoArgs {
                     a.v2 = true;
                     a.v3 = true;
                 }
+                "v4" => {
+                    a.v2 = false;
+                    a.v3 = false;
+                    a.v4 = true;
+                }
                 _ => {
-                    eprintln!("--lives v1, v2 or v3");
+                    eprintln!("--lives v1, v2, v3 or v4");
                     std::process::exit(2);
                 }
             },
@@ -301,7 +369,7 @@ pub fn parse_args(rest: &[String]) -> EvoArgs {
         i += 2;
     }
     if a.mind.is_empty() || !seed_set || a.gens == 0 || a.out.is_empty() || (a.from_default && a.from_genome.is_some()) {
-        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume] [--from-default | --from-genome FILE] [--lives v1|v2|v3] [--pen-days N]");
+        eprintln!("evolve --mind NAME --seed S --gens G --out DIR [--threads N] [--resume] [--from-default | --from-genome FILE] [--lives v1|v2|v3|v4] [--pen-days N]");
         std::process::exit(2);
     }
     a
@@ -412,7 +480,9 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
                 pop.push(v);
             }
         }
-        if a.v3 {
+        if a.v4 {
+            write(&hist_path, "# generation, best score, mean score, sigma, seeds (pen world 1, pen world 2), starts (of the two worlds, a b or c), seconds\n")?;
+        } else if a.v3 {
             write(&hist_path, "# generation, best score, mean score, sigma, seeds (T1a T1a T3a T3a T4b T4b T6a T6a T7a T7a T10a T10a, after-change after-change, pen), old (best animal's mean on the six v1 lives), new (on the life after the change), pen (its pen score), seconds\n")?;
         } else if a.v2 {
             write(&hist_path, "# generation, best score, mean score, sigma, seeds (T1a T1a T3a T3a T4b T4b T6a T6a T7a T7a T10a T10a, after-change after-change), old (best animal's mean on the six v1 lives), new (on the life after the change), seconds\n")?;
@@ -424,6 +494,87 @@ pub fn evolve(a: &EvoArgs) -> Result<(), String> {
     while st.done < a.gens {
         let g = st.done + 1;
         let t0 = Instant::now();
+        if a.v4 {
+            let pens = draw_pens(&mut st.gen, g);
+            let jobs: Vec<(usize, usize)> = (0..POP).flat_map(|i| (0..V4_PENS).map(move |l| (i, l))).collect();
+            let pop = &st.pop;
+            let mind = a.mind.as_str();
+            let scores = spread(&jobs, a.threads, &|&(i, l): &(usize, usize)| as_genome(mind, &pop[i], |mk| score_pen_v4(pens[l].0, pens[l].1, mk)));
+            let mut means = vec![0.0; POP];
+            for i in 0..POP {
+                let mut s = 0.0;
+                for l in 0..V4_PENS {
+                    s += scores[i * V4_PENS + l];
+                }
+                means[i] = s / V4_PENS as f64;
+            }
+            let mut order: Vec<usize> = (0..POP).collect();
+            order.sort_by(|&x, &y| means[y].partial_cmp(&means[x]).unwrap().then(x.cmp(&y)));
+            let best = means[order[0]];
+            let mean = means.iter().sum::<f64>() / POP as f64;
+            let sigma = sigma_of(g);
+            write(&format!("{}/gen-{:03}.txt", a.out, g), &breed::to_text(&st.pop[order[0]]))?;
+            let kept: Vec<Vec<f64>> = order[..KEEP].iter().map(|&i| st.pop[i].clone()).collect();
+            let kept_scores: Vec<f64> = order[..KEEP].iter().map(|&i| means[i]).collect();
+            let mut next = kept.clone();
+            for c in 0..(POP - KEEP) {
+                let parent = &kept[c % KEEP];
+                let mut child = Vec::with_capacity(n_set);
+                for &x in parent.iter() {
+                    let u = st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0) + st.gen.even(-1.0, 1.0);
+                    if a.from_default || a.from_genome.is_some() {
+                        child.push(x + sigma * x.abs() * u / 2.0);
+                    } else {
+                        child.push(x + sigma * u / 2.0);
+                    }
+                }
+                next.push(child);
+            }
+            st.pop = next;
+            st.done = g;
+            let secs = t0.elapsed().as_secs_f64();
+            let abc = ["a", "b", "c"];
+            let line = format!("{} {:.6} {:.6} {:.6} {},{} starts {},{} {:.1}", g, best, mean, sigma, pens[0].0, pens[1].0, abc[pens[0].1], abc[pens[1].1], secs);
+            let mut h = std::fs::read_to_string(&hist_path).unwrap_or_default();
+            h.push_str(&line);
+            h.push('\n');
+            write(&hist_path, &h)?;
+            let tmp = format!("{}/state.tmp", a.out);
+            write(&tmp, &state_text(&st))?;
+            std::fs::rename(&tmp, &state_path).map_err(|e| format!("state: {}", e))?;
+            if !a.quiet {
+                println!("{}", line);
+            }
+            if g == a.gens {
+                // the six best of the last generation, each scored again on worlds 11..20, all three starts (30 lives)
+                let tf = Instant::now();
+                let fjobs: Vec<(usize, u64, usize)> = (0..V4_FINALISTS).flat_map(|f| (V4_FINAL_SEEDS.0..=V4_FINAL_SEEDS.1).flat_map(move |s| (0..3).map(move |v| (f, s, v)))).collect();
+                let kept_ref = &kept;
+                let fs = spread(&fjobs, a.threads, &|&(f, s, v): &(usize, u64, usize)| as_genome(mind, &kept_ref[f], |mk| score_pen_v4(s, v, mk)));
+                let per = fjobs.len() / V4_FINALISTS;
+                let mut text = String::new();
+                let mut best_f = 0usize;
+                let mut best_m = f64::NEG_INFINITY;
+                for f in 0..V4_FINALISTS {
+                    let xs = &fs[f * per..(f + 1) * per];
+                    let m = xs.iter().sum::<f64>() / per as f64;
+                    let lo = xs.iter().cloned().fold(f64::INFINITY, f64::min);
+                    let hi = xs.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+                    text.push_str(&format!("rank {} last-generation {:.6} re-score mean {:.6} lowest {:.6} highest {:.6}\n", f + 1, kept_scores[f], m, lo, hi));
+                    // the highest re-score; equal ones to the better rank
+                    if m > best_m {
+                        best_m = m;
+                        best_f = f;
+                    }
+                }
+                write(&format!("{}/finalists.txt", a.out), &text)?;
+                write(&format!("{}/best.txt", a.out), &breed::to_text(&kept[best_f]))?;
+                if !a.quiet {
+                    println!("finalists: {} lives, best rank {} re-score {:.6}, {:.1} s", fjobs.len(), best_f + 1, best_m, tf.elapsed().as_secs_f64());
+                }
+            }
+            continue;
+        }
         let lives = draw_lives(&mut st.gen, a.v2, a.v3);
         let nl = lives.len();
         // every animal lives every life; jobs are (animal, life)
@@ -609,8 +760,36 @@ pub fn selfcheck(dir: &str, threads: usize) -> (String, bool) {
         line(&mut out, ok, format!("net genome: {} settings, the default through text and back is the default tune and extras {:?}: {}", def.len(), crate::net::EXTRA_DEFAULT, ok));
     }
     // runs: generator seed 4242 (a generator seed, not a world seed; world seeds are drawn from 11..60)
-    let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: false, from_genome: None, v2: false, v3: false, pen_days: PEN_DAYS, quiet: true };
-    let mkd = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "c3c".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: true, from_genome: None, v2: false, v3: false, pen_days: PEN_DAYS, quiet: true };
+    // set v4 (docs/LOG.md E8): the score of a pen year by hand
+    {
+        use crate::judge::{v4_score, PenYear};
+        let full = (YEAR_MIN, 22_519.0);
+        let mk_py = |lived: i64, fat0: f64, fat_end: f64, alive: bool| PenYear {
+            alive_at: [0; 3],
+            lived: vec![lived; 12],
+            fat0: vec![fat0; 12],
+            fat_end: vec![fat_end; 12],
+            alive_end: vec![alive; 12],
+            causes: vec![if alive { None } else { Some(("hunger", "-")) }; 12],
+        };
+        let all_kept = v4_score(&mk_py(full.0, full.1, full.1, true));
+        let fatter = v4_score(&mk_py(full.0, full.1, 2.0 * full.1, true));
+        // (an animal that dies in minute 0 lived 0 whole minutes: judge.rs)
+        let dead0 = v4_score(&mk_py(0, full.1, full.1, false));
+        // half the year lived, half the fat kept, all alive: 0.7 x 0.5 + 0.3 x 0.5 = 0.5
+        let half = v4_score(&mk_py(full.0 / 2, full.1, full.1 / 2.0, true));
+        line(&mut out, all_kept == 1.0 && fatter == 1.0, format!("v4 score of a pen year where nobody dies and fat is kept: {} (fatter than at the start: {}) (1 expected)", all_kept, fatter));
+        line(&mut out, dead0 == 0.0, format!("v4 score of a pen year where all die at minute 0: {} (0 expected)", dead0));
+        line(&mut out, (half - 0.5).abs() < 1e-12, format!("v4 score with half the minutes lived and half the fat kept: {} (0.5 by hand)", half));
+        // judge: the same text for 1 and for 4 threads (seeds 61..62, table)
+        let tj = Instant::now();
+        let j1 = crate::judge::judge_text("table", "none", 61, 62, 1, None);
+        let j4 = crate::judge::judge_text("table", "none", 61, 62, 4, None);
+        let same = matches!((&j1, &j4), (Ok(a), Ok(b)) if a == b);
+        line(&mut out, same, format!("judge, table, seeds 61..62: the same text for 1 and 4 threads: {} ({:.1} s)", same, tj.elapsed().as_secs_f64()));
+    }
+    let mk = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "n1".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: false, from_genome: None, v2: false, v3: false, v4: false, pen_days: PEN_DAYS, quiet: true };
+    let mkd = |sub: &str, gens: usize, resume: bool| EvoArgs { mind: "c3c".into(), seed: 4242, gens, out: format!("{}/{}", dir, sub), threads, resume, from_default: true, from_genome: None, v2: false, v3: false, v4: false, pen_days: PEN_DAYS, quiet: true };
     let _ = std::fs::remove_dir_all(dir);
     let t0 = Instant::now();
     let r = evolve(&mk("a", 2, false)).and_then(|_| evolve(&mk("b", 2, false))).and_then(|_| evolve(&mk("c", 1, false))).and_then(|_| evolve(&mk("c", 2, true)));

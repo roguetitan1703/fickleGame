@@ -1100,13 +1100,23 @@ pub fn run_t2(v: usize, seed: u64, mind: &str) -> T2Log {
 
 /// `run_t2`, handing the finished world back; with an observer the act log is on and the observer is called with the
 /// world and the tick before every tick (and once more at the end). The observer only reads.
-pub fn run_t2_world(v: usize, seed: u64, mind: &str, mut obs: Option<&mut dyn FnMut(&World, i64)>) -> (T2Log, World) {
-    let start = [15, 0, 22][v];
+/// The year day each T2 start begins on: a (summer), b (spring), c (midsummer).
+pub const T2_STARTS: [i64; 3] = [15, 0, 22];
+
+/// The big pen as T2 sets it up for start `v` (0 a, 1 b, 2 c): 12 animals of `mind`, the reasons check switched on.
+pub fn t2_world(v: usize, seed: u64, mind: &str) -> World {
+    let start = T2_STARTS[v];
     let settings = Settings { big: true, creatures: 12, year_start: start, ..Settings::default() };
     // (the net mind is named per creature: the world gives each a network)
     let minds: Vec<String> = if mind == boundary::TABLE { vec![] } else { vec![mind.to_string(); 12] };
     let mut w = World::new_with(seed, false, settings, &minds);
     w.t14 = true;
+    w
+}
+
+pub fn run_t2_world(v: usize, seed: u64, mind: &str, mut obs: Option<&mut dyn FnMut(&World, i64)>) -> (T2Log, World) {
+    let start = T2_STARTS[v];
+    let mut w = t2_world(v, seed, mind);
     if obs.is_some() {
         w.act_log = Some(vec![]);
     }

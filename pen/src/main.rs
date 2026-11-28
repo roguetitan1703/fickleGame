@@ -14,6 +14,7 @@ mod diary;
 mod evolve;
 mod hand;
 mod imitate;
+mod judge;
 mod kit;
 mod life;
 mod materials;
@@ -461,6 +462,7 @@ fn main() {
     let argv: Vec<String> = std::env::args().collect();
     let cmd = argv.get(1).cloned().unwrap_or_default();
     let mut rest: Vec<String> = argv.iter().skip(2).cloned().collect();
+    let mut genome_path: Option<String> = None;
     // --genome FILE (any command): the weights every fresh n1 of this run gets (docs/CANDIDATES.md 23.2); one number
     // per line, as `evolve` writes its gen-NNN.txt
     if let Some(i) = rest.iter().position(|s| s == "--genome") {
@@ -484,6 +486,7 @@ fn main() {
             std::process::exit(2);
         }
         rest.drain(i..(i + 2).min(rest.len()));
+        genome_path = Some(path);
     }
     // commands that make their own worlds do not honour --minds or --acts: say so instead of ignoring them
     if matches!(cmd.as_str(), "remove" | "replay" | "season-report" | "meetings") && rest.iter().any(|s| s == "--minds" || s == "--acts") {
@@ -576,6 +579,13 @@ fn main() {
             situations::bench_command(&situations::parse_args(&rest));
         }
         "t2-alive" => situations::t2_alive_command(&rest),
+        "judge" => {
+            // judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed]
+            if let Err(e) = judge::judge_command(&rest, genome_path.as_deref()) {
+                eprintln!("judge: {}", e);
+                std::process::exit(2);
+            }
+        }
         "bench-check" => situations::selfcheck(),
         "kit-check" => print!("{}", kit::selfcheck()),
         "life-report" => {

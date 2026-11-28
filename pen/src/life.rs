@@ -23,10 +23,11 @@ struct Block {
     counts: [f64; 13],
     meals: BTreeMap<String, f64>,
     energy_in: f64,
-    /// the old mind's family (table, net): over acts begun in the block, the sum of |believed change - the change the
-    /// Outcome reported| per need, and the number of acts
-    guess_err: [f64; NN],
-    guesses: f64,
+    /// the old mind's family (table, net): over acts begun in the block that it learned from, the sum of |believed
+    /// change - the quantity its learning step was aimed at| per need, and the number of acts; [0] all such acts, [1]
+    /// take-in acts that gave energy, [2] take-in acts that gave water
+    guess_err: [[f64; NN]; 3],
+    guesses: [f64; 3],
 }
 
 pub fn life_report(rest: &[String]) -> Result<(), String> {
@@ -53,6 +54,18 @@ pub fn life_report(rest: &[String]) -> Result<(), String> {
     if out.is_empty() {
         return Err("--out FILE".into());
     }
+    let s = report_text(&mind, seed, variant)?;
+    if let Some(dir) = std::path::Path::new(&out).parent() {
+        if !dir.as_os_str().is_empty() {
+            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        }
+    }
+    std::fs::write(&out, s).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// The life report of one world and start as text.
+pub fn report_text(mind: &str, seed: u64, variant: usize) -> Result<String, String> {
     let total = YEAR * DAY;
     let nb = (YEAR / BLOCK_DAYS) as usize;
     let bl = BLOCK_DAYS * DAY;
@@ -120,11 +133,16 @@ pub fn life_report(rest: &[String]) -> Result<(), String> {
                 r.act as usize
             };
             let b0 = (r.tick0 / bl) as usize;
-            if let Some(bel) = r.belief.as_ref() {
-                for k in 0..NN {
-                    blocks[b0].guess_err[k] += (bel[k] - r.change[k]).abs();
+            if let (Some(bel), Some(aim)) = (r.belief.as_ref(), r.learn_target.as_ref()) {
+                let sets = [true, r.act == act::TAKEIN && r.energy_in > 0.0, r.act == act::TAKEIN && r.water_in > 0.0];
+                for (j, &on) in sets.iter().enumerate() {
+                    if on {
+                        for k in 0..NN {
+                            blocks[b0].guess_err[j][k] += (bel[k] - aim[k]).abs();
+                        }
+                        blocks[b0].guesses[j] += 1.0;
+                    }
                 }
-                blocks[b0].guesses += 1.0;
             }
             blocks[b0].counts[code] += 1.0;
             blocks[b0].energy_in += r.energy_in;
@@ -152,14 +170,19 @@ pub fn life_report(rest: &[String]) -> Result<(), String> {
             }
         }
         let mut s = format!("life-report mind {} seed {} variant {} (T2 big pen, 12 animals, {} days)\n", mind, seed, ["a", "b", "c"][variant], YEAR);
-        s.push_str("columns, tab-separated per block: block, days, alive_end, then per living animal: cells/day, meals/day, kJ_in/day, drinks/day, then act counts per animal per day (approach, retreat, moveon, rest, strike, push, grip, takein_eat, release, goto, takein_drink, takein_other), then act share of minutes in the same order, then mean needs (energy, water, damage, tired, alone, cold, full), mean fat share; then food kinds (meals per animal per day), then deaths\n");
+        s.push_str("columns, tab-separated per block: block, days, alive at the block's end (of 12), animal-days lived in the block (of 120); then PER LIVING ANIMAL (each divided by the animal-days lived in the block, not by 12): cells/day, meals/day, kJ_in/day, drinks/day, then act counts per living animal per day (approach, retreat, moveon, rest, strike, push, grip, takein_eat, release, goto, takein_drink, takein_other), then act share of the minutes acted in the same order, then mean needs per living animal-minute (energy, water, damage, tired, alone, cold, full), mean fat share per living animal-minute; then food kinds (meals per living animal per day), then deaths. A block in which no animal-minute was lived has no averages.\n");
         let order = [0usize, 1, 2, 3, 4, 5, 6, 10, 8, 9, 11, 12];
         for (b, k) in blocks.iter().enumerate() {
-            let ad = (k.animal_min / DAY as f64).max(1e-9);
-            let am = k.animal_min.max(1e-9);
+            let mut line = format!("{}\t{}-{}\t{}\t{:.3}", b + 1, b as i64 * BLOCK_DAYS + 1, (b as i64 + 1) * BLOCK_DAYS, k.alive_end, k.animal_min / DAY as f64);
+            if k.animal_min <= 0.0 {
+                line.push_str(&format!("\tno animal lived in this block: no averages\t{}\n", if deaths[b].is_empty() { "none".to_string() } else { deaths[b].join(",") }));
+                s.push_str(&line);
+                continue;
+            }
+            let ad = k.animal_min / DAY as f64;
+            let am = k.animal_min;
             let tot_min: f64 = k.minutes.iter().sum::<f64>().max(1e-9);
             let meals: f64 = k.meals.values().sum();
-            let mut line = format!("{}\t{}-{}\t{}", b + 1, b as i64 * BLOCK_DAYS + 1, (b as i64 + 1) * BLOCK_DAYS, k.alive_end);
             line.push_str(&format!("\t{:.2}\t{:.3}\t{:.1}\t{:.3}", k.cells / ad, meals / ad, k.energy_in / ad, k.counts[11] / ad));
             for &c in order.iter() {
                 line.push_str(&format!("\t{:.3}", k.counts[c] / ad));
@@ -177,28 +200,31 @@ pub fn life_report(rest: &[String]) -> Result<(), String> {
             s.push_str(&line);
         }
         s.push_str(&format!("need order: {}\n", NEEDS.join(", ")));
-        // the guessing error (the old mind's family only): what it believed the chosen act would do to each need,
-        // against the change the act's Outcome reported
-        if blocks.iter().any(|k| k.guesses > 0.0) {
-            s.push_str("guessing error per block: block, days, acts, mean |believed change - reported change| per need (energy, water, damage, tired, alone, cold, full), mean of the seven\n");
-            for (b, k) in blocks.iter().enumerate() {
-                let n = k.guesses.max(1e-9);
-                let mut line = format!("guess\t{}\t{}-{}\t{}", b + 1, b as i64 * BLOCK_DAYS + 1, (b as i64 + 1) * BLOCK_DAYS, k.guesses);
-                let mut sum = 0.0;
-                for i in 0..NN {
-                    line.push_str(&format!("\t{:.5}", k.guess_err[i] / n));
-                    sum += k.guess_err[i] / n;
+        // the guessing error (the old mind's family only): what it believed the chosen act would do to each need, against
+        // the very quantity its learning step for that act was aimed at (what the act did judged against resting where it
+        // began, plus gamma x the look-ahead, as `finish_act` forms it for the table's `learn` and the network's step);
+        // only acts it learned from (not going to a remembered place, not an act cut short by death or the run's end)
+        if blocks.iter().any(|k| k.guesses[0] > 0.0) {
+            s.push_str("guessing error per block: label, block, days, acts, mean |belief - learning target| per need (energy, water, damage, tired, alone, cold, full), mean of the seven; guess = every act learned from, guess_eat = take-in acts that gave energy, guess_water = take-in acts that gave water (any take-in with water_in > 0, food included)\n");
+            for (j, label) in ["guess", "guess_eat", "guess_water"].iter().enumerate() {
+                for (b, k) in blocks.iter().enumerate() {
+                    let mut line = format!("{}\t{}\t{}-{}\t{}", label, b + 1, b as i64 * BLOCK_DAYS + 1, (b as i64 + 1) * BLOCK_DAYS, k.guesses[j]);
+                    if k.guesses[j] <= 0.0 {
+                        line.push_str("\tnone\n");
+                        s.push_str(&line);
+                        continue;
+                    }
+                    let n = k.guesses[j];
+                    let mut sum = 0.0;
+                    for i in 0..NN {
+                        line.push_str(&format!("\t{:.5}", k.guess_err[j][i] / n));
+                        sum += k.guess_err[j][i] / n;
+                    }
+                    line.push_str(&format!("\t{:.5}\n", sum / NN as f64));
+                    s.push_str(&line);
                 }
-                line.push_str(&format!("\t{:.5}\n", sum / NN as f64));
-                s.push_str(&line);
             }
         }
-        if let Some(dir) = std::path::Path::new(&out).parent() {
-            if !dir.as_os_str().is_empty() {
-                std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-            }
-        }
-        std::fs::write(&out, s).map_err(|e| e.to_string())?;
+        Ok(s)
     }
-    Ok(())
 }

@@ -416,6 +416,10 @@ pub struct Row {
     /// what the mind believed the act would do (the old mind's family only) and the change the Outcome reported
     pub belief: Option<[f64; NN]>,
     pub change: [f64; NN],
+    /// The old mind's family only, for reports: the quantity its learning step for this act was aimed at (what the act
+    /// did, judged against resting, plus gamma x the look-ahead), filled in when it learns; none if it did not learn
+    /// from this act (going to a remembered place, death, the run's end).
+    pub learn_target: Option<[f64; NN]>,
 }
 
 /// How an act came to an end.
@@ -659,6 +663,7 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
             cause: op.cause,
             belief: op.belief,
             change: change_a,
+            learn_target: None,
         });
     }
     Some(Outcome { minutes, need_change: change, energy_in: op.energy_in, water_in: op.water_in, damage: op.damage, target_changed: op.changed, now_holding })
