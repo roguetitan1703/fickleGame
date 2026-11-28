@@ -745,3 +745,23 @@ included, gain (80,900 at day 160, 97,500 at day 320).
 Decided by the lead on the builder's open points: both harm changes are kept (stand fruit
 alone, and all sweet fruit); the root is 40 g; a freed root left lying blocks regrowth; an
 early season moves temperature and day length with it; moved stands start bare.
+
+## E17. The measures as code, tried first on the scripted animals (28 Nov 2026)
+
+**What.** Measure 3 (ways of using the body that pay, on a grid fixed in the worker's brief and
+printed in the output), measure 4 (how the day is spent), measure 6 (a diary line the first
+time a way holds), and the switch that stops a brain learning on a given day (for measure 2).
+Run on the random one, the idler, the grazer, six patient finders and twelve knowers. A measure
+that cannot tell these apart, or that scores the random one highest, is thrown out
+(`WORLD-AND-MEASURES.md` section 5).
+
+**Prediction (lead; written after the worker was started but before any result).** Ways that
+hold in a world: random 0 to 2 (it dies within four days); idler 1 to 2; grazer 2 to 4, all
+plain take-ins; finder 8 to 15, among them a strike while holding a hard thing and a push;
+knower at least as many as the finder. Ways tried at least once: the random one tries the most
+of all, which is why "tried" is not the measure. The day: grazers move over 500 minutes a day,
+finders 150 to 200, knowers under 150; no kind but the idler rests over 1,300 minutes on most
+days in the growing seasons. With the root appearing on day 200 the finder's diary gains a new
+line within ten days.
+
+**Result.** Not yet in.
