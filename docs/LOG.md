@@ -371,3 +371,24 @@ E1 to E8 as "trained" is evidence of more than grazing. Ten worlds, not forty, a
 20, not 61 to 100; the gap is too large for that to change the reading.
 
 Not verified at the time of writing: the replay page in a browser.
+
+## E10. Stage A, laws one at a time: the long year, then decay (28 Nov 2026)
+
+**What.** A second pen, "world A", beside the old one (the old pen and its fingerprints stay as
+they are). Step 1: the year of `HAND-DAY.md` section 4 only (160 days: spring 35, summer 40,
+autumn 35, hard season 50), everything else as the old pen. Step 2: decay by what a thing is
+made of, added to step 1. After each step the three scripted animals are judged on worlds 11 to
+20 over the whole 160 days.
+
+**Prediction (lead, before the build).** Step 1: the grazer still lives, 8 or more of 12 at day
+160, because old-pen food lets it eat about 2,800 kJ a day for 110 days and lay down some
+70,000 kJ before the hard season. The long year alone does not make the world ask for more
+than grazing. The idler: 0 to 1. Random: 0. Step 2: within one animal of step 1 for the grazer
+(it eats fresh food); things lying on the ground at the year's end fall from thousands to a few
+hundred.
+
+**Stop line.** If the grazer falls below 4 at step 1 or 2, the paper's food changes (section 2
+of `HAND-DAY.md`) are reconsidered before they are built, since the hard season alone would
+then be doing the work.
+
+**Result.** Not yet in.
