@@ -66,3 +66,35 @@ error record is read first to see whether it failed to learn or learned and chos
 **Then.** Five trainings of its 36 settings, as E1, and the comparison is spread against spread.
 
 **Result.** Not yet in.
+
+## E5. Is the world fit to learn from? A ledger of the pen (28 Nov 2026)
+
+**Why.** Om: the world is the data, the input and the thing that answers every act; if its logic
+is wrong the brain learns wrong things, whatever the brain is. Signs already seen: both the
+written and the bred old mind are at the hunger limit from day 41; animals drink about 0.3 times
+a day in summer; the bred mind's best way to live is to lie still.
+
+**Question.** From the code and the design files, with no brain involved: what does each food
+give and cost to get, where and when is it there, how fast does it come back; what does a minute
+of resting, walking and handling cost; how long after an act does the body report its effect;
+how much chance is in an outcome; and does the year's supply cover twelve animals, season by
+season?
+
+**Prediction, before the ledger.** From day 41 the food on the ground per animal per day is below
+what a resting animal burns, so no brain could avoid hunger then and winter is lived on fat by
+design. Water comes mostly with food in summer, which is why drinking is rare. Handling
+(strike, push, grip, release) returns less energy than it costs for at least one food.
+
+**What would follow.** Where the ledger shows a rule that no animal could learn from (an effect
+that comes too late or too randomly to tie to its act) or a season no behaviour can survive
+well, the world is mended before any brain is judged on it.
+
+**Result.** Not yet in.
+
+## E6. The changed-world test (planned, not run)
+
+**Why.** Om: a brain shaped only by selection may be useless once the world's rules change.
+**Design.** Train in the pen as it is; judge, with no further breeding, in pens changed in one
+way each (the sweet fruit moved; one food made harmful; the cold season come early; water
+scarce). A brain that learns in life should lose less than one whose behaviour is all inborn.
+The changed pens are to be written down before any brain is run in them.
