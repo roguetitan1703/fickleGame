@@ -1,4 +1,4 @@
-# The contract between a body and its brain (version 2, 28 Nov 2026; written from the code, for review)
+# The contract between a body and its brain (version 2, 29 Nov 2026; written from the code; not frozen)
 
 What a brain is given, what it gives back, and what it may never have. `WORLD-AND-MEASURES.md`
 section 6a: this is settled once and then does not change; worlds grow by their settings, not by
@@ -81,7 +81,7 @@ Each row has 16 places (`row`; its first ten are also `props`):
 | 8 | hardness | the material's hardness as it is now (wet or dry) | once this animal has touched it; else -1 |
 | 9 | wet | 1 or 0 | always |
 | 10 | width | over own trunk length | always |
-| 11 | weight | its weight with what is inside it, over own body weight | once this animal has gripped or pushed it (the act made on it, whether or not it moved); else -1 |
+| 11 | weight | its weight with what is inside it, over own body weight | once an act of this animal has really lifted or moved it (a grip that took hold, a push that moved it; a failed attempt tells nothing); else -1 |
 | 12 | edge | 0 (blunt) to 1 (sharp) | once touched; else -1 |
 | 13 | end area | square metres (the area it strikes with when held) | once touched; else -1 |
 | 14, 15 | spare | -1 | never |
@@ -90,7 +90,7 @@ Each row has 16 places (`row`; its first ten are also `props`):
 
 Another animal as a row: length and width are those of its trunk; height is ground height; it is
 of flesh (colour, smell and hardness of flesh); weight is its body weight, known once this animal
-has pushed it or tried to grip it; edge and end area read -1 always (the world's rules never read
+has pushed it so that it moved; edge and end area read -1 always (the world's rules never read
 them: an animal cannot be held). A water cell: 1 cell long and wide, at ground height, still for
 the full 60 minutes, wet; hardness of water once this animal has made an act on that cell; weight,
 edge and end area -1 always.
@@ -190,8 +190,9 @@ At its first decision, and at the first decision after it is made afresh (4), it
   world it is in.
 - Not the whole world, and not the world's truth about what it senses. A mind that asks for either
   (`reads_world`, `reads_truth`) is refused by the judge under contract 2 unless it is one of the
-  measuring tools, knower and finder (review A8). The grazer, thrifty grazer and idler read the
-  truth and are refused under contract 2.
+  scripted measuring tools (knower, finder, grazer, thrifty grazer, idler), which are never
+  candidates (review A8). The tools also read the world's minute. They are a scale, not brains
+  inside this contract.
 
 ## 4. What a brain must be (the trait `Mind`)
 
@@ -229,6 +230,13 @@ At its first decision, and at the first decision after it is made afresh (4), it
 - The inner day length is a date in all but name: light lasts 12 hours every day, while the
   inner day length runs from 8 to 16 hours in straight lines over the year, so it tells the day
   of the year.
+- When more than 24 things lie within reach the list is cut, by distance and then by token, so
+  which of them a brain is shown is chance. With the old order (oldest first) this cut alone
+  halved what a finder could store (`LOG.md` E21). A body cannot attend to everything; the
+  number 24 is a choice.
+- A rest or a walk runs up to ten minutes and cannot be broken off; of two like limbs the world
+  chooses which acts (the one that holds something, else the first). Both are the world's
+  decrees, to be mended before a hunting animal and before made things.
 - Water is always the last row, and it is the only row that cannot be struck, pushed, gripped or
   retreated from, so the offered acts mark it.
 - The token and the seeded draws are made by a mixing function that is in the same program. A

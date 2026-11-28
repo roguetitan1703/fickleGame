@@ -11,9 +11,9 @@ of its time. This draft sets the exam against `WORLD-AND-MEASURES.md`.
 page is answered and the contract is frozen. Not before. Where this page and `CONTRACT.md`
 differ, `CONTRACT.md` wins.
 
-**Not yet fit to hand over** (review four, `research/23`): it waits on contract version 2 and
-on the world experiments E18 to E20. Sections 2 and 3 are then rewritten from `CONTRACT.md`
-and the new scale. What review four changed is in section 8.
+**Waits on the fifth outside review** and the freeze of `CONTRACT.md`. Sections 2 and 3 were
+rewritten after review four (`research/23`); what else it changed is in section 8, which wins
+over anything above it.
 
 ## 1. The statement
 
@@ -22,38 +22,35 @@ its life. Put in a world it was not built in, the animal must come to live there
 finds out, and must recover when the world's rules change. It is never trained on a world: if
 it has to be built or tuned again for a new food or season, it has failed.
 
-## 2. The contract (frozen at the end of stage A)
+## 2. The contract
 
-- **In, at each decision:** the body's readings as plain amounts (reserve, water, damage, cold,
-  fullness, tiredness), a few inner senses (light, own motion, what each part holds), the
-  things perceived, each as a row of amounts (size, distance, hardness if touched, colour,
-  smell, wetness, motion), and the acts the body offers now.
-- **Out:** one act.
-- **Back:** what happened in the body and to the thing.
-- Nothing carries a name or a kind. No reward is given: what counts as good is the brain's own
-  to form from the body's readings, starting from its inborn numbers.
-- The brain's state is saved and loaded with the world; all chance comes from the world's
-  seeded draws; only + − × ÷ sqrt min max abs; no outside libraries.
-- The agent may not change the world, the body or the measures. If it believes one of them is
-  wrong it says so with evidence, and that report is wanted, not penalised.
+`CONTRACT.md` (version 2) is the whole of it and is not restated here: what a brain is given at
+each decision, what it gives back, what it is told, what it never has, and what it must be.
+Nothing carries a name or a kind; no reward is given; there is no clock. The agent may not
+change the world, the body or the measures. If it believes one of them is wrong it says so
+with evidence, and that report is wanted, not penalised.
 
 ## 3. What the agent works with
 
-- **Worlds to build in:** world A with every setting on (`CONTRACT.md` gives the command), six
-  or eight animals, two years (320 days), seeds 1 to 60. The agent may run its animal in them
-  as often as its budget allows, and record anything. Seeds 61 to 100 are the lead's for the
-  exam; 101 to 130 stay sealed.
-- **Changed worlds it may use:** the six the lead wrote (`--change looks | harm | harm-stand |
-  early | move | root`), since they are in the code and cannot be hidden.
-- **Changed worlds it never sees:** written by an outside reviewer after the brain is handed
-  in and frozen, using only settings of the world and nothing that alters `CONTRACT.md`. They
-  do not exist while the agent works.
-- **The scripted animals** and their figures, as the scale its own figures are read on
-  (`LOG.md` E14 to E17). Over two years: a restless finder (knows every rule, only what it has
-  perceived) holds 4 animals steadily, 6 with falling reserve, 8 not at all; a patient finder
-  holds 6 gaining and 8 falling; the oracle holds 12 for a year. Random, idler and grazer all
-  die. They are measuring tools, not marks to imitate, and their code may not be copied into a
-  brain: a brain is never told a rule of the world.
+- **The exam world's command:** `judge --world a --decay on --food rate --reach on --readings
+  plain --tired cost --looks dealt --contract 2 --sizes dealt --ground dealt --dead body
+  --measures on`, six animals and eight, 320 days. In every world the looks of things, their
+  sizes and the places of water are dealt afresh.
+- **Worlds to build in:** any seed from 1 to 60. The six changed worlds the lead wrote
+  (`--change looks | harm | harm-stand | early | move | root`) are open too.
+- **Worlds it never sees:** the exam's seeds and its changed worlds, chosen after hand-in
+  (section 8, item 2).
+- **The scale** (`LOG.md` E22; eight worlds, two years). Grazer, idler and random: none alive
+  at day 160. Restless finder: holds six, loses half at eight. Patient finder: holds six with
+  about 100,000 kJ of fat at day 320, and eight with about 55,000. The all-knowing animal:
+  holds six full, and about 9.5 of twelve. Ways of using the body that hold: finder 13 to 15,
+  grazer 2. The scripted animals are told the world's rules and read its truth; they are a
+  scale and their code may not be copied into a brain.
+- **Said plainly about this world:** a fat body can sit out the hard season, so at six animals
+  long rest is right and the animals that live rest about 21 hours a day. A fat limit that
+  would end this was tried and not adopted (`LOG.md` E18, E22): under it only the all-knowing
+  animal lives. In the hard season a finder takes in about 280 kJ a day where the all-knowing
+  one takes 560; that gap is room for a brain.
 
 ## 4. The required approach (one per agent)
 
