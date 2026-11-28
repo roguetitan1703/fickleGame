@@ -94,7 +94,34 @@ design. Water comes mostly with food in summer, which is why drinking is rare. H
 that comes too late or too randomly to tie to its act) or a season no behaviour can survive
 well, the world is mended before any brain is judged on it.
 
-**Result.** Not yet in.
+**Result (ledger in `docs/research/19-pen-ledger.md`; read from the code, nothing run).**
+Prediction on winter food: right for run days 30 to 44 only (regrowth 1,120 kJ per animal a day
+against 1,232 burnt at rest; food that needs no handling does not regrow at all), wrong after day
+45 when spring growth is back. Water with food: right (a fruit eater never needs to drink).
+Handling costing more than it gives: wrong; every handled food pays, and the best pay most (comb
+140 kJ a minute, kernel 82, shaken fruit 74, against rotten fruit 5 and leaf below nothing).
+
+What I did not predict, and matters more:
+1. **The hunger the old mind feels stops moving.** It reads the energy need held between 0 and 1
+   (`mind.rs` gaps, `body.rs` energy_need; I checked both). The fat target rises 3,003 kJ a day in
+   autumn, so from about run day 24 an animal at its starting fat reads 1 whatever it eats. A
+   meal then changes nothing it can feel: in the season that decides its life the learner is
+   taught that eating does nothing. This is a fault of the sense, not of any brain.
+2. **What is inside a thing cannot be sensed**, and grubs return on hidden timers; whether a nut
+   breaks hangs on its wetness and the animal's lean share. To the animal these acts pay at random.
+3. **Only the eight nearest things are sensed**, and autumn clutter (192 fallen leaves a day,
+   rotten fruit that never goes, shelters, stones) fills those eight.
+4. **Winter's own food asks for a tool**: tubers need a held stone or stick; four fifths of the
+   winter stock is whole nuts.
+5. Cold comes only from being wet, up to an hour after the act that caused it. A meal's effect on
+   hunger partly undoes itself hours later.
+6. Code and design file disagree on winter food; berries and rotten fruit never decay; one fixed
+   test's expected figure no longer matches its constant.
+
+Conclusion: the pen as it stands teaches wrongly in at least one place (1) and hides the cause of
+an outcome in others (2, 3, 5). By the rule written above, the world is mended before any brain is
+judged finally on it. Comparisons now running (E1 to E4) stay valid as comparisons, since all
+brains meet the same faults. Eighteen items in all; each is in the ledger with file and line.
 
 ## E6. The changed-world test (planned, not run)
 
