@@ -2043,7 +2043,241 @@ pub fn selfcheck() -> String {
         let (pass, got) = start_day_check();
         line("a second start: from year day 55 the run's first day is midsummer, run day 55 the hard season's first and run day 105 the next spring's first", pass, got);
     }
+    // docs/LOG.md E17: the measures and measure 2's harness
+    {
+        let (pass, got) = measures_hand_check();
+        line("measure 3, the hand-made case: two animals each grip a stone, strike a nut with it, let go and eat the kernel, five times: exactly the grip, the strike and the take-in ways hold; with every act's damage taken as 0.03 none holds", pass, got);
+    }
+    {
+        let (pass, got) = freeze_check();
+        line("measure 2's harness: a kit mind that counts its decisions while learning stops changing from the first minute of the freeze day (and changed before it)", pass, got);
+    }
+    {
+        let (pass, got) = measures_read_only_check();
+        line("the measures only read: world A (4 random, 4 grazers, 4 knowers, every E15 setting on, world 11, 5 days) hashes the same with the measures on, off, and with a freeze on day 2", pass, got);
+    }
+    {
+        let e = crate::situations::E15::all();
+        let mo = crate::judge::Meas { on: true, freeze_at: None };
+        let (a, _, da) = crate::judge::judge_a_m_text("random", "none", 11, 14, 1, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
+        let (b, _, db) = crate::judge::judge_a_m_text("random", "none", 11, 14, 4, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
+        line("world A judge with the measures, 12 random (every E15 setting on; worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db && a.contains("MEASURES"), format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
+    }
     out
+}
+
+/// docs/LOG.md E17, the measures' hand-made case (kit only): reads the world, as the knower does, to find what lies on
+/// its own cell. Grips the medium stone with forelimb 2, strikes a nut with it, lets go, takes in the kernel with the jaw;
+/// five kernels; then rests. Rests while its gut is more than half full before a new round.
+struct NutCracker {
+    eaten: u32,
+}
+impl Mind for NutCracker {
+    fn name(&self) -> &'static str {
+        "kit-nutcracker"
+    }
+    fn decide(&mut self, _s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        Choice { which: crate::boundary::Which::Option(0), cause: Cause { need: None, kind: 4, strength: 0.0 } }
+    }
+    fn save(&self) -> Vec<u8> {
+        let mut v = header("kit-nutcracker");
+        put_u32(&mut v, self.eaten);
+        v
+    }
+    fn load(_bytes: &[u8]) -> Self {
+        NutCracker { eaten: 0 }
+    }
+    fn size_bytes(&self) -> usize {
+        4
+    }
+    fn reads_world(&self) -> bool {
+        true
+    }
+    fn decide_world(&mut self, s: &Senses, w: &crate::world::World, ci: usize, last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        use crate::mind::{act, Target};
+        use crate::things::Place;
+        if let Some(o) = last {
+            if o.energy_in > 0.0 {
+                self.eaten += 1;
+            }
+        }
+        let sensed = crate::mind::sense(w, ci);
+        let opts = crate::mind::enumerate(w, ci, &sensed);
+        let c = &w.creatures[ci];
+        let here = |label: &str| w.things.iter().find(|t| t.label == label && t.place == Place::Ground && (t.x, t.y) == (c.x, c.y) && (label != "nut" || t.payload > 0.0)).map(|t| t.id);
+        let find = |a: u8, part: u8, t: Option<u32>| opts.iter().position(|(o, _)| o.act == a && o.part == part && t.map_or(true, |id| o.target == Target::Thing(id)));
+        let full = s.needs[crate::boundary::r_full(s)];
+        let pick = if self.eaten >= 5 {
+            None
+        } else if c.held[2].is_some() {
+            match here("nut kernel") {
+                None => here("nut").and_then(|n| find(act::STRIKE, 2, Some(n))),
+                Some(_) => find(act::RELEASE, 2, None),
+            }
+        } else if let Some(k) = here("nut kernel") {
+            find(act::TAKEIN, 1, Some(k))
+        } else if full > 0.5 {
+            None
+        } else {
+            here("medium stone").and_then(|st| find(act::GRIP, 2, Some(st)))
+        };
+        Choice { which: crate::boundary::Which::Option(pick.unwrap_or(0)), cause: Cause { need: None, kind: 4, strength: 0.0 } }
+    }
+}
+
+/// The hand-made case of measure 3 (docs/LOG.md E17), with every act's damage taken as `dmg` when given: the ways that
+/// hold, the kernels eaten by each animal and the minutes it took.
+fn measures_hand_run(dmg: Option<f64>) -> (Vec<u16>, Vec<u32>, i64) {
+    use crate::materials::*;
+    use crate::world::*;
+    let mut tb = table(false);
+    add_big_rows(&mut tb);
+    add_decay_rows(&mut tb);
+    let mut settings = crate::situations::settings_a_food(true, true);
+    settings.creatures = 0;
+    settings.reach = REACH_A;
+    let mut w = World::bare(tb, 1, settings);
+    for &(x, y) in [(10, 10), (35, 35)].iter() {
+        let ci = w.add_creature(x, y);
+        w.creatures[ci].body.g = 0.0;
+        w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain::new(Box::new(NutCracker { eaten: 0 }), (x, y))));
+        w.spawn(P_MEDIUM, x, y);
+        for _ in 0..5 {
+            w.spawn(P_NUT, x, y);
+        }
+    }
+    let mut rec = crate::measures::Rec::new(&w);
+    rec.test_damage = dmg;
+    w.measures = Some(Box::new(rec));
+    w.tick = 8 * 60;
+    let eaten = |w: &World| -> Vec<u32> { w.creatures.iter().map(|c| count_after_name(&c.brain.as_ref().unwrap().mind.save()) as u32).collect() };
+    let t0 = w.tick;
+    while w.tick < t0 + 3 * DAY && eaten(&w).iter().any(|&n| n < 5) {
+        w.tick();
+    }
+    for _ in 0..60 {
+        w.tick();
+    }
+    w.finish();
+    let e = eaten(&w);
+    let res = w.measures.take().unwrap().finish(&w);
+    let mut ways: Vec<u16> = res.holds.iter().map(|h| h.way).collect();
+    ways.sort();
+    (ways, e, w.tick - t0)
+}
+
+fn measures_hand_check() -> (bool, String) {
+    use crate::measures::Way;
+    let (ways, eaten, mins) = measures_hand_run(None);
+    let (ways_d, _, _) = measures_hand_run(Some(0.03));
+    // strike with forelimb 2 holding the stone (hardness 20) on a nut (case 10 g, hardness 8, a kernel inside); grip of the
+    // stone (1 kg) with forelimb 2 holding nothing; take-in of the kernel (50 g, hardness 1) with the jaw
+    let strike = Way { act: 0, part: 2, hold: 1, weight: 0, hard: 2, inside: 1, high: 0 }.index();
+    let grip = Way { act: 2, part: 2, hold: 0, weight: 2, hard: 2, inside: 0, high: 0 }.index();
+    let take = Way { act: 3, part: 1, hold: 0, weight: 1, hard: 0, inside: 0, high: 0 }.index();
+    let mut want = vec![strike, grip, take];
+    want.sort();
+    let words: Vec<String> = ways.iter().map(|&c| Way::of(c).words()).collect();
+    let pass = ways == want && ways_d.is_empty() && eaten == vec![5, 5];
+    (pass, format!("kernels eaten {:?} in {} minutes; ways that hold {}: {}; with damage 0.03: {}", eaten, mins, ways.len(), words.join(" | "), ways_d.len()))
+}
+
+/// The little-endian count that follows a kit mind's saved name.
+fn count_after_name(b: &[u8]) -> u64 {
+    let h = b[0] as usize + 1;
+    let mut v = 0u64;
+    for (k, &x) in b[h..].iter().enumerate().take(8) {
+        v |= (x as u64) << (8 * k);
+    }
+    v
+}
+
+/// docs/LOG.md E17, measure 2's harness (kit only): counts its decisions while learning; always rests.
+struct Learner {
+    n: u64,
+    on: bool,
+}
+impl Mind for Learner {
+    fn name(&self) -> &'static str {
+        "kit-learner"
+    }
+    fn decide(&mut self, _s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        if self.on {
+            self.n += 1;
+        }
+        Choice { which: crate::boundary::Which::Option(0), cause: Cause { need: None, kind: 4, strength: 0.0 } }
+    }
+    fn save(&self) -> Vec<u8> {
+        let mut v = header("kit-learner");
+        put_u64(&mut v, self.n);
+        v
+    }
+    fn load(_bytes: &[u8]) -> Self {
+        Learner { n: 0, on: true }
+    }
+    fn size_bytes(&self) -> usize {
+        9
+    }
+    fn set_learning(&mut self, on: bool) {
+        self.on = on;
+    }
+}
+
+fn freeze_check() -> (bool, String) {
+    use crate::materials::*;
+    use crate::world::*;
+    let mut tb = table(false);
+    add_big_rows(&mut tb);
+    add_decay_rows(&mut tb);
+    let mut settings = crate::situations::settings_a_food(true, true);
+    settings.creatures = 0;
+    let mut w = World::bare(tb, 1, settings);
+    for &(x, y) in [(10, 10), (30, 30)].iter() {
+        let ci = w.add_creature(x, y);
+        w.creatures[ci].brain = Some(Box::new(crate::boundary::Brain::new(Box::new(Learner { n: 0, on: true }), (x, y))));
+    }
+    w.freeze_at = Some(2);
+    let saves = |w: &World| -> Vec<Vec<u8>> { w.creatures.iter().map(|c| c.brain.as_ref().unwrap().mind.save()).collect() };
+    let mut at = vec![];
+    for &t in [DAY, 2 * DAY, 2 * DAY + 1, 3 * DAY, 4 * DAY].iter() {
+        while w.tick < t {
+            w.tick();
+        }
+        at.push(saves(&w));
+    }
+    let n = |v: &Vec<Vec<u8>>| -> Vec<u64> { v.iter().map(|b| count_after_name(b)).collect() };
+    let pass = at[0] != at[1] && at[1] == at[2] && at[2] == at[3] && at[3] == at[4];
+    (pass, format!("decisions counted at day 1, day 2, day 2 + 1 minute, day 3, day 4: {:?}", at.iter().map(n).collect::<Vec<_>>()))
+}
+
+fn measures_read_only_check() -> (bool, String) {
+    use crate::world::*;
+    let run = |meas: bool, freeze: Option<i64>| {
+        let mut s = crate::situations::settings_a_food(true, true);
+        s.creatures = 12;
+        s.reach = REACH_A;
+        crate::situations::E15::all().apply(&mut s);
+        let mut minds = vec!["random".to_string(); 4];
+        minds.extend(vec!["grazer".to_string(); 4]);
+        minds.extend(vec![crate::knower::NAME.to_string(); 4]);
+        let mut w = World::new_with(11, false, s, &minds);
+        if meas {
+            w.measures = Some(Box::new(crate::measures::Rec::new(&w)));
+        }
+        w.freeze_at = freeze;
+        for _ in 0..(5 * DAY) {
+            w.tick();
+        }
+        w.finish();
+        w.state_hash()
+    };
+    let (a, b, c) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| run(false, None));
+        let b = sc.spawn(|| run(true, None));
+        let c = sc.spawn(|| run(true, Some(2)));
+        (a.join().unwrap(), b.join().unwrap(), c.join().unwrap())
+    });
+    (a == b && b == c, format!("off {:016x}, on {:016x}, on with a freeze on day 2 {:016x}", a, b, c))
 }
 
 /// World A worlds built for the E16 checks: `n` finders (none for 0), every E15 setting on, the E16 settings given.

@@ -123,8 +123,19 @@ that cannot tell the random one from the knower, or scores the random one highes
    not changed after. A way counts only if it paid the body (reserve, water or damage better
    over the next hour than resting would have left it), at least five times, in at least two
    animals. Reported against the random one's count.
+   **The grid as built (`LOG.md` E17, `pen/src/measures.rs`):** act (strike, push, grip, take
+   in); part (trunk, jaw, each forelimb, each hindlimb, tail); what the part holds (nothing, a
+   thing of hardness 5 or more, a softer thing); the thing's own weight (under 20 g, 20 to
+   500 g, over 500 g); its hardness (under 2, 2 to 5, over 5); something inside or under it
+   (no, yes); above bare jaw reach (no, yes). Water is off the grid. An act paid if it hurt
+   the animal by less than 0.02 and either fed it (10 kJ or 0.02 L) or, within ten minutes,
+   the animal fed from the thing it acted on, what was in or under it, or its pieces, and the
+   act had changed the thing; a grip is paid only through later paid acts of the part that
+   holds. On the scripted animals: idler and grazer 2, random 4.75, finder and knower 21. The
+   count is breadth, read only for an animal that has passed measure 1.
 4. **How it spends its day.** Share of time resting, moving, handling, near others, per animal
-   and across animals. Animals that lie still most of the day fail here whatever else they do.
+   and across animals. A description, not a bar (E17): the scripted animals that live rest 21
+   hours a day, because in this world a minute that does not earn is better rested.
 5. **Copies.** Pairs of runs from the same start, identical but for one switch: animals can or
    cannot perceive what others do. A way (measure 3) that is rare with the switch off and
    spreads with it on is copying. Animals drawn merely to the same place are told apart by

@@ -218,6 +218,9 @@ pub trait Mind {
     fn tallies(&self) -> Vec<(u32, u64)> {
         vec![]
     }
+    /// docs/LOG.md E17, measure 2: learning switched off (false) or on (true) from now on. A mind that does not learn
+    /// (every scripted animal) does nothing.
+    fn set_learning(&mut self, _on: bool) {}
     // Room is left here for a second method (watching others, the hook for copying). It is specified when
     // that rung comes; nothing is invented for it now.
 }
@@ -828,6 +831,10 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
             change: change_a,
             learn_target: None,
         });
+    }
+    // docs/LOG.md E17: the measures learn how the act ended
+    if let Some(m) = w.measures.as_mut() {
+        m.closed(ci, op.tick0, op.tick0 + minutes, op.damage, op.changed);
     }
     Some(Outcome { minutes, need_change: change, energy_in: op.energy_in, water_in: op.water_in, damage: op.damage, target_changed: op.changed, now_holding })
 }

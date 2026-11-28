@@ -764,4 +764,64 @@ finders 150 to 200, knowers under 150; no kind but the idler rests over 1,300 mi
 days in the growing seasons. With the root appearing on day 200 the finder's diary gains a new
 line within ten days.
 
-**Result.** Not yet in.
+**Result (worlds 11 to 14, every setting on; files in `pen/out/e17/`).** The measures only
+read: the world's fingerprint is the same with them on, off, and with a freeze; old fingerprints
+unchanged; 75 checks pass (71 old, 4 new, among them a hand-made case where two animals crack
+nuts with a stone and exactly three ways hold).
+
+| Animal | Alive at end | Ways that hold (rule as briefed) | Stricter count | Ways tried |
+|---|---|---|---|---|
+| Random, 12 | 0 (all dead by day 4) | 12.75 (10 to 14) | 4.75 (4 to 6) | 330 |
+| Idler, 12 | 0 | 1.75 | 1.75 | 2 |
+| Grazer, 12 | 0 | 2 | 2 | 2 |
+| Knower, 12 (oracle) | 12 | 21 (20 to 22) | 21 | 24 |
+| Finder, 6, two years | 6 | 21 (20 to 22) | 21 | 24 |
+| Finder with the root on day 200 | 6 | 20.75 | 20.75 | 25 |
+
+The day, growing seasons, minutes resting / moving / handling: random 258 / 847 / 335; idler
+1,426 / 8 / 6; grazer 763 / 642 / 35; knower 1,297 / 97 / 46; finder 1,249 / 144 / 47. Share of
+days with over 1,300 minutes of rest: idler 1.00, random and grazer 0, finder 0.14 (0.28 in the
+hard season), knower 0.50 (0.97 in the hard season). The root: in all four worlds the diary
+gains "strikes with part 1 on a middling soft thing with something under it" on day 201.
+
+**Against the prediction.** Right: idler, grazer, knower at least the finder, the random one
+tries the most, grazers' and knowers' moving, the root's diary line. **Wrong:** the random one
+(predicted 0 to 2, got 12.75 by the rule); the finder (predicted 8 to 15, got 21); finders move
+144 minutes, just under the 150 predicted; the knower does rest over 1,300 minutes on half its
+growing-season days and nearly all its hard-season days.
+
+**What the lead decides, and why.**
+
+1. **The rule as I briefed it was faulty, and the stricter count replaces it.** I wrote that a
+   grip pays when any later paid act is made while holding. So the random one, holding a fruit
+   in its tail while its jaw eats something else, was credited with eight ways of gripping it
+   never used. The stricter count (an act is paid by a later meal only if it changed the thing;
+   a grip is paid only through acts of the part that holds) is what "paid the body" meant. It
+   was chosen after seeing both numbers, which is the weak way round; it changes no figure but
+   the random one's, and the outside reviewer is asked to attack it. The program still prints
+   both and the diary still follows the old rule; both are mended with the review's fixes.
+2. **Measure 3 is kept.** It separates idler and grazer (2) from the animals that know the
+   rules (21), and the random one (4.75: plain eating and gripping what it then eats, in four
+   days) is not highest. Two limits, said plainly: the random one is above the grazer, so the
+   count shows breadth and is read only for an animal that has passed measure 1; and finder
+   and knower are equal at about 21, which is simply every way this world's foods allow as the
+   scripts' author knew them. A brain is read as "how many of those 21 did it find without
+   being told, and did it find one that is not among them".
+3. **Measure 4 cannot be a pass mark, and that says something about the world.** The two
+   animals that live rest 21 hours a day. "Lies still most of the day fails" would fail both.
+   The cause is the body's own sums: a minute moving costs three times a minute resting, so
+   any minute that does not earn is better rested, and rich food once known takes about three
+   hours a day. The day budget stays as a description beside the others, not a bar. Whether
+   the world should give an animal more to do than eat is put to the outside reviewer; my view
+   is that it comes from later stages (others to watch, young, things to make), not from
+   making food scarcer.
+4. **Measure 6 works as built** for a change that opens a new way (the root). It says nothing
+   when a way stops paying; a line for "a way that held no longer pays" is added to the fix
+   list.
+5. The worker's smaller choices stand: a thing's weight is its own without contents; water is
+   off the grid and counted as drinks; jaw reach is the lined part's; full days only.
+
+**Sealed changed worlds.** Decided here: they are written by an outside reviewer **after** a
+brain is handed in and frozen, inside limits fixed now (only settings of the world; nothing
+that alters `CONTRACT.md`). Worlds that do not exist yet cannot leak into a brain's making,
+which a flag in the program could not promise.

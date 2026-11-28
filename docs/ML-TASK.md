@@ -7,8 +7,9 @@ gave recorded lives of the old brain as data. Both are withdrawn: a scripted gra
 every brain trained in the old pen (`LOG.md` E9), and those lives are of an animal resting 93%
 of its time. This draft sets the exam against `WORLD-AND-MEASURES.md`.
 
-**Starts when** stage A's world passes its own test (random, idler and grazer die; the knower
-lives) and the contract below is frozen. Not before.
+**Starts when** the fourth outside review of the world, `CONTRACT.md`, the measures and this
+page is answered and the contract is frozen. Not before. Where this page and `CONTRACT.md`
+differ, `CONTRACT.md` wins.
 
 ## 1. The statement
 
@@ -34,13 +35,21 @@ it has to be built or tuned again for a new food or season, it has failed.
 
 ## 3. What the agent works with
 
-- **Worlds to build in:** the admitted worlds of stage A, any seed in the building range. The
-  agent may run its animal in them as often as its budget allows, and record anything.
-- **Worlds it never sees:** changed worlds written by the lead before the exam, and a sealed
-  set made by an outside reviewer. The program refuses them to the agent. The lead runs them.
-- **The scripted animals** (random, idler, grazer, knower) and their figures in every world, as
-  the scale its own figures are read on. They are measuring tools, not marks to imitate, and
-  their code may not be copied into a brain.
+- **Worlds to build in:** world A with every setting on (`CONTRACT.md` gives the command), six
+  or eight animals, two years (320 days), seeds 1 to 60. The agent may run its animal in them
+  as often as its budget allows, and record anything. Seeds 61 to 100 are the lead's for the
+  exam; 101 to 130 stay sealed.
+- **Changed worlds it may use:** the six the lead wrote (`--change looks | harm | harm-stand |
+  early | move | root`), since they are in the code and cannot be hidden.
+- **Changed worlds it never sees:** written by an outside reviewer after the brain is handed
+  in and frozen, using only settings of the world and nothing that alters `CONTRACT.md`. They
+  do not exist while the agent works.
+- **The scripted animals** and their figures, as the scale its own figures are read on
+  (`LOG.md` E14 to E17). Over two years: a restless finder (knows every rule, only what it has
+  perceived) holds 4 animals steadily, 6 with falling reserve, 8 not at all; a patient finder
+  holds 6 gaining and 8 falling; the oracle holds 12 for a year. Random, idler and grazer all
+  die. They are measuring tools, not marks to imitate, and their code may not be copied into a
+  brain: a brain is never told a rule of the world.
 
 ## 4. The required approach (one per agent)
 
@@ -136,18 +145,23 @@ building worlds and then frozen; or left to inheritance inside the world once th
 
 ## 5. The exam (run by the lead, on worlds the agent never saw)
 
-1. **Lives:** clears the grazer; read against the knower.
+1. **Lives:** six animals, two years: alive and reserve at days 160 and 320. The grazer (none
+   alive) is the floor; the finders are the scale. Then eight animals.
 2. **Learns:** in each changed world, the animal with learning on loses clearly less than the
-   same animal frozen, and the two do not differ in the unchanged world.
-3. **Uses its body:** ways that paid, on the fixed grid, against the random one's count.
-4. **Spends its day:** not lying still; read against the grazer.
+   same animal frozen on the day of the change (`--freeze-at`), and the two do not differ in
+   the unchanged world.
+3. **Uses its body:** ways that hold on the fixed grid (`--measures on`): idler and grazer 2,
+   random about 5, finder 21. How many it found untold, and any that the finder lacks.
+4. **Spends its day:** reported, not a bar.
 5. **Written by hand:** the agent lists every place its animal's behaviour is fixed by its
    author; the lead switches each off in turn and reports what it was doing.
 
 ## 6. The budget
 
-Stated hours and runs per agent; one heavy job per agent at a time; each in its own copy of the
-project on its own branch.
+Each agent: its own copy of the project on its own branch; one heavy job at a time, four
+threads at most; 30 hours of machine time in all, counted and reported. A two-year run of six
+animals in four worlds takes about a minute with a scripted animal; a brain that takes more
+than ten times that says so in its first two pages. The two pages come before any code.
 
 ## 7. What is handed in
 

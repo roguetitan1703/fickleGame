@@ -752,6 +752,10 @@ pub struct World {
     pub p_spot: usize,
     /// docs/LOG.md E16 change `harm-stand`: the material the stands' fruit grows of after the change.
     pub stand_mat: Option<usize>,
+    /// docs/LOG.md E17: measures 3, 4 and 6, kept only when asked for (they read; they change nothing).
+    pub measures: Option<Box<crate::measures::Rec>>,
+    /// docs/LOG.md E17, measure 2's harness: at the first minute of this run day every mind is told to stop learning.
+    pub freeze_at: Option<i64>,
 }
 
 pub const DIRS: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -842,6 +846,8 @@ impl World {
             p_root: 0,
             p_spot: 0,
             stand_mat: None,
+            measures: None,
+            freeze_at: None,
         };
         let nm = w.tables.mats.len();
         w.decay_n = vec![0; nm];
@@ -1821,6 +1827,16 @@ impl World {
     // ---------- the tick ----------
 
     pub fn tick(&mut self) {
+        // docs/LOG.md E17, measure 2's harness: every mind is told to stop learning at the first minute of the day given
+        if let Some(d) = self.freeze_at {
+            if self.tick == d * DAY {
+                for c in self.creatures.iter_mut() {
+                    if let Some(b) = c.brain.as_mut() {
+                        b.mind.set_learning(false);
+                    }
+                }
+            }
+        }
         // docs/LOG.md E16 (b): the world's change, at the first minute of its day
         if self.settings.change.kind != CH_NONE && self.tick == self.settings.change.at * DAY {
             self.apply_change();
@@ -1844,6 +1860,11 @@ impl World {
             self.creature_step(ci);
         }
         self.tick += 1;
+        // docs/LOG.md E17: the measures read the minute just lived
+        if let Some(mut m) = self.measures.take() {
+            m.after_tick(self);
+            self.measures = Some(m);
+        }
     }
 
     fn growth(&mut self) {
@@ -2494,7 +2515,16 @@ impl World {
                 k = 1.0;
             }
             _ => {
+                // docs/LOG.md E17: the measures read the act before and after its meeting
+                let mut mrec = self.measures.take();
+                let pre = mrec.as_mut().and_then(|m| m.pre(self, ci, &o));
                 let out = crate::meet::resolve(self, ci, &o);
+                if let Some(mut m) = mrec {
+                    if let Some(pre) = pre {
+                        m.post(self, ci, &o, pre, &out);
+                    }
+                    self.measures = Some(m);
+                }
                 if let Some(op) = self.creatures[ci].open.as_mut() {
                     crate::boundary::note_meeting(op, &out);
                     if let Target::Water(x, y) = o.target {
