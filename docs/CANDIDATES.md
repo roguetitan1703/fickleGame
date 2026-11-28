@@ -1535,3 +1535,47 @@ starts to range and handle only when the fruit goes (days 31 on). Deaths over th
 against none. Two things to hold against the bred mind: it is hungry at the limit from day 41 like
 the other, and lives the winter on kept fat, not on food found; and in summer it lies still nine
 minutes in ten, which keeps it alive but is little to watch.
+
+## 37. The learning network (mind `net`), specification (28 Nov 2026)
+
+Om asked for a network that learns in its own life. Design by the lead; the worker picks layouts
+and the marked constants only.
+
+**The one change.** The old mind keeps, in a table at five grains, what each act did to each need,
+and chooses by the discomfort it expects. `net` is the old mind with that table of beliefs
+replaced by a network. Everything else is the old mind's own code and its 33 inherited settings,
+unchanged: the options offered (all the body's acts, strike, push, grip and release included),
+the discomfort measure, the look-ahead, going to places, hope and ease, watching others. So a
+difference between `table` and `net` in the pen is a difference between a table and a network, and
+nothing else. (The small networks N1 and N2 choose among the kit's five options and cannot handle
+food; that is noted against experiment E3.)
+
+**What the network is asked.** For one option on offer: by how much will each of the seven needs
+change if I do this? Input row: the seven needs; the nine inner senses; the act as one place in
+ten; the part that does it (length, strength as a mover, lined or not, whether it holds anything
+and the props of what it holds); the props of the target, with a flag for no target. Colour and
+smell enter as numbers, scaled, as the old mind reads them. One hidden layer of 24 units with
+a = z / (1 + |z|); seven outputs, linear. No sin or exp anywhere.
+
+**Belief = inborn + learned.** The old mind's four inborn entries stay as they are and the
+network's output is added to them. Output weights start at zero, so a newborn `net` believes
+exactly what a newborn old mind believes. Hidden weights start from seeded draws, the same for
+every animal of a run (marked constant: their scale).
+
+**Learning in life.** After each act the body reports what the needs did. One step down the slope
+of the squared error for the row of the act done (the chain rule by hand; the slope of a is
+1 / (1 + |z|)^2). A store of the last 256 (row, result) pairs; at each decision 4 of them, picked
+by the mind's seeded draws, are learned again (marked constants: 256 and 4). What is watched in
+another animal is learned the same way with the step multiplied by the old mind's trust in
+watching. Everywhere the old mind wrote to its table, `net` takes a learning step; everywhere it
+read a belief, `net` asks the network.
+
+**Trying things out.** The old mind's bonus for the little-tried needs a count per table entry.
+`net` keeps, per act (ten numbers), a running mean of how wrong its last guesses were, and the
+bonus is the old curiosity setting times that. An act it predicts well stops being interesting.
+
+**Inherited.** The 33 settings, and three more: the learning step (born 0.05), the share of the
+step given to repeated pairs (born 1.0), the scale of the error bonus (born 1.0). The weights
+themselves are not inherited in this first form; that is the second form if the first lives.
+
+**Saved and loaded** with the animal: weights, the store, the ten error means.

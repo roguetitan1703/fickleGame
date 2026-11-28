@@ -42,3 +42,27 @@ its score then 0.26 and visible to me: that is a weakness of this entry.
 generations with a population of 48 is run; if that also ends under 0.6, the form is retired.
 
 **Result.** Not yet in.
+
+Note on E3, added the same day: N1 chooses among the kit's five options and cannot strike, push,
+grip or release. Whatever E3 shows is about that small form, not about networks.
+
+## E4. A network in place of the old mind's table (28 Nov 2026)
+
+**Question.** If the old mind's table of beliefs is replaced by a network that learns in life
+(`CANDIDATES.md` 37), with nothing else changed, does the animal live as well?
+
+**Instrument.** Besides animals alive: the mean size of the error of the guess of each need's
+change, per ten-day block, for `table` and `net` on the same worlds. This says whether the network
+learns at all, apart from whether the animal lives.
+
+**Prediction, before any run.** Unbred, on worlds 61 to 100, `net` ends within 2 animals of
+`table` as written (9.25 / 5.60 / 10.30) on each start day. Its guessing error falls by half
+between days 1 to 10 and days 21 to 30. I hold this loosely: a network may forget rare events
+(a meal) under many common ones (a rest), and then it does worse.
+
+**Stop line.** If unbred `net` keeps under 3 alive on every start day, no breeding is done; the
+error record is read first to see whether it failed to learn or learned and chose badly.
+
+**Then.** Five trainings of its 36 settings, as E1, and the comparison is spread against spread.
+
+**Result.** Not yet in.
