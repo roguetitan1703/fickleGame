@@ -19,6 +19,12 @@ everything else. Poor food that is easy to get keeps an animal busy all day and 
 rich food pays many times better but only to an animal that can get into it. Nothing is
 forbidden; the rates decide.
 
+**Corrected after review four (`research/23`, 28 Nov).** As built, time is not what is scarce.
+An animal that knows the rich foods needs about three hours a day; what is scarce is the
+energy that moving costs (three times resting), so a minute that does not earn is better
+rested, and the animals that live rest 21 hours. And law 6 does not hold for a fat body: it
+may store 133 days of rest against a 50-day hard season. `LOG.md` E18 tries a fat limit.
+
 ## 1. The body (unchanged)
 
 | | |

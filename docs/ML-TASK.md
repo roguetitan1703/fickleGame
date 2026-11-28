@@ -11,6 +11,10 @@ of its time. This draft sets the exam against `WORLD-AND-MEASURES.md`.
 page is answered and the contract is frozen. Not before. Where this page and `CONTRACT.md`
 differ, `CONTRACT.md` wins.
 
+**Not yet fit to hand over** (review four, `research/23`): it waits on contract version 2 and
+on the world experiments E18 to E20. Sections 2 and 3 are then rewritten from `CONTRACT.md`
+and the new scale. What review four changed is in section 8.
+
 ## 1. The statement
 
 Build a way of learning, with a small set of inborn numbers, that an animal carries through
@@ -173,3 +177,25 @@ than ten times that says so in its first two pages. The two pages come before an
 5. A log of every attempt, the failed ones included, and what each change did.
 6. The list of hand-written places (exam item 5).
 7. What it found wrong in the world, the body or the measures.
+
+## 8. What review four changed (these win over anything above)
+
+1. **What is examined.** An animal that starts with nothing cannot live its first year, and a
+   start fitted in the building worlds can pass with a table of kinds. So: the inborn numbers
+   may be set by any means the agent states, but there are at most 64 of them, none keyed to a
+   kind of thing, and **every figure is given twice**: with that start, and with a start set
+   from the body's physics alone. The claim of learning rests on curves within a life and on
+   exam item 2. Year-one survival shows the inborn start and is reported as that.
+2. **Exam worlds differ from building worlds** in the sizes of things, their looks, and where
+   water lies. The exam's seeds and its changed worlds are chosen after hand-in by an outside
+   reviewer who has not seen the brain or its figures; each such world must first pass the
+   world's own test (the finder lives, the grazer dies).
+3. **Exam item 2 (learns) is one figure:** learning minus frozen in the changed world, minus
+   the same in the unchanged world, on paired seeds, with the margin written before the run.
+   Beside it, a control the agent does not write: on the change day the brain is swapped for a
+   newborn copy (`--reborn-at`). The early hard season is not used for this item.
+4. **Exam item 3 (uses its body)** uses the mended count (`LOG.md`, review four, B5).
+5. **The bar** is the scripted scale on the same worlds, not the grazer, which is at nothing.
+6. **Six animals and eight**, both, with the dead leaving bodies.
+7. **The agent adds its brain** in the places `CONTRACT.md` names and nowhere else in the
+   world's files. A brain that asks for the whole world is refused by the judge.
