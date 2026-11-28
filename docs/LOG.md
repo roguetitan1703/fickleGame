@@ -1191,3 +1191,61 @@ on the merged program (three fingerprints unchanged; 101 checks pass, none fail)
 **What this does and does not show.** The world's own test passes: eat what is near and then
 lie still does not live. It passes by a few days in rich worlds, on a hard season that is only
 a fast. The hard-season day still has to be worked on paper before the world family (stage D).
+
+## Review six, and what is done about it (29 Nov)
+
+`research/25-review-six.md`. Verdict: freeze the contract yes, after two small mends; hand
+out the sheet no. All of it is accepted.
+
+**What it found, in short.**
+- A brain is added in the same file that holds the contract and the list of who may read the
+  world's truth, so only the lead's reading of the diff stops an agent editing either.
+- The newborn-copy control rebuilds a brain under the name it gives itself, not the name it
+  was made under.
+- **The learning item's margin was twice a number that is zero.** The patient finder does not
+  learn, so "as it is minus held" for it is noise: -69 to +34 kJ per animal a day by world,
+  mean about nothing. A brain that learns nothing clears twice that. This was the lead's rule
+  and it was not thought through.
+- "Every world has the same energy a day" is false in effect. Where fruit is dealt small, six
+  thrifty grazers have 2 to 4 alive at day 110 and eight patient finders end with 13,300 to
+  23,900 kJ; where it is dealt large, 6 of 6 and 53,000 to 64,500. The sheet's range (18,000
+  to 64,000) was already broken by the reviewer's world 2.
+- No animal that works from the contract alone has ever been run. So nobody knows whether a
+  plain table (eat what the rows mark as food, lie still in the hard season) reaches the
+  survival line.
+- Sixty-four numbers of full precision can still carry a table. More keys to a kind are
+  readable than the sheet lists (weight and end area over length squared; height bands).
+
+**Decisions.**
+- Contract: the three lists where a brain is registered move to one file of their own, the
+  only file an agent may touch in the world's code; the lead checks the hand-in by listing
+  every other changed file. The newborn copy is made under the made name. The page says a
+  brain, like the world, uses only + - x / sqrt min max abs, with x / (1 + |x|) named as the
+  squashing function to use.
+- Inborn list: each number is rounded by the judge to a multiple of 1/256 and held within -8
+  and 8. Beside the shuffled list, the lead runs an all-zeros list and a halved list.
+- Learning item: the figure must be above zero in at least 10 of the 12 worlds (by chance
+  alone that happens about once in fifty), and its mean must be at least twice the spread
+  between worlds of the patient finder's figure on the same worlds. Before the sheet goes
+  out the procedure itself is tested both ways: on a tool that cannot learn it must fail, and
+  on a pair that differs only in knowing the new rule (a finder told it, against a finder
+  left with the old) it must pass. A kind of change on which the told pair does not pass is
+  not used in the exam.
+- Scale: the sentence about equal energy is withdrawn. Worlds differ in how well walking
+  pays, because a larger helping pays a walker better; this is said, and a brain is read only
+  against the tools on the same world. Sleeper figures are given for six and eight apart.
+- A table animal is built and run before the sheet goes out (E27): it works from the
+  contract alone, with at most 64 numbers set mechanically from worlds 1 to 10.
+
+**Predictions (worlds 11 to 14, 21 to 24, 31 to 34, eight animals, full exam flags).**
+- **E27, the table animal.** It finds plain food about as well as a grazer that must look,
+  and lies still in the hard season, so it lives and dies as the sleeper does: none alive at
+  day 160 in any of the 12 worlds; at day 110, at least half alive in the worlds where fruit
+  drew above 1 and fewer elsewhere. **Stop line:** if four or more of eight are alive at day
+  320 in any world, staying alive is not a bar against a table, the sheet does not go out,
+  and the survival clause is rewritten.
+- **E28, the learning procedure tested.** Patient finder, as it is minus held: above zero in
+  at most 8 of 12 worlds for each kind of change (fails, as it should). Finder told the new
+  rule against finder left with the old: above zero in at least 10 of 12 for `harm` and for
+  `looks`; for `move` and `root` no prediction. If the told pair fails for every kind of
+  change, the 60-day intake figure cannot see learning at all and the item is redesigned.

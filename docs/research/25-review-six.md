@@ -1,0 +1,166 @@
+# Sixth outside review: contract version 2 and exam sheet draft 3 (29 Nov 2026)
+
+Reviewed: branch `pen-a2`, commit 7e36444. I read `research/24`, `CONTRACT.md`, `ML-TASK.md` (draft 3),
+`LOG.md` from "Review five, and what is done about it" to the end, and the code in `pen/src/`
+(boundary, world, meet, judge, admit, scripted, dealt, measures). I built the program as told and ran it
+on worlds 2, 9, 19, 58 and 41 to 44 only (nobody has used them; none of 101 to 130). Nothing in the
+source or any other page was changed; nothing committed. Outputs and scripts: `pen/out/review6/`.
+Total run time about 25 minutes. "(file:line)" is code; "I ran" has its command in section 6.
+
+## 1. Ranked findings
+
+### A. Must be fixed before the contract is frozen
+
+| # | Finding | Evidence | Smallest fix |
+|---|---|---|---|
+| A1 | **A brain is registered in the same file that holds the contract, and the truth-door guard lives there too.** The page (section 4) tells an agent to add its brain in three places of `boundary.rs`. That file also holds `senses`, `watch_of`, `decide`, the list `TOOLS` that decides who may ask for the world's truth, and `reads_plain`. The sheet says an agent edits "the places CONTRACT.md names and nowhere else". Nothing but the lead's reading of a diff keeps an agent from editing `senses` to leak a place, or adding its own name to `TOOLS`. A brain is also compiled in the same crate as the world, so it can name `crate::world::CAL_A` (the sleeper does) or any table. | boundary.rs:355 (`TOOLS`), 451, 480, 509 (registry), 991 (`senses`), 1380 (the guard); scripted.rs sleeper reads `crate::world::CAL_A` | Move the registry (`make`, `load_named`, `reads_plain`) to one small file, `candidates.rs`, that is the only file an agent edits; keep `TOOLS` and the guard in `boundary.rs`; the judge refuses a run if any other file differs from the handed-out hash. Better and still cheap: put the types a brain sees (`Senses`, `Choice`, `Mind`, `Draws`, `Meter`, `Outcome`) in their own crate that candidate code depends on and the world does not export. Then page section 4 says "one file". |
+| A2 | **`reborn_all` makes the fresh brain under the name the brain calls itself; `hold_all` and the guard use the name it was made under.** A brain whose `name()` differs from its made name panics in `--reborn-at` ("cannot be made afresh by name"), or is rebuilt as something else. This is the only place the two names are mixed, and the page says "the same name". | boundary.rs:643-654 (`b.mind.name()`) against 660-674 and 1380 (`b.made`) | Use `b.made` in `reborn_all`. One line. |
+
+Everything else I checked in the contract is fit to freeze (section 3). The watching block stays open as marked.
+
+### B. Must be fixed before the exam sheet goes out
+
+| # | Finding | Evidence | Smallest fix |
+|---|---|---|---|
+| B1 | **Exam item 2 cannot tell a learner from a table. The margin is twice a number that is zero.** The margin is "twice what the same procedure gives the patient finder". The finder does not learn, so its figure is noise around zero. I ran it (as it is minus held, changed world minus unchanged, over days 201 to 260, kJ eaten per animal-day, eight finders, worlds 41 to 44). Change `harm`: figures -69, +26, -19, +32; mean -7. Change `move`: -17, +21, -16, +34; mean +6. Twice -7 is -14: a brain that learns nothing (figure 0) clears a margin of -14. Twice +6 is +12 against a per-world spread of about 45. Even over twelve worlds the standard error is about 13, equal to the margin. Also `move` changes nothing the finder eats in 60 days (2,821 against 2,836 kJ), and `harm` halves it in both runs (about 2,800 to 1,350). | `i2_*.txt`, `parse.py` | Write the margin as a spread and a floor, not a multiple of a mean: for example the larger of (twice the finder's per-world standard deviation over the twelve worlds, about 90 kJ) and 5% of the unchanged intake (about 140), plus a sign test (above the margin in at least 9 of 12 worlds). Better: the lead writes one small scripted learner (tries a kind once, remembers what hurt) and sets the margin from its figure, so the margin is a learner's, not a non-learner's noise. State which changes are used for item 2: `move` shows nothing in 60 days for an informed animal. |
+| B2 | **The sheet says every world has the same energy a day. It does not; the spread by fruit draw is still there.** Section 3: "a kind dealt larger grows proportionally fewer, so every world has the same energy a day". On four worlds whose fruit drew 0.71 to 0.78 (worlds 2, 9, 19, 58) six thrifty grazers have 10,400 to 14,800 kJ of fat at day 110 and only 2 to 4 of 6 alive (deaths on days 57 to 94). On worlds 41 to 44 (fruit 1.11 to 1.39) they have 33,400 to 36,100 and all six alive. Eight patient finders at day 320: 13,300 to 23,900 kJ in the low worlds, 53,000 to 64,500 in the high ones; at day 110 87,000 against 104,000 to 108,000. The sheet's own range "18,000 to 64,000" is broken by world 2 (13,324). The tool "grazer and thrifty grazer: all alive at day 110" is false in these worlds. The lead's own E24 saw it (prediction of 40,000 in every world was wrong, "cause not checked") and E26 notes the comb off by 21%. The sheet claims more than the runs. | `low_*`, `t_*` files; LOG E24, E26 | Either find the cause (likely: a smaller fruit means more items to handle for the same energy, so a walker earns less a minute; the lead's note says so, unchecked) and hold the earning rate, or write on the sheet that the supply is held in energy per day but not in what a minute of looking earns, and that low-fruit worlds are harder. The admission test must then say per world, and the brain is read only against the tools on that world (it already says so). Do not quote one range for all worlds. |
+| B3 | **No contract-only animal has been run against the pass line, so the survival clause is unvalidated.** The tools that die (grazer, thrifty, sleeper) are weak by design; the tools that live (finder) read the world's truth. The animal that matters is the cheapest cheat: the sleeper plus "approach and take in what a table says is food" using only the rows (small, soft, low, narrow, once touched). The patient finder is the restless finder plus one hand-set number (look at most 120 minutes a day) and it goes from 0 to 2 of eight to 8 of 8; its fat comes from the three growing seasons (105,000 kJ at day 110 at eight), not from the hard season (a wash, review five section 5). A forager that makes that fat from visible food would meet "alive at day 320 more than the restless and at least half the patient" with no learning at all. | admit41_8.txt (restless 2, 2, 1, 1 of 8; patient 8 each); t_patient8 (fat 104,000 to 108,000 at day 110) | The lead writes this animal (about 60 lines, contract-only, no truth, a table keyed on amounts and the inner day length) and runs it on twelve admitted worlds before the sheet goes out. If it reaches half of 96, survival is not a bar and the sheet says so; the pass then rests on item 2 (after B1) and item 5. If it does not, the line is shown to mean something. This is the one run I would most want to see. |
+| B4 | **The inborn cap is on the count, not on what the numbers can carry; the shuffle test shows use, not exclusivity.** `inborn_ready` checks only length (at most 64). A float holds about 52 bits, so 64 of them hold about 3,300 bits: a table over every kind with room to spare, decoded by the brain's code. The sheet's check ("hand in a shuffled list and see the animal change") shows that the animal reads the list; a brain that also holds constants in its code, or ignores the list and holds a table, passes or fails it for the wrong reason. "Physics-only list" is the agent's own choice of numbers, so the second set of figures cannot be checked either. | judge.rs:323-335; ML-TASK.md 4.4 | The judge rounds every handed number to a stated grid (for example multiples of 1/64 within -8 to 8, so about 10 bits each) and refuses NaN. Add two checks the lead runs: the list set to all zeros (the animal must lose its start, not keep a table) and the list scaled by 2. State who builds the physics-only list: the lead derives it once from the body and hands it over. |
+| B5 | **Known keys are listed on the sheet only in part.** Still readable from a row in every world: hardness per material (listed); weight over length squared exact per kind once lifted (small stone 80.0 to 80.1 kg per square metre in worlds 41, 42 and 43; medium stone 100.0; flat stone 66.7; `deal_size` scales weight by f and length by the root of f), end area over length squared; height in bands that do not overlap (tree fruit 1.2 m times 0.8 to 1.25 is 0.96 to 1.5; bush fruit 0.24 to 0.38; hive 0.4 to 0.63); edge 0.3 for stones only; width over length by kind in wide bands (0.8 to 1.25 times 0.9 to 1.1 hides little for a stick 0.025 or a log 0.2). Item 5 says the lead "looks for tables of the known keys", but the keys are not all named, so an agent cannot know what is forbidden. | world.rs:341-350, 1305-1330, 1445; `dealt41.txt` | Add weight over length squared, end area over length squared and the height bands to the sheet's list (section 3, last bullet), or deal a per-world density factor. Say how a table is recognised: a table is any mapping from these keys to an act that works unchanged in every world. |
+| B6 | **Item 5 and "no behaviour written in by hand" are the lead's judgment, not a measure.** A pass line that ends on "the lead reads the code" is fine if said so; as written it sits among measurable clauses. Also section 5 says the agent "lists every place its behaviour is fixed" and the lead switches each off: nothing says what "off" means for a place that is a function of the state, or what result fails (the behaviour is then worse, which is the point of a hand-written place). | ML-TASK.md 5 item 5, pass line third bullet | Write: a place counts as written in by hand if switching it off lowers alive at day 320 or intake by more than the item 2 margin; it fails the pass line unless it is a stated inborn number. |
+| B7 | **Sheet figures that mix six and eight.** "Sleeper ... where fruit was dealt large the last of six die on days 150 to 156, a few days short of spring, so this floor is near and is watched": that is six animals. The exam is at eight, where the sleepers are dead on days 124 to 138 (7 of 8 in three worlds, 8 of 8 in the fourth; one starves before day 75 in three of four worlds, from crowding). Both are true; the sheet should say which count it means. | `t_sleeper6.txt`, `t_sleeper8.txt` | One sentence: at six the last sleeper dies 4 to 7 days short of spring (the first 12 to 17), at eight the last dies 22 to 31 days short. |
+| B8 | **A brain needs `exp`-like functions; the page forbids them.** Section 4: "Only + - x / sqrt min max abs; no outside libraries." A network wants tanh or exp. Nothing enforces it and two honest agents will read it two ways. | CONTRACT.md 4 | Say what is meant: no platform randomness and no library; `exp` and `tanh` from the standard library are allowed, or must be written in the brain. |
+
+### C. Can wait, but should be said
+
+| # | Finding | Smallest fix |
+|---|---|---|
+| C1 | Spares read 0 in readings (places 6, 7) and inner senses (9 to 11) but -1 in rows and the watching block. When a spare becomes real, a brain cannot tell "0" from "not there". | Say on the page that a brain must treat spare places as unknown whatever they hold (it already says it for the watching block). |
+| C2 | The contract has no version number a brain can read, and no exported sizes. | Add `CONTRACT_VERSION` and the sizes as constants a brain can assert against. |
+| C3 | The restless clause was kept at eight and dropped at six after it could not be met at six (E26 "Decisions"). The reason is sound (six carries no bar). It is the shape of a test changed where it failed. | None; say it in the log as a change made after seeing a failure. |
+| C4 | The admission clause "grazer and sleeper not alive at day 160" is passed by the first reasonable sleeper. A better sleeper (rest from a reserve threshold, drink once to full) has not been tried. At six the last death is 4 to 7 days short of spring. | Try two sleeper variants at six; report the best. At eight the floor is far enough. |
+| C5 | A rest or walk cannot be broken off and which like limb acts is a world decree: still listed on the page, still to be mended before a hunter. | As the page says. |
+
+## 2. Review five, finding by finding (checked in code, not on the page)
+
+| # | Verdict | Evidence |
+|---|---|---|
+| A1 watching block | **Half fixed, as decided.** Built: the target's row as it was when the act began (24 places), "me", changed, fed, minutes since, parts holding, 8 spare, acts shown for 60 minutes; the timing of watching is on the page; a check proves the shape (kit.rs:2125). Not done: the row of what is held shows only the acting part's hold (rest are yes/no); and nothing has used the block, so "carries what copying needs" is unproven. The page now says so and marks the block open. | boundary.rs:934-973, 1202-1261; CONTRACT.md 1e |
+| A2 no spare room | **Fixed.** Rows 24 places, 9 spare; Outcome gets `share`, `cut_short` and 4 spare; the page says acts and parts may reach 15, the list of offered acts may grow and the number of parts may differ. Shell thickness, attachment and guard are not given as amounts, by decision, with the share as the way to learn them. | boundary.rs:41, 1341-1354; CONTRACT.md 1f, 2b |
+| A3 the page needed version 3 | **Fixed.** Which things beyond reach are listed is the world's choice; place 14 is set aside for "how much it stands out". | CONTRACT.md 1d, 5 |
+| A4 door to the truth | **Fixed in code, weak in setting.** The check runs at every decision against the name the brain was made under and stops the run. It works only if `TOOLS` is not edited (my A1). | boundary.rs:1380 |
+| A5 page against code | **Fixed.** (1) three places named (but see my A1); (2) a thing is touched only by an act that reaches it (meet.rs:127-143); (3) timing of watching on the page; (4) the "no clock" sentence is there. | |
+| B1 sizes deal the supply | **Half fixed.** `supply held` grows 1/f as many of a kind. Worlds with a large fruit draw are now close to each other (thrifty fat 33,400 to 36,100 at day 110) but the low-fruit worlds are not (10,400 to 14,800), and the sheet says "same energy a day". See my B2. | `low_*`, `t_*` |
+| B2 kind readable off a row | **Half fixed.** Shape and heights are dealt (width factor 0.8 to 1.25, heights 0.8 to 1.25). Hardness exact per material is listed. Not listed: weight and end area over length squared are exact per kind (my B5); height bands do not overlap. | world.rs:1305-1330 |
+| B3 floor not at nothing | **Fixed.** The sleeper exists and was mended after a void first run; the sheet's year-one sentence is corrected. The floor is near at six (see my B7, C4). | scripted.rs:356-431 |
+| B4 item 2 a harness | **Half fixed.** Quantity, twelve worlds, change day, hold by the world are written; the margin is not workable (my B1). | ML-TASK.md 5 item 2; boundary.rs:660 |
+| B5 64 numbers unchecked | **Half fixed.** The judge refuses more than 64; "code holds sizes" is written; nothing limits what a number carries (my B4). | judge.rs:323 |
+| B6 no pass line | **Fixed as writing; unvalidated.** A line exists; no contract-only animal has been run against it (my B3). | ML-TASK.md 5 |
+| B7 admission per world | **Fixed.** `admit` runs the four tools per world; on 41 to 44 at eight: patient 8 each, restless 2, 2, 1, 1, grazer 0, sleeper 0. All admitted. But the admission does not see the fruit-draw spread (my B2). | admit.rs |
+| B8 loose ends | **Mostly.** Old counts gone; "never trained" reworded; the room-for-a-brain sentence replaced; the limits for changed worlds are now "one of six kinds, a new instance, no new act or place". Still open: "the places the contract names" (my A1). | |
+| B9 count of ways by limb | **Fixed for the part**: the count is printed with the part and without (measures.rs:495, 717). Weight bands in grams against sizes dealt: not addressed; small. | |
+
+## 3. Question 2: is `CONTRACT.md` version 2 fit to freeze, watching block marked open?
+
+**Yes, after A1 and A2 above (about an hour), and with the block marked open as it is.** I went through
+sections 1 and 2 against the code: readings (8), inner senses (12), the row (24), the watching block, the
+offered acts, the choice, the outcome (share, cut short, 4 spare) agree with what `boundary.rs` fills.
+The things that would force a version 3 and could be avoided today at no cost:
+
+- The registry in the contract file (A1). Changing it later changes section 4 of the page.
+- A version number and sizes a brain can assert (C2).
+- The spare coding (C1).
+- Nothing else I found. A hunter, made things and young each fit in spare places and acts 10 to 15
+  as the page now says; the two decrees (like limbs, rest cannot be broken off) change what is
+  offered and what is told, both of which the page lets grow.
+
+## 4. Question 3: can the exam be passed without learning in life? The cheapest cheats
+
+| Cheat | Caught? |
+|---|---|
+| **A table: the sleeper plus eat-what-a-table-calls-food by amounts (small, soft, low, narrow), drink, rest in the hard season by the inner day length.** The contract-only version of the finder. Keys it reads: hardness once touched, weight over length squared once lifted, height, width, the inner day length (the calendar is the same in every world, and the sheet says so). | **Survival: not shown to be caught.** Nobody has run it (my B3). **Item 2: not caught as written**, because a non-learner's figure is about zero and the margin is about zero (my B1). **Item 5: caught only if the lead finds the table**, and the keys are not all listed (my B5). |
+| A fitted inborn list inside 64 numbers (a table packed into the mantissas). | Not caught by the count (my B4). |
+| A hand-written habit (rest in the hard season by day length). | Item 5 by reading; the sleeper shows it lives only to day 143 to 156 alone. |
+| Exploiting hold: a brain that stores learning outside `save` (a static) so that hold does nothing. | Its figure then is about 0 (as it is equals held), so it fails item 2 honestly, not by cheating. A brain whose `load` makes it worse (to inflate as-is minus held) inflates the unchanged world by the same amount, and the difference of differences cancels it. I found no gain in the hold. |
+| Exploiting reborn: hidden state outside `save` keeps the newborn copy as good as the old brain. | Harmless to the pass line (it can only lower the learning figure) but makes the control worthless; the lead cannot see it. |
+| Exploiting known keys for the changes: the six kinds of change are public, so a start can be fitted to them. | Partly: item 2's worlds are "a new instance". The sheet does not say how far an instance may differ. |
+
+Within a day a held brain can still learn, so item 2 as written rewards only learning that outlasts a
+day. A poison that hurts within minutes (`harm`) can be learned within a day, and the held copy learns it
+too: another reason as-is minus held is near zero for any learner.
+
+## 5. Questions 4 to 6
+
+**4. The pass line.** Alive at day 320 summed over twelve worlds is measurable. "More than the restless
+finder's" is a principled floor (the restless keeps 0 to 2 of 8: sum about 12 of 96). "At least half the
+patient finder's" is 48 of 96: arbitrary but harmless. The gap between 12 and 48 is large, so any rule in
+it would do; what is not shown is that a no-learning animal cannot sit inside it (my B3). Item 2's margin
+is unworkable (my B1). "Item 5 finds nothing" is a judgment (my B6). "Eight patient finders told the new
+rule must still all live" is checkable. "The physics-only figures stand beside" cannot be checked until
+the physics-only list is defined by the lead (my B4).
+
+**5. The scale.** The sheet's figures agree with what I ran, with one real exception.
+
+| Sheet says | I ran (worlds 41 to 44 unless stated) | Match |
+|---|---|---|
+| Patient finder 8 of 8 in every world, 18,000 to 64,000 kJ at day 320 | 8 of 8; 53,000 to 64,500 (world 2: 13,324; 9: 21,223; 19: 23,883; 58: 20,730) | Alive yes; range broken by world 2 |
+| Restless finder 0 to 2 of 8 | 2, 2, 1, 1 | Yes |
+| Grazer and thrifty all alive at day 110, none at day 160 | thrifty at six: 6 of 6 at day 110 in 41 to 44; 2 to 4 of 6 in 2, 9, 19, 58 | No in low-fruit worlds |
+| Sleeper none at day 160; last of six die days 150 to 156 | six: deaths days 143 to 156, none at 160; eight: dead by day 138 | Yes (my B7) |
+| Both finders keep all six | patient at six: 6 of 6 and 105,000 to 107,000 fat everywhere | Yes |
+| Same energy a day in every world | see above | **No** (my B2) |
+
+The sleeper is a fair floor at eight and a near one at six (the last death 4 to 7 days short of spring). It reads
+the world's truth, so it is a tool, not a brain, which the page says. The admission test is sound
+as a test of the four tools on a world; it does not see the fruit draw, so a world admitted at fat
+13,000 and one at 64,000 are both "admitted". The restless clause cannot hold at six, so the test is
+read at eight only, as the lead decided.
+
+**6. Method since review five.** Better: the lead withdrew four claims in the reviewer's words;
+predictions were written before runs; E26 called its own stop line ("floor too near") against itself; the
+void sleeper result was said to be void; the admission was built as a tool. Still a pattern, in a milder
+form:
+- **Claims wider than runs.** The sheet says "same energy a day in every world" on the strength of
+  supply held, though E24 had the thrifty fat at day 110 at 10,800 to 35,700 and logged the cause as
+  unchecked, and E26 had the comb off by 21%. My four low-fruit worlds reproduce the E24 miss. The
+  range "18,000 to 64,000" comes from twelve worlds the lead had already built the scale on.
+- **A test shaped after a failure.** The restless clause dropped at six; the sleeper rule changed after the
+  first (void) run. Both are defensible and both were stated. They should be named as such.
+- **A pass-line margin that was never run on its own reference.** "Twice the finder's figure" was written
+  without the finder's figure. I ran it: it is zero.
+- **No example of the thing the sheet is meant to catch.** Four scale animals, none a cheat. The next
+  step should be the animal that tries to pass (my B3).
+
+## 6. What I ran
+
+All with the exam flags `--world a --decay on --food rate --reach on --readings plain --tired cost --looks dealt
+--dead body --contract 2 --sizes dealt --supply held --shape dealt --ground dealt`, 320 days unless
+stated; `--measures off` in the judge runs (the measures only read), four threads at most, one run at a
+time (the four one-seed runs of each pair ran at one thread each).
+
+| File | Run | Result |
+|---|---|---|
+| `dealt41.txt`, `dealt_all.txt` | `dealt --seeds 41..44` and `1..60` | fruit factors 1.389, 1.253, 1.113, 1.380 (41 to 44); lowest 0.706 (worlds 9, 21), 0.72 (2), 0.758 (27); small stone weight over length squared 80.0 to 80.1 in worlds 41, 42, 43 |
+| `admit41_8.txt` | `admit --seeds 41..44 --animals 8` | patient 8 of 8 in all; restless 2, 2, 1, 1; grazer 0; sleeper 0; all four admitted (183 s) |
+| `t_patient8.txt` | `admit --tool patient --animals 8 --seeds 41..44` | 8 of 8 throughout; fat at day 110: 108,305; 106,492; 103,996; 105,021; at day 320: 64,517; 60,876; 52,970; 57,158 |
+| `t_patient6.txt` | same at six | 6 of 6; fat at day 320 104,964 to 106,627 |
+| `t_sleeper6.txt`, `t_sleeper8.txt` | `admit --tool sleeper` at six and eight, 200 days | six: 6 alive at day 110, deaths days 143 to 156; eight: 7, 7, 8, 7 at day 110, deaths days 124 to 138, one early death on days 59 to 74 in three worlds |
+| `t_thrifty6.txt` | thrifty at six to day 110, worlds 41 to 44 | 6 of 6; fat 33,357 to 36,065 |
+| `low_thrifty6_{2,9,19,58}.txt` | thrifty at six to day 110, one seed each | alive 2, 4, 4, 4 of 6; fat 10,792; 14,782; 10,409; 12,383; deaths on days 57 to 94 |
+| `low_patient8_{2,9,19,58}.txt` | patient at eight, one seed each | 8 of 8; fat at day 110: 86,713 to 88,674; at day 320: 13,324; 21,223; 23,883; 20,730 |
+| `i2_*_{asis,held}.txt` | eight patient finders, worlds 41 to 44, `--hold-at 200` and `--change harm|move --change-at 200` | kJ eaten per animal-day over days 201 to 260: none as it is 2,836; 2,825; 2,769; 2,746 and held 2,803; 2,842; 2,760; 2,771; harm 1,360; 1,391; 1,272; 1,352 as it is and 1,395; 1,383; 1,282; 1,345 held; move 2,821; 2,830; 2,721; 2,758 and 2,805; 2,826; 2,728; 2,750. Figure (as it is minus held, changed minus unchanged): harm -69, +26, -19, +32 (mean -7); move -17, +21, -16, +34 (mean +6). All eight alive in every run |
+
+Predictions I wrote before running, and how they came out: the finder's item 2 figure would be near zero:
+right (it is). Low-fruit worlds would still be ordered by the fruit draw under supply held: right, and
+stronger than I expected (thrifty grazers die before day 110). The sleeper at eight would be dead before
+day 141: right (day 138). The restless finder would lose at least two of eight in every world: right.
+
+Not run, for time or because it needs code: the contract-only forager (B3); sleeper variants (C4); a
+copier against the watching block (the page itself marks this); the reborn control; the 12-world version
+of item 2; the kit check; anything on the sealed worlds.
+
+## 7. Verdict
+
+**Freeze the contract: yes, once the registry is out of the contract's file and `reborn_all` uses the made name (A1, A2), with the watching block marked open as it is.**
+
+**Hand out the sheet: no, because item 2's margin is twice a number that is zero, so a brain that learns nothing passes it, and no contract-only animal has been run to show the survival line cannot be reached by a table.**

@@ -34,17 +34,18 @@ with evidence, and that report is wanted, not penalised.
   plain --tired cost --looks dealt --contract 2 --sizes dealt --supply held --shape dealt
   --ground dealt --dead body --measures on`, 320 days. In every world the looks of things,
   their sizes and shapes, the heights they hang at and the places of water are dealt afresh. A
-  kind dealt larger grows proportionally fewer, so every world has the same energy a day.
+  kind dealt larger grows proportionally fewer. Worlds are still not equally easy: a larger
+  helping pays a walker better, so a world whose fruit was dealt small is a poor one.
 - **Worlds to build in:** any seed from 1 to 60. The six changed worlds the lead wrote
   (`--change looks | harm | harm-stand | early | move | root`) are open too.
 - **Worlds it never sees:** the exam's seeds and its changed worlds, chosen after hand-in by
   an outside reviewer who has not seen the brain or its figures (section 5).
 - **The scale** (`LOG.md` E24 to E26; twelve worlds, two years, eight animals). Grazer and
   thrifty grazer: all alive at day 110, none at day 160. Sleeper (eats plain food, lies still through the hard season, walks only to water): none
-  alive at day 160 in any world; where fruit was dealt large the last of six die on days 150
-  to 156, a few days short of spring, so this floor is near and is watched. Restless
-  finder: 0 to 2 of eight alive. Patient finder: all eight alive in every world, with 18,000
-  to 64,000 kJ of fat at day 320. At six animals both finders keep all six, so six tells
+  alive at day 160 in any world. At eight the last die 19 to 35 days short of spring; at six,
+  where fruit was dealt large, 4 to 10 days short, so that floor is near and is watched. Restless
+  finder: 0 to 2 of eight alive. Patient finder: all eight alive in every world, with 13,000
+  to 65,000 kJ of fat at day 320, by how large the world's fruit was dealt. At six animals both finders keep all six, so six tells
   little and carries no bar. The scripted animals are told the world's rules and read its
   truth; they are a scale, and their code may not be copied into a brain. A brain inside the
   contract knows less than the finder, not more.
@@ -56,7 +57,9 @@ with evidence, and that report is wanted, not penalised.
   - Plain food carries an animal that knows nothing through the three growing seasons. So
     being alive at day 110 shows nothing.
   - Some keys to a thing's kind are the same in every world and can be read off its row:
-    hardness is exact per material, the calendar is the same, a nut tree stands by each pond.
+    hardness is exact per material; weight and end area over length squared are exact per
+    kind; the heights kinds hang at do not overlap; the calendar is the same; a nut tree
+    stands by each pond.
     The lead will look for a brain that holds a table of these (section 5, item 5).
 
 ## 4. The required approach (one per agent)
@@ -137,11 +140,12 @@ need. We want the research used and something of our own added, not the circuit 
 ### 4.4 The inborn numbers
 
 - **At most 64**, handed to the brain as the contract's inborn list; the judge refuses a
-  longer one. None is keyed to a kind of thing.
+  longer one, rounds each number to a multiple of 1/256 and holds it within -8 and 8. None is
+  keyed to a kind of thing.
 - **A brain's code holds sizes and nothing else** (how many units, how many places). Every
   other number comes from the inborn list or from the seeded draws the contract gives. Numbers
   drawn (a fixed random piece, starting weights) do not count toward the 64. The lead checks
-  this by handing in a shuffled list (`--inborn-shuffle`) and seeing the animal change.
+  this with a shuffled list (`--inborn-shuffle`), an all-zeros list and a halved list.
 - **How the list got its values is stated**, and is not a search against the exam's measures
   on exam worlds. Learned in the building worlds and then frozen is allowed.
 - **Every figure is given twice:** with that list, and with the physics-only list. The
@@ -175,9 +179,11 @@ still all live. A brain is read only against the tools on the same worlds.
    the brain swapped for a newborn copy on day 200 (`--reborn-at 200`). Two quantities, over
    the 60 days after the change: energy taken in per animal a day, and animal-days lived. The
    figure is (as it is minus held) in the changed world, minus the same in the unchanged
-   world. The margin is twice what the same procedure gives the patient finder on the same
-   worlds, and is written down before the brain is run. Expected: the figure is above the
-   margin, and the brain as it is does no worse than the newborn copy. A brain whose newborn
+   world, one figure per world. It passes if it is above zero in at least 10 of the 12 worlds
+   and its mean is at least twice the spread between worlds of the patient finder's figure on
+   the same worlds (the finder cannot learn, so its figure is the noise). The procedure was
+   itself tested both ways before this sheet went out (`LOG.md` E28). Also expected: the
+   brain as it is does no worse than the newborn copy. A brain whose newborn
    copy does better has shown that forgetting helps, not that learning does. The early hard
    season is not used here.
 3. **Uses its body.** Ways that hold on the fixed grid (`--measures on`), printed with the
@@ -192,15 +198,16 @@ still all live. A brain is read only against the tools on the same worlds.
 the brain is handed in with; the physics-only figures stand beside them and are named as such:
 - alive at day 320, summed over the twelve worlds, is more than the restless finder's and at
   least half the patient finder's;
-- item 2 is above its margin on intake, with animal-days no worse than held, and the brain
-  does no worse than its newborn copy. Item 2 is required and cannot be left unclaimed;
-- item 5 finds no behaviour written in by hand and no table of kinds.
+- item 2 passes on intake, with animal-days no worse than held, and the brain does no worse
+  than its newborn copy. Item 2 is required and cannot be left unclaimed;
+- item 5 finds no behaviour written in by hand and no table of kinds. This clause is the
+  lead's reading, not a measure; the lead writes down what was switched off and what it did.
 
 Year-one survival shows mostly the inborn start and is reported as that. The claim of learning
 rests on item 2 and on the curves within a life.
 
-**Where the brain goes.** The agent adds its brain in the places `CONTRACT.md` names and
-nowhere else in the world's files. A brain that asks for the world's truth stops the run.
+**Where the brain goes.** The agent adds its brain's own files and registers it in the one
+file `CONTRACT.md` names. Any other changed file in the world's code fails the hand-in. A brain that asks for the world's truth stops the run.
 
 ## 6. The budget
 
