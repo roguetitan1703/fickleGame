@@ -111,7 +111,7 @@ Handling costing more than it gives: wrong; every handled food pays, and the bes
 140 kJ a minute, kernel 82, shaken fruit 74, against rotten fruit 5 and leaf below nothing).
 
 What I did not predict, and matters more:
-1. **The hunger the old mind feels stops moving.** It reads the energy need held between 0 and 1
+1. **(Corrected under E7: the first half is true, the claim about learning is false.)** **The hunger the old mind feels stops moving.** It reads the energy need held between 0 and 1
    (`mind.rs` gaps, `body.rs` energy_need; I checked both). The fat target rises 3,003 kJ a day in
    autumn, so from about run day 24 an animal at its starting fat reads 1 whatever it eats. A
    meal then changes nothing it can feel: in the season that decides its life the learner is
@@ -201,4 +201,19 @@ without that signal. I am least sure of the last.
 **Stop line.** If alive at winter's end falls by more than 1 on any start day with the switch on,
 the mend is wrong or incomplete and is not made the default.
 
-**Result.** Not yet in.
+**Result: withdrawn. The fault is not there, and the error was mine.** The builder stopped
+before building and showed that the mind already learns the change in energy and water from
+the unheld need (`mind.rs` `act_effects`, `raw_gaps`; my own change of 27 Nov). I then read the
+lines myself, and a trace of world 61, day 35 shows kernel meals learned as about -0.16 while
+hunger reads 1.000. What is true: the mind FEELS hunger held at 1 from about run day 24. What
+was false: that it LEARNS a meal did nothing. On 28 Nov I told Om I had checked the fault in the
+code; I had checked only that the felt need is held, and inferred the rest. Rule added to my own
+practice: a fault read from code is shown in a trace before it is called a fault.
+
+Two things this turned up:
+1. The guessing-error figure in `life-report` compares the mind's belief (which includes the
+   look-ahead) with a change the mind does not learn from (floored at 0, resting cost not taken
+   off). The error figures in E4 and E4b are therefore not sound; the counts of animals alive,
+   cells walked and meals are. The instrument is to be mended before any error figure is used.
+2. The open question is now the one E7 set aside: hunger felt at 1 for weeks in autumn, so the
+   animal cannot tell hungry from very hungry.
