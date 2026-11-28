@@ -48,6 +48,15 @@ prediction (passes 0.6) is met at its edge and not cleanly; the stop line (under
 reached. The score was still rising when the run ended. Not yet done: animals alive on worlds
 61 to 100, which is the judge; and a longer run, since 150 generations did not reach a level.
 
+**Judged in the pen (worlds 61 to 100).** Alive of 12 at winter's end, starts a / b / c:
+generation 150: 0.05 / 0.25 / 0.00; generation 107 (its highest training score): 0.10 / 0.08 /
+0.00. At day 30: about 3, 4 and 0. Every one of 240 runs ended with six or fewer alive. In one
+recorded life four died of thirst and seven of damage; the three that lived to day 40 rested 93%
+of the time. So a training score of 0.6 to 0.77 went with almost no animal living the year: the
+training score (a 20-day pen life and six short lives) does not measure what the judge measures.
+That is a second finding, about the training, beside the one about this network. Training to
+generation 450 is still running; by the stop line the form is not yet retired.
+
 Note on E3, added the same day: N1 chooses among the kit's five options and cannot strike, push,
 grip or release. Whatever E3 shows is about that small form, not about networks.
 
