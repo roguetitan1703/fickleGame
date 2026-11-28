@@ -539,4 +539,30 @@ alive at day 160. Plans that cannot take their first step fall by nine tenths.
 **Stop line.** Fewer than 8 of 12 again: the books are read once more and the finding goes to
 outside review as it stands, with no further change by the lead first.
 
-**Result.** Not yet in.
+**Result** (worlds 11 to 20; files `pen/out/e13/`; 49 world checks pass; all three old
+fingerprints unchanged, run by the lead). Alive at days 40 / 75 / 110 / 160.
+
+| animal | alive | reserve at day 110 | reserve at day 160 |
+|---|---|---|---|
+| twelve knowers | 12 / 12 / 12 / **12** in every world | 67,500 kJ | 20,700 kJ |
+| six knowers | 6 / 6 / 6 / **6** in every world | 161,500 kJ (the body's limit) | 114,000 kJ |
+| random | 0 / 0 / 0 / 0 | | |
+| idler | 1.5 / 0 / 0 / 0 | | |
+| grazer | 4.4 / 4.2 / 4.2 / 0 | 19,800 kJ | |
+| thrifty grazer | 5.4 / 4.6 / 4.6 / 0 | 12,100 kJ | |
+
+The prediction holds on every count but one: 12 of 12 (9 or more predicted); reserve at day
+110 of 67,500 (above 50,000); moving and handling 114 to 228 minutes a day (under 300); kernels
+left at the end 0 kJ (under 5,000); plans that could not start down 99.4% (nine tenths
+predicted); six all alive. **Not met:** E12's line that the knower ends the year above its
+start. Twelve end at 0.92 of it (0.54 to 1.08 by world): the hard season takes all that twelve
+can bank. Six end at five times their start.
+
+So world A passes its own test as written: the random one, the idler and both grazers all die,
+the knower lives, and six live far better than twelve. What the test does not show, said
+before anyone else says it: the knower rests 1,300 minutes a day, so nothing here yet shows a
+world that keeps an animal busy; whether twelve could live a second year from 0.92 is not
+tested; ten worlds from one maker, one kind of year; and perception still hit its limit (24
+within reach plus 8) in 6.7% of decisions, with 18,800 targets still lost from the list.
+
+Stage A as built goes to outside review before anything is added.

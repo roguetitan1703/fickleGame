@@ -1138,9 +1138,18 @@ pub fn world_a_food(seed: u64, mind: &str, decay: bool, food: bool) -> World {
 /// `world_a_food` with `n` animals instead of 12 (docs/LOG.md E12: six against twelve). The ground is the same: the big
 /// pen's counts do not scale with the animals, and the first n animals are placed where the first n of 12 are.
 pub fn world_a_animals(seed: u64, mind: &str, decay: bool, food: bool, n: u32) -> World {
+    world_a_reach(seed, mind, decay, food, n, false, false)
+}
+
+/// `world_a_animals` with the body's reach (docs/LOG.md E13) on or off, and the knower's passing over food another
+/// animal is nearer to on or off (both off give exactly `world_a_animals`).
+#[allow(clippy::too_many_arguments)]
+pub fn world_a_reach(seed: u64, mind: &str, decay: bool, food: bool, n: u32, reach: bool, yields: bool) -> World {
     let minds: Vec<String> = if mind == boundary::TABLE { vec![] } else { vec![mind.to_string(); n as usize] };
     let mut settings = settings_a_food(decay, food);
     settings.creatures = n;
+    settings.reach = if reach { REACH_A } else { REACH_OLD };
+    settings.yields = yields;
     let mut w = World::new_with(seed, false, settings, &minds);
     w.t14 = true;
     w

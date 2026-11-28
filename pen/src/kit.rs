@@ -1946,7 +1946,91 @@ pub fn selfcheck() -> String {
         let (pass, got) = knower_saveload_check();
         line("world A saveload, 12 knowers (decay on, food by rate, world 11): every knower saved and loaded at a minute when one is mid-plan ends as the unbroken run (world and every knower's saved state at day 4)", pass, got);
     }
+    // the body's reach (docs/LOG.md E13)
+    {
+        let (pass, got) = reach_twelve_check();
+        line("reach on: an animal standing among 12 things within reach perceives each and is offered strike, push, grip and take-in on each; beyond reach it perceives the 8 nearest", pass, got);
+    }
+    {
+        let (pass, got) = reach_off_unchanged_check();
+        line("reach off: earlier world A results unchanged (state hashes recorded before E13: decay on, food by rate, world 11, 10 days, with 12 knowers, 12 thrifty grazers, 12 grazers)", pass, got);
+    }
+    {
+        let (a, _) = crate::judge::judge_a_reach_text("knower", "none", 11, 14, 1, true, true, 3, 12, true, true);
+        let (b, _) = crate::judge::judge_a_reach_text("knower", "none", 11, 14, 4, true, true, 3, 12, true, true);
+        line("world A judge with calendar, decay, food by rate and reach, knower passing over food another is nearer to (worlds 11..14, 3 days): the same text at 1 and 4 threads", a == b, format!("{} and {} bytes, equal {}", a.len(), b.len(), a == b));
+    }
     out
+}
+
+/// Reach on a bare world A ground at midday: one animal at (10, 10); 12 things on the nine cells within reach (its own cell
+/// included), 4 small stones, 4 fruit, 2 nuts, 2 sticks; and 12 small stones beyond reach, 2 to 4 cells away. Sensed and
+/// offered with reach on, then with reach off (for the count).
+fn reach_twelve_check() -> (bool, String) {
+    use crate::materials::*;
+    use crate::mind::{act, Target};
+    use crate::world::*;
+    let mut tb = table(false);
+    add_big_rows(&mut tb);
+    add_decay_rows(&mut tb);
+    let mut settings = crate::situations::settings_a_food(true, true);
+    settings.creatures = 0;
+    settings.reach = REACH_A;
+    let mut w = World::bare(tb, 1, settings);
+    w.add_creature(10, 10);
+    // midday: the day's sense range (12 cells)
+    w.tick = 720;
+    let cells =[(10, 10), (9, 9), (10, 9), (11, 9), (9, 10), (11, 10), (9, 11), (10, 11), (11, 11), (10, 10), (11, 11), (9, 9)];
+    let protos = [P_SMALL, P_SMALL, P_SMALL, P_SMALL, P_FRUIT, P_FRUIT, P_FRUIT, P_FRUIT, P_NUT, P_NUT, P_STICK, P_STICK];
+    let near: Vec<u32> = cells.iter().zip(protos.iter()).map(|(&(x, y), &p)| w.spawn(p, x, y)).collect();
+    let far_cells = [(12, 10), (8, 10), (10, 12), (10, 8), (12, 12), (8, 8), (13, 10), (7, 10), (10, 13), (10, 7), (14, 10), (6, 10)];
+    for &(x, y) in far_cells.iter() {
+        w.spawn(P_SMALL, x, y);
+    }
+    let count = |w: &World| -> (usize, usize, usize) {
+        let sensed = crate::mind::sense(w, 0);
+        let opts = crate::mind::enumerate(w, 0, &sensed);
+        let mut all = 0;
+        for &id in near.iter() {
+            let t = Target::Thing(id);
+            let has = |a: u8| opts.iter().any(|(o, _)| o.act == a && o.target == t);
+            if sensed.iter().any(|s| s.target == t) && has(act::STRIKE) && has(act::PUSH) && has(act::GRIP) && has(act::TAKEIN) {
+                all += 1;
+            }
+        }
+        let beyond = sensed.iter().filter(|s| matches!(s.target, Target::Thing(_)) && s.cheb > 1).count();
+        (all, beyond, sensed.len())
+    };
+    let (on_all, on_beyond, on_n) = count(&w);
+    w.settings.reach = REACH_OLD;
+    let (off_all, off_beyond, off_n) = count(&w);
+    let pass = on_all == 12 && on_beyond == 8 && off_all == 8 && off_beyond == 0;
+    (pass, format!("reach on: {} of 12 within reach can be acted on, {} perceived beyond reach, {} perceived in all; reach off: {} of 12, {} beyond, {} in all", on_all, on_beyond, on_n, off_all, off_beyond, off_n))
+}
+
+/// State hashes recorded before the body's reach was built (docs/LOG.md E13), against the same runs now with it off.
+fn reach_off_unchanged_check() -> (bool, String) {
+    use crate::world::*;
+    let run = |mind: &str| {
+        let minds = vec![mind.to_string(); 12];
+        let mut w = World::new_with(11, false, crate::situations::settings_a_food(true, true), &minds);
+        for _ in 0..(10 * DAY) {
+            w.tick();
+        }
+        w.finish();
+        w.state_hash()
+    };
+    let (h1, h2, h3) = std::thread::scope(|sc| {
+        let a = sc.spawn(|| run(crate::knower::NAME));
+        let b = sc.spawn(|| run("thrifty"));
+        let c = sc.spawn(|| run("grazer"));
+        (a.join().unwrap(), b.join().unwrap(), c.join().unwrap())
+    });
+    let want = (0x652d87cf5f42f3f3u64, 0x1431e8986d3e2103u64, 0x29e183308e72bcdfu64);
+    (
+        (h1, h2, h3) == want,
+        format!("knowers {:016x} (was {:016x}); thrifty {:016x} (was {:016x}); grazers {:016x} (was {:016x})", h1, want.0, h2, want.1, h3, want.2),
+    )
 }
 
 /// The knower's what-if against the act itself, on a bare world A ground: one animal at (5, 5), the thing at (6, 5). For each

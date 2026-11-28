@@ -229,6 +229,21 @@ pub const FOOD_RATE: FoodRate = FoodRate {
     patches: 12,
 };
 
+/// What a body perceives and can act on (a setting a world carries; docs/LOG.md E13). Off is the old rule: the 8
+/// nearest things and animals in sense range. On: every thing and animal within reach (at most 1 cell away each way,
+/// the rule that decides whether an act can target a thing), nearest first, up to `cap`; then the `beyond` nearest of
+/// those outside reach and in sense range. The nearest water in range follows, as always.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Reach {
+    pub on: bool,
+    pub cap: usize,
+    pub beyond: usize,
+}
+
+pub const REACH_OLD: Reach = Reach { on: false, cap: 0, beyond: 8 };
+/// docs/LOG.md E13: the lead's amounts.
+pub const REACH_A: Reach = Reach { on: true, cap: 24, beyond: 8 };
+
 /// 0 spring, 1 summer, 2 autumn, 3 winter (with the default start day; a world uses its own, `World::season`).
 pub fn season_of(tick: i64) -> usize {
     season_at(tick, YEAR_START)
@@ -322,13 +337,18 @@ pub struct Settings {
     pub decay: Decay,
     /// Food by rate (FOOD_OLD unless set; read only in the big world).
     pub food: FoodRate,
+    /// What a body perceives and can act on (REACH_OLD unless set).
+    pub reach: Reach,
+    /// The knower (a measuring tool, docs/LOG.md E13) passes over food that another living animal is nearer to. Read
+    /// only by the knower; off unless set.
+    pub yields: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false }
     }
 }
 

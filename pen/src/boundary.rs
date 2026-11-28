@@ -69,7 +69,9 @@ pub struct Senses {
     /// one number per need, 0 (comfortable) to 1; the body gives n
     pub needs: Vec<f64>,
     pub inner: [f64; N_INNER],
-    /// up to 9: the 8 nearest things and creatures in sense range, then the nearest water in range
+    /// up to 9: the 8 nearest things and creatures in sense range, then the nearest water in range; with the world's
+    /// reach on (docs/LOG.md E13), up to 24 + 8 + 1: every one within reach (up to 24), the 8 nearest beyond, the water
+    /// (`mind::nearest`)
     pub things: Vec<Seen>,
     /// exactly what `mind::enumerate` gives, in its order
     pub options: Vec<OptionSense>,

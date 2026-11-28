@@ -98,6 +98,9 @@ fn parse(args: &[String]) -> Args {
             }
             "--decay" => a.settings.decay = if v == "on" { world::DECAY_A } else { world::DECAY_OLD },
             "--food" => a.settings.food = if v == "rate" { world::FOOD_RATE } else { world::FOOD_OLD },
+            // docs/LOG.md E13: the body's reach, and the knower's passing over food another animal is nearer to
+            "--reach" => a.settings.reach = if v == "on" { world::REACH_A } else { world::REACH_OLD },
+            "--yield" => a.settings.yields = v == "on",
             "--lazy-rest" => a.settings.lazy_rest = v == "on" || v == "1" || v == "true",
             "--search" => a.settings.search = v.parse().unwrap(),
             // the day of the year the run starts on: 0 the first day of spring, 15 of summer (the default), 22 midsummer

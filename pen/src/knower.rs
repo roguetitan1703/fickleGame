@@ -26,6 +26,12 @@
 //! in the same minute; a walk that gets nowhere fails the step. The tool fetched is the nearest by cells from the
 //! animal (then thing index) with which the what-if says the strike frees the food; stones and sticks are the loose
 //! things of stone or wood holding nothing.
+//!
+//! docs/LOG.md E13: with the world's `yields` on, rule 4 passes over any food-bearing thing (the food itself, or the
+//! plant, nut, tuft, log, stone or hive holding it) that another living animal is nearer to by cells (a tie is not
+//! nearer). The 60-minute pass-over is kept with the world's reach on: a target can still fall outside what the body
+//! perceives (more than 24 things within reach) or have no act on offer, and without it the same plan would be chosen
+//! again at once.
 
 use crate::body::{MinuteIn, Part};
 use crate::boundary::*;
@@ -92,6 +98,9 @@ const T_FAIL: u32 = 3_000_000;
 const T_REFUSED: u32 = 4_000_000;
 /// Plans begun whose first step could not be taken: tally code T_NOSTART + reason x 1000 + kind.
 const T_NOSTART: u32 = 5_000_000;
+/// With the world's reach on: decisions by how many things and animals were perceived (water not counted), tally code
+/// T_SEEN + that number.
+const T_SEEN: u32 = 6_000_000;
 
 /// Kinds of food, for reports only (by the thing's label, report text).
 pub const KINDS: [&str; 9] = ["stand fruit", "tree fruit", "kernel", "tuber", "grub", "comb", "hopper", "leaf", "other"];
@@ -448,6 +457,10 @@ impl Knower {
         let me = &w.creatures[ci];
         let rest_kj = w.resting_at(ci, me.x, me.y, cx.wet).1;
         let skipped = |id: u32| self.skip.iter().any(|&(k, until)| k == id && until > w.tick);
+        // docs/LOG.md E13, with the world's `yields` on: a food-bearing thing another living animal is nearer to (by
+        // cells; a tie is not nearer) is passed over
+        let yields = w.settings.yields;
+        let others: Vec<(i32, i32)> = if yields { w.creatures.iter().enumerate().filter(|&(j, o)| j != ci && o.alive).map(|(_, o)| (o.x, o.y)).collect() } else { vec![] };
         let mut best: Option<Way> = None;
         // groups that no bare way opens within the damage limit: (holder, foods, kind)
         let mut need_tool: Vec<(u32, Vec<u32>, u8)> = vec![];
@@ -465,6 +478,9 @@ impl Knower {
                     tools.push((cheb(cx.pos, cell(t)), id));
                 }
                 let dist = cheb(cx.pos, cell(t));
+                if yields && others.iter().any(|&p| cheb(p, cell(t)) < dist) {
+                    continue;
+                }
                 // a plain take-in
                 if let Some((dm, kj)) = cx.food(t, false) {
                     if dm <= cx.room {
@@ -785,6 +801,10 @@ impl Mind for Knower {
         let tick = w.tick;
         self.skip.retain(|&(_, until)| until > tick);
         let sensed = mind::sense(w, ci);
+        if w.settings.reach.on {
+            let n = sensed.iter().filter(|x| !matches!(x.target, Target::Water(..))).count();
+            self.tally(T_SEEN + n as u32, 1);
+        }
         let me = &w.creatures[ci];
         // 1. the plan under way
         if let Some(mut p) = self.plan.take() {
@@ -1019,6 +1039,30 @@ pub fn tally_text(t: &[(u32, u64)]) -> String {
     }
     if !any {
         s.push_str("  none\n");
+    }
+    // with the world's reach on: things and animals perceived per decision
+    let seen: Vec<(u32, u64)> = t.iter().filter(|e| e.0 >= T_SEEN && e.0 < T_SEEN + 1000).map(|e| (e.0 - T_SEEN, e.1)).collect();
+    if !seen.is_empty() {
+        let total: u64 = seen.iter().map(|e| e.1).sum();
+        let sum: u64 = seen.iter().map(|e| e.0 as u64 * e.1).sum();
+        let mut cum = 0u64;
+        let mut p95 = 0;
+        for &(n, c) in seen.iter() {
+            cum += c;
+            if cum * 100 >= total * 95 {
+                p95 = n;
+                break;
+            }
+        }
+        let hist: Vec<String> = seen.iter().map(|e| format!("{}: {}", e.0, e.1)).collect();
+        s.push_str(&format!(
+            "things and animals perceived per decision (water not counted), over {} decisions: mean {:.2}, 95th percentile {}, most {}\n  decisions by number perceived: {}\n",
+            total,
+            sum as f64 / total as f64,
+            p95,
+            seen[seen.len() - 1].0,
+            hist.join(", ")
+        ));
     }
     s
 }

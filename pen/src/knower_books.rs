@@ -31,8 +31,9 @@ fn dmg_sum(c: &Creature) -> f64 {
 }
 
 pub fn command(rest: &[String]) -> Result<(), String> {
-    let usage = "knower-books [--seed N] [--animals N] [--days D] --out FILE";
+    let usage = "knower-books [--seed N] [--animals N] [--days D] [--reach on|off] [--yield on|off (default: as --reach)] --out FILE";
     let (mut seed, mut animals, mut days, mut out) = (11u64, 12u32, CAL_A.year, String::new());
+    let (mut reach, mut yields): (bool, Option<bool>) = (false, None);
     let mut i = 0;
     while i < rest.len() {
         let v = rest.get(i + 1).cloned().ok_or(format!("{} needs a value; {}", rest[i], usage))?;
@@ -41,10 +42,13 @@ pub fn command(rest: &[String]) -> Result<(), String> {
             "--animals" => animals = v.parse::<u32>().ok().filter(|&n| (1..=12).contains(&n)).ok_or(format!("--animals N, got {}", v))?,
             "--days" => days = v.parse::<i64>().ok().filter(|&d| d >= 1).ok_or(format!("--days D, got {}", v))?,
             "--out" => out = v,
+            "--reach" => reach = crate::judge::on_off("--reach", &v)?,
+            "--yield" => yields = Some(crate::judge::on_off("--yield", &v)?),
             f => return Err(format!("unknown flag {}; {}", f, usage)),
         }
         i += 2;
     }
+    let yields = yields.unwrap_or(reach);
     if out.is_empty() {
         return Err(usage.to_string());
     }
@@ -52,7 +56,7 @@ pub fn command(rest: &[String]) -> Result<(), String> {
         return Err(format!("seed {} is one of the sealed worlds 101..130", seed));
     }
     let t0 = std::time::Instant::now();
-    let text = books(seed, animals, days);
+    let text = books(seed, animals, days, reach, yields);
     let mut text = text;
     text.push_str(&format!("\nwall: {:.1} s\n", t0.elapsed().as_secs_f64()));
     if let Some(dir) = std::path::Path::new(&out).parent() {
@@ -64,8 +68,8 @@ pub fn command(rest: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-fn books(seed: u64, animals: u32, days: i64) -> String {
-    let mut w = crate::situations::world_a_animals(seed, crate::knower::NAME, true, true, animals);
+fn books(seed: u64, animals: u32, days: i64, reach: bool, yields: bool) -> String {
+    let mut w = crate::situations::world_a_reach(seed, crate::knower::NAME, true, true, animals, reach, yields);
     let n = w.creatures.len();
     let nb = ((days + BLOCK_DAYS - 1) / BLOCK_DAYS) as usize;
     let mut cells = vec![vec![Cell::default(); nb]; n];
@@ -185,7 +189,15 @@ fn books(seed: u64, animals: u32, days: i64) -> String {
             lived[ci][b] += 1;
         }
     }
-    let mut s = format!("knower-books: world A, seed {}, {} knowers, {} days from year day {}; decay on; food by rate\n", seed, n, days, crate::situations::A_START);
+    let mut s = format!(
+        "knower-books: world A, seed {}, {} knowers, {} days from year day {}; decay on; food by rate{}{}\n",
+        seed,
+        n,
+        days,
+        crate::situations::A_START,
+        if reach { format!("; reach on (every thing and animal within reach, up to {}; then the {} nearest beyond)", REACH_A.cap, REACH_A.beyond) } else { String::new() },
+        if yields { "; the knower passes over food another animal is nearer to" } else { "" }
+    );
     s.push_str("reserve = fat in kJ (start 22,519 kJ); damage = all damage taken in the block (it heals 0.1 a day)\n");
     // the block table: means per animal-day lived in the block
     s.push_str("\n1. per block of 20 days, per animal-day lived in it (mean over the animals): kJ eaten a day by food; minutes a day resting / handling / moving; drinks a day; reserve of the living at the block's end (mean); damage taken in the block per animal that lived in it\n");

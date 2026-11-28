@@ -418,6 +418,13 @@ pub fn judge_a_food_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: us
 /// adds them, summed over the worlds.
 #[allow(clippy::too_many_arguments)]
 pub fn judge_a_animals_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, decay: bool, food: bool, days: i64, animals: u32) -> (String, Vec<f64>) {
+    judge_a_reach_text(mind, genome, lo, hi, threads, decay, food, days, animals, false, false)
+}
+
+/// `judge_a_animals_text` with the body's reach (docs/LOG.md E13) and the knower's passing over food another animal is
+/// nearer to (both off give exactly its text; either on is added to the first line).
+#[allow(clippy::too_many_arguments)]
+pub fn judge_a_reach_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, decay: bool, food: bool, days: i64, animals: u32, reach: bool, yields: bool) -> (String, Vec<f64>) {
     let jobs: Vec<u64> = (lo..=hi).collect();
     let results: Mutex<Vec<Option<PenYearA>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
     let next = AtomicUsize::new(0);
@@ -428,7 +435,7 @@ pub fn judge_a_animals_text(mind: &str, genome: &str, lo: u64, hi: u64, threads:
                 if k >= jobs.len() {
                     break;
                 }
-                let py = pen_year_a(crate::situations::world_a_animals(jobs[k], mind, decay, food, animals), days);
+                let py = pen_year_a(crate::situations::world_a_reach(jobs[k], mind, decay, food, animals, reach, yields), days);
                 results.lock().unwrap()[k] = Some(py);
             });
         }
@@ -439,7 +446,7 @@ pub fn judge_a_animals_text(mind: &str, genome: &str, lo: u64, hi: u64, threads:
     let cal = CAL_A;
     let marks: Vec<(usize, i64)> = A_MARKS.iter().cloned().enumerate().filter(|&(_, m)| m <= days).collect();
     let mut s = format!(
-        "judge, world A: mind {}, genome {}, worlds {}..{} ({}); calendar {} days (spring from day {}, summer {}, autumn {}, hard season {}); decay {}{}; year day {} start; {} days ({} minutes) with {} animals\n",
+        "judge, world A: mind {}, genome {}, worlds {}..{} ({}); calendar {} days (spring from day {}, summer {}, autumn {}, hard season {}); decay {}{}{}{}; year day {} start; {} days ({} minutes) with {} animals\n",
         mind,
         genome,
         lo,
@@ -452,6 +459,8 @@ pub fn judge_a_animals_text(mind: &str, genome: &str, lo: u64, hi: u64, threads:
         cal.starts[3],
         if decay { "on (step 2)" } else { "off (step 1)" },
         if food { "; food by rate (step 3)" } else { "" },
+        if reach { format!("; reach on (every thing and animal within reach, up to {}; then the {} nearest beyond)", REACH_A.cap, REACH_A.beyond) } else { String::new() },
+        if yields { "; the knower passes over food another animal is nearer to" } else { "" },
         crate::situations::A_START,
         days,
         days * DAY,
@@ -616,11 +625,21 @@ pub fn judge_a_animals_text(mind: &str, genome: &str, lo: u64, hi: u64, threads:
     (s, secs)
 }
 
+/// "on" or "off" for a flag.
+pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
+    match v {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        _ => Err(format!("{} on|off, got {}", flag, v)),
+    }
+}
+
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)]]";
     let (mut mind, mut seeds, mut threads, mut out, mut lives, mut sealed) = (String::new(), None, 1usize, String::new(), None, false);
     let (mut world_a, mut decay, mut days, mut food, mut animals) = (false, false, CAL_A.year, false, 12u32);
+    let (mut reach, mut yields): (bool, Option<bool>) = (false, None);
     let mut i = 0;
     while i < rest.len() {
         let f = rest[i].as_str();
@@ -661,10 +680,13 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             }
             "--days" => days = v.parse::<i64>().ok().filter(|&d| d >= 1).ok_or(format!("--days D, got {}", v))?,
             "--animals" => animals = v.parse::<u32>().ok().filter(|&n| (1..=12).contains(&n)).ok_or(format!("--animals N (1 to 12), got {}", v))?,
+            "--reach" => reach = on_off("--reach", &v)?,
+            "--yield" => yields = Some(on_off("--yield", &v)?),
             _ => return Err(format!("unknown flag {}; {}", f, usage)),
         }
         i += 2;
     }
+    let yields = yields.unwrap_or(reach);
     if mind.is_empty() || out.is_empty() {
         return Err(usage.to_string());
     }
@@ -675,15 +697,15 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     if touches_sealed(lo, hi) && !sealed {
         return Err(format!("seeds {}..{} include the sealed worlds 101..130; give --sealed to run them", lo, hi));
     }
-    if !world_a && (decay || food || days != CAL_A.year || animals != 12) {
-        return Err("--decay, --food, --days and --animals are for --world a".to_string());
+    if !world_a && (decay || food || days != CAL_A.year || animals != 12 || reach || yields) {
+        return Err("--decay, --food, --days, --animals, --reach and --yield are for --world a".to_string());
     }
     let text = if world_a {
         if lives.is_some() {
             return Err("--lives-out is not made for world A".to_string());
         }
         let t0 = std::time::Instant::now();
-        let (mut t, secs) = judge_a_animals_text(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days, animals);
+        let (mut t, secs) = judge_a_reach_text(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days, animals, reach, yields);
         t.push_str(&format!("\nwall: {:.1} s in all with {} threads; one world's {}-day run {:.1} s mean (lowest {:.1}, highest {:.1})\n", t0.elapsed().as_secs_f64(), threads, days, secs.iter().sum::<f64>() / secs.len() as f64, secs.iter().cloned().fold(f64::INFINITY, f64::min), secs.iter().cloned().fold(0.0, f64::max)));
         t
     } else {

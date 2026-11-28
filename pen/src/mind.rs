@@ -649,12 +649,17 @@ pub fn bundle_of_creature(w: &World, ci: usize, cj: usize) -> Bundle {
 }
 
 /// The 8 nearest things and living creatures within sense range: (distance squared, id), creatures as CR_BASE + index.
+/// With the world's reach on (docs/LOG.md E13): every one within reach (at most 1 cell away each way), nearest first, up
+/// to the cap; then the `beyond` nearest of the rest in sense range (all of these are farther than any within reach).
 pub fn nearest(w: &World, ci: usize) -> Vec<(i32, u32)> {
     let c = &w.creatures[ci];
     let day = is_day(w.tick);
     let r2 = if day { 144 } else { 9 };
     let rad = if day { 12 } else { 3 };
+    let reach = w.settings.reach;
     let mut v: Vec<(i32, u32)> = vec![];
+    // within reach (used only with reach on)
+    let mut near: Vec<(i32, u32)> = vec![];
     // only the 8 m blocks the range touches; the sort below makes the order independent of how the lists are kept
     for by in ((c.y - rad).max(0) / BLOCK)..=((c.y + rad).min(w.gh - 1) / BLOCK) {
         for bx in ((c.x - rad).max(0) / BLOCK)..=((c.x + rad).min(w.gw - 1) / BLOCK) {
@@ -665,7 +670,11 @@ pub fn nearest(w: &World, ci: usize) -> Vec<(i32, u32)> {
                 let dy = t.y - c.y;
                 let d2 = dx * dx + dy * dy;
                 if d2 <= r2 {
-                    v.push((d2, id));
+                    if reach.on && dx.abs().max(dy.abs()) <= 1 {
+                        near.push((d2, id));
+                    } else {
+                        v.push((d2, id));
+                    }
                 }
             }
             for &j in w.cblocks[bi].iter() {
@@ -677,14 +686,25 @@ pub fn nearest(w: &World, ci: usize) -> Vec<(i32, u32)> {
                 let dy = o.y - c.y;
                 let d2 = dx * dx + dy * dy;
                 if d2 <= r2 {
-                    v.push((d2, CR_BASE + j));
+                    if reach.on && dx.abs().max(dy.abs()) <= 1 {
+                        near.push((d2, CR_BASE + j));
+                    } else {
+                        v.push((d2, CR_BASE + j));
+                    }
                 }
             }
         }
     }
     v.sort();
-    v.truncate(8);
-    v
+    if !reach.on {
+        v.truncate(8);
+        return v;
+    }
+    v.truncate(reach.beyond);
+    near.sort();
+    near.truncate(reach.cap);
+    near.extend(v);
+    near
 }
 
 /// Living creatures other than `ci` within sense range of it, ascending.
@@ -715,6 +735,10 @@ pub fn sees(w: &World, wi: usize, x: usize) -> bool {
     let (dx, dy) = (a.x - b.x, a.y - b.y);
     if dx * dx + dy * dy > r2 {
         return false;
+    }
+    // with reach on (docs/LOG.md E13), what `nearest` gives
+    if w.settings.reach.on {
+        return nearest(w, wi).iter().any(|e| e.1 == CR_BASE + x as u32);
     }
     // is it among the 8 nearest? it is if fewer than 8 senses rank before it (distance, then id)
     let c = a;
