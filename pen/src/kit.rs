@@ -2063,6 +2063,11 @@ pub fn selfcheck() -> String {
         let (b, _, db) = crate::judge::judge_a_m_text("random", "none", 11, 14, 4, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
         line("world A judge with the measures, 12 random (every E15 setting on; worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db && a.contains("MEASURES"), format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
     }
+    // docs/LOG.md K6: the per-animal rows
+    {
+        let (pass, got) = crate::animals::sums_check();
+        line("the per-animal rows (judge --animals-out; world A, 12 random, worlds 11..12, 45 days): the text is the same with and without them, the day rows sum to the block rows, and the block rows sum to the judge's own block lines (kJ eaten and minutes per animal-day)", pass, got);
+    }
     // review four: contract 2, the inborn list, rebirth, measure 3 mended
     {
         let (pass, got) = contract_senses_check();

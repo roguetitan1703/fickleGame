@@ -1,6 +1,7 @@
 //! fickle-pen: one small pen, step 2. Commands: run, trace, twice, batch, remove, meetings.
 
 mod admit;
+mod animals;
 mod body;
 mod boundary;
 mod brains;

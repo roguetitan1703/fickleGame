@@ -866,6 +866,8 @@ pub struct World {
     pub mats_before: Option<Vec<crate::materials::Material>>,
     /// docs/LOG.md E17: measures 3, 4 and 6, kept only when asked for (they read; they change nothing).
     pub measures: Option<Box<crate::measures::Rec>>,
+    /// docs/LOG.md K6: per-animal readings for `judge --animals-out` (a reading only).
+    pub animals_rec: Option<Box<crate::animals::Rec>>,
     /// docs/LOG.md E17, measure 2's harness: at the first minute of this run day every mind is told to stop learning.
     pub freeze_at: Option<i64>,
     /// Review four B4's control: at the first minute of this run day every living animal's mind is made afresh.
@@ -990,6 +992,7 @@ impl World {
             stand_mat: None,
             mats_before: None,
             measures: None,
+            animals_rec: None,
             freeze_at: None,
             reborn_at: None,
             hold_at: None,
@@ -3032,7 +3035,15 @@ impl World {
                 // docs/LOG.md E17: the measures read the act before and after its meeting
                 let mut mrec = self.measures.take();
                 let pre = mrec.as_mut().and_then(|m| m.pre(self, ci, &o));
+                let mut arec = self.animals_rec.take();
+                let apre = arec.as_mut().and_then(|a| a.pre(self, &o));
                 let out = crate::meet::resolve(self, ci, &o);
+                if let Some(mut a) = arec {
+                    if let Some(p) = apre {
+                        a.post(self, ci, &o, p, &out);
+                    }
+                    self.animals_rec = Some(a);
+                }
                 if let Some(mut m) = mrec {
                     if let Some(pre) = pre {
                         m.post(self, ci, &o, pre, &out);
