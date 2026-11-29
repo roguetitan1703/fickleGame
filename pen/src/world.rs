@@ -2681,7 +2681,9 @@ impl World {
         moved
     }
 
-    fn move_on(&mut self, ci: usize) {
+    /// Moves up to three cells along the heading (turning where it must); false when it could not move at all.
+    fn move_on(&mut self, ci: usize) -> bool {
+        let mut any = false;
         for _ in 0..3 {
             let (cx, cy) = (self.creatures[ci].x, self.creatures[ci].y);
             let h = self.creatures[ci].heading as i32;
@@ -2695,6 +2697,7 @@ impl World {
                     self.creatures[ci].heading = k as u8;
                     self.entered(ci);
                     done = true;
+                    any = true;
                     break;
                 }
             }
@@ -2702,6 +2705,7 @@ impl World {
                 break;
             }
         }
+        any
     }
 
     pub fn creature_step(&mut self, ci: usize) {
@@ -2751,12 +2755,16 @@ impl World {
         let mut k = 2.0;
         let mut resting = false;
         let pos0 = (self.creatures[ci].x, self.creatures[ci].y);
+        // docs/LOG.md E29 item 4: the act was cut short this minute (a reading for the Outcome only; changes nothing here)
+        let mut cut = false;
         match o.act {
             act::APPROACH => {
+                let mut gone = false;
                 let (tx, ty) = match o.target {
                     Target::Thing(id) => {
                         let t = &self.things[id as usize];
                         if t.place != Place::Ground {
+                            gone = true;
                             (self.creatures[ci].x, self.creatures[ci].y)
                         } else {
                             (t.x, t.y)
@@ -2766,6 +2774,7 @@ impl World {
                         if self.creatures[j].alive {
                             (self.creatures[j].x, self.creatures[j].y)
                         } else {
+                            gone = true;
                             (self.creatures[ci].x, self.creatures[ci].y)
                         }
                     }
@@ -2774,9 +2783,11 @@ impl World {
                 };
                 let moved = self.move_toward(ci, tx, ty);
                 let (cx, cy) = (self.creatures[ci].x, self.creatures[ci].y);
-                if !moved || (tx - cx).abs().max((ty - cy).abs()) <= 1 {
+                let reached = (tx - cx).abs().max((ty - cy).abs()) <= 1;
+                if !moved || reached {
                     ended = true;
                 }
+                cut = gone || (ended && !reached);
                 k = 3.0;
             }
             act::GOTO => {
@@ -2787,7 +2798,9 @@ impl World {
                     let near = |s: &World| (tx - s.creatures[ci].x).abs().max((ty - s.creatures[ci].y).abs()) <= 1;
                     if near(self) || !self.move_toward(ci, tx, ty) || near(self) {
                         ended = true;
-                    }                }
+                    }
+                    cut = ended && !near(self);
+                }
                 if let Target::Block(bx, by) = o.target {
                     let inside = |s: &World| s.creatures[ci].x / BLOCK == bx && s.creatures[ci].y / BLOCK == by;
                     if inside(self) {
@@ -2799,17 +2812,18 @@ impl World {
                             ended = true;
                         }
                     }
+                    cut = ended && !inside(self);
                 }
                 k = 3.0;
             }
             act::RETREAT => {
                 if let Target::Thing(id) = o.target {
                     let (tx, ty) = (self.things[id as usize].x, self.things[id as usize].y);
-                    self.move_away(ci, tx, ty);
+                    cut = !self.move_away(ci, tx, ty);
                 }
                 if let Target::Creature(j) = o.target {
                     let (tx, ty) = (self.creatures[j].x, self.creatures[j].y);
-                    self.move_away(ci, tx, ty);
+                    cut = !self.move_away(ci, tx, ty);
                 }
                 k = 3.0;
             }
@@ -2820,7 +2834,7 @@ impl World {
                     let c = &mut self.creatures[ci];
                     c.heading = ((c.heading as i32 + r as i32 - 1).rem_euclid(8)) as u8;
                 }
-                self.move_on(ci);
+                cut = !self.move_on(ci);
                 k = 3.0;
             }
             act::REST => {
@@ -2852,6 +2866,11 @@ impl World {
                     pd.outcome = out;
                 }
                 ended = true;
+            }
+        }
+        if cut {
+            if let Some(op) = self.creatures[ci].open.as_mut() {
+                op.cut = true;
             }
         }
         if (self.creatures[ci].x, self.creatures[ci].y) != pos0 {

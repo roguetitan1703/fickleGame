@@ -226,7 +226,8 @@ pub struct Outcome {
     /// every other act and where the rules have no such pair of amounts (a fixed thing, a strike on or a grip of an
     /// animal, a grip by a part that holds something).
     pub share: f64,
-    /// contract 2 (review five A2): whether the act was cut short; reads 0 always (no act can be broken off yet)
+    /// contract 2 (review five A2; made true in docs/LOG.md E29): 1 when the act was cut short (`OpenAct::cut`), else 0;
+    /// 0 under contract 1
     pub cut_short: f64,
     /// contract 2 (review five A2): spare, UNKNOWN
     pub spare: [f64; 4],
@@ -653,6 +654,11 @@ pub struct OpenAct {
     /// With plain readings on (docs/LOG.md E15 step 2a): the plain amounts at the start, which the Outcome's change is
     /// taken from instead of the seven needs.
     pub plain0: Option<Vec<f64>>,
+    /// docs/LOG.md E29 item 4: the act was cut short (set by the world as the act runs, `World::creature_step`): a walk
+    /// (approach, go to) that ended before it was within 1 cell of where it was aimed because it could not move on
+    /// (blocked) or its target was gone; a go-to aimed at a cell outside the ground (held inside it); a move on or retreat
+    /// with a minute in which it could not move.
+    pub cut: bool,
 }
 
 /// One row of the act log.
@@ -1111,6 +1117,7 @@ fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64
     let plain0 = if w.settings.readings.plain { Some(readings(w, ci)) } else { None };
     w.creatures[ci].open = Some(Box::new(OpenAct {
         plain0,
+        cut: false,
         tick0: w.tick,
         act: opt.act,
         mark: if opt.part != 255 { opt.mark } else { 255 },
@@ -1297,7 +1304,8 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
         now_holding,
         now_holding_row,
         share,
-        cut_short: 0.0,
+        // docs/LOG.md E29 item 4: under contract 2, 1 when the world found the act cut short (`OpenAct::cut`), else 0
+        cut_short: if w.settings.contract == 2 && op.cut { 1.0 } else { 0.0 },
         spare: [UNKNOWN; 4],
     })
 }
@@ -1404,6 +1412,7 @@ pub fn decide(w: &mut World, ci: usize) {
         }
         ch
     };
+    let mut goto_held = false;
     let (opt, target) = match choice.which {
         Which::Option(i) => {
             assert!(i < opts.len(), "mind {} chose option {} of {}", w.creatures[ci].brain.as_ref().unwrap().mind.name(), i, opts.len());
@@ -1416,8 +1425,11 @@ pub fn decide(w: &mut World, ci: usize) {
             // no target names this cell).
             let (dx, dy) = (dx.max(-64.0).min(64.0), dy.max(-64.0).min(64.0));
             let c = &mut w.creatures[ci];
-            let tx = round_cell(c.x as f64 + BLOCK as f64 * dx).max(0).min(w.gw - 1);
-            let ty = round_cell(c.y as f64 + BLOCK as f64 * dy).max(0).min(w.gh - 1);
+            let (ux, uy) = (round_cell(c.x as f64 + BLOCK as f64 * dx), round_cell(c.y as f64 + BLOCK as f64 * dy));
+            let tx = ux.max(0).min(w.gw - 1);
+            let ty = uy.max(0).min(w.gh - 1);
+            // docs/LOG.md E29 item 4: a cell aimed at outside the ground cannot be reached: the walk is cut short
+            goto_held = (tx, ty) != (ux, uy);
             c.goto_cell = Some((tx, ty));            (Opt { act: act::GOTO, part: 255, mark: 0, target: Target::None }, None)
         }
     };
@@ -1430,6 +1442,11 @@ pub fn decide(w: &mut World, ci: usize) {
         mind::gaps(w, ci)
     };
     open(w, ci, &opt, target, needs0, choice.cause, None);
+    if goto_held {
+        if let Some(op) = w.creatures[ci].open.as_mut() {
+            op.cut = true;
+        }
+    }
     if contract2 && w.settings.watch {
         keep_shown(w, ci, &opt);
     }

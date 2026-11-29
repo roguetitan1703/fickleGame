@@ -211,7 +211,7 @@ loops. The world adds the counts up for the cost table; it changes nothing in th
 | changed | whether the thing acted on broke, opened, moved or was taken in (letting go never counts) |
 | newly held | the 24-place row of anything a part holds now that it did not hold when the act began, every place of 0 to 13 known (`now_holding_row`), or none |
 | share (`share`) | how far the act went as a share of what was needed to change its thing, 0 to 1 or more (1 or more: enough), worked from the amounts the meeting rules already compute: **strike** on a thing, the depth of the blow over the thickness it had to pass (its shell or case, else its whole thickness); **push** on a thing, the force over what moves it (0.6 of its weight with contents, in newtons), or over its hold while it is attached; **push** on an animal, the force over 0.6 of its body weight in newtons; **grip**, the grip's force over the thing's weight with contents in newtons, or over its hold if that is larger while it is attached; 0 for a strike, push or grip that could not reach the thing. Unknown for rest, the walks, take in and release, and where the rules work out no such pair: a fixed thing (pushed or gripped), a strike on another animal, a grip of an animal, a grip by a part that already holds something. Under contract 1 unknown |
-| cut short (`cut_short`) | whether the act was cut short; reads 0 always (no act can be broken off yet, see 5) |
+| cut short (`cut_short`) | 1 when the act ended short of what it was started for, else 0: an approach that ended not beside its thing, or whose thing left the ground (taken, eaten, gone) or whose animal died on the way; a go-to that ended outside its cell or block, or was aimed off the ground and held at the edge; a retreat or a move on that had a minute with no step (blocked or out of strength). A rest, a take-in and the other one-minute acts read 0; an act that runs its full minutes and arrives reads 0. No act can yet be broken off by the brain (see 5) |
 | spare (`spare`) | 4 places, unknown |
 
 At its first decision, and at the first decision after it is made afresh (4), it is told nothing.
@@ -305,8 +305,9 @@ At its first decision, and at the first decision after it is made afresh (4), it
   cut alone halved what a finder could store (`LOG.md` E21).
 - A rest or a walk runs up to ten minutes and cannot be broken off; of two like limbs the world
   chooses which acts (the one that holds something, else the first). Both are the world's
-  decrees, to be mended before a hunting animal and before made things. When the first is mended,
-  "cut short" (2b) will say when an act was broken off.
+  decrees, to be mended before a hunting animal and before made things. "Cut short" (2b) already
+  says when a move stopped short of where it was aimed; when the first is mended it will also say
+  when an act was broken off.
 - Water is always the last row, and it is the only row that cannot be struck, pushed, gripped or
   retreated from, so the offered acts mark it.
 - The token and the seeded draws are made by a mixing function that is in the same program. A
