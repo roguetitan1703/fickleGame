@@ -305,6 +305,8 @@ pub struct PenYearA {
     pub daily_n: Vec<u64>,
     /// docs/LOG.md E30: per run day (index 0 is run day 1), take-ins closed and those that gave no energy and no water
     pub takein_daily: Vec<(u64, u64, u64)>,
+    /// the second re-check: the material `--change harm --change-seed N` made harmful (none for the fixed swap)
+    pub change_drawn: Option<&'static str>,
 }
 
 /// docs/LOG.md E17: the measures kept on a judged run, and measure 2's harness (the day every mind stops learning).
@@ -317,6 +319,10 @@ pub struct Meas {
     /// review five B4: the run day at whose first minute every living animal's mind state is saved, to be loaded back at
     /// the first minute of every later day
     pub hold_at: Option<i64>,
+    /// the second re-check of review six (`--resave on`, `--resave-at D`): every brain saved and loaded back each morning
+    /// from the hold's day (or, with no hold, from day D)
+    pub resave: bool,
+    pub resave_at: Option<i64>,
     /// docs/LOG.md E27, E28 (`--window A..B`, a reading only): run days A to B (1 is the first) whose kJ eaten and
     /// animal-days lived are printed per world
     pub window: Option<(i64, i64)>,
@@ -484,7 +490,7 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         (l.text(&end, "    "), rk, rg, l.grown.kj + l.placed.kj)
     });
     let meas = w.measures.take().map(|m| m.finish(&w));
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily) }
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name) }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -564,6 +570,7 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
                 w.freeze_at = mo.freeze_at;
                 w.reborn_at = mo.reborn_at;
                 w.hold_at = mo.hold_at;
+                w.resave_from = if mo.resave { mo.hold_at.or(mo.resave_at) } else { None };
                 if !inborn.is_empty() {
                     crate::boundary::give_inborn(&mut w, inborn);
                 }
@@ -605,6 +612,15 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
     }
     if let Some(d) = mo.hold_at {
         s.push_str(&format!("every living animal's mind state saved at the first minute of day {} and loaded back at the first minute of every later day\n", d));
+    }
+    if mo.resave {
+        if let Some(d) = mo.hold_at.or(mo.resave_at) {
+            s.push_str(&format!("resave on: from the first minute of day {} every living animal's brain is saved and loaded back at the first minute of every day (a held brain from the hold's save)\n", d));
+        }
+    }
+    if e15.change == CH_HARM && e15.change_seed.is_some() {
+        let names: Vec<String> = r.iter().enumerate().map(|(i, p)| format!("world {}: {}", lo + i as u64, p.change_drawn.unwrap_or("none"))).collect();
+        s.push_str(&format!("harm's instance drawn by seed {}: {}\n", e15.change_seed.unwrap(), names.join("; ")));
     }
     if !inborn.is_empty() {
         s.push_str(&format!("every mind given an inborn list of {} numbers at its making\n", inborn.len()));
@@ -894,6 +910,8 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--freeze-at" => mo.freeze_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--freeze-at D (a run day), got {}", v))?),
             "--reborn-at" => mo.reborn_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--reborn-at D (a run day), got {}", v))?),
             "--hold-at" => mo.hold_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--hold-at D (a run day), got {}", v))?),
+            "--resave" => mo.resave = on_off("--resave", &v)?,
+            "--resave-at" => mo.resave_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--resave-at D (a run day), got {}", v))?),
             "--inborn-shuffle" => shuffle = Some(v.parse::<u64>().map_err(|_| format!("--inborn-shuffle SEED (a whole number), got {}", v))?),
             "--inborn-zero" => inborn_zero = on_off("--inborn-zero", &v)?,
             "--inborn-scale" => inborn_scale = Some(v.parse::<f64>().ok().filter(|f| !f.is_nan()).ok_or(format!("--inborn-scale F (a number), got {}", v))?),
@@ -975,6 +993,12 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         let t0 = std::time::Instant::now();
         if (e15.change == CH_MOVE || e15.change == CH_HARM_STAND) && !food {
             return Err("--change move and harm-stand act on the stands of --food rate".to_string());
+        }
+        if e15.change_seed.is_some() && e15.change != CH_HARM {
+            return Err("--change-seed draws an instance of --change harm only".to_string());
+        }
+        if mo.resave && mo.hold_at.is_none() && mo.resave_at.is_none() {
+            return Err("--resave on needs --hold-at D or --resave-at D (the first morning it applies)".to_string());
         }
         let (mut t, secs, diary) = judge_a_c_text(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days, animals, reach, yields, e15, &marks, mo, &inborn);
         if let Some(sd) = shuffle {

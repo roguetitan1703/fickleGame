@@ -1181,6 +1181,8 @@ pub struct E15 {
     pub shape: bool,
     /// docs/LOG.md E28 (`--told new|old`, new by default): the finder left with the old materials from the change day on
     pub told_old: bool,
+    /// The second re-check of review six (`--change-seed N`): harm's instance drawn by this seed; none: the fixed swap
+    pub change_seed: Option<u64>,
 }
 
 impl E15 {
@@ -1205,6 +1207,7 @@ impl E15 {
         s.supply_held = self.sizes && !self.supply_dealt;
         s.shape_dealt = self.shape;
         s.told_old = self.told_old;
+        s.change_seed = self.change_seed;
     }
     /// What a report's first line adds: nothing when every setting is off.
     pub fn header(&self) -> String {
@@ -1257,6 +1260,9 @@ impl E15 {
         }
         if self.told_old {
             s.push_str("; the finder is left with the materials as they were before the change (told old)");
+        }
+        if let Some(n) = self.change_seed {
+            s.push_str(&format!("; harm's instance drawn by seed {} from the foods taken in during the {} days before the change", n, HARM_INSTANCE_DAYS));
         }
         s
     }
@@ -1348,6 +1354,7 @@ impl E15 {
                     _ => return Err(format!("--told new|old, got {}", v)),
                 }
             }
+            "--change-seed" => self.change_seed = Some(v.parse::<u64>().map_err(|_| format!("--change-seed N (a whole number), got {}", v))?),
             "--start-day" => self.start_day = v.parse::<i64>().ok().filter(|&d| d >= 0 && d < CAL_A.year).ok_or(format!("--start-day Y (a year day, 0 to {}), got {}", CAL_A.year - 1, v))?,
             _ => return Ok(false),
         }

@@ -2058,7 +2058,7 @@ pub fn selfcheck() -> String {
     }
     {
         let e = crate::situations::E15::all();
-        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None, hold_at: None, window: None };
+        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None, hold_at: None, window: None, ..Default::default() };
         let (a, _, da) = crate::judge::judge_a_m_text("random", "none", 11, 14, 1, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
         let (b, _, db) = crate::judge::judge_a_m_text("random", "none", 11, 14, 4, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
         line("world A judge with the measures, 12 random (every E15 setting on; worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db && a.contains("MEASURES"), format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
@@ -2141,7 +2141,7 @@ pub fn selfcheck() -> String {
         let mut e = crate::situations::E15::all();
         e.contract2 = true;
         e.watch = true;
-        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: Some(2), hold_at: None, window: None };
+        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: Some(2), hold_at: None, window: None, ..Default::default() };
         let inb = [1.0, 2.0];
         let (a, _, da) = crate::judge::judge_a_c_text(crate::finder::NAME, "none", 11, 14, 1, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo, &inb);
         let (b, _, db) = crate::judge::judge_a_c_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo, &inb);
@@ -2170,7 +2170,7 @@ pub fn selfcheck() -> String {
         e.fat_limit = 0.2;
         e.sizes = true;
         e.ground = true;
-        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None, hold_at: None, window: None };
+        let mo = crate::judge::Meas { on: true, freeze_at: None, reborn_at: None, hold_at: None, window: None, ..Default::default() };
         let (a, _, da) = crate::judge::judge_a_m_text(crate::finder::NAME, "none", 11, 14, 1, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo);
         let (b, _, db) = crate::judge::judge_a_m_text(crate::finder::NAME, "none", 11, 14, 4, true, true, 3, 6, true, false, e, &crate::judge::A_MARKS, mo);
         line("world A judge, 6 finders with the fat limit 0.2, sizes and the ground dealt, the ledger and the measures (worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db, format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
@@ -2215,16 +2215,147 @@ pub fn selfcheck() -> String {
         line("re-check of review six: a tool's name cannot be re-pointed: a registry (as brains.rs) that makes a truth-asking mind under the name finder is not asked for that name (the real finder is made), and the same mind made under a name of its own is refused the truth though it calls itself finder", pass, got);
     }
     {
-        let text = "use crate::boundary::*;\nuse crate::world::World;\nlet s = \"crate::x\"; // crate::y\nuse crate::{boundary::Mind, meet};\nlet t = my_crate::z;\n";
-        let got = crate::handin::foreign_paths(text);
-        let pass = got.iter().map(|g| g.0).collect::<Vec<_>>() == vec![2, 4];
-        line("re-check of review six: the hand-in check lists crate:: paths outside crate::boundary (not in quotes, comments or other crates' names)", pass, format!("{:?}", got));
+        let (pass, got) = handin_forms_check();
+        line("second re-check of review six: the hand-in check refuses in a new file super::super::world::World, a spaced crate ::world, include! (and include_str!), #[path], self::, extern crate and an alias of crate; it lets crate::boundary, pub(crate) and the same text in quotes and comments pass; a new file outside pen/src passes only as a document", pass, got);
+    }
+    {
+        let (pass, got) = resave_check();
+        line("second re-check of review six: with --resave on a brain that flags 'I was loaded' sees the flag set on the first morning both as it is (--resave-at) and held (--hold-at); without it neither does on that morning (the hold first loads the next morning) and as it is never does", pass, got);
+    }
+    {
+        let (pass, got) = harm_instance_check();
+        line("second re-check of review six: --change harm --change-seed N draws the food made harmful from the foods taken in during the 20 days before; the same seed draws the same, two seeds can draw different foods; the harm per gram is bitter pulp's; without a seed harm is the fixed swap", pass, got);
     }
     {
         let (pass, got) = finder_learns_check();
         line("E31 finder-learns: a tool, saves and loads its copy; with --change harm on day 1 it takes a harmful bite of sweet pulp at most once per animal as it is and at most once per animal a day while held (--hold-at 1); --told old changes nothing it does", pass, got);
     }
     out
+}
+
+/// The second re-check: the refused forms, with the reviewer's examples.
+fn handin_forms_check() -> (bool, String) {
+    use crate::handin::{is_document, refused_forms};
+    let cases: [(&str, bool); 14] = [
+        ("use super::super::world::World;", true),
+        ("use crate ::world::World;", true),
+        ("const T: &str = include!(\"../world.rs\");", true),
+        ("const T: &str = include_str!(\"x.txt\");", true),
+        ("#[path = \"../world.rs\"]\nmod w;", true),
+        ("use self::inner::X;", true),
+        ("extern crate core;", true),
+        ("use crate as c;", true),
+        ("use crate::{boundary::Mind, world::World};", true),
+        ("use crate::boundary::*;\nuse crate :: boundary::Mind;", false),
+        ("pub(crate) fn f() {}", false),
+        ("let s = \"super::super::world crate::world include!\"; // super::world\n/* crate::world #[path] */ let c = '\"';", false),
+        ("let r = r#\"crate::world \"#; fn f<'a>(x: &'a u8) {}", false),
+        ("impl Foo { fn new() -> Self { Self::default() } }", false),
+    ];
+    let mut got = vec![];
+    let mut pass = true;
+    for (text, refused) in cases.iter() {
+        let f = refused_forms(text);
+        pass &= f.is_empty() != *refused;
+        got.push(format!("{}: {:?}", if f.is_empty() { "passes" } else { "refused" }, f.iter().map(|x| x.1.clone()).collect::<Vec<_>>()));
+    }
+    let docs = is_document("docs/notes.md") && is_document("pen/README.txt") && !is_document("pen/build.rs") && !is_document("tools/x.sh");
+    pass &= docs;
+    (pass, format!("{}; documents {}", got.join(" | "), docs))
+}
+
+pub const LOADFLAG: &str = "kit-loadflag";
+
+/// The second re-check (kit only): a brain that flags "I was loaded" (its `load` sets the flag; made, it is clear). It
+/// rests.
+pub struct LoadFlag {
+    pub loaded: bool,
+}
+impl Mind for LoadFlag {
+    fn name(&self) -> &'static str {
+        LOADFLAG
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _m: &mut Meter) -> Choice {
+        Choice { which: Which::Option(s.options.iter().position(|o| o.act == act::REST).unwrap_or(0)), cause: Cause { need: None, kind: 4, strength: 0.0 } }
+    }
+    fn save(&self) -> Vec<u8> {
+        let mut v = header(LOADFLAG);
+        v.push(self.loaded as u8);
+        v
+    }
+    fn load(_b: &[u8]) -> Self {
+        LoadFlag { loaded: true }
+    }
+    fn size_bytes(&self) -> usize {
+        1
+    }
+}
+
+/// The second re-check: with `--resave on` both arms load every morning.
+fn resave_check() -> (bool, String) {
+    use crate::world::*;
+    // (held, resave): the flag of each animal at noon of day 1 (the arms begin on day 1)
+    let run = |held: bool, resave: bool| -> Vec<bool> {
+        let mut w = c2_bare(2, false);
+        for &(x, y) in [(10, 10), (40, 40)].iter() {
+            let ci = w.add_creature(x, y);
+            w.creatures[ci].brain = Some(Box::new(Brain::new(make(LOADFLAG).unwrap(), (x, y))));
+        }
+        if held {
+            w.hold_at = Some(1);
+        }
+        if resave {
+            w.resave_from = Some(1);
+        }
+        while w.tick < DAY + DAY / 2 {
+            w.tick();
+        }
+        w.creatures.iter().map(|c| c.brain.as_ref().map_or(false, |b| b.mind.save().last() == Some(&1))).collect()
+    };
+    let (asis_r, held_r, asis, held) = (run(false, true), run(true, true), run(false, false), run(true, false));
+    // without resave the hold only saves on its own day: the held flag shows from day 2
+    let pass = asis_r.iter().all(|&f| f) && held_r.iter().all(|&f| f) && asis.iter().all(|&f| !f);
+    (pass, format!("flag at noon of day 1: resave on, as it is {:?}, held {:?}; resave off, as it is {:?}, held {:?}", asis_r, held_r, asis, held))
+}
+
+/// The second re-check: harm's drawn instance.
+fn harm_instance_check() -> (bool, String) {
+    use crate::world::*;
+    let run = |seed: Option<u64>| -> (Option<&'static str>, Vec<&'static str>, f64, f64) {
+        let mut e = crate::admit::exam();
+        e.look_limit = 120;
+        e.change = CH_HARM;
+        e.change_at = 21;
+        e.change_seed = seed;
+        let mut w = crate::situations::world_a_e15(11, crate::finder::NAME, true, true, 4, true, true, e);
+        while w.tick < 21 * DAY + 1 {
+            w.tick();
+        }
+        // the list drawn from, by name
+        let mut names: Vec<&'static str> = vec![];
+        for c in w.creatures.iter() {
+            for d in 1..21usize.min(c.budget.len()) {
+                for (m, &kj) in c.budget[d].ein.iter().enumerate() {
+                    if kj > 0.0 && w.tables.mats[m].kj_dry > 0.0 && !names.contains(&w.tables.mats[m].name) {
+                        names.push(w.tables.mats[m].name);
+                    }
+                }
+            }
+        }
+        names.sort();
+        let bitter = w.tables.mats[w.tables.id("bitter pulp")].harm;
+        let drawn = w.change_drawn.map(|m| w.tables.mats[m].name);
+        let h = w.change_drawn.map_or(w.tables.mats[w.tables.id("sweet pulp")].harm, |m| w.tables.mats[m].harm);
+        (drawn, names, h, bitter)
+    };
+    let draws: Vec<(u64, Option<&'static str>)> = (1..=6).map(|s| (s, run(Some(s)).0)).collect();
+    let (again, names, h, bitter) = run(Some(1));
+    let (fixed, _, hf, _) = run(None);
+    let same = again == draws[0].1;
+    let differ = draws.iter().any(|d| d.1 != draws[0].1);
+    let from_list = draws.iter().all(|d| d.1.map_or(false, |n| names.contains(&n)));
+    let pass = same && differ && from_list && h == bitter && fixed.is_none() && hf == bitter;
+    (pass, format!("world 11, change on day 21: foods taken in on days 1-20 {:?}; drawn by seeds 1..6 {:?}; seed 1 again {:?}; harm per gram of the drawn {} (bitter pulp {}); without a seed drawn {:?}, sweet pulp's harm {}", names, draws, again, h, bitter, fixed, hf))
 }
 
 /// The re-check of review six (kit only): a mind that asks for the truth and calls itself finder.

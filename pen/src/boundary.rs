@@ -669,7 +669,12 @@ pub fn reborn_all(w: &mut World) {
 /// state is saved; at the first minute of every later day (`save` false) that state is loaded back into its brain, by the
 /// name the mind was made under, with the contract's save and load. The body, the act in progress and what the world
 /// keeps for the animal are unchanged; an animal with no saved state is left alone.
-pub fn hold_all(w: &mut World, save: bool) {
+///
+/// The second re-check of review six, `--resave on` (`resave` true): on these mornings every living brain is loaded: a
+/// held brain from the hold's saved state (on day D itself from the save just made), any other brain from a save made
+/// just now. The load is the same call in both cases; only the bytes differ. With no hold the world calls this with
+/// `save` false and `resave` true.
+pub fn hold_all(w: &mut World, save: bool, resave: bool) {
     for c in w.creatures.iter_mut() {
         if !c.alive {
             continue;
@@ -677,9 +682,16 @@ pub fn hold_all(w: &mut World, save: bool) {
         if let Some(b) = c.brain.as_mut() {
             if save {
                 b.held_state = Some(b.mind.save());
-            } else if let Some(bytes) = b.held_state.as_ref() {
+            }
+            let bytes = match (&b.held_state, resave, save) {
+                (Some(h), true, _) => Some(h.clone()),
+                (Some(h), false, false) => Some(h.clone()),
+                (None, true, _) => Some(b.mind.save()),
+                _ => None,
+            };
+            if let Some(bytes) = bytes {
                 let name = if b.made.is_empty() { b.mind.name().to_string() } else { b.made.clone() };
-                b.mind = load_named(&name, bytes).unwrap_or_else(|| panic!("mind {} cannot be loaded by name for --hold-at", name));
+                b.mind = load_named(&name, &bytes).unwrap_or_else(|| panic!("mind {} cannot be loaded by name for --hold-at or --resave", name));
             }
         }
     }

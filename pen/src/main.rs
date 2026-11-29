@@ -674,7 +674,8 @@ fn main() {
             }
         }
         "handin-check" => {
-            // handin-check --base REV (the re-check of review six): what a hand-in changed; it reports and refuses nothing
+            // handin-check --base REV (the re-checks of review six): what a hand-in changed; FAIL lines and a failing exit for
+            // what the contract refuses
             if let Err(e) = handin::command(&rest) {
                 eprintln!("handin-check: {}", e);
                 std::process::exit(2);

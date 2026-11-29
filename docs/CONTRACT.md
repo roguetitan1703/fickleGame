@@ -255,15 +255,22 @@ At its first decision, and at the first decision after it is made afresh (4), it
   and holds it as above.
 - **Written into three places to run at all**, all in one file of their own, `pen/src/brains.rs`
   (review six A1): where a brain is made by name (`make`), where it is loaded by name from what it
-  saved (`load_named`), and the list of minds allowed with plain readings (`reads_plain`); a mind
-  left off that list is refused under `--readings plain`, so under contract 2 it cannot run.
+  saved (`load_named`), and the list of minds allowed with plain readings (`PLAIN`, one name a line;
+  `reads_plain` reads it); a mind left off that list is refused under `--readings plain`, so under
+  contract 2 it cannot run. A brain's module is declared in `brains.rs` too (`pub mod NAME;`, its
+  file `pen/src/brains/NAME.rs`), so registering a brain only adds lines.
   **`brains.rs` is the only existing file a brain's author may edit, and only by adding lines; a
   brain's own code goes in new files.** The list of who may read the world's truth (`TOOLS`) and the
   tools themselves stay in `boundary.rs` and are not the author's to edit. A brain's new files reach
-  the world only through `crate::boundary`; the hand-in
-  check (`fickle-pen handin-check --base REV`) lists every changed file, any line of `brains.rs`
-  removed or changed, and every other `crate::` path a new file under `pen/src` names. It refuses
-  nothing; the lead reads it.
+  the world only through `crate::boundary`.
+  **The hand-in check** (`fickle-pen handin-check --base REV`, against the revision handed out)
+  prints a FAIL line and exits with a failure for each of: a file that existed at REV and changed,
+  except `pen/src/brains.rs`, where any removed or changed line fails and added lines pass; in every
+  new `.rs` file under `pen/`, any `super::`, `self::`, `include` macro of any kind (`include!`,
+  `include_str!`, `include_bytes!`), `#[path`, `extern crate`, or the word `crate` followed (after
+  any whitespace) by anything but `::boundary` (`pub(crate)` passes); and any new file outside
+  `pen/src` that is not a document (`.md`, `.txt`, `.pdf`). Quoted strings, characters and comments
+  are not read. A hand-in with a FAIL line is not run.
 - **Gives its inborn list back** as a plain list (`inborn`; empty for a brain with none), so that
   inheritance inside the world can later vary it.
 - **Decides** (`decide`) from what 1 gives, with the outcome of 2b and the seeded draws: numbers
@@ -283,7 +290,11 @@ At its first decision, and at the first decision after it is made afresh (4), it
   every living animal's brain with the contract's `save`; at the first minute of every later day it
   loads that saved state back into the brain (`load`, by the name the brain was made under). Within
   a day the brain runs and learns as it likes; each morning it is put back. The body, the act in
-  progress and what the world keeps for the animal are unchanged.
+  progress and what the world keeps for the animal are unchanged. With `--resave on` (the second
+  re-check of review six; off unless set) every brain is saved and loaded every morning from day D
+  on (with no hold, from `--resave-at D`): the brain as it is from the save just made that morning,
+  a held brain from day D's save, at the same point of the minute; so being loaded tells a brain
+  nothing. A held brain can still see that the calendar moved on while its own state did not.
 - **Made afresh**: with the judge's `--reborn-at D` (any world), at the first minute of run day D
   every living animal's brain is replaced by a fresh one made exactly as at birth: the same name
   (the name it was made under, not the name it gives itself),

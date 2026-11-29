@@ -28,6 +28,7 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         "n2" => Some(crate::n2::new()),
         crate::table::NAME => Some(Box::new(crate::table::TableAnimal::new())),
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::new())),
+        crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag { loaded: false })),
         _ => None,
     }
 }
@@ -52,12 +53,21 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         "n2" => Some(crate::n2::load(bytes)),
         crate::table::NAME => Some(Box::new(crate::table::TableAnimal::load(bytes))),
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::load(bytes))),
+        crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag::load(bytes))),
         _ => None,
     }
 }
 
 /// The minds that run with plain readings (docs/LOG.md E15 step 2a): those that read no need but water and fullness, or
-/// none. Every other mind indexes the seven needs and is refused.
+/// none. Every other mind indexes the seven needs and is refused. One name a line, so registering a brain only adds a
+/// line (the second re-check of review six).
+pub const PLAIN: &[&str] = &[
+    "still",
+    "random",
+    crate::table::NAME,
+    crate::kit::LOADFLAG,
+];
+
 pub fn reads_plain(name: &str) -> bool {
-    matches!(name, "still" | "random" | crate::table::NAME)
+    PLAIN.contains(&name)
 }

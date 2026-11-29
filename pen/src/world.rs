@@ -444,6 +444,9 @@ pub struct Settings {
     /// a material made by the change is unknown to it. With new (the behaviour before the switch) it reads them as they
     /// are now. Nothing else in the world reads this.
     pub told_old: bool,
+    /// The second re-check of review six (`--change-seed N`, none unless set): `harm` draws the food it makes harmful
+    /// by this seed (`World::harm_instance`); none: the fixed swap.
+    pub change_seed: Option<u64>,
 }
 
 /// `--contract-off` parts (for diagnosis only): the clock given; the plain rows and no spare places; the reserve reading
@@ -477,6 +480,10 @@ pub struct Change {
     pub at: i64,
 }
 
+/// The second re-check of review six: the days before the change whose take-ins `harm_instance` draws from, and the
+/// purpose number of its draw.
+pub const HARM_INSTANCE_DAYS: usize = 20;
+pub const HARM_INSTANCE_PURPOSE: u64 = 0x4841_524d;
 pub const CH_NONE: u8 = 0;
 pub const CH_LOOKS: u8 = 1;
 pub const CH_HARM: u8 = 2;
@@ -539,7 +546,7 @@ impl Default for Settings {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, fat_cap: crate::body::FAT_CAP_SHARE, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false, told_old: false }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, fat_cap: crate::body::FAT_CAP_SHARE, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false, told_old: false, change_seed: None }
     }
 }
 
@@ -846,6 +853,13 @@ pub struct World {
     /// Review five B4, `--hold-at D`: at the first minute of run day D every living animal's mind state is saved, and at
     /// the first minute of every later day loaded back (`boundary::hold_all`).
     pub hold_at: Option<i64>,
+    /// The second re-check of review six, `--resave on`: from the first minute of this run day on, at the first minute of
+    /// every day every living animal's brain is saved and loaded back (a held brain from the hold's save, any other from
+    /// the save just made), so that being loaded tells a brain nothing (`boundary::hold_all`). None: off.
+    pub resave_from: Option<i64>,
+    /// The second re-check, `--change harm --change-seed N`: the food material the change made harmful, by index (none
+    /// for the fixed swap or before the change).
+    pub change_drawn: Option<usize>,
     /// The ponds' centre cells as set up (a corner each unless the ground is dealt, docs/LOG.md E20), and the index of
     /// the pond the founders start within 48 m of (big pen).
     pub ponds: Vec<(i32, i32)>,
@@ -946,6 +960,8 @@ impl World {
             freeze_at: None,
             reborn_at: None,
             hold_at: None,
+            resave_from: None,
+            change_drawn: None,
             ponds: vec![],
             founder_pond: 0,
         };
@@ -1606,7 +1622,17 @@ impl World {
             CH_LOOKS => deal_looks_on(&mut self.tables, self.seed, p::CHANGE),
             CH_HARM => {
                 let (s, b) = (self.tables.id("sweet pulp"), self.tables.id("bitter pulp"));
-                self.tables.mats[s].harm = self.tables.mats[b].harm;
+                match self.settings.change_seed {
+                    // the fixed swap: sweet pulp takes bitter pulp's harm per gram
+                    None => self.tables.mats[s].harm = self.tables.mats[b].harm,
+                    // the second re-check: an instance drawn by the seed from the foods taken in during the 20 days before
+                    Some(n) => {
+                        if let Some(m) = self.harm_instance(n) {
+                            self.tables.mats[m].harm = self.tables.mats[b].harm;
+                            self.change_drawn = Some(m);
+                        }
+                    }
+                }
             }
             CH_HARM_STAND => {
                 let sweet = self.tables.id("sweet pulp");
@@ -1626,6 +1652,29 @@ impl World {
         if let Some(l) = self.ledger.as_mut() {
             l.placing = false;
         }
+    }
+
+    /// The second re-check of review six, `--change harm --change-seed N`: the food materials (energy per gram above 0)
+    /// any animal of this world took in at least once during the 20 run days before the change day, sorted by name, and
+    /// of them the one a draw of the seed N alone picks (it reads nothing else of the world). None when there are none.
+    pub fn harm_instance(&self, n: u64) -> Option<usize> {
+        let at = self.settings.change.at.max(0) as usize;
+        let from = at.saturating_sub(HARM_INSTANCE_DAYS);
+        let mut mats: Vec<usize> = vec![];
+        for c in self.creatures.iter() {
+            for d in from..at.min(c.budget.len()) {
+                for (m, &kj) in c.budget[d].ein.iter().enumerate() {
+                    if kj > 0.0 && m < self.tables.mats.len() && self.tables.mats[m].kj_dry > 0.0 && !mats.contains(&m) {
+                        mats.push(m);
+                    }
+                }
+            }
+        }
+        if mats.is_empty() {
+            return None;
+        }
+        mats.sort_by(|&a, &b| self.tables.mats[a].name.cmp(self.tables.mats[b].name).then(a.cmp(&b)));
+        Some(mats[(h4(n, 0, 0, HARM_INSTANCE_PURPOSE) % mats.len() as u64) as usize])
     }
 
     /// Change `move`: every stand's stem and the fruit hanging on it leave the world; the stands are placed afresh by
@@ -2095,7 +2144,13 @@ impl World {
         // first minute of every later day
         if let Some(d) = self.hold_at {
             if self.tick % DAY == 0 && self.tick / DAY >= d {
-                crate::boundary::hold_all(self, self.tick / DAY == d);
+                let resave = self.resave_from.map_or(false, |r| self.tick / DAY >= r);
+                crate::boundary::hold_all(self, self.tick / DAY == d, resave);
+            }
+        } else if let Some(r) = self.resave_from {
+            // the second re-check: with no hold, every brain saved and loaded back from that save each morning
+            if self.tick % DAY == 0 && self.tick / DAY >= r {
+                crate::boundary::hold_all(self, false, true);
             }
         }
         // docs/LOG.md E17, measure 2's harness: every mind is told to stop learning at the first minute of the day given
