@@ -175,9 +175,8 @@ need. We want the research used and something of our own added, not the circuit 
 **The worlds.** Twelve seeds and two changed worlds, chosen after hand-in by the outside
 reviewer. Each must first be admitted (`admit`): eight patient finders all live two years, no
 grazer and no sleeper is alive at day 160, and the restless finder loses at least two of
-eight. A changed world must be of the kinds `root` or `harm`, in a new instance (the two kinds
-on which the learning procedure was shown to tell a told animal from an untold one, `LOG.md`
-E28); it
+eight. A changed world must be of the kind `harm`, in a new instance (the one kind on which an
+animal that learns in life has been shown to pass the procedure, `LOG.md` E31); it
 adds no act and no place to the contract; and eight patient finders told the new rule must
 still all live. A brain is read only against the tools on the same worlds.
 
@@ -186,15 +185,19 @@ still all live. A brain is read only against the tools on the same worlds.
 2. **Learns.** The change comes on day 200. Three runs of each of the twelve worlds, with the
    change and without it: the brain as it is; the brain held (`--hold-at 200`: each morning
    the world puts it back to the state it saved on day 200; the author writes none of this);
-   the brain swapped for a newborn copy on day 200 (`--reborn-at 200`). Two quantities, over
-   the 60 days after the change: energy taken in per animal a day (a dead animal's days
-   count as days with nothing eaten), and animal-days lived. The
-   figure is (as it is minus held) in the changed world, minus the same in the unchanged
-   world, one figure per world. It passes if it is above zero in at least 10 of the 12 worlds
-   and its mean is at least twice the standard deviation across worlds of the patient finder's figure on
-   the same worlds (the finder cannot learn, so its figure is the noise). The procedure was
-   itself tested both ways before this sheet went out (`LOG.md` E28). Also expected: the
-   brain as it is does no worse than the newborn copy. A brain whose newborn
+   the brain swapped for a newborn copy on day 200 (`--reborn-at 200`). The change makes a food the
+   animals eat harmful. The quantity, over the 60 days after the change: the number of
+   take-ins that did the animal damage, per animal. The figure is (held minus as it is) in
+   the changed world, minus the same in the unchanged world, one figure per world. It passes
+   if it is above zero in at least 10 of the 12 worlds and its mean is at least twice the
+   standard deviation across worlds of the patient finder's figure on the same worlds (the
+   finder cannot learn, so its figure is the noise). A scripted finder that learns in life
+   scores about +59 in every world (`LOG.md` E31). Energy taken in and animal-days are
+   printed beside it and are not a bar here: a harmful food still gives its energy, so the
+   animal that forgets eats more, and one bite a day does not shorten a life in 60 days.
+   Said plainly: the hold sees only learning whose loss costs something again every day; a
+   thing learned once at no cost it cannot see. Also expected: the brain as it is takes no
+   more harmful bites than its newborn copy. A brain whose newborn
    copy does better has shown that forgetting helps, not that learning does. The early hard
    season is not used here.
 3. **Uses its body.** Ways that hold on the fixed grid (`--measures on`), printed with the
@@ -209,8 +212,8 @@ still all live. A brain is read only against the tools on the same worlds.
 the brain is handed in with; the physics-only figures stand beside them and are named as such:
 - alive at day 320, summed over the twelve worlds, is more than the restless finder's and at
   least half the patient finder's;
-- item 2 passes on intake, with animal-days no worse than held, and the brain does no worse
-  than its newborn copy. Item 2 is required and cannot be left unclaimed;
+- item 2 passes on harmful take-ins, with animal-days no worse than held, and the brain does
+  no worse than its newborn copy. Item 2 is required and cannot be left unclaimed;
 - item 5 finds no behaviour written in by hand and no table of kinds. This clause is the
   lead's reading, not a measure; the lead writes down what was switched off and what it did.
 

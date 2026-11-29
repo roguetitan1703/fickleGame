@@ -1399,3 +1399,58 @@ unchanged; floor twice the standard deviation of the plain finder's figure, abou
   changes. If `root` fails as predicted: the hold cannot see learning that is cheap to do
   again, the sheet says so, and `root` is dropped from the exam's changes. If both fail: the
   hold is the wrong control and the item is redesigned before the sheet goes out.
+
+### E31 result: a true learner fails the learning item as it was written (29 Nov)
+
+Builder's numbers (`pen-a2-six` 440a7ef, merged); the lead reran the three fingerprints
+(unchanged) and the checks.
+
+**Both kinds fail. By the logged rule the item is redesigned before the sheet goes out.**
+- `harm`: the figure (intake, as it is minus held, changed minus unchanged) is BELOW zero in
+  all 12 worlds: -37 to -128, mean -92 kJ per animal a day. Predicted: above zero in at
+  least 10 of 12. Wrong, and wrong in sign.
+- `root`: 6 of 12 above zero, mean +3. Predicted to fail; it does. On `root` the learning
+  finder is the plain finder to the hundredth, because the change adds two new materials
+  and alters none it already knew: there is nothing for the hold to take away.
+- Animal-days: no difference anywhere (all 480 of 480 in every run).
+
+**Why `harm` reads backwards. The control works; the quantity is wrong.**
+- The learner as it is takes one harmful bite per animal in the whole 60 days (8 per
+  world). Held, it takes one every morning: 479 to 486 per world. So the hold does take the
+  learning away each day, exactly as designed, and the learner does learn.
+- But a harmful food still gives its energy. The held animal's daily bite of it is counted
+  as intake, so the animal that forgets eats "more". Energy taken in cannot see the
+  avoiding of a harm. This is the second time intake misled on `harm` (E28: it favoured the
+  dying). The mistake is the lead's: the quantity was chosen for the item before asking what
+  a learner of this change would do differently.
+- One bite a day is not enough harm to shorten a life in 60 days, so animal-days cannot see
+  it either.
+
+**Also seen.** Under `harm` nearly every animal, learner or not, is dead by day 320 (alive
+at day 260, intake halved, the second hard season finishes them). A changed world of this
+kind cannot be lived through to the end by the tools that learn it; survival is read only
+on the unchanged worlds, as the sheet already says.
+
+**Decisions.**
+- The learning item's quantity for a `harm` change is **the number of take-ins that did the
+  animal damage**, per animal over the 60 days, held minus as it is, changed world minus
+  unchanged. Above zero in at least 10 of 12 worlds; mean at least twice the standard
+  deviation across worlds of the plain finder's figure. Intake and animal-days are still
+  printed, and are not a bar for this item.
+- `root` is dropped from the exam's changes. The sheet says plainly what the hold can and
+  cannot see: it sees learning whose loss costs something again every day; it cannot see a
+  thing learned once at no cost.
+- The exam's changed worlds are therefore of one kind, `harm`. That is thin and is said.
+  Other kinds come back only when a tool that learns has been shown to pass on them.
+
+**What E31 already shows for the new quantity (not a prediction; computed from the runs).**
+Learning finder, harmful take-ins per animal, held minus as it is, changed minus unchanged:
+about +59 in every one of the 12 worlds (472 to 478 per eight animals; the unchanged worlds
+differ by 3 at most).
+
+**Prediction, E32** (the plain patient finder through the same procedure with the new
+count; it cannot learn). Under `harm` it dies of damage within four days held or not, so
+the two runs differ only by chance: figure above zero in at most 8 of 12 worlds, standard
+deviation across worlds under 10 take-ins per animal, so a floor under 20 against the
+learner's 59. If the floor comes out above 59 the count cannot tell a learner from noise
+and the item is redesigned again.
