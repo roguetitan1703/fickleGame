@@ -7,6 +7,9 @@
 
 use crate::boundary::{Mind, Random, Still};
 
+/// Agent A's brain (docs/research/26-agent-a-plan.md).
+pub mod brain_a;
+
 /// A fresh boundary mind by name; `None` for the table mind or an unknown name.
 pub fn make(name: &str) -> Option<Box<dyn Mind>> {
     match name {
@@ -29,6 +32,7 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         crate::table::NAME => Some(Box::new(crate::table::TableAnimal::new())),
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::new())),
         crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag { loaded: false })),
+        brain_a::NAME => Some(Box::new(brain_a::BrainA::new())),
         _ => None,
     }
 }
@@ -54,6 +58,7 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         crate::table::NAME => Some(Box::new(crate::table::TableAnimal::load(bytes))),
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::load(bytes))),
         crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag::load(bytes))),
+        brain_a::NAME => Some(Box::new(brain_a::BrainA::load(bytes))),
         _ => None,
     }
 }
@@ -66,6 +71,7 @@ pub const PLAIN: &[&str] = &[
     "random",
     crate::table::NAME,
     crate::kit::LOADFLAG,
+    brain_a::NAME,
 ];
 
 pub fn reads_plain(name: &str) -> bool {

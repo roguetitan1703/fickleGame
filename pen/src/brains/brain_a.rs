@@ -1,0 +1,1684 @@
+//! brain-a (docs/research/26-agent-a-plan.md, Agent A of docs/ML-TASK.md section 4.1): a predictor learned in life of
+//! what an act will do to the body, and a chooser that weighs those predictions by the drive of the moment.
+//!
+//! The predictor has two parts, mixed by how much evidence each has:
+//! - the slow part: for each act, a weighted sum over the amounts of the target row, of what the acting part holds, of
+//!   the part, of the body and (for a walk to a remembered place) of the place. Each amount is squashed,
+//!   (x/s)/(1+|x/s|) with s from the inborn list, and spread over overlapping bumps. There are two copies whose bumps are
+//!   shifted half a spacing; their mean is the guess and their disagreement says how far to trust it.
+//! - the fast part: a memory keyed on the look of the target (colour, smell), the act, the part, whether the target lies
+//!   beyond the part's reach and the look of what the part holds. It keeps a running mean of how far every outcome
+//!   alike fell from the slow part's guess (a residual), a count n and the spread of the reading changes' residuals. A
+//!   residual larger than KAPPA spreads cuts n back to C0.
+//! The guess is slow + n / (n + KB) x the residual.
+//!
+//! What is guessed: the next outcome (change of reserve, water, damage, tiredness, cold; whether the thing changed; the
+//! share the act reached; whether something is newly held) and, learned by temporal difference from the next option
+//! chosen, the discounted change of reserve, water and damage after the act, over about H_ROOT^2 minutes, and the
+//! discounted novelty met after it.
+//!
+//! The chooser: value = S x sum over reserve, water, damage of A x predicted change / distance to the death line
+//! (reserve's line is 0), minus tiredness and cold in straight lines, plus V_CHANGED x the chance of changing the thing,
+//! plus a novelty bonus BETA / (1 + n)^2, plus the predicted novelty to come, plus DIS x the copies' disagreement on gains.
+//! Damage is read pessimistically (plus the disagreement). With chance EPS^2 a seeded draw picks an option at random.
+//!
+//! Long memory: up to NPLACE places (own position from birth, inner senses 7 and 8), written when an act brings a gain
+//! valued above W_PLACE; each is offered as a walk there, valued by the same predictor.
+//!
+//! Rare events: the fast part; and each decision NREPLAY moments are learned again from a store kept in two halves,
+//! moments where something happened (a gain, a harm, a thing changed) and ordinary ones.
+//!
+//! Every number but sizes comes from the inborn list (`I_*`, at most 64); in code only 0, 1, 2, a half and the guard
+//! 1/256. The brain reads only `crate::boundary`. Its counts for diagnosis (`tallies`) change nothing it does.
+
+use crate::boundary::{Cause, Choice, Draws, Meter, Mind, Outcome, Row24, Senses, Which};
+
+pub const NAME: &str = "brain-a";
+
+// ---------- sizes ----------
+
+/// act numbers (docs/CONTRACT.md 1f: up to 15)
+const NA: usize = 16;
+/// bumps of copy 0 per amount; copy 1 has K + 1, shifted half a spacing
+const K: usize = 8;
+/// slots per amount: K + 1 bumps and one for "unknown"
+const NS: usize = K + 2;
+const SLOT_UNKNOWN: usize = K + 1;
+/// target amounts: reach gap, length, width, hardness, weight, edge, end area, wet, still, distance
+const NT: usize = 10;
+/// held amounts: length, width, hardness, weight, edge, end area (scales shared with the target's 1..7)
+const NH: usize = 6;
+/// part amounts: length, strength
+const NPA: usize = 2;
+/// body amounts: reserve, water, damage, tiredness, fullness, light, day length, temperature, intake trace, damage trace;
+/// and what the last decision offered: the largest water gain and the largest reserve gain guessed among its options
+/// (so what follows a rest, say, is learned apart for where a drink is at hand and where none is)
+const NB: usize = 12;
+/// place amounts: distance, water got there, energy got there
+const NPL: usize = 3;
+const F_T: usize = 0;
+const F_H: usize = F_T + NT * NS;
+const F_HNONE: usize = F_H + NH * NS;
+const F_P: usize = F_HNONE + 1;
+const F_LINED: usize = F_P + NPA * NS;
+const F_B: usize = F_LINED + 2;
+/// each body amount also as one straight-line slot (its squashed value), so what is learned at one level carries to others
+const F_LIN: usize = F_B + NB * NS;
+const F_PL: usize = F_LIN + NB;
+const F_BIAS: usize = F_PL + NPL * NS;
+const NF: usize = F_BIAS + 1;
+/// most active slots of one copy for one option
+const MAXF: usize = 2 * (NT + NH + NPA + NB + NPL) + NB + 4;
+/// outputs: 8 of the next outcome, then 4 learned by temporal difference
+const O_RES: usize = 0;
+const O_WAT: usize = 1;
+const O_DMG: usize = 2;
+const O_TIRED: usize = 3;
+const O_COLD: usize = 4;
+const O_CHANGED: usize = 5;
+const O_SHARE: usize = 6;
+const O_HELD: usize = 7;
+const NI: usize = 8;
+const O_FRES: usize = 8;
+const O_FWAT: usize = 9;
+const O_FDMG: usize = 10;
+const O_FNOV: usize = 11;
+const NO: usize = 12;
+/// fast memory entries, places, moments per half of the store, replays a decision
+const NMEM: usize = 256;
+const NPLACE: usize = 32;
+const NSTORE: usize = 128;
+const NREPLAY: usize = 4;
+
+// ---------- the inborn list ----------
+
+pub const I_A_RES: usize = 0;
+pub const I_A_WAT: usize = 1;
+pub const I_A_DMG: usize = 2;
+/// tiredness weight = this^4
+pub const I_A_TIRED: usize = 3;
+/// cold weight = this^2
+pub const I_A_COLD: usize = 4;
+pub const I_L_WAT: usize = 5;
+pub const I_L_DMG: usize = 6;
+/// value units per reading unit = this^4
+pub const I_S_ROOT: usize = 7;
+/// horizon in minutes = this^2
+pub const I_H_ROOT: usize = 8;
+pub const I_ALPHA: usize = 9;
+pub const I_KB: usize = 10;
+pub const I_KAPPA: usize = 11;
+pub const I_C0: usize = 12;
+/// the fast part's lowest rate = 1 / this^2
+pub const I_FLOOR_ROOT: usize = 13;
+pub const I_BETA: usize = 14;
+pub const I_V_CHANGED: usize = 15;
+/// chance of a random option = this^2
+pub const I_EPS_ROOT: usize = 16;
+pub const I_DIS: usize = 17;
+/// trunk length in metres (row lengths are over it)
+pub const I_TRUNK: usize = 18;
+/// reach beyond a part's length, metres
+pub const I_R_EXTRA: usize = 19;
+/// minutes in a day = DAY_A^3 x DAY_B
+pub const I_DAY_A: usize = 20;
+pub const I_DAY_B: usize = 21;
+pub const I_W_PLACE: usize = 22;
+/// square roots of the target amounts' scales, in the order of the target amounts
+pub const I_SCALE_T: usize = 23;
+/// square roots of the part amounts' scales
+pub const I_SCALE_P: usize = I_SCALE_T + NT;
+/// square roots of the body amounts' scales
+pub const I_SCALE_B: usize = I_SCALE_P + NPA;
+/// square roots of the place amounts' scales
+pub const I_SCALE_PL: usize = I_SCALE_B + NB;
+/// the intake trace's time in minutes = this^2
+pub const I_T_HOUR: usize = I_SCALE_PL + NPL;
+/// optimism: an option or a block not yet met is worth OPT x the drive / (1 + n)^2, where the drive is the largest of
+/// A x S x G / (distance to the line) over reserve and water, G being the largest gain of each the body can take at once
+pub const I_OPT: usize = I_T_HOUR + 1;
+pub const I_G_RES: usize = I_OPT + 1;
+pub const I_G_WAT: usize = I_G_RES + 1;
+/// the weight of what is learned to follow an act, in its value
+pub const I_A_F: usize = I_G_WAT + 1;
+/// water owed under which water counts for less: its weight is multiplied by min(1, owed / X0_W)
+pub const I_X0_W: usize = I_A_F + 1;
+pub const N_INBORN: usize = I_X0_W + 1;
+/// blocks remembered as visited
+const NVISIT: usize = 1024;
+/// the part number marking a walk to a block not yet visited
+const PART_FRONTIER: u8 = u8::MAX - 1;
+
+// ---------- the acts and places of the contract (docs/CONTRACT.md 1b to 1f) ----------
+
+const ACT_TAKEIN: u8 = 7;
+const ACT_GOTO: u8 = 9;
+const R_RES: usize = 0;
+const R_WAT: usize = 1;
+const R_DMG: usize = 2;
+const R_TIRED: usize = 3;
+const R_COLD: usize = 4;
+const R_FULL: usize = 5;
+const IN_LIGHT: usize = 0;
+const IN_DAYLEN: usize = 1;
+const IN_TEMP: usize = 2;
+const IN_EAST: usize = 7;
+const IN_SOUTH: usize = 8;
+const P_LEN: usize = 0;
+const P_DIST: usize = 1;
+const P_HEIGHT: usize = 4;
+const P_STILL: usize = 5;
+const P_COLOUR: usize = 6;
+const P_SMELL: usize = 7;
+const P_HARD: usize = 8;
+const P_WET: usize = 9;
+const P_WIDTH: usize = 10;
+const P_WEIGHT: usize = 11;
+const P_EDGE: usize = 12;
+const P_END: usize = 13;
+/// a look for "no target" and "a place"
+const LOOK_NONE: u32 = u32::MAX;
+const LOOK_PLACE: u32 = u32::MAX - 1;
+const PART_NONE: u8 = u8::MAX;
+
+// ---------- tallies (diagnosis only) ----------
+
+/// per block of five days b: T_BLOCK + 100 b + k
+pub const T_BLOCK: u32 = 10_000;
+pub const TK_TAKEIN: u32 = 0;
+pub const TK_NOTHING: u32 = 1;
+pub const TK_MEAL: u32 = 2;
+pub const TK_ERR_BLEND: u32 = 3;
+pub const TK_ERR_FAST: u32 = 4;
+pub const TK_N_FAST: u32 = 5;
+pub const TK_ERR_BLEND_FAST: u32 = 6;
+pub const TK_FIRST: u32 = 7;
+pub const TK_ERR_FIRST_SLOW: u32 = 8;
+pub const TK_ERR_FIRST_MEAN: u32 = 9;
+pub const TK_DECISIONS: u32 = 10;
+pub const TK_DRINK: u32 = 11;
+pub const TK_HARM: u32 = 12;
+pub const TK_GOTO: u32 = 13;
+pub const TK_MOVEON: u32 = 14;
+pub const TK_REST: u32 = 15;
+pub const TK_RANDOM: u32 = 16;
+pub const TK_FRONTIER: u32 = 17;
+pub const TK_APPROACH: u32 = 18;
+/// millilitres drunk, kJ taken in
+pub const TK_ML: u32 = 19;
+pub const TK_KJ: u32 = 20;
+/// minutes moving (approach, retreat, move on, go to), and the water reading x 1000 summed over decisions
+pub const TK_MOVE_MIN: u32 = 21;
+pub const TK_WATER_SUM: u32 = 22;
+/// decisions with the water reading over a half; of them with a place promising water offered; of those, a walk to
+/// the best such place chosen; summed shortfall of that place's value under the chosen one's; its value; its distance x 10
+pub const TK_THIRSTY: u32 = 23;
+pub const TK_THIRSTY_WPLACE: u32 = 24;
+pub const TK_THIRSTY_WENT: u32 = 25;
+pub const TK_THIRSTY_GAP: u32 = 26;
+pub const TK_THIRSTY_WVAL: u32 = 27;
+pub const TK_THIRSTY_WDIST: u32 = 28;
+/// when not walking there: what was chosen, and the chosen value's parts (guess, negative guess, optimism, promise)
+pub const TK_TH_FRONTIER: u32 = 29;
+pub const TK_TH_PLACE: u32 = 30;
+pub const TK_TH_APPROACH: u32 = 31;
+pub const TK_TH_TAKEIN: u32 = 32;
+pub const TK_TH_OTHER: u32 = 33;
+pub const TK_TH_V0: u32 = 34;
+pub const TK_TH_V0NEG: u32 = 35;
+pub const TK_TH_OPT: u32 = 36;
+pub const TK_TH_PROM: u32 = 37;
+/// walks to places: promising water, else; their distance x 10; their promise; their value per minute
+pub const TK_GO_WATER: u32 = 38;
+pub const TK_GO_FOOD: u32 = 39;
+pub const TK_GO_DIST: u32 = 40;
+pub const TK_GO_PROM: u32 = 41;
+pub const TK_GO_V: u32 = 42;
+pub const TK_GO_OPT: u32 = 43;
+pub const TK_GO_RES: u32 = 44;
+pub const TK_GO_WAT: u32 = 45;
+pub const TK_GO_BONUS: u32 = 46;
+/// first drink on day d: T_FIRST_DRINK + d (one per animal)
+pub const T_FIRST_DRINK: u32 = 1_000;
+/// animals that acted on day d, and that drank on day d
+pub const T_ALIVE_DAY: u32 = 2_000;
+pub const T_DRANK_DAY: u32 = 3_000;
+
+// ---------- what an option is made of ----------
+
+#[derive(Clone, Copy)]
+struct Raw {
+    act: u8,
+    part: u8,
+    plen: f64,
+    pmover: f64,
+    plined: bool,
+    holds: bool,
+    h: [f64; NH],
+    hlook: u32,
+    has_t: bool,
+    /// target amounts, with `tk` saying which are known
+    t: [f64; NT],
+    tk: u16,
+    tlook: u32,
+    b: [f64; NB],
+    is_place: bool,
+    pl: [f64; NPL],
+}
+
+impl Raw {
+    fn empty() -> Raw {
+        Raw { act: 0, part: PART_NONE, plen: 0.0, pmover: 0.0, plined: false, holds: false, h: [0.0; NH], hlook: LOOK_NONE, has_t: false, t: [0.0; NT], tk: 0, tlook: LOOK_NONE, b: [0.0; NB], is_place: false, pl: [0.0; NPL] }
+    }
+    fn reach_bit(&self) -> u128 {
+        if self.has_t && self.part != PART_NONE && self.t[0] > 0.0 {
+            1
+        } else {
+            0
+        }
+    }
+    fn key(&self) -> u128 {
+        ((self.tlook as u128) << 64) | ((self.hlook as u128) << 32) | ((self.act as u128) << 16) | ((self.part as u128) << 8) | self.reach_bit()
+    }
+    fn put(&self, v: &mut Vec<u8>) {
+        v.push(self.act);
+        v.push(self.part);
+        put_f(v, self.plen);
+        put_f(v, self.pmover);
+        v.push(self.plined as u8);
+        v.push(self.holds as u8);
+        for x in self.h.iter() {
+            put_f(v, *x);
+        }
+        put_u(v, self.hlook as u64);
+        v.push(self.has_t as u8);
+        for x in self.t.iter() {
+            put_f(v, *x);
+        }
+        put_u(v, self.tk as u64);
+        put_u(v, self.tlook as u64);
+        for x in self.b.iter() {
+            put_f(v, *x);
+        }
+        v.push(self.is_place as u8);
+        for x in self.pl.iter() {
+            put_f(v, *x);
+        }
+    }
+    fn get(r: &mut Rd) -> Raw {
+        let mut x = Raw::empty();
+        x.act = r.b();
+        x.part = r.b();
+        x.plen = r.f();
+        x.pmover = r.f();
+        x.plined = r.b() == 1;
+        x.holds = r.b() == 1;
+        for i in 0..NH {
+            x.h[i] = r.f();
+        }
+        x.hlook = r.u() as u32;
+        x.has_t = r.b() == 1;
+        for i in 0..NT {
+            x.t[i] = r.f();
+        }
+        x.tk = r.u() as u16;
+        x.tlook = r.u() as u32;
+        for i in 0..NB {
+            x.b[i] = r.f();
+        }
+        x.is_place = r.b() == 1;
+        for i in 0..NPL {
+            x.pl[i] = r.f();
+        }
+        x
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Mem {
+    key: u128,
+    n: f64,
+    mean: [f64; NO],
+    dev: [f64; 3],
+    /// for each of reserve, water and damage: the running mean and spread of the level of the store that change fills
+    /// (fullness, water, damage), and for the next and the later change of each, how the residual moves with that level
+    mx: [f64; 3],
+    cxx: [f64; 3],
+    cxy: [f64; 6],
+    stamp: u64,
+}
+
+impl Mem {
+    fn new(key: u128, stamp: u64) -> Mem {
+        Mem { key, n: 0.0, mean: [0.0; NO], dev: [0.0; 3], mx: [0.0; 3], cxx: [0.0; 3], cxy: [0.0; 6], stamp }
+    }
+    /// The residual of output j at store levels `lv`: the mean, plus the slope times how far the level is from its mean.
+    fn resid(&self, j: usize, lv: &[f64; 3]) -> f64 {
+        let (c, k) = if j < 3 {
+            (j, j)
+        } else if (O_FRES..=O_FDMG).contains(&j) {
+            (j - O_FRES, 3 + j - O_FRES)
+        } else {
+            return self.mean[j];
+        };
+        if self.n < 2.0 {
+            return self.mean[j];
+        }
+        // a change follows the level of its store at most one for one
+        let slope = (self.cxy[k] / (self.cxx[c] + guard())).max(-1.0).min(1.0);
+        self.mean[j] + slope * (lv[c] - self.mx[c])
+    }
+}
+
+/// The levels of the stores the three changes fill: fullness for reserve, water for water, damage for damage.
+fn levels(b: &[f64; NB]) -> [f64; 3] {
+    [b[4], b[1], b[2]]
+}
+
+#[derive(Clone, Copy)]
+struct Place {
+    e: f64,
+    s: f64,
+    wat: f64,
+    en: f64,
+    n: f64,
+    stamp: u64,
+}
+
+#[derive(Clone, Copy)]
+struct Moment {
+    opt: Raw,
+    y: [f64; NI],
+    share_known: bool,
+    has_next: bool,
+    next: Raw,
+    minutes: f64,
+}
+
+/// What was guessed for the option chosen, kept for the error counts.
+#[derive(Clone, Copy, Default)]
+struct Guess {
+    blend_res: f64,
+    slow_res: f64,
+    fast_res: f64,
+    fast_n: f64,
+}
+
+/// The guess for one option.
+#[derive(Clone, Copy)]
+struct Pred {
+    blend: [f64; NO],
+    slow: [f64; NO],
+    /// half the copies' difference, per output
+    spread: [f64; NO],
+    /// the fast part's count, and the slow part's share of the mix KB / (n + KB)
+    n: f64,
+    trust_slow: f64,
+    fast: [f64; NO],
+}
+
+pub struct BrainA {
+    inb: Vec<f64>,
+    learning: bool,
+    /// weights: ((act x 2 + copy) x NF + slot) x NO + output
+    w: Vec<f64>,
+    mem: Vec<Mem>,
+    places: Vec<Place>,
+    /// blocks met (east, south from birth, whole blocks), sorted, each with how often it was met
+    visited: Vec<(i32, i32, f64)>,
+    store: [Vec<Moment>; 2],
+    store_next: [usize; 2],
+    /// the half and place of the moment last put in the store, waiting for its next option
+    pending: Option<(usize, usize)>,
+    prev: Option<Raw>,
+    prev_guess: Guess,
+    /// the largest water gain and reserve gain guessed among the last decision's options
+    ctx: [f64; 2],
+    /// the mean minutes each act took (1 until met); options are compared by value per minute
+    act_min: [f64; NA],
+    act_n: [f64; NA],
+    /// minutes since birth (the sum of the minutes each act took)
+    clock: f64,
+    decisions: u64,
+    trace_eat: f64,
+    trace_dmg: f64,
+    /// running mean of the reserve change of every take-in (the plain mean the slow part is read against)
+    plain_mean: f64,
+    plain_n: f64,
+    drank: bool,
+    /// the last day it decided and the last day it drank (for the counts by day)
+    day_alive: f64,
+    day_drank: f64,
+    /// the longest bare reach seen among the parts that can move, metres (0 until seen)
+    bare_max: f64,
+    /// the block the last walk to an unmet block aimed at; it counts as met when the walk ends, reached or not
+    aim: Option<(i32, i32)>,
+    /// the part that takes in (index, length, strength), once offered
+    taker: Option<(u8, f64, f64)>,
+    tallies: Vec<(u32, u64)>,
+}
+
+// ---------- small helpers ----------
+
+fn put_f(v: &mut Vec<u8>, x: f64) {
+    v.extend_from_slice(&x.to_le_bytes());
+}
+fn put_u(v: &mut Vec<u8>, x: u64) {
+    v.extend_from_slice(&x.to_le_bytes());
+}
+struct Rd<'a> {
+    b: &'a [u8],
+    i: usize,
+}
+impl<'a> Rd<'a> {
+    fn b(&mut self) -> u8 {
+        let x = self.b[self.i];
+        self.i += 1;
+        x
+    }
+    fn u(&mut self) -> u64 {
+        let mut a = [0u8; 8];
+        a.copy_from_slice(&self.b[self.i..self.i + 8]);
+        self.i += 8;
+        u64::from_le_bytes(a)
+    }
+    fn f(&mut self) -> f64 {
+        f64::from_bits(self.u())
+    }
+    fn u128(&mut self) -> u128 {
+        let lo = self.u() as u128;
+        let hi = self.u() as u128;
+        (hi << 64) | lo
+    }
+}
+
+/// the one guard against dividing by nothing
+fn guard() -> f64 {
+    1.0 / 256.0
+}
+
+/// The whole number at or below x.
+fn floor_i(x: f64) -> i32 {
+    let t = x as i32;
+    if (t as f64) > x {
+        t - 1
+    } else {
+        t
+    }
+}
+
+fn look_of(row: &Row24) -> u32 {
+    let c = row[P_COLOUR].max(0.0).min(65535.0) as u32;
+    let s = row[P_SMELL].max(0.0).min(65535.0) as u32;
+    (c << 16) | s
+}
+
+/// The two copies' slots for an amount x on scale sc: (slot, weight) pairs, two per copy.
+fn bumps(x: f64, sc: f64) -> [[(usize, f64); 2]; 2] {
+    let z = x / sc.max(guard());
+    let u = z / (1.0 + z.abs());
+    let d = 2.0 / (K as f64 - 1.0);
+    // copy 0: K knots from -1 to 1
+    let p0 = ((u + 1.0) / d).max(0.0);
+    let mut j0 = p0 as usize;
+    if j0 > K - 2 {
+        j0 = K - 2;
+    }
+    let f0 = (p0 - j0 as f64).max(0.0).min(1.0);
+    // copy 1: K + 1 knots from -1 - d/2, spaced d
+    let p1 = ((u + 1.0) / d + 0.5).max(0.0);
+    let mut j1 = p1 as usize;
+    if j1 > K - 1 {
+        j1 = K - 1;
+    }
+    let f1 = (p1 - j1 as f64).max(0.0).min(1.0);
+    [[(j0, 1.0 - f0), (j0 + 1, f0)], [(j1, 1.0 - f1), (j1 + 1, f1)]]
+}
+
+impl BrainA {
+    pub fn new() -> BrainA {
+        BrainA {
+            inb: vec![],
+            learning: true,
+            w: vec![0.0; NA * 2 * NF * NO],
+            mem: vec![],
+            places: vec![],
+            visited: vec![],
+            store: [vec![], vec![]],
+            store_next: [0, 0],
+            pending: None,
+            prev: None,
+            prev_guess: Guess::default(),
+            ctx: [0.0, 0.0],
+            act_min: [1.0; NA],
+            act_n: [0.0; NA],
+            clock: 0.0,
+            decisions: 0,
+            trace_eat: 0.0,
+            trace_dmg: 0.0,
+            plain_mean: 0.0,
+            plain_n: 0.0,
+            drank: false,
+            day_alive: -1.0,
+            day_drank: -1.0,
+            bare_max: 0.0,
+            aim: None,
+            taker: None,
+            tallies: vec![],
+        }
+    }
+
+    fn n(&self, k: usize) -> f64 {
+        self.inb.get(k).copied().unwrap_or(0.0)
+    }
+    fn sq(&self, k: usize) -> f64 {
+        let x = self.n(k);
+        x * x
+    }
+    fn s_units(&self) -> f64 {
+        let x = self.sq(I_S_ROOT);
+        x * x
+    }
+    fn day(&self) -> f64 {
+        let a = self.n(I_DAY_A);
+        (a * a * a * self.n(I_DAY_B)).max(1.0)
+    }
+
+    fn tally(&mut self, code: u32, n: u64) {
+        if n == 0 {
+            return;
+        }
+        match self.tallies.binary_search_by_key(&code, |e| e.0) {
+            Ok(i) => self.tallies[i].1 += n,
+            Err(i) => self.tallies.insert(i, (code, n)),
+        }
+    }
+    fn block_tally(&mut self, k: u32, n: u64) {
+        let b = (self.clock / (5.0 * self.day())) as u32;
+        self.tally(T_BLOCK + 100 * b.min(99) + k, n);
+    }
+    /// an error in reading units as a whole number for the tallies: x S^2
+    fn err_units(&self, e: f64) -> u64 {
+        let s = self.s_units();
+        (e.abs() * s * s) as u64
+    }
+
+    /// The body amounts of this decision.
+    fn body(&self, s: &Senses) -> [f64; NB] {
+        let r = |k: usize| s.needs.get(k).copied().unwrap_or(0.0);
+        let i = |k: usize| s.inner.get(k).copied().unwrap_or(0.0);
+        [r(R_RES), r(R_WAT), r(R_DMG), r(R_TIRED), r(R_FULL), i(IN_LIGHT), i(IN_DAYLEN), i(IN_TEMP), self.trace_eat, self.trace_dmg, self.ctx[0], self.ctx[1]]
+    }
+
+    /// The raw description of an offered act.
+    fn raw_option(&self, s: &Senses, oi: usize, body: &[f64; NB]) -> Raw {
+        let o = &s.options[oi];
+        let mut x = Raw::empty();
+        x.act = o.act;
+        x.b = *body;
+        let mut held_len_m = 0.0;
+        if let Some(p) = o.part.as_ref() {
+            x.part = p.index;
+            x.plen = p.len;
+            x.pmover = p.mover;
+            x.plined = p.lined;
+            // a take-in is made with an emptied part (docs/CONTRACT.md 1f), so what it holds plays no part
+            if o.act != ACT_TAKEIN {
+                if let Some(h) = p.holds_row.as_ref() {
+                    x.holds = true;
+                    x.h = [h[P_LEN], h[P_WIDTH], h[P_HARD], h[P_WEIGHT], h[P_EDGE], h[P_END]];
+                    x.hlook = look_of(h);
+                    held_len_m = h[P_LEN].max(0.0) * self.n(I_TRUNK);
+                }
+            }
+        }
+        if let Some(ti) = o.target {
+            if let Some(row) = s.things.get(ti).and_then(|t| t.row.as_ref()) {
+                x.has_t = true;
+                x.tlook = look_of(row);
+                // the reach gap: how far the thing stands above what this part reaches with what it holds (for an act with
+                // no part, above the longest bare reach, as the row gives it)
+                let gap = if o.part.is_some() && self.bare_max > 0.0 { row[P_HEIGHT] + self.bare_max - (x.plen + self.n(I_R_EXTRA) + held_len_m) } else { row[P_HEIGHT] };
+                let vals = [gap, row[P_LEN], row[P_WIDTH], row[P_HARD], row[P_WEIGHT], row[P_EDGE], row[P_END], row[P_WET], row[P_STILL], row[P_DIST]];
+                let mut tk: u16 = 0;
+                for (k, v) in vals.iter().enumerate() {
+                    // places 3 to 6 read -1 (unknown) until this animal has met the thing
+                    let known = !(k >= 3 && k <= 6 && *v < 0.0);
+                    if known {
+                        tk |= 1 << k;
+                    }
+                }
+                x.t = vals;
+                x.tk = tk;
+            }
+        }
+        x
+    }
+
+    fn raw_place(&self, pi: usize, here: (f64, f64), body: &[f64; NB]) -> Raw {
+        let p = &self.places[pi];
+        let (de, ds) = (p.e - here.0, p.s - here.1);
+        let mut x = Raw::empty();
+        x.act = ACT_GOTO;
+        x.part = pi as u8;
+        x.tlook = LOOK_PLACE;
+        x.b = *body;
+        x.is_place = true;
+        // the water a place promises: the share of the water owed it filled before, times what is owed now
+        x.pl = [(de * de + ds * ds).sqrt(), p.wat * body[1].max(0.0), p.en];
+        x
+    }
+
+    /// Active slots of each copy for an option, and how many.
+    fn features(&self, x: &Raw, out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2]) {
+        *cnt = [0, 0];
+        let push = |out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2], c: usize, slot: usize, wt: f64| {
+            if wt != 0.0 {
+                out[c][cnt[c]] = (slot, wt);
+                cnt[c] += 1;
+            }
+        };
+        let amount = |out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2], base: usize, v: Option<f64>, sc: f64| match v {
+            Some(v) => {
+                let bb = bumps(v, sc);
+                for c in 0..2 {
+                    for &(j, wt) in bb[c].iter() {
+                        push(out, cnt, c, base + j, wt);
+                    }
+                }
+            }
+            None => {
+                for c in 0..2 {
+                    push(out, cnt, c, base + SLOT_UNKNOWN, 1.0);
+                }
+            }
+        };
+        if x.has_t {
+            for k in 0..NT {
+                let v = if x.tk & (1 << k) != 0 { Some(x.t[k]) } else { None };
+                amount(out, cnt, F_T + k * NS, v, self.sq(I_SCALE_T + k));
+            }
+        }
+        if x.part != PART_NONE && !x.is_place {
+            if x.holds {
+                for k in 0..NH {
+                    amount(out, cnt, F_H + k * NS, Some(x.h[k]), self.sq(I_SCALE_T + 1 + k));
+                }
+            } else {
+                for c in 0..2 {
+                    push(out, cnt, c, F_HNONE, 1.0);
+                }
+            }
+            amount(out, cnt, F_P, Some(x.plen), self.sq(I_SCALE_P));
+            amount(out, cnt, F_P + NS, Some(x.pmover), self.sq(I_SCALE_P + 1));
+            for c in 0..2 {
+                push(out, cnt, c, F_LINED + if x.plined { 1 } else { 0 }, 1.0);
+            }
+        }
+        for k in 0..NB {
+            let sc = self.sq(I_SCALE_B + k);
+            amount(out, cnt, F_B + k * NS, Some(x.b[k]), sc);
+            let z = x.b[k] / sc.max(guard());
+            for c in 0..2 {
+                push(out, cnt, c, F_LIN + k, z / (1.0 + z.abs()));
+            }
+        }
+        if x.is_place {
+            for k in 0..NPL {
+                amount(out, cnt, F_PL + k * NS, Some(x.pl[k]), self.sq(I_SCALE_PL + k));
+            }
+        }
+        for c in 0..2 {
+            push(out, cnt, c, F_BIAS, 1.0);
+        }
+    }
+
+    fn base(act: u8, c: usize) -> usize {
+        ((act as usize).min(NA - 1) * 2 + c) * NF
+    }
+
+    /// Each copy's outputs for an option.
+    fn slow(&self, x: &Raw, meter: &mut Meter) -> ([[f64; NO]; 2], [[(usize, f64); MAXF]; 2], [usize; 2]) {
+        let mut fs = [[(0usize, 0.0f64); MAXF]; 2];
+        let mut cnt = [0usize; 2];
+        self.features(x, &mut fs, &mut cnt);
+        let mut y = [[0.0; NO]; 2];
+        for c in 0..2 {
+            let b = Self::base(x.act, c);
+            for i in 0..cnt[c] {
+                let (slot, wt) = fs[c][i];
+                let row = &self.w[(b + slot) * NO..(b + slot + 1) * NO];
+                for j in 0..NO {
+                    y[c][j] += wt * row[j];
+                }
+            }
+            meter.add((cnt[c] * NO) as u64);
+        }
+        (y, fs, cnt)
+    }
+
+    fn find(&self, key: u128) -> Result<usize, usize> {
+        self.mem.binary_search_by(|m| m.key.cmp(&key))
+    }
+
+    fn predict(&self, x: &Raw, meter: &mut Meter) -> Pred {
+        let (y, _, _) = self.slow(x, meter);
+        let mut slow = [0.0; NO];
+        let mut spread = [0.0; NO];
+        for j in 0..NO {
+            slow[j] = 0.5 * (y[0][j] + y[1][j]);
+            spread[j] = 0.5 * (y[0][j] - y[1][j]).abs();
+        }
+        let kb = self.n(I_KB).max(0.0);
+        // the fast part keeps, per look, what the outcome was beyond the slow part's guess at the time (a residual), so the
+        // slow part carries how the outcome follows the body and the fast part what is particular to this look
+        let (n, resid) = match self.find(x.key()) {
+            Ok(i) => {
+                let m = &self.mem[i];
+                let lv = levels(&x.b);
+                let mut r = [0.0; NO];
+                for j in 0..NO {
+                    r[j] = m.resid(j, &lv);
+                }
+                (m.n, r)
+            }
+            Err(_) => (0.0, [0.0; NO]),
+        };
+        meter.add(8);
+        let trust_slow = if n + kb > 0.0 { kb / (n + kb) } else { 1.0 };
+        let mut blend = [0.0; NO];
+        let mut fast = [0.0; NO];
+        for j in 0..NO {
+            fast[j] = slow[j] + resid[j];
+            blend[j] = slow[j] + (1.0 - trust_slow) * resid[j];
+        }
+        Pred { blend, slow, spread, n, trust_slow, fast }
+    }
+
+    /// The novelty bonus: BETA / (1 + n)^2.
+    fn bonus(&self, n: f64) -> f64 {
+        let d = 1.0 + n;
+        self.n(I_BETA) / (d * d)
+    }
+
+    fn visits(&self, bx: i32, by: i32) -> f64 {
+        match self.visited.binary_search_by(|v| (v.0, v.1).cmp(&(bx, by))) {
+            Ok(i) => self.visited[i].2,
+            Err(_) => 0.0,
+        }
+    }
+
+    fn visit(&mut self, bx: i32, by: i32, k: f64) {
+        match self.visited.binary_search_by(|v| (v.0, v.1).cmp(&(bx, by))) {
+            Ok(i) => self.visited[i].2 += k,
+            Err(i) => {
+                if self.visited.len() < NVISIT {
+                    self.visited.insert(i, (bx, by, k));
+                }
+            }
+        }
+    }
+
+    /// The weight of a change of the water reading at owed x: A_WAT / (L_WAT - x) once x reaches X0_W, else nothing (a
+    /// small debt costs nothing to carry, and filling it at once only adds trips).
+    fn water_w(&self, x: f64) -> f64 {
+        if x < self.n(I_X0_W) {
+            return 0.0;
+        }
+        self.n(I_A_WAT) / (self.n(I_L_WAT) - x).max(guard())
+    }
+
+    /// The drive: the largest of A x S x G / (distance to the line) over reserve and water.
+    fn drive(&self, body: &[f64; NB]) -> f64 {
+        let s = self.s_units();
+        let g = guard();
+        let r = s * self.n(I_A_RES) * self.n(I_G_RES) / body[0].max(g);
+        let w = s * self.n(I_G_WAT) * self.water_w(body[1]);
+        r.max(w)
+    }
+
+    /// Optimism for something met n times, at this drive.
+    fn optimism(&self, n: f64, drive: f64) -> f64 {
+        let d = 1.0 + n;
+        self.n(I_OPT) * drive / (d * d)
+    }
+
+    /// The value of an option from its guess, at this body. What is learned to follow the act (the later changes and
+    /// novelty) counts with the weight A_F, and not at all for a walk to a place or block, which is valued by what the
+    /// place promises (or by optimism) instead.
+    fn value(&self, p: &Pred, body: &[f64; NB], walk: bool) -> (f64, [f64; 3]) {
+        let s = self.s_units();
+        let g = guard();
+        let mr = body[0].max(g);
+        let ww = self.water_w(body[1]);
+        let md = (self.n(I_L_DMG) - body[2]).max(g);
+        let b = &p.blend;
+        let af = if walk { 0.0 } else { self.n(I_A_F) };
+        let dmg = b[O_DMG] + af * b[O_FDMG] + p.trust_slow * (p.spread[O_DMG] + af * p.spread[O_FDMG]);
+        let parts = [s * self.n(I_A_RES) * (b[O_RES] + af * b[O_FRES]) / mr, -s * ww * (b[O_WAT] + af * b[O_FWAT]), -s * self.n(I_A_DMG) * dmg / md];
+        let at = self.sq(I_A_TIRED);
+        let tired = -s * at * at * b[O_TIRED];
+        let cold = -s * self.sq(I_A_COLD) * b[O_COLD];
+        let unc = p.trust_slow * s * (self.n(I_A_RES).abs() * (p.spread[O_RES] + af * p.spread[O_FRES]) / mr + ww.abs() * (p.spread[O_WAT] + af * p.spread[O_FWAT]));
+        // changing a thing is worth V_CHANGED the first time and fades as novelty does
+        let d = 1.0 + p.n;
+        let v = parts[0] + parts[1] + parts[2] + tired + cold + self.n(I_V_CHANGED) * b[O_CHANGED] / (d * d) + self.bonus(p.n) + af * b[O_FNOV] + self.n(I_DIS) * unc;
+        (v, parts)
+    }
+
+    /// One step of the slow part toward `target` on the outputs `mask` keeps.
+    fn learn_slow(&mut self, x: &Raw, target: &[f64; NO], mask: &[bool; NO], meter: &mut Meter) {
+        let (y, fs, cnt) = self.slow(x, meter);
+        let alpha = self.n(I_ALPHA).max(0.0);
+        for c in 0..2 {
+            let mut norm = 0.0;
+            for i in 0..cnt[c] {
+                norm += fs[c][i].1 * fs[c][i].1;
+            }
+            let step = alpha / norm.max(guard());
+            let mut e = [0.0; NO];
+            for j in 0..NO {
+                if mask[j] {
+                    e[j] = step * (target[j] - y[c][j]);
+                }
+            }
+            let b = Self::base(x.act, c);
+            for i in 0..cnt[c] {
+                let (slot, wt) = fs[c][i];
+                let row = &mut self.w[(b + slot) * NO..(b + slot + 1) * NO];
+                for j in 0..NO {
+                    row[j] += e[j] * wt;
+                }
+            }
+            meter.add((cnt[c] * NO) as u64);
+        }
+    }
+
+    /// The fast part: the entry for `key`, made if missing (the least used entry gives way when full).
+    fn entry(&mut self, key: u128) -> usize {
+        match self.find(key) {
+            Ok(i) => i,
+            Err(mut i) => {
+                if self.mem.len() >= NMEM {
+                    // the entry with the fewest uses, the oldest among equals
+                    let mut worst = 0;
+                    for k in 1..self.mem.len() {
+                        let (a, b) = (&self.mem[k], &self.mem[worst]);
+                        if a.n < b.n || (a.n == b.n && a.stamp < b.stamp) {
+                            worst = k;
+                        }
+                    }
+                    self.mem.remove(worst);
+                    if worst < i {
+                        i -= 1;
+                    }
+                }
+                self.mem.insert(i, Mem::new(key, self.decisions));
+                i
+            }
+        }
+    }
+
+    /// The fast part learns the residuals `y` of the next outcome, met at store levels `lv`.
+    fn learn_fast_next(&mut self, key: u128, y: &[f64; NI], share_known: bool, lv: &[f64; 3]) {
+        let i = self.entry(key);
+        let kappa = self.n(I_KAPPA);
+        let c0 = self.n(I_C0).max(0.0);
+        let floor = 1.0 / self.sq(I_FLOOR_ROOT).max(1.0);
+        let su = self.s_units();
+        let m = &mut self.mem[i];
+        // a residual farther from its guess than KAPPA spreads (in value units) in any of the three readings cuts the count
+        // back: the old mean is no longer trusted. The same for every outcome; nothing here is about harm.
+        let mut miss = [0.0; 3];
+        for c in 0..3 {
+            miss[c] = su * (y[c] - m.resid(c, lv)).abs();
+        }
+        if m.n > c0 {
+            for c in 0..3 {
+                if miss[c] > kappa * (m.dev[c] + guard()) {
+                    m.n = c0;
+                    break;
+                }
+            }
+        }
+        m.n += 1.0;
+        let rate = (1.0 / m.n).max(floor);
+        for c in 0..3 {
+            m.dev[c] += rate * (miss[c] - m.dev[c]);
+            let dx = lv[c] - m.mx[c];
+            m.mx[c] += rate * dx;
+            m.cxx[c] += rate * (dx * (lv[c] - m.mx[c]) - m.cxx[c]);
+            m.cxy[c] += rate * (dx * (y[c] - m.mean[c]) - m.cxy[c]);
+        }
+        for j in 0..NI {
+            if j == O_SHARE && !share_known {
+                continue;
+            }
+            m.mean[j] += rate * (y[j] - m.mean[j]);
+        }
+        m.stamp = self.decisions;
+    }
+
+    /// The fast part learns the residuals of the later changes and novelty, met at store levels `lv`.
+    fn learn_fast_future(&mut self, key: u128, target: &[f64; 4], lv: &[f64; 3]) {
+        let floor = 1.0 / self.sq(I_FLOOR_ROOT).max(1.0);
+        if let Ok(i) = self.find(key) {
+            let m = &mut self.mem[i];
+            let rate = (1.0 / m.n.max(1.0)).max(floor);
+            for k in 0..4 {
+                if k < 3 {
+                    let dx = lv[k] - m.mx[k];
+                    m.cxy[3 + k] += rate * (dx * (target[k] - m.mean[O_FRES + k]) - m.cxy[3 + k]);
+                }
+                m.mean[O_FRES + k] += rate * (target[k] - m.mean[O_FRES + k]);
+            }
+        }
+    }
+
+    /// What the next option promises, as the target of the step before: its next outcome on the three readings and its
+    /// novelty, plus what it predicts after itself.
+    fn future_target(&self, next: &Raw, minutes: f64, meter: &mut Meter) -> [f64; 4] {
+        let p = self.predict(next, meter);
+        let h = self.sq(I_H_ROOT).max(1.0);
+        let gamma = (1.0 - 1.0 / h).max(0.0);
+        let mut g = 1.0;
+        let mut k = 0.0;
+        while k < minutes {
+            g *= gamma;
+            k += 1.0;
+        }
+        let b = &p.blend;
+        // held within what the body can hold: the whole reserve of birth (1), the death lines, and the novelty of an
+        // unmet thing at every minute of the horizon
+        let cap = |x: f64, c: f64| x.max(-c).min(c);
+        [
+            cap(g * (b[O_RES] + b[O_FRES]), 1.0),
+            cap(g * (b[O_WAT] + b[O_FWAT]), self.n(I_L_WAT)),
+            cap(g * (b[O_DMG] + b[O_FDMG]), self.n(I_L_DMG)),
+            cap(g * (self.bonus(p.n) + b[O_FNOV]), self.n(I_BETA) * h),
+        ]
+    }
+
+    fn learn_future(&mut self, x: &Raw, target: &[f64; 4], fast_too: bool, meter: &mut Meter) {
+        let mut t = [0.0; NO];
+        let mut mask = [false; NO];
+        for k in 0..4 {
+            t[O_FRES + k] = target[k];
+            mask[O_FRES + k] = true;
+        }
+        // the fast part learns the residual over the slow part's guess before this step
+        let slow = if fast_too { self.predict(x, meter).slow } else { [0.0; NO] };
+        self.learn_slow(x, &t, &mask, meter);
+        if fast_too {
+            let mut r = [0.0; 4];
+            for k in 0..4 {
+                r[k] = target[k] - slow[O_FRES + k];
+            }
+            self.learn_fast_future(x.key(), &r, &levels(&x.b));
+        }
+    }
+
+    fn outcome_targets(o: &Outcome) -> ([f64; NI], bool) {
+        let c = |k: usize| o.need_change.get(k).copied().unwrap_or(0.0);
+        let share_known = o.share >= 0.0;
+        let y = [c(R_RES), c(R_WAT), c(R_DMG), c(R_TIRED), c(R_COLD), if o.target_changed { 1.0 } else { 0.0 }, if share_known { o.share.min(2.0) } else { 0.0 }, if o.now_holding_row.is_some() { 1.0 } else { 0.0 }];
+        (y, share_known)
+    }
+
+    /// `gain_w` is the share of the water owed that the act filled; `gain_e` the change of reserve.
+    fn remember_place(&mut self, s: &Senses, gain_w: f64, gain_e: f64, worth: f64) {
+        if worth <= self.n(I_W_PLACE) {
+            return;
+        }
+        let e = s.inner.get(IN_EAST).copied().unwrap_or(0.0);
+        let so = s.inner.get(IN_SOUTH).copied().unwrap_or(0.0);
+        let mut near: Option<usize> = None;
+        for (i, p) in self.places.iter().enumerate() {
+            if (p.e - e).abs() + (p.s - so).abs() <= 1.0 {
+                near = Some(i);
+                break;
+            }
+        }
+        let i = match near {
+            Some(i) => i,
+            None => {
+                if self.places.len() >= NPLACE {
+                    let mut old = 0;
+                    for k in 1..self.places.len() {
+                        if self.places[k].stamp < self.places[old].stamp {
+                            old = k;
+                        }
+                    }
+                    self.places[old] = Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions };
+                    old
+                } else {
+                    self.places.push(Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions });
+                    self.places.len() - 1
+                }
+            }
+        };
+        let p = &mut self.places[i];
+        // the largest share of the water owed that the place filled, and the largest gain of energy there, since a walk
+        // there last halved them
+        p.wat = p.wat.max(gain_w);
+        p.en = p.en.max(gain_e);
+        p.n += 1.0;
+        p.stamp = self.decisions;
+    }
+
+    fn push_moment(&mut self, m: Moment, striking: bool) {
+        let h = if striking { 0 } else { 1 };
+        let at = if self.store[h].len() < NSTORE {
+            self.store[h].push(m);
+            self.store[h].len() - 1
+        } else {
+            let k = self.store_next[h];
+            self.store[h][k] = m;
+            self.store_next[h] = (k + 1) % NSTORE;
+            k
+        };
+        self.pending = Some((h, at));
+    }
+
+    fn replay(&mut self, d: &Draws, meter: &mut Meter) {
+        for r in 0..NREPLAY {
+            let mut h = r % 2;
+            if self.store[h].is_empty() {
+                h = 1 - h;
+            }
+            if self.store[h].is_empty() {
+                return;
+            }
+            let k = d.below(10 + r as u64, self.store[h].len());
+            let m = self.store[h][k];
+            let mut t = [0.0; NO];
+            let mut mask = [false; NO];
+            for j in 0..NI {
+                t[j] = m.y[j];
+                mask[j] = j != O_SHARE || m.share_known;
+            }
+            self.learn_slow(&m.opt, &t, &mask, meter);
+            if m.has_next {
+                let ft = self.future_target(&m.next, m.minutes, meter);
+                self.learn_future(&m.opt, &ft, false, meter);
+            }
+        }
+    }
+
+    /// Learn from what the last act did (and count it).
+    fn after(&mut self, s: &Senses, o: &Outcome, meter: &mut Meter) {
+        let prev = match self.prev {
+            Some(p) => p,
+            None => return,
+        };
+        let minutes = (o.minutes as f64).max(1.0);
+        if self.learning {
+            let a = (prev.act as usize).min(NA - 1);
+            self.act_n[a] += 1.0;
+            self.act_min[a] += (minutes - self.act_min[a]) / self.act_n[a];
+        }
+        self.clock += minutes;
+        let su = self.s_units();
+        let th = self.sq(I_T_HOUR).max(1.0);
+        let td = self.day();
+        self.trace_eat += (minutes / th).min(1.0) * (o.need_change.first().copied().unwrap_or(0.0) * su / minutes - self.trace_eat);
+        self.trace_dmg += (minutes / td).min(1.0) * (o.damage * td / minutes - self.trace_dmg);
+        let (y, share_known) = Self::outcome_targets(o);
+        // counts, for diagnosis only
+        if prev.act == ACT_TAKEIN {
+            self.block_tally(TK_TAKEIN, 1);
+            if o.energy_in == 0.0 && o.water_in == 0.0 {
+                self.block_tally(TK_NOTHING, 1);
+            }
+            if o.damage > 0.0 {
+                self.block_tally(TK_HARM, 1);
+            }
+            let g = self.prev_guess;
+            if o.energy_in > 0.0 {
+                self.block_tally(TK_MEAL, 1);
+                let e = self.err_units(g.blend_res - y[O_RES]);
+                self.block_tally(TK_ERR_BLEND, e);
+                if g.fast_n > 0.0 {
+                    let ef = self.err_units(g.fast_res - y[O_RES]);
+                    self.block_tally(TK_ERR_FAST, ef);
+                    self.block_tally(TK_N_FAST, 1);
+                    self.block_tally(TK_ERR_BLEND_FAST, e);
+                }
+            }
+            if g.fast_n == 0.0 {
+                self.block_tally(TK_FIRST, 1);
+                let es = self.err_units(g.slow_res - y[O_RES]);
+                let em = self.err_units(self.plain_mean - y[O_RES]);
+                self.block_tally(TK_ERR_FIRST_SLOW, es);
+                self.block_tally(TK_ERR_FIRST_MEAN, em);
+            }
+            self.plain_n += 1.0;
+            self.plain_mean += (y[O_RES] - self.plain_mean) / self.plain_n;
+        }
+        self.block_tally(TK_ML, (o.water_in * 1000.0) as u64);
+        self.block_tally(TK_KJ, o.energy_in as u64);
+        if prev.act <= 2 || prev.act == ACT_GOTO {
+            self.block_tally(TK_MOVE_MIN, minutes as u64);
+        }
+        let today = (self.clock / td) as u32;
+        if today as f64 != self.day_alive {
+            self.day_alive = today as f64;
+            self.tally(T_ALIVE_DAY + today.min(999), 1);
+        }
+        if o.water_in > 0.0 {
+            self.block_tally(TK_DRINK, 1);
+            if !self.drank {
+                self.drank = true;
+                self.tally(T_FIRST_DRINK + today.min(999), 1);
+            }
+            if today as f64 != self.day_drank {
+                self.day_drank = today as f64;
+                self.tally(T_DRANK_DAY + today.min(999), 1);
+            }
+        }
+        if !self.learning {
+            return;
+        }
+        let slow = self.predict(&prev, meter).slow;
+        let mut resid = [0.0; NI];
+        for j in 0..NI {
+            resid[j] = y[j] - slow[j];
+        }
+        self.learn_fast_next(prev.key(), &resid, share_known, &levels(&prev.b));
+        let mut t = [0.0; NO];
+        let mut mask = [false; NO];
+        for j in 0..NI {
+            t[j] = y[j];
+            mask[j] = j != O_SHARE || share_known;
+        }
+        self.learn_slow(&prev, &t, &mask, meter);
+        // a place is written when the act brought a gain worth more than W_PLACE
+        let g = guard();
+        let mr = prev.b[0].max(g);
+        let mw = (self.n(I_L_WAT) - prev.b[1]).max(g);
+        let gain_w = (-y[O_WAT]).max(0.0);
+        let gain_e = y[O_RES].max(0.0);
+        let worth = su * (self.n(I_A_RES) * gain_e / mr + self.n(I_A_WAT) * gain_w / mw);
+        if !prev.is_place {
+            let frac = (gain_w / prev.b[1].max(g)).min(1.0);
+            self.remember_place(s, frac, gain_e, worth);
+        } else if prev.part != PART_FRONTIER && (prev.part as usize) < self.places.len() {
+            // a walk that reached a place (within half a block) halves what it promises; a gain there raises it again
+            let e = s.inner.get(IN_EAST).copied().unwrap_or(0.0);
+            let so = s.inner.get(IN_SOUTH).copied().unwrap_or(0.0);
+            let p = &mut self.places[prev.part as usize];
+            if (p.e - e).abs().max((p.s - so).abs()) <= 0.5 {
+                p.wat *= 0.5;
+                p.en *= 0.5;
+            }
+        }
+        let striking = gain_w > 0.0 || gain_e > 0.0 || y[O_DMG] > 0.0 || o.target_changed;
+        self.push_moment(Moment { opt: prev, y, share_known, has_next: false, next: Raw::empty(), minutes }, striking);
+    }
+}
+
+impl Mind for BrainA {
+    fn name(&self) -> &'static str {
+        NAME
+    }
+
+    fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+        self.decisions += 1;
+        self.block_tally(TK_DECISIONS, 1);
+        // the longest bare reach among the parts that can move
+        for o in s.options.iter() {
+            if let Some(p) = o.part.as_ref() {
+                if p.mover > 0.0 {
+                    let r = p.len + self.n(I_R_EXTRA);
+                    if r > self.bare_max {
+                        self.bare_max = r;
+                    }
+                }
+                if o.act == ACT_TAKEIN && p.lined {
+                    self.taker = Some((p.index, p.len, p.mover));
+                }
+            }
+        }
+        let prev_minutes = last.map_or(1.0, |o| (o.minutes as f64).max(1.0));
+        let had_prev = self.prev.is_some() && last.is_some();
+        if let Some(o) = last {
+            self.after(s, o, meter);
+        } else {
+            self.pending = None;
+        }
+        // the options: what the body offers, and walks to remembered places
+        let body = self.body(s);
+        let here = (s.inner.get(IN_EAST).copied().unwrap_or(0.0), s.inner.get(IN_SOUTH).copied().unwrap_or(0.0));
+        let mut raws: Vec<Raw> = Vec::with_capacity(s.options.len() + self.places.len());
+        let mut which: Vec<Which> = Vec::with_capacity(raws.capacity());
+        for oi in 0..s.options.len() {
+            raws.push(self.raw_option(s, oi, &body));
+            which.push(Which::Option(oi));
+        }
+        for pi in 0..self.places.len() {
+            let p = &self.places[pi];
+            let (de, ds) = (p.e - here.0, p.s - here.1);
+            if de.abs().max(ds.abs()) > 0.5 {
+                raws.push(self.raw_place(pi, here, &body));
+                which.push(Which::GoTo(de, ds));
+            }
+        }
+        // the block it stands in is met (and by day, when it sees farther than a block, the eight around it); walks two
+        // blocks out in the eight directions are offered, each worth the optimism of the block it aims at
+        let (bx, by) = (floor_i(here.0), floor_i(here.1));
+        if let Some((ax, ay)) = self.aim.take() {
+            if self.learning {
+                self.visit(ax, ay, 1.0);
+            }
+        }
+        if self.learning {
+            self.visit(bx, by, 1.0);
+            if body[5] > 0.5 {
+                for (dx, dy) in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)] {
+                    self.visit(bx + dx, by + dy, 0.5);
+                }
+            }
+        }
+        let n_opts = raws.len();
+        let mut met: Vec<f64> = vec![0.0; n_opts];
+        let mut aims: Vec<(i32, i32)> = vec![];
+        for (dx, dy) in [(-2, -2), (-2, 0), (-2, 2), (0, -2), (0, 2), (2, -2), (2, 0), (2, 2)] {
+            let (tx, ty) = (bx + dx, by + dy);
+            let (de, ds) = (tx as f64 + 0.5 - here.0, ty as f64 + 0.5 - here.1);
+            let mut x = Raw::empty();
+            x.act = ACT_GOTO;
+            x.part = PART_FRONTIER;
+            x.tlook = LOOK_PLACE;
+            x.b = body;
+            x.is_place = true;
+            x.pl = [(de * de + ds * ds).sqrt(), 0.0, 0.0];
+            raws.push(x);
+            which.push(Which::GoTo(de, ds));
+            met.push(self.visits(tx, ty));
+            aims.push((tx, ty));
+        }
+        let drive = self.drive(&body);
+        // value every option; ties broken by a seeded draw; with chance EPS^2 an option drawn at random
+        let mut best = f64::MIN;
+        let mut ties: Vec<usize> = vec![];
+        let mut preds: Vec<Pred> = Vec::with_capacity(raws.len());
+        let mut parts_of: Vec<[f64; 3]> = Vec::with_capacity(raws.len());
+        let mut vals: Vec<f64> = Vec::with_capacity(raws.len());
+        let mut split: Vec<(f64, f64, f64)> = Vec::with_capacity(raws.len());
+        for (i, x) in raws.iter().enumerate() {
+            let p = self.predict(x, meter);
+            let (v0, parts) = self.value(&p, &body, x.is_place);
+            let op = self.optimism(if i < n_opts { p.n } else { met[i] }, drive);
+            let mut v = (v0 + op) / self.act_min[(x.act as usize).min(NA - 1)].max(1.0);
+            // an approach is worth, besides the walk, the take-in it makes possible: the same guess asked of a take-in on
+            // that thing by the part that takes in, once beside it (one step of looking ahead with the learned guess)
+            if x.act == 0 && x.has_t {
+                if let Some((pi, plen, pmover)) = self.taker {
+                    let mut h = *x;
+                    h.act = ACT_TAKEIN;
+                    h.part = pi;
+                    h.plen = plen;
+                    h.pmover = pmover;
+                    h.plined = true;
+                    h.holds = false;
+                    h.hlook = LOOK_NONE;
+                    h.t[0] = x.t[0] + self.bare_max - (plen + self.n(I_R_EXTRA));
+                    h.t[9] = 1.0;
+                    let ph = self.predict(&h, meter);
+                    let (vh, _) = self.value(&ph, &body, false);
+                    let oh = self.optimism(ph.n, drive);
+                    if vh + oh > 0.0 {
+                        v = (v0 + op + vh + oh) / (self.act_min[0].max(1.0) + self.act_min[ACT_TAKEIN as usize].max(1.0));
+                    }
+                }
+            }
+            // a remembered place is worth what it promises, valued as any gain is
+            let mut pr = 0.0;
+            if x.is_place && x.part != PART_FRONTIER {
+                let su = self.s_units();
+                let g = guard();
+                pr = su * (self.water_w(body[1]) * x.pl[1] + self.n(I_A_RES) * x.pl[2] / body[0].max(g));
+                v += pr / self.act_min[ACT_GOTO as usize].max(1.0);
+            }
+            split.push((v0, op, pr));
+            preds.push(p);
+            parts_of.push(parts);
+            vals.push(v);
+            if v > best {
+                best = v;
+                ties.clear();
+                ties.push(i);
+            } else if v == best {
+                ties.push(i);
+            }
+        }
+        let mut kind = 1u8;
+        let pick = if self.learning && d.f(0) < self.sq(I_EPS_ROOT) {
+            kind = 2;
+            self.block_tally(TK_RANDOM, 1);
+            d.below(1, raws.len())
+        } else if ties.len() > 1 {
+            ties[d.below(2, ties.len())]
+        } else {
+            ties.first().copied().unwrap_or(0)
+        };
+        let chosen = raws[pick];
+        let pc = preds[pick];
+        // counts for diagnosis: thirsty with a water place remembered
+        if body[1] > 0.5 {
+            let mut wbest: Option<usize> = None;
+            for i in 0..raws.len() {
+                if raws[i].is_place && raws[i].part != PART_FRONTIER && raws[i].pl[1] > 0.0 && wbest.map_or(true, |b| vals[i] > vals[b]) {
+                    wbest = Some(i);
+                }
+            }
+            self.block_tally(TK_THIRSTY, 1);
+            if let Some(b) = wbest {
+                self.block_tally(TK_THIRSTY_WPLACE, 1);
+                if pick == b {
+                    self.block_tally(TK_THIRSTY_WENT, 1);
+                }
+                self.block_tally(TK_THIRSTY_GAP, (vals[pick] - vals[b]).max(0.0) as u64);
+                self.block_tally(TK_THIRSTY_WVAL, vals[b].max(0.0) as u64);
+                self.block_tally(TK_THIRSTY_WDIST, (raws[b].pl[0] * 10.0) as u64);
+                if pick != b {
+                    let c = &raws[pick];
+                    let k = if c.is_place && c.part == PART_FRONTIER {
+                        TK_TH_FRONTIER
+                    } else if c.is_place {
+                        TK_TH_PLACE
+                    } else if c.act == 0 {
+                        TK_TH_APPROACH
+                    } else if c.act == ACT_TAKEIN {
+                        TK_TH_TAKEIN
+                    } else {
+                        TK_TH_OTHER
+                    };
+                    self.block_tally(k, 1);
+                    let (v0, op, pr) = split[pick];
+                    self.block_tally(TK_TH_V0, v0.max(0.0) as u64);
+                    self.block_tally(TK_TH_V0NEG, (-v0).max(0.0) as u64);
+                    self.block_tally(TK_TH_OPT, op.max(0.0) as u64);
+                    self.block_tally(TK_TH_PROM, pr.max(0.0) as u64);
+                }
+            }
+        }
+        // the reason: the reading whose weighted predicted change counts most
+        let parts = parts_of[pick];
+        let mut need = 0usize;
+        for k in 1..3 {
+            if parts[k].abs() > parts[need].abs() {
+                need = k;
+            }
+        }
+        if self.bonus(pc.n) > parts[need].abs() {
+            kind = 2;
+        }
+        // learn the step before toward what this option promises
+        if self.learning && had_prev {
+            if let Some(prev) = self.prev {
+                let ft = self.future_target(&chosen, prev_minutes, meter);
+                self.learn_future(&prev, &ft, true, meter);
+            }
+            if let Some((h, k)) = self.pending.take() {
+                if k < self.store[h].len() {
+                    self.store[h][k].has_next = true;
+                    self.store[h][k].next = chosen;
+                }
+            }
+            self.replay(d, meter);
+        }
+        self.block_tally(TK_WATER_SUM, (body[1].max(0.0) * 1000.0) as u64);
+        match chosen.act {
+            ACT_GOTO if chosen.part == PART_FRONTIER => self.block_tally(TK_FRONTIER, 1),
+            ACT_GOTO => {
+                self.block_tally(TK_GOTO, 1);
+                self.block_tally(if chosen.pl[1] > 0.0 { TK_GO_WATER } else { TK_GO_FOOD }, 1);
+                self.block_tally(TK_GO_DIST, (chosen.pl[0] * 10.0) as u64);
+                let (_, op, pr) = split[pick];
+                self.block_tally(TK_GO_PROM, pr.max(0.0) as u64);
+                self.block_tally(TK_GO_V, vals[pick].max(0.0) as u64);
+                self.block_tally(TK_GO_OPT, op.max(0.0) as u64);
+                self.block_tally(TK_GO_RES, parts[0].max(0.0) as u64);
+                self.block_tally(TK_GO_WAT, parts[1].max(0.0) as u64);
+                self.block_tally(TK_GO_BONUS, self.bonus(pc.n) as u64);
+            }
+            0 => self.block_tally(TK_APPROACH, 1),
+            2 => self.block_tally(TK_MOVEON, 1),
+            3 => self.block_tally(TK_REST, 1),
+            _ => {}
+        }
+        if pick >= n_opts {
+            self.aim = Some(aims[pick - n_opts]);
+        }
+        self.prev = Some(chosen);
+        self.prev_guess = Guess { blend_res: pc.blend[O_RES], slow_res: pc.slow[O_RES], fast_res: pc.fast[O_RES], fast_n: pc.n };
+        let mut ctx = [0.0f64, 0.0f64];
+        for p in preds.iter().take(s.options.len()) {
+            ctx[0] = ctx[0].max(-p.blend[O_WAT]);
+            ctx[1] = ctx[1].max(p.blend[O_RES]);
+        }
+        self.ctx = ctx;
+        Choice { which: which[pick], cause: Cause { need: Some(need as u8), kind, strength: vals[pick] } }
+    }
+
+    fn save(&self) -> Vec<u8> {
+        let mut v = vec![NAME.len() as u8];
+        v.extend_from_slice(NAME.as_bytes());
+        put_u(&mut v, self.inb.len() as u64);
+        for x in self.inb.iter() {
+            put_f(&mut v, *x);
+        }
+        v.push(self.learning as u8);
+        for x in self.w.iter() {
+            put_f(&mut v, *x);
+        }
+        put_u(&mut v, self.mem.len() as u64);
+        for m in self.mem.iter() {
+            put_u(&mut v, m.key as u64);
+            put_u(&mut v, (m.key >> 64) as u64);
+            put_f(&mut v, m.n);
+            for x in m.mean.iter() {
+                put_f(&mut v, *x);
+            }
+            for x in m.dev.iter().chain(m.mx.iter()).chain(m.cxx.iter()).chain(m.cxy.iter()) {
+                put_f(&mut v, *x);
+            }
+            put_u(&mut v, m.stamp);
+        }
+        put_u(&mut v, self.places.len() as u64);
+        for p in self.places.iter() {
+            for x in [p.e, p.s, p.wat, p.en, p.n] {
+                put_f(&mut v, x);
+            }
+            put_u(&mut v, p.stamp);
+        }
+        put_u(&mut v, self.visited.len() as u64);
+        for &(x, y, k) in self.visited.iter() {
+            put_u(&mut v, x as i64 as u64);
+            put_u(&mut v, y as i64 as u64);
+            put_f(&mut v, k);
+        }
+        for h in 0..2 {
+            put_u(&mut v, self.store[h].len() as u64);
+            put_u(&mut v, self.store_next[h] as u64);
+            for m in self.store[h].iter() {
+                m.opt.put(&mut v);
+                for x in m.y.iter() {
+                    put_f(&mut v, *x);
+                }
+                v.push(m.share_known as u8);
+                v.push(m.has_next as u8);
+                m.next.put(&mut v);
+                put_f(&mut v, m.minutes);
+            }
+        }
+        match self.pending {
+            Some((h, k)) => {
+                v.push(1);
+                put_u(&mut v, h as u64);
+                put_u(&mut v, k as u64);
+            }
+            None => v.push(0),
+        }
+        match self.prev.as_ref() {
+            Some(p) => {
+                v.push(1);
+                p.put(&mut v);
+            }
+            None => v.push(0),
+        }
+        let g = &self.prev_guess;
+        for x in [g.blend_res, g.slow_res, g.fast_res, g.fast_n, self.clock, self.trace_eat, self.trace_dmg, self.plain_mean, self.plain_n, self.bare_max, self.day_alive, self.day_drank, self.ctx[0], self.ctx[1]] {
+            put_f(&mut v, x);
+        }
+        for x in self.act_min.iter().chain(self.act_n.iter()) {
+            put_f(&mut v, *x);
+        }
+        match self.aim {
+            Some((x, y)) => {
+                v.push(1);
+                put_u(&mut v, x as i64 as u64);
+                put_u(&mut v, y as i64 as u64);
+            }
+            None => v.push(0),
+        }
+        match self.taker {
+            Some((i, l, m)) => {
+                v.push(1);
+                v.push(i);
+                put_f(&mut v, l);
+                put_f(&mut v, m);
+            }
+            None => v.push(0),
+        }
+        put_u(&mut v, self.decisions);
+        v.push(self.drank as u8);
+        put_u(&mut v, self.tallies.len() as u64);
+        for &(k, n) in self.tallies.iter() {
+            put_u(&mut v, k as u64);
+            put_u(&mut v, n);
+        }
+        v
+    }
+
+    fn load(bytes: &[u8]) -> Self {
+        let h = NAME.len() + 1;
+        assert!(bytes.len() > h && bytes[0] as usize == NAME.len() && &bytes[1..h] == NAME.as_bytes(), "saved bytes do not begin with the name {}", NAME);
+        let mut r = Rd { b: bytes, i: h };
+        let mut a = BrainA::new();
+        let ni = r.u() as usize;
+        a.inb = (0..ni).map(|_| r.f()).collect();
+        a.learning = r.b() == 1;
+        for x in a.w.iter_mut() {
+            *x = r.f();
+        }
+        let nm = r.u() as usize;
+        for _ in 0..nm {
+            let mut m = Mem::new(r.u128(), 0);
+            m.n = r.f();
+            for x in m.mean.iter_mut() {
+                *x = r.f();
+            }
+            for x in m.dev.iter_mut().chain(m.mx.iter_mut()).chain(m.cxx.iter_mut()).chain(m.cxy.iter_mut()) {
+                *x = r.f();
+            }
+            m.stamp = r.u();
+            a.mem.push(m);
+        }
+        let np = r.u() as usize;
+        for _ in 0..np {
+            let (e, s, wat, en, n) = (r.f(), r.f(), r.f(), r.f(), r.f());
+            let stamp = r.u();
+            a.places.push(Place { e, s, wat, en, n, stamp });
+        }
+        let nv = r.u() as usize;
+        for _ in 0..nv {
+            let x = r.u() as i64 as i32;
+            let y = r.u() as i64 as i32;
+            let k = r.f();
+            a.visited.push((x, y, k));
+        }
+        for hh in 0..2 {
+            let len = r.u() as usize;
+            a.store_next[hh] = r.u() as usize;
+            for _ in 0..len {
+                let opt = Raw::get(&mut r);
+                let mut y = [0.0; NI];
+                for x in y.iter_mut() {
+                    *x = r.f();
+                }
+                let share_known = r.b() == 1;
+                let has_next = r.b() == 1;
+                let next = Raw::get(&mut r);
+                let minutes = r.f();
+                a.store[hh].push(Moment { opt, y, share_known, has_next, next, minutes });
+            }
+        }
+        a.pending = if r.b() == 1 {
+            let hh = r.u() as usize;
+            let k = r.u() as usize;
+            Some((hh, k))
+        } else {
+            None
+        };
+        a.prev = if r.b() == 1 { Some(Raw::get(&mut r)) } else { None };
+        a.prev_guess = Guess { blend_res: r.f(), slow_res: r.f(), fast_res: r.f(), fast_n: r.f() };
+        a.clock = r.f();
+        a.trace_eat = r.f();
+        a.trace_dmg = r.f();
+        a.plain_mean = r.f();
+        a.plain_n = r.f();
+        a.bare_max = r.f();
+        a.day_alive = r.f();
+        a.day_drank = r.f();
+        a.ctx = [r.f(), r.f()];
+        for x in a.act_min.iter_mut().chain(a.act_n.iter_mut()) {
+            *x = r.f();
+        }
+        a.aim = if r.b() == 1 {
+            let x = r.u() as i64 as i32;
+            let y = r.u() as i64 as i32;
+            Some((x, y))
+        } else {
+            None
+        };
+        a.taker = if r.b() == 1 {
+            let i = r.b();
+            let l = r.f();
+            let m = r.f();
+            Some((i, l, m))
+        } else {
+            None
+        };
+        a.decisions = r.u();
+        a.drank = r.b() == 1;
+        let nt = r.u() as usize;
+        for _ in 0..nt {
+            let k = r.u() as u32;
+            let n = r.u();
+            a.tallies.push((k, n));
+        }
+        a
+    }
+
+    fn size_bytes(&self) -> usize {
+        8 * (self.w.len() + self.inb.len()) + self.mem.len() * (16 + 8 * (NO + 5)) + self.places.len() * 48 + (self.store[0].len() + self.store[1].len()) * 2 * 8 * (NT + NH + NB + NPL + 8)
+    }
+
+    fn tallies(&self) -> Vec<(u32, u64)> {
+        self.tallies.clone()
+    }
+
+    fn set_learning(&mut self, on: bool) {
+        self.learning = on;
+    }
+
+    fn inborn(&self) -> Vec<f64> {
+        self.inb.clone()
+    }
+
+    fn set_inborn(&mut self, list: &[f64]) {
+        self.inb = list.to_vec();
+    }
+}
