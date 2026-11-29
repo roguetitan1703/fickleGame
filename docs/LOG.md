@@ -1313,3 +1313,46 @@ Builder's numbers (`pen-a2-six` a5b7761, merged); the lead reran the three finge
   water it lives through the growing seasons as a poor grazer, at least half alive at day
   110 in four or more of those worlds, and none alive at day 160 anywhere. The stop line of
   E27 stands: four of eight alive at day 320 in any world, and survival is not a bar.
+
+### E29 and E30 results (29 Nov)
+
+Builder's numbers (`pen-a2-six` 5078101, merged); the lead reran the fingerprints (unchanged)
+and the checks (107 pass, none fail).
+
+**E29, water. My worry was wrong; the world does not need changing for this.**
+- An untold animal perceives the nearest water within 12 cells by day and 3 by night, as its
+  own row. Birthplaces lie 17 to 26 cells from water on average, up to 43.
+- Predicted: a blind three-day search no learner can pass. Got: of the 96 table animals, 94
+  had water in sight before dying, most by the second day (minute 1,800 to 2,100), by plain
+  walking. An animal that never drinks dies on day 4.4 to 4.6.
+- The thirst deaths of E27 were the table's own fault and are the design working: looks are
+  dealt per world, the table's water box held water's look in worlds 1 to 10, and in five of
+  the 12 worlds water looked otherwise. It saw water from 0 to 10 cells and did not know it.
+- Still true and now said on the sheet: a newborn has about four and a half days to come on
+  water and try it. Water's size is the same in every world; that is one more known key.
+
+**E30, table animal two.**
+- **None alive at day 160 in any of the 12 worlds, at eight or at six.** Prediction holds.
+  The stop line (four of eight alive at day 320) is not reached.
+- At day 110, in the seven worlds where its water box fits: 3, 3, 4, 3, 3, 3 and 1 of eight
+  alive. Predicted at least half in four or more of them; got half in one. Wrong at eight.
+  At six: 4, 5, 3, 4, 4, 4, 4 of six in those worlds, as predicted.
+- It lives as a poor grazer does: about half of all its take-ins still give nothing, half
+  the animals starve in the first seven weeks, the rest die 7 to 30 days into the hard
+  season.
+- Not explained: at six, in worlds 11 and 14, animals that had lived 110 days died of thirst
+  on day 115, just after lying down. Not chased; it is the table's behaviour, not a brain's.
+
+**What this answers of review six (B3), and what it does not.** The cheat the reviewer named
+(the sleeper's habit plus a table that eats what rows mark as food) has now been run from the
+contract alone, and it does not reach day 160. To be alive at day 320 an animal has to get at
+guarded food, which takes acts in order (lift, strike, reach). A hand-written animal could do
+that; nothing in a count of the living can tell it from a learner. That part of the bar rests
+on the learning item and on the lead's reading of the code, and the sheet says so.
+
+**The cut-short place** is now true under contract 2: 1 when a move was blocked, its target
+gone, or aimed off the ground; 0 otherwise, a move that only ran out of minutes included.
+
+**Intake counted with the dead as eating nothing (E28 recomputed).** Told against untold,
+`harm`: +1,217 to +1,324 kJ per animal a day in all 12 worlds. `root`: +224 to +339 in all
+12. Both far above the floor of about 60.

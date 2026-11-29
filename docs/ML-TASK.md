@@ -55,11 +55,17 @@ with evidence, and that report is wanted, not penalised.
     is read from the hard season alone. What is scarce is the energy that moving costs, not
     time.
   - Plain food carries an animal that knows nothing through the three growing seasons. So
-    being alive at day 110 shows nothing.
+    being alive at day 110 shows nothing. A table built from the contract alone (eat what
+    the rows mark as food, lie still in the hard season) lives about as a poor grazer and
+    is never alive at day 160 (`LOG.md` E30). To see a second year an animal must get at
+    guarded food, which takes acts in the right order.
+  - A newborn has about four and a half days to come on water and try it. Water is
+    perceived from 12 cells by day; birthplaces lie about 20 cells from it. An animal that
+    simply walks has it in sight by the second day in nearly every case.
   - Some keys to a thing's kind are the same in every world and can be read off its row:
     hardness is exact per material; weight and end area over length squared are exact per
-    kind; the heights kinds hang at do not overlap; the calendar is the same; a nut tree
-    stands by each pond.
+    kind; the heights kinds hang at do not overlap; water's size is the same; the calendar is the same; a nut
+    tree stands by each pond.
     The lead will look for a brain that holds a table of these (section 5, item 5).
 
 ## 4. The required approach (one per agent)
@@ -206,7 +212,9 @@ the brain is handed in with; the physics-only figures stand beside them and are 
 - item 5 finds no behaviour written in by hand and no table of kinds. This clause is the
   lead's reading, not a measure; the lead writes down what was switched off and what it did.
 
-Year-one survival shows mostly the inborn start and is reported as that. The claim of learning
+A count of the living cannot tell a learner from a well-written habit. That part of the bar
+rests on item 2 and on item 5. Year-one survival shows mostly the inborn start and is
+reported as that. The claim of learning
 rests on item 2 and on the curves within a life.
 
 **Where the brain goes.** The agent adds its brain's own files and registers it in the one
