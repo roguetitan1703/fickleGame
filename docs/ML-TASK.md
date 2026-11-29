@@ -193,7 +193,11 @@ on the same worlds.
    days before (only those taken in at least 20 times per animal; the most-eaten always),
    drawn afresh for each world, so the main food is the one poisoned in about a third of
    the worlds; its look does not change, so the only way to find out is to be harmed by
-   it. The change day is drawn after hand-in too, between day 180 and day 220.
+   it. The change day is drawn after hand-in too, between day 40 and day 50 of the first year,
+   so the days read end before the first hard season and the item does not rest on having
+   lived through one. One ordinary bite of F (the mean weight taken in over the 20 days
+   before) costs 0.05 of the damage that kills; healing is 0.1 a day, so an animal that
+   eats on dies within three weeks on any food, and a learner that needs ten bites lives.
    - T: all food take-ins per animal over the 50 days from the 11th day after the change.
      F's share is F's take-ins over T. E is F's take-ins per animal in the unchanged world.
    - A world counts if E is at least 10. The brain passes a world if F's share in the
@@ -208,7 +212,8 @@ on the same worlds.
      everything else alike, and has learned nothing about which food hurt it. It passed an
      earlier version of this item (`LOG.md`, fourth re-check) and is kept as a standing
      wrong answer the item must fail.
-   - Run before this sheet went out (`LOG.md` E37, E38), three draws, twelve worlds each.
+   - Run before this sheet went out (`LOG.md` E37, E38, and E40 on the early day), three
+     draws, twelve worlds each.
      Pass: a scripted finder that learns at the first harmful bite, one that learns at the
      third, and one that also gives up the nearest look-alike food (35 of 36 worlds). Fail:
      a finder that never finds out, one that rests while hurt, and one that once hurt
