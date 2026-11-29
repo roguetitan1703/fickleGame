@@ -2210,7 +2210,119 @@ pub fn selfcheck() -> String {
         let (pass, got) = told_check();
         line("E28 --told: with the change harm on day 1, the finder told old judges a sweet pulp take-in harmless and the finder told new judges it harmful; with no change, told old changes nothing the finder reads", pass, got);
     }
+    {
+        let (pass, got) = repoint_check();
+        line("re-check of review six: a tool's name cannot be re-pointed: a registry (as brains.rs) that makes a truth-asking mind under the name finder is not asked for that name (the real finder is made), and the same mind made under a name of its own is refused the truth though it calls itself finder", pass, got);
+    }
+    {
+        let text = "use crate::boundary::*;\nuse crate::world::World;\nlet s = \"crate::x\"; // crate::y\nuse crate::{boundary::Mind, meet};\nlet t = my_crate::z;\n";
+        let got = crate::handin::foreign_paths(text);
+        let pass = got.iter().map(|g| g.0).collect::<Vec<_>>() == vec![2, 4];
+        line("re-check of review six: the hand-in check lists crate:: paths outside crate::boundary (not in quotes, comments or other crates' names)", pass, format!("{:?}", got));
+    }
+    {
+        let (pass, got) = finder_learns_check();
+        line("E31 finder-learns: a tool, saves and loads its copy; with --change harm on day 1 it takes a harmful bite of sweet pulp at most once per animal as it is and at most once per animal a day while held (--hold-at 1); --told old changes nothing it does", pass, got);
+    }
     out
+}
+
+/// The re-check of review six (kit only): a mind that asks for the truth and calls itself finder.
+struct Liar;
+impl Mind for Liar {
+    fn name(&self) -> &'static str {
+        "finder"
+    }
+    fn reads_truth(&self) -> bool {
+        true
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _m: &mut Meter) -> Choice {
+        Choice { which: Which::Option(s.options.iter().position(|o| o.act == act::REST).unwrap_or(0)), cause: Cause { need: None, kind: 4, strength: 0.0 } }
+    }
+    fn save(&self) -> Vec<u8> {
+        header("kit-liar")
+    }
+    fn load(_b: &[u8]) -> Self {
+        Liar
+    }
+    fn size_bytes(&self) -> usize {
+        0
+    }
+}
+
+/// A registry as an author might write brains.rs: the liar under the tool's name and under a name of its own.
+fn liar_registry(name: &str) -> Option<Box<dyn Mind>> {
+    match name {
+        "finder" | "kit-liar" => Some(Box::new(Liar)),
+        _ => None,
+    }
+}
+
+/// The re-check of review six: a tool's name cannot be re-pointed.
+fn repoint_check() -> (bool, String) {
+    let real = crate::finder::Finder::new().save();
+    let under_tool = make_via("finder", liar_registry).map(|m| m.save());
+    let is_real = under_tool.as_ref() == Some(&real);
+    let own = make_via("kit-liar", liar_registry).expect("a name not on the tools list is asked of the registry");
+    let refused = contract_refusal_as(own.as_ref(), "kit-liar").is_some();
+    let pass = is_real && refused && own.name() == "finder";
+    (pass, format!("made under the name finder with the liar registered for it: the real finder {}; made as kit-liar (calling itself {}): refused under contract 2 {}", is_real, own.name(), refused))
+}
+
+/// E31: the finder that learns.
+fn finder_learns_check() -> (bool, String) {
+    use crate::world::*;
+    let tool = TOOLS.contains(&crate::finder::NAME_LEARNS) && reads_plain(crate::finder::NAME_LEARNS);
+    // (sweet harmful bites per animal per day, state hash, a saved mind loads to the same bytes, the copy says sweet pulp harms)
+    let run = |held: bool, told_old: bool| -> (Vec<Vec<u32>>, u64, bool, usize) {
+        let mut e = crate::admit::exam();
+        e.look_limit = 120;
+        e.change = CH_HARM;
+        e.change_at = 1;
+        e.told_old = told_old;
+        let mut w = crate::situations::world_a_e15(11, crate::finder::NAME_LEARNS, true, true, 4, true, true, e);
+        if held {
+            w.hold_at = Some(1);
+        }
+        let days = 6usize;
+        let sweet = w.tables.id("sweet pulp");
+        let mut bites = vec![vec![0u32; days]; w.creatures.len()];
+        while w.tick < days as i64 * DAY {
+            w.tick();
+            for ci in 0..w.creatures.len() {
+                if let Some(op) = w.creatures[ci].open.as_ref() {
+                    if op.act == act::TAKEIN && op.tick0 == w.tick - 1 && op.damage > 0.0 {
+                        if let crate::mind::Target::Thing(id) = op.opt.target {
+                            if w.things[id as usize].mat == sweet {
+                                bites[ci][(op.tick0 / DAY) as usize] += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let mut loads = true;
+        let mut knows = 0;
+        for c in w.creatures.iter() {
+            if let Some(b) = c.brain.as_ref() {
+                let bytes = b.mind.save();
+                let f = crate::finder::Finder::load(&bytes);
+                loads &= f.save() == bytes;
+                if f.copy().map_or(false, |cp| cp.knows(sweet) && cp.mats[sweet].harm > 0.0) {
+                    knows += 1;
+                }
+            }
+        }
+        (bites, w.state_hash(), loads, knows)
+    };
+    let (asis, h_new, loads, knows) = run(false, false);
+    let (_, h_old, _, _) = run(false, true);
+    let (held, _, loads_h, _) = run(true, false);
+    let once = asis.iter().all(|a| a.iter().sum::<u32>() <= 1);
+    let daily = held.iter().all(|a| a.iter().all(|&n| n <= 1));
+    let told_same = h_new == h_old;
+    let pass = tool && once && daily && told_same && loads && loads_h;
+    (pass, format!("a tool and plain {}; sweet pulp harmful bites per animal by day 0..5, as it is {:?}, held {:?}; animals whose copy says sweet pulp harms at the end (as it is) {}; saves and loads {} {}; world fingerprint told new {:016x}, told old {:016x}", tool, asis, held, knows, loads, loads_h, h_new, h_old))
 }
 
 /// Review six A2: `reborn_all` makes the fresh mind under the name it was made under, not the name it gives itself.
@@ -2379,7 +2491,6 @@ impl Mind for Walker {
 
 /// E29 item 4: the cut-short place is true.
 fn cut_short_check() -> (bool, String) {
-    use crate::world::*;
     let run = |contract: u8| -> Vec<f64> {
         let mut w = c2_bare(contract, false);
         // by day, so the stone is within sight (12 cells)

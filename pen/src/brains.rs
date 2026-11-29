@@ -1,7 +1,9 @@
 //! Where a brain is registered (docs/CONTRACT.md section 4, review six A1): where it is made by name, where it is loaded
 //! by name from what it saved, and the list of brains allowed with plain readings. This file holds nothing else. It is
 //! the only existing file of the world's code a brain's author may edit; a brain's own code goes in new files. The list
-//! of who may read the world's truth (`boundary::TOOLS`) is not here.
+//! of who may read the world's truth (`boundary::TOOLS`) is not here, and neither are the tools: they are made and
+//! loaded by their names in boundary.rs, and this file is asked only for names not on `TOOLS`, so a tool's name written
+//! here has no effect (the re-check of review six).
 
 use crate::boundary::{Mind, Random, Still};
 
@@ -24,12 +26,6 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         "c7-two" => Some(Box::new(crate::c7::C7::new(crate::c7::Variant::Two))),
         "n1" => Some(crate::n1::new()),
         "n2" => Some(crate::n2::new()),
-        "idler" => Some(Box::new(crate::scripted::Idler::new())),
-        "grazer" => Some(Box::new(crate::scripted::Grazer::new())),
-        "thrifty" => Some(Box::new(crate::scripted::Thrifty::new())),
-        "sleeper" => Some(Box::new(crate::scripted::Sleeper::new())),
-        "knower" => Some(Box::new(crate::knower::Knower::new())),
-        "finder" => Some(Box::new(crate::finder::Finder::new())),
         crate::table::NAME => Some(Box::new(crate::table::TableAnimal::new())),
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::new())),
         _ => None,
@@ -54,12 +50,6 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         "c7" | "c7-two" => Some(crate::c7::load(bytes)),
         "n1" => Some(crate::n1::load(bytes)),
         "n2" => Some(crate::n2::load(bytes)),
-        "idler" => Some(Box::new(crate::scripted::Idler::load(bytes))),
-        "grazer" => Some(Box::new(crate::scripted::Grazer::load(bytes))),
-        "thrifty" => Some(Box::new(crate::scripted::Thrifty::load(bytes))),
-        "sleeper" => Some(Box::new(crate::scripted::Sleeper::load(bytes))),
-        "knower" => Some(Box::new(crate::knower::Knower::load(bytes))),
-        "finder" => Some(Box::new(crate::finder::Finder::load(bytes))),
         crate::table::NAME => Some(Box::new(crate::table::TableAnimal::load(bytes))),
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::load(bytes))),
         _ => None,
@@ -69,5 +59,5 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
 /// The minds that run with plain readings (docs/LOG.md E15 step 2a): those that read no need but water and fullness, or
 /// none. Every other mind indexes the seven needs and is refused.
 pub fn reads_plain(name: &str) -> bool {
-    matches!(name, "still" | "random" | "idler" | "grazer" | "thrifty" | "sleeper" | "knower" | "finder" | crate::table::NAME)
+    matches!(name, "still" | "random" | crate::table::NAME)
 }

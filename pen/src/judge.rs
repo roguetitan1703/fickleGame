@@ -304,7 +304,7 @@ pub struct PenYearA {
     pub daily_kj: Vec<f64>,
     pub daily_n: Vec<u64>,
     /// docs/LOG.md E30: per run day (index 0 is run day 1), take-ins closed and those that gave no energy and no water
-    pub takein_daily: Vec<(u64, u64)>,
+    pub takein_daily: Vec<(u64, u64, u64)>,
 }
 
 /// docs/LOG.md E17: the measures kept on a judged run, and measure 2's harness (the day every mind stops learning).
@@ -745,7 +745,7 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
     if let Some((a, b)) = mo.window {
         let (a, b) = (a.max(1), b.min(days));
         s.push_str(&format!(
-            "\nwindow, run days {} to {} (a reading only): per world: seed; kJ eaten by all the animals; animal-days lived (minutes lived in the window / {}); kJ eaten per animal-day lived; animal-days with a budget; kJ eaten per animal per day of the window, the dead counted as eating nothing (kJ / (animals x {} days)); take-ins in the window; of them, those that gave no energy and no water; take-ins over the whole run; of them, those that gave nothing\n",
+            "\nwindow, run days {} to {} (a reading only): per world: seed; kJ eaten by all the animals; animal-days lived (minutes lived in the window / {}); kJ eaten per animal-day lived; animal-days with a budget; kJ eaten per animal per day of the window, the dead counted as eating nothing (kJ / (animals x {} days)); take-ins in the window; of them, those that gave no energy and no water; take-ins over the whole run; of them, those that gave nothing; take-ins in the window that did damage (harmful bites)\n",
             a, b, DAY, b - a + 1
         ));
         for (i, p) in r.iter().enumerate() {
@@ -757,9 +757,9 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
             let per = if ad > 0.0 { format!("{:.1}", kj / ad) } else { "-".to_string() };
             let n = p.lived.len().max(1) as f64;
             let per_all = kj / (n * (b - a + 1) as f64);
-            let tw: (u64, u64) = (a - 1..b).filter_map(|d| p.takein_daily.get(d as usize)).fold((0, 0), |s, x| (s.0 + x.0, s.1 + x.1));
+            let tw: (u64, u64, u64) = (a - 1..b).filter_map(|d| p.takein_daily.get(d as usize)).fold((0, 0, 0), |s, x| (s.0 + x.0, s.1 + x.1, s.2 + x.2));
             let ta: (u64, u64) = p.takein_daily.iter().fold((0, 0), |s, x| (s.0 + x.0, s.1 + x.1));
-            s.push_str(&format!("    window {}\t{:.0}\t{:.3}\t{}\t{}\t{:.1}\t{}\t{}\t{}\t{}\n", lo + i as u64, kj, ad, per, nb, per_all, tw.0, tw.1, ta.0, ta.1));
+            s.push_str(&format!("    window {}\t{:.0}\t{:.3}\t{}\t{}\t{:.1}\t{}\t{}\t{}\t{}\t{}\n", lo + i as u64, kj, ad, per, nb, per_all, tw.0, tw.1, ta.0, ta.1, tw.2));
         }
         s.push_str("per world: seed; mean fat (kJ) of the living at the marks (- when none alive)");
         for &(_, m) in marks.iter() {
@@ -963,7 +963,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     // review four A8: under contract 2 only the named tools may ask for the whole world or the truth
     if e15.contract2 {
         if let Some(m) = crate::boundary::make(&mind) {
-            if let Some(why) = crate::boundary::contract_refusal(m.as_ref()) {
+            if let Some(why) = crate::boundary::contract_refusal_as(m.as_ref(), &mind) {
                 return Err(why);
             }
         }

@@ -18,6 +18,7 @@ mod diary;
 mod evolve;
 mod finder;
 mod hand;
+mod handin;
 mod imitate;
 mod judge;
 mod kit;
@@ -669,6 +670,13 @@ fn main() {
             // water-probe --seeds A..B --inborn FILE --out FILE (docs/LOG.md E29): how far water is and who perceives it
             if let Err(e) = e29::command(&rest) {
                 eprintln!("water-probe: {}", e);
+                std::process::exit(2);
+            }
+        }
+        "handin-check" => {
+            // handin-check --base REV (the re-check of review six): what a hand-in changed; it reports and refuses nothing
+            if let Err(e) = handin::command(&rest) {
+                eprintln!("handin-check: {}", e);
                 std::process::exit(2);
             }
         }

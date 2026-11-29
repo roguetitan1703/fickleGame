@@ -353,15 +353,79 @@ pub fn make_with(name: &str, inborn: &[f64]) -> Option<Box<dyn Mind>> {
 /// Review four A8: the only minds a judged run with contract 2 lets ask for the whole world or the truth about what it
 /// senses: the scripted measuring animals, never candidates (lead, after review four: the knower, the finder, the idler,
 /// the grazer and the thrifty; after review six the sleeper, made by name).
-pub const TOOLS: [&str; 6] = ["knower", "finder", "idler", "grazer", "thrifty", "sleeper"];
+/// The re-check of review six (docs/LOG.md): every tool is made and loaded by its name here (`make_tool`, `load_tool`),
+/// never through `brains.rs`, so a tool's name cannot be pointed at another brain. E31 adds the finder that learns.
+pub const TOOLS: [&str; 7] = ["knower", "finder", "idler", "grazer", "thrifty", "sleeper", crate::finder::NAME_LEARNS];
+
+/// A fresh tool by its name; none for a name not on `TOOLS`.
+fn make_tool(name: &str) -> Option<Box<dyn Mind>> {
+    match name {
+        "knower" => Some(Box::new(crate::knower::Knower::new())),
+        "finder" => Some(Box::new(crate::finder::Finder::new())),
+        crate::finder::NAME_LEARNS => Some(Box::new(crate::finder::Finder::new_learns())),
+        "idler" => Some(Box::new(crate::scripted::Idler::new())),
+        "grazer" => Some(Box::new(crate::scripted::Grazer::new())),
+        "thrifty" => Some(Box::new(crate::scripted::Thrifty::new())),
+        "sleeper" => Some(Box::new(crate::scripted::Sleeper::new())),
+        _ => None,
+    }
+}
+
+/// A tool of a name on `TOOLS`, from what its `save` gave.
+fn load_tool(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
+    match name {
+        "knower" => Some(Box::new(crate::knower::Knower::load(bytes))),
+        "finder" | crate::finder::NAME_LEARNS => Some(Box::new(crate::finder::Finder::load(bytes))),
+        "idler" => Some(Box::new(crate::scripted::Idler::load(bytes))),
+        "grazer" => Some(Box::new(crate::scripted::Grazer::load(bytes))),
+        "thrifty" => Some(Box::new(crate::scripted::Thrifty::load(bytes))),
+        "sleeper" => Some(Box::new(crate::scripted::Sleeper::load(bytes))),
+        _ => None,
+    }
+}
+
+/// A fresh boundary mind by name: a tool (a name on `TOOLS`) is made here; any other name is asked of the registry
+/// `brains.rs` (`None` for the table mind or an unknown name). A tool's name written in `brains.rs` has no effect.
+pub fn make(name: &str) -> Option<Box<dyn Mind>> {
+    make_via(name, crate::brains::make)
+}
+
+/// `make` with the registry given (the kit's check of the re-pointing rule passes a registry of its own).
+pub fn make_via(name: &str, registry: fn(&str) -> Option<Box<dyn Mind>>) -> Option<Box<dyn Mind>> {
+    if TOOLS.contains(&name) {
+        make_tool(name)
+    } else {
+        registry(name)
+    }
+}
+
+/// A mind of a named kind from what `save` gave: a tool here, any other name through `brains.rs`.
+pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
+    if TOOLS.contains(&name) {
+        load_tool(name, bytes)
+    } else {
+        crate::brains::load_named(name, bytes)
+    }
+}
+
+/// The minds that run with plain readings (docs/LOG.md E15 step 2a): every tool, and the brains `brains.rs` lists.
+pub fn reads_plain(name: &str) -> bool {
+    TOOLS.contains(&name) || crate::brains::reads_plain(name)
+}
 
 /// Why a mind is refused under contract 2 (review four A8): it asks for the whole world or for the truth about what it
 /// senses and its name is not in `TOOLS`. None when it may run.
 pub fn contract_refusal(m: &dyn Mind) -> Option<String> {
-    if (m.reads_world() || m.reads_truth()) && !TOOLS.contains(&m.name()) {
+    contract_refusal_as(m, m.name())
+}
+
+/// `contract_refusal` against the name the mind was made under (not the name it gives itself).
+pub fn contract_refusal_as(m: &dyn Mind, made: &str) -> Option<String> {
+    if (m.reads_world() || m.reads_truth()) && (!TOOLS.contains(&made) || !TOOLS.contains(&m.name())) {
         Some(format!(
-            "mind {} is refused under --contract 2: it asks for {} and only the measuring tools {} may (docs/CONTRACT.md)",
+            "mind {} (made as {}) is refused under --contract 2: it asks for {} and only the measuring tools {} may (docs/CONTRACT.md)",
             m.name(),
+            made,
             if m.reads_world() { "the whole world" } else { "the truth about what it senses" },
             TOOLS.join(", ")
         ))
@@ -453,9 +517,8 @@ fn strip_header<'a>(name: &str, bytes: &'a [u8]) -> &'a [u8] {
 /// The name of the old table mind on the command line and in the act log.
 pub const TABLE: &str = "table";
 
-/// Review six A1: where a brain is made by name, loaded by name, and allowed with plain readings lives in its own file,
-/// `brains.rs`, the only existing file a brain's author may edit.
-pub use crate::brains::{load_named, make, reads_plain};
+// Review six A1: where a brain is made by name, loaded by name, and allowed with plain readings lives in its own file,
+// `brains.rs`, the only existing file a brain's author may edit; it is asked only for names that are not tools (`make`).
 
 /// Why a mind is refused with plain readings.
 pub fn plain_refusal(name: &str) -> String {
@@ -1267,15 +1330,19 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
         let p1 = readings(w, ci);
         change = (0..p0.len()).map(|k| p1[k] - p0[k]).collect();
     }
-    // docs/LOG.md E30: the take-ins of each run day, and those that gave no energy and no water (a reading only)
+    // docs/LOG.md E30: the take-ins of each run day, and those that gave no energy and no water (a reading only); E31:
+    // and those that did damage (harmful bites)
     if op.act == act::TAKEIN {
         let d = (op.tick0 / DAY).max(0) as usize;
         if w.takein_daily.len() <= d {
-            w.takein_daily.resize(d + 1, (0, 0));
+            w.takein_daily.resize(d + 1, (0, 0, 0));
         }
         w.takein_daily[d].0 += 1;
         if op.energy_in == 0.0 && op.water_in == 0.0 {
             w.takein_daily[d].1 += 1;
+        }
+        if op.damage > 0.0 {
+            w.takein_daily[d].2 += 1;
         }
     }
     if let Some(log) = w.act_log.as_mut() {

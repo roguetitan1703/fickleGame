@@ -211,7 +211,7 @@ loops. The world adds the counts up for the cost table; it changes nothing in th
 | changed | whether the thing acted on broke, opened, moved or was taken in (letting go never counts) |
 | newly held | the 24-place row of anything a part holds now that it did not hold when the act began, every place of 0 to 13 known (`now_holding_row`), or none |
 | share (`share`) | how far the act went as a share of what was needed to change its thing, 0 to 1 or more (1 or more: enough), worked from the amounts the meeting rules already compute: **strike** on a thing, the depth of the blow over the thickness it had to pass (its shell or case, else its whole thickness); **push** on a thing, the force over what moves it (0.6 of its weight with contents, in newtons), or over its hold while it is attached; **push** on an animal, the force over 0.6 of its body weight in newtons; **grip**, the grip's force over the thing's weight with contents in newtons, or over its hold if that is larger while it is attached; 0 for a strike, push or grip that could not reach the thing. Unknown for rest, the walks, take in and release, and where the rules work out no such pair: a fixed thing (pushed or gripped), a strike on another animal, a grip of an animal, a grip by a part that already holds something. Under contract 1 unknown |
-| cut short (`cut_short`) | 1 when the act ended short of what it was started for, else 0: an approach that ended not beside its thing, or whose thing left the ground (taken, eaten, gone) or whose animal died on the way; a go-to that ended outside its cell or block, or was aimed off the ground and held at the edge; a retreat or a move on that had a minute with no step (blocked or out of strength). A rest, a take-in and the other one-minute acts read 0; an act that runs its full minutes and arrives reads 0. No act can yet be broken off by the brain (see 5) |
+| cut short (`cut_short`) | 1 when the act ended short of what it was started for, else 0: an approach that ended not beside its thing, or whose thing left the ground (taken, eaten, gone) or whose animal died on the way; a go-to that ended outside its cell or block, or was aimed off the ground and held at the edge; a retreat or a move on that had a minute with no step (blocked or out of strength). A rest, a take-in and the other one-minute acts read 0; an act that runs its full minutes reads 0, whether it arrived or not (a walk still on its way when its minutes run out is not cut short). One blocked minute marks a whole retreat or move-on cut short, however many minutes it moved. Blocked and target gone read the same (1); the place does not say which. No act can yet be broken off by the brain (see 5) |
 | spare (`spare`) | 4 places, unknown |
 
 At its first decision, and at the first decision after it is made afresh (4), it is told nothing.
@@ -232,9 +232,14 @@ At its first decision, and at the first decision after it is made afresh (4), it
   that asks for either (`reads_world`, `reads_truth`) is refused by the judge before the run, and
   the world asks again at every decision (`boundary::decide`): if a mind asks at any decision and
   the name it was **made under** (not the name it gives itself) is not one of the scripted
-  measuring tools (knower, finder, grazer, thrifty grazer, idler, sleeper; `TOOLS`), the run stops with a
-  message that names it (review five A4). The tools are never candidates. They also read the
-  world's minute. They are a scale, not brains inside this contract.
+  measuring tools (knower, finder, finder-learns, grazer, thrifty grazer, idler, sleeper; `TOOLS`), the run stops with a
+  message that names it (review five A4); the judge's refusal before the run reads the made name too.
+  **A tool's name cannot be re-pointed:** every tool is made and loaded by its name in `boundary.rs`
+  (`make_tool`, `load_tool`), and `brains.rs` is asked only for names that are not on `TOOLS`, so a
+  tool's name written in `brains.rs` has no effect (the re-check of review six). The tools are never
+  candidates. They also read the world's minute. They are a scale, not brains inside this contract.
+  The judge's `--told new|old` (LOG.md E28) applies to the finder only; it changes nothing any other
+  mind reads (finder-learns judges from its own copy of the materials and ignores it).
 
 ## 4. What a brain must be (the trait `Mind`)
 
@@ -252,9 +257,13 @@ At its first decision, and at the first decision after it is made afresh (4), it
   (review six A1): where a brain is made by name (`make`), where it is loaded by name from what it
   saved (`load_named`), and the list of minds allowed with plain readings (`reads_plain`); a mind
   left off that list is refused under `--readings plain`, so under contract 2 it cannot run.
-  **`brains.rs` is the only existing file a brain's author may edit; a brain's own code goes in new
-  files.** The list of who may read the world's truth (`TOOLS`) stays in `boundary.rs` and is not
-  the author's to edit.
+  **`brains.rs` is the only existing file a brain's author may edit, and only by adding lines; a
+  brain's own code goes in new files.** The list of who may read the world's truth (`TOOLS`) and the
+  tools themselves stay in `boundary.rs` and are not the author's to edit. A brain's new files reach
+  the world only through `crate::boundary`; the hand-in
+  check (`fickle-pen handin-check --base REV`) lists every changed file, any line of `brains.rs`
+  removed or changed, and every other `crate::` path a new file under `pen/src` names. It refuses
+  nothing; the lead reads it.
 - **Gives its inborn list back** as a plain list (`inborn`; empty for a brain with none), so that
   inheritance inside the world can later vary it.
 - **Decides** (`decide`) from what 1 gives, with the outcome of 2b and the seeded draws: numbers

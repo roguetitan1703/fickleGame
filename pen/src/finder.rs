@@ -33,6 +33,13 @@ use crate::things::{Place, Thing};
 use crate::world::*;
 
 pub const NAME: &str = "finder";
+/// docs/LOG.md E31: the finder that learns in life (a measuring tool). It is the finder in every rule but what it
+/// believes about materials: at its first decision it makes its own copy of the material table and judges every take-in
+/// from that copy, never from the world's live table (`--told` has no effect on it). When a take-in or an act on a thing
+/// turns out otherwise than its copy says (`MatCopy`, `Pending`), it replaces that one material's entry with the world's
+/// live entry. A material its copy has no entry for (one the world made after the copy) is judged, for the one try, by the
+/// live entry and learned from the outcome of the first take-in or act on it. The copy is part of what it saves.
+pub const NAME_LEARNS: &str = "finder-learns";
 
 const ENERGY: usize = 0;
 /// water is second among both orders of the readings; fullness is found by `boundary::r_full` (docs/LOG.md E15 step 2a)
@@ -92,6 +99,9 @@ pub const T_DEC_DAY: u32 = 9_000_000;
 /// resting: + 1; things forgotten because they were not there when it came within reach: + 2; things dropped from
 /// memory for room: + 3
 const T_LOOK_BASE: u32 = 10_000_000;
+/// E31, the finder that learns: material entries replaced by the live entry that changed the copy (+ 0) and that left it
+/// as it was (+ 1)
+pub const T_LEARN_BASE: u32 = 11_000_000;
 
 /// A thing as it was when last perceived: the fields the meeting rules read, and nothing else (so a copy loaded from
 /// saved bytes is the same thing).
@@ -261,11 +271,94 @@ pub struct Finder {
     // perceived now
     seen_len: usize,
     kids: Vec<(u32, u32)>,
+    /// E31: whether this is the finder that learns; its copy of the material table (made at its first decision); what
+    /// it expected of the act it chose last on a thing
+    learns: bool,
+    copy: Option<MatCopy>,
+    pending: Option<Pending>,
 }
 
 impl Finder {
     pub fn new() -> Finder {
-        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![] }
+        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![], learns: false, copy: None, pending: None }
+    }
+
+    /// E31: the finder that learns in life.
+    pub fn new_learns() -> Finder {
+        let mut f = Finder::new();
+        f.learns = true;
+        f
+    }
+
+    /// E31: its copy of the material table (none for the finder, or before its first decision).
+    pub fn copy(&self) -> Option<&MatCopy> {
+        self.copy.as_ref()
+    }
+
+    /// E31: at a decision, the act it chose last set against what it was told back; a material whose outcome differs
+    /// from what the copy says, or that the copy holds no entry for, is replaced by the world's live entry. A take-in
+    /// differs when the kJ told back is not the copy's kJ (or the copy said it passes out unchanged and energy came), or
+    /// when damage came and the copy said no harm, or none came and it said harm. An act on a thing (strike, push, grip)
+    /// differs when the thing did not change (strike, push) or nothing came to be held (grip): the finder chooses those
+    /// acts only when its what-if says they work.
+    fn learn_from(&mut self, w: &World, last: Option<&Outcome>) {
+        let (p, o) = match (self.pending.take(), last) {
+            (Some(p), Some(o)) => (p, o),
+            _ => return,
+        };
+        let differs = if p.unknown {
+            true
+        } else if p.act == act::TAKEIN {
+            let kj = if p.ok { p.kj } else { 0.0 };
+            (o.energy_in - kj).abs() > 1e-9 * (1.0 + kj.abs()) || (o.damage > 0.0) != (p.ok && p.harm > 0.0)
+        } else if p.act == act::GRIP {
+            o.now_holding.is_none()
+        } else {
+            !o.target_changed
+        };
+        if differs {
+            let mat = p.mat as usize;
+            let before = self.copy.as_ref().map_or(false, |c| c.knows(mat) && mat < w.tables.mats.len() && same_mat(&c.mats[mat], &w.tables.mats[mat]));
+            if let Some(c) = self.copy.as_mut() {
+                c.learn(w, mat);
+            }
+            // counts: replacements that changed the entry (T_LEARN_BASE + 0), and that left it as it was (+ 1)
+            self.tally(T_LEARN_BASE + if before { 1 } else { 0 }, 1);
+        }
+    }
+
+    /// E31: what it expects of the act just chosen, when that act is a take-in or a strike, push or grip on a thing.
+    fn expect(&mut self, s: &Senses, w: &World, ci: usize, c: &Choice) {
+        let i = match c.which {
+            Which::Option(i) => i,
+            _ => return,
+        };
+        let o = &s.options[i];
+        if !matches!(o.act, act::TAKEIN | act::STRIKE | act::PUSH | act::GRIP) {
+            return;
+        }
+        let ti = match o.target {
+            Some(ti) => ti,
+            None => return,
+        };
+        let sensed = mind::sense(w, ci);
+        let id = match sensed.get(ti).map(|x| x.target) {
+            Some(Target::Thing(id)) => id,
+            _ => return,
+        };
+        let t = &w.things[id as usize];
+        let unknown = !self.copy.as_ref().map_or(false, |c| c.knows(t.mat));
+        let mut p = Pending { mat: t.mat as u32, act: o.act, unknown, ok: false, kj: 0.0, harm: 0.0 };
+        if o.act == act::TAKEIN {
+            let me = &w.creatures[ci];
+            let jaw = me.parts.iter().position(|q| q.lined).unwrap_or(0);
+            if let Ok(tc) = take_in_by(self.copy.as_ref(), w, &me.parts[jaw], t) {
+                p.ok = true;
+                p.kj = tc.kj;
+                p.harm = tc.harm;
+            }
+        }
+        self.pending = Some(p);
     }
 
     fn tally(&mut self, code: u32, n: u64) {
@@ -394,6 +487,63 @@ pub fn known_take_in(w: &World, part: &Part, t: &Thing) -> Result<meet::TakeInCa
     }
 }
 
+/// E31: the finder that learns, its own copy of the material table: an entry per material (by index) and whether it
+/// holds one (the world's materials made after the copy have none until learned).
+#[derive(Clone, Debug)]
+pub struct MatCopy {
+    pub mats: Vec<crate::materials::Material>,
+    pub known: Vec<bool>,
+}
+
+impl MatCopy {
+    fn of(w: &World) -> MatCopy {
+        MatCopy { mats: w.tables.mats.clone(), known: vec![true; w.tables.mats.len()] }
+    }
+    pub fn knows(&self, mat: usize) -> bool {
+        self.known.get(mat).copied().unwrap_or(false)
+    }
+    /// The one material's entry replaced with the world's live entry.
+    fn learn(&mut self, w: &World, mat: usize) {
+        if mat >= w.tables.mats.len() {
+            return;
+        }
+        while self.mats.len() <= mat {
+            self.mats.push(w.tables.mats[mat].clone());
+            self.known.push(false);
+        }
+        self.mats[mat] = w.tables.mats[mat].clone();
+        self.known[mat] = true;
+    }
+}
+
+/// E31: what the finder that learns expected of the act it chose on a thing, to set against what it is told back.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Pending {
+    mat: u32,
+    act: u8,
+    /// the copy held no entry for the material (the one try)
+    unknown: bool,
+    /// a take-in: the copy's calculation succeeded, and its kJ and harm
+    ok: bool,
+    kj: f64,
+    harm: f64,
+}
+
+/// Two entries alike in every number (the name is not kept in a saved copy).
+fn same_mat(a: &crate::materials::Material, b: &crate::materials::Material) -> bool {
+    a.hardness == b.hardness && a.kj_dry == b.kj_dry && a.water == b.water && a.hours == b.hours && a.harm == b.harm && a.smell == b.smell && a.colour == b.colour && a.late_harm == b.late_harm && a.late_delay == b.late_delay && a.gone == b.gone
+}
+
+/// What a take-in would give as this finder judges it: the finder that learns by its copy (a material without an entry
+/// by the world's live entry, for the one try); the finder by `known_take_in`.
+fn take_in_by(copy: Option<&MatCopy>, w: &World, part: &Part, t: &Thing) -> Result<meet::TakeInCalc, &'static str> {
+    match copy {
+        None => known_take_in(w, part, t),
+        Some(c) if c.knows(t.mat) => meet::take_in_calc_mats(&c.mats, part, t),
+        Some(_) => meet::take_in_calc(w, part, t),
+    }
+}
+
 /// The what-if on a thing as the finder knows it: as `knower::predict`, but the contents freed are those it knows of
 /// (`kids`: id and whether inside, sorted by id) and the hanging fruit a shake brings down are those it knows of
 /// (`fruit`), never the world's own lists.
@@ -465,10 +615,12 @@ struct Ctx<'a> {
     temp: f64,
     wet: bool,
     marks: Vec<(u8, usize)>,
+    /// E31: the copy of the finder that learns (none for the finder)
+    copy: Option<&'a MatCopy>,
 }
 
 impl<'a> Ctx<'a> {
-    fn new(w: &'a World, ci: usize) -> Ctx<'a> {
+    fn new(w: &'a World, ci: usize, copy: Option<&'a MatCopy>) -> Ctx<'a> {
         let c = &w.creatures[ci];
         let pos = (c.x, c.y);
         let temp = w.local_temp(c.x, c.y);
@@ -481,7 +633,7 @@ impl<'a> Ctx<'a> {
                 marks.push((pt.mark, i));
             }
         }
-        Ctx { w, ci, pos, parts: &c.parts, jaw: c.parts.iter().position(|p| p.lined).unwrap_or(0), room: b.room() - b.g, move_kj: per(3.0), act_kj: per(2.0), temp, wet, marks }
+        Ctx { w, ci, pos, parts: &c.parts, jaw: c.parts.iter().position(|p| p.lined).unwrap_or(0), room: b.room() - b.g, move_kj: per(3.0), act_kj: per(2.0), temp, wet, marks, copy }
     }
     fn move_held_kj(&self, held: f64) -> f64 {
         let b = &self.w.creatures[self.ci].body;
@@ -491,9 +643,9 @@ impl<'a> Ctx<'a> {
         let r = if fallen && t.height > 0.0 {
             let mut f = t.clone();
             f.height = 0.0;
-            known_take_in(self.w, &self.parts[self.jaw], &f)
+            take_in_by(self.copy, self.w, &self.parts[self.jaw], &f)
         } else {
-            known_take_in(self.w, &self.parts[self.jaw], t)
+            take_in_by(self.copy, self.w, &self.parts[self.jaw], t)
         };
         match r {
             Ok(tc) if tc.kj > 0.0 && tc.harm == 0.0 && tc.late_harm == 0.0 => Some((tc.dm, tc.kj)),
@@ -614,7 +766,7 @@ impl Finder {
 
     /// Rule 4 over what it knows: the best way to the best food, or none above resting.
     fn choose(&self, w: &World, ci: usize, sensed: &[mind::Sensed], meter: &mut Meter) -> Option<Plan> {
-        let cx = Ctx::new(w, ci);
+        let cx = Ctx::new(w, ci, self.copy.as_ref());
         if cx.room <= 0.0 {
             return None;
         }
@@ -830,7 +982,7 @@ impl Finder {
                 S_ACT => {
                     p.fail_on = p.target;
                     let free = |f: u32| match self.find(f) {
-                        Some(m) => m.snap.place == Place::Ground && known_take_in(w, &me.parts[jaw], &m.snap).is_ok(),
+                        Some(m) => m.snap.place == Place::Ground && take_in_by(self.copy.as_ref(), w, &me.parts[jaw], &m.snap).is_ok(),
                         None => false,
                     };
                     if p.acted {
@@ -894,10 +1046,15 @@ impl Finder {
                         if th.place != Place::Ground {
                             continue;
                         }
-                        let tc = match known_take_in(w, &me.parts[jaw], th) {
+                        let tc = match take_in_by(self.copy.as_ref(), w, &me.parts[jaw], th) {
                             Ok(tc) => tc,
                             Err(_) => continue,
                         };
+                        // E31: the finder that learns passes over a planned food its copy now says harms or gives nothing
+                        // (it may have learned so since the plan was made); the finder's plans never hold one
+                        if self.learns && !(tc.kj > 0.0 && tc.harm == 0.0 && tc.late_harm == 0.0) {
+                            continue;
+                        }
                         if tc.dm > room {
                             continue;
                         }
@@ -1088,7 +1245,11 @@ impl Finder {
 
 impl Mind for Finder {
     fn name(&self) -> &'static str {
-        NAME
+        if self.learns {
+            NAME_LEARNS
+        } else {
+            NAME
+        }
     }
     fn reads_world(&self) -> bool {
         true
@@ -1097,13 +1258,24 @@ impl Mind for Finder {
         panic!("the finder is a measuring tool and decides only with the world lent to it (time {})", s.tick)
     }
     fn decide_world(&mut self, s: &Senses, w: &World, ci: usize, last: Option<&Outcome>, _d: &Draws, meter: &mut Meter) -> Choice {
-        self.decide_inner(s, w, ci, last, meter)
+        if !self.learns {
+            return self.decide_inner(s, w, ci, last, meter);
+        }
+        // E31: the copy is made at the first decision; the last act is set against what came back; then it decides as
+        // the finder, and keeps what it expects of the act chosen
+        if self.copy.is_none() {
+            self.copy = Some(MatCopy::of(w));
+        }
+        self.learn_from(w, last);
+        let c = self.decide_inner(s, w, ci, last, meter);
+        self.expect(s, w, ci, &c);
+        c
     }
     fn tallies(&self) -> Vec<(u32, u64)> {
         self.tallies.clone()
     }
     fn save(&self) -> Vec<u8> {
-        let mut v = header(NAME);
+        let mut v = header(self.name());
         put_u8(&mut v, self.drinking as u8);
         match &self.plan {
             None => put_u8(&mut v, 0),
@@ -1157,10 +1329,43 @@ impl Mind for Finder {
         put_i64(&mut v, self.look_day);
         put_i64(&mut v, self.look_min);
         put_i64(&mut v, self.look_from);
+        // E31: the finder that learns adds its copy and what it expects of the act under way
+        if self.learns {
+            match &self.copy {
+                None => put_u8(&mut v, 0),
+                Some(c) => {
+                    put_u8(&mut v, 1);
+                    put_u32(&mut v, c.mats.len() as u32);
+                    for (m, &k) in c.mats.iter().zip(c.known.iter()) {
+                        put_u8(&mut v, k as u8);
+                        for x in [m.hardness, m.kj_dry, m.water, m.hours, m.harm, m.late_harm] {
+                            put_f64(&mut v, x);
+                        }
+                        put_u8(&mut v, m.smell);
+                        put_u8(&mut v, m.colour);
+                        put_i64(&mut v, m.late_delay);
+                        put_u32(&mut v, m.gone);
+                    }
+                }
+            }
+            match &self.pending {
+                None => put_u8(&mut v, 0),
+                Some(p) => {
+                    put_u8(&mut v, 1);
+                    put_u32(&mut v, p.mat);
+                    put_u8(&mut v, p.act);
+                    put_u8(&mut v, p.unknown as u8);
+                    put_u8(&mut v, p.ok as u8);
+                    put_f64(&mut v, p.kj);
+                    put_f64(&mut v, p.harm);
+                }
+            }
+        }
         v
     }
     fn load(bytes: &[u8]) -> Self {
-        let mut r = Reader::new(body_of(NAME, bytes));
+        let learns = bytes.starts_with(&header(NAME_LEARNS));
+        let mut r = Reader::new(body_of(if learns { NAME_LEARNS } else { NAME }, bytes));
         let drinking = r.u8() == 1;
         let plan = if r.u8() == 1 {
             let mut b = [0u8; 8];
@@ -1203,7 +1408,29 @@ impl Mind for Finder {
         let n = r.u32() as usize;
         let tallies = (0..n).map(|_| (r.u32(), r.u64())).collect();
         let (look_day, look_min, look_from) = (r.i64(), r.i64(), r.i64());
-        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![] }
+        let (mut copy, mut pending) = (None, None);
+        if learns {
+            if r.u8() == 1 {
+                let n = r.u32() as usize;
+                let (mut mats, mut known) = (Vec::with_capacity(n), Vec::with_capacity(n));
+                for _ in 0..n {
+                    known.push(r.u8() == 1);
+                    let (hardness, kj_dry, water, hours, harm, late_harm) = (r.f64(), r.f64(), r.f64(), r.f64(), r.f64(), r.f64());
+                    let (smell, colour) = (r.u8(), r.u8());
+                    let late_delay = r.i64();
+                    let gone = r.u32();
+                    mats.push(crate::materials::Material { name: "", hardness, kj_dry, water, hours, harm, smell, colour, late_harm, late_delay, gone });
+                }
+                copy = Some(MatCopy { mats, known });
+            }
+            if r.u8() == 1 {
+                let mat = r.u32();
+                let (act, unknown, ok) = (r.u8(), r.u8() == 1, r.u8() == 1);
+                let (kj, harm) = (r.f64(), r.f64());
+                pending = Some(Pending { mat, act, unknown, ok, kj, harm });
+            }
+        }
+        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![], learns, copy, pending }
     }
     fn size_bytes(&self) -> usize {
         self.save().len()
