@@ -2195,3 +2195,80 @@ What follows: if 40 or more of 96 are alive at day 160, food behind two or three
 an extra and not a need, and the builders are told so. If fewer than 15, the world asks
 tool use of every animal just to live, and that goes to the owner as a choice about the
 world (more open food, or a milder season).
+
+## The checks from the dossier, predictions first (30 Nov)
+
+The thirteen documents in `docs/dossier/` (commit 2d8c1fa) were written for an outside reader
+from the record alone. Document 13 lists what the lead doubts most and ten checks. Om, 30 Nov:
+"yes do the checks". The builders and E41 stay stopped until these are read. Each check has its
+prediction here before anything runs. The lead's predictions have often been wrong on the
+confident side (dossier 9), so each also says what a miss would mean.
+
+**K1. The told finder between eight and twelve to a world, and on worlds 1 to 12.** Patient
+told finder, exam flags, 320 days: at 9, 10 and 11 animals on worlds 11 to 14, 21 to 24, 31 to
+34; at 8 on worlds 1 to 12. Measured already: at 8, 96 of 96 alive at day 320; at 12 (shape not
+dealt), 9 of 144 at day 160.
+Prediction: alive at day 160, at 9: 100 or more of 108; at 10: 60 to 105 of 120; at 11: 20 to
+70 of 132. Worlds 1 to 12 at 8: 88 or more of 96 at day 320, every death by hunger in the hard
+season, in the worlds whose fruit was dealt smallest.
+What follows: if 9 already loses more than a tenth, eight sits on the edge and the world page
+must say so; if 11 keeps nine in ten, the E24 figure at twelve was the undealt shape and is
+rerun. Fewer than 80 of 96 on worlds 1 to 12 means the building worlds are harder than the
+ones the scale was set on.
+
+**K2. The builders' key figures, rerun by someone else.** From committed code and the saved
+lists, on a clean build: A's held-back worlds 41 to 46 at 40 days (selected list of generation
+9, own list, physics-only, frozen from birth, shuffled); B's remedy-1 brain (commit 9a690ed)
+the same five; B's `r1-pay` run with one animal alive at day 160 on world 4.
+Prediction: every figure comes out the same to the animal (30, 21, 3, 0, 0; 29, 3, 0, 0; one
+animal with 13,712 kJ), since the pen is repeatable. Any difference is a fault in the record
+or in repeatability, and is traced before anything else is believed.
+
+**K3. Each selection repeated three times from other draws.** Same harness, same settings,
+same number of generations, only the generator's seed changed; then the best list of each
+repeat on worlds 41 to 46 at 40 days. A's brain as selected (commit 769a56f, 10 generations);
+B's remedy-1 brain (9a690ed, 12 generations).
+Prediction: alive at day 40 of 48, A: 20 to 32 in each repeat (first run 30; own list 21);
+B: 15 to 32 (first run 29; body numbers 3). Between repeats, fewer than half of the slots that
+moved end within a quarter of each other.
+What follows: a repeat at or below the unselected list (21 for A, 6 for B) withdraws "selection
+lifts survival on unseen worlds" as a size; it stays a direction only if all six beat the
+physics-only 3 by a wide margin. Values that disagree while survival agrees mean many lists
+live and the numbers carry little; that is said in `research/28`.
+
+**K4. Freezing only learning, and freezing later.** Needs a switch in each brain (tool build,
+not a change to how either brain works): learning rates to zero and nothing else, from birth,
+from day 10 and from day 30, on worlds 41 to 46 at 40 days and on worlds 1 to 12 at 110 days.
+Prediction: frozen from birth, 5 or fewer of 48 for both. Frozen from day 10: within 6 animals
+of unfrozen for both, which would mean learning does its work in the first days and little
+after. Not known: day 30.
+
+**K5. The day-length sense taken away.** A world flag that holds the sense at the year's mean,
+and one that shifts its phase by a per-world draw. Patient told finder, grazer, sleeper, and
+each builder's selected list.
+Prediction: the told finder is unchanged (it is told the calendar). The builders' lists at 40
+days are unchanged within 4 of 48 (nothing they do yet looks ahead to the hard season).
+What follows: this is a check kept for the first list that fattens before day 110.
+
+**K6. The judge prints each animal.** Day and cause of death, fat at days 40, 110, 160 and
+320, energy eaten, drinks, minutes moving a day. Fingerprints unchanged. No prediction; it is a
+measure. With it: what the living did that the dead did not, and the poorest animal's margin
+in K1.
+
+**K7. Each author-written part switched off in turn.** For A: worth per minute; valuing a walk
+with the eating it allows; optimism for the unmet; the place memory. For B's remedy 1: the
+one-step look ahead; the look and place memories. Selected lists, worlds 41 to 46, 40 days.
+Prediction: A without worth per minute or without the walk-and-eat valuing, 5 or fewer of 48
+(its own test gave 1 of 96 on the own list). Not known for the rest.
+
+**K8. Selection on lives of 160 days.** Not started until K3 says how many worlds rank lists
+reliably.
+
+**K9. The arithmetic of time**, by the lead on paper once K1 to K3 give run times: lives per
+evening on this PC against lives one learned two-act food costs.
+
+**K10. The sheet's two wrong statements** (`ML-TASK.md` 3: heights "do not overlap"; "only
+stones have an edge of 0.3") are checked against the code by the lead and mended.
+
+Order: K1, K2, K3 run now on existing programs. K4 to K7 need a tool build, briefed after the
+first numbers are in. At most two heavy jobs on this PC.
