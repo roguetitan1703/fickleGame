@@ -2163,3 +2163,17 @@ machine-hours.
 The lead's part is now the exam, the reading of what is handed in, and keeping
 `research/28-what-the-first-brains-showed.md` current. The lead's own fault, noted: asking
 for a hand-back and a ruling after every experiment put a wait into each step.
+
+## A second machine for the builders' runs (30 Nov)
+
+Om offered a teammate's laptop over SSH (host `akashlt`). Measured by the lead: 6 cores,
+12 threads, 16 GB memory with about 3 GB free, 491 GB free on D:, no Rust. The pen copied
+there gives the same three fingerprints as here (`7893a699eac57686`, `d39a6674758b4538`,
+`d21914cf7fc02c27`), so a run there is the same run; a 20-day big-world run takes 6.9 s
+against 6.6 s here. Its graphics card is of no use: the pen is plain processor code.
+
+Owner's rule: each builder has one folder there and touches nothing else. Agent A:
+`D:\Work\fickle-lab\agent-a`. Agent B: `D:\Work\fickle-lab\agent-b`. They build here, copy
+the program and lists over, run at most 4 threads each at low priority, copy results
+back, install nothing, and empty the folder when done. Machine-hours on both machines
+count together; each builder's total rises from 30 to 45.
