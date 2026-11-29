@@ -1859,3 +1859,53 @@ lead held it for, a learner less tidy than the lead's own, passes. Not shown, an
 the sheet: the hand-written rule that remembers which thing hurt passes too (the lead's
 reading of the code is the only guard); only one kind of change is examined; the hand-in
 check is a help, not a wall. Whether that is clean enough is the owner's to say.
+
+## The brain agents are started; Agent B's two pages and the lead's rulings (29 Nov)
+
+Om: "Start two agents". Agent A (learns what acts do, chooses by it) on `brain-a`; Agent B
+(a policy with state, taught by its own drive) on `brain-b`; each in its own folder,
+neither sees the other. First hand-in is two pages before any code. Both are handed
+`BODY-NUMBERS.md` as the physics-only list.
+
+**Agent B's pages** (`research/26-agent-b-plan.md` on `brain-b`, 53beaa6). What it found
+wrong, and the ruling on each:
+
+1. *The pass line and item 2 disagree* (10 of 12 against five sixths of those that count).
+   Right; the pass line was not updated. Item 2's own rule is the bar. Mended.
+2. *Being alive at day 320 tests the inborn start, not learning*: the first hard season
+   comes at day 110 and needs about 55,000 kJ of fat already, with no earlier experience of
+   it. Right, and the sheet half-says it. **Ruling:** a drive that always values more
+   reserve, less each time, with no calendar and no thing of the world in it, is an inborn
+   number's shape and is allowed. It goes on the item-5 list, the lead switches it off and
+   reports what it was doing. Fattening keyed to the calendar or to a thing is not allowed.
+3. *The learning item rests on survival*: the change falls in year two, and a brain that
+   ties harm to food but cannot bank fat never reaches it. Right, and it is a fault of the
+   exam: it ties the one test of learning to the one test that is mostly inborn.
+   **Decision:** the exam's change day moves to the first growing seasons (drawn between
+   day 40 and day 50; the 50 days read end by day 110, before the hard season). A world
+   whose animals are dead or not eating by then does not count. This holds once the
+   standing animals have been run at the early day (E39); until then agents build with the
+   change at day 45.
+4. *A look may not be one food* (colour and smell are dealt apart; skin seen, pulp eaten).
+   Not known. Measured in E39: per world, the look each food shows when taken in, and
+   which foods share one.
+5. Rulings: plain arithmetic constants (0, 1, 2, a half, the 1 of the squashing function)
+   and one division guard of 1/256 are allowed in code; minutes in a day and cells in a
+   block are facts of the world and come from the inborn list. Sweeping a stated few
+   inborn numbers one at a time on worlds 1 to 40 and checking on 41 to 60 is allowed and
+   every sweep is reported. A newborn copy draws a different random piece than the animal
+   had at birth: known, and the newborn copy carries no bar.
+
+**The lead's reading of B's design.** A store keyed by exact look holding what each act
+gave is close to the "rule that remembers which thing hurt" the sheet warns of. It is
+allowed as memory because it records every act and every reading alike and only feeds a
+read-out that is learned; a special case for harm would not be. B is asked for one more
+run in its second experiment: store on but read-out learning stopped at the change, to
+show which of the two carries the avoiding.
+
+**Prediction, E39** (the standing animals with the change on day 45, read over days 56 to
+105; 12 worlds; draws 1 to 3). Learner, slow learner, wide learner: PASS on each draw.
+Untold finder, resting animal, staple-guesser: FAIL on each. At least 10 of 12 worlds
+count for the finders. If fewer than 8 count (too little eaten that early, or no food
+reaches 20 take-ins per animal in days 25 to 45), the early day is wrong and is moved
+later within the growing seasons before the sheet is changed.
