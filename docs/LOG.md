@@ -1909,3 +1909,35 @@ Untold finder, resting animal, staple-guesser: FAIL on each. At least 10 of 12 w
 count for the finders. If fewer than 8 count (too little eaten that early, or no food
 reaches 20 take-ins per animal in days 25 to 45), the early day is wrong and is moved
 later within the growing seasons before the sheet is changed.
+
+### Agent A's two pages and the rulings (29 Nov)
+
+`research/26-agent-a-plan.md` on `brain-a`, a92fadf. Its points 1 and 5 are B's and are
+ruled above. The others:
+
+- *Item 2 can fail a brain that is right by the body's own books.* In E36 the untold finder
+  ate poisoned hopper or grub flesh at the full rate and mostly lived the 50 days. If a
+  bite costs less than its energy is worth, eating on is the right choice and the item
+  marks it wrong. **Right, and a fault of the item.** The harm was set per gram, so a food
+  eaten in small bites was barely harmful. **Decision:** in a drawn poisoning the harm is
+  set so that one ordinary bite of F (the mean weight taken in over the 20 days before)
+  costs 0.15 of the damage that kills. Healing is 0.1 a day, so eating F more than once in
+  a day and a half is fatal and never the right choice. Run in E39.
+- *No item measures judging a food never met by its amounts*, which is what a learned
+  predictor is for. Right. Not added as a bar in this round: no scripted animal exists to
+  show such an item works, and the last five reviews are what an unproven item costs. It
+  goes to Later; Agent A reports it for its own brain as a learning curve.
+- *Nobody knows the survival bar can be reached from the contract.* Right; every animal
+  alive at day 320 so far reads the world's truth. The agents' results are the first
+  evidence either way, and a failure with its cause shown is an accepted answer.
+- *The physics-only list cannot be one list for two layouts.* `BODY-NUMBERS.md` is a page
+  of the body's numbers; each agent derives its own list from that page alone and states
+  how.
+- *The 1/256 grain cannot hold small rates.* Products, squares and reciprocals of inborn
+  numbers are allowed.
+- *The reasons check reloads a brain under the name it gives itself.* A fault in the
+  hand-in machinery, not in what a brain is given; the builder mends it.
+
+**Added to the prediction for E39:** with a bite of F costing 0.15, the untold finder dies
+within days on every food and fails on animal-days in every world; the slow learner takes
+three bites (0.45) and lives; the learners' verdicts do not change.
