@@ -423,6 +423,8 @@ pub struct Settings {
     /// For diagnosis only (`--contract-off LIST`): under contract 2, the parts named (bits `OFF_*`) behave as under
     /// contract 1. 0 unless set; read only under contract 2.
     pub contract_off: u8,
+    /// Contract 3 (`--contract 3`; contract is 2 as well): see `appetite`.
+    pub contract3: bool,
     /// docs/LOG.md E18: the most fat a body may hold, as a share of its full lean mass in kJ/33,500 (FAT_CAP_SHARE unless
     /// set).
     pub fat_cap: f64,
@@ -463,13 +465,19 @@ pub const OFF_RESERVE: u8 = 4;
 pub const OFF_ORDER: u8 = 8;
 pub const OFF_SORT: u8 = 16;
 pub const OFF_TOUCH: u8 = 32;
+/// Contract 3 only: place 6 of the readings (fat short of the body's target) reads 0 again (the early fat clock stays).
+pub const OFF_APPETITE: u8 = 64;
 /// The parts' names for `--contract-off`, by bit order.
-pub const OFF_NAMES: [&str; 6] = ["clock", "rows", "reserve", "order", "sort", "touch"];
+pub const OFF_NAMES: [&str; 7] = ["clock", "rows", "reserve", "order", "sort", "touch", "appetite"];
 
 impl Settings {
     /// Contract 2 is on and the part `off` (an `OFF_*` bit) has not been turned back to contract 1.
     pub fn c2(&self, off: u8) -> bool {
         self.contract == 2 && self.contract_off & off == 0
+    }
+    /// Contract 3 (contract 2 plus the early fat clock and place 6 of the readings) is on and place 6 has not been turned back.
+    pub fn appetite(&self) -> bool {
+        self.contract == 2 && self.contract3 && self.contract_off & OFF_APPETITE == 0
     }
 }
 
@@ -567,7 +575,7 @@ impl Default for Settings {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, fat_cap: crate::body::FAT_CAP_SHARE, finder_eats_to_target: false, fat_early: false, fat_top: crate::body::F_HI, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false, told_old: false, change_seed: None }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, contract3: false, fat_cap: crate::body::FAT_CAP_SHARE, finder_eats_to_target: false, fat_early: false, fat_top: crate::body::F_HI, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false, told_old: false, change_seed: None }
     }
 }
 

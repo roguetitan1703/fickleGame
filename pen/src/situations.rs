@@ -1169,6 +1169,10 @@ pub struct E15 {
     pub watch: bool,
     /// For diagnosis only (`--contract-off LIST`): parts of contract 2 turned back to contract 1 (bits `OFF_*`)
     pub contract_off: u8,
+    /// `--contract 3`: contract 2 plus the fat clock early and place 6 of the readings (`contract2` is true as well);
+    /// `fat_clock_built` records that `--fat-clock built` was given (refused with contract 3)
+    pub contract3: bool,
+    pub fat_clock_built: bool,
     /// docs/LOG.md E18 to E20, each off by default: the most fat a body may hold in times its lean weight (0 = the body's
     /// own FAT_CAP_SHARE); sizes dealt; the ground dealt
     pub fat_limit: f64,
@@ -1214,7 +1218,8 @@ impl E15 {
         s.told_old = self.told_old;
         s.change_seed = self.change_seed;
         s.finder_eats_to_target = self.eats_to_target;
-        s.fat_early = self.fat_early;
+        s.contract3 = self.contract3;
+        s.fat_early = self.fat_early || self.contract3;
         s.fat_top = if self.fat_top > 0.0 { self.fat_top } else { crate::body::F_HI };
     }
     /// What a report's first line adds: nothing when every setting is off.
@@ -1241,14 +1246,17 @@ impl E15 {
         if self.ledger {
             s.push_str("; ledger kept");
         }
-        if self.contract2 {
+        if self.contract3 {
+            let off = self.contract_off & OFF_APPETITE != 0;
+            s.push_str(&format!("; contract 3 (docs/CONTRACT.md version 3: contract 2, the fat clock early, and place 6 of the readings {})", if off { "turned back to 0 (appetite off)" } else { "= fat short of the body's target over the founder's reserve" }));
+        } else if self.contract2 {
             s.push_str("; contract 2 (docs/CONTRACT.md version 2)");
         }
         if self.watch {
             s.push_str("; watching others on");
         }
-        if self.contract_off != 0 {
-            let names: Vec<&str> = OFF_NAMES.iter().enumerate().filter(|(k, _)| self.contract_off & (1 << k) != 0).map(|(_, n)| *n).collect();
+        if self.contract_off & !(if self.contract3 { OFF_APPETITE } else { 0 }) != 0 {
+            let names: Vec<&str> = OFF_NAMES.iter().enumerate().filter(|(k, _)| self.contract_off & (1 << k) != 0 && !(self.contract3 && *k == 6)).map(|(_, n)| *n).collect();
             s.push_str(&format!("; for diagnosis, contract 1's {} under contract 2", names.join(", ")));
         }
         if self.fat_limit > 0.0 {
@@ -1269,7 +1277,7 @@ impl E15 {
         if self.eats_to_target {
             s.push_str("; the finder eats only to the body's fat target");
         }
-        if self.fat_early {
+        if self.fat_early || self.contract3 {
             s.push_str("; the fat clock runs from the longest day");
         }
         if self.fat_top > 0.0 {
@@ -1320,10 +1328,11 @@ impl E15 {
             }
             "--ledger" => self.ledger = crate::judge::on_off("--ledger", v)?,
             "--contract" => {
+                self.contract3 = v == "3";
                 self.contract2 = match v {
-                    "2" => true,
+                    "2" | "3" => true,
                     "1" => false,
-                    _ => return Err(format!("--contract 1|2, got {}", v)),
+                    _ => return Err(format!("--contract 1|2|3, got {}", v)),
                 }
             }
             "--watch" => self.watch = crate::judge::on_off("--watch", v)?,
@@ -1339,6 +1348,7 @@ impl E15 {
             "--change-at" => self.change_at = v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--change-at D (a run day), got {}", v))?,
             "--finder-eats-to-target" => self.eats_to_target = crate::judge::on_off("--finder-eats-to-target", v)?,
             "--fat-clock" => {
+                self.fat_clock_built = v == "built";
                 self.fat_early = match v {
                     "early" => true,
                     "built" => false,
