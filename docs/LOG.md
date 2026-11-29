@@ -2555,3 +2555,97 @@ table; each fault is marked measured or inferred.
 
 The reader would accept all eight rulings as advised. That is the reader's view. The rulings
 are Om's and are still open.
+
+### K6: the judge prints each animal; and the told animal does not drink for 112 days (30 Nov)
+
+**The tool** (`pen-a2` f129dba; built by a worker on `pen-a2-k6` e1ae0aa, read by the lead before
+merging). `judge ... --animals-out FILE` writes one tab-separated file with four kinds of row:
+`animal` (day and cause of death, minute of first drink, drinks and litres in days 1 to 7,
+bare-handed strikes and damage from its own acts in days 1 to 3, fat at each mark), `block`
+(per animal and 20-day block: energy, litres, minutes resting, moving and handling, acts,
+take-ins, fat), `day` (per animal and day: energy, litres, minutes, cells stood on for the
+first time, fat) and `food` (per animal: material, energy, take-ins, and `made`).
+
+`made` is the recorder's own flag, since the world keeps no record of where a thing came from.
+A thing is flagged when an animal's act brought it out of a state no take-in could reach:
+struck, pushed or gripped loose; taken out of or from under another thing; made by a break;
+shaken down from a plant. Things that fell or grew by the world's own clock, and things only
+lifted or carried, are not flagged. So `made` 1 is "food some animal's act made takeable", not
+"food this animal worked for": a thing one animal knocks down and another eats counts as made.
+
+Checks, all met (worker's figures): the three fingerprints unchanged; 120 kit checks pass; the
+judge's other outputs are byte-identical with and without the flag; the file is the same on one
+thread and on four; block rows sum to the judge's own block lines. The hooks in the world and
+the boundary only read (11 and 3 lines; the lead read them).
+
+**What its first run shows** (the worker's check run: patient told finder, eight to a world,
+worlds 11 and 12, 160 days; `D:/Work/Delpat/builds/tmp/k6/run/an1.tsv`). Not a planned
+experiment, so no prediction stood against it.
+
+- First drink, 16 animals: one on day 26, twelve on day 113, three on day 114. Drinks in days
+  1 to 7: 0 for every animal. The recorder counts a drink as an act at open water that brought
+  water in; water that comes in with food goes to the gut and is not in that column
+  (`meet.rs`, `take_in`). So for 112 days the told animal's water is the water in its food.
+  From day 113 it drinks about 0.35 L on most days, as its eating falls (540, 136, 1,034,
+  393, 33 kJ on days 111 to 115 for animal 0 of world 11).
+- One animal's food over the 160 days (world 11, animal 0), kJ: sweet pulp 113,987 made and
+  39,588 not; grub flesh 65,800 made; hopper flesh 32,069 not; nut kernel 23,174 made; leaf
+  17,039 not; tuber flesh 16,253 made; comb 4,171 made. Made: 223,385 of 312,136 kJ, 72%.
+  Over all 16 animals: 3,570,650 of 4,914,660 kJ made, 73%.
+- The same animal met 98 to 142 new cells a day in its first week and 7 to 31 a day in days
+  108 to 116, resting 1,173 to 1,257 minutes a day in the first week.
+
+**What this changes in the lead's own writing.** The exam sheet tells the builders "a newborn
+has about four and a half days to come on water and try it", and the plan's first gate is
+"drink within 4.5 days". Both describe the animal that does not eat. The told animal never
+tries water in spring. So the first gate as written measures something the best animal does
+not do, and the 32 of 48 thirst deaths of the untold body-numbers-only animals are deaths of
+animals that neither drank nor ate wet food. Whether gates one and two are one gate in spring
+is now a question the gate table answers; until it does, nothing in the plan is rewritten.
+Unknown: how much water each food carries per kJ, and whether open food alone carries enough.
+
+### The gate table: what is run and the predictions (30 Nov, written before the run)
+
+**Additions to the recorder first** (the lead's choice of what; the worker picks how):
+`day` and `block` rows gain litres that came in with food, and energy from `made` food; `day`
+rows gain the water deficit at the day's end; `animal` rows gain the minute of the first
+take-in that gave energy and the litres from food in days 1 to 7. Readings only; the same
+checks as above must hold.
+
+**Carried onto the builders' brains.** The recorder goes onto Builder A's code (`brain-a`
+17ff609) and Builder B's remedy-1 code (9a690ed) in scratch worktrees, on branches of their
+own; the builders' branches are not touched. Check before any gate figure is read: the K2
+figures still come out to the animal (A: selected list 30 of 48 alive at day 40; B: 29 of 48)
+with the flag on and off.
+
+**Runs.** Worlds 41 to 46, exam flags, 160 days, at 2, 4 and 8 animals a world: patient told
+finder; grazer; A's list selected at 40 days (g09), A's list selected at 110 days (g14), A's
+own list; B's selected list, B's body-numbers-only list.
+
+**Predictions.**
+
+1. Told finder, all densities: no animal drinks in days 1 to 7, and at least three in four
+   first drink between day 105 and day 120. (Two worlds have shown it; this asks whether it
+   holds on six others and alone.)
+2. Told finder: more than half of its energy over the year is `made` food at every density.
+3. Grazer: all of its energy is not-`made` at two to a world (it never handles); at eight,
+   under 10% is `made` (other grazers make nothing either). A miss would mean the flag is
+   wrong, so this is a check on the tool.
+4. The selected brains and water. The lead does not know whether they live by drinking or by
+   wet food, and guesses drinking: of the animals alive at day 7, at least half have drunk by
+   day 3, for A's g09 and for B's selected list. If instead they drink as little as the told
+   animal, then what selection found in 40 days is eating, and "the first drink" was never
+   the first gate.
+5. A's g09 at two to a world, where the energy went. Its intake falls from days 1 to 20 to
+   days 21 to 40 (2,471 to 1,580 kJ a day at four to a world). Prediction, following the
+   reader's reading that the lead accepted: at least 60% of that fall is in not-`made` food.
+   A miss (the fall is mostly in `made` food) brings back the reading the lead withdrew, that
+   A loses the food behind an act.
+6. G1, as already written: for A's g09 at two to a world, new cells a day fall below a fifth
+   of the first-week level by day 20 and intake falls within five days of that. The lead adds
+   the told animal as the yardstick: its new cells a day also fall (to 7 to 31 by day 108),
+   but its intake does not, because it goes back to places it knows. So falling new ground is
+   only a cause if the animal does not return to old ground. The table cannot show returning;
+   a second look at the acts will be needed if G1 holds.
+7. No untold brain is alive at day 160 at any density (as D1 found); so the fourth gate has
+   only the told finder's figure: over 1,250 minutes of rest a day in days 121 to 160.
