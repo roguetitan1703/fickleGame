@@ -106,3 +106,35 @@ nothing fall from over 50% to under 15%; the error on meals halves and beats a p
 - at the first meeting of a look, the slow part's error against a plain mean of all take-ins: a
   ratio of 0.9 to 1.2, so the slow part does not beat the plain mean (no generalisation yet);
 - physics-only list: share of animal-days lived 0.4 to 0.6 (own list: 0.65 to 0.75).
+
+### Experiment 1 result
+
+The judge's figures from the official build (`pen/out/a/e1-*.txt`); the brain's own counts from the lab
+copy, whose judge output is identical to the official one line for line.
+
+| figure | research 26 bar | revised prediction | own list | physics-only list |
+|---|---|---|---|---|
+| alive at day 30, of 96 | 84 (7 of 8) | about 4 of 8 per world | **36** (3.0 per world; worlds 1-4: 12 of 32, worlds 5-12: 24 of 64) | 6 |
+| share of animal-days lived | | 0.65 to 0.75 (physics 0.4 to 0.6) | **0.67** | **0.37** (wrong, below) |
+| deaths | | hunger from day 12; thirst at most 15%, all before day 6 | hunger 40 (median day 19); thirst 20 = 21% (wrong), one on day 11 (wrong) | thirst 50, hunger 40 |
+| first drink by day 3 (by day 4.5) | 95% | 80 to 90% | **80%** (81%) | 49% |
+| food take-ins giving nothing, days 0-4 then 25-29 | over 50% to under 15% | 65-75% to 45-55% | **72% to 47%** | 73% to 52% |
+| judge's window, all take-ins (drinks too) giving nothing, days 1-3 then 21-30 | | | 52% to 50% | 41% to 56% |
+| error on meals, blended guess, days 0-4 then 25-29 | halves | falls 20 to 40% | **27 kJ to 20.5 kJ: falls 24%** | 27.5 to 22.6 kJ (to days 15-19) |
+| first meeting of a look: slow part's error over a plain mean's | under 1 | 0.9 to 1.2 | **1.10** (days 0-4, 1,166 meetings) | 1.15 |
+| kJ eaten per animal-day lived, days 1-3 then 21-30 | | | 363 to 1,736 (the knower about 2,500) | 235 to 929 |
+| harmful bites in the windows, days 1-3 then 21-30 | | | 364, then 561 | 218, then 140 |
+
+Every bar of research 26 failed. Of the revised predictions, drinking, the nothing-share, the meal
+error and the first-meeting ratio came true; survivors (3.0 of 8, not 4), the share of thirst deaths
+and the physics list's share came out worse than predicted.
+
+What it shows. The predictor learns per look (nothing-share 72% to 47%, meal error down 24%) but does
+not generalise: at the first meeting of a look the slow part is 10% worse than a plain mean. Animals
+that find water in the first three days live on to starve; a fifth never find it. Hunger kills
+because the reserve is spent in the first two weeks (moving 300 to 500 minutes a day while learning)
+and eating reaches the knower's level only in days 21 to 30. The physics list fails mostly on water:
+its smaller optimism (0.0117 against 0.03125) sends animals out too little.
+
+Run time: one world's 30-day run takes 22.7 s (own list), about 2 minutes a pen-year, 2 to 6 times my
+estimate of 20 to 60 s. Machine time for experiment 1 about 10 minutes; in all so far about 1.5 hours.
