@@ -2870,3 +2870,187 @@ is in):
   by wet food.
 - The second gate's first rung is two to a world against the grazer.
 - Worlds 41 to 46 become building worlds; 47 to 60 stay unseen.
+
+## The gate table: results against the seven predictions, and the base brain named (30 Nov)
+
+Builder's numbers. Raw files and every command: `D:/Work/Delpat/builds/tmp/gate/` (`out/`,
+`out/summary/T1..T6.tsv`, `commands.txt`). The recorder's additions are on `pen-a2-gate`
+d64b873 (all six checks pass; fingerprints unchanged; 120 kit checks); the recorder went onto
+Builder A's code (`pen-a2-gate-a` 1d9b7fd) and Builder B's (`pen-a2-gate-b` b495591) with no
+conflict, and both K2 checks came out to the animal, with the flag on and off (30 of 48 and 29
+of 48). Worlds 41 to 46, exam flags, 160 days.
+
+**A fault in the lead's brief, found and mended.** The brief said the told finder looks at
+most 120 minutes a day "under these flags". It does not; that takes `--look-limit 120`, which
+the brief left out. So the builder's "finder" rows are the told finder with no look limit (the
+restless one). The lead reran the three rows with the limit (`out/patient-n2/4/8`, commands
+appended). Both are kept, because the pair shows something.
+
+**Survival** (alive of all animals at days 7 / 20 / 40 / 110 / 160; deaths by cause).
+
+| animal | 2 a world | 4 a world | 8 a world |
+|---|---|---|---|
+| told, patient | 12 12 12 12 12 | 24 24 24 24 24 | 48 48 48 48 48 |
+| told, no look limit | 12 12 12 12 12 | 24 24 24 24 24 | 48 48 48 48 6 (42 hunger, day 154) |
+| grazer | 12 12 12 10 10 | 24 24 24 20 3 | 48 48 41 27 0 |
+| A, selected at 40 days | 11 11 8 1 0 | 21 21 15 0 0 | 41 39 30 0 0 (9 damage day 3, 38 hunger, 1 thirst) |
+| A, selected at 110 days | 11 10 9 0 0 | 22 22 20 0 0 | 41 39 32 0 0 |
+| A, own list | 8 8 6 0 0 | 20 17 15 0 0 | 40 31 21 0 0 (10 thirst day 4, 38 hunger) |
+| B, selected | 12 12 11 4 0 | 23 22 21 8 0 | 44 41 29 1 0 (12 thirst day 17, 36 hunger) |
+| B, body numbers only | 8 6 1 1 0 | 17 9 2 1 0 | 34 14 3 0 0 (23 thirst day 6, 24 hunger) |
+
+Fat at day 110, kJ (mean of those alive): told patient 163,448 / 163,775 / 101,879 (the first
+two at the body's cap); told with no limit 163,774 / 163,775 / 82,877; grazer 157,251 / 77,494
+/ 23,539; B selected 3,978 / 3,290 / 3,035; A, one animal, 3,187. Told patient at day 160:
+128,473 / 110,880 / 45,347.
+
+**The first week** (per animal; drinks are acts at open water; water in food is counted apart).
+
+| animal, a world | drank by day 3 | litres drunk, days 1-7 | litres in food, days 1-7 | water short at end of day 3, L | bare strikes, days 1-3 | harm from own acts, days 1-3 |
+|---|---|---|---|---|---|---|
+| told patient, 2 / 8 | 0 of 12 / 0 of 48 | 0 / 0 | 9.35 / 5.05 | 0 / 0 | 26 / 16 | 0.09 / 0.07 |
+| grazer, 2 / 8 | 1 of 12 / 48 of 48 | 0.03 / 0.48 | 7.77 / 3.61 | 0 / 0.02 | 0 / 0 | 0 / 0 |
+| A selected (40), 2 / 8 | 11 of 12 / 42 of 48 | 1.93 / 1.96 | 2.30 / 1.23 | 0.07 / 0.09 | 73 / 88 | 0.60 / 0.61 |
+| A own, 2 / 8 | 7 of 12 / 33 of 48 | 1.42 / 2.21 | 1.44 / 0.99 | 0.39 / 0.33 | 32 / 58 | 0.45 / 0.48 |
+| B selected, 2 / 8 | 12 of 12 / 47 of 48 | 0.91 / 0.94 | 2.27 / 2.15 | 0.07 / 0.08 | 18 / 26 | 0.44 / 0.40 |
+| B body numbers, 2 / 8 | 10 of 12 / 46 of 48 | 1.38 / 1.46 | 0.81 / 1.35 | 0.32 / 0.21 | 63 / 71 | 0.37 / 0.44 |
+
+Every animal of every kind took its first food on its first day (median minute 103 to 372).
+The body dies of thirst at 0.15 L short per kg of its reference mass, and of harm at 1.
+
+Read from the materials table (`materials.rs`), millilitres of water per kJ of food: sweet
+pulp 0.41, rotten pulp 1.23, tuber 0.21, leaf 0.18, grub and hopper flesh 0.10, comb 0.016,
+nut kernel 0.007. The body needs 0.18 mL for each kJ it spends (`body.rs`). So an animal that
+covers its energy with pulp takes in more than twice the water it needs and never has to
+drink; on flesh or nuts it must.
+
+**Two to a world, the first forty days** (per animal-day lived).
+
+| animal | days | kJ eaten | of it, food an act made takeable | minutes moving | resting | handling | new cells | take-ins a day | of them, empty |
+|---|---|---|---|---|---|---|---|---|---|
+| told patient | 1-20 | 5,305 | 3,910 | 94 | 1,288 | 58 | 70 | 44 | 0 |
+| grazer | 1-20 | 3,962 | 0 | 455 | 922 | 63 | 187 | 63 | 0 |
+| grazer | 21-40 | 4,282 | 0 | 433 | 945 | 62 | 95 | 62 | 0 |
+| A selected (40) | 1-20 | 1,417 | 125 | 440 | 849 | 145 | 163 | 41 | 15 |
+| A selected (40) | 21-40 | 1,616 | 129 | 206 | 1,140 | 82 | 46 | 35 | 14 |
+| A selected (40) | 41-60 | 1,023 | 149 | 56 | 1,304 | 77 | 19 | | |
+| A own | 1-20 | 1,570 | 121 | 536 | 760 | 120 | 183 | 44 | 19 |
+| A own | 21-40 | 2,377 | 95 | 410 | 914 | 100 | 70 | 51 | 23 |
+| A own | 41-60 | 992 | 38 | 68 | 1,281 | 79 | 15 | | |
+| B selected | 1-20 | 1,644 | 280 | 99 | 931 | 409 | 62 | 396 | 346 |
+| B selected | 21-40 | 1,803 | 127 | 98 | 762 | 579 | 32 | 569 | 530 |
+| B selected | 81-100 | 2,275 | 110 | 110 | 386 | 944 | 26 | 907 | 815 |
+| B body numbers | 1-20 | 408 | 142 | 239 | 1,045 | 136 | 87 | 59 | 27 |
+
+Days 11 to 30, energy eaten a day and minutes moving, two to a world / eight to a world:
+A selected at 40 days 1,775 and 273 / 1,391 and 253; A selected at 110 days 1,437 and 112 /
+1,190 and 136; A own 2,565 and 542 / 1,811 and 469; B selected 1,943 and 100 / 1,487 and 114;
+grazer 4,319 and 425 / 1,790 and 675.
+
+**G1, A selected at 40 days, two to a world, by five days** (new cells a day; kJ a day;
+minutes moving): 388; 1,049; 823 | 107; 1,237; 372 | 69; 1,405; 249 | 77; 1,997; 294 | 59;
+1,840; 310 | 56; 1,885; 235 | 35; 1,557; 173 | 29; 1,086; 75. The told animal over the same
+days: new cells 88 falling to 45, intake 4,900 to 5,500 throughout, moving 85 to 102. The
+grazer: new cells 313 falling to 78, intake 3,200 rising to 4,200 to 4,360, moving 420 to 530.
+
+**Share of the whole life's energy from food an act made takeable**: told 70 to 71% at every
+density; grazer 0; A 5 to 10%; B selected 9, 11 and 18%; B body numbers 12 to 23%.
+
+**The hard season, the told animal with and without its look limit, eight to a world** (days
+121 to 140): with it, 1,297 minutes resting and 135 moving on 234 kJ; without it, 717 resting
+and 710 moving on 346 kJ. Same knowledge, same worlds, same fat within a fifth at day 110:
+48 of 48 alive at day 160 against 6 of 48.
+
+**Against the predictions.**
+
+1. Told finder, no drink in days 1 to 7: **met**, 0 of 84 animals. Three in four first drink
+   between day 105 and 120: met at four (21 of 24) and eight (40 of 48), **not met at two**
+   (8 of 12; the others between day 80 and 104 and one after 120).
+2. Told finder gets over half its energy from made food at every density: **met** (70 to 71%).
+3. Grazer's made share 0 at two, under 10% at eight: **met** (0 at all three). The flag is
+   sound.
+4. The selected brains live by drinking (the lead's guess): **met.** 11 of 12 and 42 of 48 of
+   A's, 12 of 12 and 47 of 48 of B's have drunk by day 3. But so have 46 of 48 of B's
+   unselected animals, 23 of which then die of thirst around day 6. The lead did not foresee
+   that.
+5. A's fall in intake is mostly in open food: **the premise was wrong and the substance
+   holds.** The lead took 2,471 kJ a day in days 1 to 20 from one world's line; pooled it is
+   1,417 at two to a world and 1,338 at four, and intake rises into days 21 to 40. The fall
+   comes after day 30, and all of it is in food no act made (1,486 to 874 kJ; made food goes
+   129 to 149).
+6. G1 (the reader's): new ground below a fifth of the first week's by day 20, intake falling
+   within five days of it. First-week level about 308 cells a day; a fifth is 62; it is
+   reached in days 21 to 25 (59), so **met within a window**. Intake holds for another ten
+   days and falls in days 31 to 40: **not within five days.** Moving falls with new ground
+   from the start (823 to 249 minutes in fifteen days) and intake falls once moving is under
+   about 200.
+7. No untold brain alive at day 160: **met.** The told animal rests over 1,250 minutes a day
+   in days 121 to 160: **met** (1,283 to 1,298).
+
+**The lead's reading, gate by gate.**
+
+*The first gate is not the first drink.* Nearly every untold animal, selected or not, drinks
+by day 3, and finds food on day 1. What kills the unselected ones in the first week is that
+they do not keep themselves in water afterwards: B's body-numbers animals are 0.21 to 0.32 L
+short at the end of day 3 after having drunk. The told animal and the grazer never face the
+question, because an animal that eats enough pulp is never thirsty. So in spring the first
+two gates are one: **eat the open food, and water takes care of itself.** Drinking matters
+again when the food is dry or gone, from about day 105.
+
+*The second gate, each brain's own way of failing it* (two to a world, where the grazer eats
+about 4,000 kJ a day and nothing is contested):
+- **A walks as far as the grazer and eats a third as much.** In its first twenty days it
+  moves 440 minutes a day against the grazer's 455 and meets 163 new cells against 187, and
+  takes 26 good take-ins a day against 63. The food it walks past is the same food. Then it
+  stops walking: 206 minutes, then 56, and rests on about 1,000 kJ a day. The reader's guess
+  (the pull to new ground fades and nothing replaces it) fits the order of events, but it is
+  not the first fault; the first fault is in the first week, when it is walking and not
+  eating what it passes.
+- **B does not walk; it tries to take in whatever is in reach.** 396 take-ins a day in its
+  first twenty days and 907 by days 81 to 100, nine in ten of them empty, on 100 minutes of
+  moving. That is the inborn leaning to take in, which selection raised, acting as a push
+  whatever is perceived. The unselected list does not do it (59 take-ins a day). It is the
+  plainest case in the record of the thing the plan's second principle forbids.
+- **Selecting on days lived made both brains eat less.** A's own list, never selected, eats
+  2,565 kJ a day in days 11 to 30 and moves 542 minutes; selected at 40 days, 1,775 and 273;
+  selected at 110 days, 1,437 and 112. The selected lists have more animals alive at day 40
+  and less in each of them. Document 13's worry is now measured for A as well as for B: on
+  this measure selection buys days by cutting the walking a learner needs.
+
+*The third gate has not been reached.* The told animal gets 70% of its energy from food an
+act made takeable; no brain gets a fifth.
+
+*The fourth gate is shown by the told animal itself.* Take away the look limit and the same
+animal, with the same knowledge and 83,000 kJ at day 110, walks 710 minutes a day through the
+hard season and dies around day 154, 42 of 48. Stopping is worth the whole year. Nothing
+about it can be tested on a brain until one arrives at day 110 with fat.
+
+*Both brains hurt themselves.* 0.40 to 0.61 of a death's worth of harm from their own acts in
+three days, against the told animal's 0.07 to 0.09; A's selected list strikes bare-handed 73
+to 88 times in three days and loses 9 of 48 to it. Not a gate in the plan; it is now a figure
+in the table.
+
+**The base brain is Builder A's.** Reasons, on the figures:
+1. Its unselected list comes nearest the second gate of anything untold: 2,565 kJ a day in
+   days 11 to 30 at two to a world, 59% of the grazer's 4,319. B's best is 1,943.
+2. What it does follows from what it has learned: two take-ins in three bring something, and
+   frozen at day 10 it collapses (0 of 48 at day 40), so its living depends on what changes
+   inside it. B's selected list lives by an inborn push (nine take-ins in ten are empty),
+   which the adopted plan rules out; with the push taken away (the body-numbers list) B's
+   brain eats 408 kJ a day.
+3. Its faults are ones we can now see and measure: not eating what it walks past in week
+   one; the pull to move fading with nothing in its place; no promise of energy from a
+   remembered place; bare strikes.
+What B brings into it: its memory of places and looks (B's remedy 1), which is what A lacks
+for going back to food and water; and B's far lower loss to its own strikes. What would
+change this choice: A's own list failing to reach half the grazer's intake at two to a world
+after two remedies, while B's body-numbers brain with a place memory and no push passed it.
+
+**What changes in the plan** (`RESEARCH-PLAN.md`, revised once, today):
+- The first and second gates are merged for spring: fed and watered through day 20 at two to
+  a world, measured against the grazer. The first drink is dropped as a gate. Starting
+  beliefs and watching (rulings 1 and 3) are aimed at eating what is passed and at going
+  back, not at the first drink.
+- Selection is not run again until some list banks fat, and never on days lived alone.
+- The harm an animal does itself in its first three days joins the gate figures.
+- The told animal with no look limit joins the yardsticks as "knows everything but stopping".
