@@ -2661,3 +2661,29 @@ said "the heights kinds hang at do not overlap"; `ML-TASK.md` section 3 now give
 bands and says what height does and does not tell. "Only stones have an edge of 0.3" is true
 and is left as it stands. Neither builder is running, so nobody built on the old sentence
 since it was found; both are told of the change when they restart.
+
+### The told animal's year in energy, read from the per-animal file (30 Nov)
+
+A reading, not an experiment: the same check run as above (patient told finder, eight to a
+world, worlds 11 and 12, 16 animals, all alive at day 160). Means per animal and day by 20-day
+block; "fat" is the reserve at the block's end. The last column is the lead's subtraction
+(eaten less the change in reserve); it is rough, since it ignores what is in the gut and any
+loss in turning food to fat.
+
+| days | eaten, kJ | drunk, L | resting, min | moving | handling | fat at end, kJ | eaten less fat change, kJ a day |
+|---|---|---|---|---|---|---|---|
+| 1 to 20 | 2,472 | 0 | 1,239 | 160 | 42 | 32,594 | about 2,070 (from about 24,500 at the end of day 1) |
+| 21 to 40 | 2,270 | 0.001 | 1,245 | 158 | 37 | 39,563 | 1,922 |
+| 41 to 60 | 2,336 | 0 | 1,247 | 156 | 37 | 47,378 | 1,945 |
+| 61 to 80 | 2,500 | 0 | 1,248 | 151 | 40 | 57,470 | 1,995 |
+| 81 to 100 | 3,447 | 0 | 1,256 | 127 | 58 | 83,320 | 2,155 |
+| 101 to 120 | 1,917 | 0.094 | 1,282 | 125 | 33 | 85,107 | 1,828 |
+| 121 to 140 | 225 | 0.196 | 1,295 | 135 | 10 | 61,005 | 1,430 |
+| 141 to 160 | 192 | 0.195 | 1,298 | 134 | 8 | 38,165 | 1,334 |
+
+What the figures say without reading into them: the told animal's surplus is 350 to 500 kJ a
+day for eighty days and about 1,300 a day in days 81 to 100; it enters the hard season with
+about 85,000 kJ and spends about 1,170 a day more than it eats for the last forty days. It
+does all this on about 40 minutes of handling and 150 of moving a day. Against it, from D1:
+Builder A's animals eat 957 to 1,580 kJ a day after day 20 and Builder B's 1,472 to 1,737,
+both under the roughly 1,900 to 2,000 the told animal spends in those seasons.
