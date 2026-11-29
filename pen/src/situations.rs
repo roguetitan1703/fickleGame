@@ -1183,6 +1183,11 @@ pub struct E15 {
     pub told_old: bool,
     /// The second re-check of review six (`--change-seed N`): harm's instance drawn by this seed; none: the fixed swap
     pub change_seed: Option<u64>,
+    /// The appetite test (each off by default): the finder eats only to the body's fat target (`--finder-eats-to-target`);
+    /// the fat clock early (`--fat-clock early|built`); the top share of the fat target (`--fat-top X`, 0 = F_HI)
+    pub eats_to_target: bool,
+    pub fat_early: bool,
+    pub fat_top: f64,
 }
 
 impl E15 {
@@ -1208,6 +1213,9 @@ impl E15 {
         s.shape_dealt = self.shape;
         s.told_old = self.told_old;
         s.change_seed = self.change_seed;
+        s.finder_eats_to_target = self.eats_to_target;
+        s.fat_early = self.fat_early;
+        s.fat_top = if self.fat_top > 0.0 { self.fat_top } else { crate::body::F_HI };
     }
     /// What a report's first line adds: nothing when every setting is off.
     pub fn header(&self) -> String {
@@ -1257,6 +1265,15 @@ impl E15 {
         }
         if self.shape {
             s.push_str("; shape dealt (width against length: kind 0.8-1.25, thing 0.9-1.1; fixed heights 0.8-1.25)");
+        }
+        if self.eats_to_target {
+            s.push_str("; the finder eats only to the body's fat target");
+        }
+        if self.fat_early {
+            s.push_str("; the fat clock runs from the longest day");
+        }
+        if self.fat_top > 0.0 {
+            s.push_str(&format!("; the fat target's top share {}", self.fat_top));
         }
         if self.told_old {
             s.push_str("; the finder is left with the materials as they were before the change (told old)");
@@ -1320,6 +1337,15 @@ impl E15 {
             }
             "--change" => self.change = change_kind(v).ok_or(format!("--change one of {:?}, got {}", CHANGE_NAMES, v))?,
             "--change-at" => self.change_at = v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--change-at D (a run day), got {}", v))?,
+            "--finder-eats-to-target" => self.eats_to_target = crate::judge::on_off("--finder-eats-to-target", v)?,
+            "--fat-clock" => {
+                self.fat_early = match v {
+                    "early" => true,
+                    "built" => false,
+                    _ => return Err(format!("--fat-clock built|early, got {}", v)),
+                }
+            }
+            "--fat-top" => self.fat_top = v.parse::<f64>().ok().filter(|&f| f > 0.0 && f < 1.0).ok_or(format!("--fat-top X (a share of lean mass, 0 to 1), got {}", v))?,
             "--fat-limit" => self.fat_limit = v.parse::<f64>().ok().filter(|&f| f > 0.0).ok_or(format!("--fat-limit F (times lean weight, more than 0), got {}", v))?,
             "--sizes" => {
                 self.sizes = match v {
