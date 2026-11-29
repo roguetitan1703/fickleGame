@@ -2050,3 +2050,30 @@ were now showing.
   mend that failed for it. A keeps the predictor and must show it judges what it has not met.
 - Each builder is asked, when stuck, to name the research file it went back to and what it
   took from it.
+
+## Agent A's first selection stage: survival on unseen worlds rises (30 Nov)
+
+Agent A (`brain-a` 769a56f), 16 lists, 10 generations of 40-day lives on six rotating
+building worlds, ranked by animal-days only. Its own list and the physics-only list ran
+unchanged on the same worlds every generation.
+
+- Animal-days of 1,920: best 1,235 to 1,757, median 922 to 1,512 over the ten generations;
+  own list flat at about 1,200, physics-only flat at about 650.
+- Held-back worlds 41 to 46, alive at day 40 of 48: selected list 30, own list 21,
+  physics-only 3. A predicted about 60%, 45% and under 10% before generation 0: all hold.
+- Selection moved the lists toward moving less (129 to 372 minutes a day against 484); one
+  generation's winner moved 95. Damage deaths rose from none to 8 of 48.
+
+**The lead's reading.** The owner's point holds: with the mechanism unchanged, selection on
+survival alone lifts unseen-world survival from 44% to 62%. It is 9 animals of 48 in six
+worlds, so it is a direction, not yet a size. What it does not show is whether selection
+tuned a learner or packed a habit, and 40-day lives reward not dying, not laying up fat.
+Asked of A before the 160-day stage: the selected list with learning frozen from birth and
+with the list shuffled, on the same six worlds; the per-world counts; what act preceded
+the eight damage deaths. A takes the judging of unmet foods first, after selection is done.
+
+**Agent B.** Its selection of the present brain is at generation 7 of 12. Its plan for the
+return to its own approach (one bounded measure of the body, a critic, preferences with
+fading traces, no record of outcomes) is approved as written. Its prediction with the
+physics-only list: 2 to 10 of 96 alive at day 40, the drink chosen 15 to 40% of the time
+when thirsty with water in reach. The old brain's 110-day stage is skipped.
