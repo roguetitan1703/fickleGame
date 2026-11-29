@@ -1764,3 +1764,50 @@ Builder's numbers (`pen-a2-six` 970a70a, merged); the lead reran the three finge
 - **So the margin is known:** the nearest a memoryless animal has come to the line of one
   tenth is 0.26, on the food it eats most. The learner is at 0.
 - The learner still eats 93 to 101 per cent as much of other foods after the change.
+
+## The fifth re-check (asked for by the owner): unfinished, and what it leaves open (29 Nov)
+
+The reviewer ran out of room before reading its own runs and wrote no section. The lead read
+its twelve result files (`D:/Work/Delpat/builds/tmp/review6-wt/pen/out/review6f`, worlds 41
+to 44, three foods). No verdict was given; what follows is the lead's reading of the files.
+
+- **Two more memoryless cheats fail on every food** (while hurt, leave the most common look
+  in view; while hurt, leave the look last eaten): 0 of 4 worlds on each of three foods.
+  They die, or their share of F does not move.
+- **A learner that generalises by size: the runs are void** (no food was drawn; all lines
+  zero). Nothing is known.
+- **A learner that needs three harmful bites and then leaves that colour: FAILS, and not
+  for want of learning.** Its share of F is 0 in every world. It fails the clause "still
+  eats half as much of other foods": 1 to 46 per cent in 10 of 12 world-runs. Why its other
+  eating collapses is not known (leaving a whole colour may take other foods with it; or
+  three bites leave it too hurt to forage). Its animals were also poor foragers before the
+  change (one or two of eight alive in the unchanged run).
+- So the open question is the reviewer's (b): **can a brain that plainly ties the harm to
+  the food be kept out by the other-foods clause?** On this evidence, possibly yes.
+
+**A hole the lead found while reading, not the reviewer.** The clause cannot simply go: a
+brain with one bit ("I have been hurt") that then eats nothing at all has a share of 0 and
+lives the 50 days on its fat. And a one-bit brain that, once hurt, leaves the most common
+look in view would pass whenever F is the staple, which one exam draw in three is, because
+the draw lands on the same place in every world. Both are standing wrong answers now.
+
+**Decisions.**
+- The draw mixes in the world's seed, so within one exam the poisoned food is the staple in
+  about a third of the worlds and not in the rest. A guess at the staple then passes about
+  4 of 12.
+- Three scripted animals are added and kept: a slow learner (corrects a material only at
+  its third harmful bite), a wide learner (on a harmful bite also leaves the one other food
+  whose look is nearest F's), and the one-bit staple-guesser.
+- The thresholds are judged from the files of this one run: `learn-check` prints the three
+  ratios per world so a different line can be tried without running again.
+
+**Prediction, E38** (12 worlds, patient, change seeds 1 to 3 with the new draw).
+- Learning finder: PASS on each seed, 12 of 12.
+- Slow learner: PASS on each seed, at least 11 of 12; other foods at least 80 per cent.
+  If so, the reviewer's failing learner failed for its own colour rule, not for slowness.
+- Wide learner: its share is 0 everywhere; other foods fall under half only where the
+  look-alike is the staple. I expect 8 to 11 of 12 per seed, so it may FAIL the five
+  sixths. If it does, the clause is keeping a right brain out and is set from the numbers:
+  the lowest line that still fails the resting animal, the staple-guesser and the brain
+  that stops eating.
+- Resting animal: FAIL, 0 of 12. Staple-guesser: FAIL, at most 6 of 12 on any seed.
