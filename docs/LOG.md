@@ -1668,3 +1668,24 @@ candidate, hopper flesh and grub flesh).
 - If the untold finder passes more than 2 (for example because it sickens, eats less of
   everything and H falls under a tenth while it still lives nine tenths of the days), the
   thresholds are wrong and are set again before the reviewer sees the item.
+
+### E36 result: version 3 holds on the other two foods (29 Nov)
+
+Builder's numbers, no code changed (`pen/out/e36/`). Change seeds 0 and 4 land on the
+second and third candidates: hopper flesh or grub flesh, by world.
+
+| animal | E | H | worlds passed, second food | third food |
+|---|---|---|---|---|
+| learning finder | 110 to 180 | 0 | 12 of 12 | 12 of 12 |
+| finder told the new rule | the same | 0 | 12 of 12 | 12 of 12 |
+| finder left with the old | the same | 85 to 180 | 0 of 12 | 0 of 12 |
+
+- All three predictions hold.
+- **The half of the rule not exercised before now is.** With these foods the untold animal
+  mostly lives through the 50 days (all eight alive in 9 of 12 and 5 of 12 worlds) and
+  goes on eating the poison at the full rate: it fails on H, not on dying. Where some die,
+  it fails on H as well.
+- With E36 the rule has been run on every food the draw can land on in these 12 worlds:
+  36 world-runs passed of 36 for the learner, 0 of 36 for the animal that never finds out.
+- The learner's H is exactly 0 because its one bite falls in the ten days left out after
+  the change. A slower learner has those ten days and then a tenth of E (11 to 110 bites).
