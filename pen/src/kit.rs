@@ -2224,11 +2224,11 @@ pub fn selfcheck() -> String {
     }
     {
         let (pass, got) = harm_instance_check();
-        line("E33 result: --change harm --change-seed N draws the food made harmful from the three foods with the most take-ins in the 20 days before (all animals, ties by name), leaving out foods that already harm; the same seed draws the same, two seeds can draw different foods; (E39) the harm per gram is 0.15 over the drawn food's mean grams per take-in in those 20 days; without a seed harm is the fixed swap (bitter pulp's per gram)", pass, got);
+        line("E33 result: --change harm --change-seed N draws the food made harmful from the three foods with the most take-ins in the 20 days before (all animals, ties by name), leaving out foods that already harm; the same seed draws the same, two seeds can draw different foods; (E39, E40) the harm per gram is 0.05 over the drawn food's mean grams per take-in in those 20 days; without a seed harm is the fixed swap (bitter pulp's per gram)", pass, got);
     }
     {
         let (pass, got) = harm_bite_check();
-        line("E39: with --change harm --change-seed N a take-in of the drawn food at its mean weight over the 20 days before does 0.15 damage, through the world's own take-in; with --change none the same mean is worked out and the food stays harmless", pass, got);
+        line("E39, E40: with --change harm --change-seed N a take-in of the drawn food at its mean weight over the 20 days before does 0.05 damage, through the world's own take-in; with --change none the same mean is worked out and the food stays harmless", pass, got);
     }
     {
         let (pass, got) = reasons_made_check();
@@ -2553,7 +2553,7 @@ fn harm_instance_check() -> (bool, String) {
         let bitter = w.tables.mats[w.tables.id("bitter pulp")].harm;
         let drawn = w.change_drawn.map(|m| w.tables.mats[m].name);
         let h = w.change_drawn.map_or(w.tables.mats[w.tables.id("sweet pulp")].harm, |m| w.tables.mats[m].harm);
-        // docs/LOG.md E39: the drawn food's harm per gram is 0.15 over its mean grams per take-in on days 1-20, the grams
+        // docs/LOG.md E39, E40: the drawn food's harm per gram is 0.05 over its mean grams per take-in on days 1-20, the grams
         // worked out here from the energy booked (kJ / (kJ per dry gram x (1 - water))), not from the grams booked
         let want_h = w.change_drawn.map_or(bitter, |m| {
             let mt = &w.tables.mats[m];
@@ -2603,7 +2603,7 @@ fn harm_instance_check() -> (bool, String) {
     let harmful_left_out = left_out && all.iter().filter(|x| x.2 > 0.0).all(|x| !cands.iter().any(|c| c.0 == x.0));
     let close = |a: f64, b: f64| (a - b).abs() <= 1e-9 * b.abs();
     let pass = same && differ && from_list && cands == want && harmful_left_out && close(h, bitter) && fixed.is_none() && fixed_c.is_empty() && close(hf, bf);
-    (pass, format!("world 11, change on day 21: foods taken in on days 1-20 (take-ins, harm per gram before) {:?}; candidates {:?}, expected {:?}; drawn by seeds 1..6 {:?}; seed 1 again {:?}; harm per gram of the drawn {} (0.15 over its mean grams per take-in, worked out from the energy booked: {}); rotten pulp booked 10000 times leaves the candidates as they were, and with grub flesh cut to 10 the floor leaves out tuber flesh (66 under 20 x 4): {}; without a seed drawn {:?}, candidates {:?}, sweet pulp's harm {} (bitter pulp's {})", all, cands, want, draws, again, h, bitter, left_out, fixed, fixed_c, hf, bf))
+    (pass, format!("world 11, change on day 21: foods taken in on days 1-20 (take-ins, harm per gram before) {:?}; candidates {:?}, expected {:?}; drawn by seeds 1..6 {:?}; seed 1 again {:?}; harm per gram of the drawn {} (0.05 over its mean grams per take-in, worked out from the energy booked: {}); rotten pulp booked 10000 times leaves the candidates as they were, and with grub flesh cut to 10 the floor leaves out tuber flesh (66 under 20 x 4): {}; without a seed drawn {:?}, candidates {:?}, sweet pulp's harm {} (bitter pulp's {})", all, cands, want, draws, again, h, bitter, left_out, fixed, fixed_c, hf, bf))
 }
 
 /// The re-check of review six (kit only): a mind that asks for the truth and calls itself finder.

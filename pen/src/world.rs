@@ -488,8 +488,8 @@ pub const HARM_INSTANCE_PURPOSE: u64 = 0x4841_524d;
 /// change day over the 20 days before.
 pub const HARM_FLOOR: u64 = 20;
 /// docs/LOG.md E39 (the ruling on Agent A's pages): the damage one take-in of the drawn food's mean weight costs (of the
-/// damage that kills, 1).
-pub const HARM_BITE: f64 = 0.15;
+/// damage that kills, 1). E39 result: 0.05 (0.15 killed a learner that needs three bites).
+pub const HARM_BITE: f64 = 0.05;
 
 /// docs/LOG.md fifth re-check: the place among `len` candidates the draw of change seed `n` picks in the world of seed
 /// `world` (the world's seed mixed in, so one change seed lands on different places in different worlds).
