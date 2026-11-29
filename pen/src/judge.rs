@@ -316,6 +316,12 @@ pub struct PenYearA {
     /// docs/LOG.md fourth re-check: of the three most-eaten harmless foods, those the floor left out, and the animals
     /// alive at the change day
     pub change_floored: (Vec<(&'static str, u64)>, u64),
+    /// docs/LOG.md E39: the drawn food's mean grams per take-in over the 20 days before the change, and the harm per gram
+    /// worked out from it (set with --change harm, not with --change none)
+    pub change_bite: (f64, f64),
+    /// docs/LOG.md E39: take-ins of food materials (dry kJ above zero) in the 20 days before the change, by material and
+    /// the look the row gave (name, material index, colour, smell, count)
+    pub change_looks: Vec<(&'static str, usize, u8, u8, u64)>,
 }
 
 /// docs/LOG.md E17: the measures kept on a judged run, and measure 2's harness (the day every mind stops learning).
@@ -576,6 +582,56 @@ fn food_daily(w: &World) -> Vec<u64> {
     v
 }
 
+/// docs/LOG.md E39 (Agent B's point 4): per world, each food material taken in at least once in the 20 days before the
+/// change with the look the thing's row gave at take-in (colour and smell numbers) and the count; the pairs of food
+/// materials that showed the same look; any material that showed more than one look.
+fn looks_text(r: &[PenYearA], lo: u64, at: i64) -> String {
+    let mut s = format!(
+        "looks at take-in in the {} days before the change on day {} (food materials taken in at least once; the colour and smell numbers a brain's row gives the thing taken in; take-ins by all the animals): per world: seed; material colour smell count, ...; then the pairs of food materials that showed one look; then the materials that showed more than one look\n",
+        crate::world::HARM_INSTANCE_DAYS,
+        at
+    );
+    let (mut shared_worlds, mut f_shared) = (0u32, 0u32);
+    for (i, p) in r.iter().enumerate() {
+        let seed = lo + i as u64;
+        let l = &p.change_looks;
+        let items: Vec<String> = l.iter().map(|x| format!("{} c{} s{} {}", x.0, x.2, x.3, x.4)).collect();
+        s.push_str(&format!("    look {}\t{}\n", seed, if items.is_empty() { "none".to_string() } else { items.join(", ") }));
+        let mut pairs: Vec<String> = vec![];
+        let mut f_in = false;
+        for a in 0..l.len() {
+            for b in a + 1..l.len() {
+                if l[a].1 != l[b].1 && l[a].2 == l[b].2 && l[a].3 == l[b].3 {
+                    pairs.push(format!("{} and {} (c{} s{})", l[a].0, l[b].0, l[a].2, l[a].3));
+                    if p.change_drawn == Some(l[a].0) || p.change_drawn == Some(l[b].0) {
+                        f_in = true;
+                    }
+                }
+            }
+        }
+        if !pairs.is_empty() {
+            shared_worlds += 1;
+        }
+        if f_in {
+            f_shared += 1;
+        }
+        s.push_str(&format!("    look-shared {}\t{}\tF {}{}\n", seed, if pairs.is_empty() { "none".to_string() } else { pairs.join("; ") }, p.change_drawn.unwrap_or("none"), if f_in { " (in a pair)" } else { "" }));
+        let mut many: Vec<String> = vec![];
+        for a in 0..l.len() {
+            if l[..a].iter().any(|x| x.1 == l[a].1) {
+                continue;
+            }
+            let looks: Vec<String> = l.iter().filter(|x| x.1 == l[a].1).map(|x| format!("c{} s{} {}", x.2, x.3, x.4)).collect();
+            if looks.len() > 1 {
+                many.push(format!("{}: {}", l[a].0, looks.join(", ")));
+            }
+        }
+        s.push_str(&format!("    look-many {}\t{}\n", seed, if many.is_empty() { "none".to_string() } else { many.join("; ") }));
+    }
+    s.push_str(&format!("worlds where two food materials showed one look: {} of {}; with F one of them: {}\n", shared_worlds, r.len(), f_shared));
+    s
+}
+
 /// docs/LOG.md third re-check: take-ins of the drawn food by all the animals (the dead included), per run day; empty when
 /// nothing was drawn.
 fn drawn_daily(w: &World) -> Vec<u64> {
@@ -709,7 +765,7 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         (l.text(&end, "    "), rk, rg, l.grown.kj + l.placed.kj)
     });
     let meas = w.measures.take().map(|m| m.finish(&w));
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive) }
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -858,6 +914,23 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
             .map(|(i, p)| format!("world {}: {} (animals alive {})", lo + i as u64, p.change_floored.0.iter().map(|(n, k)| format!("{} {}", n, k)).collect::<Vec<_>>().join(", "), p.change_floored.1))
             .collect();
         s.push_str(&format!("left out by the floor: {}\n", if fl.is_empty() { "none".to_string() } else { fl.join("; ") }));
+        // docs/LOG.md E39: one take-in of F's mean weight costs HARM_BITE
+        let bites: Vec<String> = r
+            .iter()
+            .enumerate()
+            .map(|(i, p)| match p.change_drawn {
+                Some(f) => format!("world {}: {} mean {:.3} g per take-in, harm per gram {:.6}", lo + i as u64, f, p.change_bite.0, p.change_bite.1),
+                None => format!("world {}: none", lo + i as u64),
+            })
+            .collect();
+        s.push_str(&format!(
+            "harm per take-in of F {} (harm per gram = {} / F's mean grams per take-in over the {} days before the change, all animals){}: {}\n",
+            crate::world::HARM_BITE,
+            crate::world::HARM_BITE,
+            crate::world::HARM_INSTANCE_DAYS,
+            if e15.change == CH_HARM { "; set" } else { "; worked out, not set (no change)" },
+            bites.join("; ")
+        ));
     }
     if !inborn.is_empty() {
         s.push_str(&format!("every mind given an inborn list of {} numbers at its making\n", inborn.len()));
@@ -1060,6 +1133,7 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
             if !wide.is_empty() {
                 s.push_str(&format!("the wide learner's extra materials marked harmful (marks over its animals): {}\n", wide.join("; ")));
             }
+            s.push_str(&looks_text(&r, lo, e15.change_at));
         }
         s.push_str("per world: seed; mean fat (kJ) of the living at the marks (- when none alive)");
         for &(_, m) in marks.iter() {
