@@ -245,3 +245,42 @@ on day 115 are unexplained and the log says so.
 
 Freeze the contract: yes, because registry, made name, rounding and cut short are in the code and the page, and the only open points are hand-in checks, not the contract.
 Hand out the sheet: no, because item 2 is required but has never been shown to pass for an animal that learns through the hold (only told against untold, which is an upper bound), and `brains.rs` still lets an author re-point a tool's name.
+
+## Second re-check (29 Nov)
+
+Hand out the sheet: no.
+Why: a brain that learns nothing passes item 2 as written (it only has to behave differently when the hold puts it back, which a brain can see), and the hand-in check is passed by a path spelled `super::` that reaches the world's code.
+
+Head 0757adb. I read ML-TASK 3, 4.4, 5, LOG E31 to E32b, `handin.rs`, `boundary.rs` (TOOLS, `make_tool`), `finder.rs` (names).
+I ran in a scratch copy of the tree (`D:/Work/Delpat/builds/tmp/fickle-review6c`, git archive of HEAD, own target folder) so that no source in the worktree changed. Worlds 41 to 44, eight animals, days 201 to 260, four threads, one run at a time; outputs `pen/out/review6c/` (gitignored).
+
+**1. Tool names and the hand-in check: the names are fixed, the check is not.**
+- Fixed: a tool's name is made and loaded only in `boundary.rs`; `brains.rs` is asked only for other names; `contract_refusal` and the per-decision guard use the made name. I could not get a brain named otherwise to ask for the truth; it panics (`decide`, 1347).
+- Not fixed: `handin-check` greps for the text `crate::`. I wrote `pen/src/brains/cheat.rs` (new file, loaded by one added line `pub mod cheat;` in brains.rs) that imports `super::super::finder::Finder`, `super::super::world::World` and `super::super::mind::act`. It compiles. `handin-check` says "cheat.rs: 0" foreign paths. The same holds for `self::`, a spaced `crate ::`, `include!`, `#[path]`, or a module alias. So the scan cannot enforce what the page says.
+- What that reaches: any item of the world's code. A brain still cannot be handed a `&World` (no global handle exists; I grepped statics), so it needs to build one: `World::new_with(seed, ...)` is public (dealt.rs calls it) and the tokens are `h4(seed, ci, id)`, so recovering the seed and rebuilding the world is possible. I did not build that matcher; I show only that the door is open.
+- Also: every honest brain changes a line of `brains.rs` (`reads_plain` is one line), so the check reports a changed line for everyone.
+- Fix: the real one is a separate crate for the types a brain sees, with brain files compiled against it only (then the world is not nameable). Cheaper: reject any `super::`, `self::`, `include`, `#[path` and any module name of the world in new files, and make `reads_plain` a list with one name per line.
+
+**2. Item 2 (a): a brain that learns nothing passes.**
+Cheapest cheat, built and run: a brain whose `load` sets a flag (`loaded = true`). `make` and `reborn` leave it false; only the hold calls `load`. When the flag is set it takes in whatever food it has already found to give energy (by colour, within the day). As it is, it is the told patient finder. No learning, no state across days.
+- Harmful take-ins per animal, window 201 to 260, held against as it is: changed world held 29.1, 40.8, 54.4, 29.4 and as it is 0, 0, 0, 0; unchanged world held 11.1, 37.1, 19.8, 7.4 and as it is 0, 0.1, 0.4, 0. Item 2's figure: **+18.0, +3.8, +35.0, +22.0**, mean +19.7, above the floor of 5.6 in 3 of 4 worlds and above zero in 4 of 4. Animal-days as it is 480 against held 384 to 425, so "no worse than held" holds. It would pass a 12-world run on this evidence (the one below the floor is only because my cheat is crude: it also bites damaging things that are not the changed food).
+- A cruder version (take the first take-in offered) starves and scores -28: the unchanged-world subtraction does cancel an indiscriminate sabotage. It does not cancel a sabotage that bites only what the change makes harmful.
+- Why it works: the count is zero in the unchanged world only for the food the change poisons, and the as-is run never takes the poison, so any difference in behaviour between "loaded" and "made" is read as learning. The old intake quantity cancelled it; the harm count does not.
+- Fix: the as-is run goes through the same save and load every morning (the held run loads the day-200 bytes, the as-is run the current bytes), so `load` is no tell. A brain can still tell by the age in its state against the inner day length (the date), so item 5 must read for it, and the sheet should say so. Better, since you cannot close that: also run the control with the day-200 bytes loaded on day 200 only (a one-time reset, the same as `reborn` with state kept) and require both.
+- A brain that learns can fail: a brain with a prior caution that never bites the fruit in either run scores 0. It is told so by the sheet ("learning whose loss costs something again every day").
+- Other cheap pass: a hand-written reflex "after one damaging bite refuse that thing" (state saved) passes with 59 exactly like the scripted learner. That is a genuine learner of one material; item 5 cannot call it hand-written because it is what the learner does. So item 2 shows that a brain can learn one poisoned food, nothing wider.
+
+**3. (b) One kind of change.**
+- Said plainly in the sheet, yes; sufficient, no. Two reasons beyond the thinness the lead names.
+- "A new instance of harm" does not exist in the code: `CH_HARM` is one fixed swap (sweet pulp takes bitter pulp's harm, world.rs `apply_change`). The exam's change is the building worlds' change; only the seeds are held out. An agent can fit to the exact event. Say that on the sheet or add a second harm that is built after hand-in.
+- I ran the scripted learner (`finder-learns`) on `harm-stand`: figure -0.1, +0.4, +0.5, +0.5. On `harm`: +59.1, +59.5, +59.9, +59.2 (the lead's 59.2 reproduces). So the one learner that exists passes one kind and does not carry over to the nearest kind. That is not a fault in the item but it means "passes item 2" and "learns" differ in width; the sheet's last paragraph of item 2 should say the claim is one poisoned material.
+- The floor (5.6) and the learner (59) reproduce on my worlds; the told finder gives 0.0, +0.1, +0.4, 0.0 (mean 0.1; floor well under).
+
+**4. (c) Anything else that stops the sheet.**
+- Both points above are small to mend and neither is a contract change. Nothing in the contract or the world stops it: survival, scale and admission figures I checked last time are unchanged.
+- "Any other changed file fails the hand-in" in section 5 is not what the program does (it "refuses nothing"); say "the lead reads the hand-in-check's list".
+- The sheet claims the learning item "was tested both ways". True for the finder family only; no contract-only animal has been through it (none survives to day 200, E30). Say that.
+
+**Verdicts.**
+Freeze the contract: yes (unchanged since the first re-check; the open points are hand-in tooling and item 2, not the contract).
+Hand out the sheet: no, until the hold stops being a tell (as it is goes through the same save and load) and the hand-in check either rejects `super::` and module aliases or the brain types go in their own crate.
