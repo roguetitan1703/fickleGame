@@ -326,3 +326,72 @@ changing the plan's standing rule (animal-days lived, nothing else):
   wins by resting is seen in the generation it appears.
 - Cost check: 4 worlds of 8 days took 8 s, so a 40-day generation (18 lists x 6 worlds) is about 15 to
   18 minutes, not the 12 planned; the 40-day stage about 3 hours.
+
+### Selection, the 40-day stage (generations 0 to 9): result
+
+Animal-days lived over the generation's 6 worlds (most possible 1,920), with my own and the
+physics-only lists run unchanged on the same worlds:
+
+| gen | worlds | best | median | own list | physics list | best list: alive / 48, moving min a day, deaths |
+|---|---|---|---|---|---|---|
+| 0 | 3 15 21 22 27 37 | 1235 | 922 | 1226 | 712 | 20, 315, water 13 energy 15 |
+| 1 | 8 9 21 24 38 40 | 1303 | 1162 | 1154 | 667 | 26, 222, water 14 energy 8 |
+| 2 | 2 5 20 29 34 36 | 1510 | 1282 | 1154 | 600 | 27, 320, water 6 energy 15 |
+| 3 | 6 8 18 19 25 32 | 1483 | 1285 | 1234 | 793 | 27, 255, water 2 energy 15 damage 4 |
+| 4 | 8 10 13 14 16 39 | 1586 | 1334 | 1423 | 629 | 34, 204, water 2 energy 8 damage 4 |
+| 5 | 1 4 18 27 34 39 | 1597 | 1425 | 1214 | 612 | 29, **95**, energy 16 damage 3 |
+| 6 | 1 2 9 23 26 33 | 1398 | 1343 | 929 | 660 | 25, 220, water 8 energy 13 damage 2 |
+| 7 | 6 17 24 35 39 40 | 1568 | 1447 | 1231 | 642 | 32, 236, water 3 energy 10 damage 3 |
+| 8 | 8 18 19 29 33 39 | 1536 | 1433 | 1207 | 601 | 29, 220, energy 14 damage 5 |
+| 9 | 1 17 21 26 28 37 | 1757 | 1512 | 1178 | 796 | 34, 268, energy 13 damage 1 |
+
+- The median rose from 922 to 1512 while my own list stayed near 1,200 on the same worlds; the curve
+  is not flat. All 16 lists of generation 9 descend from my own list; the physics-only side died out by
+  mixing.
+- **Rest.** The whole population moves less: generation 9's lists move 129 to 372 minutes a day (my own
+  list 480 on the held worlds). Generation 5's best moved only 95 minutes a day: a list winning by
+  resting, flagged here when seen. Generation 9's best moves 268, not near rest. The 110- and 160-day
+  lives (hard season from day 110) will test whether moving little is a lasting gain or a 40-day trick.
+- **Damage deaths appeared** (my list's 40-day run on worlds 1 to 12 lost 1 of 96 to damage): the
+  selected lists lose 1 to 5 of 48 to damage, and 8 of 48 on the held worlds. Not yet measured by cause.
+- Generation 9's best (differs from my own list in 45 numbers, most by under 20%; the largest moves:
+  KAPPA 3 to 4.6, the fast part's lowest rate 4 to 4.9, the reserve weight in the place memory 1.5 to
+  1.13, the scale of one target 1 to 0.72, wanting reserve 0.0117 to 0.0156, optimism 0.031 to 0.039),
+  on the held-back worlds 41 to 46, 40 days, 8 animals:
+
+| list | alive at day 40 / 48 | animal-days | deaths | moving min a day |
+|---|---|---|---|---|
+| selected (gen 9 best) | **30** (62%) | 1498 | damage 8, energy 9, water 1 | 266 |
+| my own list | 21 (44%) | 1258 | water 9, energy 18 | 484 |
+| physics-only list | 3 (6%) | 483 | water 31, energy 14 | 612 |
+
+  Prediction (written before generation 0): selected about 60%, own about 45%, physics-only under 10%
+  at day 40: all three right. Worlds 41 to 46 have now been seen; 47 to 60 stay untouched for the final
+  report.
+- The merge of pen-a2 at 435f62a came after this stage; rebuilt, fingerprints unchanged, and world 41
+  with the gen-9 best gives the same result to the last digit before and after.
+- Machine time: the stage took 5,567 s (1.55 h) of wall time on 4 threads; with the held runs and the
+  rebuild about 4.2 hours of the 30 are spent.
+
+### Which of the two claims I take first (the owner's direction of 29 Nov)
+
+The two things my approach must stand on: (1) judging a food not yet met better than a plain mean;
+(2) food behind one act, then two, with the learned future mended. I take **(1) first**: food behind an
+act is a thing that appears after the act (a fruit dropped, a log's grubs), usually of a look not yet
+eaten, so a two-step plan through it is only as good as the first-meeting guess for that thing; with a
+guess no better than the mean, the second step adds nothing.
+
+What I went back to for it, in `18-brain-as-circuit.md` section 3:
+- 3.2 (UNREAL): predict the class of the next reward (zero, positive, negative) from a small buffer
+  sampled half from rewarding and half from non-rewarding steps. Taken: split the guess into the chance
+  a take-in gives anything and the amount when it does (my ruling-3 step (a)), and train the chance on a
+  balanced draw of "gave something" and "gave nothing" meetings, since half of take-ins give nothing and
+  swamp the rest.
+- 3.4 (complementary learning systems): a slow shared learner taught only by the latest event is
+  overwritten by it (the penguin example); taught by interleaved replay it keeps shared structure.
+  Taken: the slow part learns from a small replay store of past meetings, one new and some old per
+  step, instead of only the newest meeting; the fast memory keeps the single rare events.
+- For (2), next after that: `09-what-follows-what.md` section 4 (Dyna and linear Dyna: a learned model of
+  what an act does, used for short look-aheads) and `18` section 2.3 (short imagined runs restarted from
+  real states; long ones compound error), rather than a cached future value, which gave credit to the
+  wrong act in both builders (finding 4 of file 28).
