@@ -2125,3 +2125,20 @@ worlds 41 to 46 with the selected list, and the design is dropped with no furthe
 The fallback then is a memory, written at once, of how the one bounded measure changed
 over the hours after each act in each situation, read by nearest remembered case; B gives
 its view of it from its measurements before anything is built.
+
+## Owner's direction: the builders do their own research and keep a record of it (30 Nov)
+
+Om: "they can go out there and do their own peer research ... any kind of research, paper,
+method, studies, check our own papers that we have read. If they find something, they can
+connect it back because they can instantly apply it ... keep a track of what they have
+researched, what they have referenced from, so that we know what they did and what they
+gained from a paper, so we can also keep that gaining."
+
+Passed to both builders. Each keeps `research/29-agent-a-reading.md` or
+`research/29-agent-b-reading.md`: one entry per source (who, year, title, link; read in
+full, in part or from memory), the measurement it was read for, what it says, what was
+taken and built from it or why nothing was, and the measured effect against the
+prediction. A method that changes what a brain is made of still comes to the lead first;
+one that changes how an existing part learns may be tried as a remedy with a prediction.
+Nothing about the owner or the project goes into a search. The lead folds what holds up
+into `research/28-what-the-first-brains-showed.md`.

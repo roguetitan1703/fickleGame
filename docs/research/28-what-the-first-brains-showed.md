@@ -22,6 +22,7 @@ does not read the other's branch. Where a line here is one builder's finding, it
 | what the body costs over a life | `12`, `14`, `BODY-NUMBERS.md` |
 | watching another animal, signals, custom | `05`, `06`, `07` |
 | our own failed brains and why | `LOG.md` E3, E4, E4b, E9; `20`, `21` |
+| what each builder read on its own, and what it gained from each source | `29-agent-a-reading.md` (on `brain-a`), `29-agent-b-reading.md` (on `brain-b`) |
 
 ## What is now known (each line measured)
 
