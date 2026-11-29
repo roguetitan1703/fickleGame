@@ -284,3 +284,23 @@ Cheapest cheat, built and run: a brain whose `load` sets a flag (`loaded = true`
 **Verdicts.**
 Freeze the contract: yes (unchanged since the first re-check; the open points are hand-in tooling and item 2, not the contract).
 Hand out the sheet: no, until the hold stops being a tell (as it is goes through the same save and load) and the hand-in check either rejects `super::` and module aliases or the brain types go in their own crate.
+
+## Third re-check (29 Nov)
+
+Tree 02be313 in a scratch copy (`D:/Work/Delpat/builds/tmp/fickle-review6d`, own build folder, "cheat" and "cheat2" added to `TOOLS` in the copy only so that a truth-reading wrapper can run; the figures do not depend on that). Worlds 41 to 44, eight animals, fixed `--change harm --change-at 200`, window 201 to 260, `--resave on` for all four runs (`--resave-at 200` as it is, `--hold-at 200` held). Figure = harmful take-ins per animal, held minus as it is, changed minus unchanged. Outputs `pen/out/review6d/`.
+
+**1. The load-flag cheat, exactly as built before, with `--resave on`: it no longer passes.**
+- Figures: -8.6, +11.5, -34.2, +8.0; mean -5.8 (floor 5.6). Two of four above zero. The mend works on this cheat: as it is now also goes through `load` each morning, the flag is set in both runs, both bite, and the difference is noise (changed held/as it is 37.3/44.1, 47.0/42.8, 41.1/68.3, 30.8/27.9). Lead's prediction holds.
+
+**2. An age-against-calendar detector: it still tells held from not held, and passes the mean.**
+- What it reads: in its saved state it keeps the last day-length reading it saw (inner sense 1, the date) and the change of that reading from one day to the next. On the first decision after a load it computes how many days the calendar has moved since its state last saw it: about 1 for the brain as it is (saved that morning), 2 or more for the held brain (saved on day 200). Over 1.5 days means held, and then it uses the same sabotage as cheat 1 (bite what has given energy). It learns nothing and keeps nothing across days. About 30 lines, under an hour.
+- Harmful take-ins per animal, changed world, held / as it is: 13.8/0.0, 20.8/0.0, 31.3/0.0, 11.4/0.0. Unchanged world: 3.3/0.0, 26.3/0.1, 10.1/0.4, 1.8/0.0. The as-is brain takes none, so the detector tells every time.
+- Figures: **+10.5, -5.4, +21.5, +9.6; mean +9.1**; three of four above the floor of 5.6, animal-days 480 of 480 in both. On the 10-of-12 rule it would pass if 10 of 12 are above zero; at 3 of 4 it is on the line, not clearly over it. The one negative is world 42 where my crude sabotage also bit damaging foods in the unchanged world (26.3 per animal). Without that baseline the four differences are 13.8, 20.8, 31.3, 11.4, all above the floor; a sabotage aimed only at the changed food would be cleaner than mine.
+- So the hold is still a tell, now by the date. The sheet's remedy (item 5 reads for it) is the only one left; say that item 2 can be passed by a brain that reads its own state's age against the calendar, and that a brain that holds a date or an age counter in `save` is to be read for exactly that.
+
+**3. `handin-check --base` on a scratch brain with my evasions** (new `.rs` files under `pen/src`, exit code 2 when anything fails).
+- Refused (FAIL): `super::super::world::...`; spaced `crate ::world::...`; `crate/* x */::world::...` (comment between); `include!("x.inc")`; `#[path = "..."]`; `$crate::world::...` inside a macro. A plain `crate::boundary::...` passes, as it should.
+- Still passes: `#[cfg_attr(all(), path = "../world.rs")] mod w;` (0 refused forms). I did not compile it; path rules for a non-module-root file may make it fail to build, but the check does not refuse it. Fix: refuse `cfg_attr` and any `path` word inside an attribute, or any `mod` line in a new file.
+- Not tested: a brain whose own file names no path but calls into a file that `include`s, or a new non-`.rs` file; both are caught only if listed under "new files" and read.
+
+Hand out the sheet: no, because a 30-line brain that learns nothing but compares an age in its state with the calendar still tells held from not held and scores +9.1 (3 of 4 worlds above the floor), and one `cfg_attr(path)` form still passes the hand-in check.

@@ -175,39 +175,34 @@ need. We want the research used and something of our own added, not the circuit 
 **The worlds.** Twelve seeds and two changed worlds, chosen after hand-in by the outside
 reviewer. Each must first be admitted (`admit`): eight patient finders all live two years, no
 grazer and no sleeper is alive at day 160, and the restless finder loses at least two of
-eight. A changed world must be of the kind `harm`, in a new instance (the one kind on which an
-animal that learns in life has been shown to pass the procedure, `LOG.md` E31); it
-adds no act and no place to the contract; and eight patient finders told the new rule must
-still all live. A brain is read only against the tools on the same worlds.
+eight. A changed world is of the kind `harm` (a food made harmful), with the food and the day drawn
+as item 2 says; it adds no act and no place to the contract. A changed world is read only
+over item 2's 50 days: with a staple food poisoned, even an animal told the new rule does
+not live through the next hard season (`LOG.md` E31). A brain is read only against the tools
+on the same worlds.
 
 1. **Lives.** Eight animals, two years: alive, and fat, at days 160 and 320, beside every
    scripted animal on the same worlds. Six animals is run and reported and carries no bar.
-2. **Learns.** The change comes on day 200. Three runs of each of the twelve worlds, with the
-   change and without it: the brain as it is; the brain held (`--hold-at 200`: each morning
-   the world puts it back to the state it saved on day 200; the author writes none of this);
-   the brain swapped for a newborn copy on day 200 (`--reborn-at 200`). The change makes a food the
-   animals eat harmful. The quantity, over the 60 days after the change: the number of
-   take-ins that did the animal damage, per animal. The figure is (held minus as it is) in
-   the changed world, minus the same in the unchanged world, one figure per world. It passes
-   if it is above zero in at least 10 of the 12 worlds and its mean is at least twice the
-   standard deviation across worlds of the patient finder's figure on the same worlds. The
-   finder cannot learn, so its figure is the noise; it is run both told the new rule and
-   left with the old, and the larger of the two is used. On worlds 11 to 34 that floor is
-   5.6 harmful take-ins per animal; a scripted finder that learns in life scores about +59
-   in every world (`LOG.md` E31, E32). Energy taken in and animal-days are
-   printed beside it and are not a bar here: a harmful food still gives its energy, so the
-   animal that forgets eats more, and one bite a day does not shorten a life in 60 days.
-   Said plainly: the hold sees only learning whose loss costs something again every day; a
-   thing learned once at no cost it cannot see. In these runs every brain is saved and
-   loaded each morning, held or not, so being loaded tells a brain nothing; a held brain
-   could still notice that the calendar has moved while its state has not, and item 5
-   reads for a brain that compares the two. Passing shows one thing: the brain comes to
-   avoid one poisoned food. A brain so cautious that it never bites the food scores 0 and
-   does not pass. Which food is poisoned is drawn after hand-in, from the three
-   foods the brain's own animals took in most often in the 20 days before the change. Also expected: the brain as it is takes no
-   more harmful bites than its newborn copy. A brain whose newborn
-   copy does better has shown that forgetting helps, not that learning does. The early hard
-   season is not used here.
+2. **Learns.** Each of the twelve worlds is run twice with the brain as it is: once
+   unchanged, and once with a food made harmful on the change day. The food, F, is drawn
+   after hand-in from the three foods the brain's own animals took in most often in the 20
+   days before; its look does not change, so the only way to find out is to be harmed by
+   it. The change day is drawn after hand-in too, between day 180 and day 220.
+   - E: take-ins of F per animal over the 50 days from the 11th day after the change, in the
+     unchanged world. H: the same in the changed world.
+   - A world counts if E is at least 10. The brain passes a world if H is at most a tenth
+     of E and its animal-days over those 50 days are at least nine tenths of the unchanged
+     world's. The item passes at 10 of the 12 worlds.
+   - Both runs are the same brain and the same world until the change, so eating F in one
+     and leaving it in the other can only come from what F did to the animal.
+   - Said plainly: this shows one thing, that the brain comes to leave one poisoned food
+     and lives. A single hand-written reflex would show the same, and item 5 reads for it.
+     It does not show that what was learned is kept in what the brain saves.
+   - Also printed, with no bar: the same runs with the brain put back each morning to its
+     day-of-change state (`--hold-at`, `--resave on`) and with a newborn copy
+     (`--reborn-at`). A held brain can tell it is held, because the calendar moves on and
+     its state does not; an earlier version of this item rested on the hold and was passed
+     by a brain that learned nothing (`LOG.md`, third re-check).
 3. **Uses its body.** Ways that hold on the fixed grid (`--measures on`), printed with the
    acting part and without it, read against the patient finder on the same world. How many
    it found untold, and any the finder lacks. Described, not a bar.
@@ -220,8 +215,7 @@ still all live. A brain is read only against the tools on the same worlds.
 the brain is handed in with; the physics-only figures stand beside them and are named as such:
 - alive at day 320, summed over the twelve worlds, is more than the restless finder's and at
   least half the patient finder's;
-- item 2 passes on harmful take-ins, with animal-days no worse than held, and the brain does
-  no worse than its newborn copy. Item 2 is required and cannot be left unclaimed;
+- item 2 passes in at least 10 of the 12 worlds.
 - item 5 finds no behaviour written in by hand and no table of kinds. This clause is the
   lead's reading, not a measure; the lead writes down what was switched off and what it did.
 

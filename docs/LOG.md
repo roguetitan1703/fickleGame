@@ -1580,3 +1580,54 @@ is above 5 in at least 10 of the 12 worlds on each draw and its mean is above 25
 plain finders stay at 8 of 12 or fewer above zero. The reviewer's cheat, rerun with every
 brain saved and loaded each morning, scores under the floor (prediction of E33, still to
 be run).
+
+## The third re-check: the reset itself is the fault, and the item is rebuilt without it (29 Nov)
+
+`research/25-review-six.md`, "Third re-check". **Hand out the sheet: no.**
+
+- The load-flag cheat, rerun with every brain saved and loaded each morning: -8.6, +11.5,
+  -34.2, +8.0, mean -5.8. It fails. Prediction holds.
+- **A new cheat passes.** A 30-line brain keeps the date in its saved state; after a load it
+  sees the calendar has moved more than a day and knows it is the held copy, then bites on
+  purpose. +10.5, -5.4, +21.5, +9.6; mean +9.1 against 5.6. It learns nothing.
+- One more way round the hand-in check (`cfg_attr` with a path).
+
+**What this means.** I wrote in E33 that if a cheat still passed, "the hold itself is
+rethought". It is. Any control that puts a brain back in time while the world goes on can
+be noticed by the brain, because the world carries a calendar. Mending tells one by one is
+the loop the owner asked me not to run. Three refusals came from the same root, and the
+root is my choice of control, made in review five and never questioned since.
+
+**The item rebuilt (version 3): no brain is put back. Two runs of the brain as it is.**
+This is the ordinary before-and-after comparison with a side-by-side control.
+- The same world twice, with the poisoning on the change day and without it. The poisoned
+  food F is drawn from the three foods the brain's own animals ate most in the 20 days
+  before. Its look does not change; the only way to find out is to be harmed by it.
+- E = take-ins of F per animal over the 50 days from the 11th day after the change, in the
+  world without the change: what this brain would have gone on eating.
+- H = the same count in the world with the change.
+- A world counts if E is at least 10 (the brain really leans on F there). The brain passes
+  a world if H is at most a tenth of E and the animal-days lived over those 50 days are at
+  least nine tenths of those in the unchanged world. The item passes at 10 of 12 worlds.
+- The change day is drawn after hand-in, between day 180 and day 220, so a brain cannot
+  switch foods by the calendar; and if it did, it would switch in the unchanged world too,
+  E would fall and the world would not count.
+- Why nothing that does not learn can pass: both runs are the same brain, the same world
+  and the same sights until the change. To eat F in one and leave it in the other, the
+  brain must act on what F did to it. That is learning in life, whatever it is made of.
+  A brain that goes on eating F fails on H or dies and fails on animal-days. A reflex
+  written by hand ("leave a thing after one harmful bite") does pass; that was true of
+  every version, and is what the lead's reading of the code (item 5) is for.
+- What it does not show: that the learning is kept in what the brain saves, or that it is
+  better than starting fresh. The hold and the newborn copy stay as described readings,
+  with no bar, and the sheet says a held brain can tell it is held.
+
+**Prediction, E35** (worlds 11..14, 21..24, 31..34, eight animals, draws 1 to 3, change on
+day 200; as it is, with and without the change).
+- Learning finder: passes at least 10 of 12 worlds on each draw; H about 1, E at least 30
+  in most worlds.
+- Finder left with the old rule: passes at most 2 of 12 on each draw (it eats on, or dies).
+- Finder told the new rule: passes as the learner does, with H of 0. That is not a fault:
+  it is handed the truth, which no brain can be, and it marks the ceiling.
+- If the learner passes fewer than 10 on any draw, the thresholds (a tenth; 10 take-ins)
+  are wrong for rarely eaten foods and are looked at before anything else.
