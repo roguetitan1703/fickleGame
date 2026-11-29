@@ -1631,3 +1631,40 @@ day 200; as it is, with and without the change).
   it is handed the truth, which no brain can be, and it marks the ceiling.
 - If the learner passes fewer than 10 on any draw, the thresholds (a tenth; 10 take-ins)
   are wrong for rarely eaten foods and are looked at before anything else.
+
+### E34 and E35 results: version 3 separates the three animals, on one food only (29 Nov)
+
+Builder's numbers (`pen-a2-six` 22649a2, merged); the lead reran the three fingerprints
+(unchanged) and the checks (113 pass, none fail).
+
+- **All three draws landed on the same food.** Sweet pulp is the most-eaten harmless food
+  in every world (2,900 to 4,100 take-ins in 20 days; the next two, hopper flesh and grub
+  flesh, 350 to 570 each), and seeds 1, 2 and 3 all pick the first place. So E34 repeats
+  E31 exactly (59.2), and E35 tests one poisoning, not three. The prediction of E34 holds
+  only in that empty sense. I asked for three draws and did not ask which foods they were.
+- **E35, item 2 version 3, sweet pulp:**
+
+  | animal | E (would have eaten) | H (ate) | animal-days of 400 | worlds passed |
+  |---|---|---|---|---|
+  | learning finder | 840 to 1,134 | 0 | 400 | 12 of 12 |
+  | finder told the new rule | the same | 0 | 400 | 12 of 12 |
+  | finder left with the old | the same | 0 | 0 (all dead by day 204) | 0 of 12 |
+
+  Prediction holds on all three lines.
+- **Not yet shown:** the same for a poisoned food that does not kill within days. With
+  hopper or grub flesh the untold animal meets the harm a seventh as often and may live;
+  then it must fail on H, not on dying. That half of the rule has not been exercised.
+- **Housekeeping fault.** The outside reviewer checked its own branch out inside the lead's
+  folder. Four of the lead's commits (E33 to the sheet correction) went to that branch and
+  four pushes of `pen-a2` sent nothing; reports said "pushed" when it was not. Nothing was
+  lost; all of it is on `pen-a2` and pushed now. Reviewers get a folder of their own, and
+  the branch name is checked before each commit.
+
+**Prediction, E36** (the same runs with the draw landing on the second and on the third
+candidate, hopper flesh and grub flesh).
+- Learning finder: passes at least 10 of 12 worlds on each; H at most 2, E at least 50.
+- Told finder: the same with H of 0.
+- Untold finder: passes at most 2 of 12 on each. Where it lives, H is near E.
+- If the untold finder passes more than 2 (for example because it sickens, eats less of
+  everything and H falls under a tenth while it still lives nine tenths of the days), the
+  thresholds are wrong and are set again before the reviewer sees the item.
