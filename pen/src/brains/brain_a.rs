@@ -143,7 +143,17 @@ pub const I_G_WAT: usize = I_G_RES + 1;
 pub const I_A_F: usize = I_G_WAT + 1;
 /// water owed under which water counts for less: its weight is multiplied by min(1, owed / X0_W)
 pub const I_X0_W: usize = I_A_F + 1;
-pub const N_INBORN: usize = I_X0_W + 1;
+/// how many blocks out the walks to unmet blocks aim (0: none offered)
+pub const I_FRONT: usize = I_X0_W + 1;
+/// the weight of the water a remembered place promises (0: valued by the guess alone)
+pub const I_A_PROM: usize = I_FRONT + 1;
+/// 1: options compared by value per minute of the act; 0: by value per act
+pub const I_V_RATE: usize = I_A_PROM + 1;
+/// the weight of the take-in an approach makes possible (0: an approach is valued by its walk alone)
+pub const I_A_LOOK: usize = I_V_RATE + 1;
+/// the weight of the energy a remembered place promises
+pub const I_A_PROM_E: usize = I_A_LOOK + 1;
+pub const N_INBORN: usize = I_A_PROM_E + 1;
 /// blocks remembered as visited
 const NVISIT: usize = 1024;
 /// the part number marking a walk to a block not yet visited
@@ -455,6 +465,9 @@ pub struct BrainA {
     aim: Option<(i32, i32)>,
     /// the part that takes in (index, length, strength), once offered
     taker: Option<(u8, f64, f64)>,
+    /// BUILD PRINT only: today's counts and the minute of the first drink
+    dcount: [f64; 9],
+    first_drink_min: f64,
     tallies: Vec<(u32, u64)>,
 }
 
@@ -564,6 +577,8 @@ impl BrainA {
             bare_max: 0.0,
             aim: None,
             taker: None,
+            dcount: [0.0; 9],
+            first_drink_min: -1.0,
             tallies: vec![],
         }
     }
@@ -826,6 +841,11 @@ impl BrainA {
             return 0.0;
         }
         self.n(I_A_WAT) / (self.n(I_L_WAT) - x).max(guard())
+    }
+
+    /// The minutes an option's value is spread over: the act's mean minutes when V_RATE is 1, one when it is 0.
+    fn mins(&self, act: u8) -> f64 {
+        1.0 + self.n(I_V_RATE) * (self.act_min[(act as usize).min(NA - 1)].max(1.0) - 1.0)
     }
 
     /// The drive: the largest of A x S x G / (distance to the line) over reserve and water.
@@ -1162,8 +1182,48 @@ impl BrainA {
         }
         let today = (self.clock / td) as u32;
         if today as f64 != self.day_alive {
+            // BUILD PRINT (allowed while building, ruling of 29 Nov; to be removed before the hand-in): the day just
+            // ended, from numbers the brain already holds; nothing here is read back
+            let c = &self.dcount;
+            eprintln!(
+                "BRAINA day={} food={} nothing={} drinks={} kj={:.0} move={} foodwalk={} waterwalk={} frontier={} approach={} first_drink_min={:.0} res={:.4} wat={:.3} dec={}",
+                self.day_alive, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], self.first_drink_min, s.needs.first().copied().unwrap_or(0.0), s.needs.get(1).copied().unwrap_or(0.0), self.decisions
+            );
+            self.dcount = [0.0; 9];
             self.day_alive = today as f64;
             self.tally(T_ALIVE_DAY + today.min(999), 1);
+        }
+        // BUILD PRINT counters: food take-ins, those giving nothing, drinks, kJ in, minutes moving
+        if prev.act == ACT_TAKEIN && o.water_in == 0.0 {
+            self.dcount[0] += 1.0;
+            if o.energy_in == 0.0 {
+                self.dcount[1] += 1.0;
+            }
+        }
+        if o.water_in > 0.0 {
+            self.dcount[2] += 1.0;
+            if self.first_drink_min < 0.0 {
+                self.first_drink_min = self.clock;
+                eprintln!("BRAINA_FIRSTDRINK min={:.0} dec={}", self.clock, self.decisions);
+            }
+        }
+        self.dcount[3] += o.energy_in;
+        if prev.act <= 2 || prev.act == ACT_GOTO {
+            self.dcount[4] += minutes;
+        }
+        let k = if prev.act == ACT_GOTO && prev.part == PART_FRONTIER {
+            7
+        } else if prev.act == ACT_GOTO && prev.pl[1] > 0.0 {
+            6
+        } else if prev.act == ACT_GOTO {
+            5
+        } else if prev.act == 0 {
+            8
+        } else {
+            9
+        };
+        if k < 9 {
+            self.dcount[k] += minutes;
         }
         if o.water_in > 0.0 {
             self.block_tally(TK_DRINK, 1);
@@ -1282,7 +1342,10 @@ impl Mind for BrainA {
         let n_opts = raws.len();
         let mut met: Vec<f64> = vec![0.0; n_opts];
         let mut aims: Vec<(i32, i32)> = vec![];
-        for (dx, dy) in [(-2, -2), (-2, 0), (-2, 2), (0, -2), (0, 2), (2, -2), (2, 0), (2, 2)] {
+        let fr = (self.n(I_FRONT) + 0.5).max(0.0) as i32;
+        let dirs: [(i32, i32); 8] = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)];
+        for &(ux, uy) in dirs.iter().take(if fr > 0 { 8 } else { 0 }) {
+            let (dx, dy) = (ux * fr, uy * fr);
             let (tx, ty) = (bx + dx, by + dy);
             let (de, ds) = (tx as f64 + 0.5 - here.0, ty as f64 + 0.5 - here.1);
             let mut x = Raw::empty();
@@ -1309,10 +1372,11 @@ impl Mind for BrainA {
             let p = self.predict(x, meter);
             let (v0, parts) = self.value(&p, &body, x.is_place);
             let op = self.optimism(if i < n_opts { p.n } else { met[i] }, drive);
-            let mut v = (v0 + op) / self.act_min[(x.act as usize).min(NA - 1)].max(1.0);
+            let mut v = (v0 + op) / self.mins(x.act);
             // an approach is worth, besides the walk, the take-in it makes possible: the same guess asked of a take-in on
             // that thing by the part that takes in, once beside it (one step of looking ahead with the learned guess)
-            if x.act == 0 && x.has_t {
+            let a_look = self.n(I_A_LOOK);
+            if x.act == 0 && x.has_t && a_look > 0.0 {
                 if let Some((pi, plen, pmover)) = self.taker {
                     let mut h = *x;
                     h.act = ACT_TAKEIN;
@@ -1328,7 +1392,7 @@ impl Mind for BrainA {
                     let (vh, _) = self.value(&ph, &body, false);
                     let oh = self.optimism(ph.n, drive);
                     if vh + oh > 0.0 {
-                        v = (v0 + op + vh + oh) / (self.act_min[0].max(1.0) + self.act_min[ACT_TAKEIN as usize].max(1.0));
+                        v = (v0 + op + a_look * (vh + oh)) / (self.mins(0) + a_look * self.mins(ACT_TAKEIN));
                     }
                 }
             }
@@ -1337,8 +1401,8 @@ impl Mind for BrainA {
             if x.is_place && x.part != PART_FRONTIER {
                 let su = self.s_units();
                 let g = guard();
-                pr = su * (self.water_w(body[1]) * x.pl[1] + self.n(I_A_RES) * x.pl[2] / body[0].max(g));
-                v += pr / self.act_min[ACT_GOTO as usize].max(1.0);
+                pr = su * (self.n(I_A_PROM) * self.water_w(body[1]) * x.pl[1] + self.n(I_A_PROM_E) * self.n(I_A_RES) * x.pl[2] / body[0].max(g));
+                v += pr / self.mins(ACT_GOTO);
             }
             split.push((v0, op, pr));
             preds.push(p);
@@ -1532,9 +1596,10 @@ impl Mind for BrainA {
         for x in [g.blend_res, g.slow_res, g.fast_res, g.fast_n, self.clock, self.trace_eat, self.trace_dmg, self.plain_mean, self.plain_n, self.bare_max, self.day_alive, self.day_drank, self.ctx[0], self.ctx[1]] {
             put_f(&mut v, x);
         }
-        for x in self.act_min.iter().chain(self.act_n.iter()) {
+        for x in self.act_min.iter().chain(self.act_n.iter()).chain(self.dcount.iter()) {
             put_f(&mut v, *x);
         }
+        put_f(&mut v, self.first_drink_min);
         match self.aim {
             Some((x, y)) => {
                 v.push(1);
@@ -1633,9 +1698,10 @@ impl Mind for BrainA {
         a.day_alive = r.f();
         a.day_drank = r.f();
         a.ctx = [r.f(), r.f()];
-        for x in a.act_min.iter_mut().chain(a.act_n.iter_mut()) {
+        for x in a.act_min.iter_mut().chain(a.act_n.iter_mut()).chain(a.dcount.iter_mut()) {
             *x = r.f();
         }
+        a.first_drink_min = r.f();
         a.aim = if r.b() == 1 {
             let x = r.u() as i64 as i32;
             let y = r.u() as i64 as i32;
