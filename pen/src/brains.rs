@@ -31,6 +31,7 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::new())),
         crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag { loaded: false })),
         agentb::NAME => Some(Box::new(agentb::AgentB::new())),
+        agentb::NAME_SEE => Some(Box::new(agentb::AgentBSee::new())),
         _ => None,
     }
 }
@@ -57,6 +58,7 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::load(bytes))),
         crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag::load(bytes))),
         agentb::NAME => Some(Box::new(agentb::AgentB::load(bytes))),
+        agentb::NAME_SEE => Some(Box::new(agentb::AgentBSee::load(bytes))),
         _ => None,
     }
 }
@@ -70,6 +72,7 @@ pub const PLAIN: &[&str] = &[
     crate::table::NAME,
     crate::kit::LOADFLAG,
     agentb::NAME,
+    agentb::NAME_SEE,
 ];
 
 pub fn reads_plain(name: &str) -> bool {

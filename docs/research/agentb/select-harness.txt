@@ -1,0 +1,101 @@
+# Agent B's selection harness (docs/research/27-agent-b-log.md, "Selection on survival"). Python 3, run as
+#   python -I docs/research/agentb/select-harness.txt START_LIST OUT_DIR DAYS GENS [RESUME_GEN]
+# It is kept as .txt because the hand-in check allows only .md, .txt and .pdf outside pen/src. It does not change the
+# judge: it only writes inborn lists and calls `fickle-pen judge` with --inborn, then reads one line of its report.
+#
+# A list's standing is the animal-days its animals lived over the generation's worlds, and nothing else.
+# Worlds rotate among seeds 1 to 40: generation g runs on four consecutive seeds starting at 1 + (4 g mod 40) (after the
+# offset given by the days stage, so the 110-day stage does not repeat the 40-day stage's order). Seeds 41 to 60 are
+# never run here.
+
+import os, random, subprocess, sys
+
+JUDGE = "D:/Work/Delpat/builds/tmp/fickle-brain-b-target/release/fickle-pen.exe"
+ARGS = ["--threads", "4", "--world", "a", "--decay", "on", "--food", "rate", "--reach", "on", "--readings", "plain",
+        "--tired", "cost", "--looks", "dealt", "--contract", "2", "--sizes", "dealt", "--supply", "held", "--shape", "dealt",
+        "--ground", "dealt", "--dead", "body", "--measures", "on", "--animals", "8"]
+N = 38
+# what selection may move: the drive's set-point and weights, discount, trace, forgetting, the fit's spread and
+# surprise cap, jitter, bonus, the memory's least rate, the reservoir's and hidden layer's scales and times, the walk
+# length, the sixteen act priors. Fixed: the two death lines (1, 2), the day (5), the two memory switches (19, 20).
+POS = [3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21]  # kept above 0, changed by a factor
+ADD = [0] + list(range(22, 38))  # changed by adding
+POP, KEEP, WORLDS = 16, 4, 4
+ANIMALS = 8
+
+
+def q(x):
+    return max(-8.0, min(8.0, round(x * 256) / 256))
+
+
+def mutate(v, rng, p=0.3, s=0.25):
+    v = list(v)
+    for i in POS:
+        if rng.random() < p:
+            v[i] = q(max(1 / 256, v[i] * (1 + s * rng.gauss(0, 1))))
+    for i in ADD:
+        if rng.random() < p:
+            v[i] = q(v[i] + s * rng.gauss(0, 1))
+    v[0] = max(0.0, min(2.0, v[0]))
+    return v
+
+
+def mix(a, b, rng):
+    return [a[i] if rng.random() < 0.5 else b[i] for i in range(N)]
+
+
+def standing(v, path, lo, days, out):
+    with open(path, "w", newline="\n") as f:
+        f.write("\n".join(repr(x) for x in v) + "\n")
+    rep = path[:-4] + "-judge.txt"
+    subprocess.run([JUDGE, "judge", "--mind", "agentb", "--seeds", "%d..%d" % (lo, lo + WORLDS - 1), "--out", rep,
+                    "--days", str(days), "--inborn", path] + ARGS, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    for line in open(rep):
+        if "share of animal-days lived: mean" in line:
+            share = float(line.split("mean")[1].split(",")[0])
+            return share * ANIMALS * days * WORLDS
+    raise RuntimeError("no share line in " + rep)
+
+
+def main():
+    start, out, days, gens = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+    os.makedirs(out, exist_ok=True)
+    rng = random.Random(20261129 + days)
+    base = [float(x) for x in open(start).read().split()]
+    assert len(base) == N
+    pop_file = os.path.join(out, "population.txt")
+    if os.path.exists(pop_file):
+        lines = open(pop_file).read().strip().split("\n")
+        g0 = int(lines[0])
+        pop = [[float(x) for x in l.split()] for l in lines[1:]]
+        rng.seed(20261129 + days + 1000 * g0)
+    else:
+        g0 = 0
+        # the start list, and variants with the act priors opened up and the other numbers moved a little
+        pop = [base] + [mutate(base, rng, p=1.0, s=0.5) for _ in range(POP - 1)]
+    off = 0 if days <= 40 else 20
+    for g in range(g0, g0 + gens):
+        lo = 1 + (4 * g + off) % 40
+        scored = []
+        for k, v in enumerate(pop):
+            s = standing(v, os.path.join(out, "g%02d-%02d.txt" % (g, k)), lo, days, out)
+            scored.append((s, k, v))
+        scored.sort(key=lambda t: -t[0])
+        vals = sorted(t[0] for t in scored)
+        med = (vals[POP // 2 - 1] + vals[POP // 2]) / 2
+        with open(os.path.join(out, "curve.txt"), "a") as f:
+            f.write("gen %d seeds %d..%d days %d best %.1f median %.1f worst %.1f of %d animal-days; best list g%02d-%02d\n" % (
+                g, lo, lo + WORLDS - 1, days, scored[0][0], med, scored[-1][0], ANIMALS * days * WORLDS, g, scored[0][1]))
+        with open(os.path.join(out, "best.txt"), "w", newline="\n") as f:
+            f.write("\n".join(repr(x) for x in scored[0][2]) + "\n")
+        parents = [t[2] for t in scored[:2 * KEEP]]
+        nxt = [t[2] for t in scored[:KEEP]]
+        while len(nxt) < POP:
+            a, b = rng.sample(parents, 2)
+            nxt.append(mutate(mix(a, b, rng), rng))
+        pop = nxt
+        with open(pop_file, "w", newline="\n") as f:
+            f.write("%d\n" % (g + 1) + "\n".join(" ".join(repr(x) for x in v) for v in pop) + "\n")
+
+
+main()

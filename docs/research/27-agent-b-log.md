@@ -138,3 +138,155 @@ and under the always-paying shape they grow fat (30,000 kJ at day 75). So the br
 found water and food; it fails at the search and at spending. Drinks tried were 4 to 5 for each that paid.
 
 Machine time so far: about 1.0 hour of wall (E-B1 8.4 minutes at 4 threads, the building runs and builds the rest).
+
+## Before remedy 1: measuring the cause (lead's ruling on E-B1)
+
+The gated printout is removed. In its place a second name, `agentb-see`, wraps the same brain and prints one line a
+decision of what the brain itself sees and predicts: its readings, whether the last row is perceived water (wet and
+still) and how far, the act chosen, whether it is a take-in of that row, the last act's outcome, and the read-outs'
+predicted reserve change for the chosen act. It reads nothing of the world's truth and changes no decision. It goes
+before the last hand-in.
+
+Prediction for the rerun (always-paying list, worlds 1 to 12, same settings): the judge's numbers equal E-B1's exactly
+(share 0.1036, 47 thirst and 47 hunger deaths). Thirst deaths: most (over two thirds) had water in sight at least once,
+first on day 1 or 2; they moved over 300 minutes a day on days 1 to 4; so the fault is not trying or not returning, not
+not walking. Failed drinks: most taken with no deficit to fill. Hunger deaths: energy in under 2.57 kJ a moving minute
+over the last ten days; predicted reserve gain from moving above what it got.
+
+First diagnostic rerun, result: the judge's numbers equal E-B1's exactly (right). The rest of the prediction was mostly
+**wrong**; the figures are written below with the second rerun's.
+
+Second rerun (same, the printout also gives, whenever the water reading is above 0.5, the take-in of the water row and
+the best remembered place: what the memory expects of water, what the read-outs predict, and each one's rank).
+Prediction: where an animal is thirsty with water in reach and does not drink, the memory expects a large fall (over 0.3)
+from the take-in while the read-out predicts a fall near 0, and the take-in ranks below the top; the same for the
+remembered place where it rests out of sight.
+
+Third rerun (the printout also gives, every decision, the chosen act's rank by worth alone, without bonus, hope and
+jitter, and rest's rank). Prediction: the chosen act is the best by worth in under half the decisions; moving acts are
+often chosen where rest was worth more.
+
+### What the brain saw (always-paying list, worlds 1 to 12, 96 animals; scripts read the printout, all from the brain's own view)
+
+The brain's last readings sort the deaths as 51 thirst, 43 hunger, 2 other (the judge: 47, 47, 2; four hungry animals
+were also near the thirst line).
+
+**Thirst.** All 51 had water in their rows, 49 of them first on day 0 (median 0.2 days after birth), 2 on days 3 and 5.
+"Never finds water" was wrong. 31 died by day 7. Over all animals the minutes moved a day on days 1 to 4 were 982, 753,
+702, 732: they walk. In the hours each of the 31 spent with the water reading above 0.7 (median 41 hours):
+- 17 rested out of sight of water (rest 0.6 to 1.0 of those minutes); 12 moved out of sight; 2 had water in sight;
+- 13 of the 31 had the water within reach at some time in those hours and made no take-in of it then;
+- 23 of the 31 made at most one drink in life that took in 0.02 l or more (the judge's "paid"), mostly on day 0 at a
+  low water reading.
+So both: early on they walk and see water; once thirsty, most are out of sight of it, and resting; those that meet it
+do not take it in.
+
+Whenever the water reading was above 0.5 and a take-in of the water row was offered (2,552 decisions), the read-out
+predicted that take-in's own water change at -0.29 (median), the memory's record for it expected -0.43: both right in
+sign and size. Yet it ranked first by worth in only 21% of them (median rank 9) and was chosen in 11%. In the 91,207
+thirsty decisions with a remembered "water" place on offer, that place's record expected a fall of 0.008 (median): a
+place's record pools every act made there, so one drink among many acts is diluted to nothing.
+
+**Drinks.** Of 10,552 take-ins of perceived water: 2,886 took in 0.02 l or more (the judge's "paid", which counted
+2,858); 6,702 took in less (top-ups at a water reading of 0.0008, median); 773 found no deficit; 181 took nothing at a
+reading of 0.006 (median); 10 were cut short. So the "unpaid" drinks are sips when nearly full, not failed drinks.
+
+**Hunger, the last ten days of each.** Two groups.
+- 19 ate under 400 kJ a day (mean 85) while moving 595 minutes a day: they found nothing they could eat.
+- 24 ate 400 or more (mean 1,667 kJ a day) while moving 1,007 minutes a day: 1.6 kJ eaten a moving minute against the
+  2.57 a moving minute costs. They would live if they moved half as much.
+- The read-out's own reserve change of a moving act was right (predicted -5.8 kJ, got -5.6, mean per act). The
+  after-change it predicted for moving was +71 kJ against a realised -52 for the eaters (+5 against +3 for the
+  others). But it predicted +150 to +166 after resting, more than after moving. So moving was not chosen for its
+  predicted worth alone; the third rerun asks what chose it.
+
+**What chose the acts (third rerun).** Over 961,025 decisions the act chosen was the best by worth alone in 24% (the
+prediction, under half, right). The median gap between the best worth and the chosen one's was 0.07 of the worth's
+spread, while the jitter is drawn across a width of 0.5 of that spread (list place 11, the allowed half) for every
+candidate. Walks (16 offered every decision) were chosen 268,350 times, 28% of all decisions, and were best by worth in
+only 7% of those. Rest was best by worth in 17% of decisions; a moving act was chosen in 53% of those. When rest was
+chosen it was best by worth in 74%. So the walking at a loss is the chooser's draw, not the read-outs' valuing: the
+read-outs' worth differences are small, the same jitter is drawn for every candidate, and the kind of act offered
+most often (walks, then strikes, pushes, grips on every thing in reach) wins the largest draw most often. The resting
+when thirsty out of sight of water is the other way: rest is chosen there because it is worth most (its predicted
+after-change is the larger), and the "water" places offered expect almost nothing because a place's record pools
+every act made there.
+
+**The remedy I proposed after E-B1 was wrong-headed.** Weighing water by the drive's value over the predicted range
+instead of its slope: for the cost u^2/(1-u) of water (u the reading over its line) the value of full relief is
+(1-u)/(2-u) times slope x relief, which is less than 1. It would make a gamble on finding water look smaller, not
+larger. Not applied.
+
+## Remedy 1 (section 4.5): the jitter shrinks with the pair's count
+
+The two faults are separate. (a) Walking 600 to 1,000 minutes a day at a loss, from day 1 on: the chooser's draw.
+(b) Resting while thirsty out of sight of water, and not taking water in when it is in reach: valuing and memory.
+Remedy 1 is aimed at (a) only. The jitter of each candidate is divided by the square root of one plus its pair's count
+(the spread of a mean of n trials goes as 1/sqrt(n)), so an act tried many times is chosen by its worth, and a kind of
+act offered many times over no longer wins for being many. No number changes; the list stays the physics-only list.
+
+What I expect it to do to (b): with less drawn walking, a thirsty animal out of sight of water walks less, so (b) gets
+worse unless the take-in of water, when in reach, now wins (it was best by worth in 21% of those decisions and chosen
+in 11%).
+
+Prediction (always-paying list, worlds 1 to 12, 160 days, against the third rerun):
+- chosen act best by worth: 24% -> over 60%; walks: 28% of decisions -> under 10%;
+- moving minutes a day, days 1 to 4: 982, 753, 702, 732 -> all under 500;
+- the eaters among the hunger deaths moved 1,007 minutes a day in their last ten days -> under 600; hunger deaths
+  47 -> under 35;
+- thirst deaths by day 7: 31 -> 30 to 45 (fault b, worse); take-in of water chosen when thirsty and in reach: 11% -> over 40%;
+- alive at day 40: 6 of 96 -> 10 to 25; share of animal-days 0.104 -> 0.12 to 0.20. Far from the 48 the lead asks
+  before E-B2; that is for remedy 2 (fault b) and the selection of the list.
+
+### Remedy 1, result (worlds 1 to 12, 160 days; always-paying list run under `agentb-see`, set-point list under `agentb`)
+
+| | E-B1 always pays | remedy 1 always pays | E-B1 set-point | remedy 1 set-point |
+|---|---|---|---|---|
+| share of animal-days lived | 0.104 | 0.116 | 0.088 | 0.093 |
+| alive at day 40 / 75 / 110 / 160 (of 96) | 6 / 5 / 3 / 0 | 6 / 5 / 5 / 1 | 3 / 3 / 2 / 0 | 6 / 4 / 1 / 0 |
+| thirst deaths (median day) | 47 (4) | 52 (4) | 48 (4) | 58 (4) |
+| hunger deaths (median day) | 47 (16) | 42 (24) | 47 (16) | 36 (22) |
+| one world's year, one thread | 64 s | 110 s (with the printout) | 58 s | 39 s |
+
+Against the prediction (always pays):
+- chosen act best by worth 24% -> over 60%: right (74%);
+- walks under 10% of decisions: **wrong** (13%);
+- moving minutes a day on days 1 to 4 all under 500: **wrong** for day 1 (762, 445, 389, 274);
+- the eaters among the hunger deaths moving under 600 minutes a day in their last ten days: **wrong** (909; 14
+  animals ate 400 kJ a day or more, 27 ate less, 60 kJ a day on average, and moved 205 minutes a day);
+- hunger deaths under 35: **wrong** (42; but later, median day 24 instead of 16);
+- thirst deaths by day 7 between 30 and 45: right (41; worse, as written: 23 of them rested out of sight of water);
+- take-in of water chosen when thirsty and in reach over 40%: **wrong**, it fell from 11% to 5%. The read-out still
+  predicts its own water change right (-0.30), but it ranks first in only 12% of those decisions (median rank 5);
+- alive at day 40 between 10 and 25: **wrong** (6); share 0.12 to 0.20: **wrong** (0.116).
+
+What it says: the chooser now follows worth (74%), and the animals stop walking at a loss by day 4. That moved little.
+What kills them is the valuing itself: a thirsty animal beside water values something else above drinking in 88% of
+decisions, and a thirsty animal out of sight of water values resting most. The next measurement is which candidates beat
+the take-in of water and on which reading's term. Remedy 2 waits for that measurement.
+
+## Selection on survival (the owner's direction): plan, budget, prediction, written before generation 0
+
+Harness: `docs/research/agentb/select-harness.txt` (Python, kept as .txt for the hand-in check; it only writes lists and
+calls the judge). Population 16. Each generation every list runs on the same 4 consecutive building worlds, rotating
+over seeds 1 to 40 (generation g starts at seed 1 + 4g mod 40). Standing: animal-days lived, summed over the 4 worlds,
+nothing else. The best 4 are kept; 12 children each mix two of the best 8 number by number and then change each number
+with chance 0.3 (scales and times by a factor 1 + 0.25 x a normal draw, kept above 1/256; the set-point and the 16 act
+priors by adding 0.25 x a normal draw). Generation 0: the physics-only list and 15 variants with every number moved
+(act priors opened up with a spread of 0.5). Moved by selection: 33 numbers (drive set-point and weights, discount,
+trace, forgetting, the fit's spread, surprise cap, jitter, bonus, the memory's least rate, the reservoir's and hidden
+layer's scales and times, walk length, the 16 priors). Fixed: the two death lines, the day, the two memory switches.
+
+Stages: 12 generations at 40 days, then 6 at 110 days (seeds offset by 20 so they do not repeat the first stage's
+order). Then on the held-back worlds 41 to 60 at 160 days, for both the selected and the physics-only list: plain,
+learning frozen from birth (`--freeze-at 0`, the judge takes it), and the shuffled list (`--inborn-shuffle`).
+
+Budget: a 40-day run of 4 worlds costs 35 s (at today's survival) to about 140 s (all alive) at 4 threads, so a
+generation of 16 lists costs 10 to 40 minutes; 12 generations 2 to 8 hours. The 110-day stage 3 to 8 hours. The held-back
+runs about 1.5 hours. In all 6 to 18 hours of the 30; used so far about 1.7 hours.
+
+Prediction on the held-back worlds 41 to 60 (160 animals): the selected list alive at day 40, 30 to 60 (19 to 38%); at
+day 110, 10 to 30. The physics-only list (with remedy 1): 8 to 15 at day 40 and 3 to 8 at day 110. Less than half alive
+at day 40 with the selected list, because the fault found above is in the valuing, which numbers can only partly
+mend. What I will look for: act priors that pack a habit (a large prior on take-in, act 7, would keep animals drinking
+and eating without learning), and a list that does as well frozen as learning.

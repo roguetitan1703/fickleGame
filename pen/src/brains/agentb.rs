@@ -923,7 +923,10 @@ impl Mind for AgentB {
                 _ => 0.0,
             };
             let nov = bonus / (1.0 + cd.n) + bonus * h / scale;
-            let jitter = temp * (2.0 * self.draw(d) - 1.0);
+            // the jitter shrinks as the pair's count grows (the spread of a mean of n trials goes as 1/sqrt(n)), so a
+            // kind of act offered many times over (sixteen walks, an act on every thing in reach) does not win the
+            // draw for being many (remedy 1, docs/research/27-agent-b-log.md)
+            let jitter = temp * (2.0 * self.draw(d) - 1.0) / (1.0 + cd.n).sqrt();
             let sc = worth[c] / scale + self.n(I_PRIOR + cd.act) + nov + jitter;
             if best.map_or(true, |b| sc > b.0) {
                 best = Some((sc, c));
@@ -967,23 +970,6 @@ impl Mind for AgentB {
             }
         }
         let kind = if best_bonus > (worth[c] / scale).abs() { 2 } else { 1 };
-        if self.n(N_INBORN) > 0.0 {
-            let look = chosen.key.and_then(|k| self.look_index(k)).map_or(-1, |i| i as i64);
-            let (mn, mx) = worth.iter().fold((f64::MAX, f64::MIN), |a, &b| (a.0.min(b), a.1.max(b)));
-            let o = last.map_or(String::new(), |o| format!("m{} d0 {:.5} d1 {:.4} d2 {:.3} e{:.0} w{:.3}", o.minutes, o.need_change[0], o.need_change[1], o.need_change[2], o.energy_in, o.water_in));
-            let wat = s.things.last().and_then(|t| t.row.as_ref()).filter(|r| r[9] == 1.0 && r[5] == 1.0 && r[0] < 3.0).map_or(-1.0, |r| r[1]);
-            let wi = s.things.len().wrapping_sub(1);
-            let mut wq = String::new();
-            for (q, cd) in cands.iter().enumerate() {
-                if let Which::Option(oi) = cd.which {
-                    if wat >= 0.0 && s.options[oi].target == Some(wi) && (cd.act == 7 || cd.act == 0) {
-                        wq.push_str(&format!(" a{}:{:.4}/n{}", cd.act, worth[q], cd.n));
-                    }
-                }
-            }
-            eprintln!("WAT {:.0} dist {} {}", self.wr[0] * 1e6, wat, wq);
-            eprintln!("DBG {:.0} r{:.3} w{:.3} f{:.2} | {} | act{} look{} n{} nc{} worth {:.5} [{:.5},{:.5}] sc {:.5} nov {:.2} parts {:.5} {:.5} {:.5}", self.wr[0] * 1e6, s.needs[0], s.needs[1], s.needs[5], o, chosen.act, look, chosen.n, cands.len(), worth[c], mn, mx, scale, best_bonus, parts[c][0], parts[c][1], parts[c][2]);
-        }
         Choice { which: chosen.which, cause: Cause { need, kind, strength } }
     }
 
@@ -1136,6 +1122,157 @@ impl Mind for AgentB {
 
     fn set_inborn(&mut self, list: &[f64]) {
         self.inb = list.to_vec();
+    }
+}
+
+/// A diagnostic only (docs/research/27-agent-b-log.md, the measurements before remedy 1): the same brain under another
+/// name, which prints one line a decision of what the brain itself sees and predicts. It changes nothing the brain does.
+/// It is to be removed before the last hand-in.
+pub const NAME_SEE: &str = "agentb-see";
+
+pub struct AgentBSee {
+    a: AgentB,
+}
+
+impl AgentBSee {
+    pub fn new() -> AgentBSee {
+        AgentBSee { a: AgentB::new() }
+    }
+}
+
+impl Mind for AgentBSee {
+    fn name(&self) -> &'static str {
+        NAME_SEE
+    }
+
+    fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+        let ch = self.a.decide(s, last, d, meter);
+        let a = &self.a;
+        let wi = s.things.len().wrapping_sub(1);
+        let wat = s.things.last().and_then(|t| t.row.as_ref()).filter(|r| r[9] == 1.0 && r[5] == 1.0).map_or(-1.0, |r| r[1]);
+        let (act, drink) = match ch.which {
+            Which::GoTo(..) => (ACT_GOTO, false),
+            Which::Option(oi) => {
+                // act 7 is take in (contract 2)
+                let o = &s.options[oi];
+                (o.act as usize, wat >= 0.0 && o.act == 7 && o.target == Some(wi))
+            }
+        };
+        let (mut pr, mut pc) = (0.0, 0.0);
+        for i in 0..NF {
+            pr += a.theta_r[i] * a.prev_phi[i];
+            pc += a.theta[i] * a.prev_phi[i];
+        }
+        let rate = a.rate_num[0] / (a.rate_den + G);
+        let o = last.map_or(String::from("- - - - - -"), |o| format!("{} {:.1} {:.4} {:.6} {:.5} {}", o.minutes, o.energy_in, o.water_in, o.need_change[0], o.need_change[1], o.cut_short));
+        eprintln!("SEE {:x} {:.5} {:.4} {:.4} {} {} {} | {} | {:.6} {:.6} {:.8}", a.wr[0].to_bits(), s.needs[0], s.needs[1], s.needs[2], wat, act, drink as u8, o, pr, pc, rate);
+        // every decision: where the chosen act ranks by worth alone (bonus, hope and jitter left out), and where rest
+        // ranks, with the gaps in units of the worth's spread
+        {
+            let mut m0 = Meter { n: 0 };
+            let cands = a.candidates(s, &mut m0);
+            let w = a.slopes(&s.needs);
+            let worth: Vec<f64> = cands
+                .iter()
+                .map(|cd| {
+                    let mut b = 0.0;
+                    for k in 0..NK {
+                        let mut q = 0.0;
+                        for i in 0..NF {
+                            q += (a.theta_r[k * NF + i] + a.theta[k * NF + i]) * cd.phi[i];
+                        }
+                        b += w[k] * q;
+                    }
+                    b
+                })
+                .collect();
+            let scale = a.spread + G;
+            let best = worth.iter().cloned().fold(f64::MIN, f64::max);
+            let ci = cands.iter().position(|cd| cd.which == ch.which);
+            let rest = cands.iter().position(|cd| cd.act == 3);
+            let gap = |c: Option<usize>| c.map_or(-1.0, |c| (best - worth[c]) / scale);
+            let rank = |c: Option<usize>| c.map_or(-1, |c| worth.iter().filter(|&&x| x > worth[c]).count() as i64);
+            eprintln!("RNK {:x} {} {} {} {:.3} {} {:.3} {:.3}", a.wr[0].to_bits(), act, cands.len(), rank(ci), gap(ci), rank(rest), gap(rest), s.needs[0]);
+        }
+        // when thirsty: what the memory expects of water from a take-in of the water row and from the best remembered
+        // place, against what the read-outs predict, and where each ranks
+        if s.needs[1] > 0.5 {
+            let mut m0 = Meter { n: 0 };
+            let cands = a.candidates(s, &mut m0);
+            let w = a.slopes(&s.needs);
+            let mut worth = vec![0.0; cands.len()];
+            let mut predw = vec![(0.0, 0.0); cands.len()];
+            for (c, cd) in cands.iter().enumerate() {
+                for k in 0..NK {
+                    let (mut q, mut qa) = (0.0, 0.0);
+                    for i in 0..NF {
+                        q += a.theta_r[k * NF + i] * cd.phi[i];
+                        qa += a.theta[k * NF + i] * cd.phi[i];
+                    }
+                    worth[c] += w[k] * (q + qa);
+                    if k == 1 {
+                        predw[c] = (q, qa);
+                    }
+                }
+            }
+            let rank = |c: usize| worth.iter().filter(|&&x| x > worth[c]).count();
+            let s1 = a.rms_d(1);
+            let fall = |cd: &Cand, pooled: usize| cd.phi[X_MEM + pooled * NB + 1 + NT + 1] * s1;
+            let mut ti = String::from("-");
+            let mut gp = String::from("-");
+            let mut best_good: Option<usize> = None;
+            for (c, cd) in cands.iter().enumerate() {
+                match cd.which {
+                    Which::Option(oi) => {
+                        if wat >= 0.0 && cd.act == 7 && s.options[oi].target == Some(wi) {
+                            ti = format!("{:.4} {:.4} {:.5} {:.5} {:.5} {}", fall(cd, 0), fall(cd, 1), predw[c].0, predw[c].1, worth[c], rank(c));
+                        }
+                    }
+                    Which::GoTo(..) => {
+                        if c >= s.options.len() + NHEAD && best_good.map_or(true, |b| fall(cd, 1) > fall(&cands[b], 1)) {
+                            best_good = Some(c);
+                        }
+                    }
+                }
+            }
+            if let Some(c) = best_good {
+                gp = format!("{:.4} {:.5} {:.5} {:.5} {}", fall(&cands[c], 1), predw[c].0, predw[c].1, worth[c], rank(c));
+            }
+            let chosen = worth.iter().cloned().fold(f64::MIN, f64::max);
+            eprintln!("THR {:x} {:.4} {} {} {} | {} | {} | {:.5} {:.5}", a.wr[0].to_bits(), s.needs[1], wat, cands.len(), act, ti, gp, chosen, w[1]);
+        }
+        ch
+    }
+
+    fn save(&self) -> Vec<u8> {
+        let b = self.a.save();
+        let mut v = vec![NAME_SEE.len() as u8];
+        v.extend_from_slice(NAME_SEE.as_bytes());
+        v.extend_from_slice(&b[NAME.len() + 1..]);
+        v
+    }
+
+    fn load(bytes: &[u8]) -> Self {
+        let mut v = vec![NAME.len() as u8];
+        v.extend_from_slice(NAME.as_bytes());
+        v.extend_from_slice(&bytes[NAME_SEE.len() + 1..]);
+        AgentBSee { a: AgentB::load(&v) }
+    }
+
+    fn size_bytes(&self) -> usize {
+        self.a.size_bytes()
+    }
+
+    fn set_learning(&mut self, on: bool) {
+        self.a.set_learning(on);
+    }
+
+    fn inborn(&self) -> Vec<f64> {
+        self.a.inborn()
+    }
+
+    fn set_inborn(&mut self, list: &[f64]) {
+        self.a.set_inborn(list);
     }
 }
 
