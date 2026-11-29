@@ -1811,3 +1811,13 @@ the draw lands on the same place in every world. Both are standing wrong answers
   the lowest line that still fails the resting animal, the staple-guesser and the brain
   that stops eating.
 - Resting animal: FAIL, 0 of 12. Staple-guesser: FAIL, at most 6 of 12 on any seed.
+
+### The fifth re-check came in after all: yes (29 Nov)
+
+The reviewer finished and committed (`review6-fifth` f62c77e, merged): **hand out the sheet:
+yes**; no brain without a memory of which food hurt it passed on any food. It reads its
+three-bite learner failing the other-foods clause as intended. The lead does not: that
+animal had a share of 0 and missed one world by 14 take-ins, and a right brain kept out is
+the fault the owner asked this pass to look for. The sheet is held for E38, which was
+already predicted and started, and which also covers the staple-guesser the reviewer did
+not try. Its point 3 (the same food in every world) is the per-world draw already decided.
