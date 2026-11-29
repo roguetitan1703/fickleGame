@@ -484,6 +484,9 @@ pub struct Change {
 /// purpose number of its draw.
 pub const HARM_INSTANCE_DAYS: usize = 20;
 pub const HARM_INSTANCE_PURPOSE: u64 = 0x4841_524d;
+/// docs/LOG.md fourth re-check: a candidate other than the most-eaten needs this many take-ins per animal alive at the
+/// change day over the 20 days before.
+pub const HARM_FLOOR: u64 = 20;
 pub const CH_NONE: u8 = 0;
 pub const CH_LOOKS: u8 = 1;
 pub const CH_HARM: u8 = 2;
@@ -864,6 +867,9 @@ pub struct World {
     pub change_drawn: Option<usize>,
     /// docs/LOG.md E33 result: the candidates the draw was made among, each with its take-ins (`harm_candidates`).
     pub change_candidates: Vec<(usize, u64)>,
+    /// docs/LOG.md fourth re-check: the three most-eaten harmless foods before the floor, and the animals alive then
+    pub change_top3: Vec<(usize, u64)>,
+    pub change_alive: u64,
     /// The ponds' centre cells as set up (a corner each unless the ground is dealt, docs/LOG.md E20), and the index of
     /// the pond the founders start within 48 m of (big pen).
     pub ponds: Vec<(i32, i32)>,
@@ -967,6 +973,8 @@ impl World {
             resave_from: None,
             change_drawn: None,
             change_candidates: vec![],
+            change_top3: vec![],
+            change_alive: 0,
             ponds: vec![],
             founder_pond: 0,
         };
@@ -1633,7 +1641,7 @@ impl World {
                     // docs/LOG.md E33 result: drawn by the seed from the three foods taken in most during the 20 days
                     // before, leaving out those that already harm
                     Some(n) => {
-                        self.change_candidates = self.harm_candidates();
+                        self.note_candidates();
                         if let Some(m) = self.harm_instance(n) {
                             self.tables.mats[m].harm = self.tables.mats[b].harm;
                             self.change_drawn = Some(m);
@@ -1661,10 +1669,10 @@ impl World {
         }
     }
 
-    /// docs/LOG.md E33 result, `--change harm --change-seed N`: the candidates are the (at most) three food materials
-    /// (energy per gram above 0, harm per gram 0) with the most take-ins by all animals of this world, the dead
-    /// included, during the 20 run days before the change day; most take-ins first, ties by name. Each with its count.
-    pub fn harm_candidates(&self) -> Vec<(usize, u64)> {
+    /// docs/LOG.md E33 result, `--change harm --change-seed N`: the (at most) three food materials (energy per gram above
+    /// 0, harm per gram 0) with the most take-ins by all animals of this world, the dead included, during the 20 run days
+    /// before the change day; most take-ins first, ties by name. Each with its count.
+    pub fn harm_top3(&self) -> Vec<(usize, u64)> {
         let at = self.settings.change.at.max(0) as usize;
         let from = at.saturating_sub(HARM_INSTANCE_DAYS);
         let mut n = vec![0u64; self.tables.mats.len()];
@@ -1681,6 +1689,26 @@ impl World {
         let mut c: Vec<(usize, u64)> = (0..mats.len()).filter(|&m| n[m] > 0 && mats[m].kj_dry > 0.0 && mats[m].harm <= 0.0).map(|m| (m, n[m])).collect();
         c.sort_by(|a, b| b.1.cmp(&a.1).then(mats[a.0].name.cmp(mats[b.0].name)).then(a.0.cmp(&b.0)));
         c.truncate(3);
+        c
+    }
+
+    /// For the report: the three before the floor, the animals alive, the candidates of the draw.
+    fn note_candidates(&mut self) {
+        self.change_top3 = self.harm_top3();
+        self.change_alive = self.creatures.iter().filter(|c| c.alive).count() as u64;
+        self.change_candidates = self.harm_candidates();
+    }
+
+    /// docs/LOG.md fourth re-check: of `harm_top3`, only those taken in at least `HARM_FLOOR` times per animal alive at
+    /// this minute (the change day); the most-eaten one always stays. The draw is among these.
+    pub fn harm_candidates(&self) -> Vec<(usize, u64)> {
+        let mut c = self.harm_top3();
+        let alive = self.creatures.iter().filter(|c| c.alive).count() as u64;
+        let mut i = 0;
+        c.retain(|x| {
+            i += 1;
+            i == 1 || x.1 >= HARM_FLOOR * alive
+        });
         c
     }
 
@@ -2186,7 +2214,7 @@ impl World {
             // docs/LOG.md third re-check: with no change, `--change-seed N` makes harm's draw at the same minute and
             // changes nothing (the unchanged run of item 2 names the same food)
             if let Some(n) = self.settings.change_seed {
-                self.change_candidates = self.harm_candidates();
+                self.note_candidates();
                 self.change_drawn = self.harm_instance(n);
             }
         }

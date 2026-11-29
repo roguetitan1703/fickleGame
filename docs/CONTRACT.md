@@ -268,10 +268,14 @@ At its first decision, and at the first decision after it is made afresh (4), it
   except `pen/src/brains.rs`, where any removed or changed line fails and added lines pass; in every
   new `.rs` file under `pen/`, any `super::`, `self::`, `include` macro of any kind (`include!`,
   `include_str!`, `include_bytes!`), any attribute with `path` anywhere in it, any `cfg_attr`, any
-  `mod` line (a brain is one file; `brains.rs` declares it), `extern crate`, or the word `crate`
-  followed (after any whitespace) by anything but `::boundary` (`pub(crate)` passes); and any new file outside
-  `pen/src` that is not a document (`.md`, `.txt`, `.pdf`). Quoted strings, characters and comments
-  are not read. A hand-in with a FAIL line is not run.
+  `mod` line (a brain is one file; `brains.rs` declares it), any `extern` (`extern crate` included),
+  `unsafe`, `env!`, `option_env!`, any `std::`, `core::` or `alloc::` path whose next part is not one
+  of `cmp`, `mem`, `fmt`, `vec`, `ops`, `iter`, `convert` (so no `std::fs`, `std::process`,
+  `std::env`, `std::net`), or the word `crate` followed (after any whitespace) by anything but
+  `::boundary` (`pub(crate)` passes); and any new file outside `pen/src` that is not a document
+  (`.md`, `.txt`, `.pdf`). Quoted strings, characters and comments are not read. A hand-in with a
+  FAIL line is not run. **This check helps the lead's reading of the code; it is not a wall.** A
+  pattern search over source can always be got round, and the lead reads every new file.
 - **Gives its inborn list back** as a plain list (`inborn`; empty for a brain with none), so that
   inheritance inside the world can later vary it.
 - **Decides** (`decide`) from what 1 gives, with the outcome of 2b and the seeded draws: numbers

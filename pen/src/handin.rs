@@ -136,6 +136,9 @@ pub fn blank_code(text: &str) -> Vec<u8> {
     out
 }
 
+/// docs/LOG.md fourth re-check: the modules of std, core and alloc a new file may name.
+pub const STD_ALLOWED: [&str; 7] = ["cmp", "mem", "fmt", "vec", "ops", "iter", "convert"];
+
 /// The refused forms in a new source file: (line number, what was found).
 pub fn refused_forms(text: &str) -> Vec<(usize, String)> {
     let b = blank_code(text);
@@ -211,8 +214,22 @@ pub fn refused_forms(text: &str) -> Vec<(usize, String)> {
             out.push((line_of(i), format!("mod line: {}", snippet(i, end))));
         } else if w.starts_with("include") && after < n && b[after] == b'!' {
             out.push((line_of(i), format!("{}!", w)));
-        } else if w == "extern" && after < n && word_at(after).0 == "crate" {
-            out.push((line_of(i), "extern crate".to_string()));
+        } else if w == "extern" {
+            // the fourth re-check: any extern (extern crate, extern "C", extern blocks)
+            let next = if after < n && ident(b[after]) { word_at(after).0 } else { String::new() };
+            out.push((line_of(i), if next == "crate" { "extern crate".to_string() } else { "extern".to_string() }));
+        } else if w == "unsafe" {
+            out.push((line_of(i), "unsafe".to_string()));
+        } else if (w == "env" || w == "option_env") && after < n && b[after] == b'!' {
+            out.push((line_of(i), format!("{}!", w)));
+        } else if (w == "std" || w == "core" || w == "alloc") && colons {
+            // the fourth re-check: std::, core:: and alloc:: only into a short list of modules
+            let q = skip_ws(after + 2);
+            let next = if q < n && ident(b[q]) { word_at(q).0 } else { String::new() };
+            if !STD_ALLOWED.contains(&next.as_str()) {
+                let end = (q + 40).min(n);
+                out.push((line_of(i), format!("{}:: not into {}: {}", w, STD_ALLOWED.join(", "), snippet(i, end).split(';').next().unwrap_or(""))));
+            }
         } else if w == "crate" {
             let before = back_ws(i);
             let in_vis = before > 0 && b[before - 1] == b'(' && after < n && b[after] == b')';

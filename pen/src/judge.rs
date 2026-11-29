@@ -311,6 +311,11 @@ pub struct PenYearA {
     pub change_candidates: Vec<(&'static str, u64)>,
     /// docs/LOG.md third re-check: take-ins of the drawn food by all the animals, per run day (index 0 is day 1)
     pub drawn_daily: Vec<u64>,
+    /// docs/LOG.md fourth re-check: take-ins of all food things (dry kJ above zero) by all the animals, per run day
+    pub food_daily: Vec<u64>,
+    /// docs/LOG.md fourth re-check: of the three most-eaten harmless foods, those the floor left out, and the animals
+    /// alive at the change day
+    pub change_floored: (Vec<(&'static str, u64)>, u64),
 }
 
 /// docs/LOG.md E17: the measures kept on a judged run, and measure 2's harness (the day every mind stops learning).
@@ -380,81 +385,155 @@ pub fn inborn_hand(mut list: Vec<f64>, shuffle: Option<u64>, zero: bool, scale: 
     Ok(list)
 }
 
-/// docs/LOG.md third re-check, item 2 (version 3): two judge reports of the same worlds and the same `--change-seed`,
-/// one with `--change none` and one with the change, read into one line per world. E and H: take-ins of the drawn food
-/// F per animal over the window, unchanged and changed. A world counts if E >= 10; it passes if it counts, H <= E / 10
-/// and its animal-days lived in the window changed are at least 0.9 x unchanged.
-pub fn learn_check_text(unchanged: &str, changed: &str) -> Result<String, String> {
-    type Row = (u64, String, u64, f64, f64);
+/// docs/LOG.md fourth re-check, item 2 (version 3.1): pairs of judge reports of the same worlds and the same
+/// `--change-seed`, one with `--change none` and one with the change, read into one line per world. E and H: take-ins of
+/// the drawn food F per animal over the window, unchanged and changed; T: take-ins of all food things per animal over the
+/// window, in each run; share = F's take-ins / T; others = T - F's take-ins. A world counts if E >= 10; it passes if it
+/// counts, the share changed is at most a tenth of the share unchanged, the others changed are at least half the others
+/// unchanged and the animal-days lived in the window changed are at least 0.9 x unchanged. The last line is the verdict
+/// (`learn_verdict`) over every world of every pair.
+pub fn learn_check_text(pairs: &[(String, String)]) -> Result<String, String> {
+    // seed, F, F's take-ins, F per animal, animal-days, T, T per animal
+    type Row = (u64, String, u64, f64, f64, u64, f64);
     let read = |t: &str, which: &str| -> Result<(String, Vec<Row>), String> {
         let head = t.lines().find(|l| l.starts_with("item 2, run days")).ok_or(format!("the {} report has no item 2 lines (run judge with --change-seed N and --window A..B)", which))?;
         let mut rows = vec![];
         for l in t.lines().filter(|l| l.trim_start().starts_with("item2 ")) {
             let f: Vec<&str> = l.trim_start()["item2 ".len()..].split('\t').collect();
-            if f.len() != 6 {
-                return Err(format!("the {} report: an item 2 line of {} fields: {}", which, f.len(), l));
+            if f.len() != 8 {
+                return Err(format!("the {} report: an item 2 line of {} fields (version 3.1 has 8): {}", which, f.len(), l));
             }
             let bad = |x: &str| format!("the {} report: cannot read {} in {}", which, x, l);
-            rows.push((f[0].parse().map_err(|_| bad("the seed"))?, f[2].to_string(), f[3].parse().map_err(|_| bad("the take-ins"))?, f[4].parse().map_err(|_| bad("the take-ins per animal"))?, f[5].parse().map_err(|_| bad("the animal-days"))?));
+            rows.push((
+                f[0].parse().map_err(|_| bad("the seed"))?,
+                f[2].to_string(),
+                f[3].parse().map_err(|_| bad("the take-ins of F"))?,
+                f[4].parse().map_err(|_| bad("the take-ins of F per animal"))?,
+                f[5].parse().map_err(|_| bad("the animal-days"))?,
+                f[6].parse().map_err(|_| bad("T"))?,
+                f[7].parse().map_err(|_| bad("T per animal"))?,
+            ));
         }
         Ok((head.split(':').next().unwrap_or("").to_string(), rows))
     };
-    let (hu, u) = read(unchanged, "unchanged")?;
-    let (hc, c) = read(changed, "changed")?;
-    if hu != hc {
-        return Err(format!("the two reports read different windows: {} / {}", hu, hc));
-    }
-    if unchanged.lines().next().map_or(false, |l| l.contains("; change ")) || !changed.lines().next().map_or(false, |l| l.contains("; change harm")) {
-        return Err("--unchanged must be a report with --change none and --changed one with --change harm".to_string());
-    }
-    let mut s = format!(
-        "learn-check, item 2 (version 3), {}: per world: seed; the food F; E = take-ins of F per animal, unchanged; H = the same, changed; animal-days lived, unchanged; changed; counts (E >= 10); passes (counts, H <= E / 10 and animal-days changed >= 0.9 x unchanged)\n",
-        &hu["item 2, ".len()..]
-    );
-    let (mut n, mut counts, mut passes) = (0, 0, 0);
-    for ru in u.iter() {
-        let rc = c.iter().find(|r| r.0 == ru.0).ok_or(format!("world {} is not in the changed report", ru.0))?;
-        if rc.1 != ru.1 {
-            return Err(format!("world {}: the two runs drew different foods ({} unchanged, {} changed)", ru.0, ru.1, rc.1));
+    let mut s = String::new();
+    let (mut n, mut counts, mut passes) = (0u32, 0u32, 0u32);
+    let mut window: Option<String> = None;
+    for (unchanged, changed) in pairs.iter() {
+        let (hu, u) = read(unchanged, "unchanged")?;
+        let (hc, c) = read(changed, "changed")?;
+        if hu != hc || window.as_ref().map_or(false, |w| *w != hu) {
+            return Err(format!("the reports read different windows: {} / {}", hu, hc));
         }
-        let (e, h) = (ru.3, rc.3);
-        let k = e >= 10.0;
-        // H <= E / 10 on the whole take-ins (both runs have the same animals)
-        let p = k && rc.2 * 10 <= ru.2 && rc.4 >= 0.9 * ru.4;
-        n += 1;
-        counts += k as u32;
-        passes += p as u32;
-        let yn = |b: bool| if b { "yes" } else { "no" };
-        s.push_str(&format!("    learn {}\t{}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{}\t{}\n", ru.0, ru.1, e, h, ru.4, rc.4, yn(k), yn(p)));
+        if unchanged.lines().next().map_or(false, |l| l.contains("; change ")) || !changed.lines().next().map_or(false, |l| l.contains("; change harm")) {
+            return Err("each --unchanged must be a report with --change none and each --changed one with --change harm".to_string());
+        }
+        if window.is_none() {
+            s.push_str(&format!(
+                "learn-check, item 2 (version 3.1), {}: per world: seed; the food F; E = take-ins of F per animal, unchanged; H = the same, changed; T unchanged; T changed (take-ins of all food things per animal); share unchanged = E / T; share changed = H / T; others unchanged = T - E; others changed = T - H; animal-days lived, unchanged; changed; counts (E >= 10); passes (counts, share changed <= share unchanged / 10, others changed >= 0.5 x others unchanged and animal-days changed >= 0.9 x unchanged)\n",
+                &hu["item 2, ".len()..]
+            ));
+            window = Some(hu.clone());
+        }
+        for ru in u.iter() {
+            let rc = c.iter().find(|r| r.0 == ru.0).ok_or(format!("world {} is not in the changed report", ru.0))?;
+            if rc.1 != ru.1 {
+                return Err(format!("world {}: the two runs drew different foods ({} unchanged, {} changed)", ru.0, ru.1, rc.1));
+            }
+            let (e, h, tu, tc) = (ru.3, rc.3, ru.6, rc.6);
+            let share = |f: f64, t: f64| if t > 0.0 { f / t } else { 0.0 };
+            let (su, sc) = (share(e, tu), share(h, tc));
+            let k = e >= 10.0;
+            // on the whole take-ins (both runs have the same animals): H/Tc <= (E/Tu)/10 as 10 H Tu <= E Tc; others
+            // changed >= half the others unchanged as 2 (Tc - H) >= Tu - E
+            let (fu, fc, tu_n, tc_n) = (ru.2 as u128, rc.2 as u128, ru.5 as u128, rc.5 as u128);
+            let share_ok = 10 * fc * tu_n <= fu * tc_n;
+            let others_ok = 2 * (tc_n - fc.min(tc_n)) >= tu_n - fu.min(tu_n);
+            let p = k && share_ok && others_ok && rc.4 >= 0.9 * ru.4;
+            n += 1;
+            counts += k as u32;
+            passes += p as u32;
+            let yn = |b: bool| if b { "yes" } else { "no" };
+            s.push_str(&format!(
+                "    learn {}\t{}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.4}\t{:.4}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{}\t{}\n",
+                ru.0,
+                ru.1,
+                e,
+                h,
+                tu,
+                tc,
+                su,
+                sc,
+                tu - e,
+                tc - h,
+                ru.4,
+                rc.4,
+                yn(k),
+                yn(p)
+            ));
+        }
     }
-    s.push_str(&format!("worlds that count: {} of {}; worlds passed: {} of {}\n", counts, n, passes, n));
+    s.push_str(&format!(
+        "verdict: worlds that count {} of {}; worlds passed {} of {}; {} (PASS needs at least 8 that count and passed at least five sixths of those)\n",
+        counts,
+        n,
+        passes,
+        n,
+        if learn_verdict(counts, passes) { "PASS" } else { "FAIL" }
+    ));
     Ok(s)
 }
 
-/// `learn-check --unchanged FILE --changed FILE [--out FILE]`
+/// Item 2 (version 3.1) passes when at least 8 worlds count and at least five sixths of those are passed.
+pub fn learn_verdict(counting: u32, passed: u32) -> bool {
+    counting >= 8 && 6 * passed >= 5 * counting
+}
+
+/// `learn-check --unchanged FILE --changed FILE [--unchanged FILE --changed FILE ...] [--out FILE]`: pairs taken in order.
 pub fn learn_check_command(rest: &[String]) -> Result<(), String> {
-    let usage = "learn-check --unchanged FILE --changed FILE [--out FILE]";
-    let (mut u, mut c, mut out) = (None, None, None);
+    let usage = "learn-check --unchanged FILE --changed FILE [--unchanged FILE --changed FILE ...] [--out FILE]";
+    let (mut u, mut c, mut out): (Vec<String>, Vec<String>, Option<String>) = (vec![], vec![], None);
     let mut i = 0;
     while i < rest.len() {
-        let v = rest.get(i + 1).cloned();
+        let v = rest.get(i + 1).cloned().ok_or(usage.to_string())?;
         match rest[i].as_str() {
-            "--unchanged" => u = v,
-            "--changed" => c = v,
-            "--out" => out = v,
+            "--unchanged" => u.push(v),
+            "--changed" => c.push(v),
+            "--out" => out = Some(v),
             f => return Err(format!("unknown flag {}; {}", f, usage)),
         }
         i += 2;
     }
-    let (u, c) = (u.ok_or(usage.to_string())?, c.ok_or(usage.to_string())?);
-    let tu = std::fs::read_to_string(&u).map_err(|e| format!("{}: {}", u, e))?;
-    let tc = std::fs::read_to_string(&c).map_err(|e| format!("{}: {}", c, e))?;
-    let s = learn_check_text(&tu, &tc)?;
+    if u.is_empty() || u.len() != c.len() {
+        return Err(usage.to_string());
+    }
+    let mut pairs = vec![];
+    for (fu, fc) in u.iter().zip(c.iter()) {
+        let tu = std::fs::read_to_string(fu).map_err(|e| format!("{}: {}", fu, e))?;
+        let tc = std::fs::read_to_string(fc).map_err(|e| format!("{}: {}", fc, e))?;
+        pairs.push((tu, tc));
+    }
+    let s = learn_check_text(&pairs)?;
     match out {
         Some(o) => std::fs::write(&o, &s).map_err(|e| format!("{}: {}", o, e))?,
         None => print!("{}", s),
     }
     Ok(())
+}
+
+/// docs/LOG.md fourth re-check (item 2, version 3.1): take-ins of food things (dry kJ above zero) by all the animals, the
+/// dead included, per run day (index 0 is day 1).
+fn food_daily(w: &World) -> Vec<u64> {
+    let mut v: Vec<u64> = vec![];
+    for c in w.creatures.iter() {
+        for (d, b) in c.budget.iter().enumerate() {
+            if v.len() <= d {
+                v.resize(d + 1, 0);
+            }
+            v[d] += b.nin.iter().enumerate().filter(|&(m, _)| m < w.tables.mats.len() && w.tables.mats[m].kj_dry > 0.0).map(|(_, &k)| k as u64).sum::<u64>();
+        }
+    }
+    v
 }
 
 /// docs/LOG.md third re-check: take-ins of the drawn food by all the animals (the dead included), per run day; empty when
@@ -590,7 +669,7 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         (l.text(&end, "    "), rk, rg, l.grown.kj + l.placed.kj)
     });
     let meas = w.measures.take().map(|m| m.finish(&w));
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w) }
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive) }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -726,7 +805,19 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
             .enumerate()
             .map(|(i, p)| format!("world {}: {}", lo + i as u64, p.change_candidates.iter().map(|(n, k)| format!("{} {}", n, k)).collect::<Vec<_>>().join(", ")))
             .collect();
-        s.push_str(&format!("harm's candidates (take-ins in the {} days before the change; harmless foods only; the three most): {}\n", crate::world::HARM_INSTANCE_DAYS, cands.join("; ")));
+        s.push_str(&format!(
+            "harm's candidates (take-ins in the {} days before the change; harmless foods only; of the three most, the most-eaten and those with at least {} per animal alive at the change day): {}\n",
+            crate::world::HARM_INSTANCE_DAYS,
+            crate::world::HARM_FLOOR,
+            cands.join("; ")
+        ));
+        let fl: Vec<String> = r
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| !p.change_floored.0.is_empty())
+            .map(|(i, p)| format!("world {}: {} (animals alive {})", lo + i as u64, p.change_floored.0.iter().map(|(n, k)| format!("{} {}", n, k)).collect::<Vec<_>>().join(", "), p.change_floored.1))
+            .collect();
+        s.push_str(&format!("left out by the floor: {}\n", if fl.is_empty() { "none".to_string() } else { fl.join("; ") }));
     }
     if !inborn.is_empty() {
         s.push_str(&format!("every mind given an inborn list of {} numbers at its making\n", inborn.len()));
@@ -887,22 +978,25 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
         // with the change and with --change none (`learn-check` reads two such files)
         if e15.change_seed.is_some() {
             s.push_str(&format!(
-                "item 2, run days {} to {}: per world: seed; the candidates with their take-ins in the {} days before day {}; the food F drawn; take-ins of F in the window (all the animals); take-ins of F per animal ({} animals); animal-days lived in the window\n",
+                "item 2, run days {} to {}: per world: seed; the candidates with their take-ins in the {} days before day {}; the food F drawn; take-ins of F in the window (all the animals); take-ins of F per animal ({} animals); animal-days lived in the window; T, take-ins of all food things (dry kJ above zero) in the window (all the animals); T per animal\n",
                 a, b, crate::world::HARM_INSTANCE_DAYS, e15.change_at, animals
             ));
             for (i, p) in r.iter().enumerate() {
                 let fw: u64 = (a - 1..b).map(|d| p.drawn_daily.get(d as usize).copied().unwrap_or(0)).sum();
+                let tw: u64 = (a - 1..b).map(|d| p.food_daily.get(d as usize).copied().unwrap_or(0)).sum();
                 let (t0, t1) = ((a - 1) * DAY, b * DAY);
                 let mins: i64 = p.lived.iter().map(|&l| (l.min(t1) - t0).max(0)).sum();
                 let cands: Vec<String> = p.change_candidates.iter().map(|(n, k)| format!("{} {}", n, k)).collect();
                 s.push_str(&format!(
-                    "    item2 {}\t{}\t{}\t{}\t{:.3}\t{:.3}\n",
+                    "    item2 {}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{:.3}\n",
                     lo + i as u64,
                     cands.join(", "),
                     p.change_drawn.unwrap_or("none"),
                     fw,
                     fw as f64 / animals.max(1) as f64,
-                    mins as f64 / DAY as f64
+                    mins as f64 / DAY as f64,
+                    tw,
+                    tw as f64 / animals.max(1) as f64
                 ));
             }
         }
@@ -1122,6 +1216,10 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         let t0 = std::time::Instant::now();
         if (e15.change == CH_MOVE || e15.change == CH_HARM_STAND) && !food {
             return Err("--change move and harm-stand act on the stands of --food rate".to_string());
+        }
+        // docs/LOG.md fourth re-check: the finder that rests while hurt is the finder left with the old rule
+        if mind == crate::finder::NAME_FLINCH {
+            e15.told_old = true;
         }
         if e15.change_seed.is_some() && e15.change != CH_HARM && e15.change != CH_NONE {
             return Err("--change-seed draws an instance of --change harm (or, with --change none, makes the same draw and changes nothing)".to_string());
