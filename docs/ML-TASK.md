@@ -203,7 +203,8 @@ still all live. A brain is read only against the tools on the same worlds.
    could still notice that the calendar has moved while its state has not, and item 5
    reads for a brain that compares the two. Passing shows one thing: the brain comes to
    avoid one poisoned food. A brain so cautious that it never bites the food scores 0 and
-   does not pass. Which food is poisoned is drawn after hand-in. Also expected: the brain as it is takes no
+   does not pass. Which food is poisoned is drawn after hand-in, from the three
+   foods the brain's own animals took in most often in the 20 days before the change. Also expected: the brain as it is takes no
    more harmful bites than its newborn copy. A brain whose newborn
    copy does better has shown that forgetting helps, not that learning does. The early hard
    season is not used here.

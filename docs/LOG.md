@@ -1544,3 +1544,39 @@ contract: yes (unchanged).** All of it is accepted.
 - The reviewer's cheat, rerun by the reviewer with `--resave on`: under the floor on its
   four worlds. If it still passes, load was not the only tell and the hold itself is
   rethought.
+
+### E33 result: the learner passes on drawn poisonings, narrowly where the food is rarely met (29 Nov)
+
+Builder's numbers (`pen-a2-six` 8e5b207, merged); the lead reran the three fingerprints
+(unchanged) and the checks (112 pass, none fail).
+
+- **Saving and loading every brain each morning changes nothing for the learning finder:**
+  every figure equals E31's to the last digit (59.2, 12 of 12). Prediction holds.
+- **Three drawn poisonings** (harmful take-ins avoided per animal; floor = twice the larger
+  standard deviation of the two plain finders):
+
+  | draw | learner above zero | learner mean | told finder | untold finder | floor |
+  |---|---|---|---|---|---|
+  | 1 | 12 of 12 | 25.5 | 5 of 12 | 5 of 12 | 15.1 |
+  | 2 | 12 of 12 | 20.5 | 5 of 12 | 3 of 12 | 15.2 |
+  | 3 | 10 of 12 | 12.3 | 3 of 12 | 2 of 12 | 2.2 |
+
+  All three predictions hold: the learner passes each, both finders fail each.
+- **But the margin is thin, and why is plain.** Where the drawn food is eaten daily (sweet
+  pulp, grub flesh) the learner scores 57 to 59. Where it is tuber flesh, 6 to 21. Where it
+  is comb, met a few times in 60 days, 1 to 2. Where it is rotten pulp, which animals
+  already avoid, 0. And the untold finder's noise is one world (31, -25.8), where dying
+  animals happened to bite less when held.
+- So the size of the figure is mostly how often the poisoned food is met, not how well the
+  brain learns. A draw that lands on a rare food examines nothing.
+
+**Decision.** The poisoned food is drawn from the three food materials taken in most often
+(by number of take-ins) by the animals of that world in the 20 days before the change,
+leaving out any material that already harms. So the exam always poisons a food the brain's
+own animals lean on.
+
+**Prediction, E34** (same runs, new draw rule, draws 1 to 3): the learning finder's figure
+is above 5 in at least 10 of the 12 worlds on each draw and its mean is above 25; both
+plain finders stay at 8 of 12 or fewer above zero. The reviewer's cheat, rerun with every
+brain saved and loaded each morning, scores under the floor (prediction of E33, still to
+be run).
