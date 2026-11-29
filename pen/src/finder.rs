@@ -276,11 +276,13 @@ pub struct Finder {
     learns: bool,
     copy: Option<MatCopy>,
     pending: Option<Pending>,
+    /// materials whose entry learning changed (or added), ascending
+    changed: Vec<u32>,
 }
 
 impl Finder {
     pub fn new() -> Finder {
-        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![], learns: false, copy: None, pending: None }
+        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![], learns: false, copy: None, pending: None, changed: vec![] }
     }
 
     /// E31: the finder that learns in life.
@@ -324,6 +326,11 @@ impl Finder {
             }
             // counts: replacements that changed the entry (T_LEARN_BASE + 0), and that left it as it was (+ 1)
             self.tally(T_LEARN_BASE + if before { 1 } else { 0 }, 1);
+            if !before {
+                if let Err(k) = self.changed.binary_search(&p.mat) {
+                    self.changed.insert(k, p.mat);
+                }
+            }
         }
     }
 
@@ -1050,9 +1057,10 @@ impl Finder {
                             Ok(tc) => tc,
                             Err(_) => continue,
                         };
-                        // E31: the finder that learns passes over a planned food its copy now says harms or gives nothing
-                        // (it may have learned so since the plan was made); the finder's plans never hold one
-                        if self.learns && !(tc.kj > 0.0 && tc.harm == 0.0 && tc.late_harm == 0.0) {
+                        // E31: the finder that learns passes over a planned food of a material whose entry it has changed by
+                        // learning, when the copy now says it harms or gives nothing (it may have learned so since the plan
+                        // was made); a material it never changed is eaten as the finder eats it
+                        if self.learns && self.changed.contains(&(th.mat as u32)) && !(tc.kj > 0.0 && tc.harm == 0.0 && tc.late_harm == 0.0) {
                             continue;
                         }
                         if tc.dm > room {
@@ -1360,6 +1368,10 @@ impl Mind for Finder {
                     put_f64(&mut v, p.harm);
                 }
             }
+            put_u32(&mut v, self.changed.len() as u32);
+            for &m in self.changed.iter() {
+                put_u32(&mut v, m);
+            }
         }
         v
     }
@@ -1408,7 +1420,7 @@ impl Mind for Finder {
         let n = r.u32() as usize;
         let tallies = (0..n).map(|_| (r.u32(), r.u64())).collect();
         let (look_day, look_min, look_from) = (r.i64(), r.i64(), r.i64());
-        let (mut copy, mut pending) = (None, None);
+        let (mut copy, mut pending, mut changed) = (None, None, vec![]);
         if learns {
             if r.u8() == 1 {
                 let n = r.u32() as usize;
@@ -1429,8 +1441,10 @@ impl Mind for Finder {
                 let (kj, harm) = (r.f64(), r.f64());
                 pending = Some(Pending { mat, act, unknown, ok, kj, harm });
             }
+            let n = r.u32() as usize;
+            changed = (0..n).map(|_| r.u32()).collect();
         }
-        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![], learns, copy, pending }
+        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![], learns, copy, pending, changed }
     }
     fn size_bytes(&self) -> usize {
         self.save().len()
