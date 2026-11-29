@@ -1972,3 +1972,30 @@ within two days where sweet pulp is poisoned, and where it is hopper or grub fle
 dead before day 105 or still eating it at the full rate. Resting animal and
 staple-guesser: FAIL. If the untold finder passes any world, 0.05 is too mild for the
 less-eaten foods and the harm is set per food from its own eating rate.
+
+### First results from both brains, and the owner's direction on instinct (29 Nov)
+
+- Agent B, one year, 12 worlds, physics-only list: 0 of 96 alive at day 160; 6 at day 40.
+  Half die of thirst by day 4, half of hunger about day 16.
+- Agent A, 30 days, 12 worlds: 36 of 96 alive with its own list (set on worlds 1 to 4; the
+  same 3.0 a world on the eight it had not used), 6 of 96 with the physics-only list. First
+  drink in time 81% against 49%.
+- Read together: the body's numbers alone do not get a newborn through its first week in
+  either design. What a newborn needs is inborn leaning, and both agents were setting it
+  by hand or a small sweep.
+
+**Om (29 Nov):** even at random some animal would live, and they would get instincts when
+they reproduce; if few live, run more animals so the odds favour us.
+
+**Decision.** Adopted. The inborn list is set by selection on survival: a population of
+lists, each run on rotating building worlds (1 to 40), ranked by animal-days lived and
+nothing else, the better ones kept and varied; worlds 41 to 60 held back. This is not the
+breeding the sheet ended (thousands of weights on a score we wrote, E3): it is at most 64
+numbers, ranked by living, with learning in life left on. It does not mend a mechanism,
+and both agents still owe their measured causes first. More lives are bought as more
+worlds, not more animals in a world, because eight to a world is what the scale and the
+exam are set at.
+
+What the lead will look for after selection: a list that keeps animals alive by making
+learning do nothing (run with learning frozen from birth), and what each group of numbers
+moved to.
