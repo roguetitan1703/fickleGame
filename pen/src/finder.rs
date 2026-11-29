@@ -1451,6 +1451,55 @@ impl Mind for Finder {
     }
 }
 
+/// docs/LOG.md fourth re-check: a standing wrong answer for item 2, the patient finder left with the old rule (the judge
+/// sets `--told old` for it) plus one rule and no state of its own: at each decision, if its body's damage reading (place
+/// 2 of the plain readings) is above `FLINCH_DAMAGE` it rests. Nothing else; it saves exactly what the finder saves.
+pub const NAME_FLINCH: &str = "finder-flinch";
+pub const FLINCH_DAMAGE: f64 = 0.05;
+
+pub struct Flinch {
+    inner: Finder,
+}
+
+impl Flinch {
+    pub fn new() -> Flinch {
+        Flinch { inner: Finder::new() }
+    }
+}
+
+impl Mind for Flinch {
+    fn name(&self) -> &'static str {
+        NAME_FLINCH
+    }
+    fn reads_world(&self) -> bool {
+        true
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        panic!("the finder that rests while hurt is a measuring tool and decides only with the world lent to it (time {})", s.tick)
+    }
+    fn decide_world(&mut self, s: &Senses, w: &World, ci: usize, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+        let c = self.inner.decide_world(s, w, ci, last, d, meter);
+        if s.needs.get(2).map_or(false, |&dmg| dmg > FLINCH_DAMAGE) {
+            if let Some(i) = s.options.iter().position(|o| o.act == act::REST) {
+                return Choice { which: Which::Option(i), cause: c.cause };
+            }
+        }
+        c
+    }
+    fn tallies(&self) -> Vec<(u32, u64)> {
+        self.inner.tallies()
+    }
+    fn save(&self) -> Vec<u8> {
+        self.inner.save()
+    }
+    fn load(bytes: &[u8]) -> Self {
+        Flinch { inner: Finder::load(bytes) }
+    }
+    fn size_bytes(&self) -> usize {
+        self.inner.size_bytes()
+    }
+}
+
 /// Whether saved finder bytes hold a plan under way (for the save-and-load check).
 pub fn saved_mid_plan(bytes: &[u8]) -> bool {
     let b = body_of(NAME, bytes);
