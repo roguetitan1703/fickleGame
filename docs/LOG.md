@@ -2177,3 +2177,21 @@ Owner's rule: each builder has one folder there and touches nothing else. Agent 
 the program and lists over, run at most 4 threads each at low priority, copy results
 back, install nothing, and empty the folder when done. Machine-hours on both machines
 count together; each builder's total rises from 30 to 45.
+
+## E41, prediction: can an animal live on food that needs one act only? (30 Nov)
+
+Om's question: picking up a stone, striking a nut and then eating is a lot to ask of an
+animal; is the world too thin without it? Not known. Every animal that has lived through
+the hard season used the told finder's full set of acts.
+
+Run: a told finder that never grips, strikes, pushes or lifts (`finder-open`: it walks,
+takes in, drinks and rests, and is told each thing's worth as the finder is), against the
+told finder, worlds 1 to 12, eight animals, 320 days, patient setting.
+
+Prediction, the lead's: fat at day 110 between 40,000 and 70,000 kJ a head (the told
+finder about 105,000; lying still through the season needs about 55,000); alive at day
+160, 30 to 60 of 96 (told finder about 80); alive at day 320, 15 to 45.
+What follows: if 40 or more of 96 are alive at day 160, food behind two or three acts is
+an extra and not a need, and the builders are told so. If fewer than 15, the world asks
+tool use of every animal just to live, and that goes to the owner as a choice about the
+world (more open food, or a milder season).
