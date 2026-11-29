@@ -157,7 +157,7 @@ need. We want the research used and something of our own added, not the circuit 
 - **How the list got its values is stated**, and is not a search against the exam's measures
   on exam worlds. Learned in the building worlds and then frozen is allowed.
 - **Every figure is given twice:** with that list, and with the physics-only list, which the
-  lead hands to every agent alike. It may use the body's own lengths, strengths, costs a minute, gut size and
+  lead hands to every agent alike (`BODY-NUMBERS.md`). It may use the body's own lengths, strengths, costs a minute, gut size and
   death lines, and nothing about any thing in the world, its ground or its calendar.
 
 ### 4.5 What counts as an answer
@@ -232,7 +232,7 @@ on the same worlds.
 the brain is handed in with; the physics-only figures stand beside them and are named as such:
 - alive at day 320, summed over the twelve worlds, is more than the restless finder's and at
   least half the patient finder's;
-- item 2 passes in at least 10 of the 12 worlds.
+- item 2 passes by its own rule (at least 8 worlds count; five sixths of those are passed).
 - item 5 finds no behaviour written in by hand and no table of kinds. This clause is the
   lead's reading, not a measure; the lead writes down what was switched off and what it did.
 
