@@ -57,11 +57,18 @@ does not read the other's branch. Where a line here is one builder's finding, it
     failed by one that never finds out, one that rests while hurt, one that guesses the
     staple.
 
+12. **Selection on survival alone lifts survival on worlds the lists never saw.** A: 16
+    lists, 10 generations, 40-day lives. Alive at day 40 on six held-back worlds: 30 of 48
+    with the selected list, 21 with its own, 3 with the physics-only list. Selection moved
+    the lists toward moving less, and damage deaths rose from none to 8.
+
 ## What nobody has shown
 
 - An animal not told the world's rules alive at day 160.
 - Credit carried across two or more acts (lift, strike, eat) learned inside one life.
 - A brain that judges a thing it has not met better than an average.
+- That a selected list is a tuned learner and not a packed habit (the same list with
+  learning frozen from birth has not been run).
 
 ## The two approaches, kept apart on purpose
 
