@@ -2142,3 +2142,24 @@ prediction. A method that changes what a brain is made of still comes to the lea
 one that changes how an existing part learns may be tried as a remedy with a prediction.
 Nothing about the owner or the project goes into a search. The lead folds what holds up
 into `research/28-what-the-first-brains-showed.md`.
+
+## Owner's direction: the two builders decide their own designs; the lead stops gating (30 Nov)
+
+Om: "I don't want you to hold them because they are both Opus builders ... they just need
+to understand some directives that don't touch this approach. Work out your own one better
+one ... I feel like they're still working too slow."
+
+This changes the rule that design choices are never a worker's, for these two builders
+only, on the owner's word. From now on neither brings a design change, remedy or plan to
+the lead, and neither hands back after each experiment. The lead's earlier rulings on what
+to build next (the stop line on B's second design, the named fallback, the order of A's
+work) are advice. What stays fixed, four things: each keeps its own approach and does not
+rebuild the other's; the exam's rules as written; one heavy job, 4 threads, 30
+machine-hours; predictions before runs, a log, a reading record, pushed commits. They hand
+back when animals not told the rules are alive at day 160 on held-back worlds, when the
+learning item passes or clearly fails, when they judge the approach dead, or after 8 more
+machine-hours.
+
+The lead's part is now the exam, the reading of what is handed in, and keeping
+`research/28-what-the-first-brains-showed.md` current. The lead's own fault, noted: asking
+for a hand-back and a ruling after every experiment put a wait into each step.
