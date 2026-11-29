@@ -290,3 +290,103 @@ day 110, 10 to 30. The physics-only list (with remedy 1): 8 to 15 at day 40 and 
 at day 40 with the selected list, because the fault found above is in the valuing, which numbers can only partly
 mend. What I will look for: act priors that pack a habit (a large prior on take-in, act 7, would keep animals drinking
 and eating without learning), and a list that does as well frozen as learning.
+
+## Before remedy 2: what beats the drink (lead's ruling after remedy 1)
+
+Printout of the remedy-1 brain (always-paying list, worlds 1 to 12; judge numbers equal remedy 1's run, 0.1160). For
+every decision with the water reading above 0.5 and a take-in of the water row offered (4,953), and every decision with
+the reserve below 0.5 and a take-in of a look that once raised the reserve offered (75,325): the drink (or food) and the
+candidate of highest worth, each reading's own and after term times its drive weight.
+
+Thirsty beside water: the drink was top in 12%. Winners when it lost: rest 2,007; a walk to a remembered place 1,037;
+approach a thing 833; others under 120 each. Mean terms, drink against winner:
+- own water +5.09 against -0.05 (the drink's own predicted relief is large and right);
+- after reserve +18.1 against +28.4; after water -2.24 against +6.96.
+Median gap: own terms favour the drink by 0.34, after terms favour the winner by 0.61. The term that gave the winner
+most over the drink: after reserve in 3,069 of 4,355, after water in 1,097.
+
+Hungry beside known food: the food was top in 27%. Winners: take-ins of other things 15,323, strikes on food 10,683,
+approach food 6,714, rest 6,103. Own reserve +2.65 against +0.27; after reserve +119 against +135. After reserve gave the
+winner most in 49,453 of 55,000.
+
+So the loss is (a): the rivals' predicted futures. The after terms are 5 to 50 times the own terms and decide nearly every
+choice. Why they are inflated is in how worth is built, not in a number. The after read-outs predict each reading's
+discounted change over the next hours, and the worth weighs it by the drive's slope now. A rest when thirsty is
+credited with the drink that follows it, valued at today's steep slope; the drink now is credited with "water rises
+again afterwards". With constant weights, the changes of a reading over a horizon add up to its end level minus its
+level now, so drinking now and drinking in five hours score the same, and the hours spent near the line cost nothing.
+Death ends the sum with nothing counted. Not (b): the water weight near the line was 1.36 (median), and turning it up
+scales the drink's own term and the rivals' after-water term alike. Not (c) mainly: walks to places won 1,037 of 4,355.
+(c) is mended alongside and reported apart.
+
+## Remedy 2: worth is the drive's discounted reduction, not the slope times predicted changes
+
+Homeostatic reinforcement learning (Keramati and Gutkin 2014, eLife): the reward of an act is how much it lowers the
+drive, D(before) - D(after), with D convex in each reading; discounted, its sum equals the discounted sum of drive
+levels (times one minus the discount), so time spent near a line costs, and sooner relief is worth more. Here the drive
+of each reading is the integral of the slope already used (no new number): reserve -1/r - set-point x r up to where the
+slope reaches 0; water and damage u^2/(1-u) with u the reading over its death line; tiredness and cold their weights
+times the reading.
+- The own read-outs are kept (each reading's own change). A candidate's own worth is the drive's change from the
+  readings now to the readings now plus that predicted change.
+- The after read-out becomes one: the discounted sum of the own worths of the acts that follow (TD toward the next
+  act's own worth plus its after worth), learned as before by RLS-TD(lambda).
+- Worth = own worth + after worth. Bonus, hope and the chooser are unchanged.
+
+Aimed at: the valuing that ranks rest, walks and other acts above the drink and the food. Expected on the moving fault:
+little; rest loses the credit for a later drink, so a thirsty animal out of sight of water may walk more.
+
+Prediction (always-paying list, worlds 1 to 12, 160 days, against remedy 1): water drunk when thirsty and in reach 5% ->
+over 40%; thirst deaths by day 7: 41 -> under 25; alive at day 40: 6 -> 10 to 30; hunger deaths not more than 42.
+
+Building remedy 2 (worlds 1 to 4, 10 days, always pays; smoke runs, not judged against the prediction):
+- As first written, the own read-out still learned the change beyond each reading's average rate (step 6). Share 0.667,
+  21 thirst deaths of 32. Then a rest costs nothing in water however near the line, which is the very fault. So the own
+  read-out now learns the act's whole change; a short act is not favoured for being short, because the discounted
+  after worth counts the minutes it did not spend. Share 0.815, 13 thirst deaths. This is part of remedy 2.
+- I also tried the after read-out on the features of the state the act leads to (readings after its predicted change,
+  their drive worths, the target's memory) instead of the act's own features. Share 0.651, 17 thirst deaths. Not kept.
+- In these short lives the drink still lost on its own predicted water change in most thirsty decisions: with one to
+  five drinks in a life the own read-out has not learned what the memory already holds (expected fall 0.43). Noted for
+  remedy 3.
+
+### Remedy 2, result (worlds 1 to 12, 160 days; always pays under `agentb-see`, set-point under `agentb`)
+
+| | remedy 1 always pays | remedy 2 always pays | remedy 1 set-point | remedy 2 set-point |
+|---|---|---|---|---|
+| share of animal-days lived | 0.116 | 0.078 | 0.093 | 0.074 |
+| alive at day 40 / 75 / 110 / 160 (of 96) | 6 / 5 / 5 / 1 | 3 / 2 / 1 / 0 | 6 / 4 / 1 / 0 | 2 / 1 / 1 / 0 |
+| thirst deaths (median day) | 52 (4) | 68 (8) | 58 (4) | 62 (5) |
+| hunger deaths (median day) | 42 (24) | 27 (15) | 36 (22) | 34 (16) |
+
+Against the prediction: water drunk when thirsty and in reach over 40%, **wrong** (7%, from 5%); thirst deaths by day 7
+under 25, **wrong** (33, from 41: fewer early, more later); alive at day 40 between 10 and 30, **wrong** (3, from 6);
+hunger deaths not above 42, right (27, but because more died of thirst first). Remedy 2 is worse on the measure that
+counts.
+
+What went wrong, from the printout: the after worths ran to minus tens of thousands (mean predicted after a move
+-45,144 against a realised -88). The drive's value goes to minus infinity at the death lines (reserve -1/r, water
+u^2/(1-u)); near a line every small predicted rise is a huge loss, and the temporal-difference target carries those
+into every act before it. The winners over the drink were now other take-ins (1,573), grips (804) and releases onto
+the water (766). The structural diagnosis (the rivals' futures decide) stands; this way of mending it does not.
+Remedy 2 is taken out: the brain goes back to remedy 1, kept in `pen/out/agentb-remedy2.rs.txt` for the record.
+
+### The place record kept per act number (mended alongside, effect apart; on remedy 1, always pays, worlds 1 to 12)
+
+A remembered place now keeps a record per act number. A walk to it is described by the record of the act that gave
+most there (drive-weighted), not by the mean of every act made there.
+
+| | remedy 1 | per-act places, place hope from the best act too | per-act places, place hope as before |
+|---|---|---|---|
+| share of animal-days lived | 0.116 | 0.063 | 0.095 |
+| alive at day 40 (of 96) | 6 | 0 | 1 |
+| thirst / hunger deaths | 52 / 42 | 69 / 27 | 42 / 53 |
+| thirst deaths by day 7 (brain's view) | 41 | 58 | 30 |
+| water drunk when thirsty and in reach | 5% | 5% | 9% |
+| a remembered water place's expected fall | 0.009 | 0.243 | 0.268 |
+
+The first version also let the hope for a place never tried come from each place's best act; that raised the pull of
+untried places and more animals walked away from water and died of thirst. Taken back. With the hope as before, the
+place memory now holds what it should (0.27 against 0.009), early thirst deaths fall from 41 to 30, but more die of
+hunger by day 34 and fewer live to day 40 (1 against 6). It is kept, since it is the design as written; selection
+starts from this brain.

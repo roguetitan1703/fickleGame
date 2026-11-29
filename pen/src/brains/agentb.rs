@@ -202,6 +202,8 @@ pub struct AgentB {
     lpool: Vec<Rec>,
     none_rec: [Rec; NA],
     places: Vec<(f64, f64, Rec)>,
+    /// per remembered place, a record per act number
+    pacts: Vec<[Rec; NA]>,
     // running scales: sums of squares of the readings' changes, of changed and of share
     dsq: [f64; NRD],
     csq: [f64; 2],
@@ -241,6 +243,7 @@ impl AgentB {
             lpool: vec![],
             none_rec: [Rec::default(); NA],
             places: vec![],
+            pacts: vec![],
             dsq: [0.0; NRD],
             csq: [0.0; 2],
             rate_num: [0.0; NK],
@@ -467,6 +470,7 @@ impl AgentB {
                 None => {
                     if self.places.len() < NPL {
                         self.places.push((pend.east, pend.south, Rec::default()));
+                        self.pacts.push([Rec::default(); NA]);
                         self.places.len() - 1
                     } else {
                         let mut j = 0;
@@ -476,12 +480,41 @@ impl AgentB {
                             }
                         }
                         self.places[j] = (pend.east, pend.south, Rec::default());
+                        self.pacts[j] = [Rec::default(); NA];
                         j
                     }
                 }
             };
             self.places[i].2.add(&v, floor);
+            self.pacts[i][pend.act].add(&v, floor);
         }
+    }
+
+    /// What an act record would give now, weighted by the drive: the reserve's rise, water's and damage's fall (its
+    /// share times the level now).
+    fn rec_gain(r: &Rec, needs: &[f64], w: &[f64; NK]) -> f64 {
+        let mut g = w[0].abs() * r.m[M_UP];
+        for k in 1..NT {
+            g += w[k].abs() * r.fall_share(k) * needs[k].max(0.0);
+        }
+        g
+    }
+
+    /// The record of the act that gave most at a remembered place (each act number is kept apart, so one drink among
+    /// many other acts there is not diluted).
+    fn place_best(&self, i: usize, needs: &[f64], w: &[f64; NK]) -> Rec {
+        let mut best = Rec::default();
+        let mut bg = 0.0;
+        for r in self.pacts[i].iter() {
+            if r.n > 0.0 {
+                let g = Self::rec_gain(r, needs, w);
+                if best.n == 0.0 || g > bg {
+                    best = *r;
+                    bg = g;
+                }
+            }
+        }
+        best
     }
 
     /// Moves the short state on by the last act.
@@ -632,8 +665,9 @@ impl AgentB {
             return out;
         }
         // walks: along eight headings, and to the nearest remembered places where the reserve rose or the water
-        // reading fell. The pair's record is what walks did; the pooled record is what acts at that place did; the
-        // bonus counts the acts filed under that place.
+        // reading fell. The pair's record is what walks did; the second record is what the act that gave most at
+        // that place did (the place's records are kept per act number).
+        let wq = self.slopes(&s.needs);
         let (e, so) = (s.inner[IN_EAST], s.inner[IN_SOUTH]);
         let walk = self.n(I_WALK);
         let diag = (0.5f64).sqrt();
@@ -655,7 +689,7 @@ impl AgentB {
             let (dx, dy) = (te - e, ts - so);
             let mut rf = [0.0; NRW];
             rf[2] = sq((dx * dx + dy * dy).sqrt());
-            let pl = self.place_index(te, ts).map_or(Rec::default(), |i| self.places[i].2);
+            let pl = self.place_index(te, ts).map_or(Rec::default(), |i| self.place_best(i, &s.needs, &wq));
             meter.add(self.places.len() as u64);
             build(Which::GoTo(dx, dy), ACT_GOTO, None, &rf, None, [0.0; NPT], self.none_rec[ACT_GOTO], pl, Some((te, ts)), meter);
         }
@@ -1006,10 +1040,13 @@ impl Mind for AgentB {
             w.rec(&self.none_rec[a]);
         }
         w.u(self.places.len() as u64);
-        for pl in self.places.iter() {
+        for (pl, pa) in self.places.iter().zip(self.pacts.iter()) {
             w.f(pl.0);
             w.f(pl.1);
             w.rec(&pl.2);
+            for r in pa.iter() {
+                w.rec(r);
+            }
         }
         w.list(&self.dsq);
         w.list(&self.csq);
@@ -1079,6 +1116,11 @@ impl Mind for AgentB {
         for _ in 0..np {
             let (e, so) = (r.f(), r.f());
             a.places.push((e, so, r.rec()));
+            let mut pa = [Rec::default(); NA];
+            for q in 0..NA {
+                pa[q] = r.rec();
+            }
+            a.pacts.push(pa);
         }
         let dsq = r.list();
         a.dsq.copy_from_slice(&dsq);
@@ -1108,7 +1150,7 @@ impl Mind for AgentB {
         8 * (self.inb.len() + self.wr.len() + self.wu.len() + self.tau.len() + self.wh.len() + self.res.len() + self.theta_r.len() + self.p_r.len() + self.theta.len() + self.p.len() + 2 * NF)
             + self.looks.len() * (16 + (NA + 1) * 8 * (NM + 1))
             + NA * 8 * (NM + 1)
-            + self.places.len() * 8 * (NM + 3)
+            + self.places.len() * 8 * (NM + 3 + NA * (NM + 1))
             + 8 * (NRD + 2 + NT + 8)
     }
 
@@ -1166,34 +1208,6 @@ impl Mind for AgentBSee {
         let rate = a.rate_num[0] / (a.rate_den + G);
         let o = last.map_or(String::from("- - - - - -"), |o| format!("{} {:.1} {:.4} {:.6} {:.5} {}", o.minutes, o.energy_in, o.water_in, o.need_change[0], o.need_change[1], o.cut_short));
         eprintln!("SEE {:x} {:.5} {:.4} {:.4} {} {} {} | {} | {:.6} {:.6} {:.8}", a.wr[0].to_bits(), s.needs[0], s.needs[1], s.needs[2], wat, act, drink as u8, o, pr, pc, rate);
-        // every decision: where the chosen act ranks by worth alone (bonus, hope and jitter left out), and where rest
-        // ranks, with the gaps in units of the worth's spread
-        {
-            let mut m0 = Meter { n: 0 };
-            let cands = a.candidates(s, &mut m0);
-            let w = a.slopes(&s.needs);
-            let worth: Vec<f64> = cands
-                .iter()
-                .map(|cd| {
-                    let mut b = 0.0;
-                    for k in 0..NK {
-                        let mut q = 0.0;
-                        for i in 0..NF {
-                            q += (a.theta_r[k * NF + i] + a.theta[k * NF + i]) * cd.phi[i];
-                        }
-                        b += w[k] * q;
-                    }
-                    b
-                })
-                .collect();
-            let scale = a.spread + G;
-            let best = worth.iter().cloned().fold(f64::MIN, f64::max);
-            let ci = cands.iter().position(|cd| cd.which == ch.which);
-            let rest = cands.iter().position(|cd| cd.act == 3);
-            let gap = |c: Option<usize>| c.map_or(-1.0, |c| (best - worth[c]) / scale);
-            let rank = |c: Option<usize>| c.map_or(-1, |c| worth.iter().filter(|&&x| x > worth[c]).count() as i64);
-            eprintln!("RNK {:x} {} {} {} {:.3} {} {:.3} {:.3}", a.wr[0].to_bits(), act, cands.len(), rank(ci), gap(ci), rank(rest), gap(rest), s.needs[0]);
-        }
         // when thirsty: what the memory expects of water from a take-in of the water row and from the best remembered
         // place, against what the read-outs predict, and where each ranks
         if s.needs[1] > 0.5 {
