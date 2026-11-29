@@ -3166,3 +3166,36 @@ eight to a world, worlds 1 to 12, 320 days. The told patient finder eating freel
 - If (b) has fewer than 72 of 96 at day 320 and (c) has 8 or more above it, (c) is chosen.
   If both are under 72, an appetite from midsummer does not carry two years in a full world
   and the question goes back to Om with the figures.
+
+### The two-year check of the mended fat schedule: the early schedule with the body's own top is chosen (30 Nov)
+
+Run by the lead on the merged build (commands appended to
+`D:/Work/Delpat/builds/tmp/appetite/commands.txt`; outputs `out/early-2y`, `out/early5-2y`;
+298 s and 344 s). The told finder that eats only to the body's target, patient, eight to a
+world, worlds 1 to 12, 320 days.
+
+| schedule | alive day 110 | day 160 | day 270 | day 320 | fat day 110, kJ | day 160 | day 270 | day 320 |
+|---|---|---|---|---|---|---|---|---|
+| (b) early, top 0.33 | 96 of 96 | 96 | 96 | 92 | 66,497 | 15,905 | 64,632 | 14,256 |
+| (c) early, top 0.5 | 96 | 96 | 96 | 92 | 73,903 | 19,204 | 69,793 | 16,473 |
+| told patient eating freely (K1) | 96 | 96 | 96 | 93 | | | | |
+
+Deaths, all hunger: (b) four in world 3, days 311 to 318; (c) three in world 3, days 310 to
+317, and one in world 6 on day 320. The told animal eating freely lost three, also in world 3.
+Lowest world's mean fat: (b) 6,400 kJ at day 160 and 5,394 at day 320; (c) 7,016 and 1,916.
+
+Against the predictions: (b) all 96 alive at day 160: met. (b) 80 to 96 alive at day 320 with
+the deaths in world 3 and at most two other worlds: met (92; world 3 only). (c) within 4
+animals of (b) at day 320: met (92 and 92).
+
+**Chosen: (b).** The fat target rises from the longest day and is full when the days pass 12
+hours; its top stays the body's own 0.33. An animal that does nothing but obey it lives two
+years at eight to a world as well as the told animal that eats all it can (92 against 93 of
+96), on a third less fat. The higher top buys nothing at eight and asks for fat the world
+does not hold. This is the schedule of contract 3. What it does not settle: the poorest
+world (world 3) loses half its animals at the end of the second hard season under every
+schedule and for the free eater too; that is the world's edge at eight, as K1 found.
+
+The animal that eats to the appetite joins the yardsticks under the name "told, eats to the
+body's appetite". It is the proof that the reading is enough to say when to fatten and when
+to stop, for an animal that already knows where food is.
