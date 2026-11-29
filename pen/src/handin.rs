@@ -172,12 +172,24 @@ pub fn refused_forms(text: &str) -> Vec<(usize, String)> {
                 p = skip_ws(p + 1);
             }
             if p < n && b[p] == b'[' {
-                let q = skip_ws(p + 1);
-                if q < n && ident(b[q]) {
-                    let (w, e) = word_at(q);
-                    if w == "path" {
-                        out.push((line_of(i), format!("#[path: {}", snippet(i, e))));
+                // the third re-check: any attribute with path anywhere in it (strings and comments blanked)
+                let (mut q, mut depth) = (p, 0i32);
+                while q < n {
+                    match b[q] {
+                        b'[' => depth += 1,
+                        b']' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => {}
                     }
+                    q += 1;
+                }
+                let inner = String::from_utf8_lossy(&b[p..q.min(n)]).into_owned();
+                if inner.contains("path") {
+                    out.push((line_of(i), format!("attribute containing path: {}", snippet(i, (q + 1).min(n)))));
                 }
             }
             i += 1;
@@ -192,6 +204,11 @@ pub fn refused_forms(text: &str) -> Vec<(usize, String)> {
         let colons = after + 1 < n && b[after] == b':' && b[after + 1] == b':';
         if (w == "super" || w == "self") && colons {
             out.push((line_of(i), format!("{}:: {}", w, snippet(i, (after + 40).min(n)).split(';').next().unwrap_or(""))));
+        } else if w == "cfg_attr" {
+            out.push((line_of(i), "cfg_attr".to_string()));
+        } else if w == "mod" {
+            let end = b[i..].iter().position(|&c| c == b'\n').map_or(n, |k| i + k);
+            out.push((line_of(i), format!("mod line: {}", snippet(i, end))));
         } else if w.starts_with("include") && after < n && b[after] == b'!' {
             out.push((line_of(i), format!("{}!", w)));
         } else if w == "extern" && after < n && word_at(after).0 == "crate" {

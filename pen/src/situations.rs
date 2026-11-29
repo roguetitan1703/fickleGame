@@ -1261,7 +1261,9 @@ impl E15 {
         if self.told_old {
             s.push_str("; the finder is left with the materials as they were before the change (told old)");
         }
-        if let Some(n) = self.change_seed {
+        if let (Some(n), CH_NONE) = (self.change_seed, self.change) {
+            s.push_str(&format!("; no change, but on day {} harm's draw by seed {} is made as it would be (the three harmless foods taken in most often during the {} days before), changing nothing", self.change_at, n, HARM_INSTANCE_DAYS));
+        } else if let Some(n) = self.change_seed {
             s.push_str(&format!("; harm's instance drawn by seed {} from the three harmless foods taken in most often during the {} days before the change", n, HARM_INSTANCE_DAYS));
         }
         s

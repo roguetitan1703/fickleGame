@@ -309,6 +309,8 @@ pub struct PenYearA {
     pub change_drawn: Option<&'static str>,
     /// docs/LOG.md E33 result: the candidates of the draw, each with its take-ins in the 20 days before the change.
     pub change_candidates: Vec<(&'static str, u64)>,
+    /// docs/LOG.md third re-check: take-ins of the drawn food by all the animals, per run day (index 0 is day 1)
+    pub drawn_daily: Vec<u64>,
 }
 
 /// docs/LOG.md E17: the measures kept on a judged run, and measure 2's harness (the day every mind stops learning).
@@ -376,6 +378,102 @@ pub fn inborn_hand(mut list: Vec<f64>, shuffle: Option<u64>, zero: bool, scale: 
         }
     }
     Ok(list)
+}
+
+/// docs/LOG.md third re-check, item 2 (version 3): two judge reports of the same worlds and the same `--change-seed`,
+/// one with `--change none` and one with the change, read into one line per world. E and H: take-ins of the drawn food
+/// F per animal over the window, unchanged and changed. A world counts if E >= 10; it passes if it counts, H <= E / 10
+/// and its animal-days lived in the window changed are at least 0.9 x unchanged.
+pub fn learn_check_text(unchanged: &str, changed: &str) -> Result<String, String> {
+    type Row = (u64, String, u64, f64, f64);
+    let read = |t: &str, which: &str| -> Result<(String, Vec<Row>), String> {
+        let head = t.lines().find(|l| l.starts_with("item 2, run days")).ok_or(format!("the {} report has no item 2 lines (run judge with --change-seed N and --window A..B)", which))?;
+        let mut rows = vec![];
+        for l in t.lines().filter(|l| l.trim_start().starts_with("item2 ")) {
+            let f: Vec<&str> = l.trim_start()["item2 ".len()..].split('\t').collect();
+            if f.len() != 6 {
+                return Err(format!("the {} report: an item 2 line of {} fields: {}", which, f.len(), l));
+            }
+            let bad = |x: &str| format!("the {} report: cannot read {} in {}", which, x, l);
+            rows.push((f[0].parse().map_err(|_| bad("the seed"))?, f[2].to_string(), f[3].parse().map_err(|_| bad("the take-ins"))?, f[4].parse().map_err(|_| bad("the take-ins per animal"))?, f[5].parse().map_err(|_| bad("the animal-days"))?));
+        }
+        Ok((head.split(':').next().unwrap_or("").to_string(), rows))
+    };
+    let (hu, u) = read(unchanged, "unchanged")?;
+    let (hc, c) = read(changed, "changed")?;
+    if hu != hc {
+        return Err(format!("the two reports read different windows: {} / {}", hu, hc));
+    }
+    if unchanged.lines().next().map_or(false, |l| l.contains("; change ")) || !changed.lines().next().map_or(false, |l| l.contains("; change harm")) {
+        return Err("--unchanged must be a report with --change none and --changed one with --change harm".to_string());
+    }
+    let mut s = format!(
+        "learn-check, item 2 (version 3), {}: per world: seed; the food F; E = take-ins of F per animal, unchanged; H = the same, changed; animal-days lived, unchanged; changed; counts (E >= 10); passes (counts, H <= E / 10 and animal-days changed >= 0.9 x unchanged)\n",
+        &hu["item 2, ".len()..]
+    );
+    let (mut n, mut counts, mut passes) = (0, 0, 0);
+    for ru in u.iter() {
+        let rc = c.iter().find(|r| r.0 == ru.0).ok_or(format!("world {} is not in the changed report", ru.0))?;
+        if rc.1 != ru.1 {
+            return Err(format!("world {}: the two runs drew different foods ({} unchanged, {} changed)", ru.0, ru.1, rc.1));
+        }
+        let (e, h) = (ru.3, rc.3);
+        let k = e >= 10.0;
+        // H <= E / 10 on the whole take-ins (both runs have the same animals)
+        let p = k && rc.2 * 10 <= ru.2 && rc.4 >= 0.9 * ru.4;
+        n += 1;
+        counts += k as u32;
+        passes += p as u32;
+        let yn = |b: bool| if b { "yes" } else { "no" };
+        s.push_str(&format!("    learn {}\t{}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{}\t{}\n", ru.0, ru.1, e, h, ru.4, rc.4, yn(k), yn(p)));
+    }
+    s.push_str(&format!("worlds that count: {} of {}; worlds passed: {} of {}\n", counts, n, passes, n));
+    Ok(s)
+}
+
+/// `learn-check --unchanged FILE --changed FILE [--out FILE]`
+pub fn learn_check_command(rest: &[String]) -> Result<(), String> {
+    let usage = "learn-check --unchanged FILE --changed FILE [--out FILE]";
+    let (mut u, mut c, mut out) = (None, None, None);
+    let mut i = 0;
+    while i < rest.len() {
+        let v = rest.get(i + 1).cloned();
+        match rest[i].as_str() {
+            "--unchanged" => u = v,
+            "--changed" => c = v,
+            "--out" => out = v,
+            f => return Err(format!("unknown flag {}; {}", f, usage)),
+        }
+        i += 2;
+    }
+    let (u, c) = (u.ok_or(usage.to_string())?, c.ok_or(usage.to_string())?);
+    let tu = std::fs::read_to_string(&u).map_err(|e| format!("{}: {}", u, e))?;
+    let tc = std::fs::read_to_string(&c).map_err(|e| format!("{}: {}", c, e))?;
+    let s = learn_check_text(&tu, &tc)?;
+    match out {
+        Some(o) => std::fs::write(&o, &s).map_err(|e| format!("{}: {}", o, e))?,
+        None => print!("{}", s),
+    }
+    Ok(())
+}
+
+/// docs/LOG.md third re-check: take-ins of the drawn food by all the animals (the dead included), per run day; empty when
+/// nothing was drawn.
+fn drawn_daily(w: &World) -> Vec<u64> {
+    let f = match w.change_drawn {
+        Some(f) => f,
+        None => return vec![],
+    };
+    let mut v: Vec<u64> = vec![];
+    for c in w.creatures.iter() {
+        for (d, b) in c.budget.iter().enumerate() {
+            if v.len() <= d {
+                v.resize(d + 1, 0);
+            }
+            v[d] += b.nin.get(f).copied().unwrap_or(0) as u64;
+        }
+    }
+    v
 }
 
 fn ground_counts(w: &World) -> Vec<u64> {
@@ -492,7 +590,7 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         (l.text(&end, "    "), rk, rg, l.grown.kj + l.placed.kj)
     });
     let meas = w.measures.take().map(|m| m.finish(&w));
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect() }
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w) }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -620,7 +718,7 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
             s.push_str(&format!("resave on: from the first minute of day {} every living animal's brain is saved and loaded back at the first minute of every day (a held brain from the hold's save)\n", d));
         }
     }
-    if e15.change == CH_HARM && e15.change_seed.is_some() {
+    if e15.change_seed.is_some() {
         let names: Vec<String> = r.iter().enumerate().map(|(i, p)| format!("world {}: {}", lo + i as u64, p.change_drawn.unwrap_or("none"))).collect();
         s.push_str(&format!("harm's instance drawn by seed {}: {}\n", e15.change_seed.unwrap(), names.join("; ")));
         let cands: Vec<String> = r
@@ -784,6 +882,29 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
             let tw: (u64, u64, u64) = (a - 1..b).filter_map(|d| p.takein_daily.get(d as usize)).fold((0, 0, 0), |s, x| (s.0 + x.0, s.1 + x.1, s.2 + x.2));
             let ta: (u64, u64) = p.takein_daily.iter().fold((0, 0), |s, x| (s.0 + x.0, s.1 + x.1));
             s.push_str(&format!("    window {}\t{:.0}\t{:.3}\t{}\t{}\t{:.1}\t{}\t{}\t{}\t{}\t{}\n", lo + i as u64, kj, ad, per, nb, per_all, tw.0, tw.1, ta.0, ta.1, tw.2));
+        }
+        // docs/LOG.md third re-check, item 2 (version 3): the drawn food's take-ins over the window, read the same way
+        // with the change and with --change none (`learn-check` reads two such files)
+        if e15.change_seed.is_some() {
+            s.push_str(&format!(
+                "item 2, run days {} to {}: per world: seed; the candidates with their take-ins in the {} days before day {}; the food F drawn; take-ins of F in the window (all the animals); take-ins of F per animal ({} animals); animal-days lived in the window\n",
+                a, b, crate::world::HARM_INSTANCE_DAYS, e15.change_at, animals
+            ));
+            for (i, p) in r.iter().enumerate() {
+                let fw: u64 = (a - 1..b).map(|d| p.drawn_daily.get(d as usize).copied().unwrap_or(0)).sum();
+                let (t0, t1) = ((a - 1) * DAY, b * DAY);
+                let mins: i64 = p.lived.iter().map(|&l| (l.min(t1) - t0).max(0)).sum();
+                let cands: Vec<String> = p.change_candidates.iter().map(|(n, k)| format!("{} {}", n, k)).collect();
+                s.push_str(&format!(
+                    "    item2 {}\t{}\t{}\t{}\t{:.3}\t{:.3}\n",
+                    lo + i as u64,
+                    cands.join(", "),
+                    p.change_drawn.unwrap_or("none"),
+                    fw,
+                    fw as f64 / animals.max(1) as f64,
+                    mins as f64 / DAY as f64
+                ));
+            }
         }
         s.push_str("per world: seed; mean fat (kJ) of the living at the marks (- when none alive)");
         for &(_, m) in marks.iter() {
@@ -1002,8 +1123,8 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         if (e15.change == CH_MOVE || e15.change == CH_HARM_STAND) && !food {
             return Err("--change move and harm-stand act on the stands of --food rate".to_string());
         }
-        if e15.change_seed.is_some() && e15.change != CH_HARM {
-            return Err("--change-seed draws an instance of --change harm only".to_string());
+        if e15.change_seed.is_some() && e15.change != CH_HARM && e15.change != CH_NONE {
+            return Err("--change-seed draws an instance of --change harm (or, with --change none, makes the same draw and changes nothing)".to_string());
         }
         if mo.resave && mo.hold_at.is_none() && mo.resave_at.is_none() {
             return Err("--resave on needs --hold-at D or --resave-at D (the first morning it applies)".to_string());

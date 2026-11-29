@@ -681,6 +681,13 @@ fn main() {
                 std::process::exit(2);
             }
         }
+        "learn-check" => {
+            // learn-check --unchanged FILE --changed FILE (docs/LOG.md third re-check): item 2, version 3, per world
+            if let Err(e) = judge::learn_check_command(&rest) {
+                eprintln!("learn-check: {}", e);
+                std::process::exit(2);
+            }
+        }
         "bench-check" => situations::selfcheck(),
         "kit-check" => print!("{}", kit::selfcheck()),
         "tuber-dups" => {

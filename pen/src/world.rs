@@ -2182,6 +2182,13 @@ impl World {
         // docs/LOG.md E16 (b): the world's change, at the first minute of its day
         if self.settings.change.kind != CH_NONE && self.tick == self.settings.change.at * DAY {
             self.apply_change();
+        } else if self.settings.change.kind == CH_NONE && self.tick == self.settings.change.at * DAY {
+            // docs/LOG.md third re-check: with no change, `--change-seed N` makes harm's draw at the same minute and
+            // changes nothing (the unchanged run of item 2 names the same food)
+            if let Some(n) = self.settings.change_seed {
+                self.change_candidates = self.harm_candidates();
+                self.change_drawn = self.harm_instance(n);
+            }
         }
         if self.tick % DAY == 0 {
             for c in self.creatures.iter_mut() {

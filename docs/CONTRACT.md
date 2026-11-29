@@ -267,8 +267,9 @@ At its first decision, and at the first decision after it is made afresh (4), it
   prints a FAIL line and exits with a failure for each of: a file that existed at REV and changed,
   except `pen/src/brains.rs`, where any removed or changed line fails and added lines pass; in every
   new `.rs` file under `pen/`, any `super::`, `self::`, `include` macro of any kind (`include!`,
-  `include_str!`, `include_bytes!`), `#[path`, `extern crate`, or the word `crate` followed (after
-  any whitespace) by anything but `::boundary` (`pub(crate)` passes); and any new file outside
+  `include_str!`, `include_bytes!`), any attribute with `path` anywhere in it, any `cfg_attr`, any
+  `mod` line (a brain is one file; `brains.rs` declares it), `extern crate`, or the word `crate`
+  followed (after any whitespace) by anything but `::boundary` (`pub(crate)` passes); and any new file outside
   `pen/src` that is not a document (`.md`, `.txt`, `.pdf`). Quoted strings, characters and comments
   are not read. A hand-in with a FAIL line is not run.
 - **Gives its inborn list back** as a plain list (`inborn`; empty for a brain with none), so that

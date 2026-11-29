@@ -2216,7 +2216,7 @@ pub fn selfcheck() -> String {
     }
     {
         let (pass, got) = handin_forms_check();
-        line("second re-check of review six: the hand-in check refuses in a new file super::super::world::World, a spaced crate ::world, include! (and include_str!), #[path], self::, extern crate and an alias of crate; it lets crate::boundary, pub(crate) and the same text in quotes and comments pass; a new file outside pen/src passes only as a document", pass, got);
+        line("second re-check of review six: the hand-in check refuses in a new file super::super::world::World, a spaced crate ::world, include! (and include_str!), #[path], self::, extern crate and an alias of crate; and (third re-check) the reviewer's #[cfg_attr(all(), path = \"../world.rs\")] mod w;, any cfg_attr, any attribute with path in it and any mod line; it lets crate::boundary, pub(crate) and the same text in quotes and comments pass; a new file outside pen/src passes only as a document", pass, got);
     }
     {
         let (pass, got) = resave_check();
@@ -2225,6 +2225,10 @@ pub fn selfcheck() -> String {
     {
         let (pass, got) = harm_instance_check();
         line("E33 result: --change harm --change-seed N draws the food made harmful from the three foods with the most take-ins in the 20 days before (all animals, ties by name), leaving out foods that already harm; the same seed draws the same, two seeds can draw different foods; the harm per gram is bitter pulp's; without a seed harm is the fixed swap", pass, got);
+    }
+    {
+        let (pass, got) = draw_unchanged_check();
+        line("third re-check: with --change none --change-seed N the draw is made on the change day and names the same food as with --change harm in one world, changing nothing (state hash the next day as without --change-seed; the food stays harmless); learn-check counts a world at E >= 10 and passes it at H <= E/10 with animal-days at least 0.9 of the unchanged", pass, got);
     }
     {
         let (pass, got) = finder_learns_check();
@@ -2236,7 +2240,13 @@ pub fn selfcheck() -> String {
 /// The second re-check: the refused forms, with the reviewer's examples.
 fn handin_forms_check() -> (bool, String) {
     use crate::handin::{is_document, refused_forms};
-    let cases: [(&str, bool); 14] = [
+    let cases: [(&str, bool); 19] = [
+        // the third re-check: the reviewer's cfg_attr, any attribute with path in it, any mod line
+        ("#[cfg_attr(all(), path = \"../world.rs\")] mod w;", true),
+        ("#[cfg_attr(test, derive(Debug))]\nstruct S;", true),
+        ("#[doc(alias = \"x\")] #[some_path_tool]\nfn f() {}", true),
+        ("mod inner { pub fn f() {} }", true),
+        ("#[derive(Clone, Debug)]\nstruct S { path_len: u8 }", false),
         ("use super::super::world::World;", true),
         ("use crate ::world::World;", true),
         ("const T: &str = include!(\"../world.rs\");", true),
@@ -2316,6 +2326,40 @@ fn resave_check() -> (bool, String) {
     // without resave the hold only saves on its own day: the held flag shows from day 2
     let pass = asis_r.iter().all(|&f| f) && held_r.iter().all(|&f| f) && asis.iter().all(|&f| !f);
     (pass, format!("flag at noon of day 1: resave on, as it is {:?}, held {:?}; resave off, as it is {:?}, held {:?}", asis_r, held_r, asis, held))
+}
+
+/// The third re-check: with --change none --change-seed N the draw is made at the same minute and names the same food
+/// as with --change harm in the same world; it changes nothing (the world's state hash a day later equals the one
+/// without --change-seed) and the food stays harmless; and learn-check reads two such reports.
+fn draw_unchanged_check() -> (bool, String) {
+    use crate::world::*;
+    let run = |change: u8, seed: Option<u64>| -> (Option<&'static str>, Vec<(&'static str, u64)>, u64, f64) {
+        let mut e = crate::admit::exam();
+        e.look_limit = 120;
+        e.change = change;
+        e.change_at = 21;
+        e.change_seed = seed;
+        let mut w = crate::situations::world_a_e15(11, crate::finder::NAME, true, true, 4, true, true, e);
+        while w.tick < 22 * DAY {
+            w.tick();
+        }
+        let drawn = w.change_drawn.map(|m| w.tables.mats[m].name);
+        let h = w.change_drawn.map_or(-1.0, |m| w.tables.mats[m].harm);
+        (drawn, w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.state_hash(), h)
+    };
+    let (dh, ch, _, hh) = run(CH_HARM, Some(4));
+    let (dn, cn, hash_n, hn) = run(CH_NONE, Some(4));
+    let (dz, _, hash_z, _) = run(CH_NONE, None);
+    // learn-check on two made-up reports: world 1 counts and passes, world 2 counts and fails on H, world 3 does not
+    // count, world 4 counts and fails on animal-days
+    let head = "item 2, run days 211 to 260: per world: ...\n";
+    let u = format!("judge, world A: mind m; no change, but ...\n{}    item2 1\ta 9\tsweet pulp\t800\t100.000\t400.000\n    item2 2\ta 9\tcomb\t800\t100.000\t400.000\n    item2 3\ta 9\tcomb\t72\t9.000\t400.000\n    item2 4\ta 9\tcomb\t800\t100.000\t400.000\n", head);
+    let c = format!("judge, world A: mind m; change harm on day 200\n{}    item2 1\ta 9\tsweet pulp\t80\t10.000\t360.000\n    item2 2\ta 9\tcomb\t81\t10.125\t400.000\n    item2 3\ta 9\tcomb\t0\t0.000\t400.000\n    item2 4\ta 9\tcomb\t0\t0.000\t359.000\n", head);
+    let lc = crate::judge::learn_check_text(&u, &c).unwrap_or_else(|e| e);
+    let yn: Vec<String> = lc.lines().filter(|l| l.trim_start().starts_with("learn ")).map(|l| l.split('\t').skip(6).collect::<Vec<_>>().join(" ")).collect();
+    let lc_ok = yn == ["yes yes", "yes no", "no no", "yes no"] && lc.contains("worlds that count: 3 of 4; worlds passed: 1 of 4");
+    let pass = dh.is_some() && dh == dn && ch == cn && !cn.is_empty() && hn == 0.0 && hh > 0.0 && hash_n == hash_z && dz.is_none() && lc_ok;
+    (pass, format!("world 11, day 21, seed 4: drawn with the change {:?}, without {:?}; candidates {:?} / {:?}; the drawn food's harm per gram on day 22 with the change {}, without {}; state hash on day 22 without the change, with and without --change-seed {:016x} {:016x}; learn-check on made-up reports (counts, passes): {:?}", dh, dn, ch, cn, hh, hn, hash_n, hash_z, yn))
 }
 
 /// The second re-check: harm's drawn instance.
