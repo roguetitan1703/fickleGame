@@ -175,10 +175,11 @@ need. We want the research used and something of our own added, not the circuit 
 **The worlds.** Twelve seeds and two changed worlds, chosen after hand-in by the outside
 reviewer. Each must first be admitted (`admit`): eight patient finders all live two years, no
 grazer and no sleeper is alive at day 160, and the restless finder loses at least two of
-eight. A changed world must be of the kind `harm`, in a new instance (the one kind on which an
-animal that learns in life has been shown to pass the procedure, `LOG.md` E31); it
-adds no act and no place to the contract; and eight patient finders told the new rule must
-still all live. A brain is read only against the tools on the same worlds.
+eight. A changed world is of the kind `harm` (a food made harmful), with the food and the day drawn
+as item 2 says; it adds no act and no place to the contract. A changed world is read only
+over item 2's 50 days: with a staple food poisoned, even an animal told the new rule does
+not live through the next hard season (`LOG.md` E31). A brain is read only against the tools
+on the same worlds.
 
 1. **Lives.** Eight animals, two years: alive, and fat, at days 160 and 320, beside every
    scripted animal on the same worlds. Six animals is run and reported and carries no bar.
