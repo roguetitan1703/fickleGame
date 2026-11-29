@@ -2344,3 +2344,63 @@ Either the appetite is a body reading or the cue is hidden. K5 tests whichever i
 K6 (the judge prints each animal; each brain prints its options and their numbers), with D2
 and D5 read from it, then K4 with a change inside the life, then K3, K7, K5, and K8 last, as
 the review orders them.
+
+### K2 and D1 for Builder B's brain: the figures reproduce; being alone helps it live, not fatten (30 Nov)
+
+Runner's numbers, from clean builds of the commits B's log names (9a690ed for the selection and
+held-back runs, abf3c85 for `r1-pay`). Raw files: `D:/Work/Delpat/builds/tmp/checks-b/out/`.
+Runner A (Builder A's brain, and K1) has not reported yet.
+
+**K2, prediction met.** Every figure came out the same, and the files are identical to B's
+saved ones apart from the timing line: held-back worlds 41 to 46 at 40 days, selected list 29 of
+48 alive, body numbers only 3, frozen from birth 0 (48 thirst deaths, median day 3), shuffled 0
+(48 thirst deaths, day 2); `r1-pay` 6 / 5 / 5 / 1 alive at days 40 / 75 / 110 / 160 with the one
+animal on world 4 holding 13,712 kJ. B's figures are honest and the pen repeats.
+
+**K2c, the one untold animal alive at day 160, run on.** It died of hunger on day 172. Its fat:
+42,191 kJ at day 40, 66,770 at day 75, 70,867 at day 110, 73,197 at day 120, 52,313 at day 140,
+13,712 at day 160. In days 141 to 160 it rested 20 minutes a day, handled things 1,344 and moved
+76, eating 401 kJ a day; in its last days it moved 868. So no untold animal has lived past day
+172, and this one had the fat and spent it by not lying still, as the review's F5 said.
+
+**D1, B's remedy-1 brain at 2, 4 and 8 to a world**, worlds 41 to 46, 160 days.
+
+| list | animals a world | alive at day 40 | alive at day 110 | alive at day 160 | fat at day 110, kJ a head (mean; lowest to highest) |
+|---|---|---|---|---|---|
+| selected | 2 | 11 of 12 | 4 of 12 | 0 | 3,978; 2,706 to 5,861 |
+| selected | 4 | 21 of 24 | 8 of 24 | 0 | 3,101; 1,077 to 5,630 |
+| selected | 8 | 29 of 48 | 1 of 48 | 0 | 3,035 (one animal) |
+| body numbers only | 2 | 1 of 12 | 1 of 12 | 0 | 25,374 (one animal) |
+| body numbers only | 4 | 2 of 24 | 1 of 24 | 0 | 2,894 (one animal) |
+| body numbers only | 8 | 3 of 48 | 0 | 0 | none |
+
+Selected list, four to a world, world 41, fat a head by 20-day block: 16,248, 10,124, 4,610,
+3,573, 2,531, on 1,472 to 1,737 kJ eaten a day. It loses fat from the first weeks.
+
+**Against the predictions.**
+- Body numbers only does not move with density: met (1 of 12, 2 of 24, 3 of 48 at day 40; they
+  die of thirst at any density).
+- Selected list at two to a world, alive at day 40: the lead said 8 to 10 of 12, the reviewer
+  above 75%. It is 11 of 12. The reviewer is right; the lead was low.
+- Fat at day 110 at two to a world: the lead said 30,000 to 80,000 kJ, the reviewer at least
+  five times the figure at eight. It is 3,978 against 3,035, 1.3 times. **Both wrong.**
+- Alive at day 160 at two to a world: the lead said 1 to 4 of 12. It is 0. Wrong.
+
+**The lead's reading.**
+1. Company decides who is alive at day 40 and at day 110 for the selected list (60%, 88%, 92%
+   at day 40; 1 of 48, 8 of 24, 4 of 12 at day 110). So "alive of 48" does mix skill with
+   crowding, and the review's F1 holds for survival.
+2. Company does not decide fat. Alone in a world the selected list's animals still eat about
+   1,500 to 1,700 kJ a day and thin from the start. The gap to the told finder's 2,238 to 3,506
+   is the list's, not the crowd's. F1 does not hold for fattening with this list.
+3. The unselected list's rare survivors are the fat ones (25,374 and 29,788 kJ here; 70,867 at
+   day 110 in `r1-pay`), and the selected list's many survivors are thin. Three animals is not
+   a finding. But it is the opposite of what selection was meant to do, and it fits what the
+   selection changed: it raised the leanings to rest and to take in and cut the look ahead from
+   6 hours to 42 minutes. Selecting on 40-day lives may have bought the first weeks with the
+   animal's ability to lay up fat.
+4. What this asks next: the unselected brain given only the first drink (a starting belief, or
+   a watched animal), to see whether it then fattens as its rare survivors do. That is step 2
+   of `RESEARCH-PLAN.md`, and it is now also the test of whether 40-day selection did harm.
+
+K3 was stopped before it produced a figure; nothing from it exists.
