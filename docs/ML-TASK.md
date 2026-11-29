@@ -186,18 +186,27 @@ on the same worlds.
 2. **Learns.** Each of the twelve worlds is run twice with the brain as it is: once
    unchanged, and once with a food made harmful on the change day. The food, F, is drawn
    after hand-in from the three foods the brain's own animals took in most often in the 20
-   days before; its look does not change, so the only way to find out is to be harmed by
+   days before (only those taken in at least 20 times per animal; the most-eaten always); its look does not change, so the only way to find out is to be harmed by
    it. The change day is drawn after hand-in too, between day 180 and day 220.
-   - E: take-ins of F per animal over the 50 days from the 11th day after the change, in the
-     unchanged world. H: the same in the changed world.
-   - A world counts if E is at least 10. The brain passes a world if H is at most a tenth
-     of E and its animal-days over those 50 days are at least nine tenths of the unchanged
-     world's. The item passes at 10 of the 12 worlds.
-   - Both runs are the same brain and the same world until the change, so eating F in one
-     and leaving it in the other can only come from what F did to the animal.
-   - Said plainly: this shows one thing, that the brain comes to leave one poisoned food
-     and lives. A single hand-written reflex would show the same, and item 5 reads for it.
-     It does not show that what was learned is kept in what the brain saves.
+   - T: all food take-ins per animal over the 50 days from the 11th day after the change.
+     F's share is F's take-ins over T. E is F's take-ins per animal in the unchanged world.
+   - A world counts if E is at least 10. The brain passes a world if F's share in the
+     changed world is at most a tenth of its share in the unchanged world, it still takes in
+     at least half as much of other foods as in the unchanged world, and its animal-days
+     over those 50 days are at least nine tenths of the unchanged world's. The item passes
+     if at least 8 of the 12 worlds count and it passes five sixths of those that count.
+   - Both runs are the same brain and the same world, and nothing a brain perceives differs
+     between them until the first bite of F. So leaving F while still eating the rest can
+     only come from tying the harm to that food.
+   - Why share and not amount: an animal that simply rests while hurt eats less of F and of
+     everything else alike, and has learned nothing about which food hurt it. It passed an
+     earlier version of this item (`LOG.md`, fourth re-check) and is kept as a standing
+     wrong answer the item must fail.
+   - Said plainly: this shows one thing, that the brain comes to leave one poisoned food,
+     goes on eating the others, and lives. A hand-written rule that remembers which thing
+     hurt would show the same, and item 5 reads for it. It does not show that what was
+     learned is better than starting fresh. Because the animals' main food is often the one
+     poisoned, a poor forager can fail on animal-days alone.
    - Also printed, with no bar: the same runs with the brain put back each morning to its
      day-of-change state (`--hold-at`, `--resave on`) and with a newborn copy
      (`--reborn-at`). A held brain can tell it is held, because the calendar moves on and
@@ -225,7 +234,8 @@ reported as that. The claim of learning
 rests on item 2 and on the curves within a life.
 
 **Where the brain goes.** The agent adds its brain's own files and registers it in the one
-file `CONTRACT.md` names. Any other changed file in the world's code fails the hand-in. A brain that asks for the world's truth stops the run.
+file `CONTRACT.md` names. Any other changed file in the world's code fails the hand-in
+(`handin-check`; it helps the lead's reading of the code and is not a wall). A brain that asks for the world's truth stops the run.
 
 ## 6. The budget
 

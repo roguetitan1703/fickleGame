@@ -1689,3 +1689,48 @@ second and third candidates: hopper flesh or grub flesh, by world.
   36 world-runs passed of 36 for the learner, 0 of 36 for the animal that never finds out.
 - The learner's H is exactly 0 because its one bite falls in the ten days left out after
   the change. A slower learner has those ten days and then a tenth of E (11 to 110 bites).
+
+## The fourth re-check, and what is done about it (29 Nov)
+
+`research/25-review-six.md`, "Fourth re-check". **Hand out the sheet: no.** The reviewer
+found three things and says there are no others.
+
+- **A brain with no memory passes item 2.** "Rest while the body is hurt", added to the
+  untold finder: a bite of F hurts for days, the animal eats nothing while hurt, so it
+  bites F once per healing. H is 3 to 6 per cent of E in four of four worlds. The body's
+  damage is the memory; the brain has learned nothing about which food did it. My sentence
+  "nothing that does not learn can pass" was false.
+- **Confirmed for the item:** nothing a brain perceives differs between the two runs before
+  the first bite of F (every perceived value hashed, per decision). A stop by the calendar
+  fails on E; starving on purpose fails on animal-days.
+- A right brain can fail through the draw: if F is rarely eaten, E is under 10 and the world
+  cannot be passed. And the hand-in check does not look at file reading or starting
+  programs.
+
+**Decisions.**
+- **The item measures choosing, not eating less.** What the cheat cannot do is leave F and
+  go on eating everything else; it has no way to know which food hurt it. So the item reads
+  F's share of all food take-ins. T = all food take-ins per animal in the window; share =
+  F's take-ins over T. A world is passed if: the share in the changed run is at most a
+  tenth of the share in the unchanged run; take-ins of other foods (T minus F's) in the
+  changed run are at least half of those in the unchanged run; and animal-days are at least
+  nine tenths. This is version 3.1; E and H stay printed.
+- F is drawn only from those of the top three foods taken in at least 20 times per animal
+  in the 20 days before (the most-eaten one always qualifies). The item passes if at least
+  8 of the 12 worlds count and it is passed in at least five sixths of those that count.
+- A scripted animal that rests while hurt is kept as a standing wrong answer
+  (`finder-flinch`): the item must fail it, now and after any later change to the item.
+- Hand-in check: new files may name `std::` only from a short allowed list (cmp, mem, fmt,
+  vec, ops, iter, convert) and may not use `unsafe`, `extern`, `env!` or `option_env!`.
+  **And said plainly on the sheet: this check helps the lead's reading; it is not a wall.**
+  The wall is a separate crate for what a brain may see (Later). I stop adding patterns
+  after this one.
+
+**Prediction, E37** (learning finder, told finder, untold finder, resting-while-hurt
+finder; the three foods, change seeds 1, 0 and 4; 12 worlds; version 3.1).
+- Learning finder and told finder: pass 12 of 12 on each food.
+- Untold finder: 0 of 12 on each food.
+- Resting-while-hurt finder: at most 2 of 12 on each food; its share in the changed run is
+  more than half its share in the unchanged run in at least 10 of 12 worlds.
+- If the resting animal passes more than 2 on any food, share does not capture choosing
+  and the reviewer's own mend (count only bites begun unhurt) is taken instead.
