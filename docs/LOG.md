@@ -2687,3 +2687,118 @@ about 85,000 kJ and spends about 1,170 a day more than it eats for the last fort
 does all this on about 40 minutes of handling and 150 of moving a day. Against it, from D1:
 Builder A's animals eat 957 to 1,580 kJ a day after day 20 and Builder B's 1,472 to 1,737,
 both under the roughly 1,900 to 2,000 the told animal spends in those seasons.
+
+### G3, G4 and the no-build part of K4: results against the predictions (30 Nov)
+
+Runner's numbers; 18 runs, no errors. Raw files: `D:/Work/Delpat/builds/tmp/checks-c/` (`g3/`,
+`g4/`, `k4/`, `summary.txt`, `commands.txt`). Worlds 41 to 46, exam flags. The grazer ran on the
+`pen-a2` build, A on `brain-a` 17ff609, B on 9a690ed. Unfrozen at day 40 came out again as 30
+(A) and 29 (B) of 48, and frozen from birth as 0 for both.
+
+**G3, the grazer (walks to the nearest food, never works on a thing), 160 days.** A measure;
+no prediction was written.
+
+| animals a world | alive day 40 | day 110 | day 160 | fat day 40, kJ | fat day 110 | fat day 160 |
+|---|---|---|---|---|---|---|
+| 2 | 12 of 12 | 10 | 10 | 73,512 | 157,251 | 53,122 |
+| 4 | 24 of 24 | 20 | 3 | 28,452 | 77,494 | 2,046 |
+| 8 | 41 of 48 | 27 | 0 | 2,191 | 24,389 | none alive |
+
+Every death is hunger; the two deaths at two to a world and four of those at four are world
+45, where nobody is alive at day 110 at any density. Energy eaten a day and minutes resting /
+handling / moving, per animal-day:
+
+| days | 2 a world | 4 a world | 8 a world |
+|---|---|---|---|
+| 1 to 20 | 3,962; 922 / 63 / 455 | 2,868; 776 / 52 / 612 | 1,683; 730 / 33 / 678 |
+| 21 to 40 | 4,282; 944 / 62 / 433 | 2,996; 777 / 50 / 613 | 1,761; 741 / 32 / 658 |
+| 41 to 60 | 4,197; 924 / 63 / 454 | 2,992; 778 / 51 / 612 | 2,247; 833 / 39 / 552 |
+| 61 to 80 | 3,823; 957 / 64 / 419 | 3,048; 828 / 56 / 556 | 2,480; 896 / 46 / 496 |
+| 81 to 100 | 2,678; 1,118 / 91 / 230 | 3,084; 981 / 73 / 375 | 2,426; 964 / 57 / 410 |
+| 101 to 120 | 2,019; 955 / 72 / 375 | 1,888; 739 / 46 / 416 | 1,574; 686 / 38 / 477 |
+| 121 to 140 | 546; 598 / 26 / 576 | 332; 594 / 16 / 586 | 281; 561 / 13 / 552 |
+| 141 to 160 | 549; 598 / 25 / 577 | 439; 566 / 21 / 538 | nobody alive |
+
+The grazer's "handling" minutes are not zero. By its script it works on nothing, so the lead
+takes these to be its take-ins counted in that column. Inferred, not checked in the code.
+
+**G4, A's own hand-set list, 160 days.**
+
+| animals a world | alive day 40 | day 110 | deaths (median day) | fat day 40, kJ (lowest to highest) |
+|---|---|---|---|---|
+| 2 | 6 of 12 | 0 | hunger 8 (74), thirst 4 (4) | 7,931 (2,510 to 13,612) |
+| 4 | 15 of 24 | 0 | hunger 19 (61), thirst 5 (4) | 6,141 (3,197 to 9,367) |
+| 8 | 21 of 48 | 0 | hunger 38 (43), thirst 10 (4) | 3,850 (2,855 to 4,350) |
+
+Against the predictions. The lead: 4 to 8 of 12 alive at day 40 at two to a world: met (6);
+nobody holds more than 5,000 kJ at day 110: met, emptily, since nobody is alive. The reader:
+fewer alive at day 40 than the selected list: met at two and eight to a world (6 against 8, 21
+against 30), equal at four (15 and 15); more fat at day 110 among those alive: not met, nobody
+is alive. So A's thinness was not selection's doing; its own list is thin too. In the per-world
+block lines (worlds 41 and 42, the two the runner printed) the own list's animals follow the
+same course as the selected one: 735 to 3,181 kJ a day in the first forty days, then in days 41
+to 60 they rest 1,224 to 1,327 minutes a day on 778 to 1,219 kJ.
+
+**K4, selected lists frozen partway, eight to a world, 48 animals.**
+
+| brain | run | alive day 40 | day 75 | day 110 | deaths by cause (median day) |
+|---|---|---|---|---|---|
+| A | unfrozen | 30 | 8 | 0 | damage 9 (3), hunger 38 (53), thirst 1 (39) |
+| A | frozen from day 30 | 10 | 0 | 0 | damage 20 (38), hunger 21 (33), thirst 7 (33) |
+| A | frozen from day 10 | 0 | 0 | 0 | damage 11 (3), hunger 33 (20), thirst 4 (20) |
+| A | frozen from birth | 0 | 0 | 0 | thirst 47 (2), damage 1 (2) |
+| B | unfrozen | 29 | 2 | 1 | hunger 35 (47), thirst 12 (17) |
+| B | frozen from day 30 | 22 | 1 | 1 | hunger 24 (43), thirst 23 (32) |
+| B | frozen from day 10 | 8 | 1 | 0 | hunger 15 (33), thirst 33 (17) |
+| B | frozen from birth | 0 | 0 | 0 | thirst 48 (3) |
+
+The 40-day runs agree with the day-40 mark of the 110-day runs at every setting.
+
+Against the prediction (frozen from day 10 within 6 animals of unfrozen at day 40, for both
+brains): **wrong for both, and by a wide margin.** A: 0 against 30. B: 8 against 29. Frozen
+from day 30, which the lead declined to predict: A 10 against 30, B 22 against 29.
+
+**The lead's reading.**
+
+1. The sentence the lead had ready, that after the first days these brains run on what they
+   are and not on what they find out, is false. Stop the change inside the mind at day 10 and
+   A's animals starve within about ten days, and B's die of thirst within about a week. What
+   they do on day 20 or day 35 depends on something that is still changing in them.
+2. What that something is, this check cannot say. Freezing stops everything the mind writes:
+   what an act is worth, and also where water and food were last seen. A frozen animal is an
+   animal that cannot remember a new place, and such an animal would die of thirst whatever
+   it had learned. So K4 as run mixes learning a rule with remembering a place. The tool that
+   freezes only the first (already in step 0 of the plan) is what separates them, and it is
+   now needed before anyone says "the learner has been shown" as well as before anyone says
+   it has not.
+3. B's animals die of thirst in numbers even unfrozen (12 of 48, median day 17) and more when
+   frozen (33). So B's brain lives by drinking, and loses the water when it stops writing.
+   That bears on prediction 4 of the gate table, not yet read.
+4. The grazer changes the picture of the second gate. Alone or in a pair, an animal that does
+   nothing but walk to the nearest food eats about 4,000 kJ a day for eighty days, carries
+   157,000 kJ into the hard season and is alive at its end, 10 of 12, without ever resting
+   more than it did in spring. At two to a world B's selected list holds 3,978 kJ at day 110
+   (D1) against the grazer's 157,251, and A's own list eats 735 to 3,181 kJ a day in its
+   first forty days and under 1,000 after. So at two to a world there is no need for any worked food, any
+   stopping rule or any luck: the food lies open and uncontested and neither brain takes it.
+   That is the second gate with nothing else mixed in, and it is the cleanest test bed the
+   project has: **two to a world, against the grazer's 4,000 kJ a day.**
+5. For the grazer, crowding decides everything: fat at day 40 is 73,512, 28,452 and 2,191 kJ
+   at two, four and eight. So the outside review's F1 is right about the world (open food is
+   shared out, and at eight there is too little of it to live on), and the lead was right
+   only that the two brains do not get far enough for it to matter. At eight to a world the
+   grazer eats 1,700 to 2,500 kJ a day and dies in the hard season; the told animal lives
+   there because 73% of what it eats is food its acts made reachable. The third gate is real
+   at eight and absent at two.
+6. The grazer moves 430 to 680 minutes a day in the growing seasons. A's animals settle to 46
+   to 123 after day 20 to 40, and B's selected list moves 117 in spring (D1).
+   The told animal moves 150 but knows where it is going. An animal that does not know and
+   does not walk does not eat: this is the reader's point about ranging, now with a yardstick.
+
+**What this does to the plan** (noted here; `RESEARCH-PLAN.md` is revised once, after the gate
+table is in, and only its instruments run until Om rules):
+- Step 2b (living on open food) gets a first rung: two to a world, pass mark set from the
+  grazer. A brain that cannot match a walk-to-the-nearest-food script alone in a rich world
+  has no business being tested on worked food at eight.
+- "Freeze only learning" moves from useful to necessary.
+- The base brain is still not named.
