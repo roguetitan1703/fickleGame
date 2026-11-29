@@ -1,0 +1,164 @@
+# sel.py: selection of the inborn list on survival (Agent A). Calls only `fickle-pen judge --inborn FILE`.
+# usage: python -I sel.py GEN_FROM GEN_TO        (state in pen/out/a/sel/, resumable by generation)
+#        python -I sel.py held LISTFILE NAME DAYS SEED_A SEED_B [extra judge flags...]
+# Standing of a list = animal-days lived summed over the generation's worlds, nothing else.
+import sys, os, re, json, random, subprocess, time, math
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = "D:/Work/games/fickleGame/.claude/worktrees/agent-a5781f3f600cdd615"
+P = "D:/Work/Delpat/builds/tmp/fickle-brain-a-target/release/fickle-pen.exe"
+SEL = ROOT + "/pen/out/a/sel"
+OWN = ROOT + "/docs/research/27-inborn-own.txt"
+PHY = ROOT + "/docs/research/27-inborn-physics.txt"
+POP, KEEP, WORLDS, ANIMALS, JOBS = 16, 6, 6, 8, 4
+FROZEN = {54, 60}  # mechanism switches set by measurement (learned future, energy promise): never touched
+FLAGS = ["--mind", "brain-a", "--world", "a", "--decay", "on", "--food", "rate", "--reach", "on", "--readings", "plain",
+         "--tired", "cost", "--looks", "dealt", "--contract", "2", "--sizes", "dealt", "--supply", "held", "--shape", "dealt",
+         "--ground", "dealt", "--dead", "body", "--measures", "on"]
+
+
+def days_of(g):
+    return 40 if g <= 9 else (110 if g <= 14 else 160)
+
+
+def grid(x):
+    return max(-8.0, min(8.0, round(x * 256) / 256))
+
+
+def read_list(f):
+    return [float(l) for l in open(f, encoding="utf-8").read().split()]
+
+
+def write_list(f, v):
+    with open(f, "w", encoding="utf-8", newline="\n") as h:
+        h.write("".join("%r\n" % x for x in v))
+
+
+def mutate(v, r, frac=0.2):
+    out = list(v)
+    for i in range(len(v)):
+        if i in FROZEN or r.random() >= frac:
+            continue
+        x = v[i]
+        if x == 0.0:
+            y = r.randint(1, 4) / 256
+        else:
+            f = math.exp(r.uniform(math.log(0.8), math.log(1.25)))
+            y = grid(x * f)
+            if y == x:  # too small for the grid: one grid step in the drawn direction
+                y = grid(x + (1 / 256 if f > 1 else -1 / 256))
+                if y <= 0 < x:
+                    y = 0.0
+        out[i] = grid(y)
+    return out
+
+
+def run_job(args):
+    inb, seed, days, txt, err, extra = args
+    if os.path.exists(txt) and os.path.getsize(txt) > 0:
+        return
+    cmd = [P, "judge"] + FLAGS + ["--seeds", "%d..%d" % (seed, seed), "--days", str(days), "--animals", str(ANIMALS),
+                                  "--threads", "1", "--inborn", inb] + list(extra) + ["--out", txt + ".part"]
+    with open(err, "w", encoding="utf-8") as e:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=e, check=True, cwd=ROOT)
+    os.replace(txt + ".part", txt)
+
+
+def parse(txt, err):
+    out = open(txt, encoding="utf-8").read()
+    share = float(re.search(r"share of animal-days lived: mean ([0-9.]+)", out).group(1))
+    row = re.search(r"per world: seed[^\n]*\n    \d+\t[^\n]*", out).group(0).splitlines()[1].split("\t")[-1]
+    alive = ANIMALS - row.count("@")
+    deaths = {}
+    for k in re.findall(r"(\w+)@d", row):
+        deaths[k] = deaths.get(k, 0) + 1
+    n = mv = 0.0
+    for l in set(open(err, encoding="utf-8", errors="replace").read().splitlines()):
+        if l.startswith("BRAINA day="):
+            kv = dict(x.split("=") for x in l.split()[1:])
+            n += 1
+            mv += float(kv["move"])
+    return share, alive, deaths, n, mv
+
+
+def evaluate(gdir, names, lists, seeds, days, extra=()):
+    os.makedirs(gdir, exist_ok=True)
+    jobs = []
+    for nm, v in zip(names, lists):
+        inb = "%s/%s.inb" % (gdir, nm)
+        write_list(inb, v)
+        for s in seeds:
+            jobs.append((inb, s, days, "%s/%s-s%d.txt" % (gdir, nm, s), "%s/%s-s%d.err" % (gdir, nm, s), extra))
+    t0 = time.time()
+    with ThreadPoolExecutor(JOBS) as ex:
+        list(ex.map(run_job, jobs))
+    wall = time.time() - t0
+    res = {}
+    for nm in names:
+        ad = al = n = mv = 0.0
+        de = {}
+        for s in seeds:
+            sh, a, d, n1, m1 = parse("%s/%s-s%d.txt" % (gdir, nm, s), "%s/%s-s%d.err" % (gdir, nm, s))
+            ad += sh * ANIMALS * days
+            al += a
+            n += n1
+            mv += m1
+            for k, c in d.items():
+                de[k] = de.get(k, 0) + c
+        res[nm] = {"animal_days": ad, "alive": al, "deaths": de, "move_per_animal_day": mv / max(n, 1)}
+    return res, wall
+
+
+def generation(g, prev):
+    r = random.Random(7000 + g)
+    seeds = sorted(r.sample(range(1, 41), WORLDS))
+    if g == 0:
+        own, phy = read_list(OWN), read_list(PHY)
+        pop = [own, phy] + [mutate(own, r) for _ in range(7)] + [mutate(phy, r) for _ in range(7)]
+    else:
+        ranked = prev["ranked"]
+        elite = [prev["lists"][nm] for nm in ranked[:KEEP]]
+        pop = list(elite)
+        while len(pop) < POP:
+            a, b = r.sample(elite, 2)
+            child = [a[i] if r.random() < 0.5 else b[i] for i in range(len(a))]
+            pop.append(mutate(child, r))
+    names = ["L%02d" % i for i in range(POP)]
+    refs = {"REF-own": read_list(OWN), "REF-phy": read_list(PHY)}
+    days = days_of(g)
+    gdir = "%s/g%02d" % (SEL, g)
+    res, wall = evaluate(gdir, names + list(refs), pop + list(refs.values()), seeds, days)
+    ranked = sorted(names, key=lambda nm: -res[nm]["animal_days"])
+    ads = sorted(res[nm]["animal_days"] for nm in names)
+    st = {"gen": g, "days": days, "seeds": seeds, "wall_s": wall, "ranked": ranked,
+          "lists": dict(zip(names, pop)), "res": res,
+          "best": ads[-1], "median": (ads[POP // 2 - 1] + ads[POP // 2]) / 2, "max_ad": WORLDS * ANIMALS * days}
+    json.dump(st, open("%s/g%02d.json" % (SEL, g), "w", encoding="utf-8"), indent=1)
+    b = res[ranked[0]]
+    line = ("gen %2d days %3d seeds %s | animal-days best %.0f median %.0f of %d | best %s alive %.0f/48 move %.0f min/day deaths %s"
+            " | ref own %.0f phy %.0f | wall %.0f s") % (
+        g, days, seeds, st["best"], st["median"], st["max_ad"], ranked[0], b["alive"], b["move_per_animal_day"], b["deaths"],
+        res["REF-own"]["animal_days"], res["REF-phy"]["animal_days"], wall)
+    with open(SEL + "/gens.txt", "a", encoding="utf-8") as h:
+        h.write(line + "\n")
+    print(line, flush=True)
+    return st
+
+
+def main():
+    os.makedirs(SEL, exist_ok=True)
+    if sys.argv[1] == "held":
+        f, nm, days, a, b = sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6])
+        extra = sys.argv[7:]
+        res, wall = evaluate(SEL + "/held", [nm], [read_list(f)], list(range(a, b + 1)), days, extra)
+        print("held %s seeds %d..%d days %d: %s wall %.0f s" % (nm, a, b, days, json.dumps(res[nm]), wall), flush=True)
+        with open(SEL + "/held.txt", "a", encoding="utf-8") as h:
+            h.write("held %s seeds %d..%d days %d extra %s: %s wall %.0f s\n" % (nm, a, b, days, extra, json.dumps(res[nm]), wall))
+        return
+    g0, g1 = int(sys.argv[1]), int(sys.argv[2])
+    prev = json.load(open("%s/g%02d.json" % (SEL, g0 - 1), encoding="utf-8")) if g0 > 0 else None
+    for g in range(g0, g1 + 1):
+        prev = generation(g, prev)
+
+
+main()

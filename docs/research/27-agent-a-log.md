@@ -304,3 +304,25 @@ and the optimism, still send animals. Hunger deaths fell by a quarter. The remed
 now carry A_PROM_E = 0). The bar of 48 alive at day 40 is not met (38); the next cause to measure is
 the moving in days 0 to 9 (653 minutes a day, of which 155 are walks to unmet blocks and 212 move-on
 and retreat), when the reserve is spent.
+
+### Selection: the harness as run (written while generation 0 ran, before any result)
+
+The lead accepted the plan. The harness is `pen/out/a/sel.py` (copy: `27-agent-a-selection-harness.txt`
+in this folder); it only calls `judge --inborn FILE`. Details settled while writing it, none of them
+changing the plan's standing rule (animal-days lived, nothing else):
+
+- The judge takes only a range of seeds, so each list runs each of its 6 drawn worlds as its own judge
+  call with 1 thread, 4 calls at a time (4 threads in all). The draw is a seeded Python draw
+  (generation g uses seed 7000 + g), the same 6 worlds for every list of the generation.
+- Two numbers are never touched: 54 (the learned future's weight) and 60 (the energy part of a
+  place's promise). Both are mechanisms switched off by measurement, not inborn amounts.
+- A number at 0 that is picked for a change becomes 1 to 4 grid steps (1/256 each); a number so small
+  that a change of 0.8 to 1.25 times rounds back to itself moves one grid step in the drawn direction.
+  Without this the physics list's random choice (0) could become something only by mixing.
+- Each generation also runs my own list and the physics-only list unchanged on the same worlds, as
+  references outside the competition: they show whether a generation's worlds were hard, and they give
+  the physics-only figure beside each selected one.
+- Each list's moving minutes per animal-day are read from the brain's build print, so a best list that
+  wins by resting is seen in the generation it appears.
+- Cost check: 4 worlds of 8 days took 8 s, so a 40-day generation (18 lists x 6 worlds) is about 15 to
+  18 minutes, not the 12 planned; the 40-day stage about 3 hours.
