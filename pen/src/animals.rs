@@ -39,6 +39,11 @@ pub struct Rec {
     newcells: Vec<Vec<u32>>,
     /// per animal, per run day: reserve at the day's end (none when dead then)
     day_fat: Vec<Vec<Option<f64>>>,
+    /// per animal, per run day: the body's water deficit (L) at the day's end (none when dead then)
+    day_dw: Vec<Vec<Option<f64>>>,
+    /// per animal, per run day (index 0 is day 1): litres that went into the gut with food, kJ taken in from things carrying the `made` flag
+    day_food: Vec<Vec<(f64, f64)>>,
+    first_food: Vec<Option<i64>>,
 }
 
 /// What is read before a meeting.
@@ -58,6 +63,8 @@ pub struct BlockRes {
     pub rest: u64,
     pub moving: u64,
     pub handling: u64,
+    pub litres_food: f64,
+    pub kj_made: f64,
     pub acts: u32,
     pub cut: u32,
     pub takeins: u32,
@@ -75,6 +82,9 @@ pub struct DayRes {
     pub handling: u32,
     pub newcells: u32,
     pub reserve: Option<f64>,
+    pub litres_food: f64,
+    pub kj_made: f64,
+    pub dw: Option<f64>,
 }
 
 pub struct AnimalRes {
@@ -82,6 +92,8 @@ pub struct AnimalRes {
     pub death: Option<(i64, String)>,
     pub first_drink: Option<i64>,
     pub drinks7: (u32, f64),
+    pub first_food: Option<i64>,
+    pub litres_food7: f64,
     pub bare3: u32,
     pub dmg3: f64,
     pub fat_marks: Vec<Option<f64>>,
@@ -108,6 +120,9 @@ impl Rec {
             cells: (0..n).map(|_| HashSet::new()).collect(),
             newcells: vec![vec![]; n],
             day_fat: vec![vec![]; n],
+            day_dw: vec![vec![]; n],
+            day_food: vec![vec![]; n],
+            first_food: vec![None; n],
         }
     }
 
@@ -181,6 +196,15 @@ impl Rec {
                 let e = self.foods[ci].entry((m, made)).or_insert((0.0, 0));
                 e.0 += out.energy_in;
                 e.1 += 1;
+                let day = (w.tick / DAY).max(0) as usize;
+                let v = &mut self.day_food[ci];
+                if v.len() <= day {
+                    v.resize(day + 1, (0.0, 0.0));
+                }
+                v[day].0 += w.things[pre.tid as usize].weight * w.tables.mats[m].water;
+                if made {
+                    v[day].1 += out.energy_in;
+                }
             }
             return;
         }
@@ -230,6 +254,9 @@ impl Rec {
                 self.drinks7[ci].1 += op.water_in;
             }
         }
+        if op.act == act::TAKEIN && op.energy_in > 0.0 && self.first_food[ci].is_none() {
+            self.first_food[ci] = Some(op.tick0);
+        }
         if day < 3 {
             if op.act == act::STRIKE && op.held0.get(op.opt.part as usize).copied().flatten().is_none() {
                 self.bare3[ci] += 1;
@@ -262,6 +289,11 @@ impl Rec {
                 v.resize(d, None);
             }
             v[d - 1] = if c.alive { Some(c.body.fat) } else { None };
+            let v = &mut self.day_dw[ci];
+            if v.len() < d {
+                v.resize(d, None);
+            }
+            v[d - 1] = if c.alive { Some(c.body.dw) } else { None };
         }
     }
 
@@ -305,7 +337,7 @@ impl Rec {
             });
             let mut blocks = vec![];
             for k in 0..nblocks {
-                let mut b = BlockRes { start_day: k as i64 * crate::judge::A_BLOCK + 1, days: 0, kj: 0.0, litres: 0.0, rest: 0, moving: 0, handling: 0, acts: 0, cut: 0, takeins: 0, empty: 0, reserve: self.block_fat[ci][k], alive_end: block_alive.get(k).copied().unwrap_or(0) };
+                let mut b = BlockRes { start_day: k as i64 * crate::judge::A_BLOCK + 1, days: 0, kj: 0.0, litres: 0.0, rest: 0, moving: 0, handling: 0, litres_food: 0.0, kj_made: 0.0, acts: 0, cut: 0, takeins: 0, empty: 0, reserve: self.block_fat[ci][k], alive_end: block_alive.get(k).copied().unwrap_or(0) };
                 for (d, bd) in c.budget.iter().enumerate() {
                     if d / crate::judge::A_BLOCK as usize != k {
                         continue;
@@ -315,6 +347,9 @@ impl Rec {
                     b.litres += bd.win;
                     b.rest += bd.mins[0] as u64;
                     b.handling += bd.mins[1] as u64;
+                    let df = self.day_food[ci].get(d).copied().unwrap_or((0.0, 0.0));
+                    b.litres_food += df.0;
+                    b.kj_made += df.1;
                     b.moving += bd.mins[2] as u64;
                 }
                 let a = self.acts[ci][k];
@@ -331,10 +366,10 @@ impl Rec {
                 .iter()
                 .enumerate()
                 .filter(|&(d, _)| d < days as usize)
-                .map(|(d, bd)| DayRes { day: d + 1, kj: bd.ein.iter().sum::<f64>(), litres: bd.win, rest: bd.mins[0], moving: bd.mins[2], handling: bd.mins[1], newcells: self.newcells[ci].get(d).copied().unwrap_or(0), reserve: self.day_fat[ci].get(d).copied().flatten() })
+                .map(|(d, bd)| DayRes { day: d + 1, kj: bd.ein.iter().sum::<f64>(), litres: bd.win, rest: bd.mins[0], moving: bd.mins[2], handling: bd.mins[1], newcells: self.newcells[ci].get(d).copied().unwrap_or(0), reserve: self.day_fat[ci].get(d).copied().flatten(), litres_food: self.day_food[ci].get(d).map_or(0.0, |x| x.0), kj_made: self.day_food[ci].get(d).map_or(0.0, |x| x.1), dw: self.day_dw[ci].get(d).copied().flatten() })
                 .collect();
             let foods = self.foods[ci].iter().map(|(&(m, made), &(kj, n))| (w.tables.mats[m].name, kj, n, made)).collect();
-            out.push(AnimalRes { days: days_res, death, first_drink: self.first_drink[ci], drinks7: self.drinks7[ci], bare3: self.bare3[ci], dmg3: self.dmg3[ci], fat_marks: self.fat_marks[ci].clone(), blocks, foods });
+            out.push(AnimalRes { days: days_res, death, first_drink: self.first_drink[ci], drinks7: self.drinks7[ci], first_food: self.first_food[ci], litres_food7: self.day_food[ci].iter().take(7).map(|x| x.0).sum(), bare3: self.bare3[ci], dmg3: self.dmg3[ci], fat_marks: self.fat_marks[ci].clone(), blocks, foods });
         }
         out
     }
@@ -342,12 +377,12 @@ impl Rec {
 
 /// The header line: the first three columns are common; from the fourth each cell names the field of each kind of row.
 pub fn header(marks: &[(usize, i64)]) -> String {
-    let mut animal: Vec<String> = ["death_day", "cause_of_death", "first_drink_minute", "drinks_d1_7", "litres_d1_7", "bare_strikes_d1_3", "own_act_damage_d1_3"].iter().map(|s| s.to_string()).collect();
+    let mut animal: Vec<String> = ["death_day", "cause_of_death", "first_drink_minute", "drinks_d1_7", "litres_d1_7", "first_food_minute", "litres_food_d1_7", "bare_strikes_d1_3", "own_act_damage_d1_3"].iter().map(|s| s.to_string()).collect();
     for (_, m) in marks {
         animal.push(format!("fat_kJ_d{}", m));
     }
-    let block: Vec<String> = ["block_start_day", "days_alive", "kJ_in", "litres_in", "min_resting", "min_moving", "min_handling", "acts", "acts_cut_short", "takeins", "takeins_empty", "reserve_kJ_at_block_end", "animals_alive_at_block_end"].iter().map(|s| s.to_string()).collect();
-    let day: Vec<String> = ["day", "kJ_in", "litres_in", "min_resting", "min_moving", "min_handling", "new_cells", "reserve_kJ_at_day_end"].iter().map(|s| s.to_string()).collect();
+    let block: Vec<String> = ["block_start_day", "days_alive", "kJ_in", "litres_in", "min_resting", "min_moving", "min_handling", "acts", "acts_cut_short", "takeins", "takeins_empty", "reserve_kJ_at_block_end", "animals_alive_at_block_end", "litres_in_food", "kJ_in_made"].iter().map(|s| s.to_string()).collect();
+    let day: Vec<String> = ["day", "kJ_in", "litres_in", "min_resting", "min_moving", "min_handling", "new_cells", "reserve_kJ_at_day_end", "litres_in_food", "kJ_in_made", "water_deficit_L_at_day_end"].iter().map(|s| s.to_string()).collect();
     let food: Vec<String> = ["material", "kJ_in", "takeins", "made"].iter().map(|s| s.to_string()).collect();
     let n = animal.len().max(block.len()).max(food.len()).max(day.len());
     let mut cells = vec!["kind".to_string(), "seed".to_string(), "animal".to_string()];
@@ -384,7 +419,8 @@ pub fn text(seed: u64, r: &[AnimalRes], marks: &[(usize, i64)]) -> String {
         let cause = a.death.as_ref().map_or("-".to_string(), |d| d.1.clone());
         let fd = a.first_drink.map_or("never".to_string(), |m| m.to_string());
         let fat: Vec<String> = marks.iter().map(|&(k, _)| a.fat_marks.get(k).copied().flatten().map_or("-".to_string(), |f| format!("{:.0}", f))).collect();
-        s.push_str(&format!("animal\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{}\t{:.4}", seed, ci, dd, cause, fd, a.drinks7.0, a.drinks7.1, a.bare3, a.dmg3));
+        let ff = a.first_food.map_or("never".to_string(), |m| m.to_string());
+        s.push_str(&format!("animal\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{}\t{:.4}\t{}\t{:.4}", seed, ci, dd, cause, fd, a.drinks7.0, a.drinks7.1, ff, a.litres_food7, a.bare3, a.dmg3));
         for f in fat {
             s.push('\t');
             s.push_str(&f);
@@ -392,7 +428,7 @@ pub fn text(seed: u64, r: &[AnimalRes], marks: &[(usize, i64)]) -> String {
         s.push('\n');
         for b in a.blocks.iter() {
             s.push_str(&format!(
-                "block\t{}\t{}\t{}\t{}\t{:.3}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                "block\t{}\t{}\t{}\t{}\t{:.3}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.3}\n",
                 seed,
                 ci,
                 b.start_day,
@@ -407,12 +443,13 @@ pub fn text(seed: u64, r: &[AnimalRes], marks: &[(usize, i64)]) -> String {
                 b.takeins,
                 b.empty,
                 b.reserve.map_or("-".to_string(), |f| format!("{:.1}", f)),
-                b.alive_end
+                b.alive_end,
+                b.litres_food,
+                b.kj_made
             ));
         }
         for d in a.days.iter() {
-            s.push_str(&format!("day	{}	{}	{}	{:.3}	{:.4}	{}	{}	{}	{}	{}
-", seed, ci, d.day, d.kj, d.litres, d.rest, d.moving, d.handling, d.newcells, d.reserve.map_or("-".to_string(), |f| format!("{:.1}", f))));
+            s.push_str(&format!("day\t{}\t{}\t{}\t{:.3}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.3}\t{}\n", seed, ci, d.day, d.kj, d.litres, d.rest, d.moving, d.handling, d.newcells, d.reserve.map_or("-".to_string(), |f| format!("{:.1}", f)), d.litres_food, d.kj_made, d.dw.map_or("-".to_string(), |f| format!("{:.4}", f))));
         }
         for (name, kj, n, made) in a.foods.iter() {
             s.push_str(&format!("food\t{}\t{}\t{}\t{:.3}\t{}\t{}\n", seed, ci, name, kj, n, if *made { 1 } else { 0 }));
