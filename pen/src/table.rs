@@ -1,10 +1,16 @@
-//! The table animal (docs/LOG.md E27, review six B3): a brain that works from the contract alone (docs/CONTRACT.md
-//! version 2). It is not a measuring tool: it never asks for the world's truth or the whole world. Its rules are the
-//! lead's; its numbers are its inborn list, set mechanically by `table-fit` (table_fit.rs) from worlds 1 to 10.
+//! The table animal (docs/LOG.md E27, review six B3; table animal two, E30): a brain that works from the contract alone
+//! (docs/CONTRACT.md version 2). It is not a measuring tool: it never asks for the world's truth or the whole world. Its
+//! rules are the lead's; its numbers are its inborn list, set mechanically by `table-fit` (table_fit.rs) from worlds 1 to
+//! 10.
 //!
-//! It holds two boxes, a food box and a water box: a lower and an upper bound on each of five places of a perceived
-//! thing's row, all known without touching: 0 length, 10 width, 4 height, 6 colour, 7 smell (`PLACES`). A thing is in a
-//! box when every one of those places, multiplied by its scale (`SCALE`), lies within the bounds.
+//! It holds two boxes, a food box and a water box: a lower and an upper bound on places of a perceived thing's row. The
+//! water box bounds five places, all known without touching: 0 length, 10 width, 4 height, 6 colour, 7 smell. The food
+//! box bounds those five and a sixth, 8 hardness (E30); a thing whose hardness is not yet known (-1) counts as inside on
+//! that place (`PLACES`). A thing is in a box when every one of its places, multiplied by its scale (`SCALE`), lies
+//! within the bounds.
+//!
+//! A thing (by its token) whose take-in gave no energy and no water is not tried or approached again; the last 16 such
+//! tokens are remembered (E30, `BAD_CAP`).
 //!
 //! Each decision, the first rule that applies:
 //! (a) lying down, as the sleeper: from the first decision at which the inner day length reads below the threshold (inborn
@@ -14,42 +20,48 @@
 //! (c) a take-in offered on a thing in the food box and fullness below 1: take it;
 //! (d) a thing in the food box perceived with an approach offered (more than 1 cell away): approach the nearest;
 //! (e) by day (light reading 1): walk on in its heading (a go-to WALK_BLOCKS blocks along one of eight headings); when the
-//!     last walk moved it less than one cell (the contract's "cut short" always reads 0, so a walk that failed is known
-//!     from its own place, inner senses 7 and 8), turn to a heading drawn by a seeded draw; by night, rest.
+//!     last walk was told cut short (E30; the outcome's `cut_short`), turn to a heading drawn by a seeded draw; by night,
+//!     rest.
 //!
-//! The inborn list (at most 21 numbers used): 0 the day-length threshold; 1 to 5 the food box's lower bounds and 6 to 10
-//! its upper bounds; 11 to 15 the water box's lower bounds and 16 to 20 its upper bounds, each in the order of `PLACES`
-//! and on the scale of `SCALE`. A missing number reads 0.
+//! The inborn list (at most 23 numbers used): 0 the day-length threshold; 1 to 6 the food box's lower bounds and 7 to 12
+//! its upper bounds, in the order of `PLACES`; 13 to 17 the water box's lower bounds and 18 to 22 its upper bounds, in
+//! the order of the first five of `PLACES`; each on the scale of `SCALE`. A missing number reads 0.
 
 use crate::boundary::*;
 
 pub const NAME: &str = "table-animal";
 
-/// Row places a box bounds, in order: length, width, height, colour, smell (docs/CONTRACT.md 1d; all always known).
-pub const PLACES: [usize; 5] = [0, 10, 4, 6, 7];
-pub const NP: usize = 5;
+/// Row places a box bounds, in order: length, width, height, colour, smell (docs/CONTRACT.md 1d; always known), then
+/// hardness (known once touched, else -1), bounded by the food box only.
+pub const PLACES: [usize; 6] = [0, 10, 4, 6, 7, 8];
+/// Places the food box bounds (all of `PLACES`) and the water box bounds (the first five).
+pub const NP: usize = 6;
+pub const NW: usize = 5;
+/// The place in `PLACES` that holds hardness, which counts as inside the food box while not known.
+pub const K_HARD: usize = 5;
 /// Each place is multiplied by this before it is compared with the bounds, so that the judge's 1/256 steps are fine
-/// enough and the bounds lie within -8 and 8: colour and smell are whole numbers up to 255, so over 32.
-pub const SCALE: [f64; NP] = [1.0, 1.0, 1.0, 1.0 / 32.0, 1.0 / 32.0];
+/// enough and the bounds lie within -8 and 8: colour and smell are whole numbers up to 255, so over 32; hardness up to
+/// about 10, so over 4.
+pub const SCALE: [f64; NP] = [1.0, 1.0, 1.0, 1.0 / 32.0, 1.0 / 32.0, 1.0 / 4.0];
 /// Places of the inborn list.
 pub const I_THRESHOLD: usize = 0;
 pub const I_FOOD_LO: usize = 1;
 pub const I_FOOD_HI: usize = 1 + NP;
 pub const I_WATER_LO: usize = 1 + 2 * NP;
-pub const I_WATER_HI: usize = 1 + 3 * NP;
-pub const N_INBORN: usize = 1 + 4 * NP;
+pub const I_WATER_HI: usize = 1 + 2 * NP + NW;
+pub const N_INBORN: usize = 1 + 2 * NP + 2 * NW;
+/// How many tokens of things that gave nothing it remembers (E30).
+pub const BAD_CAP: usize = 16;
 
 /// The acts of contract 2 by number (docs/CONTRACT.md 1f).
 const APPROACH: u8 = 0;
 const REST: u8 = 3;
 const TAKEIN: u8 = 7;
-/// Readings (1b): water missing, fullness. Inner senses (1c): light, inner day length, own place east and south.
+/// Readings (1b): water missing, fullness. Inner senses (1c): light, inner day length.
 const R_WATER: usize = 1;
 const R_FULL: usize = 5;
 const I_LIGHT: usize = 0;
 const I_DAYLEN: usize = 1;
-const I_EAST: usize = 7;
-const I_SOUTH: usize = 8;
 /// Row places: offset east and south (cells).
 const P_EAST: usize = 2;
 const P_SOUTH: usize = 3;
@@ -71,27 +83,41 @@ pub struct TableAnimal {
     heading: u8,
     /// draws made (the stream number of the next draw)
     count: u64,
-    /// own place (inner 7, 8) when the last walk on began, if the last act chosen was a walk on
-    walk_from: Option<(f64, f64)>,
+    /// the last act chosen was a walk on (rule e)
+    walked: bool,
+    /// the token of the thing the last act chosen took in, if it was a take-in
+    took: Option<u64>,
+    /// tokens of things whose take-in gave no energy and no water, oldest first, at most `BAD_CAP`
+    bad: Vec<u64>,
 }
 
 impl TableAnimal {
     pub fn new() -> TableAnimal {
-        TableAnimal { inb: vec![], drinking: false, asleep: false, primed: false, heading: NO_HEADING, count: 0, walk_from: None }
+        TableAnimal { inb: vec![], drinking: false, asleep: false, primed: false, heading: NO_HEADING, count: 0, walked: false, took: None, bad: vec![] }
     }
     fn n(&self, k: usize) -> f64 {
         self.inb.get(k).copied().unwrap_or(0.0)
     }
-    /// Whether a row lies in the box whose bounds begin at inborn places `lo` and `hi`.
-    pub fn in_box(&self, row: &Row24, lo: usize, hi: usize, meter: &mut Meter) -> bool {
-        for k in 0..NP {
+    /// Whether a row lies in the food box (`food`) or the water box. In the food box a hardness not yet known (below 0)
+    /// counts as inside on that place.
+    pub fn in_box(&self, row: &Row24, food: bool, meter: &mut Meter) -> bool {
+        let (lo, hi, np) = if food { (I_FOOD_LO, I_FOOD_HI, NP) } else { (I_WATER_LO, I_WATER_HI, NW) };
+        for k in 0..np {
             meter.add(1);
-            let v = row[PLACES[k]] * SCALE[k];
+            let raw = row[PLACES[k]];
+            if k == K_HARD && raw < 0.0 {
+                continue;
+            }
+            let v = raw * SCALE[k];
             if v < self.n(lo + k) || v > self.n(hi + k) {
                 return false;
             }
         }
         true
+    }
+    /// The tokens it will not try or approach again, oldest first.
+    pub fn bad(&self) -> &[u64] {
+        &self.bad
     }
     fn draw_heading(&mut self, d: &Draws) {
         self.heading = d.below(self.count, HEADINGS.len()) as u8;
@@ -110,9 +136,9 @@ fn rest(s: &Senses) -> Choice {
 }
 
 impl TableAnimal {
-    /// The rows in a box (lo, hi), as a list of whether each perceived row is in it.
-    fn marks(&self, s: &Senses, lo: usize, hi: usize, meter: &mut Meter) -> Vec<bool> {
-        s.things.iter().map(|t| t.row.as_ref().map_or(false, |r| self.in_box(r, lo, hi, meter))).collect()
+    /// The rows in a box, as a list of whether each perceived row is in it and not among the things that gave nothing.
+    fn marks(&self, s: &Senses, food: bool, meter: &mut Meter) -> Vec<bool> {
+        s.things.iter().map(|t| !self.bad.contains(&t.token) && t.row.as_ref().map_or(false, |r| self.in_box(r, food, meter))).collect()
     }
     /// A take-in offered on a marked row (the first offered, which is on the nearest such row in the list's order).
     fn take_in(s: &Senses, marks: &[bool]) -> Option<usize> {
@@ -148,8 +174,13 @@ impl TableAnimal {
             self.draw_heading(d);
         }
         let (hx, hy) = HEADINGS[self.heading as usize];
-        self.walk_from = Some((s.inner[I_EAST], s.inner[I_SOUTH]));
+        self.walked = true;
         choice(Which::GoTo(hx * WALK_BLOCKS, hy * WALK_BLOCKS), need, s)
+    }
+    /// A take-in on row `i` of the options: remember its thing's token, to judge it by the outcome.
+    fn take(&mut self, s: &Senses, i: usize, need: Option<usize>) -> Choice {
+        self.took = s.options[i].target.map(|ti| s.things[ti].token);
+        choice(Which::Option(i), need, s)
     }
 }
 
@@ -157,12 +188,21 @@ impl Mind for TableAnimal {
     fn name(&self) -> &'static str {
         NAME
     }
-    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+    fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
         meter.add(1);
-        // a walk on that moved it less than one cell (8 cells to a block): turn to a drawn heading
-        if let Some((x0, y0)) = self.walk_from.take() {
-            let moved = (s.inner[I_EAST] - x0).abs().max((s.inner[I_SOUTH] - y0).abs()) * 8.0;
-            if moved < 1.0 {
+        // a take-in that gave no energy and no water: its thing is not tried or approached again
+        if let (Some(t), Some(o)) = (self.took.take(), last) {
+            if o.energy_in == 0.0 && o.water_in == 0.0 && !self.bad.contains(&t) {
+                if self.bad.len() >= BAD_CAP {
+                    self.bad.remove(0);
+                }
+                self.bad.push(t);
+            }
+        }
+        // a walk on told cut short: turn to a drawn heading
+        if self.walked {
+            self.walked = false;
+            if last.map_or(false, |o| o.cut_short == 1.0) {
                 self.draw_heading(d);
             }
         }
@@ -189,9 +229,9 @@ impl Mind for TableAnimal {
             self.drinking = true;
         }
         if self.drinking {
-            let marks = self.marks(s, I_WATER_LO, I_WATER_HI, meter);
+            let marks = self.marks(s, false, meter);
             if let Some(i) = Self::take_in(s, &marks) {
-                return choice(Which::Option(i), Some(R_WATER), s);
+                return self.take(s, i, Some(R_WATER));
             }
             if let Some(i) = Self::approach(s, &marks, meter) {
                 return choice(Which::Option(i), Some(R_WATER), s);
@@ -201,11 +241,11 @@ impl Mind for TableAnimal {
         if self.asleep {
             return rest(s);
         }
-        let marks = self.marks(s, I_FOOD_LO, I_FOOD_HI, meter);
+        let marks = self.marks(s, true, meter);
         // (c) eat what is offered in the food box while the gut has room
         if s.needs[R_FULL] < 1.0 {
             if let Some(i) = Self::take_in(s, &marks) {
-                return choice(Which::Option(i), Some(0), s);
+                return self.take(s, i, Some(0));
             }
         }
         // (d) approach the nearest thing in the food box
@@ -227,13 +267,17 @@ impl Mind for TableAnimal {
         v.push(self.primed as u8);
         v.push(self.heading);
         v.extend_from_slice(&self.count.to_le_bytes());
-        match self.walk_from {
-            Some((x, y)) => {
+        v.push(self.walked as u8);
+        match self.took {
+            Some(t) => {
                 v.push(1);
-                v.extend_from_slice(&x.to_le_bytes());
-                v.extend_from_slice(&y.to_le_bytes());
+                v.extend_from_slice(&t.to_le_bytes());
             }
             None => v.push(0),
+        }
+        v.push(self.bad.len() as u8);
+        for t in self.bad.iter() {
+            v.extend_from_slice(&t.to_le_bytes());
         }
         v
     }
@@ -242,18 +286,30 @@ impl Mind for TableAnimal {
         assert!(bytes.len() > h && bytes[0] as usize == NAME.len() && &bytes[1..h] == NAME.as_bytes(), "saved bytes do not begin with the name {}", NAME);
         let b = &bytes[h..];
         let f = |k: usize| f64::from_le_bytes(b[k..k + 8].try_into().unwrap());
+        let u = |k: usize| u64::from_le_bytes(b[k..k + 8].try_into().unwrap());
         let n = b[0] as usize;
         let inb: Vec<f64> = (0..n).map(|i| f(1 + 8 * i)).collect();
         let mut k = 1 + 8 * n;
         let (drinking, asleep, primed, heading) = (b[k] == 1, b[k + 1] == 1, b[k + 2] == 1, b[k + 3]);
         k += 4;
-        let count = u64::from_le_bytes(b[k..k + 8].try_into().unwrap());
+        let count = u(k);
         k += 8;
-        let walk_from = if b[k] == 1 { Some((f(k + 1), f(k + 9))) } else { None };
-        TableAnimal { inb, drinking, asleep, primed, heading, count, walk_from }
+        let walked = b[k] == 1;
+        k += 1;
+        let took = if b[k] == 1 {
+            k += 9;
+            Some(u(k - 8))
+        } else {
+            k += 1;
+            None
+        };
+        let nb = b[k] as usize;
+        k += 1;
+        let bad: Vec<u64> = (0..nb).map(|i| u(k + 8 * i)).collect();
+        TableAnimal { inb, drinking, asleep, primed, heading, count, walked, took, bad }
     }
     fn size_bytes(&self) -> usize {
-        8 * self.inb.len() + 4 + 8 + 17
+        8 * self.inb.len() + 4 + 8 + 1 + 9 + 1 + 8 * self.bad.len()
     }
     fn inborn(&self) -> Vec<f64> {
         self.inb.clone()

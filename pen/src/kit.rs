@@ -2200,7 +2200,11 @@ pub fn selfcheck() -> String {
     }
     {
         let (pass, got) = table_animal_check();
-        line("E27 table animal: made by name, asks for no truth, allowed with plain readings and under contract 2, gives back and saves its inborn list; a row is in a box only when every bounded place lies within; in the exam world with an all-zeros list it walks by day, eats nothing and never lies down", pass, got);
+        line("E27 table animal: made by name, asks for no truth, allowed with plain readings and under contract 2, gives back and saves its inborn list; a row is in a box only when every bounded place lies within (E30: in the food box a hardness not yet known counts as inside); a thing whose take-in gave nothing is not tried again (E30); in the exam world with an all-zeros list it walks by day, eats nothing and never lies down", pass, got);
+    }
+    {
+        let (pass, got) = cut_short_check();
+        line("E29 item 4: under contract 2 a go-to that reaches its cell, a rest and a move on in the open are told cut short 0; a go-to aimed off the ground, and an approach whose thing is taken away before it arrives, are told 1; under contract 1 always 0", pass, got);
     }
     {
         let (pass, got) = told_check();
@@ -2276,12 +2280,45 @@ fn table_animal_check() -> (bool, String) {
     }
     let marks_in = {
         let mut meter = Meter::default();
-        let a = b.in_box(&row, I_FOOD_LO, I_FOOD_HI, &mut meter);
+        let a = b.in_box(&row, true, &mut meter);
         let mut row2 = row;
-        row2[PLACES[NP - 1]] = 2.0 / SCALE[NP - 1];
-        let c = b.in_box(&row2, I_FOOD_LO, I_FOOD_HI, &mut meter);
-        let water = b.in_box(&row, I_WATER_LO, I_WATER_HI, &mut meter);
-        a && !c && !water
+        row2[PLACES[NW - 1]] = 2.0 / SCALE[NW - 1];
+        let c = b.in_box(&row2, true, &mut meter);
+        // E30: hardness out of the bounds is out; hardness not known (-1) counts as inside
+        let mut row3 = row;
+        row3[PLACES[K_HARD]] = 2.0 / SCALE[K_HARD];
+        let hard_out = b.in_box(&row3, true, &mut meter);
+        row3[PLACES[K_HARD]] = -1.0;
+        let hard_unknown = b.in_box(&row3, true, &mut meter);
+        let water = b.in_box(&row, false, &mut meter);
+        a && !c && !hard_out && hard_unknown && !water
+    };
+    // E30: a take-in that gave nothing (a stone beside it, every food bound wide open) puts the stone's token on the list
+    // of things not tried again: one take-in in an hour by day, and the token on the list
+    let (bad_once, bad_n, bad_listed) = {
+        let mut w = c2_bare(2, false);
+        w.tick = 400;
+        let ci = w.add_creature(30, 30);
+        let sid = w.tables.id("stone");
+        let mut st = crate::things::Thing::new("stone", 0.05, 0.05, 0.05, 0.2, sid);
+        st.x = 31;
+        st.y = 30;
+        st.place = crate::things::Place::Ground;
+        w.add_thing(st);
+        let tok = token_of(&w, ci, w.things.len() as u64 - 1);
+        let mut wide = vec![0.0; N_INBORN];
+        for k in 0..NP {
+            wide[I_FOOD_LO + k] = -8.0;
+            wide[I_FOOD_HI + k] = 8.0;
+        }
+        w.creatures[ci].brain = Some(Box::new(Brain::new(make(NAME).unwrap(), (30, 30))));
+        give_inborn(&mut w, &wide);
+        for _ in 0..60 {
+            w.tick();
+        }
+        let n: u64 = w.takein_daily.iter().map(|x| x.0).sum();
+        let m = TableAnimal::load(&w.creatures[ci].brain.as_ref().unwrap().mind.save());
+        (n == 1, n, m.bad() == [tok])
     };
     // the exam world, an all-zeros list, one summer day
     let mut e = crate::admit::exam();
@@ -2293,8 +2330,96 @@ fn table_animal_check() -> (bool, String) {
     }
     let day: Vec<(bool, u32, f64)> = w.creatures.iter().map(|c| (c.alive, c.budget.first().map_or(0, |b| b.mins[2]), c.budget.first().map_or(0.0, |b| b.ein.iter().sum::<f64>()))).collect();
     let walks = day.iter().all(|x| x.0 && x.1 > 0 && x.2 == 0.0);
-    let pass = saves && no_truth && reads_plain(NAME) && marks_in && walks;
-    (pass, format!("saves and loads its list {}, asks for no truth {}, plain {}, box test {}; exam world 11 on year day 50 with zeros: {}", saves, no_truth, reads_plain(NAME), marks_in, day.iter().map(|x| format!("{} {} min {:.0} kJ", if x.0 { "alive" } else { "dead" }, x.1, x.2)).collect::<Vec<_>>().join("; ")))
+    let pass = saves && no_truth && reads_plain(NAME) && marks_in && walks && bad_once && bad_listed;
+    (pass, format!("saves and loads its list {}, asks for no truth {}, plain {}, box test (with hardness) {}; a stone that gave nothing taken in {} time(s) in an hour, its token listed {}; exam world 11 on year day 50 with zeros: {}", saves, no_truth, reads_plain(NAME), marks_in, bad_n, bad_listed, day.iter().map(|x| format!("{} {} min {:.0} kJ", if x.0 { "alive" } else { "dead" }, x.1, x.2)).collect::<Vec<_>>().join("; ")))
+}
+
+/// E29 item 4 (kit only): makes a list of choices in turn (an option by act and target token, or a go-to), keeps the cut
+/// short it is told after each, then rests.
+struct Walker {
+    plan: Vec<(Option<u8>, Option<u64>, (f64, f64))>,
+    step: usize,
+    told: std::sync::Arc<std::sync::Mutex<Vec<f64>>>,
+}
+impl Mind for Walker {
+    fn name(&self) -> &'static str {
+        "kit-walker"
+    }
+    fn decide(&mut self, s: &Senses, last: Option<&Outcome>, _d: &Draws, _m: &mut Meter) -> Choice {
+        if self.step > 0 && self.step <= self.plan.len() {
+            self.told.lock().unwrap().push(last.map_or(-9.0, |o| o.cut_short));
+        }
+        let cause = Cause { need: None, kind: 4, strength: 0.0 };
+        let rest = s.options.iter().position(|o| o.act == act::REST).unwrap_or(0);
+        if self.step >= self.plan.len() {
+            self.step += 1;
+            return Choice { which: Which::Option(rest), cause };
+        }
+        let (a, tok, go) = self.plan[self.step];
+        self.step += 1;
+        let which = match a {
+            None => Which::GoTo(go.0, go.1),
+            Some(a) => {
+                let ti = tok.and_then(|t| s.things.iter().position(|x| x.token == t));
+                Which::Option(s.options.iter().position(|o| o.act == a && o.target == ti).unwrap_or(rest))
+            }
+        };
+        Choice { which, cause }
+    }
+    fn save(&self) -> Vec<u8> {
+        header("kit-walker")
+    }
+    fn load(_b: &[u8]) -> Self {
+        Walker { plan: vec![], step: 0, told: std::sync::Arc::new(std::sync::Mutex::new(vec![])) }
+    }
+    fn size_bytes(&self) -> usize {
+        0
+    }
+}
+
+/// E29 item 4: the cut-short place is true.
+fn cut_short_check() -> (bool, String) {
+    use crate::world::*;
+    let run = |contract: u8| -> Vec<f64> {
+        let mut w = c2_bare(contract, false);
+        // by day, so the stone is within sight (12 cells)
+        w.tick = 400;
+        let ci = w.add_creature(30, 30);
+        // a stone 10 cells south of where the first go-to ends, for the approach; it is taken away (gone) after the approach
+        // begins
+        let sid = w.tables.id("stone");
+        let mut st = crate::things::Thing::new("stone", 0.05, 0.05, 0.05, 0.2, sid);
+        st.x = 38;
+        st.y = 40;
+        st.place = crate::things::Place::Ground;
+        w.add_thing(st);
+        let id = w.things.len() as u32 - 1;
+        let tok = token_of(&w, ci, id as u64);
+        // go to 1 block east (reachable); rest; approach the stone; move on; go to far off the ground to the west
+        let plan = vec![(None, None, (1.0, 0.0)), (Some(act::REST), None, (0.0, 0.0)), (Some(act::APPROACH), Some(tok), (0.0, 0.0)), (Some(act::MOVEON), None, (0.0, 0.0)), (None, None, (-64.0, 0.0))];
+        let told = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        w.creatures[ci].brain = Some(Box::new(Brain::new(Box::new(Walker { plan, step: 0, told: told.clone() }), (30, 30))));
+        let mut gone_done = false;
+        for _ in 0..400 {
+            // once the approach (the third choice) has begun, the stone is taken away
+            if !gone_done {
+                if let Some(d) = w.creatures[ci].doing {
+                    if d.opt.act == act::APPROACH {
+                        w.things[id as usize].place = crate::things::Place::Gone;
+                        w.reindex(id);
+                        gone_done = true;
+                    }
+                }
+            }
+            w.tick();
+        }
+        let v = told.lock().unwrap().clone();
+        v
+    };
+    let c2 = run(2);
+    let c1 = run(1);
+    let pass = c2 == vec![0.0, 0.0, 1.0, 0.0, 1.0] && c1 == vec![0.0; 5];
+    (pass, format!("told cut short after go-to 1 block east, rest, approach of a stone taken away, move on, go-to off the ground: contract 2 {:?}; contract 1 {:?}", c2, c1))
 }
 
 /// E28: the told switch.

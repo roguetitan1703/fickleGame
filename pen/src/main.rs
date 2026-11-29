@@ -13,6 +13,7 @@ mod c3c;
 mod c3d;
 mod c7;
 mod dealt;
+mod e29;
 mod diary;
 mod evolve;
 mod finder;
@@ -661,6 +662,13 @@ fn main() {
             // table-fit --seeds A..B --out FILE (docs/LOG.md E27): the table animal's inborn list, set mechanically
             if let Err(e) = table_fit::command(&rest) {
                 eprintln!("table-fit: {}", e);
+                std::process::exit(2);
+            }
+        }
+        "water-probe" => {
+            // water-probe --seeds A..B --inborn FILE --out FILE (docs/LOG.md E29): how far water is and who perceives it
+            if let Err(e) = e29::command(&rest) {
+                eprintln!("water-probe: {}", e);
                 std::process::exit(2);
             }
         }
