@@ -186,7 +186,9 @@ on the same worlds.
 2. **Learns.** Each of the twelve worlds is run twice with the brain as it is: once
    unchanged, and once with a food made harmful on the change day. The food, F, is drawn
    after hand-in from the three foods the brain's own animals took in most often in the 20
-   days before (only those taken in at least 20 times per animal; the most-eaten always); its look does not change, so the only way to find out is to be harmed by
+   days before (only those taken in at least 20 times per animal; the most-eaten always),
+   drawn afresh for each world, so the main food is the one poisoned in about a third of
+   the worlds; its look does not change, so the only way to find out is to be harmed by
    it. The change day is drawn after hand-in too, between day 180 and day 220.
    - T: all food take-ins per animal over the 50 days from the 11th day after the change.
      F's share is F's take-ins over T. E is F's take-ins per animal in the unchanged world.
@@ -202,6 +204,12 @@ on the same worlds.
      everything else alike, and has learned nothing about which food hurt it. It passed an
      earlier version of this item (`LOG.md`, fourth re-check) and is kept as a standing
      wrong answer the item must fail.
+   - Run before this sheet went out (`LOG.md` E37, E38), three draws, twelve worlds each.
+     Pass: a scripted finder that learns at the first harmful bite, one that learns at the
+     third, and one that also gives up the nearest look-alike food (35 of 36 worlds). Fail:
+     a finder that never finds out, one that rests while hurt, and one that once hurt
+     leaves whatever food is commonest in view (none of 36 worlds each). Two more
+     memoryless rules built by the outside reviewer fail as well.
    - Said plainly: this shows one thing, that the brain comes to leave one poisoned food,
      goes on eating the others, and lives. A hand-written rule that remembers which thing
      hurt would show the same, and item 5 reads for it. It does not show that what was

@@ -1821,3 +1821,41 @@ animal had a share of 0 and missed one world by 14 take-ins, and a right brain k
 the fault the owner asked this pass to look for. The sheet is held for E38, which was
 already predicted and started, and which also covers the staple-guesser the reviewer did
 not try. Its point 3 (the same food in every world) is the per-world draw already decided.
+
+### E38 result: untidy learners pass, and the sheet is clear by the lead's reading (29 Nov)
+
+Builder's numbers (`pen-a2-six` 6d22e86, merged); the lead reran the three fingerprints
+(unchanged) and the checks (117 pass, none fail). The poisoned food now differs by world:
+the staple in 4 or 5 of the 12 worlds on each draw.
+
+| animal | draw 1 | draw 2 | draw 3 |
+|---|---|---|---|
+| learning finder | 12 of 12, PASS | 12, PASS | 12, PASS |
+| slow learner (third bite) | 12, PASS | 12, PASS | 12, PASS |
+| wide learner (also leaves the nearest look-alike) | 12, PASS | 11, PASS | 12, PASS |
+| rests while hurt | 0, FAIL | 0, FAIL | 0, FAIL |
+| one-bit staple-guesser | 0 of 6 that count, FAIL | the same | the same |
+
+- Learner and slow learner: as predicted; other foods 93 to 101 per cent. So the
+  reviewer's three-bite learner failed for its own colour rule and poor foraging, not for
+  being slow.
+- **Wide learner: better than predicted** (I expected 8 to 11 and a possible FAIL). Its one
+  failed world is the one where the look-alike it gave up is the staple (other foods 38
+  per cent). In 12 of 36 world-runs its look-alike was a food already harmful, so there the
+  test was easy on it; said, not hidden.
+- **The line for other foods stays at one half.** At 0.35 the wide learner would pass 36 of
+  36; no cheat passes at any line down to 0.1. One half is kept because it is the line the
+  stop-eating brain is furthest from, and the wide learner passes the verdict as it is.
+- **The staple-guesser is a poor test of its idea.** Its bit is set by any harmful bite,
+  months before the change, so its animals forage badly in both runs and half its worlds do
+  not count. What stands against guessing the staple is arithmetic, not this run: with the
+  draw differing by world the staple is poisoned in 4 or 5 of 12 worlds, and 10 are needed.
+- **Standing animals for item 2 from here on** (any change to the item is rerun on all):
+  must pass: learner, slow learner, wide learner (told finder as the ceiling). Must fail:
+  untold finder, rests-while-hurt, staple-guesser.
+
+**Where the sheet stands.** The outside reviewer's last verdict is yes. The one thing the
+lead held it for, a learner less tidy than the lead's own, passes. Not shown, and said on
+the sheet: the hand-written rule that remembers which thing hurt passes too (the lead's
+reading of the code is the only guard); only one kind of change is examined; the hand-in
+check is a help, not a wall. Whether that is clean enough is the owner's to say.
