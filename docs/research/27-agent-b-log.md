@@ -480,3 +480,40 @@ does not live by a packed habit alone; it needs learning in life. The shuffled l
 Rank check: generation 11's first and second lists rerun on worlds 9 to 12: 0.697 against 0.679, the order kept,
 but alive at day 40 went the other way (12 against 17). Four worlds separate lists that are far apart, not close
 ones; the next selection runs 6 worlds a generation.
+
+### Remedy 3, result (worlds 1 to 12, 160 days, physics-only list `b3-physics-*`; always pays under `agentb-see`, set-point under `agentb`; source in the commit after 142c518)
+
+| | share of animal-days | alive at day 40 | thirst deaths (median day) | hunger deaths (median day) |
+|---|---|---|---|---|
+| always pays | 0.060 | 0 of 96 | 51 (4) | 45 (16) |
+| set-point | 0.058 | 0 of 96 | 52 (4) | 44 (15) |
+| remedy 1 (for comparison) | | 6 of 96 | | |
+
+Against the prediction: alive at day 40, 2 to 10, **wrong** (0). Drunk when thirsty and in reach, 15 to 40%, **wrong**
+(2.0% of 5,961 such decisions). Moving minutes on days 1 to 4, each 300 to 600, **wrong** (303, 187, 101, 81 on days
+0 to 3; 72 on day 4). Worse than remedy 1 on every count. This is the third failed remedy.
+
+From the brain's own printout (lead's two numbers): the share of thirsty-with-water-in-reach decisions where the drink
+had the highest preference was 1.6% on day 1 (no such decision on day 0 but one) and 1.5% on day 3; 2.0% over the
+whole run. One life does not move the links: the share does not rise from day 1 to day 3. With the act priors zeroed
+the share is the same, because the physics-only list's priors are already 0 and the printed rank is by preference
+alone.
+
+What the animals did instead (measured, worlds 1 to 12):
+- **Take in floods the choice.** 78% of all decisions (800,191 of 1,028,701) were one-minute take-ins, and 0.03% of
+  them were paid drinks. Minutes of take in per animal rose from 161 on day 0 to 814 on day 4, while moving fell.
+- **A futile one-minute act is hardly punished per try.** A futile take in cost -0.0046 of the measure per decision,
+  near rest's -0.0034, although per minute it is 13 times worse (-0.0046 against -0.00035). The discount is by
+  minutes, so over one minute it is near 1 and delta is about the reward; divided by the delta's running spread
+  (which moving sets, near 0.18) each futile try moves the preference by about a fortieth of a step. Each of up to 24
+  things in reach offers its own take-in candidate with an untried pair's jitter, so take in keeps winning.
+- **A paid drink is a small signal in loud noise.** The 527 paid drinks gave a mean reward of 0.045 (median 0.013);
+  the reward's spread over all decisions was 0.070, over moving acts 0.180. Most drinks came at a water reading of
+  0.28 against a death line of 1.5, where the squared drive is about 0.035: the bounded measure pays almost nothing
+  for drinking until the animal is close to death, and then it is too late to learn.
+
+Reading (not a measurement): the faults are the cheapness of futile short acts per try, the flat bottom of the squared
+drive, and the delta scaled by a spread that moving dominates. Each is one change, but the rule of three failed
+remedies makes this a failure report; I stop here and do not start selection of the new brain. Research files
+returned to when stuck: 10 part 1 (Sutton and Barto ch. 13 on the critic and doer; the count of tries the jitter uses
+is my addition, not theirs) and 18 section 1 (Keramati and Gutkin's drive, where a drink at mild thirst still pays).

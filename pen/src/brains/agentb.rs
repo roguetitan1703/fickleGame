@@ -1,26 +1,24 @@
-//! Agent B's brain (docs/research/26-agent-b-plan.md, log in docs/research/27-agent-b-log.md). It works from contract 2
-//! alone and never asks for the world's truth.
+//! Agent B's brain (docs/research/26-agent-b-plan.md; log in docs/research/27-agent-b-log.md, "Remedy 3"): approach B
+//! of docs/research/28, learn what to do. It works from contract 2 alone and never asks for the world's truth.
 //!
-//! - A short state: NR leaky units with fixed random links drawn at the first decision (a reservoir), fed the readings,
-//!   their change over the last act, what the last act did, the last act's number, light and day length. Each unit fades
-//!   at its own pace, from the inborn fastest to the inborn slowest time.
-//! - A look memory: per look met (the exact colour and smell pair of a row) and act number, a count and the running
-//!   mean of what the act did (change of reserve, water and damage readings, changed, share). It records every act and
-//!   every reading alike and only feeds the learned read-out (and the bonus for untried pairs).
-//! - A place memory: up to NPL places (own place, in blocks) where an act took in energy or water, each with the same
-//!   record. Each is offered as a walk there.
-//! - The chooser: every offered act and walk is described by its act number, the target's row (amounts only, never the
-//!   colour or smell numbers), the part, the memory's record for it, the readings and the state, mixed by a fixed random
-//!   layer of NH units. NK read-outs, one per reading 0 to NK-1, predict that reading's discounted change from now on.
-//!   An act's worth is these read-outs weighted by the drive's slope now; it chooses the best after a bonus for an
-//!   untried pair and a seeded jitter.
-//! - Learning: the read-outs by recursive least squares temporal-difference learning with traces (RLS-TD(lambda)), on
-//!   the acts it chose, discounted by each act's minutes, slowly forgetting; surprising samples weigh more, to a cap.
-//! - The drive (inborn): each reading's slope toward its death line, steep near it; the reserve's slope 1/r^2 less a
-//!   set-point number (0: always pays, less each time; 1: nothing above the founder's reserve).
+//! - No model of outcomes: nothing predicts what an act will do to a reading.
+//! - One bounded measure of how the body is doing: minus the sum of each reading's drive, every drive held finite at
+//!   its death line. The reward of an act is the change of that measure over it.
+//! - A short state: NR leaky units with fixed random links drawn at the first decision, fed the readings, their change
+//!   over the last act, what the last act did, the last act's number, light and day length.
+//! - A critic: how good the present situation is, a linear read-out of the state, learned by recursive least squares
+//!   temporal differences with fading marks (RLS-TD(lambda)), discounted by each act's minutes.
+//! - Preferences over the acts on offer: links from each candidate's features (act, the target's row amounts, the part,
+//!   and a fixed random mix of these with the state) and, for an act on a look met before, links of that (look, act)
+//!   pair to the readings. They move by the critic's surprise (better or worse than expected) times a fading trace of
+//!   what was chosen, so earlier acts share the credit (Sutton and Barto ch. 13, with an even spread for the softmax
+//!   gradient, since exp is not allowed).
+//! - The chooser: preference over its running spread, plus the inborn prior of the act, a bonus for a pair tried few
+//!   times and a seeded jitter that shrinks with the pair's count.
+//! - What is stored besides links: the looks met (to name a pair), a count of tries per pair, and places where the
+//!   measure rose (positions only, offered as walks). None of it predicts an outcome.
 //!
-//! `set_learning(false)` stops the read-outs' learning only; the memories keep recording (docs/LOG.md, the rulings on
-//! Agent B's two pages, E-B2).
+//! `set_learning(false)` stops the critic's and the preferences' learning.
 //!
 //! Operations used: + - * / sqrt min max abs and x/(1+|x|). Numbers in code: sizes, 0, 1, 2, a half and the one
 //! division guard of 1/256. Every other number is on the inborn list (`I_*`).
@@ -35,24 +33,11 @@ const NH: usize = 64;
 const NA: usize = 16;
 const NL: usize = 64;
 const NPL: usize = 256;
-/// Headings of the walks offered (east, south) and how many remembered places that gave something are offered.
+/// Headings of the walks offered and how many remembered places are offered.
 const NHEAD: usize = 8;
 const NGOOD: usize = 8;
-/// Read-outs: readings 0 reserve, 1 water, 2 damage, 3 tired, 4 cold.
+/// Drive terms: reserve, water, damage, tiredness, cold.
 const NK: usize = 5;
-/// Readings a record follows (0 reserve, 1 water, 2 damage).
-const NT: usize = 3;
-/// Fields of a record (running means): the rise of each followed reading; its fall; where it stood before the act;
-/// changed; share. A reading cannot fall below 0, so how far an act lowers it is kept as the share mean fall / mean
-/// level (falls from high levels weigh most).
-const NM: usize = 3 * NT + 2;
-const M_UP: usize = 0;
-const M_FALL: usize = NT;
-const M_LVL: usize = 2 * NT;
-const M_CHG: usize = 3 * NT;
-const M_SHARE: usize = 3 * NT + 1;
-/// Fields of the memory block per record: a confidence, then rises, falls expected from the level now, changed, share.
-const NB: usize = 2 * NT + 3;
 /// Readings fed in (0 to 5).
 const NRD: usize = 6;
 /// Row block: present, length, distance, height, still, hardness, wet, width, weight, edge.
@@ -63,26 +48,22 @@ const NPT: usize = 5;
 const NU: usize = NRD + NRD + 4 + NA + 2;
 /// State block into the hidden layer: reservoir, readings, light, day length.
 const NS: usize = NR + NRD + 2;
-/// Memory block: the pair's record and the look's pooled record.
-const NMEM: usize = 2 * NB;
 /// Hidden layer's inputs, by block.
 const H_S: usize = 0;
 const H_A: usize = H_S + NS;
 const H_R: usize = H_A + NA;
 const H_P: usize = H_R + NRW;
-const H_M: usize = H_P + NPT;
-const NIN: usize = H_M + NMEM;
-/// Plain features (straight into the read-outs), by block.
-const X_BIAS: usize = 0;
-const X_ACT: usize = X_BIAS + 1;
-const X_MEM: usize = X_ACT + NA;
-const X_ROW: usize = X_MEM + NMEM;
-const X_PART: usize = X_ROW + NRW;
-const X_READ: usize = X_PART + NPT;
-const X_INNER: usize = X_READ + NRD;
-const NX: usize = X_INNER + 2;
-/// All features: plain, then hidden.
-const NF: usize = NX + NH;
+const NIN: usize = H_P + NPT;
+/// A candidate's preference features: act, row, part, hidden.
+const P_ACT: usize = 0;
+const P_ROW: usize = P_ACT + NA;
+const P_PART: usize = P_ROW + NRW;
+const P_HID: usize = P_PART + NPT;
+const NP: usize = P_HID + NH;
+/// A pair's links read: 1 and the six readings.
+const NQ: usize = 1 + NRD;
+/// The critic's features: bias, readings, drive terms, reservoir, light, day length.
+const NV: usize = 1 + NRD + NK + NR + 2;
 /// The one division guard.
 const G: f64 = 1.0 / 256.0;
 
@@ -97,23 +78,23 @@ const I_HOR: usize = 6;
 const I_TRACE: usize = 7;
 const I_FORGET: usize = 8;
 const I_P0: usize = 9;
-const I_SURP: usize = 10;
+const I_ALPHA: usize = 10;
 const I_TEMP: usize = 11;
 const I_BONUS: usize = 12;
-const I_MRATE: usize = 13;
+const I_WRES: usize = 13;
 const I_RIN: usize = 14;
 const I_RRHO: usize = 15;
 const I_RTLO: usize = 16;
 const I_RTHI: usize = 17;
 const I_HSCALE: usize = 18;
-const I_MEM: usize = 19;
-const I_PLACE: usize = 20;
+const I_WWAT: usize = 19;
+const I_WDAM: usize = 20;
 const I_WALK: usize = 21;
 const I_PRIOR: usize = 22;
 pub const N_INBORN: usize = I_PRIOR + NA;
 
 /// Contract places used: inner light, day length, own place east and south; row colour and smell; the act number a
-/// walk to a place is filed under (go to).
+/// walk is (go to).
 const IN_LIGHT: usize = 0;
 const IN_DAYLEN: usize = 1;
 const IN_EAST: usize = 7;
@@ -126,53 +107,28 @@ fn sq(x: f64) -> f64 {
     x / (1.0 + x.abs())
 }
 
-/// A record: a count and running means.
-#[derive(Clone, Copy, Default)]
-struct Rec {
-    n: f64,
-    m: [f64; NM],
-}
-
-impl Rec {
-    fn add(&mut self, v: &[f64; NM], floor: f64) {
-        let rate = (1.0 / (self.n + 1.0)).max(floor);
-        for f in 0..NM {
-            self.m[f] += rate * (v[f] - self.m[f]);
-        }
-        self.n += 1.0;
-    }
-    /// The share of a followed reading's level an act takes away.
-    fn fall_share(&self, k: usize) -> f64 {
-        if self.m[M_LVL + k] > 0.0 {
-            self.m[M_FALL + k] / self.m[M_LVL + k]
-        } else {
-            0.0
-        }
-    }
-}
-
-/// What it was doing when it chose, to be judged by the outcome.
-#[derive(Clone, Copy)]
-struct Pend {
-    key: Option<(u64, u64)>,
-    act: usize,
-    /// the place the act is filed under: where it stood, or for a walk the place walked to
-    east: f64,
-    south: f64,
-    lvl: [f64; NT],
-}
-
-/// One candidate this decision: what to give back, its features, its pair record's count (for the bonus).
+/// One candidate this decision.
 struct Cand {
     which: Which,
     act: usize,
+    /// the look slot of its target, if met before
+    slot: Option<usize>,
+    /// its target's look, if any
     key: Option<(u64, u64)>,
     phi: Vec<f64>,
+    /// tries of its pair (or of its act number with no look)
     n: f64,
     /// for a walk, the place walked to
     at: Option<(f64, f64)>,
-    /// which hope it carries (see `hope`): 0 none, 1 a look never met, 2 an act never made, 3 a place never tried
-    hope: u8,
+}
+
+/// A (look, act) pair in the fading trace: its slot, act, the readings it was chosen at, and its mark.
+#[derive(Clone, Copy)]
+struct PairMark {
+    slot: usize,
+    act: usize,
+    q: [f64; NQ],
+    w: f64,
 }
 
 pub struct AgentB {
@@ -187,36 +143,33 @@ pub struct AgentB {
     wh: Vec<f64>,
     // state
     res: Vec<f64>,
-    // read-outs: the act's own change (`theta_r`, fitted straight) and the change after it (`theta`, by
-    // temporal differences); each with its fit's spread
-    theta_r: Vec<f64>,
-    p_r: Vec<f64>,
-    theta: Vec<f64>,
-    p: Vec<f64>,
-    z: Vec<f64>,
-    prev_phi: Vec<f64>,
+    // the critic: links, its fit's spread, its fading marks, the state features at the last decision
+    v: Vec<f64>,
+    pv: Vec<f64>,
+    zv: Vec<f64>,
+    prev_psi: Vec<f64>,
+    prev_m: f64,
     has_prev: bool,
-    // memories
+    // the preferences: links from candidate features, their fading mark, and the pairs' links and marks
+    theta: Vec<f64>,
+    ztheta: Vec<f64>,
+    pair: Vec<f64>,
+    marks: Vec<PairMark>,
+    // looks met and tries per pair; tries per act number with no look
     looks: Vec<(u64, u64)>,
-    lrec: Vec<[Rec; NA]>,
-    lpool: Vec<Rec>,
-    none_rec: [Rec; NA],
-    places: Vec<(f64, f64, Rec)>,
-    /// per remembered place, a record per act number
-    pacts: Vec<[Rec; NA]>,
-    // running scales: sums of squares of the readings' changes, of changed and of share
-    dsq: [f64; NRD],
-    csq: [f64; 2],
-    // each read-out reading's average change a minute (slowly forgetting sums of changes and of minutes)
-    rate_num: [f64; NK],
-    rate_den: f64,
-    nseen: f64,
+    tries: Vec<f64>,
+    none_tries: [f64; NA],
+    // places where the measure rose, with how often
+    places: Vec<(f64, f64, f64)>,
+    // running scales: the surprise's mean square, the preferences' spread across candidates, the trace's size
+    dsq: f64,
+    nd: f64,
+    chg_sq: [f64; NRD],
+    nchg: f64,
     spread: f64,
     nspread: f64,
-    surp: f64,
-    nsurp: f64,
-    pend: Option<Pend>,
     last_act: usize,
+    last_at: Option<(f64, f64)>,
 }
 
 impl AgentB {
@@ -231,30 +184,28 @@ impl AgentB {
             tau: vec![],
             wh: vec![],
             res: vec![0.0; NR],
-            theta_r: vec![0.0; NK * NF],
-            p_r: vec![],
-            theta: vec![0.0; NK * NF],
-            p: vec![],
-            z: vec![0.0; NF],
-            prev_phi: vec![0.0; NF],
+            v: vec![0.0; NV],
+            pv: vec![],
+            zv: vec![0.0; NV],
+            prev_psi: vec![0.0; NV],
+            prev_m: 0.0,
             has_prev: false,
+            theta: vec![0.0; NP],
+            ztheta: vec![0.0; NP],
+            pair: vec![0.0; NL * NA * NQ],
+            marks: vec![],
             looks: vec![],
-            lrec: vec![],
-            lpool: vec![],
-            none_rec: [Rec::default(); NA],
+            tries: vec![0.0; NL * NA],
+            none_tries: [0.0; NA],
             places: vec![],
-            pacts: vec![],
-            dsq: [0.0; NRD],
-            csq: [0.0; 2],
-            rate_num: [0.0; NK],
-            rate_den: 0.0,
-            nseen: 0.0,
+            dsq: 0.0,
+            nd: 0.0,
+            chg_sq: [0.0; NRD],
+            nchg: 0.0,
             spread: 0.0,
             nspread: 0.0,
-            surp: 0.0,
-            nsurp: 0.0,
-            pend: None,
             last_act: 0,
+            last_at: None,
         }
     }
 
@@ -301,220 +252,94 @@ impl AgentB {
             tau[i] = s * s * s * s;
         }
         let p0 = self.n(I_P0);
-        let mut p = vec![0.0; NF * NF];
-        for i in 0..NF {
-            p[i * NF + i] = p0;
+        let mut p = vec![0.0; NV * NV];
+        for i in 0..NV {
+            p[i * NV + i] = p0;
         }
         self.wr = wr;
         self.wu = wu;
         self.wh = wh;
         self.tau = tau;
-        self.p_r = p.clone();
-        self.p = p;
+        self.pv = p;
         self.ready = true;
     }
 
-    /// The drive's slopes now, one per read-out: what a rise of that reading is worth.
-    fn slopes(&self, needs: &[f64]) -> [f64; NK] {
-        let r = needs[0].max(G);
-        let w0 = (1.0 / (r * r) - self.n(I_SET)).max(0.0);
-        [w0, -Self::toward_line(needs[1], self.n(I_LW)), -Self::toward_line(needs[2], self.n(I_LD)), -self.n(I_WT), -self.n(I_WC)]
+    /// Each reading's drive, every one finite: reserve 1/(1+r) less half the set-point (not below 0); water and damage
+    /// the square of the reading over its death line (held at 1); tiredness and cold the reading times its weight.
+    fn drives(&self, needs: &[f64]) -> [f64; NK] {
+        let r = needs[0].max(0.0);
+        let res = (1.0 / (1.0 + r) - self.n(I_SET) / 2.0).max(0.0);
+        let line = |x: f64, l: f64| {
+            let u = (x / l.max(G)).max(0.0).min(1.0);
+            u * u
+        };
+        [res, line(needs[1], self.n(I_LW)), line(needs[2], self.n(I_LD)), self.n(I_WT) * needs[3].max(0.0), self.n(I_WC) * needs[4].max(0.0)]
     }
 
-    /// The slope of a reading that harms as it rises to its death line `l`: the derivative of u^2/(1-u), u its share of
-    /// the line; 0 when comfortable, steep near the line.
-    fn toward_line(x: f64, l: f64) -> f64 {
-        let l = l.max(G);
-        let u = (x / l).max(0.0);
-        let rest = (1.0 - u).max(G);
-        u * (2.0 - u) / (l * rest * rest)
+    /// The measure of how the body is doing: minus the weighted drives.
+    fn measure(&self, needs: &[f64]) -> f64 {
+        let d = self.drives(needs);
+        -(self.n(I_WRES) * d[0] + self.n(I_WWAT) * d[1] + self.n(I_WDAM) * d[2] + d[3] + d[4])
     }
 
-    /// The remembered place within half a block each way of a point (in blocks from birth), if any.
-    fn place_index(&self, e: f64, so: f64) -> Option<usize> {
-        self.places.iter().position(|pl| (pl.0 - e).abs() <= 0.5 && (pl.1 - so).abs() <= 0.5)
+    /// The critic's features of the state now.
+    fn psi(&self, s: &Senses) -> Vec<f64> {
+        let mut x = vec![0.0; NV];
+        x[0] = 1.0;
+        for k in 0..NRD {
+            x[1 + k] = sq(s.needs[k]);
+        }
+        let d = self.drives(&s.needs);
+        x[1 + NRD..1 + NRD + NK].copy_from_slice(&d);
+        x[1 + NRD + NK..1 + NRD + NK + NR].copy_from_slice(&self.res);
+        x[NV - 2] = s.inner[IN_LIGHT];
+        x[NV - 1] = s.inner[IN_DAYLEN];
+        x
+    }
+
+    fn value(&self, psi: &[f64]) -> f64 {
+        let mut q = 0.0;
+        for i in 0..NV {
+            q += self.v[i] * psi[i];
+        }
+        q
     }
 
     fn look_index(&self, key: (u64, u64)) -> Option<usize> {
         self.looks.iter().position(|&k| k == key)
     }
 
-    /// The record of a pair and the pooled record of its look (empty when not met or the memory is off).
-    fn recs(&self, key: Option<(u64, u64)>, act: usize) -> (Rec, Rec) {
-        match key {
-            Some(k) => match self.look_index(k) {
-                Some(i) => (self.lrec[i][act], self.lpool[i]),
-                None => (Rec::default(), Rec::default()),
-            },
-            None => (self.none_rec[act], self.none_rec[act]),
+    /// The slot of a look, made when new (the look tried least is forgotten when full).
+    fn slot_for(&mut self, key: (u64, u64)) -> usize {
+        if let Some(i) = self.look_index(key) {
+            return i;
         }
-    }
-
-    /// Root mean square of a reading's change over all acts so far.
-    fn rms_d(&self, k: usize) -> f64 {
-        if self.nseen > 0.0 {
-            (self.dsq[k] / self.nseen).sqrt() + G
-        } else {
-            1.0
+        if self.looks.len() < NL {
+            self.looks.push(key);
+            return self.looks.len() - 1;
         }
-    }
-
-    fn rms_c(&self, f: usize) -> f64 {
-        if self.nseen > 0.0 {
-            (self.csq[f] / self.nseen).sqrt() + G
-        } else {
-            1.0
-        }
-    }
-
-    /// One record as NB features against the readings now: confidence; each followed reading's expected rise and
-    /// expected fall (the share times where it stands now), on the scale of that reading's changes so far; changed;
-    /// share. Plain (`hid` false): straight amounts, so that the read-out can carry a share seen at low levels to a
-    /// high level, and a rare large change (a drink when thirsty) stands far out. For the hidden layer: squashed.
-    fn rec_block(&self, a: &Rec, needs: &[f64], hid: bool, out: &mut [f64]) {
-        let c = a.n / (a.n + 1.0);
-        out[0] = c;
-        for k in 0..NT {
-            let s = self.rms_d(k);
-            let up = a.m[M_UP + k] / s;
-            let fall = a.fall_share(k) * needs[k].max(0.0) / s;
-            if hid {
-                out[1 + k] = c * sq(up);
-                out[1 + NT + k] = c * sq(fall);
-            } else {
-                out[1 + k] = c * up;
-                out[1 + NT + k] = c * fall;
+        let mut j = 0;
+        let mut least = f64::MAX;
+        for i in 0..NL {
+            let t: f64 = self.tries[i * NA..(i + 1) * NA].iter().sum();
+            if t < least {
+                least = t;
+                j = i;
             }
         }
-        if hid {
-            out[1 + 2 * NT] = c * sq(a.m[M_CHG] / self.rms_c(0));
-            out[2 + 2 * NT] = c * sq(a.m[M_SHARE] / self.rms_c(1));
-        } else {
-            out[1 + 2 * NT] = c * a.m[M_CHG];
-            out[2 + 2 * NT] = c * a.m[M_SHARE];
-        }
-    }
-
-    fn mem_block(&self, a: &Rec, b: &Rec, needs: &[f64], hid: bool, out: &mut [f64]) {
-        self.rec_block(a, needs, hid, &mut out[..NB]);
-        self.rec_block(b, needs, hid, &mut out[NB..]);
-    }
-
-    /// Writes down what the last act did: running scales, the look memory, the place memory.
-    fn record(&mut self, o: &Outcome) {
-        let share = if o.share < 0.0 { 0.0 } else { o.share };
-        let changed = if o.target_changed { 1.0 } else { 0.0 };
-        for k in 0..NRD {
-            self.dsq[k] += o.need_change[k] * o.need_change[k];
-        }
-        self.csq[0] += changed * changed;
-        self.csq[1] += share * share;
-        self.nseen += 1.0;
-        let m = (o.minutes as f64).max(1.0);
-        let fg = self.minutes(I_FORGET);
-        let keep = fg / (fg + m);
-        for k in 0..NK {
-            self.rate_num[k] = keep * self.rate_num[k] + o.need_change[k];
-        }
-        self.rate_den = keep * self.rate_den + m;
-        let pend = match self.pend.take() {
-            Some(p) => p,
-            None => return,
-        };
-        let mut v = [0.0; NM];
-        for k in 0..NT {
-            let dk = o.need_change[k];
-            v[M_UP + k] = dk.max(0.0);
-            v[M_FALL + k] = (-dk).max(0.0);
-            v[M_LVL + k] = pend.lvl[k].max(0.0);
-        }
-        v[M_CHG] = changed;
-        v[M_SHARE] = share;
-        let floor = self.n(I_MRATE);
-        if self.n(I_MEM) > 0.0 {
-            match pend.key {
-                Some(key) => {
-                    let i = match self.look_index(key) {
-                        Some(i) => i,
-                        None => {
-                            if self.looks.len() < NL {
-                                self.looks.push(key);
-                                self.lrec.push([Rec::default(); NA]);
-                                self.lpool.push(Rec::default());
-                                self.looks.len() - 1
-                            } else {
-                                // the look met least is forgotten
-                                let mut j = 0;
-                                for q in 1..NL {
-                                    if self.lpool[q].n < self.lpool[j].n {
-                                        j = q;
-                                    }
-                                }
-                                self.looks[j] = key;
-                                self.lrec[j] = [Rec::default(); NA];
-                                self.lpool[j] = Rec::default();
-                                j
-                            }
-                        }
-                    };
-                    self.lrec[i][pend.act].add(&v, floor);
-                    self.lpool[i].add(&v, floor);
-                }
-                None => self.none_rec[pend.act].add(&v, floor),
+        self.looks[j] = key;
+        for a in 0..NA {
+            self.tries[j * NA + a] = 0.0;
+            for q in 0..NQ {
+                self.pair[(j * NA + a) * NQ + q] = 0.0;
             }
         }
-        // every act is filed under its place (a walk under the place walked to)
-        if self.n(I_PLACE) > 0.0 {
-            let i = match self.place_index(pend.east, pend.south) {
-                Some(i) => i,
-                None => {
-                    if self.places.len() < NPL {
-                        self.places.push((pend.east, pend.south, Rec::default()));
-                        self.pacts.push([Rec::default(); NA]);
-                        self.places.len() - 1
-                    } else {
-                        let mut j = 0;
-                        for q in 1..NPL {
-                            if self.places[q].2.n < self.places[j].2.n {
-                                j = q;
-                            }
-                        }
-                        self.places[j] = (pend.east, pend.south, Rec::default());
-                        self.pacts[j] = [Rec::default(); NA];
-                        j
-                    }
-                }
-            };
-            self.places[i].2.add(&v, floor);
-            self.pacts[i][pend.act].add(&v, floor);
-        }
+        self.marks.retain(|m| m.slot != j);
+        j
     }
 
-    /// What an act record would give now, weighted by the drive: the reserve's rise, water's and damage's fall (its
-    /// share times the level now).
-    fn rec_gain(r: &Rec, needs: &[f64], w: &[f64; NK]) -> f64 {
-        let mut g = w[0].abs() * r.m[M_UP];
-        for k in 1..NT {
-            g += w[k].abs() * r.fall_share(k) * needs[k].max(0.0);
-        }
-        g
-    }
-
-    /// The record of the act that gave most at a remembered place (each act number is kept apart, so one drink among
-    /// many other acts there is not diluted).
-    fn place_best(&self, i: usize, needs: &[f64], w: &[f64; NK]) -> Rec {
-        let mut best = Rec::default();
-        let mut bg = 0.0;
-        for r in self.pacts[i].iter() {
-            if r.n > 0.0 {
-                let g = Self::rec_gain(r, needs, w);
-                if best.n == 0.0 || g > bg {
-                    best = *r;
-                    bg = g;
-                }
-            }
-        }
-        best
+    fn place_index(&self, e: f64, so: f64) -> Option<usize> {
+        self.places.iter().position(|pl| (pl.0 - e).abs() <= 0.5 && (pl.1 - so).abs() <= 0.5)
     }
 
     /// Moves the short state on by the last act.
@@ -525,8 +350,11 @@ impl AgentB {
         }
         let mut minutes = 1.0;
         if let Some(o) = o {
+            // each reading's change over its root mean square so far
+            self.nchg += 1.0;
             for k in 0..NRD {
-                u[NRD + k] = sq(o.need_change[k] / self.rms_d(k));
+                self.chg_sq[k] += o.need_change[k] * o.need_change[k];
+                u[NRD + k] = sq(o.need_change[k] / ((self.chg_sq[k] / self.nchg).sqrt() + G));
             }
             u[2 * NRD] = if o.target_changed { 1.0 } else { 0.0 };
             u[2 * NRD + 1] = if o.share < 0.0 { 0.0 } else { sq(o.share) };
@@ -574,7 +402,6 @@ impl AgentB {
 
     /// The candidates of this decision with their features.
     fn candidates(&self, s: &Senses, meter: &mut Meter) -> Vec<Cand> {
-        // state block
         let mut sin = [0.0; NS];
         sin[..NR].copy_from_slice(&self.res);
         for k in 0..NRD {
@@ -584,7 +411,6 @@ impl AgentB {
         sin[NR + NRD + 1] = s.inner[IN_DAYLEN];
         let mut base = [0.0; NH];
         self.pre_block(H_S, &sin, &mut base, meter);
-        // row blocks of perceived things
         let mut rowf: Vec<[f64; NRW]> = Vec::with_capacity(s.things.len());
         let mut rowpre: Vec<[f64; NH]> = Vec::with_capacity(s.things.len());
         for t in s.things.iter() {
@@ -597,24 +423,12 @@ impl AgentB {
             rowf.push(rf);
             rowpre.push(pr);
         }
-        let mut plain = [0.0; NX];
-        plain[X_BIAS] = 1.0;
-        for k in 0..NRD {
-            plain[X_READ + k] = s.needs[k];
-        }
-        plain[X_INNER] = s.inner[IN_LIGHT];
-        plain[X_INNER + 1] = s.inner[IN_DAYLEN];
-        let mut out = Vec::with_capacity(s.options.len() + self.places.len());
-        let mut build = |which: Which, act: usize, key: Option<(u64, u64)>, rf: &[f64; NRW], rp: Option<&[f64; NH]>, part: [f64; NPT], ra: Rec, rb: Rec, at: Option<(f64, f64)>, meter: &mut Meter| {
-            let mut phi = vec![0.0; NF];
-            phi[..NX].copy_from_slice(&plain);
-            phi[X_ACT + act] = 1.0;
-            let mut mem = [0.0; NMEM];
-            self.mem_block(&ra, &rb, &s.needs, false, &mut mem);
-            phi[X_MEM..X_MEM + NMEM].copy_from_slice(&mem);
-            self.mem_block(&ra, &rb, &s.needs, true, &mut mem);
-            phi[X_ROW..X_ROW + NRW].copy_from_slice(rf);
-            phi[X_PART..X_PART + NPT].copy_from_slice(&part);
+        let mut out = Vec::with_capacity(s.options.len() + NHEAD + NGOOD);
+        let build = |which: Which, act: usize, key: Option<(u64, u64)>, rf: &[f64; NRW], rp: Option<&[f64; NH]>, part: [f64; NPT], at: Option<(f64, f64)>, meter: &mut Meter| -> Cand {
+            let mut phi = vec![0.0; NP];
+            phi[P_ACT + act] = 1.0;
+            phi[P_ROW..P_ROW + NRW].copy_from_slice(rf);
+            phi[P_PART..P_PART + NPT].copy_from_slice(&part);
             let mut pre = base;
             match rp {
                 Some(rp) => {
@@ -628,22 +442,15 @@ impl AgentB {
                 pre[h] += self.wh[h * NIN + H_A + act];
             }
             self.pre_block(H_P, &part, &mut pre, meter);
-            self.pre_block(H_M, &mem, &mut pre, meter);
             for h in 0..NH {
-                phi[NX + h] = sq(pre[h]);
+                phi[P_HID + h] = sq(pre[h]);
             }
-            meter.add(NH as u64);
-            // which hope it carries: 3 a place never tried, 1 a look never met, 2 an act never made on it, 0 none
-            let hope = if at.is_some() {
-                if rb.n == 0.0 { 3 } else { 0 }
-            } else if key.is_some() && rb.n == 0.0 {
-                1
-            } else if ra.n == 0.0 {
-                2
-            } else {
-                0
+            let slot = key.and_then(|k| self.look_index(k));
+            let n = match slot {
+                Some(i) => self.tries[i * NA + act],
+                None => self.none_tries[act],
             };
-            out.push(Cand { which, act, key, phi, n: ra.n, at, hope });
+            Cand { which, act, slot, key, phi, n, at }
         };
         for (i, o) in s.options.iter().enumerate() {
             let act = (o.act as usize).min(NA - 1);
@@ -658,240 +465,150 @@ impl AgentB {
                 }
                 None => (None, [0.0; NRW], None),
             };
-            let (ra, rb) = self.recs(key, act);
-            build(Which::Option(i), act, key, &rf, rp, part, ra, rb, None, meter);
+            out.push(build(Which::Option(i), act, key, &rf, rp, part, None, meter));
         }
-        if self.n(I_PLACE) <= 0.0 {
-            return out;
-        }
-        // walks: along eight headings, and to the nearest remembered places where the reserve rose or the water
-        // reading fell. The pair's record is what walks did; the second record is what the act that gave most at
-        // that place did (the place's records are kept per act number).
-        let wq = self.slopes(&s.needs);
+        // walks: eight headings, and the nearest remembered places where the measure rose (the row's "present" place
+        // marks a remembered place)
         let (e, so) = (s.inner[IN_EAST], s.inner[IN_SOUTH]);
         let walk = self.n(I_WALK);
         let diag = (0.5f64).sqrt();
         let heads: [(f64, f64); NHEAD] = [(1.0, 0.0), (diag, diag), (0.0, 1.0), (-diag, diag), (-1.0, 0.0), (-diag, -diag), (0.0, -1.0), (diag, -diag)];
-        let mut targets: Vec<(f64, f64)> = heads.iter().map(|h| (e + walk * h.0, so + walk * h.1)).collect();
+        let mut targets: Vec<(f64, f64, bool)> = heads.iter().map(|h| (e + walk * h.0, so + walk * h.1, false)).collect();
         let mut good: Vec<(f64, usize)> = vec![];
         for (i, pl) in self.places.iter().enumerate() {
             let (dx, dy) = (pl.0 - e, pl.1 - so);
-            if dx.abs().max(dy.abs()) > 0.5 && (pl.2.m[M_UP] > 0.0 || pl.2.m[M_FALL + 1] > 0.0) {
+            if dx.abs().max(dy.abs()) > 0.5 {
                 good.push((dx * dx + dy * dy, i));
             }
         }
         meter.add(self.places.len() as u64);
         good.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(core::cmp::Ordering::Equal));
         for &(_, i) in good.iter().take(NGOOD) {
-            targets.push((self.places[i].0, self.places[i].1));
+            targets.push((self.places[i].0, self.places[i].1, true));
         }
-        for &(te, ts) in targets.iter() {
+        for &(te, ts, known) in targets.iter() {
             let (dx, dy) = (te - e, ts - so);
             let mut rf = [0.0; NRW];
+            rf[0] = if known { 1.0 } else { 0.0 };
             rf[2] = sq((dx * dx + dy * dy).sqrt());
-            let pl = self.place_index(te, ts).map_or(Rec::default(), |i| self.place_best(i, &s.needs, &wq));
-            meter.add(self.places.len() as u64);
-            build(Which::GoTo(dx, dy), ACT_GOTO, None, &rf, None, [0.0; NPT], self.none_rec[ACT_GOTO], pl, Some((te, ts)), meter);
+            out.push(build(Which::GoTo(dx, dy), ACT_GOTO, None, &rf, None, [0.0; NPT], Some((te, ts)), meter));
         }
         out
     }
 
-    /// What an untried pair may be expected to give, weighted by the drive: the mean of what every pair and place tried
-    /// so far would give now (the reserve's rise; water's and damage's fall, as its share times the level now), with a
-    /// prior of one pair that puts things right (water and damage to 0, the reserve up to the founder's) counted as one
-    /// in two (the rule of succession).
-    /// Three kinds of trial are hoped for apart: a look never met (`.0`, from the looks met), an act never made on a
-    /// look or with no target (`.1`, per act number, from the pairs of that act), a place never tried (`.2`, from the
-    /// places).
-    fn hope(&self, needs: &[f64], w: &[f64; NK], meter: &mut Meter) -> (f64, [f64; NA], f64) {
-        let mut prior = [0.0; NT];
-        prior[0] = (1.0 - needs[0]).max(0.0);
-        for k in 1..NT {
-            prior[k] = needs[k].max(0.0);
+    /// The readings a pair's links read.
+    fn qvec(needs: &[f64]) -> [f64; NQ] {
+        let mut q = [0.0; NQ];
+        q[0] = 1.0;
+        for k in 0..NRD {
+            q[1 + k] = sq(needs[k]);
         }
-        // sums of what records would give now (weighted by the drive) and their count
-        let gain = |r: &Rec| -> f64 {
-            let mut g = w[0].abs() * r.m[M_UP];
-            for k in 1..NT {
-                g += w[k].abs() * r.fall_share(k) * needs[k].max(0.0);
-            }
-            g
-        };
-        let mut p0 = 0.0;
-        for k in 0..NT {
-            p0 += w[k].abs() * prior[k];
-        }
-        let est = |sum: f64, cnt: f64| (p0 + sum) / (cnt + 2.0);
-        let (mut s_look, mut c_look) = (0.0, 0.0);
-        let mut s_act = [0.0; NA];
-        let mut c_act = [0.0; NA];
-        for i in 0..self.looks.len() {
-            if self.lpool[i].n > 0.0 {
-                s_look += gain(&self.lpool[i]);
-                c_look += 1.0;
-            }
-            for a in 0..NA {
-                let r = &self.lrec[i][a];
-                if r.n > 0.0 {
-                    s_act[a] += gain(r);
-                    c_act[a] += 1.0;
-                }
-            }
-        }
-        for a in 0..NA {
-            let r = &self.none_rec[a];
-            if r.n > 0.0 {
-                s_act[a] += gain(r);
-                c_act[a] += 1.0;
-            }
-        }
-        let (mut s_pl, mut c_pl) = (0.0, 0.0);
-        for pl in self.places.iter() {
-            s_pl += gain(&pl.2);
-            c_pl += 1.0;
-        }
-        meter.add((NT * (self.looks.len() * (NA + 1) + NA + self.places.len())) as u64);
-        let mut acts = [0.0; NA];
-        for a in 0..NA {
-            acts[a] = est(s_act[a], c_act[a]);
-        }
-        (est(s_look, c_look), acts, est(s_pl, c_pl))
+        q
     }
 
-    /// Holds a fit's spread to where it began (its trace at most P0 times the number of features).
-    fn cap_spread(p: &mut [f64], trace: f64, p0: f64) {
-        let cap = p0 * NF as f64;
-        if trace > cap {
-            let f = cap / trace;
-            for x in p.iter_mut() {
-                *x *= f;
+    /// A candidate's preference (before the prior, bonus and jitter).
+    fn preference(&self, cd: &Cand, q: &[f64; NQ]) -> f64 {
+        let mut h = 0.0;
+        for i in 0..NP {
+            h += self.theta[i] * cd.phi[i];
+        }
+        if let Some(i) = cd.slot {
+            let w = &self.pair[(i * NA + cd.act) * NQ..(i * NA + cd.act + 1) * NQ];
+            for k in 0..NQ {
+                h += w[k] * q[k];
             }
         }
+        h
     }
 
-    /// One learning step, from the last chosen features to the ones chosen now. First the act's own change, by
-    /// recursive least squares straight on what the readings did; then the change after it, by RLS-TD(lambda) toward
-    /// the discounted worth of the act chosen now (its own change as now predicted plus the change after it).
-    fn learn(&mut self, phi1: &[f64], o: &Outcome, w: &[f64; NK], meter: &mut Meter) {
+    /// The critic's and the preferences' learning from the last act, now that its reward and the state after it are
+    /// known.
+    fn learn(&mut self, psi1: &[f64], m1: f64, o: &Outcome, meter: &mut Meter) {
         let m = (o.minutes as f64).max(1.0);
         let hor = self.minutes(I_HOR);
         let gamma = hor / (hor + m);
         let fg = self.minutes(I_FORGET);
         let mu = (fg / (fg + m)).max(G);
         let p0 = self.n(I_P0);
-        // the act's own change, beyond the reading's average change a minute over the act's minutes (so that a short
-        // act is not worth more for being short)
-        let mut dr = [0.0; NK];
-        let mut e = 0.0;
-        for k in 0..NK {
-            let th = &self.theta_r[k * NF..(k + 1) * NF];
-            let mut q = 0.0;
-            for i in 0..NF {
-                q += th[i] * self.prev_phi[i];
-            }
-            let rate = if self.rate_den > 0.0 { self.rate_num[k] / self.rate_den } else { 0.0 };
-            dr[k] = o.need_change[k] - rate * m - q;
-            e += w[k] * dr[k];
+        let reward = m1 - self.prev_m;
+        let delta = reward + gamma * self.value(psi1) - self.value(&self.prev_psi);
+        // the critic, by RLS-TD(lambda): its mark zv was laid down when the last act was chosen
+        let mut d = vec![0.0; NV];
+        for i in 0..NV {
+            d[i] = self.prev_psi[i] - gamma * psi1[i];
         }
-        let e = e.abs();
-        self.surp += (e - self.surp) / (self.nsurp + 1.0);
-        self.nsurp += 1.0;
-        let omega = (e / (self.surp + G)).max(1.0).min(self.n(I_SURP).max(1.0));
-        let mut pr = vec![0.0; NF];
-        for i in 0..NF {
-            let row = &self.p_r[i * NF..(i + 1) * NF];
+        let mut pz = vec![0.0; NV];
+        for i in 0..NV {
+            let row = &self.pv[i * NV..(i + 1) * NV];
             let mut a = 0.0;
-            for j in 0..NF {
-                a += row[j] * self.prev_phi[j];
-            }
-            pr[i] = a;
-        }
-        let mut den_r = mu / omega;
-        for i in 0..NF {
-            den_r += self.prev_phi[i] * pr[i];
-        }
-        meter.add((2 * NF * NF + 2 * NK * NF) as u64);
-        if den_r > G {
-            for k in 0..NK {
-                let dk = dr[k] / den_r;
-                let th = &mut self.theta_r[k * NF..(k + 1) * NF];
-                for i in 0..NF {
-                    th[i] += pr[i] * dk;
-                }
-            }
-            let mut trace = 0.0;
-            for i in 0..NF {
-                let ki = pr[i] / den_r;
-                let row = &mut self.p_r[i * NF..(i + 1) * NF];
-                for j in 0..NF {
-                    row[j] = (row[j] - ki * pr[j]) / mu;
-                }
-                trace += row[i];
-            }
-            Self::cap_spread(&mut self.p_r, trace, p0);
-        }
-        // the change after it
-        let mut d = vec![0.0; NF];
-        for i in 0..NF {
-            d[i] = self.prev_phi[i] - gamma * phi1[i];
-        }
-        let mut delta = [0.0; NK];
-        for k in 0..NK {
-            let th = &self.theta[k * NF..(k + 1) * NF];
-            let tr = &self.theta_r[k * NF..(k + 1) * NF];
-            let mut q = 0.0;
-            let mut r1 = 0.0;
-            for i in 0..NF {
-                q += th[i] * d[i];
-                r1 += tr[i] * phi1[i];
-            }
-            delta[k] = gamma * r1 - q;
-        }
-        let mut pz = vec![0.0; NF];
-        for i in 0..NF {
-            let row = &self.p[i * NF..(i + 1) * NF];
-            let mut a = 0.0;
-            for j in 0..NF {
-                a += row[j] * self.z[j];
+            for j in 0..NV {
+                a += row[j] * self.zv[j];
             }
             pz[i] = a;
         }
-        let mut dp = vec![0.0; NF];
-        for i in 0..NF {
+        let mut dp = vec![0.0; NV];
+        for i in 0..NV {
             let di = d[i];
             if di == 0.0 {
                 continue;
             }
-            let row = &self.p[i * NF..(i + 1) * NF];
-            for j in 0..NF {
+            let row = &self.pv[i * NV..(i + 1) * NV];
+            for j in 0..NV {
                 dp[j] += di * row[j];
             }
         }
-        let mut den = mu / omega;
-        for i in 0..NF {
+        let mut den = mu;
+        for i in 0..NV {
             den += d[i] * pz[i];
         }
-        meter.add((3 * NF * NF + NK * NF) as u64);
-        if !(den > G) {
-            return;
-        }
-        for k in 0..NK {
-            let dk = delta[k] / den;
-            let th = &mut self.theta[k * NF..(k + 1) * NF];
-            for i in 0..NF {
-                th[i] += pz[i] * dk;
+        meter.add((3 * NV * NV) as u64);
+        if den > G {
+            let k = delta / den;
+            for i in 0..NV {
+                self.v[i] += pz[i] * k;
+            }
+            let mut trace = 0.0;
+            for i in 0..NV {
+                let ki = pz[i] / den;
+                let row = &mut self.pv[i * NV..(i + 1) * NV];
+                for j in 0..NV {
+                    row[j] = (row[j] - ki * dp[j]) / mu;
+                }
+                trace += row[i];
+            }
+            let cap = p0 * NV as f64;
+            if trace > cap {
+                let f = cap / trace;
+                for x in self.pv.iter_mut() {
+                    *x *= f;
+                }
             }
         }
-        let mut trace = 0.0;
-        for i in 0..NF {
-            let ki = pz[i] / den;
-            let row = &mut self.p[i * NF..(i + 1) * NF];
-            for j in 0..NF {
-                row[j] = (row[j] - ki * dp[j]) / mu;
-            }
-            trace += row[i];
+        // the preferences: the surprise over its running size, times the fading marks
+        self.dsq += delta * delta;
+        self.nd += 1.0;
+        let dn = delta / ((self.dsq / self.nd).sqrt() + G);
+        let alpha = self.n(I_ALPHA);
+        let mut zz = 0.0;
+        for i in 0..NP {
+            zz += self.ztheta[i] * self.ztheta[i];
         }
-        Self::cap_spread(&mut self.p, trace, p0);
+        let step = alpha * dn / (1.0 + zz);
+        for i in 0..NP {
+            self.theta[i] += step * self.ztheta[i];
+        }
+        for mk in self.marks.iter() {
+            let base = (mk.slot * NA + mk.act) * NQ;
+            let mut qq = 0.0;
+            for k in 0..NQ {
+                qq += mk.q[k] * mk.q[k];
+            }
+            let st = alpha * dn * mk.w / (1.0 + qq);
+            for k in 0..NQ {
+                self.pair[base + k] += st * mk.q[k];
+            }
+        }
+        meter.add((2 * NP + self.marks.len() * NQ) as u64);
     }
 }
 
@@ -905,106 +622,113 @@ impl Mind for AgentB {
         if !self.ready {
             self.init(d);
         }
-        if let Some(o) = last {
-            self.record(o);
-        } else {
-            self.pend = None;
+        // a place where the measure rose over the last act is remembered
+        let m1 = self.measure(&s.needs);
+        if let (true, Some(_)) = (self.has_prev, last) {
+            if m1 > self.prev_m {
+                let (e, so) = self.last_at.unwrap_or((s.inner[IN_EAST], s.inner[IN_SOUTH]));
+                match self.place_index(e, so) {
+                    Some(i) => self.places[i].2 += 1.0,
+                    None => {
+                        if self.places.len() < NPL {
+                            self.places.push((e, so, 1.0));
+                        } else {
+                            let mut j = 0;
+                            for q in 1..NPL {
+                                if self.places[q].2 < self.places[j].2 {
+                                    j = q;
+                                }
+                            }
+                            self.places[j] = (e, so, 1.0);
+                        }
+                    }
+                }
+            }
+        }
+        if last.is_none() {
             self.has_prev = false;
         }
         self.step_state(s, last, meter);
-        let w = self.slopes(&s.needs);
-        let cands = self.candidates(s, meter);
-        // worth of each candidate: each reading's predicted change (the act's own and after it), weighted by the drive
-        let mut thq = vec![0.0; NK * NF];
-        for i in 0..NK * NF {
-            thq[i] = self.theta_r[i] + self.theta[i];
-        }
-        let mut worth = vec![0.0; cands.len()];
-        let mut parts = vec![[0.0; NK]; cands.len()];
-        for (c, cd) in cands.iter().enumerate() {
-            let mut b = 0.0;
-            for k in 0..NK {
-                let th = &thq[k * NF..(k + 1) * NF];
-                let mut q = 0.0;
-                for i in 0..NF {
-                    q += th[i] * cd.phi[i];
-                }
-                parts[c][k] = w[k] * q;
-                b += w[k] * q;
+        let psi1 = self.psi(s);
+        if let (true, Some(o)) = (self.has_prev, last) {
+            if self.learning {
+                self.learn(&psi1, m1, o, meter);
             }
-            worth[c] = b;
         }
-        meter.add((cands.len() * NK * NF) as u64);
-        // spread of worth across candidates, averaged over life
+        let cands = self.candidates(s, meter);
+        let q = Self::qvec(&s.needs);
+        let prefs: Vec<f64> = cands.iter().map(|cd| self.preference(cd, &q)).collect();
+        meter.add((cands.len() * (NP + NQ)) as u64);
         let nc = cands.len() as f64;
-        let mean = worth.iter().sum::<f64>() / nc;
-        let var = worth.iter().map(|b| (b - mean) * (b - mean)).sum::<f64>() / nc;
-        let sd = var.sqrt();
-        let rate = (1.0 / (self.nspread + 1.0)).max(self.n(I_MRATE));
-        self.spread += rate * (sd - self.spread);
+        let mean = prefs.iter().sum::<f64>() / nc;
+        let var = prefs.iter().map(|b| (b - mean) * (b - mean)).sum::<f64>() / nc;
+        let rate = (1.0 / (self.nspread + 1.0)).max(G);
+        self.spread += rate * (var.sqrt() - self.spread);
         self.nspread += 1.0;
         let scale = self.spread + G;
         let (temp, bonus) = (self.n(I_TEMP), self.n(I_BONUS));
-        let pot = self.hope(&s.needs, &w, meter);
         let mut best: Option<(f64, usize)> = None;
         let mut best_bonus = 0.0;
         for (c, cd) in cands.iter().enumerate() {
-            // a bonus for a pair tried few times; a trial never made also carries its kind's hope
-            let h = match cd.hope {
-                1 => pot.0,
-                2 => pot.1[cd.act],
-                3 => pot.2,
-                _ => 0.0,
-            };
-            let nov = bonus / (1.0 + cd.n) + bonus * h / scale;
-            // the jitter shrinks as the pair's count grows (the spread of a mean of n trials goes as 1/sqrt(n)), so a
-            // kind of act offered many times over (sixteen walks, an act on every thing in reach) does not win the
-            // draw for being many (remedy 1, docs/research/27-agent-b-log.md)
+            let nov = bonus / (1.0 + cd.n);
+            // the jitter shrinks as the pair's count grows (remedy 1)
             let jitter = temp * (2.0 * self.draw(d) - 1.0) / (1.0 + cd.n).sqrt();
-            let sc = worth[c] / scale + self.n(I_PRIOR + cd.act) + nov + jitter;
+            let sc = prefs[c] / scale + self.n(I_PRIOR + cd.act) + nov + jitter;
             if best.map_or(true, |b| sc > b.0) {
                 best = Some((sc, c));
                 best_bonus = nov;
             }
         }
         let c = best.map_or(0, |b| b.1);
-        let chosen = &cands[c];
-        // learn from the last act now that the next one is chosen
-        if let (true, Some(o)) = (self.has_prev, last) {
-            if self.learning {
-                let phi1 = chosen.phi.clone();
-                self.learn(&phi1, o, &w, meter);
+        // the marks: they fade by discount times trace length over the last act's minutes, then the chosen
+        // candidate's features less the mean of those on offer are added
+        let m = last.map_or(1.0, |o| (o.minutes as f64).max(1.0));
+        let hor = self.minutes(I_HOR);
+        let tr = self.minutes(I_TRACE);
+        let fade = if self.has_prev { (hor / (hor + m)) * (tr / (tr + m)) } else { 0.0 };
+        let mut mphi = vec![0.0; NP];
+        for cd in cands.iter() {
+            for i in 0..NP {
+                mphi[i] += cd.phi[i] / nc;
             }
         }
-        if let (true, Some(o)) = (self.has_prev, last) {
-            let m = (o.minutes as f64).max(1.0);
-            let hor = self.minutes(I_HOR);
-            let tr = self.minutes(I_TRACE);
-            let fade = (hor / (hor + m)) * (tr / (tr + m));
-            for i in 0..NF {
-                self.z[i] = fade * self.z[i] + chosen.phi[i];
-            }
-        } else {
-            self.z.copy_from_slice(&chosen.phi);
+        for i in 0..NP {
+            self.ztheta[i] = fade * self.ztheta[i] + cands[c].phi[i] - mphi[i];
         }
-        self.prev_phi.copy_from_slice(&chosen.phi);
+        for mk in self.marks.iter_mut() {
+            mk.w *= fade;
+        }
+        self.marks.retain(|mk| mk.w > G);
+        for i in 0..NV {
+            self.zv[i] = fade * self.zv[i] + psi1[i];
+        }
+        meter.add((cands.len() * NP + 2 * NP + NV) as u64);
+        let (act, key, at) = (cands[c].act, cands[c].key, cands[c].at);
+        match key {
+            Some(k) => {
+                let slot = self.slot_for(k);
+                self.tries[slot * NA + act] += 1.0;
+                self.marks.push(PairMark { slot, act, q, w: 1.0 });
+            }
+            None => self.none_tries[act] += 1.0,
+        }
+        self.prev_psi = psi1;
+        self.prev_m = m1;
         self.has_prev = true;
-        let mut lvl = [0.0; NT];
-        lvl.copy_from_slice(&s.needs[..NT]);
-        let (east, south) = chosen.at.unwrap_or((s.inner[IN_EAST], s.inner[IN_SOUTH]));
-        self.pend = Some(Pend { key: chosen.key, act: chosen.act, east, south, lvl });
-        self.last_act = chosen.act;
-        // the reason: the reading that weighed most in the chosen act's worth
+        self.last_act = act;
+        self.last_at = at;
+        // the reason: the drive that weighs most now
+        let dr = self.drives(&s.needs);
         let mut need = None;
         let mut strength = 0.0;
         for k in 0..NK {
-            if parts[c][k].abs() > strength {
-                strength = parts[c][k].abs();
+            if dr[k] > strength {
+                strength = dr[k];
                 need = Some(k as u8);
             }
         }
-        let kind = if best_bonus > (worth[c] / scale).abs() { 2 } else { 1 };
-        Choice { which: chosen.which, cause: Cause { need, kind, strength } }
+        let kind = if best_bonus > (prefs[c] / scale).abs() { 2 } else { 1 };
+        Choice { which: cands[c].which, cause: Cause { need, kind, strength } }
     }
 
     fn save(&self) -> Vec<u8> {
@@ -1020,60 +744,50 @@ impl Mind for AgentB {
         w.list(&self.tau);
         w.list(&self.wh);
         w.list(&self.res);
-        w.list(&self.theta_r);
-        w.list(&self.p_r);
-        w.list(&self.theta);
-        w.list(&self.p);
-        w.list(&self.z);
-        w.list(&self.prev_phi);
+        w.list(&self.v);
+        w.list(&self.pv);
+        w.list(&self.zv);
+        w.list(&self.prev_psi);
+        w.f(self.prev_m);
         w.u(self.has_prev as u64);
+        w.list(&self.theta);
+        w.list(&self.ztheta);
+        w.list(&self.pair);
+        w.u(self.marks.len() as u64);
+        for mk in self.marks.iter() {
+            w.u(mk.slot as u64);
+            w.u(mk.act as u64);
+            w.list(&mk.q);
+            w.f(mk.w);
+        }
         w.u(self.looks.len() as u64);
-        for i in 0..self.looks.len() {
-            w.u(self.looks[i].0);
-            w.u(self.looks[i].1);
-            for a in 0..NA {
-                w.rec(&self.lrec[i][a]);
-            }
-            w.rec(&self.lpool[i]);
+        for &(a, b) in self.looks.iter() {
+            w.u(a);
+            w.u(b);
         }
-        for a in 0..NA {
-            w.rec(&self.none_rec[a]);
-        }
+        w.list(&self.tries);
+        w.list(&self.none_tries);
         w.u(self.places.len() as u64);
-        for (pl, pa) in self.places.iter().zip(self.pacts.iter()) {
+        for pl in self.places.iter() {
             w.f(pl.0);
             w.f(pl.1);
-            w.rec(&pl.2);
-            for r in pa.iter() {
-                w.rec(r);
-            }
+            w.f(pl.2);
         }
-        w.list(&self.dsq);
-        w.list(&self.csq);
-        w.list(&self.rate_num);
-        w.f(self.rate_den);
-        for x in [self.nseen, self.spread, self.nspread, self.surp, self.nsurp] {
-            w.f(x);
-        }
-        match self.pend {
-            Some(p) => {
+        w.f(self.dsq);
+        w.f(self.nd);
+        w.list(&self.chg_sq);
+        w.f(self.nchg);
+        w.f(self.spread);
+        w.f(self.nspread);
+        w.u(self.last_act as u64);
+        match self.last_at {
+            Some((e, so)) => {
                 w.u(1);
-                match p.key {
-                    Some(k) => {
-                        w.u(1);
-                        w.u(k.0);
-                        w.u(k.1);
-                    }
-                    None => w.u(0),
-                }
-                w.u(p.act as u64);
-                w.f(p.east);
-                w.f(p.south);
-                w.list(&p.lvl);
+                w.f(e);
+                w.f(so);
             }
             None => w.u(0),
         }
-        w.u(self.last_act as u64);
         w.v
     }
 
@@ -1091,67 +805,55 @@ impl Mind for AgentB {
         a.tau = r.list();
         a.wh = r.list();
         a.res = r.list();
-        a.theta_r = r.list();
-        a.p_r = r.list();
-        a.theta = r.list();
-        a.p = r.list();
-        a.z = r.list();
-        a.prev_phi = r.list();
+        a.v = r.list();
+        a.pv = r.list();
+        a.zv = r.list();
+        a.prev_psi = r.list();
+        a.prev_m = r.f();
         a.has_prev = r.u() == 1;
+        a.theta = r.list();
+        a.ztheta = r.list();
+        a.pair = r.list();
+        let nm = r.u() as usize;
+        for _ in 0..nm {
+            let slot = r.u() as usize;
+            let act = r.u() as usize;
+            let ql = r.list();
+            let mut q = [0.0; NQ];
+            q.copy_from_slice(&ql);
+            let w = r.f();
+            a.marks.push(PairMark { slot, act, q, w });
+        }
         let nl = r.u() as usize;
         for _ in 0..nl {
             let k = (r.u(), r.u());
-            let mut recs = [Rec::default(); NA];
-            for q in 0..NA {
-                recs[q] = r.rec();
-            }
             a.looks.push(k);
-            a.lrec.push(recs);
-            a.lpool.push(r.rec());
         }
-        for q in 0..NA {
-            a.none_rec[q] = r.rec();
-        }
+        a.tries = r.list();
+        let nt = r.list();
+        a.none_tries.copy_from_slice(&nt);
         let np = r.u() as usize;
         for _ in 0..np {
-            let (e, so) = (r.f(), r.f());
-            a.places.push((e, so, r.rec()));
-            let mut pa = [Rec::default(); NA];
-            for q in 0..NA {
-                pa[q] = r.rec();
-            }
-            a.pacts.push(pa);
+            let (e, so, c) = (r.f(), r.f(), r.f());
+            a.places.push((e, so, c));
         }
-        let dsq = r.list();
-        a.dsq.copy_from_slice(&dsq);
-        let csq = r.list();
-        a.csq.copy_from_slice(&csq);
-        let rn = r.list();
-        a.rate_num.copy_from_slice(&rn);
-        a.rate_den = r.f();
-        a.nseen = r.f();
+        a.dsq = r.f();
+        a.nd = r.f();
+        let cs = r.list();
+        a.chg_sq.copy_from_slice(&cs);
+        a.nchg = r.f();
         a.spread = r.f();
         a.nspread = r.f();
-        a.surp = r.f();
-        a.nsurp = r.f();
-        if r.u() == 1 {
-            let key = if r.u() == 1 { Some((r.u(), r.u())) } else { None };
-            let act = r.u() as usize;
-            let (east, south) = (r.f(), r.f());
-            let mut lvl = [0.0; NT];
-            lvl.copy_from_slice(&r.list());
-            a.pend = Some(Pend { key, act, east, south, lvl });
-        }
         a.last_act = r.u() as usize;
+        a.last_at = if r.u() == 1 { Some((r.f(), r.f())) } else { None };
         a
     }
 
     fn size_bytes(&self) -> usize {
-        8 * (self.inb.len() + self.wr.len() + self.wu.len() + self.tau.len() + self.wh.len() + self.res.len() + self.theta_r.len() + self.p_r.len() + self.theta.len() + self.p.len() + 2 * NF)
-            + self.looks.len() * (16 + (NA + 1) * 8 * (NM + 1))
-            + NA * 8 * (NM + 1)
-            + self.places.len() * 8 * (NM + 3 + NA * (NM + 1))
-            + 8 * (NRD + 2 + NT + 8)
+        8 * (self.inb.len() + self.wr.len() + self.wu.len() + self.tau.len() + self.wh.len() + self.res.len() + self.v.len() + self.pv.len() + self.zv.len() + self.prev_psi.len() + self.theta.len() + self.ztheta.len() + self.pair.len() + self.tries.len() + NA + 8)
+            + self.marks.len() * 8 * (NQ + 3)
+            + self.looks.len() * 16
+            + self.places.len() * 24
     }
 
     fn set_learning(&mut self, on: bool) {
@@ -1167,9 +869,9 @@ impl Mind for AgentB {
     }
 }
 
-/// A diagnostic only (docs/research/27-agent-b-log.md, the measurements before remedy 1): the same brain under another
-/// name, which prints one line a decision of what the brain itself sees and predicts. It changes nothing the brain does.
-/// It is to be removed before the last hand-in.
+/// A diagnostic only (docs/research/27-agent-b-log.md): the same brain under another name, which prints one line a
+/// decision of what the brain itself sees and does. It changes nothing the brain does. It is to be removed before the
+/// last hand-in.
 pub const NAME_SEE: &str = "agentb-see";
 
 pub struct AgentBSee {
@@ -1188,10 +890,11 @@ impl Mind for AgentBSee {
     }
 
     fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
-        let ch = self.a.decide(s, last, d, meter);
-        let a = &self.a;
+        // the drink's rank by preference, from the brain's state before it decides
         let wi = s.things.len().wrapping_sub(1);
         let wat = s.things.last().and_then(|t| t.row.as_ref()).filter(|r| r[9] == 1.0 && r[5] == 1.0).map_or(-1.0, |r| r[1]);
+        let ch = self.a.decide(s, last, d, meter);
+        let a = &self.a;
         let (act, drink) = match ch.which {
             Which::GoTo(..) => (ACT_GOTO, false),
             Which::Option(oi) => {
@@ -1200,60 +903,21 @@ impl Mind for AgentBSee {
                 (o.act as usize, wat >= 0.0 && o.act == 7 && o.target == Some(wi))
             }
         };
-        let (mut pr, mut pc) = (0.0, 0.0);
-        for i in 0..NF {
-            pr += a.theta_r[i] * a.prev_phi[i];
-            pc += a.theta[i] * a.prev_phi[i];
-        }
-        let rate = a.rate_num[0] / (a.rate_den + G);
         let o = last.map_or(String::from("- - - - - -"), |o| format!("{} {:.1} {:.4} {:.6} {:.5} {}", o.minutes, o.energy_in, o.water_in, o.need_change[0], o.need_change[1], o.cut_short));
-        eprintln!("SEE {:x} {:.5} {:.4} {:.4} {} {} {} | {} | {:.6} {:.6} {:.8}", a.wr[0].to_bits(), s.needs[0], s.needs[1], s.needs[2], wat, act, drink as u8, o, pr, pc, rate);
-        // when thirsty: what the memory expects of water from a take-in of the water row and from the best remembered
-        // place, against what the read-outs predict, and where each ranks
-        if s.needs[1] > 0.5 {
+        eprintln!("SEE {:x} {:.5} {:.4} {:.4} {} {} {} | {} | {:.6} {:.6} {:.8}", a.wr[0].to_bits(), s.needs[0], s.needs[1], s.needs[2], wat, act, drink as u8, o, a.value(&a.prev_psi), a.prev_m, 0.0);
+        if s.needs[1] > 0.5 && wat >= 0.0 {
             let mut m0 = Meter { n: 0 };
             let cands = a.candidates(s, &mut m0);
-            let w = a.slopes(&s.needs);
-            let mut worth = vec![0.0; cands.len()];
-            let mut predw = vec![(0.0, 0.0); cands.len()];
-            for (c, cd) in cands.iter().enumerate() {
-                for k in 0..NK {
-                    let (mut q, mut qa) = (0.0, 0.0);
-                    for i in 0..NF {
-                        q += a.theta_r[k * NF + i] * cd.phi[i];
-                        qa += a.theta[k * NF + i] * cd.phi[i];
-                    }
-                    worth[c] += w[k] * (q + qa);
-                    if k == 1 {
-                        predw[c] = (q, qa);
-                    }
-                }
+            let q = AgentB::qvec(&s.needs);
+            let prefs: Vec<f64> = cands.iter().map(|cd| a.preference(cd, &q)).collect();
+            let dr = cands.iter().position(|cd| match cd.which {
+                Which::Option(oi) => cd.act == 7 && s.options[oi].target == Some(wi),
+                _ => false,
+            });
+            if let Some(c) = dr {
+                let rank = prefs.iter().filter(|&&x| x > prefs[c]).count();
+                eprintln!("DRK {:x} {:.3} {} {} {}", a.wr[0].to_bits(), s.needs[1], rank, cands.len(), drink as u8);
             }
-            let rank = |c: usize| worth.iter().filter(|&&x| x > worth[c]).count();
-            let s1 = a.rms_d(1);
-            let fall = |cd: &Cand, pooled: usize| cd.phi[X_MEM + pooled * NB + 1 + NT + 1] * s1;
-            let mut ti = String::from("-");
-            let mut gp = String::from("-");
-            let mut best_good: Option<usize> = None;
-            for (c, cd) in cands.iter().enumerate() {
-                match cd.which {
-                    Which::Option(oi) => {
-                        if wat >= 0.0 && cd.act == 7 && s.options[oi].target == Some(wi) {
-                            ti = format!("{:.4} {:.4} {:.5} {:.5} {:.5} {}", fall(cd, 0), fall(cd, 1), predw[c].0, predw[c].1, worth[c], rank(c));
-                        }
-                    }
-                    Which::GoTo(..) => {
-                        if c >= s.options.len() + NHEAD && best_good.map_or(true, |b| fall(cd, 1) > fall(&cands[b], 1)) {
-                            best_good = Some(c);
-                        }
-                    }
-                }
-            }
-            if let Some(c) = best_good {
-                gp = format!("{:.4} {:.5} {:.5} {:.5} {}", fall(&cands[c], 1), predw[c].0, predw[c].1, worth[c], rank(c));
-            }
-            let chosen = worth.iter().cloned().fold(f64::MIN, f64::max);
-            eprintln!("THR {:x} {:.4} {} {} {} | {} | {} | {:.5} {:.5}", a.wr[0].to_bits(), s.needs[1], wat, cands.len(), act, ti, gp, chosen, w[1]);
         }
         ch
     }
@@ -1307,12 +971,6 @@ impl Wr {
             self.f(x);
         }
     }
-    fn rec(&mut self, r: &Rec) {
-        self.f(r.n);
-        for &x in r.m.iter() {
-            self.f(x);
-        }
-    }
 }
 
 struct Rd<'a> {
@@ -1334,13 +992,5 @@ impl<'a> Rd<'a> {
     fn list(&mut self) -> Vec<f64> {
         let n = self.u() as usize;
         (0..n).map(|_| self.f()).collect()
-    }
-    fn rec(&mut self) -> Rec {
-        let n = self.f();
-        let mut m = [0.0; NM];
-        for x in m.iter_mut() {
-            *x = self.f();
-        }
-        Rec { n, m }
     }
 }
