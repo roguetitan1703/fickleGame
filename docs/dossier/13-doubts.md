@@ -80,7 +80,9 @@ twentieth of the fat they need (row 8). What decides the year is laying up about
 and then resting, and nothing selected so far has been asked to do it. (A sentence here is withdrawn after the outside review, `research/31`:
 moving less is not the fault. The told finder moves 125 to 160 minutes a day and the
 restless one dies. What the selected animals lack is intake, under half the told figure
-for the same rest.)
+for the same rest. Later the same day the reader cut its own point down: it holds for an
+animal that knows where food is. For one that does not, whether 40-day selection cuts the
+ranging a learner needs is open again; see `RESEARCH-PLAN.md`, fault 3b.)
 
 **3. The check for "is it learning or a packed habit" does not work for one of the two
 brains.** Row 11. For Builder A, switching learning off also switches off three other things.

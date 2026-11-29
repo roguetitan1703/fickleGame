@@ -2477,3 +2477,81 @@ on the high side. Alive at day 160, 0 or 1: met (0).
    four and eight, because crowding does move survival for B.
 4. Both builders' figures reproduce to the animal. The lead's distrust of them was unfounded;
    the missing check is now made.
+
+## The outside reader's reply to the results, and the next checks (30 Nov)
+
+Om passed on the outside reader's reply to the lead's answer and to K1, K2 and D1. The reader
+withdraws F4 (the zero water reading) and F1 as a cause of thin animals (it predicted fivefold
+more fat at two to a world; it is 1.3 times). What the lead takes from the rest:
+
+**A correction to the lead's own reading above.** The lead wrote that A's animals starve for
+want of "the food behind an act". The record does not support that. The grazer, which never
+handles anything, keeps 64 of 72 alive to day 110 at six to a world with 13,150 to 29,750 kJ
+(E24; dossier 3). A's animals rest on 957 to 1,580 kJ a day after day 20, below the roughly
+1,290 that lying still costs. So open food alone would carry them to day 110 and they do not
+get it. **A fails the second gate (living on open food), not the third.** The reader's point,
+and it stands.
+
+**"Moving less is not the fault" is withdrawn only in part.** It holds for the told animal,
+which knows where to go. For an animal that does not, the reader notes that B's selected list
+moves 117 minutes a day in spring while B's one fat untold animal moved 570, then 331 and 211.
+One animal; a lead. The lead's worry (document 13, worry 2) is restored as a question: does
+selection on 40-day lives buy the first weeks by cutting the ranging a learner needs?
+
+**The reader's guess at why A stops eating.** A's pull toward ground it has not met fades with
+each visit and does not come back, and since its remedy 1 a remembered place promises no
+energy. Food regrows; nothing draws the animal back to it.
+
+**Checks, each with its prediction before the run.**
+
+- **G1** (the reader's). From the per-animal output, A at two to a world: ground met for the
+  first time each day against energy eaten each day, days 1 to 40. The reader predicts new
+  ground falls below a fifth of its first-week level by day 20 and intake falls within five
+  days of it. The lead agrees on direction and adds: if intake falls first, the cause is not
+  the fading pull. Needs the per-animal builder to add rows by day; asked.
+- **G2** (the reader's). A with a pull that grows with the time since a place was last
+  visited, one selected number. The reader predicts intake in days 20 to 40 stays above 1,800
+  kJ a day. This changes A's brain, so it goes to Builder A as a proposal, not to a runner.
+- **G3.** The grazer at 2, 4 and 8 to a world, exam flags, worlds 41 to 46, 160 days: the
+  yardstick for the second gate. A measure; no prediction.
+- **G4.** A's own hand-set list (the one selection started from) at 2, 4 and 8 to a world,
+  worlds 41 to 46, 160 days. B's unselected list was already run in D1 (1 of 12 and 2 of 24
+  alive at day 40; 25,374 kJ and 2,894 kJ at day 110, one animal each). The reader predicts,
+  loosely: fewer alive at day 40 than the selected lists, more fat at day 110 among those
+  alive. The lead's prediction for A's own list: alive at day 40 at two to a world, 4 to 8 of
+  12; nobody at day 110 holds more than 5,000 kJ. That is, A's thinness is not selection's
+  doing. A miss (a fat animal under the own list) would say selection cost A its fattening too.
+- **K4, the part that needs no build.** The judge already has `--freeze-at D`. Selected lists,
+  worlds 41 to 46, 40 days and 110 days, eight to a world, frozen from day 10 and from day 30,
+  beside unfrozen and frozen from birth. For A, freezing switches off more than learning
+  (dossier 8), so its rows are read with that in mind. Prediction as written under K4: frozen
+  from day 10 is within 6 animals of unfrozen at day 40, for both brains; day 30 not known.
+  What follows: if a brain frozen at day 10 lives as the unfrozen one does to day 110, then
+  after the first days it is running on what it is, not on what it finds out, and the
+  "learner" has yet to be shown past week two.
+
+**K9, the sum of lives against machine time, first pass on paper** (worked out here, rough).
+Measured: B's selected list, six worlds of eight animals for 40 days, 99 s on four threads,
+with 84% of animal-days lived: about 16 animal-days a second, so one animal-year of 160 days
+is about 10 s on four threads. A's brain is of the same order (a 160-day world of eight took
+14 to 59 s single-threaded with most dead early). The told finder is cheaper (96 animals, 320
+days, 354 s).
+- An evening of four hours on four threads: about 1,400 animal-years of an untold brain.
+- One generation of selection on year-long lives (16 lists, six worlds, eight animals):
+  768 animal-years, about two hours. At two animals a world, half an hour. Fifty generations
+  at two a world is about 25 hours; "hundreds of generations" does not fit this machine.
+- A habit passing down a group: eight animals over twenty generations of two years each is
+  about 320 animal-years, under an hour. So one group's history can be watched in an evening;
+  a selection over such histories cannot.
+The sum will be redone when a brain exists that lives the year, since living animals cost
+more than dead ones.
+
+**Changes to the plan** (`RESEARCH-PLAN.md`, revised the same day): the second gate gets its
+own step before credit across acts; "only eating and drinking take credit" applies to delayed
+changes inside the body, immediate ones go to the act just done; freezing only learning moves
+before the gate steps; watching is stated as raising interest in a thing and an act, since a
+watcher cannot see inside another body; the lead names which brain is the base after the gate
+table; each fault is marked measured or inferred.
+
+The reader would accept all eight rulings as advised. That is the reader's view. The rulings
+are Om's and are still open.

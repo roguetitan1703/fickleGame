@@ -20,45 +20,69 @@ After seven days:
 - Nothing of what the project is for has been touched: animals learning from each other, a
   habit outliving the animal that found it, anything new on screen.
 
+**Revised the same day** after the first checks (K1, K2, D1) and the outside reader's reply
+to them (`LOG.md`, "The outside reader's reply to the results"): fault 2 is cut down to what
+was measured; the second gate has its own step; freezing only learning moves earlier; each
+fault is marked.
+
 ## 2. The faults, as the lead now understands them
 
-Each is from the dossier or the review; the place is in brackets.
+Each is from the dossier or the review; the place is in brackets. **[measured]** means a run
+shows it. **[inferred]** means it is read from the code or the record and no run has tested
+it. **[part]** means a run supports part of it.
 
 **In what we asked of the animal**
 
-1. **We made the newborn a blank slate.** It has four and a half days to discover drinking by
+1. **[part] We made the newborn a blank slate.** (Measured: lists from body numbers alone
+   lose most animals to thirst in week one, and frozen or shuffled lists lose all. Inferred:
+   that an inborn belief or a watched animal cures it.) It has four and a half days to discover drinking by
    accident, among 20 to 50 options a decision. No real animal starts there. Om's own ideas of
    29 Nov (instinct through reproduction, a protected childhood, knowledge from parent to
    child) pointed at the cure, and the lead held them back as hand-written. (review F3)
-2. **We asked it to learn in a full world.** At eight to a world, animals that know everything
-   eat nearly all that grows. A learner must forage within about a fifth of a told animal in
-   its first year. (review F1; being measured, check D1)
-3. **We asked it to prepare for a season it has never met.** That cannot be learned in one
+2. **[measured, and smaller than first written] The world is full at eight.** The told animal
+   lives two years at eight to a world and no more (93 of 96; 92 of 108 at nine; 41 of 132 at
+   eleven). For Builder B's brain fewer neighbours means more alive at day 40 (11 of 12 at
+   two, 29 of 48 at eight). But crowding is **not** why untold animals are thin: neither brain
+   fattens when alone. The reader has withdrawn that part. (K1, D1)
+3. **[inferred] We asked it to prepare for a season it has never met.** That cannot be learned in one
    life. It comes by inheritance or by watching. The body already carries an autumn appetite;
    we hid it from the brain and showed the brain the day length instead. (review F6.3)
 
 **In how the brains work**
 
-4. **Credit goes to whatever came just before.** Both builders learned "how good is the
+3a. **[measured] Builder A's animals stop eating open food.** After day 20 they rest about
+   1,200 minutes a day on 957 to 1,580 kJ, below what lying still costs, at any density. A
+   grazer that never handles anything gets 13,000 to 30,000 kJ of fat by day 110. So A fails
+   the second gate, not the third. Why is not known; the reader's guess is that its pull
+   toward ground it has not met fades and nothing draws it back to where food regrows. (D1)
+3b. **[part] Selecting on 40-day lives may cost the ranging a learner needs.** B's selected
+   list moves 117 minutes a day in spring; B's one fat untold animal, under the unselected
+   list, moved 570. One animal. (D1, K2)
+4. **[measured] Credit goes to whatever came just before.** Both builders learned "how good is the
    future" and added it to each act's worth. Rest got the credit for drinks. Selection then
    bred the looking-ahead out. Nothing pays the first act of a chain. (research/28 item 4)
-5. **No brain prices an act against lying still.** Take-ins that give nothing, bare strikes,
+5. **[part] No brain prices an act against lying still.** (Measured: the one fat untold
+   animal handled things 1,344 minutes a day through the hard season and died on day 172.
+   Inferred: that this is one fault with the empty take-ins and bare strikes.) Take-ins that give nothing, bare strikes,
    and the one fat animal that handled things all through the hard season for 401 kJ a day
    are the same fault. (review F5)
-6. **A number that pushes an act becomes a habit.** Builder B's list has 16 act leanings;
-   selection set them, including one for an act that does not exist. (dossier 6)
+6. **[inferred] A number that pushes an act becomes a habit.** Builder B's list has 16 act
+   leanings; selection set them, including one for an act that does not exist. (dossier 6)
 
 **In how we measured**
 
-7. **One number for four different failures.** "Alive of 48" mixes drinking, finding food,
-   getting at guarded food and stopping, and also how many competitors died early.
-8. **Selection was trusted after one run.** About 190 scored lists for 64 numbers, lives too
+7. **[measured] One number for four different failures.** "Alive of 48" mixes drinking,
+   finding food, getting at guarded food and stopping, and also how many competitors died
+   early.
+8. **[measured] Selection was trusted after one run.** (It is still unrepeated.) About 190 scored lists for 64 numbers, lives too
    short to meet the hard season, and a list that ranked well in one generation ranked about
    as chance would in the next. (dossier 8)
-9. **The check for "is it learning" is unsound** for one brain, and "frozen from birth dies"
-   shows only that something in the first days matters. (dossier 8)
-10. **Nobody reran a builder's figure.** (dossier 12; being done, check K2)
-11. **Nobody can see a decision.** Neither brain prints what it weighed. Twenty-one results
+9. **[inferred] The check for "is it learning" is unsound** for one brain, and "frozen from
+   birth dies" shows only that something in the first days matters. (dossier 8; read from the
+   code)
+10. **[mended] Nobody reran a builder's figure.** Done on 30 Nov: every headline figure of
+    both builders reproduces to the animal. (K2)
+11. **[measured] Nobody can see a decision.** Neither brain prints what it weighed. Twenty-one results
     have a cause that is unknown or was inferred from what changed. (dossier 4, 9)
 
 **In how the lead ran it**
@@ -142,6 +166,17 @@ Each step ends with numbers read against its prediction, and a go, change or sto
   unchanged. This is a tool build for a worker, briefed when the runners free the machine.
 - A year's energy budget for one animal, worked by the lead on paper and set against the
   measured blocks.
+- **Freezing only learning, before any gate step** (moved here from step 6): frozen from day
+  10 and from day 30 with the judge's existing switch, now; a switch that freezes learning and
+  nothing else in Builder A's brain, when A is restarted. If a brain frozen at day 10 lives as
+  the unfrozen one does, there is no learner yet past week two, and the gate steps are read
+  with that in mind.
+- **The sum of lives against machine time**, first pass done (`LOG.md`, K9): about 1,400
+  untold animal-years in a four-hour evening on four threads; a generation of selection on
+  year-long lives is half an hour to two hours; one group's history over twenty generations
+  is under an hour.
+- **The base brain is named by the lead** when the gate table exists, on the figures. The
+  other builder then moves its own parts in. Until then the two stay apart.
 - **Done when**: a table of the four gate figures exists for the told finder, Builder A's
   lists and Builder B's lists at three densities, every figure in `research/28` is either
   reproduced or struck, and Om has a replay of one life with a "why" beside each choice.
@@ -172,14 +207,34 @@ Two ways, run side by side, each with a control in which the new thing is switch
   finder at first; that is a yardstick, said plainly.
 - **Stop line**: if neither halves first-week thirst deaths, the fault is in how the brains
   choose (noise swamping worth, as Builder B measured), and that is mended before going on.
+- What watching can and cannot do: a watcher sees another animal do an act to a thing. It
+  cannot see inside the other's body. So watching can only raise interest in that thing and
+  that act; whether it paid is still found out by trying.
+
+### Step 2b. Gate 2: living on open food (added after D1)
+
+Builder A's animals fail here, not at guarded food. The yardstick is the grazer, which never
+handles anything and reaches day 110 with 13,000 to 30,000 kJ of fat.
+
+- First find the cause from the per-animal output (check G1): ground met for the first time
+  each day against energy eaten each day.
+- Then the remedy is Builder A's to choose. One proposal on the table (the reader's, check
+  G2): a pull toward a place that grows with the time since it was last visited.
+- **Pass**: untold animals eat, in days 20 to 40 and in days 81 to 110, within a fifth of the
+  grazer's intake at the same density (check G3 sets the figures), and hold fat that rises
+  through the growing seasons.
+- **Stop line**: if two remedies leave intake below what lying still costs, A's way of valuing
+  moving is reviewed as a whole before more is added.
 
 ### Step 3. Gate 3: getting at guarded food (credit across acts and across time)
 
 - Finish Builder A's half-run test of its one-step record of what an act makes takeable.
 - Extend the same record to two and three steps: plan back from the thing that was food
   through what each thing was turned into. Credit follows what things became, not the clock.
-- Only eating and drinking may take credit for changes inside the body, inside an inherited
-  time window, and the credit goes to the thing eaten.
+- A change inside the body that comes late (energy from the gut over hours, harm from a bad
+  food) may be credited only to eating and drinking, inside an inherited time window, and
+  goes to the thing eaten. A change that comes at once (the hurt of a strike, the cost of a
+  walk) goes to the act just done.
 - **Pass**: untold animals, each in its own life, come to eat food behind two acts, in most
   animals on unseen worlds; fat at day 110 at four to a world at least 60,000 kJ for half of
   those alive (the hard season costs 56,000 to 60,000).
@@ -239,8 +294,8 @@ one newborn's first five days, drinking or not, and what it weighed.
 
 - **The lead**: the rules, the exam, every prediction and stop line, the reruns, reading the
   numbers, the paper sums, and telling Om plainly when a line is reached.
-- **Builder A**: gate 3 (credit across acts). **Builder B**: gate 1 and its event memory, then
-  gate 4. They choose their own designs. They may end up with the same brain; that is
+- **Builder A**: gate 2 first (its animals stop eating), then gate 3 (credit across acts).
+  **Builder B**: gate 1 and its event memory, then gate 4. They choose their own designs. They may end up with the same brain; that is
   accepted (ruling 4) and said in the record. They hand back at a gate passed, a gate failed,
   or after 8 machine-hours.
 - **Runners** (smaller model): every hand-in rerun from committed code before it is believed.
@@ -258,7 +313,7 @@ one newborn's first five days, drinking or not, and what it weighed.
 | 5 | The smallest "human": two-act food learned untold; a watcher learns it faster; the habit outlives its finders; something kept for later | Accept |
 | 6 | The three stop lines: selection that does not repeat; no learner by the end of the builders' budgets; each new ability needing a part written for it | Accept |
 | 7 | Knowledge from parent to child: by watching only, never by inheriting what was learned | Accept |
-| 8 | Measure and set the bar at two, four and eight to a world | Yes, once D1 is read |
+| 8 | Measure at two, four and eight to a world | Report all three; keep the bar at eight. D1 showed crowding is not why animals are thin |
 
 ## 10. Stop lines for the whole thing
 
