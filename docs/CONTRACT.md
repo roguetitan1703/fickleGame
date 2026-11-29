@@ -1,4 +1,4 @@
-# The contract between a body and its brain (version 2, 29 Nov 2026, mended after review five; written from the code; FROZEN 29 Nov 2026)
+# The contract between a body and its brain (version 3, 30 Nov 2026: version 2 as frozen on 29 Nov 2026, with one spare place filled on the owner's ruling; written from the code)
 
 **Frozen on the owner's word, 29 Nov 2026**, after the outside reviewer said yes to freezing in
 four re-checks running (`research/25-review-six.md`). From here on what crosses between a body
@@ -6,6 +6,16 @@ and its brain (sections 1 and 2: every place, its meaning and its size, and the 
 change. Worlds grow by their settings. What may still change, and is said where it stands: what
 fills the watching block (1e, below), and the rules for handing a brain in (section 4), which
 are not part of what a brain is given.
+
+**Version 3, 30 Nov 2026: one change to the frozen page, on the owner's ruling.** Om ruled on
+30 Nov (`RESEARCH-PLAN.md` section 9, ruling 2) that the body's autumn appetite is handed to
+the brain as a body reading. Version 3 fills one place that version 2 left spare: place 6 of
+the body's readings (1b) now reads how far the body's fat is short of the body's own target.
+With it the body's fat clock runs early (below, 1b). Nothing else on this page changes: no
+place is added, moved or resized, and no act. Version 2 stays as the setting `--contract 2`,
+where place 6 reads 0 as before, so every earlier run can be repeated. Why the clock had to
+move before the reading could be handed over is in `LOG.md` (30 Nov, "The autumn appetite
+test"): an animal that trusted the clock as first built starved.
 
 What a brain is given, what it gives back, and what it may never have. `WORLD-AND-MEASURES.md`
 section 6a: this is settled once and then does not change; worlds grow by their settings, not by
@@ -18,10 +28,13 @@ until a scripted animal that copies what it sees has shown, with watching on aga
 block carries what copying needs. A brain must read it as unknown until told otherwise. Everything
 else on this page is meant to last.
 
-Version 2 is the world setting `--contract 2`. It is made for world A with plain readings, and the
-judge refuses it otherwise:
+Version 3 is the world setting `--contract 3`, and version 2 is `--contract 2`. Both are made for
+world A with plain readings, and the judge refuses them otherwise:
 
-`judge --world a --decay on --food rate --reach on --readings plain --tired cost --looks dealt --contract 2 [--watch on]`
+`judge --world a --decay on --food rate --reach on --readings plain --tired cost --looks dealt --contract 3 [--watch on]`
+
+For a control, `--contract 3 --contract-off appetite` makes place 6 read 0 again and keeps the
+early fat clock.
 
 Without the setting every run is as before (version 1), so earlier runs can be repeated. The code
 is `pen/src/boundary.rs` (what crosses: `Senses`, `Seen`, `Watch`, `OptionSense`, `PartSense`,
@@ -54,7 +67,8 @@ day length (1c, place 1) gives the date.
 | 3 | tiredness | 0 rested to 1; the world keeps it at most 1 (it rises 1/960 a minute while not resting and falls 1/360 a minute resting). A tired body is weaker (strength x (1 - 0.3 t)) and a moving minute costs more (x (1 + 0.3 t)) |
 | 4 | cold | heat the body cannot make up, over its resting rate. No cap |
 | 5 | fullness | dry matter in the gut over the room in the gut, 0 to 1 (the gut refuses what does not fit) |
-| 6, 7 | spare | read 0 |
+| 6 | fat short of the body's target (version 3; reads 0 in version 2) | (the body's fat target - fat - energy in the gut) in kJ, over the same founder's value that reading 0 is divided by (32,297 kJ on the seed body). Positive when the body holds less than its target, 0 at the target, negative when over it. No cap. The target is a share of full lean mass in fat: 0.11 through the growing year (22,519 kJ on the seed body, which is what a founder is born with, so a newborn reads 0), rising from the longest day to 0.33 (67,557 kJ) when the days pass 12 hours, held there while the days shorten, and back at 0.11 once they lengthen; it moves at most a fifth of that range in a day. (`fat_target`, `new_day`) |
+| 7 | spare | reads 0 |
 
 ### 1c. Inner senses (`inner`), 12 places
 
@@ -330,6 +344,14 @@ At its first decision, and at the first decision after it is made afresh (4), it
 - The inner day length is a date in all but name: light lasts 12 hours every day, while the
   inner day length runs from 8 to 16 hours in straight lines over the year, so it tells the day
   of the year.
+- The appetite reading (place 6, version 3) is the lead's schedule, chosen on a measurement
+  and not on a body's physics: a told animal that eats only while the reading is above 0 lives
+  two years at eight to a world (92 of 96 alive at day 320 on worlds 1 to 12, against 93 for
+  the same animal eating freely), and under the first schedule (rising only once the days are
+  under 12 hours) 44 of 48 starved. The top of 0.33 is the body's own number from before. While
+  the days still shorten in the first half of the hard season the reading stays above 0 though
+  there is nothing to eat; after the shortest day it falls below 0. A brain is not told any of
+  this; it is given the number.
 - When more than 24 things lie within reach the list is cut, by distance and then by token. A
   body cannot attend to everything; the number 24 is a choice. The token is fixed for an animal's
   life, so the same things lose every tie for the same animal: in crowded places each animal has a

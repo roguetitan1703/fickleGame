@@ -1249,7 +1249,12 @@ impl Finder {
         let me = &w.creatures[ci];
         // the appetite test's switch (`--finder-eats-to-target on`): while fat plus gut energy is at or over the body's
         // fat target it wants no food, so a plan under way is dropped and no food plan or food look-about is begun
-        let sated = w.settings.finder_eats_to_target && me.body.fat + me.body.e_g >= me.body.fat_target();
+        // (under contract 3 it reads place 6 of its readings, the same sum over the founder's unit)
+        let sated = w.settings.finder_eats_to_target
+            && match (w.settings.appetite(), s.needs.get(6)) {
+                (true, Some(&short)) => short <= 0.0,
+                _ => me.body.fat + me.body.e_g >= me.body.fat_target(),
+            };
         if sated {
             if let Some(p) = self.plan.take() {
                 self.end_plan(&p, 0);

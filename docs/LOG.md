@@ -3199,3 +3199,51 @@ schedule and for the free eater too; that is the world's edge at eight, as K1 fo
 The animal that eats to the appetite joins the yardsticks under the name "told, eats to the
 body's appetite". It is the proof that the reading is enough to say when to fatten and when
 to stop, for an animal that already knows where food is.
+
+### Contract 3 built, and the exam sheet rewritten once (30 Nov)
+
+**Contract 3** (built on `pen-a2-contract3` 9448e64, merged; raw files
+`D:/Work/Delpat/builds/tmp/contract3/`). It is contract 2 with one spare place filled, on Om's
+ruling 2: place 6 of the body's readings is fat short of the body's target, over the founder's
+value that the reserve reading uses (32,297 kJ on the seed body), not clipped; and the body's
+fat clock runs early. `--contract-off appetite` turns the reading back to 0 and keeps the
+clock, as the control. `--contract 2` is unchanged.
+
+Checks, all met: the three fingerprints; 121 kit checks (one new: the reading is +0.3096, 0
+and -0.3096 for a body 10,000 kJ under, at and over its target, and 0 under contract 2 and
+with the control); under contract 2 the patient told finder's output on worlds 41 to 46 is
+the gate table's, line for line; under contract 3 the plain finder, which does not read the
+place, lives exactly as under contract 2 with the early clock (101,879 kJ at day 110, all
+alive); and **the finder that eats to the appetite, now reading place 6 and not the truth,
+gives a per-animal file identical byte for byte to the run that read the truth.** So the
+reading carries what the truth did. One thread and four agree.
+
+One animal's reading at the end of days 40 / 55 / 75 / 95 / 110 / 135 / 160 (world 41, eating
+to the appetite; worked from the file's fat and target, so a little high, the gut is not in
+it): 0.007 / 0.008 / 0.289 / 0.308 / 0.010 / 0.587 / 0.049.
+
+Read from the builders' code, nothing changed there: neither brain reads place 6 today.
+Builder A's named readings stop at place 5 and nothing loops over the list; every loop in
+Builder B's is bounded at six places. So under contract 3 both behave as under contract 2
+with the early clock until a builder wires the place in.
+
+`CONTRACT.md` is now version 3. It was frozen on Om's word on 29 Nov; this is the one change
+since, it rests on his ruling of 30 Nov, it adds or moves no place, and the page says so at
+its head.
+
+**The exam sheet** (`ML-TASK.md`, draft 4). Rewritten once, as step 1 of the plan asks: the
+contract is version 3; one base brain (Builder A's) with the work split by gate (4.A what the
+measurements say, 4.B the gates, their marks and whose they are); the water item corrected
+(every brain drinks by day 3; an animal that eats pulp never needs to); worlds 41 to 46
+opened for building, 47 to 60 unseen; two rules on inborn numbers (none pushes an act; a
+starting belief is allowed, at most eight slots, and must give way within twenty trials in a
+world where it is false); the gate figures printed with every hand-in; hand-back at a gate
+passed, a gate failed, or 8 machine-hours.
+
+One thing in it departs from Om's direction of 29 Nov (inborn numbers ranked by days lived
+and nothing else): selection waits until a list banks fat, and is then never on days lived
+alone. The reason is the gate table. Om has been told in plain words and may overrule it.
+
+Step 1's own done-line is "the reader has no open objection, or each one is answered in
+writing". Whether the outside reader sees draft 4 before the builders restart is Om's to say;
+asked, not yet answered. Until then neither builder is restarted.
