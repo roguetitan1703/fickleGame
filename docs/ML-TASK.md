@@ -64,7 +64,11 @@ with evidence, and that report is wanted, not penalised.
     simply walks has it in sight by the second day in nearly every case.
   - Some keys to a thing's kind are the same in every world and can be read off its row:
     hardness is exact per material; weight and end area over length squared are exact per
-    kind; the heights kinds hang at do not overlap; width over length falls in bands by kind; only
+    kind; things hang in three bands of height that do not overlap (0.24 to 0.375 for fruit on
+    low bushes and for berries alike, 0.4 to 0.625 for hives, 0.96 to 1.5 for fruit on trees),
+    so height tells a bush from a hive from a tree and does not tell a berry from a bush fruit
+    (corrected 30 Nov; it read "the heights kinds hang at do not overlap"); width over length
+    falls in bands by kind; only
     stones have an edge of 0.3; water's size is the same; the calendar is the same; a nut
     tree stands by each pond.
     The lead will look for a brain that holds a table of these (section 5, item 5).

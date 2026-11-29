@@ -2649,3 +2649,15 @@ own list; B's selected list, B's body-numbers-only list.
    a second look at the acts will be needed if G1 holds.
 7. No untold brain is alive at day 160 at any density (as D1 found); so the fourth gate has
    only the told finder's figure: over 1,250 minutes of rest a day in days 121 to 160.
+
+### K10: the exam sheet's statement about hanging heights, mended (30 Nov)
+
+Read from the code (`world.rs`, `add_plant` and the hive; `height_factor`, 0.8 to 1.25 dealt per
+world by what hangs and the height it had). The fixed heights are 0.3 for fruit on a low bush,
+0.3 for berries, 0.5 for a hive and 1.2 for fruit on a tree. Dealt, they fall in 0.24 to 0.375,
+0.24 to 0.375, 0.4 to 0.625 and 0.96 to 1.5. So three bands do not overlap, but bush fruit and
+berries share one, and the same kind of fruit hangs at two heights (bush and tree). The sheet
+said "the heights kinds hang at do not overlap"; `ML-TASK.md` section 3 now gives the three
+bands and says what height does and does not tell. "Only stones have an edge of 0.3" is true
+and is left as it stands. Neither builder is running, so nobody built on the old sentence
+since it was found; both are told of the change when they restart.
