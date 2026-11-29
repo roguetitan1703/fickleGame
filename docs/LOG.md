@@ -1734,3 +1734,11 @@ finder; the three foods, change seeds 1, 0 and 4; 12 worlds; version 3.1).
   more than half its share in the unchanged run in at least 10 of 12 worlds.
 - If the resting animal passes more than 2 on any food, share does not capture choosing
   and the reviewer's own mend (count only bites begun unhurt) is taken instead.
+
+## The contract is frozen (29 Nov)
+
+Om, asked whether to freeze now or wait for the sheet: "I recommend freezing now. go with it".
+Contract version 2 is frozen as it stands at this commit: every place a brain is given, its
+meaning and size, and the acts. Still open and said so on the page: what fills the watching
+block, and the hand-in rules. The exam sheet is not cleared; Om asked for one more reviewer
+pass on the learning item after E37 ("One more pass").

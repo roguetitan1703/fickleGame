@@ -1,4 +1,11 @@
-# The contract between a body and its brain (version 2, 29 Nov 2026, mended after review five; written from the code; not frozen)
+# The contract between a body and its brain (version 2, 29 Nov 2026, mended after review five; written from the code; FROZEN 29 Nov 2026)
+
+**Frozen on the owner's word, 29 Nov 2026**, after the outside reviewer said yes to freezing in
+four re-checks running (`research/25-review-six.md`). From here on what crosses between a body
+and its brain (sections 1 and 2: every place, its meaning and its size, and the acts) does not
+change. Worlds grow by their settings. What may still change, and is said where it stands: what
+fills the watching block (1e, below), and the rules for handing a brain in (section 4), which
+are not part of what a brain is given.
 
 What a brain is given, what it gives back, and what it may never have. `WORLD-AND-MEASURES.md`
 section 6a: this is settled once and then does not change; worlds grow by their settings, not by
