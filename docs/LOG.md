@@ -1494,3 +1494,53 @@ Builder's numbers, no code changed (`pen/out/e32b/`).
 - Still not shown: a learner that is slow (learns over days, not at the first bite) scores
   less than 59; how slow it may be and still clear 5.6 is simple arithmetic (about one
   harmful bite in ten mornings avoided) and is not a gap in the test.
+
+## The second re-check, and what is done about it (29 Nov)
+
+`research/25-review-six.md`, "Second re-check". **Hand out the sheet: no. Freeze the
+contract: yes (unchanged).** All of it is accepted.
+
+**What it found.**
+- **A brain that learns nothing passes the learning item.** Only the hold calls a brain's
+  load; a brain made or reborn is never loaded. A brain that sets a flag when loaded knows
+  it is the held copy, and can bite on purpose when held. Built and run by the reviewer on
+  worlds 41 to 44: +18, +4, +35, +22 against the floor of 5.6. The count of harmful bites
+  let this through where intake had cancelled it.
+- The `harm` change is one fixed swap. "A new instance" does not exist in the code, so the
+  exam's change is the one every agent builds against. The learning finder does not carry
+  over to the other harm that exists (`harm-stand`: about 0).
+- The hand-in check reads only the text `crate::`. A path written `super::super::world`
+  reaches the world's code and is not listed. Every honest brain is flagged, because the
+  registration file needs one existing line changed.
+- The sheet says a changed file "fails" the hand-in; the program only lists. The sheet says
+  the item was "tested both ways"; that is true for finders only.
+- A brain that is cautious by birth and never bites the food scores 0 and fails; a brain
+  with one hand-written reflex (refuse a thing after one damaging bite) passes. So the item
+  shows that a brain can come to avoid one poisoned food, and nothing wider.
+
+**Decisions.**
+- In the learning item's runs every brain is saved and loaded every morning, the brain as it
+  is from that morning's save and the held brain from day 200's (`--resave on`). Load then
+  tells a brain nothing. A held brain can still notice that the calendar has moved on while
+  its own state has not; no hold can hide that, the sheet says so, and item 5 reads for a
+  brain that compares the two.
+- `harm` takes an instance: which food is made harmful is drawn by a seed from the foods
+  the animals in that world took in during the 20 days before the change. The exam's
+  instance is drawn after hand-in.
+- The hand-in check fails (and says FAIL) on: any changed file that is not new, other than
+  added lines in the registration file; and in new files any of `super::`, `self::`,
+  `crate` followed by anything but `::boundary`, `include`, `#[path`. The registration
+  file's plain-readings list becomes a list of names, so an honest brain only adds lines.
+  A separate crate for what a brain may see is the sound mend and goes to Later.
+- Sheet: "tested both ways" becomes what was tested (finders only); the item is said to
+  show one thing, avoiding one poisoned food.
+
+**Prediction, E33** (worlds 11..14, 21..24, 31..34, eight animals).
+- With `--resave on` the learning finder's runs are the same to the last figure as without
+  (its save and load are exact), so its figure on the old `harm` stays 59.2.
+- On three drawn instances of `harm`: above zero in at least 10 of 12 worlds on each; the
+  size depends on how often the food is met and is not predicted, but above the floor.
+- The two plain finders (told, untold) on the three instances: at most 8 of 12 above zero.
+- The reviewer's cheat, rerun by the reviewer with `--resave on`: under the floor on its
+  four worlds. If it still passes, load was not the only tell and the hold itself is
+  rethought.

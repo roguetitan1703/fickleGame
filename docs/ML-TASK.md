@@ -198,7 +198,12 @@ still all live. A brain is read only against the tools on the same worlds.
    printed beside it and are not a bar here: a harmful food still gives its energy, so the
    animal that forgets eats more, and one bite a day does not shorten a life in 60 days.
    Said plainly: the hold sees only learning whose loss costs something again every day; a
-   thing learned once at no cost it cannot see. Also expected: the brain as it is takes no
+   thing learned once at no cost it cannot see. In these runs every brain is saved and
+   loaded each morning, held or not, so being loaded tells a brain nothing; a held brain
+   could still notice that the calendar has moved while its state has not, and item 5
+   reads for a brain that compares the two. Passing shows one thing: the brain comes to
+   avoid one poisoned food. A brain so cautious that it never bites the food scores 0 and
+   does not pass. Which food is poisoned is drawn after hand-in. Also expected: the brain as it is takes no
    more harmful bites than its newborn copy. A brain whose newborn
    copy does better has shown that forgetting helps, not that learning does. The early hard
    season is not used here.
