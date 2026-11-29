@@ -709,6 +709,10 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             w.reindex(id);
             w.budget_mut(ci, day).ein[t.mat] += got;
             w.budget_mut(ci, day).nin[t.mat] += 1;
+            // docs/LOG.md E39 (readings only): the grams, and the look the thing's row gave (its material's colour and
+            // smell numbers, boundary::thing_props)
+            w.budget_mut(ci, day).gin[t.mat] += grams;
+            w.note_look(day, t.mat, m.colour, m.smell);
             if w.big && t.label == "tuber" {
                 w.tuft_log[4][w.season(w.tick)] += 1;
             }

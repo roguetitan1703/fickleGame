@@ -1474,7 +1474,9 @@ pub fn decide(w: &mut World, ci: usize) {
             match ch.cause.need {
                 None => b.t14_no_need += 1,
                 Some(k) => {
-                    let mut copy = load_named(b.mind.name(), &bytes).expect("a boundary mind loads what it saved");
+                    // docs/LOG.md, Agent A's pages: loaded under the name it was made under (as `reborn_all`)
+                    let name = if b.made.is_empty() { b.mind.name().to_string() } else { b.made.clone() };
+                    let mut copy = load_named(&name, &bytes).expect("a boundary mind loads what it saved");
                     let mut s2 = s.clone();
                     if (k as usize) < s2.needs.len() {
                         s2.needs[k as usize] = 0.0;
@@ -1505,8 +1507,10 @@ pub fn decide(w: &mut World, ci: usize) {
                 None => b.t14_no_need += 1,
                 Some(k) => {
                     // a copy, asked with the need named in the cause set to 0 in the senses, on a meter of its own;
-                    // it is thrown away and the real run is untouched
-                    let mut copy = load_named(b.mind.name(), &bytes).expect("a boundary mind loads what it saved");
+                    // it is thrown away and the real run is untouched; loaded under the name it was made under (as
+                    // `reborn_all`; docs/LOG.md, Agent A's pages), not the name it gives itself
+                    let name = if b.made.is_empty() { b.mind.name().to_string() } else { b.made.clone() };
+                    let mut copy = load_named(&name, &bytes).expect("a boundary mind loads what it saved");
                     let mut s2 = s.clone();
                     if (k as usize) < s2.needs.len() {
                         s2.needs[k as usize] = 0.0;

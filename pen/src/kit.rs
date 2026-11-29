@@ -2224,7 +2224,15 @@ pub fn selfcheck() -> String {
     }
     {
         let (pass, got) = harm_instance_check();
-        line("E33 result: --change harm --change-seed N draws the food made harmful from the three foods with the most take-ins in the 20 days before (all animals, ties by name), leaving out foods that already harm; the same seed draws the same, two seeds can draw different foods; the harm per gram is bitter pulp's; without a seed harm is the fixed swap", pass, got);
+        line("E33 result: --change harm --change-seed N draws the food made harmful from the three foods with the most take-ins in the 20 days before (all animals, ties by name), leaving out foods that already harm; the same seed draws the same, two seeds can draw different foods; (E39) the harm per gram is 0.15 over the drawn food's mean grams per take-in in those 20 days; without a seed harm is the fixed swap (bitter pulp's per gram)", pass, got);
+    }
+    {
+        let (pass, got) = harm_bite_check();
+        line("E39: with --change harm --change-seed N a take-in of the drawn food at its mean weight over the 20 days before does 0.15 damage, through the world's own take-in; with --change none the same mean is worked out and the food stays harmless", pass, got);
+    }
+    {
+        let (pass, got) = reasons_made_check();
+        line("E39 (Agent A's pages): the reasons check reloads a brain under the name it was made under, not the name it gives itself: a mind made as still that calls itself kit-alias is checked without a stop", pass, got);
     }
     {
         let (pass, got) = draw_unchanged_check();
@@ -2409,6 +2417,97 @@ fn draw_unchanged_check() -> (bool, String) {
     (pass, format!("world 11, day 21, seed 4: drawn with the change {:?}, without {:?}; candidates {:?} / {:?}; the drawn food's harm per gram on day 22 with the change {}, without {}; state hash on day 22 without the change, with and without --change-seed {:016x} {:016x}; learn-check on made-up reports (counts, passes): {:?}; verdicts for (counting, passed) (8,7) (8,6) (7,7) (12,10) (12,9) (10,9): {:?}; ratios of worlds 1 to 6 {:?}; others line 0.35 passes 3 of 6 {}; drawn at the place harm_position gives {}", dh, dn, ch, cn, hh, hn, hash_n, hash_z, yn, verdicts, ratios, lc35.contains("worlds passed 3 of 6"), place_ok))
 }
 
+/// docs/LOG.md E39: a take-in of the drawn food at its mean weight does `HARM_BITE` damage, through `meet::resolve`.
+fn harm_bite_check() -> (bool, String) {
+    use crate::world::*;
+    let run = |change: u8| -> (Option<&'static str>, f64, f64, f64, f64) {
+        let mut e = crate::admit::exam();
+        e.look_limit = 120;
+        e.change = change;
+        e.change_at = 21;
+        e.change_seed = Some(1);
+        let mut w = crate::situations::world_a_e15(11, crate::finder::NAME, true, true, 4, true, true, e);
+        while w.tick < 21 * DAY + 1 {
+            w.tick();
+        }
+        let f = match w.change_drawn {
+            Some(f) => f,
+            None => return (None, 0.0, 0.0, -1.0, -1.0),
+        };
+        let (mean, hg, harm_now) = (w.change_mean_g, w.change_harm_g, w.tables.mats[f].harm);
+        // a free thing of F, made the mean weight, taken in by a living animal with an empty gut
+        let ci = w.creatures.iter().position(|c| c.alive);
+        let mut id = w.things.iter().position(|t| t.mat == f && t.place == crate::things::Place::Ground && !t.attached && !t.fixed && t.payload <= 0.0);
+        // none lying free (a grub lives under its stone): one is made from its kind at the animal's cell
+        if id.is_none() {
+            if let (Some(p), Some(ci)) = (w.protos.iter().position(|t| t.mat == f && t.payload <= 0.0 && t.birth.is_none()), ci) {
+                let (x, y) = (w.creatures[ci].x, w.creatures[ci].y);
+                id = Some(w.spawn(p, x, y) as usize);
+            }
+        }
+        let dmg = match (id, ci) {
+            (Some(id), Some(ci)) => {
+                let t = &mut w.things[id];
+                t.weight = mean / 1000.0;
+                t.height = 0.0;
+                t.wid = 0.0;
+                w.creatures[ci].body.g = 0.0;
+                let jaw = w.creatures[ci].parts.iter().position(|p| p.lined).unwrap();
+                w.creatures[ci].held[jaw] = None;
+                let d0 = w.creatures[ci].damage;
+                let o = crate::meet::resolve(&mut w, ci, &crate::mind::Opt { act: act::TAKEIN, part: jaw as u8, mark: 0, target: crate::mind::Target::Thing(id as u32) });
+                if o.ate {
+                    w.creatures[ci].damage - d0
+                } else {
+                    -1.0
+                }
+            }
+            _ => -1.0,
+        };
+        (Some(w.tables.mats[f].name), mean, hg, harm_now, dmg)
+    };
+    let (fh, mh, hh, nowh, dh) = run(CH_HARM);
+    let (fn_, mn, hn, nown, _) = run(CH_NONE);
+    let pass = fh.is_some() && fh == fn_ && mh > 0.0 && mh == mn && hh == hn && (hh * mh - HARM_BITE).abs() < 1e-12 && nowh == hh && (dh - HARM_BITE).abs() < 1e-9 && nown == 0.0;
+    (pass, format!("world 11, change on day 21, seed 1: with the change {:?}, mean {:.4} g per take-in, harm per gram set {:.6} (on the material {:.6}); a take-in of {:.4} g did {:.9} damage; with --change none {:?}, mean {:.4} g, worked out {:.6}, harm on the material {}", fh, mh, hh, nowh, mh, dh, fn_, mn, hn, nown))
+}
+
+/// Agent A's pages: the reasons check reloads a brain under the name it was made under (kit only): rests as `Still`,
+/// saves what `Still` saves, names a need as its cause (so the check loads a copy) and calls itself a name nothing
+/// registers.
+struct Alias;
+impl Mind for Alias {
+    fn name(&self) -> &'static str {
+        "kit-alias"
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _m: &mut Meter) -> Choice {
+        Choice { which: Which::Option(s.options.iter().position(|o| o.act == act::REST).unwrap_or(0)), cause: Cause { need: Some(0), kind: 0, strength: 1.0 } }
+    }
+    fn save(&self) -> Vec<u8> {
+        Still.save()
+    }
+    fn load(_b: &[u8]) -> Self {
+        Alias
+    }
+    fn size_bytes(&self) -> usize {
+        0
+    }
+}
+
+fn reasons_made_check() -> (bool, String) {
+    use crate::world::*;
+    let mut w = c2_bare(2, false);
+    w.t14 = true;
+    let ci = w.add_creature(10, 10);
+    w.creatures[ci].brain = Some(Box::new(Brain::made_as(Box::new(Alias), (10, 10), "still")));
+    while w.tick < 3 * DAY && w.creatures[ci].brain.as_ref().map_or(0, |b| b.t14_n) < 3 {
+        w.tick();
+    }
+    let b = w.creatures[ci].brain.as_ref().unwrap();
+    let pass = b.t14_n >= 3 && b.mind.name() == "kit-alias";
+    (pass, format!("made as still, calling itself {}; decisions {}; reasons-check copies loaded and asked {} (differed {}), by minute {}", b.mind.name(), b.decisions, b.t14_n, b.t14_differ, w.tick))
+}
+
 /// The second re-check: harm's drawn instance.
 fn harm_instance_check() -> (bool, String) {
     use crate::world::*;
@@ -2454,6 +2553,19 @@ fn harm_instance_check() -> (bool, String) {
         let bitter = w.tables.mats[w.tables.id("bitter pulp")].harm;
         let drawn = w.change_drawn.map(|m| w.tables.mats[m].name);
         let h = w.change_drawn.map_or(w.tables.mats[w.tables.id("sweet pulp")].harm, |m| w.tables.mats[m].harm);
+        // docs/LOG.md E39: the drawn food's harm per gram is 0.15 over its mean grams per take-in on days 1-20, the grams
+        // worked out here from the energy booked (kJ / (kJ per dry gram x (1 - water))), not from the grams booked
+        let want_h = w.change_drawn.map_or(bitter, |m| {
+            let mt = &w.tables.mats[m];
+            let (mut kj, mut k) = (0.0, 0u64);
+            for c in w.creatures.iter() {
+                for d in 1..21usize.min(c.budget.len()) {
+                    kj += c.budget[d].ein.get(m).copied().unwrap_or(0.0);
+                    k += c.budget[d].nin.get(m).copied().unwrap_or(0) as u64;
+                }
+            }
+            HARM_BITE / (kj / (mt.kj_dry * (1.0 - mt.water)) / k as f64)
+        });
         // a food that already harms is left out however often it is taken in: with the drawn food's harm put back to
         // what it was (0), rotten pulp (harm 0.0002 a gram) booked as 10000 take-ins on day 5 of the first animal must
         // leave the candidates as they were
@@ -2479,17 +2591,19 @@ fn harm_instance_check() -> (bool, String) {
             let alive = w.creatures.iter().filter(|c| c.alive).count();
             left_out &= top == ["sweet pulp", "hopper flesh", "tuber flesh"] && fl == ["sweet pulp", "hopper flesh"] && alive == 4;
         }
-        (drawn, cands, all, want, h, bitter, left_out)
+        let _ = bitter;
+        (drawn, cands, all, want, h, want_h, left_out)
     };
     let draws: Vec<(u64, Option<&'static str>)> = (1..=6).map(|s| (s, run(Some(s)).0)).collect();
     let (again, cands, all, want, h, bitter, left_out) = run(Some(1));
-    let (fixed, fixed_c, _, _, hf, _, _) = run(None);
+    let (fixed, fixed_c, _, _, hf, bf, _) = run(None);
     let same = again == draws[0].1;
     let differ = draws.iter().any(|d| d.1 != draws[0].1);
     let from_list = draws.iter().all(|d| d.1.map_or(false, |n| cands.iter().any(|c| c.0 == n)));
     let harmful_left_out = left_out && all.iter().filter(|x| x.2 > 0.0).all(|x| !cands.iter().any(|c| c.0 == x.0));
-    let pass = same && differ && from_list && cands == want && harmful_left_out && h == bitter && fixed.is_none() && fixed_c.is_empty() && hf == bitter;
-    (pass, format!("world 11, change on day 21: foods taken in on days 1-20 (take-ins, harm per gram before) {:?}; candidates {:?}, expected {:?}; drawn by seeds 1..6 {:?}; seed 1 again {:?}; harm per gram of the drawn {} (bitter pulp {}); rotten pulp booked 10000 times leaves the candidates as they were, and with grub flesh cut to 10 the floor leaves out tuber flesh (66 under 20 x 4): {}; without a seed drawn {:?}, candidates {:?}, sweet pulp's harm {}", all, cands, want, draws, again, h, bitter, left_out, fixed, fixed_c, hf))
+    let close = |a: f64, b: f64| (a - b).abs() <= 1e-9 * b.abs();
+    let pass = same && differ && from_list && cands == want && harmful_left_out && close(h, bitter) && fixed.is_none() && fixed_c.is_empty() && close(hf, bf);
+    (pass, format!("world 11, change on day 21: foods taken in on days 1-20 (take-ins, harm per gram before) {:?}; candidates {:?}, expected {:?}; drawn by seeds 1..6 {:?}; seed 1 again {:?}; harm per gram of the drawn {} (0.15 over its mean grams per take-in, worked out from the energy booked: {}); rotten pulp booked 10000 times leaves the candidates as they were, and with grub flesh cut to 10 the floor leaves out tuber flesh (66 under 20 x 4): {}; without a seed drawn {:?}, candidates {:?}, sweet pulp's harm {} (bitter pulp's {})", all, cands, want, draws, again, h, bitter, left_out, fixed, fixed_c, hf, bf))
 }
 
 /// The re-check of review six (kit only): a mind that asks for the truth and calls itself finder.
