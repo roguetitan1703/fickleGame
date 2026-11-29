@@ -1941,3 +1941,61 @@ ruled above. The others:
 **Added to the prediction for E39:** with a bite of F costing 0.15, the untold finder dies
 within days on every food and fails on animal-days in every world; the slow learner takes
 three bites (0.45) and lives; the learners' verdicts do not change.
+
+### E39 result: the early day works; a bite at 0.15 kills a slow learner (29 Nov)
+
+Builder's numbers (`pen-a2-seven` 4436940; not merged yet). Change on day 45, read over
+days 56 to 105, 12 worlds, three draws, each poisoned bite costing 0.15.
+
+- **The early day holds.** All 12 worlds count for every animal on every draw; the floor
+  removes no candidate; sweet pulp is the poisoned food in 4 or 5 worlds per draw.
+- **No two foods share a look** in any of the 12 worlds, and no food shows two looks.
+  Agent B's worry (point 4) does not arise in these worlds.
+- Learner 12, 12, 12 PASS. Told finder the same. Wide learner 12, 11, 12 PASS. Untold
+  finder 0 (all dead by day 50). Resting animal 0. Staple-guesser 0. As predicted.
+- **Slow learner: 8, 9, 9 of 12, FAIL. Predicted PASS; wrong.** Its share of F is 0 and
+  other foods are 91 to 101 per cent; it fails on animal-days alone, only where sweet pulp
+  is poisoned: 24 animals dead of damage on day 46. I wrote "three bites (0.45) and lives"
+  and did not count that the staple is eaten about 22 times a day, so its three bites come
+  within the hour on top of what strikes already cost it.
+- **So 0.15 is the lead's mistake in the other direction:** it turns a test of learning
+  into a test of learning at the first bite.
+
+**Decision.** A poisoned bite costs 0.05. Against healing of 0.1 a day: the staple (22
+bites a day) is fatal within a day to an animal that eats on; hopper or grub flesh (about
+3 a day) gains 0.06 a day and is fatal in about two and a half weeks, well inside the 50
+days read. A learner that needs ten bites takes 0.5 and lives.
+
+**Prediction, E40** (E39 again at 0.05). Slow learner: PASS on each draw, at least 11 of
+12. Learner, wide learner, told finder: as E39. Untold finder: 0 of 12 on each draw; dead
+within two days where sweet pulp is poisoned, and where it is hopper or grub flesh either
+dead before day 105 or still eating it at the full rate. Resting animal and
+staple-guesser: FAIL. If the untold finder passes any world, 0.05 is too mild for the
+less-eaten foods and the harm is set per food from its own eating rate.
+
+### First results from both brains, and the owner's direction on instinct (29 Nov)
+
+- Agent B, one year, 12 worlds, physics-only list: 0 of 96 alive at day 160; 6 at day 40.
+  Half die of thirst by day 4, half of hunger about day 16.
+- Agent A, 30 days, 12 worlds: 36 of 96 alive with its own list (set on worlds 1 to 4; the
+  same 3.0 a world on the eight it had not used), 6 of 96 with the physics-only list. First
+  drink in time 81% against 49%.
+- Read together: the body's numbers alone do not get a newborn through its first week in
+  either design. What a newborn needs is inborn leaning, and both agents were setting it
+  by hand or a small sweep.
+
+**Om (29 Nov):** even at random some animal would live, and they would get instincts when
+they reproduce; if few live, run more animals so the odds favour us.
+
+**Decision.** Adopted. The inborn list is set by selection on survival: a population of
+lists, each run on rotating building worlds (1 to 40), ranked by animal-days lived and
+nothing else, the better ones kept and varied; worlds 41 to 60 held back. This is not the
+breeding the sheet ended (thousands of weights on a score we wrote, E3): it is at most 64
+numbers, ranked by living, with learning in life left on. It does not mend a mechanism,
+and both agents still owe their measured causes first. More lives are bought as more
+worlds, not more animals in a world, because eight to a world is what the scale and the
+exam are set at.
+
+What the lead will look for after selection: a list that keeps animals alive by making
+learning do nothing (run with learning frozen from birth), and what each group of numbers
+moved to.
