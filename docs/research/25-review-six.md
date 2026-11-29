@@ -335,3 +335,37 @@ Branch `review6-fourth`, worktree `D:/Work/Delpat/builds/tmp/review6-wt` (from o
 - Out: (b) the draw of F among rare foods.
 
 Wording, for the list at the end: the item-2 text says "the brain comes to leave one poisoned food and lives": add "or rests while hurt" until the fix; the sheet says the held and newborn runs are "no bar": keep; `learn-check` prints counts and passes but never "item passes"; add one line with 10 of 12.
+
+## Fifth re-check (item 2 version 3.1, pen-a2 at 908b616)
+
+**Hand out the sheet: yes.** No brain without a memory of which food hurt it passed in 9 runs (3 reflexes, 3 foods); the lab learner that does tie harm to the food passes 2 of 4 worlds on one food and fails the rest on the other-foods clause (see below), so the sheet is hard but it separates a tying brain from a reflex.
+**Freeze note:** nothing here needs a change before handing out; the two wording points under C below should be fixed or stated.
+
+Lab (scratch copy of 908b616, `pen/out/review6f/`, not in the repo): wrappers around the finder, `--told old`, worlds 41..44, 8 animals, change day 200, window 211..260, change seeds 1 (sweet pulp), 0 (grub flesh), 4 (hopper flesh on 41, 42 and 44, sweet pulp on 43).
+- labv1: while the damage reading is above 0.05, rest instead of taking in a thing of the colour most common in view.
+- labv2: while the damage reading is above 0.05, rest instead of taking in a thing of the colour last eaten.
+- labgen: refuse things of 0.5x to 2x the length of a bad bite.
+- labslow: refuse a colour after 3 damaging bites of it (the memory is the brain's own count).
+
+Verdict lines (worlds that count / worlds passed):
+
+| mind | seed 1 | seed 0 | seed 4 |
+|---|---|---|---|
+| labv1 | 4 / 0 FAIL | 4 / 0 FAIL | 4 / 0 FAIL |
+| labv2 | 4 / 0 FAIL | 4 / 0 FAIL | 4 / 0 FAIL |
+| labgen | 0 / 0 FAIL | 0 / 0 FAIL | 0 / 0 FAIL |
+| labslow | 4 / 0 FAIL | 4 / 0 FAIL | 4 / 2 FAIL |
+
+(a) The memoryless reflexes do not pass. On sweet pulp (seed 1) both starve every animal (animal-days in the window 0 of 50-100; one dying early). On hopper flesh (seed 4) the share barely moves (labv1 0.052 to 0.048, 0.068 to 0.067, 0.038 to 0.032, 0.050 to 0.065; labv2 similar), far from a tenth. On grub flesh (seed 0) the share rises or stays (labv1 0.079 to 0.370, 0.109 to 0.207), others fall below half, and animal-days fall to 5.9 to 7.8 of 100 on 41 and 42 and to 0 on 43 and 44. So I found no brain with no memory of which food hurt it that passes; "rest while hurt" and "do not eat the look last eaten while hurt" fail on all three foods.
+
+(b) labslow (the learner, the memory is its own per-colour count of damaging bites). Share clause always met (changed share 0). Failures, others changed vs half of others unchanged:
+- seed 0: 41 others 116 vs 768 (half 384); 42 163 vs 527 (half 264); 43 others 0 and animal-days 0 vs 50; 44 others 3 vs 311.
+- seed 1: 41 103 vs 610 (305); 42 45 vs 381 (190); 43 167.5 vs 363 (half 181.6, short by 14); 44 91 vs 218 (half 109).
+- seed 4: 41 (821 vs 787) and 42 (652 vs 547) pass; 43 (sweet pulp) as seed 1 world 43; 44 others 9 vs 332.
+Animal-days failed only once (seed 0, world 43). E under 10 never occurred (E 14 to 220). Reading: a learner that refuses F correctly but whose finder keeps planning F and rests instead eats almost nothing else. The other-foods clause is what fails it, as intended; but see C1, a slow or sloppy learner fails here for the same reason a good one would on a staple.
+labgen: no food take-ins at all even unchanged (T 0, F "none", E 0): my wrapper starves in the unchanged world, so the run says nothing. Not investigated further.
+
+C. Wording and design points:
+1. On a staple (sweet pulp is about 90 percent of intake) the other-foods clause asks for half of the 10 percent that is left, from animals that must find and plan other foods; my labslow missed it by 14 take-ins on one world. Consider stating what a pass on a staple looks like, or drawing F from foods with at most a stated share of intake.
+2. The sheet should say whether a learner may be told which draw the world has (change seed); all three foods are known in advance from seeds 1, 0, 4 only to me.
+3. "F drawn from top three with at least 20 take-ins per animal" gave sweet pulp on seed 1 and 43 on seed 4 for every brain; worlds do not draw different foods per world, so the item is mostly three food types, not twelve independent checks.
