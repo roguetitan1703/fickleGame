@@ -468,6 +468,8 @@ pub struct BrainA {
     /// BUILD PRINT only: today's counts and the minute of the first drink
     dcount: [f64; 9],
     first_drink_min: f64,
+    /// BUILD PRINT only: a label telling this animal's prints apart, from a pure hash of its draws; read by nothing else
+    bid: f64,
     tallies: Vec<(u32, u64)>,
 }
 
@@ -579,6 +581,7 @@ impl BrainA {
             taker: None,
             dcount: [0.0; 9],
             first_drink_min: -1.0,
+            bid: 0.0,
             tallies: vec![],
         }
     }
@@ -1193,6 +1196,13 @@ impl BrainA {
             self.day_alive = today as f64;
             self.tally(T_ALIVE_DAY + today.min(999), 1);
         }
+        // BUILD PRINT: every act that hurt the body, with what it was done with and to
+        if o.damage > 0.0 {
+            eprintln!(
+                "BRAINA_HARM bid={} day={:.3} act={} part={} plen={:.3} holds={} hlook={} tlook={} has_t={} tk={} t={:?} dmg={:.4} level={:.4} dec={}",
+                self.bid, self.clock / td, prev.act, prev.part, prev.plen, prev.holds, prev.hlook, prev.tlook, prev.has_t, prev.tk, prev.t, o.damage, s.needs.get(R_DMG).copied().unwrap_or(0.0), self.decisions
+            );
+        }
         // BUILD PRINT counters: food take-ins, those giving nothing, drinks, kJ in, minutes moving
         if prev.act == ACT_TAKEIN && o.water_in == 0.0 {
             self.dcount[0] += 1.0;
@@ -1285,6 +1295,10 @@ impl Mind for BrainA {
     fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
         self.decisions += 1;
         self.block_tally(TK_DECISIONS, 1);
+        // BUILD PRINT label (read by nothing but the prints)
+        if self.bid == 0.0 {
+            self.bid = (d.u(987_654) % 1_000_000) as f64 + 1.0;
+        }
         // the longest bare reach among the parts that can move
         for o in s.options.iter() {
             if let Some(p) = o.part.as_ref() {
@@ -1600,6 +1614,7 @@ impl Mind for BrainA {
             put_f(&mut v, *x);
         }
         put_f(&mut v, self.first_drink_min);
+        put_f(&mut v, self.bid);
         match self.aim {
             Some((x, y)) => {
                 v.push(1);
@@ -1702,6 +1717,7 @@ impl Mind for BrainA {
             *x = r.f();
         }
         a.first_drink_min = r.f();
+        a.bid = r.f();
         a.aim = if r.b() == 1 {
             let x = r.u() as i64 as i32;
             let y = r.u() as i64 as i32;

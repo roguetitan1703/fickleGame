@@ -391,7 +391,87 @@ What I went back to for it, in `18-brain-as-circuit.md` section 3:
   overwritten by it (the penguin example); taught by interleaved replay it keeps shared structure.
   Taken: the slow part learns from a small replay store of past meetings, one new and some old per
   step, instead of only the newest meeting; the fast memory keeps the single rare events.
+- **Prediction and stop line for (1)** (written 30 Nov, before any of it is built; it starts only after
+  the selection stages and the report on worlds 47 to 60, one change at a time). Measure: the error of
+  the first guess for a look never met, over worlds 1 to 12, 30 days, against a plain mean of all
+  take-ins so far (now 1.10 times the mean's). Step 1, the split into chance and amount with the
+  balanced draw: I predict 0.95 to 1.02 (the chance part learns from wetness, size and stillness, which do
+  separate "something" from "nothing"; the amount part still sees few meals). Step 2, the interleaved
+  replay added: 0.85 to 0.95. Stop line: if after both steps the ratio is not below 1.0, I stop work on
+  the slow part. I report that approach A's general part does not judge an unmet food better than an
+  average in this world, the brain is reported as a table of looks with selected priors, and claim (2)
+  is then built on the fast memory and the look-ahead alone, said plainly as a narrower claim. Between
+  1.0 and 0.9, I report it as a small gain and go on to (2).
 - For (2), next after that: `09-what-follows-what.md` section 4 (Dyna and linear Dyna: a learned model of
   what an act does, used for short look-aheads) and `18` section 2.3 (short imagined runs restarted from
   real states; long ones compound error), rather than a cached future value, which gave credit to the
   wrong act in both builders (finding 4 of file 28).
+
+### The lead's three additions on generation 9's best (held worlds 41 to 46, 40 days)
+
+Alive at day 40 per world (41, 42, 43, 44, 45, 46):
+
+| list | per world | alive / 48 | deaths | moving min a day |
+|---|---|---|---|---|
+| selected (gen 9 best) | 6 4 6 4 4 6 | 30 | damage 8, energy 9, water 1 | 266 |
+| my own list | 4 4 4 4 1 4 | 21 | water 9, energy 18 | 484 |
+| physics-only | 0 0 1 1 0 1 | 3 | water 31, energy 14 | 612 |
+| selected, learning frozen from birth | 0 0 0 0 0 0 | 0 | water 47, damage 1 (all by day 2) | 664 |
+| selected, list shuffled | 0 0 0 0 0 0 | 0 | water 48 | 2 |
+| my own list, frozen from birth | 0 0 0 0 0 0 | 0 | water 48 | 727 |
+
+The gain is spread over the six worlds. Frozen from birth the selected list does no better than
+mine frozen: everyone dies of thirst by day 2. So selection tuned a learner and packed no habit; what
+it keeps alive is learned in the life.
+
+**Damage deaths, measured before any change** (a new build print, `BRAINA_HARM`, writes every act that
+hurt the body with its act, part, held thing and target look; it changes nothing: world 41 gives
+0.7880 of animal-days before and after it). Of the 8 animals dead by damage, 7 died on days 2 to 3 and
+one on day 11. All had struck with a bare limb 104 to 199 times in their first three days, hurting
+themselves each time by about 0.005 (jaw, forelimb, hindlimb and tail alike), on 5 to 9 different
+looks. Days 0 to 3, per animal: selected list 67 hurtful bare strikes (damage 0.24), my own list 44
+(damage 0.15); other hurtful acts (take-ins) about the same in both (8 and 7). The same animals under
+my list (the same draws) also struck bare 60 to 150 times by day 3 and reached damage 0.4 to 0.7; under
+my list more of them die of thirst on days 3 to 4 before the damage adds up, under the selected list
+they live past thirst and keep striking. So the cause is old and shared: the brain learns slowly that
+a bare strike hurts whatever it hits, because the fast memory is keyed on the target's look and each
+new look is struck afresh, and the slow part's guess of harm does not carry from one look to the next
+fast enough. The selected list's higher optimism (0.031 to 0.039) and random choice (0.125 to 0.148)
+make it try more.
+
+### Selection, the 110-day stage (generations 10 to 14): result
+
+| gen | worlds | best | median | own list | physics | best list: alive at 110 / 48, moving min a day, deaths |
+|---|---|---|---|---|---|---|
+| 10 | 5 7 21 29 38 39 | 2477 | 2008 | 1745 | 663 | 0, 227, energy 40 damage 8 |
+| 11 | 12 13 14 23 34 38 | 2508 | 2135 | 1766 | 650 | 0, 204, energy 40 damage 8 |
+| 12 | 7 12 16 22 30 38 | 2460 | 2255 | 1707 | 601 | 0, 129, energy 39 damage 9 |
+| 13 | 1 3 7 13 25 37 | 2452 | 2212 | 1668 | 829 | 0, 94, energy 43 damage 5 |
+| 14 | 4 13 17 19 35 40 | 2734 | 2391 | 1683 | 603 | 1, 183, energy 41 damage 6 |
+
+(Most possible 5,280.) The median still rises (2008 to 2391) but no list keeps animals to day 110: of
+720 animal-lives in these five generations of the best lists and the two references, 2 reached day
+110. By my
+plan the 160-day stage runs only if most live to 110; they do not, so it is not run: a 160-day life
+ends where a 110-day life does, and selection would rank the same thing at more cost. Selection has
+done what it can on this brain; the limit is a mechanism.
+
+**Why they starve between days 40 and 100** (gen 14's best, world 4, per animal-day in 20-day blocks):
+kJ eaten 1038, 1200, 1054, 1218, 911; resting 1041 to 1284 minutes a day, moving 278 then 71 to 139.
+The told knower on worlds 1 to 4 eats 2155 to 2953 kJ a day with the same resting (1244 to 1356) and
+moving (60 to 140). So the selected animals do not lack time or effort; they eat food worth less than
+half the knower's. The knower's largest source: tree fruit struck down with a bare hindlimb, 958,333 of
+about 1.6 million kJ over its 4 worlds (more than half); then fruit lying on the ground (397,695) and
+tubers struck with a held stone or stick (192,299). My animals take in only what lies in reach: the two
+ways that hold in world 4 are "take in a middling or small soft thing as it lies". They strike a great
+deal (and are hurt doing it, above) but are never paid for a strike, since nothing in the brain links a
+strike to the fruit it brings down and the take-in after it.
+
+**What this decides.** The survival goal past day 60 needs food behind one act: claim (2) of the
+owner's direction. I take (2) first, against what I wrote above: (1) matters less for it than I
+argued, because a fallen fruit's look, once eaten, is in the fast memory (keyed by look) and needs no
+general guess; and without (2) no remedy reaches day 110. Claim (1) comes after, with its prediction
+and stop line as written.
+
+Machine time: the 110-day stage took 4,833 s; selection in all 10,400 s (2.9 h). About 5.6 hours of
+the 30 are spent.
