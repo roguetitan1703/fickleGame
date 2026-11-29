@@ -3054,3 +3054,40 @@ after two remedies, while B's body-numbers brain with a place memory and no push
 - Selection is not run again until some list banks fat, and never on days lived alone.
 - The harm an animal does itself in its first three days joins the gate figures.
 - The told animal with no look limit joins the yardsticks as "knows everything but stopping".
+
+### The autumn appetite test, set down before the build (30 Nov)
+
+This replaces the sketch two sections above in two respects. It runs on worlds 41 to 46 (now
+building worlds), because the patient told finder's rows exist there to stand beside it: at
+eight to a world it holds 42,553 kJ at day 40, 56,769 at day 75, 101,879 at day 110 and 45,347
+at day 160, all 48 alive. And it tries three schedules at once, because the sum on those rows
+says an earlier start alone may not be enough.
+
+**The animal.** The patient told finder with its hunger tied to the body's target: while fat
+plus the energy in its gut is at or over the body's fat target it wants no food (it still
+drinks and rests); under the target it is the patient told finder. A switch; off, nothing
+changes.
+
+**The three schedules** (settings of the body; as built is the default, so no fingerprint moves):
+- (a) as built: target 0.11 of lean mass in fat, rising toward 0.33 once the days are under 12
+  hours and shortening (from day 95, full on day 135).
+- (b) early: rising from the longest day, full when the days pass 12 hours (day 55 to day 95),
+  top 0.33 (59,697 kJ on the seed body).
+- (c) early and higher: as (b), top 0.5 (90,450 kJ). Reason for 0.5: the told animal spends
+  about 56,500 kJ more than it eats from day 110 to day 160 at eight to a world; half again
+  on top of that is 85,000.
+
+**Predictions**, eight to a world, 48 animals:
+- (a) all alive at day 110 with 25,000 to 40,000 kJ; none alive at day 160; median death
+  between day 130 and day 145.
+- (b) all alive at day 110 with 50,000 to 60,000 kJ; at day 160 it is on the edge: either
+  dead in the last ten days or alive with under 8,000 kJ. The lead's guess is fewer than
+  half alive.
+- (c) all alive at day 110 with 65,000 to 90,000 kJ (it cannot fatten as fast as the target
+  rises); all alive at day 160 with 10,000 to 35,000 kJ.
+- If (a) lives, the lead's sum is wrong and the schedule stands. If (c) dies, an animal that
+  starts fattening at midsummer cannot make the year at eight to a world, and the appetite
+  must run from birth, which is what the told animal does.
+
+The reading handed to the brain (place 6, fat short of the body's target) is built only after
+a schedule is chosen on these figures.
