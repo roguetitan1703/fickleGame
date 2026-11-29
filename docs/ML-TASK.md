@@ -190,9 +190,11 @@ still all live. A brain is read only against the tools on the same worlds.
    take-ins that did the animal damage, per animal. The figure is (held minus as it is) in
    the changed world, minus the same in the unchanged world, one figure per world. It passes
    if it is above zero in at least 10 of the 12 worlds and its mean is at least twice the
-   standard deviation across worlds of the patient finder's figure on the same worlds (the
-   finder cannot learn, so its figure is the noise). A scripted finder that learns in life
-   scores about +59 in every world (`LOG.md` E31). Energy taken in and animal-days are
+   standard deviation across worlds of the patient finder's figure on the same worlds. The
+   finder cannot learn, so its figure is the noise; it is run both told the new rule and
+   left with the old, and the larger of the two is used. On worlds 11 to 34 that floor is
+   5.6 harmful take-ins per animal; a scripted finder that learns in life scores about +59
+   in every world (`LOG.md` E31, E32). Energy taken in and animal-days are
    printed beside it and are not a bar here: a harmful food still gives its energy, so the
    animal that forgets eats more, and one bite a day does not shorten a life in 60 days.
    Said plainly: the hold sees only learning whose loss costs something again every day; a

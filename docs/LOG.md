@@ -1477,3 +1477,20 @@ in at most 8 of 12 worlds; standard deviation across worlds under 10 take-ins pe
 so the floor (twice the larger of the two finders' standard deviations) under 20 against
 the learner's 59. If it comes out above 59 the count cannot tell a learner from an animal
 that bites by chance, and the item is redesigned again.
+
+### E32b result: the floor is 5.6 against the learner's 59 (29 Nov)
+
+Builder's numbers, no code changed (`pen/out/e32b/`).
+
+- Patient finder left with the old rule: all eight dead by day 202 to 204 in every world,
+  held or not, after 182 to 315 harmful take-ins per world. Figure above zero in 7 of 12
+  worlds, mean -0.15, standard deviation 2.79 take-ins per animal. Prediction (at most 8 of
+  12; under 10) holds.
+- The floor is twice the larger of the two finders' standard deviations: 5.6. The learning
+  finder scores 59.2 in all 12 worlds, ten times the floor.
+- **The learning item now has what it lacked:** it fails for an animal that already knows
+  (4 of 12), fails for an animal that never finds out (7 of 12), and passes for an animal
+  that learns in life (12 of 12). One kind of change only, `harm`.
+- Still not shown: a learner that is slow (learns over days, not at the first bite) scores
+  less than 59; how slow it may be and still clear 5.6 is simple arithmetic (about one
+  harmful bite in ten mornings avoided) and is not a gap in the test.
