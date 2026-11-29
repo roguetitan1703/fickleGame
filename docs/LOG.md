@@ -3091,3 +3091,78 @@ changes.
 
 The reading handed to the brain (place 6, fat short of the body's target) is built only after
 a schedule is chosen on these figures.
+
+### The autumn appetite test: results (30 Nov)
+
+Builder's numbers (`pen-a2-appetite` c091e31, merged; raw files
+`D:/Work/Delpat/builds/tmp/appetite/`). Three switches, all off by default: the finder eats
+only to the body's target; the fat clock early; the target's top share. Checks: the three
+fingerprints unchanged; 120 kit checks; with the switches off the patient told finder's output
+on worlds 41 to 46 is the same as the gate table's, line for line; one thread and four agree.
+The day rows of the per-animal file gain the body's fat target.
+
+**A correction to the lead's sum.** The sum used a lean mass of 5.4 kg. The seed body's is
+about 6.1 kg, so the target is 22,519 kJ in the growing year (exactly the fat a founder is
+born with, not under it) and 67,557 kJ at a top share of 0.33. The lead's line that a newborn
+"reads more fat than wanted all spring" was wrong: it reads level. The days on which the
+target moves were right (built: from day 95, full on day 135).
+
+**Results**, patient told finder that eats only to the target, worlds 41 to 46.
+
+| schedule | a world | alive day 110 | alive day 160 | fat day 75, kJ | fat day 110 | fat day 160 (lowest to highest) |
+|---|---|---|---|---|---|---|
+| (a) as built | 8 | 48 of 48 | 4 | 22,225 | 37,686 | 1,010 (847 to 1,224); 44 hunger deaths, median day 157 |
+| (b) early, top 0.33 | 8 | 48 | 48 | 31,015 | 67,207 | 18,470 (15,071 to 21,649) |
+| (c) early, top 0.5 | 8 | 48 | 48 | 31,726 | 78,405 | 23,994 (15,191 to 37,409) |
+| (c) early, top 0.5 | 2 | 12 of 12 | 12 | 59,830 | 101,972 | 74,998 |
+| told patient, eats freely (gate table) | 8 | 48 | 48 | 56,769 | 101,879 | 45,347 |
+
+One animal's target at the end of days 75 / 95 / 110 / 135 / 160 (world 41): built 22,519 /
+22,519 / 38,282 / 66,431 / (dead); early 43,912 / 66,431 / 67,557 / 67,557 / 22,519; early
+with top 0.5: 60,443 / 100,363 / 102,359 / 102,359 / 22,519.
+
+By block at eight to a world, schedule (b): energy eaten a day 1,478, 1,485, 1,732, 2,559,
+3,435, 1,508, 225, 61; minutes resting 1,400, 1,399, 1,375, 1,256, 1,268, 1,363, 1,308,
+1,409; moving 26, 26, 46, 147, 116, 52, 124, 28. In spring the animal holds its birth fat on
+about 1,480 kJ a day and 26 minutes of walking.
+
+**Against the predictions.**
+- (a) alive at day 110 with 25,000 to 40,000 kJ: met (37,686). None alive at day 160: 4 of 48
+  are, with about 1,000 kJ each. Median death between day 130 and 145: **wrong**, it is day
+  157. The sum was right that the built schedule starves the animal and about three weeks
+  early on when.
+- (b) 50,000 to 60,000 kJ at day 110: it is 67,207 (the body is larger than the lead took it
+  to be, and the animal reached its target). On the edge at day 160, fewer than half alive:
+  **wrong.** All 48 are alive with 15,071 to 21,649 kJ.
+- (c) 65,000 to 90,000 kJ at day 110 and all alive at day 160 with 10,000 to 35,000: met
+  (78,405; 23,994, one animal at 37,409).
+
+**The lead's reading.**
+1. The built schedule is late and an animal that trusts it dies. The ruling to hand the
+   appetite to the brain needs the schedule mended first; that is now measured.
+2. Starting at midsummer is enough. The lead thought the animal would have to fatten from
+   birth, as the told one does; it does not. From day 55 it has time to reach 67,000 kJ by
+   day 110 at eight to a world.
+3. A thing the lead had not thought of: after the shortest day the target falls back, the
+   animal is over it, and it stops looking. In (b) and (c) it rests 1,409 minutes a day in
+   days 141 to 160 and walks 28. So the body's own reading also says "enough, lie still" in
+   the second half of the hard season. In the first half (days 121 to 140) the target is
+   still up, the animal is under it, and it walks 124 minutes a day finding 225 kJ.
+4. (b) against (c) at eight to a world: the leanest animal ends the year with the same fat
+   (15,071 and 15,191 kJ) and the mean differs by 5,500. In (c) the animal never reaches its
+   target in a full world (68,764 against 102,359 at day 120), so the reading would say
+   "short" all autumn whatever it did. In (b) it reaches it by day 100 and the reading goes
+   to zero. A reading that can be satisfied teaches more than one that cannot.
+
+**The lead leans to (b), early with the body's own top, and checks it over two years first.**
+One year ends at 18,470 kJ, about the fat it was born with, and the bar is the second year.
+
+**The two-year check, predictions before the run.** Schedules (b) and (c), the same animal,
+eight to a world, worlds 1 to 12, 320 days. The told patient finder eating freely had 96 of
+96 at day 160 and 93 of 96 at day 320 there, the three deaths in world 3 (K1).
+- (b): all 96 alive at day 160; 80 to 96 alive at day 320, the deaths in world 3 and at most
+  two other worlds.
+- (c): within 4 animals of (b) at day 320.
+- If (b) has fewer than 72 of 96 at day 320 and (c) has 8 or more above it, (c) is chosen.
+  If both are under 72, an appetite from midsummer does not carry two years in a full world
+  and the question goes back to Om with the figures.

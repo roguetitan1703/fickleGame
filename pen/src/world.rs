@@ -426,6 +426,11 @@ pub struct Settings {
     /// docs/LOG.md E18: the most fat a body may hold, as a share of its full lean mass in kJ/33,500 (FAT_CAP_SHARE unless
     /// set).
     pub fat_cap: f64,
+    /// The appetite test (off unless set): the finder wants no food while its fat plus gut energy is at or over the
+    /// body's fat target; the body's fat clock runs from the longest day; the top share of the fat target.
+    pub finder_eats_to_target: bool,
+    pub fat_early: bool,
+    pub fat_top: f64,
     /// docs/LOG.md E19: sizes dealt per world and per thing (off unless set).
     pub sizes_dealt: bool,
     /// docs/LOG.md E20: the big pen's ponds placed by the seed and the founders' pond drawn (off unless set).
@@ -562,7 +567,7 @@ impl Default for Settings {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, fat_cap: crate::body::FAT_CAP_SHARE, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false, told_old: false, change_seed: None }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, fat_cap: crate::body::FAT_CAP_SHARE, finder_eats_to_target: false, fat_early: false, fat_top: crate::body::F_HI, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false, told_old: false, change_seed: None }
     }
 }
 
@@ -2214,6 +2219,8 @@ impl World {
             body: {
                 let mut b = Body::new(0.9 * bw);
                 b.cap_share = self.settings.fat_cap;
+                b.early = self.settings.fat_early;
+                b.top = self.settings.fat_top;
                 b
             },
             ease: vec![[0.0; NN]; (self.nb * self.nb) as usize],
