@@ -167,7 +167,9 @@ need. We want the research used and something of our own added, not the circuit 
 **The worlds.** Twelve seeds and two changed worlds, chosen after hand-in by the outside
 reviewer. Each must first be admitted (`admit`): eight patient finders all live two years, no
 grazer and no sleeper is alive at day 160, and the restless finder loses at least two of
-eight. A changed world must be of one of the six open kinds of change, in a new instance; it
+eight. A changed world must be of the kinds `root` or `harm`, in a new instance (the two kinds
+on which the learning procedure was shown to tell a told animal from an untold one, `LOG.md`
+E28); it
 adds no act and no place to the contract; and eight patient finders told the new rule must
 still all live. A brain is read only against the tools on the same worlds.
 
@@ -177,7 +179,8 @@ still all live. A brain is read only against the tools on the same worlds.
    change and without it: the brain as it is; the brain held (`--hold-at 200`: each morning
    the world puts it back to the state it saved on day 200; the author writes none of this);
    the brain swapped for a newborn copy on day 200 (`--reborn-at 200`). Two quantities, over
-   the 60 days after the change: energy taken in per animal a day, and animal-days lived. The
+   the 60 days after the change: energy taken in per animal a day (a dead animal's days
+   count as days with nothing eaten), and animal-days lived. The
    figure is (as it is minus held) in the changed world, minus the same in the unchanged
    world, one figure per world. It passes if it is above zero in at least 10 of the 12 worlds
    and its mean is at least twice the spread between worlds of the patient finder's figure on

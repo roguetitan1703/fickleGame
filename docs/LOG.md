@@ -1249,3 +1249,67 @@ out the sheet no. All of it is accepted.
   rule against finder left with the old: above zero in at least 10 of 12 for `harm` and for
   `looks`; for `move` and `root` no prediction. If the told pair fails for every kind of
   change, the 60-day intake figure cannot see learning at all and the item is redesigned.
+
+### E27 and E28 results (29 Nov)
+
+Builder's numbers (`pen-a2-six` a5b7761, merged); the lead reran the three fingerprints
+(unchanged) and the checks (106 pass, none fail) on the merged program.
+
+**E27, the table animal: dead in days, and the run does not answer the question.**
+- Eight animals, 12 worlds: none alive at day 75. In five worlds all eight die of thirst on
+  day 3. In the other seven all starve on days 14 to 18. Six animals: the same.
+- Prediction: "none alive at day 160" holds in the emptiest way. "At least half alive at day
+  110 where fruit drew large" is wrong: none lived three weeks.
+- Why it starved: its food box is the smallest box round every food it was shown, and a small
+  stone lies inside that box. In world 12 one animal spent 2,052 of 2,055 take-ins on one
+  stone, each giving nothing. The rule I wrote has no way to give up on a thing.
+- Why it died of thirst: not yet known. With an all-zeros list every animal in every world
+  dies of thirst on day 3, so three days is what a newborn that cannot find water has.
+- **This does not show that no table can live.** It shows that a table as crude as the one I
+  specified cannot. Review six's point (B3) is still open. A second, less crude table is
+  specified below.
+- **Two things it turned up that matter more than the table.** (1) The place in the contract
+  that says an act was cut short is never set: it reads 0 always (`boundary.rs:1300`). The
+  page promises something the code does not give. (2) A newborn has about three days to find
+  water, and it is not known how far off water can be perceived by an animal that is not
+  told where it is. Every scripted animal is told. This decides whether any brain can live
+  long enough to learn, so it is measured before anything else.
+
+**E28, the learning procedure tested.**
+- **On a tool that cannot learn it fails, as it should.** Patient finder, as it is minus
+  held: above zero in 7, 6 and 6 of 12 worlds (harm, move, root); means 3 to 10 kJ per animal
+  a day; spread between worlds 24 to 32. Prediction (at most 8 of 12) holds. So the floor is
+  about 60 kJ per animal a day.
+- **Told against untold, `root`: passes.** +224 to +339 in all 12 worlds, mean 273, four
+  times the floor. Prediction had none; noted.
+- **Told against untold, `harm`: the quantity I chose is wrong.** The untold finders all die
+  of damage within four days of the change. Intake per animal-day LIVED then reads higher
+  for the dying (0 of 12 above zero), while animal-days is above zero in 12 of 12. My
+  prediction (intake above zero in 10 of 12) is wrong, and the cause is the measure: it must
+  count a dead animal's days as days with nothing eaten.
+- **`looks` and `move`: the finder cannot show anything.** It never reads looks, and for a
+  moved food it has no rule to be told; told and untold are the same run. Prediction for
+  `looks` wrong. These two kinds of change have no proof that the procedure can see learning
+  in them.
+
+**Decisions.**
+- Learning item: intake is counted per animal per day of the window, the dead counted as
+  eating nothing. The exam's changed worlds are of the kinds `root` and `harm` only, the two
+  where a told pair passes; `looks` and `move` stay open for building and are not examined
+  until a tool can show the procedure sees them.
+- The cut-short place is made true or removed from the page.
+- Measured before anything else (E29): how far off an untold animal perceives water, and how
+  far the nearest water is from where animals are born, in the 12 worlds.
+
+**Prediction, E29 and E30.**
+- E29: water is perceived only within the same few metres as any thing (the eight listed
+  beyond reach are the nearest ones), while the nearest pond is tens of cells from the
+  birthplace in the five worlds where the table animal died of thirst and nearer in the
+  other seven. If so, the world asks a newborn for a three-day blind search, which no
+  learner can learn from, and the world, not the brain, has to change (a newborn's water
+  need, or where animals are born): a decision for the lead once the distances are known.
+- E30, table animal two (the food box also holds hardness once a thing is touched; a thing
+  whose take-in gave nothing is not tried again; nothing else changes): where it finds
+  water it lives through the growing seasons as a poor grazer, at least half alive at day
+  110 in four or more of those worlds, and none alive at day 160 anywhere. The stop line of
+  E27 stands: four of eight alive at day 320 in any world, and survival is not a bar.
