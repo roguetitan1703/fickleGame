@@ -46,7 +46,7 @@ Figures the doubts below rest on, each with the dossier document that holds its 
 | 14 | The log has no entry in which the lead reran a builder's result figure. After merges it reran three fingerprints; none of the three runs the exam world or a brain under the exam's contract | 12 |
 | 15 | 34 faults were found after results had been reported; several results resting on them were never rerun (for example the first eight experiments after a fault that made food appear) | 12 |
 | 16 | Neither current brain can print the options it weighed and the number it put on each | 4 |
-| 17 | In Builder B's brain the water reading printed as 0.0000 for single decisions, 19 times in 4 of 8 animals. Not explained | 4 |
+| 17 | In Builder B's brain the water reading printed as 0.0000 for single decisions, 19 times in 4 of 8 animals. Explained after this was written: those lines are a throwaway copy of the brain asked the same decision with one need set to 0 (`boundary.rs`, "the reasons check", one decision in 50); the real brain never receives it. See `LOG.md`, "The outside review of the dossier" | 4 |
 | 18 | The body's inner sense of day length falls 6 minutes a day from day 55 and reads the same value on day 110 in every world. The exam's own contract calls it "a date in all but name" | 2 |
 | 19 | Ten of eleven changes made to the world on 26 Nov to keep the old table mind alive are still in the exam world | 2 |
 | 20 | Two of the "known keys" the exam sheet states about the world are wrong by the code (two fruits' hanging heights overlap; the flat stone's edge is 0, not 0.3) | 2 |
@@ -77,9 +77,10 @@ alive at day 110 shows nothing, because plain food carries any animal through th
 seasons. All selection so far has scored lives of 40 or 110 days. It rewarded not dying of
 thirst in week one and moving little (row 13). The animals it produced reach day 110 with a
 twentieth of the fat they need (row 8). What decides the year is laying up about 100,000 kJ
-and then resting, and nothing selected so far has been asked to do it. Moving less is the
-opposite of what laying up fat needs. So the selected lists may be further from the goal than
-the unselected ones, in the one respect that matters next.
+and then resting, and nothing selected so far has been asked to do it. (A sentence here is withdrawn after the outside review, `research/31`:
+moving less is not the fault. The told finder moves 125 to 160 minutes a day and the
+restless one dies. What the selected animals lack is intake, under half the told figure
+for the same rest.)
 
 **3. The check for "is it learning or a packed habit" does not work for one of the two
 brains.** Row 11. For Builder A, switching learning off also switches off three other things.
@@ -118,8 +119,8 @@ one.
 able to see what happened without watching the screen. For the two current brains nobody can
 print what was offered and what number each option got. Causes are being inferred from what
 changed between two runs. Document 9 lists twenty-one results whose cause is unknown or was
-never tested. Row 17 is a small example: a reading that prints as zero now and then, in a
-brain whose main failure is not drinking.
+never tested. Row 17 was a small example, now explained: I listed it as unexplained
+without reading the seventy lines of code that explain it.
 
 **8. The distance to the purpose.** Row 23. Six days have gone into one animal staying alive.
 The owner's questions are about inventions surviving imperfect copying across generations.
@@ -189,6 +190,5 @@ that was kept.
 - What survivors do that the dead do not. Check 7.
 - How much of each brain's survival is author-written structure. Check 8.
 - Whether there is time, on a PC, for anything after survival. Check 9.
-- Why Builder B's water reading prints as zero at times. A trace of one such decision.
 - The owner's view of any of this. None of these doubts has been put to the owner before this
   document.

@@ -2272,3 +2272,75 @@ stones have an edge of 0.3") are checked against the code by the lead and mended
 
 Order: K1, K2, K3 run now on existing programs. K4 to K7 need a tool build, briefed after the
 first numbers are in. At most two heavy jobs on this PC.
+
+## The outside review of the dossier, and what it changes (30 Nov)
+
+Om had the dossier read by an outside reader and handed the lead the review
+(`research/31-outside-review-of-the-dossier.md`, six findings F1 to F6 and checks D1 to D5).
+It was written from the dossier and four pieces of code, with nothing run. What the lead takes
+from each, and what the lead checked first.
+
+**F4, the water reading of 0.0000: traced, and it is not a fault.** The review asked for this
+before any rerun, rightly. The cause is in `pen/src/boundary.rs` lines 1460 to 1526, "the
+reasons check": at one decision in 50, chosen by a seeded draw, the mind is saved, and a
+**copy** is asked the same decision with the need named in its cause set to 0, to count how
+often the choice changes. The copy is thrown away; the real mind and the world are untouched.
+Builder B's seeing brain prints a line for every call, so the copy's call prints too, with
+water 0.0000 and every other field equal to the line before (same reserve 0.63321, same last
+outcome). The line after it shows the real mind's value back at -0.271, where it was. The
+"four minutes later" in dossier 4 is that document's own sum of act lengths, not a clock. So no
+brain was ever handed a zero it acted on, and K2 and K3 need not wait for it. Dossier 4 and 13
+and the review's F4 are corrected on this point. The lead's fault: document 13 listed it as
+unexplained without reading 70 lines of code.
+
+**F2, moving less is not the fault: accepted, and the lead's sentence is withdrawn.** Document
+13 said selection toward moving less is "the opposite of what laying up fat needs". The told
+finder moves 125 to 160 minutes a day in the growing seasons and the restless one dies; A's
+selected animals move 307. What they lack is intake: 911 to 1,218 kJ a day against 2,238 to
+3,506 for about the same rest. The gap is food behind an act.
+
+**F1, at eight to a world there is little room to learn: taken as a hypothesis worth a run.**
+The review's sum (six told finders ate 96% of what grew, one run, shape not dealt) and the
+fall of fat per head with density (about 150,000, 100,000 and 30,000 kJ at six, eight and
+twelve) say eight is near what the world carries for animals that know everything. If so,
+"alive of 48" mixes skill with how many others died early, and a list scored on eight animals
+sharing a world can gain by early deaths.
+
+**D1, added: both brains at two, four and eight to a world**, worlds 41 to 46, 160 days,
+selected and physics-only lists (A: best of generations 9 and 14; B: remedy 1, `sel40-best`).
+The reviewer predicts above 75% alive at day 40 at two to a world and fat at day 110 at least
+five times the figure at eight.
+The lead's prediction, written before the run: the physics-only lists do not move with
+density (5 or fewer of 12 alive at day 40 at two to a world), because they die of thirst and
+water is not shared out. Selected lists at two to a world: 8 to 10 of 12 alive at day 40. Fat
+at day 110 at two to a world: B 30,000 to 80,000 kJ a head for those alive (its lone
+survivors already ate at the told rate); A 5,000 to 20,000, less than fivefold, because A's
+shortfall is that nothing links a strike to the fruit it brings down, which company does not
+change. Alive at day 160 at two to a world: B 1 to 4 of 12, A 0 or 1.
+What follows: if both brains fatten when alone, the bar "eight untold animals alive at day
+160" is set against a full world and the builders are measured at two and four as well; K3 is
+then run at the density that separates lists. If neither moves, F1 is wrong for these brains
+and the gap is skill alone.
+
+**F5, the animal that had enough fat did not stop: accepted as a reading of the record.** B's
+world-4 animal held 73,197 kJ at day 120 and spent the hard season handling 1,344 minutes a
+day for 401 kJ. No brain prices an act against lying still. K2c (that animal run on to day
+320) is already running. D5 (minutes on acts that pay less than they cost over rest) is read
+from K6's output when the judge prints each animal.
+
+**F3, starting beliefs: goes to Om for a ruling, not to a build.** Neither brain is born with
+any belief about what an act does; `ML-TASK.md` 4.0 item 7 allows "starting beliefs over
+amounts". The review proposes slots of four numbers (which amount, which act, which reading,
+how much) set by selection. It moves "taking in the wet thing eases thirst" from learned in
+life to born with. It is within the sheet as written; it is also the kind of knowledge the
+owner asked about on 29 Nov. The lead's advice is to allow it with the weight of a few trials
+only, and to judge learning by a change inside the life.
+
+**F6 point 3, the body's own winter schedule: goes to Om.** `body.rs` raises a fat target by
+day length; plain readings hide that from the brain while handing over the day length itself.
+Either the appetite is a body reading or the cue is hidden. K5 tests whichever is chosen.
+
+**Order now.** K1, K2 and D1 are running. K3 is held until D1 is read. Next the tool build:
+K6 (the judge prints each animal; each brain prints its options and their numbers), with D2
+and D5 read from it, then K4 with a change inside the life, then K3, K7, K5, and K8 last, as
+the review orders them.

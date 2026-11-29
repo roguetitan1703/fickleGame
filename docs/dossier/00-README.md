@@ -28,6 +28,13 @@ ones a reader should know first:
 - For Builder A's brain, the "frozen from birth" check switches off more than learning
   (document 8; read from the code, not run).
 
+**Corrected after an outside review** (`research/31-outside-review-of-the-dossier.md`; the
+lead's answer is in `LOG.md`, "The outside review of the dossier"): the water reading of
+0.0000 in documents 4 and 13 is a throwaway copy of the brain, not a fault; document 13's
+sentence that moving less works against laying up fat is withdrawn; of the exam sheet's two
+"wrong" keys in document 2, only the overlapping heights is wrong ("only stones have an edge
+of 0.3" is true, though the flat stone has none).
+
 Document 12 quotes the lead's messages to the builders word for word and so contains the name
 of the second machine and folder paths on both machines. Remove them before the dossier leaves
 the owner's hands if that matters.
