@@ -155,7 +155,11 @@ need. We want the research used and something of our own added, not the circuit 
   drawn (a fixed random piece, starting weights) do not count toward the 64. The lead checks
   this with a shuffled list (`--inborn-shuffle`), an all-zeros list and a halved list.
 - **How the list got its values is stated**, and is not a search against the exam's measures
-  on exam worlds. Learned in the building worlds and then frozen is allowed.
+  on exam worlds. Learned in the building worlds and then frozen is allowed. The owner's
+  direction (29 Nov): set it by selection on survival, a population of lists run on
+  rotating building worlds and ranked by animal-days lived and nothing else, with worlds 41
+  to 60 held back. That is not the breeding section 4.2 ends, which was thousands of weights
+  on a score of ours.
 - **Every figure is given twice:** with that list, and with the physics-only list, which the
   lead hands to every agent alike (`BODY-NUMBERS.md`). It may use the body's own lengths, strengths, costs a minute, gut size and
   death lines, and nothing about any thing in the world, its ground or its calendar.
