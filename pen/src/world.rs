@@ -487,6 +487,16 @@ pub const HARM_INSTANCE_PURPOSE: u64 = 0x4841_524d;
 /// docs/LOG.md fourth re-check: a candidate other than the most-eaten needs this many take-ins per animal alive at the
 /// change day over the 20 days before.
 pub const HARM_FLOOR: u64 = 20;
+
+/// docs/LOG.md fifth re-check: the place among `len` candidates the draw of change seed `n` picks in the world of seed
+/// `world` (the world's seed mixed in, so one change seed lands on different places in different worlds).
+pub fn harm_position(n: u64, world: u64, len: usize) -> usize {
+    if len == 0 {
+        0
+    } else {
+        (h4(n, world, 0, HARM_INSTANCE_PURPOSE) % len as u64) as usize
+    }
+}
 pub const CH_NONE: u8 = 0;
 pub const CH_LOOKS: u8 = 1;
 pub const CH_HARM: u8 = 2;
@@ -1718,7 +1728,7 @@ impl World {
         if c.is_empty() {
             return None;
         }
-        Some(c[(h4(n, 0, 0, HARM_INSTANCE_PURPOSE) % c.len() as u64) as usize].0)
+        Some(c[harm_position(n, self.seed, c.len())].0)
     }
 
     /// Change `move`: every stand's stem and the fruit hanging on it leave the world; the stands are placed afresh by

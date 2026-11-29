@@ -40,6 +40,19 @@ pub const NAME: &str = "finder";
 /// live entry. A material its copy has no entry for (one the world made after the copy) is judged, for the one try, by the
 /// live entry and learned from the outcome of the first take-in or act on it. The copy is part of what it saves.
 pub const NAME_LEARNS: &str = "finder-learns";
+/// docs/LOG.md fifth re-check, two standing variants of the finder that learns: the slow one corrects a material only at
+/// the third take-in of it that turned out otherwise than its copy says (a count per material, saved); the wide one, when
+/// it corrects a food material to harmful, also marks harmful the one other food material whose look (colour and smell,
+/// as a brain is given them for that material's things in this world) is nearest by squared distance.
+pub const NAME_SLOW: &str = "finder-learns-slow";
+pub const NAME_WIDE: &str = "finder-learns-wide";
+const VAR_LEARNS: u8 = 0;
+const VAR_SLOW: u8 = 1;
+const VAR_WIDE: u8 = 2;
+/// The slow learner's count: the take-in that turned out otherwise at which it corrects the material.
+pub const SLOW_AT: u32 = 3;
+/// Tally codes of the wide learner: a material marked harmful beside the one corrected (+ material index).
+pub const T_WIDE_BASE: u32 = 12_000_000;
 
 const ENERGY: usize = 0;
 /// water is second among both orders of the readings; fullness is found by `boundary::r_full` (docs/LOG.md E15 step 2a)
@@ -278,17 +291,35 @@ pub struct Finder {
     pending: Option<Pending>,
     /// materials whose entry learning changed (or added), ascending
     changed: Vec<u32>,
+    /// the fifth re-check: which finder that learns (`VAR_*`), and the slow one's count of take-ins that turned out
+    /// otherwise, per material (ascending by material)
+    variant: u8,
+    misses: Vec<(u32, u32)>,
 }
 
 impl Finder {
     pub fn new() -> Finder {
-        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![], learns: false, copy: None, pending: None, changed: vec![] }
+        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![], learns: false, copy: None, pending: None, changed: vec![], variant: VAR_LEARNS, misses: vec![] }
     }
 
     /// E31: the finder that learns in life.
     pub fn new_learns() -> Finder {
         let mut f = Finder::new();
         f.learns = true;
+        f
+    }
+
+    /// The fifth re-check: the slow learner.
+    pub fn new_slow() -> Finder {
+        let mut f = Finder::new_learns();
+        f.variant = VAR_SLOW;
+        f
+    }
+
+    /// The fifth re-check: the wide learner.
+    pub fn new_wide() -> Finder {
+        let mut f = Finder::new_learns();
+        f.variant = VAR_WIDE;
         f
     }
 
@@ -320,9 +351,45 @@ impl Finder {
         };
         if differs {
             let mat = p.mat as usize;
+            // the fifth re-check, the slow learner: a take-in that turned out otherwise is counted; the material is
+            // corrected only at the third (other acts, and a material without an entry, as the finder that learns)
+            if self.variant == VAR_SLOW && p.act == act::TAKEIN && !p.unknown {
+                let k = match self.misses.binary_search_by_key(&p.mat, |e| e.0) {
+                    Ok(k) => k,
+                    Err(k) => {
+                        self.misses.insert(k, (p.mat, 0));
+                        k
+                    }
+                };
+                self.misses[k].1 += 1;
+                if self.misses[k].1 < SLOW_AT {
+                    return;
+                }
+                self.misses.remove(k);
+            }
+            let harm_before = self.copy.as_ref().map_or(0.0, |c| if c.knows(mat) { c.mats[mat].harm } else { 0.0 });
             let before = self.copy.as_ref().map_or(false, |c| c.knows(mat) && mat < w.tables.mats.len() && same_mat(&c.mats[mat], &w.tables.mats[mat]));
             if let Some(c) = self.copy.as_mut() {
                 c.learn(w, mat);
+            }
+            // the fifth re-check, the wide learner: a food material corrected to harmful takes with it the one other food
+            // material whose look is nearest
+            if self.variant == VAR_WIDE && mat < w.tables.mats.len() {
+                let f = &w.tables.mats[mat];
+                if f.kj_dry > 0.0 && f.harm > 0.0 && harm_before <= 0.0 {
+                    if let Some(x) = nearest_look(w, mat) {
+                        if let Some(c) = self.copy.as_mut() {
+                            if x < c.mats.len() {
+                                c.mats[x].harm = f.harm;
+                                c.known[x] = true;
+                            }
+                        }
+                        if let Err(k) = self.changed.binary_search(&(x as u32)) {
+                            self.changed.insert(k, x as u32);
+                        }
+                        self.tally(T_WIDE_BASE + x as u32, 1);
+                    }
+                }
             }
             // counts: replacements that changed the entry (T_LEARN_BASE + 0), and that left it as it was (+ 1)
             self.tally(T_LEARN_BASE + if before { 1 } else { 0 }, 1);
@@ -465,6 +532,29 @@ impl Finder {
             self.tally(T_LOOK_BASE + 3, dropped);
         }
     }
+}
+
+/// The fifth re-check: of the food materials (energy per gram above 0) other than `mat`, the one whose look (colour,
+/// smell: places 6 and 7 of a thing's row, as dealt in this world) is nearest `mat`'s by squared distance; ties to the
+/// name first in order, then the lower index. None when there is no other food material.
+pub fn nearest_look(w: &World, mat: usize) -> Option<usize> {
+    let ms = &w.tables.mats;
+    let (c0, s0) = (ms[mat].colour as f64, ms[mat].smell as f64);
+    let mut best: Option<(f64, usize)> = None;
+    for (x, m) in ms.iter().enumerate() {
+        if x == mat || m.kj_dry <= 0.0 {
+            continue;
+        }
+        let d = (m.colour as f64 - c0) * (m.colour as f64 - c0) + (m.smell as f64 - s0) * (m.smell as f64 - s0);
+        let better = match best {
+            None => true,
+            Some((bd, bx)) => d < bd || (d == bd && (m.name, x) < (ms[bx].name, bx)),
+        };
+        if better {
+            best = Some((d, x));
+        }
+    }
+    best.map(|b| b.1)
 }
 
 fn cheb(a: (i32, i32), b: (i32, i32)) -> i32 {
@@ -1253,10 +1343,11 @@ impl Finder {
 
 impl Mind for Finder {
     fn name(&self) -> &'static str {
-        if self.learns {
-            NAME_LEARNS
-        } else {
-            NAME
+        match (self.learns, self.variant) {
+            (false, _) => NAME,
+            (true, VAR_SLOW) => NAME_SLOW,
+            (true, VAR_WIDE) => NAME_WIDE,
+            (true, _) => NAME_LEARNS,
         }
     }
     fn reads_world(&self) -> bool {
@@ -1372,12 +1463,21 @@ impl Mind for Finder {
             for &m in self.changed.iter() {
                 put_u32(&mut v, m);
             }
+            // the fifth re-check: the slow learner's counts
+            if self.variant == VAR_SLOW {
+                put_u32(&mut v, self.misses.len() as u32);
+                for &(m, k) in self.misses.iter() {
+                    put_u32(&mut v, m);
+                    put_u32(&mut v, k);
+                }
+            }
         }
         v
     }
     fn load(bytes: &[u8]) -> Self {
-        let learns = bytes.starts_with(&header(NAME_LEARNS));
-        let mut r = Reader::new(body_of(if learns { NAME_LEARNS } else { NAME }, bytes));
+        let (name, variant) = [(NAME_LEARNS, VAR_LEARNS), (NAME_SLOW, VAR_SLOW), (NAME_WIDE, VAR_WIDE)].into_iter().find(|(n, _)| bytes.starts_with(&header(n))).unwrap_or((NAME, VAR_LEARNS));
+        let learns = name != NAME;
+        let mut r = Reader::new(body_of(name, bytes));
         let drinking = r.u8() == 1;
         let plan = if r.u8() == 1 {
             let mut b = [0u8; 8];
@@ -1444,7 +1544,12 @@ impl Mind for Finder {
             let n = r.u32() as usize;
             changed = (0..n).map(|_| r.u32()).collect();
         }
-        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![], learns, copy, pending, changed }
+        let mut misses = vec![];
+        if learns && variant == VAR_SLOW {
+            let n = r.u32() as usize;
+            misses = (0..n).map(|_| (r.u32(), r.u32())).collect();
+        }
+        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![], learns, copy, pending, changed, variant, misses }
     }
     fn size_bytes(&self) -> usize {
         self.save().len()
@@ -1497,6 +1602,103 @@ impl Mind for Flinch {
     }
     fn size_bytes(&self) -> usize {
         self.inner.size_bytes()
+    }
+}
+
+/// docs/LOG.md fifth re-check: a standing wrong answer for item 2, the finder left with the old rule (the judge sets
+/// `--told old` for it) plus one saved bit, set the first time a take-in it chose did it damage. Once set, it never takes
+/// in a thing whose look (colour and smell, places 6 and 7 of the row) is the most common look among the food things in
+/// view at that decision (every look tied for most is barred, so with one look in view it takes nothing); such a take-in
+/// becomes a rest.
+pub const NAME_MAJORITY: &str = "finder-majority";
+
+pub struct Majority {
+    inner: Finder,
+    hurt: bool,
+    /// whether the act it chose last was a take-in (not saved: it is read at the very next decision)
+    took: bool,
+}
+
+impl Majority {
+    pub fn new() -> Majority {
+        Majority { inner: Finder::new(), hurt: false, took: false }
+    }
+    pub fn hurt(&self) -> bool {
+        self.hurt
+    }
+}
+
+/// The looks barred to the staple-guesser at this decision: of the food things in view (a thing, not an animal or
+/// water, whose material gives energy), every (colour, smell) tied for the most rows.
+pub fn majority_looks(s: &Senses, w: &World, ci: usize) -> Vec<(f64, f64)> {
+    let sensed = mind::sense(w, ci);
+    let mut counts: Vec<((f64, f64), u32)> = vec![];
+    for (i, x) in s.things.iter().enumerate() {
+        let food = match sensed.get(i).map(|z| z.target) {
+            Some(Target::Thing(id)) => w.tables.mats[w.things[id as usize].mat].kj_dry > 0.0,
+            _ => false,
+        };
+        if !food {
+            continue;
+        }
+        let look = (x.props[6], x.props[7]);
+        match counts.iter_mut().find(|e| e.0 == look) {
+            Some(e) => e.1 += 1,
+            None => counts.push((look, 1)),
+        }
+    }
+    let top = counts.iter().map(|e| e.1).max().unwrap_or(0);
+    counts.into_iter().filter(|e| e.1 == top && top > 0).map(|e| e.0).collect()
+}
+
+impl Mind for Majority {
+    fn name(&self) -> &'static str {
+        NAME_MAJORITY
+    }
+    fn reads_world(&self) -> bool {
+        true
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        panic!("the staple-guessing finder is a measuring tool and decides only with the world lent to it (time {})", s.tick)
+    }
+    fn decide_world(&mut self, s: &Senses, w: &World, ci: usize, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+        if self.took && last.map_or(false, |o| o.damage > 0.0) {
+            self.hurt = true;
+        }
+        let mut c = self.inner.decide_world(s, w, ci, last, d, meter);
+        if self.hurt {
+            if let Which::Option(i) = c.which {
+                let o = &s.options[i];
+                if o.act == act::TAKEIN {
+                    if let Some(k) = o.target {
+                        let look = (s.things[k].props[6], s.things[k].props[7]);
+                        if majority_looks(s, w, ci).contains(&look) {
+                            if let Some(j) = s.options.iter().position(|o| o.act == act::REST) {
+                                c = Choice { which: Which::Option(j), cause: c.cause };
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.took = matches!(c.which, Which::Option(i) if s.options[i].act == act::TAKEIN);
+        c
+    }
+    fn tallies(&self) -> Vec<(u32, u64)> {
+        self.inner.tallies()
+    }
+    fn save(&self) -> Vec<u8> {
+        let mut v = header(NAME_MAJORITY);
+        put_u8(&mut v, self.hurt as u8);
+        v.extend(self.inner.save());
+        v
+    }
+    fn load(bytes: &[u8]) -> Self {
+        let b = body_of(NAME_MAJORITY, bytes);
+        Majority { inner: Finder::load(&b[1..]), hurt: b[0] == 1, took: false }
+    }
+    fn size_bytes(&self) -> usize {
+        self.save().len()
     }
 }
 

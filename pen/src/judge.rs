@@ -393,6 +393,30 @@ pub fn inborn_hand(mut list: Vec<f64>, shuffle: Option<u64>, zero: bool, scale: 
 /// unchanged and the animal-days lived in the window changed are at least 0.9 x unchanged. The last line is the verdict
 /// (`learn_verdict`) over every world of every pair.
 pub fn learn_check_text(pairs: &[(String, String)]) -> Result<String, String> {
+    learn_check_lines(pairs, LEARN_LINES)
+}
+
+/// The three lines of item 2 (version 3.1), each a fraction (numerator, denominator): the share changed at most this of
+/// the share unchanged; the other foods changed at least this of unchanged; the animal-days changed at least this of
+/// unchanged. The fifth re-check: `learn-check` may try others from the same files.
+pub const LEARN_LINES: [(u128, u128); 3] = [(1, 10), (1, 2), (9, 10)];
+
+/// A line given as a decimal (`0.35`) as an exact fraction.
+pub fn line_fraction(v: &str) -> Result<(u128, u128), String> {
+    let bad = || format!("a line is a decimal number of at most 6 places, 0 or more, got {}", v);
+    let (a, b) = v.split_once('.').unwrap_or((v, ""));
+    if a.is_empty() && b.is_empty() || b.len() > 6 || !a.chars().all(|c| c.is_ascii_digit()) || !b.chars().all(|c| c.is_ascii_digit()) {
+        return Err(bad());
+    }
+    let den = 10u128.pow(b.len() as u32);
+    let num = format!("{}{}", a, b).parse::<u128>().map_err(|_| bad())?;
+    Ok((num, den))
+}
+
+/// `learn_check_text` with the lines given.
+pub fn learn_check_lines(pairs: &[(String, String)], lines: [(u128, u128); 3]) -> Result<String, String> {
+    let [(sn, sd), (on, od), (dn, dd)] = lines;
+    let frac = |n: u128, d: u128| n as f64 / d as f64;
     // seed, F, F's take-ins, F per animal, animal-days, T, T per animal
     type Row = (u64, String, u64, f64, f64, u64, f64);
     let read = |t: &str, which: &str| -> Result<(String, Vec<Row>), String> {
@@ -430,8 +454,11 @@ pub fn learn_check_text(pairs: &[(String, String)]) -> Result<String, String> {
         }
         if window.is_none() {
             s.push_str(&format!(
-                "learn-check, item 2 (version 3.1), {}: per world: seed; the food F; E = take-ins of F per animal, unchanged; H = the same, changed; T unchanged; T changed (take-ins of all food things per animal); share unchanged = E / T; share changed = H / T; others unchanged = T - E; others changed = T - H; animal-days lived, unchanged; changed; counts (E >= 10); passes (counts, share changed <= share unchanged / 10, others changed >= 0.5 x others unchanged and animal-days changed >= 0.9 x unchanged)\n",
-                &hu["item 2, ".len()..]
+                "learn-check, item 2 (version 3.1), {}: per world: seed; the food F; E = take-ins of F per animal, unchanged; H = the same, changed; T unchanged; T changed (take-ins of all food things per animal); share unchanged = E / T; share changed = H / T; others unchanged = T - E; others changed = T - H; animal-days lived, unchanged; changed; counts (E >= 10); passes (counts, share changed <= {} x share unchanged, others changed >= {} x others unchanged and animal-days changed >= {} x unchanged); the three ratios: share changed / unchanged (- when the share unchanged is 0), others changed / unchanged (- when 0), animal-days changed / unchanged (- when 0)\n",
+                &hu["item 2, ".len()..],
+                frac(sn, sd),
+                frac(on, od),
+                frac(dn, dd)
             ));
             window = Some(hu.clone());
         }
@@ -444,18 +471,24 @@ pub fn learn_check_text(pairs: &[(String, String)]) -> Result<String, String> {
             let share = |f: f64, t: f64| if t > 0.0 { f / t } else { 0.0 };
             let (su, sc) = (share(e, tu), share(h, tc));
             let k = e >= 10.0;
-            // on the whole take-ins (both runs have the same animals): H/Tc <= (E/Tu)/10 as 10 H Tu <= E Tc; others
-            // changed >= half the others unchanged as 2 (Tc - H) >= Tu - E
+            // on the whole take-ins (both runs have the same animals), the lines as exact fractions n/d: H/Tc <= (n/d)
+            // E/Tu as d H Tu <= n E Tc; others changed >= (n/d) others unchanged as d (Tc - H) >= n (Tu - E); the
+            // animal-days as printed
             let (fu, fc, tu_n, tc_n) = (ru.2 as u128, rc.2 as u128, ru.5 as u128, rc.5 as u128);
-            let share_ok = 10 * fc * tu_n <= fu * tc_n;
-            let others_ok = 2 * (tc_n - fc.min(tc_n)) >= tu_n - fu.min(tu_n);
-            let p = k && share_ok && others_ok && rc.4 >= 0.9 * ru.4;
+            let (ou, oc) = (tu_n - fu.min(tu_n), tc_n - fc.min(tc_n));
+            let share_ok = sd * fc * tu_n <= sn * fu * tc_n;
+            let others_ok = od * oc >= on * ou;
+            let days_ok = rc.4 * dd as f64 >= ru.4 * dn as f64;
+            let p = k && share_ok && others_ok && days_ok;
+            let ratio = |a: f64, b: f64| if b > 0.0 { format!("{:.4}", a / b) } else { "-".to_string() };
+            let r_share = if fu > 0 && tc_n > 0 { format!("{:.4}", (fc * tu_n) as f64 / (fu * tc_n) as f64) } else if fu > 0 { format!("{:.4}", 0.0) } else { "-".to_string() };
+            let (r_others, r_days) = (ratio(oc as f64, ou as f64), ratio(rc.4, ru.4));
             n += 1;
             counts += k as u32;
             passes += p as u32;
             let yn = |b: bool| if b { "yes" } else { "no" };
             s.push_str(&format!(
-                "    learn {}\t{}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.4}\t{:.4}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{}\t{}\n",
+                "    learn {}\t{}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.4}\t{:.4}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}\t{}\n",
                 ru.0,
                 ru.1,
                 e,
@@ -469,7 +502,10 @@ pub fn learn_check_text(pairs: &[(String, String)]) -> Result<String, String> {
                 ru.4,
                 rc.4,
                 yn(k),
-                yn(p)
+                yn(p),
+                r_share,
+                r_others,
+                r_days
             ));
         }
     }
@@ -491,14 +527,18 @@ pub fn learn_verdict(counting: u32, passed: u32) -> bool {
 
 /// `learn-check --unchanged FILE --changed FILE [--unchanged FILE --changed FILE ...] [--out FILE]`: pairs taken in order.
 pub fn learn_check_command(rest: &[String]) -> Result<(), String> {
-    let usage = "learn-check --unchanged FILE --changed FILE [--unchanged FILE --changed FILE ...] [--out FILE]";
+    let usage = "learn-check --unchanged FILE --changed FILE [--unchanged FILE --changed FILE ...] [--share-line X (0.1)] [--others-line Y (0.5)] [--days-line Z (0.9)] [--out FILE]";
     let (mut u, mut c, mut out): (Vec<String>, Vec<String>, Option<String>) = (vec![], vec![], None);
+    let mut lines = LEARN_LINES;
     let mut i = 0;
     while i < rest.len() {
         let v = rest.get(i + 1).cloned().ok_or(usage.to_string())?;
         match rest[i].as_str() {
             "--unchanged" => u.push(v),
             "--changed" => c.push(v),
+            "--share-line" => lines[0] = line_fraction(&v)?,
+            "--others-line" => lines[1] = line_fraction(&v)?,
+            "--days-line" => lines[2] = line_fraction(&v)?,
             "--out" => out = Some(v),
             f => return Err(format!("unknown flag {}; {}", f, usage)),
         }
@@ -513,7 +553,7 @@ pub fn learn_check_command(rest: &[String]) -> Result<(), String> {
         let tc = std::fs::read_to_string(fc).map_err(|e| format!("{}: {}", fc, e))?;
         pairs.push((tu, tc));
     }
-    let s = learn_check_text(&pairs)?;
+    let s = learn_check_lines(&pairs, lines)?;
     match out {
         Some(o) => std::fs::write(&o, &s).map_err(|e| format!("{}: {}", o, e))?,
         None => print!("{}", s),
@@ -999,6 +1039,27 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
                     tw as f64 / animals.max(1) as f64
                 ));
             }
+            // the fifth re-check: the wide learner's extra materials marked harmful (how many marks over its animals)
+            let wide: Vec<String> = r
+                .iter()
+                .enumerate()
+                .filter_map(|(i, p)| {
+                    let m: Vec<String> = p
+                        .tallies
+                        .iter()
+                        .filter(|e| e.0 >= crate::finder::T_WIDE_BASE && e.0 < crate::finder::T_WIDE_BASE + 1_000_000)
+                        .map(|e| format!("{} x{}", p.mat_names.get((e.0 - crate::finder::T_WIDE_BASE) as usize).copied().unwrap_or("?"), e.1))
+                        .collect();
+                    if m.is_empty() {
+                        None
+                    } else {
+                        Some(format!("world {}: {}", lo + i as u64, m.join(", ")))
+                    }
+                })
+                .collect();
+            if !wide.is_empty() {
+                s.push_str(&format!("the wide learner's extra materials marked harmful (marks over its animals): {}\n", wide.join("; ")));
+            }
         }
         s.push_str("per world: seed; mean fat (kJ) of the living at the marks (- when none alive)");
         for &(_, m) in marks.iter() {
@@ -1218,7 +1279,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             return Err("--change move and harm-stand act on the stands of --food rate".to_string());
         }
         // docs/LOG.md fourth re-check: the finder that rests while hurt is the finder left with the old rule
-        if mind == crate::finder::NAME_FLINCH {
+        if mind == crate::finder::NAME_FLINCH || mind == crate::finder::NAME_MAJORITY {
             e15.told_old = true;
         }
         if e15.change_seed.is_some() && e15.change != CH_HARM && e15.change != CH_NONE {

@@ -2231,6 +2231,18 @@ pub fn selfcheck() -> String {
         line("third re-check: with --change none --change-seed N the draw is made on the change day and names the same food as with --change harm in one world, changing nothing (state hash the next day as without --change-seed; the food stays harmless); learn-check (version 3.1) counts a world at E >= 10 per animal and passes it when F's share of the food take-ins changed is at most a tenth of unchanged, the other foods changed at least half of unchanged and the animal-days at least 0.9 of unchanged; its verdict is PASS at 8 or more counting and five sixths of those passed", pass, got);
     }
     {
+        let (pass, got) = draw_world_check();
+        line("fifth re-check: the harm draw mixes in the world's seed; one change seed lands on different places among three candidates across worlds 11..34", pass, got);
+    }
+    {
+        let (pass, got) = learner_variants_check();
+        line("fifth re-check: finder-learns-slow corrects a material only at its third take-in that turned out otherwise; finder-learns-wide marks with a food corrected to harmful the one other food nearest its look", pass, got);
+    }
+    {
+        let (pass, got) = majority_check();
+        line("fifth re-check: finder-majority, once a take-in has hurt it (a saved bit), never takes in a thing of the most common look among the food things in view; otherwise it is the finder", pass, got);
+    }
+    {
         let (pass, got) = flinch_check();
         line("fourth re-check: finder-flinch, a tool, is the finder plus one rule: with the damage reading above 0.05 it rests, with it at or below 0.05 it chooses as the finder; it saves what the finder saves", pass, got);
     }
@@ -2376,7 +2388,12 @@ fn draw_unchanged_check() -> (bool, String) {
     let u = format!("judge, world A: mind m; no change, but ...\n{}{}{}{}{}{}{}", head, row(1, 800, 400.0, 1600), row(2, 800, 400.0, 1600), row(3, 72, 400.0, 1600), row(4, 800, 400.0, 1600), row(5, 800, 400.0, 1600), row(6, 800, 400.0, 1600));
     let c = format!("judge, world A: mind m; change harm on day 200\n{}{}{}{}{}{}{}", head, row(1, 8, 400.0, 1440), row(2, 320, 400.0, 640), row(3, 0, 400.0, 1600), row(4, 0, 400.0, 320), row(5, 0, 359.0, 1600), row(6, 22, 400.0, 440));
     let lc = crate::judge::learn_check_text(&[(u.clone(), c.clone())]).unwrap_or_else(|e| e);
-    let yn: Vec<String> = lc.lines().filter(|l| l.trim_start().starts_with("learn ")).map(|l| l.split('\t').skip(12).collect::<Vec<_>>().join(" ")).collect();
+    let yn: Vec<String> = lc.lines().filter(|l| l.trim_start().starts_with("learn ")).map(|l| l.split('\t').skip(12).take(2).collect::<Vec<_>>().join(" ")).collect();
+    // the fifth re-check: the three ratios printed, and another line tried from the same files (others 0.35: world 4's
+    // 320 against 800 is 0.4 and now passes)
+    let ratios: Vec<String> = lc.lines().filter(|l| l.trim_start().starts_with("learn ")).map(|l| l.split('\t').skip(14).collect::<Vec<_>>().join(" ")).collect();
+    let lc35 = crate::judge::learn_check_lines(&[(u.clone(), c.clone())], [(1, 10), crate::judge::line_fraction("0.35").unwrap_or((0, 1)), (9, 10)]).unwrap_or_else(|e| e);
+    let ratios_ok = ratios.get(0).map_or(false, |r| r == "0.0111 1.7900 1.0000") && ratios.get(3).map_or(false, |r| r == "0.0000 0.4000 1.0000") && lc35.contains("worlds passed 3 of 6");
     // two pairs give twelve worlds, ten counting, four passed: FAIL; the verdict's line: at least 8 counting and five
     // sixths of them passed
     let lc2 = crate::judge::learn_check_text(&[(u.clone(), c.clone()), (u, c)]).unwrap_or_else(|e| e);
@@ -2384,9 +2401,12 @@ fn draw_unchanged_check() -> (bool, String) {
     let lc_ok = yn == ["yes yes", "yes no", "no no", "yes no", "yes no", "yes yes"]
         && lc.contains("worlds that count 5 of 6; worlds passed 2 of 6; FAIL")
         && lc2.contains("worlds that count 10 of 12; worlds passed 4 of 12; FAIL")
-        && verdicts == [true, false, false, true, false, true];
-    let pass = dh.is_some() && dh == dn && ch == cn && !cn.is_empty() && hn == 0.0 && hh > 0.0 && hash_n == hash_z && dz.is_none() && lc_ok;
-    (pass, format!("world 11, day 21, seed 4: drawn with the change {:?}, without {:?}; candidates {:?} / {:?}; the drawn food's harm per gram on day 22 with the change {}, without {}; state hash on day 22 without the change, with and without --change-seed {:016x} {:016x}; learn-check on made-up reports (counts, passes): {:?}; verdicts for (counting, passed) (8,7) (8,6) (7,7) (12,10) (12,9) (10,9): {:?}", dh, dn, ch, cn, hh, hn, hash_n, hash_z, yn, verdicts))
+        && verdicts == [true, false, false, true, false, true]
+        && ratios_ok;
+    // the draw takes the place harm_position gives for this world (seed 4, world 11)
+    let place_ok = dh.map_or(false, |d| ch.get(crate::world::harm_position(4, 11, ch.len())).map(|x| x.0) == Some(d));
+    let pass = dh.is_some() && dh == dn && ch == cn && !cn.is_empty() && hn == 0.0 && hh > 0.0 && hash_n == hash_z && dz.is_none() && lc_ok && place_ok;
+    (pass, format!("world 11, day 21, seed 4: drawn with the change {:?}, without {:?}; candidates {:?} / {:?}; the drawn food's harm per gram on day 22 with the change {}, without {}; state hash on day 22 without the change, with and without --change-seed {:016x} {:016x}; learn-check on made-up reports (counts, passes): {:?}; verdicts for (counting, passed) (8,7) (8,6) (7,7) (12,10) (12,9) (10,9): {:?}; ratios of worlds 1 to 6 {:?}; others line 0.35 passes 3 of 6 {}; drawn at the place harm_position gives {}", dh, dn, ch, cn, hh, hn, hash_n, hash_z, yn, verdicts, ratios, lc35.contains("worlds passed 3 of 6"), place_ok))
 }
 
 /// The second re-check: harm's drawn instance.
@@ -2562,6 +2582,147 @@ fn flinch_check() -> (bool, String) {
     }
     let pass = tool && n > 0 && same0 && rests && same_at && saves;
     (pass, format!("a tool {}; animals read {}; damage 0: same choice and bytes {}; damage 0.1: finder-flinch rests {} (the finder rests {} of {}); damage 0.05: same choice {}; saves load to the same bytes as the finder's {}", tool, n, same0, rests, finder_rests, n, same_at, saves))
+}
+
+/// The fifth re-check: the slow and the wide learner. World 11, four animals, sweet pulp made harmful on day 1, six days.
+/// The slow one takes at most three harmful bites of sweet pulp per animal and its copy says sweet pulp harms exactly for
+/// the animals that took three; the wide one's copy marks sweet pulp and the one other food nearest its look, and no
+/// other harmless food; both load to the bytes they saved.
+fn learner_variants_check() -> (bool, String) {
+    use crate::finder::{nearest_look, Finder, NAME_SLOW, NAME_WIDE};
+    use crate::world::*;
+    let run = |name: &'static str| -> (Vec<u32>, Vec<bool>, Vec<Vec<&'static str>>, bool, Option<&'static str>) {
+        let mut e = crate::admit::exam();
+        e.look_limit = 120;
+        e.change = CH_HARM;
+        e.change_at = 1;
+        let mut w = crate::situations::world_a_e15(11, name, true, true, 4, true, true, e);
+        let sweet = w.tables.id("sweet pulp");
+        let mut bites = vec![0u32; w.creatures.len()];
+        while w.tick < 6 * DAY {
+            w.tick();
+            for ci in 0..w.creatures.len() {
+                if let Some(op) = w.creatures[ci].open.as_ref() {
+                    if op.act == act::TAKEIN && op.tick0 == w.tick - 1 && op.damage > 0.0 {
+                        if let crate::mind::Target::Thing(id) = op.opt.target {
+                            if w.things[id as usize].mat == sweet {
+                                bites[ci] += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let (mut knows, mut marked, mut loads) = (vec![], vec![], true);
+        for c in w.creatures.iter() {
+            let bytes = c.brain.as_ref().map(|b| b.mind.save()).unwrap_or_default();
+            if bytes.is_empty() {
+                knows.push(false);
+                marked.push(vec![]);
+                continue;
+            }
+            let f = Finder::load(&bytes);
+            loads &= f.save() == bytes && f.name() == name;
+            let cp = f.copy();
+            knows.push(cp.map_or(false, |cp| cp.knows(sweet) && cp.mats[sweet].harm > 0.0));
+            // harmless foods of the world that its copy marks harmful, sweet pulp aside
+            marked.push(
+                (0..w.tables.mats.len())
+                    .filter(|&m| m != sweet && w.tables.mats[m].kj_dry > 0.0 && w.tables.mats[m].harm <= 0.0 && cp.map_or(false, |cp| cp.knows(m) && cp.mats[m].harm > 0.0))
+                    .map(|m| w.tables.mats[m].name)
+                    .collect(),
+            );
+        }
+        (bites, knows, marked, loads, nearest_look(&w, sweet).map(|m| w.tables.mats[m].name))
+    };
+    let tool = TOOLS.contains(&NAME_SLOW) && TOOLS.contains(&NAME_WIDE) && reads_plain(NAME_SLOW) && reads_plain(NAME_WIDE);
+    let (sb, sk, sm, sl, _) = run(NAME_SLOW);
+    let slow_ok = sb.iter().all(|&b| b <= 3) && sb.iter().any(|&b| b == 3) && sb.iter().zip(sk.iter()).all(|(&b, &k)| (b == 3) == k) && sm.iter().all(|m| m.is_empty());
+    let (wb, wk, wm, wl, near) = run(NAME_WIDE);
+    let near_harmless = near.map_or(false, |n| n != "bitter pulp" && n != "rotten pulp" && n != "pale flesh");
+    let wide_ok = wb.iter().zip(wk.iter()).all(|(&b, &k)| (b > 0) == k) && wb.iter().any(|&b| b > 0) && wk.iter().zip(wm.iter()).all(|(&k, m)| if k && near_harmless { m.len() == 1 && Some(m[0]) == near } else { m.is_empty() });
+    let pass = tool && slow_ok && wide_ok && sl && wl;
+    (pass, format!("tools {}; slow: harmful bites of sweet pulp per animal {:?}, copy says it harms {:?}, other harmless foods marked {:?}, loads {}; wide: bites {:?}, copy says sweet pulp harms {:?}, other harmless foods marked {:?} (nearest look to sweet pulp: {:?}), loads {}", tool, sb, sk, sm, sl, wb, wk, wm, near, wl))
+}
+
+/// The fifth re-check: the staple-guesser. World 11, four animals, sweet pulp made harmful on day 1, the old rule; from day
+/// 2 to day 4 every 30 minutes each animal's brain is loaded as finder-majority with the bit set and with it clear, and as
+/// the finder: clear, it chooses as the finder; set, it chooses as the finder unless the finder would take in a thing of
+/// a look most common among the food things in view, and then it rests. The bit is set in the saved brain of every animal
+/// that took a harmful bite, and in no other.
+fn majority_check() -> (bool, String) {
+    use crate::finder::{majority_looks, Finder, Majority, NAME_MAJORITY};
+    use crate::world::*;
+    let tool = TOOLS.contains(&NAME_MAJORITY) && make(NAME_MAJORITY).map_or(false, |m| m.name() == NAME_MAJORITY && m.reads_world());
+    let mut e = crate::admit::exam();
+    e.look_limit = 120;
+    e.change = CH_HARM;
+    e.change_at = 1;
+    e.told_old = true;
+    let mut w = crate::situations::world_a_e15(11, NAME_MAJORITY, true, true, 4, true, true, e);
+    let mut bitten = vec![false; w.creatures.len()];
+    let (mut same_clear, mut barred_rest, mut other_same, mut barred_n, mut n) = (true, true, true, 0, 0);
+    while w.tick < 4 * DAY {
+        w.tick();
+        for ci in 0..w.creatures.len() {
+            if let Some(op) = w.creatures[ci].open.as_ref() {
+                if op.act == act::TAKEIN && op.tick0 == w.tick - 1 && op.damage > 0.0 {
+                    bitten[ci] = true;
+                }
+            }
+        }
+        if w.tick >= 2 * DAY && w.tick % 30 == 0 {
+            for ci in 0..w.creatures.len() {
+                if !w.creatures[ci].alive {
+                    continue;
+                }
+                let bytes = match w.creatures[ci].brain.as_ref() {
+                    Some(b) => b.mind.save(),
+                    None => continue,
+                };
+                let inner = bytes[header(NAME_MAJORITY).len() + 1..].to_vec();
+                let s = peek(&w, ci);
+                let d = Draws::new(w.seed, ci, w.tick);
+                let cf = Finder::load(&inner).decide_world(&s, &w, ci, None, &d, &mut Meter::default());
+                let mut clear = bytes.clone();
+                clear[header(NAME_MAJORITY).len()] = 0;
+                let mut set = bytes.clone();
+                set[header(NAME_MAJORITY).len()] = 1;
+                let cc = Majority::load(&clear).decide_world(&s, &w, ci, None, &d, &mut Meter::default());
+                let cs = Majority::load(&set).decide_world(&s, &w, ci, None, &d, &mut Meter::default());
+                n += 1;
+                same_clear &= cc.which == cf.which;
+                let barred = match cf.which {
+                    Which::Option(i) if s.options[i].act == act::TAKEIN => s.options[i].target.map_or(false, |k| majority_looks(&s, &w, ci).contains(&(s.things[k].props[6], s.things[k].props[7]))),
+                    _ => false,
+                };
+                if barred {
+                    barred_n += 1;
+                    barred_rest &= matches!(cs.which, Which::Option(j) if s.options[j].act == act::REST);
+                } else {
+                    other_same &= cs.which == cf.which;
+                }
+            }
+        }
+    }
+    let bits: Vec<bool> = w.creatures.iter().map(|c| c.brain.as_ref().map_or(false, |b| Majority::load(&b.mind.save()).hurt())).collect();
+    let bit_ok = bits == bitten;
+    let pass = tool && n > 0 && barred_n > 0 && same_clear && barred_rest && other_same && bit_ok;
+    (pass, format!("a tool {}; decisions tried {}; bit clear: as the finder {}; bit set: the finder's take-in of a most common look {} times, each a rest {}, else as the finder {}; bit saved {:?} against a harmful bite taken {:?}", tool, n, same_clear, barred_n, barred_rest, other_same, bits, bitten))
+}
+
+/// The fifth re-check: the harm draw mixes in the world's seed, so one change seed lands on different places among three
+/// candidates across worlds 11..14, 21..24, 31..34.
+fn draw_world_check() -> (bool, String) {
+    let worlds: Vec<u64> = (11..=14).chain(21..=24).chain(31..=34).collect();
+    let mut got = vec![];
+    let mut pass = true;
+    for n in 1..=3u64 {
+        let pos: Vec<usize> = worlds.iter().map(|&w| crate::world::harm_position(n, w, 3)).collect();
+        pass &= pos.iter().any(|&p| p != pos[0]);
+        got.push(format!("seed {}: {:?}", n, pos));
+    }
+    (pass, format!("places among three, worlds {:?}: {}", worlds, got.join("; ")))
 }
 
 /// E31: the finder that learns.
