@@ -2404,3 +2404,76 @@ Selected list, four to a world, world 41, fat a head by 20-day block: 16,248, 10
    of `RESEARCH-PLAN.md`, and it is now also the test of whether 40-day selection did harm.
 
 K3 was stopped before it produced a figure; nothing from it exists.
+
+### K1, and K2 and D1 for Builder A's brain: the world's edge is found; A's figures reproduce; being alone does not help A (30 Nov)
+
+Runner's numbers. Raw files: `D:/Work/Delpat/builds/tmp/checks-a/` (`k1/`, `k2/`, `d1/`,
+`commands.txt`). K1 was run on a fresh build of `pen-a2` 52d675c, because the program left in
+the worktree was of 28 Nov and lacked the `admit` command.
+
+**K1, the patient told finder, 320 days.** Alive of all animals, 12 worlds each:
+
+| animals a world | worlds | day 110 | day 160 | day 270 | day 320 | deaths |
+|---|---|---|---|---|---|---|
+| 8 | 1 to 12 | 96 of 96 | 96 | 96 | 93 | 3, hunger, days 311 to 320, all on world 3 |
+| 9 | 11-14, 21-24, 31-34 | 108 of 108 | 108 | 108 | 92 | 16, hunger, days 310 to 320 |
+| 10 | the same | 120 of 120 | 108 | 100 | 71 | 49, hunger, days 149 to 320 |
+| 11 | the same | 132 of 132 | 47 | 41 | 41 | 91, hunger, days 136 to 162 |
+
+At eight on worlds 1 to 12, mean fat at day 320 runs from 5,423 kJ (world 3) and 13,324 (world
+2) to 52,738 (world 1).
+
+Against the predictions: at 9, 100 or more of 108 at day 160: met (108). At 10, 60 to 105 of
+120: wrong, it is 108; the first hard season still carries ten. At 11, 20 to 70 of 132: met
+(47). Worlds 1 to 12 at eight, 88 or more of 96 at day 320 with deaths by hunger in the
+poorest worlds: met (93; world 3).
+Reading: the first hard season carries ten and breaks at eleven. The second hard season is
+where the edge shows: three die at eight, sixteen at nine, forty-nine at ten. Eight is the
+most the world carries for two years, with nothing to spare in the poorest worlds. The E24
+figure at twelve (9 of 144) was not an artefact of undealt shape.
+
+**K2 for A, prediction met.** All five held-back figures come out the same from a clean build
+of `brain-a` 17ff609: selected list 30 of 48 alive at day 40, own list 21, physics-only 3,
+frozen from birth 0, shuffled 0, with animal-days equal to three decimals. A's figures are
+honest. (The saved lists hold 61 numbers; the newer slots default to 0, so the newer code is
+the same brain for these lists.)
+
+**D1 for A**, worlds 41 to 46, 160 days.
+
+| list | animals a world | alive at day 40 | alive at day 110 | alive at day 160 | deaths |
+|---|---|---|---|---|---|
+| selected at 40 days (g09) | 2 | 8 of 12 | 1 | 0 | hunger 10, damage 1, thirst 1 |
+| g09 | 4 | 15 of 24 | 0 | 0 | hunger 18, damage 5, thirst 1 |
+| g09 | 8 | 30 of 48 | 0 | 0 | hunger 38, damage 9, thirst 1 |
+| selected at 110 days (g14) | 2 | 9 of 12 | 0 | 0 | hunger 8, damage 4 |
+| g14 | 4 | 20 of 24 | 0 | 0 | hunger 22, damage 2 |
+| g14 | 8 | 32 of 48 | 0 | 0 | hunger 36, damage 10, thirst 2 |
+| physics-only | 2 | 0 of 12 | 0 | 0 | thirst 10, hunger 2 |
+| physics-only | 4 | 0 of 24 | 0 | 0 | thirst 15, hunger 9 |
+| physics-only | 8 | 3 of 48 | 0 | 0 | thirst 32, hunger 16 |
+
+The one animal alive at day 110 (g09, two to a world, world 42) held 3,187 kJ. One world's
+blocks (g09, four to a world, world 41), energy eaten a day and minutes resting / handling /
+moving: days 1 to 20, 2,471 kJ, 555 / 189 / 689; days 21 to 40, 1,580 kJ, 1,199 / 118 / 123;
+days 41 to 60, 957 kJ, 1,277 / 93 / 70.
+
+Against the predictions: physics-only unchanged by density: met. Selected lists at two to a
+world, 8 to 10 of 12 alive at day 40: met (8 and 9); the reviewer's "above 75%" is not met.
+Fat at day 110 at two to a world: the lead said 5,000 to 20,000 kJ and less than fivefold; the
+reviewer said at least fivefold. Nobody fattened: one animal with 3,187. Both wrong, the lead
+on the high side. Alive at day 160, 0 or 1: met (0).
+
+**The lead's reading of D1 for both brains.**
+1. Crowding is not what stands between these animals and the hard season. For A it changes
+   nothing, at day 40 or after (62% to 67% alive at day 40 for g09 at any density). For B it
+   changes who is alive at day 40 and day 110 but not the fat they carry. Review finding F1
+   holds for the told animal's edge and for B's early survival, and not for fattening.
+2. A's animals eat at the told rate in their first twenty days (2,471 kJ a day, moving 689
+   minutes), then settle to resting 1,200 to 1,280 minutes a day on 957 to 1,580 kJ, which is
+   below what resting costs. They rest like the told animal and eat less than half as much.
+   That is the food behind an act, as A's own log says, and it is the list's choice to rest
+   before it has learned where food is.
+3. So the bar need not move to a lower density. The gate figures are still reported at two,
+   four and eight, because crowding does move survival for B.
+4. Both builders' figures reproduce to the animal. The lead's distrust of them was unfounded;
+   the missing check is now made.
