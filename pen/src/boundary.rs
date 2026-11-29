@@ -1377,6 +1377,9 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
             w.takein_daily[d].2 += 1;
         }
     }
+    if let Some(a) = w.animals_rec.as_mut() {
+        a.closed(ci, &op);
+    }
     if let Some(log) = w.act_log.as_mut() {
         log.push(Row {
             tick0: op.tick0,
