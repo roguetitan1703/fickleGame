@@ -1179,6 +1179,8 @@ pub struct E15 {
     pub supply_dealt: bool,
     /// docs/LOG.md E25 (`--shape dealt|fixed`, off by default): shape and heights dealt
     pub shape: bool,
+    /// docs/LOG.md E28 (`--told new|old`, new by default): the finder left with the old materials from the change day on
+    pub told_old: bool,
 }
 
 impl E15 {
@@ -1202,6 +1204,7 @@ impl E15 {
         s.ground_dealt = self.ground;
         s.supply_held = self.sizes && !self.supply_dealt;
         s.shape_dealt = self.shape;
+        s.told_old = self.told_old;
     }
     /// What a report's first line adds: nothing when every setting is off.
     pub fn header(&self) -> String {
@@ -1251,6 +1254,9 @@ impl E15 {
         }
         if self.shape {
             s.push_str("; shape dealt (width against length: kind 0.8-1.25, thing 0.9-1.1; fixed heights 0.8-1.25)");
+        }
+        if self.told_old {
+            s.push_str("; the finder is left with the materials as they were before the change (told old)");
         }
         s
     }
@@ -1333,6 +1339,13 @@ impl E15 {
                     "dealt" => true,
                     "fixed" => false,
                     _ => return Err(format!("--shape dealt|fixed, got {}", v)),
+                }
+            }
+            "--told" => {
+                self.told_old = match v {
+                    "old" => true,
+                    "new" => false,
+                    _ => return Err(format!("--told new|old, got {}", v)),
                 }
             }
             "--start-day" => self.start_day = v.parse::<i64>().ok().filter(|&d| d >= 0 && d < CAL_A.year).ok_or(format!("--start-day Y (a year day, 0 to {}), got {}", CAL_A.year - 1, v))?,

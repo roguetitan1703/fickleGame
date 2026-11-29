@@ -362,13 +362,22 @@ pub struct TakeInCalc {
 }
 
 pub fn take_in_calc(w: &World, part: &crate::body::Part, t: &Thing) -> Result<TakeInCalc, &'static str> {
+    take_in_calc_mats(&w.tables.mats, part, t)
+}
+
+/// `take_in_calc` with the materials given (docs/LOG.md E28: the finder left with the materials as they were before the
+/// world's change); a material the list does not hold is unknown and passes out unchanged.
+pub fn take_in_calc_mats(mats: &[crate::materials::Material], part: &crate::body::Part, t: &Thing) -> Result<TakeInCalc, &'static str> {
     if t.height > part.reach(0.0) {
         return Err("above reach");
     }
     if t.wid > part.wid {
         return Err("wider than the part");
     }
-    let m = &w.tables.mats[t.mat];
+    let m = match mats.get(t.mat) {
+        Some(m) => m,
+        None => return Err("passed out unchanged"),
+    };
     // SPEC GAP 8: things with contents, and things whose material gives neither energy nor harm, pass out unchanged
     if t.payload > 0.0 || (m.kj_dry == 0.0 && m.harm == 0.0) {
         return Err("passed out unchanged");

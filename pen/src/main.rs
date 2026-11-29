@@ -3,6 +3,7 @@
 mod admit;
 mod body;
 mod boundary;
+mod brains;
 mod breed;
 mod c1;
 mod c2;
@@ -37,6 +38,8 @@ mod scripted;
 mod season;
 mod situations;
 mod supply;
+mod table;
+mod table_fit;
 mod things;
 mod world;
 
@@ -651,6 +654,13 @@ fn main() {
             // admit --seeds A..B --animals N --out FILE (review five B7), or admit --tool NAME ...: the scale per world
             if let Err(e) = admit::command(&rest) {
                 eprintln!("admit: {}", e);
+                std::process::exit(2);
+            }
+        }
+        "table-fit" => {
+            // table-fit --seeds A..B --out FILE (docs/LOG.md E27): the table animal's inborn list, set mechanically
+            if let Err(e) = table_fit::command(&rest) {
+                eprintln!("table-fit: {}", e);
                 std::process::exit(2);
             }
         }

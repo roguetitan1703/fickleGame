@@ -14,8 +14,7 @@
 //! --contract 2 --sizes dealt --ground dealt --dead body --measures on`, with `--yield` as `--reach` (the judge's
 //! default). The measures only read (kit check "the measures only read") and are not kept here. Tools: patient (the
 //! finder with a look limit of 120 minutes), restless (the finder with none), grazer, thrifty, sleeper, knower.
-//! The sleeper is made as a thrifty grazer and its mind replaced by the sleeper's before the first minute (boundary.rs,
-//! which makes minds by name, is not changed here); the reasons check, a report only, is off in its worlds.
+//! The sleeper is a named tool (review six: made by name in `brains.rs`, on the tools list in boundary.rs).
 
 use crate::judge::{pen_year_marks, touches_sealed, PenYearA};
 use crate::situations::E15;
@@ -47,20 +46,9 @@ pub fn world_of(seed: u64, tool: &str, n: u32, mut e: E15) -> World {
             e.look_limit = 0;
             crate::finder::NAME
         }
-        "sleeper" => "thrifty",
         t => t,
     };
-    let mut w = crate::situations::world_a_e15(seed, made, true, true, n, true, true, e);
-    if tool == "sleeper" {
-        // the reasons check (a report only; it remakes a mind by its name, which boundary.rs does not know) is left off
-        w.t14 = false;
-        for c in w.creatures.iter_mut() {
-            if let Some(b) = c.brain.as_mut() {
-                b.mind = Box::new(crate::scripted::Sleeper::new());
-            }
-        }
-    }
-    w
+    crate::situations::world_a_e15(seed, made, true, true, n, true, true, e)
 }
 
 /// Run every job (seed, tool) for `days` days with `threads` threads; results in the order of the jobs.

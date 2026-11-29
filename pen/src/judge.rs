@@ -299,6 +299,10 @@ pub struct PenYearA {
     pub ledger: Option<(String, f64, f64, f64)>,
     /// docs/LOG.md E17: the measures' results, when they were kept
     pub meas: Option<crate::measures::Res>,
+    /// per run day (index 0 is run day 1): kJ eaten summed over the animals, and animal-days with a budget (a reading
+    /// only, for `--window`)
+    pub daily_kj: Vec<f64>,
+    pub daily_n: Vec<u64>,
 }
 
 /// docs/LOG.md E17: the measures kept on a judged run, and measure 2's harness (the day every mind stops learning).
@@ -311,6 +315,9 @@ pub struct Meas {
     /// review five B4: the run day at whose first minute every living animal's mind state is saved, to be loaded back at
     /// the first minute of every later day
     pub hold_at: Option<i64>,
+    /// docs/LOG.md E27, E28 (`--window A..B`, a reading only): run days A to B (1 is the first) whose kJ eaten and
+    /// animal-days lived are printed per world
+    pub window: Option<(i64, i64)>,
 }
 
 /// Review five B5: the most inborn numbers the judge hands over.
@@ -320,9 +327,36 @@ const SHUFFLE_PURPOSE: u64 = 50;
 
 /// Review five B5: the inborn list as the judge hands it over: refused when longer than INBORN_MAX; with a shuffle seed,
 /// in an order shuffled by a seeded draw (each place from the last down takes a place drawn at or below it).
-pub fn inborn_ready(mut list: Vec<f64>, shuffle: Option<u64>) -> Result<Vec<f64>, String> {
+pub fn inborn_ready(list: Vec<f64>, shuffle: Option<u64>) -> Result<Vec<f64>, String> {
+    inborn_hand(list, shuffle, false, None)
+}
+
+/// Review six: the grid the judge rounds every inborn number to (multiples of 1 / INBORN_GRID) and the bound it holds
+/// it within (-INBORN_BOUND to INBORN_BOUND).
+pub const INBORN_GRID: f64 = 256.0;
+pub const INBORN_BOUND: f64 = 8.0;
+
+/// Review six: an inborn number as the judge hands it over: rounded to the nearest multiple of 1/256 (halves away from
+/// zero, by truncation) and held within -8 and 8.
+pub fn inborn_round(x: f64) -> f64 {
+    let q = x * INBORN_GRID;
+    let r = if q >= 0.0 { (q + 0.5) as i64 } else { -((-q + 0.5) as i64) };
+    (r as f64 / INBORN_GRID).max(-INBORN_BOUND).min(INBORN_BOUND)
+}
+
+/// `inborn_ready` with the lead's two further checks (review six): `zero` hands over all zeros of the same length;
+/// `scale` multiplies every number by F before the rounding. Every number is then rounded and held (`inborn_round`);
+/// a list holding a number that is not a number is refused.
+pub fn inborn_hand(mut list: Vec<f64>, shuffle: Option<u64>, zero: bool, scale: Option<f64>) -> Result<Vec<f64>, String> {
     if list.len() > INBORN_MAX {
         return Err(format!("--inborn: the list has {} numbers; the judge hands over at most {} (review five B5)", list.len(), INBORN_MAX));
+    }
+    if list.iter().any(|x| x.is_nan()) || scale.map_or(false, |f| f.is_nan()) {
+        return Err("--inborn: the list holds a number that is not a number".to_string());
+    }
+    for x in list.iter_mut() {
+        let v = if zero { 0.0 } else { *x * scale.unwrap_or(1.0) };
+        *x = inborn_round(v);
     }
     if let Some(seed) = shuffle {
         let mut d = crate::rng::Draw::new(seed, 0, 0, SHUFFLE_PURPOSE);
@@ -389,8 +423,14 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
     }
     w.finish();
     let mut blocks = vec![([0.0; 4], 0u64, 0usize); nblocks];
+    let mut daily_kj = vec![0.0; days as usize];
+    let mut daily_n = vec![0u64; days as usize];
     for c in w.creatures.iter() {
         for (d, b) in c.budget.iter().enumerate() {
+            if d < days as usize {
+                daily_kj[d] += b.ein.iter().sum::<f64>();
+                daily_n[d] += 1;
+            }
             let k = d / A_BLOCK as usize;
             if k >= nblocks {
                 continue;
@@ -442,7 +482,7 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         (l.text(&end, "    "), rk, rg, l.grown.kj + l.placed.kj)
     });
     let meas = w.measures.take().map(|m| m.finish(&w));
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas }
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -699,6 +739,32 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
         let al: Vec<String> = marks.iter().map(|&(k, _)| p.alive_at[k].to_string()).collect();
         s.push_str(&format!("    {}\t{}\t{:.4}\t{}\t{:.0}\t{}\n", lo + i as u64, al.join("\t"), share[i], res, p.decay_kj.iter().sum::<f64>(), deaths));
     }
+    // docs/LOG.md E27, E28: the window's intake and animal-days lived, a reading only
+    if let Some((a, b)) = mo.window {
+        let (a, b) = (a.max(1), b.min(days));
+        s.push_str(&format!(
+            "\nwindow, run days {} to {} (a reading only): per world: seed; kJ eaten by all the animals; animal-days lived (minutes lived in the window / {}); kJ eaten per animal-day lived; animal-days with a budget\n",
+            a, b, DAY
+        ));
+        for (i, p) in r.iter().enumerate() {
+            let kj: f64 = (a - 1..b).map(|d| p.daily_kj.get(d as usize).copied().unwrap_or(0.0)).sum();
+            let nb: u64 = (a - 1..b).map(|d| p.daily_n.get(d as usize).copied().unwrap_or(0)).sum();
+            let (t0, t1) = ((a - 1) * DAY, b * DAY);
+            let mins: i64 = p.lived.iter().map(|&l| (l.min(t1) - t0).max(0)).sum();
+            let ad = mins as f64 / DAY as f64;
+            let per = if ad > 0.0 { format!("{:.1}", kj / ad) } else { "-".to_string() };
+            s.push_str(&format!("    window {}\t{:.0}\t{:.3}\t{}\t{}\n", lo + i as u64, kj, ad, per, nb));
+        }
+        s.push_str("per world: seed; mean fat (kJ) of the living at the marks (- when none alive)");
+        for &(_, m) in marks.iter() {
+            s.push_str(&format!(" d{}", m));
+        }
+        s.push('\n');
+        for (i, p) in r.iter().enumerate() {
+            let f: Vec<String> = marks.iter().map(|&(k, _)| p.fat_at[k].map_or("-".to_string(), |x| format!("{:.0}", x))).collect();
+            s.push_str(&format!("    fat {}\t{}\n", lo + i as u64, f.join("\t")));
+        }
+    }
     // docs/LOG.md E16: the ledger of each world, when kept
     if r.iter().any(|p| p.ledger.is_some()) {
         s.push_str("\nledger (docs/LOG.md E16), per world, from the first minute to the last:\n");
@@ -759,10 +825,12 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--freeze-at D] [--contract 1|2 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers) [--inborn-shuffle SEED]]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--freeze-at D] [--contract 1|2 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
+    let mut inborn_zero = false;
+    let mut inborn_scale: Option<f64> = None;
     let mut diary_out: Option<String> = None;
     let mut marks: Vec<i64> = A_MARKS.to_vec();
     let mut e15 = crate::situations::E15::default();
@@ -821,6 +889,17 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--reborn-at" => mo.reborn_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--reborn-at D (a run day), got {}", v))?),
             "--hold-at" => mo.hold_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--hold-at D (a run day), got {}", v))?),
             "--inborn-shuffle" => shuffle = Some(v.parse::<u64>().map_err(|_| format!("--inborn-shuffle SEED (a whole number), got {}", v))?),
+            "--inborn-zero" => inborn_zero = on_off("--inborn-zero", &v)?,
+            "--inborn-scale" => inborn_scale = Some(v.parse::<f64>().ok().filter(|f| !f.is_nan()).ok_or(format!("--inborn-scale F (a number), got {}", v))?),
+            "--window" => {
+                let (a, b) = v.split_once("..").ok_or(format!("--window A..B, got {}", v))?;
+                let a: i64 = a.parse().map_err(|_| format!("--window A..B, got {}", v))?;
+                let b: i64 = b.parse().map_err(|_| format!("--window A..B, got {}", v))?;
+                if a < 1 || a > b {
+                    return Err(format!("--window A..B with 1 <= A <= B, got {}", v));
+                }
+                mo.window = Some((a, b));
+            }
             "--inborn" => {
                 let text = std::fs::read_to_string(&v).map_err(|e| format!("--inborn {}: {}", v, e))?;
                 let mut list = vec![];
@@ -844,11 +923,12 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     if mind.is_empty() || out.is_empty() {
         return Err(usage.to_string());
     }
-    if shuffle.is_some() && inborn.is_empty() {
-        return Err("--inborn-shuffle needs --inborn FILE".to_string());
+    if (shuffle.is_some() || inborn_zero || inborn_scale.is_some()) && inborn.is_empty() {
+        return Err("--inborn-shuffle, --inborn-zero and --inborn-scale need --inborn FILE".to_string());
     }
-    // review five B5: at most 64 inborn numbers, shuffled when asked
-    let inborn = inborn_ready(inborn, shuffle)?;
+    // review five B5: at most 64 inborn numbers, shuffled when asked; review six: each rounded to a multiple of 1/256
+    // and held within -8 and 8, after the all-zeros list or the scale when asked
+    let inborn = inborn_hand(inborn, shuffle, inborn_zero, inborn_scale)?;
     let (lo, hi) = seeds.ok_or(usage.to_string())?;
     if !crate::boundary::known(&mind) {
         return Err(format!("unknown mind {}", mind));
@@ -893,6 +973,16 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         let (mut t, secs, diary) = judge_a_c_text(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days, animals, reach, yields, e15, &marks, mo, &inborn);
         if let Some(sd) = shuffle {
             t.push_str(&format!("\nthe inborn list was handed over in an order shuffled by the seeded draw of seed {}\n", sd));
+        }
+        if inborn_zero {
+            t.push_str("\nthe inborn list was handed over as all zeros (--inborn-zero on)\n");
+        }
+        if let Some(f) = inborn_scale {
+            t.push_str(&format!("\nevery inborn number was multiplied by {} before the rounding (--inborn-scale)\n", f));
+        }
+        if !inborn.is_empty() {
+            let l: Vec<String> = inborn.iter().map(|x| format!("{}", x)).collect();
+            t.push_str(&format!("the inborn list as handed over (each a multiple of 1/256 within -8 and 8): {}\n", l.join(" ")));
         }
         if let Some(p) = diary_out.as_ref() {
             if let Some(dir) = std::path::Path::new(p).parent() {

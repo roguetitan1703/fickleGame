@@ -439,6 +439,11 @@ pub struct Settings {
     /// and each thing's further (0.9..1.1), weight and energy unchanged; each fixed height at which things hang or stand
     /// dealt per world (0.8..1.25) (off unless set).
     pub shape_dealt: bool,
+    /// docs/LOG.md E28 (`--told new|old`, new unless set): with old, the finder (a measuring tool) judges what a take-in
+    /// gives by the materials as they were before the world's change, from the change day on (`World::mats_before`);
+    /// a material made by the change is unknown to it. With new (the behaviour before the switch) it reads them as they
+    /// are now. Nothing else in the world reads this.
+    pub told_old: bool,
 }
 
 /// `--contract-off` parts (for diagnosis only): the clock given; the plain rows and no spare places; the reserve reading
@@ -534,7 +539,7 @@ impl Default for Settings {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, fat_cap: crate::body::FAT_CAP_SHARE, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, fat_cap: crate::body::FAT_CAP_SHARE, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false, told_old: false }
     }
 }
 
@@ -826,6 +831,9 @@ pub struct World {
     pub p_spot: usize,
     /// docs/LOG.md E16 change `harm-stand`: the material the stands' fruit grows of after the change.
     pub stand_mat: Option<usize>,
+    /// docs/LOG.md E28 (`Settings::told_old`): the materials as they were just before the change was applied, kept only
+    /// when the finder is to be left with the old rules. Nothing but the finder reads it.
+    pub mats_before: Option<Vec<crate::materials::Material>>,
     /// docs/LOG.md E17: measures 3, 4 and 6, kept only when asked for (they read; they change nothing).
     pub measures: Option<Box<crate::measures::Rec>>,
     /// docs/LOG.md E17, measure 2's harness: at the first minute of this run day every mind is told to stop learning.
@@ -929,6 +937,7 @@ impl World {
             p_root: 0,
             p_spot: 0,
             stand_mat: None,
+            mats_before: None,
             measures: None,
             freeze_at: None,
             reborn_at: None,
@@ -1584,6 +1593,10 @@ impl World {
     pub fn apply_change(&mut self) {
         if let Some(l) = self.ledger.as_mut() {
             l.placing = true;
+        }
+        // docs/LOG.md E28: the finder left with the old rules reads the materials as they were (a copy; reads only)
+        if self.settings.told_old {
+            self.mats_before = Some(self.tables.mats.clone());
         }
         match self.settings.change.kind {
             CH_LOOKS => deal_looks_on(&mut self.tables, self.seed, p::CHANGE),

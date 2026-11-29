@@ -232,7 +232,7 @@ At its first decision, and at the first decision after it is made afresh (4), it
   that asks for either (`reads_world`, `reads_truth`) is refused by the judge before the run, and
   the world asks again at every decision (`boundary::decide`): if a mind asks at any decision and
   the name it was **made under** (not the name it gives itself) is not one of the scripted
-  measuring tools (knower, finder, grazer, thrifty grazer, idler; `TOOLS`), the run stops with a
+  measuring tools (knower, finder, grazer, thrifty grazer, idler, sleeper; `TOOLS`), the run stops with a
   message that names it (review five A4). The tools are never candidates. They also read the
   world's minute. They are a scale, not brains inside this contract.
 
@@ -241,12 +241,20 @@ At its first decision, and at the first decision after it is made afresh (4), it
 - **Made by name**, with no other argument, and **given its inborn list at its making**
   (`set_inborn`, a plain list of numbers; a brain with none ignores it). The judge's `--inborn
   FILE` (one number per line) hands the same list to every animal; **the judge refuses a list of
-  more than 64 numbers** (review five B5). `--inborn-shuffle SEED` hands the list over in an order
-  shuffled by a seeded draw of that seed, so the lead can see whether a brain really reads it.
-- **Written into three places to run at all**, all in `pen/src/boundary.rs`: where a brain is made
-  by name (`make`), where it is loaded by name from what it saved (`load_named`), and the list of
-  minds allowed with plain readings (`reads_plain`); a mind left off that list is refused under
-  `--readings plain`, so under contract 2 it cannot run.
+  more than 64 numbers** (review five B5), and a list holding a number that is not a number.
+  **Each number is rounded by the judge to the nearest multiple of 1/256 (halves away from zero)
+  and held within -8 and 8** before the brain is given it (review six); the brain is given the
+  rounded list. `--inborn-shuffle SEED` hands the list over in an order shuffled by a seeded draw
+  of that seed, so the lead can see whether a brain really reads it. `--inborn-zero on` hands over
+  a list of zeros of the same length. `--inborn-scale F` multiplies every number by F, then rounds
+  and holds it as above.
+- **Written into three places to run at all**, all in one file of their own, `pen/src/brains.rs`
+  (review six A1): where a brain is made by name (`make`), where it is loaded by name from what it
+  saved (`load_named`), and the list of minds allowed with plain readings (`reads_plain`); a mind
+  left off that list is refused under `--readings plain`, so under contract 2 it cannot run.
+  **`brains.rs` is the only existing file a brain's author may edit; a brain's own code goes in new
+  files.** The list of who may read the world's truth (`TOOLS`) stays in `boundary.rs` and is not
+  the author's to edit.
 - **Gives its inborn list back** as a plain list (`inborn`; empty for a brain with none), so that
   inheritance inside the world can later vary it.
 - **Decides** (`decide`) from what 1 gives, with the outcome of 2b and the seeded draws: numbers
@@ -256,8 +264,8 @@ At its first decision, and at the first decision after it is made afresh (4), it
   2 the world's fingerprint holds every brain's saved state (and the timers of root patches, hives
   and root spots; with watching on, the act each animal's watching block shows; with a hold, the
   state held), so that a brain that is not repeatable shows.
-- **Repeatable**: the same world and seed give the same life. Only + - x / sqrt min max abs; no
-  outside libraries.
+- **Repeatable**: the same world and seed give the same life. No outside libraries. A brain, like
+  the world, may use only + - x / sqrt min max abs; x / (1 + |x|) is the squashing function to use.
 - **Learning switched off** from a given day (`set_learning(false)`, the judge's `--freeze-at D`,
   for the frozen copy of measure 2). A brain that does not learn does nothing. This freeze is the
   brain author's to write.
@@ -268,7 +276,8 @@ At its first decision, and at the first decision after it is made afresh (4), it
   a day the brain runs and learns as it likes; each morning it is put back. The body, the act in
   progress and what the world keeps for the animal are unchanged.
 - **Made afresh**: with the judge's `--reborn-at D` (any world), at the first minute of run day D
-  every living animal's brain is replaced by a fresh one made exactly as at birth: the same name,
+  every living animal's brain is replaced by a fresh one made exactly as at birth: the same name
+  (the name it was made under, not the name it gives itself),
   the same inborn list, learning on. The body, the act in progress and what the world keeps for
   the animal (where it was born; what it has touched, gripped or pushed) are unchanged. A freeze
   on the same day reaches the fresh brain; a hold on the same day saves the fresh brain.

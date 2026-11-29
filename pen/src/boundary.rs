@@ -351,8 +351,8 @@ pub fn make_with(name: &str, inborn: &[f64]) -> Option<Box<dyn Mind>> {
 
 /// Review four A8: the only minds a judged run with contract 2 lets ask for the whole world or the truth about what it
 /// senses: the scripted measuring animals, never candidates (lead, after review four: the knower, the finder, the idler,
-/// the grazer and the thrifty).
-pub const TOOLS: [&str; 5] = ["knower", "finder", "idler", "grazer", "thrifty"];
+/// the grazer and the thrifty; after review six the sleeper, made by name).
+pub const TOOLS: [&str; 6] = ["knower", "finder", "idler", "grazer", "thrifty", "sleeper"];
 
 /// Why a mind is refused under contract 2 (review four A8): it asks for the whole world or for the truth about what it
 /// senses and its name is not in `TOOLS`. None when it may run.
@@ -405,6 +405,11 @@ impl Mind for Still {
 pub struct Random {
     count: u64,
 }
+impl Random {
+    pub fn new() -> Random {
+        Random { count: 0 }
+    }
+}
 impl Mind for Random {
     fn name(&self) -> &'static str {
         "random"
@@ -447,73 +452,14 @@ fn strip_header<'a>(name: &str, bytes: &'a [u8]) -> &'a [u8] {
 /// The name of the old table mind on the command line and in the act log.
 pub const TABLE: &str = "table";
 
-/// A fresh boundary mind by name; `None` for the table mind or an unknown name.
-pub fn make(name: &str) -> Option<Box<dyn Mind>> {
-    match name {
-        "still" => Some(Box::new(Still)),
-        "random" => Some(Box::new(Random { count: 0 })),
-        "forager" => Some(Box::new(crate::hand::Forager::new())),
-        "plan" => Some(Box::new(crate::hand::Plan::new())),
-        "c1" => Some(Box::new(crate::c1::C1::new(crate::c1::Variant::Full))),
-        "c1-replay" => Some(Box::new(crate::c1::C1::new(crate::c1::Variant::Replay))),
-        "c1-one" => Some(Box::new(crate::c1::C1::new(crate::c1::Variant::One))),
-        "c2" => Some(crate::c2::new()),
-        "c3" => Some(crate::c3::new()),
-        "c3b" => Some(crate::c3b::new()),
-        "c3c" => Some(crate::c3c::new()),
-        "c3d" => Some(crate::c3d::new()),
-        "c7" => Some(Box::new(crate::c7::C7::new(crate::c7::Variant::One))),
-        "c7-two" => Some(Box::new(crate::c7::C7::new(crate::c7::Variant::Two))),
-        "n1" => Some(crate::n1::new()),
-        "n2" => Some(crate::n2::new()),
-        "idler" => Some(Box::new(crate::scripted::Idler::new())),
-        "grazer" => Some(Box::new(crate::scripted::Grazer::new())),
-        "thrifty" => Some(Box::new(crate::scripted::Thrifty::new())),
-        "knower" => Some(Box::new(crate::knower::Knower::new())),
-        "finder" => Some(Box::new(crate::finder::Finder::new())),
-        crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::new())),
-        _ => None,
-    }
-}
-
-/// A mind of a named kind, from what `save` gave (which begins with the name).
-pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
-    match name {
-        "still" => Some(Box::new(Still::load(bytes))),
-        "random" => Some(Box::new(Random::load(bytes))),
-        "forager" => Some(Box::new(crate::hand::Forager::load(bytes))),
-        "plan" => Some(Box::new(crate::hand::Plan::load(bytes))),
-        "c1" => Some(Box::new(crate::c1::load(crate::c1::Variant::Full, bytes))),
-        "c1-replay" => Some(Box::new(crate::c1::load(crate::c1::Variant::Replay, bytes))),
-        "c1-one" => Some(Box::new(crate::c1::load(crate::c1::Variant::One, bytes))),
-        "c2" => Some(crate::c2::load(bytes)),
-        "c3" => Some(crate::c3::load(bytes)),
-        "c3b" => Some(crate::c3b::load(bytes)),
-        "c3c" => Some(crate::c3c::load(bytes)),
-        "c3d" => Some(crate::c3d::load(bytes)),
-        "c7" | "c7-two" => Some(crate::c7::load(bytes)),
-        "n1" => Some(crate::n1::load(bytes)),
-        "n2" => Some(crate::n2::load(bytes)),
-        "idler" => Some(Box::new(crate::scripted::Idler::load(bytes))),
-        "grazer" => Some(Box::new(crate::scripted::Grazer::load(bytes))),
-        "thrifty" => Some(Box::new(crate::scripted::Thrifty::load(bytes))),
-        "knower" => Some(Box::new(crate::knower::Knower::load(bytes))),
-        "finder" => Some(Box::new(crate::finder::Finder::load(bytes))),
-        crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::load(bytes))),
-        _ => None,
-    }
-}
-
-/// The minds that run with plain readings (docs/LOG.md E15 step 2a): those that read no need but water and fullness, or
-/// none. Every other mind indexes the seven needs and is refused.
-pub fn reads_plain(name: &str) -> bool {
-    matches!(name, "still" | "random" | "idler" | "grazer" | "thrifty" | "knower" | "finder")
-}
+/// Review six A1: where a brain is made by name, loaded by name, and allowed with plain readings lives in its own file,
+/// `brains.rs`, the only existing file a brain's author may edit.
+pub use crate::brains::{load_named, make, reads_plain};
 
 /// Why a mind is refused with plain readings.
 pub fn plain_refusal(name: &str) -> String {
     format!(
-        "mind {} cannot run with plain readings (--readings plain, docs/LOG.md E15 step 2a): it reads the seven old needs by position; only still, random, idler, grazer, thrifty, knower and finder are made to read the six plain amounts",
+        "mind {} cannot run with plain readings (--readings plain, docs/LOG.md E15 step 2a): it reads the seven old needs by position; only the minds listed in brains.rs (`reads_plain`) are made to read the six plain amounts",
         name
     )
 }
@@ -646,8 +592,10 @@ pub fn reborn_all(w: &mut World) {
             continue;
         }
         if let Some(b) = c.brain.as_mut() {
-            let name = b.mind.name();
-            b.mind = make_with(name, &b.inborn).unwrap_or_else(|| panic!("mind {} cannot be made afresh by name", name));
+            // review six A2: made afresh under the name it was made under (as `hold_all` and the truth doors' check), not
+            // the name it gives itself
+            let name = if b.made.is_empty() { b.mind.name().to_string() } else { b.made.clone() };
+            b.mind = make_with(&name, &b.inborn).unwrap_or_else(|| panic!("mind {} cannot be made afresh by name", name));
             b.reborn = true;
         }
     }
