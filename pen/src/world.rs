@@ -821,6 +821,9 @@ pub struct World {
     pub decay_kj: Vec<f64>,
     pub aged_n: u64,
     pub aged_kj: f64,
+    /// docs/LOG.md E30 (a reading only, not in the hash): by run day, take-ins closed and those that gave no energy and no
+    /// water
+    pub takein_daily: Vec<(u64, u64)>,
     /// docs/LOG.md E16 (a): the books of energy and matter, kept only when asked for (it reads; it changes nothing).
     pub ledger: Option<Box<crate::ledger::Ledger>>,
     /// docs/LOG.md E16 change `root`: the spots (the id held is the spot's last root), each spot's thing, and the
@@ -931,6 +934,7 @@ impl World {
             decay_kj: vec![],
             aged_n: 0,
             aged_kj: 0.0,
+            takein_daily: vec![],
             ledger: None,
             roots: vec![],
             root_spot: vec![],

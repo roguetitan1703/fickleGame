@@ -7,9 +7,12 @@
 //! gives water too; see the report for the box over every take-in that gave water). Each lower bound is rounded down and
 //! each upper bound up to a multiple of 1/256, so the judge's rounding leaves them as they are. The day-length threshold
 //! is the inner day length sense on the first day of world A's hard season. No number is set by hand afterwards.
+//!
+//! E30: the food box also bounds hardness, recorded as known at the take-in (the hardness the take-in made known when it
+//! touched the thing); take-ins that did not make it known are left out of that place's bounds.
 
 use crate::boundary::*;
-use crate::table::{I_FOOD_HI, I_FOOD_LO, I_THRESHOLD, I_WATER_HI, I_WATER_LO, NP, N_INBORN, PLACES, SCALE};
+use crate::table::{I_FOOD_HI, I_FOOD_LO, I_THRESHOLD, I_WATER_HI, I_WATER_LO, K_HARD, NP, NW, N_INBORN, PLACES, SCALE};
 use crate::world::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -29,11 +32,20 @@ struct Recorder {
     g: crate::scripted::Grazer,
     pending: Option<Row24>,
     out: Arc<Mutex<Vec<Rec>>>,
+    /// E30: this animal's index, and the hardness each animal's last take-in made known (the fit's loop writes it once
+    /// the take-in has touched the thing; -1 when it did not)
+    ci: usize,
+    hard: Arc<Mutex<Vec<f64>>>,
 }
 
 impl Recorder {
     fn note(&mut self, s: &Senses, last: Option<&Outcome>, c: &Choice) {
-        if let (Some(row), Some(o)) = (self.pending.take(), last) {
+        if let (Some(mut row), Some(o)) = (self.pending.take(), last) {
+            // E30: hardness as known at the take-in
+            let h = std::mem::replace(&mut self.hard.lock().unwrap()[self.ci], -1.0);
+            if h >= 0.0 {
+                row[PLACES[K_HARD]] = h;
+            }
             self.out.lock().unwrap().push(Rec { row, energy: o.energy_in, water: o.water_in, harm: o.damage });
         }
         if let Which::Option(i) = c.which {
@@ -88,22 +100,30 @@ fn ceil256(x: f64) -> f64 {
 }
 
 /// Per-place least and greatest, on the table animal's scale, over the records passing `keep`; none if no record does.
-fn bounds(recs: &[Rec], keep: impl Fn(&Rec) -> bool) -> (usize, Option<([f64; NP], [f64; NP])>) {
+/// Hardness not known (below 0) is left out of its place's bounds; `hard_n` counts the records whose hardness was known.
+fn bounds(recs: &[Rec], keep: impl Fn(&Rec) -> bool) -> (usize, usize, Option<([f64; NP], [f64; NP])>) {
     let mut lo = [f64::INFINITY; NP];
     let mut hi = [f64::NEG_INFINITY; NP];
-    let mut n = 0;
+    let (mut n, mut hard_n) = (0, 0);
     for r in recs.iter().filter(|r| keep(r)) {
         n += 1;
         for k in 0..NP {
-            let v = r.row[PLACES[k]] * SCALE[k];
+            let raw = r.row[PLACES[k]];
+            if k == K_HARD {
+                if raw < 0.0 {
+                    continue;
+                }
+                hard_n += 1;
+            }
+            let v = raw * SCALE[k];
             lo[k] = lo[k].min(v);
             hi[k] = hi[k].max(v);
         }
     }
-    (n, if n > 0 { Some((lo, hi)) } else { None })
+    (n, hard_n, if n > 0 { Some((lo, hi)) } else { None })
 }
 
-const PLACE_NAMES: [&str; NP] = ["length / trunk", "width / trunk", "height - bare reach (m)", "colour / 32", "smell / 32"];
+const PLACE_NAMES: [&str; NP] = ["length / trunk", "width / trunk", "height - bare reach (m)", "colour / 32", "smell / 32", "hardness / 4"];
 
 pub fn command(rest: &[String]) -> Result<(), String> {
     let usage = "table-fit --seeds A..B [--days D] [--animals N] [--threads T] --out FILE [--report FILE]";
@@ -151,13 +171,27 @@ pub fn command(rest: &[String]) -> Result<(), String> {
                 let mut w = crate::situations::world_a_e15(jobs[k], "grazer", true, true, n, true, true, e);
                 w.t14 = false;
                 let buf = Arc::new(Mutex::new(vec![]));
-                for c in w.creatures.iter_mut() {
+                let hard = Arc::new(Mutex::new(vec![-1.0; w.creatures.len()]));
+                for (ci, c) in w.creatures.iter_mut().enumerate() {
                     if let Some(b) = c.brain.as_mut() {
-                        b.mind = Box::new(Recorder { g: crate::scripted::Grazer::new(), pending: None, out: buf.clone() });
+                        b.mind = Box::new(Recorder { g: crate::scripted::Grazer::new(), pending: None, out: buf.clone(), ci, hard: hard.clone() });
                     }
                 }
                 for _ in 0..days * DAY {
                     w.tick();
+                    // E30: a take-in begun this minute that touched its thing made its hardness known
+                    for ci in 0..w.creatures.len() {
+                        if let Some(op) = w.creatures[ci].open.as_ref() {
+                            if op.act == crate::mind::act::TAKEIN && op.tick0 == w.tick - 1 {
+                                if let crate::mind::Target::Thing(id) = op.opt.target {
+                                    if w.creatures[ci].touched.contains(&id) {
+                                        let h = w.hard(&w.things[id as usize]);
+                                        hard.lock().unwrap()[ci] = h;
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 let v = buf.lock().unwrap().clone();
                 per.lock().unwrap()[k] = v;
@@ -166,19 +200,24 @@ pub fn command(rest: &[String]) -> Result<(), String> {
     });
     let per = per.into_inner().unwrap();
     let recs: Vec<Rec> = per.iter().flatten().cloned().collect();
-    let (nf, food) = bounds(&recs, |r| r.energy > 0.0 && r.harm == 0.0);
-    let (nw, water) = bounds(&recs, |r| r.water > 0.0 && r.energy == 0.0);
-    let (nwl, water_lit) = bounds(&recs, |r| r.water > 0.0);
+    let (nf, nf_hard, food) = bounds(&recs, |r| r.energy > 0.0 && r.harm == 0.0);
+    let (nw, _, water) = bounds(&recs, |r| r.water > 0.0 && r.energy == 0.0);
+    let (nwl, _, water_lit) = bounds(&recs, |r| r.water > 0.0);
     let (food, water) = match (food, water) {
         (Some(f), Some(w)) => (f, w),
         _ => return Err(format!("no take-in recorded for a box (food {}, water {})", nf, nw)),
     };
+    if nf_hard == 0 {
+        return Err(format!("no food take-in made its hardness known ({} food take-ins)", nf));
+    }
     let thr = daylen_sense(CAL_A.starts[3]);
     let mut list = vec![0.0; N_INBORN];
     list[I_THRESHOLD] = thr;
     for k in 0..NP {
         list[I_FOOD_LO + k] = floor256(food.0[k]);
         list[I_FOOD_HI + k] = ceil256(food.1[k]);
+    }
+    for k in 0..NW {
         list[I_WATER_LO + k] = floor256(water.0[k]);
         list[I_WATER_HI + k] = ceil256(water.1[k]);
     }
@@ -198,16 +237,22 @@ pub fn command(rest: &[String]) -> Result<(), String> {
     r.push_str(&format!("take-ins recorded: {} (per world: {})\n", recs.len(), per.iter().map(|v| v.len().to_string()).collect::<Vec<_>>().join(" ")));
     r.push_str(&format!("take-ins that gave energy and no harm (food box): {}; that gave water and no energy (water box): {}; that gave water at all: {}\n", nf, nw, nwl));
     r.push_str(&format!("take-ins that gave harm: {}; that gave nothing: {}\n", recs.iter().filter(|x| x.harm > 0.0).count(), recs.iter().filter(|x| x.energy == 0.0 && x.water == 0.0 && x.harm == 0.0).count()));
+    r.push_str(&format!(
+        "food take-ins whose hardness was known at the take-in: {} of {}; take-ins of any kind whose hardness was known: {} of {}\n",
+        nf_hard,
+        nf,
+        recs.iter().filter(|x| x.row[PLACES[K_HARD]] >= 0.0).count(),
+        recs.len()
+    ));
     r.push_str("place\tfood least\tfood greatest\twater least\twater greatest\t(written: food lo, hi; water lo, hi)\n");
     for k in 0..NP {
-        r.push_str(&format!(
-            "{} (row place {}, x {})\t{:.6}\t{:.6}\t{:.6}\t{:.6}\t({} {} {} {})\n",
-            PLACE_NAMES[k], PLACES[k], SCALE[k], food.0[k], food.1[k], water.0[k], water.1[k], list[I_FOOD_LO + k], list[I_FOOD_HI + k], list[I_WATER_LO + k], list[I_WATER_HI + k]
-        ));
+        let wb = if k < NW { format!("{:.6}\t{:.6}", water.0[k], water.1[k]) } else { "-\t-".to_string() };
+        let ww = if k < NW { format!("{} {}", list[I_WATER_LO + k], list[I_WATER_HI + k]) } else { "- -".to_string() };
+        r.push_str(&format!("{} (row place {}, x {})\t{:.6}\t{:.6}\t{}\t({} {} {})\n", PLACE_NAMES[k], PLACES[k], SCALE[k], food.0[k], food.1[k], wb, list[I_FOOD_LO + k], list[I_FOOD_HI + k], ww));
     }
     if let Some((l, h)) = water_lit {
         r.push_str("the box over every take-in that gave water (not used; a fruit gives water too):\n");
-        for k in 0..NP {
+        for k in 0..NW {
             r.push_str(&format!("  {}\t{:.6}\t{:.6}\n", PLACE_NAMES[k], l[k], h[k]));
         }
     }

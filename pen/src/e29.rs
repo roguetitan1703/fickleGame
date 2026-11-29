@@ -66,7 +66,7 @@ impl Mind for Probe {
             l.min_cells[ci] = Some(l.min_cells[ci].map_or(cells, |m: f64| m.min(cells)));
             let mut mm = Meter::default();
             if let Some(r) = s.things[wi].row.as_ref() {
-                if self.m.in_box(r, crate::table::I_WATER_LO, crate::table::I_WATER_HI, &mut mm) {
+                if self.m.in_box(r, false, &mut mm) {
                     l.in_box[ci] += 1;
                     if l.first_in_box[ci].is_none() {
                         l.first_in_box[ci] = Some(tick);

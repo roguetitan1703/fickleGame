@@ -2200,7 +2200,7 @@ pub fn selfcheck() -> String {
     }
     {
         let (pass, got) = table_animal_check();
-        line("E27 table animal: made by name, asks for no truth, allowed with plain readings and under contract 2, gives back and saves its inborn list; a row is in a box only when every bounded place lies within; in the exam world with an all-zeros list it walks by day, eats nothing and never lies down", pass, got);
+        line("E27 table animal: made by name, asks for no truth, allowed with plain readings and under contract 2, gives back and saves its inborn list; a row is in a box only when every bounded place lies within (E30: in the food box a hardness not yet known counts as inside); a thing whose take-in gave nothing is not tried again (E30); in the exam world with an all-zeros list it walks by day, eats nothing and never lies down", pass, got);
     }
     {
         let (pass, got) = cut_short_check();
@@ -2280,12 +2280,45 @@ fn table_animal_check() -> (bool, String) {
     }
     let marks_in = {
         let mut meter = Meter::default();
-        let a = b.in_box(&row, I_FOOD_LO, I_FOOD_HI, &mut meter);
+        let a = b.in_box(&row, true, &mut meter);
         let mut row2 = row;
-        row2[PLACES[NP - 1]] = 2.0 / SCALE[NP - 1];
-        let c = b.in_box(&row2, I_FOOD_LO, I_FOOD_HI, &mut meter);
-        let water = b.in_box(&row, I_WATER_LO, I_WATER_HI, &mut meter);
-        a && !c && !water
+        row2[PLACES[NW - 1]] = 2.0 / SCALE[NW - 1];
+        let c = b.in_box(&row2, true, &mut meter);
+        // E30: hardness out of the bounds is out; hardness not known (-1) counts as inside
+        let mut row3 = row;
+        row3[PLACES[K_HARD]] = 2.0 / SCALE[K_HARD];
+        let hard_out = b.in_box(&row3, true, &mut meter);
+        row3[PLACES[K_HARD]] = -1.0;
+        let hard_unknown = b.in_box(&row3, true, &mut meter);
+        let water = b.in_box(&row, false, &mut meter);
+        a && !c && !hard_out && hard_unknown && !water
+    };
+    // E30: a take-in that gave nothing (a stone beside it, every food bound wide open) puts the stone's token on the list
+    // of things not tried again: one take-in in an hour by day, and the token on the list
+    let (bad_once, bad_n, bad_listed) = {
+        let mut w = c2_bare(2, false);
+        w.tick = 400;
+        let ci = w.add_creature(30, 30);
+        let sid = w.tables.id("stone");
+        let mut st = crate::things::Thing::new("stone", 0.05, 0.05, 0.05, 0.2, sid);
+        st.x = 31;
+        st.y = 30;
+        st.place = crate::things::Place::Ground;
+        w.add_thing(st);
+        let tok = token_of(&w, ci, w.things.len() as u64 - 1);
+        let mut wide = vec![0.0; N_INBORN];
+        for k in 0..NP {
+            wide[I_FOOD_LO + k] = -8.0;
+            wide[I_FOOD_HI + k] = 8.0;
+        }
+        w.creatures[ci].brain = Some(Box::new(Brain::new(make(NAME).unwrap(), (30, 30))));
+        give_inborn(&mut w, &wide);
+        for _ in 0..60 {
+            w.tick();
+        }
+        let n: u64 = w.takein_daily.iter().map(|x| x.0).sum();
+        let m = TableAnimal::load(&w.creatures[ci].brain.as_ref().unwrap().mind.save());
+        (n == 1, n, m.bad() == [tok])
     };
     // the exam world, an all-zeros list, one summer day
     let mut e = crate::admit::exam();
@@ -2297,8 +2330,8 @@ fn table_animal_check() -> (bool, String) {
     }
     let day: Vec<(bool, u32, f64)> = w.creatures.iter().map(|c| (c.alive, c.budget.first().map_or(0, |b| b.mins[2]), c.budget.first().map_or(0.0, |b| b.ein.iter().sum::<f64>()))).collect();
     let walks = day.iter().all(|x| x.0 && x.1 > 0 && x.2 == 0.0);
-    let pass = saves && no_truth && reads_plain(NAME) && marks_in && walks;
-    (pass, format!("saves and loads its list {}, asks for no truth {}, plain {}, box test {}; exam world 11 on year day 50 with zeros: {}", saves, no_truth, reads_plain(NAME), marks_in, day.iter().map(|x| format!("{} {} min {:.0} kJ", if x.0 { "alive" } else { "dead" }, x.1, x.2)).collect::<Vec<_>>().join("; ")))
+    let pass = saves && no_truth && reads_plain(NAME) && marks_in && walks && bad_once && bad_listed;
+    (pass, format!("saves and loads its list {}, asks for no truth {}, plain {}, box test (with hardness) {}; a stone that gave nothing taken in {} time(s) in an hour, its token listed {}; exam world 11 on year day 50 with zeros: {}", saves, no_truth, reads_plain(NAME), marks_in, bad_n, bad_listed, day.iter().map(|x| format!("{} {} min {:.0} kJ", if x.0 { "alive" } else { "dead" }, x.1, x.2)).collect::<Vec<_>>().join("; ")))
 }
 
 /// E29 item 4 (kit only): makes a list of choices in turn (an option by act and target token, or a go-to), keeps the cut

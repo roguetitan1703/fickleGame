@@ -1267,6 +1267,17 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
         let p1 = readings(w, ci);
         change = (0..p0.len()).map(|k| p1[k] - p0[k]).collect();
     }
+    // docs/LOG.md E30: the take-ins of each run day, and those that gave no energy and no water (a reading only)
+    if op.act == act::TAKEIN {
+        let d = (op.tick0 / DAY).max(0) as usize;
+        if w.takein_daily.len() <= d {
+            w.takein_daily.resize(d + 1, (0, 0));
+        }
+        w.takein_daily[d].0 += 1;
+        if op.energy_in == 0.0 && op.water_in == 0.0 {
+            w.takein_daily[d].1 += 1;
+        }
+    }
     if let Some(log) = w.act_log.as_mut() {
         log.push(Row {
             tick0: op.tick0,
