@@ -357,7 +357,7 @@ pub fn make_with(name: &str, inborn: &[f64]) -> Option<Box<dyn Mind>> {
 /// never through `brains.rs`, so a tool's name cannot be pointed at another brain. E31 adds the finder that learns.
 /// The fourth re-check adds the finder that rests while hurt (a standing wrong answer for item 2); the fifth the slow and
 /// the wide learner and the staple-guesser.
-pub const TOOLS: [&str; 11] = [
+pub const TOOLS: [&str; 12] = [
     "knower",
     "finder",
     "idler",
@@ -369,6 +369,7 @@ pub const TOOLS: [&str; 11] = [
     crate::finder::NAME_SLOW,
     crate::finder::NAME_WIDE,
     crate::finder::NAME_MAJORITY,
+    crate::finder::NAME_OPEN,
 ];
 
 /// A fresh tool by its name; none for a name not on `TOOLS`.
@@ -381,6 +382,7 @@ fn make_tool(name: &str) -> Option<Box<dyn Mind>> {
         crate::finder::NAME_SLOW => Some(Box::new(crate::finder::Finder::new_slow())),
         crate::finder::NAME_WIDE => Some(Box::new(crate::finder::Finder::new_wide())),
         crate::finder::NAME_MAJORITY => Some(Box::new(crate::finder::Majority::new())),
+        crate::finder::NAME_OPEN => Some(Box::new(crate::finder::Finder::new_open())),
         "idler" => Some(Box::new(crate::scripted::Idler::new())),
         "grazer" => Some(Box::new(crate::scripted::Grazer::new())),
         "thrifty" => Some(Box::new(crate::scripted::Thrifty::new())),
@@ -393,7 +395,7 @@ fn make_tool(name: &str) -> Option<Box<dyn Mind>> {
 fn load_tool(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
     match name {
         "knower" => Some(Box::new(crate::knower::Knower::load(bytes))),
-        "finder" | crate::finder::NAME_LEARNS | crate::finder::NAME_SLOW | crate::finder::NAME_WIDE => Some(Box::new(crate::finder::Finder::load(bytes))),
+        "finder" | crate::finder::NAME_LEARNS | crate::finder::NAME_SLOW | crate::finder::NAME_WIDE | crate::finder::NAME_OPEN => Some(Box::new(crate::finder::Finder::load(bytes))),
         crate::finder::NAME_FLINCH => Some(Box::new(crate::finder::Flinch::load(bytes))),
         crate::finder::NAME_MAJORITY => Some(Box::new(crate::finder::Majority::load(bytes))),
         "idler" => Some(Box::new(crate::scripted::Idler::load(bytes))),

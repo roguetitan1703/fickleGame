@@ -46,6 +46,9 @@ pub const NAME_LEARNS: &str = "finder-learns";
 /// as a brain is given them for that material's things in this world) is nearest by squared distance.
 pub const NAME_SLOW: &str = "finder-learns-slow";
 pub const NAME_WIDE: &str = "finder-learns-wide";
+/// E41: the finder that never grips, strikes, pushes, lifts or releases: the finder with the acts it may consider cut to
+/// moving, taking in and rest (plans that need a grip, strike or push are never chosen). Nothing else differs.
+pub const NAME_OPEN: &str = "finder-open";
 const VAR_LEARNS: u8 = 0;
 const VAR_SLOW: u8 = 1;
 const VAR_WIDE: u8 = 2;
@@ -295,11 +298,20 @@ pub struct Finder {
     /// otherwise, per material (ascending by material)
     variant: u8,
     misses: Vec<(u32, u32)>,
+    /// E41: only moving, taking in and rest may be chosen
+    open_only: bool,
 }
 
 impl Finder {
     pub fn new() -> Finder {
-        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![], learns: false, copy: None, pending: None, changed: vec![], variant: VAR_LEARNS, misses: vec![] }
+        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![], learns: false, copy: None, pending: None, changed: vec![], variant: VAR_LEARNS, misses: vec![], open_only: false }
+    }
+
+    /// E41: the finder that never grips, strikes, pushes, lifts or releases.
+    pub fn new_open() -> Finder {
+        let mut f = Finder::new();
+        f.open_only = true;
+        f
     }
 
     /// E31: the finder that learns in life.
@@ -933,6 +945,9 @@ impl Finder {
             let from = if cx.pos == cell(t) { cx.pos } else { (t.x + (cx.pos.0 - t.x).signum(), t.y + (cx.pos.1 - t.y).signum()) };
             let mut opened = false;
             for &(mark, pi) in cx.marks.iter() {
+                if self.open_only {
+                    break;
+                }
                 for a in [act::STRIKE, act::PUSH] {
                     meter.add(1);
                     let p = predict(w, &kids, &fruit, &cx.parts[pi], None, t, a, from);
@@ -958,6 +973,9 @@ impl Finder {
             }
         }
         tools.sort();
+        if self.open_only {
+            need_tool.clear();
+        }
         for (id, foods, kind) in need_tool {
             let m = self.find(id).expect("a holder looked at is remembered");
             let t = &m.snap;
@@ -1344,6 +1362,7 @@ impl Finder {
 impl Mind for Finder {
     fn name(&self) -> &'static str {
         match (self.learns, self.variant) {
+            (false, _) if self.open_only => NAME_OPEN,
             (false, _) => NAME,
             (true, VAR_SLOW) => NAME_SLOW,
             (true, VAR_WIDE) => NAME_WIDE,
@@ -1476,7 +1495,9 @@ impl Mind for Finder {
     }
     fn load(bytes: &[u8]) -> Self {
         let (name, variant) = [(NAME_LEARNS, VAR_LEARNS), (NAME_SLOW, VAR_SLOW), (NAME_WIDE, VAR_WIDE)].into_iter().find(|(n, _)| bytes.starts_with(&header(n))).unwrap_or((NAME, VAR_LEARNS));
-        let learns = name != NAME;
+        let open_only = bytes.starts_with(&header(NAME_OPEN));
+        let (name, variant) = if open_only { (NAME_OPEN, VAR_LEARNS) } else { (name, variant) };
+        let learns = name != NAME && !open_only;
         let mut r = Reader::new(body_of(name, bytes));
         let drinking = r.u8() == 1;
         let plan = if r.u8() == 1 {
@@ -1549,7 +1570,7 @@ impl Mind for Finder {
             let n = r.u32() as usize;
             misses = (0..n).map(|_| (r.u32(), r.u32())).collect();
         }
-        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![], learns, copy, pending, changed, variant, misses }
+        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![], learns, copy, pending, changed, variant, misses, open_only }
     }
     fn size_bytes(&self) -> usize {
         self.save().len()
