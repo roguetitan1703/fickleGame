@@ -1,5 +1,8 @@
 # The problem, whole (27 Nov 2026)
 
+**Overtaken, 30 Nov 2026.** The road in section 10 is overtaken (the rest stands as the statement of the problem) by `RESEARCH-PLAN.md`, which Om adopted
+on 30 Nov 2026 and which is now the one plan. Kept as the record of what was meant then.
+
 Written by the lead at Om's request: recall everything he has asked for, the milestones and our
 discussions, and combine them into one problem; read it back; then research against it. Sources:
 `STORY.md` (his words), `HANDOVER.md`, `WANTS.md`, `KERNEL.md`, the ten milestones (Work OS note

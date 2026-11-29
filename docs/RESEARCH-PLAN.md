@@ -2,8 +2,8 @@
 
 Written by the lead for Om, after the dossier (`docs/dossier/`), the outside review of it
 (`docs/research/31-outside-review-of-the-dossier.md`) and that reviewer's first reply.
-**Status: proposed.** Section 9 lists the rulings it needs from Om. Until he gives them,
-only step 0 (checking our own instruments) is running.
+**Status: adopted on 30 Nov 2026.** Om accepted all eight rulings of section 9 as advised
+("Yea i do"). This is now the one plan. Step 0 is nearly done; step 1 follows.
 
 When this plan is accepted it is the one plan. `PROGRAMME.md`, `PLAN.md`, the road in
 `PROBLEM.md` and the stages in `WORLD-AND-MEASURES.md` are then marked overtaken, so no two
@@ -302,7 +302,12 @@ one newborn's first five days, drinking or not, and what it weighed.
 - **The outside reader**: at the end of steps 1, 4 and 6, if Om wishes.
 - At most two heavy jobs on this PC; the second machine inside its two folders only.
 
-## 9. Rulings needed from Om
+## 9. The rulings (all eight accepted by Om as advised, 30 Nov 2026)
+
+Note on ruling 8, added the same day: after it was written, check G3 showed that crowding
+does decide the grazer's fat (73,512, 28,452 and 2,191 kJ at day 40 at two, four and eight).
+The ruling stands as given (report all three, the bar at eight); the reason printed beside
+it is true only of the two brains as they are.
 
 | # | question | the lead's advice |
 |---|---|---|
