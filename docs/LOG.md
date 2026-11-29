@@ -2802,3 +2802,71 @@ table is in, and only its instruments run until Om rules):
   has no business being tested on worked food at eight.
 - "Freeze only learning" moves from useful to necessary.
 - The base brain is still not named.
+
+## The plan is adopted; step 1 begins with a sum on the autumn appetite (30 Nov)
+
+Om accepted all eight rulings of `RESEARCH-PLAN.md` section 9 as advised. The plan is adopted
+and the four older plans are marked overtaken. Step 0 ends when the gate table is read. Step 1
+is the one rewrite of the contract and the exam sheet. Before writing ruling 2 into the
+contract (the autumn appetite handed to the brain as a body reading) the lead read what the
+body does today.
+
+**What the body computes** (`body.rs`, `new_day`, `fat_target`; `world.rs`, `day_length`,
+calendar of world A). The fat target is a share of full lean mass in fat: 0.11 in the growing
+year, rising toward 0.33 as the days shorten below 12 hours, and moving at most a fifth of
+that range in a day. On the seed body (5.4 kg lean) that is 19,899 kJ rising to 59,697 kJ.
+The founder is born with 22,519 kJ. Under the exam's plain readings the target enters nothing
+the brain is given and nothing else in the body, so today it is inert.
+
+**When it rises.** The inner day length is longest on day 55 and shortest on day 135, in
+straight lines. It passes 12 hours on day 95. So the target stays at 19,899 kJ until day 95,
+is 34,800 kJ on day 110 when the hard season starts, and reaches its full 59,697 kJ on day
+135, in the middle of the season with nothing to eat.
+
+**Against what the year asks** (the told animal's measured year, above). It carries 57,470 kJ
+by day 80 and 83,320 by day 100, and spends about 1,170 kJ a day more than it eats over the
+last forty days. Its surplus is 350 to 500 kJ a day until day 80 and about 1,300 a day in days
+81 to 100, then about 90.
+
+**The sum.** An animal that ate exactly to the body's target would hold about 20,000 to 22,500
+kJ until day 95, could add about 1,300 a day for five days and about 90 a day for ten more,
+and would enter the hard season with about 30,000 kJ. At 1,170 a day that lasts about 26
+days. **So the appetite the body now has, obeyed to the letter, kills the animal around day
+135.** It also reads "more fat than wanted" all spring and summer, to an animal born with
+22,519 against a target of 19,899.
+
+**What follows for ruling 2.** The ruling stands: the appetite is the body's to report. But
+the body's schedule is 40 days late for this calendar, and handing the brain a reading that is
+wrong is worse than hiding it. Two things, in this order:
+
+1. **Measure the sum before believing it.** A scripted animal, the told finder with one
+   change: it takes food only while the body's fat is under the body's target (it still drinks
+   and still rests). Eight to a world, worlds 11 to 14, 160 days. Prediction: all alive at day
+   110 with 25,000 to 40,000 kJ; none alive at day 160; median death between day 130 and day
+   145. A miss on the high side (most alive at day 160) means the lead's sum is wrong and the
+   schedule is fine as it is.
+2. **If the sum holds, the body's schedule is mended as a setting of contract 3**, by the
+   lead, and the same scripted animal is run on it. The mend the lead will try first: the
+   target begins to rise on the first shortening day (day 55 here) and is full when the days
+   pass 12 hours (day 95), which is how a body that reads day length gets ahead of the season;
+   the coat keeps its own schedule. The pass for the mended body is the scripted animal alive
+   at day 160 in every world at eight to a world. The reading the brain gets is then "fat
+   short of the body's target", in the unit of the reserve reading, not clipped, in the spare
+   place 6 of the body's readings. Old fingerprints must not move; it is a setting.
+
+Nothing is built for this until the gate-table builder has handed back (one build at a time
+on shared files).
+
+**Also for step 1, noted so they are not lost** (written into the sheet when the gate table
+is in):
+- A starting belief is a slot the author writes and selection fills: which amount of a thing,
+  which act, which reading, how much, held at the weight of a few trials. The check that it is
+  a belief and not a push: in a changed world where it is false, the animal stops acting on it
+  within a stated number of trials.
+- No inborn number adds to an act's worth whatever is perceived. The check: the judge's
+  reasons output, where the share of choices made for an inborn reason must fall through the
+  life.
+- The first gate is restated once the gate table shows whether the brains live by drinking or
+  by wet food.
+- The second gate's first rung is two to a world against the grazer.
+- Worlds 41 to 46 become building worlds; 47 to 60 stay unseen.
