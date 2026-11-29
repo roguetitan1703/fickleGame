@@ -64,7 +64,8 @@ with evidence, and that report is wanted, not penalised.
     simply walks has it in sight by the second day in nearly every case.
   - Some keys to a thing's kind are the same in every world and can be read off its row:
     hardness is exact per material; weight and end area over length squared are exact per
-    kind; the heights kinds hang at do not overlap; water's size is the same; the calendar is the same; a nut
+    kind; the heights kinds hang at do not overlap; width over length falls in bands by kind; only
+    stones have an edge of 0.3; water's size is the same; the calendar is the same; a nut
     tree stands by each pond.
     The lead will look for a brain that holds a table of these (section 5, item 5).
 
@@ -147,15 +148,16 @@ need. We want the research used and something of our own added, not the circuit 
 
 - **At most 64**, handed to the brain as the contract's inborn list; the judge refuses a
   longer one, rounds each number to a multiple of 1/256 and holds it within -8 and 8. None is
-  keyed to a kind of thing.
+  keyed to a kind of thing. Said plainly: 64 such numbers still hold about 770 bits, enough
+  to pack a small table, so the cap narrows a cheat and does not rule it out; item 5 looks.
 - **A brain's code holds sizes and nothing else** (how many units, how many places). Every
   other number comes from the inborn list or from the seeded draws the contract gives. Numbers
   drawn (a fixed random piece, starting weights) do not count toward the 64. The lead checks
   this with a shuffled list (`--inborn-shuffle`), an all-zeros list and a halved list.
 - **How the list got its values is stated**, and is not a search against the exam's measures
   on exam worlds. Learned in the building worlds and then frozen is allowed.
-- **Every figure is given twice:** with that list, and with the physics-only list. The
-  physics-only list may use the body's own lengths, strengths, costs a minute, gut size and
+- **Every figure is given twice:** with that list, and with the physics-only list, which the
+  lead hands to every agent alike. It may use the body's own lengths, strengths, costs a minute, gut size and
   death lines, and nothing about any thing in the world, its ground or its calendar.
 
 ### 4.5 What counts as an answer
@@ -189,7 +191,7 @@ still all live. A brain is read only against the tools on the same worlds.
    count as days with nothing eaten), and animal-days lived. The
    figure is (as it is minus held) in the changed world, minus the same in the unchanged
    world, one figure per world. It passes if it is above zero in at least 10 of the 12 worlds
-   and its mean is at least twice the spread between worlds of the patient finder's figure on
+   and its mean is at least twice the standard deviation across worlds of the patient finder's figure on
    the same worlds (the finder cannot learn, so its figure is the noise). The procedure was
    itself tested both ways before this sheet went out (`LOG.md` E28). Also expected: the
    brain as it is does no worse than the newborn copy. A brain whose newborn

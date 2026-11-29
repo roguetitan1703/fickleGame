@@ -164,3 +164,84 @@ of item 2; the kit check; anything on the sealed worlds.
 **Freeze the contract: yes, once the registry is out of the contract's file and `reborn_all` uses the made name (A1, A2), with the watching block marked open as it is.**
 
 **Hand out the sheet: no, because item 2's margin is twice a number that is zero, so a brain that learns nothing passes it, and no contract-only animal has been run to show the survival line cannot be reached by a table.**
+
+## Re-check (29 Nov)
+
+Branch `pen-a2` at 92147c4. I read LOG from "Review six" to the end, ML-TASK 3, 4.4, 5, CONTRACT, and
+`brains.rs`, `boundary.rs`, `judge.rs`, `world.rs` (cut), `table.rs`. I rebuilt and ran eight patient
+finders on worlds 41 to 44 with `--window 201..260` (outputs `pen/out/review6b/`, 7 runs, about 9 minutes).
+Source and pages untouched.
+
+**1. My A1 and A2. A2: yes. A1: partly.**
+- A2 fixed: `reborn_all` now uses the made name (boundary.rs:590-603), same as `hold_all` and the guard.
+- A1: the registry is out of the contract file (`brains.rs`, 73 lines, holds only `make`, `load_named`,
+  `reads_plain`) and the page says it is the one file to edit. Two holes remain. (a) `brains.rs` also holds the
+  lines that make the tools; an author who points `"finder"` or `"sleeper"` at their own brain gets a made name
+  that is in `TOOLS`, so the truth-door guard lets it ask for the truth. Only a diff catches it. Fix: the judge
+  refuses a `brains.rs` that has any changed or removed line, only added ones. (b) A brain's new files are in
+  the same crate, so they may `use crate::world::...`; "any other changed file fails" does not look at imports.
+  Fix: the hand-in check also greps new files for `crate::` other than `crate::boundary`, or move the types a
+  brain sees into their own crate. Neither is needed for the freeze; both are needed for the hand-out.
+
+**2. My B1: the item is now a rule that can fail; whether it can pass for a real learner is unproven. Partly.**
+- Written as asked: 10 of 12 worlds above zero, mean at least twice the finder's spread, the dead counted as
+  eating nothing, changes limited to `root` and `harm`. One gap: "the spread" is not defined (range or standard
+  deviation); say standard deviation.
+- I reproduced E28 on four fresh worlds. Finder as it is minus held (root, changed minus unchanged): -29, +16,
+  -3, +27; mean +3, standard deviation 25, so the floor is about 50 (E28: about 60). It fails on the
+  non-learner, as it should. Told minus untold: `harm` +1,301, +1,342, +1,215, +1,298 kJ per animal-day (E28
+  +1,217 to +1,324), with the untold losing about 470 animal-days of 480; `root` +273, +314, +282, +292 (E28
+  +224 to +339). So the lead's numbers hold.
+- What E28 does not show: the pass test is a **different quantity**. Told minus untold compares an animal that
+  knows with one that never learns. The exam compares as it is with held, and held can learn again inside each
+  day. A poison (`harm`) is learned in minutes and a root in a day, so a real learner's held copy relearns it each
+  morning at a small cost, and its figure can fall below the floor of 50. The told pair (+273, +1,300) is an
+  upper bound on what the exam will see. No animal has ever gone through the hold and passed. A sheet whose
+  required item cannot be passed by a good brain wastes two expensive agents; it is not an exploit.
+- Hold and reborn: I find nothing to gain. A brain that keeps state outside `save` gets figure 0 (fails honestly);
+  one whose `load` degrades it lowers held in both worlds and the difference cancels; `reborn` now uses the made
+  name. The newborn copy shares hidden state if a brain keeps any, which only makes the control worthless.
+
+**3. My B2, B4, B5: yes for B2 and B5, partly for B4.**
+- B2: the sentence is withdrawn and the new one is true. I ran the sheet's figures: patient 8 of 8 with
+  13,324 to 64,517 kJ at day 320 (sheet 13,000 to 65,000); sleeper at eight dead on days 129 to 138 (22 to 31
+  short; sheet 19 to 35); six 4 to 7 short (sheet 4 to 10). Enough.
+- B5: the sheet now names weight and end area over length squared, heights, water's size; true (small stone 80.0 to
+  80.1 in three worlds). Not named: width over length bands and edge 0.3 for stones only. Small.
+- B4: rounding to 1/256 within -8 and 8 is in `inborn_hand` (judge.rs:353-365), with zero and scale; NaN refused.
+  Sixty-four such numbers still hold about 770 bits, so a table can still be packed; this is a reading task for
+  item 5, which the sheet says. The physics-only list is still the agent's own to build; the sheet should say the
+  lead derives it once and hands it over.
+
+**4. My B3: partly answered; the sheet's sentence is honest; one more run is needed, and it is not the table.**
+- The table animal (E27, E30) reads the contract alone (`table.rs` uses only `crate::boundary`, no truth) and it
+  never reaches day 160. But it is boxes over length, width, height, colour, smell and hardness, and colour and
+  smell are dealt afresh each world; it was fitted on worlds 1 to 10 on those keys, which is why water looked
+  otherwise in five worlds. It has no act order for guarded food and about half its take-ins give nothing. It
+  shows that a crude table dies; it does not show that no table does, and the log says so.
+- The sentence ("a count of the living cannot tell a learner from a well-written habit; that part rests on item 2
+  and item 5") is honest and is what I would have written. It does mean survival is not a bar, so the whole pass
+  line rests on item 2, whose power on a real learner is the open point of question 2.
+- The one run I require before the sheet goes out: the learning procedure through the real hold on a pair that
+  learns in life. For example a finder variant that finds the new rule itself (a root dug, a fruit that hurt), with
+  what it found kept in `save`, against the same with `--hold-at 200`. It must give a figure above the floor in
+  at least 10 of 12 worlds for `root` and `harm`. If it does not, the margin is set from this pair, not from the
+  told pair.
+
+**5. Cut short: sound, matched by the page except one gap. Yes, with a wording fix.**
+- Code (world.rs:2763-2841, boundary.rs:1426-1458): approach is cut when its thing is gone, or when it stopped
+  because it could not move and is not beside the thing; go-to when it stopped blocked outside the cell or block,
+  or was aimed off the ground; retreat and move on when any minute had no step. A walk that merely uses its ten
+  minutes is 0 (`ended` is only set by blocking or arriving). Matches the lead's definition.
+- Page gap: it says an act that "runs its full minutes and arrives reads 0" and does not say that one that runs
+  its full minutes and does not arrive also reads 0. Say so. Also say that for retreat and move on one blocked
+  minute marks the whole act (it is sticky), and that blocked and gone read the same (a spare place could split
+  them later).
+
+**6. Anything new broken.** Nothing broken that I found. Notes: `sleeper` is now in `TOOLS` and makeable by name,
+so `--mind sleeper` runs under contract 2 and hold and reborn now work on it (they did not before); `--told`
+acts only on the finder and is silently ignored for any other brain (say so on the sheet); E30's thirst deaths
+on day 115 are unexplained and the log says so.
+
+Freeze the contract: yes, because registry, made name, rounding and cut short are in the code and the page, and the only open points are hand-in checks, not the contract.
+Hand out the sheet: no, because item 2 is required but has never been shown to pass for an animal that learns through the hold (only told against untold, which is an upper bound), and `brains.rs` still lets an author re-point a tool's name.

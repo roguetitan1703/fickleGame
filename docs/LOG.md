@@ -1356,3 +1356,46 @@ gone, or aimed off the ground; 0 otherwise, a move that only ran out of minutes 
 **Intake counted with the dead as eating nothing (E28 recomputed).** Told against untold,
 `harm`: +1,217 to +1,324 kJ per animal a day in all 12 worlds. `root`: +224 to +339 in all
 12. Both far above the floor of about 60.
+
+## The re-check of review six, and what is done about it (29 Nov)
+
+`research/25-review-six.md`, "Re-check". **Freeze the contract: yes. Hand out the sheet: no.**
+The reviewer reproduced the scale and E28 on four worlds of its own (41 to 44).
+
+**What still stands against the sheet.**
+- An author could point a tool's name (finder, sleeper) at their own brain in the
+  registration file and so be let through the door to the world's truth; and a brain's new
+  files could reach into the world's code directly.
+- **The learning item has never been passed by anything that learns.** E28 compared an animal
+  told the new rule with one that never learns it. The exam compares a brain as it is with
+  the same brain put back each morning. A held brain may learn the new rule again within the
+  day, so a true learner's figure could fall under the floor. Nobody has put a learning
+  animal through the hold.
+- Sixty-four rounded numbers still hold about 770 bits; the sheet should say a table can
+  still be packed. "Spread" was not defined. Two keys unlisted (width over length bands;
+  the stone's edge).
+
+**Decisions.**
+- Tools are made in the contract's own file by their names; the registration file is asked
+  only for names that are not tools. A tool's name cannot be re-pointed. The hand-in check
+  lists every changed file and every import in a brain's new files.
+- Spread means the standard deviation across the 12 worlds. The sheet says a table can
+  still be packed into the list, and that the lead hands every agent the same list of the
+  body's own numbers for the physics-only start.
+- **A finder that learns in life is built and put through the hold (E31).** It carries its
+  own copy of what each material does when taken in, made at birth. When a take-in or an
+  act on a thing turns out otherwise than its copy says, it corrects that one material in
+  its copy. A material it has no entry for it tries once. The copy is part of what it saves,
+  so the hold puts it back each morning to the copy of day 200.
+
+**Prediction, E31** (eight such finders, 12 worlds, change on day 200, intake per animal a
+day over days 201 to 260 with the dead counted, as it is minus held, changed minus
+unchanged; floor twice the standard deviation of the plain finder's figure, about 50 to 60).
+- `harm`: the held animal takes one harmful bite of each harmful kind every morning. Figure
+  above zero in at least 10 of 12 worlds and its mean above the floor: passes.
+- `root`: the held animal loses a few minutes each morning and nothing more. Figure under
+  the floor: fails.
+- If `harm` passes: the item can be passed by a learner and stands, with `harm`-like
+  changes. If `root` fails as predicted: the hold cannot see learning that is cheap to do
+  again, the sheet says so, and `root` is dropped from the exam's changes. If both fail: the
+  hold is the wrong control and the item is redesigned before the sheet goes out.
