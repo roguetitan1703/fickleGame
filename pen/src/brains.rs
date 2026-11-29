@@ -6,6 +6,7 @@
 //! here has no effect (the re-check of review six).
 
 use crate::boundary::{Mind, Random, Still};
+pub mod agentb;
 
 /// A fresh boundary mind by name; `None` for the table mind or an unknown name.
 pub fn make(name: &str) -> Option<Box<dyn Mind>> {
@@ -29,6 +30,7 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         crate::table::NAME => Some(Box::new(crate::table::TableAnimal::new())),
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::new())),
         crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag { loaded: false })),
+        agentb::NAME => Some(Box::new(agentb::AgentB::new())),
         _ => None,
     }
 }
@@ -54,6 +56,7 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         crate::table::NAME => Some(Box::new(crate::table::TableAnimal::load(bytes))),
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::load(bytes))),
         crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag::load(bytes))),
+        agentb::NAME => Some(Box::new(agentb::AgentB::load(bytes))),
         _ => None,
     }
 }
@@ -66,6 +69,7 @@ pub const PLAIN: &[&str] = &[
     "random",
     crate::table::NAME,
     crate::kit::LOADFLAG,
+    agentb::NAME,
 ];
 
 pub fn reads_plain(name: &str) -> bool {
