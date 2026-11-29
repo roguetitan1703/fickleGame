@@ -91,7 +91,10 @@ const I_WWAT: usize = 19;
 const I_WDAM: usize = 20;
 const I_WALK: usize = 21;
 const I_PRIOR: usize = 22;
-pub const N_INBORN: usize = I_PRIOR + NA;
+/// Straight-line weights beside the water drive's square and beside the reserve drive (0 in the physics-only list).
+const I_LINW: usize = I_PRIOR + NA;
+const I_LINR: usize = I_LINW + 1;
+pub const N_INBORN: usize = I_LINR + 1;
 
 /// Contract places used: inner light, day length, own place east and south; row colour and smell; the act number a
 /// walk is (go to).
@@ -268,12 +271,11 @@ impl AgentB {
     /// the square of the reading over its death line (held at 1); tiredness and cold the reading times its weight.
     fn drives(&self, needs: &[f64]) -> [f64; NK] {
         let r = needs[0].max(0.0);
-        let res = (1.0 / (1.0 + r) - self.n(I_SET) / 2.0).max(0.0);
-        let line = |x: f64, l: f64| {
-            let u = (x / l.max(G)).max(0.0).min(1.0);
-            u * u
-        };
-        [res, line(needs[1], self.n(I_LW)), line(needs[2], self.n(I_LD)), self.n(I_WT) * needs[3].max(0.0), self.n(I_WC) * needs[4].max(0.0)]
+        let res = (1.0 / (1.0 + r) - self.n(I_SET) / 2.0).max(0.0) + self.n(I_LINR) * (1.0 - r.min(1.0));
+        let unit = |x: f64, l: f64| (x / l.max(G)).max(0.0).min(1.0);
+        let uw = unit(needs[1], self.n(I_LW));
+        let ud = unit(needs[2], self.n(I_LD));
+        [res, uw * uw + self.n(I_LINW) * uw, ud * ud, self.n(I_WT) * needs[3].max(0.0), self.n(I_WC) * needs[4].max(0.0)]
     }
 
     /// The measure of how the body is doing: minus the weighted drives.

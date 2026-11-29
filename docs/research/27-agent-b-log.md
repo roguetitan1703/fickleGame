@@ -1,5 +1,29 @@
 # 27: Agent B's log (from 29 Nov 2026)
 
+## Where I am (kept up to date; for a new lead restarting me)
+
+Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
+- **Approach:** learn what to do from a memory of what followed each act, read by nearest case. There is no model of
+  what an act does to any reading.
+- **Brains:**
+  - `agentb` (`pen/src/brains/agentb.rs`): remedy 3, the critic and doer. It failed E-B1 with 0 of 96 alive at day 40.
+  - `agentb-ep` (`pen/src/brains/agentb_ep.rs`): remedy 4, episodic worth. Its design and prediction are below,
+    under "Remedy 4". It is coded but **not yet built or run**.
+  - The remedy-1 brain, the only one selected so far (29 of 48 alive at day 40 held back), is commit 9a690ed's
+    `agentb.rs`.
+- **Running:** the selection of remedy 3 on this PC:
+  - command: `python -I docs/research/agentb/select-harness.txt docs/research/agentb/b3-physics-pay.txt pen/out/sel3 40 12 r3`;
+  - 6 worlds a generation, about 8 minutes a generation, started 01:37;
+  - it resumes from `pen/out/sel3/population.txt` if restarted;
+  - curve so far is under "Selection of the remedy 3 brain".
+  - Nothing is running on the second machine, and my folder there is empty.
+- **Next:**
+  1. When the selection ends, run worlds 41-46 at 40 days with the selected list, frozen from birth, and shuffled.
+     The lead's stop line is 10 of 48 alive (advice now). Write the results here.
+  2. Build `agentb-ep` and run the E-B1 rerun (the command is under "Remedy 4"), then score it against its prediction.
+  3. If remedy 4 beats remedy 1's unselected 6 of 96, select it (harness mode r3 fits its list; the second machine can
+     run it). Then go on to the 160-day held-back runs and E-B2.
+
 Branch `brain-b`. Each run: the prediction written here first, then the result. Wrong predictions stay.
 The brain is `pen/src/brains/agentb.rs` (name `agentb`). Inborn lists are in `docs/research/agentb/`.
 
@@ -517,3 +541,88 @@ drive, and the delta scaled by a spread that moving dominates. Each is one chang
 remedies makes this a failure report; I stop here and do not start selection of the new brain. Research files
 returned to when stuck: 10 part 1 (Sutton and Barto ch. 13 on the critic and doer; the count of tries the jitter uses
 is my addition, not theirs) and 18 section 1 (Keramati and Gutkin's drive, where a drink at mild thirst still pays).
+
+## Selection of the remedy 3 brain (lead's ruling on the failure report; written before generation 0)
+
+The mechanism is unchanged. Two numbers join the inborn list, both 0 in the physics-only list, so the unselected brain
+is the same: a straight-line weight beside the water drive's square (water drive = u^2 + a u, u the water reading
+over its death line, held at 1), and one for the reserve (reserve drive + b (1 - r), with r the reserve reading
+held between 0 and 1). The reserve drive is 1/(1+r) less half the set-point, which is not a square, so its straight
+line is the deficit of the reserve against the start. List length 40. Selection may move only these: the 16 act
+priors, the three drive weights (13, 19, 20), the preferences' step (10), discount (6), trace (7), jitter (11), and
+the two new weights (38, 39; added to and held at 0 or above). Everything else is fixed at the physics-only list. The
+harness and its numbers are unchanged: 16 lists, keep 4, 40-day lives, 12 generations, ranked by animal-days only.
+The one change is 6 worlds a generation, on seeds 1 + (6 g mod 35) and the next five, so all stay inside 1 to 40.
+Budget: 2 machine-hours, held-back runs included.
+
+Prediction for held-back worlds 41 to 46 at day 40 (48 animals):
+- selected list: 3 to 12 alive (centre 6). Below the stop line of 10 more likely than not, because one life does not
+  move the links (drink ranked first 1.5% on day 3 unselected), so the selected list must live mostly on its priors
+  and the straight-line water weight.
+- frozen from birth: 0 to 6. Expect it within a few animals of the selected list: if learning adds little, freezing
+  takes little away. The old brain's gap (29 against 0) will not repeat.
+- shuffled: 0 to 1.
+- take-ins as a share of decisions: from 78% in generation 0 to under 40% in the last (a negative take-in prior is
+  the easiest move for selection); water straight-line weight above 0.5; trace and discount shorter than at the start.
+
+## Where the drinks went under remedy 3 (measured after the failure report)
+
+629,218 water take-ins over the run; 628,879 of them at a water reading under 0.2, of which 288 paid. At readings
+0.2 to 0.4 63% paid, at 0.6 to 0.8 70%, above 0.8 every one. So the flood of take-ins is a sated animal sipping
+at a pond, minute after minute, and the links to the readings never made the drink depend on thirst. The two death
+causes are two groups: animals that found a pond and sat sipping until they starved (45 hunger deaths, median day 16),
+and animals that never reached water (51 thirst deaths, median day 4).
+
+## The owner's direction (30 Nov): decide, build, measure, move on
+
+The lead's rulings are advice now. The remedy 3 selection is left running, because each run takes about 15 seconds and
+it answers whether selected leanings rescue a critic-and-doer, at little cost. Meanwhile I build what I judge better.
+
+**Approach (one line): learn what to do from a memory of what followed each act, read by nearest case; no model of
+what an act does to any reading.**
+
+## Remedy 4, episodic worth (new brain `agentb-ep`, file `pen/src/brains/agentb_ep.rs`; remedy 3 stays as built)
+
+Reading behind it (29-agent-b-reading.md): Blundell et al. 2016, checked in part; Lengyel and Dayan 2007, abstract
+only. What I take from them, and what I change:
+- For each act on a look (and each act with no look), a few cases, each the readings when it was done and the worth of
+  what followed: the change of the one bounded measure, discounted by minutes over the next hours, less the critic's
+  worth of the state it was done in. The worth is written at once, after the first act (the one-step worth), and
+  refined as the hours pass. Once the weight of the future falls under 1/256 it is the plain forward sum: credit
+  carried across steps with no bootstrapping in the end.
+- The mean, not the best (their max rule assumes a world that never varies; ours does).
+- Read by nearness of the readings now to the case's readings, each reading over its death line or its own scale,
+  with a weight 1/(1 + d^2/width^2) squared, so that drinking while sated and drinking while thirsty are separate
+  cases. A case close to a new one takes it into its mean and its count; otherwise the case with the fewest counts
+  gives way.
+- Kept from remedy 3: the bounded measure with the straight-line weights, the critic (RLS-TD) as the baseline, the
+  fading units, the places, the act priors, the bonus and the jitter, which shrink with the nearby count.
+- Gone: the preference links, the pair links and their traces, the hidden mix.
+Inborn list: the same 40 places; place 10 (was the preferences' step) is the width of nearness, 0.5 in the
+physics-only list; place 18 (was the hidden layer's scale) is how many counts' worth of doubt the estimate starts
+with, 1. So `b3-physics-*.txt` serve as its physics-only list.
+
+What my measurements say for it: (1) the links did not move in one life (drink ranked first 1.6% on day 1 and 1.5%
+on day 3); a case written at once needs no long run of updates. (2) The sated sipping: a sated drink's case holds
+worth near 0 and is a different case from a thirsty drink. (3) A futile try sets its pair's case at once. Against it:
+a drink at mild thirst is still worth little (the drive's flat bottom stays unless the straight-line weight is
+raised), the worth over hours carries the noise of everything that follows (spread 0.18 a decision over moving
+acts), and a new look is unknown until tried, so a new world means a round of tries.
+
+Prediction, E-B1 rerun (worlds 1 to 12, 160 days, physics-only list, always pays, under the printing twin):
+- alive at day 40: 5 to 25 of 96;
+- drunk when thirsty and in reach: 30 to 70%;
+- water take-ins at a reading under 0.2: under 10% of all decisions;
+- moving minutes a day on days 1 to 4: 200 to 600;
+- drink ranked first by worth alone, thirsty and in reach: day 3 above day 1.
+
+### Remedy 3 selection, curve so far (this PC)
+
+| gen | seeds | best | median | worst (of 1,920 animal-days) |
+|---|---|---|---|---|
+| 0 | 1-6 | 686 | 480 | 151 |
+| 1 | 7-12 | 829 | 574 | 403 |
+
+Remedy 4's E-B1 command (once built): `judge --mind agentb-ep-see --seeds 1..12 --threads 4` with the same world flags
+as remedy 3's rerun, `--days 160 --animals 8 --inborn docs/research/agentb/b3-physics-pay.txt`, stderr to
+`pen/out/see/r4.txt`; then `--mind agentb-ep` with `b3-physics-set.txt`.

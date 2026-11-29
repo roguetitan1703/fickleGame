@@ -1,5 +1,9 @@
 # Agent B's selection harness (docs/research/27-agent-b-log.md, "Selection on survival"). Python 3, run as
-#   python -I docs/research/agentb/select-harness.txt START_LIST OUT_DIR DAYS GENS [RESUME_GEN]
+#   python -I docs/research/agentb/select-harness.txt START_LIST OUT_DIR DAYS GENS [MODE]
+# MODE r1 (default): the remedy-1 brain of commit 9a690ed, 38 numbers, 4 worlds a generation.
+# MODE r3: the remedy 3 brain, 40 numbers, 6 worlds a generation on seeds 1 + (6 g mod 35) onward; selection moves only
+# the act priors, the three drive weights, the preferences' step, discount, trace, jitter and the two straight-line
+# weights (lead's ruling on the failure report). A run resumes from OUT_DIR/population.txt if it is there.
 # It is kept as .txt because the hand-in check allows only .md, .txt and .pdf outside pen/src. It does not change the
 # judge: it only writes inborn lists and calls `fickle-pen judge` with --inborn, then reads one line of its report.
 #
@@ -22,6 +26,14 @@ POS = [3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21]  # kept above 0
 ADD = [0] + list(range(22, 38))  # changed by adding
 POP, KEEP, WORLDS = 16, 4, 4
 ANIMALS = 8
+NONNEG = []  # added to, held at 0 or above
+MODE = sys.argv[5] if len(sys.argv) > 5 else "r1"
+if MODE == "r3":
+    N = 40
+    POS = [6, 7, 10, 11, 13, 19, 20]
+    ADD = list(range(22, 38))
+    NONNEG = [38, 39]
+    WORLDS = 6
 
 
 def q(x):
@@ -36,6 +48,9 @@ def mutate(v, rng, p=0.3, s=0.25):
     for i in ADD:
         if rng.random() < p:
             v[i] = q(v[i] + s * rng.gauss(0, 1))
+    for i in NONNEG:
+        if rng.random() < p:
+            v[i] = q(max(0.0, v[i] + s * rng.gauss(0, 1)))
     v[0] = max(0.0, min(2.0, v[0]))
     return v
 
@@ -75,7 +90,7 @@ def main():
         pop = [base] + [mutate(base, rng, p=1.0, s=0.5) for _ in range(POP - 1)]
     off = 0 if days <= 40 else 20
     for g in range(g0, g0 + gens):
-        lo = 1 + (4 * g + off) % 40
+        lo = 1 + (6 * g) % 35 if MODE == "r3" else 1 + (4 * g + off) % 40
         scored = []
         for k, v in enumerate(pop):
             s = standing(v, os.path.join(out, "g%02d-%02d.txt" % (g, k)), lo, days, out)

@@ -7,6 +7,7 @@
 
 use crate::boundary::{Mind, Random, Still};
 pub mod agentb;
+pub mod agentb_ep;
 
 /// A fresh boundary mind by name; `None` for the table mind or an unknown name.
 pub fn make(name: &str) -> Option<Box<dyn Mind>> {
@@ -32,6 +33,8 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag { loaded: false })),
         agentb::NAME => Some(Box::new(agentb::AgentB::new())),
         agentb::NAME_SEE => Some(Box::new(agentb::AgentBSee::new())),
+        agentb_ep::NAME => Some(Box::new(agentb_ep::AgentBEp::new())),
+        agentb_ep::NAME_SEE => Some(Box::new(agentb_ep::AgentBEpSee::new())),
         _ => None,
     }
 }
@@ -59,6 +62,8 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag::load(bytes))),
         agentb::NAME => Some(Box::new(agentb::AgentB::load(bytes))),
         agentb::NAME_SEE => Some(Box::new(agentb::AgentBSee::load(bytes))),
+        agentb_ep::NAME => Some(Box::new(agentb_ep::AgentBEp::load(bytes))),
+        agentb_ep::NAME_SEE => Some(Box::new(agentb_ep::AgentBEpSee::load(bytes))),
         _ => None,
     }
 }
@@ -73,6 +78,8 @@ pub const PLAIN: &[&str] = &[
     crate::kit::LOADFLAG,
     agentb::NAME,
     agentb::NAME_SEE,
+    agentb_ep::NAME,
+    agentb_ep::NAME_SEE,
 ];
 
 pub fn reads_plain(name: &str) -> bool {
