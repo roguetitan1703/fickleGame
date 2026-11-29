@@ -2077,3 +2077,51 @@ return to its own approach (one bounded measure of the body, a critic, preferenc
 fading traces, no record of outcomes) is approved as written. Its prediction with the
 physics-only list: 2 to 10 of 96 alive at day 40, the drink chosen 15 to 40% of the time
 when thirsty with water in reach. The old brain's 110-day stage is skipped.
+
+## Agent B: selection lifts its old brain too; its new design scores nothing unselected (30 Nov)
+
+Agent B (`brain-b` 5cc9538, 31be0dc). Numbers as reported; the lead has not rerun them.
+
+**Selection of the old brain** (the one that records what acts gave), 16 lists, 12
+generations, 40-day lives, four worlds a generation. Held-back worlds 41 to 46, 48 animals:
+
+| list | alive at day 40 |
+|---|---|
+| selected | 29 |
+| body numbers only | 3 |
+| selected, learning frozen from birth | 0 (all of thirst, about day 3) |
+| selected, list shuffled | 0 |
+
+- B predicted 19 to 38% alive for the selected list; it got 60%. Wrong, on the low side.
+- Selection shortened the look ahead from 6 hours to 42 minutes and the fading trace from
+  10 minutes to 1: it bred the future out. The inborn leanings it set: rest and take in up,
+  move on down.
+- Four worlds a generation is too few: on four other worlds the order of two lists by
+  animals alive flipped.
+
+**The new design** (one bounded measure of the body, a critic, preferences with traces, no
+record of outcomes), body numbers only, worlds 1 to 12: 0 of 96 alive at day 40 (predicted
+2 to 10); the drink chosen 2% of the time when thirsty with water in reach (predicted 15 to
+40%); the drink ranked first in 1.6% of such decisions on day 1 and 1.5% on day 3. Every
+prediction wrong. Measured causes: 78% of all decisions are one-minute take-ins and 0.03%
+of them are paid; a take-in that gives nothing lowers its own preference by almost nothing;
+a drink at mild thirst pays 0.045 against a spread of 0.07 to 0.18.
+
+**The lead's reading.**
+1. Two brains built apart reach the same place with selection: 30 and 29 of 48 at day 40,
+   from 3 with body numbers alone. For B's brain it is not a packed habit: frozen from
+   birth, none lives. Selection and learning in life are both needed.
+2. Where a brain's way of looking ahead is faulty, selection removes the looking ahead. So
+   a selected list can hide the fault the exam's later items will find. Lists are read for
+   this from now on (look ahead, trace).
+3. The new design has not had the test the old one had: unselected, the old one was 3 of
+   48. One life does not move its preferences, as B itself expected. So it is not dropped
+   on this run.
+
+**Decision.** B selects the new design as built, six worlds a generation, with two added
+inborn numbers (a straight-line part of the thirst and reserve drives, zero in the
+body-numbers list). **Stop line, the lead's:** fewer than 10 of 48 alive at day 40 on
+worlds 41 to 46 with the selected list, and the design is dropped with no further remedy.
+The fallback then is a memory, written at once, of how the one bounded measure changed
+over the hours after each act in each situation, read by nearest remembered case; B gives
+its view of it from its measurements before anything is built.
