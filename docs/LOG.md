@@ -1454,3 +1454,26 @@ the two runs differ only by chance: figure above zero in at most 8 of 12 worlds,
 deviation across worlds under 10 take-ins per animal, so a floor under 20 against the
 learner's 59. If the floor comes out above 59 the count cannot tell a learner from noise
 and the item is redesigned again.
+
+### E32 result: the floor from the plain finder, and the half of it still missing (29 Nov)
+
+Builder's numbers, no code changed (`pen/out/e32/`).
+
+- Plain patient finder, harmful take-ins per animal, held minus as it is, changed minus
+  unchanged: above zero in 4 of 12 worlds, mean 0.05, standard deviation 0.17. So the floor
+  is 0.34 against the learning finder's 59.2 (12 of 12, standard deviation 0.23).
+  "At most 8 of 12" and "floor under 20" hold.
+- **My reason was wrong.** I wrote that the plain finder "dies of damage within four days
+  held or not". It does not: the finder is by default TOLD the new rule, takes no harmful
+  bite at all (0 in every world, both runs), and dies on days 298 to 320 of hunger. The
+  animal that dies in four days is the finder left with the old rule (E28).
+- So this floor is the noise of an animal that already knows. The other animal that does not
+  learn, the one that never finds out, bites the harmful food many times in both runs and
+  dies within days; its chance difference between the two runs may be much larger than
+  0.17. A brain that learns nothing is more like that one. The floor must cover both.
+
+**Prediction, E32b** (patient finder with `--told old`, same procedure): figure above zero
+in at most 8 of 12 worlds; standard deviation across worlds under 10 take-ins per animal,
+so the floor (twice the larger of the two finders' standard deviations) under 20 against
+the learner's 59. If it comes out above 59 the count cannot tell a learner from an animal
+that bites by chance, and the item is redesigned again.
