@@ -3,6 +3,25 @@
 My own log, as the working rules ask: each run's prediction written before it, then the result. Wrong
 predictions are kept. Machine time is counted at the end of each entry.
 
+## Where I am (kept current; read this first to restart me)
+
+- **Now (30 Nov):** claim (2), food behind one act. Build 2.1 (a learned record of what an act makes
+  takeable, inborn number 62 A_MAKE) is in `brain_a.rs`; run 2.1 (gen-14 best list, worlds 1 to 12, 110
+  days, A_MAKE 0 against 1) is half done: the "off" half is in the log under "Claim (2)"; the "on" half
+  is running.
+- **State of results:** selection done (40- and 110-day stages; 160-day stage not run, nobody lives to
+  110). Best lists: `pen/out/a/best-g09.inb`, `best-g14.inb` (not committed; the numbers that differ are
+  in the log). Held worlds 41 to 46 have been used; 47 to 60 are untouched for the final report.
+- **Next:** read run 2.1; if food from what strikes make takeable rises and animals pass day 110,
+  re-select the list with A_MAKE on (110- then 160-day lives); then two-step food (grip a stone, then
+  strike), then the learning item (`--change harm`, see the lead's note), then claim (1), then the final
+  report on worlds 47 to 60 (selected and physics-only lists, frozen and shuffled).
+- **Tools (gitignored, pen/out/a/):** `sel.py` (selection and `held` runs; copy in
+  `27-agent-a-selection-harness.txt`), `mk.py` (per-block counts from the build prints), `harm.py`,
+  `harm2.py` (damage), `ab.py`. Build prints (`BRAINA`, `BRAINA_HARM`, `BRAINA_FIRSTDRINK`) must be
+  removed before any hand-in.
+- **Machine time:** about 5.8 of 45 hours (30 + 15 for the second machine, which I have not used yet).
+
 ## 29 Nov 2026: building the brain (development runs, worlds 1 to 4 only)
 
 The brain is `pen/src/brains/brain_a.rs` ("brain-a"), registered in `pen/src/brains.rs` by added lines
@@ -475,3 +494,55 @@ and stop line as written.
 
 Machine time: the 110-day stage took 4,833 s; selection in all 10,400 s (2.9 h). About 5.6 hours of
 the 30 are spent.
+
+## Claim (2): food behind one act
+
+### Build 2.1: a learned record of what an act makes takeable, and one step of looking ahead through it
+
+The owner's direction of 30 Nov leaves the design to me; I record the choice and go on.
+
+What the brain now learns (still "learn what things do": an outcome model, read by the chooser, no
+cached value of the future):
+- At each decision it notes the things a take-in could reach (the reach gap of a take-in on them at or
+  below 0), by this animal's token for each (the contract's token is fixed for the animal's life).
+- After an act on a thing that does not move the body (strike, push, grip, release; not a take-in), the
+  things a take-in reaches now and did not before were made takeable by it. A record keyed by the act,
+  the part, the held thing's look and the target's look counts tries and, for up to 3 looks, how often
+  a thing of that look was made takeable, with the amounts last seen on it (256 records at most).
+- In the chooser, such an act's value per minute is mixed with the take-in it makes possible: for each
+  remembered look, the share of tries that made it times the guess (with its optimism) for a take-in
+  on a thing of that look once beside it; the best of these, weighted by a new inborn number A_MAKE
+  (number 62), over the act's minutes plus an approach's and a take-in's. With A_MAKE at 0 the brain
+  is as before (world 41 gives 0.7880 of animal-days, as before; old lists read 0 for it).
+- Why not a learned value of the future: in both builders it gave credit to the wrong act (rest "led
+  to" drinks). Here credit needs the thing to become takeable right after an act aimed at a thing,
+  counted per act and target look, and the gain is valued by the present needs through the same
+  guess the chooser uses for a take-in (outcome identity valued by present state, as file 09 section
+  3.2 says such revaluation needs).
+- Build prints: per day, acts that made something takeable, take-ins of things made takeable by the
+  animal's own act in its last 16, and their kJ.
+
+**Prediction for run 2.1** (generation 14's best list, worlds 1 to 12, 8 animals, 110 days; A_MAKE 0
+against 1; written before the run):
+- Off: alive at day 110 0 to 2 of 96; kJ eaten a day in days 40 to 59 about 1,100; acts that made
+  something takeable 2 to 10 per animal-day (strikes at trees shake fruit down by chance); kJ from such
+  things 100 to 300 a day.
+- On: kJ from things the animal's own act made takeable 800 to 1,500 a day after day 20; kJ eaten a day
+  in days 40 to 59 1,700 to 2,200; alive at day 110 20 to 50 of 96; damage deaths not fewer (more
+  strikes).
+
+**Result, off half** (this PC): alive at day 110 0 of 96 (deaths energy 73, damage 22, water 1);
+4,154 animal-days; moving 194 min a day. Per animal-day:
+
+| days | kJ eaten | acts that made something takeable | take-ins of such things | their kJ | moving min | records held |
+|---|---|---|---|---|---|---|
+| 0-9 | 888 | 19.9 | 3.1 | 103 | 356 | 175 |
+| 10-19 | 1320 | 10.5 | 3.1 | 84 | 218 | 217 |
+| 20-39 | 1363 | 17.4 | 3.3 | 96 | 112 | 238 |
+| 40-59 | 1432 | 27.4 | 5.2 | 152 | 93 | 254 |
+| 60-79 | 1441 | 52.2 | 4.3 | 139 | 115 | 256 |
+
+Against the prediction: alive right; kJ eaten higher than the 1,100 I guessed; acts that made something
+takeable far more often (10 to 52 a day, not 2 to 10), so the count is noisy (things leave and enter
+the 24-row list, strikes detach plant parts); kJ from them right (84 to 152). The record fills its 256
+places by day 60, so later keys are lost.

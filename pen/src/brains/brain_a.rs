@@ -153,7 +153,12 @@ pub const I_V_RATE: usize = I_A_PROM + 1;
 pub const I_A_LOOK: usize = I_V_RATE + 1;
 /// the weight of the energy a remembered place promises
 pub const I_A_PROM_E: usize = I_A_LOOK + 1;
-pub const N_INBORN: usize = I_A_PROM_E + 1;
+/// the weight of what an act was seen to make takeable (0: an act is valued by its own outcome alone)
+pub const I_A_MAKE: usize = I_A_PROM_E + 1;
+pub const N_INBORN: usize = I_A_MAKE + 1;
+/// acts remembered with what they made takeable, and the looks remembered per act
+const NMAKE: usize = 256;
+const NMO: usize = 3;
 /// blocks remembered as visited
 const NVISIT: usize = 1024;
 /// the part number marking a walk to a block not yet visited
@@ -274,11 +279,25 @@ struct Raw {
     b: [f64; NB],
     is_place: bool,
     pl: [f64; NPL],
+    /// this animal's token for the target (0: none)
+    tok: u64,
+}
+
+/// What one act (by its act, part, held look and target look) was seen to make takeable: the looks of things that a
+/// take-in could reach after it and not before, each with how often, and the amounts last seen on it.
+#[derive(Clone)]
+struct Make {
+    act: u8,
+    part: u8,
+    hlook: u32,
+    tlook: u32,
+    tries: f64,
+    outs: Vec<(u32, f64, [f64; NT], u16)>,
 }
 
 impl Raw {
     fn empty() -> Raw {
-        Raw { act: 0, part: PART_NONE, plen: 0.0, pmover: 0.0, plined: false, holds: false, h: [0.0; NH], hlook: LOOK_NONE, has_t: false, t: [0.0; NT], tk: 0, tlook: LOOK_NONE, b: [0.0; NB], is_place: false, pl: [0.0; NPL] }
+        Raw { act: 0, part: PART_NONE, plen: 0.0, pmover: 0.0, plined: false, holds: false, h: [0.0; NH], hlook: LOOK_NONE, has_t: false, t: [0.0; NT], tk: 0, tlook: LOOK_NONE, b: [0.0; NB], is_place: false, pl: [0.0; NPL], tok: 0 }
     }
     fn reach_bit(&self) -> u128 {
         if self.has_t && self.part != PART_NONE && self.t[0] > 0.0 {
@@ -314,6 +333,7 @@ impl Raw {
         for x in self.pl.iter() {
             put_f(v, *x);
         }
+        put_u(v, self.tok);
     }
     fn get(r: &mut Rd) -> Raw {
         let mut x = Raw::empty();
@@ -340,6 +360,7 @@ impl Raw {
         for i in 0..NPL {
             x.pl[i] = r.f();
         }
+        x.tok = r.u();
         x
     }
 }
@@ -465,8 +486,14 @@ pub struct BrainA {
     aim: Option<(i32, i32)>,
     /// the part that takes in (index, length, strength), once offered
     taker: Option<(u8, f64, f64)>,
+    /// what acts were seen to make takeable
+    makes: Vec<Make>,
+    /// the tokens a take-in could reach at the last decision
+    takeable: Vec<u64>,
+    /// BUILD PRINT only: tokens lately made takeable by an act (read by nothing but the prints)
+    made: Vec<u64>,
     /// BUILD PRINT only: today's counts and the minute of the first drink
-    dcount: [f64; 9],
+    dcount: [f64; 12],
     first_drink_min: f64,
     /// BUILD PRINT only: a label telling this animal's prints apart, from a pure hash of its draws; read by nothing else
     bid: f64,
@@ -579,7 +606,10 @@ impl BrainA {
             bare_max: 0.0,
             aim: None,
             taker: None,
-            dcount: [0.0; 9],
+            makes: vec![],
+            takeable: vec![],
+            made: vec![],
+            dcount: [0.0; 12],
             first_drink_min: -1.0,
             bid: 0.0,
             tallies: vec![],
@@ -653,6 +683,7 @@ impl BrainA {
         if let Some(ti) = o.target {
             if let Some(row) = s.things.get(ti).and_then(|t| t.row.as_ref()) {
                 x.has_t = true;
+                x.tok = s.things[ti].token;
                 x.tlook = look_of(row);
                 // the reach gap: how far the thing stands above what this part reaches with what it holds (for an act with
                 // no part, above the longest bare reach, as the row gives it)
@@ -1128,6 +1159,25 @@ impl BrainA {
         }
     }
 
+    /// The things a take-in could reach now (the reach gap of a take-in on them at or below 0): token, look, amounts.
+    fn takeables(&self, s: &Senses, body: &[f64; NB]) -> Vec<(u64, u32, [f64; NT], u16)> {
+        let mut v: Vec<(u64, u32, [f64; NT], u16)> = vec![];
+        for oi in 0..s.options.len() {
+            if s.options[oi].act != ACT_TAKEIN {
+                continue;
+            }
+            let x = self.raw_option(s, oi, body);
+            if x.has_t && x.tok != 0 && x.t[0] <= 0.0 && !v.iter().any(|e| e.0 == x.tok) {
+                v.push((x.tok, x.tlook, x.t, x.tk));
+            }
+        }
+        v
+    }
+
+    fn make_find(&self, act: u8, part: u8, hlook: u32, tlook: u32) -> Option<usize> {
+        self.makes.iter().position(|m| m.act == act && m.part == part && m.hlook == hlook && m.tlook == tlook)
+    }
+
     /// Learn from what the last act did (and count it).
     fn after(&mut self, s: &Senses, o: &Outcome, meter: &mut Meter) {
         let prev = match self.prev {
@@ -1189,10 +1239,10 @@ impl BrainA {
             // ended, from numbers the brain already holds; nothing here is read back
             let c = &self.dcount;
             eprintln!(
-                "BRAINA day={} food={} nothing={} drinks={} kj={:.0} move={} foodwalk={} waterwalk={} frontier={} approach={} first_drink_min={:.0} res={:.4} wat={:.3} dec={}",
-                self.day_alive, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], self.first_drink_min, s.needs.first().copied().unwrap_or(0.0), s.needs.get(1).copied().unwrap_or(0.0), self.decisions
+                "BRAINA day={} food={} nothing={} drinks={} kj={:.0} move={} foodwalk={} waterwalk={} frontier={} approach={} first_drink_min={:.0} res={:.4} wat={:.3} dec={} makes={} madeeat={} madekj={:.0} nmake={}",
+                self.day_alive, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], self.first_drink_min, s.needs.first().copied().unwrap_or(0.0), s.needs.get(1).copied().unwrap_or(0.0), self.decisions, c[9], c[10], c[11], self.makes.len()
             );
-            self.dcount = [0.0; 9];
+            self.dcount = [0.0; 12];
             self.day_alive = today as f64;
             self.tally(T_ALIVE_DAY + today.min(999), 1);
         }
@@ -1234,6 +1284,59 @@ impl BrainA {
         };
         if k < 9 {
             self.dcount[k] += minutes;
+        }
+        // BUILD PRINT counters: take-ins of things an act of this animal made takeable, and their kJ
+        if prev.act == ACT_TAKEIN && prev.tok != 0 && self.made.contains(&prev.tok) {
+            self.dcount[10] += 1.0;
+            self.dcount[11] += o.energy_in;
+        }
+        // what the act made takeable: things a take-in reaches now and did not reach before it (only after an act on a
+        // thing that does not move the body, and not a take-in)
+        if prev.has_t && prev.act >= 4 && prev.act <= 8 && prev.act != ACT_TAKEIN {
+            let body_now = self.body(s);
+            let now = self.takeables(s, &body_now);
+            let fresh: Vec<(u64, u32, [f64; NT], u16)> = now.into_iter().filter(|e| !self.takeable.contains(&e.0)).collect();
+            if !fresh.is_empty() {
+                self.dcount[9] += 1.0;
+                for e in fresh.iter() {
+                    if !self.made.contains(&e.0) {
+                        if self.made.len() >= 16 {
+                            self.made.remove(0);
+                        }
+                        self.made.push(e.0);
+                    }
+                }
+            }
+            if self.learning {
+                let i = match self.make_find(prev.act, prev.part, prev.hlook, prev.tlook) {
+                    Some(i) => Some(i),
+                    None if self.makes.len() < NMAKE => {
+                        self.makes.push(Make { act: prev.act, part: prev.part, hlook: prev.hlook, tlook: prev.tlook, tries: 0.0, outs: vec![] });
+                        Some(self.makes.len() - 1)
+                    }
+                    None => None,
+                };
+                if let Some(i) = i {
+                    let m = &mut self.makes[i];
+                    m.tries += 1.0;
+                    let mut seen: Vec<u32> = vec![];
+                    for e in fresh.iter() {
+                        if seen.contains(&e.1) {
+                            continue;
+                        }
+                        seen.push(e.1);
+                        match m.outs.iter().position(|o| o.0 == e.1) {
+                            Some(j) => {
+                                m.outs[j].1 += 1.0;
+                                m.outs[j].2 = e.2;
+                                m.outs[j].3 = e.3;
+                            }
+                            None if m.outs.len() < NMO => m.outs.push((e.1, 1.0, e.2, e.3)),
+                            None => {}
+                        }
+                    }
+                }
+            }
         }
         if o.water_in > 0.0 {
             self.block_tally(TK_DRINK, 1);
@@ -1410,6 +1513,37 @@ impl Mind for BrainA {
                     }
                 }
             }
+            // an act on a thing is worth, besides its own outcome, the take-in of what it was seen to make takeable: for each
+            // look it made, the share of tries that made it times the guess for a take-in on a thing of that look, once beside
+            // it (one step of looking ahead through what the act does to the world, learned in this life)
+            let a_make = self.n(I_A_MAKE);
+            if i < n_opts && a_make > 0.0 && x.has_t && x.act >= 4 && x.act <= 8 && x.act != ACT_TAKEIN {
+                if let (Some(mi), Some((pi, plen, pmover))) = (self.make_find(x.act, x.part, x.hlook, x.tlook), self.taker) {
+                    let m = &self.makes[mi];
+                    let mut e = 0.0f64;
+                    for &(lk, c, tt, tk) in m.outs.iter() {
+                        let mut h = Raw::empty();
+                        h.act = ACT_TAKEIN;
+                        h.part = pi;
+                        h.plen = plen;
+                        h.pmover = pmover;
+                        h.plined = true;
+                        h.has_t = true;
+                        h.tlook = lk;
+                        h.t = tt;
+                        h.t[9] = 1.0;
+                        h.tk = tk;
+                        h.b = body;
+                        let ph = self.predict(&h, meter);
+                        let (vh, _) = self.value(&ph, &body, false);
+                        let oh = self.optimism(ph.n, drive);
+                        e = e.max(c / (m.tries + 1.0) * (vh + oh));
+                    }
+                    if e > 0.0 {
+                        v = (v * self.mins(x.act) + a_make * e) / (self.mins(x.act) + a_make * (self.mins(0) + self.mins(ACT_TAKEIN)));
+                    }
+                }
+            }
             // a remembered place is worth what it promises, valued as any gain is
             let mut pr = 0.0;
             if x.is_place && x.part != PART_FRONTIER {
@@ -1529,8 +1663,16 @@ impl Mind for BrainA {
         if pick >= n_opts {
             self.aim = Some(aims[pick - n_opts]);
         }
+        // the things a take-in reaches at this decision, to see afterwards what the chosen act made takeable
+        let mut tk_now: Vec<u64> = vec![];
+        for x in raws.iter().take(n_opts) {
+            if x.act == ACT_TAKEIN && x.has_t && x.tok != 0 && x.t[0] <= 0.0 && !tk_now.contains(&x.tok) {
+                tk_now.push(x.tok);
+            }
+        }
+        self.takeable = tk_now;
         self.prev = Some(chosen);
-        self.prev_guess = Guess { blend_res: pc.blend[O_RES], slow_res: pc.slow[O_RES], fast_res: pc.fast[O_RES], fast_n: pc.n };
+        self.prev_guess =Guess { blend_res: pc.blend[O_RES], slow_res: pc.slow[O_RES], fast_res: pc.fast[O_RES], fast_n: pc.n };
         let mut ctx = [0.0f64, 0.0f64];
         for p in preds.iter().take(s.options.len()) {
             ctx[0] = ctx[0].max(-p.blend[O_WAT]);
@@ -1615,6 +1757,29 @@ impl Mind for BrainA {
         }
         put_f(&mut v, self.first_drink_min);
         put_f(&mut v, self.bid);
+        put_u(&mut v, self.makes.len() as u64);
+        for m in self.makes.iter() {
+            v.push(m.act);
+            v.push(m.part);
+            put_u(&mut v, m.hlook as u64);
+            put_u(&mut v, m.tlook as u64);
+            put_f(&mut v, m.tries);
+            put_u(&mut v, m.outs.len() as u64);
+            for &(lk, c, tt, tk) in m.outs.iter() {
+                put_u(&mut v, lk as u64);
+                put_f(&mut v, c);
+                for x in tt.iter() {
+                    put_f(&mut v, *x);
+                }
+                put_u(&mut v, tk as u64);
+            }
+        }
+        for list in [&self.takeable, &self.made] {
+            put_u(&mut v, list.len() as u64);
+            for &t in list.iter() {
+                put_u(&mut v, t);
+            }
+        }
         match self.aim {
             Some((x, y)) => {
                 v.push(1);
@@ -1718,6 +1883,31 @@ impl Mind for BrainA {
         }
         a.first_drink_min = r.f();
         a.bid = r.f();
+        let nmk = r.u() as usize;
+        for _ in 0..nmk {
+            let act = r.b();
+            let part = r.b();
+            let hlook = r.u() as u32;
+            let tlook = r.u() as u32;
+            let tries = r.f();
+            let no = r.u() as usize;
+            let mut outs = vec![];
+            for _ in 0..no {
+                let lk = r.u() as u32;
+                let c = r.f();
+                let mut tt = [0.0; NT];
+                for x in tt.iter_mut() {
+                    *x = r.f();
+                }
+                let tk = r.u() as u16;
+                outs.push((lk, c, tt, tk));
+            }
+            a.makes.push(Make { act, part, hlook, tlook, tries, outs });
+        }
+        let n1 = r.u() as usize;
+        a.takeable = (0..n1).map(|_| r.u()).collect();
+        let n2 = r.u() as usize;
+        a.made = (0..n2).map(|_| r.u()).collect();
         a.aim = if r.b() == 1 {
             let x = r.u() as i64 as i32;
             let y = r.u() as i64 as i32;
