@@ -1742,3 +1742,25 @@ Contract version 2 is frozen as it stands at this commit: every place a brain is
 meaning and size, and the acts. Still open and said so on the page: what fills the watching
 block, and the hand-in rules. The exam sheet is not cleared; Om asked for one more reviewer
 pass on the learning item after E37 ("One more pass").
+
+### E37 result: version 3.1 fails the resting animal and passes the learner (29 Nov)
+
+Builder's numbers (`pen-a2-six` 970a70a, merged); the lead reran the three fingerprints
+(unchanged) and the checks (114 pass, none fail).
+
+| animal | sweet pulp | second food | third food |
+|---|---|---|---|
+| learning finder | 12 of 12 | 12 of 12 | 12 of 12 |
+| finder told the new rule | 12 of 12 | 12 of 12 | 12 of 12 |
+| finder left with the old | 0 of 12 | 0 of 12 | 0 of 12 |
+| finder that rests while hurt | 0 of 12 | 0 of 12 | 0 of 12 |
+
+- The four pass-and-fail predictions hold. The floor on candidates removed none.
+- **The resting animal.** On the two less-eaten foods its share of F does not move at all
+  (changed over unchanged 0.94 to 1.24). On sweet pulp its share falls to between a quarter
+  and nine tenths of the unchanged share (0.26 to 0.91), and it eats only 5 to 29 per cent
+  as much of other foods. It fails every clause that matters, but my prediction "more than
+  half the unchanged share in at least 10 of 12 worlds" is wrong for sweet pulp: 8 of 12.
+- **So the margin is known:** the nearest a memoryless animal has come to the line of one
+  tenth is 0.26, on the food it eats most. The learner is at 0.
+- The learner still eats 93 to 101 per cent as much of other foods after the change.
