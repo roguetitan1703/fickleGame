@@ -1999,3 +1999,31 @@ exam are set at.
 What the lead will look for after selection: a list that keeps animals alive by making
 learning do nothing (run with learning frozen from birth), and what each group of numbers
 moved to.
+
+### E40 result: at 0.05 a bite the item holds on the early day; the sheet is changed (29 Nov)
+
+Builder's numbers (`pen-a2-seven` 31900c9, merged); the lead reran the three fingerprints
+(unchanged) and the checks (119 pass, none fail).
+
+| animal | draw 1 | draw 2 | draw 3 |
+|---|---|---|---|
+| learner | 12 PASS | 12 PASS | 12 PASS |
+| slow learner | 12 PASS | 12 PASS | 12 PASS |
+| wide learner | 12 PASS | 11 PASS | 12 PASS |
+| told finder | 12 PASS | 12 PASS | 12 PASS |
+| untold finder | 0 FAIL | 0 FAIL | 0 FAIL |
+| rests while hurt | 0 FAIL | 0 FAIL | 0 FAIL |
+| staple-guesser | 0 FAIL | 0 FAIL | 0 FAIL |
+
+- Every prediction holds. The slow learner takes exactly three bites an animal and none
+  dies of damage.
+- The untold finder is dead of damage by day 47 or 48 where the staple is poisoned and by
+  day 55 to 65 where it is grub or hopper flesh: quicker than the two and a half weeks I
+  worked out, so eating on is never the right choice on any food.
+- Where the staple is poisoned, every animal that learns still starves in the hard season
+  after the days read (days 127 to 160). A changed world is read over its 50 days only, as
+  the sheet says.
+
+**The sheet now says:** the change day is drawn between day 40 and day 50 of the first
+year; the days read are the 50 from the 11th after it, ending by day 110; one ordinary
+bite of the poisoned food costs 0.05 of the damage that kills.

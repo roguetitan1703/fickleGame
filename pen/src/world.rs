@@ -487,6 +487,9 @@ pub const HARM_INSTANCE_PURPOSE: u64 = 0x4841_524d;
 /// docs/LOG.md fourth re-check: a candidate other than the most-eaten needs this many take-ins per animal alive at the
 /// change day over the 20 days before.
 pub const HARM_FLOOR: u64 = 20;
+/// docs/LOG.md E39 (the ruling on Agent A's pages): the damage one take-in of the drawn food's mean weight costs (of the
+/// damage that kills, 1). E39 result: 0.05 (0.15 killed a learner that needs three bites).
+pub const HARM_BITE: f64 = 0.05;
 
 /// docs/LOG.md fifth re-check: the place among `len` candidates the draw of change seed `n` picks in the world of seed
 /// `world` (the world's seed mixed in, so one change seed lands on different places in different worlds).
@@ -663,6 +666,8 @@ pub struct Budget {
     pub ein: Vec<f64>,
     /// docs/LOG.md E33 result: take-ins of a thing, by its material (counted whatever energy they gave).
     pub nin: Vec<u32>,
+    /// docs/LOG.md E39: grams taken in, by material (the weight of each thing taken in; a reading only).
+    pub gin: Vec<f64>,
     pub rest: f64,
     pub mv: f64,
     pub act: f64,
@@ -880,6 +885,14 @@ pub struct World {
     /// docs/LOG.md fourth re-check: the three most-eaten harmless foods before the floor, and the animals alive then
     pub change_top3: Vec<(usize, u64)>,
     pub change_alive: u64,
+    /// docs/LOG.md E39, `--change-seed N`: the mean grams per take-in of the drawn food over the 20 days before the
+    /// change (all animals, the dead included) and the harm per gram that makes one such take-in cost `HARM_BITE`
+    /// (set on the food with `--change harm`; worked out and not set with `--change none`). 0 when nothing was drawn.
+    pub change_mean_g: f64,
+    pub change_harm_g: f64,
+    /// docs/LOG.md E39, `--change-seed N` (a reading only): every take-in during the 20 days before the change, by
+    /// material and the look a brain's row gives that thing (colour, smell), with its count; in order of first take-in.
+    pub change_looks: Vec<(usize, u8, u8, u64)>,
     /// The ponds' centre cells as set up (a corner each unless the ground is dealt, docs/LOG.md E20), and the index of
     /// the pond the founders start within 48 m of (big pen).
     pub ponds: Vec<(i32, i32)>,
@@ -985,6 +998,9 @@ impl World {
             change_candidates: vec![],
             change_top3: vec![],
             change_alive: 0,
+            change_mean_g: 0.0,
+            change_harm_g: 0.0,
+            change_looks: vec![],
             ponds: vec![],
             founder_pond: 0,
         };
@@ -1650,10 +1666,13 @@ impl World {
                     None => self.tables.mats[s].harm = self.tables.mats[b].harm,
                     // docs/LOG.md E33 result: drawn by the seed from the three foods taken in most during the 20 days
                     // before, leaving out those that already harm
+                    // docs/LOG.md E39 (Agent A's ruling): its harm per gram is set so that one take-in of the mean
+                    // weight taken in over those 20 days costs `HARM_BITE`
                     Some(n) => {
                         self.note_candidates();
                         if let Some(m) = self.harm_instance(n) {
-                            self.tables.mats[m].harm = self.tables.mats[b].harm;
+                            self.note_bite(m);
+                            self.tables.mats[m].harm = if self.change_harm_g > 0.0 { self.change_harm_g } else { self.tables.mats[b].harm };
                             self.change_drawn = Some(m);
                         }
                     }
@@ -1700,6 +1719,45 @@ impl World {
         c.sort_by(|a, b| b.1.cmp(&a.1).then(mats[a.0].name.cmp(mats[b.0].name)).then(a.0.cmp(&b.0)));
         c.truncate(3);
         c
+    }
+
+    /// docs/LOG.md E39: grams and take-ins of material `m` by all animals of this world, the dead included, over the same
+    /// 20 run days before the change day as `harm_top3`.
+    pub fn harm_grams(&self, m: usize) -> (f64, u64) {
+        let at = self.settings.change.at.max(0) as usize;
+        let from = at.saturating_sub(HARM_INSTANCE_DAYS);
+        let (mut g, mut k) = (0.0, 0u64);
+        for c in self.creatures.iter() {
+            for d in from..at.min(c.budget.len()) {
+                g += c.budget[d].gin.get(m).copied().unwrap_or(0.0);
+                k += c.budget[d].nin.get(m).copied().unwrap_or(0) as u64;
+            }
+        }
+        (g, k)
+    }
+
+    /// docs/LOG.md E39: the mean grams per take-in of the drawn food and the harm per gram that makes such a take-in cost
+    /// `HARM_BITE` (0 and 0 when it was never taken in).
+    fn note_bite(&mut self, m: usize) {
+        let (g, k) = self.harm_grams(m);
+        self.change_mean_g = if k > 0 { g / k as f64 } else { 0.0 };
+        self.change_harm_g = if self.change_mean_g > 0.0 { HARM_BITE / self.change_mean_g } else { 0.0 };
+    }
+
+    /// docs/LOG.md E39, `--change-seed N` (a reading only): book a take-in of material `m` showing the look (colour,
+    /// smell) on run day `day`, if the day is one of the 20 before the change.
+    pub fn note_look(&mut self, day: usize, m: usize, colour: u8, smell: u8) {
+        if self.settings.change_seed.is_none() {
+            return;
+        }
+        let at = self.settings.change.at.max(0) as usize;
+        if day >= at || day < at.saturating_sub(HARM_INSTANCE_DAYS) {
+            return;
+        }
+        match self.change_looks.iter_mut().find(|x| x.0 == m && x.1 == colour && x.2 == smell) {
+            Some(x) => x.3 += 1,
+            None => self.change_looks.push((m, colour, smell, 1)),
+        }
     }
 
     /// For the report: the three before the floor, the animals alive, the candidates of the draw.
@@ -2226,6 +2284,9 @@ impl World {
             if let Some(n) = self.settings.change_seed {
                 self.note_candidates();
                 self.change_drawn = self.harm_instance(n);
+                if let Some(m) = self.change_drawn {
+                    self.note_bite(m);
+                }
             }
         }
         if self.tick % DAY == 0 {
@@ -2726,7 +2787,7 @@ impl World {
         let n = self.tables.mats.len();
         let c = &mut self.creatures[ci];
         while c.budget.len() <= day {
-            c.budget.push(Budget { ein: vec![0.0; n], nin: vec![0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0, cold: 0.0, panted: 0.0, mins: [0; 3] });
+            c.budget.push(Budget { ein: vec![0.0; n], nin: vec![0; n], gin: vec![0.0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0, cold: 0.0, panted: 0.0, mins: [0; 3] });
         }
         // a change of the world may add materials during a day (docs/LOG.md E16)
         if c.budget[day].ein.len() < n {
@@ -2734,6 +2795,9 @@ impl World {
         }
         if c.budget[day].nin.len() < n {
             c.budget[day].nin.resize(n, 0);
+        }
+        if c.budget[day].gin.len() < n {
+            c.budget[day].gin.resize(n, 0.0);
         }
         &mut c.budget[day]
     }
