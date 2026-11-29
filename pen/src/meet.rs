@@ -708,6 +708,7 @@ fn take_in(w: &mut World, ci: usize, pi: usize, target: Target, out: &mut Outcom
             w.things[id as usize].place = Place::Gone;
             w.reindex(id);
             w.budget_mut(ci, day).ein[t.mat] += got;
+            w.budget_mut(ci, day).nin[t.mat] += 1;
             if w.big && t.label == "tuber" {
                 w.tuft_log[4][w.season(w.tick)] += 1;
             }

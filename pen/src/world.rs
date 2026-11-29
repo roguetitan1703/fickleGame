@@ -648,6 +648,8 @@ pub struct Pending {
 #[derive(Clone)]
 pub struct Budget {
     pub ein: Vec<f64>,
+    /// docs/LOG.md E33 result: take-ins of a thing, by its material (counted whatever energy they gave).
+    pub nin: Vec<u32>,
     pub rest: f64,
     pub mv: f64,
     pub act: f64,
@@ -860,6 +862,8 @@ pub struct World {
     /// The second re-check, `--change harm --change-seed N`: the food material the change made harmful, by index (none
     /// for the fixed swap or before the change).
     pub change_drawn: Option<usize>,
+    /// docs/LOG.md E33 result: the candidates the draw was made among, each with its take-ins (`harm_candidates`).
+    pub change_candidates: Vec<(usize, u64)>,
     /// The ponds' centre cells as set up (a corner each unless the ground is dealt, docs/LOG.md E20), and the index of
     /// the pond the founders start within 48 m of (big pen).
     pub ponds: Vec<(i32, i32)>,
@@ -962,6 +966,7 @@ impl World {
             hold_at: None,
             resave_from: None,
             change_drawn: None,
+            change_candidates: vec![],
             ponds: vec![],
             founder_pond: 0,
         };
@@ -1625,8 +1630,10 @@ impl World {
                 match self.settings.change_seed {
                     // the fixed swap: sweet pulp takes bitter pulp's harm per gram
                     None => self.tables.mats[s].harm = self.tables.mats[b].harm,
-                    // the second re-check: an instance drawn by the seed from the foods taken in during the 20 days before
+                    // docs/LOG.md E33 result: drawn by the seed from the three foods taken in most during the 20 days
+                    // before, leaving out those that already harm
                     Some(n) => {
+                        self.change_candidates = self.harm_candidates();
                         if let Some(m) = self.harm_instance(n) {
                             self.tables.mats[m].harm = self.tables.mats[b].harm;
                             self.change_drawn = Some(m);
@@ -1654,27 +1661,36 @@ impl World {
         }
     }
 
-    /// The second re-check of review six, `--change harm --change-seed N`: the food materials (energy per gram above 0)
-    /// any animal of this world took in at least once during the 20 run days before the change day, sorted by name, and
-    /// of them the one a draw of the seed N alone picks (it reads nothing else of the world). None when there are none.
-    pub fn harm_instance(&self, n: u64) -> Option<usize> {
+    /// docs/LOG.md E33 result, `--change harm --change-seed N`: the candidates are the (at most) three food materials
+    /// (energy per gram above 0, harm per gram 0) with the most take-ins by all animals of this world, the dead
+    /// included, during the 20 run days before the change day; most take-ins first, ties by name. Each with its count.
+    pub fn harm_candidates(&self) -> Vec<(usize, u64)> {
         let at = self.settings.change.at.max(0) as usize;
         let from = at.saturating_sub(HARM_INSTANCE_DAYS);
-        let mut mats: Vec<usize> = vec![];
+        let mut n = vec![0u64; self.tables.mats.len()];
         for c in self.creatures.iter() {
             for d in from..at.min(c.budget.len()) {
-                for (m, &kj) in c.budget[d].ein.iter().enumerate() {
-                    if kj > 0.0 && m < self.tables.mats.len() && self.tables.mats[m].kj_dry > 0.0 && !mats.contains(&m) {
-                        mats.push(m);
+                for (m, &k) in c.budget[d].nin.iter().enumerate() {
+                    if m < n.len() {
+                        n[m] += k as u64;
                     }
                 }
             }
         }
-        if mats.is_empty() {
+        let mats = &self.tables.mats;
+        let mut c: Vec<(usize, u64)> = (0..mats.len()).filter(|&m| n[m] > 0 && mats[m].kj_dry > 0.0 && mats[m].harm <= 0.0).map(|m| (m, n[m])).collect();
+        c.sort_by(|a, b| b.1.cmp(&a.1).then(mats[a.0].name.cmp(mats[b.0].name)).then(a.0.cmp(&b.0)));
+        c.truncate(3);
+        c
+    }
+
+    /// Of `harm_candidates`, the one a draw of the seed N alone picks (in their order). None when there are none.
+    pub fn harm_instance(&self, n: u64) -> Option<usize> {
+        let c = self.harm_candidates();
+        if c.is_empty() {
             return None;
         }
-        mats.sort_by(|&a, &b| self.tables.mats[a].name.cmp(self.tables.mats[b].name).then(a.cmp(&b)));
-        Some(mats[(h4(n, 0, 0, HARM_INSTANCE_PURPOSE) % mats.len() as u64) as usize])
+        Some(c[(h4(n, 0, 0, HARM_INSTANCE_PURPOSE) % c.len() as u64) as usize].0)
     }
 
     /// Change `move`: every stand's stem and the fruit hanging on it leave the world; the stands are placed afresh by
@@ -2665,11 +2681,14 @@ impl World {
         let n = self.tables.mats.len();
         let c = &mut self.creatures[ci];
         while c.budget.len() <= day {
-            c.budget.push(Budget { ein: vec![0.0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0, cold: 0.0, panted: 0.0, mins: [0; 3] });
+            c.budget.push(Budget { ein: vec![0.0; n], nin: vec![0; n], rest: 0.0, mv: 0.0, act: 0.0, win: 0.0, wout: 0.0, cold: 0.0, panted: 0.0, mins: [0; 3] });
         }
         // a change of the world may add materials during a day (docs/LOG.md E16)
         if c.budget[day].ein.len() < n {
             c.budget[day].ein.resize(n, 0.0);
+        }
+        if c.budget[day].nin.len() < n {
+            c.budget[day].nin.resize(n, 0);
         }
         &mut c.budget[day]
     }

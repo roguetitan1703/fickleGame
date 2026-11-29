@@ -2224,7 +2224,7 @@ pub fn selfcheck() -> String {
     }
     {
         let (pass, got) = harm_instance_check();
-        line("second re-check of review six: --change harm --change-seed N draws the food made harmful from the foods taken in during the 20 days before; the same seed draws the same, two seeds can draw different foods; the harm per gram is bitter pulp's; without a seed harm is the fixed swap", pass, got);
+        line("E33 result: --change harm --change-seed N draws the food made harmful from the three foods with the most take-ins in the 20 days before (all animals, ties by name), leaving out foods that already harm; the same seed draws the same, two seeds can draw different foods; the harm per gram is bitter pulp's; without a seed harm is the fixed swap", pass, got);
     }
     {
         let (pass, got) = finder_learns_check();
@@ -2321,7 +2321,8 @@ fn resave_check() -> (bool, String) {
 /// The second re-check: harm's drawn instance.
 fn harm_instance_check() -> (bool, String) {
     use crate::world::*;
-    let run = |seed: Option<u64>| -> (Option<&'static str>, Vec<&'static str>, f64, f64) {
+    type Got = (Option<&'static str>, Vec<(&'static str, u64)>, Vec<(&'static str, u64, f64)>, Vec<(&'static str, u64)>, f64, f64, bool);
+    let run = |seed: Option<u64>| -> Got {
         let mut e = crate::admit::exam();
         e.look_limit = 120;
         e.change = CH_HARM;
@@ -2331,31 +2332,52 @@ fn harm_instance_check() -> (bool, String) {
         while w.tick < 21 * DAY + 1 {
             w.tick();
         }
-        // the list drawn from, by name
-        let mut names: Vec<&'static str> = vec![];
+        // every food taken in on days 1-20 with its take-ins and its harm per gram as it was before the change, worked
+        // out here; the expected candidates: the harmless ones, most take-ins first, ties by name, the first three
+        let mut all: Vec<(&'static str, u64, f64)> = vec![];
         for c in w.creatures.iter() {
             for d in 1..21usize.min(c.budget.len()) {
-                for (m, &kj) in c.budget[d].ein.iter().enumerate() {
-                    if kj > 0.0 && w.tables.mats[m].kj_dry > 0.0 && !names.contains(&w.tables.mats[m].name) {
-                        names.push(w.tables.mats[m].name);
+                for (m, &k) in c.budget[d].nin.iter().enumerate() {
+                    let mt = &w.tables.mats[m];
+                    if k == 0 || mt.kj_dry <= 0.0 {
+                        continue;
+                    }
+                    let h0 = if Some(m) == w.change_drawn { 0.0 } else { mt.harm };
+                    match all.iter_mut().find(|x| x.0 == mt.name) {
+                        Some(x) => x.1 += k as u64,
+                        None => all.push((mt.name, k as u64, h0)),
                     }
                 }
             }
         }
-        names.sort();
+        all.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+        let mut want: Vec<(&'static str, u64)> = all.iter().filter(|x| x.2 <= 0.0).map(|x| (x.0, x.1)).collect();
+        want.truncate(3);
+        let cands: Vec<(&'static str, u64)> = w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect();
         let bitter = w.tables.mats[w.tables.id("bitter pulp")].harm;
         let drawn = w.change_drawn.map(|m| w.tables.mats[m].name);
         let h = w.change_drawn.map_or(w.tables.mats[w.tables.id("sweet pulp")].harm, |m| w.tables.mats[m].harm);
-        (drawn, names, h, bitter)
+        // a food that already harms is left out however often it is taken in: with the drawn food's harm put back to
+        // what it was (0), rotten pulp (harm 0.0002 a gram) booked as 10000 take-ins on day 5 of the first animal must
+        // leave the candidates as they were
+        let mut left_out = true;
+        if let Some(m) = w.change_drawn {
+            w.tables.mats[m].harm = 0.0;
+            let r = w.tables.id("rotten pulp");
+            w.budget_mut(0, 5).nin[r] += 10000;
+            left_out = w.harm_candidates() == w.change_candidates;
+        }
+        (drawn, cands, all, want, h, bitter, left_out)
     };
     let draws: Vec<(u64, Option<&'static str>)> = (1..=6).map(|s| (s, run(Some(s)).0)).collect();
-    let (again, names, h, bitter) = run(Some(1));
-    let (fixed, _, hf, _) = run(None);
+    let (again, cands, all, want, h, bitter, left_out) = run(Some(1));
+    let (fixed, fixed_c, _, _, hf, _, _) = run(None);
     let same = again == draws[0].1;
     let differ = draws.iter().any(|d| d.1 != draws[0].1);
-    let from_list = draws.iter().all(|d| d.1.map_or(false, |n| names.contains(&n)));
-    let pass = same && differ && from_list && h == bitter && fixed.is_none() && hf == bitter;
-    (pass, format!("world 11, change on day 21: foods taken in on days 1-20 {:?}; drawn by seeds 1..6 {:?}; seed 1 again {:?}; harm per gram of the drawn {} (bitter pulp {}); without a seed drawn {:?}, sweet pulp's harm {}", names, draws, again, h, bitter, fixed, hf))
+    let from_list = draws.iter().all(|d| d.1.map_or(false, |n| cands.iter().any(|c| c.0 == n)));
+    let harmful_left_out = left_out && all.iter().filter(|x| x.2 > 0.0).all(|x| !cands.iter().any(|c| c.0 == x.0));
+    let pass = same && differ && from_list && cands == want && harmful_left_out && h == bitter && fixed.is_none() && fixed_c.is_empty() && hf == bitter;
+    (pass, format!("world 11, change on day 21: foods taken in on days 1-20 (take-ins, harm per gram before) {:?}; candidates {:?}, expected {:?}; drawn by seeds 1..6 {:?}; seed 1 again {:?}; harm per gram of the drawn {} (bitter pulp {}); rotten pulp booked 10000 times leaves the candidates as they were {}; without a seed drawn {:?}, candidates {:?}, sweet pulp's harm {}", all, cands, want, draws, again, h, bitter, left_out, fixed, fixed_c, hf))
 }
 
 /// The re-check of review six (kit only): a mind that asks for the truth and calls itself finder.

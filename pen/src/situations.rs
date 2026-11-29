@@ -1262,7 +1262,7 @@ impl E15 {
             s.push_str("; the finder is left with the materials as they were before the change (told old)");
         }
         if let Some(n) = self.change_seed {
-            s.push_str(&format!("; harm's instance drawn by seed {} from the foods taken in during the {} days before the change", n, HARM_INSTANCE_DAYS));
+            s.push_str(&format!("; harm's instance drawn by seed {} from the three harmless foods taken in most often during the {} days before the change", n, HARM_INSTANCE_DAYS));
         }
         s
     }

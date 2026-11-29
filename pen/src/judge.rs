@@ -307,6 +307,8 @@ pub struct PenYearA {
     pub takein_daily: Vec<(u64, u64, u64)>,
     /// the second re-check: the material `--change harm --change-seed N` made harmful (none for the fixed swap)
     pub change_drawn: Option<&'static str>,
+    /// docs/LOG.md E33 result: the candidates of the draw, each with its take-ins in the 20 days before the change.
+    pub change_candidates: Vec<(&'static str, u64)>,
 }
 
 /// docs/LOG.md E17: the measures kept on a judged run, and measure 2's harness (the day every mind stops learning).
@@ -490,7 +492,7 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         (l.text(&end, "    "), rk, rg, l.grown.kj + l.placed.kj)
     });
     let meas = w.measures.take().map(|m| m.finish(&w));
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name) }
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect() }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -621,6 +623,12 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
     if e15.change == CH_HARM && e15.change_seed.is_some() {
         let names: Vec<String> = r.iter().enumerate().map(|(i, p)| format!("world {}: {}", lo + i as u64, p.change_drawn.unwrap_or("none"))).collect();
         s.push_str(&format!("harm's instance drawn by seed {}: {}\n", e15.change_seed.unwrap(), names.join("; ")));
+        let cands: Vec<String> = r
+            .iter()
+            .enumerate()
+            .map(|(i, p)| format!("world {}: {}", lo + i as u64, p.change_candidates.iter().map(|(n, k)| format!("{} {}", n, k)).collect::<Vec<_>>().join(", ")))
+            .collect();
+        s.push_str(&format!("harm's candidates (take-ins in the {} days before the change; harmless foods only; the three most): {}\n", crate::world::HARM_INSTANCE_DAYS, cands.join("; ")));
     }
     if !inborn.is_empty() {
         s.push_str(&format!("every mind given an inborn list of {} numbers at its making\n", inborn.len()));
