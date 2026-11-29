@@ -87,3 +87,22 @@ drink's debt; optimism scaled by the drive; walks two blocks out; a place's wate
 share of the debt filled times the debt now; the one-step look-ahead from an approach to a take-in;
 residuals following the level of their own store; value per minute of the act; caps on the learned
 future at the death lines.
+
+## Experiment 1: newborns, worlds 1 to 12, 8 animals, 30 days (prediction written before the run)
+
+The brain as committed in af88ebd, own list. Worlds 1 to 4 were used in development, so worlds 5 to
+12 are reported apart as well. Every figure also with the physics-only list.
+
+The predictions of research 26 stand as the bar: 95% drink before day 4.5; food take-ins giving
+nothing fall from over 50% to under 15%; the error on meals halves and beats a plain mean per look;
+7 of 8 alive at day 30. From the development runs I now expect them to fail, and predict instead:
+
+- alive at day 30: 3 to 5 of 8 per world, mean about 4; most deaths hunger from day 12 on; thirst
+  kills at most 15% of animals, all before day 6;
+- first drink by day 4 (days 0 to 3): 80 to 90% of the 96 animals;
+- food take-ins giving nothing: 65 to 75% in days 0 to 4, 45 to 55% in days 25 to 29;
+- error on meals (blended guess, reserve units): falls 20 to 40% from days 0-4 to days 25-29, so it
+  does not halve;
+- at the first meeting of a look, the slow part's error against a plain mean of all take-ins: a
+  ratio of 0.9 to 1.2, so the slow part does not beat the plain mean (no generalisation yet);
+- physics-only list: share of animal-days lived 0.4 to 0.6 (own list: 0.65 to 0.75).
