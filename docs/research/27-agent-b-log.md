@@ -390,3 +390,93 @@ untried places and more animals walked away from water and died of thirst. Taken
 place memory now holds what it should (0.27 against 0.009), early thirst deaths fall from 41 to 30, but more die of
 hunger by day 34 and fewer live to day 40 (1 against 6). It is kept, since it is the design as written; selection
 starts from this brain.
+
+## Remedy 3, the return to approach B (the owner's direction and the lead's ruling; written before any of it is built)
+
+Read before writing: 28 (the common ground), 10 part 1 (critic and doer with fading marks: Barto, Sutton and Anderson
+1983; Sutton and Barto ch. 13; OpAL; the Pavlovian bias of Dayan et al. 2006; need neurons as teachers), 18 section 1
+(Keramati and Gutkin; Yoshida 2025: body history plus the last act let a recurrent homeostatic agent survive, body
+reading alone did not) and section 4 (fading units, RLS read-outs). 09 and 17 skimmed for what bears on it.
+
+Do I think the ruling is wrong? No, with one stated risk. File 10's own evidence against: critic-doer learning is slow
+(pole balancing over many trials; Khamassi 2005's mixture failed on a maze), and every robot test of it had hand-set
+saliences. A newborn has one life and must drink within two days. So the first days must come from inborn leanings
+(the act priors, set by selection, as A's finding 2 on page 28 suggests), and learning only refines them.
+
+The design (one change of design):
+- No model of outcomes. The own and after read-outs, the look records, the place records and the hope go.
+- One bounded measure of the body: m = -(sum of each reading's bounded drive), water and damage (u^2, u the reading over
+  its death line, held at 1), the reserve 1/(1+r) less half the set-point (held at 0), tiredness and cold by their
+  weights; three weights (reserve, water, damage) go on the list for selection. Reward = change of m over the act.
+- A critic: V(state) from the fading units, the readings and the drive terms, by RLS-TD(lambda) with a discount
+  H/(H+minutes); delta = reward + discount x V(next) - V(now).
+- Preferences: each candidate's preference = links from its features (fixed random mix of state, act, the target's row
+  amounts and the part, as now) plus, for an act on a look met before, links of that (look, act) pair to the readings,
+  so "take in this look" can rise when thirsty and fall when sated. Moved by alpha x delta x a fading trace of the
+  chosen candidate's features less the mean of those on offer (the softmax gradient with an even spread, since exp is
+  not allowed). The trace fades by discount x lambda, so earlier acts share the credit.
+- The chooser stays (jitter shrinking with the pair's count), the act priors stay, the fading units stay.
+- A store, kept: places where the measure rose, as walk targets (positions only, no record of what any act did there);
+  and a count of tries per (look, act) pair for the jitter. Neither predicts an outcome.
+
+Prediction for the E-B1 rerun with remedy 3 (physics-only list plus three drive weights of 1, worlds 1 to 12, 160 days,
+always pays): alive at day 40, 2 to 10 of 96 (learning within one life is slow; no better than remedy 1's 6 without
+selected leanings); water drunk when thirsty and in reach, 15 to 40% (the take-in links to the water reading rise after
+the first thirsty drink); moving minutes a day on days 1 to 4, each between 300 and 600. With a selected list (its own
+selection, since the numbers mean new things): at least twice the physics list's alive at day 40.
+
+Remedy 3's physics-only list (`docs/research/agentb/b3-physics-{pay,set}.txt`): as before, except place 10 is now
+the preferences' step (0.5, the allowed half; no body meaning), and places 13, 19 and 20 are the weights of the
+reserve's, water's and damage's drives (1 each: every bounded drive runs from 0 to 1, so equal weights; no body
+meaning). Places 9 to 12 keep 0, 1, 2 or a half.
+
+## Selection on survival, 40-day stage (brain of commit 9a690ed: remedy 1 plus per-act place records)
+
+12 generations, 16 lists, 4 worlds a generation, 40 days, 8 animals; standing = animal-days lived (of 1,280). Ran
+29 Nov 23:57 to 30 Nov 01:16 (1 hour 19 minutes). The curve (`docs/research/agentb/sel40-curve.txt`):
+
+| gen | seeds | best | median | worst |
+|---|---|---|---|---|
+| 0 | 1-4 | 481 | 250 | 79 |
+| 1 | 5-8 | 623 | 322 | 221 |
+| 2 | 9-12 | 498 | 351 | 250 |
+| 3 | 13-16 | 637 | 425 | 224 |
+| 4 | 17-20 | 586 | 425 | 315 |
+| 5 | 21-24 | 1,071 | 561 | 135 |
+| 6 | 25-28 | 1,041 | 591 | 466 |
+| 7 | 29-32 | 1,003 | 695 | 503 |
+| 8 | 33-36 | 1,037 | 816 | 424 |
+| 9 | 37-40 | 1,056 | 943 | 515 |
+| 10 | 1-4 | 974 | 859 | 633 |
+| 11 | 5-8 | 1,063 | 954 | 780 |
+
+Generations 0 and 10 ran on the same worlds: median 250 against 859. The physics-only list (gen 0, list 00) had 399.
+The median was still rising at the end; the best levelled off near 1,050 (82% of the animal-days) from generation 5.
+
+Where the numbers went (mean of each generation's best four, physics list -> generation 11):
+- discount horizon 0.5 -> 0.17 (6 hours -> 42 minutes); trace length 0.082 -> 0.025 (10 minutes -> 1 minute);
+  forgetting 5.1 -> 6.7. **Selection drove the future toward nothing**: the brain lives on the worth of the act itself
+  and about the next one. This confirms cause (a) by another road. A guarded food needs credit over several acts
+  (lift, strike, eat), so this brain would fail E-B3 for that known reason.
+- jitter 0.5 -> 1.2, bonus 1 -> 0.63, the fit's starting spread 1 -> 0.67, walk length 2 -> 3.1 blocks.
+- act priors from 0: rest +0.78, take in +0.72, approach +0.52, push +0.26, grip +0.36; move on -1.15, release -0.92,
+  go to -0.52. A packed habit: take in and rest are favoured before anything is learned, roaming is held down.
+- set-point 0 -> 0.23 (wandered 0.08 to 0.34); the tiredness weight halved; reservoir and hidden scales moved little.
+
+Held back (worlds 41 to 46, 40 days, 48 animals; the list is `docs/research/agentb/sel40-best.txt`, generation 11's
+best, run on the brain of commit 9a690ed):
+
+| | share of animal-days | alive at day 40 | thirst / hunger deaths |
+|---|---|---|---|
+| selected list | 0.837 | 29 of 48 | 9 / 10 |
+| physics-only list | 0.405 | 3 of 48 | 21 / 23 |
+| selected, learning frozen from birth | 0.131 | 0 | 48 thirst (median day 3) |
+| selected, list shuffled | 0.032 | 0 | 48 thirst (day 2) |
+
+Against the prediction (written for worlds 41 to 60 at day 40): selected 19 to 38% alive, **wrong**, better (60%);
+physics-only 5 to 9%, right (6%). Frozen from birth, every animal dies of thirst by about day 3: the selected list
+does not live by a packed habit alone; it needs learning in life. The shuffled list dies by day 2.
+
+Rank check: generation 11's first and second lists rerun on worlds 9 to 12: 0.697 against 0.679, the order kept,
+but alive at day 40 went the other way (12 against 17). Four worlds separate lists that are far apart, not close
+ones; the next selection runs 6 worlds a generation.

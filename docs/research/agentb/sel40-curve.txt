@@ -1,0 +1,12 @@
+gen 0 seeds 1..4 days 40 best 480.9 median 249.7 worst 78.7 of 1280 animal-days; best list g00-14
+gen 1 seeds 5..8 days 40 best 623.1 median 322.2 worst 221.2 of 1280 animal-days; best list g01-05
+gen 2 seeds 9..12 days 40 best 498.4 median 351.1 worst 250.1 of 1280 animal-days; best list g02-14
+gen 3 seeds 13..16 days 40 best 637.3 median 425.2 worst 223.9 of 1280 animal-days; best list g03-00
+gen 4 seeds 17..20 days 40 best 586.2 median 425.2 worst 314.5 of 1280 animal-days; best list g04-14
+gen 5 seeds 21..24 days 40 best 1071.2 median 560.8 worst 134.5 of 1280 animal-days; best list g05-09
+gen 6 seeds 25..28 days 40 best 1041.3 median 591.1 worst 465.7 of 1280 animal-days; best list g06-00
+gen 7 seeds 29..32 days 40 best 1002.6 median 695.1 worst 503.4 of 1280 animal-days; best list g07-01
+gen 8 seeds 33..36 days 40 best 1036.5 median 816.4 worst 423.6 of 1280 animal-days; best list g08-01
+gen 9 seeds 37..40 days 40 best 1056.1 median 942.6 worst 514.8 of 1280 animal-days; best list g09-07
+gen 10 seeds 1..4 days 40 best 974.3 median 859.1 worst 632.7 of 1280 animal-days; best list g10-00
+gen 11 seeds 5..8 days 40 best 1062.5 median 954.2 worst 780.2 of 1280 animal-days; best list g11-11
