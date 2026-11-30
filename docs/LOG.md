@@ -5900,3 +5900,37 @@ the fall is a dip and there is no fade to mend; longer scored lives can go strai
 breeding. If it is under 60% of the Grazer's, the fade is the first fault to mend, before
 more breeding and before any carrying-over of learning, and the next breeding scores a life
 of 80 days or more so that selection can see it.
+
+### Trying at 4 and 6 to a world, the full set (30 Nov, night)
+
+The lead's runs, worlds 1 to 40, the exam's settings, 40 days. Predictions were written in
+"Om's rulings of the evening".
+
+| to a world | animal | kJ a day | alive | thriving | deaths |
+|---|---|---|---|---|---|
+| 4 (160) | Knower | 4,216 | 160 | 160 | none |
+| 4 | Grazer | 2,856 | 160 | 104 | none |
+| 4 | A3 (trying 16%) | 2,471 | 133 | 23 | damage 20, thirst 4, hunger 3 |
+| 4 | A2 (trying 2.2%) | 1,685 | 111 | 5 | damage 23, thirst 13, hunger 13 |
+| 6 (240) | Knower | 3,096 | 240 | 240 | none |
+| 6 | Grazer | 2,100 | 236 | 0 | hunger 4 |
+| 6 | A3 | 1,984 | 210 | 1 | damage 20, hunger 8, thirst 2 |
+| 6 | A2 | 1,444 | 166 | 2 | damage 35, thirst 20, hunger 19 |
+| 8 (320) | Knower | 2,412 | 320 | 320 | none |
+
+World by world, A3 over A2: at 4, +819 kJ a day (s.e. 68), above in 39 of 40 worlds, 22
+more alive; at 6, +559 (s.e. 41), above in 40 of 40, 44 more alive. A3 against the Grazer:
+at 4, 358 under (s.e. 54), 27 fewer alive; at 6, 95 under (s.e. 37), 26 fewer alive.
+
+Against the predictions: every figure is inside its range except A3's thriving at 4 (23,
+range 24 to 64), already kept as wrong.
+
+What it says:
+- Trying pays at every crowding measured (2, 4, 6, 8), in nearly every world.
+- A3's food closes on the Grazer's as the world fills: 78% at 2, 87% at 4, 94% at 6, level
+  at 8. That is not A3 getting better. The Grazer's food falls faster, because the open food
+  runs out; from 6 up neither holds fat and only the told animal does.
+- Fat is still there to be had at 4: the Grazer holds it in two thirds of its animals, A3
+  in one in seven.
+- Deaths by damage do not fall with trying (23 and 20 at 4; 35 and 20 at 6) and are now the
+  largest cause for A3. Deaths of thirst and hunger do fall.
