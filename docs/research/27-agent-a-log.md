@@ -2787,3 +2787,19 @@ A look on worlds 41 to 46 (spring, 40 days): bred alive 12 of 12, thriving 4, 3,
 12, thriving 4, 2,410 kJ a day, deaths energy 6, comb wall 1, water 1; T-both alive 3, thriving 3, 2,361 kJ a day, deaths
 energy 5, comb wall 2, strike 1, water 1; random share 15.90% and 14.28%. kJ a day by five days and minutes moving and
 resting are in run26.log.
+
+**Correction to the 109-day line above** (30 Nov): "thriving 4" (A3) and "thriving 3" (T-both) came from sum16.py, which
+compares fat at day 40 with birth fat. Those counts are the animals alive at day 109 that were at or above birth fat at
+day 40, not at day 109. Measured at day 109 with s1c.py: A3 thriving 0 of 12.
+
+## S1 bred line (harness seed 101): reading the finished line
+
+S1-a, S1-d and S1-e use the kept files only (`restart-a/s1a.py`, `s1e.py`; outputs `restart-a/s1/s1a-bred.txt`,
+`s1e-bred.txt`). Places are numbered from 0. The list has 61 numbers.
+
+Predictions for run27, written before it starts:
+- r21 gives the harness's own file g09/L11-w04 byte for byte (brain-a-rec has been unchanged by every build since).
+- S1-b: the best six, spring, worlds 41-46: each 9 to 12 alive of 12. Thriving 2 to 7 each. Their mean thriving is
+  within 2 of A3's. Day 60: thriving lower than spring for at least 4 of the 6.
+- S1-c: L11 for 109 days: alive at day 109 is 2 to 6. Thriving at day 109 is at most 2. kJ per handling minute in days
+  81-109 is under half of days 1-40, as with A3.
