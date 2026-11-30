@@ -82,6 +82,13 @@ pub const NAME_REC_P2: &str = "brain-a-rec-pl";
 /// ARM J, free belief slots (the lead, 30 Nov): `brain-a-rec`, except that at birth each of three slots (act, amount,
 /// reading, size; places 69 to 80) with a size other than 0 sets the slow part's starting weights as arm I does.
 pub const NAME_REC_J: &str = "brain-a-rec-j";
+/// ARM F (the lead, 30 Nov, night): `brain-a-rec`, except for the four kinds of option with no thing as target (rest, move
+/// on, a walk to a remembered place, a walk to an unmet block). Each kind keeps a pooled record of the five readings over
+/// every act of the kind (never cut back); such an option's guess is its own record at n/(n+KB), of what is left the
+/// pooled record at N/(N+KB), the rest the slow part. Each kind's pooled record also keeps the mean change of the reserve
+/// and water readings over the 30 minutes after an act of the kind ends, and the option is credited with place 55's
+/// weight x [what follows this kind - what follows rest], valued as its own outcome is, over (its minutes + 30).
+pub const NAME_REC_F: &str = "brain-a-rec-f";
 /// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n, 4 brain-a-rec, 5 brain-a-rec-m, 6
 /// brain-a-rec-p, 7 brain-a-rec-mp, 8 brain-a-rec-s, 9 brain-a-rec-k. With no learning freeze the first four are one
 /// brain.
@@ -102,6 +109,7 @@ fn way_of(name: &str) -> Option<u8> {
         NAME_REC_W => Some(12),
         NAME_REC_P2 => Some(13),
         NAME_REC_J => Some(14),
+        NAME_REC_F => Some(15),
         _ => None,
     }
 }
@@ -655,7 +663,16 @@ pub struct BrainA {
     w_track: Vec<(u64, f64, bool)>,
     /// ARM W only (measuring): the watched acts counted over the life, not capped (print term `w_n`)
     w_n: u32,
+    /// ARM F only (`brain-a-rec-f`, not saved): per kind (0 rest, 1 move on, 2 walk to a remembered place, 3 walk to an
+    /// unmet block) the pooled record: its count, the means of the five readings' changes, the count of closed
+    /// 30-minute windows and the means of the reserve and water readings' changes over them
+    f_pool: [(f64, [f64; 5], f64, [f64; 2]); 4],
+    /// ARM F only: the open windows: kind, the minute the act ended, the changes of reserve and water so far
+    f_open: Vec<(usize, f64, [f64; 2])>,
 }
+
+/// ARM F: the window after an act ends, in minutes (the author's)
+const F_WIN: f64 = 30.0;
 
 /// ARM K: the longest stretch a random pick may start (the pick and its repeats). MARKED CONSTANT (the lead: 8).
 const LMAX: u32 = 8;
@@ -801,6 +818,8 @@ impl BrainA {
             w_seen: vec![],
             w_track: vec![],
             w_n: 0,
+            f_pool: [(0.0, [0.0; 5], 0.0, [0.0; 2]); 4],
+            f_open: vec![],
         }
     }
 
@@ -1152,8 +1171,94 @@ impl BrainA {
                 blend[j] = slow[j] + (1.0 - trust_slow) * resid[j];
             }
         }
+        // ARM F only: an option with no thing as target leans, for the five readings, on its kind's pooled record before
+        // the slow part: own record n/(n+KB), of the rest the pooled record N/(N+KB), the rest the slow part
+        if self.way == 15 {
+            if let Some(k) = Self::f_kind(x) {
+                let (wo, wp, _) = self.f_weights(n, k);
+                let pool = self.f_pool[k].1;
+                for j in 0..5 {
+                    blend[j] = wo * resid[j] + (1.0 - wo) * (wp * pool[j] + (1.0 - wp) * slow[j]);
+                }
+            }
+        }
         let nn = self.nov_n(x.key(), n);
         Pred { blend, slow, spread, n, trust_slow, fast, nn }
+    }
+
+    /// ARM F: the kind of an option with no thing as target: 0 rest, 1 move on, 2 a walk to a remembered place, 3 a walk
+    /// to an unmet block; none for every other option.
+    fn f_kind(x: &Raw) -> Option<usize> {
+        if x.act == ACT_GOTO && x.is_place {
+            Some(if x.part == PART_FRONTIER { 3 } else { 2 })
+        } else if x.has_t || x.is_place {
+            None
+        } else if x.act == 3 {
+            Some(0)
+        } else if x.act == 2 {
+            Some(1)
+        } else {
+            None
+        }
+    }
+
+    /// ARM F: the three weights of a guess: own record, pooled record, slow part (they add to 1).
+    fn f_weights(&self, n: f64, k: usize) -> (f64, f64, f64) {
+        let kb = self.n(I_KB).max(0.0);
+        let wo = if n + kb > 0.0 { n / (n + kb) } else { 0.0 };
+        let pn = self.f_pool[k].0;
+        let wp = if pn + kb > 0.0 { pn / (pn + kb) } else { 0.0 };
+        (wo, wp, (1.0 - wo) * (1.0 - wp))
+    }
+
+    /// ARM F: the credit of an option of kind k, a value a minute: place 55's weight x [what follows kind k - what follows
+    /// rest], reserve and water valued as the act's own outcome is, over (the act's minutes + 30).
+    fn f_credit(&self, k: usize, act: u8, body: &[f64; NB]) -> f64 {
+        let af = self.n(I_A_F);
+        if af == 0.0 {
+            return 0.0;
+        }
+        let s = self.s_units();
+        let mr = body[0].max(guard());
+        let ww = self.water_w(body[1]);
+        let dr = self.f_pool[k].3[0] - self.f_pool[0].3[0];
+        let dw = self.f_pool[k].3[1] - self.f_pool[0].3[1];
+        af * (s * self.n(I_A_RES) * dr / mr - s * ww * dw) / (self.mins(act) + F_WIN)
+    }
+
+    /// ARM F: the act just ended (`prev`, `minutes` long, from the minute `clock`): its change of reserve and water,
+    /// spread evenly over its minutes, goes pro rata into every window open (each holds only what came after its own act
+    /// ended); a window whose 30 minutes have passed closes into its kind's pooled record at the usual rate; then the act
+    /// just ended opens its own window if it is of a kind. A window cut by death or the end of the run never closes.
+    fn f_step(&mut self, prev: &Raw, o: &Outcome, minutes: f64) {
+        let c = |k: usize| o.need_change.get(k).copied().unwrap_or(0.0) / minutes;
+        let rate = [c(R_RES), c(R_WAT)];
+        let a0 = self.clock;
+        let a1 = self.clock + minutes;
+        let floor = 1.0 / self.sq(I_FLOOR_ROOT).max(1.0);
+        let mut keep: Vec<(usize, f64, [f64; 2])> = Vec::with_capacity(self.f_open.len() + 1);
+        for &(k, start, mut sums) in self.f_open.iter() {
+            let lo = (a0 - start).max(0.0);
+            let hi = (a1 - start).min(F_WIN);
+            let cover = (hi - lo).max(0.0);
+            for q in 0..2 {
+                sums[q] += rate[q] * cover;
+            }
+            if a1 - start >= F_WIN {
+                let p = &mut self.f_pool[k];
+                p.2 += 1.0;
+                let r = (1.0 / p.2).max(floor);
+                for q in 0..2 {
+                    p.3[q] += r * (sums[q] - p.3[q]);
+                }
+            } else {
+                keep.push((k, start, sums));
+            }
+        }
+        self.f_open = keep;
+        if let Some(k) = Self::f_kind(prev) {
+            self.f_open.push((k, a1, [0.0; 2]));
+        }
     }
 
     /// MEASURING only: the slow part's guess of output j split by input: each of the NB body amounts (its bumps and its
@@ -1252,7 +1357,8 @@ impl BrainA {
         let ww = self.water_w(body[1]);
         let md = (self.n(I_L_DMG) - body[2]).max(g);
         let b = &p.blend;
-        let af = if walk { 0.0 } else { self.n(I_A_F) };
+        // ARM F (way 15): place 55 weighs only arm F's credit; the learned later changes stay at 0 on every option
+        let af = if walk || self.way == 15 { 0.0 } else { self.n(I_A_F) };
         let dmg = b[O_DMG] + af * b[O_FDMG] + p.trust_slow * (p.spread[O_DMG] + af * p.spread[O_FDMG]);
         let parts = [s * self.n(I_A_RES) * (b[O_RES] + af * b[O_FRES]) / mr, -s * ww * (b[O_WAT] + af * b[O_FWAT]), -s * self.n(I_A_DMG) * dmg / md];
         let at = self.sq(I_A_TIRED);
@@ -1944,6 +2050,9 @@ impl BrainA {
         }
         self.follow_step(&prev, o, minutes);
         self.clock_step(&prev, o, minutes);
+        if self.way == 15 && self.learns() {
+            self.f_step(&prev, o, minutes);
+        }
         self.clock += minutes;
         let su = self.s_units();
         let th = self.sq(I_T_HOUR).max(1.0);
@@ -2143,6 +2252,18 @@ impl BrainA {
             // that cuts its count back are then all on the plain outcome, measured against the record)
             let learnt = if self.keeps_record() { y } else { resid };
             self.learn_fast_next(prev.key(), &learnt, share_known, &levels(&prev.b));
+            // ARM F only: the kind's pooled record learns the five readings' changes at the usual rate, never cut back
+            if self.way == 15 {
+                if let Some(k) = Self::f_kind(&prev) {
+                    let floor = 1.0 / self.sq(I_FLOOR_ROOT).max(1.0);
+                    let p = &mut self.f_pool[k];
+                    p.0 += 1.0;
+                    let r = (1.0 / p.0).max(floor);
+                    for j in 0..5 {
+                        p.1[j] += r * (y[j] - p.1[j]);
+                    }
+                }
+            }
             let mut t = [0.0; NO];
             let mut mask = [false; NO];
             for j in 0..NI {
@@ -2199,6 +2320,7 @@ impl Mind for BrainA {
             12 => NAME_REC_W,
             13 => NAME_REC_P2,
             14 => NAME_REC_J,
+            15 => NAME_REC_F,
             _ => NAME,
         }
     }
@@ -2441,6 +2563,15 @@ impl Mind for BrainA {
                 pr = su * (self.n(I_A_PROM) * self.water_w(body[1]) * x.pl[1] + self.n(I_A_PROM_E) * self.n(I_A_RES) * x.pl[2] / body[0].max(g));
                 v += pr / self.mins(ACT_GOTO);
             }
+            // ARM F only: the credit of what follows this kind over what follows rest (a value a minute)
+            let f_k = if self.way == 15 { Self::f_kind(x) } else { None };
+            let f_cr = match f_k {
+                Some(k) => self.f_credit(k, x.act, &body),
+                None => 0.0,
+            };
+            if f_cr != 0.0 {
+                v += f_cr;
+            }
             if i < s.options.len() {
                 // where the guess came from: the fast memory when it has met this key, else the slow part when it guesses
                 // anything for it, else the inborn optimism and novelty alone
@@ -2467,6 +2598,29 @@ impl Mind for BrainA {
                 xs.push(("w_seen", w_seen));
                 xs.push(("w_pull", w_pull));
                 xs.push(("w_n", self.w_n as f64));
+                // ARM F, on an offered option with no thing as target: kind, own count, pooled count, the three weights, the
+                // pooled means of the five readings, what follows this kind and what follows rest (reserve, water), the
+                // credit added (a value a minute)
+                if let Some(k) = f_k {
+                    let (wo, wp, wg) = self.f_weights(p.n, k);
+                    let pl = &self.f_pool[k];
+                    xs.push(("k_kind", k as f64));
+                    xs.push(("k_n", p.n));
+                    xs.push(("k_N", pl.0));
+                    xs.push(("k_wown", wo));
+                    xs.push(("k_wpool", (1.0 - wo) * wp));
+                    xs.push(("k_wgen", wg));
+                    const KP: [&str; 5] = ["k_res_u", "k_wat_u", "k_dmg_u", "k_tired_u", "k_cold_u"];
+                    for j in 0..5 {
+                        xs.push((KP[j], pl.1[j] * U));
+                    }
+                    xs.push(("f_n", pl.2));
+                    xs.push(("f_res_u", pl.3[0] * U));
+                    xs.push(("f_wat_u", pl.3[1] * U));
+                    xs.push(("f_rest_res_u", self.f_pool[0].3[0] * U));
+                    xs.push(("f_rest_wat_u", self.f_pool[0].3[1] * U));
+                    xs.push(("f_credit", f_cr));
+                }
                 const FF: [&str; 3] = ["ff1", "ff2", "ff4"];
                 for (j, &c) in [1usize, 2, 4].iter().enumerate() {
                     let f = self.follow_read(x, c);
@@ -2706,6 +2860,40 @@ impl Mind for BrainA {
                 }
             }
             xs.push(("wp_k", kp));
+            // ARM F: the credit of the best walk to a place and to a block, with its own count and three weights; and
+            // each kind's pooled record: count, windows closed, what follows (reserve, water) and the cold mean
+            if self.way == 15 {
+                for (nm, bi) in [("wp", bp), ("wb", bb)] {
+                    if let Some(i) = bi {
+                        if let Some(k) = Self::f_kind(&raws[i]) {
+                            let (wo, wp, wg) = self.f_weights(preds[i].n, k);
+                            let cr = self.f_credit(k, ACT_GOTO, &body);
+                            let names: [&'static str; 5] = if nm == "wp" {
+                                ["wp_fcr", "wp_kn", "wp_kwown", "wp_kwpool", "wp_kwgen"]
+                            } else {
+                                ["wb_fcr", "wb_kn", "wb_kwown", "wb_kwpool", "wb_kwgen"]
+                            };
+                            let vs = [cr, preds[i].n, wo, (1.0 - wo) * wp, wg];
+                            for j in 0..5 {
+                                xs.push((names[j], vs[j]));
+                            }
+                        }
+                    }
+                }
+                const FK: [[&str; 5]; 4] = [
+                    ["fk0_N", "fk0_fn", "fk0_fres_u", "fk0_fwat_u", "fk0_cold_u"],
+                    ["fk1_N", "fk1_fn", "fk1_fres_u", "fk1_fwat_u", "fk1_cold_u"],
+                    ["fk2_N", "fk2_fn", "fk2_fres_u", "fk2_fwat_u", "fk2_cold_u"],
+                    ["fk3_N", "fk3_fn", "fk3_fres_u", "fk3_fwat_u", "fk3_cold_u"],
+                ];
+                for k in 0..4 {
+                    let pl = &self.f_pool[k];
+                    let vs = [pl.0, pl.2, pl.3[0] * 1e6, pl.3[1] * 1e6, pl.1[4] * 1e6];
+                    for j in 0..5 {
+                        xs.push((FK[k][j], vs[j]));
+                    }
+                }
+            }
             if let Some(i) = bp {
                 let (v0, op, pr) = split[i];
                 xs.push(("wp_tot", vals[i]));
@@ -3209,7 +3397,7 @@ impl Mind for BrainA {
     fn load(bytes: &[u8]) -> Self {
         let h = bytes.first().map_or(0, |&n| n as usize + 1);
         let way = if bytes.len() > h { std::str::from_utf8(&bytes[1..h]).ok().and_then(way_of) } else { None };
-        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S, NAME_REC_K, NAME_REC_I, NAME_REC_T, NAME_REC_W, NAME_REC_P2, NAME_REC_J);
+        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S, NAME_REC_K, NAME_REC_I, NAME_REC_T, NAME_REC_W, NAME_REC_P2, NAME_REC_J, NAME_REC_F);
         let mut r = Rd { b: bytes, i: h };
         let mut a = BrainA::new();
         a.way = way.unwrap_or(0);

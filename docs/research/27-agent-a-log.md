@@ -2526,7 +2526,10 @@ born guesses, the same on both lists (both have hardness scale 1.4140625^2): a s
 run16 was stopped after its first run (i46-bred-a3, which needs no X); no run with the first X1 finished.
 When run16 was stopped a second copy of `run16.sh` was found running ("./run16.sh", started by no shell of mine and not
 by the coordinator); it was still waiting for a free place. Both copies were stopped; nothing the second started wrote a
-file. The runs go on under `run16b.sh` (one copy, checked).
+file. The runs go on under `run16b.sh` (one copy, checked). **Corrected later the same day:** the "second copy" was
+almost surely Builder B's own `restart-b/run16.sh` (same file name, another folder; found when a "./run18.sh" of B's ran
+beside my run18). I stopped B's script while it waited for a place; the coordinator was told. Processes are now told
+apart by their folder, not their script's name.
 
 ## Arms W, P and J (the audit, 30 Nov)
 
@@ -2577,3 +2580,36 @@ Predictions (written before the runs; the coordinator's not read):
 - J: every list's kJ a day in days 21 to 40 within -10% and +10% of A3 for at least 6 of the 8 (the wrong belief gives
   way); days 1 to 10 within -20% and +20% for at least 6 of 8. j1 and j6 (a take-in belief that lowers the reserve:
   j1 on wetness, j6 falling with weight) lower in days 1 to 10 by 0% to 30%. Alive within 3 of A3 for every list.
+
+## Arm F, `brain-a-rec-f` (the lead's rule, LOG.md at a283ae3; rulings of the coordinator, 30 Nov night)
+
+- Kinds (options with no thing as target): 0 rest (act 3), 1 move on (act 2), 2 walk to a remembered place (go-to, a
+  place slot), 3 walk to an unmet block (go-to, the frontier part). An option aimed at a thing has no kind.
+- Part 1: each kind's pooled record keeps the five readings' changes (reserve, water, damage, tiredness, cold), learned
+  plain from every act of the kind at the usual rate max(1/N, 1/FLOOR_ROOT^2), its count never cut back. The guess of
+  those five for an option of a kind: own record at wo = n/(n+KB), then the pooled record at (1-wo) N/(N+KB), then the
+  slow part with what is left. The other outputs (changed, share, held, later changes) are as under brain-a-rec. Only the
+  guess is re-blended: the uncertainty terms still weigh the slow part's spread by KB/(n+KB) (ruled so).
+- Part 2: every act of a kind opens a window when its outcome is handed back (a walk cut short ends where it stopped);
+  windows overlap freely; each takes the changes of reserve and water of every later act, spread evenly over that act's
+  minutes and taken pro rata up to 30 minutes after its own act ended (never its own act's outcome), undiscounted. A
+  closed window updates its kind's means at the usual rate; one cut by death or the run's end never closes (ruled (a) to
+  (c)). Credit on an option of kind k, a value a minute: place 55 x (s A_RES (F_res,k - F_res,rest) / reserve - s x
+  water weight x (F_wat,k - F_wat,rest)) / (the act's mean minutes + 30). Under brain-a-rec-f place 55 weighs only this
+  credit; the old later-change terms stay at 0 on every option (ruling (ii)).
+- Not saved (as the other arms' fields). Reuse: the shadow follow code (windows from the act's end, changes spread over
+  later acts' minutes, dropped at death) is the same mechanism; it differs in a horizon of H_ROOT^2 minutes discounted,
+  per slot and light/fullness cell, three readings, measuring only. Arm F's windows are their own code (30 minutes,
+  plain, per kind, reserve and water).
+- Print, read by no choice: on each offered option of a kind `k_kind`, `k_n`, `k_N`, `k_wown`, `k_wpool`, `k_wgen`, the
+  pooled means `k_res_u` .. `k_cold_u`, `f_n` (windows closed), `f_res_u`, `f_wat_u`, `f_rest_res_u`, `f_rest_wat_u`,
+  `f_credit`; on the first option, for the best place walk and best block walk `wp_fcr`/`wb_fcr` with counts and
+  weights, and for each kind `fkK_N`, `fkK_fn`, `fkK_fres_u`, `fkK_fwat_u`, `fkK_cold_u`.
+
+My predictions for arm F's screen (bred list, worlds 41 to 46, two to a world, start day 60, against A3 on the same;
+written after seeing the coordinator's, which sat in the rule's section):
+- Place 55 at 0: kJ a day from 0% to -15% of A3; minutes moving a day 5% to 30% fewer; alive within 2; rest's cold part
+  in days 3 to 12 at most a third of A3's in size.
+- Place 55 at 0.5 and 1: what follows a move-on and a block walk above what follows rest in reserve (F_res,k - F_res,rest
+  > 0) in more than half the animals by day 12; mean credit on the best move-on and best block walk above 0; kJ a day
+  within -10% and +20% of A3; alive within 3; at 1 the minutes moving a day within 20% of A3's.
