@@ -4776,3 +4776,63 @@ mind that chooses by what it perceives leaves a known dud; a pushed act stays.
 Predictions, on known duds, first choice a take-in: the Grazer keeps taking in in under 5%
 (on any dud; it does not learn); B1 bred in 40 to 80%; B1 unbred in under 20%. The pass number is set from these three, and A2 and
 Rover are measured as soon as the tool is on Builder A's branch.
+
+### Rover in full: every range met, so the question of a belief from birth goes to Om and the reader (30 Nov)
+
+Builder A's numbers (`brain-a` 8078e1c; checks pass; every other name byte for byte; its log,
+"Diagnostic arm S"). The lead's own runs of Rover at 2, 4, 6 and 8 to a world ("Seven runs",
+above) give the same energy, survival and fat on both lists.
+
+| 2 to a world, bred / unbred | A2 | Rover | the lead's range (bred) |
+|---|---|---|---|
+| energy a day, kJ | 2,080 / 2,056 | 3,193 / 3,107 | 2,700 to 3,900 |
+| alive at day 40, of 12 | 10 / 5 | 11 / 7 | 9 to 12 |
+| mean fat of the living, kJ (birth 22,519) | 11,966 / 8,515 | 30,578 / 21,188 | |
+| minutes of moving on a day | 11 / 24 | 154 / 107 | 150 to 350 |
+| pieces met a day | 36.1 / 38.7 | 54.7 / 56.4 | 45 to 65 |
+| share of met pieces eaten | 80% / 73% | 80% / 76% | 70 to 85% |
+| its own record of what followed a move-on, light, gut not full (reserve) | -0.0003 / +0.0020 on 41 / 47 trials | +0.0023 / +0.0030 on 6,014 / 2,132 | +0.001 to +0.005 |
+| thirst deaths at 8 to a world, of 48 | 3 / 13 | 2 / 17 | up by no more than 5 |
+
+**Every prediction is inside its range** (the unbred list's 107 minutes of moving on is under
+the range, which was written for the bred list). The rule fired 13 and 6 times a day. By what
+was written before the run: energy is over 3,000 and the animal's own record of moving on is
+plainly above its record for rest (rest in A2's life: -0.0003), so **a belief held from birth
+would be confirmed by the animal's own life, and the question goes to Om and the outside
+reader** (`docs/research/35-question-belief-about-moving.md`).
+
+Not solved by Rover, and said in that note:
+- at 8 to a world Rover keeps no more animals than A2 (32 and 27 of 48 against 33 and 23);
+- it bites, strikes, pushes and grips more, not less (empty bites 125 and 194 a day);
+- its walks to remembered places are followed by a loss (-0.0009 in the light, -0.0017 in the
+  dark), worse than in A2's life;
+- thirst: on the unbred list 17 of 21 deaths at 8 to a world.
+
+**The drink** (A2, thirsty with a drink within reach; bred / unbred). The animal chose a walk
+to a remembered place at 452 of 483 and 1,661 of 2,168 such moments, and the drink at 8 and
+21. Two causes, both measured: the hand-written promise of a place is worth 26.8 and 487 a
+minute against the drink's 7.4 and 132; and the brain's guess of what a drink does to its
+water is -0.005 and -0.009 where a drink in fact does -0.298, every time, after 99 and 14
+trials. Its record of drinking is thirty to sixty times too small, most likely because most
+of its "drinks" were taken when it was not thirsty and brought nothing, and they share one
+record with the drinks that counted. But none of the animals that died of thirst at 8 to a
+world (3 and 13) had such a moment in its last two days: they died away from water. So this
+fault is real and is not what kills. What kills is not getting to water, and that is the
+next thing measured.
+
+**Next, both measuring only, with Builder A** (nothing a choice reads changes):
+1. *The record on one clock.* A shadow record, for every act alike, of the change of all five
+   priced readings from the decision to one horizon later (the act's own minutes inside it),
+   kept in the four cells. With it: at the moments A2 lies down hungry in the light, does
+   moving on outrank rest (a) on its own record alone, and (b) with a belief from birth in
+   the move-on's light-and-not-full cell at the weight of 2, 5 and 10 trials; and in the
+   dark, does anything outrank rest. And on Rover's life: with no rule and no belief, would
+   its own record keep it moving. Predictions: (a) under 20%; (b) 60 to 100% at any of the
+   three weights; in the dark under 15% with or without the belief; Rover's own record keeps
+   it moving at 70 to 100% of the moments the rule fired.
+2. *The last two days of those that died of thirst* (A2 and Rover, both lists, 8 to a world):
+   whether they held a remembered water place and how far; what they chose in place of going;
+   and, the count owed since the diary, how many chose something whose worth was mostly the
+   pull to the untried with thirst above 0.8. Predictions: 70% or more held a water place
+   within 30 cells; the pull to the untried is the largest part of the chosen worth in 30 to
+   70% of their last-day choices.
