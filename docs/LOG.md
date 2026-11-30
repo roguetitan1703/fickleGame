@@ -8527,3 +8527,68 @@ first in 75%, as it should.
   in over half, the blend is not the fault and the pull to the unsure is looked at next.
 No mend until this is in; and since the same blend sits under every guessed gain, the lead
 will ask of Builder C's count whether the walks of autumn are lifted the same way.
+
+### The board, third batch: S1's list keeps its gain on worlds it never saw; a larger memory adds nothing to the candidate (1 Dec, 04:00 by the machine's clock)
+
+Not an adoption; the rows are read against what was written before them.
+
+**Worlds 61 to 80 (the carry-over set; never bred on, never run before; 40 animals a mind,
+160 days).**
+
+| | candidate (with S1's list) | the same mind without it |
+|---|---|---|
+| thriving at day 40 | 31 (predicted 27 to 35: right) | 28 (22 to 30: right) |
+| alive at days 40 / 80 / 109 | 38 / 38 / 35 | 40 / 36 / 35 |
+| fat of the living at day 109 | 40,400 kJ (34,000 to 46,000: right) | **23,400** (28,000 to 40,000: wrong, less) |
+| living the year | 8 (2 to 9: right) | 0 (0 to 3: right) |
+
+The rule written beforehand: S1's list carries over only if, here as on worlds 41 to 46, the
+candidate has more thriving at day 40 and more living the year; and if the fat is level here
+too, the fat gain is a gain on the bred-on worlds and no more. Here: 31 against 28, 8 against
+0, and the fat is not level: 17,000 kJ apart, about five and a half standard errors. On
+worlds 41 to 46 (12 animals) it was 10 against 7, 2 against 0, fat level. So on two sets of
+worlds the list never saw, it has more thriving and more living the year, and on the larger
+set its fat gain is whole. **The auditor's doubt (fault 3) and the lead's own ("most of the
+gain is on the worlds it was bred on") are answered by the count: the gain carries over.**
+What it is, from this morning's table: thrift, a third less walking.
+
+This also bears on breeding. One line of S1, on lives of 40 days with 24 animals a list,
+found something that holds on unseen worlds at day 109 and day 160. The unbred line found
+nothing, and the test for S2 (lives of 160 days) says lists cannot be told apart there at an
+affordable size. So what is shown is narrower than "breeding works" and wider than "it has
+not been shown to": selection on short lives from the bred start worked once. The plan asks
+for three repeats and the lead cancelled two. They are owed, on S1's own terms (same mind,
+same lives, other seeds), and each repeat's best list is then read on worlds 61 to 80 in the
+candidate's form. Ordered from Builder A after its ledger at eight to a world; terms and
+predictions are written when it is ordered, and the hours go to Om first.
+
+**A memory four times the size, on the candidate (worlds 1 to 46, 92 animals).**
+
+| | mend (256 records, longest-untouched leaves) | 1,024, fewest-uses leaves | 1,024, longest-untouched leaves |
+|---|---|---|---|
+| thriving at day 40 | 74 | 67 (predicted 68 to 80: wrong by one) | 67 |
+| alive at day 109 | 80 | 76 (76 to 88: right, at the edge) | 76 |
+| fat at day 109 | 42,600 | 43,900 (45,000 to 60,000: wrong, less) | 42,900 |
+| living the year | 20 | 31 (20 to 45: right) | 26 (within 8 of the other: right) |
+| of those, under two days of fat at the end | 13 | 15 | 15 |
+
+On worlds 41 to 46 the three are level (2, 2 and 1 living the year; fat 38,500, 37,500,
+37,300). So the 10,000 kJ a larger memory gave A3 at day 109 does not appear on the
+candidate; it gives perhaps a few more animals that scrape through with a day of fat (31
+against 20 is under two standard errors) and a few fewer thriving at day 40. No case for a
+larger body here. The memory stays at 256 with the mend. The sceptic's point stands in its
+narrow form: on A3 a larger memory did as well as the mend; on the candidate neither is
+better than the other.
+
+**The board's learner rows after three batches (2 to a world, worlds 1 to 46, of 92).**
+
+| mind | thriving at day 40 | alive at day 109 | fat at day 109 | living the year |
+|---|---|---|---|---|
+| A3 + water belief + mend | 58 | 73 | 25,900 | 0 |
+| candidate (+ S1's list) | 74 | 80 | 42,600 | 20 |
+| candidate, memory 1,024 | 67 | 76 | 43,900 | 31 |
+| Grazer | 92 | 89 | 137,800 | 85 |
+| Knower | 92 | 92 | 163,800 | 92 |
+
+And at eight to a world, Om's bar: candidate 0 thriving at day 40 and 0 living the year;
+Grazer the same; Knower all 160.
