@@ -1591,6 +1591,11 @@ struct literal, mended before any count; files `restart-b/pa20`, prints deleted 
   40/80/109: 12/12/11 of 12 (default 10/9/4). Different records made by day 40/80/all: 432-575 / 576-826 / 761-1042.
 - Against my predictions: R0 right; fiddles under 50% right (20.3%); count 0 under 30% right (22.0%); alive at 109 at
   least 4 right (11).
+- R2 (M2, `--mem 1024 --forget fewest`), days 81-109: fiddles 24.4%; count 0 8.3%; median count 14; thrown out at
+  least once 0.5%; records held at fiddle choices p10 827, median 999, p90 1,024; handling minutes a day 351.0, kJ a
+  handling minute 9.15, kJ a day 3,212; leaf take-in offered 63,653, chosen 38,695 (28,463 gave energy). Alive at
+  40/80/109: 11/11/11 (one comb-wall death in days 0-10). Records made by day 40/80/all: 491-649 / 682-888 /
+  889-1,299 (the early death 341). My prediction (count 0 under 20%): right (8.3%).
 
 ## Where I am (kept up to date; for a new lead restarting me)
 
