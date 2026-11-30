@@ -8592,3 +8592,82 @@ better than the other.
 
 And at eight to a world, Om's bar: candidate 0 thriving at day 40 and 0 living the year;
 Grazer the same; Knower all 160.
+
+### The ledger at eight to a world: the Knower thrives there because it opens hidden food and walks little (1 Dec, 04:10 by the machine's clock)
+
+Builder A, worlds 41 to 46, eight animals, 40 days, three minds; Builder C's measuring build
+(18 of 18 animals files byte-equal to r22m with prints off) and a supply print of its own
+(byte-equal again). Every per-day energy figure from the decision rows equals the animals
+file within 0.01 kJ. In its log, brain-a d364d83.
+
+| per animal-day, days 21-40 | Knower | Grazer | candidate |
+|---|---|---|---|
+| kJ eaten | 2,394 | 1,769 | 1,625 |
+| minutes moving / resting / handling | 155 / 1,251 / 34 | 659 / 741 / 32 | 304 / 1,047 / 89 |
+| kJ per minute moving | 15.5 | 2.7 | 5.4 |
+| take-ins; share giving nothing | 27; 0% | 32; 0% | 44; 39% |
+| alive at day 40 of 48; fat of the living | 48; 42,600 kJ | 41; 2,100 | 45; 4,200 |
+
+Where the Knower's energy comes from: sweet pulp 57%, **grub flesh 25%, tuber flesh 6%**,
+hopper flesh 11%, comb 1%. The Grazer: sweet pulp 83%, hopper flesh 17%, nothing else. The
+grub and tuber are behind an act: of 6,032 grub take-ins, 3,212 follow a strike on bark and
+2,791 a push on a stone; of 902 tuber take-ins, 900 follow a strike on a tough stalk; comb
+follows a strike on the comb wall. A grub take-in gives about 190 kJ and a tuber about 290,
+against 65 for sweet pulp. The Knower does about 3.6 such opening acts a day. The Grazer
+does none. The candidate pushes and grips wood 16 times a day and strikes sweet pulp 5
+times, and gets 2.8% of its energy from grubs.
+
+The supply, mean of the six worlds: what grows in a day is 19,400 kJ in the Knower's worlds
+and 14,900 in the Grazer's; the difference is grubs, which grow back only where they are
+taken (4,500 to 4,800 a day against 100 to 250). All eight Knowers eat 19,700 a day, all
+that grows. The Grazers eat 13,500 of 14,900. In a Grazer's world 18,400 kJ of grub flesh,
+8,200 of comb and 3,300 of tuber lie unopened for the whole 40 days. The open food comes to
+about 1,750 kJ an animal a day for every mind alike.
+
+Walks: the Grazer walks to 23 things a day and 95% of the walks end in food; only 4% are
+lost to another animal arriving first. But it spends 659 minutes on them, 29 minutes a walk;
+the Knower's walks take about 8. The candidate walks to 20 food things a day and 59% end in
+food; it also walks to 10.5 things a day that are no food at all, and makes 48 walks a day
+to a place (the Knower 4, the Grazer none).
+
+Against the lead's predictions:
+- Knower 2,300 to 2,600 kJ, the others 1,400 to 1,800: right.
+- Over 30% of the Knower's energy from materials the Grazer never takes in: right (31.3%).
+- Knower over 10 kJ a minute of walking, others under 4: right for the Grazer; the
+  candidate is at 5.4 in days 21 to 40.
+- Grazer's empty take-ins under 5%, candidate's 30 to 50%: right.
+- "Over 30% of the Grazer's walks at eight end with no energy because another got there
+  first": **wrong**, 4%. Crowding does not waste its walks; it makes them long.
+- "Under 25,000 kJ grows in a day, under 3,100 an animal; the Knower's 2,400 is most of
+  what there is; no mind can thrive there by eating more of the open food": right.
+
+**What Om's bar asks for, in plain terms.** At eight to a world the open food gives each
+animal about 1,750 kJ a day, which is about what an animal spends if it hardly walks. So
+nothing thrives there on open food. The Knower thrives on two things it is told: what is
+hidden inside bark, under stones, in stalks and combs, and how to get it out (a third of its
+energy); and where things are, so that a walk takes 8 minutes and not 29. A learner will pass
+the bar only if it learns to open things, an act that pays nothing itself and hurts a little,
+for what comes after, and learns where to go. This is the place where what a parent shows a
+child would matter most, which is rulings 3 and 7, parked since 30 Nov. And it puts the
+thrift S1 found in its place: needed, and not enough.
+
+What the brain has for this today: a part of its sum for "what follows the act", kept as
+one figure for each kind of act (all strikes together, all pushes together), set against
+what follows rest; its weight is 0 in the bred list. A figure for all strikes together
+cannot tell a strike on bark from a strike on a sweet pulp. That is a thought from reading
+the code's own comments, not a count.
+
+**Ordered from Builder A: the opening acts counted (F1 to F4). Predictions:**
+- The world's side, from the Knower's rows: a strike on bark or a push on a stone that holds
+  a grub is followed by a grub take-in in over 90% of cases and brings 150 to 250 kJ for the
+  act; the damage booked to the striker for one strike is under a hundredth of what kills.
+- The candidate does fewer than 2 opening acts a day on things that hold food (the Knower
+  3.6), and takes in what came out after under 30% of the ones that worked.
+- In the candidate's own books the figure for what follows a strike (all strikes together)
+  is not above the figure for what follows rest in over half of the decisions where an
+  openable thing is in reach: the one-figure-a-kind bookkeeping does not hold the
+  knowledge, so turning its weight up would not make it open things.
+- A recount with the weight at 1: the opening act becomes the highest sum in under 10% of
+  the decisions where an openable thing that holds food is within reach.
+If the last two are wrong (the books do hold it and the weight alone hides it), the next arm
+is the weight, which is a number selection could have set and did not, and the lead asks why.
