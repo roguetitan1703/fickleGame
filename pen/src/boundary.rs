@@ -659,6 +659,33 @@ pub struct Brain {
     /// For the push test's rows only (kept while it is on): this animal's completed acts by (act, material index, or
     /// `usize::MAX` for water), and of them the ones that brought energy or water in.
     pub push_hist: Vec<((u8, usize), (u32, u32))>,
+    /// The known-dud count (`judge --measures on`, a reading only; None off): every decision's act on a thing, sorted by
+    /// what the world's truth and this animal's own completed acts say of that thing (`known_count`).
+    pub known: Option<Box<Known>>,
+}
+
+/// The acts the known-dud count sorts, in its order, and their names in the judge's text.
+pub const KNOWN_ACTS: [u8; 6] = [act::TAKEIN, act::APPROACH, act::STRIKE, act::PUSH, act::GRIP, act::RELEASE];
+pub const KNOWN_NAMES: [&str; 6] = ["takein", "approach", "strike", "push", "grip", "release"];
+/// The known-dud count's cells of one act in one third: uses on a thing (or water); of them (i) the thing brings
+/// something to a take-in now, (ii) a known dud, (iii) a dud tried 1 to 4 times, (iv) a dud never tried, (v) a dud of a
+/// material that has paid before with that act; uses on no thing (an animal, or none); then the (v) uses split by within
+/// reach (r0 no, r1 yes) and fullness reading (f0 under a half, f1 a half or over).
+pub const KNOWN_CELLS: [&str; 11] = ["uses", "i", "ii", "iii", "iv", "v", "no_thing", "v_r0f0", "v_r0f1", "v_r1f0", "v_r1f1"];
+
+/// One animal's known-dud count: by act (KNOWN_ACTS), by third of the life (run days 1-13, 14-26, 27-40, 41 on), the
+/// cells KNOWN_CELLS; and the days of each third on which it decided.
+#[derive(Clone, Default)]
+pub struct Known {
+    pub days: [u32; 4],
+    pub last_day: i64,
+    pub n: [[[u64; 11]; 4]; 6],
+}
+
+impl Known {
+    pub fn new() -> Known {
+        Known { last_day: -1, ..Known::default() }
+    }
 }
 
 impl Brain {
@@ -687,6 +714,7 @@ impl Brain {
             push_every: 0,
             push_rows: String::new(),
             push_hist: vec![],
+            known: None,
         }
     }
 }
@@ -1183,26 +1211,90 @@ pub fn r_full(s: &Senses) -> usize {
     }
 }
 
+/// The world's truth about one thing as food for creature `ci` (None if its mouth cannot take it in, or it holds
+/// nothing a take-in gives). Reads the world; draws nothing.
+fn food_of(w: &World, ci: usize, id: u32) -> Option<Food> {
+    let c = &w.creatures[ci];
+    // the mouth: the first part that can take in
+    let pt = c.parts.iter().find(|p| p.lined)?;
+    let t = &w.things[id as usize];
+    let m = &w.tables.mats[t.mat];
+    if t.height > pt.reach(0.0) || t.wid > pt.wid || t.payload > 0.0 || (m.kj_dry == 0.0 && m.harm == 0.0) {
+        None
+    } else {
+        let dm = t.weight * (1.0 - m.water);
+        Some(Food { kj: dm * 1000.0 * m.kj_dry, harm: m.harm * t.weight * 1000.0 + m.late_harm * dm, fits: c.body.g + dm <= c.body.room() })
+    }
+}
+
+/// The known-dud count at one decision (`Known`): the chosen option's act and thing, sorted by the decision print's
+/// marks and this animal's completed acts; `full` the fullness reading at the decision. Reads only.
+fn known_count(w: &mut World, ci: usize, o: &Opt, full: f64) {
+    let k = match KNOWN_ACTS.iter().position(|&a| a == o.act) {
+        Some(k) => k,
+        None => return,
+    };
+    let d = (w.tick / DAY).max(0);
+    let third = if d < 13 { 0 } else if d < 26 { 1 } else if d < 40 { 2 } else { 3 };
+    let c = &w.creatures[ci];
+    // the thing's material key (as the push test's record), whether a take-in on it brings something now, and its distance
+    let fact = match o.target {
+        Target::Thing(id) => {
+            let t = &w.things[id as usize];
+            let m = &w.tables.mats[t.mat];
+            let f = food_of(w, ci, id);
+            let brings = f.map_or(false, |f| (f.kj > 0.0 && f.fits) || (f.fits && t.weight * m.water > 0.0));
+            Some((t.mat, brings, (t.x - c.x).abs().max((t.y - c.y).abs())))
+        }
+        Target::Water(x, y) => Some((usize::MAX, true, (x - c.x).abs().max((y - c.y).abs()))),
+        _ => None,
+    };
+    let b = match w.creatures[ci].brain.as_mut() {
+        Some(b) => b,
+        None => return,
+    };
+    let kn = match b.known.as_mut() {
+        Some(kn) => kn,
+        None => return,
+    };
+    if d != kn.last_day {
+        kn.last_day = d;
+        kn.days[third] += 1;
+    }
+    let cell = &mut kn.n[k][third];
+    match fact {
+        None => cell[6] += 1,
+        Some((mat, brings, cheb)) => {
+            cell[0] += 1;
+            let (n, got) = b.push_hist.iter().find(|e| e.0 == (o.act, mat)).map_or((0, 0), |e| e.1);
+            let class = if brings {
+                1
+            } else if got > 0 {
+                5
+            } else if n >= 5 {
+                2
+            } else if n >= 1 {
+                3
+            } else {
+                4
+            };
+            cell[class] += 1;
+            if class == 5 {
+                cell[7 + 2 * (cheb <= 1) as usize + (full >= 0.5) as usize] += 1;
+            }
+        }
+    }
+}
+
 /// The world's truth about what creature `ci` senses (measuring tools only). Reads the world; draws nothing.
 pub(crate) fn truth_of(w: &World, ci: usize, sensed: &[WorldSensed]) -> Truth {
     let c = &w.creatures[ci];
-    // the mouth: the first part that can take in
-    let mouth = c.parts.iter().find(|p| p.lined);
     let mut food = Vec::with_capacity(sensed.len());
     let mut water_seen = None;
     for (i, s) in sensed.iter().enumerate() {
-        let f = match (s.target, mouth) {
-            (Target::Thing(id), Some(pt)) => {
-                let t = &w.things[id as usize];
-                let m = &w.tables.mats[t.mat];
-                if t.height > pt.reach(0.0) || t.wid > pt.wid || t.payload > 0.0 || (m.kj_dry == 0.0 && m.harm == 0.0) {
-                    None
-                } else {
-                    let dm = t.weight * (1.0 - m.water);
-                    Some(Food { kj: dm * 1000.0 * m.kj_dry, harm: m.harm * t.weight * 1000.0 + m.late_harm * dm, fits: c.body.g + dm <= c.body.room() })
-                }
-            }
-            (Target::Water(..), _) => {
+        let f = match s.target {
+            Target::Thing(id) => food_of(w, ci, id),
+            Target::Water(..) => {
                 water_seen = Some(i);
                 None
             }
@@ -1578,8 +1670,9 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     if let Some(d) = w.decisions_rec.as_mut() {
         d.closed(ci, &op, minutes);
     }
-    // the push test's rows (only while it is on): what this animal's completed acts on each material brought
-    if w.creatures[ci].brain.as_ref().map_or(false, |b| b.push_every > 0) {
+    // the push test's rows and the known-dud count (only while one is on): what this animal's completed acts on each
+    // material brought
+    if w.creatures[ci].brain.as_ref().map_or(false, |b| b.push_every > 0 || b.known.is_some()) {
         let key = match op.opt.target {
             Target::Thing(id) => Some(w.things[id as usize].mat),
             Target::Water(..) => Some(usize::MAX),
@@ -1785,6 +1878,11 @@ pub fn decide(w: &mut World, ci: usize) {
     } else {
         mind::gaps(w, ci)
     };
+    // the known-dud count (`judge --measures on`): reads only
+    if w.creatures[ci].brain.as_ref().map_or(false, |b| b.known.is_some()) {
+        let full = s.needs.get(r_full(&s)).copied().unwrap_or(0.0);
+        known_count(w, ci, &opt, full);
+    }
     open(w, ci, &opt, target, needs0, choice.cause, None);
     if goto_held {
         if let Some(op) = w.creatures[ci].open.as_mut() {
