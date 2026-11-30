@@ -2613,3 +2613,22 @@ written after seeing the coordinator's, which sat in the rule's section):
 - Place 55 at 0.5 and 1: what follows a move-on and a block walk above what follows rest in reserve (F_res,k - F_res,rest
   > 0) in more than half the animals by day 12; mean credit on the best move-on and best block walk above 0; kJ a day
   within -10% and +20% of A3; alive within 3; at 1 the minutes moving a day within 20% of A3's.
+
+**run17 checks (build of 7c5b85d, r17).** Kit 122 pass, 0 fail; hashes 7893a699eac57686, d39a6674758b4538,
+d21914cf7fc02c27. Byte for byte: brain-a-rec (selected, own), brain-a-rec-s, brain-a, brain-a-rec-k at 0, arm I at X = 0,
+arm T at 0 against their earlier files; arm I with X1 alone under the new build = under r15 (the cells cleared before
+they are set); arm W at W = 0 = brain-a-rec with --watch off and with --watch on; arm J with all sizes 0 = A3; arm J's slot
+(7, 7, 1, X1) = arm I with X1 alone. W = 0.5 with --watch on (worlds 41 to 46, no start day): 13,879,566 options printed,
+1,873,062 with w_seen > 0, all of them with a pull; largest pull 1,198.3; 36,716 decisions chose an option with a pull.
+
+**Arm P screen** (`brain-a-rec-pl`; worlds 41 to 46, two to a world, bred A3, start day 60; r17):
+
+| run | kJ a day | born | alive | thriving | deaths | kJ d1-10 | kJ d21-40 | random |
+|---|---|---|---|---|---|---|---|---|
+| A3 (`sc-a3-bred`) | 2,327 | 12 | 8 | 2 | energy 3, strike 1 | 1,646 | 2,574 | 15.96% |
+| P (`sc-pl-bred`) | 3,181 | 12 | 11 | 2 | strike 1 | 1,824 | 3,876 | 15.92% |
+
+Minutes moving a day by five days (A3; P): 499, 346, 352, 444, 550, 590, 573, 654; 503, 452, 536, 828, 1,003, 1,050,
+1,025, 1,086. Resting: 737, 962, 956, 790, 542, 367, 267, 68; 733, 846, 761, 333, 79, 30, 102, 12.
+Against the predictions: kJ a day within 5% wrong (+37%); alive within 2 wrong (+3); thriving within 2 right (same);
+thirst deaths within 2 right (none in either); random share right (0.04 points). Twelve animals: one death is 8 points.
