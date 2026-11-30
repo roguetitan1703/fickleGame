@@ -7204,3 +7204,26 @@ it never saw the line is ahead of A3 in fat animals in 12 comparisons of 12. Six
 Prediction: spring-born, 64 to 78 thriving of 92 (A3: 60), food within 200 of A3's 3,152;
 summer-born, 22 to 40 thriving (A3: 15) and 62 to 75 alive (A3: 59). If it comes in at
 A3's figures, the six-world result was luck after all.
+
+### The best bred list over 109 days: better at day 40, the same in autumn. What S2 must be (30 Nov, late night)
+
+Builder A, the bred line's best list against A3, worlds 41 to 46, 12 animals, 109 days:
+alive at days 40, 80, 109: 11, 9, 4 against 10, 9, 4; fat animals at day 40: 11 against 7;
+at day 109: none in either. In autumn it does 780 handling acts a day at 1.95 kJ each
+(A3: 665 at 2.39). Predicted: 3 to 6 alive, and over 500 handling acts a day in autumn:
+both right. **Breeding on day 40 made a better animal at day 40 and left autumn untouched,**
+as it had to: nothing it was scored on reached autumn.
+
+So the next breeding (S2) is scored on a life that crosses autumn. The lead's terms, to be
+built as a harness and timed before any hours are asked of Om:
+- A life of 109 days, born in spring, 2 animals to a world.
+- The mind is A3 with the water belief; its 61 settings and the size of that one belief
+  are bred. (Free belief slots are a later line with its own control.)
+- Bred on worlds 1 to 28. Each generation draws two separate sets of six worlds; every list
+  is scored on both, and stands by the lower of its two scores, so a list kept must do well
+  twice. The agreement between the two sets' orders is recorded each generation.
+- A set's score: the share of its animals alive at day 109, plus a quarter of the share at
+  or above birth fat at day 109.
+- 16 lists, 6 kept, as S1, so the two can be compared. Three repeats of every line.
+- At the end the kept six are rescored on worlds 29 to 40 and 41 to 46, never bred on, with
+  what their animals do in autumn printed beside each.
