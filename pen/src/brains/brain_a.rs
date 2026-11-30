@@ -785,6 +785,8 @@ fn bumps(x: f64, sc: f64) -> [[(usize, f64); 2]; 2] {
 
 impl BrainA {
     pub fn new() -> BrainA {
+        // arm M's rule, read once (a guard held across the struct below would lock the mutex against itself)
+        let rule = *MEM_RULE.lock().unwrap();
         BrainA {
             inb: vec![],
             learning: true,
@@ -829,9 +831,9 @@ impl BrainA {
             last_cut: None,
             mlog: vec![],
             last_cut_nb: 0.0,
-            forget_oldest: MEM_RULE.lock().unwrap().map_or(false, |r| r.0),
-            nmem: MEM_RULE.lock().unwrap().map_or(NMEM, |r| r.1),
-            count_records: MEM_RULE.lock().unwrap().map_or(false, |r| r.2),
+            forget_oldest: rule.map_or(false, |r| r.0),
+            nmem: rule.map_or(NMEM, |r| r.1),
+            count_records: rule.map_or(false, |r| r.2),
             made_at: [None, None],
             wmax_paid: 0.0,
             follow: vec![],
