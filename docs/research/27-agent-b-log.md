@@ -1650,6 +1650,14 @@ Known-dud bites days 14-40: P1 5,283 of 33,051, P2i 4,101 of 28,294 (as count 2)
   right. K2 "gives nothing" commonest: wrong (wider than the mouth); median thing bitten before: right. K3: right on
   all three. K5 another take-in commonest: wrong.
 
+**K6, written before the run** (P2i again, 40 days, the print for days 14-40 in three ranges; a reading added on every
+option: the record's and the blend's guess of the damage change and the parts' divisor, push-on-a2 brain_a.rs; the true
+damage change from the bite file's read rows). My predictions:
+- K6a: at known-dud bites the damage part's difference (bite less best other) has a median above 0.05 a minute, and
+  damage is the largest positive share of the difference in over 40% of bites.
+- K6b: the damage reading falls a minute while resting and changes less than that while handling.
+- K6c: at paying bites the reserve part is the largest positive share in over 70%.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
