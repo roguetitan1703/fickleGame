@@ -721,6 +721,136 @@ checks about 2 minutes a build. Commands in `D:/Work/Delpat/builds/tmp/restart-b
 41..46 --days 40 --threads 4 --marks 0,40 --animals 2 --inborn LIST --push-out pa/push-TAG.tsv --push-test 5
 --animals-out pa/TAG.tsv --out pa/TAG.txt`.
 
+### What A2's wasted bites fall on, why the world gave nothing, and which term carries them (30 Nov; measuring only)
+
+**Built** (judge and boundary files only, on `push-on-a` and `brain-b-r1` alike; no file under `pen/src/brains/`):
+`judge --bites-out FILE`, one row for each decision whose chosen act is a take-in on a thing or water: class as the
+known-dud count (take-in record on that material), the material, the record (completed take-ins, those that brought
+something), the world's reason at the decision by its own take-in rules in the world's order (`meet::take_in_calc` then
+the gut's room: beyond 1 cell, above reach, wider than the mouth, has contents, material gives neither energy nor harm,
+dry matter does not fit the gut; else eaten with no energy and no water, gives energy, gives water only; water with or
+without a deficit), the fullness reading and the distance. The rows are joined to the decision print's chosen take-ins
+animal by animal in order (day and minute must agree; mismatches counted). Terms, totals, trials, the second option,
+minutes, damage and kJ come from the print; the guessed reserve change is A's `g_res_u` (millionths of a reading, whole
+act); the realised change is the reserve reading at the animal's next decision minus the one at the bite.
+
+**Predictions, before the runs** (days 14-40, all three runs):
+- W1: (ii) bites fall on materials that give no energy (wood, stone, bark, comb wall, tough stalk, leaf) for 80 to 100%
+  of (ii); (v) bites fall on food materials (pulps, flesh) for 90 to 100% of (v).
+- W2: (v): "dry matter does not fit the gut" 60 to 95%, fullness a half or over 60 to 90%. (ii): "material gives neither
+  energy nor harm" 50 to 95%, "has contents" or "wider than the mouth" making most of the rest.
+- W3: the largest positive term of a (ii) bite is novelty, optimism, look or make together in 50 to 90%; its median
+  reserve term at or below 0.
+- W4: guessed reserve change of a (ii) bite: median within 0 ± 0.0005 of a reading, a gain in 10 to 60%; realised: a loss
+  in over 80%.
+- W5: the second option of a (ii) bite is another take-in on a thing in 30 to 70%; median gap under a fifth of the
+  median total.
+- W6: minutes a day on (ii) bites 20 to 300; damage during (ii) bites nearly all on comb wall (a guarded hive) if any.
+- Joins: 0 mismatches. Checks as before: fingerprints, kit-check 122, per-animal files equal the lead's.
+
+**Results** (worlds 41-46, 2 to a world, 40 days; days 14-40 unless said; animal-days 270 / 222 / 297 for rec
+selected / rec own / rec-s selected). Joins: 60,369 / 46,661 / 76,196 bite rows, 0 mismatches, none unused. Every bite
+in these runs lasted 1 minute (minutes a day on bites = bites a day).
+
+W1, bites a day by class and material (materials with at least 1% of the class):
+
+| | (i) | (ii) | (v) |
+|---|---|---|---|
+| rec selected | 37.6: sweet pulp 25.1, hopper flesh 6.1, water 6.0 | 51.2: stone 33.1, tough stalk 11.6, wood 6.0 | 81.2: sweet pulp 80.9 |
+| rec own | 37.2: sweet pulp 23.1, water 7.8, hopper flesh 5.6, rotten pulp 0.5 | 22.4: stone 17.3, wood 2.8, tough stalk 2.0 | 71.6: sweet pulp 71.3 |
+| rec-s selected | 49.6: sweet pulp 35.0, hopper flesh 9.9, water 4.4 | 37.2: stone 25.7, wood 4.6, tough stalk 3.9, comb wall 2.2, bark 0.5 | 88.1: sweet pulp 86.9, comb 1.0 |
+
+(iii) 0.1 to 0.2 a day, (iv) under 0.05 a day, in all three.
+
+W2, the world's reason at the decision (shares of the class), and the fullness reading under / at or over a half. No
+(ii) or (v) bite brought energy or water.
+
+| | (v) reasons | (v) full <½ / ≥½ | (ii) reasons | (ii) full <½ / ≥½ |
+|---|---|---|---|---|
+| rec selected | gut room .616, above reach .384 | .213 / .787 | wider than the mouth .416, neither energy nor harm .362, has contents .216, gut room .005 | .731 / .269 |
+| rec own | gut room .653, above reach .347 | .205 / .795 | neither energy nor harm .601, wider .308, contents .086, gut room .005 | .769 / .231 |
+| rec-s selected | gut room .643, above reach .348, wider .009 | .188 / .812 | neither energy nor harm .488, wider .402, contents .106, above reach .003, gut room .001 | .767 / .233 |
+
+By reason: every (v) bite refused for gut room had the reading at or over a half (13,507 / 10,380 / 16,837); the (v)
+bites above reach split 4,666 / 3,750, 3,255 / 2,267, 4,843 / 4,255 (under / over). Reason by material (shares of the
+class): (v) is sweet pulp, gut room .612 / .648 / .639 and above reach .384 / .347 / .348. (ii): stone wider than the
+mouth .328 / .233 / .233, stone neither energy nor harm .318 / .541 / .459, tough stalk with contents .216 / .086 /
+.106, wood wider .074 / .066 / .096, wood neither .044 / .060 / .029, comb wall wider - / - / .055.
+
+W3, the chosen bite's terms, medians, per minute as the print gives them ("other" = total minus the twelve terms, 0 in
+all; look and make 0 in all; wat, cold, future 0 at the median):
+
+| | rows | res | dmg | tired | changed | novel | disagree | optimism | total | trials |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rec sel (i) | 10,142 | 7.5926 | -.0014 | -.0068 | .0018 | .0103 | .0616 | .0134 | 7.7779 | 16 |
+| rec sel (ii) | 13,812 | -.2471 | .2662 | 0 | 0 | .0012 | .0125 | .0016 | .0677 | 49 |
+| rec sel (v) | 21,923 | 1.1862 | .0487 | 0 | 0 | .0033 | .0230 | .0042 | 1.3911 | 29 |
+| rec own (i) | 8,254 | 4.3319 | -.0107 | -.0015 | .0039 | .0178 | .0561 | .0103 | 4.5065 | 12 |
+| rec own (ii) | 4,965 | -.1560 | .0007 | 0 | 0 | .0038 | .0154 | .0018 | -.0855 | 27 |
+| rec own (v) | 15,902 | .6653 | -.0010 | 0 | .0001 | .0052 | .0164 | .0026 | .7405 | 23 |
+| rec-s sel (i) | 14,734 | 6.1640 | -.0168 | -.0156 | .0032 | .0151 | .0513 | .0121 | 6.2668 | 13 |
+| rec-s sel (ii) | 11,039 | -.1937 | .0087 | 0 | 0 | .0022 | .0092 | .0017 | -.0606 | 36 |
+| rec-s sel (v) | 26,169 | 1.0106 | .0004 | -.0010 | .0001 | .0033 | .0166 | .0028 | 1.0798 | 29 |
+
+The largest positive term (shares):
+
+| | (i) | (ii) | (v) |
+|---|---|---|---|
+| rec selected | res .822, dmg .114, disagree .036 | dmg .673, disagree .173, res .104, wat .022 | res .606, dmg .221, disagree .150 |
+| rec own | res .770, disagree .091, dmg .072 | disagree .403, dmg .364, res .151, novel .057 | res .643, disagree .197, dmg .108, novel .045 |
+| rec-s selected | res .897, dmg .065, disagree .022 | dmg .488, disagree .324, res .112, novel .060 | res .647, dmg .176, disagree .154 |
+
+W4, the guessed change of reserve for the bite (`g_res_u`, as a reading) beside the realised change (reserve reading at
+the animal's next decision minus at the bite; **the print gives the reading to 4 decimals, so 1-minute changes show as
+steps of 0.0001**):
+
+| | (i) guessed median, share a gain | realised | (ii) guessed | realised | (v) guessed | realised |
+|---|---|---|---|---|---|---|
+| rec selected | +.001326, .842 | +.0007, .838 | -.000053, .149 | -.0001, 0 | +.000220, .634 | -.0001, 0 |
+| rec own | +.001002, .794 | +.0007, .779 | -.000052, .218 | -.0001, 0 | +.000195, .672 | -.0001, 0 |
+| rec-s selected | +.001578, .910 | +.0008, .910 | -.000052, .158 | -.0001, 0 | +.000286, .666 | -.0001, 0 |
+
+W5, the option that came second (the best other explained option, or the best walk to a place or to a block from the
+first option's measuring terms), shares, and the median gap (bite total minus the second's):
+
+| | (ii) second | (ii) gap | (v) second | (v) gap |
+|---|---|---|---|---|
+| rec selected | approach a thing .363, walk to a place .218, take-in a thing .094, rest .080, grip .069, walk to a block .052, retreat .046 | .1372 | take-in a thing .664, approach a thing .119, push .068, strike .047, grip .042 | .0670 |
+| rec own | approach a thing .417, retreat .160, walk to a place .113, grip .071, rest .066, take-in a thing .051 | .1178 | take-in a thing .607, approach a thing .150, grip .087, push .047, walk to a place .045 | .0687 |
+| rec-s selected | approach a thing .389, walk to a place .130, take-in a thing .113, grip .095, rest .085, retreat .063 | .1003 | take-in a thing .593, approach a thing .162, push .063, strike .057, grip .054 | .0951 |
+
+W6, minutes a day on bites: (i) 37.6 / 37.2 / 49.6; (ii) 51.2 / 22.4 / 37.2; (iii) 0.2 / 0.1 / 0.2; (v) 81.2 / 71.6 /
+88.1. Damage during (ii) bites: rec selected, comb wall 13 bites, 2 with damage, 0.00059 a day, all other materials 0;
+rec own, comb wall 7 bites, 1 with damage, 0.00036 a day, others 0; rec-s selected 0 (comb wall 639 bites, none with
+damage).
+
+W7, by thirds (days 1-13 / 14-26 / 27-40): bites a day, (ii) share, (v) share:
+
+| | bites a day | (ii) | (v) |
+|---|---|---|---|
+| rec selected | 105.5 / 233.1 / 111.6 | .122 / .318 / .267 | .522 / .471 / .490 |
+| rec own | 136.9 / 180.7 / 80.0 | .195 / .165 / .184 | .488 / .564 / .502 |
+| rec-s selected | 166.9 / 199.6 / 152.3 | .184 / .149 / .289 | .492 / .580 / .409 |
+
+Against my predictions: W1 met (all (ii) on stone, wood, tough stalk, comb wall, bark; (v) sweet pulp and comb). W2 (v)
+gut room 60 to 95% met (62-65%); full ≥½ 60 to 90% met (79-81%); (ii) "neither energy nor harm" 50 to 95%, **wrong** for
+rec selected (36%), met for the others (60%, 49% **wrong**). W3 novelty/optimism/look/make 50 to 90% as largest, **wrong**
+(under 7%; damage and disagreement carry it); reserve term at or below 0, met. W4 guessed within 0 ± 0.0005, met; gain
+10 to 60%, met (15-22%); realised a loss over 80%, met (no gain at all at the print's resolution). W5 another take-in on a
+thing 30 to 70%, **wrong** (5-11%; an approach is second most often); gap under a fifth of the total, **wrong** (the
+(ii) totals are near 0 or negative; the gap is larger than the total). W6 20 to 300 minutes met; damage nearly all on
+comb wall, met (all of it).
+
+Checks: fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27` and kit-check 122 on `push-on-a`
+(and on `brain-b-r1` with the tool cherry-picked, built 73 s: the same three, kit-check 122); per-animal files with `known` left out equal the lead's `rec-sel-2.tsv`,
+`rec-own-2.tsv`, `s-sel-2.tsv` byte for byte. Tool commit ba17905 on `push-on-a`, cherry-picked to `brain-b-r1` as
+7dc736b. Machine time: build 71 s; judge runs 74 + 122 + 107 s with the print (prints 3.8, 4.5, 4.6 GB, deleted after
+counting); counting about 6 minutes. Commands in `commands.txt` (`run11.sh`; counts `q12.py`, `q13.py`), the runs:
+`fickle-pen.exe judge --mind brain-a-rec[-s] --world a --decay on --food rate --reach on --readings plain --tired cost
+--looks dealt --sizes dealt --supply held --shape dealt --ground dealt --dead body --measures on --contract 3 --seeds
+41..46 --days 40 --threads 4 --marks 0,40 --animals 2 --inborn LIST --decisions-out pa2/print-TAG.tsv --decisions-days
+1..40 --bites-out pa2/bites-TAG.tsv --animals-out pa2/TAG.tsv --out pa2/TAG.txt`.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
