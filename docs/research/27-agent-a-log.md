@@ -2738,3 +2738,41 @@ wrong on unbred (16 to 0; bred had none); kJ within 5% right on both (-4.4%, -0.
 -2.5%), thriving within 5 right (-3, -3). I3 damage deaths fewer by 0% to 50% wrong on both (bred 10 to 12, unbred 1 to
 0), kJ -10% to +5% right (+2.1%, -2.3%). All three within 5% of kJ and 6 animals of I1 and I3 together right on both.
 Random share right.
+
+**r20 (the merge of brain-a-speed, 8d5b065).** Kit 122/0; the three hashes as before; byte for byte: brain-a-rec
+(selected, own), brain-a-rec-s, brain-a, brain-a-rec-k at 0, arm I at X = 0 and with X1, arm T at 0, arm W at W = 0 (watch
+on) and at W^2 ~ 16 OPT, arm J at 0, with the X1 slot and list j4, brain-a-rec-pl, arm F at place 55 = 0 and 0.5; the
+long list refused without --past-cap (exit 2).
+
+**A2b** (the lead's ten worlds where bred A3 loses an animal early: seeds 2, 7, 14, 17, 18, 20, 24, 27, 29, 41; r15 build;
+each world's animals rows equal to the i46 file's; print days 1 to 7; files `out/a2b-*`, run25.log). Per dead animal under
+A3: strikes, random picks among them, and what led the brain's own strike picks (largest of water, energy guess, pull to
+the untried = novel + optimism, other = the sum of the rest; a part not printed read as 0):
+2/1 102, 13, untried 86 other 3; 7/1 154, 35, untried 45 other 52 water 22; 14/1 172, 30, untried 125 other 17; 17/0 247,
+55, untried 56 other 136; 18/1 103, 18, untried 84 other 1; 20/0 120, 15, untried 104 other 1; 24/0 97, 18, untried 78
+other 1; 27/1 107, 18, untried 86 other 3; 29/0 75, 18, untried 57; 41/1 180, 48, untried 38 other 94. The same animals
+under I1 (alive, days 1 to 7): 2/1 308, 84, untried 31 other 193; 7/1 131, 34, untried 8 other 89; 14/1 264, 65, untried
+34 other 163 energy 2; 17/0 270, 65, untried 12 other 193; 18/1 400, 92, untried 34 other 274; 20/0 134, 49, untried 20
+other 63 energy 2; 24/0 279, 61, untried 47 other 169 energy 2; 27/1 189, 39, untried 24 other 126; 29/0 218, 64, untried
+21 other 131 energy 2; 41/1 192, 33, untried 24 other 135. The per-day lines (strikes and harmed, take-ins and harmed,
+materials, damage and water-owed readings at the day's last decision) and the other animal of each world are in
+run25.log. Day 1 of the seven animals dead by day 3 under A3: water owed at the day's end 0.60 to 0.82 and damage 0.40
+to 0.75; under I1 the same animals end day 1 owing 0.05 to 0.16.
+
+**Arm T's runs** (worlds 1 to 46, two to a world, 40 days, spring; of 92; r20; A3 is arm I's A3 run):
+
+| list, run | alive | thriving | kJ a day | deaths | never drank | random |
+|---|---|---|---|---|---|---|
+| bred A3 | 81 | 60 | 3,152 | comb wall 6, strike 4, energy 1 | 6 | 15.86% |
+| bred T-desperate | 81 | 42 | 2,709 | water 4, comb wall 4, strike 3 | 5 | 9.63% |
+| bred T-rich | 80 | 50 | 2,851 | strike 7, comb wall 3, water 1, energy 1 | 9 | 11.42% |
+| bred T-both | 82 | 46 | 2,890 | water 4, comb wall 4, strike 2 | 4 | 12.12% |
+| unbred A3 | 75 | 48 | 3,410 | water 16, comb wall 1 | 17 | 15.87% |
+| unbred T-desperate | 75 | 47 | 3,117 | water 16, energy 1 | 15 | 10.28% |
+| unbred T-rich | 72 | 42 | 3,118 | water 19, energy 1 | 17 | 10.70% |
+| unbred T-both | 76 | 49 | 3,229 | water 15, energy 1 | 14 | 12.01% |
+
+Against the predictions: random share right in 5 of 6 (unbred T-rich 10.70% under 11%); kJ within 8% wrong in 5 of 6
+(bred -14.1%, -9.5%, -8.3%; unbred -8.6%, -8.6%; unbred T-both -5.3% right); alive within 5 right in all; thriving
+within 6 wrong on bred (-18, -10, -14), right on unbred; T-desperate's energy and thirst deaths at most A3's plus 3 right
+(bred 4 against 1, unbred 16 against 16); first drink within 0.1 day right.
