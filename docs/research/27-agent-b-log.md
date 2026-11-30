@@ -1523,6 +1523,19 @@ above 0 is 0 at W = 0 and 0.02 to 0.15 at 101/256 and 202/256; kJ a day on days 
   60: 5 earlier, 6 later, wrong.
 - K1 to K3 (from the kept prints): in the hand-in.
 
+**H2b, written before the runs** (A3 on push-on-a2 with H2b readings: the drive, memory size, cut flags, last-five
+cuts, cuts and evictions per key, the plain count `sh_n` on every fiddle; judge side: the target changed / moved, new
+food within 1 cell at the next decision). My predictions, numbers only:
+- F1: in days 81-109 the median count n of the chosen fiddle's record is under 3, and over 60% of fiddle choices have
+  n under 3; the plain life count `sh_n` median is 10 or more times the median n.
+- F2: the optimism part is the largest positive part on the median fiddle in both bands; the pull to the unsure is
+  under a tenth of it.
+- F3: over 30% of autumn fiddle choices had a cut in the record's last five learnings; and the record of a fiddle was
+  evicted at least once for over 30% of autumn choices.
+- F4: under 5% of autumn fiddles are followed within 5 minutes by a take-in that gave kJ.
+- F5: the best other option is rest in more decisions than any other kind, in autumn.
+- F6: an animal meets 20 or more distinct leaf looks in days 81-109.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
