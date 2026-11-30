@@ -1718,6 +1718,22 @@ those three have a spread kept.) My predictions:
 - K8c: real steps are about a fifth of all steps toward an act's outcome; about half the drawn moments come from the
   store of gain, harm or change; under 30% of real acts would enter it.
 
+**K8 results** (push-on-a2, the K8 readings; fingerprints held, kit 122; all ten ranges' animals files equal to pa21's and
+bites to pa23's; the recount with today's shares met the printed sum within 1e-6 at all 10,676,910 options with n of 2
+or more. Report `pa25/K8-p2i.txt`, tables `pa25/q42-p2i-*.pkl`, `pa25/bites-p2i-1-4.tsv`; scripts q42.py, q43.py,
+run44.sh. Prints deleted.)
+- K8a, dud bite still the highest of 4,101 (printed 3,846) / paying bite stops being the highest of 4,910, per reading;
+  reserve's share for all:
+  - v1, floor 1e-6: 336 / 829; 1,207 / 916. Reserve g median: dud .000004, paying .191.
+  - v1, floor 1e-4: 470 / 816; 1,733 / 731. Dud .0026, paying .190.
+  - v2, floor 1e-6: 368 / 376; 1,362 / 337. Dud .000001, paying .151.
+  - v2, floor 1e-4: 436 / 359; 1,629 / 123. Dud .00074, paying .151.
+- K8b, mean miss (median), millionths: days 1-10 all 272 (298), paid -378 (-32), unpaid 1,048 (767); 11-20: 339, -310,
+  923; 21-30: 277, -204, 837; 31-40: 213, -161, 857.
+- K8c: real steps 174,935, replayed 699,692 (real .2000); drawn from the gain-harm-change store 349,738 (.4998), gains
+  251,859 (.3600); real acts that would enter it 52,016 (.2973), gains 38,751 (.2215).
+- Graded: K8a three of four right; wrong on the paying bites (829, not under 300). K8b right. K8c right.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
