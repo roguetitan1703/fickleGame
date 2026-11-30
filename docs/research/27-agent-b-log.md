@@ -1394,6 +1394,43 @@ place 63 at 0.
   gap at n = 0 at or under KB / (KB + n) at n = 1, 2, 3 and 5, and above it at one or more of n = 10, 20 (few pairs).
 - C2 I1, days 21-40: believed take-ins a day without over with 0.7 to 1.1 (the bar is 0.5 or more).
 
+**Results** (run25; the q21 rewrite gives byte-identical output on the rec-base print). The twin without (I1's list with
+place 63 at 0) also has place 64 at 0, so it serves I3 as well; the lists differ from it only at 63 (I1, -0.1445) and
+64 (I3, +0.0195).
+
+C1 I1 (X1, blend term g_wat_u, millionths; KB 1.87):
+
+| n | pairs | mean guess with | without | mean gap | gap / gap at 0 | KB / (KB + n) |
+|---|---|---|---|---|---|---|
+| 0 | 20 | -79,848 | -25,082 | 67,257 | 1.000 | 1.000 |
+| 1 | 15 | -122,534 | -96,116 | 27,841 | .414 | .652 |
+| 2 | 14 | -47,692 | -12,294 | 39,713 | .590 | .483 |
+| 3 | 13 | -38,062 | 8,223 | 58,752 | .874 | .384 |
+| 5 | 12 | -27,218 | -333 | 30,044 | .447 | .272 |
+| 10 | 10 | -11,294 | -8,885 | 10,454 | .155 | .158 |
+| 20 | 8 | -1,826 | -13,764 | 12,781 | .190 | .086 |
+
+C1 I3 (X3, slow part bs_dmg_u only): pairs 153, 130, 87, 65, 51, 37, 25 at n = 0, 1, 2, 3, 5, 10, 20; gap 8,396,
+7,164, 6,943, 6,478, 6,452, 5,894, 4,832; gap / gap at 0 1.000, .853, .827, .772, .769, .702, .576 against .652, .483,
+.384, .272, .158, .086 at n = 1 to 20.
+C2, days 21-40: I1 with 141 believed take-ins over 240 animal-days (.588 a day), without 127 over 202 (.629), without /
+with 1.070. I3 with 1,293 strikes over 200 animal-days (6.465), without 1,386 over 202 (6.861), 1.061.
+Predictions: C1 I1 pairs 20, inside 10-40, right; at or under the bar at n = 1 right, at n = 2, 3 and 5 wrong (.590,
+.874, .447 above it); above it at n = 10 or 20 right (n = 20). C2 I1 1.070, inside 0.7-1.1, right.
+
+### `soft`, built (30 Nov; push-on-a bc6b77e, boundary and judge files)
+
+`--change soft --change-at D` sets the change minute D x DAY on every animal's brain, whatever its mind (the same day
+count as the world's changes: run day 10 is minute 14,400, the first minute of printed day 11). When a strike on a thing
+begun at or after that minute closes, the damage its strike drove back into the striker's own bare part
+(`meet::Outcome::damage`, now summed on the open act) is taken back from the animal's damage and its "strike" source,
+before the outcome and the readings are made. A hive's guard (0.08 a strike, the only guard in the world) still hurts; an
+animal killed by its strike before the act closes is not brought back. Checks: fingerprints unchanged, kit-check 122 pass.
+A3 bred list, worlds 41-46, 25 days: no change and soft at day 40 give the same animals file and the same print (the text
+differs only by the header line and the wall time); soft at day 10, strikes on things on printed days 11-25: 13,226
+other than comb wall, 0 with damage (without the change 3,462, of them 896 with damage, summed 2.344); comb wall 48, 12
+with damage, summed .960. Printed days 1-10 the same in both.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
