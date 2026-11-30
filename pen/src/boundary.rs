@@ -652,6 +652,10 @@ pub struct Brain {
     pub shown: Option<Shown>,
     /// `--hold-at D` (review five B4): the mind's state saved at the first minute of run day D.
     pub held_state: Option<Vec<u8>>,
+    /// The push test (`judge --push-test N`, docs/ML-TASK.md section 4.2; 0 off): at every N-th decision a copy of the
+    /// mind is asked the same decision with the things swapped among the options (`push_test`); one row a test.
+    pub push_every: u64,
+    pub push_rows: String,
 }
 
 impl Brain {
@@ -677,6 +681,8 @@ impl Brain {
             made: name.to_string(),
             shown: None,
             held_state: None,
+            push_every: 0,
+            push_rows: String::new(),
         }
     }
 }
@@ -1221,6 +1227,90 @@ fn ask(m: &mut dyn Mind, s: &Senses, truth: Option<&Truth>, last: Option<&Outcom
     }
 }
 
+/// The push test's draws: a stream of the contract's draws of its own, far from any stream a mind counts up to.
+const PUSH_STREAM: u64 = 1 << 36;
+
+/// The header of the push test's rows (`judge --push-test N --push-out FILE`).
+pub fn push_header() -> String {
+    let mut s = String::new();
+    s.push_str("# push test (docs/ML-TASK.md section 4.2): one row per sampled decision. A copy of the mind (its own save and load,\n");
+    s.push_str("# loaded under the name it was made under) is asked the same decision (same last outcome, same draws, a meter of its own)\n");
+    s.push_str("# with the options' things shuffled among the options that have one (each keeps its act and place, and carries the\n");
+    s.push_str("# thing of the option the shuffle names); a second copy is asked the decision unchanged, as a check. Both are thrown away.\n");
+    s.push_str("# options: options offered; with_thing: options with a thing; first: index chosen, w for a walk; first_act (9 a walk);\n");
+    s.push_str("# first_thing: its thing (index into the things, - none); first_new_thing: the thing that option carries after the shuffle;\n");
+    s.push_str("# dest: the option that carries the first option's thing after the shuffle, dest_act its act; kind_n: options of\n");
+    s.push_str("# first_act; copy, copy_act, copy_thing: the copy's choice and the thing it carries in the shuffled senses; copy_same:\n");
+    s.push_str("# the copy chose the very same option (or walk); copy0_same: the unshuffled copy chose as the mind did\n");
+    s.push_str("# push\tseed\tanimal\tday\tminute\toptions\twith_thing\tfirst\tfirst_act\tfirst_thing\tfirst_new_thing\tdest\tdest_act\tkind_n\tcopy\tcopy_act\tcopy_thing\tcopy_same\tcopy0_same\n");
+    s
+}
+
+/// The push test at one decision: reads the mind's saved state and the senses; changes nothing in the world or the mind.
+#[allow(clippy::too_many_arguments)]
+fn push_test(name: &str, bytes: &[u8], s: &Senses, truth: Option<&Truth>, last: Option<&Outcome>, d: &Draws, ch: &Choice, seed: u64, ci: usize, tick: i64) -> String {
+    let with: Vec<usize> = (0..s.options.len()).filter(|&i| s.options[i].target.is_some()).collect();
+    // a seeded shuffle (Fisher and Yates) of the options with a thing: option with[k] carries the thing of option src[k]
+    let mut src = with.clone();
+    for k in (1..src.len()).rev() {
+        let j = d.below(PUSH_STREAM + k as u64, k + 1);
+        src.swap(k, j);
+    }
+    let mut s2 = s.clone();
+    for (k, &i) in with.iter().enumerate() {
+        s2.options[i].target = s.options[src[k]].target;
+    }
+    let mut copy = load_named(name, bytes).expect("a boundary mind loads what it saved");
+    let mut m2 = Meter::default();
+    let ch2 = ask(copy.as_mut(), &s2, truth, last, d, &mut m2);
+    let mut copy0 = load_named(name, bytes).expect("a boundary mind loads what it saved");
+    let mut m0 = Meter::default();
+    let ch0 = ask(copy0.as_mut(), s, truth, last, d, &mut m0);
+    let dash = || "-".to_string();
+    let thing = |t: Option<usize>| t.map_or(dash(), |k| k.to_string());
+    let (first, first_act, first_thing, first_new, dest, dest_act, kind_n) = match ch.which {
+        Which::Option(i) => {
+            let act = s.options[i].act;
+            let dest = with.iter().zip(src.iter()).find(|(_, &sr)| sr == i).map(|(&o, _)| o);
+            (
+                i.to_string(),
+                act.to_string(),
+                thing(s.options[i].target),
+                thing(s2.options[i].target),
+                dest.map_or(dash(), |o| o.to_string()),
+                dest.map_or(dash(), |o| s.options[o].act.to_string()),
+                s.options.iter().filter(|o| o.act == act).count(),
+            )
+        }
+        Which::GoTo(..) => ("w".to_string(), act::GOTO.to_string(), dash(), dash(), dash(), dash(), 0),
+    };
+    let (copy, copy_act, copy_thing) = match ch2.which {
+        Which::Option(i) => (i.to_string(), s2.options[i].act.to_string(), thing(s2.options[i].target)),
+        Which::GoTo(..) => ("w".to_string(), act::GOTO.to_string(), dash()),
+    };
+    format!(
+        "push\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+        seed,
+        ci,
+        tick / DAY + 1,
+        tick % DAY,
+        s.options.len(),
+        with.len(),
+        first,
+        first_act,
+        first_thing,
+        first_new,
+        dest,
+        dest_act,
+        kind_n,
+        copy,
+        copy_act,
+        copy_thing,
+        (ch2.which == ch.which) as u8,
+        (ch0.which == ch.which) as u8
+    )
+}
+
 /// The seven needs held to 0 from below but not to 1 from above (docs/BOUNDARY.md item 10), in the order and from
 /// the same sources as `mind::gaps`: energy and water from the body before its ceiling, damage as the world keeps it,
 /// cold from the last minute before its ceiling. Tired and alone are kept by the world at most 1, and full cannot pass
@@ -1525,8 +1615,11 @@ pub fn decide(w: &mut World, ci: usize) {
         w.creatures[ci].brain = Some(b);
         ch
     } else {
+        let (seed, tick) = (w.seed, w.tick);
         let b = w.creatures[ci].brain.as_mut().unwrap();
         let saved = if sampled { Some(b.mind.save()) } else { None };
+        // the push test (`judge --push-test N`): the mind as it stands, before it decides; read only
+        let pushed = if b.push_every > 0 && (b.decisions + 1) % b.push_every == 0 { Some(b.mind.save()) } else { None };
         let t0 = Instant::now();
         let ch = ask(b.mind.as_mut(), &s, truth.as_ref(), last.as_ref(), &draws, &mut meter);
         // timed for reports only; never read by the world
@@ -1534,6 +1627,11 @@ pub fn decide(w: &mut World, ci: usize) {
         b.meter += meter.n;
         b.decisions += 1;
         b.kinds[(ch.cause.kind as usize).min(4)] += 1;
+        if let Some(bytes) = pushed {
+            let name = if b.made.is_empty() { b.mind.name().to_string() } else { b.made.clone() };
+            let row = push_test(&name, &bytes, &s, truth.as_ref(), last.as_ref(), &draws, &ch, seed, ci, tick);
+            b.push_rows.push_str(&row);
+        }
         if let Some(bytes) = saved {
             match ch.cause.need {
                 None => b.t14_no_need += 1,
