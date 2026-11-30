@@ -1307,8 +1307,9 @@ class 3: wrong (16.0%; the take-in of another thing wins 31.0%).
 (5).
 (c) own 15 to 30: right (23); selected 18 to 34: right (33); damage deaths up by 0 to 5: right (down 3 selected, 0 own);
 bare strikes 3 to 10: right (3).
-(d) 1 to 2.5 times the old: wrong in 7 of 12 cells (below 1: rotten pulp in three runs, rotten bitter pulp in two, bitter
-pulp in two); right in 5 (own two to a world all three, selected bitter pulp eight to a world, own rotten pulp none).
+(d) 1 to 2.5 times the old: right in 3 of 12 cells (own two to a world, rotten pulp 1.03 and bitter pulp 1.85; selected
+eight to a world, bitter pulp 1.04); wrong in 9: below 1 in 8 (0.56 to 0.90), above in 1 (own two to a world, rotten
+bitter pulp, 3.75).
 
 Machine time this round: builds 3 x 1.5 min; judge runs about 11 min (step 0 print 47 s, checks 3 min, four prints 3.8 min,
 eight to a world 2 min); analysis outside the judge about 15 min. The four print files (about 6.5 GB) are deleted; the
