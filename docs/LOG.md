@@ -5548,3 +5548,91 @@ move-ons. What it would mean: if a minute walking to a remembered place brings u
 what a minute of moving on brings, the other half is the valuing of travel, which is the
 plan's second remedy (a record of what follows an act, pooled where it is thin), and it is
 spent there.
+
+### The rate is set at 16%; Om: breed now, aim at all animals alive, and trying should follow the body's state (30 Nov)
+
+**The sweep, done** (worlds 1 to 40, A2 bred; thriving of 80 at 2 to a world, alive of 320
+at 8):
+
+| random pick | at 2: kJ, alive, thriving | at 8: kJ, alive |
+|---|---|---|
+| 2.2% | 1,755, 62, 7 | 1,267, 203 |
+| 9% | 2,746, 70, 41 | 1,543, 256 |
+| 12% | 2,960, 69, 47 | |
+| 16% | 3,189, 71, 53 | 1,672, 258 |
+| 20% | 3,220, 72, 52 | |
+| 25% | 3,139, 68, 34 | 1,767, 230 |
+| Grazer | 4,067, 80, 80 | 1,679, 257 |
+
+Unbred at 2: 9% 3,133 / 63 / 36; 16% 3,403 / 65 / 41; 25% 3,216 / 67 / 25.
+
+Against the predictions: bred at 12%, 42 to 55 thriving: 47. At 20%, 38 to 52: 52. Bred at
+16%, 8 to a world, 250 to 275 alive and 1,600 to 1,750 kJ: 258 and 1,672. Unbred at 16%, 63
+to 70 alive and 30 to 42 thriving: 65 and 41. **All inside.** (Unbred at 8 is still running.)
+
+**The rate is 16%** (list line 17 = 0.4): best or level-best on thriving on both lists at 2,
+and at 8 level with the Grazer on animals alive (258 against 257) and on food (1,672 against
+1,679). A2 with this one number changed is the base from here. For talking it is called
+**A3** (A2, trying at 16%), unless Om prefers another name.
+
+**Om, 30 Nov evening** (his words, shortened): we talked before about when to explore, "if
+it's desperate or if it's safe enough"; "if we have gained a number, we can breed them and
+then run the training again to see if it improves"; "we should reach this goal of all
+animals alive so that next we can raise the bar and move to the next training sessions."
+
+The earlier talk is in our own papers, and they do not agree with each other, which is why
+it is measured and not argued:
+- `KERNEL-SPEC.md` 4.4: curiosity times calm, "a calm animal explores; a desperate one does
+  what it knows."
+- The outside review of the dossier (`research/31`, point 3): "explore when rich and when
+  desperate, not in between"; when known options cannot cover the need a gamble is right,
+  when reserves are ample information is cheap.
+- The diary (`research/34`): A2's pull to the untried is already scaled by its need and has
+  no ceiling near death; the dying animal hit hard things and never chose the drink.
+- Today: the thirsty die lying still, most never having found water.
+
+**The goal of this stage (Om's):** at 2 to a world, every animal alive at day 40, on worlds 1
+to 46, with the sheet's first gate beside it (four fifths of the Grazer's food in days 21 to
+40, no thirst death before day 20). When it is met the bar is raised to 4 to a world.
+Today A3 has 71 of 80 alive on the bred list and 65 of 80 on the unbred.
+
+**Breeding, started now (S1).** Two lines, never mixed: one from the bred list, one from
+the unbred, each with line 17 set to 0.4. Brain `brain-a-rec`, 2 to a world, 40 days.
+- 16 lists a generation, made as before (copies with a fifth of the numbers moved by a
+  factor between 0.8 and 1.25; the seed list kept as a member in generation 0).
+- Each generation: 12 worlds drawn without repeat from 1 to 40, the same 12 for every list.
+  Worlds 41 to 46 are never bred on.
+- A list's standing: the number of its 24 animals alive at day 40 and at or above birth fat;
+  ties by the number alive; then by the mean over all 24 of fat at day 40 over birth fat (a
+  dead animal counts 0, capped at 2). Never days lived.
+- Keep the best 6, make 10 children as before. 10 generations.
+- At the end: the last generation's best list and its seed, both on worlds 1 to 46, world by
+  world, with the 41 to 46 block shown apart; and the watch of last time (a list that lives
+  by switching its learning off: the frozen-from-birth run).
+
+Predictions for S1: line 17 stays between 0.35 and 0.5 in the final list of both lines. On
+worlds 1 to 46 against its seed, the bred line's final list has 0 to 12 more thriving of 92
+and 0 to 300 kJ a day more; the unbred line's has 4 to 20 more thriving and 3 to 10 fewer
+dead of thirst. On worlds 41 to 46 alone neither can be told from its seed. **Stop line:**
+a line whose final list is not above its seed by more than twice the standard error of the
+world-by-world difference, on thriving or on kJ, has bred nothing we can see; its list is
+not adopted and the reason is looked for before a second run.
+
+**Trying by the body's state (arm T, built while S1 runs).** The rule, the lead's:
+- need = the larger of the water-missing reading (capped at 1) and 1 less the reserve
+  reading (not under 0). desperate = how far need is past a half, as a share of the way to
+  1. rich = how far the reserve reading is above 1 (birth fat), capped at 1.
+- chance of a random pick = line 17 squared + ED squared x desperate + ER squared x rich,
+  capped at a half. ED and ER are two new inborn numbers; the half-way mark is fixed.
+- Nothing else changes. No act is named. With ED and ER at 0 it is A3 exactly, which is
+  the control arm.
+
+Hand-set arms, each against A3 on worlds 1 to 46 at 2 to a world, both lists: **T-desperate**
+(line 17 = 0.3, ED = 0.5), **T-rich** (line 17 = 0.3, ER = 0.5), **T-both**.
+Predictions: T-desperate against A3: thriving 6 under to 8 over of 92, alive 0 to 5 more;
+on the unbred list 3 to 10 fewer dead of thirst. T-rich against A3: 0 to 300 kJ a day
+less, thriving 10 under to 2 over. The lead expects the desperate half to help where thirst
+kills and the rich half to matter little; if either hand-set arm beats A3 by more than twice
+the standard error, ED and ER go into the next breeding with A3's line as the control.
+
+"Keeps at it" (arm k) stays coded; its eight runs come after arm T's, when a place is free.
