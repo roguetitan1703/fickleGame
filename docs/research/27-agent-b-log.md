@@ -1011,6 +1011,104 @@ before I read it, so the cause is not known. The rerun with the same command exi
 lead's. Prints deleted after counting; counts in `D:/Work/Delpat/builds/tmp/restart-b/pa3/q14-*.txt` (script
 `q14.py`), bite files `pa3/bites-*.tsv`, commands in `commands.txt` (`run12.sh` and the rerun line).
 
+### Random picks, cold at the stone bites, and the day at three random-pick shares (30 Nov; measuring only)
+
+**E1, how the print marks a random pick: it does not.** The decision print's `dec` row carries the brain's reason code
+(need, kind, strength). `brain-a-rec` gives kind 2 for a random pick, and also gives kind 2 when the novelty bonus
+outweighs the largest part of the chosen option (`pen/src/brains/brain_a.rs`, the pick near line 2165 and the reason near
+line 2370). So kind 2 does not tell a random pick apart, and nothing else in the print does. As ordered, E1 stops
+here. (The boundary could rebuild the mark from outside the brain: the brain draws stream 0 of the decision's draws and
+picks at random when that draw is under the square of inborn place 16 while it learns. That would copy the brain's rule
+into the judge, so I have not done it without a ruling.)
+
+**Added for E2 and E3** (boundary file only, both branches): the bites file's `read` rows now also carry the tiredness
+and cold readings (7 places) and the light (inner place 0).
+
+**Predictions, before the runs** (days 14-40; dark = light under 0.5 at the decision):
+- E2: known-dud bites in the dark 40 to 90%; the cold reading at them exactly 0 in over 50%; rest's cold part
+  negative in the dark and in the light alike; the cold reading during rests with it above 0 falls no faster than during
+  bites.
+- E2: rest's trials under 5 at the known-dud bites in over 60%; among all chosen rests, under 5 in under 40%.
+- E3: at 9% and 25% random picks, kJ gained a day above the base list's; minutes of rest in the dark with the tiredness
+  above 0.5 under 60 a day at every list.
+
+**Results** (`brain-a-rec`, lists `lead-dice/lists/bred.inb` (2.2%, the same file as `best-g09.inb`), `bred-eps0.3.inb`
+(9%), `bred-eps0.5.inb` (25%); days 14-40; animal-days 270 / 297 / 324). Every decision of each print joined its read
+row (0 not joined). Dark = light reading under 0.5 at the decision; an act's minutes and kJ go where its decision was.
+
+E2, known-dud bites: 13,812 (base) / 5,605 (9%) / 3,366 (25%); in the dark .437 / .409 / .435. The cold reading at them
+is exactly 0 in .994 / .999 / .996 (light .999 / .999 / .997, dark .988 / .998 / .993); its quartiles are 0 / 0 / 0 in all.
+
+| | bite's cold part, light | rest's cold part, light | bite's cold part, dark | rest's cold part, dark |
+|---|---|---|---|---|
+| base | -.0001 / 0 / 0 | -.5991 / -.3449 / -.2616 | -.0001 / 0 / 0 | -.8764 / -.3970 / -.3621 |
+| 9% | -.0005 / 0 / .0010 | -.3231 / -.2491 / -.0056 | -.0005 / 0 / .0004 | -.4308 / -.2914 / -.2126 |
+| 25% | -.0012 / 0 / .0014 | -.2266 / -.0411 / -.0005 | -.0007 / 0 / .0019 | -.3468 / -.1084 / -.0024 |
+
+Change of the cold reading per minute over the act (to the animal's next decision), by light and cold band: mean,
+median, acts. (Cells not shown had no acts.)
+
+| | act, light | band 0 | (0, .1] | (.1, .3] | > .3 |
+|---|---|---|---|---|---|
+| base | dud bite, light | +.0000024, 0, 7,767 | -.0388, -.0160, 8 | -.1152, -.1072, 2 | - |
+| | dud bite, dark | +.0000135, 0, 5,961 | -.0012, +.0010, 69 | -.1161, 1 | -.3153, -.3095, 4 |
+| | rest, light | +.0000606, 0, 10,836 | -.00091, -.00085, 110 | -.00192, -.00086, 53 | - |
+| | rest, dark | +.0001162, 0, 12,176 | +.00046, +.00061, 234 | -.00002, +.00060, 259 | -.00007, +.00061, 13 |
+| | strike, light | 0, 0, 3,053 | -.0521, 1 | - | - |
+| | strike, dark | 0, 0, 2,573 | -.0013, 1 | - | - |
+| 9% | dud bite, light | 0, 0, 3,308 | - | -.1752, -.1465, 2 | - |
+| | dud bite, dark | +.0000517, 0, 2,290 | -.0012, -.0012, 3 | -.2019, -.1627, 2 | - |
+| | rest, light | +.0000597, 0, 9,639 | -.00082, -.00084, 89 | -.00084, -.00084, 13 | - |
+| | rest, dark | +.0001478, 0, 12,089 | +.00016, +.00060, 201 | +.00030, +.00060, 113 | +.00041, +.00060, 8 |
+| | strike, light | 0, 0, 3,943 | - | - | - |
+| | strike, dark | 0, 0, 2,503 | +.0009, 1 | - | - |
+| 25% | dud bite, light | 0, 0, 1,898 | -.0530, -.0399, 4 | -.1210, 1 | - |
+| | dud bite, dark | +.0003546, 0, 1,453 | -.0238, +.0009, 4 | -.0590, -.0014, 4 | -.3103, -.3063, 2 |
+| | rest, light | +.0001519, 0, 8,560 | -.00094, -.00084, 82 | -.00251, -.00084, 30 | -.0395, 1 |
+| | rest, dark | +.0003783, 0, 12,631 | +.00061, +.00060, 155 | -.00066, +.00060, 148 | -.00276, +.00064, 41 |
+| | strike, light | 0, 0, 4,551 | -.0180, -.0187, 3 | -.1768, -.1494, 2 | - |
+| | strike, dark | +.0000095, 0, 2,922 | -.0492, -.0661, 7 | -.0880, +.0010, 8 | -.3194, 1 |
+
+Rest's trials at the known-dud bites: quartiles 3 / 4 / 5 (base), 3 / 4 / 8 (9%), 5 / 12 / 32 (25%); under 5 trials
+.520 / .629 / .222. Trials of every rest the animal chose, days 14-40: 18 / 41 / 81, 10 / 23 / 43, 12 / 28 / 53; under 5
+.053 / .094 / .080.
+
+E3, the day per animal-day, light | dark (minutes; walks split by A's own measuring term `walk_kind`: 1 or 2 a place it
+remembers, 3 unknown ground; "other handling" is strike, push, grip, release):
+
+| | base | 9% | 25% |
+|---|---|---|---|
+| rest | 407.4 \| 469.9 | 328.0 \| 418.0 | 267.7 \| 400.6 |
+| move on | 2.5 \| 10.7 | 3.1 \| 3.6 | 6.1 \| 6.0 |
+| walk to a remembered place | 54.5 \| 76.7 | 131.9 \| 173.3 | 193.2 \| 194.2 |
+| walk to unknown ground | 21.1 \| 23.2 | 21.0 \| 31.0 | 35.0 \| 37.6 |
+| approach | 68.5 \| 16.7 | 71.5 \| 9.4 | 71.4 \| 8.9 |
+| retreat | 9.5 \| 7.9 | 21.9 \| 10.1 | 33.4 \| 9.4 |
+| take in | 112.6 \| 58.1 | 85.6 \| 30.0 | 56.4 \| 21.6 |
+| other handling | 43.2 \| 57.2 | 56.7 \| 44.8 | 56.8 \| 41.7 |
+| kJ gained | 1,775.4 \| 545.1 | 2,326.6 \| 678.5 | 2,431.2 \| 855.4 |
+| kJ a minute not resting | 5.692 \| 2.175 | 5.940 \| 2.245 | 5.376 \| 2.679 |
+| tiredness, minute-weighted median | .0021 \| .0000 | .0312 \| .0021 | .0531 \| .0104 |
+| tiredness, upper quartile | 1.0000 \| 1.0000 | 1.0000 \| 1.0000 | .3826 \| .2347 |
+| rest in the dark with tiredness above .5 | 10.0 | 13.3 | 20.7 |
+
+Beside E3, from the read rows alone (minutes to the next decision): share of minutes with the tiredness reading above .5,
+rest | all other acts: base light .014 | .677, dark .021 | .824; 9% light .039 | .573, dark .032 | .703; 25% light .047
+| .309, dark .052 | .412.
+
+Against my predictions: E2 dark 40 to 90% met (41-44%); cold exactly 0 over 50% met (99%+); rest's cold part negative in
+light and dark met; cold falls no faster in rests than in bites, met where both have acts (rests in the dark with cold
+above 0: the median rises). Rest's trials under 5 at the dud bites over 60%, met at 9% only (52%, 63%, 22%); among chosen
+rests under 40%, met (5-9%). E3 kJ above base at 9% and 25%, met (3,005 and 3,287 a day against 2,321); dark rest with
+tiredness above .5 under 60 minutes, met (10-21).
+
+Checks: fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27` and kit-check 122 on `push-on-a`
+(built in `fickle-dice-b-target`, 70 s, deleted) and on `brain-b-r1` with the change cherry-picked; the base list's
+per-animal file with `known` left out equals the lead's `rec-sel-2.tsv` byte for byte. Commits: 8e02e83 on
+`push-on-a`, d84d482 on `brain-b-r1`. Judge runs with the print: 82 s (base), 99 s (9%), 88 s (25%); all exited 0.
+Prints deleted after counting; error output of all three kept in `D:/Work/Delpat/builds/tmp/restart-b/pa4/*.err`.
+Counts `pa4/q15-*.txt` (`q15.py`), the tiredness by act `q16.py`; commands in `commands.txt` (`run13.sh`).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
