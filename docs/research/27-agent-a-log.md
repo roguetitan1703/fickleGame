@@ -611,3 +611,83 @@ that).
 Result, all met: fingerprints unchanged; kit-check 121 pass, 0 fail; the unfrozen file and the three
 files frozen from day 41 (`brain-a`, `brain-a-pf`, `brain-a-pvf`) are each byte for byte step 1's
 `s1-g09-c3.tsv` (the file does not carry the mind's name). 34 to 37 s a run.
+
+### Step 3: learning frozen and nothing else, from birth, day 10, day 30
+
+Eight to a world, worlds 41 to 46, 40 days, contract 3 (identical to contract 2 for 40 days, step 1).
+The selected list (gen 9) and my own list; three ways each; my own list's unfrozen row and old-switch
+rows run beside, since they were not all measured.
+
+What the code leaves running, read before predicting: from birth, every guess is 0 and every count 0,
+so every offered act is worth the same (optimism and novelty at n = 0, divided by one minute), the
+approaches a little more (the look-ahead's optimism), and ties go to a seeded draw; walks two blocks out
+lose their optimism as blocks are met (`brain-a`, `-pf`), places are written when a take-in pays. That
+is close to choosing at random among the offered acts. From day 10 or 30, the guesses, counts, act
+minutes and make-records stay as they were that morning; novelty no longer fades, so whatever was
+unmet on that day keeps its bonus.
+
+Prediction (alive at day 40 of 48), from the nearest measured rows (selected: unfrozen 30, old freeze
+0 / 0 / 10; own: unfrozen 21, old freeze from birth 0):
+- from birth, every way and both lists: 0 to 3 (thirst by day 5, as the old freeze);
+- from day 10, selected: `brain-a` 5 to 20, `-pf` 2 to 15, `-pvf` 0 to 10; own: 3 to 15, 1 to 12, 0 to 8;
+- from day 30, selected: `brain-a` 15 to 28, `-pf` 12 to 26, `-pvf` 10 to 22; own: 10 to 20 for all
+  three;
+- own list, unfrozen: 21 (reproduction); old freeze from day 10: 0 to 5; from day 30: 5 to 15.
+
+**Step 3 result** (alive at day 40 of 48; `restart-a/out/s3-*.txt`; 34 to 52 s a run):
+
+| list | unfrozen | learning frozen: | birth | day 10 | day 30 | old freeze (`--freeze-at`): birth | day 10 | day 30 |
+|---|---|---|---|---|---|---|---|---|
+| selected, `brain-a` (places, blocks written) | 30 (measured) | | 0 | 7 | 14 | 0 (measured) | 0 (measured) | 10 (measured) |
+| selected, `brain-a-pf` (places frozen) | | | 0 | 9 | 12 | | | |
+| selected, `brain-a-pvf` (places, blocks frozen) | | | 0 | 11 | 10 | | | |
+| own, `brain-a` | 21 (measured; 21 again here) | | 0 | 5 | 12 | 0 | 0 | 3 |
+| own, `brain-a-pf` | | | 0 | 3 | 9 | | | |
+| own, `brain-a-pvf` | | | 0 | 3 | 6 | | | |
+
+Deaths (all 48 lives of the 40 days): selected frozen from birth (`brain-a`): water 40 (mean day 2.8),
+damage by strikes 8 (day 3.7); `-pvf` from birth: water 46, damage 2; own from birth: water 45, damage 2,
+energy 1. Selected frozen from day 10: energy 23 (mean day 22.4), damage 18 (strikes 13, mean day 17.3);
+from day 30: energy 12, damage 22 (strikes 16, mean day 26.8). Selected unfrozen: energy 9, damage 8
+(strikes 5), water 1. Own frozen from day 30: energy 18, water 9, damage 9 (strikes 8, mean day 38.5);
+own unfrozen: energy 18, water 9.
+
+Against the prediction: from birth 0 everywhere, in range. From day 10, selected 7 / 9 / 11, in range for
+`brain-a` and `-pf`, above it for `-pvf` (0 to 10); own 5 / 3 / 3, in range. From day 30, selected 14 /
+12 / 10, **below** every range (15 to 28, 12 to 26, 10 to 22: the last two at their floor); own 12 / 9 / 6,
+in range for `brain-a`, **below** for the other two (10 to 20). Own old freeze from day 10: 0, in range;
+from day 30: 3, **below** (5 to 15). Own unfrozen 21: reproduced. Writing places and blocks on does not
+order the rows the same way at day 10 (selected: more alive with them frozen) and day 30 (fewer). Under
+the learning freeze, deaths by bare strikes rise: 5 unfrozen, 13 frozen from day 10, 16 from day 30
+(selected).
+
+### Step 4: `explain`, and the decision print
+
+`explain` gives, for each offered option of the decision just made: `total` (the value it was chosen by,
+per minute); `terms`, the parts of that value, each divided as the total is, so they add to it: `res`,
+`wat`, `dmg` (guessed change of reserve, water, damage weighed by the drive), `tired`, `cold`, `changed`
+(the worth of changing a thing, fading with novelty), `novel` (BETA / (1 + n)^2), `future` (learned future,
+weight 0 in both lists), `disagree` (the copies' disagreement on gains), `optimism`, `look` (the take-in an
+approach allows), `make` (the take-in of what an act was seen to make takeable; A_MAKE is 0 in both lists);
+`trials`, the fast memory's count for the option's key (cut back to C0 after a surprise, so it is the
+count the brain uses, not the number of tries); `source`: 3 when the fast memory has met the key, 2 when
+only the slow part guesses anything, 1 when only the inborn optimism and novelty give it worth, 0 else.
+Walks to remembered places and to blocks two out are the brain's own options, not offered ones, so the
+print cannot carry them; a chosen walk's parts (guess, optimism, promise) go to a build print
+(`BRAINA_WALK`) and are joined to the print's rows animal by animal (`restart-a/classes.py`).
+The print run is two to a world, worlds 41 to 46, 45 days (days 36 to 45 for the second question), the
+print mended at c554ef0 (a decision sorted by the food it is aimed at, when aimed at one).
+
+Checks, predicted: fingerprints and kit-check (122 with the print's own check) pass; the 40-day eight-a-
+world file byte for byte step 1's (the value's parts are summed in the old order); the per-animal file
+with the print on byte for byte the file with it off.
+
+Prediction, question 1 (decisions with food in view, days 1 to 20, both lists, share of counted
+decisions): class 1 (not offered) 5 to 20%; class 2 (valued at nothing) 5 to 15%; class 3 (valued but
+outranked) 40 to 70%, won mostly by walks two blocks out and approaches to other things, by optimism and
+novelty in days 1 to 10 and by the guessed reserve gain after; class 4 (cut short) 2 to 10%; class 5
+(reached and empty) 0 to 3%; class 6 (on the way) 10 to 30%.
+
+Prediction, question 2 (the two animals that ate as the grazer does, days 36 to 45): the reserve part of
+the food options' totals falls as fullness and fat move (the drive is 1/reserve), the take-in's novelty
+is spent, and rest wins on its tiredness part; walks fall to near nothing from day 41.
