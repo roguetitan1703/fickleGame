@@ -5636,3 +5636,29 @@ kills and the rich half to matter little; if either hand-set arm beats A3 by mor
 the standard error, ED and ER go into the next breeding with A3's line as the control.
 
 "Keeps at it" (arm k) stays coded; its eight runs come after arm T's, when a place is free.
+
+### What "all animals alive" must mean before the bar is raised (Om, 30 Nov: "properly, not to fast forward but to actually achieve it")
+
+The goal of this stage counts as met only when all of these hold, and each is reported with
+it:
+
+1. **On worlds nothing was bred or tuned on.** Worlds 41 to 46 while working; worlds 47 to
+   60 once, at the end, and not looked at before.
+2. **By learning.** The same list with learning frozen from birth does clearly worse on the
+   same worlds. A list that lives by an inborn habit does not count.
+3. **No hand rule and no named act** anywhere in the brain. Rover stays a test animal.
+4. **On both lists**, bred and unbred, shown side by side.
+5. **Not by luck.** World by world over all the building worlds with the spread beside it,
+   and the breeding run made twice from different draws: if the second run does not arrive
+   at the same kind of list and the same score, selection has not been shown to repeat (the
+   plan's own stop line).
+6. **Fed, not only alive.** The sheet's first gate stands beside the count: food in days 21
+   to 40 within a fifth of the Grazer's, no thirst death before day 20, harm from its own
+   acts low, fat rising. Alive and thin is not it.
+7. **Against the floor.** The mind that picks at random every time is run on the same
+   worlds, so that what random picking alone gives is seen.
+8. **Wasted acts counted.** The known-dud count is reported with it, the brain's own random
+   picks marked apart.
+
+If the count reaches all alive and one of these fails, the report says "not met" and names
+which.
