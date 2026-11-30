@@ -1,0 +1,59 @@
+# independent check of an S2 generation json (160-day terms): each list's two scores on A, B (and R) recomputed from
+# its animals files and its .sc files; the sets disjoint and within 1-40; the changes by turns; no list in the A+B order
+# is dominated by one after it. usage: python -I s2chk.py GEN_JSON
+import sys, os, json
+
+st = json.load(open(sys.argv[1], encoding="utf-8"))
+gdir = os.path.splitext(sys.argv[1])[0]
+wa, wb, wr = st["worlds_a"], st["worlds_b"], st["worlds_r"]
+assert len(set(wa + wb + wr)) == 24 and all(1 <= w <= 40 for w in wa + wb + wr)
+for ws in (wa, wb, wr):
+    assert ws == sorted(ws)
+    assert [st["changes"][str(w)] for w in ws] == [[None, "looks", None, "harm"][i % 4] for i in range(len(ws))]
+print("A", wa, "B", wb, "R", wr, "| rank corr", st["rank_corr_ab"], "| thrown", st["thrown_out"])
+
+
+def scores(nm, ws):
+    d = f = 0.0; n = 0; d2 = f2 = 0.0
+    for w in ws:
+        t = "%s/%s-w%02d.tsv" % (gdir, nm, w)
+        col = None
+        for line in open(t, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            if g[0] == "kind":
+                col = [i for i, h in enumerate(g) if h.startswith("animal=fat_kJ_d109")][0]
+            if g[0] == "animal":
+                n += 1
+                # death day = 1 + days lived (animals.rs day_text); alive at the mark of day 109 = lived at least 109
+                d += 160 if g[3] == "alive" else float(g[3]) - 1
+                alive109 = g[3] == "alive" or float(g[3]) - 1 >= 109
+                if alive109 != (g[col] != "-"):
+                    ODD.append((t, g[2], g[3], g[col]))
+                if alive109 and g[col] != "-":
+                    f += float(g[col]) / 1290
+        for line in open(t[:-4] + ".sc", encoding="utf-8").readlines()[1:]:
+            a, x, y = line.split()
+            d2 += float(x); f2 += float(y)
+    assert abs(d - d2) < 1e-9 and abs(f - f2) < 1e-9, (nm, ws)
+    return [d / n, f / n]
+
+
+ODD = []
+bad = ok = 0
+allres = dict(st["res"]); allres.update(st.get("res_fixed", {}))
+for nm in allres:
+    r = allres[nm]
+    for s, ws in (("A", wa), ("B", wb), ("R", wr)):
+        if s not in r:
+            continue
+        x = scores(nm, ws)
+        same = all(abs(p - q) < 1e-12 for p, q in zip(x, r[s]))
+        ok += same; bad += not same
+        print("%s %s days lived %.3f fat days %.4f | json %.3f %.4f %s" % (nm, s, x[0], x[1], r[s][0], r[s][1], "equal" if same else "DIFFERS"))
+print("set scores equal %d, differ %d" % (ok, bad))
+if not st["thrown_out"]:
+    o = st["order_ab"]
+    ab = {nm: st["res"][nm]["AB"] for nm in o}
+    dom = [(a, b) for i, a in enumerate(o) for b in o[i + 1:] if ab[b][0] >= ab[a][0] and ab[b][1] >= ab[a][1] and ab[b] != ab[a]]
+    print("A+B order", o, "| a later list dominating an earlier one:", dom or "none", "| R order", st["order_r"], "| kept", st["kept"])
+print("animals whose day-109 fat entry disagrees with their death day (alive after day 109 = a number):", ODD or "none")

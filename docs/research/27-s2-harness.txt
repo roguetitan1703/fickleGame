@@ -1,0 +1,536 @@
+# s2.py: breeding S2 (the lead's terms of 30 Nov, docs/RESEARCH-PLAN.md step 5; Agent A's harness, from s1.py).
+# Calls only `fickle-pen judge`.
+#   python -I s2.py run  LINE KIND HARNESS_SEED START_LIST OUT_DIR [pop=16] [keep=6] [gens=10] [final=1] [mind=NAME]
+#                        [flags="--past-cap on ..."]
+#   python -I s2.py time KIND HARNESS_SEED START_LIST OUT_DIR [mind=NAME] [flags=...]   (one list, set A of generation 0)
+# KIND says what is bred (the list's layout); the mind and its extra flags are parameters (defaults below), kept in
+# OUT_DIR/mind.json at the line's first start and read back on every resume (a resume with other ones stops).
+# KIND i (default mind brain-a-rec-i): 64 numbers: the 61 settings, place 61 = 0, place 62 = X1, place 63 = 0.
+# KIND j (default brain-a-rec-j --past-cap on): 80 numbers: the 61 settings, places 61-67 = 0, places 68-79 three slots
+#   of four (act, amount, reading, size); amount negative = falls with the amount, index 0 falling written -0.5.
+# Places are counted from 0.
+# The number of processes is read from OUT_DIR/jobs.txt each time one finishes (default 4), so it can be changed while
+# the line runs. Resumable: a finished per-list per-world file is never run again; a finished generation is read back.
+# Every draw from random.Random(HARNESS_SEED * 1000 + generation).
+import sys, os, json, random, subprocess, time, math
+
+HERE = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/")
+P = os.environ.get("FICKLE_PEN", HERE + "/fickle-pen.exe")
+DAYS, ANIMALS = 160, 2
+CHANGE_AT = 60
+WORLDS = range(1, 41)
+NA, NB, NR, NR_SCORED = 6, 6, 12, 8
+FINAL_WORLDS = list(range(41, 47))
+FAT_DAY = 1290.0
+FAT_MARK = 109
+SEASONS = ((1, 35), (36, 75), (76, 110), (111, 160))
+MARKS = "0,40,109,160"
+LUCK = 0.2
+NSET, I_X1, I_J = 61, 62, 68
+LEN = {"i": 64, "j": 80}
+DEFAULT_MIND = {"i": ("brain-a-rec-i", ""), "j": ("brain-a-rec-j", "--past-cap on")}
+MIND_ARGS = []  # set in main: ["--mind", NAME] + the extra flags
+EXAM = ["--world", "a", "--decay", "on", "--food", "rate", "--reach", "on", "--readings", "plain", "--tired", "cost", "--looks",
+        "dealt", "--sizes", "dealt", "--supply", "held", "--shape", "dealt", "--ground", "dealt", "--dead", "body", "--measures",
+        "on", "--contract", "3"]
+LOW = 0x00004000  # BELOW_NORMAL_PRIORITY_CLASS
+
+
+def grid(x):
+    return max(-8.0, min(8.0, round(x * 256) / 256))
+
+
+def read_nums(f):
+    return [float(l) for l in open(f, encoding="utf-8").read().split()]
+
+
+def write_list(f, v):
+    with open(f, "w", encoding="utf-8", newline="\n") as h:
+        h.write("".join("%r\n" % x for x in v))
+
+
+def start_list(kind, f):
+    # the 61 settings from the start file; kind i adds X1 = -37/256 (a file of the full length is taken as it is)
+    v = read_nums(f)
+    if len(v) == NSET:
+        v = v + [0.0] * (LEN[kind] - NSET)
+        if kind == "i":
+            v[I_X1] = -37 / 256
+    assert len(v) == LEN[kind], f
+    return v
+
+
+def draw_slot(r):
+    # as the sj lists were drawn: act = randrange(9); amount = randrange(10); falls = random() < 0.5 (amount negative,
+    # index 0 written -0.5); reading = randrange(3); size = randrange(8, 41) / 256, negative if random() < 0.5
+    a = r.randrange(9)
+    k = r.randrange(10)
+    if r.random() < 0.5:
+        k = -0.5 if k == 0 else -k
+    rd = r.randrange(3)
+    s = r.randrange(8, 41) / 256
+    if r.random() < 0.5:
+        s = -s
+    return [float(a), float(k), float(rd), s]
+
+
+def s1_step(x, r):
+    # S1's move of one number: times a factor between 0.8 and 1.25 (even in its logarithm), on the grid; a number the grid
+    # would leave where it was moves one grid step in the drawn direction; zero stays zero; no sign change
+    f = math.exp(r.uniform(math.log(0.8), math.log(1.25)))
+    if x == 0.0:
+        return x
+    y = grid(x * f)
+    if y == x:
+        y = grid(x + (1 / 256 if (f > 1) == (x > 0) else -1 / 256))
+        if (y <= 0 < x) or (y >= 0 > x):
+            y = x
+    return y
+
+
+def mutate(v, kind, r, frac=0.2):
+    # each bred number moves with chance 1/5. Settings (0-60): S1's move. X1 (kind i): one grid step 1/256, up or down
+    # with even chance, sign free. Slots (kind j): an index number (act, amount, reading) is drawn afresh over its range
+    # (the amount with its falls sign, as at generation 0); a size moves by S1's move. Other places stay 0.
+    out = list(v)
+    bred = list(range(NSET)) + ([I_X1] if kind == "i" else list(range(I_J, I_J + 12)))
+    for i in bred:
+        if r.random() >= frac:
+            continue
+        if i < NSET:
+            out[i] = s1_step(v[i], r)
+        elif kind == "i":
+            out[i] = grid(v[i] + (1 / 256 if r.random() < 0.5 else -1 / 256))
+        else:
+            q = (i - I_J) % 4
+            if q == 0:
+                out[i] = float(r.randrange(9))
+            elif q == 1:
+                k = r.randrange(10)
+                if r.random() < 0.5:
+                    k = -0.5 if k == 0 else -k
+                out[i] = float(k)
+            elif q == 2:
+                out[i] = float(r.randrange(3))
+            else:
+                out[i] = s1_step(v[i], r)
+    return out
+
+
+def change_of(pos):
+    # worlds of a set sorted by number: 1st none, 2nd looks, 3rd none, 4th harm, and so on
+    return [None, "looks", None, "harm"][pos % 4]
+
+
+def cmd(kind, inb, w, change, tsv):
+    c = [P, "judge"] + MIND_ARGS + EXAM +["--seeds", "%d..%d" % (w, w), "--days", str(DAYS), "--threads", "1", "--marks", MARKS,
+                                          "--animals", str(ANIMALS), "--inborn", inb, "--animals-out", tsv + ".part", "--out",
+                                          tsv[:-4] + ".txt"]
+    if change:
+        c += ["--change", change, "--change-at", str(CHANGE_AT)]
+    return c
+
+
+def njobs(out):
+    try:
+        return max(1, int(open(out + "/jobs.txt", encoding="utf-8").read().split()[0]))
+    except (OSError, ValueError, IndexError):
+        return 4
+
+
+def run_all(out, work):
+    # work: (cmd, tsv); runs those whose file is missing, at most jobs.txt processes at once, low priority, stderr to nul
+    todo = [w for w in work if not (os.path.exists(w[1]) and os.path.getsize(w[1]) > 0)]
+    running = []
+    while todo or running:
+        while todo and len(running) < njobs(out):
+            c, tsv = todo.pop(0)
+            running.append((subprocess.Popen(c, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=LOW), tsv))
+        time.sleep(0.5)
+        for p, tsv in list(running):
+            rc = p.poll()
+            if rc is None:
+                continue
+            running.remove((p, tsv))
+            if rc != 0:
+                raise SystemExit("judge failed (%d) for %s" % (rc, tsv))
+            os.replace(tsv + ".part", tsv)
+            os.remove(tsv[:-4] + ".txt")
+            write_scores(tsv)
+
+
+def animal_scores(tsv):
+    # per animal: score 1 = days lived (160 if alive at the end); score 2 = the fat at day 109 / 1290 (0 if dead by
+    # day 109)
+    ec = None
+    res = []
+    for line in open(tsv, encoding="utf-8"):
+        g = line.rstrip("\n").split("\t")
+        if g[0] == "kind":
+            ec = next(i for i, h in enumerate(g) if h.split("|")[0] == "animal=fat_kJ_d%d" % FAT_MARK)
+        elif g[0] == "animal":
+            # the file's death day counts from 1 (1 + days lived, floored to a tenth: animals.rs day_text)
+            lived = float(DAYS) if g[3] == "alive" else float(g[3]) - 1.0
+            # the judge writes "-" when the animal was not alive at the mark
+            fat = float(g[ec]) / FAT_DAY if g[ec] != "-" else 0.0
+            res.append((int(g[2]), lived, fat))
+    return res
+
+
+def write_scores(tsv):
+    with open(tsv[:-4] + ".sc", "w", encoding="utf-8", newline="\n") as h:
+        h.write("animal\tdays_lived\tfat109_over_1290\n")
+        h.write("".join("%d\t%r\t%r\n" % x for x in animal_scores(tsv)))
+
+
+def set_scores(tsvs):
+    a = [x for t in tsvs for x in animal_scores(t)]
+    return [sum(x[1] for x in a) / len(a), sum(x[2] for x in a) / len(a)]
+
+
+def seasons(tsvs):
+    # by season: alive at the season's end; per animal-day (day rows): kJ in, minutes moving, minutes handling; and per
+    # 20-day block of the animals file (the finest it gives them): acts, take-in acts, take-ins that took in nothing
+    n = 0
+    alive = [0] * len(SEASONS)
+    acc = [[0.0, 0.0, 0.0, 0] for _ in SEASONS]
+    blocks = {}
+    for t in tsvs:
+        for line in open(t, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            if g[0] == "animal":
+                n += 1
+                for k, (lo, hi) in enumerate(SEASONS):
+                    alive[k] += g[3] == "alive" or float(g[3]) - 1.0 >= hi
+            elif g[0] == "day":
+                d = int(g[3])
+                for k, (lo, hi) in enumerate(SEASONS):
+                    if lo <= d <= hi:
+                        a = acc[k]; a[0] += float(g[4]); a[1] += float(g[7]); a[2] += float(g[8]); a[3] += 1
+            elif g[0] == "block":
+                b = blocks.setdefault(g[3], [0.0, 0, 0, 0])
+                b[0] += float(g[4]); b[1] += int(g[10]); b[2] += int(g[12]); b[3] += int(g[13])
+    return {"born": n, "season_days": SEASONS, "alive_at_end": alive,
+            "kj_day": [a[0] / max(a[3], 1) for a in acc], "min_moving_day": [a[1] / max(a[3], 1) for a in acc],
+            "min_handling_day": [a[2] / max(a[3], 1) for a in acc], "animal_days": [a[3] for a in acc],
+            "block20": {k: {"animal_days": v[0], "acts": v[1], "takeins": v[2], "takeins_empty": v[3]} for k, v in
+                        sorted(blocks.items(), key=lambda kv: int(kv[0]))}}
+
+
+def ranks(xs):
+    # average ranks, 1 = highest
+    order = sorted(range(len(xs)), key=lambda i: xs[i], reverse=True)
+    r = [0.0] * len(xs)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and xs[order[j + 1]] == xs[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            r[order[k]] = (i + j) / 2 + 1
+        i = j + 1
+    return r
+
+
+def spearman(a, b):
+    ra, rb = ranks(a), ranks(b)
+    n = len(a); ma = sum(ra) / n; mb = sum(rb) / n
+    sa = math.sqrt(sum((x - ma) ** 2 for x in ra)); sb = math.sqrt(sum((x - mb) ** 2 for x in rb))
+    return sum((x - ma) * (y - mb) for x, y in zip(ra, rb)) / (sa * sb) if sa > 0 and sb > 0 else None
+
+
+def front_order(names, sc):
+    # sc[name] = (score 1, score 2). Fronts: a list is ahead of another only if at least as good on both and better on
+    # one; fronts peeled in turn; inside a front by the worse of its two rank positions (rank by score 1, rank by score 2,
+    # among these lists, ties averaged), lower first; then by the better rank position; then by name
+    r1 = dict(zip(names, ranks([sc[n][0] for n in names])))
+    r2 = dict(zip(names, ranks([sc[n][1] for n in names])))
+    left = list(names)
+    out, fronts = [], []
+    while left:
+        f = [a for a in left if not any(sc[b][0] >= sc[a][0] and sc[b][1] >= sc[a][1] and (sc[b][0] > sc[a][0] or sc[b][1] > sc[a][1])
+                                        for b in left)]
+        f.sort(key=lambda n: (max(r1[n], r2[n]), min(r1[n], r2[n]), n))
+        fronts.append(f)
+        out += f
+        left = [a for a in left if a not in f]
+    return out, fronts, r1, r2
+
+
+def worlds_of(r):
+    ws = r.sample(WORLDS, NA + NB + NR)
+    return sorted(ws[:NA]), sorted(ws[NA:NA + NB]), sorted(ws[NA + NB:])
+
+
+def generation(line, kind, hs, start, out, g, prev, pop_n, keep, fixed):
+    r = random.Random(hs * 1000 + g)
+    wa, wb, wr = worlds_of(r)
+    if g == 0:
+        pop = [list(start)] + [mutate(start, kind, r) for _ in range(pop_n - 1)]
+        if kind == "j":
+            for v in pop:
+                for s in range(3):
+                    v[I_J + 4 * s:I_J + 4 * s + 4] = draw_slot(r)
+    else:
+        elite = [prev["kept_lists"][nm] for nm in prev["kept"]]
+        pop = [list(e) for e in elite]
+        while len(pop) < pop_n:
+            a, b = r.sample(elite, 2)
+            child = [a[i] if r.random() < 0.5 else b[i] for i in range(len(a))]
+            pop.append(mutate(child, kind, r))
+    gdir = "%s/g%02d" % (out, g)
+    os.makedirs(gdir, exist_ok=True)
+    names = ["L%02d" % i for i in range(pop_n)]
+    tsv = lambda nm, w: "%s/%s-w%02d.tsv" % (gdir, nm, w)
+    chg = {}
+    for ws in (wa, wb, wr):
+        for p, w in enumerate(ws):
+            chg[w] = change_of(p)
+    for nm, v in zip(names, pop):
+        write_list("%s/%s.inb" % (gdir, nm), v)
+    # the fixed lists (the unbred list and the start list) on the same sets A and B; no part in selection
+    for nm, v in fixed:
+        write_list("%s/%s.inb" % (gdir, nm), v)
+    allnames = names + [nm for nm, _ in fixed]
+    t0 = time.time()
+    run_all(out, [(cmd(kind, "%s/%s.inb" % (gdir, nm), w, chg[w], tsv(nm, w)), tsv(nm, w)) for nm in allnames for w in wa + wb])
+    wall_ab = time.time() - t0
+    res = {nm: {"A": set_scores([tsv(nm, w) for w in wa]), "B": set_scores([tsv(nm, w) for w in wb]),
+                "seasons_AB": seasons([tsv(nm, w) for w in wa + wb])} for nm in names}
+    fres = {nm: {"A": set_scores([tsv(nm, w) for w in wa]), "B": set_scores([tsv(nm, w) for w in wb]),
+                 "seasons_AB": seasons([tsv(nm, w) for w in wa + wb])} for nm, _ in fixed}
+    rho = [spearman([res[nm]["A"][k] for nm in names], [res[nm]["B"][k] for nm in names]) for k in (0, 1)]
+    thrown = all(x is None or x < LUCK for x in rho)
+    st = {"line": line, "kind": kind, "mind": MIND_ARGS, "harness_seed": hs, "gen": g,"worlds_a": wa, "worlds_b": wb, "worlds_r": wr,
+          "changes": {str(w): chg[w] for w in wa + wb + wr}, "change_at": CHANGE_AT, "pop": pop_n, "keep": keep,
+          "scores": "[days lived of %d, fat at day %d / 1290 (0 if dead by then)], means over the set's animals, never added" % (DAYS, FAT_MARK),
+          "fixed_lists": {nm: v for nm, v in fixed},
+          "rank_corr_ab": {"days_lived": rho[0], "fat_days": rho[1]}, "luck_line": LUCK, "thrown_out": thrown, "lists": dict(zip(names, pop))}
+    wall_r = 0.0
+    order_ab = None
+    if thrown:
+        st["note"] = "both rank correlations under %.1f (or undefined): the generation selected luck; nothing kept, the parents stand" % LUCK
+        if g == 0:
+            st["res"] = res
+            st["res_fixed"] = fres
+            st["wall_s"] = {"AB": wall_ab}
+            json.dump(st, open("%s/g%02d-thrown.json" % (out, g), "w", encoding="utf-8"), indent=1)
+            raise SystemExit("S2STOP %s: generation 0 thrown out and it has no parents; a rule is needed" % line)
+        st["kept"] = prev["kept"]
+        st["kept_lists"] = prev["kept_lists"]
+        st["kept_from_gen"] = prev["kept_from_gen"]
+    else:
+        comb = {nm: ((res[nm]["A"][0] + res[nm]["B"][0]) / 2, (res[nm]["A"][1] + res[nm]["B"][1]) / 2) for nm in names}
+        order_ab, fronts, r1, r2 = front_order(names, comb)
+        for nm in names:
+            res[nm]["AB"] = list(comb[nm]); res[nm]["front_ab"] = next(i for i, f in enumerate(fronts) if nm in f)
+            res[nm]["rank_ab"] = [r1[nm], r2[nm]]
+        top = order_ab[:NR_SCORED]
+        t1 = time.time()
+        run_all(out, [(cmd(kind, "%s/%s.inb" % (gdir, nm), w, chg[w], tsv(nm, w)), tsv(nm, w)) for nm in top for w in wr])
+        wall_r = time.time() - t1
+        for nm in top:
+            res[nm]["R"] = set_scores([tsv(nm, w) for w in wr])
+            res[nm]["seasons_R"] = seasons([tsv(nm, w) for w in wr])
+        order_r, fronts_r, q1, q2 = front_order(top, {nm: tuple(res[nm]["R"]) for nm in top})
+        for nm in top:
+            res[nm]["front_r"] = next(i for i, f in enumerate(fronts_r) if nm in f); res[nm]["rank_r"] = [q1[nm], q2[nm]]
+        st["kept"] = order_r[:keep]
+        st["kept_lists"] = {nm: pop[names.index(nm)] for nm in st["kept"]}
+        st["kept_from_gen"] = g
+        st["order_ab"] = order_ab
+        st["order_r"] = order_r
+    st["res"] = res
+    st["res_fixed"] = fres
+    st["wall_s"] = {"AB": wall_ab, "R": wall_r}
+    tmp = "%s/g%02d.json.part" % (out, g)
+    json.dump(st, open(tmp, "w", encoding="utf-8"), indent=1)
+    os.replace(tmp, "%s/g%02d.json" % (out, g))
+    f = lambda x: "-" if x is None else "%.3f" % x
+    txt = "gen %d A %s B %s R %s | rank corr A,B days %s fat %s | %s | wall %.0f + %.0f s\n" % (
+        g, wa, wb, wr, f(rho[0]), f(rho[1]), "THROWN OUT" if thrown else "kept " + " ".join(st["kept"]), wall_ab, wall_r)
+    for nm in (order_ab or names):
+        x = res[nm]
+        txt += "  %s A %.1f %.2f B %.1f %.2f%s\n" % (nm, x["A"][0], x["A"][1], x["B"][0], x["B"][1],
+                                                     " R %.1f %.2f" % tuple(x["R"]) if "R" in x else "")
+    for nm, _ in fixed:
+        x = fres[nm]
+        txt += "  fixed %s A %.1f %.2f B %.1f %.2f\n" % (nm, x["A"][0], x["A"][1], x["B"][0], x["B"][1])
+    with open(out + "/gens.txt", "a", encoding="utf-8") as h:
+        h.write(txt)
+    return st
+
+
+def final(out, kind, start, gens):
+    last = json.load(open("%s/g%02d.json" % (out, gens - 1), encoding="utf-8"))
+    fdir = out + "/final"
+    os.makedirs(fdir, exist_ok=True)
+    entries = [("K%d-%s" % (i + 1, nm), last["kept_lists"][nm]) for i, nm in enumerate(last["kept"])] + [("start", list(start))]
+    work = []
+    for lab, v in entries:
+        inb = "%s/%s.inb" % (fdir, lab)
+        write_list(inb, v)
+        for w in FINAL_WORLDS:
+            t = "%s/%s-w%02d.tsv" % (fdir, lab, w)
+            work.append((cmd(kind, inb, w, None, t), t))
+    t0 = time.time()
+    run_all(out, work)
+    res = {}
+    for lab, _ in entries:
+        ts = ["%s/%s-w%02d.tsv" % (fdir, lab, w) for w in FINAL_WORLDS]
+        res[lab] = {"scores": set_scores(ts), "seasons": seasons(ts)}
+    st = {"from_gen": gens - 1, "kept_from_gen": last["kept_from_gen"], "worlds": FINAL_WORLDS, "wall_s": time.time() - t0,
+          "lists": dict(entries), "res": res}
+    json.dump(st, open(out + "/final.json", "w", encoding="utf-8"), indent=1)
+    with open(out + "/gens.txt", "a", encoding="utf-8") as h:
+        for lab, _ in entries:
+            h.write("final %s days lived %.1f fat days %.2f alive at season ends %s\n" % (
+                lab, res[lab]["scores"][0], res[lab]["scores"][1], res[lab]["seasons"]["alive_at_end"]))
+
+
+def gen0_lists(kind, hs, start, pop_n):
+    # generation 0's lists exactly as generation() makes them (its world draw first, at the set size in force)
+    r = random.Random(hs * 1000)
+    worlds_of(r)
+    pop = [list(start)] + [mutate(start, kind, r) for _ in range(pop_n - 1)]
+    if kind == "j":
+        for v in pop:
+            for s in range(3):
+                v[I_J + 4 * s:I_J + 4 * s + 4] = draw_slot(r)
+    return pop
+
+
+def agree(kind, hs, sf, out, args):
+    # the measurement for the size of sets A and B: generation 0's lists on NWORLDS worlds drawn from 1-40 (changes by
+    # turns over them sorted by number); from the per-world scores, the rank agreement between the two orders of the
+    # lists on A and on B at set sizes 6, 10 and 14, over SPLITS random disjoint splits each (seeded)
+    o = options(args, kind)
+    os.makedirs(out, exist_ok=True)
+    set_mind(out, o)
+    pop_n, nw, splits = int(o["pop"]), int(o["nworlds"]), int(o["splits"])
+    pop = gen0_lists(kind, hs, start_list(kind, sf), pop_n)
+    ws = sorted(random.Random(hs * 1000 + 500).sample(WORLDS, nw))
+    chg = {w: change_of(p) for p, w in enumerate(ws)}
+    names = ["L%02d" % i for i in range(pop_n)]
+    tsv = lambda nm, w: "%s/%s-w%02d.tsv" % (out, nm, w)
+    for nm, v in zip(names, pop):
+        write_list("%s/%s.inb" % (out, nm), v)
+    t0 = time.time()
+    run_all(out, [(cmd(kind, "%s/%s.inb" % (out, nm), w, chg[w], tsv(nm, w)), tsv(nm, w)) for w in ws for nm in names])
+    wall = time.time() - t0
+    per = {nm: {w: set_scores([tsv(nm, w)]) for w in ws} for nm in names}
+    table = {}
+    for n in (6, 10, 14):
+        if 2 * n > nw:
+            continue
+        rr = random.Random(hs * 1000 + 600 + n)
+        rows = []
+        for _ in range(splits):
+            s = rr.sample(ws, 2 * n)
+            a, b = s[:n], s[n:]
+            rho = []
+            for k in (0, 1):
+                xa = [sum(per[nm][w][k] for w in a) / n for nm in names]
+                xb = [sum(per[nm][w][k] for w in b) / n for nm in names]
+                rho.append(spearman(xa, xb))
+            rows.append({"A": sorted(a), "B": sorted(b), "rho": rho})
+        summ = []
+        for k in (0, 1):
+            v = [x["rho"][k] for x in rows if x["rho"][k] is not None]
+            m = sum(v) / len(v) if v else None
+            sd = math.sqrt(sum((x - m) ** 2 for x in v) / (len(v) - 1)) if len(v) > 1 else None
+            summ.append({"mean": m, "sd": sd, "min": min(v) if v else None, "max": max(v) if v else None,
+                         "undefined": len(rows) - len(v)})
+        table[n] = {"splits": rows, "days_lived": summ[0], "fat_days": summ[1]}
+    st = {"kind": kind, "mind": MIND_ARGS, "harness_seed": hs, "worlds": ws, "changes": {str(w): chg[w] for w in ws},
+          "wall_s": wall, "jobs": njobs(out), "lists": dict(zip(names, pop)), "per_world": per, "table": table,
+          "list_means": {nm: [sum(per[nm][w][k] for w in ws) / nw for k in (0, 1)] for nm in names}}
+    json.dump(st, open(out + "/agree.json", "w", encoding="utf-8"), indent=1)
+    f = lambda x: "-" if x is None else "%.3f" % x
+    with open(out + "/agree.txt", "w", encoding="utf-8") as h:
+        h.write("worlds %s; %d lists; wall %.0f s at %d processes\n" % (ws, pop_n, wall, njobs(out)))
+        for n, t in table.items():
+            for k in ("days_lived", "fat_days"):
+                s = t[k]
+                h.write("%d+%d %s: mean %s sd %s min %s max %s undefined %d of %d\n" % (n, n, k, f(s["mean"]), f(s["sd"]), f(s["min"]),
+                                                                                      f(s["max"]), s["undefined"], splits))
+        for nm in names:
+            h.write("%s over all %d worlds: days lived %.2f fat days %.3f\n" % ((nm, nw) + tuple(st["list_means"][nm])))
+
+
+def options(args, kind):
+    # luck: the throw-out line, 0.2 by the terms; changed only to test the harness (a dry run of 4 lists)
+    # set: worlds in each of sets A and B (the lead sets it); unbred: the unbred list scored beside every generation
+    o = {"pop": "16", "keep": "6", "gens": "10", "final": "1", "mind": DEFAULT_MIND[kind][0], "flags": DEFAULT_MIND[kind][1],
+         "luck": "0.2", "set": "6", "unbred": "", "nworlds": "28", "splits": "20"}
+    for a in args:
+        k, v = a.split("=", 1)
+        assert k in o, a
+        o[k] = v
+    return o
+
+
+def set_mind(out, o):
+    global MIND_ARGS, NA, NB, LUCK
+    NA = NB = int(o["set"])
+    LUCK = float(o["luck"])
+    m = {"mind": o["mind"], "flags": o["flags"].split(), "set": NA, "luck": LUCK, "unbred": o["unbred"]}
+    f = out + "/mind.json"
+    if os.path.exists(f):
+        old = json.load(open(f, encoding="utf-8"))
+        if old != m:
+            raise SystemExit("S2STOP: %s was started with %s; asked now for %s" % (out, old, m))
+    else:
+        json.dump(m, open(f, "w", encoding="utf-8"))
+    MIND_ARGS = ["--mind", m["mind"]] + m["flags"]
+
+
+def main():
+    if sys.argv[1] == "time":
+        kind, hs, sf, out = sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5]
+        os.makedirs(out, exist_ok=True)
+        set_mind(out, options(sys.argv[6:], kind))
+        r = random.Random(hs * 1000)
+        wa, _, _ = worlds_of(r)
+        v = start_list(kind, sf)
+        if kind == "j":
+            for s in range(3):
+                v[I_J + 4 * s:I_J + 4 * s + 4] = draw_slot(r)
+        inb = out + "/L00.inb"
+        write_list(inb, v)
+        tot = 0.0
+        for p, w in enumerate(wa):
+            t = "%s/L00-w%02d.tsv" % (out, w)
+            t0 = time.time()
+            run_all(out, [(cmd(kind, inb, w, change_of(p), t), t)])
+            tot += time.time() - t0
+            print("time %s world %d change %s: %.1f s" % (kind, w, change_of(p), time.time() - t0), flush=True)
+        print("time %s one list on one set of 6 worlds, 1 process: %.0f s" % (kind, tot), flush=True)
+        return
+    if sys.argv[1] == "agree":
+        agree(sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5], sys.argv[6:])
+        return
+    line, kind, hs, sf, out = sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5], sys.argv[6]
+    o = options(sys.argv[7:], kind)
+    pop_n, keep, gens, do_final = int(o["pop"]), int(o["keep"]), int(o["gens"]), int(o["final"])
+    os.makedirs(out, exist_ok=True)
+    set_mind(out, o)
+    start = start_list(kind, sf)
+    if not o["unbred"]:
+        raise SystemExit("S2STOP: unbred=LIST is needed (the unbred list scored beside every generation)")
+    fixed = [("F-unbred", start_list(kind, o["unbred"])), ("F-start", list(start))]
+    prev = None
+    for g in range(gens):
+        f = "%s/g%02d.json" % (out, g)
+        if os.path.exists(f):
+            prev = json.load(open(f, encoding="utf-8"))
+            continue
+        prev = generation(line, kind, hs, start, out, g, prev, pop_n, keep, fixed)
+    if do_final:
+        final(out, kind, start, gens)
+    with open(out + "/gens.txt", "a", encoding="utf-8") as h:
+        h.write("S2DONE %s\n" % line)
+    open(out + "/done.txt", "w").write("S2DONE\n")
+
+
+main()
