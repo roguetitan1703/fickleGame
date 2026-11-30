@@ -3475,3 +3475,189 @@ the base brain from the two hand-ins.
 Not predicted here, on purpose: the builders write their own ranges before each run, and the
 lead writes its ranges for the learning-only freeze when the first hook is merged and it has
 read what each brain's freeze stops.
+
+### Om's ruling on how selection is scored: two scores, both shown, never one number (30 Nov)
+
+Asked whether selection may be scored on days lived plus the days the body's fat would last,
+Om said: score, and show both; not either one, and not the two added together, because then
+the difference cannot be seen. His reason is the fault he remembers from the selection runs:
+they could not tell luck from skill, the good ones could die early, and lists that lived long
+doing nothing useful were let through. Selection has to show what it is selecting.
+
+Written into the sheet (4.4) and the plan (step 5). His words settle two things: both scores
+are printed side by side, and they are never summed. The rest is the lead's reading of how to
+carry that out, and is marked so in the plan: a list is kept only if no other beats it on
+both; what the kept list's animals do is printed beside its parent's; each list is scored on
+two separate sets of worlds and a round whose order does not repeat between them keeps
+nothing; single animals' scores are printed. Selection is still not run until some list banks
+fat.
+
+### The world's-side hooks and the decision print: merged, with one mend to the lead's own spec (30 Nov)
+
+Worker's work on `pen-a2-decisions` (8c4abfb the hooks, c311676 the print), read by the lead
+and rerun from the committed code. Two calls on the brain trait with empty default bodies:
+`freeze_learning` (the judge's `--freeze-learning-at D`) and `explain` (what number a brain
+put on each option and from what). `judge --decisions-out FILE [--decisions-days A..B]`
+writes every decision, every option with the world's truth beside it, what came back, and a
+table of food in view and not eaten.
+
+Checks, rerun by the lead on c554ef0: the three fingerprints; 122 kit checks; for the grazer
+and the told patient animal on worlds 41 to 46, 20 days, two to a world, the per-animal file
+with the print on is byte for byte the file with it off, and the judge's text differs only in
+its line of wall time.
+
+**A fault in the lead's spec, mended by the lead (c554ef0).** The brief sorted each such
+decision by the richest food in view. So the grazer, walking to the nearest food, was counted
+54 times a day as offered food and not choosing it. Now a decision is sorted by the food the
+choice is aimed at when it is aimed at one, and only otherwise by the richest in view.
+
+**The yardstick, after the mend** (worlds 41 to 46, days 1 to 20, two to a world, per
+animal-day; neither animal says why, so "valued at nothing" and "outranked" are one class).
+
+| animal | decisions | food in view, not eaten | not offered | offered, not chosen | chosen, cut short | reached, empty | on the way |
+|---|---|---|---|---|---|---|---|
+| grazer | 265 | 108 | 0 | 33.3 | 27.0 | 0 | 47.8 |
+| told, patient | 223 | 94 | 0 | 74.0 | 0.06 | 0 | 19.6 |
+
+When food is in view and not chosen, what wins is rest: in world 41, 91 to 239 of the
+grazer's 129 to 284 such decisions in five days, and most of the told animal's (it also
+strikes, pushes and grips, which is its work on guarded food). So "offered, not chosen" is
+not a fault in itself. A brain's counts are read beside these two rows.
+
+**What the old freeze stops, read in each brain's code before predicting** (the reader's
+rule). `--freeze-at` calls each brain's own `set_learning(false)`.
+- A (`brain_a.rs`): that flag gates its learning, and also its random try
+  (`if self.learning && draw < eps`). The dossier had said it stops more than learning.
+- B (`agentb.rs` at 9a690ed): the flag gates only the call to `learn` (the slow learner).
+  `record`, which writes its memory of looks and of places, is called at every decision
+  whatever the flag.
+
+**So a statement of this morning is wrong for B and is corrected.** The lead wrote, and told
+the reader, that the freeze "stops remembering places as well as learning" for both brains.
+For B it never did. B frozen from day 10 has 8 of 48 alive at day 40 against 29, and frozen
+from birth none, with its memory of places and looks still being written. B lives by what
+its slow learner goes on finding out, which is also a mark against the lead's line that B's
+selected list "lives by an inborn push". Sheet 4.A is mended.
+
+**Predictions for the freeze of learning only** (alive at day 40 of 48, eight to a world,
+worlds 41 to 46, selected lists; ranges, starting from the measured rows: everything frozen
+0 / 0 / 10 for A and 0 / 8 / 22 for B from birth / day 10 / day 30; unfrozen 30 and 29).
+- A, where the new freeze leaves places and the random try running: from birth 0 to 10; from
+  day 10, 3 to 22; from day 30, 14 to 30. The lead expects A to gain on its old rows.
+- B, where the new freeze must stop the look memory as well (it is what an act did on a
+  look) and may keep places: from birth 0 to 2; from day 10, 2 to 10; from day 30, 14 to 24.
+  The lead expects B at or under its old rows.
+- What follows. If a brain frozen in learning only from day 10 keeps under half its unfrozen
+  animals, it lives by what it goes on learning, and that is the first measured sign of a
+  learner in this project. If A rises to near 30 from day 10, A's living after day 10 is
+  remembered places and trying at random, not learning.
+
+## Builder A's hand-in: learning frozen alone, and why its animals do not eat what they see (30 Nov)
+
+Builder A's numbers (`brain-a` eed8c85; its log `research/27-agent-a-log.md`, "The restart of
+30 Nov"; raw files `D:/Work/Delpat/builds/tmp/restart-a/`). Its checks all pass: fingerprints,
+122 kit checks, its measured row reproduced (30 of 48), contract 3 byte for byte contract 2,
+frozen from past the life's end byte for byte unfrozen, the print on byte for byte the print
+off. Only its brain's file and the lines that register it differ from `pen-a2`. **Rerun by
+the lead** from its built program: selected list, learning frozen from day 10 and from day
+30: 7 and 14 of 48 alive at day 40, with the same deaths by cause. About 40 machine-minutes.
+
+**Learning frozen and nothing else** (alive at day 40 of 48, eight to a world, worlds 41 to
+46; from birth / day 10 / day 30).
+
+| list | unfrozen | learning frozen, places written | places frozen too | places and ground met frozen too | the old freeze |
+|---|---|---|---|---|---|
+| selected | 30 | 0 / 7 / 14 | 0 / 9 / 12 | 0 / 11 / 10 | 0 / 0 / 10 |
+| own | 21 | 0 / 5 / 12 | 0 / 3 / 9 | 0 / 3 / 6 | 0 / 0 / 3 |
+
+Deaths by bare strikes, selected list: 5 unfrozen, 13 frozen from day 10, 16 from day 30.
+
+Against the lead's ranges (0 to 10; 3 to 22; 14 to 30): all three inside, the last at its
+floor. The lead expected A to gain on its old rows: it does (0 to 7, 10 to 14). By the line
+written before the run, a brain that keeps under half its animals when frozen from day 10
+"lives by what it goes on learning": A keeps 7 of 30.
+
+**The lead's reading, with a caution that stops it short of "a learner is shown".**
+- Whether places go on being written hardly matters (7, 9, 11; 14, 12, 10). So A does not
+  live by its memory of places inside forty days, and the freeze's effect is not about
+  places. That question is closed for A.
+- The caution: the builder notes that under the freeze the counts stop too, so the pull to
+  try what is new never fades, and deaths by bare strikes nearly treble. Some of the fall is
+  an animal stuck repeating what was new on the day it was frozen, which is a fault of the
+  frozen state and not proof that it needs to go on learning what acts are worth. One more
+  arm separates them: guesses frozen, counts still counted. Asked of Builder A.
+
+**Why A's animals do not eat what they see** (two to a world, worlds 41 to 46, days 1 to 20,
+per animal-day).
+
+| animal | food in view, not eaten | not offered | valued at nothing | valued, outranked | cut short | on the way |
+|---|---|---|---|---|---|---|
+| grazer | 108 | 0 | 33.3 (one class) | | 27.0 | 47.8 |
+| told, patient | 94 | 0 | 74.0 (one class) | | 0.06 | 19.6 |
+| A, selected | 238 | 0 | 8.3 | 202 | 2.4 | 24.7 |
+| A, own | 221 | 0 | 8.3 | 173 | 7.5 | 31.9 |
+
+- Every food in view is offered, and the brain has met it (the fast memory knows it, 5 to 36
+  trials). It is seen, known and valued, and loses: to rest (21%), to walks (18%), to
+  striking, pushing and gripping things (35% together), to going to some other thing (12%).
+- What decides it most often is the food option's guessed harm. The brain puts a harm of 1
+  to 9 a minute (in the units it chooses by) on taking in food, against a gain of 0.5 to 3.
+  The harm is real and small: of the take-ins it guessed most harmful, 7 in 100 hurt at all,
+  by 0.0012 of a death on average, which the body heals in about 19 minutes.
+- **So the first fault is not blindness, small bites or a fading pull. A's animals are afraid
+  of their food.** The builder's account: the brain prices a harm as if it never healed.
+
+**The animals that ate as the grazer does were not foraging well; they could not rest.**
+Days 1 to 40, both lists, by the day's tiredness reading:
+
+| tiredness reading | animal-days | kJ eaten | minutes moving | minutes resting |
+|---|---|---|---|---|
+| 0.9 or more | 135 | 3,224 to 3,638 | 1,153 to 1,196 | 15 to 32 |
+| under 0.1 | 444 | 1,090 to 1,150 | 93 to 94 | 1,271 to 1,277 |
+
+While the tiredness reading sits at 1.00 the brain guesses that resting will make it colder
+(0.49 to 0.77 a minute against rest), so it does not rest, stays tired, and walks about
+twenty hours a day, eating as it goes. The day the reading falls (day 35 for one animal, day
+40 for the other) that guess goes to nothing and it rests 1,120 to 1,440 minutes a day on
+what food is near. The lead's "single animals of both brains have eaten as the grazer does"
+was a loop of sleeplessness, at 2.8 to 3.9 kJ for each minute walked against the grazer's
+9.9. In its ordinary state A gets about 12 kJ for each minute it walks, more than the grazer:
+it forages well and far too little.
+
+Against the builder's own predictions (kept in its log): it expected food to be often not
+offered or valued at nothing (wrong: neither), rest to win by tiredness (wrong: by cold), and
+optimism and novelty to decide (wrong: guessed harm does).
+
+**What this does to the lead's earlier lines.**
+- "A walks and does not arrive at food" (this morning): half right. Its walking in week one
+  is mostly the sleepless animals; the others do not walk and do not eat, by choice.
+- The reader's guess that bites are poor: no. The reader's guess that the pull to new ground
+  fades: not the cause; rest wins by guessed harm and reserve from early on.
+- Fault 3c ("both brains hurt themselves") and fault 3a now look like one thing seen from two
+  sides in A: it both strikes bare-handed and fears its food. Its sense of harm is off in
+  both directions. Not yet shown; the next measurements bear on it.
+
+**The builder's proposed remedy (not built):** count only the part of a guessed harm the body
+will not have healed within the brain's own horizon, with the healing rate as one inborn body
+number; at 0 the brain is as now. Its prediction: decisions lost to guessed harm halve;
+intake on rested days rises from 1,150 to 1,500 to 2,500 kJ; 20 to 34 of 48 alive at day 40;
+dropped if damage deaths pass 16.
+
+**The lead does not let it be built yet, and asks three measurements first** (predictions as
+ranges, written here before they are run).
+1. *Is the guess wrong, or its price?* For food take-ins chosen and for food options refused:
+   the brain's raw guess of the change in the damage reading, before any weighing, beside
+   the change that happened. If the raw guess is within a few times the truth, the price is
+   the fault and the remedy fits. If it is tens of times the truth, the predictor has spread
+   a few bad bites (rotten pulp, bitter pulp, the comb's wall) over all food, and the remedy
+   would only hide that. The lead's range: the raw guess is 5 to 50 times the measured mean
+   harm for sweet pulp. The lead leans to "both".
+2. *Stuck or unlearning?* Guesses frozen, counts still counted, from day 10 and day 30,
+   selected list. Range: 10 to 22 alive from day 10 (7 now), 16 to 28 from day 30 (14 now);
+   deaths by strikes back under 9.
+3. *Does resting while tired really make it colder?* The measured change in the cold reading
+   over rests begun with tiredness at 0.9 or more and under 0.1, beside the brain's guess.
+   Range: the measured rise is under a fifth of the guess; that is, the guess is a false tie
+   the predictor learned (nights are cold and animals are tired at night).
+
+The base brain is still not named; Builder B has not handed in.

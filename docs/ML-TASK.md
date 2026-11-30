@@ -161,8 +161,10 @@ All on worlds 41 to 46; the tables are in `LOG.md`.
   in three days (told animal: 0.07 to 0.09); A's selected list strikes bare-handed 73 to 88
   times in three days and loses 9 of 48 to it.
 - Frozen from day 10, A has 0 of 48 alive at day 40 and B 8, against 30 and 29 unfrozen.
-  The switch stops remembering places as well as learning, so which of the two they live by
-  is not known.
+  For A the switch also stops remembering places and the random try, so which of these it
+  lives by is not known. For B it stops only the slow learner (its memory of looks and
+  places goes on being written; read from the code on 30 Nov), so B's fall is already a
+  result about learning: B lives by what its slow learner goes on finding out after day 10.
 - Credit goes to whatever came just before; rest took the credit for drinks, and selection
   then bred the looking-ahead out (`research/28`, item 4).
 
@@ -305,10 +307,16 @@ need. We want the research used and something of our own added, not the circuit 
   direction (29 Nov) was selection on survival: a population of lists on rotating building
   worlds, ranked by animal-days lived and nothing else. Measured on 30 Nov, that ranking
   bought days by cutting what the animals eat (4.A). So, under the adopted plan: no selection
-  until some list banks fat; then never on days lived alone (the measure counts fat carried;
-  the form proposed after the reader's reply is days lived plus the days of lying still the
-  body's fat would pay for, and whether that is a score the authors write is the owner's to
-  say); three repeats from different draws; the best six lists scored again on twelve fresh worlds
+  until some list banks fat; then never on days lived alone. **Two scores, shown side by
+  side and never added into one** (the owner, 30 Nov): days lived, and the days of lying
+  still the body's fat would pay for at the end (about 1,290 kJ a day; a founder is born
+  with 17). A list is kept only if no other list beats it on both. With them, so that what
+  is being selected is seen and luck is told from skill: for every list kept, what its
+  animals do beside the list it came from (minutes moving, energy eaten, empty take-ins,
+  harm from its own acts); each list scored on two separate sets of worlds, and if the order
+  of the lists on one set does not foretell their order on the other, nothing is kept from
+  that round; and the scores of single animals printed, not only the list's sum, so a good
+  animal that died early by its birthplace is seen. Also: three repeats from different draws; the best six lists scored again on twelve fresh worlds
   before one is kept; scored at one or two animals to a world; worlds 47 to 60 held back.
 - **Every figure is given twice:** with that list, and with the physics-only list, which the
   lead hands to every agent alike (`BODY-NUMBERS.md`). It may use the body's own lengths, strengths, costs a minute, gut size and
