@@ -1743,6 +1743,20 @@ living animal-day. My predictions:
   evidence at least the candidate's.
 - 160 days: alive at day 160 under evidence at least the candidate's.
 
+**Arm E results** (push-on-a2 cb8e467; program D:/Work/Delpat/builds/tmp/restart-b/bin/fickle-pen-arm-e.exe, MD5
+8ab062023f795ffb85c30861ca605dd7. Checks: fingerprints held, kit 122; animals files equal to pa21's with --blend count
+and with no flag (eleven runs); the shares used equal the shares recomputed from the printed s, d, n at 5,724 shares on
+1,908 options in the first 200 decisions of world 41 animal 0, largest difference 1.9e-7 (print rounding). Tables in
+pa26/; the paying bites' new winners are not in the kept K8 tables, which keep only the sums.)
+- 40 days, candidate / evidence: count 2 4,101/28,294 = .145 / 1,056/20,059 = .053; count 1 (take-in and approach,
+  same option) 52/4,244 / 100/3,360; take-ins a day 87.3 / 67.3, giving nothing .467 / .387; kJ a day 3,010 / 2,753;
+  walks to things that are no food a day 13.7 / 7.0; alive at 40 12 / 11; thriving 10 / 9; deaths none / 1 (damage, comb
+  wall, day 6).
+- 160 days, alive at 0, 40, 80, 109, 160: candidate 12, 12, 12, 12, 2; evidence 12, 11, 9, 8, 6.
+- Graded: count 2 under half right; take-ins 15% fewer right (-23%); giving nothing lower right; kJ within 10% right
+  (-8.5%); 12 of 12 alive in both wrong (11); thriving at least the candidate's wrong (9 against 10); alive at 160 at
+  least the candidate's right (6 against 2).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
