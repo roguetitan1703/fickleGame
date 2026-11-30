@@ -31,7 +31,7 @@
 //! Every number but sizes comes from the inborn list (`I_*`, at most 64); in code only 0, 1, 2, a half and the guard
 //! 1/256. The brain reads only `crate::boundary`. Its counts for diagnosis (`tallies`) change nothing it does.
 
-use crate::boundary::{Cause, Choice, Draws, Meter, Mind, Outcome, Row24, Senses, Which};
+use crate::boundary::{Cause, Choice, Draws, Meter, Mind, OptionWhy, Outcome, Row24, Senses, Which};
 
 pub const NAME: &str = "brain-a";
 /// The same brain, whose learning freeze (`freeze_learning`) also stops the places (diagnosis: places counted as learned).
@@ -516,7 +516,16 @@ pub struct BrainA {
     /// BUILD PRINT only: a label telling this animal's prints apart, from a pure hash of its draws; read by nothing else
     bid: f64,
     tallies: Vec<(u32, u64)>,
+    /// for `explain` only (not saved, read by no choice): each offered option of the last decision, its total, its parts
+    /// (`WHY_NAMES`, per minute as the total is), the fast part's count and where the guess came from
+    why: Vec<(f64, [f64; NWHY], f64, u8)>,
 }
+
+/// The parts of an option's value as `explain` names them: the guessed change of reserve, water and damage weighed by the
+/// drive, tiredness, cold, changing the thing, novelty, the learned future, the copies' disagreement, optimism, the
+/// take-in an approach allows, the take-in of what the act was seen to make takeable.
+const NWHY: usize = 12;
+const WHY_NAMES: [&str; NWHY] = ["res", "wat", "dmg", "tired", "cold", "changed", "novel", "future", "disagree", "optimism", "look", "make"];
 
 // ---------- small helpers ----------
 
@@ -633,6 +642,7 @@ impl BrainA {
             first_drink_min: -1.0,
             bid: 0.0,
             tallies: vec![],
+            why: vec![],
         }
     }
 
@@ -942,6 +952,12 @@ impl BrainA {
     /// novelty) counts with the weight A_F, and not at all for a walk to a place or block, which is valued by what the
     /// place promises (or by optimism) instead.
     fn value(&self, p: &Pred, body: &[f64; NB], walk: bool) -> (f64, [f64; 3]) {
+        let (v, parts, _) = self.value_terms(p, body, walk);
+        (v, parts)
+    }
+
+    /// As `value`, with its nine parts apart (`WHY_NAMES` 0 to 8), summed in the same order.
+    fn value_terms(&self, p: &Pred, body: &[f64; NB], walk: bool) -> (f64, [f64; 3], [f64; 9]) {
         let s = self.s_units();
         let g = guard();
         let mr = body[0].max(g);
@@ -957,8 +973,9 @@ impl BrainA {
         let unc = p.trust_slow * s * (self.n(I_A_RES).abs() * (p.spread[O_RES] + af * p.spread[O_FRES]) / mr + ww.abs() * (p.spread[O_WAT] + af * p.spread[O_FWAT]));
         // changing a thing is worth V_CHANGED the first time and fades as novelty does
         let d = 1.0 + p.n;
-        let v = parts[0] + parts[1] + parts[2] + tired + cold + self.n(I_V_CHANGED) * b[O_CHANGED] / (d * d) + self.bonus(p.n) + af * b[O_FNOV] + self.n(I_DIS) * unc;
-        (v, parts)
+        let t = [parts[0], parts[1], parts[2], tired, cold, self.n(I_V_CHANGED) * b[O_CHANGED] / (d * d), self.bonus(p.n), af * b[O_FNOV], self.n(I_DIS) * unc];
+        let v = t[0] + t[1] + t[2] + t[3] + t[4] + t[5] + t[6] + t[7] + t[8];
+        (v, parts, t)
     }
 
     /// One step of the slow part toward `target` on the outputs `mask` keeps.
@@ -1538,11 +1555,17 @@ impl Mind for BrainA {
         let mut parts_of: Vec<[f64; 3]> = Vec::with_capacity(raws.len());
         let mut vals: Vec<f64> = Vec::with_capacity(raws.len());
         let mut split: Vec<(f64, f64, f64)> = Vec::with_capacity(raws.len());
+        // what `explain` reports: for each offered option its parts (`WHY_NAMES`), count and source; read by nothing else
+        self.why.clear();
         for (i, x) in raws.iter().enumerate() {
             let p = self.predict(x, meter);
-            let (v0, parts) = self.value(&p, &body, x.is_place);
+            let (v0, parts, vt) = self.value_terms(&p, &body, x.is_place);
             let op = self.optimism(if i < n_opts { p.n } else { met[i] }, drive);
             let mut v = (v0 + op) / self.mins(x.act);
+            let mut why = [0.0f64; NWHY];
+            why[..9].copy_from_slice(&vt);
+            why[9] = op;
+            let mut why_div = self.mins(x.act);
             // an approach is worth, besides the walk, the take-in it makes possible: the same guess asked of a take-in on
             // that thing by the part that takes in, once beside it (one step of looking ahead with the learned guess)
             let a_look = self.n(I_A_LOOK);
@@ -1563,6 +1586,8 @@ impl Mind for BrainA {
                     let oh = self.optimism(ph.n, drive);
                     if vh + oh > 0.0 {
                         v = (v0 + op + a_look * (vh + oh)) / (self.mins(0) + a_look * self.mins(ACT_TAKEIN));
+                        why[10] = a_look * (vh + oh);
+                        why_div = self.mins(0) + a_look * self.mins(ACT_TAKEIN);
                     }
                 }
             }
@@ -1594,6 +1619,8 @@ impl Mind for BrainA {
                     }
                     if e > 0.0 {
                         v = (v * self.mins(x.act) + a_make * e) / (self.mins(x.act) + a_make * (self.mins(0) + self.mins(ACT_TAKEIN)));
+                        why[11] = a_make * e;
+                        why_div = self.mins(x.act) + a_make * (self.mins(0) + self.mins(ACT_TAKEIN));
                     }
                 }
             }
@@ -1604,6 +1631,23 @@ impl Mind for BrainA {
                 let g = guard();
                 pr = su * (self.n(I_A_PROM) * self.water_w(body[1]) * x.pl[1] + self.n(I_A_PROM_E) * self.n(I_A_RES) * x.pl[2] / body[0].max(g));
                 v += pr / self.mins(ACT_GOTO);
+            }
+            if i < s.options.len() {
+                // where the guess came from: the fast memory when it has met this key, else the slow part when it guesses
+                // anything for it, else the inborn optimism and novelty alone
+                let source = if p.n > 0.0 {
+                    3
+                } else if p.slow.iter().any(|&y| y != 0.0) {
+                    2
+                } else if op > 0.0 || vt[6] > 0.0 {
+                    1
+                } else {
+                    0
+                };
+                for k in why.iter_mut() {
+                    *k /= why_div.max(guard());
+                }
+                self.why.push((v, why, p.n, source));
             }
             split.push((v0, op, pr));
             preds.push(p);
@@ -1629,6 +1673,16 @@ impl Mind for BrainA {
         };
         let chosen = raws[pick];
         let pc = preds[pick];
+        // BUILD PRINT (allowed while building, ruling of 29 Nov; removed before the hand-in): a chosen walk is not one of the
+        // offered options, so `explain` cannot speak of it; its value's parts per minute of a walk, read by nothing else
+        if pick >= s.options.len() {
+            let (v0, op, pr) = split[pick];
+            let m = self.mins(ACT_GOTO);
+            eprintln!(
+                "BRAINA_WALK bid={} dec={} min={:.0} day={:.3} total={:.4} pred={:.4} opt={:.4} prom={:.4} frontier={} dist={:.3} res={:.4} wat={:.4}",
+                self.bid, self.decisions, self.clock, self.clock / self.day(), vals[pick], v0 / m, op / m, pr / m, (chosen.part == PART_FRONTIER) as u8, chosen.pl[0], body[0], body[1]
+            );
+        }
         // counts for diagnosis: thirsty with a water place remembered
         if body[1] > 0.5 {
             let mut wbest: Option<usize> = None;
@@ -2009,6 +2063,23 @@ impl Mind for BrainA {
     /// under brain-a-pf (places stop) and brain-a-pvf (places and blocks met stop). The random choice goes on.
     fn freeze_learning(&mut self) {
         self.frozen = true;
+    }
+
+    /// Each offered option of the decision just made: the value it was chosen by, its parts, the fast part's count for
+    /// its key and where the guess came from. Walks to places and to blocks two out are not offered options and are not
+    /// in it.
+    fn explain(&self) -> Vec<OptionWhy> {
+        self.why
+            .iter()
+            .enumerate()
+            .map(|(i, &(total, why, n, source))| OptionWhy {
+                option: i,
+                total,
+                terms: WHY_NAMES.iter().zip(why.iter()).filter(|(_, &v)| v != 0.0).map(|(name, &v)| (name.to_string(), v)).collect(),
+                trials: n.max(0.0) as u32,
+                source,
+            })
+            .collect()
     }
 
     fn inborn(&self) -> Vec<f64> {
