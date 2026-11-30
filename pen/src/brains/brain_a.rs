@@ -57,8 +57,14 @@ pub const NAME_REC_MP: &str = "brain-a-rec-mp";
 /// rest, its light reading is above a half and its fullness reading under a half, it does the move-on option instead (the
 /// best valued if several; when none is offered the rest stands).
 pub const NAME_REC_S: &str = "brain-a-rec-s";
+/// ARM K, "keeps at it" (the lead, 30 Nov): `brain-a-rec`, except that a random pick also draws a stretch length L = the
+/// whole part of 1/u (at most `LMAX`), and at each of the next L - 1 decisions an option with the picked option's memory
+/// key is taken if one is offered (the stretch ends at the first decision with none); no fresh random pick is drawn while
+/// a stretch runs. Values, learning and records are brain-a-rec's.
+pub const NAME_REC_K: &str = "brain-a-rec-k";
 /// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n, 4 brain-a-rec, 5 brain-a-rec-m, 6
-/// brain-a-rec-p, 7 brain-a-rec-mp, 8 brain-a-rec-s. With no learning freeze the first four are one brain.
+/// brain-a-rec-p, 7 brain-a-rec-mp, 8 brain-a-rec-s, 9 brain-a-rec-k. With no learning freeze the first four are one
+/// brain.
 fn way_of(name: &str) -> Option<u8> {
     match name {
         NAME => Some(0),
@@ -70,6 +76,7 @@ fn way_of(name: &str) -> Option<u8> {
         NAME_REC_P => Some(6),
         NAME_REC_MP => Some(7),
         NAME_REC_S => Some(8),
+        NAME_REC_K => Some(9),
         _ => None,
     }
 }
@@ -292,6 +299,10 @@ pub const TK_GO_OPT: u32 = 43;
 pub const TK_GO_RES: u32 = 44;
 pub const TK_GO_WAT: u32 = 45;
 pub const TK_GO_BONUS: u32 = 46;
+/// ARM K only: repeats taken in a stretch; stretches ended; their decisions summed (the pick and its repeats)
+pub const TK_REPEAT: u32 = 47;
+pub const TK_STRETCH_N: u32 = 48;
+pub const TK_STRETCH_SUM: u32 = 49;
 /// first drink on day d: T_FIRST_DRINK + d (one per animal)
 pub const T_FIRST_DRINK: u32 = 1_000;
 /// animals that acted on day d, and that drank on day d
@@ -587,7 +598,16 @@ pub struct BrainA {
     clock_open: Vec<(u128, usize, f64, [f64; 5], u8)>,
     /// SHADOW: the animal's own mean over all acts per cell (its average hour there)
     clock_all: [(f64, [f64; 5]); 4],
+    /// ARM K only (`brain-a-rec-k`, not saved): the stretch running after a random pick: the picked option's memory key,
+    /// the repeats still allowed, and the decisions in the stretch so far (the pick and its repeats)
+    stretch: Option<(u128, u32, u32)>,
 }
+
+/// ARM K: the longest stretch a random pick may start (the pick and its repeats). MARKED CONSTANT (the lead: 8).
+const LMAX: u32 = 8;
+/// ARM K: draw places of the brain's own stream that no other name uses
+const DRAW_STRETCH: u64 = 21;
+const DRAW_STRETCH_TIE: u64 = 22;
 
 /// The parts of an option's value as `explain` names them: the guessed change of reserve, water and damage weighed by the
 /// drive, tiredness, cold, changing the thing, novelty, the learned future, the copies' disagreement, optimism, the
@@ -723,6 +743,7 @@ impl BrainA {
             clock_rec: vec![],
             clock_open: vec![],
             clock_all: [(0.0, [0.0; 5]); 4],
+            stretch: None,
         }
     }
 
@@ -2044,6 +2065,7 @@ impl Mind for BrainA {
             6 => NAME_REC_P,
             7 => NAME_REC_MP,
             8 => NAME_REC_S,
+            9 => NAME_REC_K,
             _ => NAME,
         }
     }
@@ -2334,6 +2356,13 @@ impl Mind for BrainA {
                     xs.push(("g_cold_u", p.blend[O_COLD] * U));
                     xs.push(("g_cold_t0_u", p0.blend[O_COLD] * U));
                     xs.push(("g_cold_fast_u", (p.blend[O_COLD] - p.slow[O_COLD]) * U));
+                    // the record it read: its count (the trials behind it, after any cut back), its stored cold value,
+                    // the slow part's cold value, and the record's share w = n / (n + KB) (the chooser's blend is
+                    // w x record + (1 - w) x slow under brain-a-rec)
+                    xs.push(("r_n", p.n));
+                    xs.push(("r_cold_rec_u", p.fast[O_COLD] * U));
+                    xs.push(("r_cold_slow_u", p.slow[O_COLD] * U));
+                    xs.push(("r_w_rec", 1.0 - p.trust_slow));
                     xs.push(("mins", self.mins(3)));
                     xs.push(("act_min", self.act_min[3]));
                     let (by, bias, other) = self.slow_by_input(x, O_COLD);
@@ -2359,10 +2388,52 @@ impl Mind for BrainA {
             }
         }
         let mut kind = 1u8;
-        let mut pick = if self.learning && d.f(0) < self.sq(I_EPS_ROOT) {
+        // MEASURING only (read by no choice): 0 the pick led by the totals, 1 a fresh random pick, 2 a stretch repeat
+        let mut pick_mark = 0.0f64;
+        // ARM K only (way 9): a running stretch takes an option with the picked option's memory key if one is offered
+        // (one of them by the brain's own draw if several); with none offered the stretch ends and the brain chooses
+        let mut repeat: Option<usize> = None;
+        if self.way == 9 {
+            if let Some((key, left, len)) = self.stretch {
+                let same: Vec<usize> = (0..raws.len()).filter(|&i| raws[i].key() == key).collect();
+                if left > 0 && !same.is_empty() {
+                    repeat = Some(if same.len() > 1 { same[d.below(DRAW_STRETCH_TIE, same.len())] } else { same[0] });
+                    if left == 1 {
+                        self.block_tally(TK_STRETCH_N, 1);
+                        self.block_tally(TK_STRETCH_SUM, (len + 1) as u64);
+                        self.stretch = None;
+                    } else {
+                        self.stretch = Some((key, left - 1, len + 1));
+                    }
+                } else {
+                    self.block_tally(TK_STRETCH_N, 1);
+                    self.block_tally(TK_STRETCH_SUM, len as u64);
+                    self.stretch = None;
+                }
+            }
+        }
+        let mut pick = if let Some(r) = repeat {
             kind = 2;
+            pick_mark = 2.0;
+            self.block_tally(TK_REPEAT, 1);
+            r
+        } else if self.learning && d.f(0) < self.sq(I_EPS_ROOT) {
+            kind = 2;
+            pick_mark = 1.0;
             self.block_tally(TK_RANDOM, 1);
-            d.below(1, raws.len())
+            let p = d.below(1, raws.len());
+            if self.way == 9 {
+                // the stretch length: the whole part of 1/u, at most LMAX
+                let u = d.f(DRAW_STRETCH);
+                let l = if u * (LMAX as f64) <= 1.0 { LMAX } else { (1.0 / u) as u32 };
+                if l <= 1 {
+                    self.block_tally(TK_STRETCH_N, 1);
+                    self.block_tally(TK_STRETCH_SUM, 1);
+                } else {
+                    self.stretch = Some((raws[p].key(), l - 1, 1));
+                }
+            }
+            p
         } else if ties.len() > 1 {
             ties[d.below(2, ties.len())]
         } else {
@@ -2635,6 +2706,9 @@ impl Mind for BrainA {
             // the chosen option: its total, the pull to the untried (novelty plus optimism, per minute as the total is) and
             // the largest of its other terms
             xs.push(("ch_tot", vals[pick]));
+            // how the pick was made: 0 by the totals (the reason code may still say 2 when the novelty bonus led), 1 a
+            // fresh random pick, 2 a stretch repeat (arm k only)
+            xs.push(("pick_rnd", pick_mark));
             let (pull, other) = if pick < n_off {
                 let w = self.why[pick].1;
                 let mut o = f64::MIN;
@@ -2913,7 +2987,7 @@ impl Mind for BrainA {
     fn load(bytes: &[u8]) -> Self {
         let h = bytes.first().map_or(0, |&n| n as usize + 1);
         let way = if bytes.len() > h { std::str::from_utf8(&bytes[1..h]).ok().and_then(way_of) } else { None };
-        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S);
+        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S, NAME_REC_K);
         let mut r = Rd { b: bytes, i: h };
         let mut a = BrainA::new();
         a.way = way.unwrap_or(0);

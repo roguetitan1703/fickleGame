@@ -1079,6 +1079,10 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
     for p in r.iter() {
         crate::knower::add_tallies(&mut tallies, &p.tallies);
     }
+    // MEASURING only: kept for `--tallies-out` (the text is as before)
+    if let Ok(mut g) = LAST_TALLIES.lock() {
+        *g = tallies.clone();
+    }
     if !tallies.is_empty() {
         s.push_str(&format!("\nsummed over the {} worlds: ", n));
         s.push_str(&crate::knower::tally_text(&tallies));
@@ -1271,6 +1275,9 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
 }
 
 /// "on" or "off" for a flag.
+/// MEASURING only: the minds' report counts of the last world-A judge run, summed over the worlds (`--tallies-out`)
+static LAST_TALLIES: std::sync::Mutex<Vec<(u32, u64)>> = std::sync::Mutex::new(Vec::new());
+
 pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
     match v {
         "on" => Ok(true),
@@ -1289,6 +1296,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut inborn_scale: Option<f64> = None;
     let mut diary_out: Option<String> = None;
     let mut animals_out: Option<String> = None;
+    let mut tallies_out: Option<String> = None;
     let mut decisions_out: Option<String> = None;
     let mut decisions_days: (i64, i64) = (1, 20);
     let mut marks: Vec<i64> = A_MARKS.to_vec();
@@ -1345,6 +1353,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--measures" => mo.on = on_off("--measures", &v)?,
             "--diary" => diary_out = Some(v),
             "--animals-out" => animals_out = Some(v),
+            "--tallies-out" => tallies_out = Some(v),
             "--decisions-out" => decisions_out = Some(v),
             "--decisions-days" => {
                 let (a, b) = v.split_once("..").ok_or(format!("--decisions-days A..B, got {}", v))?;
@@ -1487,6 +1496,11 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
                 }
             }
             std::fs::write(p, animal_rows.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
+        }
+        if let Some(p) = tallies_out.as_ref() {
+            let g = LAST_TALLIES.lock().map(|g| g.clone()).unwrap_or_default();
+            let rows: String = g.iter().map(|(c, v)| format!("{}\t{}\n", c, v)).collect();
+            std::fs::write(p, rows.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
         }
         if let Some(p) = decisions_out.as_ref() {
             if let Some(dir) = std::path::Path::new(p).parent() {

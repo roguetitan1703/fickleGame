@@ -2364,3 +2364,66 @@ right by day, wrong in the dark (0); places on offer median 3 to 10: wrong (31 i
 0% to 20%: right; the reserve part alone 30% to 80%: wrong (97.5% to 99.9%); the tiredness part alone 0% to 20%: right.
 K2 50% to 95%: wrong in all four. K3 rest's median -1 to 0: wrong in all four (-1.2 to -2.9); the top place walk above it
 by 0.01 to 0.5: wrong (by 38 to 64).
+
+## Arm K, "keeps at it" (brain-a-rec-k), and the print of the random pick
+
+Brief (coordinator, 30 Nov, after the outside review and the lead's confirmation of the random-pick rate on worlds 1 to
+40): A-2 the print tells a random pick from a decision led by the novelty bonus, and rest's explain gives the record it
+read; A-3 facts from the code on the three pulls to the untried and rest's key; A-4 one new arm under a new name, the
+lead's rule, matched to a total random share of 9% and 16% on worlds 41 to 46, then eight runs on worlds 1 to 46.
+
+Predictions for A-4 (written 30 Nov before the build of arm k and before any of its runs; the lead's predictions in the
+main log not read):
+- the list-line-17 value giving arm k a total random share of 9%: 0.19 to 0.23; of 16%: 0.25 to 0.30;
+- repeats are 30% to 50% of arm k's random decisions; the mean stretch completed (the pick and its repeats) 1.6 to 2.4;
+- brain-a-rec's random share at the plain lists: 9.0% and 16.0%, each within 0.3 points;
+- kJ a day, arm k against brain-a-rec at the same total share: within -5% to +15%, at both shares and both densities;
+- alive and above birth fat at day 40: arm k within 5 animals of brain-a-rec at two to a world (92 born) and within 15
+  at eight to a world (368 born);
+- deaths of thirst: arm k no more than brain-a-rec at each share and density;
+- the acts the repeats fall on (arm k at 9%, two to a world, worlds 41 to 46): walks to unknown ground 30% to 60%,
+  strike, push, grip and release pooled 20% to 40%, rest 5% to 20%.
+
+A-2, the print (read by no choice; the coordinator accepted the layout):
+- (a) a new term `pick_rnd` on the first option's terms of each decision: 0 the pick led by the totals (the reason code
+  may still be 2 there, when the novelty bonus is larger than the largest of the reserve, water and damage parts), 1 a
+  fresh random pick, 2 a stretch repeat (arm k only). The reason code itself (`Cause.kind`) is unchanged: `boundary.rs`
+  and `imitate.rs` read it.
+- (b) on each rest option: `r_n` (the count of the record it read: trials since the last cut back), `r_cold_rec_u` (the
+  record's stored cold value), `r_cold_slow_u` (the slow part's cold value), `r_w_rec` (the record's share w = n / (n +
+  KB); the chooser's blend is w x record + (1 - w) x slow under brain-a-rec), in millionths where marked `_u`.
+- `judge --tallies-out FILE` writes the minds' report counts summed over the worlds (the judge text is as before), so
+  the random share is counted without the print (`tal.py`). Arm k adds three counts: repeats (47), stretches ended (48)
+  and their decisions summed (49).
+
+A-3, facts from the code (`pen/src/brains/brain_a.rs` at the A-2 commit; no change):
+- The novelty bonus: BETA / (1 + n)^2 (`bonus`, 1130). It enters an option's value with n = `p.nn` (1207), which is
+  `nov_n(key, n)` (1098, 772): the fast memory's count of the option's own memory key, except under brain-a-n once frozen.
+  That count (`Mem.n`, 1078) rises by one at each learned outcome (1294) and is cut back to C0 when an outcome misses its
+  record by more than KAPPA spreads (1288), so it is the trials of this record since the last cut, not plain trials;
+  past 256 records the one with the fewest uses goes (1241). It fades as 1 / (1 + n)^2. The learned novelty to come is
+  trained on the next option's bonus with its count `p.n` (1349). The reason code becomes 2 when the bonus is larger
+  than the largest of the reserve, water and damage parts (2792).
+- Optimism: OPT x drive / (1 + n)^2 (`optimism`, 1177), the drive the larger of the reserve and water pulls. For offered
+  options and remembered places n = `p.nn`, the same record count (2184); for walks to unknown ground n = the visits of
+  the block aimed at (2167): one for the block stood in (2135), a half for each of the eight around it by day (2138), one
+  for the block aimed at by the last walk to unknown ground, at the next decision (2131). The approach's and the make's
+  looks ahead read the take-in's own count (2207, 2238). Fades as 1 / (1 + n)^2, times the drive.
+- The worth of changing a thing: V_CHANGED x the guessed change share / (1 + n)^2 with n = `p.nn` (1207), as the bonus.
+- Rest's record: the key (`Raw::key`, 359) is target look, held look, act, part and the reach bit. A rest option has a
+  part and a held look only if the contract's option names a part (`raw_option`, 915 and 924); otherwise every rest has
+  the same key and shares one record. Within a record, reserve, water and damage carry a slope on their store's level;
+  cold and tiredness are one running mean.
+- A walk to a remembered place is keyed by the place's index (958); a new place that takes the oldest place's index
+  takes over its record and count.
+
+Checks of the A-2 build (run14; arm k's code is in the same build): built 107 s; kit-check 122 pass, 0 fail; hashes
+`7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; animals files byte for byte (`cmp`): brain-a-rec selected two
+to a world with the print = p-rec-sel2 (95 s), own two to a world = p-rec-own2 (71 s), brain-a-rec-s selected eight to a
+world = s-sel8 (169 s), brain-a selected eight to a world = s1-g09-c3 (123 s); arm k with line 17 = 0 = brain-a-rec with
+line 17 = 0 (31 s and 38 s). The print (brain-a-rec selected): `pick_rnd` 0 with reason code 1 at 174,892 decisions, 0
+with reason code 2 (led by the novelty bonus) at 6,448, 1 (random) with reason code 2 at 4,083; every one of 185,423 rest
+options carries the `r_*` terms, and the chooser's blend equals w x record + (1 - w) x slow on the rows looked at (for
+example r_n 1, record 276,347, slow 65,903, w 0.3488, blend 139,301 against 139,300.6 printed). The tallies file:
+brain-a-rec at the 9% list (line 17 = 0.3) 8.91% random over 191,294 decisions; arm k at the same list 8.30% fresh and
+7.97% repeats, 16.27% in all, 13,167 stretches with 1.960 decisions on average (54 s and 42 s).
