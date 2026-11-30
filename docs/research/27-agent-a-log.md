@@ -546,3 +546,24 @@ Against the prediction: alive right; kJ eaten higher than the 1,100 I guessed; a
 takeable far more often (10 to 52 a day, not 2 to 10), so the count is noisy (things leave and enter
 the 24-row list, strikes detach plant parts); kJ from them right (84 to 152). The record fills its 256
 places by day 60, so later keys are lost.
+
+The "on" half of run 2.1 was not finished before the stop of 30 Nov and is not run under the restart
+brief (no remedy is built or measured under it).
+
+## The restart of 30 Nov (brief: `research/33-briefs-restart-30-nov.md`, Brief 2)
+
+Run outputs and every command: `D:/Work/Delpat/builds/tmp/restart-a/` (`commands.txt`, `out/`).
+Build: `CARGO_TARGET_DIR=D:/Work/Delpat/builds/tmp/fickle-brain-a-target cargo +stable-x86_64-pc-windows-gnu
+build --release -p fickle-pen`. Seeds 41 to 46 only below; no selection.
+
+### Step 1: merge of `origin/pen-a2` (0a3c578) into `brain-a`
+
+Merged at fa9079c with no conflict. Prediction before the checks: the three fingerprints unchanged;
+kit-check 121 passing; the gen-9 list (`pen/out/a/best-g09.inb`), eight to a world, worlds 41 to 46,
+40 days, contract 2: exactly 30 of 48 alive at day 40 (it reproduced to the animal in K2); contract 3:
+the per-animal file byte for byte the contract-2 file (the brain reads body places 0 to 5 by name and
+never place 6; the body's fat target does not move before day 55).
+
+Result, all met: fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; kit-check 121
+pass, none fail; contract 2: 30 of 48 alive at day 40 (per world 6 4 6 4 4 6, as in K2); contract 3:
+`s1-g09-c3.tsv` is byte for byte `s1-g09-c2.tsv` (`cmp`). 34 s and 36 s a run.
