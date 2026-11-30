@@ -851,6 +851,166 @@ counting); counting about 6 minutes. Commands in `commands.txt` (`run11.sh`; cou
 41..46 --days 40 --threads 4 --marks 0,40 --animals 2 --inborn LIST --decisions-out pa2/print-TAG.tsv --decisions-days
 1..40 --bites-out pa2/bites-TAG.tsv --animals-out pa2/TAG.tsv --out pa2/TAG.txt`.
 
+### What carries A2's bites on known duds; what sweet pulp gives with and without gut room (30 Nov; measuring only)
+
+**Added** (boundary file only, on `push-on-a` and `brain-b-r1`): the bites file now carries a `read` row at every
+decision (act chosen, reserve and damage readings to 7 places; the print gives 4), just before that decision's bite
+row. It joins the print's decisions animal by animal in order (day, minute and act must agree). D4's stored value of
+rest's record is not in the print and A's explain gives no record figures for rest; it would need a brain file, so it
+is not had (rest's trials are).
+
+**Predictions, before the runs** (days 14-40, the three runs as before: `brain-a-rec` selected and own, `brain-a-rec-s`
+selected):
+- D1: the bite's damage part above rest's in 60 to 95% of known-dud bites; the part with the largest bite-minus-rest
+  difference is damage or disagreement in 70 to 100%.
+- D2: the damage reading at known-dud bites above 0 in 60 to 100%; at rests, a lower median than at the bites.
+- D3: the damage reading falls during rests where it is above 0; during known-dud bites it falls at a like rate.
+- D5: with damage taken out of every option, the known-dud bite stays top in under 40%; without disagreement, under
+  70%.
+- D6: sweet pulp bites pay in over 80% under a fullness of 0.5 and in under 20% at 0.75 and over.
+- Joins: 0 decisions not joined.
+
+**Results** (days 14-40; runs in the order rec selected / rec own / rec-s selected). Joins: every decision of the print
+joined its read row (0 not joined in all three); every bite row followed its read row. Known-dud bites 13,812 /
+4,965 / 11,039; a rest option with an explanation was offered at every one of them.
+
+D1, parts of the known-dud bite and of rest at the same decision, quartiles 25 / 50 / 75 (per minute, as printed).
+Parts wat, changed, future, look and make are 0 at all three quartiles in all three runs.
+
+| part | run | bite | rest | bite minus rest |
+|---|---|---|---|---|
+| res | sel | -.3912 / -.2471 / -.1886 | -.3532 / -.2316 / -.1534 | -.1107 / -.0635 / .0294 |
+| | own | -.2547 / -.1560 / -.0500 | -.2052 / -.1473 / -.0964 | -.0876 / -.0448 / .1044 |
+| | s | -.2564 / -.1937 / -.1173 | -.1981 / -.1352 / -.1123 | -.1048 / -.0590 / .0241 |
+| dmg | sel | .0109 / .2662 / .3334 | .0170 / .1230 / .2881 | -.0309 / -.0019 / .1826 |
+| | own | -.0352 / .0007 / .1622 | .0000 / .0126 / .0282 | -.1006 / -.0070 / .1124 |
+| | s | -.0134 / .0087 / .2503 | .0087 / .0256 / .0401 | -.0481 / -.0120 / .2083 |
+| tired | sel | -.0009 / 0 / 0 | .0263 / .0338 / .0400 | -.0403 / -.0356 / -.0286 |
+| | own | -.0009 / 0 / 0 | .0158 / .0184 / .0217 | -.0231 / -.0188 / -.0163 |
+| | s | -.0033 / 0 / 0 | .0195 / .0357 / .0398 | -.0406 / -.0379 / -.0240 |
+| cold | sel | -.0001 / 0 / 0 | -.7255 / -.3848 / -.3151 | .3164 / .3872 / .8065 |
+| | own | -.0001 / 0 / .0001 | -.6335 / -.4656 / -.2319 | .2336 / .4654 / .6369 |
+| | s | -.0001 / 0 / .0001 | -.4332 / -.3865 / -.2975 | .2960 / .3869 / .4332 |
+| novel | sel | .0002 / .0012 / .0092 | .0081 / .0117 / .0181 | -.0169 / -.0078 / -.0013 |
+| | own | .0005 / .0038 / .0248 | .0187 / .0333 / .0333 | -.0321 / -.0178 / .0061 |
+| | s | .0004 / .0022 / .0132 | .0181 / .0181 / .0317 | -.0297 / -.0176 / .0010 |
+| disagree | sel | .0030 / .0125 / .0622 | .0006 / .0017 / .0050 | .0006 / .0088 / .0570 |
+| | own | .0034 / .0154 / .0871 | .0005 / .0020 / .0040 | .0007 / .0129 / .0845 |
+| | s | .0021 / .0092 / .0476 | .0008 / .0018 / .0034 | .0001 / .0064 / .0456 |
+| optimism | sel | .0002 / .0016 / .0120 | .0064 / .0132 / .0284 | -.0226 / -.0068 / -.0013 |
+| | own | .0002 / .0018 / .0134 | .0085 / .0101 / .0176 | -.0115 / -.0081 / .0041 |
+| | s | .0003 / .0017 / .0109 | .0122 / .0167 / .0226 | -.0188 / -.0148 / .0009 |
+| total | sel | -.1986 / .0677 / .1601 | -.9764 / -.3204 / -.1576 | .2424 / .3903 / .8897 |
+| | own | -.1747 / -.0855 / .0858 | -.7083 / -.4795 / -.3311 | .2397 / .4578 / .7639 |
+| | s | -.1861 / -.0606 / .0792 | -.4929 / -.4178 / -.3339 | .2172 / .4120 / .5540 |
+
+Bite's damage part above rest's: .482 / .413 / .457. Bite's disagreement part above rest's: .799 / .788 / .753. Part
+with the largest bite-minus-rest difference: cold .743 / .752 / .754; res .126 / .170 / .130; dmg .081 / .022 / .075;
+disagree .028 / .040 / .036; wat .022 / .009 / .004; the rest under .005.
+
+D2, the damage reading (7 places), quartiles; bands exactly 0 / above 0 to 0.1 / 0.1 to 0.3 / above 0.3:
+
+| | known-dud bites: quartiles | bands | all rests: quartiles | bands |
+|---|---|---|---|---|
+| sel | 0 / .06838 / .16733 | .287 / .344 / .163 / .206 | 0 / 0 / 0 (23,689) | .841 / .119 / .037 / .003 |
+| own | 0 / 0 / .00676 | .691 / .295 / .009 / .005 | 0 / 0 / 0 (17,321) | .841 / .088 / .038 / .033 |
+| s | 0 / 0 / .00855 | .657 / .327 / .016 / .000 | 0 / 0 / 0 (20,646) | .850 / .123 / .027 / .001 |
+
+D3, change of the damage reading per minute over the act (to the animal's next decision), by band: mean, median, acts.
+In every band above 0, for bites and rests alike, the median is -0.0000694 a minute.
+
+| | band | known-dud bites: mean, n | rests: mean, n |
+|---|---|---|---|
+| sel | 0 | +.0000403, 3,965 | 0, 19,908 |
+| | (0, .1] | -.0000694, 4,754 | -.0000687, 2,820 |
+| | (.1, .3] | -.0000694, 2,247 | -.0000694, 880 |
+| | > .3 | -.0000694, 2,846 | -.0000694, 73 |
+| own | 0 | 0, 3,429 | 0, 14,568 |
+| | (0, .1] | -.0000694, 1,463 | -.0000684, 1,524 |
+| | (.1, .3] | -.0000694, 47 | -.0000694, 655 |
+| | > .3 | +.0030075, 26 | -.0000694, 567 |
+| s | 0 | 0, 7,253 | 0, 17,540 |
+| | (0, .1] | -.0000693, 3,608 | -.0000686, 2,536 |
+| | (.1, .3] | -.0000694, 176 | -.0000694, 549 |
+| | > .3 | -.0000694, 2 | -.0000694, 12 |
+
+D4, the known-dud bite's record as A's explain gives it for take-ins (millionths of a reading, whole act), quartiles;
+rest: trials only (A's explain gives no record figures for rest; its stored value would need a brain file, not had).
+
+| | sel | own | s |
+|---|---|---|---|
+| bite trials | 17 / 49 / 121 | 10 / 27 / 75 | 14 / 36 / 83 |
+| g_dmg_u (blend) | -70.82 / -67.50 / -15.61 | -66.64 / -2.87 / 3.52 | -68.54 / -8.22 / .21 |
+| g_dmgf_u (record) | -69.44 / -69.44 / -14.40 | -63.26 / -.52 / -.0002 | -66.23 / -3.76 / -.02 |
+| g_dmgs_u (slow) | -176.85 / -35.92 / 101.16 | -123.71 / -12.63 / 111.53 | -114.34 / -31.35 / 44.59 |
+| g_dmgw_u (worst case) | -69.13 / -64.83 / -2.86 | -60.85 / -.26 / 13.39 | -65.48 / -2.29 / 3.53 |
+| sh_n (plain count) | 227 / 613 / 1,466 | 192 / 488 / 766 | 278 / 534 / 1,250 |
+| sh_dmg_u (plain mean) | -69.44 / -58.79 / -40.63 | -44.37 / -38.11 / -13.09 | -43.78 / -33.13 / -23.10 |
+| w_rec | .901 / .963 / .985 | .833 / .931 / .974 | .883 / .951 / .978 |
+| rest trials | 3 / 4 / 5 | 2 / 2 / 3 | 2 / 3 / 3 |
+
+D5, totals recomputed at the known-dud bite decisions (walk to a place less its wp_dmg / wp_dis; a walk to a block has
+no parts and is kept as is): share where the bite is still top, and what is top instead.
+
+| | as printed | (a) no damage part | (b) no disagreement part | (c) neither |
+|---|---|---|---|---|
+| sel | .998 | .035; strike .578, grip .180, push .114, take-in other .091 | .908; approach .025, rest .018, take-in .012, walk to a place .011, grip .011 | .027; strike .585, grip .184, push .114, take-in .087 |
+| own | .996 | .033; strike .866, push .044, take-in .037, grip .020 | .873; approach .041, rest .024, grip .022, walk to a place .012, push .012 | .025; strike .874, push .044, take-in .033, grip .022 |
+| s | .993 | .017; strike .729, take-in .133, grip .078, push .041 | .895; approach .031, rest .027, grip .016, take-in .011, push .008 | .013; strike .734, take-in .129, grip .079, push .043 |
+
+(Acts named here are on a thing unless said.)
+
+D6, sweet pulp, days 14-40, by fullness band (under .25 / .25-.5 / .5-.75 / .75 and over): bites; share that pay
+(energy or water); mean kJ a bite; reasons of those that give nothing; median guessed reserve change (reading).
+
+| | band | all bites: n, pay, kJ, guess | above reach: n, guess | not above reach: n, pay, kJ, guess |
+|---|---|---|---|---|
+| sel | <.25 | 3,052, .649, 30.5, +.000766 | 1,071, -.000043 | 1,981, 1.000, 47.0, +.001254 |
+| | .25-.5 | 5,168, .304, 21.0, -.000042 | 3,595, -.000053 | 1,573, 1.000, 68.9, +.001947 |
+| | .5-.75 | 4,474, .323, 25.7, -.000026 | 2,556, -.000061 | 1,918, .752, 60.0, +.001253 |
+| | ≥.75 | 15,919, .111, 7.1, +.000403 | 1,194, -.000068 | 14,725, .120, 7.7, +.000431 |
+| own | <.25 | 2,000, .658, 34.8, +.000787 | 684, -.000042 | 1,316, 1.000, 52.8, +.001075 |
+| | .25-.5 | 3,761, .316, 20.0, -.000044 | 2,571, -.000054 | 1,190, 1.000, 63.1, +.001712 |
+| | .5-.75 | 2,913, .368, 25.5, -.000023 | 1,756, -.000057 | 1,157, .927, 64.3, +.001444 |
+| | ≥.75 | 12,280, .126, 7.9, +.000344 | 511, -.000069 | 11,769, .131, 8.2, +.000356 |
+| s | <.25 | 2,749, .529, 28.7, +.000351 | 1,295, -.000052 | 1,454, 1.000, 54.2, +.001112 |
+| | .25-.5 | 7,113, .501, 27.9, +.000332 | 3,548, -.000054 | 3,565, 1.000, 55.6, +.001618 |
+| | .5-.75 | 6,037, .463, 36.1, +.000132 | 3,001, -.000062 | 3,036, .922, 71.8, +.001634 |
+| | ≥.75 | 20,314, .127, 8.6, +.000446 | 1,254, -.000069 | 19,060, .136, 9.2, +.000466 |
+
+Every bite above reach paid nothing (reason "above reach"); every bite not above reach that paid nothing was refused
+for gut room ("dry matter does not fit the gut"). In the "all" rows the reasons of those that gave nothing: under .5,
+above reach 1.000; .5-.75, above reach .843 / .954 / .927 and gut room .157 / .046 / .073; .75 and over, gut room .916
+/ .952 / .929 and above reach .084 / .048 / .071.
+
+D7, other food materials with 200 bites or more (none of these bites was above reach):
+
+| | band | hopper flesh: n, pay, kJ, guess | comb (s only): n, pay, kJ, nothing, guess |
+|---|---|---|---|
+| sel | <.25 / .25-.5 / .5-.75 / ≥.75 | 499, 1, 114.1, +.003637 / 325, 1, 110.8, +.003627 / 332, 1, 109.7, +.003409 / 554, .897, 101.9, +.003028 | - |
+| own | same bands | 405, 1, 112.3, +.003635 / 249, 1, 116.1, +.003709 / 222, 1, 119.2, +.003584 / 424, .892, 100.8, +.003139 | - |
+| s | same bands | 909, 1, 110.4, +.003602 / 837, 1, 112.2, +.003638 / 543, 1, 106.3, +.003307 / 715, .913, 93.9, +.002934 | 6, .333, 486.7, wider 1.0, -.000016 / 98, .020, 31.6, wider .917 gut room .083, +.000142 / 160, .006, 8.7, wider .616 gut room .384, -.000051 / 103, 0, 0, wider .854 gut room .146, -.000036 |
+
+The hopper flesh bites that gave nothing (at .75 and over) were all refused for gut room. Comb is in the table because
+some of its bites paid.
+
+Against my predictions: D1 damage part above rest's 60 to 95%, **wrong** (41-48%); largest difference damage or
+disagreement 70 to 100%, **wrong** (cold 74-75%: rest's cold part is negative, the bite's is 0). D2 damage reading above 0
+at known-dud bites 60 to 100%, met for sel (71%), **wrong** for own (31%) and s (34%); rests' median lower, **wrong**
+(both medians 0 for own and s). D3 met (the same fall, -0.0000694 a minute, during bites and rests). D5 without damage
+under 40%, met (1.7-3.5%); without disagreement under 70%, **wrong** (87-91%). D6 sweet pulp pays over 80% under 0.5,
+**wrong** for the bites as a whole (30-66%: above-reach bites pay none), met for those not above reach (100%); under
+20% at 0.75 and over, met (11-13%).
+
+Checks: fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27` and kit-check 122 on `push-on-a`
+(build in `fickle-push-on-a-target`, 76 s, deleted) and on `brain-b-r1` with the change cherry-picked; per-animal files
+with `known` left out equal the lead's `rec-sel-2.tsv`, `rec-own-2.tsv`, `s-sel-2.tsv` byte for byte. Commits:
+19da038 on `push-on-a`, e7901c9 on `brain-b-r1`. Judge runs with the print: rec own 112 s, rec-s selected 76 s, rec
+selected 60 s. Rec selected's first attempt stopped after 32 s and wrote no out file; my script deleted its error output
+before I read it, so the cause is not known. The rerun with the same command exited 0 and its per-animal file equals the
+lead's. Prints deleted after counting; counts in `D:/Work/Delpat/builds/tmp/restart-b/pa3/q14-*.txt` (script
+`q14.py`), bite files `pa3/bites-*.tsv`, commands in `commands.txt` (`run12.sh` and the rerun line).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
