@@ -2552,3 +2552,28 @@ Predictions for arm P's screen (worlds 41 to 46, two to a world, bred A3 list, s
 same): kJ a day within -5% and +5%; alive within 2 of the control's; alive and at or above birth fat within 2; deaths of
 thirst within 2; random share the same within 0.3 points. (Few places reach the oldest slot's replacement in 40 days, so
 the arm should move little; a larger move would mean the old slot's record was steering walks to the new place.)
+
+**Screens of W and J (the coordinator, 30 Nov).** Worlds 41 to 46, two to a world, bred A3 list, start day 60, stderr
+not kept. The list's optimism weight (place 52, used as is, not squared) is 0.0390625. W is rounded to the 1/256 grid
+by the judge, so W^2 = 4 x OPT is written W = 101/256 = 0.39453125 (W^2 = 0.155655 = 3.985 x OPT) and W^2 = 16 x OPT
+is written W = 202/256 = 0.7890625 (W^2 = 0.622620 = 15.94 x OPT). A print term `w_n` (the watched acts counted over
+the life, not capped) was added for the count; it changes nothing the brain does.
+J's eight lists: Python random.Random(k), per slot act, amount, falls, reading, size, sign drawn in that order. The
+amount number is the index, negative when it falls; index 0 falling is written -0.5. Slots (act, amount, reading, size):
+- j1 (2,9,0,-0.09375) (7,7,0,-0.0546875) (6,6,0,-0.140625)
+- j2 (0,-1,0,-0.10546875) (3,-9,2,0.0703125) (6,8,2,0.140625)
+- j3 (3,9,1,0.1484375) (1,-9,1,0.09375) (3,7,2,-0.1484375)
+- j4 (3,-4,1,-0.1484375) (1,-0.5,1,-0.04296875) (8,-5,0,-0.0546875)
+- j5 (4,5,2,0.03515625) (3,0,0,-0.12109375) (3,6,2,-0.08984375)
+- j6 (1,7,0,-0.03125) (7,-5,0,-0.09765625) (3,6,2,-0.0546875)
+- j7 (5,-2,0,0.046875) (1,5,2,-0.08203125) (6,-6,0,-0.13671875)
+- j8 (3,5,0,0.078125) (1,-2,2,-0.08203125) (0,-7,1,0.15234375)
+
+Predictions (written before the runs; the coordinator's not read):
+- W: at W = 0 the animals file equals brain-a-rec's with --watch on. Decisions with an option carrying w_seen > 0: 5% to
+  30% in all three runs (the count runs at W = 0 too); mean w_seen on those options 1 to 2.5; watched acts counted per
+  animal, median 5 to 60. W^2 ~ 4 x OPT: kJ a day within -10% and +10% of the control, alive within 2, thriving within 3;
+  W^2 ~ 16 x OPT: kJ a day within -15% and +10%, alive within 3.
+- J: every list's kJ a day in days 21 to 40 within -10% and +10% of A3 for at least 6 of the 8 (the wrong belief gives
+  way); days 1 to 10 within -20% and +20% for at least 6 of 8. j1 and j6 (a take-in belief that lowers the reserve:
+  j1 on wetness, j6 falling with weight) lower in days 1 to 10 by 0% to 30%. Alive within 3 of A3 for every list.

@@ -653,6 +653,8 @@ pub struct BrainA {
     /// ARM W only: for each perceived animal (the watcher's token for it), the minute its last watched act began and
     /// whether that act is counted
     w_track: Vec<(u64, f64, bool)>,
+    /// ARM W only (measuring): the watched acts counted over the life, not capped (print term `w_n`)
+    w_n: u32,
 }
 
 /// ARM K: the longest stretch a random pick may start (the pick and its repeats). MARKED CONSTANT (the lead: 8).
@@ -798,6 +800,7 @@ impl BrainA {
             stretch: None,
             w_seen: vec![],
             w_track: vec![],
+            w_n: 0,
         }
     }
 
@@ -2338,6 +2341,7 @@ impl Mind for BrainA {
                 let hit = wb.fed == Some(true) || wb.changed == Some(true);
                 if hit && !self.w_track[k].2 && wb.target[P_COLOUR] >= 0.0 && wb.target[P_SMELL] >= 0.0 {
                     self.w_track[k].2 = true;
+                    self.w_n += 1;
                     let look = look_of(&wb.target);
                     match self.w_seen.iter().position(|e| e.0 == look && e.1 == act) {
                         Some(j) => self.w_seen[j].2 = (self.w_seen[j].2 + 1.0).min(3.0),
@@ -2462,6 +2466,7 @@ impl Mind for BrainA {
                 // ARM W's count for this option's look and act, and its pull (whole act, as the optimism is)
                 xs.push(("w_seen", w_seen));
                 xs.push(("w_pull", w_pull));
+                xs.push(("w_n", self.w_n as f64));
                 const FF: [&str; 3] = ["ff1", "ff2", "ff4"];
                 for (j, &c) in [1usize, 2, 4].iter().enumerate() {
                     let f = self.follow_read(x, c);
