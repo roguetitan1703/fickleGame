@@ -1741,6 +1741,14 @@ impl Mind for BrainA {
                     xs.push(("g_dmg_u", p.blend[O_DMG] * U));
                     xs.push(("g_dmgw_u", (p.blend[O_DMG] + af * p.blend[O_FDMG] + p.trust_slow * (p.spread[O_DMG] + af * p.spread[O_FDMG])) * U));
                     xs.push(("g_dmgs_u", p.slow[O_DMG] * U));
+                    // the fast memory's own figure (slow part + its residual), its residual alone, and the key it is kept
+                    // under (target look, part, beyond reach) with the row's hardness (-1 until touched)
+                    xs.push(("g_dmgf_u", p.fast[O_DMG] * U));
+                    xs.push(("g_dmgr_u", (p.fast[O_DMG] - p.slow[O_DMG]) * U));
+                    xs.push(("key_look", x.tlook as f64));
+                    xs.push(("key_part", x.part as f64));
+                    xs.push(("key_reach", x.reach_bit() as f64));
+                    xs.push(("hard", if x.tk & (1 << 3) != 0 { x.t[3] } else { -1.0 }));
                 }
                 if x.act == 3 {
                     let mut m2 = Meter::default();

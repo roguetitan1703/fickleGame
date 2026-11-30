@@ -1032,3 +1032,68 @@ Selected list, eight to a world, worlds 41 to 46, 40 days, contract 3; alive at 
 Machine time for the three measurements: build about 2 minutes; runs about 6 minutes (step 6 checks and prints 2.9,
 step 7 2.5); analysis outside the judge about 5. The two print files (3.1 GB) are deleted; the commands in
 `commands.txt` make them again byte for byte.
+
+## The remedy round: the record decides (30 Nov, third session)
+
+Asked in `docs/LOG.md` (pen-a2, "Builder A's three measurements"). Outputs and commands: `restart-a/` (`commands.txt`,
+`out/r*`), scripts `restart-a/r0.py` and after.
+
+### Step 0: what the fast memory's key is made of, read from the code
+
+`Raw::key`: the target's look (colour number, smell number, from the row's places 6 and 7), the look of what the acting part
+holds (none for a take-in: a take-in is made with an emptied part), the act, the part, and one bit: the thing stands beyond
+the part's reach (reach gap above 0). Colour and smell belong to the material (`boundary::thing_props_off`); under `--looks
+dealt` each world deals the materials' colour numbers among themselves and their smell numbers among themselves, so two
+materials share a look only where the shuffle gives them the same pair. Sweet pulp becomes rotten pulp after a day on the
+ground and nothing but the material changes (`World`, the `becomes` step): so between sweet and rotten pulp of one fruit
+the row differs in colour, smell (as dealt) and hardness (0.2 and 0.1, read only once this animal has touched that thing;
+-1 before). Length, width, weight, edge and end area are the thing's and stay; height and stillness differ only in that
+rotten pulp is always on the ground and has lain a day.
+
+The memory keeps, per key, the mean of the outcome **minus the slow part's guess at the time** (a residual); the guess it
+gives is the slow part's guess now plus that residual. Its own figure is reported both ways.
+
+Measuring terms added to `explain` on take-in options (read by no choice): `g_dmgf_u` (slow part + the memory's residual),
+`g_dmgr_u` (the residual), `key_look`, `key_part`, `key_reach`, `hard`.
+
+Prediction (selected list, two to a world, worlds 41 to 46, days 1 to 40, as measurement 1): the per-animal file byte for
+byte with the print off; sweet and rotten pulp share a look in 0 or 1 of the 6 worlds; refused sweet pulp take-ins whose
+key has recorded a rotten pulp take-in earlier in that life: 0 to 15%; the memory's own figure (slow + residual) for the
+refused sweet pulp take-ins 6,000 to 10,000, its residual 1,000 to 4,000.
+
+**Step 0 checks, all met:** fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; kit-check 122 pass,
+0 fail; with the print on, the per-animal file (`out/r0-sel-on.tsv`) byte for byte step 6's `s6-sel-off.tsv`. Print 1.79 GB,
+64 s; `restart-a/r0.py` and `r0b.py`, outputs `out/r0-sel.txt`, `out/r0b-sel.txt`.
+
+**Step 0 result** (selected list, two to a world, worlds 41 to 46, days 1 to 40; millionths of the damage reading for one
+take-in; the memory's own figure is the slow part's guess now plus the memory's residual for the key):
+
+| take-ins | count | blend (chooser's guess) | slow part | memory's own figure | memory's residual | trials (mean) |
+|---|---|---|---|---|---|---|
+| sweet pulp, eaten | 6,137 | -135 | 102 | -186 | -287 | 38.3 |
+| sweet pulp, refused (class 3) | 9,206 | 8,056 | 6,265 | 8,843 | 2,579 | 20.0 |
+| rotten pulp, eaten | 172 | 5,777 | 888 | 7,662 | 6,775 | 8.8 |
+| rotten pulp, refused | 13,283 | 15,229 | 3,525 | 21,895 | 18,370 | 8.3 |
+| hopper flesh, refused | 405 | 9,292 | 9,673 | 9,004 | -669 | 17.7 |
+| grub flesh, refused | 364 | 27,815 | 27,987 | 27,726 | -261 | 0.6 |
+
+Refused sweet pulp take-ins whose key had recorded a rotten pulp take-in before, in that animal's life: **0 of 9,206**;
+whose key records one at any time in the life: 0. What their keys had recorded before: sweet pulp 9,132, bitter pulp 610
+(all in world 42), nothing 74. Looks per world (colour x 65,536 + smell): sweet and rotten pulp differ in all 6 worlds;
+sweet and bitter pulp share one in world 42 (196,614).
+
+Refused sweet pulp by world (count; blend; slow; memory's own): 41: 2,852; 12,346; 8,320; 14,173. 42: 630; 3,013;
+2,431; 3,482. 43: 1,486; 5,832; 5,368; 6,042. 44: 1,109; 6,702; 4,753; 7,348. 45: 1,758; 3,143; 2,659; 3,291. 46:
+1,371; 11,252; 10,568; 11,584. Key had recorded bitter pulp: 610; 3,103; 2,502; 3,588; had not: 8,596; 8,407; 6,532;
+9,216. Hardness read on the row: unknown (-1) 5,734 (blend 5,784, slow 4,095, memory 6,526); known (0.2) 3,472 (11,807;
+9,847; 12,670).
+
+Row amounts that differ between sweet and rotten pulp of one fruit: colour and smell (as dealt) and hardness (0.2, 0.1;
+read only after a touch); length, width, weight, edge, end area do not change.
+
+Against the prediction: share a look in 0 or 1 worlds: right (0); refused sweet pulp under a key that recorded rotten
+pulp 0 to 15%: right (0%); memory's own figure 6,000 to 10,000: right (8,843); its residual 1,000 to 4,000: right (2,579).
+
+**Stopped here, as the brief says:** sweet and rotten pulp never share a key, so keeping the record by physical amounts
+(step 1) would not separate anything the key does not already separate. Nothing of step 1 or 2 is built or run. The print
+file is deleted; the command in `commands.txt` makes it again byte for byte.
