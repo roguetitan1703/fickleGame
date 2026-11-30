@@ -4335,3 +4335,74 @@ grazer's, as a share. If it is taking (food met and not eaten), the lead reads f
 print what the animal did in place of going to it, before writing any rule. If it is meeting,
 the question is where the grazer's 347 minutes of moving on take it that the brain's 231
 minutes of walks do not.
+
+### Meeting food and taking food, counted apart: the gap is meeting (30 Nov)
+
+A worker's counts from the judge's print (no code changed; two to a world, worlds 41 to 46,
+days 1 to 40; `D:/Work/Delpat/builds/tmp/yardstick/`, `yard2.py`, `m1.json` and after). Its
+calibration is exact in all four runs: energy from the pieces it counts as eaten equals the
+per-animal files' food rows to the kJ, bites equal take-ins, and no paying bite lands on a
+piece it had not counted as met. A piece is one thing the judge marks as bringing energy to
+a take-in now (sweet pulp, hopper flesh, grub flesh, comb); every piece is one bite.
+
+| per animal-day | `brain-a-rec` | grazer | told | B's `agentb` |
+|---|---|---|---|---|
+| pieces met | 36.1 | 67.1 | 43.5 | 22.9 |
+| share of met pieces eaten | 80% | 93% | 96% | 87% |
+| energy from an eaten piece, kJ | 72 | 66 | 117 | 78 |
+| minutes from meeting to the bite, median | 2 | 3 | 3 | 2 |
+| met at its feet (within 1 cell) | 11.6 | 10.2 | 23.5 | 7.7 |
+| met 2 cells off or more | 24.5 | 57.0 | 20.0 | 15.2 |
+| daylight with no takeable piece sensed and the gut under 0.4: resting | 259 | 0 | 0 | 211 |
+| the same: moving on, walking or approaching | 36 | 58.5 | 6 | 18 |
+| daylight with a takeable piece sensed and the gut under 0.4: resting | 82.5 | 0 | 0 | 72 |
+
+Against the lead's predictions, all inside their (wide) ranges: pieces met at 40 to 90% of
+the grazer's (54%); share eaten, grazer 75 to 98% (93%), `brain-a-rec` 35 to 80% (80%).
+
+**By the rule written beforehand, the second remedy goes to meeting.** The base brain meets
+54% of the pieces the grazer meets and eats 85% of the share the grazer eats. In energy: with
+the grazer's meeting and its own taking it would eat about 3,840 kJ a day, above the gate's
+mark of 3,400; with the grazer's taking and its own meeting, about 2,420.
+
+What the table says about meeting:
+- As many pieces fall at the brain's feet as at the grazer's. The whole difference is pieces
+  met at a distance, which come from moving: 24.5 against 57.
+- With nothing takeable sensed and the gut under 0.4, the grazer has 58.5 daylight minutes a
+  day and moves on through all of them. The base brain has 325 such minutes and lies still
+  for 259. (The grazer also moves on with a fuller gut, 347 minutes in all, until it is
+  full.) B's brain is the same as A's here, and spends another 116 of those minutes on
+  take-ins that bring nothing.
+- The smaller fault, taking: 7 met pieces a day go uneaten, about 520 kJ; 60% of them were
+  within reach at some moment, and the brain rests 82.5 minutes a day hungry with a takeable
+  piece sensed. Left for after meeting.
+
+**This answers what the hand-rule arms could not.** Arm M's trigger was wrong (it waited for
+"nothing remembered as food in sight", never true under a tree of unreachable fruit); the
+state that matters is "nothing takeable sensed", and the ceiling is the grazer itself.
+
+**How the animal may come to move when hungry: two honest roads, and a count to choose.**
+1. *From its own life.* A plain record, per slot, of what followed the act over a set stretch
+   of minutes (the change in the readings after it, measured, not guessed), kept for every
+   act alike, walks, moving on and rest included, and read with the same trust-by-trials
+   formula as the act's own change. This is the day's rule carried from "what the act did" to
+   "what followed it", and it would replace the need for a fifth hand-written part. Its risk
+   is known: this brain's own few move-ons were each followed by lying down again, and the
+   next bite came 170 minutes later. A record of that life may say "stay".
+2. *From birth.* One starting belief: moving on with an empty gut is followed by a gain. Held
+   at the weight of a few trials, kept in the same record as road 1, and giving way to it.
+   Real animals are born with this. The sheet today allows a starting belief only about a
+   thing's physical amounts, and its push test may read a belief about an act with no thing
+   as a push. So this road needs Om and the outside reader before it is built.
+
+The count that chooses (a worker, from the print, no brain changed): after each decision
+made in the light with the gut under 0.4 and no takeable piece sensed, the energy eaten in
+the next 30, 60 and 120 minutes, by the act chosen (rest, move on, walk to a place, walk to
+unknown ground, approach, other), for `brain-a-rec` and the grazer.
+Prediction: the grazer after a move-on, 150 to 500 kJ in the next 60 minutes. `brain-a-rec`
+after a rest, 40 to 150; after a walk or move-on, 30 to 200, and the lead does not know which
+side of rest it falls on, which is the point of counting.
+**What it decides:** if in the brain's own life moving is followed by clearly more than
+resting (half as much again or more, at 60 minutes), road 1 is built alone. If not, road 1
+alone would teach it to stay, and the question of road 2 goes to Om and the reader with these
+numbers.
