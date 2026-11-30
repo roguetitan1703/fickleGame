@@ -5483,3 +5483,68 @@ What follows for the designs: "trying counted in the situation" is dropped as a 
 (it is nearly what there is). The arm under test stays "keeps at it". The record design
 must give "rest while holding X" the plain rest's figures until its own trials outweigh
 them, and must clear a place's record when the place is replaced.
+
+### The lead reads A2's record code before designing the other half: two of its three premises do not hold (30 Nov)
+
+Before writing the design for "what a minute up is worth" the lead read `brain_a.rs`
+(850bcb3: `Raw::key`, `Mem::resid`, `features`, `predict`) and put Builder B's counts in kJ.
+
+**"The memory is blind to the body's state" is wrong for a bite.** The lead wrote it this
+morning and the outside reader agreed. The code: the slow part reads every body reading, and
+each record keeps, beside its mean, a slope of the reserve change on the fullness of the gut
+(and of water on thirst, of damage on damage). In Builder B's own table the brain's guess is
+close to what happened, band by band (A2 bred, sweet pulp, guess against the mean gain of a
+bite, kJ; one reading of reserve is 22,519 kJ):
+
+| fullness | bites | brain's guess | what a bite gave |
+|---|---|---|---|
+| three quarters and over (all bites) | 15,919 | +9.1 | +7.1 |
+| a half to three quarters, within reach | 1,918 | +28 | +60 |
+| a quarter to a half, within reach | 1,573 | +44 | +69 |
+| under a quarter, within reach | 1,981 | +28 | +47 |
+| above reach, any fullness | 8,416 | about -1 | 0 |
+
+So the bites on fruit "there is no room for" are not a blind record. At a nearly full gut one
+bite in eight pays about 60 kJ as the gut empties, the brain guesses about 9 kJ a bite and
+gets 7, and a bite costs little. They are top-up bites, priced about right. The brain
+under-guesses a bite with room by about 40% (a straight line through a step), which is a
+smaller fault and in the safe direction. **The lead's item "the bite's record must read the
+gut's room" is withdrawn.**
+
+**"An act is credited with mending that would have happened anyway" does not carry choices
+either.** Mending is the same in bites and rests (measured), and the bite's damage part is
+above rest's in under half the decisions. The damage part's work at the stone bites is to
+mark the strike as harmful, which is right. **Withdrawn as a remedy.**
+
+**"A record met a few times must not carry a choice" stands**, measured three times today
+(the best of 31 place records; rest while holding a thing; a replaced place inheriting
+another's record), and it fades as trying thickens the records.
+
+The lead made the first two claims from counts, without reading what the record holds. The
+plan's own rule (read in the code what it changes, before predicting) was written for this
+and was not followed.
+
+**Where the minutes go instead** (Builder B's table of the day, days 14 to 40). With trying
+at 9% and 25% the animal spends 305 and 387 minutes a day walking to remembered places, half
+of all its minutes up, because 31 of its 80 or so options are such walks and a random pick
+falls on them. The record says those walks are followed by a loss. The Grazer spends 348
+minutes moving on over new ground and meets 67 pieces. So the open question for the other
+half is not the bite. It is **which kind of travel the minutes go to**, and what each kind
+brings. That is not measured.
+
+**Decision.** No design for the other half until its ledger is measured on the new base (A2
+with trying at 16%). Builder B's job after the frame table, briefed now so it does not wait:
+per kind of act, the minutes and what they brought; per kind of travel (moving on, walk to a
+remembered place, walk to unknown ground), the pieces of food reached per 100 minutes and
+the share of walks followed by a paying take-in within 30 minutes; the minutes of search
+between paying take-ins.
+
+Predictions (A2 bred at 16%, 2 to a world, worlds 41 to 46, days 14 to 40): walks to
+remembered places take 40 to 55% of the minutes not resting. Pieces of food reached per 100
+minutes of travel: the Grazer's moving on 15 to 22; A2's walks to remembered places 2 to 8;
+A2's walks to unknown ground 4 to 12; A2's own move-ons 8 to 20. A paying take-in within 30
+minutes follows 15 to 40% of A2's walks to remembered places and 30 to 60% of the Grazer's
+move-ons. What it would mean: if a minute walking to a remembered place brings under half
+what a minute of moving on brings, the other half is the valuing of travel, which is the
+plan's second remedy (a record of what follows an act, pooled where it is thin), and it is
+spent there.
