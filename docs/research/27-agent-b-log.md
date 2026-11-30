@@ -1706,6 +1706,18 @@ Prints deleted.)
   reasons). K7d wrong at n = 2 (.017 off). K7e first half right (956 and 1,892 under 2,051), second wrong (25.8% and
   10.8% of 4,910).
 
+**K8, written before the run** (arm E as a recount only, readings added to the print: per option with n of 2 or more
+the change of its sum under arm E, versions 1 and 2, floors 1e-6 and 1e-4 of a reading, share per reading or reserve's
+for all; the record's running mean of |slow - outcome| at the record's own rate; the last act's slow guess and outcome;
+counts of steps. Outputs other than reserve, water and damage keep today's share in the per-reading form, since only
+those three have a spread kept.) My predictions:
+- K8a: version 1, floor 1e-6, share per reading: the dud bite still the highest in under 1,000 of 4,101, and under 300
+  of 4,910 paying bites stop being the highest; the median reserve share is under .01 at dud bites and over .05 at
+  paying bites.
+- K8b: the mean miss is above 0 in every ten-day band for take-ins that did not pay, and below 0 for those that paid.
+- K8c: real steps are about a fifth of all steps toward an act's outcome; about half the drawn moments come from the
+  store of gain, harm or change; under 30% of real acts would enter it.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
