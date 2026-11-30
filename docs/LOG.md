@@ -8466,3 +8466,64 @@ minds, with Builder C's measuring build. Predictions:
   under 3,100 an animal: the Knower's 2,400 is most of what there is, and no mind can thrive
   there by eating more, only by spending less. If the supply is far above that (over 40,000
   a day), the lead is wrong and the others fail for want of finding it.
+
+### K6: the dud bite wins on the guessed reserve, lifted by the general guess; not on damage (1 Dec, 03:42 by the machine's clock)
+
+Builder B, the candidate, worlds 41 to 46, days 14 to 40; 4,101 known-dud bites, each set
+against the best other option on offer, part by part, per minute. Checks: animals and bites
+files equal the earlier runs; the twelve parts add up to the total within 0.0003.
+
+| part of the sum | bite less best other, median | largest share of the difference, of 4,101 |
+|---|---|---|
+| reserve (guessed energy) | +0.154 | **2,454** |
+| damage | -0.008 | 697 |
+| the pull to the unsure | +0.058 | 531 |
+| chill | 0 | 215 |
+| water, tiredness, the untried, others | about 0 | 142 |
+| no part positive | | 62 |
+
+By what the best other was: going to something (871 bites): reserve largest in 657. Fiddling
+(1,212): reserve 687, damage 279. Rest (1,180): reserve 580, unsure 246, chill 140.
+
+The damage reading itself, days 14 to 40: it falls by 36 millionths a minute at rest and 47
+while moving, and rises by 50 a minute during take-ins, 59 during grips, 26 during pushes,
+2,611 during strikes. The brain's guess for a dud bite is -61 and for the best other -52:
+close to each other.
+
+Against the lead's predictions:
+- "The damage parts differ by under 0.05 a minute; damage is the largest share in under
+  30%": right (-0.008; 17%). The thought that the body's own mending is booked unevenly to
+  acts is dropped; it is booked nearly alike.
+- "Where rest is the best other, chill is the largest share in over 60%": **wrong** (12%).
+  Reserve is, in half.
+- "Where going to something is, tiredness or reserve in over 60%": right (75%, all reserve).
+
+So the brain bites a stone because its sum says the bite is better for its reserve than
+resting or walking is. Yesterday's count (K3) says how that can be when the record holds 16
+to 25 bites that gave nothing. The guessed gain is a blend: the record of this look
+(median -65, the cost of a minute) and the general guess for a take-in (median +440, at
+the 90th centile +2,375). The record's share is 0.92 at the median; the other 8% of a
+number that large is enough to put the bite above rest. Two things could be at fault, and
+they call for different mends: the blend lets the general guess through however many times
+the record has been proved; or the general guess itself is wrong for stone and wood, which
+the animal has bitten hundreds of times. At bites that paid, the same split puts reserve
+first in 75%, as it should.
+
+**K7, ordered from Builder B, predictions now.**
+- From the code, in words and formulas, no change to it: what the general guess is made of
+  (which perceived properties), how and when it is corrected, and the rule that sets the
+  record's share of the blend.
+- The general guess for a take-in of stone, wood and tough stalk at the animal's 1st, 5th,
+  20th, 50th and 200th bite of that material. The lead predicts it does not fall: at the
+  50th bite it is within 30% of the 1st.
+- The general guess at known-dud bites split by the world's reason (wider than the mouth;
+  the material gives nothing; has something inside). The lead predicts it is above zero in
+  over 60% of each, that is, it does not use the width it perceives.
+- The record's share against the record's count: the lead predicts count / (count + k) with
+  k between 1 and 3.
+- A recount with no new run: at the 4,101 bites, set the general guess's share to 0
+  wherever the record holds 5 trials or more and add the sums up again. The lead predicts
+  the bite stays the highest sum in under 25% of them (it is 94% now). If it stays highest
+  in over half, the blend is not the fault and the pull to the unsure is looked at next.
+No mend until this is in; and since the same blend sits under every guessed gain, the lead
+will ask of Builder C's count whether the walks of autumn are lifted the same way.
