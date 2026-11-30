@@ -733,6 +733,9 @@ pub struct Creature {
     pub relief: [bool; NN],
     /// Damage taken, by source (for reports).
     pub dmg_src: BTreeMap<&'static str, f64>,
+    /// MEASURING only (a reading for `--bites-out`; read by nothing in the run): damage taken by run day (0 the first) and
+    /// source, as `dmg_src` books it
+    pub dmg_day: BTreeMap<(i64, &'static str), f64>,
     /// Last tick this creature changed cell (for the "motion" feature others sense).
     pub moved: i64,
     pub touched_cr: BTreeSet<u32>,
@@ -1343,10 +1346,12 @@ impl World {
 
     /// Damage to a creature, with its source for the reports.
     pub fn hurt(&mut self, ci: usize, amount: f64, src: &'static str) {
+        let day = self.tick / DAY;
         let c = &mut self.creatures[ci];
         c.damage += amount;
         if amount > 0.0 {
             *c.dmg_src.entry(src).or_insert(0.0) += amount;
+            *c.dmg_day.entry((day, src)).or_insert(0.0) += amount;
         }
     }
 
@@ -2247,6 +2252,7 @@ impl World {
             rest_run: 0.0,
             relief: [false; NN],
             dmg_src: BTreeMap::new(),
+            dmg_day: BTreeMap::new(),
             moved: -1000,
             touched_cr: BTreeSet::new(),
             blk: -1,
@@ -3150,12 +3156,14 @@ impl World {
             l.minute(&out);
         }
         {
+            let day = self.tick / DAY;
             let c = &mut self.creatures[ci];
             c.cold = out.cold_need;
             c.cold_unheld = out.cold_unheld;
             if out.cold_dmg > 0.0 {
                 c.damage += out.cold_dmg;
                 *c.dmg_src.entry("cold").or_insert(0.0) += out.cold_dmg;
+                *c.dmg_day.entry((day, "cold")).or_insert(0.0) += out.cold_dmg;
             }
             // harm booked to come later arrives (docs/TESTS.md section 4); nothing is booked in the pen today
             if !c.late.is_empty() {
@@ -3171,6 +3179,7 @@ impl World {
                 if got > 0.0 {
                     c.damage += got;
                     *c.dmg_src.entry("later harm").or_insert(0.0) += got;
+                    *c.dmg_day.entry((day, "later harm")).or_insert(0.0) += got;
                 }
             }
             c.damage = (c.damage - HEAL).max(0.0);

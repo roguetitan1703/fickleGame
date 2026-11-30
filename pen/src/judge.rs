@@ -866,10 +866,19 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         }
     }
     let mut bites = String::new();
+    let bites_on = w.creatures.iter().any(|c| c.brain.as_ref().map_or(false, |b| b.bite_rows.is_some()));
     for c in w.creatures.iter_mut() {
         if let Some(b) = c.brain.as_mut() {
             if let Some(r) = b.bite_rows.take() {
                 bites.push_str(&r);
+            }
+        }
+    }
+    // W3 (a reading): with the bite rows, the damage each animal took by run day and source
+    if bites_on {
+        for (ci, c) in w.creatures.iter().enumerate() {
+            for (&(d, src), &v) in c.dmg_day.iter() {
+                bites.push_str(&format!("dmg\t{}\t{}\t{}\t{}\t{:.7}\n", w.seed, ci, d + 1, src, v));
             }
         }
     }

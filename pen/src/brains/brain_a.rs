@@ -2924,6 +2924,33 @@ impl Mind for BrainA {
                         xs.push(("e_n256", p.n * 256.0));
                     }
                 }
+                // W2/W3 (a reading): on a take-in or strike option, water and damage as guessed: the record's, the general
+                // part's and the blend (millionths for the act), the damage widened as the value reads it, the general
+                // part's share used for water and for damage (millionths), the record's count (x 256) and its s and d for
+                // water and damage (millionths of a reading)
+                if x.act == ACT_TAKEIN || x.act == 4 {
+                    let af = if x.is_place || self.way == 15 { 0.0 } else { self.n(I_A_F) };
+                    let gw = if p.ev { p.g[1] } else { p.trust_slow };
+                    let gd = if p.ev { p.g[2] } else { p.trust_slow };
+                    xs.push(("w_wf_u", p.fast[O_WAT] * U));
+                    xs.push(("w_ws_u", p.slow[O_WAT] * U));
+                    xs.push(("w_wb_u", p.blend[O_WAT] * U));
+                    xs.push(("w_df_u", p.fast[O_DMG] * U));
+                    xs.push(("w_ds_u", p.slow[O_DMG] * U));
+                    xs.push(("w_db_u", p.blend[O_DMG] * U));
+                    xs.push(("w_dwide_u", (p.blend[O_DMG] + af * p.blend[O_FDMG] + gd * (p.spread[O_DMG] + af * p.spread[O_FDMG])) * U));
+                    xs.push(("w_gw_u", gw * U));
+                    xs.push(("w_gd_u", gd * U));
+                    xs.push(("w_n256", p.n * 256.0));
+                    if let Ok(mi) = self.find(x.key()) {
+                        let su = self.s_units();
+                        let m = &self.mem[mi];
+                        xs.push(("w_sw_u", m.dev[1] / su * U));
+                        xs.push(("w_dw_u", m.k8d[1] * U));
+                        xs.push(("w_sd_u", m.dev[2] / su * U));
+                        xs.push(("w_dd_u", m.k8d[2] * U));
+                    }
+                }
                 if i == 0 {
                     // K8: the last act learned from (act, slow guess of reserve before learning and outcome, millionths;
                     // whether it paid) and the counts of steps in life
