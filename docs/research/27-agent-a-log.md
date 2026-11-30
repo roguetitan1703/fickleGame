@@ -2776,3 +2776,14 @@ Against the predictions: random share right in 5 of 6 (unbred T-rich 10.70% unde
 (bred -14.1%, -9.5%, -8.3%; unbred -8.6%, -8.6%; unbred T-both -5.3% right); alive within 5 right in all; thriving
 within 6 wrong on bred (-18, -10, -14), right on unbred; T-desperate's energy and thirst deaths at most A3's plus 3 right
 (bred 4 against 1, unbred 16 against 16); first drink within 0.1 day right.
+
+**The candidate `brain-a-rec-c`** (57ffa25; r21, `restart-a/bin/fickle-pen-r21.exe`, MD5 9779edeca54b0fd36c2c88f808f5234d):
+brain-a-rec with arm I's starting beliefs (places 63, 64, 67; the lists set X1 only) and arm P's cleared place record.
+Kit 122/0; the three hashes as before; with X1 = 0 byte for byte brain-a-rec-pl; brain-a-rec, -i (with X1), -pl and
+brain-a unchanged. Lists `restart-a/lists/c/bred-c.inb` (X1 -37/256) and `unbred-c.inb` (X1 -32/256), 64 numbers each.
+A look on worlds 41 to 46 (spring, 40 days): bred alive 12 of 12, thriving 4, 3,547 kJ a day; unbred 12, 3, 3,796.
+
+**Arm T's best setting (T-both) for one life of 109 days** (bred, worlds 41 to 46, spring, r21), beside A3: A3 alive 4 of
+12, thriving 4, 2,410 kJ a day, deaths energy 6, comb wall 1, water 1; T-both alive 3, thriving 3, 2,361 kJ a day, deaths
+energy 5, comb wall 2, strike 1, water 1; random share 15.90% and 14.28%. kJ a day by five days and minutes moving and
+resting are in run26.log.
