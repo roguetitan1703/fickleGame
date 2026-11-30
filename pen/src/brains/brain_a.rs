@@ -578,6 +578,15 @@ pub struct BrainA {
     follow_open: Vec<(u128, usize, f64, [f64; 3], u8)>,
     /// the number the next new place takes (measuring only)
     pid_next: u64,
+    /// SHADOW, measuring only (the record on one clock; read by no choice, not saved): per slot (`fkey`) and cell
+    /// (`fcell`), trials and the plain mean of the change of the five priced readings (reserve, water, damage, tiredness,
+    /// cold) from the decision to floor(h) minutes after it, minute k from the decision weighted gamma^k, the act's own
+    /// minutes inside
+    clock_rec: Vec<(u128, [(f64, [f64; 5]); 4])>,
+    /// SHADOW: its open windows: slot, cell, the decision's minute (`clock`), sums so far, the act's code for the print
+    clock_open: Vec<(u128, usize, f64, [f64; 5], u8)>,
+    /// SHADOW: the animal's own mean over all acts per cell (its average hour there)
+    clock_all: [(f64, [f64; 5]); 4],
 }
 
 /// The parts of an option's value as `explain` names them: the guessed change of reserve, water and damage weighed by the
@@ -711,6 +720,9 @@ impl BrainA {
             follow: vec![],
             follow_open: vec![],
             pid_next: 0,
+            clock_rec: vec![],
+            clock_open: vec![],
+            clock_all: [(0.0, [0.0; 5]); 4],
         }
     }
 
@@ -1575,6 +1587,139 @@ impl BrainA {
         out
     }
 
+    /// SHADOW, measuring only (the record on one clock): open a window for the act just ended at its decision's minute,
+    /// add this act's change of the five priced readings (spread evenly over its minutes) to every open window, and close
+    /// the windows whose horizon has passed into the record (a plain running mean) and into the animal's all-acts mean of
+    /// the cell. A window cut by death or the end of the run is never closed (dropped). Read by no choice.
+    fn clock_step(&mut self, prev: &Raw, o: &Outcome, minutes: f64) {
+        let h = self.sq(I_H_ROOT).max(1.0);
+        let gamma = (1.0 - 1.0 / h).max(0.0);
+        let hm = h.floor();
+        let c = |k: usize| o.need_change.get(k).copied().unwrap_or(0.0) / minutes;
+        let rate = [c(R_RES), c(R_WAT), c(R_DMG), c(R_TIRED), c(R_COLD)];
+        let a0 = self.clock;
+        let a1 = self.clock + minutes;
+        let kind = if prev.act == ACT_GOTO && prev.part == PART_FRONTIER {
+            1
+        } else if prev.act == ACT_GOTO {
+            2
+        } else if prev.act == 0 {
+            3
+        } else {
+            10 + prev.act
+        };
+        let key = self.fkey(prev);
+        self.clock_open.push((key, Self::fcell(prev), a0, [0.0; 5], kind));
+        let mut gk: Vec<f64> = vec![1.0];
+        while (gk.len() as f64) <= hm {
+            let last = gk[gk.len() - 1];
+            gk.push(last * gamma);
+        }
+        let mut closed: Vec<(u128, usize, [f64; 5], u8)> = vec![];
+        let mut keep: Vec<(u128, usize, f64, [f64; 5], u8)> = vec![];
+        for w in self.clock_open.iter() {
+            let (key, cell, start, mut sums, kind) = *w;
+            let lo = (a0 - start).max(0.0);
+            let hi = (a1 - start).min(hm);
+            let mut k = lo + 1.0;
+            let mut wsum = 0.0;
+            while k <= hi {
+                wsum += gk[(k as usize).min(gk.len() - 1)];
+                k += 1.0;
+            }
+            for q in 0..5 {
+                sums[q] += rate[q] * wsum;
+            }
+            if a1 - start >= hm {
+                closed.push((key, cell, sums, kind));
+            } else {
+                keep.push((key, cell, start, sums, kind));
+            }
+        }
+        self.clock_open = keep;
+        for (key, cell, sums, kind) in closed.into_iter() {
+            let at = match self.clock_rec.binary_search_by(|e| e.0.cmp(&key)) {
+                Ok(i) => i,
+                Err(i) => {
+                    self.clock_rec.insert(i, (key, [(0.0, [0.0; 5]); 4]));
+                    i
+                }
+            };
+            let r = &mut self.clock_rec[at].1[cell];
+            r.0 += 1.0;
+            for q in 0..5 {
+                r.1[q] += (sums[q] - r.1[q]) / r.0;
+            }
+            let a = &mut self.clock_all[cell];
+            a.0 += 1.0;
+            for q in 0..5 {
+                a.1[q] += (sums[q] - a.1[q]) / a.0;
+            }
+            // BUILD PRINT (measuring): one closed window on one clock
+            eprintln!(
+                "BRAINA_CLOCK bid={} kind={} cell={} res={:.6} wat={:.6} dmg={:.6} tired={:.6} cold={:.6}",
+                self.bid, kind, cell, sums[0], sums[1], sums[2], sums[3], sums[4]
+            );
+        }
+    }
+
+    /// SHADOW, measuring only: the one-clock guess for the act `x` in its cell: w = n/(n+KB) on the cell's own mean against
+    /// the slot's all-cells mean; a slot with no closed window takes the animal's all-acts mean in that cell. `belief`
+    /// (reserve change X, k made-up trials) is added to a move-on's light-and-not-full cell, its other four readings the
+    /// animal's all-acts mean in that cell so far; the made-up trials count in the cell's and the slot's trials. Also gives
+    /// the cell's own measured trials and reserve mean (without the belief).
+    fn clock_guess(&self, x: &Raw, belief: Option<(f64, f64)>) -> ([f64; 5], f64, f64) {
+        let key = self.fkey(x);
+        let cell = Self::fcell(x);
+        let mut cells = match self.clock_rec.binary_search_by(|e| e.0.cmp(&key)) {
+            Ok(i) => self.clock_rec[i].1,
+            Err(_) => [(0.0, [0.0; 5]); 4],
+        };
+        let own = (cells[cell].0, cells[cell].1[0]);
+        if let Some((xr, k)) = belief {
+            if x.act == 2 && cell == 2 && k > 0.0 {
+                let mut fake = self.clock_all[2].1;
+                fake[0] = xr;
+                let c = &mut cells[2];
+                let n = c.0 + k;
+                for q in 0..5 {
+                    c.1[q] = (c.0 * c.1[q] + k * fake[q]) / n;
+                }
+                c.0 = n;
+            }
+        }
+        let mut all = (0.0, [0.0; 5]);
+        for c in cells.iter() {
+            all.0 += c.0;
+            for q in 0..5 {
+                all.1[q] += c.0 * c.1[q];
+            }
+        }
+        if all.0 <= 0.0 {
+            return (self.clock_all[cell].1, own.0, own.1);
+        }
+        let kb = self.n(I_KB);
+        let n = cells[cell].0;
+        let w = n / (n + kb);
+        let mut out = [0.0; 5];
+        for q in 0..5 {
+            out[q] = w * cells[cell].1[q] + (1.0 - w) * all.1[q] / all.0;
+        }
+        (out, own.0, own.1)
+    }
+
+    /// SHADOW, measuring only: the one-clock worth, the prices of the moment applied as `value_terms` prices an act's own
+    /// change (reserve, water, damage against their lines; tiredness and cold in straight lines), not divided by minutes.
+    fn clock_price(&self, g: &[f64; 5], body: &[f64; NB]) -> f64 {
+        let s = self.s_units();
+        let gd = guard();
+        let mr = body[0].max(gd);
+        let ww = self.water_w(body[1]);
+        let md = (self.n(I_L_DMG) - body[2]).max(gd);
+        let at = self.sq(I_A_TIRED);
+        s * self.n(I_A_RES) * g[0] / mr - s * ww * g[1] - s * self.n(I_A_DMG) * g[2] / md - s * at * at * g[3] - s * self.sq(I_A_COLD) * g[4]
+    }
+
     /// SHADOW, measuring only: what followed, valued at the prices of this moment as an act's own change is valued
     /// (reserve, water, damage parts of `value_terms`, no spread, no A_F), for the whole act.
     fn follow_price(&self, f: &[f64; 3], body: &[f64; NB]) -> f64 {
@@ -1599,6 +1744,7 @@ impl BrainA {
             self.act_min[a] += (minutes - self.act_min[a]) / self.act_n[a];
         }
         self.follow_step(&prev, o, minutes);
+        self.clock_step(&prev, o, minutes);
         self.clock += minutes;
         let su = self.s_units();
         let th = self.sq(I_T_HOUR).max(1.0);
@@ -2307,6 +2453,63 @@ impl Mind for BrainA {
                 if let Some(t) = tb {
                     xs.push((WBF[j], t));
                 }
+            }
+            // SHADOW, the record on one clock: for every option (offered, places, blocks) its one-clock worth; for each
+            // belief variant (none; X +0.002 with 2, 5, 10 trials; X +0.001 with 5) the top option's kind (its act; 9 a walk to
+            // a place, 10 a walk to unknown ground) and the best move-on's worth; the best rest's worth; whether the top with
+            // no belief is the option picked; the best move-on's cell's own trials and reserve mean (no belief)
+            const VARS: [(f64, f64); 5] = [(0.0, 0.0), (0.002, 2.0), (0.002, 5.0), (0.002, 10.0), (0.001, 5.0)];
+            const OTOP: [&str; 5] = ["oc_top0", "oc_top1", "oc_top2", "oc_top3", "oc_top4"];
+            const OMO: [&str; 5] = ["oc_mo0", "oc_mo1", "oc_mo2", "oc_mo3", "oc_mo4"];
+            let w0: Vec<f64> = raws.iter().map(|x| self.clock_price(&self.clock_guess(x, None).0, &body)).collect();
+            let kind_of = |i: usize| -> f64 {
+                if raws[i].act == ACT_GOTO && raws[i].part == PART_FRONTIER {
+                    10.0
+                } else if raws[i].act == ACT_GOTO {
+                    9.0
+                } else {
+                    raws[i].act as f64
+                }
+            };
+            for (v, &(xr, k)) in VARS.iter().enumerate() {
+                let mut top: Option<(f64, usize)> = None;
+                let mut mo: Option<f64> = None;
+                for i in 0..raws.len() {
+                    let w = if raws[i].act == 2 && v > 0 { self.clock_price(&self.clock_guess(&raws[i], Some((xr, k))).0, &body) } else { w0[i] };
+                    if raws[i].act == 2 {
+                        mo = Some(mo.map_or(w, |b: f64| b.max(w)));
+                    }
+                    if top.map_or(true, |t| w > t.0) {
+                        top = Some((w, i));
+                    }
+                }
+                if let Some((_, i)) = top {
+                    xs.push((OTOP[v], kind_of(i)));
+                    if v == 0 {
+                        xs.push(("oc_hit", (i == pick) as u8 as f64));
+                    }
+                }
+                if let Some(m) = mo {
+                    xs.push((OMO[v], m));
+                }
+            }
+            let mut rest: Option<f64> = None;
+            let mut bmo: Option<usize> = None;
+            for i in 0..raws.len() {
+                if raws[i].act == 3 {
+                    rest = Some(rest.map_or(w0[i], |b: f64| b.max(w0[i])));
+                }
+                if raws[i].act == 2 && bmo.map_or(true, |b| w0[i] > w0[b]) {
+                    bmo = Some(i);
+                }
+            }
+            if let Some(r) = rest {
+                xs.push(("oc_rest", r));
+            }
+            if let Some(i) = bmo {
+                let (_, n, m) = self.clock_guess(&raws[i], None);
+                xs.push(("oc_mon", n));
+                xs.push(("oc_mores", m));
             }
             self.why_x[0].extend(xs);
         }

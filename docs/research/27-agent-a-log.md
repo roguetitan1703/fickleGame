@@ -1998,3 +1998,43 @@ wrong (1.7%, 1.6%), within 60 minutes 50% to 90% wrong (2.3%, 5.8%); H4 half or 
 G. Machine time: build 1 min; checks (hash, kit-check, eight runs) 7 min; the arm: prints 91 s and 121 s, eight to a world
 58 s and 70 s; `brain-a-rec` prints 75 s, 146 s, 367 s, 281 s; counts about 45 min. Prints and stderr deleted once
 counted.
+
+## The record on one clock (shadow), with and without a belief from birth
+
+Brief: the lead's LOG, "Rover in full..." (pen-a2, d8b1fdd), and `docs/research/35-question-belief-about-moving.md`.
+Measuring only; nothing a choice reads changes. No new name.
+
+Built (`pen/src/brains/brain_a.rs`; read by no choice; not saved):
+- `clock_rec`: for every act, per slot (as step 0: the memory key; a walk to a place under the place's own number; walks
+  to unknown ground one slot) and per cell (light above or under a half, fullness above or under a half, read at the
+  decision), trials and the plain running mean (1/n) of the change of reserve, water, damage, tiredness and cold from the
+  decision to floor(h) minutes after it (52 selected, 60 own), minute k from the decision weighted gamma^k, gamma = 1 - 1/h;
+  the act's own minutes inside. Each act's change (from the readings handed back) is spread evenly over its minutes.
+  Windows cut by death or the end of the run are dropped. `clock_all`: the animal's own mean over all acts per cell. The
+  step 0 record is kept as it was, beside it.
+- Guess for an option: w = n/(n+KB) on its cell's mean against its slot's all-cells mean; a slot with no closed window
+  takes the animal's all-acts mean in that cell (0 before any).
+- Belief (shadow variants): a move-on option's light-and-not-full cell gets k made-up trials, reserve X, the other four
+  readings the animal's all-acts mean in that cell so far. My choice where the brief is silent: the made-up trials count in
+  the cell's trials and also in the slot's all-cells mean.
+- One-clock worth: `value_terms`'s prices of the moment on the guess (reserve, water, damage against their lines,
+  tiredness and cold in straight lines), not divided by minutes; nothing else.
+- Measuring terms on the first option: `oc_top0..4` (the top option's kind by one-clock worth for none, X +0.002 with
+  k 2, 5, 10, X +0.001 with k 5; its act, 9 a walk to a place, 10 a walk to unknown ground), `oc_mo0..4` (best move-on's
+  worth), `oc_rest` (best rest's worth), `oc_hit` (top with no belief is the option picked), `oc_mon`, `oc_mores` (the
+  best move-on's light-and-not-full... its own cell's trials and reserve mean, no belief). Build print `BRAINA_CLOCK` for
+  each closed window.
+
+Said so it is not missed: the build of this round was started while three cargo/rustc/pen processes were running (my
+check printed the count and did not wait). It took 68 s. Every run below waits.
+
+Predictions (before the runs; selected / own):
+- J1. One-clock record, light and not full, reserve: rest -0.004 to -0.0005; move-on under `brain-a-rec-s` +0.000 to
+  +0.004; approach and take-in above rest; walks to unknown ground below rest.
+- J2. At the hungry daylight rests (259.0 / 201.2 reproduced): move-on top with no belief 0% to 20%; with X +0.002 at k 2,
+  5, 10: 10% to 60%, 20% to 80%, 30% to 90%; X +0.001 k 5: 10% to 60%. Any other than rest top with no belief 20% to 80%.
+- J3. Dark rests: other than rest top 10% to 70% with or without the belief.
+- J4. One-clock top equals the option chosen: 10% to 50% over all decisions.
+- J5. Rover's own record puts move-on above rest at 40% to 90% of firings, rising from days 1-13 to 27-40.
+- J6. First 5 firings: reserve mean so far near 0 (few trials); by firings 26-30, +0.000 to +0.004.
+- J7. Record and print within 1% in every cell compared.
