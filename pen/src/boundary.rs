@@ -1124,7 +1124,9 @@ pub fn readings2(w: &World, ci: usize) -> [f64; N_READ2] {
     let p = plain_readings(w, ci);
     let b = &w.creatures[ci].body;
     let founder = reserve_sum(&crate::body::Body::new(b.lean_full));
-    [reserve_sum(b) / founder, p[1], p[2], p[3], p[4], p[5], 0.0, 0.0]
+    // contract 3, place 6: fat short of the body's target, over the same unit as reserve (not clipped)
+    let short = if w.settings.appetite() { (b.fat_target() - b.fat - b.e_g) / founder } else { 0.0 };
+    [reserve_sum(b) / founder, p[1], p[2], p[3], p[4], p[5], short, 0.0]
 }
 
 /// The six plain amounts (docs/LOG.md E15 step 2a), in this order: reserve = (fat kJ + energy in the gut kJ) / the world's
@@ -1376,6 +1378,9 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
         if op.damage > 0.0 {
             w.takein_daily[d].2 += 1;
         }
+    }
+    if let Some(a) = w.animals_rec.as_mut() {
+        a.closed(ci, &op);
     }
     if let Some(log) = w.act_log.as_mut() {
         log.push(Row {

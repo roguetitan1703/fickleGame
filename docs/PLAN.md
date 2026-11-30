@@ -1,5 +1,8 @@
 # The plan of work (27 Nov 2026)
 
+**Overtaken, 30 Nov 2026.** This plan of work is overtaken by `RESEARCH-PLAN.md`, which Om adopted
+on 30 Nov 2026 and which is now the one plan. Kept as the record of what was meant then.
+
 Written by the lead after the second research round (`docs/research/05` to `08`), read against
 `docs/PROBLEM.md`. It says what the research settles for each hard part, what is still ours to
 invent, and the order of builds. Every build ends with something new on screen.

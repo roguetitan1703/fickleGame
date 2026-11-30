@@ -1,5 +1,8 @@
 # The world and its measures: one design (draft 2, 28 Nov 2026)
 
+**Overtaken, 30 Nov 2026.** The stages in this page are overtaken by `RESEARCH-PLAN.md`, which Om adopted
+on 30 Nov 2026 and which is now the one plan. Kept as the record of what was meant then.
+
 **Read this as the design's reasons, not as the state of things (note of 29 Nov).** Since it
 was written the world, the contract and the measures were built and five outside reviews
 answered. Where this page differs from `CONTRACT.md`, `ML-TASK.md` (draft 3) or `LOG.md`, they

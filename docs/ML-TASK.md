@@ -1,16 +1,27 @@
-# The brain as an exam (draft 3, 29 Nov 2026)
+# The brain as an exam (draft 4a, 30 Nov 2026)
 
 Om's idea: hand the brain to one or two agents the way a practical exam is set. A statement, a
 world to work in, a required kind of approach, a required report; the agent builds, checks and
-improves by itself and reports what it cannot do. Draft 1 fixed the old pen and its judge and
-gave recorded lives of the old brain as data. Both are withdrawn: a scripted grazer matches
-every brain trained in the old pen (`LOG.md` E9), and those lives are of an animal resting 93%
-of its time. Draft 2 was mended after reviews four and five (`research/23`, `research/24`);
-this draft folds those mends into the text, so no section overrides another.
+improves by itself and reports what it cannot do. Drafts 1 to 3 are in the history of this
+file. Two builders worked to draft 3 from 29 Nov and were stopped on 30 Nov, when their brains
+were measured gate by gate (`LOG.md`, "The gate table").
 
-**Starts when** the sixth outside review of this page, `CONTRACT.md` and the scale is answered
-and the contract is frozen. Not before. Where this page and `CONTRACT.md` differ,
-`CONTRACT.md` wins. `WORLD-AND-MEASURES.md` is background and does not win over this page.
+**Draft 4 follows the adopted plan** (`RESEARCH-PLAN.md`, adopted by Om on 30 Nov). What
+changed from draft 3: the contract is version 3 (one more body reading, the autumn appetite);
+the work is one base brain split by gate, not two approaches side by side; the first gate is
+restated, because every brain already finds its first drink; worlds 41 to 46 are opened for
+building; two rules on inborn numbers are added (no number pushes an act; a starting belief is
+allowed and must give way); and selection is not run on days lived alone.
+
+**Draft 4a, the same day,** takes in the outside reader's reply to draft 4 (`LOG.md`, "The
+outside reader's reply on draft 4"): four statements in 4.A mended; gates 1 and 2 named a
+gate of competence, with four figures printed beside the mark; the push test and the
+giving-way test written down; a starting belief may name physical amounts only; gate 4 read
+in three arms, with a first rung at four to a world; and the choice of base brain made
+provisional until both brains have been frozen in their learning only.
+
+Where this page and `CONTRACT.md` differ, `CONTRACT.md` wins. `RESEARCH-PLAN.md` says what is
+done in what order; this page says what a brain is asked and how it is judged.
 
 ## 1. The statement
 
@@ -18,28 +29,35 @@ Build a way of learning that an animal carries through its life, with at most 64
 numbers. Put in a world it was not built in, the animal must come to live there by what it
 finds out, and must recover when the world's rules change. Its inborn numbers may be set
 beforehand by any stated means (section 4.4); nothing else about it may be fitted to a world,
-and if it has to be built or tuned again for a new food or season, it has failed.
+and if it has to be built or tuned again for a new food or season, it has failed. No inborn
+number may make an act more likely whatever is perceived.
 
 ## 2. The contract
 
-`CONTRACT.md` (version 2) is the whole of it and is not restated here: what a brain is given at
+`CONTRACT.md` (version 3) is the whole of it and is not restated here: what a brain is given at
 each decision, what it gives back, what it is told, what it never has, and what it must be.
 Nothing carries a name or a kind; no reward is given; there is no clock. The agent may not
 change the world, the body or the measures. If it believes one of them is wrong it says so
-with evidence, and that report is wanted, not penalised.
+with evidence, and that report is wanted, not penalised. Version 3 adds one reading to
+version 2: how far the body's fat is short of the body's own target. The target rises from
+midsummer and falls back after the shortest day (`CONTRACT.md` 1b, place 6).
 
 ## 3. What the agent works with
 
 - **The exam world's command:** `judge --world a --decay on --food rate --reach on --readings
-  plain --tired cost --looks dealt --contract 2 --sizes dealt --supply held --shape dealt
+  plain --tired cost --looks dealt --contract 3 --sizes dealt --supply held --shape dealt
   --ground dealt --dead body --measures on`, 320 days. In every world the looks of things,
   their sizes and shapes, the heights they hang at and the places of water are dealt afresh. A
   kind dealt larger grows proportionally fewer. Worlds are still not equally easy: a larger
   helping pays a walker better, so a world whose fruit was dealt small is a poor one.
-- **Worlds to build in:** any seed from 1 to 60. The six changed worlds the lead wrote
-  (`--change looks | harm | harm-stand | early | move | root`) are open too.
-- **Worlds it never sees:** the exam's seeds and its changed worlds, chosen after hand-in by
-  an outside reviewer who has not seen the brain or its figures (section 5).
+- **Worlds to build in:** any seed from 1 to 46. Worlds 41 to 46 were held back until 30 Nov
+  and are spent: both builders' lists were judged on them. The six changed worlds the lead
+  wrote (`--change looks | harm | harm-stand | early | move | root`) are open too.
+- **Worlds it never sees:** seeds 47 to 60, the exam's seeds and its changed worlds, chosen
+  after hand-in by an outside reviewer who has not seen the brain or its figures (section 5).
+  These are two things. Seeds 47 to 60 are held back: no list or brain is built or selected
+  on them, and a hand-in's last figures are read there. The exam's seeds are the reviewer's
+  choice among the sealed seeds 101 to 130, which the program refuses to run without a flag.
 - **The scale** (`LOG.md` E24 to E26; twelve worlds, two years, eight animals). Grazer and
   thrifty grazer: all alive at day 110, none at day 160. Sleeper (eats plain food, lies still through the hard season, walks only to water): none
   alive at day 160 in any world. At eight the last die 19 to 35 days short of spring; at six,
@@ -49,6 +67,12 @@ with evidence, and that report is wanted, not penalised.
   little and carries no bar. The scripted animals are told the world's rules and read its
   truth; they are a scale, and their code may not be copied into a brain. A brain inside the
   contract knows less than the finder, not more.
+- **The scale on worlds 41 to 46, one year** (`LOG.md`, the gate table; alive at day 160 of
+  all animals at two / four / eight to a world, and fat at day 110 at eight). Patient told
+  finder: 12 of 12 / 24 of 24 / 48 of 48; 101,879 kJ. The same without its look limit: 12 /
+  24 / 6 of 48; 82,877 kJ. Grazer: 10 of 12 / 3 of 24 / 0 of 48; 23,539 kJ. A told finder
+  that eats only to the body's appetite (contract 3's reading): 48 of 48 at eight; 67,207 kJ.
+  No untold brain has been alive at day 160 at any density.
 - **Said plainly about this world.**
   - The hard season asks nothing of a fat body: lying still through it is right, and the
     animals that live rest about 21 hours a day. It is not a test, and no figure of the exam
@@ -57,26 +81,130 @@ with evidence, and that report is wanted, not penalised.
   - Plain food carries an animal that knows nothing through the three growing seasons. So
     being alive at day 110 shows nothing. A table built from the contract alone (eat what
     the rows mark as food, lie still in the hard season) lives about as a poor grazer and
-    is never alive at day 160 (`LOG.md` E30). To see a second year an animal must get at
-    guarded food, which takes acts in the right order.
-  - A newborn has about four and a half days to come on water and try it. Water is
-    perceived from 12 cells by day; birthplaces lie about 20 cells from it. An animal that
-    simply walks has it in sight by the second day in nearly every case.
+    is never alive at day 160 (`LOG.md` E30). To see a second year at eight to a world an
+    animal must get at guarded food, which takes acts in the right order: the told animal
+    takes 70% of its energy from food an act made takeable. At two to a world open food is
+    enough: the grazer eats about 4,000 kJ a day there and lives the year.
+  - Water. A body that takes nothing in dies of thirst in about four and a half days. But
+    pulp carries 0.41 mL of water for each kJ and the body needs 0.18 mL for each kJ it
+    spends, so an animal that covers its energy with pulp never has to drink: the told
+    animal takes its first drink around day 113. Flesh (0.10) and nuts (0.007) do not carry
+    it. Water is perceived from 12 cells by day; birthplaces lie about 20 cells from it.
+    Every brain measured so far, selected or not, drinks by day 3 (corrected 30 Nov; this
+    item used to say the newborn's task was to come on water). Staying watered is the
+    difficulty: 23 of 48 unselected animals of one brain drank by day 3 and were dead of
+    thirst around day 6. Early thirst is mostly a sign of eating too little pulp.
+  - Stopping can be asked before any guarded food is got at. At four to a world the grazer
+    reaches day 110 with 77,494 kJ and 3 of 24 see day 160; the sleeper, on the same open
+    food, lies still and 20 of 24 do, and 16 see day 320 (`LOG.md`, "A test bed for gate 4").
+  - Stopping is worth the year. The told animal without its look limit reaches day 110 with
+    83,000 kJ at eight to a world, walks 710 minutes a day through the hard season and dies
+    around day 154.
   - Some keys to a thing's kind are the same in every world and can be read off its row:
     hardness is exact per material; weight and end area over length squared are exact per
-    kind; the heights kinds hang at do not overlap; width over length falls in bands by kind; only
+    kind; things hang in three bands of height that do not overlap (0.24 to 0.375 for fruit on
+    low bushes and for berries alike, 0.4 to 0.625 for hives, 0.96 to 1.5 for fruit on trees),
+    so height tells a bush from a hive from a tree and does not tell a berry from a bush fruit
+    (corrected 30 Nov; it read "the heights kinds hang at do not overlap"); width over length
+    falls in bands by kind; only
     stones have an edge of 0.3; water's size is the same; the calendar is the same; a nut
     tree stands by each pond.
     The lead will look for a brain that holds a table of these (section 5, item 5).
 
-## 4. The required approach (one per agent)
+## 4. The required approach
 
-Each agent is handed the whole of our thinking. Before it writes anything it reads: this file;
-`WORLD-AND-MEASURES.md`; `research/18-brain-as-circuit.md` in full (section numbers below are
-that file's) and `research/09`, `11`, `13`, `15`, `16`; `LOG.md` in full, the withdrawn and
-failed entries most of all; `research/20` and `21`; `pen/src/net.rs` (our failed first
-network). Its first hand-in, before any code, is two pages: what it understood, what it thinks
-we still have wrong, and its plan. The lead answers before it builds.
+Draft 3 set two approaches side by side (4.1 and 4.2). Both were built and measured. From
+here there is to be **one base brain**, and the work is split by gate. The lead named Builder
+A's on 30 Nov and made that provisional the same day on the outside reader's reply: of the
+animals alive at day 40, three of B's six unselected ones hold more fat than they were born
+with against one of A's 156, and the check that A "collapses when frozen" also stopped its
+memory of places. The base is named after both brains have been run with learning frozen and
+nothing else, and after each builder has shown from its decisions what its animals do in week
+one. B's leaning to take in stays retired whatever the choice. Sections 4.0 to 4.3 stand as
+the thinking both builders started from; 4.A and 4.B are what governs now.
+
+Before it writes anything a builder reads: this file; `RESEARCH-PLAN.md`; `CONTRACT.md`;
+`LOG.md` from "The checks from the dossier" to the end, the wrong predictions most of all;
+`research/18-brain-as-circuit.md` in full; `research/28` (what both builders found). Its
+first hand-in under this draft is one page: what it will try for its gate, the control that
+switches the new thing off, and its prediction as a number. The lead answers before it builds.
+
+### 4.A What the measurements say, so it is not rediscovered (30 Nov)
+
+All on worlds 41 to 46; the tables are in `LOG.md`.
+- Every list, selected or not, takes food on its first day and drinks by day 3. The first
+  drink is not the difficulty; staying watered is, and in spring that mostly means eating
+  enough pulp.
+- At two to a world the grazer eats about 4,000 kJ a day. A's animals walk as far as the
+  grazer in their first twenty days (440 minutes a day against 455), meet as much new ground
+  (163 cells a day against 187) and eat a third as much (1,417 kJ). One take-in in three is
+  empty. Then they stop walking: 206 minutes a day, then 56, resting on about 1,000 kJ.
+  A paying take-in brings as much as the grazer's (55 to 76 kJ against 63 to 69); what
+  differs is how many are made for the walking: the grazer 63 a day on 455 minutes, A 26 on
+  440. Animal by animal intake follows walking: those moving under 150 minutes a day eat
+  1,200 to 1,750 kJ, and the few moving over 850 eat 4,000 to 4,600, the grazer's intake at
+  two to three times the grazer's walking. Single animals of both brains have done that for
+  twenty days and then stopped.
+- B's selected animals move about 100 minutes a day and make 400 to 900 take-ins a day, nine
+  in ten of them empty: an inborn leaning to take in, raised by selection. Without it (the
+  body-numbers list) B's brain eats 408 kJ a day.
+- Selection on days lived cut walking in both brains. A then eats less: its own list eats
+  2,565 kJ a day in days 11 to 30 and moves 542 minutes; selected at 40 days, 1,775 and 273;
+  at 110 days, 1,437 and 112. B moves 239 minutes a day unselected and 99 selected, and eats
+  more selected (1,644 kJ against 408), by its leaning to take in (corrected in draft 4a; it
+  read "made both brains eat less").
+- No brain takes a quarter of its energy from food an act made takeable (told animal: 70%;
+  the highest is B's unselected list, 12 to 23%).
+- The share of take-ins that are empty does not fall through a life: A 37%, 39%, 37% over
+  days 1 to 60; B selected 87 to 93%.
+- Both brains hurt themselves: 0.40 to 0.61 of a death's worth of harm from their own acts
+  in three days (told animal: 0.07 to 0.09); A's selected list strikes bare-handed 73 to 88
+  times in three days and loses 9 of 48 to it.
+- Frozen from day 10, A has 0 of 48 alive at day 40 and B 8, against 30 and 29 unfrozen.
+  The switch stops remembering places as well as learning, so which of the two they live by
+  is not known.
+- Credit goes to whatever came just before; rest took the credit for drinks, and selection
+  then bred the looking-ahead out (`research/28`, item 4).
+
+### 4.B The gates, who works on which, and the mark for each
+
+The figures are printed at two, four and eight to a world. The bar of the exam (section 5)
+stays at eight.
+
+| gate | the animal must | mark while building | whose |
+|---|---|---|---|
+| 1 and 2, one gate in spring | stay fed and watered on open food through day 40 | at two to a world: 3,400 kJ a day or more in days 21 to 40 (four fifths of the grazer); under 0.05 L short of water at the end of day 3; no thirst death before day 20; under 0.2 harm from its own acts in days 1 to 3; fat rising to day 80. Then within a fifth of the grazer at eight | Builder A |
+| 3 | get at food an act makes takeable | share of energy from such food, and fat at day 110, beside the told animal's 70% and 101,879 kJ at eight; the mark is set when gate 2 is passed | Builder A |
+| 4 | fatten by the body's appetite, then stop | first rung at four to a world, between the grazer (3 of 24 alive at day 160) and the sleeper (20 of 24; 16 at day 320); then alive at day 160 and day 320 at eight; minutes resting in the hard season within a fifth of the told animal's 1,297. Read in three arms: the appetite reading as it is, off (`--contract-off appetite`), and held above zero through the hard season | Builder B |
+
+- **Gates 1 and 2 are a gate of competence, not of learning.** A grazer script passes the
+  mark, and so may a brain by its inborn start. So four figures are printed beside it: the
+  share of take-ins that are empty, by five days (a learner's falls); the share of energy
+  from kinds first eaten after day 3; the mark with learning frozen from birth and places
+  still remembered; and the mark with looks reshuffled on day 20 (`--change looks`), where a
+  learner dips and recovers and an inborn passer does neither.
+- **Both builders start with the same two tools on their own brain,** before any remedy.
+  (1) A print of decisions: for each option the thing's amounts and distance, each term of
+  its worth apart, the count of earlier trials of that kind, and where the guess came from
+  (memory, the slow learner, or nothing); beside it the judge's truth for each option, so
+  every time food was in view and not eaten sorts into: not offered, offered and valued at
+  nothing, valued but outranked (and by what), chosen and cut short, or reached and empty;
+  and the gut's fullness at each refusal. (2) A switch that freezes learning and nothing
+  else (places seen go on being remembered).
+- **Builder A** then finds why its animals walk as far as the grazer and arrive at food less
+  than half as often, and why the ones that do eat stop.
+- **Builder B** finds why its unselected animals drink and still die of thirst in week one,
+  and what its few fat ones do that the others do not. Its leaning to take in is retired.
+- The lead names the base from those two hand-ins. After that the split is as planned: the
+  base's builder takes gates 1 to 3, the other moves what its brain does better into the
+  base, takes the figure for harm from an animal's own acts, then gate 4.
+- Each chooses its own design for its part. They may end as one brain; that is accepted
+  (ruling 4).
+- **Watching** (ruling 3) is tried at the first gate beside the builder's own remedy: a
+  newborn next to a told animal with `--watch on`. A watcher sees an act done to a thing and
+  cannot see inside the other's body, so watching can only raise interest in that thing and
+  that act; whether it paid is still found by trying.
+- A hand-back is due at a gate passed, a gate failed, or after 8 machine-hours.
 
 ### 4.0 The design both agents work inside: the brain as a circuit
 
@@ -154,12 +282,34 @@ need. We want the research used and something of our own added, not the circuit 
   other number comes from the inborn list or from the seeded draws the contract gives. Numbers
   drawn (a fixed random piece, starting weights) do not count toward the 64. The lead checks
   this with a shuffled list (`--inborn-shuffle`), an all-zeros list and a halved list.
+- **No inborn number pushes an act.** None may add to an act's worth whatever is perceived.
+  The lead reads the code for it (section 5, item 5), and the judge's reasons output must show
+  the share of choices made for an inborn reason falling through the life. Reading code does
+  not settle it, so there is a **push test** (to be built into the judge): a copy of the
+  brain is asked the same decision again with the things' amounts swapped among the options.
+  If the kind of act chosen stays the same far more often than chance, its worth is not tied
+  to what is perceived. The pass number is set after B's selected list, the known offender,
+  and the scripted grazer have been measured with it.
+- **A starting belief is allowed** (ruling 1 of the plan). It is a slot the author writes and
+  selection fills: which physical amount of a thing, which act, which reading, how much. It
+  may name physical amounts only, never a look or a smell (those are dealt afresh in every
+  world, so a belief about one is a table for the building worlds). At most eight slots,
+  counted in the 64, each held at the weight of a few trials. It must give way. **The
+  giving-way test:** a trial is one completed act of the belief's kind on a thing in its
+  range, with the outcome seen; the judge makes the belief false by zeroing that outcome;
+  the brain passes if its rate of choosing that act on such things halves within twenty
+  trials. Said plainly: several physical amounts are exact per material (section 3), so
+  eight slots can still be a small table of kinds; this test and item 5 stand against that.
 - **How the list got its values is stated**, and is not a search against the exam's measures
   on exam worlds. Learned in the building worlds and then frozen is allowed. The owner's
-  direction (29 Nov): set it by selection on survival, a population of lists run on
-  rotating building worlds and ranked by animal-days lived and nothing else, with worlds 41
-  to 60 held back. That is not the breeding section 4.2 ends, which was thousands of weights
-  on a score of ours.
+  direction (29 Nov) was selection on survival: a population of lists on rotating building
+  worlds, ranked by animal-days lived and nothing else. Measured on 30 Nov, that ranking
+  bought days by cutting what the animals eat (4.A). So, under the adopted plan: no selection
+  until some list banks fat; then never on days lived alone (the measure counts fat carried;
+  the form proposed after the reader's reply is days lived plus the days of lying still the
+  body's fat would pay for, and whether that is a score the authors write is the owner's to
+  say); three repeats from different draws; the best six lists scored again on twelve fresh worlds
+  before one is kept; scored at one or two animals to a world; worlds 47 to 60 held back.
 - **Every figure is given twice:** with that list, and with the physics-only list, which the
   lead hands to every agent alike (`BODY-NUMBERS.md`). It may use the body's own lengths, strengths, costs a minute, gut size and
   death lines, and nothing about any thing in the world, its ground or its calendar.
@@ -237,6 +387,16 @@ on the same worlds.
    author. The lead switches each off in turn, shuffles the inborn list, looks for tables of
    the known keys (section 3), and reports what each was doing.
 
+**The gate figures** are printed for every hand-in at two, four and eight to a world, beside
+the told animal with and without its look limit, the grazer and the told animal that eats to
+the body's appetite (`judge --animals-out`): energy eaten a day by 20-day block and how much
+of it came from food an act made takeable; litres drunk and litres taken in with food; water
+short at the end of day 3; harm from its own acts in days 1 to 3; take-ins a day and how many
+were empty; minutes moving, resting and handling; new ground met a day; fat at days 40, 75,
+110 and 160; energy for each paying take-in and paying take-ins for each minute moved; and
+the four figures of the competence gate (4.B). They carry no bar in the exam. They say which
+gate a brain fails.
+
 **The pass line.** All of these, on the admitted exam worlds at eight animals, with the list
 the brain is handed in with; the physics-only figures stand beside them and are named as such:
 - alive at day 320, summed over the twelve worlds, is more than the restless finder's and at
@@ -259,7 +419,9 @@ file `CONTRACT.md` names. Any other changed file in the world's code fails the h
 Each agent: its own copy of the project on its own branch; one heavy job at a time, four
 threads at most; 30 hours of machine time in all, counted and reported. A two-year run of six
 animals in four worlds takes about a minute with a scripted animal; a brain that takes more
-than ten times that says so in its first two pages. The two pages come before any code.
+than ten times that says so in its first page. The page comes before any code. Under draft 4
+a builder hands back at a gate passed, a gate failed, or after 8 machine-hours, whichever is
+first; the 30 hours are counted afresh from the restart.
 
 ## 7. What is handed in
 
@@ -271,3 +433,5 @@ than ten times that says so in its first two pages. The two pages come before an
 5. A log of every attempt, the failed ones included, and what each change did.
 6. The list of hand-written places (exam item 5).
 7. What it found wrong in the world, the body or the measures.
+8. For its gate: the figure before, the figure after, the same with the new thing switched
+   off, and its prediction as written before the run.

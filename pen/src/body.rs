@@ -105,6 +105,8 @@ pub const LEAN_DEATH: f64 = 0.6;
 /// the day-length clock: critical length and width, in minutes
 pub const D_C: f64 = 720.0;
 pub const D_W: f64 = 240.0;
+/// the longest day of the calendar, in minutes (the early fat clock runs from it)
+pub const D_LONG: f64 = 960.0;
 pub const COAT_DROP: f64 = 0.32;
 /// the most the coat moves toward its target in a day [tune]
 pub const COAT_RATE: f64 = 0.32 / 6.0;
@@ -225,6 +227,10 @@ pub struct Body {
     /// docs/LOG.md E18: the most fat the body may hold, as a share of full lean mass in kJ/33,500 (FAT_CAP_SHARE unless
     /// the world sets a fat limit)
     pub cap_share: f64,
+    /// the appetite test's settings of the fat clock: the share runs from the longest day (`early`) instead of from
+    /// 12 hours, and the top share of the target (F_HI unless set)
+    pub early: bool,
+    pub top: f64,
 }
 
 impl Body {
@@ -244,6 +250,8 @@ impl Body {
             b: 0.0,
             c0: 0.0,
             cap_share: FAT_CAP_SHARE,
+            early: false,
+            top: F_HI,
         };
         b.derive();
         b
@@ -359,7 +367,8 @@ impl Body {
     pub fn new_day(&mut self, d: f64, shortening: bool) {
         self.derive();
         let s = ((D_C - d) / D_W).max(0.0).min(1.0);
-        let target = if shortening { F_LO + (F_HI - F_LO) * s } else { F_LO };
+        let fs = if self.early { ((D_LONG - d) / (D_LONG - D_C)).max(0.0).min(1.0) } else { s };
+        let target = if shortening { F_LO + (self.top - F_LO) * fs } else { F_LO };
         let step = target - self.f_now;
         self.f_now += step.max(-FAT_TARGET_RATE).min(FAT_TARGET_RATE);
         let ct = 1.0 - COAT_DROP * s;

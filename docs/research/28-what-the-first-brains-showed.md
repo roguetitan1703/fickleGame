@@ -22,6 +22,7 @@ does not read the other's branch. Where a line here is one builder's finding, it
 | what the body costs over a life | `12`, `14`, `BODY-NUMBERS.md` |
 | watching another animal, signals, custom | `05`, `06`, `07` |
 | our own failed brains and why | `LOG.md` E3, E4, E4b, E9; `20`, `21` |
+| what each builder read on its own, and what it gained from each source | `29-agent-a-reading.md` (on `brain-a`), `29-agent-b-reading.md` (on `brain-b`) |
 
 ## What is now known (each line measured)
 
@@ -57,11 +58,30 @@ does not read the other's branch. Where a line here is one builder's finding, it
     failed by one that never finds out, one that rests while hurt, one that guesses the
     staple.
 
+12. **Selection on survival alone lifts survival on worlds the lists never saw.** A: 16
+    lists, 10 generations, 40-day lives. Alive at day 40 on six held-back worlds: 30 of 48
+    with the selected list, 21 with its own, 3 with the physics-only list. Selection moved
+    the lists toward moving less, and damage deaths rose from none to 8.
+
+13. **The same holds for B's first brain, and there it is not a packed habit.** B: alive
+    at day 40 on worlds 41 to 46: 29 of 48 selected, 3 body numbers only, 0 with the
+    selected list and learning frozen from birth, 0 with the list shuffled.
+14. **Selection breeds out a faulty look ahead.** B: over 12 generations the look ahead
+    went from 6 hours to 42 minutes and the trace from 10 minutes to 1.
+15. **Preferences moved only by surprise do not move in one life from nothing.** B's
+    second brain, body numbers only: 0 of 96 at day 40; drink ranked first when thirsty
+    with water in reach in 1.6% of decisions on day 1 and 1.5% on day 3; 78% of decisions
+    are one-minute take-ins, 0.03% of them paid.
+16. **Four worlds a generation is too few to rank lists**; six is the least used so far.
+
 ## What nobody has shown
 
 - An animal not told the world's rules alive at day 160.
 - Credit carried across two or more acts (lift, strike, eat) learned inside one life.
 - A brain that judges a thing it has not met better than an average.
+- For A's brain, that a selected list is a tuned learner and not a packed habit (frozen
+  from birth not yet run; for B's first brain it has been, see 13).
+- Any list selected on lives long enough to meet the hard season.
 
 ## The two approaches, kept apart on purpose
 
