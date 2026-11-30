@@ -1612,6 +1612,15 @@ on the old A2 files it gives 30.1% and 17.0% and the swap 0.015 / 0.021, as hand
 - P1 (A3 with M1): count 2 lower than P3's A3 by at least 5 points; the swap under 3%.
 - P2 (S1 list with M1): count 2 under 25%.
 
+**Push test results** (worlds 41-46, 2 to a world, 40 days, `--push-test 5`; files `restart-b/pa21`, `q35-*.txt`).
+Count 2 (take-ins on days 14-40 on known duds) pooled: P1 A3+M1 5,283/33,051 = 16.0%; P2 S1+M1 3,261/24,809 = 13.1%;
+P3 A3 3,956/26,117 = 15.1%; P3 S1 3,236/25,853 = 12.5%; P2i S1-i1+M1 (brain-a-rec-i) 4,101/28,294 = 14.5%; Grazer
+0/20,742. Count 1 (the swap, same option) take-in / approach: P1 .017 / .027; P2 .016 / .018; P3 A3 .010 / .027; P3 S1
+.007 / .025; P2i .007 / .017; Grazer no rows; the same-kind column .49-.51 (take-in) and .63-.65 (approach) in every
+learning run. P3 A3's animals file equals the earlier A3 file. Against my predictions: Grazer right; P3 A3 count 2 15
+to 40% right (15.1%); the swap under 3% right; P1 at least 5 points under P3: wrong (16.0 against 15.1); P2 under 25%
+right.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
