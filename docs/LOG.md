@@ -4020,3 +4020,115 @@ What the diary adds to the measurements:
   and the chosen option's worth mostly this term.
 - Neither animal learns to leave the comb's wall alone at 8% of a death a touch: four touches
   in five days, eight in two.
+
+## A's remedy read: the fear of food is mostly gone, and intake is still half the grazer's (30 Nov)
+
+Builder A's numbers (`brain-a` f970834; new name `brain-a-rec`; its log, "The remedy round,
+re-aimed"; about 35 machine-minutes). Checks all pass: fingerprints, 122 kit checks, every
+old name runs the old brain byte for byte. Step 0 passed (the shadow record reads 35 on 288
+trials at the refused sweet pulp take-ins). **Rerun by the lead:** own list with the remedy,
+two to a world: 5 of 12 alive, 2,116 and 1,984 kJ a day; eight to a world: 23 of 48 alive,
+deaths 12 by hunger and 13 by thirst. As reported.
+
+| the lead's prediction | range | came out | |
+|---|---|---|---|
+| guess of harm at refused sweet pulp (selected list) | 200 to 1,500 | 2,663 (was 8,056) | missed |
+| refusals of sweet pulp | 2,500 to 7,000 | 6,086 (9,206) | met |
+| own list, two to a world: energy on rested days | 1,400 to 2,700 | 837 (1,090) | **wrong way** |
+| energy a day, days 1 to 20 | 1,700 to 2,900 | 2,116 (1,570) | met |
+| energy a day, days 21 to 40 | 1,800 to 3,300 | 1,984 (2,377) | met |
+| animal-days with tiredness at 0.9 or more, both lists | under 70 | 215 (135) | **wrong way** |
+| alive at day 40, of 12 | 5 to 10 | 5 (6) | met, at the floor |
+| eight to a world, own / selected, of 48 | 19 to 32 / 20 to 34 | 23 (21) / 33 (30) | met |
+| deaths by damage not up by more than 3 | | 5 (8) selected, 0 (0) own | met |
+| take-ins on rotten and bitter pulp not above twice | | down in three runs of four; one kind up from 8 to 30 | met but for that |
+
+What the builder's tables add:
+- **Selected list, two to a world: 10 of 12 alive (8), 1,973 and 2,191 kJ a day (1,417 and
+  1,616), and for the first time on this list animals above the fat they were born with at
+  day 40:** 27,541 and 24,657 against 22,519 at birth, with two more at 19,594 and 17,002.
+  The list as a whole still loses fat (mean of the ten alive about 12,000). The animal of the
+  diary that died on day 3 is the one at 27,541.
+- Paying take-ins on sweet pulp 9,478 (6,137). The guess of harm where it is still refused is
+  low in four worlds (720 to 1,559), 4,038 in world 43 and 8,212 in world 42, where sweet and
+  bitter pulp share a look and the record itself reads 10,486: there the look cannot tell
+  them apart and the animal is right to be wary.
+- The brain's own count of trials at those refusals is 16 where the plain count is 1,176. The
+  count is cut back on surprises, so the generalising part keeps about a third of its say.
+- **Take-ins that bring nothing rose about tenfold:** sweet pulp 29,362 (2,275), stone 10,067
+  (1,314), tough stalk 3,365 (186). This is what B's remedy did too (150 take-ins a day, 124
+  of them empty).
+
+**The lead's counts from its own run of the remedy's print** (selected list, two to a world,
+days 1 to 40, 407 animal-days).
+
+- *The empty bites are not random.* Of 38,840 take-ins on sweet pulp, the 9,478 the judge
+  marked beforehand as bringing energy all brought it, and the 29,362 it marked as bringing
+  nothing all brought nothing. By the world's rule a bite brings energy only if the thing is
+  no wider than the mouth, not above its reach, has no contents, and its dry matter fits the
+  gut. By the gut at the moment of the bite: under 0.3 full, 45% empty; 0.3 to 0.7, 68%; 0.7
+  to 0.95, 86%; fuller, 90%. Two thirds of the empty bites are taken with the gut 0.7 full or more, so
+  "does not fit" is a large part, and the animal has its own fullness reading for it, which
+  the record does not use as a step. But 45% are empty even with the gut nearly empty, so
+  fruit too wide or too high is a large part too. The split is not yet made; asked below.
+- *An empty bite costs a minute and little else* (149 minutes a day on take-ins, three in
+  four empty), mostly when the animal is full anyway. It is waste, and it is what keeps
+  resetting the brain's count (not yet shown; asked below). It is not what holds intake down.
+- *What holds intake down now.* Minutes a day by act: rest 847, walks to a place 231, take-in
+  149, approach 77, push, grip and strike 85. The rest, split:
+
+| rest, minutes a day | harmless food not in view | harmless food within reach |
+|---|---|---|
+| in the dark, gut under 0.1 full | 315 | 10 |
+| in the dark, gut 0.1 or more | 127 | 0 |
+| in the light, gut under 0.1 full | 193 | 15 |
+| in the light, gut 0.1 to 0.4 | 132 | 1 |
+| in the light, gut 0.4 or more | 51 | 1 |
+
+  Rest with harmless food within reach is down to 27 minutes a day. **The animal now lies
+  hungry where there is nothing to eat:** 325 minutes of daylight a day with the gut under
+  0.4 and no harmless food in sight, and it goes into the night empty (315 minutes). It
+  gorges until bites no longer fit, then does not go and find the next food.
+
+**Against the stop lines.** The lead's line after the build asked for the guess under 1,500;
+it is 2,663, so by its letter that line does not fire, and its named second remedy ("rest's
+own term") is the wrong name for what the counts show: rest does not beat food, rest beats
+walking to food that is not in sight. The plan's line is the one that counts: intake at two
+to a world is 1,984 (own) and 2,191 (selected) in days 21 to 40, about half the grazer's.
+**One of the plan's two remedies is spent.**
+
+**Decision: `brain-a-rec` is the working base from here**, the old names kept as controls.
+It is what the rule says, the selected list gains on every count, and both lists gain at
+eight to a world. Said plainly: 3 and 2 animals of 48 are inside what any change to a brain
+moves; the gains that are not noise are intake in days 1 to 20 (up a third on both lists)
+and fat banked on the selected list. Selection stays off: no list banks fat as a whole.
+
+**Next, a measurement on each side before any remedy** (the lesson of this morning twice
+over).
+
+1. *A common yardstick for getting to food, on five minds* (a worker; the judge's print, no
+   brain changed): the grazer, the told patient animal, `brain-a`, `brain-a-rec` (selected
+   list), and B's `agentb` (its selected list). A **hungry spell** starts in the light when
+   the gut is under 0.1 full and no harmless food is in view, and ends at the next paying
+   bite, at dark, or at death. Per mind: spells a day, the share that end in a paying bite
+   within 60 and within 180 minutes, the minutes to that bite, and what the minutes inside
+   spells are spent on.
+   Predictions: grazer 70 to 95% within 60 minutes; told animal 60 to 95%; `brain-a-rec` 10
+   to 35%, the old brain within 10 points of it; B's 15 to 50%, the lead leaning to B above A
+   by 10 points or more (its memory of places and looks).
+   **What it decides:** if B is above `brain-a-rec` by 15 points or more, B's way of getting
+   to food is the first thing its builder moves into the base (plan section 8). Otherwise
+   the base's builder designs a pull to where food was, under the lead's rule, from
+   measurement 2.
+2. *Builder A, on `brain-a-rec`, measuring only:* at rests chosen in the light with the gut
+   under 0.1 and no harmless food in view: the worth of rest and the worth and parts of the
+   best walk on offer; how many remembered places with an energy gain the animal holds, how
+   far the nearest is, how long since it was there; and by the judge's truth whether harmless
+   food lay at that place at that minute. And for the count: each cut-back on a sweet pulp
+   slot, which reading tripped it and whether the bite was empty; and the empty bites with
+   the gut under 0.3 split into too wide, too high, has contents, does not fit.
+   Predictions: the animal holds at least one such place in 60 to 95% of those rests, the
+   nearest 5 to 30 cells off; the walk to it is worth less than rest because its promise is
+   small (under 0.5 in the chooser's units); harmless food is really there 40 to 80% of the
+   time. Of cut-backs on sweet pulp slots, 70 to 95% are tripped by the reserve reading on an
+   empty bite.
