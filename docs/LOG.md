@@ -6174,3 +6174,71 @@ list, against A3. Predictions: food in days 21 to 40 within 10% of A3's for at l
 the 8 lists; food in days 1 to 10 between 30% under and 10% over; at most 2 lists lose 3 or
 more animals of 12 more than A3 does. If random beliefs cost more than that late in life,
 the beliefs do not give way as designed and arm J is not bred until they do.
+
+### What a thin animal's rest and its walks are worth to the brain; the frame; the first four screen runs; why the runs are slow (30 Nov, night)
+
+**Speed (Om asked what else runs on the PC and whether the GPU can be used).** Both machines
+are 6-core laptops nearly filled by our own runs; nothing else is using them. Timed: 6
+worlds, 2 animals, 40 days take 65 s on one thread and 26 s on six for A3, and 1.3 s for the
+Grazer. The brain is about 98% of a run, about 0.3 ms a choice, and has never been tuned; it
+also prints two trace lines per choice. A third worker (Builder C, branch `brain-a-speed`)
+profiles it and speeds it up with every result byte for byte the same. Om: the two-job rule
+is not literal for these runs.
+
+**Builder B's R1** (A3 bred, worlds 41 to 46, days 3 to 12; the decisions where the animal
+chose rest with its reserve under birth level; worth per minute as the brain summed it):
+
+| born | option | total | reserve part | damage part | cold part | pulls to the untried | place promise |
+|---|---|---|---|---|---|---|---|
+| summer | rest (chosen) | +0.203 | -0.163 | +0.353 | -0.001 | 0.004 | |
+| summer | best move-on | -0.116 | -0.452 | +0.341 | 0.000 | 0.011 | |
+| summer | best walk to a remembered place | +0.088 | -0.425 | +0.394 | +0.003 | 0.122 | 0.013 |
+| spring | rest (chosen) | +0.168 | -0.213 | +0.391 | -0.021 | 0.005 | |
+| spring | best move-on | -0.285 | -0.627 | +0.360 | +0.002 | 0.016 | |
+| spring | best walk to a remembered place | -0.072 | -0.592 | +0.459 | +0.030 | 0.075 | 0.008 |
+
+Such decisions are 28% of all decisions for the summer-born and 15% for the spring-born. The
+cold reading is above 0 in 1 to 2% of them. The best take-in on offer is worth -6 to -7.5
+(it is a thing known to harm).
+
+What it says:
+- **A walk is all cost in the brain's sum.** Moving on costs 0.29 to 0.41 a minute more
+  than rest in the reserve part, and nothing on the other side says a walk leads to food:
+  the part for what follows an act is 0, the food a remembered place promises is switched
+  off, and the pulls to the untried are a twentieth of the gap. The mending of damage is
+  credited to every option alike (0.34 to 0.46), so it decides nothing.
+- **The lead's "it prices lying still by cold" is not supported here.** Rest's cold part is
+  -0.001 and -0.021. The lead offered cold as the cause of the season effect two entries
+  ago; the effect of the season of birth stands as measured, its cause is open. R2 (all
+  decisions, both births, with the body readings and what is in reach) is ordered to find it.
+
+**The frame (Builder B's F4, worlds 1 to 46).** The floor mind (a random pick every time):
+215 to 231 kJ a day, none alive at day 40 at any crowding, deaths by damage and thirst.
+Against the lead's prediction (0 to 14 alive: right; 600 to 2,000 kJ: wrong, 215; hunger
+under a third of deaths: right, none). Grazer at 2: 4,074, 92 of 92 alive and thriving.
+Knower: 5,189, all thriving at every crowding. B's world-by-world tool reproduces the
+lead's figure for trying at 9% (973, s.e. 100, 37 of 40 worlds, 8 more alive).
+
+**The screen, first four runs** (the food a remembered place promises switched on, place 61;
+worlds 1 to 20, 40 animals; against A3 on the same worlds):
+
+| born | weight | food gain, kJ a day (s.e.) | alive | thriving | minutes moving, days 31-40 |
+|---|---|---|---|---|---|
+| spring | 0 (A3) | | 34 | 21 | 421 |
+| spring | 0.5 | +401 (119) | 35 | 12 | 773 |
+| spring | 1.0 | +522 (110) | 37 | 4 | 1,007 |
+| summer | 0 (A3) | | 24 | 6 | |
+| summer | 0.5 | +335 (186) | 20 | 3 | |
+| summer | 1.0 | +119 (245) | 14 | 0 | |
+
+Against the predictions: more walking, right; food between 200 under and 400 over, right for
+the summer-born and just past for spring (401); "no clear gain in food" wrong for spring;
+alive within 3, wrong for summer (4 and 10 fewer). Not predicted at all: **fat falls as food
+rises.** With the promise on, the animal walks up to 1,000 minutes a day, eats more than A3
+and ends thinner; the summer-born walk themselves to death by hunger (15 of 40 at weight 1).
+
+What it means: crediting a walk with the food it leads to is the lever that gets the animal
+off the ground, and this form of it does not weigh the walk's cost against the promise: the
+promise is not cut down by the minutes of walking or by the chance the place is eaten out.
+So place 61 is not adopted at these weights. The weight of 0.25 and the other two parts are
+still running.
