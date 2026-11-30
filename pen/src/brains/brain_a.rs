@@ -1720,6 +1720,56 @@ impl BrainA {
         s * self.n(I_A_RES) * g[0] / mr - s * ww * g[1] - s * self.n(I_A_DMG) * g[2] / md - s * at * at * g[3] - s * self.sq(I_A_COLD) * g[4]
     }
 
+    /// SHADOW, measuring only: `clock_price`'s five terms apart (reserve, water, damage, tiredness, cold).
+    fn clock_parts(&self, g: &[f64; 5], body: &[f64; NB]) -> [f64; 5] {
+        let s = self.s_units();
+        let gd = guard();
+        let mr = body[0].max(gd);
+        let ww = self.water_w(body[1]);
+        let md = (self.n(I_L_DMG) - body[2]).max(gd);
+        let at = self.sq(I_A_TIRED);
+        [s * self.n(I_A_RES) * g[0] / mr, -s * ww * g[1], -s * self.n(I_A_DMG) * g[2] / md, -s * at * at * g[3], -s * self.sq(I_A_COLD) * g[4]]
+    }
+
+    /// SHADOW, measuring only: the one-clock guess for "a walk to a remembered place" with every place's record pooled
+    /// into one (same cells), read as `clock_guess` reads a slot.
+    fn clock_pooled_place(&self, cell: usize) -> [f64; 5] {
+        let mut cells = [(0.0, [0.0; 5]); 4];
+        for (key, cs) in self.clock_rec.iter() {
+            let is_place = (key >> 64) as u32 == LOOK_PLACE && ((key >> 8) & 0xff) as u8 == 0xFD && ((key >> 16) & 0xff) as u8 == ACT_GOTO;
+            if !is_place {
+                continue;
+            }
+            for c in 0..4 {
+                let n = cells[c].0 + cs[c].0;
+                if n > 0.0 {
+                    for q in 0..5 {
+                        cells[c].1[q] = (cells[c].0 * cells[c].1[q] + cs[c].0 * cs[c].1[q]) / n;
+                    }
+                }
+                cells[c].0 = n;
+            }
+        }
+        let mut all = (0.0, [0.0; 5]);
+        for c in cells.iter() {
+            all.0 += c.0;
+            for q in 0..5 {
+                all.1[q] += c.0 * c.1[q];
+            }
+        }
+        if all.0 <= 0.0 {
+            return self.clock_all[cell].1;
+        }
+        let kb = self.n(I_KB);
+        let n = cells[cell].0;
+        let w = n / (n + kb);
+        let mut out = [0.0; 5];
+        for q in 0..5 {
+            out[q] = w * cells[cell].1[q] + (1.0 - w) * all.1[q] / all.0;
+        }
+        out
+    }
+
     /// SHADOW, measuring only: what followed, valued at the prices of this moment as an act's own change is valued
     /// (reserve, water, damage parts of `value_terms`, no spread, no A_F), for the whole act.
     fn follow_price(&self, f: &[f64; 3], body: &[f64; NB]) -> f64 {
@@ -2494,6 +2544,38 @@ impl Mind for BrainA {
                             Err(_) => 0.0,
                         };
                         xs.push(("oc_topn", n));
+                        // when the top is a walk to a place: its own cell's windows, the places on offer, its worth's terms,
+                        // the best rest's worth's terms, and the worth of the pooled walk to a remembered place
+                        if raws[i].act == ACT_GOTO && raws[i].part != PART_FRONTIER {
+                            let cell = Self::fcell(&raws[i]);
+                            let own = match self.clock_rec.binary_search_by(|e| e.0.cmp(&key)) {
+                                Ok(j) => self.clock_rec[j].1[cell].0,
+                                Err(_) => 0.0,
+                            };
+                            xs.push(("oc_top_own", own));
+                            let npl = raws.iter().filter(|x| x.act == ACT_GOTO && x.part != PART_FRONTIER).count();
+                            xs.push(("oc_npl", npl as f64));
+                            const TP: [&str; 5] = ["oc_tp_res", "oc_tp_wat", "oc_tp_dmg", "oc_tp_tired", "oc_tp_cold"];
+                            const RP: [&str; 5] = ["oc_rp_res", "oc_rp_wat", "oc_rp_dmg", "oc_rp_tired", "oc_rp_cold"];
+                            let tp = self.clock_parts(&self.clock_guess(&raws[i], None).0, &body);
+                            for q in 0..5 {
+                                xs.push((TP[q], tp[q]));
+                            }
+                            xs.push(("oc_tw", w0[i]));
+                            let mut br: Option<usize> = None;
+                            for r in 0..raws.len() {
+                                if raws[r].act == 3 && br.map_or(true, |b| w0[r] > w0[b]) {
+                                    br = Some(r);
+                                }
+                            }
+                            if let Some(r) = br {
+                                let rp = self.clock_parts(&self.clock_guess(&raws[r], None).0, &body);
+                                for q in 0..5 {
+                                    xs.push((RP[q], rp[q]));
+                                }
+                            }
+                            xs.push(("oc_pool", self.clock_price(&self.clock_pooled_place(cell), &body)));
+                        }
                     }
                 }
                 if let Some(m) = mo {

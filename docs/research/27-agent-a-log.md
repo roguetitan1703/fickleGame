@@ -2187,3 +2187,180 @@ the last drink to death 1,000 to 6,000, most had drunk at some time; T3 thirst 0
 hours; T4 rest the largest share of minutes; T5 the walk to a water place top in 10% to 60% of the decisions where it is
 offered; T6 the pull to the untried the largest term of the chosen total in 10% to 50% of their decisions, and in 10% to
 50% of those with thirst above 0.8; T7 the animals alive at day 40 hold a water place at 70% to 100% of their decisions.
+
+K1 to K3 (added by the coordinator after job 1 was handed in; predictions written 30 Nov 2026 before the K build and
+runs, after the T counts of k-rec-own8 and k-s-sel8 had been read, which carry no K figure). At the J2 decisions (hungry
+daylight rests) and the J3 decisions (dark rests) where a walk to a place is the one-clock top with no belief, in
+`brain-a-rec` two to a world, selected and own: K1 closed windows behind the top (`oc_topn`) median 5 to 40; the top
+place's own-cell windows median 1 to 10; places on offer median 3 to 10; the top place above rest on the water part
+alone 0% to 20%, on the reserve part alone 30% to 80%, on the tiredness part alone 0% to 20%. K2 a pooled record of all
+remembered places (same cells) above rest at 50% to 95%, by day and in the dark. K3 rest's one-clock worth median between
+-1 and 0; the top place walk's median above it by 0.01 to 0.5.
+
+New measuring terms for K (on the first option, read by no choice, written at the decision when the one-clock top is a
+place walk): `oc_top_own` (the top place's own-cell closed windows), `oc_npl` (places on offer), `oc_tp_res`,
+`oc_tp_wat`, `oc_tp_dmg`, `oc_tp_tired`, `oc_tp_cold` (the top's one-clock worth in its five parts), `oc_tw` (its
+worth), `oc_rp_*` (the same five parts for the best rest), `oc_pool` (the one-clock worth of all place keys pooled in the
+same cell). Job 1's `oc_topn` and the option rows alone did not give the parts or the pooled record, so these were added.
+
+### Results (30 Nov 2026)
+
+Checks. run10 (binary of e5cee2d): kit-check 122 pass, hashes `7893a699eac57686`, `d39a6674758b4538`,
+`d21914cf7fc02c27`; the animals files of k-rec-own8 and k-s-sel8 equal r-rec-own8 and s-sel8 byte for byte. run12
+(binary with the K terms, built 67 s): kit-check 122 pass, 0 fail; the same three hashes; the animals files of
+brain-a-rec selected and own two to a world equal p-rec-sel2 and p-rec-own2, brain-a-rec-s selected eight to a world
+equals s-sel8, brain-a selected eight to a world equals s1-g09-c3, each byte for byte (`cmp`). Every other name is
+untouched in the code (the K terms sit inside the measuring block, written only when the print is on).
+
+The six-world prints of k-rec-sel8 and k-s-own8 at eight to a world wrote nothing (the print is held in memory, 9 to 10
+GB). As the coordinator allowed, they were run again one world at a time (`--seeds 41..41` to `46..46`), each world's
+print counted with `t2.py` and deleted, and the counts added (`t2.py report`). Flags, lists and counted quantities as
+before. The six worlds' per-animal rows joined equal the six-world runs' rows, as sorted sets and in order: k-rec-sel8 =
+r-rec-sel8, k-s-own8 = s-own8.
+
+Not as the rules ask: one small judge run made while writing `t2.py` (t2test) went without the wait for fewer than two
+heavy jobs, and the first build of job 1 ran beside three heavy jobs.
+
+Run times: run10 k-rec-own8 307 s, k-s-sel8 252 s, k-rec-sel8 266 s and k-s-own8 317 s (both wrote nothing), checks
+about 60 s; run11 k-rec-sel8 108, 106, 95, 96, 116, 103 s (624 s), k-s-own8 110, 145, 127, 143, 133, 123 s (781 s);
+run12 build 67 s, j-rec-sel2 82 s, j-rec-own2 142 s, j-s-sel8 105 s, j-old-sel8 70 s; run13 j2-rec-sel2 102 s.
+
+T1 to T7, medians across animals (quartiles and the per-animal lists below), rec-sel8 | rec-own8 | s-sel8 | s-own8:
+
+| | rec-sel8 | rec-own8 | s-sel8 | s-own8 | prediction |
+|---|---|---|---|---|---|
+| died of thirst | 3 | 13 | 2 | 17 | |
+| T1 water place held at the start | 2 of 3 | 4 of 13 | 2 of 2 | 6 of 17 | 50% or more |
+| T1 held at death | 2 | 6 | 2 | 6 | |
+| T1 cells to nearest at the start | 1.0 | 44.0 | 19.0 | 13.3 | 20 to 150 |
+| T1 cells, median over the two days | 1.0 | 18.0 | 18.0 | 24.4 | |
+| T1 cells at death | 16.1 | 22.2 | 13.0 | 32.8 | |
+| T2 share with water sensed | 0.000 | 0.000 | 0.528 | 0.055 | 0 to 0.10 |
+| T2 drink offered within reach | 0.000 | 0.000 | 0.501 | 0.008 | 0 to 0.05 |
+| T2 drinks in the two days | 0 | 0 | 0 | 0 | 0 to 3 |
+| T2 minutes from last drink to death | 42013 (n 1) | none drank | 32205 (n 2) | 2061 (n 3) | 1,000 to 6,000 |
+| T2 ever drank | 1 of 3 | 0 of 13 | 2 of 2 | 3 of 17 | most |
+| T3 thirst 48 h before | 0.295 | 0.786 | 0.232 | 0.076 (n 14) | 0.4 to 0.7 |
+| T3 thirst 24 h before | 1.005 | 1.139 | 0.822 | 0.800 | |
+| T3 thirst 12 h before | 1.333 | 1.328 | 1.302 | 1.182 | |
+| T3 thirst 2 h before | 1.472 | 1.471 | 1.444 | 1.446 | above 0.9 |
+| T4 minutes rest | 999 | 2580 | 740 | 1060 | rest largest |
+| T4 minutes move on | 0 | 0 | 610 | 630 | |
+| T4 minutes walk to a place | 1117 | 10 | 1480 | 32 | |
+| T4 minutes walk to unknown ground | 17 | 51 | 56 | 558 | |
+| T4 minutes approach | 65 | 13 | 77 | 66 | |
+| T4 minutes take in | 43 | 7 | 48 | 24 | |
+| T4 minutes strike, push, grip, release | 578 | 150 | 699 | 287 | |
+| T4 minutes retreat | 25 | 15 | 40 | 100 | |
+| T5 decisions with a walk to a water place offered | 990 | 0 | 1161 | 0 | |
+| T5 that walk top (animals with one offered) | 0.507 (n 2) | 0.003 (n 6) | 0.776 (n 2) | 0.357 (n 6) | 0.10 to 0.60 |
+| T5 chosen total minus that walk's | 71.908 | 9.664 | 0.155 | 5.204 | |
+| T5 that walk's water term | -3.743 | -14.444 | -1.991 | -3.122 | |
+| T5 its reserve term | -0.787 | -0.234 | -0.526 | -0.411 | |
+| T5 its promise | 28.905 | 3.132 | 239.603 | 13.256 | |
+| T5 its tiredness term | 0.0000 | -0.0122 | -0.0022 | -0.0080 | |
+| T5 its total | 32.669 | -3.668 | 234.642 | -0.257 | |
+| T6 pull to the untried the largest term | 0.620 | 0.459 | 0.549 | 0.631 | 0.10 to 0.50 |
+| T6 the same with thirst above 0.8 | 0.680 | 0.450 | 0.834 | 0.668 | 0.10 to 0.50 |
+| T7 animals alive at day 40 | 33 | 23 | 32 | 27 | |
+| T7 share of decisions with a water place held | 0.984 | 0.985 | 0.986 | 0.989 | 0.70 to 1.00 |
+| T7 cells to nearest | 4 | 4 | 6 | 6 | |
+| T7 walk to a water place top | 0.067 | 0.078 | 0.043 | 0.088 | |
+| T7 chosen minus that walk | 0.356 | 0.293 | 0.421 | 0.300 | |
+| T7 that walk's total | -0.411 | -0.384 | -0.489 | -0.356 | |
+| T7 pull largest | 0.189 | 0.257 | 0.204 | 0.238 | |
+| T7 pull largest with thirst above 0.8 | 0.470 (n 8) | 0.329 (n 9) | 0.686 (n 7) | 0.542 (n 9) | |
+
+T6 acts (the decisions with thirst above 0.8 where the pull is the largest term), counts: rec-sel8 handle 524, walk to a
+place 228, rest 153, take in 11, approach 8, retreat 5, walk to unknown ground 4; rec-own8 handle 2144, rest 342, walk to
+unknown ground 150, take in 131, approach 62, retreat 38, walk to a place 22, move on 5; s-sel8 handle 214, rest 44, move
+on 31, take in 15, walk to a place 4, retreat 2; s-own8 handle 2454, walk to unknown ground 697, rest 128, take in 118,
+approach 101, retreat 89, move on 57, walk to a place 32.
+
+Against the predictions: T1 held at the start 50% or more: right for rec-sel8 and s-sel8, wrong for rec-own8 and s-own8;
+nearest 20 to 150 cells: right for rec-own8 only. T2 water sensed 0% to 10%: right but for s-sel8; drink in reach 0% to
+5%: right but for s-sel8; drinks 0 to 3: right; minutes from the last drink 1,000 to 6,000: right for s-own8 only; most
+had drunk: wrong but for s-sel8. T3 0.4 to 0.7 at 48 hours: right for none (rec-own8 above, the others below); above 0.9
+at 2 hours: right. T4 rest the largest share: right for rec-own8 and s-own8, wrong for rec-sel8 and s-sel8 (walks to a
+place). T5 10% to 60%: right for rec-sel8 and s-own8, wrong for rec-own8 and s-sel8. T6 10% to 50%: right for rec-own8 only (the
+other three above), and with thirst above 0.8 right for rec-own8 only. T7 70% to 100%: right.
+
+Per animal (the counter's own lines; "-" where it does not apply):
+
+```
+columns: seed/animal; death day; water place held at start / at death; cells to nearest at start / median / at death; share water sensed; share drink in reach; drinks; minutes since last drink; ever drank; thirst 48/24/12/2 h before; minutes by act; walks to a water place offered / top share; pull-largest share; same at thirst above 0.8 (n)
+k-rec-sel8:
+per animal: seed/animal, death day, water place held at start / at death, cells to nearest at start / median / at death, share water sensed, share drink in reach, drinks, minutes since last drink, ever drank, thirst 48/24/12/2 h before, minutes by act, ww offered / top share, pull-largest share, same at thirst>0.8 (n)
+  41/7: death day 4.6 (animals file); held 0/0; cells -/-/-; sensed 0.09; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.82/1.16/1.33/1.47; approach 5, handle 49, rest 2782, retreat 5, take in 4, walk to a place 12, walk to unknown ground 17; ww 0 / -; pull 0.49; >0.8 0.49 (343)
+  43/7: death day 18.1 (animals file); held 1/1; cells 1/1/1; sensed 0.00; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.24/0.49/0.90/1.43; approach 65, handle 652, rest 20, retreat 25, take in 43, walk to a place 2050, walk to unknown ground 24; ww 1512 / 0.51; pull 0.88; >0.8 0.92 (379)
+  45/1: death day 38.9 (animals file); held 1/1; cells 1/1/16; sensed 0.00; drink in reach 0.00; drinks 0; since 42013; ever 1; thirst 0.29/1.00/1.37/1.47; approach 96, handle 578, rest 999, retreat 30, take in 46, walk to a place 1117, walk to unknown ground 10; ww 990 / 0.17; pull 0.62; >0.8 0.68 (616)
+k-rec-own8:
+per animal: seed/animal, death day, water place held at start / at death, cells to nearest at start / median / at death, share water sensed, share drink in reach, drinks, minutes since last drink, ever drank, thirst 48/24/12/2 h before, minutes by act, ww offered / top share, pull-largest share, same at thirst>0.8 (n)
+  41/0: death day 4.2 (animals file); held 0/0; cells -/-/-; sensed 0.04; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.68/1.13/1.31/1.46; approach 31, handle 150, move on 10, rest 2470, retreat 30, take in 7, walk to unknown ground 182; ww 0 / -; pull 0.46; >0.8 0.45 (418)
+  41/5: death day 4.4 (animals file); held 0/1; cells -/1/1; sensed 0.44; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.88/1.24/1.39/1.48; approach 20, handle 283, rest 2250, retreat 15, take in 253, walk to a place 4, walk to unknown ground 51; ww 1 / 1.00; pull 0.43; >0.8 0.43 (793)
+  41/6: death day 4.7 (animals file); held 0/0; cells -/-/-; sensed 0.00; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.82/1.15/1.33/1.47; approach 5, handle 66, rest 2800, retreat 5, take in 1; ww 0 / -; pull 0.23; >0.8 0.23 (353)
+  42/2: death day 4.9 (animals file); held 1/1; cells 44/18/22; sensed 0.00; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.78/1.13/1.31/1.47; approach 22, handle 116, move on 10, rest 2632, retreat 15, take in 2, walk to a place 20, walk to unknown ground 62; ww 422 / 0.00; pull 0.39; >0.8 0.38 (416)
+  42/3: death day 4.7 (animals file); held 0/0; cells -/-/-; sensed 0.00; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.80/1.13/1.30/1.46; approach 12, handle 43, rest 2770, retreat 10, take in 10, walk to a place 17, walk to unknown ground 15; ww 0 / -; pull 0.24; >0.8 0.24 (349)
+  43/0: death day 4.5 (animals file); held 1/1; cells 45/74/42; sensed 0.00; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.76/1.13/1.30/1.47; approach 13, handle 194, move on 20, rest 2580, retreat 25, take in 6, walk to a place 14, walk to unknown ground 24; ww 484 / 0.00; pull 0.48; >0.8 0.50 (465)
+  43/2: death day 6.7 (animals file); held 1/1; cells 30/4/9; sensed 0.00; drink in reach 0.00; drinks 0; since -; ever 0; thirst 1.00/1.16/1.34/1.47; approach 28, handle 268, rest 2479, retreat 20, take in 43, walk to a place 35, walk to unknown ground 6; ww 595 / 0.00; pull 0.55; >0.8 0.55 (595)
+  43/3: death day 4.6 (animals file); held 0/0; cells -/-/-; sensed 0.00; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.81/1.17/1.34/1.47; approach 1, rest 2870, retreat 5; ww 0 / -; pull 0.51; >0.8 0.51 (289)
+  44/0: death day 4.4 (animals file); held 1/1; cells 17/27/33; sensed 0.00; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.75/1.11/1.33/1.47; approach 7, handle 16, move on 10, rest 2649, retreat 5, take in 6, walk to a place 10, walk to unknown ground 176; ww 340 / 0.00; pull 0.23; >0.8 0.24 (316)
+  44/2: death day 4.4 (animals file); held 0/1; cells -/3/4; sensed 0.00; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.76/1.13/1.33/1.48; approach 23, handle 535, rest 2070, retreat 40, take in 39, walk to a place 18, walk to unknown ground 154; ww 68 / 0.03; pull 0.73; >0.8 0.75 (835)
+  45/6: death day 4.3 (animals file); held 0/0; cells -/-/-; sensed 0.00; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.77/1.14/1.31/1.47; approach 7, handle 45, rest 2760, retreat 5, walk to a place 10, walk to unknown ground 53; ww 0 / -; pull 0.21; >0.8 0.19 (329)
+  46/5: death day 4.6 (animals file); held 0/0; cells -/-/-; sensed 0.12; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.79/1.14/1.30/1.47; approach 37, handle 235, move on 10, rest 2559, retreat 20, take in 12, walk to unknown ground 6; ww 0 / -; pull 0.48; >0.8 0.48 (529)
+  46/6: death day 4.8 (animals file); held 0/0; cells -/-/-; sensed 0.01; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.81/1.16/1.33/1.47; approach 9, handle 295, rest 2470, retreat 10, take in 10, walk to a place 24, walk to unknown ground 54; ww 0 / -; pull 0.57; >0.8 0.57 (577)
+k-s-sel8:
+per animal: seed/animal, death day, water place held at start / at death, cells to nearest at start / median / at death, share water sensed, share drink in reach, drinks, minutes since last drink, ever drank, thirst 48/24/12/2 h before, minutes by act, ww offered / top share, pull-largest share, same at thirst>0.8 (n)
+  44/0: death day 10.3 (animals file); held 1/1; cells 19/5/13; sensed 0.11; drink in reach 0.11; drinks 0; since 9226; ever 1; thirst 0.23/0.82/1.30/1.44; approach 77, handle 699, move on 482, rest 450, retreat 40, take in 48, walk to a place 1028, walk to unknown ground 56; ww 1161 / 0.20; pull 0.55; >0.8 0.83 (368)
+  46/2: death day 33.3 (animals file); held 1/1; cells 2/18/8; sensed 0.53; drink in reach 0.50; drinks 0; since 32205; ever 1; thirst 0.00/0.32/0.81/1.40; approach 11, handle 2, move on 610, rest 740, retreat 20, take in 10, walk to a place 1480, walk to unknown ground 6; ww 553 / 0.78; pull 0.11; >0.8 0.01 (283)
+k-s-own8:
+per animal: seed/animal, death day, water place held at start / at death, cells to nearest at start / median / at death, share water sensed, share drink in reach, drinks, minutes since last drink, ever drank, thirst 48/24/12/2 h before, minutes by act, ww offered / top share, pull-largest share, same at thirst>0.8 (n)
+  41/0: death day 3.1 (animals file); held 0/0; cells -/-/-; sensed 0.05; drink in reach 0.01; drinks 0; since -; ever 0; thirst 0.08/0.79/1.25/1.47; approach 66, handle 174, move on 680, rest 1342, retreat 115, take in 4, walk to unknown ground 499; ww 0 / -; pull 0.59; >0.8 0.67 (305)
+  42/2: death day 3.5 (animals file); held 1/1; cells 32/24/1; sensed 0.09; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.17/0.83/1.18/1.43; approach 46, handle 283, move on 642, rest 1060, retreat 100, take in 26, walk to a place 196, walk to unknown ground 523; ww 696 / 0.02; pull 0.60; >0.8 0.67 (343)
+  42/3: death day 3.0 (animals file); held 0/0; cells -/-/-; sensed 0.06; drink in reach 0.01; drinks 0; since -; ever 0; thirst 0.04/0.81/1.18/1.46; approach 53, handle 291, move on 660, rest 1169, retreat 115, take in 11, walk to a place 20, walk to unknown ground 561; ww 0 / -; pull 0.65; >0.8 0.61 (271)
+  42/6: death day 3.0 (animals file); held 0/0; cells -/-/-; sensed 0.06; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.04/0.89/1.24/1.44; approach 75, handle 439, move on 460, rest 950, retreat 105, take in 43, walk to a place 59, walk to unknown ground 749; ww 0 / -; pull 0.77; >0.8 0.75 (498)
+  43/0: death day 3.2 (animals file); held 1/1; cells 13/43/62; sensed 0.05; drink in reach 0.01; drinks 0; since -; ever 0; thirst 0.17/0.79/1.29/1.45; approach 54, handle 196, move on 570, rest 1380, retreat 80, take in 5, walk to a place 57, walk to unknown ground 533; ww 584 / 0.00; pull 0.63; >0.8 0.57 (256)
+  43/3: death day 3.0 (animals file); held 0/0; cells -/-/-; sensed 0.05; drink in reach 0.01; drinks 0; since -; ever 0; thirst 0.06/0.77/1.17/1.46; approach 65, handle 160, move on 700, rest 1308, retreat 85, take in 10, walk to unknown ground 552; ww 0 / -; pull 0.57; >0.8 0.65 (251)
+  43/5: death day 3.3 (animals file); held 1/1; cells 44/52/59; sensed 0.08; drink in reach 0.05; drinks 0; since -; ever 0; thirst 0.14/0.80/1.28/1.45; approach 71, handle 176, move on 490, rest 1420, retreat 85, take in 13, walk to a place 33, walk to unknown ground 589; ww 586 / 0.00; pull 0.58; >0.8 0.62 (288)
+  44/1: death day 33.2 (animals file); held 1/1; cells 1/6/10; sensed 0.51; drink in reach 0.48; drinks 77; since 2061; ever 1; thirst 0.00/0.27/0.78/1.40; approach 326, handle 214, move on 30, retreat 45, take in 667, walk to a place 1569, walk to unknown ground 29; ww 1810 / 0.54; pull 0.28; >0.8 0.01 (417)
+  44/2: death day 2.9 (animals file); held 0/0; cells -/-/-; sensed 0.07; drink in reach 0.01; drinks 0; since -; ever 0; thirst -/0.87/1.18/1.48; approach 70, handle 442, move on 710, rest 940, retreat 100, take in 18, walk to a place 5, walk to unknown ground 571; ww 0 / -; pull 0.74; >0.8 0.77 (516)
+  44/3: death day 3.0 (animals file); held 0/0; cells -/-/-; sensed 0.12; drink in reach 0.09; drinks 0; since -; ever 0; thirst 0.06/0.80/1.19/1.43; approach 85, handle 394, move on 630, rest 1020, retreat 115, take in 25, walk to a place 53, walk to unknown ground 558; ww 0 / -; pull 0.73; >0.8 0.74 (374)
+  45/0: death day 3.1 (animals file); held 0/0; cells -/-/-; sensed 0.04; drink in reach 0.02; drinks 0; since -; ever 0; thirst 0.14/0.80/1.26/1.47; approach 63, handle 287, move on 460, rest 1220, retreat 100, take in 31, walk to a place 32, walk to unknown ground 684; ww 0 / -; pull 0.73; >0.8 0.77 (343)
+  45/1: death day 5.2 (animals file); held 1/1; cells 7/1/0; sensed 0.68; drink in reach 0.66; drinks 220; since 1896; ever 1; thirst 0.00/0.30/0.89/1.40; approach 82, handle 503, move on 30, retreat 20, take in 232, walk to a place 1593, walk to unknown ground 420; ww 2105 / 0.56; pull 0.04; >0.8 0.01 (641)
+  45/5: death day 35.6 (animals file); held 1/1; cells 13/5/33; sensed 0.02; drink in reach 0.00; drinks 0; since 29323; ever 1; thirst 0.00/0.34/0.93/1.39; approach 27, handle 127, move on 640, rest 810, retreat 15, take in 29, walk to a place 1226; ww 406 / 0.36; pull 0.38; >0.8 0.56 (226)
+  45/6: death day 3.3 (animals file); held 0/0; cells -/-/-; sensed 0.06; drink in reach 0.01; drinks 0; since -; ever 0; thirst 0.17/0.85/1.28/1.44; approach 43, handle 324, move on 330, rest 1300, retreat 105, take in 24, walk to a place 19, walk to unknown ground 735; ww 0 / -; pull 0.69; >0.8 0.77 (382)
+  46/2: death day 3.4 (animals file); held 0/0; cells -/-/-; sensed 0.05; drink in reach 0.00; drinks 0; since -; ever 0; thirst 0.28/0.97/1.28/1.44; approach 49, handle 367, move on 424, rest 1400, retreat 40, take in 34, walk to a place 19, walk to unknown ground 545; ww 0 / -; pull 0.71; >0.8 0.75 (596)
+  46/5: death day 2.9 (animals file); held 0/0; cells -/-/-; sensed 0.03; drink in reach 0.00; drinks 0; since -; ever 0; thirst -/0.79/1.15/1.47; approach 90, handle 449, move on 630, rest 862, retreat 105, take in 19, walk to a place 30, walk to unknown ground 649; ww 0 / -; pull 0.76; >0.8 0.74 (375)
+  46/6: death day 2.9 (animals file); held 0/0; cells -/-/-; sensed 0.05; drink in reach 0.01; drinks 0; since -; ever 0; thirst -/0.80/1.12/1.47; approach 79, handle 223, move on 760, rest 958, retreat 105, take in 19, walk to a place 13, walk to unknown ground 663; ww 0 / -; pull 0.60; >0.8 0.50 (237)
+```
+
+K1 to K3 (`m11.py`, brain-a-rec two to a world, worlds 41 to 46, days 1 to 40; run12 j-rec-sel2 and j-rec-own2, and the
+selected run again as run13 j2-rec-sel2 for the count the coordinator added later, its animals file equal to p-rec-sel2).
+At the J2 decisions (hungry daylight rests) and the J3 decisions (dark rests) where a walk to a place is the one-clock top
+with no belief; quartiles 25 / 50 / 75:
+
+| | sel J2 | sel J3 | own J2 | own J3 | prediction |
+|---|---|---|---|---|---|
+| decisions in the group | 10542 | 18451 | 7041 | 13339 | |
+| of them, a place walk the one-clock top | 8087 | 14388 | 5842 | 10624 | |
+| K1 closed windows behind the top, all cells | 1 / 1 / 4 | 1 / 1 / 4 | 1 / 4 / 12 | 1 / 2 / 4 | median 5 to 40 |
+| K1 the top place's own-cell windows | 1 / 1 / 1 | 0 / 0 / 1 | 1 / 2 / 3 | 0 / 0 / 1 | median 1 to 10 |
+| K1 places on offer | 31 / 31 / 31 | 31 / 31 / 31 | 31 / 31 / 31 | 31 / 31 / 31 | median 3 to 10 |
+| K1 top place above rest on the water part alone | 0.2% | 0.5% | 0.0% | 1.9% | 0% to 20% |
+| K1 on the reserve part alone | 99.2% | 97.5% | 99.9% | 97.5% | 30% to 80% |
+| K1 on the tiredness part alone | 0.5% | 6.0% | 2.2% | 3.0% | 0% to 20% |
+| K2 the pooled walk to a remembered place above rest | 46.1% | 7.8% | 27.1% | 7.2% | 50% to 95% |
+| K3 rest's one-clock worth | -3.558 / -1.883 / 0.309 | -5.035 / -2.890 / -0.252 | -2.197 / -1.237 / -0.453 | -3.664 / -2.190 / -0.404 | median -1 to 0 |
+| K3 the top place walk's one-clock worth | 45.295 / 62.200 / 100.925 | 29.682 / 47.473 / 82.182 | 33.075 / 46.380 / 104.300 | 18.979 / 36.718 / 58.901 | median above rest's by 0.01 to 0.5 |
+
+The added count: of the decisions where a walk to a place is the one-clock top, the share where that place's own record
+has no closed window in any cell (so its figure is the animal's all-acts mean in the cell): 0.0% in all four groups, and
+0.0% over all decisions (sel 127,273 decisions, own 150,595). The share with no window in the decision's own cell (its
+figure then the slot's all-cells mean): sel J2 15.8%, J3 58.6%, all decisions 55.0%; own J2 21.0%, J3 65.2%, all
+decisions 53.5%.
+
+Against the predictions: K1 closed windows median 5 to 40: wrong in all four (1, 1, 4, 2); own-cell windows median 1 to 10:
+right by day, wrong in the dark (0); places on offer median 3 to 10: wrong (31 in every decision); the water part alone
+0% to 20%: right; the reserve part alone 30% to 80%: wrong (97.5% to 99.9%); the tiredness part alone 0% to 20%: right.
+K2 50% to 95%: wrong in all four. K3 rest's median -1 to 0: wrong in all four (-1.2 to -2.9); the top place walk above it
+by 0.01 to 0.5: wrong (by 38 to 64).
