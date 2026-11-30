@@ -331,6 +331,8 @@ pub struct PenYearA {
 pub struct Meas {
     pub on: bool,
     pub freeze_at: Option<i64>,
+    /// `--freeze-learning-at D`: the run day at whose first minute every animal's brain is told `freeze_learning` once
+    pub freeze_learning_at: Option<i64>,
     /// review four B4's control: the run day at whose first minute every living animal's mind is made afresh
     pub reborn_at: Option<i64>,
     /// review five B4: the run day at whose first minute every living animal's mind state is saved, to be loaded back at
@@ -882,6 +884,7 @@ pub fn judge_a_c_full(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
                     w.animals_rec = Some(Box::new(crate::animals::Rec::new(&w, marks_at.len(), ((days + A_BLOCK - 1) / A_BLOCK) as usize)));
                 }
                 w.freeze_at = mo.freeze_at;
+                w.freeze_learning_at = mo.freeze_learning_at;
                 w.reborn_at = mo.reborn_at;
                 w.hold_at = mo.hold_at;
                 w.resave_from = if mo.resave { mo.hold_at.or(mo.resave_at) } else { None };
@@ -1253,7 +1256,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--freeze-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1316,6 +1319,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--diary" => diary_out = Some(v),
             "--animals-out" => animals_out = Some(v),
             "--freeze-at" => mo.freeze_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--freeze-at D (a run day), got {}", v))?),
+            "--freeze-learning-at" => mo.freeze_learning_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--freeze-learning-at D (a run day), got {}", v))?),
             "--reborn-at" => mo.reborn_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--reborn-at D (a run day), got {}", v))?),
             "--hold-at" => mo.hold_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--hold-at D (a run day), got {}", v))?),
             "--resave" => mo.resave = on_off("--resave", &v)?,

@@ -311,6 +311,14 @@ At its first decision, and at the first decision after it is made afresh (4), it
 - **Learning switched off** from a given day (`set_learning(false)`, the judge's `--freeze-at D`,
   for the frozen copy of measure 2). A brain that does not learn does nothing. This freeze is the
   brain author's to write.
+- **Two measuring hooks with default bodies** (docs/research/33, brief 1; no existing brain changes, nothing a brain
+  is given changes): `freeze_learning()`, called once at the first minute of the run day D given to the judge's
+  `--freeze-learning-at D` (0 is before the first decision), for every animal: from then on nothing the brain has
+  learned about what an act is worth or does may change (what it has perceived where may go on being written); and
+  `explain() -> Vec<OptionWhy>`, called by the decision recorder (`--decisions-out`) right after a decision, only for
+  recorded animals: for each option it can speak of, `option` (index into the options of that decision), `total`
+  (the number it chose by), `terms` (name and value of each part), `trials` (earlier completed trials of that kind it
+  counts) and `source` (0 nothing, 1 inborn, 2 the slow learner, 3 memory). Both default to nothing.
 - **Held by the world** (review five B4), a freeze the author does not write: with the judge's
   `--hold-at D` (any world, not only contract 2), at the first minute of run day D the world saves
   every living animal's brain with the contract's `save`; at the first minute of every later day it
