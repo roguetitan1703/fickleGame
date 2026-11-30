@@ -367,6 +367,8 @@ pub struct Meas {
     pub worlds: bool,
     /// `--bites-out FILE` (a reading only): one row for each chosen take-in on a thing or water
     pub bites: bool,
+    /// `--change soft --change-at D` (a world change made in the boundary, `Brain::soft_from`): the run day D; None off
+    pub soft_at: Option<i64>,
 }
 
 /// The push test's rows of the last `judge_a_c_all` (by world, then animal), for `--push-out`.
@@ -1012,6 +1014,13 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
                         }
                     }
                 }
+                if let Some(d) = mo.soft_at {
+                    for c in w.creatures.iter_mut() {
+                        if let Some(b) = c.brain.as_mut() {
+                            b.soft_from = Some(d * DAY);
+                        }
+                    }
+                }
                 w.freeze_at = mo.freeze_at;
                 w.freeze_learning_at = mo.freeze_learning_at;
                 w.reborn_at = mo.reborn_at;
@@ -1095,6 +1104,9 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
             mind,
             if m.watch_out { "; every animal of the first mind keeps the watching count of the second's (--watch-out)" } else { "" }
         ));
+    }
+    if let Some(d) = mo.soft_at {
+        s.push_str(&format!("change soft from run day {} (minute {}): a strike on a thing begun then or later does its striker no damage, for every animal (the damage booked to the act is taken back when it closes)\n", d, d * DAY));
     }
     if let Some(d) = mo.reborn_at {
         s.push_str(&format!("every living animal's mind made afresh (as at birth) at the first minute of day {}\n", d));
@@ -1635,7 +1647,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--worlds-out FILE] [--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M] [--watch-out FILE]] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--worlds-out FILE] [--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M] [--watch-out FILE]] [--change soft --change-at D] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1650,6 +1662,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut bites_out: Option<String> = None;
     let mut worlds_out: Option<String> = None;
     let mut watch_out: Option<String> = None;
+    let mut soft = false;
     let (mut mind2, mut mind2_count, mut inborn2_file, mut look_limit2): (Option<String>, Option<u32>, Option<String>, Option<i64>) = (None, None, None, None);
     let mut push_every: Option<u64> = None;
     let mut marks: Vec<i64> = A_MARKS.to_vec();
@@ -1666,6 +1679,12 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             continue;
         }
         let v = rest.get(i + 1).cloned().ok_or(format!("{} needs a value; {}", f, usage))?;
+        // `--change soft` is made in the boundary (not one of the world's changes); its day is `--change-at D`
+        if f == "--change" && v == "soft" {
+            soft = true;
+            i += 2;
+            continue;
+        }
         if e15.flag(f, &v)? {
             i += 2;
             continue;
@@ -1839,6 +1858,12 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
                 return Err(why);
             }
         }
+    }
+    if soft {
+        if !world_a {
+            return Err("--change soft is for --world a".to_string());
+        }
+        mo.soft_at = Some(e15.change_at);
     }
     // a world of two kinds of mind (`--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M]`, `--watch-out FILE`)
     let m2: Option<Mind2> = match mind2.as_ref() {
