@@ -4272,3 +4272,66 @@ fat of those alive at day 40 about 12,000 kJ against 22,519 at birth):
   allows today, so that question would go to Om and the outside reader before anything is
   built. If MP stays under 2,800, the gap is somewhere else and nothing about searching is
   built.
+
+### The two diagnostic arms: one badly specified by the lead, the other barely fired; the ceiling is not measured (30 Nov)
+
+Builder A's numbers (`brain-a` b552eac; checks pass; `brain-a-rec` and the old brain byte for
+byte; `brain-a-rec` reproduces the lead's 132.5 / 60.9 / 15.3; about 37 machine-minutes).
+Not rerun by the lead: no arm is kept and nothing is decided on these rows beyond "the
+experiment did not answer its question".
+
+| two to a world | `brain-a-rec` | arm M, moves on | arm P, goes to it | both | the lead's ranges (M / P / both) |
+|---|---|---|---|---|---|
+| selected: energy a day, kJ | 2,080 | 1,881 | 1,172 | 722 | 2,600 to 3,600 / 2,200 to 2,900 / 3,000 to 4,200 |
+| selected: alive at day 40, of 12 | 10 | 10 | 0 | 0 | 10 to 12 for both |
+| own: energy a day, kJ | 2,056 | 2,026 | 664 | 256 | |
+| own: alive at day 40, of 12 | 5 | 6 | 0 | 0 | |
+| eight to a world, alive of 48, selected / own | 33 / 23 | 38 / 27 | 0 / 0 | 0 / 0 | |
+
+**Every one of the lead's ranges for energy and survival is wrong.** Thirst deaths under M
+rose by 1 and 3, inside the range.
+
+**Arm P tells nothing about a ceiling, and the fault is the lead's rule.** As written it made
+the animal approach "the nearest sensed thing whose take-in its record says pays", with no
+exception for food already within reach (70% and 86% of its firings) or for thirst. It fired
+449 to 751 times a day; the animals never drank; all died, 41 and 47 of 48 by thirst. One
+thing it does show: after P fires the thing is within reach in a minute and the next paying
+bite comes 455 to 559 minutes later. By its look, a fruit on the ground and a fruit still up
+out of reach are the same thing to this brain, and most of what it senses is the second.
+
+**Arm M barely fired:** 2.3 and 3.2 times a day, because "nothing sensed that its record says
+pays" is almost never true under a tree full of fruit it cannot reach. Hungry daylight rest
+with no harmless paying food sensed fell from 132.5 to 81 minutes a day, intake did not rise,
+and after a move-on the next food within reach came 46 to 73 minutes later at the median.
+
+**A fact the lead had passed over in the yardstick:** the grazer moves on for 347 minutes a
+day and approaches for 96. The base brain moves about as much (231 minutes of walks to
+places and unknown ground, 77 of approach). It is not that the brain does not move. And from
+the yardstick's per-animal files, what each eats, per animal-day:
+
+| | sweet pulp: bites, kJ | hopper flesh: bites, kJ | other |
+|---|---|---|---|
+| grazer | 52.6, 3,038 | 10.1, 1,083 | none |
+| `brain-a-rec` | 23.3, 1,421 | 5.4, 610 | 49 kJ |
+| told animal | 28.3, 2,666 | 5.2, 582 | grub flesh 1,565, tuber 282, comb 95 |
+| B's `agentb` | 16.4, 1,120 | 3.1, 326 | rotten pulp 160 from 4.8 bites, grub 74 |
+
+The grazer eats the same two foods as the base brain in bites of the same size, and gets to
+2.25 times as many of them.
+
+**Where this leaves the lead.** Three specifications of the lead's have failed today on a
+detail of the world it did not hold (how the memory is keyed; a take-in offered only within
+reach; fruit out of reach looking like fruit on the ground). The next step is therefore not
+another rule but the split that does not depend on such details, counted the same way for the
+grazer and the brain from the judge's print: **how many pieces of harmless food that can be
+eaten now does the animal come to sense in a day, and of those, how many does it get to
+eat.** Meeting food and taking food. A piece is one thing the judge marks as bringing energy
+to a take-in now, counted once, from the first minute it is sensed that way.
+
+Predictions, wide on purpose after today: pieces met a day, `brain-a-rec` at 40 to 90% of the
+grazer's; share of met pieces eaten, grazer 75 to 98%, `brain-a-rec` 35 to 80%.
+**What it decides:** the second remedy goes to whichever of the two is further below the
+grazer's, as a share. If it is taking (food met and not eaten), the lead reads from the same
+print what the animal did in place of going to it, before writing any rule. If it is meeting,
+the question is where the grazer's 347 minutes of moving on take it that the brain's 231
+minutes of walks do not.
