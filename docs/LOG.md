@@ -5149,3 +5149,86 @@ rests on is given over the 46 building worlds with the spread over worlds beside
 are judged world by world, and "alive and above birth fat, of all born" stands beside kJ a
 day. Worlds 41 to 46 stay the bed for prints and quick looks only. The plan's stop line needs
 rewording so that it can be read; that is Om's plan, and it is put to him.
+
+### The dice on 40 other worlds: the first three runs, far past the stop line (30 Nov)
+
+The lead's own runs (`D:/Work/Delpat/builds/tmp/lead-dice/`, worlds 1 to 40, 2 to a world, 80
+animals, A2 on the bred list; the rest of the confirmation is still running). Each world is
+one unit; the gain is the difference in the same world.
+
+| random pick | kJ a day | alive of 80 | alive and above birth fat | gain on base, mean of worlds (its standard error) | worlds above base |
+|---|---|---|---|---|---|
+| 2.2% (as bred) | 1,755 | 62 | 7 | | |
+| 9% | 2,746 | 70 | 41 | +973 (100) | 37 of 40 |
+| 25% | 3,139 | 68 | 34 | +1,458 (117) | 39 of 40 |
+
+Worlds differ from each other by about 690 kJ a day (standard deviation of the base run over
+worlds); the gain differs between worlds by 630. Going from 9% to 25% adds 485 (87) more
+food and no more living (68 against 70) or thriving (34 against 41) animals.
+
+**Against the predictions.** Base 1,800 to 2,200: **1,755, just under.** Base alive 48 to
+68: 62, inside. Base alive and above birth fat 8 to 20: **7, just under.** Dice at 9%, gain
+300 to 750: **973, above the range.** Above base in 28 to 38 worlds: 37, inside. Alive no
+fewer than base less 3: 8 more, inside. Alive and above birth fat 24 to 44: 41, inside. Dice
+at 25%, gain 500 to 1,100: **1,458, above.** Above base in 30 to 39 worlds: 39, inside.
+Three of the lead's misses are on the side of having guessed the dice too weak.
+
+**The stop line is cleared by a wide margin** (300 or more in 28 worlds or more: 973 in 37).
+The outside reader's main finding holds on worlds it never saw. Trying is the first road.
+What is still owed from the confirmation: the unbred list, 8 to a world, Rover and the
+Grazer on the same 40 worlds.
+
+The base figure also says something the reader warned of: on 40 worlds A2 as bred eats 1,755,
+not 2,080. The six worlds were kind to it.
+
+### What carries A2's bites on stone: rest is priced out by cold, and the bite is the harmless thing left (30 Nov)
+
+Builder B's numbers (`brain-b-r1` c95cefb, `push-on-a` 19da038; boundary file only; every
+decision joined; per-animal files equal the lead's; fingerprints and kit-check hold). Days 14
+to 40, order A2 bred / A2 unbred / Rover bred. Not rerun by the lead: counts from a print,
+and the three runs behind them are the lead's own byte for byte.
+
+- **Rest is the loser at these moments, and cold is why.** At a bite on a known dud the
+  bite's total is near nothing (+0.07 / -0.09 / -0.06 a minute at the median) and rest's is
+  far below (-0.32 / -0.48 / -0.42). The part that differs most is the cold part in three
+  quarters of them: 0 for the bite, -0.38 / -0.47 / -0.39 for rest. The brain expects a rest
+  there to chill it. Rest's record at those decisions stands on 4 / 2 / 3 trials at the
+  median.
+- **Among the things that are not rest, the damage part picks the bite.** With the damage
+  part taken out of every option the dud bite stays top in 3.5 / 3.3 / 1.7%, and a strike
+  takes its place (58 / 87 / 73%). With the copies' disagreement taken out it stays top in
+  about nine in ten. So the damage part does not credit the bite with mending; it marks the
+  strike as the thing that hurts.
+- **Mending happens whatever the animal does.** The damage reading falls by the same
+  0.0000694 a minute in bites and in rests, in every band.
+- **Sweet pulp.** Above reach it never pays. Within reach it pays in every bite with the gut
+  under half full, in 75 / 93 / 92% between a half and three quarters, and in 12 / 13 / 14%
+  at three quarters and over, where the larger part of all its bites are made (14,725 /
+  11,769 / 19,060) and where the brain still guesses a gain. Hopper flesh pays at nine in ten
+  even there.
+
+**Against the lead's predictions.** The bite's damage part above rest's in 60% or more:
+**wrong**, 48 / 41 / 46%. The damage reading at the median above 0.3 on the bred list:
+**wrong**, 0.07; under 0.1 on the unbred: right (0). Sweet pulp under half full pays in 60 to
+90%: **wrong**, every bite within reach pays and none above reach; at a half or over under
+15%: **wrong as cut**, the fall is at three quarters, not a half. The lead's story of this
+morning, "a hurt animal that expects to mend while biting", is **withdrawn**: three in ten of
+these bites on the bred list and two in three on the others are made with no damage at all.
+
+What it says, as far as it is measured: the stone bite is what is left when the brain will
+not rest and has nothing better. Whether resting there really chills the animal, or a record
+of two to four trials says so wrongly, is the next count.
+
+**Builder B's next job** (measuring; briefed in the same turn): the known-dud count with the
+brain's own random picks left out, at 2.2%, 9% and 25%; what cold really does during a dud
+bite, a rest and a strike; and the day in minutes at the three rates.
+
+Predictions: the share of decisions picked at random is within 0.3 of a point of 2.2, 9 and
+25%. Bites not picked at random fall on known duds in 25 to 35% at each rate (30% today);
+bites picked at random in 30 to 60%. Known-dud bites are made in the dark in 60 to 90%, with
+the cold reading above 0 in 70% or more. During a dud bite the cold reading really changes
+by an amount between nothing and what it changes during a rest in the same band (a bite is
+no colder than a rest). Rest's record stands on fewer than 5 trials at 60 to 90% of the
+dud-bite decisions and at under 30% of all rest decisions. The day: rest 847, then 700 to
+730, then 580 to 610 minutes; 3.4 to 4.0 kJ per minute not resting at all three rates; the
+tiredness reading at the median rises by under 0.1 from 2.2% to 25%.
