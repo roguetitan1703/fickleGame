@@ -718,6 +718,10 @@ pub struct BrainA {
     /// for `explain` only (not saved, read by no choice): each offered option of the last decision, its total, its parts
     /// (`WHY_NAMES`, per minute as the total is), the fast part's count and where the guess came from
     why: Vec<(f64, [f64; NWHY], f64, u8)>,
+    /// MEASURING only (S8, FICKLE_LOOK=1; read by no choice, not saved): per offered option, [1 if an approach on a thing with
+    /// a taker, the look-ahead take-in's value, its optimism, its reserve part, minutes of an approach, of a take-in, the
+    /// minutes this option's sum divides by]
+    la: Vec<[f64; 7]>,
     /// MEASURING only (the lead's measurements 1 and 3, 30 Nov; read by no choice): what the last decision kept so that
     /// `explain` can give its named numbers beside the parts, per offered option (`measure_terms`)
     meas: Measured,
@@ -975,6 +979,7 @@ impl BrainA {
             forced_miss: 0,
             tallies: vec![],
             why: vec![],
+            la: vec![],
             meas: Measured::default(),
             last_out: None,
             nov: vec![],
@@ -2361,6 +2366,16 @@ impl BrainA {
             // MEASURING only (S1-S4, FICKLE_LOOK=1): the target's look, the key its records are kept under (-1: no target)
             if crate::decisions::look_on() {
                 xs.push(("tlook", if x.has_t && x.tlook != LOOK_NONE { x.tlook as f64 } else { -1.0 }));
+                if let Some(e) = self.la.get(i) {
+                    xs.push(("wdiv", e[6]));
+                    if e[0] == 1.0 {
+                        xs.push(("la_vh", e[1]));
+                        xs.push(("la_oh", e[2]));
+                        xs.push(("la_res", e[3]));
+                        xs.push(("la_ma", e[4]));
+                        xs.push(("la_mt", e[5]));
+                    }
+                }
             }
             if i == 0 {
                 if let Some((ld, lc, lm)) = self.last_out {
@@ -3257,6 +3272,7 @@ impl Mind for BrainA {
         }
         // what `explain` reports: for each offered option its parts (`WHY_NAMES`), count and source; read by nothing else
         self.why.clear();
+        self.la.clear();
         let mut m_opts: Vec<(f64, f64, f64, Option<(f64, [f64; NB], f64, f64)>)> = Vec::with_capacity(s.options.len());
         for (i, x) in raws.iter().enumerate() {
             let p = self.predict(x, meter);
@@ -3289,6 +3305,28 @@ impl Mind for BrainA {
             // an approach is worth, besides the walk, the take-in it makes possible: the same guess asked of a take-in on
             // that thing by the part that takes in, once beside it (one step of looking ahead with the learned guess)
             let a_look = self.n(I_A_LOOK);
+            // MEASURING only (S8, FICKLE_LOOK=1; read by no choice, its own meter): the same look-ahead guess as below, taken
+            // whatever its sign: the take-in's value, its optimism, its reserve part (whole act), and the minutes of an approach
+            // and of a take-in the sums divide by
+            let mut la_e = [0.0f64; 6];
+            if crate::decisions::look_on() && i < n_opts && x.act == 0 && x.has_t {
+                if let Some((pi, plen, pmover)) = self.taker {
+                    let mut h = *x;
+                    h.act = ACT_TAKEIN;
+                    h.part = pi;
+                    h.plen = plen;
+                    h.pmover = pmover;
+                    h.plined = true;
+                    h.holds = false;
+                    h.hlook = LOOK_NONE;
+                    h.t[0] = x.t[0] + self.bare_max - (plen + self.n(I_R_EXTRA));
+                    h.t[9] = 1.0;
+                    let mut m2 = Meter::default();
+                    let ph = self.predict(&h, &mut m2);
+                    let (vh, ph_parts) = self.value(&ph, &body, false);
+                    la_e = [1.0, vh, self.optimism(ph.nn, drive), ph_parts[0], self.mins(0), self.mins(ACT_TAKEIN)];
+                }
+            }
             if x.act == 0 && x.has_t && a_look > 0.0 {
                 if let Some((pi, plen, pmover)) = self.taker {
                     let mut h = *x;
@@ -3377,6 +3415,9 @@ impl Mind for BrainA {
                     *k /= why_div.max(guard());
                 }
                 self.why.push((v, why, p.n, source));
+                if crate::decisions::look_on() {
+                    self.la.push([la_e[0], la_e[1], la_e[2], la_e[3], la_e[4], la_e[5], why_div]);
+                }
                 // MEASURING only (read by no choice): what `explain` needs to name its numbers for this option, which it
                 // makes when asked (`measure_terms`); the two guesses for a rest are taken now, before this decision's
                 // learning changes the slow part (their own meter, so the cost count is as before)

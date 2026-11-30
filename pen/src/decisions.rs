@@ -229,6 +229,41 @@ impl Rec {
                 lines.push_str(&format!("dsrc\t{}\t{:.6}\t{}\n", at, c.damage, s.join(";")));
             }
         }
+        // MEASURING only (S10, FICKLE_LOOK=1): for a chosen take-in on a thing, the world's take-in rules at the decision,
+        // the first that holds, in the order of Builder B's bite rows (push-on-a2 57bcc0c): bry seed animal day minute reason
+        if look_on() {
+            if let (act::TAKEIN, Target::Thing(id)) = (cact, ctarget) {
+                let t = &w.things[id as usize];
+                let m = &w.tables.mats[t.mat];
+                let cheb = (t.x - c.x).abs().max((t.y - c.y).abs());
+                let reason = match c.parts.iter().find(|p| p.lined) {
+                    None => "no mouth",
+                    Some(pt) => {
+                        let dm = t.weight * (1.0 - m.water);
+                        if cheb > 1 {
+                            "beyond 1 cell"
+                        } else if t.height > pt.reach(0.0) {
+                            "above reach"
+                        } else if t.wid > pt.wid {
+                            "wider than the mouth"
+                        } else if t.payload > 0.0 {
+                            "has contents"
+                        } else if m.kj_dry == 0.0 && m.harm == 0.0 {
+                            "material gives neither energy nor harm"
+                        } else if c.body.g + dm > c.body.room() {
+                            "dry matter does not fit the gut"
+                        } else if dm * m.kj_dry <= 0.0 && t.weight * m.water <= 0.0 {
+                            "eaten, gives no energy and no water"
+                        } else if dm * m.kj_dry > 0.0 {
+                            "gives energy"
+                        } else {
+                            "gives water only"
+                        }
+                    }
+                };
+                lines.push_str(&format!("bry\t{}\t{}\n", at, reason));
+            }
+        }
         // every food in view
         let mut foods: Vec<(u32, f64, i32, i32)> = Vec::new();
         for s2 in sensed.iter() {
