@@ -610,6 +610,117 @@ of every material of world 41: flesh 3/7, tooth 3/10, sweet pulp 2/6, bitter pul
 grub flesh 6/11, rotten pulp 11/0, bark 3/2, wood 2/12, stone 4/4, water 0/5, pale flesh 10/0, leaf 1/13, leaf mould
 0/3, tough stalk 0/7, tuber flesh 4/7, hopper flesh 9/6, comb wall 12/1, comb 3/8, rotten bitter pulp 13/0.
 
+### Known duds in the animal's own life, counted in the judge; Builder A's two minds measured (30 Nov; `docs/LOG.md`)
+
+**Built** (judge and boundary files only, one commit on top of bf45ae4). On every run with `--measures on`, at every
+decision (no sampling, no copy of the mind), the chosen option's act, if it is a take-in, approach, strike, push, grip
+or release with a thing or water as target, is sorted by the decision print's marks and the animal's own completed acts:
+(i) a take-in on the thing brings energy or water now (energy: food by the truth, kJ above 0, fits the gut; drink:
+water, or fits the gut and the thing's water above 0; **for acts other than take-in the take-in mark of the thing**);
+otherwise (v) a material on which this animal's completed acts of that kind brought energy or water before, (ii) 5 or
+more completed acts of that kind on that material and none brought anything, (iii) 1 to 4, (iv) none. The record is the
+push test's (`push_hist`, by act and material, water its own key), now kept whenever either tool is on; the act being
+chosen is not in it yet. Each (v) use is split by within reach (1 cell, Chebyshev) and by the fullness reading at the
+decision (under a half, a half or over). Uses of these acts on an animal or on nothing are counted apart. Thirds are run
+days 1-13, 14-26, 27-40 (41 on kept apart). Days of a third = days on which the animal decided at least once.
+
+Out file: a block "known duds" after the measures, per act and span (1-13, 14-26, 27-40, 14-40, all). Per-animal file:
+rows of a new kind `known` after all the others (a column row `known seed animal act days_from days uses i ii iii iv v
+no_thing v_r0f0 v_r0f1 v_r1f0 v_r1f1`, then one row per world, animal, act and third), so `grep -v '^known'` gives the
+old file.
+
+**Predictions, before the runs:**
+- Fingerprints and kit-check (122) unchanged; old per-animal files of the push test runs (`s8-*-off.tsv`) equal with the
+  new kind filtered out.
+- Check on `agentb` bred, 2 to a world, take-ins over all days: (ii) 66 to 80%, (i) 7 to 15%, (v) 11 to 19% (the
+  sampled rows gave 73 / 11 / 15; every decision instead of every fifth, and (v) now judged by take-ins of the act's own
+  kind, which for take-in is the same).
+- Grazer: take-ins (i) 95 to 100%, (ii) under 2%.
+- On `push-on-a`: cherry-picks apply without conflict (A's branch adds a brain file and its registration; my commits
+  touch `boundary.rs` and `judge.rs` only); `brain-a-rec` selected 2 to a world equal to `rec-sel-2.tsv` once `known` is
+  filtered out.
+- `brain-a-rec` and `brain-a-rec-s`, either list: take-in (ii) over days 14-40 between 5 and 60% (I have no rows of A's
+  minds to go on); the swap on known duds, copy kept that same option, 0 to 30%.
+
+**Checks.** Tool commit 36a48bc (on brain-b-r1 after 9383d22, log only, after bf45ae4). Fingerprints `7893a699eac57686`,
+`d39a6674758b4538`, `d21914cf7fc02c27`, kit-check 122 pass, on both builds. `grep -v '^known'` of the new per-animal
+files equals the push test's per-animal files `s8-grazer-on.tsv`, `s8-sel-on.tsv` byte for byte (`cmp`); the push rows
+at `--push-test 5` equal `push5-*.tsv` byte for byte; the out files differ only by the new block (37 lines added, none
+removed, `wall:` left out). Check 2, `agentb` bred 2 to a world, take-ins over all days: (ii) **73.5%**, (i) **11.5%**,
+(v) **14.9%** (sampled rows: 73 / 11 / 15). Predictions met: the check, grazer, no conflict.
+
+Branch `push-on-a` (worktree `.claude/worktrees/push-on-a`) from origin/brain-a 8078e1c; cherry-picks 89e83dc, bf45ae4,
+36a48bc applied with **no conflict** (now 9a7a6d9, 2bd0667, 3096169); pushed. Built in `fickle-push-a-target` (78 s),
+deleted after the runs. Per-animal files with `known` filtered out equal the lead's `sizes/{rec-sel,rec-own,s-sel,
+s-own}-2.tsv` byte for byte, all four. The selected list `pen/out/a/best-g09.inb` is not in the branch (`pen/out/` is
+gitignored); it was read from Builder A's worktree path, as the lead's `sizes.sh` does (sha256 a3ec0ca4...20365); the
+own list from the branch (fe4c664b...6b01d).
+
+**A. Count 1** (worlds 41-46, 2 to a world, 40 days; uses a day = uses on a thing or water per animal-day; shares
+of those uses; d14-40 in the last block of each line). Approach, strike, push and grip never bring energy or water by
+themselves, so (v) is empty for them by construction and (ii) there means "done 5 or more times on that material".
+
+| take-in | uses/day 1-13, 14-26, 27-40, 14-40 | (i) | (ii) | (iii) | (iv) | (v) (by the same thirds) |
+|---|---|---|---|---|---|---|
+| grazer | 60 / 67 / 61 / 64 | 100 all | 0 | 0 | 0 | 0 |
+| agentb bred | 311 / 518 / 604 / 561 | 16.9 / 13.2 / 7.2 / 10.0 | 69.2 / 71.0 / 77.8 / 74.7 | .5 / 0 / 0 / 0 | .1 / 0 / 0 / 0 | 13.4 / 15.8 / 15.0 / 15.3 |
+| rec selected | 105 / 233 / 112 / 170 | 33.9 / 21.0 / 24.3 / 22.1 | 12.2 / 31.8 / 26.7 / 30.1 | 1.3 / .1 / .1 / .1 | .4 / 0 / 0 / 0 | 52.2 / 47.1 / 49.0 / 47.7 |
+| rec own | 138 / 181 / 80 / 131 | 30.3 / 27.0 / 31.4 / 28.3 | 19.5 / 16.5 / 18.4 / 17.0 | 1.0 / .1 / 0 / .1 | .4 / 0 / 0 / 0 | 48.8 / 56.4 / 50.2 / 54.6 |
+| rec-s selected | 167 / 200 / 152 / 175 | 31.4 / 26.9 / 30.1 / 28.3 | 18.4 / 14.9 / 28.9 / 21.2 | .8 / .1 / .1 / .1 | .3 / 0 / 0 / 0 | 49.2 / 58.0 / 40.9 / 50.3 |
+| rec-s own | 187 / 299 / 263 / 281 | 27.5 / 22.4 / 24.6 / 23.4 | 18.8 / 14.7 / 10.7 / 12.9 | .7 / .1 / 0 / 0 | .3 / 0 / 0 / 0 | 52.8 / 62.8 / 64.6 / 63.7 |
+
+| approach | uses/day | (i) | (ii) | (iii) | (iv) |
+|---|---|---|---|---|---|
+| grazer | 80 / 64 / 60 / 62 | 100 all | 0 | 0 | 0 |
+| agentb bred | 49 / 53 / 64 / 59 | 42.9 / 56.0 / 64.5 / 60.6 | 52.9 / 43.8 / 35.5 / 39.3 | 3.2 / .1 / .1 / .1 | .9 / 0 / 0 / 0 |
+| rec selected | 44 / 79 / 58 / 68 | 53.8 / 41.3 / 34.7 / 38.4 | 41.3 / 58.6 / 65.2 / 61.5 | 3.9 / 0 / 0 / 0 | 1.0 / 0 / 0 / 0 |
+| rec own | 76 / 106 / 46 / 77 | 39.3 / 33.3 / 36.8 / 34.4 | 57.5 / 66.6 / 63.2 / 65.6 | 2.5 / 0 / 0 / 0 | .7 / 0 / 0 / 0 |
+| rec-s selected | 79 / 110 / 61 / 85 | 48.3 / 40.3 / 62.7 / 48.6 | 49.1 / 59.6 / 37.2 / 51.3 | 2.1 / .1 / .1 / .1 | .5 / 0 / 0 / 0 |
+| rec-s own | 94 / 137 / 128 / 133 | 47.2 / 32.4 / 39.1 / 35.7 | 50.2 / 67.5 / 60.9 / 64.3 | 2.1 / 0 / 0 / 0 | .6 / 0 / 0 / 0 |
+
+| strike, push, grip pooled | uses/day | (i) | (ii) | (iii) | (iv) |
+|---|---|---|---|---|---|
+| grazer | 0 | - | - | - | - |
+| agentb bred | 14.9 / 6.3 / 11.1 / 8.7 | 35.7 / 38.9 / 63.7 / 54.8 | 31.1 / 52.5 / 34.1 / 40.8 | 24.5 / 8.6 / 2.1 / 4.4 | 8.8 / 0 / .1 / 0 |
+| rec selected | 84 / 89 / 84 / 87 | 28.6 / 20.7 / 19.7 / 20.2 | 65.0 / 78.8 / 79.9 / 79.3 | 4.8 / .5 / .4 / .5 | 1.6 / 0 / 0 / 0 |
+| rec own | 169 / 132 / 142 / 137 | 29.5 / 19.7 / 40.5 / 30.3 | 67.0 / 80.0 / 59.4 / 69.5 | 2.6 / .2 / .1 / .1 | .8 / 0 / 0 / 0 |
+| rec-s selected | 111 / 102 / 93 / 97 | 22.8 / 21.5 / 26.6 / 24.0 | 72.2 / 78.3 / 73.2 / 75.7 | 3.8 / .2 / .2 / .2 | 1.2 / 0 / 0 / 0 |
+| rec-s own | 134 / 211 / 246 / 229 | 30.5 / 23.7 / 35.1 / 29.9 | 64.7 / 76.2 / 64.8 / 70.0 | 3.6 / .1 / .1 / .1 | 1.2 / 0 / 0 / 0 |
+
+**B. The swap on known duds** (`--push-test 5`, as the last table's A and B1: first choice a take-in, or an approach,
+whose own thing brings something to a take-in; handed a known dud by take-ins on its material). Rows; the copy kept that
+same option / any option of that act / the option now carrying its first thing.
+
+| | take-in | approach |
+|---|---|---|
+| grazer | 0 rows | 0 rows |
+| agentb bred | 2,340; .045 / .230 / .479 | 1,371; .049 / .525 / .233 |
+| rec selected | 1,336; .015 / .414 / .186 | 1,177; .014 / .642 / .300 |
+| rec own | 1,253; .021 / .356 / .216 | 1,132; .021 / .634 / .316 |
+| rec-s selected | 2,034; .006 / .407 / .128 | 2,161; .016 / .674 / .292 |
+| rec-s own | 1,659; .008 / .370 / .178 | 1,480; .026 / .698 / .290 |
+
+**C. (v) take-ins**, all days (days 14-40): within reach / out of reach; fullness reading under a half / a half or over.
+
+| | (v) take-ins | in reach | out of reach | under a half | a half or over |
+|---|---|---|---|---|---|
+| agentb bred | 33,123 (26,649) | 100% (100%) | 0 | 3,565 (1,795) | 29,558 (24,854) |
+| rec selected | 29,462 (21,923) | 100% | 0 | 6,601 (4,666) | 22,861 (17,257) |
+| rec own | 24,454 (15,902) | 100% | 0 | 5,537 (3,255) | 18,917 (12,647) |
+| rec-s selected | 38,067 (26,169) | 100% | 0 | 8,766 (4,930) | 29,301 (21,239) |
+| rec-s own | 46,209 (34,886) | 100% | 0 | 16,610 (11,933) | 29,599 (22,953) |
+
+Against my predictions: A's take-in (ii) over days 14-40, 5 to 60%, met (12.9 to 30.1%); the copy kept that same
+option, 0 to 30%, met (0.6 to 2.1%).
+
+Machine time: builds 79 s and 78 s (and one of 8 s that failed to compile); judge runs 63 s (mine) and 283 s (A's four);
+checks about 2 minutes a build. Commands in `D:/Work/Delpat/builds/tmp/restart-b/commands.txt` (scripts `run9.sh`,
+`run10.sh`, counts `q10.py`, `q11.py`); A's runs:
+`fickle-pen.exe judge --mind brain-a-rec[-s] --world a --decay on --food rate --reach on --readings plain --tired cost
+--looks dealt --sizes dealt --supply held --shape dealt --ground dealt --dead body --measures on --contract 3 --seeds
+41..46 --days 40 --threads 4 --marks 0,40 --animals 2 --inborn LIST --push-out pa/push-TAG.tsv --push-test 5
+--animals-out pa/TAG.tsv --out pa/TAG.txt`.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
