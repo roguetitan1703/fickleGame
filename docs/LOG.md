@@ -7504,3 +7504,63 @@ differed at birth, the gap between their guesses over the gap at birth, before t
 Prediction for the water belief: under the bar at the 3rd trial and after; at the 1st and
 2nd it may sit up to 0.1 over. If it is over the bar at the 10th or 20th, the belief does
 not give way and comes out of the candidate until it does.
+
+### The open questions, answered by the lead on Om's word; written before the second read reports (1 Dec, small hours)
+
+**Om, 1 Dec, in his words: "For all the questions you have raised to me. Think the options
+and stuff and go with the recommended one. Do a review think twice for the selected
+answer."** An independent reader (a fresh Fable agent, given the documents and the options
+but not these answers) is reading the same questions now. These are the lead's picks,
+committed before its report, so the two can be set side by side.
+
+First, an error of the lead's: three of the questions it kept repeating to Om as open were
+closed by Om on 30 Nov, in the plan's rulings. "May learned knowledge pass from parent to
+child" is ruling 7 (by watching only, never by inheriting what was learned). "The smallest
+human" is ruling 5. "What would make him stop" is ruling 6 and section 10. The line in the
+State was stale and the lead read it out without checking. It is closed.
+
+1. **The cap of 64 inborn numbers.** Options: retire unused numbers so beliefs fit; raise
+   the cap now; a separate allowance for belief slots; decide on evidence. Retiring does not
+   make room (62 read, less 3 not adopted, plus 1 belief, plus 3 slots of 4 = 72). Raising
+   it now changes a frozen contract for something not yet shown to pay.
+   **Pick: the cap stays at 64 now.** The free slots run behind the test switch in the
+   breeding round, beside the line with the typed belief. If the slots' kept lists beat that
+   line by the adoption rule (three standard errors, or two sets of worlds that agree) and
+   each belief passes its three checks, the sheet gains a separate allowance of 16 numbers
+   that may hold belief slots only (contract 3.1; lists of 64 or fewer unchanged). If not,
+   the question is gone. Places 55, 61 and 62 are held at 0 and not varied.
+   *Second thought:* is this putting it off? No: the rule is fixed now and only its trigger
+   waits; and a cap is a guard against a packed table, which the giving-way check guards
+   better than a count does.
+
+2. **A protected childhood.** Options: build protection into the world or body now; not
+   now, with breeding and young at step 7; a narrower watching now.
+   **Pick: not now.** What it was for is measured: newborns died of thirst and of their own
+   first strikes. With the water belief (one of Om's three ideas of 29 Nov, instinct) 0 of
+   80 die in the first ten days and 183 of 184 are alive at day 40; a newborn carries fat
+   for 17 days of lying still. The deaths are in autumn, which a childhood does not reach.
+   It comes back at step 7 with breeding and young, or at once if any candidate loses more
+   than 1 newborn in 20 in its first ten days.
+   *Second thought:* the plan says the lead once held Om's ideas back as hand-written and
+   was wrong to. This is not that: the idea is on the plan, its first piece (watching) was
+   built and failed in a way that is understood, and its next form is written down.
+
+3. **The perception stage (PERCEPTION.md).** **Pick: stays parked** until a candidate lives
+   the year; then step 1 first, the number of things attended fixed, not inherited. The
+   fault it was first aimed at (the eight nearest things) was mended by the row of 24 and
+   its ordering. *Second thought:* tonight's count (a memory of 256 records filled by keys
+   of look, held look, part and reach) is the kind of load attention would lighten; if arm
+   M does not cure autumn, this is the next place to look, before anything else is added.
+
+4. **Breeding waits for the memory mend's reading.** Om's "then do training" is read as:
+   after the fixes. A round bred on a mind with a bookkeeping fault would have to be thrown
+   away. *Second thought:* the cost of waiting is a few laptop-hours; the cost of not
+   waiting is the whole round.
+
+5. **The unbred-start lines of S2 are required,** not an option: Om's rule is that bred and
+   unbred are shown side by side. Order if hours are short: one line of each kind and start
+   first (four lines), then the second repeats, then the third; nothing is kept from a kind
+   until its three repeats are in.
+
+6. **"Make birth and inheritance in the pen the next main line" (28 Nov).** Closed by the
+   plan: step 7, after the gates, with stop line 4.
