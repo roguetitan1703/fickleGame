@@ -38,12 +38,17 @@ pub const NAME: &str = "brain-a";
 pub const NAME_PF: &str = "brain-a-pf";
 /// The same brain, whose learning freeze also stops the places and the blocks met (both counted as learned).
 pub const NAME_PVF: &str = "brain-a-pvf";
-/// Which of the three names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf. With no learning freeze they are one brain.
+/// The same brain, whose learning freeze leaves places and blocks met written as `brain-a` does, and goes on counting how
+/// often each act (by its key) has been done, read only by the pull to try what is new (novelty, optimism, the worth of
+/// changing a thing); every guess stays frozen (the lead's measurement 2, 30 Nov).
+pub const NAME_N: &str = "brain-a-n";
+/// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n. With no learning freeze they are one brain.
 fn way_of(name: &str) -> Option<u8> {
     match name {
         NAME => Some(0),
         NAME_PF => Some(1),
         NAME_PVF => Some(2),
+        NAME_N => Some(3),
         _ => None,
     }
 }
@@ -459,6 +464,8 @@ struct Pred {
     n: f64,
     trust_slow: f64,
     fast: [f64; NO],
+    /// the count the pull to try what is new reads: `n`, except under brain-a-n once frozen (`nov_n`)
+    nn: f64,
 }
 
 pub struct BrainA {
@@ -519,6 +526,14 @@ pub struct BrainA {
     /// for `explain` only (not saved, read by no choice): each offered option of the last decision, its total, its parts
     /// (`WHY_NAMES`, per minute as the total is), the fast part's count and where the guess came from
     why: Vec<(f64, [f64; NWHY], f64, u8)>,
+    /// MEASURING only (the lead's measurements 1 and 3, 30 Nov; read by no choice): named numbers for `explain` beside the
+    /// parts, per offered option
+    why_x: Vec<Vec<(&'static str, f64)>>,
+    /// MEASURING only: the last outcome's change of the damage and cold readings and its minutes
+    last_out: Option<(f64, f64, f64)>,
+    /// brain-a-n only, once frozen: how often each act (by its key) has been done, counted on from the fast memory's
+    /// count at the freeze; read only by the pull to try what is new
+    nov: Vec<(u128, f64)>,
 }
 
 /// The parts of an option's value as `explain` names them: the guessed change of reserve, water and damage weighed by the
@@ -643,6 +658,9 @@ impl BrainA {
             bid: 0.0,
             tallies: vec![],
             why: vec![],
+            why_x: vec![],
+            last_out: None,
+            nov: vec![],
         }
     }
 
@@ -660,11 +678,23 @@ impl BrainA {
     }
     /// The places may be written: stopped by the old freeze, and by the learning freeze under brain-a-pf and brain-a-pvf.
     fn writes_places(&self) -> bool {
-        self.learning && !(self.frozen && self.way >= 1)
+        self.learning && !(self.frozen && (self.way == 1 || self.way == 2))
     }
     /// The blocks met may be written: stopped by the old freeze, and by the learning freeze under brain-a-pvf.
     fn writes_visits(&self) -> bool {
-        self.learning && !(self.frozen && self.way >= 2)
+        self.learning && !(self.frozen && self.way == 2)
+    }
+    /// The count the pull to try what is new reads for an act of this key: the fast memory's count `n`, except under
+    /// brain-a-n once frozen, where it is counted on (`nov`) from that count.
+    fn nov_n(&self, key: u128, n: f64) -> f64 {
+        if self.frozen && self.way == 3 {
+            match self.nov.binary_search_by(|e| e.0.cmp(&key)) {
+                Ok(i) => self.nov[i].1,
+                Err(_) => n,
+            }
+        } else {
+            n
+        }
     }
 
     fn n(&self, k: usize) -> f64 {
@@ -892,7 +922,35 @@ impl BrainA {
             fast[j] = slow[j] + resid[j];
             blend[j] = slow[j] + (1.0 - trust_slow) * resid[j];
         }
-        Pred { blend, slow, spread, n, trust_slow, fast }
+        let nn = self.nov_n(x.key(), n);
+        Pred { blend, slow, spread, n, trust_slow, fast, nn }
+    }
+
+    /// MEASURING only: the slow part's guess of output j split by input: each of the NB body amounts (its bumps and its
+    /// straight line), the bias, and all else; each copy's share halved, as `predict` mixes them. Read by no choice.
+    fn slow_by_input(&self, x: &Raw, j: usize) -> ([f64; NB], f64, f64) {
+        let mut fs = [[(0usize, 0.0f64); MAXF]; 2];
+        let mut cnt = [0usize; 2];
+        self.features(x, &mut fs, &mut cnt);
+        let mut by = [0.0; NB];
+        let (mut bias, mut other) = (0.0, 0.0);
+        for c in 0..2 {
+            let b = Self::base(x.act, c);
+            for i in 0..cnt[c] {
+                let (slot, wt) = fs[c][i];
+                let v = 0.5 * wt * self.w[(b + slot) * NO + j];
+                if slot >= F_B && slot < F_B + NB * NS {
+                    by[(slot - F_B) / NS] += v;
+                } else if slot >= F_LIN && slot < F_LIN + NB {
+                    by[slot - F_LIN] += v;
+                } else if slot == F_BIAS {
+                    bias += v;
+                } else {
+                    other += v;
+                }
+            }
+        }
+        (by, bias, other)
     }
 
     /// The novelty bonus: BETA / (1 + n)^2.
@@ -972,8 +1030,8 @@ impl BrainA {
         let cold = -s * self.sq(I_A_COLD) * b[O_COLD];
         let unc = p.trust_slow * s * (self.n(I_A_RES).abs() * (p.spread[O_RES] + af * p.spread[O_FRES]) / mr + ww.abs() * (p.spread[O_WAT] + af * p.spread[O_FWAT]));
         // changing a thing is worth V_CHANGED the first time and fades as novelty does
-        let d = 1.0 + p.n;
-        let t = [parts[0], parts[1], parts[2], tired, cold, self.n(I_V_CHANGED) * b[O_CHANGED] / (d * d), self.bonus(p.n), af * b[O_FNOV], self.n(I_DIS) * unc];
+        let d = 1.0 + p.nn;
+        let t = [parts[0], parts[1], parts[2], tired, cold, self.n(I_V_CHANGED) * b[O_CHANGED] / (d * d), self.bonus(p.nn), af * b[O_FNOV], self.n(I_DIS) * unc];
         let v = t[0] + t[1] + t[2] + t[3] + t[4] + t[5] + t[6] + t[7] + t[8];
         (v, parts, t)
     }
@@ -1410,6 +1468,19 @@ impl BrainA {
         if !self.learning {
             return;
         }
+        // brain-a-n, frozen: the count the pull to try what is new reads goes on, one for each act done, by its key
+        if self.frozen && self.way == 3 {
+            let key = prev.key();
+            let n0 = match self.find(key) {
+                Ok(i) => self.mem[i].n,
+                Err(_) => 0.0,
+            };
+            let cur = self.nov_n(key, n0);
+            match self.nov.binary_search_by(|e| e.0.cmp(&key)) {
+                Ok(i) => self.nov[i].1 = cur + 1.0,
+                Err(i) => self.nov.insert(i, (key, cur + 1.0)),
+            }
+        }
         if self.learns() {
             let slow = self.predict(&prev, meter).slow;
             let mut resid = [0.0; NI];
@@ -1461,6 +1532,7 @@ impl Mind for BrainA {
         match self.way {
             1 => NAME_PF,
             2 => NAME_PVF,
+            3 => NAME_N,
             _ => NAME,
         }
     }
@@ -1488,6 +1560,8 @@ impl Mind for BrainA {
         }
         let prev_minutes = last.map_or(1.0, |o| (o.minutes as f64).max(1.0));
         let had_prev = self.prev.is_some() && last.is_some();
+        // MEASURING only: what came back from the last act, for `explain`
+        self.last_out = last.map(|o| (o.need_change.get(R_DMG).copied().unwrap_or(0.0), o.need_change.get(R_COLD).copied().unwrap_or(0.0), o.minutes as f64));
         if let Some(o) = last {
             self.after(s, o, meter);
         } else {
@@ -1557,10 +1631,11 @@ impl Mind for BrainA {
         let mut split: Vec<(f64, f64, f64)> = Vec::with_capacity(raws.len());
         // what `explain` reports: for each offered option its parts (`WHY_NAMES`), count and source; read by nothing else
         self.why.clear();
+        self.why_x.clear();
         for (i, x) in raws.iter().enumerate() {
             let p = self.predict(x, meter);
             let (v0, parts, vt) = self.value_terms(&p, &body, x.is_place);
-            let op = self.optimism(if i < n_opts { p.n } else { met[i] }, drive);
+            let op = self.optimism(if i < n_opts { p.nn } else { met[i] }, drive);
             let mut v = (v0 + op) / self.mins(x.act);
             let mut why = [0.0f64; NWHY];
             why[..9].copy_from_slice(&vt);
@@ -1583,7 +1658,7 @@ impl Mind for BrainA {
                     h.t[9] = 1.0;
                     let ph = self.predict(&h, meter);
                     let (vh, _) = self.value(&ph, &body, false);
-                    let oh = self.optimism(ph.n, drive);
+                    let oh = self.optimism(ph.nn, drive);
                     if vh + oh > 0.0 {
                         v = (v0 + op + a_look * (vh + oh)) / (self.mins(0) + a_look * self.mins(ACT_TAKEIN));
                         why[10] = a_look * (vh + oh);
@@ -1614,7 +1689,7 @@ impl Mind for BrainA {
                         h.b = body;
                         let ph = self.predict(&h, meter);
                         let (vh, _) = self.value(&ph, &body, false);
-                        let oh = self.optimism(ph.n, drive);
+                        let oh = self.optimism(ph.nn, drive);
                         e = e.max(c / (m.tries + 1.0) * (vh + oh));
                     }
                     if e > 0.0 {
@@ -1648,6 +1723,44 @@ impl Mind for BrainA {
                     *k /= why_div.max(guard());
                 }
                 self.why.push((v, why, p.n, source));
+                // MEASURING only (read by no choice; its own meter, so the cost count is as before): raw guesses in
+                // millionths of a reading, for the whole act, before any weighing
+                let mut xs: Vec<(&'static str, f64)> = vec![];
+                const U: f64 = 1_000_000.0;
+                if i == 0 {
+                    if let Some((ld, lc, lm)) = self.last_out {
+                        xs.push(("last_dmg_u", ld * U));
+                        xs.push(("last_cold_u", lc * U));
+                        xs.push(("last_min", lm));
+                    }
+                    xs.push(("light", body[5]));
+                    xs.push(("tired_r", body[3]));
+                }
+                if x.act == ACT_TAKEIN {
+                    let af = self.n(I_A_F);
+                    xs.push(("g_dmg_u", p.blend[O_DMG] * U));
+                    xs.push(("g_dmgw_u", (p.blend[O_DMG] + af * p.blend[O_FDMG] + p.trust_slow * (p.spread[O_DMG] + af * p.spread[O_FDMG])) * U));
+                    xs.push(("g_dmgs_u", p.slow[O_DMG] * U));
+                }
+                if x.act == 3 {
+                    let mut m2 = Meter::default();
+                    let mut x0 = *x;
+                    x0.b[3] = 0.0;
+                    let p0 = self.predict(&x0, &mut m2);
+                    xs.push(("g_cold_u", p.blend[O_COLD] * U));
+                    xs.push(("g_cold_t0_u", p0.blend[O_COLD] * U));
+                    xs.push(("g_cold_fast_u", (p.blend[O_COLD] - p.slow[O_COLD]) * U));
+                    xs.push(("mins", self.mins(3)));
+                    xs.push(("act_min", self.act_min[3]));
+                    let (by, bias, other) = self.slow_by_input(x, O_COLD);
+                    const CB: [&str; NB] = ["cb0_u", "cb1_u", "cb2_u", "cb3_u", "cb4_u", "cb5_u", "cb6_u", "cb7_u", "cb8_u", "cb9_u", "cb10_u", "cb11_u"];
+                    for k in 0..NB {
+                        xs.push((CB[k], by[k] * U));
+                    }
+                    xs.push(("cbias_u", bias * U));
+                    xs.push(("cother_u", other * U));
+                }
+                self.why_x.push(xs);
             }
             split.push((v0, op, pr));
             preds.push(p);
@@ -1730,7 +1843,7 @@ impl Mind for BrainA {
                 need = k;
             }
         }
-        if self.bonus(pc.n) > parts[need].abs() {
+        if self.bonus(pc.nn) > parts[need].abs() {
             kind = 2;
         }
         // learn the step before toward what this option promises
@@ -1913,13 +2026,22 @@ impl Mind for BrainA {
             put_u(&mut v, n);
         }
         v.push(self.frozen as u8);
+        // brain-a-n only: the counts the pull to try what is new reads once frozen
+        if self.way == 3 {
+            put_u(&mut v, self.nov.len() as u64);
+            for &(k, n) in self.nov.iter() {
+                put_u(&mut v, k as u64);
+                put_u(&mut v, (k >> 64) as u64);
+                put_f(&mut v, n);
+            }
+        }
         v
     }
 
     fn load(bytes: &[u8]) -> Self {
         let h = bytes.first().map_or(0, |&n| n as usize + 1);
         let way = if bytes.len() > h { std::str::from_utf8(&bytes[1..h]).ok().and_then(way_of) } else { None };
-        assert!(way.is_some(), "saved bytes do not begin with the name {}, {} or {}", NAME, NAME_PF, NAME_PVF);
+        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N);
         let mut r = Rd { b: bytes, i: h };
         let mut a = BrainA::new();
         a.way = way.unwrap_or(0);
@@ -2043,6 +2165,14 @@ impl Mind for BrainA {
             a.tallies.push((k, n));
         }
         a.frozen = r.b() == 1;
+        if a.way == 3 {
+            let nn = r.u() as usize;
+            for _ in 0..nn {
+                let k = r.u128();
+                let n = r.f();
+                a.nov.push((k, n));
+            }
+        }
         a
     }
 
@@ -2075,7 +2205,13 @@ impl Mind for BrainA {
             .map(|(i, &(total, why, n, source))| OptionWhy {
                 option: i,
                 total,
-                terms: WHY_NAMES.iter().zip(why.iter()).filter(|(_, &v)| v != 0.0).map(|(name, &v)| (name.to_string(), v)).collect(),
+                terms: WHY_NAMES
+                    .iter()
+                    .zip(why.iter())
+                    .filter(|(_, &v)| v != 0.0)
+                    .map(|(name, &v)| (name.to_string(), v))
+                    .chain(self.why_x.get(i).into_iter().flatten().map(|&(name, v)| (name.to_string(), v)))
+                    .collect(),
                 trials: n.max(0.0) as u32,
                 source,
             })

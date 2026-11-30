@@ -822,3 +822,151 @@ which could take the gain away. If damage deaths pass 16, the remedy is wrong as
 Machine time for the restart: builds about 6 minutes, runs about 35 minutes (step 1 1.2, step 2 2.4,
 step 3 16.6, step 4 3.4, analysis scripts outside the judge about 10). The two print files (3.2 GB)
 are deleted after this entry; the command in `commands.txt` makes them again byte for byte.
+
+## The lead's three measurements before any remedy (30 Nov, second session)
+
+Asked in `docs/LOG.md` (pen-a2, "Builder A's hand-in"). No remedy is built. Exam settings, contract 3, worlds 41 to
+46; runs and commands in `restart-a/commands.txt` (step 6 below), outputs `restart-a/out/m*-*`.
+
+### What was added (only this brain's file and the lines that register it)
+
+- `explain` carries more named numbers beside the parts (measuring only, read by no choice; the extra prediction runs on
+  its own meter so the cost count is as before). They are not parts and do not add to the total. Guesses and changes are
+  in millionths of a reading (`_u`), for the whole act, before any weighing:
+  - on every take-in option: `g_dmg_u` the guessed change of the damage reading (the blend of the slow part and the fast
+    memory, as the chooser reads it before adding the pessimism); `g_dmgw_u` the same with the pessimism added (the
+    amount the `dmg` part weighs: blend + trust in the slow part x the copies' disagreement; A_F is 0 in both lists);
+    `g_dmgs_u` the slow part's guess alone;
+  - on the first option of each decision: `last_dmg_u`, `last_cold_u`, `last_min`: the change of the damage and cold
+    readings the last act brought back (what the brain learns from) and its minutes; `light` and `tired_r` (the inner
+    light reading and the tiredness reading at this decision);
+  - on the rest option: `g_cold_u` the guessed change of the cold reading over a rest; `g_cold_t0_u` the same guess with
+    the tiredness reading set to 0 in a copy of the inputs; `g_cold_fast_u` the fast memory's share of it; `mins` and
+    `act_min` (the minutes the value is spread over, and the mean minutes a rest took); `cb0_u` to `cb11_u` the slow
+    part's guess of the cold change split by body input (0 reserve, 1 water, 2 damage, 3 tiredness, 4 fullness, 5 inner
+    light, 6 day length, 7 temperature, 8 trace of eating, 9 trace of harm, 10 and 11 the largest water and reserve gain
+    guessed at the last decision), `cbias_u` its bias, `cother_u` the rest.
+- A fourth name, `brain-a-n`, for measurement 2 (below).
+
+### Step 6 checks, predicted before the build was run
+
+Fingerprints unchanged; kit-check 122 pass; the 40-day eight-a-world selected file under `brain-a` byte for byte step
+1's `s1-g09-c3.tsv`; with the print on, the per-animal file byte for byte the file with it off (two to a world, 40 days,
+both lists).
+
+### Measurement 1, prediction (written before the print runs)
+
+From step 4's count (food take-ins most feared: 6.9 to 7.7% harmed, mean harm 0.0012 a take-in) and the `dmg` part of
+-1 to -9 a minute (selected list: S = 4096, A_DMG 1.07, death line 1.16), the guess behind it is about 0.001 to 0.01 of
+the reading a take-in. Ranges, both lists, the three most eaten materials:
+- (a) chosen food take-ins: raw guess `g_dmg_u` 300 to 5,000 (millionths); measured change of the damage reading -1,000
+  to +1,000 (healing over the act's minutes pulls it below 0), share above zero 2 to 12%;
+- (b) food take-ins offered and refused in class 3: raw guess 1,000 to 20,000, above (a)'s for the same material by
+  1.5 to 5 times;
+- the raw guess over the measured mean change, where the mean is above 0: over 3 for every material.
+
+### Measurement 3, prediction (written before the print runs)
+
+From question 2 (rest's `cold` part -0.49 to -0.77 a minute at tiredness 1, about 0 at tiredness 0; selected A_COLD^2
+0.012): rests begun at tiredness 0.9 or more: 50 to 600 of them, mean 5 to 60 minutes, guessed cold change 0.005 to
+0.02 of the reading a minute, measured -0.002 to +0.003 a minute; rests begun under 0.1: 3,000 to 30,000, mean 20 to
+200 minutes, guessed -0.001 to +0.001 a minute, measured -0.002 to +0.002. With tiredness set to 0 in a copy, the guess
+at tiredness 0.9 or more falls under a fifth of itself (the tiredness input carries it): about 60% sure; else the light
+or temperature input.
+
+### Measurement 2, the fourth way: guesses frozen, the counts the pull to try what is new reads go on (`brain-a-n`)
+
+What it freezes, as `brain-a` (step 2): the slow part's weights, the fast memory's entries (means, counts, spreads,
+slopes), the mean minutes of each act, what acts make takeable, the replay store; places and blocks met go on being
+written as under `brain-a`, and the random choice goes on.
+
+The counts that go on: the brain reads one count for its pull to try what is new, the fast memory's count `n` for an
+option's key (act, part, held look, target look, within reach). Under `brain-a-n`, from the freeze, a second table
+counts on from it: for each key, the frozen `n` at the freeze, plus one each time an act of that key is done (every act
+that closes, walks to places included, as the fast memory counts in a life). It is read only by: the novelty bonus
+BETA / (1 + n)^2; optimism OPT x drive / (1 + n)^2 for an offered option, and for the take-in an approach allows and the
+take-in of what an act makes (the look-ahead's optimism); the worth of changing a thing, V_CHANGED / (1 + n)^2; and the
+cause code. Not read by it: the blend of slow part and memory (KB / (n + KB)), the memory's slopes (read only from n 2
+on), the pessimism's weight, `explain`'s count and source: these go on reading the frozen count, so every guess is as
+frozen. The visits of blocks two out (the walks' optimism) go on as under `brain-a`. Two differences from an unfrozen
+life, said so they are not missed: the unfrozen count is cut back to C0 after a surprise, the new one never is; and the
+memory's 256 entries give way to the least used in a life, the new table keeps every key.
+
+Check, predicted: frozen from day 41 (past the 40-day life), the per-animal file byte for byte the unfrozen file (and
+step 1's).
+
+Prediction (selected list, eight to a world, 41 to 46, 40 days; alive at day 40 of 48), from the `brain-a` rows (7 and
+14; strike deaths 13 and 16) and the unfrozen row (30; strikes 5): with the pull fading, strikes, pushes and grips on
+things lose the novelty and optimism they keep under `brain-a`, while their frozen guesses stay; food take-ins also lose
+theirs, and the food options' `dmg` part stays: from day 10, 6 to 20 alive, strike deaths 4 to 12; from day 30, 12 to
+26, strike deaths 4 to 14.
+
+### Step 6 checks, all met
+
+Fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; kit-check 122 pass, 0 fail; the 40-day
+eight-a-world selected file (`s6-check.tsv`) byte for byte step 1's `s1-g09-c3.tsv`; with the print on, the per-animal
+file byte for byte the file with it off, both lists (two to a world, 40 days). Print files 1.73 GB (selected) and
+1.41 GB (own), 45 and 31 s; analysis `restart-a/m13.py`, outputs `out/m13-sel.txt`, `out/m13-own.txt`.
+
+### Measurement 1, result: the raw guess of the damage change beside the change that came back
+
+Two to a world, worlds 41 to 46, days 1 to 40. Millionths of the damage reading, for the whole take-in. Raw guess: the
+blend the chooser reads (`g_dmg_u`); with the pessimism added in brackets (`g_dmgw_u`, what the `dmg` part weighs).
+Measured: the change of the damage reading handed back at the next decision (healing over the act included). Every
+chosen take-in had an outcome but one (bitter pulp, selected: the animal died).
+
+(a) chosen take-ins on things the world's truth calls food:
+
+| list, material | count | raw guess (with pessimism) | measured mean | share above 0 |
+|---|---|---|---|---|
+| selected, sweet pulp | 6,137 | -135 (-73) | -26 | 0.000 |
+| selected, hopper flesh | 1,551 | -298 (-239) | -23 | 0.000 |
+| selected, rotten pulp | 172 | 5,777 (6,040) | 9,307 | 1.000 |
+| selected, grub flesh | 50 | 354 (908) | -50 | 0.000 |
+| selected, bitter pulp | 45 | 812 (1,061) | 24,812 | 1.000 |
+| selected, rotten bitter pulp | 32 | 3,546 (4,154) | 21,494 | 1.000 |
+| selected, comb | 4 | -1,513 (-543) | -35 | 0.000 |
+| own, sweet pulp | 5,438 | -56 (38) | -18 | 0.000 |
+| own, hopper flesh | 1,407 | -68 (40) | -17 | 0.000 |
+| own, rotten pulp | 167 | 5,966 (6,289) | 10,444 | 1.000 |
+| own, grub flesh | 38 | 587 (930) | -66 | 0.000 |
+| own, bitter pulp | 20 | 3,070 (3,447) | 46,161 | 1.000 |
+| own, comb | 9 | 2,667 (3,630) | -62 | 0.000 |
+| own, rotten bitter pulp | 8 | 5,206 (6,427) | 35,457 | 1.000 |
+
+The res row's harm (`op.damage`) is above 0 on exactly the same take-ins as the measured change (shares 0.000 and
+1.000 alike).
+
+(b) take-ins on the food of a class-3 decision, offered and refused (the take-in on the decision's food; class-3
+decisions with no take-in on it offered, only the approach, are left out: selected 42,958 of 67,131, own 31,359 of
+49,502). No change comes back from a refused take-in; the measured column is (a)'s for the same material.
+
+| list, material | count | raw guess (with pessimism) | slow part alone | measured when eaten, from (a) |
+|---|---|---|---|---|
+| selected, rotten pulp | 13,283 | 15,229 (15,456) | 3,525 | 9,307 |
+| selected, sweet pulp | 9,206 | 8,056 (8,280) | 6,265 | -26 |
+| selected, bitter pulp | 565 | 20,532 (21,156) | 8,709 | 24,812 |
+| selected, hopper flesh | 405 | 9,292 (9,899) | 9,673 | -23 |
+| selected, grub flesh | 364 | 27,815 (32,373) | 27,987 | -50 |
+| selected, rotten bitter pulp | 318 | 28,006 (28,979) | 14,558 | 21,494 |
+| selected, comb | 32 | 9,769 (13,264) | 12,342 | -35 |
+| own, rotten pulp | 9,638 | 13,136 (13,322) | 1,506 | 10,444 |
+| own, sweet pulp | 6,808 | 6,887 (7,325) | 6,370 | -18 |
+| own, bitter pulp | 589 | 21,321 (21,816) | 11,692 | 46,161 |
+| own, rotten bitter pulp | 361 | 18,597 (20,388) | 15,435 | 35,457 |
+| own, hopper flesh | 340 | 8,206 (8,988) | 8,944 | -17 |
+| own, grub flesh | 315 | 11,176 (12,455) | 11,598 | -66 |
+| own, comb | 92 | 10,784 (12,639) | 13,850 | -62 |
+
+The slow part's guess for the same material in (a), for comparison: sweet pulp 102 and 79, hopper flesh 547 and 588.
+
+Against the prediction: (a) raw guess 300 to 5,000: wrong for sweet pulp and hopper flesh (below 0: the guess is a
+small heal), right for grub flesh, above for rotten pulp (5,777 and 5,966). Measured -1,000 to +1,000, share above 0
+2 to 12%: wrong; by material it is all or nothing: sweet pulp, hopper flesh, grub flesh and comb never raised the
+reading (share 0.000, mean -17 to -66), rotten pulp, bitter pulp and rotten bitter pulp always did (9,307 to 46,161).
+(b) raw guess 1,000 to 20,000: right for rotten and sweet pulp and hopper flesh, above for grub flesh (selected) and
+rotten bitter pulp; above (a)'s by 1.5 to 5 times: wrong, far above (sweet pulp: 8,056 against -135; hopper flesh 9,292
+against -298). Raw guess over the measured mean, where the mean is above 0: over 3 for every material: wrong; in (b)
+rotten pulp 1.6 and 1.3, bitter pulp 0.83 and 0.46, rotten bitter pulp 1.30 and 0.52. Where the measured mean is below 0
+(sweet pulp, hopper flesh, grub flesh, comb) the refused take-ins' guess is 6,900 to 27,800 against a measured -17 to
+-66.
