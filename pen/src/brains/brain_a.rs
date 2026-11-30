@@ -2727,6 +2727,25 @@ impl Mind for BrainA {
                 xs.push(("k6_dmgf_u", p.fast[O_DMG] * U));
                 xs.push(("k6_dmgb_u", p.blend[O_DMG] * U));
                 xs.push(("k6_div", why_div));
+                // K7 (a reading): on an option with a record, how much its sum (a minute) changes when the slow part's
+                // share is set to 0, so the act's own outcome is the record's: (a) everywhere the share appears (the
+                // blend, the damage read pessimistically, the pull to the unsure), (b) in the blend alone
+                if p.n > 0.0 {
+                    let mut pa = p;
+                    for j in 0..NI {
+                        pa.blend[j] = p.fast[j];
+                    }
+                    let mut pb = pa;
+                    pa.trust_slow = 0.0;
+                    pb.trust_slow = p.trust_slow;
+                    let (_, _, ta) = self.value_terms(&pa, &body, x.is_place);
+                    let (_, _, tb) = self.value_terms(&pb, &body, x.is_place);
+                    let s0: f64 = vt.iter().sum();
+                    let sa: f64 = ta.iter().sum();
+                    let sb: f64 = tb.iter().sum();
+                    xs.push(("k7_da", (sa - s0) / why_div.max(guard())));
+                    xs.push(("k7_db", (sb - s0) / why_div.max(guard())));
+                }
                 // H2b: on a strike, push, grip or release on a thing, the key and its life: the plain count of acts done
                 // under it, the cuts among its last five learnings (and how many are kept), its cuts and evictions in life
                 if (x.has_t && matches!(x.act, 4 | 5 | 6)) || x.act == 8 {
