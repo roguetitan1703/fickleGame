@@ -8041,3 +8041,51 @@ Predictions:**
 **Builders at 02:30.** A: the set-size measurement on the mended mind, 9 of 28 worlds done
 (laptop 6 processes, this PC 2). B: the count of known duds (K1 to K5). C: the hard-season
 ledger (H5), last world running. The lead's board runs wait their turn behind them.
+
+### Where the candidate falls behind the Grazer: summer, not the hard season (1 Dec, 02:50)
+
+A count from files already in hand (worlds 1 to 20, 40 animals a mind; Grazer and Knower from
+the 109-day runs of 29 Nov, the candidate from `r-m-cand-160-b`). Per animal-day:
+
+| days | Grazer: kJ in, minutes resting / moving / handling | Knower | candidate with the mend |
+|---|---|---|---|
+| 1-20 | 3,898; 879 / 491 / 70 | 5,290; 1,282 / 98 / 60 | 2,930; 700 / 536 / 204 |
+| 21-40 | 4,108; 884 / 488 / 68 | 5,050; 1,287 / 96 / 57 | 2,743; 920 / 371 / 149 |
+| 41-60 | 4,034; 863 / 508 / 69 | 5,122; 1,287 / 97 / 56 | 2,173; 1,041 / 299 / 99 |
+| 61-80 | 3,839; 918 / 451 / 71 | 4,980; 1,285 / 94 / 61 | 2,539; 935 / 375 / 127 |
+| 81-100 | 3,014; 1,150 / 189 / 101 | 4,353; 1,307 / 50 / 83 | 3,755; 359 / 758 / 318 |
+| 101-109 | 2,922; 1,143 / 190 / 103 | 4,299; 1,320 / 39 / 81 | 2,840; 368 / 763 / 303 |
+| 121-140 | not run | not run | 579; 1,012 / 312 / 104 |
+| 141-160 | not run | not run | 403; 1,082 / 244 / 72 |
+
+The Grazer's fat goes 22,500 at birth to 135,000 at day 109, a gain of about 1,040 kJ a day.
+The candidate's goes to 37,000, about 130 a day. In days 41 to 80 the candidate eats 1,300 to
+1,900 kJ a day less than the Grazer **and rests more and walks less than it**. In autumn it
+eats more than the Grazer and walks four times as much. So the lead's picture was wrong in two
+places: the candidate does not starve in summer for want of trying too hard, it sits; and the
+"ten days short" of the hard season is small beside the 100,000 kJ not laid down before it.
+The old open question (in daylight with an empty gut it rests, because its guessed worth of
+going to food is under that of rest; found in H4, left to breeding) now has a size: it may be
+most of the gap. It is not left to breeding unseen; it is counted first.
+
+**Ordered from Builder C, in the same pass as H5 (no new runs unless the prints lack it).
+Predictions, days 41 to 80, worlds 41 to 46:**
+- Take-ins a day: candidate 45 to 75, Grazer 65 to 75. Of the candidate's take-ins, 25 to 45%
+  give nothing. A take-in that gives anything gives within 25% of the Grazer's.
+- Of the intake gap, over half comes from fewer take-ins that yield; under a third from less
+  per yielding take-in.
+- Of the candidate's daylight decisions, 35 to 60% are rests. At over half of those rests a
+  thing of a look it has taken in with gain before is in sight but out of reach ("it does not
+  go to food it knows"). If instead no such thing is in sight at over 70% of them, the fault is
+  that it does not go looking, which is a different mend, and the lead says so.
+- At those rests, the best approach on offer is worth less than rest by its guessed chill or
+  tiredness, not by its guessed energy (over 60% of the difference).
+No mend is designed until this is in.
+
+**Lost hand-backs.** Builders A and C were shown as finished at 02:10 with their runs still
+going; neither had handed back, and the closing text of a builder's turn does not reach the
+lead. Both resumed with the order to stay with their runs. Builder A at 02:45: 268 of 448
+lives of the set-size measurement done; it adds the unbred list's 28 lives on the same worlds.
+
+**The Orders.** The line for the auditor's cadence could not be written into the project's
+Orders page by this session (refused twice). Om is told; the lead's memory holds it meanwhile.
