@@ -631,6 +631,11 @@ pub struct BrainA {
     /// MEASURING only (read by no choice, not saved): at the last learning of the fast memory, whether its count was cut
     /// back, and which readings' misses passed the bar (reserve, water, damage)
     last_cut: Option<[bool; 3]>,
+    /// MEASURING only (H2b; read by no choice, not saved): per key of the fast memory, the cut flags of its last five
+    /// learnings (bit 0 the latest), how many of them are kept (at most 5), its cuts in life and how often it was evicted
+    mlog: Vec<(u128, u8, u8, f64, f64)>,
+    /// MEASURING only (H2b): the count just before the last cut
+    last_cut_nb: f64,
     /// MEASURING only: the widest target (row width over trunk length) of a take-in that brought energy so far
     wmax_paid: f64,
     /// SHADOW, measuring only (the second remedy's step 0; read by no choice, not saved): the record of what followed each
@@ -807,6 +812,8 @@ impl BrainA {
             nov: vec![],
             shadow: vec![],
             last_cut: None,
+            mlog: vec![],
+            last_cut_nb: 0.0,
             wmax_paid: 0.0,
             follow: vec![],
             follow_open: vec![],
@@ -1414,12 +1421,25 @@ impl BrainA {
                             worst = k;
                         }
                     }
-                    self.mem.remove(worst);
+                    let gone = self.mem.remove(worst).key;
+                    let g = self.mlog_at(gone);
+                    self.mlog[g].4 += 1.0;
                     if worst < i {
                         i -= 1;
                     }
                 }
                 self.mem.insert(i, Mem::new(key, self.decisions));
+                i
+            }
+        }
+    }
+
+    /// MEASURING only (H2b): the place of `key` in `mlog`, made when missing
+    fn mlog_at(&mut self, key: u128) -> usize {
+        match self.mlog.binary_search_by(|e| e.0.cmp(&key)) {
+            Ok(i) => i,
+            Err(i) => {
+                self.mlog.insert(i, (key, 0, 0, 0.0, 0.0));
                 i
             }
         }
@@ -1445,6 +1465,7 @@ impl BrainA {
             over[c] = miss[c] > kappa * (m.dev[c] + guard());
         }
         let mut cut = false;
+        let nb = m.n;
         if m.n > c0 {
             for c in 0..3 {
                 if miss[c] > kappa * (m.dev[c] + guard()) {
@@ -1471,6 +1492,17 @@ impl BrainA {
         }
         m.stamp = self.decisions;
         self.last_cut = if cut { Some(over) } else { None };
+        // MEASURING only (H2b; read by no choice)
+        if cut {
+            self.last_cut_nb = nb;
+        }
+        let g = self.mlog_at(key);
+        let e = &mut self.mlog[g];
+        e.1 = ((e.1 << 1) | cut as u8) & 0x1f;
+        e.2 = (e.2 + 1).min(5);
+        if cut {
+            e.3 += 1.0;
+        }
     }
 
     /// The fast part learns the residuals of the later changes and novelty, met at store levels `lv`.
@@ -2638,7 +2670,36 @@ impl Mind for BrainA {
                         xs.push(("cut_r", c[0] as u8 as f64));
                         xs.push(("cut_w", c[1] as u8 as f64));
                         xs.push(("cut_d", c[2] as u8 as f64));
+                        xs.push(("cut_nb", self.last_cut_nb));
                     }
+                    // H2b: the drive at this decision and how many keys the fast memory holds (of NMEM)
+                    xs.push(("drive", drive));
+                    xs.push(("mem_len", self.mem.len() as f64));
+                }
+                // H2b: on a strike, push, grip or release on a thing, the key and its life: the plain count of acts done
+                // under it, the cuts among its last five learnings (and how many are kept), its cuts and evictions in life
+                if (x.has_t && matches!(x.act, 4 | 5 | 6)) || x.act == 8 {
+                    xs.push(("key_look", x.tlook as f64));
+                    xs.push(("key_hlook", x.hlook as f64));
+                    xs.push(("key_part", x.part as f64));
+                    xs.push(("key_reach", x.reach_bit() as f64));
+                    let k = x.key();
+                    let shn = match self.shadow.binary_search_by(|e| e.0.cmp(&k)) {
+                        Ok(j) => self.shadow[j].1,
+                        Err(_) => 0.0,
+                    };
+                    xs.push(("sh_n", shn));
+                    let (c5, l5, mc, me) = match self.mlog.binary_search_by(|e| e.0.cmp(&k)) {
+                        Ok(j) => {
+                            let e = &self.mlog[j];
+                            (e.1.count_ones() as f64, e.2 as f64, e.3, e.4)
+                        }
+                        Err(_) => (0.0, 0.0, 0.0, 0.0),
+                    };
+                    xs.push(("cut5", c5));
+                    xs.push(("cut5_of", l5));
+                    xs.push(("m_cuts", mc));
+                    xs.push(("m_ev", me));
                 }
                 if x.act == ACT_TAKEIN {
                     let af = self.n(I_A_F);

@@ -10,14 +10,17 @@
 //!   water, `g` and the cell of a walk to a place, `-` none), the brain's reason code (need, kind, strength).
 //! - `opt`: one for each option of that decision: seed, animal, day, minute, index, act, target, distance in cells
 //!   (Chebyshev; blank with no target), within reach (1 when at most 1 cell away), from the world's truth the thing's
-//!   material (`-` when the target is not a thing, `water` for water), whether a take-in on it now would bring energy
+//!   material (`-` when the target is not a thing, `water` for water, `held:` and the material for a release with no
+//!   target), whether a take-in on it now would bring energy
 //!   (it is food by the world's `Truth`: no wider than the mouth, not above its reach, no contents, a material that gives
 //!   energy, and the dry matter fits the gut) and how many kJ it would bring; then the brain's `explain`: source, total,
 //!   trials, terms (`name=value;...`), all blank when the brain says nothing of that option.
 //! - `res`: one for each decision, what came back: seed, animal, day, minute, minutes spent, kJ in, litres in, harm, cut
 //!   short (1/0), an empty take-in (1/0: a take-in that brought no energy and no water), the class of the decision (0 not
 //!   counted, else 1 to 6, or 7 for "offered, not chosen" of a mind with no `explain`), the best food in view (thing
-//!   number and kJ).
+//!   number and kJ), and (H2b) whether the act changed its target and whether it lifted or moved it (1/0). The `dec` row
+//!   ends (H2b) with how many things within 1 cell would bring energy now and did not at the animal's last printed
+//!   decision.
 //! - `tab`: at the end, one for each animal and five days (days 1 to 5, 6 to 10, ...): decisions, decisions counted, and the
 //!   counts c1 c2 c3 c23 c4 c5 c6, and the acts that won in class 3 (and c23) as `act`+target letter:count.
 //!
@@ -84,6 +87,8 @@ pub struct Rec {
     pending: Vec<Option<Dec>>,
     text: String,
     tab: Vec<BTreeMap<i64, Cnt>>,
+    /// H2b (a reading): per animal, the things in view that would bring energy at its last printed decision
+    prev_food: Vec<Option<Vec<u32>>>,
 }
 
 fn target_text(t: Target) -> String {
@@ -114,7 +119,7 @@ fn cheb_to(w: &World, ci: usize, sensed: &[Sensed], t: Target) -> Option<i32> {
 impl Rec {
     pub fn new(w: &World, days: (i64, i64)) -> Rec {
         let n = w.creatures.len();
-        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect() }
+        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect(), prev_food: (0..n).map(|_| None).collect() }
     }
 
     /// Creature `ci` has chosen (`boundary::decide`, after the act is begun): read it all, change nothing.
@@ -159,14 +164,19 @@ impl Rec {
             let dist = cheb_to(w, ci, &sensed, o.target);
             let (mat, br, kj) = match o.target {
                 Target::Thing(id) => {
-                    let m = w.tables.mats[w.things[id as usize].mat].name;
+                    let m = w.tables.mats[w.things[id as usize].mat].name.to_string();
                     match brings(o.target) {
                         Some(k) => (m, 1, k),
                         None => (m, 0, 0.0),
                     }
                 }
-                Target::Water(..) => ("water", 0, 0.0),
-                _ => ("-", 0, 0.0),
+                Target::Water(..) => ("water".to_string(), 0, 0.0),
+                // H2b (a reading): a release with no target names what the part holds, as `held:` and its material
+                Target::None if o.act == act::RELEASE => match c.held.get(o.part as usize).copied().flatten() {
+                    Some(id) => (format!("held:{}", w.tables.mats[w.things[id as usize].mat].name), 0, 0.0),
+                    None => ("-".to_string(), 0, 0.0),
+                },
+                _ => ("-".to_string(), 0, 0.0),
             };
             lines.push_str(&format!(
                 "opt\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
@@ -229,6 +239,15 @@ impl Rec {
             },
         };
         let best = pick(&aimed).or_else(|| pick(&foods));
+        // H2b (a reading): how many things within 1 cell would bring energy now and did not at this animal's last printed
+        // decision (`-` at its first)
+        let newfood = match &self.prev_food[ci] {
+            Some(pf) => foods.iter().filter(|f| f.2 <= 1 && !pf.contains(&f.0)).count().to_string(),
+            None => "-".to_string(),
+        };
+        self.prev_food[ci] = Some(foods.iter().map(|f| f.0).collect());
+        head.pop();
+        head.push_str(&format!("\t{}\n", newfood));
         let mut offered = false;
         let mut rel = Rel::Not;
         let mut valued_nothing = false;
@@ -326,7 +345,7 @@ impl Rec {
         self.text.push_str(&d.head);
         self.text.push_str(&d.opts);
         self.text.push_str(&format!(
-            "res\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.4}\t{:.5}\t{}\t{}\t{}\t{}\n",
+            "res\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.4}\t{:.5}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             at[1],
             at[2],
             at[3],
@@ -338,7 +357,9 @@ impl Rec {
             op.cut as u8,
             empty as u8,
             class,
-            d.best.map_or("-\t-".to_string(), |(id, kj)| format!("t{}\t{:.3}", id, kj))
+            d.best.map_or("-\t-".to_string(), |(id, kj)| format!("t{}\t{:.3}", id, kj)),
+            op.changed as u8,
+            op.took as u8
         ));
         let k = (d.day - 1) / 5;
         let e = self.tab[ci].entry(k).or_default();
