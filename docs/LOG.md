@@ -7898,3 +7898,10 @@ known duds, same kind of act) 8 to 25%; second count (bites on known duds by its
 days 14 to 40) 5 to 20%. The start list within 5 points of A3 on each. The lead expects a
 fail on at least one count; if both pass, the lead was wrong and the candidate has cleared
 an exam item it has never been aimed at.
+
+**Added to the entry above (1 Dec).** The fourth 40-day run, unbred list, summer-born, with
+the mend / without: alive 65 / 44, thriving 10 / 2, 2,804 / 2,094 kJ a day. So no 40-day run
+loses thriving animals and the line's second half is met on all four. The lead's own run of
+A3 with the mend on worlds 1 to 40 over 109 days (r22m, Builder C's build) is byte for byte
+Builder B's file from its own build, with B's print rows left out: 62 alive, 29 and 33 by
+halves. The hand-in is rerun and stands.
