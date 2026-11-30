@@ -2703,3 +2703,10 @@ every list right.
    the block walk's water is better at both and its reserve about equal at 1 and worse at 0.5; move-on is worse in
    reserve at both (9 trials). The negative mean credits come from decisions at low reserve, where the credit's reserve
    term (divided by the reserve reading) has the other sign; the percentiles are counted in Q2.
+
+**Arm T's runs, predictions** (written before the runs; worlds 1 to 46, two to a world, 40 days, both seed lists, each
+against A3 of its own list, which is arm I's A3 run). The chance of a random pick is 0.09 + 0.25 x desperate + 0.25 x
+rich (at most 0.5) against A3's 0.16:
+- random share: T-desperate 9.0% to 11%; T-rich 11% to 17%; T-both 12% to 19%;
+- kJ a day within -8% and +8% of A3 in every run; alive within 5 of 92; alive and at or above birth fat within 6;
+- T-desperate: deaths of energy and of thirst together not more than A3's plus 3; first drink median within 0.1 day.
