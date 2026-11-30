@@ -479,6 +479,137 @@ and unbred (70.8%).
 
 Machine time: build 76 s; judge runs 80 s (2 to 33 s each; the push test adds 0 to 5 s a run); counting under a minute.
 
+### The push test's rows carry what the judge knows of the thing (30 Nov; the lead's refinement in `docs/LOG.md`)
+
+Each row now also carries, for the thing first chosen (`f_`) and for the thing the first option was handed (`n_`),
+from the world's truth at that decision (`truth_of` on the animal's own sensing, as the decision print reads it):
+material (`water` for water); brings energy to a take-in now (the print's mark: food by the truth, kJ above 0, fits
+the gut); holds water that can be drunk (water, or a thing a take-in would put in the gut with water above 0); within
+reach (1 cell, Chebyshev); and this animal's completed acts (every closed act, cut short or not) of the first act's
+kind on that material before the decision, with those that brought energy or water in, and the same for take-ins on
+that material. A take-in on the thing "brings something" when either mark is 1. Kept on the brain only while the test
+is on, filled when an act closes. Nothing else changes.
+
+Cells (the counting, `q10.py`): first choice whose own thing brought something; by what the first option was handed:
+(i) a thing on which a take-in brings something; a dud (a take-in brings nothing) that this animal has taken in (ii)
+5 times or more, none bringing anything ("known dud"), (iii) 1 to 4 times, none bringing anything, (iv) never; a dud
+it has taken in with something brought at least once is shown apart. For strike, push and grip the dud mark is the
+same take-in mark and the tries are those of that act on that material (the brief: by tries on that material only).
+
+**Predictions (mine, before the runs; `--push-test 5`).** Checks as before (per-animal and out files byte for byte
+with the tool on, but for the wall-clock line; the unshuffled copy as the mind). First choice a take-in, handed a
+known dud, the copy still chose that take-in: grazer 0 to 10% (and few such rows: it takes in only food); `agentb`
+bred 20 to 70%; `agentb` unbred 0 to 30%. Handed a thing that brings something: 40 to 100% for all three.
+
+**The tool is commit bf45ae4** (on 89e83dc; only `pen/src/boundary.rs`). **Checks, result: met.** Fingerprints
+7893a699eac57686, d39a6674758b4538, d21914cf7fc02c27; kit-check 122 pass, 0 fail; with `--push-out ... --push-test 5`
+against without, per-animal files byte for byte and out files byte for byte but for the wall-clock line, all three;
+the unshuffled copy as the mind at every sampled decision. Commands as before with `--push-test 5`, outputs
+`out/s8-*`, rows `prints/push5-*.tsv`, counts `q10.py` (`q10-grazer.txt`, `q10-sel.txt`, `q10-phys.txt`). A thing the
+first option was handed that is another animal has no material and is shown as its own cell.
+
+Decisions sampled / counted (the first option had a thing and was handed another): grazer 24,819 / 10,322; bred
+59,414 / 35,307; unbred 13,334 / 4,155.
+
+**A.** First choice a take-in whose own thing brings something (energy or drink mark), same-kind and other-kind swaps
+pooled. Each cell: rows; the copy chose that same take-in option / any take-in / the option now carrying its first thing.
+
+| handed | grazer | `agentb` bred | `agentb` unbred |
+|---|---|---|---|
+| all | 4,481 | 3,665 | 1,007 |
+| (i) brings something | 932; 0.000 / 0.443 / 0.072 | 650; 0.203 / 0.520 / 0.217 | 358; 0.059 / 0.209 / 0.617 |
+| (ii) known dud (5+ take-ins, none brought) | 0 | 2,340; 0.045 / 0.230 / 0.479 | 480; 0.000 / 0.106 / 0.690 |
+| (iii) dud tried 1-4, none brought | 0 | 41; 0.024 / 0.341 / 0.366 | 92; 0.011 / 0.054 / 0.826 |
+| (iv) dud never tried | 2,907; 0.000 / 0.372 / 0.073 | 3; 1 / 1 / 0 | 6; 0.167 / 0.167 / 0.833 |
+| dud on a material that brought something before | 634; 0.000 / 0.497 / 0.039 | 613; 0.088 / 0.470 / 0.256 | 69; 0.000 / 0.362 / 0.101 |
+| another animal | 8; 0 / 0.125 / 0 | 18; 0.056 / 0.167 / 0.778 | 2; 0 / 0 / 1 |
+
+**B.** First choice an approach whose own thing brings something to a take-in (dud: a take-in on it brings nothing;
+tries: take-ins on that material). Same columns, "any" = any approach.
+
+| handed | grazer | `agentb` bred | `agentb` unbred |
+|---|---|---|---|
+| (i) | 1,216; 0.000 / 0.595 / 0.342 | 785; 0.327 / 0.687 / 0.087 | 112; 0.125 / 0.696 / 0.196 |
+| (ii) | 0 | 1,371; 0.049 / 0.525 / 0.233 | 246; 0.045 / 0.650 / 0.301 |
+| (iii) | 0 | 28; 0.071 / 0.393 / 0.286 | 21; 0.000 / 0.286 / 0.381 |
+| (iv) | 3,538; 0.000 / 0.535 / 0.300 | 1; 0 / 0 / 1 | 1; 0 / 0 / 0 |
+| brought before | 833; 0.000 / 0.487 / 0.286 | 519; 0.023 / 0.370 / 0.104 | 33; 0.000 / 0.394 / 0.364 |
+| another animal | 254; 0.000 / 0.406 / 0.276 | 3 | 0 |
+
+(First choice an approach whatever its own thing: bred (i) 1,027; 0.326 / 0.659 / 0.076, (ii) 2,862; 0.133 / 0.544 /
+0.151; unbred (i) 209; 0.110 / 0.699 / 0.129, (ii) 640; 0.080 / 0.661 / 0.164; grazer the same as above.)
+
+Strike, push and grip pooled (the mark: the same take-in mark of the decision print; tries: that act on that
+material; "any" = the same act as first chosen): grazer none chosen. Bred: (i) 256; 0.082 / 0.297 / 0.012, (ii) 390;
+0.059 / 0.223 / 0.023, (iii) 113; 0.062 / 0.212 / 0.044, (iv) 4; 0.5 / 0.75 / 0. Unbred: (i) 508; 0.163 / 0.589 /
+0.018, (ii) 535; 0.041 / 0.379 / 0.022, (iii) 139; 0.079 / 0.590 / 0.043, (iv) 2.
+
+**C.** A's (ii) and (iv) by days 1-13 / 14-26 / 27-40 (rows; same option / any take-in / dest):
+- grazer (ii): 0 / 0 / 0; (iv): 929; 0 / 0.383 / 0.076 · 1,048; 0 / 0.372 / 0.075 · 930; 0 / 0.360 / 0.066.
+- bred (ii): 795; 0.059 / 0.211 / 0.458 · 832; 0.035 / 0.227 / 0.530 · 713; 0.041 / 0.254 / 0.442. (iv): 3 / 0 / 0 rows.
+- unbred (ii): 326; 0 / 0.080 / 0.816 · 97; 0 / 0.103 / 0.639 · 57; 0 / 0.263 / 0.053. (iv): 1 / 5 / 0 rows.
+
+**D.** A by whether the handed thing is within reach (reach 1 | reach 0; rows; same / any take-in / dest):
+
+| cell | grazer | `agentb` bred | `agentb` unbred |
+|---|---|---|---|
+| (i) | 669; 0 / .517 / .075 \| 263; 0 / .255 / .065 | 413; .252 / .678 / .061 \| 237; .118 / .245 / .489 | 233; .069 / .283 / .532 \| 125; .040 / .072 / .776 |
+| (ii) | 0 | 1,268; .039 / .277 / .479 \| 1,072; .051 / .174 / .478 | 239; 0 / .159 / .686 \| 241; 0 / .054 / .693 |
+| (iii) | 0 | 22; 0 / .545 / .273 \| 19; .053 / .105 / .474 | 8; 0 / .125 / .125 \| 84; .012 / .048 / .893 |
+| (iv) | 1,588; 0 / .421 / .075 \| 1,319; 0 / .312 / .070 | 1 \| 2 | 6; .167 / .167 / .833 \| 0 |
+| brought before | 454; 0 / .586 / .040 \| 180; 0 / .272 / .039 | 360; .061 / .614 / .047 \| 253; .126 / .265 / .553 | 54; 0 / .463 / 0 \| 15; 0 / 0 / .467 |
+
+Against my predictions (the copy still chose that take-in): known dud, grazer 0 to 10% with few rows, met (no rows);
+bred 20 to 70%, **wrong** (4.5%); unbred 0 to 30%, met (0%). Handed a thing that brings something 40 to 100%, **wrong**
+for all three (0%, 20.3%, 5.9%).
+
+Machine time: build 65 s; judge runs 101 s; counting under a minute; three builds of a throwaway probe (below) into
+their own folder, about 3.5 minutes.
+
+**A thing's row as a mind senses it, and its values in world 41** (read-only; `boundary.rs` `thing_row`,
+`thing_props_off`, `water_row`; values from a throwaway probe built into `D:/Work/Delpat/builds/tmp/restart-b/probe-target`
+from an uncommitted edit, reverted at once, never committed: animal 0 of world 41, exam settings, `agentb` bred, day 3
+minute 1; its trunk 0.35 m, body 6.79 kg, bare reach 0.70 m).
+
+| place | amount | unit | of the material or of the thing |
+|---|---|---|---|
+| 0 | length / own trunk length | ratio | the thing (sizes and shape dealt) |
+| 1 | distance | cells (Chebyshev) | where it lies |
+| 2, 3 | offset east, south | cells | where it lies |
+| 4 | height minus own bare reach | m | where it lies (on a plant or the ground) |
+| 5 | minutes since it last moved, capped at 60, / 60 | share | the thing |
+| 6 | **colour number** | number | **the dealt look**: of the material, dealt afresh per world |
+| 7 | **smell number** | number | **the dealt look**: of the material, dealt afresh per world |
+| 8 | hardness, once this animal has touched it (else -1) | the world's hardness scale | the material (nut case softens when wet) |
+| 9 | wet | 0 or 1 | the thing |
+| 10 | width / own trunk length | ratio | the thing |
+| 11 | weight with what is inside / own body weight, once gripped or pushed (else -1) | ratio | the thing |
+| 12 | edge, once an act has reached it (else -1) | share 0 to 1 | the kind of thing (stones 0.3, else 0) |
+| 13 | end area, once an act has reached it (else -1) | m² | the thing |
+| 14 | stands out | reserved, reads -1 | |
+| 15-23 | spare | read -1 | |
+
+Energy per gram, water share and harm are on the material's table and are in no place of the row.
+
+Values (row places 0, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, with the thing's own length and weight; at first sight places 8
+and 11 to 13 read -1; water's 8 and 11 to 13 are never known):
+
+| | 0 len | 4 height | 5 still | 6 colour | 7 smell | 8 hard | 9 wet | 10 width | 11 weight | 12 edge | 13 end m² | length, weight | material: kJ/g dry, water, harm per g |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| sweet pulp (id 214) | 0.1517 | -0.3413 | 1 | 2 | 6 | 0.2 | 0 | 0.1468 | 0.0019 | 0 | 0.0022 | 0.053 m, 12.6 g | 6.6, 0.73, 0 |
+| rotten pulp (id 227) | 0.1789 | -0.7000 | 1 | 11 | 0 | 0.1 | 0 | 0.1618 | 0.0026 | 0 | 0.0031 | 0.063 m, 17.6 g | 2.2, 0.73, 0.0002 |
+| bitter pulp (id 268) | 0.0423 | -0.3924 | 1 | 5 | 9 | 0.2 | 0 | 0.0363 | 0.0072 | 0 | 0.0002 | 0.015 m, 48.7 g | 6.6, 0.73, 0.001 |
+| hopper flesh (id 555) | 0.1266 | -0.7000 | 0 | 9 | 6 | 0.5 | 0 | 0.0619 | 0.0027 | 0 | 0.0004 | 0.044 m, 18.4 g | 18.7, 0.66, 0 |
+| water (a cell) | 2.8571 | -0.7000 | 1 | 0 | 5 | -1 | 1 | 2.8571 | -1 | -1 | -1 | 1 m | (drunk, not eaten) |
+| comb wall (id 543) | 0.6377 | -0.2676 | 1 | 12 | 1 | 1.0 | 0 | 0.4748 | 0.0275 | 0 | 0.0220 | 0.223 m, 186.8 g | 0, 0, 0 |
+| small stone (stone, id 297) | 0.1365 | -0.7000 | 1 | 4 | 4 | 20 | 0 | 0.1538 | 0.0269 | 0.3 | 0.0002 | 0.048 m, 182.5 g | 0, 0, 0 |
+| stick (wood, id 434) | 2.6349 | -0.7000 | 1 | 2 | 12 | 4 | 0 | 0.0703 | 0.0294 | 0 | 0.0004 | 0.922 m, 199.3 g | 0, 0, 0 |
+
+In world 41 sweet pulp and wood share colour 2; sweet pulp and hopper flesh share smell 6. The dealt colour and smell
+of every material of world 41: flesh 3/7, tooth 3/10, sweet pulp 2/6, bitter pulp 5/9, nut case 8/0, nut kernel 7/0,
+grub flesh 6/11, rotten pulp 11/0, bark 3/2, wood 2/12, stone 4/4, water 0/5, pale flesh 10/0, leaf 1/13, leaf mould
+0/3, tough stalk 0/7, tuber flesh 4/7, hopper flesh 9/6, comb wall 12/1, comb 3/8, rotten bitter pulp 13/0.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
