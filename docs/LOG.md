@@ -6362,3 +6362,48 @@ writes that rule next, from this table and R1; nothing is ordered until it is wr
 Builder B's rulings: the change `soft` (a strike does the striker no damage) is built for
 the giving-way check on the strike belief; `dry` is not built (it needs a hook in the body).
 The Tender comes back to the young past 6 cells by day and 1.5 in the dark.
+
+### Arm F: thin records lean on their kind, and a walk is credited with what follows it. The rule (the lead's, 30 Nov, night)
+
+From R1, R2, R3 and the place-61 screen. Two faults balance each other in A3 and are mended
+in one arm, `brain-a-rec-f`, judged on both births.
+
+**Which options.** Only those with no thing as their target: rest, moving on, a walk to a
+remembered place, a walk to an unmet block. Options aimed at a thing keep the general part
+as their fallback, as now (it already reads the thing's amounts).
+
+**1. A pooled record for each of the four kinds.** Every act of a kind updates that kind's
+pooled record (all five readings), at the usual rate, and the pooled record's count is never
+cut back by a surprise. The guess for such an option is its own record at weight n over
+(n + KB); what is left goes to the kind's pooled record at N over (N + KB); what is left of
+that goes to the general part. So a rest record that has just met a chill, or a place met
+twice, speaks with its kind's long average until it has trials of its own. (This also ends
+"the best of 31 thin place records" and "rest while holding a thing".)
+
+**2. What follows.** For each kind the pooled record also keeps the mean change of the
+reserve reading and of the water reading over the 30 minutes after an act of that kind
+ends. An option of that kind is credited with: the weight at list place 55 (what follows an
+act; 0 in both lists today) times [what follows this kind less what follows rest], spread
+over the act's minutes plus 30, through the same weights as the act's own outcome. Rest is
+the yardstick, so a kind is credited only with what it brings over lying still for the same
+time.
+
+No act, thing or place is named; the 30 minutes and the list of "kinds without a target"
+are the author's. With place 55 at 0 only part 1 acts.
+
+**Arms** (bred list; first worlds 41 to 46, born in spring and at year day 60; then worlds 1
+to 20 as the lead's screen was): A3; F with place 55 at 0 (pooling alone); at 0.5; at 1.
+
+**Predictions** (against A3, same worlds):
+- Pooling alone: the spring-born rest more (share of decisions at rest up from 11% by day
+  toward 15 to 25%), move 15 to 35% fewer minutes and eat 100 to 500 kJ a day less; the
+  summer-born within 150 either way. This arm is expected to look worse: it removes the
+  wrong reason for moving.
+- Pooling with what follows at 1: minutes moving between 450 and 700 a day on both births;
+  spring-born food between 200 under and 300 over A3; summer-born food 300 to 900 over A3
+  with 2 to 6 more alive of 40; animals thriving not fewer than A3 on either birth.
+- Stop line: taken to worlds 1 to 46 and both lists only if the summer-born gain 300 kJ a
+  day or 5 thriving of 40 and the spring-born do not lose 3 or more thriving. If what
+  follows a walk turns out no better than what follows rest (the credit is near 0 or below),
+  the arm fails for a stated reason: on these worlds moving does not pay in the next half
+  hour, and the window or the yardstick is looked at before anything else.
