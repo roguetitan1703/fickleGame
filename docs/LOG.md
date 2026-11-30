@@ -4622,3 +4622,26 @@ The two lists of numbers an animal is born with:
 
 Group size is said as "2 to a world", "8 to a world". So "A2 bred, 2 to a world" is one
 exact run. The hand-rule arms M and P of this morning are dropped and get no name.
+
+### The same test on Builder B's brain: "Rover B" (30 Nov)
+
+Om asked what Builder B is doing: nothing since its remedy failed. The base was named A's on
+thin figures, and B1 lies still hungry almost as much as A2 (211 minutes a day against 259).
+So the same hand rule goes into B1, in B's own file, by B's builder: whenever B1's own choice
+is rest, in the light, with its fullness reading under a half, it moves on instead. Name
+**Rover B** (`agentb-s`); a test animal, never a candidate. It tells whether "does not keep
+going" is one fault common to both brains, and which brain feeds better once that fault is
+taken away.
+
+B1 bred, 2 to a world, now: 1,721 kJ a day, 11 of 12 alive, 22.9 pieces met a day, 87% of met
+pieces eaten, 116 minutes a day of bites that bring nothing. First figures for Rover (A2 with
+the rule; one run, not yet rerun): 3,100 to 3,300 kJ a day, 11 of 12 alive, 54.7 pieces met.
+
+Predictions for Rover B (bred, 2 to a world):
+- pieces met a day: 35 to 55; share eaten: 80 to 90%;
+- energy: 2,300 to 3,200 kJ a day, **under Rover's**, because B1 spends two hours a day on
+  empty bites; alive at day 40: 9 to 12;
+- 8 to a world: more alive than B1 at 8 to a world on the same list.
+- **What it decides.** Nothing by itself. If Rover B comes out 15% or more above Rover at 2
+  to a world and no worse at 8, that is put beside the choice of base when the lead next
+  reports to Om. If it is under, B1's better share of met pieces eaten is all B brings.
