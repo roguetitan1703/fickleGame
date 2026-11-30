@@ -7958,3 +7958,23 @@ bite. Predictions:
   same look in over 70% of pairs.
 If the duds are mostly things that are never food, the lead is wrong and it is a push in the
 plain sense, as it was for B's selected list.
+
+### The first round's unbred line ends where it began (1 Dec)
+
+**Builder A (S1, unbred start, seed 201; ten generations of 16 lists, each on 12 worlds of 2
+animals, 40 days; the lives are on the unmended mind).** The best list's thriving animals of
+24, by generation: 19, 17, 15, 16, 15, 16, 22, 16, 16, 19. The middle list: 15.5, 12.5, 11,
+14, 12.5, 12, 17, 14, 13.5, 14. Food a day of the middle list: 3,603 at the start, 3,489 at
+the end. The order of the lists on odd worlds against their order on even worlds, by thirds
+of the round: 0.11, -0.03, 0.03. In the last generation the kept six have 15 to 19 thriving
+with a standard error of 2.3 to 2.6 each; the lists just under them have 13 to 15.
+
+So this line did not move in ten generations, and inside a generation its order is luck.
+With the bred line's weak lead on the never-bred worlds (25 against 17 of 72), the honest
+sum of round S1 is: selection on 40-day lives with 24 animals a list has not been shown to
+work here. That is the fact the next round's set-size measurement is for: no round starts
+until the two orders agree at some size the machines can afford, and if none does, that is
+brought to Om as it stands (plan stop line 1 is "selection does not repeat").
+
+The second-seed lines were not run, by the lead's choice of 30 Nov; the round has one line
+of each kind and cannot say more than this.
