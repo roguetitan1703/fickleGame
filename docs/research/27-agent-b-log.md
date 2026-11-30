@@ -1621,6 +1621,17 @@ learning run. P3 A3's animals file equals the earlier A3 file. Against my predic
 to 40% right (15.1%); the swap under 3% right; P1 at least 5 points under P3: wrong (16.0 against 15.1); P2 under 25%
 right.
 
+**What the known duds are, written before the runs.** The pa21 push rows are every fifth decision and hold no terms
+of the bite, so a new run is needed: P1 and P2i again (40 days, the same flags), with the bite rows (now also the
+thing's number, height and whether it holds anything; a reading, push-on-a2 boundary.rs) and the decision print in
+four day ranges (1-10, 11-20, 21-30, 31-40, each deleted when counted; days 1-13 for the pairs of K4). My predictions:
+- K1: one material carries over half of the known-dud bites in both runs; under 20% of them are on a material that
+  gave this animal energy at another bite.
+- K2: "material gives neither energy nor harm" is the commonest reason; the median thing had been bitten before.
+- K3: the median record count is 10 or more; the record's guessed gain is at or below 0 at the median and the general
+  part's above 0.
+- K5: the best other option is another take-in at most known-dud bites.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
