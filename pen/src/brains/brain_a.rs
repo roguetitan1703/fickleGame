@@ -655,6 +655,32 @@ pub struct BrainA {
     w_track: Vec<(u64, f64, bool)>,
     /// ARM W only (measuring): the watched acts counted over the life, not capped (print term `w_n`)
     w_n: u32,
+    /// SPEED only (not saved, read by no choice): bumped at every change of the slow part's weights `w` or of the inborn
+    /// list, so that the two caches below are never read across such a change
+    w_gen: u64,
+    /// SPEED only: the body block of `features` for the last body asked for (every option of one decision shares it)
+    body_cache: std::cell::RefCell<BodyCache>,
+    /// SPEED only: per act and copy, the slow part's sum over the body block alone, for options with no slot before it
+    /// (walks to places and blocks): the same products added in the same order as `slow` adds them
+    pre_cache: std::cell::RefCell<Vec<PreCache>>,
+}
+
+/// SPEED only: the body block of the features: per copy the slots and weights, in the order `features` pushes them.
+struct BodyCache {
+    valid: bool,
+    gen: u64,
+    key: [u64; NB],
+    f: [[(usize, f64); 3 * NB]; 2],
+    n: [usize; 2],
+}
+
+/// SPEED only: one act and copy's slow-part sum over the body block alone.
+#[derive(Clone, Copy)]
+struct PreCache {
+    valid: bool,
+    gen: u64,
+    key: [u64; NB],
+    y: [f64; NO],
 }
 
 /// ARM K: the longest stretch a random pick may start (the pick and its repeats). MARKED CONSTANT (the lead: 8).
@@ -808,6 +834,9 @@ impl BrainA {
             w_seen: vec![],
             w_track: vec![],
             w_n: 0,
+            w_gen: 0,
+            body_cache: std::cell::RefCell::new(BodyCache { valid: false, gen: 0, key: [0; NB], f: [[(0, 0.0); 3 * NB]; 2], n: [0, 0] }),
+            pre_cache: std::cell::RefCell::new(vec![PreCache { valid: false, gen: 0, key: [0; NB], y: [0.0; NO] }; NA * 2]),
         }
     }
 
@@ -1030,6 +1059,55 @@ impl BrainA {
 
     /// Active slots of each copy for an option, and how many.
     fn features(&self, x: &Raw, out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2]) {
+        self.features_split(x, out, cnt);
+    }
+
+    /// The body block of `features`: per copy, for each body amount its bumps and then its straight-line slot, zero
+    /// weights left out, exactly as `features` made them before; kept for the last body asked for.
+    fn body_features(&self, b: &[f64; NB], out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2]) {
+        let mut key = [0u64; NB];
+        for k in 0..NB {
+            key[k] = b[k].to_bits();
+        }
+        let mut bc = self.body_cache.borrow_mut();
+        if !bc.valid || bc.gen != self.w_gen || bc.key != key {
+            let mut f = [[(0usize, 0.0f64); 3 * NB]; 2];
+            let mut n = [0usize; 2];
+            for k in 0..NB {
+                let sc = self.sq(I_SCALE_B + k);
+                let bb = bumps(b[k], sc);
+                for c in 0..2 {
+                    for &(j, wt) in bb[c].iter() {
+                        if wt != 0.0 {
+                            f[c][n[c]] = (F_B + k * NS + j, wt);
+                            n[c] += 1;
+                        }
+                    }
+                }
+                let z = b[k] / sc.max(guard());
+                for c in 0..2 {
+                    let wt = z / (1.0 + z.abs());
+                    if wt != 0.0 {
+                        f[c][n[c]] = (F_LIN + k, wt);
+                        n[c] += 1;
+                    }
+                }
+            }
+            bc.valid = true;
+            bc.gen = self.w_gen;
+            bc.key = key;
+            bc.f = f;
+            bc.n = n;
+        }
+        for c in 0..2 {
+            let n = bc.n[c];
+            out[c][cnt[c]..cnt[c] + n].copy_from_slice(&bc.f[c][..n]);
+            cnt[c] += n;
+        }
+    }
+
+    /// `features`, also giving per copy the number of slots before the body block and the number up to its end.
+    fn features_split(&self, x: &Raw, out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2]) -> ([usize; 2], [usize; 2]) {
         *cnt = [0, 0];
         let push = |out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2], c: usize, slot: usize, wt: f64| {
             if wt != 0.0 {
@@ -1074,14 +1152,9 @@ impl BrainA {
                 push(out, cnt, c, F_LINED + if x.plined { 1 } else { 0 }, 1.0);
             }
         }
-        for k in 0..NB {
-            let sc = self.sq(I_SCALE_B + k);
-            amount(out, cnt, F_B + k * NS, Some(x.b[k]), sc);
-            let z = x.b[k] / sc.max(guard());
-            for c in 0..2 {
-                push(out, cnt, c, F_LIN + k, z / (1.0 + z.abs()));
-            }
-        }
+        let pre = *cnt;
+        self.body_features(&x.b, out, cnt);
+        let body_end = *cnt;
         if x.is_place {
             for k in 0..NPL {
                 amount(out, cnt, F_PL + k * NS, Some(x.pl[k]), self.sq(I_SCALE_PL + k));
@@ -1090,6 +1163,7 @@ impl BrainA {
         for c in 0..2 {
             push(out, cnt, c, F_BIAS, 1.0);
         }
+        (pre, body_end)
     }
 
     fn base(act: u8, c: usize) -> usize {
@@ -1100,11 +1174,29 @@ impl BrainA {
     fn slow(&self, x: &Raw, meter: &mut Meter) -> ([[f64; NO]; 2], [[(usize, f64); MAXF]; 2], [usize; 2]) {
         let mut fs = [[(0usize, 0.0f64); MAXF]; 2];
         let mut cnt = [0usize; 2];
-        self.features(x, &mut fs, &mut cnt);
+        let (pre, body_end) = self.features_split(x, &mut fs, &mut cnt);
         let mut y = [[0.0; NO]; 2];
+        let mut key = [0u64; NB];
+        for k in 0..NB {
+            key[k] = x.b[k].to_bits();
+        }
+        let act = (x.act as usize).min(NA - 1);
         for c in 0..2 {
             let b = Self::base(x.act, c);
-            for i in 0..cnt[c] {
+            let mut start = 0;
+            // no slot before the body block: the sum over the body block is the same for every such option of this act
+            // at this body and these weights, so it is taken from the last one (the same products added in the same order)
+            if pre[c] == 0 {
+                let pc = self.pre_cache.borrow()[act * 2 + c];
+                if pc.valid && pc.gen == self.w_gen && pc.key == key {
+                    y[c] = pc.y;
+                    start = body_end[c];
+                }
+            }
+            for i in start..cnt[c] {
+                if pre[c] == 0 && start == 0 && i == body_end[c] {
+                    self.pre_cache.borrow_mut()[act * 2 + c] = PreCache { valid: true, gen: self.w_gen, key, y: y[c] };
+                }
                 let (slot, wt) = fs[c][i];
                 let row = &self.w[(b + slot) * NO..(b + slot + 1) * NO];
                 for j in 0..NO {
@@ -1276,6 +1368,7 @@ impl BrainA {
     /// One step of the slow part toward `target` on the outputs `mask` keeps.
     fn learn_slow(&mut self, x: &Raw, target: &[f64; NO], mask: &[bool; NO], meter: &mut Meter) {
         let (y, fs, cnt) = self.slow(x, meter);
+        self.w_gen += 1;
         let alpha = self.n(I_ALPHA).max(0.0);
         for c in 0..2 {
             let mut norm = 0.0;
@@ -1855,6 +1948,7 @@ impl BrainA {
 
     /// ARMS I and J: set to 0 the cells `add_belief` writes for act `act`, target amount `k`, output `out`.
     fn clear_belief(&mut self, act: u8, k: usize, out: usize) {
+        self.w_gen += 1;
         for c in 0..2 {
             let b = Self::base(act, c);
             let n = if c == 0 { K } else { K + 1 };
@@ -1867,6 +1961,7 @@ impl BrainA {
     /// ARMS I and J: add to the slow part's weights (both copies) for act `act`, target amount `k`, output `out` the belief
     /// X x u (or X x (1 - u)) at every knot.
     fn add_belief(&mut self, act: u8, k: usize, out: usize, x: f64, falls: bool) {
+        self.w_gen += 1;
         let d = 2.0 / (K as f64 - 1.0);
         for c in 0..2 {
             let b = Self::base(act, c);
@@ -3403,6 +3498,7 @@ impl Mind for BrainA {
 
     fn set_inborn(&mut self, list: &[f64]) {
         self.inb = list.to_vec();
+        self.w_gen += 1;
         if (self.way == 10 || self.way == 14) && self.decisions == 0 {
             self.set_beliefs();
         }
