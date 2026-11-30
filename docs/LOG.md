@@ -8981,3 +8981,109 @@ less wary of what hurts.
    lowest quarter, the record's guessed water gain is below the general guess's in over 70%
    of cases and the general guess's share is under 5%; bites of comb wall and strikes a day
    rise by over 30%.
+
+### The opening acts counted: the brain's books do hold what an opening act leads to, and its weight has been 0 since before any breeding (1 Dec, 05:22 by the machine's clock)
+
+Builder A, a measuring build on the candidate's program (brain-a 69bd001; tables in
+`docs/research/27-open-tables.txt`; parsed rows kept in `restart-a/open/rows`). Eight to a
+world on worlds 41 to 46, 40 days, and two to a world beside it. Builder A reports that a
+delete of its own old row files was refused by the safety check; it overwrote them with
+fresh ones and did not ask anyone to delete for it.
+
+**What opens what (from the code and the Knower's rows).** A strike on bark frees a grub; a
+push or a strike on a flat stone frees what is under it; a strike on a tough stalk frees a
+tuber; a strike on a comb wall, on a nut case; and a strike on the wood of a tree stem drops
+its hanging fruit. A grip never frees anything.
+
+**The Knower at eight to a world.** Strike on bark 1.68 a day, 177 kJ for the act, damage to
+itself 0.00034 a strike; push on a stone 1.46 a day, 211 kJ; strike on a stalk 0.47 a day,
+293 kJ; strike on wood under fruit 2.58 a day, 318 kJ; a comb wall 1,427 kJ. It eats what
+came out itself within three decisions 99.7% of the time.
+
+**The candidate at eight to a world.** 5.66 acts a day on things that hold food, but almost
+all are pushes and grips that free nothing (0 of 8,516). It freed food 556 times in 1,874
+animal-days (0.30 a day): push on a stone 239 of 366 tries, strike on bark 194 of 207,
+strike on wood 93 of 353, comb wall 27 of 52, stalk 3 of 339. It ate what came out itself
+within three decisions 373 times (67%); another animal took it 159 times.
+
+**Its sums.** At 126,098 decisions with a thing that holds food within reach, an opening act
+is always on offer. The opening strikes' sums stand at -24 to -43 a minute, and the largest
+part is the damage the brain guesses for the strike (its records say 0.012 to 0.017 a
+strike; at 58% of bark strikes it has no record of striking that look at all). The brain
+does keep, record by record, what followed the act (reserve, water, damage, newness), and a
+weight in the inborn list multiplies it. That weight is 0.0 in the candidate's list. With
+the weight at 1 the opening act's "what follows" is above rest's at 57 to 64% of those
+decisions.
+
+**The recount.** The opening act is the highest sum at 0.66% of those decisions with the
+weight at 0, 6.1% at 0.25, 12.2% at 1, 18.5% at 4 (eight to a world); 0.44%, 2.4%, 6.5%,
+11.1% at two to a world.
+
+Against the lead's predictions (04:10):
+- The world's side (over 90% followed by its own take-in; 150 to 250 kJ an act; damage under
+  a hundredth of what kills): right.
+- "The candidate does fewer than 2 opening acts a day on things that hold food": right as
+  acts that free (0.30 a day); it handles such things 5.66 times a day in ways that cannot
+  free. "It eats under 30% of what it frees": **wrong**, 67%.
+- "Its books do not hold the knowledge (one figure for all strikes together)": **wrong.**
+  The figure is kept in each record, and it is above rest's in over half the cases.
+- "With the weight at 1 the opening act is highest in under 10%": wrong at eight to a world
+  (12.2%), right at two (6.5%).
+
+**Why selection never set the weight.** The lead looked: the weight is 0 in the unbred list,
+in A3's list, in A3's bred list and in S1's best list. It was never anything else. Whether
+breeding could have moved it off 0 at all (if a number is changed by multiplying, a 0 stays
+0 for ever) is asked of Builder A from the breeding code, below. If so, "selection chose
+thrift over opening" was never tested: selection was never offered the choice.
+
+**What the recount cannot say.** It freezes every decision and moves one number. A live
+animal with the weight up will also give more to every other act that happened to be
+followed by something good: a grip or a push beside food is followed by a bite as surely as
+a strike on bark is followed by a grub. The books record what came next, not what the act
+caused. So the lead expects the weight to raise idle handling along with opening.
+
+**The dose run, a reading and not an adoption.** The candidate with one number changed (the
+weight at 0.25, 1 and 4; lists `s1-best-i1-af025`, `-af1`, `-af4`, each differing from the
+candidate's in one line), program r22m, the lead's runs (`lead-dice/screen13.sh`):
+eight to a world on worlds 1 to 20 for 160 days, and two to a world on worlds 1 to 46 for
+160 days. Beside them the candidate's own rows from the board (eight: alive 151, 90, 55, 0
+of 160 at days 40, 80, 109, 160; two: 92, 86, 80, 20 of 92, thriving 74, fat at day 109
+42,600). Predictions:
+- Eight to a world, weight 1: energy eaten a day up by 2 to 8% over the candidate's; alive
+  at day 80, 85 to 110 of 160 (90); alive at day 109, 50 to 75 (55); none thriving at day
+  40; handling minutes a day up by 10 to 40%; deaths by injury before day 110 up by 3 or
+  more.
+- Eight to a world, weight 0.25: every figure within the candidate's noise (alive at day 80
+  within 10). Weight 4: handling up by over 40%, energy eaten no higher than at weight 1.
+- Two to a world, weight 1: thriving 66 to 76 of 92; alive at day 109, 72 to 82; fat at day
+  109, 36,000 to 46,000; living the year 15 to 30. Weight 4: worse than the candidate
+  (thriving down by 5 or more, fat at day 109 under 40,000). Weight 0.25: within noise.
+- **What each outcome would mean.** If at eight to a world energy eaten rises by 8% or more
+  at some dose and at two to a world that dose loses no more than 8 alive at day 109, the
+  weight goes on the whole board as an arm of its own. If handling rises and eating does
+  not, the fault is that the books credit what came next and not what the act caused, and
+  the rule to write is about that. If nothing moves at any dose, the barrier is the guessed
+  damage of a strike never tried, and Builder A's count below says how large it is.
+
+**Ordered from Builder A (F5 to F7). Predictions:**
+- F5, the same three doses with the measuring build, on the terms of its own count (eight
+  to a world, worlds 41 to 46, 40 days): acts that free food a day, by kind; the share
+  eaten by the animal itself; pushes and grips on things that hold food; handling and
+  moving minutes; energy eaten; deaths by cause. The lead predicts freeing acts a day rise
+  from 0.30 to 0.5 to 1.0 at weight 1 and stay under 1.5 at weight 4 (the Knower: about 6);
+  pushes and grips that free nothing rise by over 20% at weight 1; the share of bark
+  strikes on looks never struck before stays above 40% (the weight has nothing to multiply
+  where there is no record).
+- F6, the damage of a strike, guessed and true, by what is struck and by the part used, for
+  the candidate and the Knower: by the record's count (none, 1 to 2, 3 to 9, 10 and over).
+  The lead predicts the record's guess, once it has 3 trials, is within twice the
+  candidate's own true mean damage for that strike (the record is honest); that the
+  candidate's true damage a strike is over 5 times the Knower's on the same material (it
+  strikes with the wrong part); and that with no record the guess is over 3 times the true
+  figure (the widening). Then the recount of the sums with the Knower's damage a strike in
+  place of the guess: the opening act is highest at over 30% of the decisions at weight 1
+  (12.2% now).
+- F7, from the breeding code, no run: how a number in the list is changed from parent to
+  child (added to, or multiplied), whether this weight is among the numbers changed, and
+  its value in every list of S1's last generation. The lead predicts it is changed by
+  multiplying and is 0 in all of them.
