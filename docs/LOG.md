@@ -4892,3 +4892,59 @@ file are not touched) and measure A2 and Rover on both lists.
 Predictions (bites, days 14 to 40): A2 bred on known duds 2 to 15%, on duds of a paying
 material 50 to 80%; Rover the same within 5 points; A2 unbred known duds 5 to 25%. Swap on
 known duds: A2 keeps the bite in under 10%.
+
+### Known duds in A2 and Rover: the base brain fails the provisional line too (30 Nov)
+
+Builder B's numbers (tool 36a48bc on `brain-b-r1`, judge and boundary files only; carried to a
+copy of A's branch, `push-on-a`, with no conflict; fingerprints and kit-check hold; its four
+per-animal files equal the lead's own runs byte for byte once the new rows are left out; its
+check on B1 bred gives 73.5 / 11.5 / 14.9%, the lead's count from the sampled rows gave 73 /
+11 / 15). The count now runs on every decision of an ordinary run.
+
+Bites, days 14 to 40, 2 to a world:
+
+| | bites a day | on something that pays | on a known dud | on a dud of a material that has paid before |
+|---|---|---|---|---|
+| Grazer | 64 | 100% | 0% | 0% |
+| B1 bred | 561 | 10% | 75% | 15% |
+| A2 bred | 170 | 22% | 30% | 48% |
+| A2 unbred | 131 | 28% | 17% | 55% |
+| Rover bred | 175 | 28% | 21% | 50% |
+| Rover unbred | 281 | 23% | 13% | 64% |
+
+The swap on known duds: A2 and Rover keep the bite in 0.6 to 2.1% (B1 bred 4.5%).
+
+**Against the lead's predictions.** A2 bred on known duds 2 to 15%: **30%, wrong.** A2
+unbred 5 to 25%: 17%, inside. Rover within 5 points of A2: 9 points under on the bred list,
+**wrong** (in Rover's favour). Duds of a paying material 50 to 80%: 48 to 64%, the bred A2
+just under. The swap under 10%: right.
+
+What it says.
+- Every learning brain here fails the provisional line of 10%. It is not moved to fit them.
+  A2 bred puts 30% of its bites on things it has bitten five times or more for nothing, and
+  only 22% of its bites pay. The bred list is again the worse of the two (30% against 17%),
+  as with B1: the earlier selection bred biting.
+- Half of A2's bites fall on real food that brings nothing at that moment, and in two thirds
+  to three quarters of those the gut was at least half full. The animal bites food it has no
+  room for. That is a different fault from biting stone, and the larger one.
+- For approach and for strike, push and grip the count means little as built (those acts
+  bring nothing by themselves, so anything done five times counts as a known dud). The line
+  is for bites only until a fair mark for those acts is written.
+- Rover wastes a smaller share of its bites than A2 on the bred list. Keeping going does not
+  make the biting worse in share, only in number on the unbred list (281 a day).
+
+**The push test as it now stands in the sheet's terms** (to be written into `ML-TASK.md` 4.2
+when the line is fixed): (1) the swap on known duds, under 10%: Grazer, B1 and A2 all pass;
+(2) known duds in its own life, bites, days 14 to 40, under 10%: the Grazer passes; B1 bred
+(75%), A2 bred (30%), A2 unbred (17%) and Rover (21%, 13%) fail.
+
+**Builder B's next job, measuring only, on the copy of A's branch:** which materials A2's
+wasted bites fall on, why the world gave nothing for them, and which part of the brain's sum
+carries them.
+
+Predictions: A2's known duds are mostly comb wall and tough stalk (things that stand by
+food), under 30% wood and stone. For bites on food that brought nothing: "no room in the gut"
+is the world's reason in 60 to 80%; the brain's own guess for those bites is a gain in
+reserve in 90% or more (it has not learned that a full gut takes nothing). For bites on known
+duds, the largest part of the sum is the brain's guess of a reserve gain in 40 to 70% and the
+pull to the untried or the copies' disagreement in the rest.
