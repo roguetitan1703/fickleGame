@@ -7978,3 +7978,66 @@ brought to Om as it stands (plan stop line 1 is "selection does not repeat").
 
 The second-seed lines were not run, by the lead's choice of 30 Nov; the round has one line
 of each kind and cannot say more than this.
+
+### Om: test on the runs established, mend, check again; an outside auditor now and then. The board. (1 Dec, 02:30)
+
+**Om, 1 Dec, his words:** "Move forward and test the runs established if it's improving and
+debug improve check again. And make sure that the things are mended and you are aligned! Keep
+going to an outside reviews auditor fable high to tell you and find your faults or keep you in
+line. Don't do it at each turn."
+
+What the lead does with it:
+1. **One board.** Every candidate is put through the same fixed runs, so "is it improving" is
+   read off one table and not argued run by run. The runs: 40 days on worlds 1 to 46, born in
+   spring and born in summer (92 animals each); a life of 160 days on worlds 1 to 46 read at
+   days 40, 80, 109 and 160; the push test's two counts; the twins check for every inborn
+   belief. The Grazer (no brain) and the Knower (told what is food) are run on it as floor and
+   ceiling. After every mend the board is run again and the row is added, never replaced.
+2. **An outside auditor** (a fresh Fable, high effort, given the documents and raw files, not
+   the lead's thinking) was started at 02:05 to find the lead's faults and where it is out of
+   line with the plan. Its report goes in `docs/research/40-outside-audit.md` word for word.
+   Cadence, the lead's reading of "not at each turn": before a result is called settled,
+   before a breeding round starts, and at least once a working day.
+3. Whether the things listed as drifted on 30 Nov are in fact mended is the auditor's first
+   question; the lead does not grade that itself.
+
+**The board as it stands (everything here is already in this log; nothing new is run yet).**
+
+| mind | 40 days, spring-born, alive / thriving of 92 | 40 days, summer-born | day 109, worlds 1-40, alive of 80; fat of the living | 160 days, alive at 40 / 80 / 109 / 160 | push test, counts 1 / 2 (line 10%) |
+|---|---|---|---|---|---|
+| Grazer (floor) | not run on these worlds | not run | 79; 135,300 kJ | not run | - / 0% |
+| Knower (ceiling) | not run | not run | 80; 163,800 kJ | not run | not run |
+| A3 | 81 / 60 | 59 / 15 | 18; 35,100 | not run | - / 15.1% |
+| A3 + memory mend | 85 / 65 | 69 / 19 | 62; 26,200 | not run | - / 16.0% |
+| start list (S1's best) | 87 / 73 | 64 / 51 | not run | with the water belief, of 52: 52 / 48 / 13 / 0 | - / 12.5% |
+| candidate = start list + water belief + mend | not run | not run | worlds 1-20 only: 30 of 40; 36,500 | of 52: 52 / 47 / 42 / 6 | 0.7% / 14.5% |
+
+Read plainly: the learner's rows improve down the table on every column but the last, and the
+last (bites on things it has found to be duds) has not moved at all. And one figure the lead
+had not put beside the others until now: **the Grazer and the Knower reach day 109 with
+135,000 and 164,000 kJ of fat; the candidate's living reach it with 37,000.** The hard season
+costs at least 1,290 kJ a day for 51 days, about 66,000. So the candidate's deaths in the hard
+season may be decided before it starts.
+
+**The missing cells, ordered now (the lead's runs, program r22m, `lead-dice/screen9.sh`).
+Predictions:**
+- Candidate, 160 days, worlds 21 to 40 (40 animals; with the 52 in hand this fills worlds 1 to
+  46): at day 40, 37 to 40 alive and 28 to 36 thriving; alive at day 109, 26 to 36; alive at
+  day 160, 1 to 9; fat of the living at day 109, 30,000 to 45,000 kJ.
+- Candidate, 40 days, summer-born, worlds 1 to 46: 66 to 80 alive, 45 to 62 thriving of 92.
+- Grazer, 160 days, worlds 1 to 46: alive at day 160, 70 to 92 of 92; the living end with
+  40,000 to 100,000 kJ.
+- Knower, the same: alive at day 160, 85 to 92; the living end with 80,000 to 145,000 kJ.
+- Stop line for the candidate as the mind to breed: if at day 40 it has over 8 fewer thriving
+  than the start list alone on either birth (73 and 51 of 92), it is not bred until the
+  reason is counted.
+- What the floor's result will mean, written before it: if the Grazer lives the year in these
+  numbers on fat alone, then "ten days short" is the wrong picture of the learner's gap. The
+  gap is the 100,000 kJ it does not lay down in summer and autumn, and Builder C's ledger of
+  days 41 to 109 matters more than its ledger of the hard season. If the Grazer also dies in
+  the hard season (under 46 of 92 alive), the season itself needs a skill no mind here has,
+  and the Knower's row says whether knowing the food is that skill.
+
+**Builders at 02:30.** A: the set-size measurement on the mended mind, 9 of 28 worlds done
+(laptop 6 processes, this PC 2). B: the count of known duds (K1 to K5). C: the hard-season
+ledger (H5), last world running. The lead's board runs wait their turn behind them.
