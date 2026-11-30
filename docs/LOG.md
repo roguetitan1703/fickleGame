@@ -7014,3 +7014,25 @@ Predictions for the lead's reads (against A3 on the same worlds; 92 animals at 4
   days 80 to 109, because neither part touches the autumn fiddling.
 If the 109-day figure falls under 26, the gain of the cleared place record did not repeat
 and its adoption is withdrawn.
+
+### Trying by the body's state over 109 days; the first breeding line is finished: predictions before it is read (30 Nov, late night)
+
+**Arm T over 109 days (Builder A; bred, worlds 41 to 46, of 12).** Alive at day 109: 3
+against A3's 4; food 2,361 against 2,410 kJ a day. No gain at day 40 and none at day 109.
+Closed in this form.
+
+**S1's bred line (seed 101) has finished on the laptop;** the unbred line runs, the second
+seeds have not started. S1 is a first look: it bred the settings only, on worlds 1 to 40,
+at 40 days, and no list from it is adopted. Builder A reads the finished line now.
+Predictions, written before any of it is looked at:
+- The order of the lists on the odd worlds against their order on the even worlds, each
+  generation: mean agreement between 0.2 and 0.5 in the last third of the generations
+  (some skill, much luck). Under 0.2 means the line selected luck.
+- The best six lists of the last generation, rescored on worlds 41 to 46 (never bred on),
+  40 days, spring-born: at least 4 of the 6 have more fat animals than A3's 7 of 12; food
+  between level and 400 kJ a day over A3.
+- The best list over 109 days on worlds 41 to 46: 3 to 6 alive of 12 (A3: 4); in autumn it
+  still does over 500 handling acts a day. Breeding on day 40 cannot have selected against
+  what kills in autumn.
+- The settings that moved most are among: the weight of the pull to the untried, the
+  weight a record needs before it outweighs the general guess, the rate of a random pick.
