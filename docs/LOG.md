@@ -8089,3 +8089,132 @@ lives of the set-size measurement done; it adds the unbred list's 28 lives on th
 
 **The Orders.** The line for the auditor's cadence could not be written into the project's
 Orders page by this session (refused twice). Om is told; the lead's memory holds it meanwhile.
+
+### The outside audit: what it found, what the lead checked, what changes (1 Dec, 02:29 by the machine's clock)
+
+The auditor's report is in `docs/research/40-outside-audit.md`, word for word. It recounted
+every head count the lead leans on and all hold. Its five faults, each checked by the lead
+against the raw files before being accepted:
+
+**1. The lead's fat figure at day 109 was read from the day-40 column. Confirmed.** The lead's
+own script (`per.awk`) took "fat of the living" from the first mark after birth. Every fat
+figure for a 109-day run in this log before today's candidate rows is the survivors' fat at
+day 40. The script now reads the last mark. Corrected, worlds 1 to 40, 80 animals:
+
+| run | alive at day 109 | fat of those at day 109, as logged | as it is | under 5,000 kJ |
+|---|---|---|---|---|
+| A3, bred list | 18 | 35,065 | **3,200** | 16 of 18 |
+| A3, unbred list | 20 | 30,922 | 1,753 | 20 |
+| A3 + water belief | 21 | 31,732 | 3,704 | 16 |
+| cleared place record (arm P) | 28 | 24,067 | 3,102 | 22 |
+| arm C | 20 | 25,048 | 4,140 | 18 |
+| A3 + memory mend | 62 | 29,500 | 26,216 | 3 |
+| Grazer | 79 | (right) | 135,344 | 1 |
+| Knower | 80 | (right) | 163,775 | 0 |
+
+So the unmended learners that "reached day 109" were a day or two from death, every one
+below birth fat and falling. The wrong lines: the four 109-day rows of 30 Nov, the arm P
+entry ("the living end with 24,067 against 35,065": both figures are day 40), the line that
+explained a gap by "other worlds", the mend's entry (29,500), and the board of this morning
+(A3: 35,100). The mend's effect is larger than the lead wrote, not smaller: 26,200 against
+3,200. But of the 62 mended survivors 47 are losing fat from day 80 to day 109 and 25 are
+below birth fat. The candidate's figures of today (36,500, 37,000, 33,000) were counted from
+the right column and stand. The Knower's mean is 163,775 at day 80 and again at day 109: a
+ceiling on fat, or a coincidence; not looked at yet.
+
+**2. Two headings oversold. Accepted; the wording from here:** with the memory mend, deaths
+in days 81 to 109 fall from 42 to 6 of 80, and the deaths move to the hard season. Six of 52
+candidates reached day 160, four of them with about one day of fat. "First learners through
+the year" and "cures the autumn deaths" are withdrawn as headings.
+
+**3. Breeding is leaned on without evidence, and the line for starting S2 was inside luck.
+Accepted.** A rank agreement over 16 lists wanders by about 0.26 by chance, so "over 0.2 on
+either score at any of three sizes" would pass on noise. That line is struck. In its place,
+written by the lead now (Builder A computes it from the lives it is already running):
+- For each score, the 16 lists by 28 worlds are split into what differs between lists, what
+  differs between worlds, and the rest. F = the lists' mean square over the rest's (15 and
+  405 degrees of freedom). The list signal is (lists' mean square - rest's) / 28, not below
+  0. The trust in a list's mean over n worlds is signal / (signal + rest's mean square / n).
+- **S2 may start only if F is 2.1 or more on at least one score (about 1 in 100 by chance)
+  and the trust reaches 0.5 at some n of 14 or under. The set size is the smallest such n.**
+  Otherwise it does not start, and Om is told selection cannot see the difference between
+  these lists on lives of this length.
+- Prediction, written having seen the auditor's partial figures (F of 0.75 and 0.72 on the
+  first 9 worlds): F under 1.5 on both scores on all 28 worlds; trust at n = 14 under 0.3.
+  That is, **the lead expects S2 not to start.**
+- S1's list has not earned its place in the candidate (25 against 17 thriving of 72 on
+  never-bred worlds, one line, repeats cancelled by the lead). A row is added to the board:
+  A3 + water belief + mend **without** S1's list.
+- S2's other terms are reopened and nothing starts on them: who is cut inside a front was
+  left to the builder's code (the lead writes it); "no other list beats it on both" is not
+  what peeling six by fronts does; the fat score at day 109 is the lead's reading, not Om's
+  ruling, and goes to Om; the hours go to Om before a line starts, not as it starts.
+
+**4. Haste. Accepted.** 26 commits in 3 hours 37 minutes; the mend was adopted in the entry
+that first reported it, before the fourth 40-day run and the lead's own rerun were in (both
+came in after and agreed, so the adoption stands on the full set, said now and not then).
+Rule from here: **no adoption in the entry that first reports a result.** Adoption is its own
+later entry, after every run named beforehand is in and the lead's recount is done. Times in
+headings are taken from the machine's clock; this morning's "02:30" and "02:50" were written
+at about 02:19 and 02:22.
+
+**5. The board dropped ruling 8 (the bar is eight animals to a world). Accepted.** Added
+columns: eight to a world; a long life born in summer. Worlds 47 to 60 stay unused: they are
+spent the first time they are looked at, so they are kept for the day a candidate is to be
+called settled. That is the lead's choice, said here so it can be argued with.
+
+**Smaller points, each taken:**
+- The twins bar: the lead moved the bar one column after seeing 1.14 and 0.85 against 0.65.
+  What supports the move: in the tool's table the median of the first row is exactly 1.0000,
+  as it must be if that row is the gap before any trial. But it was read after the result. An
+  independent checker reads the tool's code and says what the first row measures.
+- Recounts the lead owed and had not done: the empty-record share (95.5%), the mend's 22.0%,
+  the push test's 14.5%, S1's unbred line. Given to an independent checker who did not build
+  them, from the raw rows with its own scripts.
+- No prediction had been written for the set-size measurement or S1's unbred line. The
+  measurement has one now (above). H5's predictions were written after the lead knew 0 of 12
+  lived the year; they were not "before any count".
+- Rulings 3 and 7 (knowledge from parent to child by watching) are undelivered: watching is
+  parked. The builders' machine-hours against stop line 2 are still uncounted; Builder A
+  tallies them from the run logs after its measurement.
+- The sceptic's other cause (a larger memory cures autumn equally, shown on 12 animals only)
+  gets its run on 80 animals.
+
+**Direction.** The auditor says breeding is not the next step: every gain so far came from
+counting a mechanism and mending it, none from selection. The lead agrees. The next step is
+the count of why the candidate sits through summer (ordered this morning), a mend from that
+count, and the board again.
+
+**The first board run, against its prediction (candidate, 160 days, worlds 21 to 40).**
+
+| | predicted | found |
+|---|---|---|
+| alive at day 40, of 40 | 37 to 40 | 40 |
+| thriving at day 40 | 28 to 36 | 35 |
+| alive at day 109 | 26 to 36 | **38** (wrong, more) |
+| alive at day 160 | 1 to 9 | **14** (wrong, more) |
+| fat of the living at day 109 | 30,000 to 45,000 | **48,700** (wrong, more) |
+
+With the 52 in hand, the candidate on worlds 1 to 46 (92 animals): alive at days 40 / 80 /
+109 / 160 = **92 / 86 / 80 / 20**; thriving at day 40, 74 (the start list alone had 73, so the
+stop line is not met); day 109 on worlds 1 to 40, 68 of 80 (A3 with the mend 62, A3 18).
+Deaths: none before day 41, 6 in days 41 to 80, 7 in days 81 to 109, 59 in the hard season
+(57 of all 72 by hunger, 9 by damage from their own strikes, 6 by thirst). Of the 20 that live
+the year, 6 end with under one day of fat, 7 with one to two days, 5 with two to five, 2 with
+more. By worlds: 4 of 40 on worlds 1 to 20, 14 of 40 on worlds 21 to 40, 2 of 12 on worlds
+41 to 46. The two halves differ by more than the lead's range allowed for; the worlds
+matter more than it thought. Not an adoption of anything; a row on the board.
+
+**Runs added to the board (`lead-dice/screen10.sh`), predictions:**
+- A3 + water belief + mend, without S1's list, 160 days, worlds 1 to 46: thriving at day 40,
+  60 to 72 of 92; alive at day 109, 70 to 84; alive at day 160, 5 to 25. If it is within 8
+  animals of the candidate at days 109 and 160, S1's list is not shown to add anything and
+  the candidate is described without it.
+- A3 with a memory four times the size and the old rule for forgetting, 109 days, worlds 1
+  to 40: 52 to 68 alive of 80; the living hold 15,000 to 32,000 kJ.
+- Eight to a world, 160 days, worlds 1 to 20 (160 animals): candidate alive at day 109, 72
+  to 128; at day 160, 0 to 16. Grazer: 144 or more at day 109; 96 to 160 at day 160.
+  Knower: 136 to 160 at day 160.
+- Born in summer (day 60), a life of 160 days, worlds 1 to 46 (read at ages 40, 80, 109 and
+  160; age 80 is deep in the hard season): candidate alive at age 80, 5 to 30 of 92; at age
+  160, 0 to 10. Grazer: 50 to 92 at age 160. Knower: 80 to 92.
