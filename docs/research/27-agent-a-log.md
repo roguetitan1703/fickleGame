@@ -2427,3 +2427,32 @@ options carries the `r_*` terms, and the chooser's blend equals w x record + (1 
 example r_n 1, record 276,347, slow 65,903, w 0.3488, blend 139,301 against 139,300.6 printed). The tallies file:
 brain-a-rec at the 9% list (line 17 = 0.3) 8.91% random over 191,294 decisions; arm k at the same list 8.30% fresh and
 7.97% repeats, 16.27% in all, 13,167 stretches with 1.960 decisions on average (54 s and 42 s).
+
+## S1, breeding two lines (bred, unbred), each twice
+
+Brief (coordinator, 30 Nov evening, the owner's direction): `brain-a-rec` with line 17 = 0.4 is the base from here
+("A3"); breed two lines that never mix, on the lead's rules, on the laptop `akashlt`; then each line again with another
+written harness seed.
+
+The harness: `pen/out/a/s1.py` (copy: `docs/research/27-s1-harness.txt`), changed from my old `sel.py`:
+- mind `brain-a-rec`, contract 3, two animals to a world, 40 days, exam flags, no print, `--marks 0,40`; one judge
+  process a world and list (`--threads 1`), four at a time, each at below-normal priority;
+- generation 0 is the seed list and 15 copies of it, each mutated; 16 lists a generation, the best 6 kept, 10 children,
+  each mixed number by number from two of the six (drawn) and mutated; 10 generations (0 to 9);
+- a mutation moves each number with chance 1/5 by a factor between 0.8 and 1.25 (even in its logarithm), then puts it on
+  the judge's grid (1/256); a number the grid would leave where it was moves one grid step in the drawn direction; zero
+  stays zero (a factor cannot move it). Every number may move, line 17 included (the old harness held two numbers fixed
+  and moved zeros by one to four grid steps; both dropped);
+- 12 worlds a generation drawn without repeat from 1 to 40, the same 12 for all 16 lists; nothing above 40 is bred on;
+- standing from the 24 animals: alive at day 40 and at or above birth fat, then alive at day 40, then the mean over
+  all 24 of fat at day 40 / birth fat (dead 0, capped at 2); never days lived (the old standing was animal-days);
+- every draw from `random.Random(harness seed x 1000 + generation)`; harness seeds: bred 101, unbred 201, the second
+  runs bred 102 (`s1b-bred`), unbred 202 (`s1b-unbred`);
+- at the end of each run: the last generation's best list and the seed list on worlds 1 to 46, and the best list frozen
+  from birth (`--freeze-learning-at 0`) on worlds 41 to 46, each two to a world with `--animals-out`.
+
+Seeds: bred `lead-dice/lists/bred-eps0.4.inb`, unbred `lead-dice/lists/own-eps0.4.txt` (61 numbers each).
+Program: the build of commit 2061b30 (MD5 3a2cc858dda60f249cb826bc8ec99783), copied to
+`D:\Work\fickle-lab\agent-a` with the harness, both seed lists and `run-all.bat` (the four runs one after another). On
+the laptop it gives the three fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`. Started 30 Nov
+about 17:50, through WMI so it outlives the session; four judge processes at below-normal priority.

@@ -1,0 +1,177 @@
+# s1.py: breeding S1 (the lead's rules, 30 Nov; Agent A's harness, changed from sel.py). Calls only `fickle-pen judge`.
+# usage: python -I s1.py LINE HARNESS_SEED SEED_LIST OUT_DIR     (resumable by generation; then the final runs)
+# One line, never mixed with another. Every draw from random.Random(HARNESS_SEED * 1000 + generation).
+# Standing of a list, from its 24 animals (12 worlds x 2): first the number alive at day 40 and at or above birth fat;
+# ties by the number alive at day 40; then by the mean over all 24 of (fat at day 40 / birth fat), a dead animal 0, the
+# ratio capped at 2. Never days lived.
+import sys, os, json, random, subprocess, time, math
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/")
+P = HERE + "/fickle-pen.exe"
+POP, KEEP, WORLDS, ANIMALS, JOBS, GENS, DAYS = 16, 6, 12, 2, 4, 10, 40
+FLAGS = ["--mind", "brain-a-rec", "--world", "a", "--decay", "on", "--food", "rate", "--reach", "on", "--readings", "plain",
+         "--tired", "cost", "--looks", "dealt", "--sizes", "dealt", "--supply", "held", "--shape", "dealt", "--ground", "dealt",
+         "--dead", "body", "--measures", "on", "--contract", "3"]
+LOW = 0x00004000  # BELOW_NORMAL_PRIORITY_CLASS
+
+
+def grid(x):
+    return max(-8.0, min(8.0, round(x * 256) / 256))
+
+
+def read_list(f):
+    return [float(l) for l in open(f, encoding="utf-8").read().split()]
+
+
+def write_list(f, v):
+    with open(f, "w", encoding="utf-8", newline="\n") as h:
+        h.write("".join("%r\n" % x for x in v))
+
+
+def mutate(v, r, frac=0.2):
+    # a fifth of the numbers (each with chance 1/5) times a factor between 0.8 and 1.25 (even in its logarithm), then on
+    # the grid; a number the grid would leave where it was moves one grid step in the drawn direction; zero stays zero
+    out = list(v)
+    for i in range(len(v)):
+        if r.random() >= frac:
+            continue
+        x = v[i]
+        f = math.exp(r.uniform(math.log(0.8), math.log(1.25)))
+        if x == 0.0:
+            continue
+        y = grid(x * f)
+        if y == x:
+            y = grid(x + (1 / 256 if (f > 1) == (x > 0) else -1 / 256))
+            if (y <= 0 < x) or (y >= 0 > x):
+                y = x
+        out[i] = y
+    return out
+
+
+def run(cmd, err):
+    with open(err, "w", encoding="utf-8") as e:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=e, check=True, creationflags=LOW)
+
+
+def job(a):
+    inb, w, tsv, txt, err = a
+    if os.path.exists(tsv) and os.path.getsize(tsv) > 0:
+        return
+    run([P, "judge"] + FLAGS + ["--seeds", "%d..%d" % (w, w), "--days", str(DAYS), "--threads", "1", "--marks", "0,40",
+                                "--animals", str(ANIMALS), "--inborn", inb, "--animals-out", tsv + ".part", "--out", txt], err)
+    os.replace(tsv + ".part", tsv)
+
+
+def standing(tsvs):
+    above = alive = 0
+    ratio = 0.0
+    n = 0
+    kj = days = 0.0
+    deaths = {}
+    for f in tsvs:
+        for line in open(f, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            if g[0] == "animal":
+                n += 1
+                if g[3] == "alive":
+                    alive += 1
+                    b, e = float(g[12]), float(g[13])
+                    if e >= b:
+                        above += 1
+                    ratio += min(e / b, 2.0) if b > 0 else 0.0
+                else:
+                    deaths[g[4]] = deaths.get(g[4], 0) + 1
+            elif g[0] == "block":
+                days += float(g[4])
+                kj += float(g[5])
+    return {"above": above, "alive": alive, "ratio": ratio / max(n, 1), "kj_day": kj / max(days, 1e-9), "n": n, "deaths": deaths}
+
+
+def key(s):
+    return (s["above"], s["alive"], s["ratio"])
+
+
+def generation(line, hs, seed, out, g, prev):
+    r = random.Random(hs * 1000 + g)
+    worlds = sorted(r.sample(range(1, 41), WORLDS))
+    if g == 0:
+        pop = [list(seed)] + [mutate(seed, r) for _ in range(POP - 1)]
+    else:
+        elite = [prev["lists"][nm] for nm in prev["ranked"][:KEEP]]
+        pop = list(elite)
+        while len(pop) < POP:
+            a, b = r.sample(elite, 2)
+            child = [a[i] if r.random() < 0.5 else b[i] for i in range(len(a))]
+            pop.append(mutate(child, r))
+    gdir = "%s/g%02d" % (out, g)
+    os.makedirs(gdir, exist_ok=True)
+    names = ["L%02d" % i for i in range(POP)]
+    jobs = []
+    for nm, v in zip(names, pop):
+        inb = "%s/%s.inb" % (gdir, nm)
+        write_list(inb, v)
+        for w in worlds:
+            jobs.append((inb, w, "%s/%s-w%02d.tsv" % (gdir, nm, w), "%s/%s-w%02d.txt" % (gdir, nm, w), "%s/%s-w%02d.err" % (gdir, nm, w)))
+    t0 = time.time()
+    with ThreadPoolExecutor(JOBS) as ex:
+        list(ex.map(job, jobs))
+    wall = time.time() - t0
+    for a in jobs:
+        if os.path.exists(a[3]):
+            os.remove(a[3])
+    res = {nm: standing(["%s/%s-w%02d.tsv" % (gdir, nm, w) for w in worlds]) for nm in names}
+    ranked = sorted(names, key=lambda nm: key(res[nm]), reverse=True)
+    st = {"line": line, "harness_seed": hs, "gen": g, "worlds": worlds, "wall_s": wall, "ranked": ranked,
+          "lists": dict(zip(names, pop)), "res": res}
+    json.dump(st, open("%s/g%02d.json" % (out, g), "w", encoding="utf-8"), indent=1)
+    keys = sorted(key(res[nm]) for nm in names)
+    med = keys[POP // 2 - 1]
+    b = res[ranked[0]]
+    txt = ("gen %d worlds %s | best %s above %d alive %d ratio %.4f kJ/day %.0f line17 %r | median above %d alive %d ratio %.4f"
+           " | wall %.0f s\n" % (g, worlds, ranked[0], b["above"], b["alive"], b["ratio"], b["kj_day"], pop[names.index(ranked[0])][16],
+                                 med[0], med[1], med[2], wall))
+    txt += "".join("  %s above %d alive %d ratio %.4f kJ/day %.0f deaths %s line17 %r\n" % (
+        nm, res[nm]["above"], res[nm]["alive"], res[nm]["ratio"], res[nm]["kj_day"], json.dumps(res[nm]["deaths"]), pop[names.index(nm)][16])
+        for nm in ranked)
+    with open(out + "/gens.txt", "a", encoding="utf-8") as h:
+        h.write(txt)
+    return st
+
+
+def final(out, seedfile):
+    best = json.load(open("%s/g%02d.json" % (out, GENS - 1), encoding="utf-8"))
+    nm = best["ranked"][0]
+    fl = "%s/final.inb" % out
+    write_list(fl, best["lists"][nm])
+    for lab, inb, extra, seeds, thr in (("final", fl, [], "1..46", "4"), ("seed", seedfile, [], "1..46", "4"),
+                                        ("final-frozen", fl, ["--freeze-learning-at", "0"], "41..46", "4")):
+        tsv = "%s/%s.tsv" % (out, lab)
+        if os.path.exists(tsv) and os.path.getsize(tsv) > 0:
+            continue
+        t0 = time.time()
+        run([P, "judge"] + FLAGS + ["--seeds", seeds, "--days", str(DAYS), "--threads", thr, "--marks", "0,40", "--animals",
+                                    str(ANIMALS), "--inborn", inb] + extra + ["--animals-out", tsv + ".part", "--out", "%s/%s.txt" % (out, lab)],
+            "%s/%s.err" % (out, lab))
+        os.replace(tsv + ".part", tsv)
+        with open(out + "/gens.txt", "a", encoding="utf-8") as h:
+            h.write("final run %s (%s, worlds %s %s): %.0f s\n" % (lab, inb, seeds, " ".join(extra), time.time() - t0))
+
+
+def main():
+    line, hs, seedfile, out = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+    os.makedirs(out, exist_ok=True)
+    seed = read_list(seedfile)
+    prev = None
+    for g in range(GENS):
+        f = "%s/g%02d.json" % (out, g)
+        if os.path.exists(f):
+            prev = json.load(open(f, encoding="utf-8"))
+            continue
+        prev = generation(line, hs, seed, out, g, prev)
+    final(out, seedfile)
+    with open(out + "/gens.txt", "a", encoding="utf-8") as h:
+        h.write("S1DONE %s\n" % line)
+
+
+main()
