@@ -2690,3 +2690,16 @@ alive within 3 right; at 1 moving within 20% right (+5.4%).
 Against the predictions: days 21 to 40 within 10% of A3 for 6 of 8 wrong (5 of 8: j1, j3, j5, j6, j7); days 1 to 10
 within 20% for 6 of 8 wrong (5 of 8); j1 lower in days 1 to 10 wrong (+3.5%), j6 right (-14.5%); alive within 3 for
 every list right.
+
+**Two corrections (30 Nov, night; the first wording stands above and in the hand-ins).**
+1. Birth season. The screens of arms P, W, F and J ran at year day 60, which is the summer-born (summer begins at day
+   35). My hand-ins called them "born in spring": I read the order "born in spring and with --start-day 60" as one birth.
+   The spring-born (year day 0, as the i46 runs) half of F is run as job A3; W and J are not repeated in spring.
+2. Signs in arm F's "what follows". My hand-in said what follows a walk "is not better than what follows rest in
+   reserve over 30 minutes". From the code: the record holds each reading after less before. A negative reserve number is
+   a fall of the reserve reading (hungrier); the water reading is the water owed, so a negative water number is a fall of
+   the debt (less thirsty, a gain). Read so, on the mean over decisions the place walk is better than rest in both
+   (at 1: reserve -253 against -526, water -18,507 against +956; at 0.5: -213 against -339, -22,901 against +1,422);
+   the block walk's water is better at both and its reserve about equal at 1 and worse at 0.5; move-on is worse in
+   reserve at both (9 trials). The negative mean credits come from decisions at low reserve, where the credit's reserve
+   term (divided by the reserve reading) has the other sign; the percentiles are counted in Q2.
