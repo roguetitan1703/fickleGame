@@ -7319,3 +7319,50 @@ bit that look. Predictions, before the count:
 If instead the guessed hurt is small and the weight on it is large (the damage reading
 itself is high, from the animal's own strikes), the fault is that it has hurt itself into
 fearing its food, and D5 will show it.
+
+### The best bred list on 46 worlds: 51 fat animals of 92 summer-born against 15. It becomes the base list. Om: fix what drifted, then train (30 Nov, late night)
+
+The lead's runs (the first breeding line's best list against the A3 bred list it started
+from; worlds 1 to 46, 92 animals, 40 days, same build):
+
+| born | | alive | thriving | kJ a day | fat of the living, kJ |
+|---|---|---|---|---|---|
+| spring | A3 | 81 | 60 | 3,152 | 28,086 |
+| spring | bred | 87 | 73 | 2,875 | 32,754 |
+| summer | A3 | 59 | 15 | 2,323 | 13,977 |
+| summer | bred | 64 | **51** | 2,683 | 29,585 |
+
+Predictions: spring-born 64 to 78 thriving: right (73); food within 200 of A3: wrong, it
+eats 288 less (s.e. 65) and is fatter. Summer-born 22 to 40 thriving: wrong, 51; 62 to 75
+alive: right. In spring it does 173 handling acts a day against 238, at 16.6 kJ an act
+against 13.2, moves 435 minutes against 586 and rests 831 against 614: it wastes less.
+
+The line was bred on spring-born animals only, on worlds 1 to 40. It is ahead on the six
+worlds it never saw (12 comparisons of 12) and on a birth season it never saw, by 36 fat
+animals of 92, more than five standard errors. By the rule written tonight (three standard
+errors, or two separate sets that agree) **this list is adopted as the base list.** The
+lead's "the line selected luck" is withdrawn in full: its own test could not see a whole
+population moving. What stands of it: inside one generation the lists cannot be ranked, and
+day 40 is all it improved. Over 109 days it has 4 of 12 alive, as A3 has.
+
+So the candidate is: the bred list of S1, with the water belief. (Its name is Om's.)
+
+**Om, 30 Nov late night, in his words: "Fix your work and what should have been according
+to learned faults that were done and drifted. Then do training."** The lead takes from it:
+(1) every drifted item is put right against the plan itself, not against the lead's memory
+of it; (2) the breeding round S2 starts as soon as its harness matches plan step 5 and
+passes its checks; the hours are reported to him as it starts. The two second-seed lines of
+S1 are not started; S1 ends with the unbred line now running.
+
+What "put right" covers, each with where it now stands:
+- S2's terms rewritten from plan step 5 (the entry before this); Builder A builds to them.
+  S2 starts from this adopted list, and from the unbred line's best when that line ends.
+- Beliefs set by selection: a line of S2 from its first day, with the typed belief as the
+  mark to beat.
+- The lead's own check of builders' counts: recounted tonight from Builder C's kept rows
+  with the lead's own script: 1,857 / 6,427 / 7,686 bites that gave energy and 1,164 /
+  5,121 / 5,391 that gave none, by cause, equal to Builder C's table in every cell.
+- The twins check: to be rebuilt so both brains are fed the same recorded trials (Builder B,
+  after its count).
+- The exam sheet's push-test line: written.
+- The State in Work OS: tidied tonight.
