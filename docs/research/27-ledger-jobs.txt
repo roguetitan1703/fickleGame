@@ -1,0 +1,44 @@
+# Agent A, the ledger: write the job lists. usage: python -I mkjobs.py
+EX = ("--world a --decay on --food rate --reach on --readings plain --tired cost --looks dealt --sizes dealt --supply held "
+      "--shape dealt --ground dealt --dead body --measures on --contract 3 --threads 1")
+MIND = {"m": "--mind brain-a-rec-i --inborn s1-best-i1.inb --forget oldest", "kn": "--mind finder --look-limit 120",
+        "gr": "--mind grazer"}
+W = range(41, 47)
+
+
+def job(tag, kind, env, prog, mind, w, n, days, extra=""):
+    a = "%s %s --seeds %d..%d --animals %d --days %d --marks 0,20,40%s" % (MIND[mind], EX, w, w, n, days, extra)
+    return "\t".join([tag, kind, env, prog, a])
+
+
+# phase 1: r22m against h5 with prints off (all three minds, 8 to a world, 40 days); and whether a shorter life gives
+# the same first days of print (candidate, world 41, days 1-5 printed, lives of 6 and 40 days)
+L = []
+for m in ("m", "kn", "gr"):
+    for w in W:
+        L.append(job("chk-r-%s-%d" % (m, w), "plain", "-", "r22m.exe", m, w, 8, 40))
+        L.append(job("chk-h-%s-%d" % (m, w), "plain", "-", "h5.exe", m, w, 8, 40))
+L.append(job("det-6", "print", "-", "h5.exe", "m", 41, 8, 6, " --decisions-days 1..5"))
+L.append(job("det-40", "print", "-", "h5.exe", "m", 41, 8, 40, " --decisions-days 1..5"))
+open("check.txt", "w", newline="\n").write("\n".join(L) + "\n")
+
+# phase 2: the prints. Knower and Grazer in one range of 40 days; the candidate in ranges of 5 days, each life run to
+# the day after its range (40 at most), so that the range's last acts close
+L = []
+for n in (8, 2):
+    for w in W:
+        for m in ("kn", "gr"):
+            L.append(job("p%d-%s-%d-1-40" % (n, m, w), "print", "-", "h5.exe", m, w, n, 40, " --decisions-days 1..40"))
+        step = 5 if n == 8 else 20
+        for a in range(1, 41, step):
+            b = a + step - 1
+            L.append(job("p%d-m-%d-%d-%d" % (n, w, a, b), "print", "-", "h5.exe", "m", w, n, min(b + 1, 40), " --decisions-days %d..%d" % (a, b)))
+open("prints.txt", "w", newline="\n").write("\n".join(L) + "\n")
+
+# phase 3: the supply print (Agent A's build, FICKLE_SUPPLY=1), 8 to a world, 40 days; and the build with prints off
+L = []
+for m in ("m", "kn", "gr"):
+    for w in W:
+        L.append(job("sup-%s-%d" % (m, w), "sup", "FICKLE_SUPPLY=1", "sup.exe", m, w, 8, 40))
+        L.append(job("chk-s-%s-%d" % (m, w), "plain", "-", "sup.exe", m, w, 8, 40))
+open("supply.txt", "w", newline="\n").write("\n".join(L) + "\n")

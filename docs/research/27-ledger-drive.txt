@@ -1,0 +1,92 @@
+# Agent A, the ledger at eight to a world: run a list of judge jobs, at most N at once (re-read from jobs.txt), low
+# priority; parse each decision print as soon as its judge ends and delete the print. Resumes: a job whose done file
+# exists is skipped.
+# usage: python -I ldrive.py JOBLIST   (run in the folder holding the programs; writes rows/, tmp/, log.txt)
+# JOBLIST lines (tab): tag  kind  env  program  args (space separated)
+#   kind: print (adds --decisions-out tmp/TAG.dec, parses it to rows/TAG.dr.tsv, deletes it), sup (keeps the SUP and EAT
+#   lines of stderr in rows/TAG.sup.tsv), plain; every job writes rows/TAG.animals.tsv and rows/TAG.out.txt.
+#   env: "-" or NAME=V[,NAME=V]
+import os, subprocess, sys, time
+
+LOW = 0x00004000  # BELOW_NORMAL_PRIORITY_CLASS
+here = os.path.dirname(os.path.abspath(__file__))
+os.chdir(here)
+os.makedirs("rows", exist_ok=True)
+os.makedirs("tmp", exist_ok=True)
+jobs = []
+for line in open(sys.argv[1], encoding="utf-8"):
+    if line.strip() and not line.startswith("#"):
+        jobs.append(line.rstrip("\n").split("\t"))
+
+
+def nmax():
+    try:
+        return max(1, int(open("jobs.txt").read().split()[0]))
+    except Exception:
+        return 1
+
+
+def log(s):
+    with open("log.txt", "a", encoding="utf-8", newline="\n") as h:
+        h.write(s + "\n")
+
+
+def start(j):
+    tag, kind, env, prog, args = j[0], j[1], j[2], j[3], j[4].split(" ")
+    e = dict(os.environ)
+    if env != "-":
+        for kv in env.split(","):
+            k, v = kv.split("=", 1)
+            e[k] = v
+    c = [os.path.join(here, prog), "judge"] + args + ["--animals-out", "rows/%s.animals.tsv" % tag, "--out", "rows/%s.out.txt" % tag]
+    if kind == "print":
+        c += ["--decisions-out", "tmp/%s.dec" % tag]
+    err = open("tmp/%s.err" % tag, "w") if kind == "sup" else subprocess.DEVNULL
+    p = subprocess.Popen(c, stdout=subprocess.DEVNULL, stderr=err, env=e, creationflags=LOW)
+    return [p, j, time.time(), err, "judge"]
+
+
+queue = [j for j in jobs if not os.path.exists("rows/%s.done" % j[0])]
+run = []
+while queue or run:
+    while queue and len(run) < nmax():
+        run.append(start(queue.pop(0)))
+    time.sleep(2)
+    for r in run[:]:
+        p, j, t0, err, stage = r
+        if p.poll() is None:
+            continue
+        tag, kind = j[0], j[1]
+        rc = p.returncode
+        if stage == "judge":
+            if err is not subprocess.DEVNULL:
+                err.close()
+            if rc != 0:
+                log("%s judge exit %d after %.0f s" % (tag, rc, time.time() - t0))
+                run.remove(r)
+                continue
+            log("%s judge %.0f s" % (tag, time.time() - t0))
+            if kind == "print":
+                sz = os.path.getsize("tmp/%s.dec" % tag)
+                log("%s print %d bytes" % (tag, sz))
+                q = subprocess.Popen([sys.executable, "-I", "lparse.py", "tmp/%s.dec" % tag, "rows/%s.dr.tsv" % tag],
+                                     stdout=open("tmp/%s.pout" % tag, "w"), stderr=subprocess.DEVNULL, creationflags=LOW)
+                r[0], r[2], r[4] = q, time.time(), "parse"
+                continue
+            if kind == "sup":
+                with open("tmp/%s.err" % tag, encoding="utf-8", errors="replace") as h, open("rows/%s.sup.tsv" % tag, "w", encoding="utf-8", newline="\n") as o:
+                    for line in h:
+                        if line.startswith("SUP\t") or line.startswith("EAT\t"):
+                            o.write(line)
+                os.remove("tmp/%s.err" % tag)
+            open("rows/%s.done" % tag, "w").close()
+            run.remove(r)
+        else:
+            out = open("tmp/%s.pout" % tag).read().strip()
+            log("%s parse exit %d %.0f s %s" % (tag, rc, time.time() - t0, out))
+            if rc == 0:
+                os.remove("tmp/%s.dec" % tag)
+                os.remove("tmp/%s.pout" % tag)
+                open("rows/%s.done" % tag, "w").close()
+            run.remove(r)
+log("ALL DONE")

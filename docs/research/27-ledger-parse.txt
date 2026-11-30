@@ -1,0 +1,55 @@
+# Agent A, the ledger at eight to a world (E1-E4): read one decision print (judge --decisions-out, the h5 build, no
+# FICKLE_H4) and write one compact row per decision. Streams; holds one decision at a time.
+# usage: python -I lparse.py PRINT OUT_TSV
+# OUT columns (tab): seed animal day minute act target cmat cbr ckj minutes kj litres harm cut empty pin pbr pkj
+#   act/target: the chosen act (0 approach .. 9 go to) and its target as printed; cmat cbr ckj: the chosen option's
+#   material, whether a take-in on it now would bring energy (world's truth, this animal), and the kJ it would bring
+#   (go to: "-", "", "");
+#   minutes kj litres harm cut empty: the res row;
+#   pin pbr pkj: for the target of this animal's previous decision when that was a thing: 1 if some option of this
+#   decision has it as target, else 0; the largest br and kJ among those options ("-" when the previous target was not
+#   a thing or this is the animal's first decision in the print).
+import sys
+
+src, outp = sys.argv[1], sys.argv[2]
+fo = open(outp, "w", encoding="utf-8", newline="\n")
+prev = {}  # animal -> previous decision's target
+cur = None
+n = 0
+with open(src, encoding="utf-8", errors="replace") as f:
+    for line in f:
+        c = line[0]
+        if c == "d" and line.startswith("dec\t"):
+            p = line.rstrip("\n").split("\t")
+            a = p[2]
+            pt = prev.get(a, "-")
+            cur = {"seed": p[1], "a": a, "day": p[3], "min": p[4], "chosen": p[15], "act": p[16], "tgt": p[17],
+                   "cmat": "-", "cbr": "", "ckj": "", "pt": pt, "pin": 0, "pbr": 0, "pkj": 0.0}
+        elif c == "o" and line.startswith("opt\t"):
+            if cur is None:
+                continue
+            p = line.rstrip("\n").split("\t")
+            if p[5] == cur["chosen"]:
+                cur["cmat"], cur["cbr"], cur["ckj"] = p[10], p[11], p[12]
+            if p[7] == cur["pt"]:
+                cur["pin"] = 1
+                if p[11] == "1":
+                    cur["pbr"] = 1
+                k = float(p[12])
+                if k > cur["pkj"]:
+                    cur["pkj"] = k
+        elif c == "r" and line.startswith("res\t"):
+            if cur is None:
+                continue
+            p = line.rstrip("\n").split("\t")
+            if cur["pt"].startswith("t"):
+                ps = "%d\t%d\t%.3f" % (cur["pin"], cur["pbr"], cur["pkj"])
+            else:
+                ps = "-\t-\t-"
+            fo.write("\t".join([cur["seed"], cur["a"], cur["day"], cur["min"], cur["act"], cur["tgt"], cur["cmat"], cur["cbr"],
+                                cur["ckj"], p[5], p[6], p[7], p[8], p[9], p[10]]) + "\t" + ps + "\n")
+            prev[cur["a"]] = cur["tgt"]
+            n += 1
+            cur = None
+fo.close()
+print("decisions", n)

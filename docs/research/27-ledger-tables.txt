@@ -1,0 +1,298 @@
+CHECK kn world 41: kJ from all decision rows 817008.646, in the per-day rows 817008.646
+CHECK kn world 42: kJ from all decision rows 806996.304, in the per-day rows 806996.304
+CHECK kn world 43: kJ from all decision rows 797865.030, in the per-day rows 797865.030
+CHECK kn world 44: kJ from all decision rows 795847.513, in the per-day rows 795847.513
+CHECK kn world 45: kJ from all decision rows 744573.997, in the per-day rows 744573.997
+CHECK kn world 46: kJ from all decision rows 756664.522, in the per-day rows 756664.522
+CHECK gr world 41: kJ from all decision rows 578485.904, in the per-day rows 578485.904
+CHECK gr world 42: kJ from all decision rows 582679.612, in the per-day rows 582679.612
+CHECK gr world 43: kJ from all decision rows 586529.716, in the per-day rows 586529.716
+CHECK gr world 44: kJ from all decision rows 567996.037, in the per-day rows 567996.037
+CHECK gr world 45: kJ from all decision rows 448433.993, in the per-day rows 448433.993
+CHECK gr world 46: kJ from all decision rows 483646.316, in the per-day rows 483646.316
+CHECK m world 41: kJ from all decision rows 575369.565, in the per-day rows 575369.565
+CHECK m world 42: kJ from all decision rows 498773.662, in the per-day rows 498773.662
+CHECK m world 43: kJ from all decision rows 529573.337, in the per-day rows 529573.337
+CHECK m world 44: kJ from all decision rows 560781.493, in the per-day rows 560781.493
+CHECK m world 45: kJ from all decision rows 411720.874, in the per-day rows 411720.874
+CHECK m world 46: kJ from all decision rows 465678.938, in the per-day rows 465678.938
+CHECK per animal-day kJ, decision rows against the animals file: 5677 days, 0 differ by more than 0.01 kJ
+Food materials (some take-in brought energy, or the truth said it would): bitter pulp, comb, grub flesh, hopper flesh, rotten bitter pulp, rotten pulp, sweet pulp, tuber flesh
+
+E1. Per animal-day, 8 to a world, worlds 41-46, 40 days. Minutes from the animals file's day rows (the world's own
+count of minutes resting, moving, handling); take-ins and kJ from the decision print (kJ in of each act, on the day
+the act began). kJ per minute moving = kJ eaten / minutes moving.
+mind | days | animal-days | kJ eaten | take-ins | of them drinks | share giving nothing | kJ per take-in giving energy | min moving | min resting | min handling | kJ per min moving | kJ eaten, animals file
+Knower | 1-20 | 960 | 2521 | 28.8 | 0.0 | 0.0% | 87.5 | 156 | 1248 | 36 | 16.16 | 2521
+Knower | 21-40 | 960 | 2394 | 27.3 | 0.0 | 0.0% | 87.6 | 155 | 1251 | 34 | 15.47 | 2394
+CHECK Knower: band totals of kJ 4718956.012, per-day rows 4718956.012; take-ins 53918 and 53918
+Grazer | 1-20 | 960 | 1683 | 33.1 | 0.2 | 0.0% | 51.1 | 678 | 729 | 33 | 2.48 | 1683
+Grazer | 21-40 | 923 | 1769 | 32.1 | 0.0 | 0.0% | 55.2 | 659 | 741 | 32 | 2.68 | 1769
+CHECK Grazer: band totals of kJ 3247771.578, per-day rows 3247771.578; take-ins 61335 and 61335
+candidate | 1-20 | 956 | 1621 | 59.9 | 3.3 | 47.3% | 54.8 | 470 | 828 | 142 | 3.45 | 1621
+candidate | 21-40 | 918 | 1625 | 44.2 | 1.2 | 38.5% | 61.0 | 304 | 1047 | 89 | 5.35 | 1625
+CHECK candidate: band totals of kJ 3041897.869, per-day rows 3041897.869; take-ins 97860 and 97860
+
+Alive and fat at day 40 (animals file, 48 animals a mind):
+Knower: alive 48 of 48; fat at day 40 of the living: n 48, mean 42553 kJ
+Grazer: alive 41 of 48; fat at day 40 of the living: n 41, mean 2112 kJ
+candidate: alive 45 of 48; fat at day 40 of the living: n 45, mean 4171 kJ
+
+E2. Energy by material (share of kJ from take-ins) and take-ins by material (all / giving energy), 8 to a world.
+Knower (kJ from take-ins 4718956):
+  sweet pulp: 57.3% of kJ; take-ins 41875 / 41875
+  grub flesh: 24.7% of kJ; take-ins 6032 / 6032
+  hopper flesh: 11.4% of kJ; take-ins 5069 / 5069
+  tuber flesh: 5.6% of kJ; take-ins 902 / 902
+  comb: 1.0% of kJ; take-ins 32 / 32
+  rotten pulp: 0.0% of kJ; take-ins 2 / 2
+  water: 0.0% of kJ; take-ins 6 / 0
+Grazer (kJ from take-ins 3247772):
+  sweet pulp: 83.4% of kJ; take-ins 56064 / 56064
+  hopper flesh: 16.6% of kJ; take-ins 5087 / 5087
+  water: 0.0% of kJ; take-ins 184 / 0
+candidate (kJ from take-ins 3041898):
+  sweet pulp: 76.6% of kJ; take-ins 63709 / 45478
+  hopper flesh: 17.6% of kJ; take-ins 5163 / 5150
+  grub flesh: 2.8% of kJ; take-ins 484 / 478
+  comb: 1.1% of kJ; take-ins 496 / 25
+  rotten pulp: 1.1% of kJ; take-ins 1107 / 970
+  bitter pulp: 0.6% of kJ; take-ins 357 / 338
+  rotten bitter pulp: 0.1% of kJ; take-ins 329 / 329
+  tuber flesh: 0.0% of kJ; take-ins 3 / 3
+  stone: 0.0% of kJ; take-ins 9956 / 0
+  wood: 0.0% of kJ; take-ins 4886 / 0
+  tough stalk: 0.0% of kJ; take-ins 4326 / 0
+  water: 0.0% of kJ; take-ins 4303 / 0
+  comb wall: 0.0% of kJ; take-ins 1679 / 0
+  -: 0.0% of kJ; take-ins 732 / 0
+  bark: 0.0% of kJ; take-ins 329 / 0
+  flesh: 0.0% of kJ; take-ins 1 / 0
+Materials the Knower gets energy from that the Grazer never takes in: grub flesh 24.7%, tuber flesh 5.6%, comb 1.0%, rotten pulp 0.0%; together 31.3% of the Knower's kJ
+
+E3. Acts other than take-in, rest and walks (strike, push, grip, release), by material of the target, a day per animal (8 to a world):
+Knower (animal-days 1920): strike wood 2.58; strike bark 1.68; push stone 1.46; strike tough stalk 0.47; grip stone 0.37; grip wood 0.14; release - 0.02; strike comb wall 0.02
+Grazer (animal-days 1883): none
+candidate (animal-days 1874): push wood 8.23; grip wood 7.98; strike sweet pulp 4.91; push sweet pulp 4.54; grip sweet pulp 4.44; release - 4.00; grip stone 2.97; push stone 2.69; release wood 1.73; push rotten pulp 1.69; strike wood 1.59; grip rotten pulp 1.47; strike rotten pulp 1.32; push rotten bitter pulp 1.19; push comb wall 1.18; grip rotten bitter pulp 1.13; grip comb wall 1.08; strike rotten bitter pulp 0.82; push bitter pulp 0.74; strike stone 0.74; release stone 0.74; grip bitter pulp 0.66; grip tough stalk 0.62; release sweet pulp 0.62; push bark 0.60; push tough stalk 0.58; grip bark 0.57; strike comb wall 0.55; push - 0.45; strike bitter pulp 0.43; grip - 0.37; release rotten pulp 0.36; release comb wall 0.30; release rotten bitter pulp 0.29; release water 0.27; strike tough stalk 0.20; release bitter pulp 0.17; push grub flesh 0.13; grip grub flesh 0.12; push hopper flesh 0.12; strike - 0.12; release bark 0.11; strike bark 0.11; grip comb 0.10; grip hopper flesh 0.10; push comb 0.09; release tough stalk 0.09; strike hopper flesh 0.07; strike grub flesh 0.06; strike comb 0.06; release comb 0.01; release grub flesh 0.01; release hopper flesh 0.00; release flesh 0.00; grip tuber flesh 0.00
+Knower: the act just before each take-in (the animal's previous decision), for the materials it eats that the Grazer never takes in:
+  grub flesh (6032 take-ins): strike bark, other target 3212; push stone, other target 2791; take in grub flesh, other target 8; go to -, other target 7; approach bark, other target 5; approach stone, other target 5; move on -, other target 3; rest -, other target 1
+  tuber flesh (902 take-ins): strike tough stalk, other target 900; approach tuber flesh, same thing 1; move on -, other target 1
+  comb (32 take-ins): strike comb wall, other target 32
+  rotten pulp (2 take-ins): go to -, other target 2
+
+E4. Walks toward a thing. A walk is a run of one or more consecutive decisions of one animal whose act is an approach
+to the same thing; it ends at the animal's next decision (the arrival). It ends with energy when that next decision
+is a take-in on the same thing that brought energy ('next'); 'before the next walk' also counts energy taken from the
+thing by the animal in any later decision before it begins a walk to another thing or a go to. 'Taken by another':
+another animal's take-in on the same thing that brought energy and overlapped the walk's time (its start to arrival).
+'Empty at start': at the walk's first decision a take-in on the thing would bring no energy (the world's truth, this
+animal). Walks with no arrival in the same print range (range or life ended) are not scored. Go-to walks (to a place)
+are counted apart. Walks are split by the thing's material: a food material (listed above) or not.
+For walks to a thing of no food material, 'next act on it' is the share whose arrival is a strike, push or grip on it.
+mind | to a world | worlds | animal-days | target | walks a day | scored | end with energy (next) | before the next walk | taken by another | empty at start | next act on it | not scored
+Knower | 8 | 6 | 1920 | food | 10.45 | 20072 | 98.6% | 98.7% | 0.6% | 0.0% | 0.0% | 0
+Knower | 8 | 6 | 1920 | not food | 4.90 | 9415 | 0.0% | 0.0% | 0.0% | 100.0% | 97.5% | 0
+Grazer | 8 | 6 | 1883 | food | 23.29 | 43856 | 94.6% | 95.1% | 4.1% | 0.0% | 0.0% | 2
+Grazer | 8 | 6 | 1883 | not food | 0.00 | 0 | - | - | - | - | - | 0
+candidate | 8 | 6 | 1874 | food | 19.79 | 37088 | 59.4% | 68.8% | 1.0% | 6.3% | 5.5% | 0
+candidate | 8 | 6 | 1874 | not food | 10.54 | 19752 | 0.0% | 0.0% | 0.0% | 100.0% | 13.3% | 0
+Knower | 2 | 6 | 480 | food | 13.58 | 6518 | 98.3% | 98.4% | 0.0% | 0.0% | 0.0% | 0
+Knower | 2 | 6 | 480 | not food | 5.64 | 2706 | 0.0% | 0.0% | 0.0% | 100.0% | 98.8% | 0
+Grazer | 2 | 6 | 480 | food | 38.45 | 18454 | 95.9% | 96.7% | 0.6% | 0.0% | 0.0% | 0
+Grazer | 2 | 6 | 480 | not food | 0.00 | 0 | - | - | - | - | - | 0
+candidate | 2 | 6 | 480 | food | 32.59 | 15644 | 57.4% | 68.0% | 0.2% | 6.9% | 4.2% | 0
+candidate | 2 | 6 | 480 | not food | 11.36 | 5453 | 0.0% | 0.0% | 0.0% | 100.0% | 13.9% | 0
+Knower | 8 | go-to walks a day 3.76
+Grazer | 8 | go-to walks a day 0.06
+candidate | 8 | go-to walks a day 47.71
+Knower | 2 | go-to walks a day 9.15
+Grazer | 2 | go-to walks a day 0.00
+candidate | 2 | go-to walks a day 59.23
+
+E5. Supply per world (Agent A's supply print; SUP rows at the start of each day, day 41 = the end of day 40; grown =
+kJ that came into the world in the day before the row; EAT rows = each day's kJ taken in by the animals' budgets).
+Knower, world 41: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2364 / 0 / 3663 / 3663 | 92 | 0
+  comb | 8235 / 0 / 0 / 0 | 0 | 206
+  grub flesh | 12029 / 3272 / 3495 / 4185 | 4666 | 4862
+  hopper flesh | 0 / 1288 / 1220 / 1320 | 2289 | 2256
+  rotten pulp | 0 / 0 / 240 / 240 | 0 | 0
+  sweet pulp | 9252 / 7026 / 9779 / 6748 | 12001 | 11965
+  tuber flesh | 3335 / 1775 / 1385 / 1310 | 1086 | 1137
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.011 kJ
+  all food | 35215 / 13361 / 19783 / 17467 | 20133 | 20425
+Knower, world 42: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2216 / 0 / 3357 / 3357 | 84 | 0
+  comb | 7331 / 0 / 0 / 0 | 0 | 183
+  grub flesh | 12028 / 1500 / 2526 / 3020 | 4763 | 4989
+  hopper flesh | 0 / 1040 / 1753 / 1148 | 2329 | 2301
+  rotten pulp | 0 / 0 / 100 / 100 | 0 | 0
+  sweet pulp | 8199 / 6905 / 6366 / 6495 | 11625 | 11545
+  tuber flesh | 3794 / 2300 / 2074 / 1379 | 1097 | 1158
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.011 kJ
+  all food | 33568 / 11745 / 16176 / 15499 | 19899 | 20175
+Knower, world 43: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 1862 / 0 / 5852 / 5852 | 146 | 0
+  comb | 10846 / 5690 / 5690 / 5690 | 0 | 129
+  grub flesh | 11933 / 3836 / 3292 / 4404 | 4671 | 4859
+  hopper flesh | 0 / 1163 / 1460 / 1016 | 2262 | 2237
+  sweet pulp | 9055 / 6580 / 6504 / 6515 | 11611 | 11659
+  tuber flesh | 2915 / 794 / 970 / 959 | 1013 | 1062
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.009 kJ
+  all food | 36611 / 18064 / 23769 / 24435 | 19704 | 19947
+Knower, world 44: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2188 / 0 / 4883 / 4883 | 122 | 0
+  comb | 8362 / 0 / 0 / 0 | 0 | 209
+  grub flesh | 13335 / 2133 / 2264 / 3212 | 4457 | 4710
+  hopper flesh | 0 / 1017 / 1307 / 1071 | 2280 | 2253
+  rotten pulp | 0 / 257 / 1097 / 894 | 0 | 0
+  sweet pulp | 11395 / 8557 / 13061 / 10492 | 11802 | 11591
+  tuber flesh | 3286 / 1417 / 858 / 2191 | 1105 | 1133
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.014 kJ
+  all food | 38566 / 13380 / 23470 / 22743 | 19766 | 19896
+Knower, world 45: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2060 / 0 / 4117 / 4117 | 103 | 0
+  comb | 10624 / 2018 / 2018 / 2018 | 0 | 215
+  grub flesh | 12733 / 2307 / 2719 / 3075 | 4605 | 4846
+  hopper flesh | 0 / 1056 / 1215 / 1929 | 2249 | 2200
+  rotten pulp | 0 / 0 / 249 / 249 | 0 | 1
+  sweet pulp | 8893 / 7711 / 6172 / 9874 | 10429 | 10239
+  tuber flesh | 4412 / 2721 / 2216 / 2216 | 1057 | 1112
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.012 kJ
+  all food | 38721 / 15814 / 18706 / 23478 | 18443 | 18614
+Knower, world 46: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2291 / 0 / 3649 / 3649 | 91 | 0
+  comb | 7964 / 0 / 0 / 0 | 0 | 199
+  grub flesh | 12455 / 3432 / 4981 / 4002 | 4651 | 4863
+  hopper flesh | 0 / 1077 / 1436 / 1516 | 2263 | 2225
+  rotten pulp | 0 / 60 / 149 / 222 | 0 | 1
+  sweet pulp | 9530 / 9482 / 8644 / 8092 | 10719 | 10601
+  tuber flesh | 3726 / 1836 / 300 / 612 | 950 | 1027
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.010 kJ
+  all food | 35966 / 15886 / 19159 / 18094 | 18675 | 18917
+Grazer, world 41: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2364 / 0 / 3593 / 3593 | 90 | 0
+  comb | 8235 / 8235 / 8235 / 8235 | 0 | 0
+  grub flesh | 12029 / 18425 / 18425 / 18425 | 160 | 0
+  hopper flesh | 0 / 827 / 732 / 591 | 2282 | 2267
+  rotten pulp | 0 / 1906 / 1851 / 1572 | 0 | 0
+  sweet pulp | 9252 / 21592 / 23810 / 23239 | 13487 | 12195
+  tuber flesh | 3335 / 3335 / 3335 / 3335 | 0 | 0
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.013 kJ
+  all food | 35215 / 54319 / 59980 / 58990 | 16018 | 14462
+Grazer, world 42: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2216 / 0 / 3301 / 3301 | 83 | 0
+  comb | 7331 / 7331 / 7331 / 7331 | 0 | 0
+  grub flesh | 12028 / 20900 / 20900 / 20900 | 222 | 0
+  hopper flesh | 0 / 681 / 856 / 568 | 2331 | 2317
+  rotten pulp | 0 / 527 / 437 / 449 | 0 | 0
+  sweet pulp | 8199 / 22740 / 21033 / 22018 | 13040 | 12250
+  tuber flesh | 3794 / 3794 / 3794 / 3794 | 0 | 0
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.011 kJ
+  all food | 33568 / 55971 / 57651 / 58361 | 15675 | 14567
+Grazer, world 43: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 1862 / 0 / 5692 / 5692 | 142 | 0
+  comb | 10846 / 10846 / 10846 / 10846 | 0 | 0
+  grub flesh | 11933 / 22091 / 22091 / 22091 | 254 | 0
+  hopper flesh | 0 / 643 / 794 / 890 | 2267 | 2245
+  rotten pulp | 0 / 213 / 126 / 259 | 0 | 0
+  sweet pulp | 9055 / 22590 / 22077 / 22958 | 12868 | 12419
+  tuber flesh | 2915 / 2915 / 2915 / 2915 | 0 | 0
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.010 kJ
+  all food | 36611 / 59298 / 64541 / 65651 | 15531 | 14663
+Grazer, world 44: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2188 / 0 / 4962 / 4962 | 124 | 0
+  comb | 8362 / 8362 / 8362 / 8362 | 0 | 0
+  grub flesh | 13335 / 21282 / 21282 / 21282 | 199 | 0
+  hopper flesh | 0 / 635 / 960 / 778 | 2266 | 2247
+  rotten pulp | 0 / 1765 / 1711 / 1775 | 0 | 0
+  sweet pulp | 11395 / 23870 / 24832 / 24501 | 13321 | 11953
+  tuber flesh | 3286 / 3286 / 3286 / 3286 | 0 | 0
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.009 kJ
+  all food | 38566 / 59200 / 65395 / 64946 | 15909 | 14200
+Grazer, world 45: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2060 / 0 / 4139 / 4139 | 103 | 0
+  comb | 10624 / 10624 / 10624 / 10624 | 0 | 0
+  grub flesh | 12733 / 16501 / 16501 / 16501 | 94 | 0
+  hopper flesh | 0 / 890 / 1935 / 2771 | 2243 | 2174
+  rotten pulp | 0 / 970 / 4927 / 5426 | 0 | 0
+  sweet pulp | 8893 / 18822 / 20627 / 21687 | 10398 | 9037
+  tuber flesh | 4412 / 4412 / 4412 / 4412 | 0 | 0
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.012 kJ
+  all food | 38721 / 52219 / 63166 / 65559 | 12838 | 11211
+Grazer, world 46: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2291 / 0 / 3834 / 3834 | 96 | 0
+  comb | 7964 / 7964 / 7964 / 7964 | 0 | 0
+  grub flesh | 12455 / 21243 / 21243 / 21243 | 220 | 0
+  hopper flesh | 0 / 687 / 729 / 857 | 2259 | 2238
+  rotten pulp | 0 / 1057 / 1319 / 1610 | 0 | 0
+  sweet pulp | 9530 / 19980 / 19476 / 19841 | 10998 | 9853
+  tuber flesh | 3726 / 3726 / 3726 / 3726 | 0 | 0
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.012 kJ
+  all food | 35966 / 54657 / 58290 / 59074 | 13573 | 12091
+candidate, world 41: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2364 / 0 / 5418 / 4326 | 306 | 53
+  comb | 8235 / 1386 / 1386 / 0 | 0 | 206
+  grub flesh | 12029 / 16982 / 16728 / 17542 | 688 | 550
+  hopper flesh | 0 / 1153 / 1319 / 1524 | 2270 | 2232
+  rotten bitter pulp | 0 / 0 / 1322 / 1940 | 0 | 10
+  rotten pulp | 0 / 1212 / 2268 / 2194 | 0 | 118
+  sweet pulp | 9252 / 21056 / 23658 / 24331 | 12840 | 11207
+  tuber flesh | 3335 / 3040 / 3257 / 3257 | 81 | 7
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.010 kJ
+  all food | 35215 / 44829 / 55357 / 55114 | 16186 | 14384
+candidate, world 42: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2216 / 0 / 4409 / 4302 | 381 | 195
+  comb | 7331 / 2353 / 2353 / 2353 | 0 | 124
+  grub flesh | 12028 / 20484 / 20179 / 19901 | 658 | 461
+  hopper flesh | 0 / 389 / 1675 / 1955 | 2324 | 2275
+  rotten bitter pulp | 0 / 0 / 779 / 1123 | 0 | 9
+  rotten pulp | 0 / 1382 / 2169 / 1591 | 0 | 159
+  sweet pulp | 8199 / 18526 / 18583 / 21125 | 11436 | 9246
+  tuber flesh | 3794 / 3794 / 3813 / 3813 | 95 | 0
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.010 kJ
+  all food | 33568 / 46927 / 53958 / 56162 | 14894 | 12469
+candidate, world 43: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 1862 / 0 / 6561 / 8034 | 424 | 65
+  comb | 10846 / 8958 / 8958 / 8958 | 0 | 47
+  grub flesh | 11933 / 21550 / 21575 / 21386 | 574 | 338
+  hopper flesh | 0 / 592 / 1635 / 1468 | 2272 | 2236
+  rotten bitter pulp | 0 / 0 / 1939 / 2144 | 0 | 11
+  rotten pulp | 0 / 1620 / 1872 / 1297 | 0 | 165
+  sweet pulp | 9055 / 23486 / 21635 / 23646 | 12162 | 10372
+  tuber flesh | 2915 / 2874 / 2922 / 2922 | 78 | 6
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.012 kJ
+  all food | 36611 / 59080 / 67098 / 69856 | 15511 | 13239
+candidate, world 44: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2188 / 0 / 6898 / 7352 | 465 | 60
+  comb | 8362 / 1122 / 0 / 0 | 0 | 209
+  grub flesh | 13335 / 20668 / 20041 / 20245 | 479 | 297
+  hopper flesh | 0 / 852 / 1794 / 1861 | 2256 | 2210
+  rotten bitter pulp | 0 / 0 / 2175 / 2929 | 0 | 10
+  rotten pulp | 0 / 1031 / 1977 / 1817 | 0 | 119
+  sweet pulp | 11395 / 23368 / 23224 / 23284 | 12794 | 11106
+  tuber flesh | 3286 / 3207 / 3093 / 3093 | 77 | 8
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.009 kJ
+  all food | 38566 / 50249 / 59203 / 60582 | 16071 | 14020
+candidate, world 45: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2060 / 0 / 5458 / 4774 | 308 | 52
+  comb | 10624 / 5573 / 5573 / 5573 | 0 | 126
+  grub flesh | 12733 / 15877 / 16368 / 16704 | 352 | 251
+  hopper flesh | 0 / 1422 / 1318 / 1078 | 2245 | 2218
+  rotten bitter pulp | 0 / 0 / 1350 / 1800 | 0 | 8
+  rotten pulp | 0 / 2770 / 2907 / 2955 | 0 | 109
+  sweet pulp | 8893 / 18870 / 19082 / 17301 | 9278 | 7528
+  tuber flesh | 4412 / 4412 / 3918 / 3918 | 91 | 0
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.010 kJ
+  all food | 38721 / 48924 / 55974 / 54102 | 12273 | 10293
+candidate, world 46: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8
+  bitter pulp | 2291 / 0 / 3610 / 4630 | 307 | 53
+  comb | 7964 / 3974 / 2679 / 2679 | 0 | 132
+  grub flesh | 12455 / 19754 / 21246 / 20973 | 478 | 265
+  hopper flesh | 0 / 1166 / 2059 / 1826 | 2281 | 2236
+  rotten bitter pulp | 0 / 0 / 1660 / 1741 | 0 | 12
+  rotten pulp | 0 / 642 / 427 / 422 | 0 | 136
+  sweet pulp | 9530 / 18889 / 19088 / 18972 | 10003 | 8807
+  tuber flesh | 3726 / 3726 / 3774 / 3774 | 94 | 0
+  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days 0.010 kJ
+  all food | 35966 / 48151 / 54545 / 55016 | 13164 | 11642

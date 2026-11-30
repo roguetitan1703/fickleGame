@@ -1,0 +1,335 @@
+# Agent A, the ledger at eight to a world (E1-E5): tables from the compact rows. usage: python -I lan.py ROWS_DIR OUT_DIR
+# Decisions: rows/pN-MIND-W-A-B.dr.tsv (lparse.py). Animals: rows/chk-h-MIND-W.animals.tsv (40-day lives, 8 to a
+# world) and the print runs' own animals files for 2 to a world. Supply: rows/sup-MIND-W.sup.tsv.
+# Acts: 0 approach, 1 retreat, 2 move on, 3 rest, 4 strike, 5 push, 6 grip, 7 take in, 8 release, 9 go to.
+import collections, glob, os, re, sys
+
+R, O = sys.argv[1], sys.argv[2]
+os.makedirs(O, exist_ok=True)
+MINDS = [("kn", "Knower"), ("gr", "Grazer"), ("m", "candidate")]
+W = range(41, 47)
+ACTN = {"0": "approach", "1": "retreat", "2": "move on", "3": "rest", "4": "strike", "5": "push", "6": "grip",
+        "7": "take in", "8": "release", "9": "go to"}
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def files(n, m, w):
+    """the world's print files in day order, or [] unless the whole set is there"""
+    fs = glob.glob(os.path.join(R, "p%d-%s-%d-*.dr.tsv" % (n, m, w)))
+    fs = [f for f in fs if os.path.exists(f.replace(".dr.tsv", ".done"))]
+    want = 1 if m != "m" else (8 if n == 8 else 2)
+    if len(fs) != want:
+        return []
+    return sorted(fs, key=lambda f: int(re.search(r"-(\d+)-\d+\.dr\.tsv$", f).group(1)))
+
+
+# food materials: those some take-in brought energy from, or a take-in on which the world's truth said would bring it
+FOOD = set()
+for f in glob.glob(os.path.join(R, "p*.dr.tsv")):
+    for line in open(f, encoding="utf-8"):
+        g = line.split("\t", 12)
+        if g[7] == "1" or (g[4] == "7" and float(g[10]) > 0):
+            FOOD.add(g[6])
+FOOD.discard("-")
+FOOD.discard("water")
+
+
+def rows(f):
+    for line in open(f, encoding="utf-8"):
+        g = line.rstrip("\n").split("\t")
+        yield {"a": int(g[1]), "day": int(g[2]), "min": int(g[3]), "act": g[4], "tgt": g[5], "cmat": g[6], "cbr": g[7],
+               "ckj": g[8], "mins": int(g[9]), "kj": float(g[10]), "l": float(g[11]), "harm": float(g[12]),
+               "cut": g[13], "empty": g[14], "pin": g[15], "pbr": g[16], "pkj": g[17]}
+
+
+def animals(f):
+    """day rows: (animal, day) -> (kJ_in, min_rest, min_move, min_handle); animal rows: animal -> (death, fat at 40)"""
+    days, an = {}, {}
+    hdr = None
+    for line in open(f, encoding="utf-8"):
+        g = line.rstrip("\n").split("\t")
+        if g[0] == "kind":
+            hdr = g
+            continue
+        if g[0] == "day":
+            days[(int(g[2]), int(g[3]))] = (float(g[4]), int(g[6]), int(g[7]), int(g[8]))
+        elif g[0] == "animal":
+            an[int(g[2])] = g
+    return days, an, hdr
+
+
+# ---------- E1, E2, E3 at 8 to a world ----------
+e1rows = []  # mind world animal day: kj takeins empty takeins_energy kj_energy drinks; minutes from the animals file
+fat40 = {}
+mat_kj = collections.defaultdict(lambda: collections.defaultdict(float))
+mat_ti = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0]))
+other_acts = collections.defaultdict(lambda: collections.defaultdict(int))  # mind -> (act, material) -> count
+before = collections.defaultdict(lambda: collections.defaultdict(int))  # material -> (prev act, same thing) -> count
+kn_rows_by_mat = collections.defaultdict(list)
+adays8 = {}
+day_check = []  # (mind, world, animal, day, kJ from acts, kJ from the animals file)
+for m, mname in MINDS:
+    ad = 0
+    for w in W:
+        dd, an, hdr = animals(os.path.join(R, "chk-h-%s-%d.animals.tsv" % (m, w)))
+        fat40[(m, w)] = (an, hdr)
+        if not files(8, m, w):
+            say("NOTE %s world %d: prints not complete, left out of E1-E3" % (m, w))
+            continue
+        per = collections.defaultdict(lambda: [0.0, 0, 0, 0, 0.0, 0])
+        prev = {}
+        for f in files(8, m, w):
+            last = {}
+            for r in rows(f):
+                k = (r["a"], r["day"])
+                p = per[k]
+                p[0] += r["kj"]
+                if r["act"] == "7":
+                    p[1] += 1
+                    if r["empty"] == "1":
+                        p[2] += 1
+                    if r["kj"] > 0:
+                        p[3] += 1
+                        p[4] += r["kj"]
+                    if r["tgt"] == "w":
+                        p[5] += 1
+                    mat = r["cmat"]
+                    t = mat_ti[m][mat]
+                    t[0] += 1
+                    if r["kj"] > 0:
+                        t[1] += 1
+                        mat_kj[m][mat] += r["kj"]
+                    if m == "kn":
+                        pr = last.get(r["a"])
+                        if pr is None:
+                            key = ("first in print", "-")
+                        else:
+                            key = (ACTN[pr["act"]] + " " + pr["cmat"], "same thing" if pr["tgt"] == r["tgt"] else "other target")
+                        before[mat][key] += 1
+                elif r["act"] in ("4", "5", "6", "8"):
+                    other_acts[m][(ACTN[r["act"]], r["cmat"])] += 1
+                last[r["a"]] = r
+        for (a, d), v in sorted(dd.items()):
+            if d > 40:
+                continue
+            p = per.get((a, d), [0.0, 0, 0, 0, 0.0, 0])
+            e1rows.append((m, w, a, d, p[0], p[1], p[2], p[3], p[4], p[5], v[1], v[2], v[3], v[0]))
+            day_check.append((m, w, a, d, p[0], v[0]))
+            ad += 1
+        say("CHECK %s world %d: kJ from all decision rows %.3f, in the per-day rows %.3f" % (m, w, sum(x[0] for x in per.values()), sum(x[0] for (k, x) in per.items() if k in dd and k[1] <= 40)))
+        extra = [k for k in per if k not in dd]
+        if extra:
+            say("NOTE %s world %d: %d animal-days with acts but no day row in the animals file" % (m, w, len(extra)))
+    adays8[m] = ad
+
+with open(os.path.join(O, "e1-days.tsv"), "w", encoding="utf-8", newline="\n") as h:
+    h.write("mind\tworld\tanimal\tday\tkJ_in_acts\ttakeins\ttakeins_empty\ttakeins_energy\tkJ_energy_takeins\tdrinks\tmin_resting\tmin_moving\tmin_handling\tkJ_in_animals_file\n")
+    for r in e1rows:
+        h.write("\t".join(str(round(x, 3)) if isinstance(x, float) else str(x) for x in r) + "\n")
+
+bad = [x for x in day_check if abs(x[4] - x[5]) > 0.01]
+say("CHECK per animal-day kJ, decision rows against the animals file: %d days, %d differ by more than 0.01 kJ%s" % (
+    len(day_check), len(bad), (", largest %.3f" % max(abs(x[4] - x[5]) for x in bad)) if bad else ""))
+say("Food materials (some take-in brought energy, or the truth said it would): " + ", ".join(sorted(FOOD)))
+say("")
+say("E1. Per animal-day, 8 to a world, worlds 41-46, 40 days. Minutes from the animals file's day rows (the world's own")
+say("count of minutes resting, moving, handling); take-ins and kJ from the decision print (kJ in of each act, on the day")
+say("the act began). kJ per minute moving = kJ eaten / minutes moving.")
+say("mind | days | animal-days | kJ eaten | take-ins | of them drinks | share giving nothing | kJ per take-in giving energy | min moving | min resting | min handling | kJ per min moving | kJ eaten, animals file")
+for m, mname in MINDS:
+    for lo, hi in ((1, 20), (21, 40)):
+        rs = [r for r in e1rows if r[0] == m and lo <= r[3] <= hi]
+        n = len(rs)
+        if n == 0:
+            continue
+        s = lambda i: sum(r[i] for r in rs)
+        ti, emp, te, kje = s(5), s(6), s(7), s(8)
+        say("%s | %d-%d | %d | %.0f | %.1f | %.1f | %.1f%% | %.1f | %.0f | %.0f | %.0f | %.2f | %.0f" % (
+            mname, lo, hi, n, s(4) / n, ti / n, s(9) / n, 100.0 * emp / ti if ti else 0, kje / te if te else 0,
+            s(11) / n, s(10) / n, s(12) / n, s(4) / s(11) if s(11) else 0, s(13) / n))
+    rs = [r for r in e1rows if r[0] == m]
+    if rs:
+        b = sum(r[4] for r in rs if r[3] <= 20) + sum(r[4] for r in rs if r[3] > 20)
+        say("CHECK %s: band totals of kJ %.3f, per-day rows %.3f; take-ins %d and %d" % (
+            mname, b, sum(r[4] for r in rs), sum(r[5] for r in rs if r[3] <= 20) + sum(r[5] for r in rs if r[3] > 20), sum(r[5] for r in rs)))
+say("")
+say("Alive and fat at day 40 (animals file, 48 animals a mind):")
+for m, mname in MINDS:
+    alive, fats = 0, []
+    for w in W:
+        an, hdr = fat40[(m, w)]
+        ci = next((i for i, x in enumerate(hdr) if x.startswith("animal=fat_kJ_d40|")), None) if hdr else None
+        for a, g in an.items():
+            if g[3] == "alive" or (g[3].isdigit() and int(g[3]) > 40):
+                alive += 1
+            if ci is not None and g[ci] not in ("-", ""):
+                fats.append(float(g[ci]))
+    say("%s: alive %d of 48; fat at day 40 of the living: n %d, mean %.0f kJ" % (mname, alive, len(fats), sum(fats) / len(fats) if fats else 0))
+
+say("")
+say("E2. Energy by material (share of kJ from take-ins) and take-ins by material (all / giving energy), 8 to a world.")
+for m, mname in MINDS:
+    tot = sum(mat_kj[m].values())
+    say("%s (kJ from take-ins %.0f):" % (mname, tot))
+    for mat in sorted(mat_ti[m], key=lambda x: (-mat_kj[m].get(x, 0), -mat_ti[m][x][0])):
+        t = mat_ti[m][mat]
+        say("  %s: %.1f%% of kJ; take-ins %d / %d" % (mat, 100 * mat_kj[m].get(mat, 0) / tot if tot else 0, t[0], t[1]))
+gr_taken = set(mat_ti["gr"].keys())
+kn_only = [x for x in mat_kj["kn"] if mat_kj["kn"][x] > 0 and x not in gr_taken]
+totk = sum(mat_kj["kn"].values())
+say("Materials the Knower gets energy from that the Grazer never takes in: " + (", ".join("%s %.1f%%" % (x, 100 * mat_kj["kn"][x] / totk) for x in sorted(kn_only, key=lambda x: -mat_kj["kn"][x])) or "none") + "; together %.1f%% of the Knower's kJ" % (100 * sum(mat_kj["kn"][x] for x in kn_only) / totk if totk else 0))
+
+say("")
+say("E3. Acts other than take-in, rest and walks (strike, push, grip, release), by material of the target, a day per animal (8 to a world):")
+for m, mname in MINDS:
+    items = sorted(other_acts[m].items(), key=lambda x: -x[1])
+    say("%s (animal-days %d): " % (mname, adays8[m]) + ("; ".join("%s %s %.2f" % (a, mat, n / adays8[m]) for (a, mat), n in items) or "none"))
+say("Knower: the act just before each take-in (the animal's previous decision), for the materials it eats that the Grazer never takes in:")
+for mat in sorted(kn_only, key=lambda x: -mat_kj["kn"][x]):
+    b = before[mat]
+    tot = sum(b.values())
+    say("  %s (%d take-ins): " % (mat, tot) + "; ".join("%s, %s %d" % (k[0], k[1], v) for k, v in sorted(b.items(), key=lambda x: -x[1])))
+
+# ---------- E4: walks ----------
+say("")
+say("E4. Walks toward a thing. A walk is a run of one or more consecutive decisions of one animal whose act is an approach")
+say("to the same thing; it ends at the animal's next decision (the arrival). It ends with energy when that next decision")
+say("is a take-in on the same thing that brought energy ('next'); 'before the next walk' also counts energy taken from the")
+say("thing by the animal in any later decision before it begins a walk to another thing or a go to. 'Taken by another':")
+say("another animal's take-in on the same thing that brought energy and overlapped the walk's time (its start to arrival).")
+say("'Empty at start': at the walk's first decision a take-in on the thing would bring no energy (the world's truth, this")
+say("animal). Walks with no arrival in the same print range (range or life ended) are not scored. Go-to walks (to a place)")
+say("are counted apart. Walks are split by the thing's material: a food material (listed above) or not.")
+say("For walks to a thing of no food material, 'next act on it' is the share whose arrival is a strike, push or grip on it.")
+say("mind | to a world | worlds | animal-days | target | walks a day | scored | end with energy (next) | before the next walk | taken by another | empty at start | next act on it | not scored")
+gorows = []
+for n in (8, 2):
+    for m, mname in MINDS:
+        ad = 0
+        nw = 0
+        gotos = 0
+        C = {c: collections.Counter() for c in ("food", "not food")}
+        for w in W:
+            if not files(n, m, w):
+                continue
+            nw += 1
+            if n == 8:
+                dd, an, hdr = animals(os.path.join(R, "chk-h-%s-%d.animals.tsv" % (m, w)))
+            else:
+                fs = files(2, m, w)
+                if not fs:
+                    continue
+                dd, an, hdr = animals(fs[-1].replace(".dr.tsv", ".animals.tsv"))
+            ad += sum(1 for (a, d) in dd if d <= 40)
+            for f in files(n, m, w):
+                rs = list(rows(f))
+                takes = collections.defaultdict(list)
+                for r in rs:
+                    if r["act"] == "7" and r["kj"] > 0 and r["tgt"].startswith("t"):
+                        t0 = r["day"] * 1440 + r["min"]
+                        takes[r["tgt"]].append((t0, t0 + r["mins"], r["a"]))
+                by = collections.defaultdict(list)
+                for r in rs:
+                    by[r["a"]].append(r)
+                for a, seq in by.items():
+                    i = 0
+                    while i < len(seq):
+                        r = seq[i]
+                        if r["act"] == "9":
+                            gotos += 1
+                        if r["act"] == "0" and r["tgt"].startswith("t"):
+                            j = i
+                            while j + 1 < len(seq) and seq[j + 1]["act"] == "0" and seq[j + 1]["tgt"] == r["tgt"]:
+                                j += 1
+                            c = C["food" if r["cmat"] in FOOD else "not food"]
+                            c["walks"] += 1
+                            if r["cbr"] == "0":
+                                c["empty0"] += 1
+                            if j + 1 >= len(seq):
+                                c["unscored"] += 1
+                            else:
+                                c["scored"] += 1
+                                arr = seq[j + 1]
+                                if arr["act"] == "7" and arr["tgt"] == r["tgt"] and arr["kj"] > 0:
+                                    c["e_next"] += 1
+                                if arr["act"] in ("4", "5", "6") and arr["tgt"] == r["tgt"]:
+                                    c["acton"] += 1
+                                k = j + 1
+                                got = False
+                                while k < len(seq):
+                                    q = seq[k]
+                                    if q["tgt"] == r["tgt"] and q["kj"] > 0:
+                                        got = True
+                                        break
+                                    if q["act"] == "9" or (q["act"] == "0" and q["tgt"] != r["tgt"]):
+                                        break
+                                    k += 1
+                                if got:
+                                    c["e_before"] += 1
+                                ts, te = r["day"] * 1440 + r["min"], arr["day"] * 1440 + arr["min"]
+                                if any(b != a and x0 <= te and x1 >= ts for (x0, x1, b) in takes.get(r["tgt"], [])):
+                                    c["taken"] += 1
+                            i = j + 1
+                            continue
+                        i += 1
+        if ad == 0:
+            continue
+        for cat, c in C.items():
+            sc = c["scored"]
+            pc = lambda x: "%.1f%%" % (100.0 * c[x] / sc) if sc else "-"
+            say("%s | %d | %d | %d | %s | %.2f | %d | %s | %s | %s | %s | %s | %d" % (
+                mname, n, nw, ad, cat, c["walks"] / ad, sc, pc("e_next"), pc("e_before"), pc("taken"),
+                ("%.1f%%" % (100.0 * c["empty0"] / c["walks"])) if c["walks"] else "-", pc("acton"), c["unscored"]))
+        gorows.append("%s | %d | go-to walks a day %.2f" % (mname, n, gotos / ad))
+for g in gorows:
+    say(g)
+
+# ---------- E5: supply ----------
+say("")
+say("E5. Supply per world (Agent A's supply print; SUP rows at the start of each day, day 41 = the end of day 40; grown =")
+say("kJ that came into the world in the day before the row; EAT rows = each day's kJ taken in by the animals' budgets).")
+with open(os.path.join(O, "e5-days.tsv"), "w", encoding="utf-8", newline="\n") as h5:
+    h5.write("mind\tworld\tday\tmaterial\tkJ_present_at_start\tthings\tkJ_grown_that_day\tkJ_eaten_that_day\n")
+    for m, mname in MINDS:
+        for w in W:
+            f = os.path.join(R, "sup-%s-%d.sup.tsv" % (m, w))
+            if not os.path.exists(f):
+                continue
+            sup = {}
+            eat = collections.defaultdict(float)
+            for line in open(f, encoding="utf-8"):
+                g = line.rstrip("\n").split("\t")
+                if g[0] == "SUP":
+                    sup[(int(g[2]), g[3])] = (float(g[4]), int(g[5]), float(g[6]))
+                else:
+                    eat[(int(g[2]), g[3])] += float(g[4])
+            mats = sorted({k[1] for k in sup} | {k[1] for k in eat})
+            for d in range(1, 41):
+                for mat in mats:
+                    p = sup.get((d, mat), (0.0, 0, 0.0))
+                    gn = sup.get((d + 1, mat), (0.0, 0, 0.0))[2]
+                    h5.write("%s\t%d\t%d\t%s\t%.3f\t%d\t%.3f\t%.3f\n" % (m, w, d, mat, p[0], p[1], gn, eat.get((d, mat), 0.0)))
+            say("%s, world %d: material | kJ present day 1 / 20 / 40 / end | grown a day (days 1-40) | eaten a day by all 8" % (mname, w))
+            for mat in mats:
+                pres = [sup.get((d, mat), (0.0, 0, 0.0))[0] for d in (1, 20, 40, 41)]
+                gr = sum(sup.get((d, mat), (0.0, 0, 0.0))[2] for d in range(2, 42)) / 40
+                ea = sum(eat.get((d, mat), 0.0) for d in range(1, 41)) / 40
+                if max(pres) == 0 and gr == 0 and ea == 0:
+                    continue
+                say("  %s | %.0f / %.0f / %.0f / %.0f | %.0f | %.0f" % (mat, pres[0], pres[1], pres[2], pres[3], gr, ea))
+            acts_day = collections.defaultdict(float)
+            for r in e1rows:
+                if r[0] == m and r[1] == w:
+                    acts_day[r[3]] += r[4]
+            dif = max(abs(sum(eat.get((d, mat), 0.0) for mat in mats) - acts_day.get(d, 0.0)) for d in range(1, 41))
+            say("  CHECK kJ eaten a day, EAT rows against the decision rows (all animals): largest difference over 40 days %.3f kJ" % dif)
+            tp = [sum(sup.get((d, mat), (0.0, 0, 0.0))[0] for mat in mats) for d in (1, 20, 40, 41)]
+            tg = sum(sup.get((d, mat), (0.0, 0, 0.0))[2] for d in range(2, 42) for mat in mats) / 40
+            te = sum(eat.get((d, mat), 0.0) for d in range(1, 41) for mat in mats) / 40
+            say("  all food | %.0f / %.0f / %.0f / %.0f | %.0f | %.0f" % (tp[0], tp[1], tp[2], tp[3], tg, te))
+open(os.path.join(O, "tables.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))

@@ -2932,3 +2932,127 @@ Untimed (animals files with no report and no logged wall):
 | lead, lead-follow | 2 |
 | folders decisions/out, gate/p1, k6/run (2 each), yardstick (5) | 11 |
 | B, restart-b/commands.txt, 346 lines, no times | not counted as runs |
+
+## The ledger at eight to a world, E1 to E5 (asked 1 Dec)
+
+Setting: worlds 41-46, 40 days, spring-born, the exam flags. Three minds: Knower (finder --look-limit 120), Grazer, and
+the candidate (brain-a-rec-i, lead-dice/lists/s1-best-i1.inb, --forget oldest). Lives at 8 to a world for E1-E5, and at
+2 to a world for E4. C's 2-animal rows cover days 41-160 and a different candidate list, so I ran the 2-animal lives
+myself.
+
+Programs and checks:
+- C's h5 build (speed/bin/fickle-pen-h5.exe, MD5 fe73063f...) against r22m with prints off: all three minds, 6 worlds,
+  8 animals, 40 days. 18 of 18 animals files are byte-equal, and the judge text is equal apart from the wall line.
+- With the decision print on, the animals files equal the print-off ones (12 of 12 checked: Knower and Grazer 1..40, and
+  the candidate's last range 36..40).
+- A life cut short (6 days) gives the same days-1-5 print rows as the 40-day life (candidate, world 41: same MD5).
+  So the candidate's prints were run in 5-day ranges (2 to a world: 20-day ranges), each life to the day after its
+  range (40 at most).
+- An added measuring print on branch brain-a-sup (1865239, from h5-print 7c3bff3): FICKLE_SUPPLY=1 writes to stderr.
+  - At the start of each day and at the end: SUP rows, per food material, of kJ present (things not gone and not bodies
+    lying, wherever they are) and kJ grown since the last row. Grown means every new thing the world books, including
+    the grubs that logs and flat stones regrow up to their cap, and a stand's fruit as it is made.
+  - At the end: EAT rows, each day's kJ taken in by material, from the animals' own budgets.
+  - With the print off or on, the build gives animals files byte-equal to h5 (36 of 36).
+  - Built with the GNU toolchain, like r21, r22m and h5.
+- Checks inside the tables:
+  - Per animal-day kJ from the decision rows against the animals file: 5677 days, none differ by more than 0.01 kJ.
+  - Per-world totals of the decision rows equal the per-day rows, and the band totals equal the per-day rows.
+  - EAT rows against the decision rows: the largest difference on any day is 0.014 kJ.
+- Prints: 86, 15.2 GB in all, each deleted after parsing. Laptop: 158 lives, 4073 s of judge time in all, at up to 6
+  processes.
+- Parsed rows are kept in restart-a/ledger/rows: *.dr.tsv, one row per decision; animals files; *.sup.tsv. Per-day
+  tables are in restart-a/ledger/out: e1-days.tsv and e5-days.tsv. The full tables are in 27-ledger-tables.txt, and the
+  scripts are in 27-ledger-*.txt.
+
+E1, per animal-day, 8 to a world:
+- Minutes come from the animals file's day rows. Take-ins and kJ come from the print.
+- Moving is the world's minutes moving.
+- "Giving nothing" means a take-in that brought no energy and no water.
+- kJ per minute moving is kJ eaten divided by minutes moving.
+
+| mind | days | animal-days | kJ eaten | take-ins | drinks | giving nothing | kJ per take-in giving energy | min moving | min resting | min handling | kJ per min moving |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Knower | 1-20 | 960 | 2521 | 28.8 | 0.0 | 0.0% | 87.5 | 156 | 1248 | 36 | 16.16 |
+| Knower | 21-40 | 960 | 2394 | 27.3 | 0.0 | 0.0% | 87.6 | 155 | 1251 | 34 | 15.47 |
+| Grazer | 1-20 | 960 | 1683 | 33.1 | 0.2 | 0.0% | 51.1 | 678 | 729 | 33 | 2.48 |
+| Grazer | 21-40 | 923 | 1769 | 32.1 | 0.0 | 0.0% | 55.2 | 659 | 741 | 32 | 2.68 |
+| candidate | 1-20 | 956 | 1621 | 59.9 | 3.3 | 47.3% | 54.8 | 470 | 828 | 142 | 3.45 |
+| candidate | 21-40 | 918 | 1625 | 44.2 | 1.2 | 38.5% | 61.0 | 304 | 1047 | 89 | 5.35 |
+
+Alive at day 40, and mean fat of the living:
+- Knower: 48 of 48, 42553 kJ.
+- Grazer: 41 of 48, 2112 kJ.
+- Candidate: 45 of 48, 4171 kJ.
+
+E2, share of kJ, and take-ins (all / giving energy):
+- Knower: sweet pulp 57.3% (41875/41875), grub flesh 24.7% (6032/6032), hopper flesh 11.4% (5069/5069), tuber flesh
+  5.6% (902/902), comb 1.0% (32/32), rotten pulp 0.0% (2/2), water (6/0).
+- Grazer: sweet pulp 83.4% (56064/56064), hopper flesh 16.6% (5087/5087), water (184/0).
+- Candidate:
+  - Gave energy: sweet pulp 76.6% (63709/45478), hopper flesh 17.6% (5163/5150), grub flesh 2.8% (484/478), comb 1.1%
+    (496/25), rotten pulp 1.1% (1107/970), bitter pulp 0.6% (357/338), rotten bitter pulp 0.1% (329/329), tuber flesh
+    0.0% (3/3).
+  - Gave none: stone (9956/0), wood (4886/0), tough stalk (4326/0), water (4303/0), comb wall (1679/0), target not a
+    thing (732/0), bark (329/0), flesh (1/0).
+- Materials the Knower gets energy from that the Grazer never takes in: grub flesh 24.7%, tuber flesh 5.6%, comb 1.0%,
+  rotten pulp 0.0%. Together 31.3% of the Knower's kJ.
+
+E3, strike, push, grip and release by target material, a day per animal:
+- Knower: strike wood 2.58, strike bark 1.68, push stone 1.46, strike tough stalk 0.47, grip stone 0.37, grip wood 0.14,
+  release (no target) 0.02, strike comb wall 0.02.
+- Grazer: none.
+- Candidate: 55 kinds. The largest are push wood 8.23, grip wood 7.98, strike sweet pulp 4.91, push sweet pulp 4.54,
+  grip sweet pulp 4.44, release 4.00, grip stone 2.97 and push stone 2.69. The full list is in 27-ledger-tables.txt.
+- The Knower's act just before each take-in (its previous decision):
+  - grub flesh, 6032: strike bark (other target) 3212, push stone (other target) 2791, other 29.
+  - tuber flesh, 902: strike tough stalk (other target) 900, other 2.
+  - comb, 32: strike comb wall (other target) 32.
+  - rotten pulp, 2: go to 2.
+
+E4, walks toward a thing:
+- How a walk is counted:
+  - A walk is a run of one or more consecutive decisions of one animal that approach the same thing.
+  - It ends at the animal's next decision, the arrival.
+  - "With energy" means the arrival is a take-in on that thing that brought energy.
+  - "Before the next walk" also counts energy from the thing taken before the animal starts a walk to another thing or
+    a go to.
+  - "Taken by another" means another animal's take-in on that thing, bringing energy, overlapping the walk's start to
+    arrival.
+  - "Empty at start" means a take-in on the thing at the walk's first decision would bring no energy (the world's
+    truth).
+  - Walks are split by target: a food material, or not.
+- Not scored, because no arrival is in the same print: Grazer 2, all others 0.
+
+| mind | to a world | target | walks a day | scored | with energy | before the next walk | taken by another | empty at start | next act on it (strike, push, grip) |
+|---|---|---|---|---|---|---|---|---|---|
+| Knower | 8 | food | 10.45 | 20072 | 98.6% | 98.7% | 0.6% | 0.0% | 0.0% |
+| Knower | 8 | not food | 4.90 | 9415 | 0.0% | 0.0% | 0.0% | 100% | 97.5% |
+| Grazer | 8 | food | 23.29 | 43856 | 94.6% | 95.1% | 4.1% | 0.0% | 0.0% |
+| candidate | 8 | food | 19.79 | 37088 | 59.4% | 68.8% | 1.0% | 6.3% | 5.5% |
+| candidate | 8 | not food | 10.54 | 19752 | 0.0% | 0.0% | 0.0% | 100% | 13.3% |
+| Knower | 2 | food | 13.58 | 6518 | 98.3% | 98.4% | 0.0% | 0.0% | 0.0% |
+| Knower | 2 | not food | 5.64 | 2706 | 0.0% | 0.0% | 0.0% | 100% | 98.8% |
+| Grazer | 2 | food | 38.45 | 18454 | 95.9% | 96.7% | 0.6% | 0.0% | 0.0% |
+| candidate | 2 | food | 32.59 | 15644 | 57.4% | 68.0% | 0.2% | 6.9% | 4.2% |
+| candidate | 2 | not food | 11.36 | 5453 | 0.0% | 0.0% | 0.0% | 100% | 13.9% |
+
+The Grazer makes no walks to things of no food material. Go-to walks a day:
+
+| mind | 8 to a world | 2 to a world |
+|---|---|---|
+| Knower | 3.76 | 9.15 |
+| Grazer | 0.06 | 0.00 |
+| candidate | 47.71 | 59.23 |
+
+E5, supply. All food materials together; each figure is the mean of the six worlds' (rounded) figures. Per world and
+material in 27-ledger-tables.txt. Columns: food kJ present
+at day 1, 20 and 40 and at the end; kJ grown a day; kJ eaten a day by all 8.
+
+| mind | day 1 | day 20 | day 40 | end | grown a day | eaten a day |
+|---|---|---|---|---|---|---|
+| Knower | 36441 | 14708 | 20177 | 20286 | 19437 | 19662 |
+| Grazer | 36441 | 55944 | 61504 | 62097 | 14924 | 13532 |
+| candidate | 36441 | 49693 | 57689 | 58472 | 14683 | 12674 |
+
+The Knower's worlds grow 4457-4763 kJ of grub flesh a day. The Grazer's worlds grow 94-254.
