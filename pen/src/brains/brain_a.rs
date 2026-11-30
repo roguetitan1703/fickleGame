@@ -62,6 +62,15 @@ pub const NAME_REC_S: &str = "brain-a-rec-s";
 /// key is taken if one is offered (the stretch ends at the first decision with none); no fresh random pick is drawn while
 /// a stretch runs. Values, learning and records are brain-a-rec's.
 pub const NAME_REC_K: &str = "brain-a-rec-k";
+/// ARM I, starting beliefs at birth (the lead, 30 Nov): `brain-a-rec`, except that at birth the slow part's weights (both
+/// copies) for three slots are set so that its guess of one reading is X times the squashed amount u of the target's
+/// amount (or X times (1 - u) where the slot falls with the amount): take-in, wetness, water reading, X1; take-in,
+/// hardness, reserve, falling, X2; strike, hardness, damage reading, X3. After birth nothing reads X again.
+pub const NAME_REC_I: &str = "brain-a-rec-i";
+/// ARM T (the lead, 30 Nov): `brain-a-rec`, except the chance of a random pick: (line 17)^2 + ED^2 x desperate + ER^2 x
+/// rich, at most a half; need = the larger of the water reading (at most 1) and 1 - the reserve reading (not under 0),
+/// desperate = (need - a half) / a half and rich = the reserve reading - 1, each held within 0 and 1.
+pub const NAME_REC_T: &str = "brain-a-rec-t";
 /// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n, 4 brain-a-rec, 5 brain-a-rec-m, 6
 /// brain-a-rec-p, 7 brain-a-rec-mp, 8 brain-a-rec-s, 9 brain-a-rec-k. With no learning freeze the first four are one
 /// brain.
@@ -77,6 +86,8 @@ fn way_of(name: &str) -> Option<u8> {
         NAME_REC_MP => Some(7),
         NAME_REC_S => Some(8),
         NAME_REC_K => Some(9),
+        NAME_REC_I => Some(10),
+        NAME_REC_T => Some(11),
         _ => None,
     }
 }
@@ -202,6 +213,17 @@ pub const I_A_PROM_E: usize = I_A_LOOK + 1;
 /// the weight of what an act was seen to make takeable (0: an act is valued by its own outcome alone)
 pub const I_A_MAKE: usize = I_A_PROM_E + 1;
 pub const N_INBORN: usize = I_A_MAKE + 1;
+/// ARM I only (`brain-a-rec-i`): the starting beliefs X1 (take-in, the thing's wetness, the water reading, rising with
+/// the amount), X2 (take-in, the thing's hardness, the reserve, falling with the amount), X3 (strike, the thing's hardness,
+/// the damage reading, rising with the amount); places 63, 67 and 64 of the list (67 past the judge's cap of 64; the
+/// coordinator's ruling, 30 Nov)
+pub const I_X1: usize = 62;
+pub const I_X2: usize = 66;
+pub const I_X3: usize = 63;
+/// ARM T only (`brain-a-rec-t`): the weights of the desperate and the rich chance of a random pick (squared); places 65
+/// and 66 of the list, past the judge's cap of 64
+pub const I_ED: usize = 64;
+pub const I_ER: usize = 65;
 /// acts remembered with what they made takeable, and the looks remembered per act
 const NMAKE: usize = 256;
 const NMO: usize = 3;
@@ -1741,6 +1763,29 @@ impl BrainA {
         s * self.n(I_A_RES) * g[0] / mr - s * ww * g[1] - s * self.n(I_A_DMG) * g[2] / md - s * at * at * g[3] - s * self.sq(I_A_COLD) * g[4]
     }
 
+    /// ARM I only, at birth: the slow part's weights of three slots set so that each copy's guess of one reading is X x u
+    /// (or X x (1 - u)), u the squashed target amount as `bumps` makes it. Each copy reads an amount as a straight-line mix
+    /// of its two nearest knots, so a weight of X x u_knot at every knot gives X x u exactly. Nothing else is set.
+    fn set_beliefs(&mut self) {
+        let d = 2.0 / (K as f64 - 1.0);
+        let slots = [(ACT_TAKEIN, 7usize, O_WAT, self.n(I_X1), false), (ACT_TAKEIN, 3, O_RES, self.n(I_X2), true), (4u8, 3, O_DMG, self.n(I_X3), false)];
+        for &(act, k, out, x, falls) in slots.iter() {
+            if x == 0.0 {
+                continue;
+            }
+            for c in 0..2 {
+                let b = Self::base(act, c);
+                // copy 0: K knots from -1, spaced d; copy 1: K + 1 knots from -1 - d/2, spaced d
+                let (n, u0) = if c == 0 { (K, -1.0) } else { (K + 1, -1.0 - 0.5 * d) };
+                for j in 0..n {
+                    let u = u0 + j as f64 * d;
+                    let slot = F_T + k * NS + j;
+                    self.w[(b + slot) * NO + out] = x * if falls { 1.0 - u } else { u };
+                }
+            }
+        }
+    }
+
     /// SHADOW, measuring only: `clock_price`'s five terms apart (reserve, water, damage, tiredness, cold).
     fn clock_parts(&self, g: &[f64; 5], body: &[f64; NB]) -> [f64; 5] {
         let s = self.s_units();
@@ -2066,6 +2111,8 @@ impl Mind for BrainA {
             7 => NAME_REC_MP,
             8 => NAME_REC_S,
             9 => NAME_REC_K,
+            10 => NAME_REC_I,
+            11 => NAME_REC_T,
             _ => NAME,
         }
     }
@@ -2330,6 +2377,22 @@ impl Mind for BrainA {
                     xs.push(("t_w", x.t[2]));
                     xs.push(("wmax_paid", self.wmax_paid));
                 }
+                if x.has_t && (x.act == ACT_TAKEIN || x.act == 4) {
+                    // ARM I's slots seen (every name): the target's wetness and hardness (-1 unknown), squashed as
+                    // `bumps` squashes them, and the slow part's guess of reserve, water and damage (millionths)
+                    let sq = |v: f64, sc: f64| {
+                        let z = v / sc.max(guard());
+                        z / (1.0 + z.abs())
+                    };
+                    let hk = x.tk & (1 << 3) != 0;
+                    xs.push(("t_wet", x.t[7]));
+                    xs.push(("u_wet", sq(x.t[7], self.sq(I_SCALE_T + 7))));
+                    xs.push(("t_hard", if hk { x.t[3] } else { -1.0 }));
+                    xs.push(("u_hard", if hk { sq(x.t[3], self.sq(I_SCALE_T + 3)) } else { -1.0 }));
+                    xs.push(("bs_res_u", p.slow[O_RES] * U));
+                    xs.push(("bs_wat_u", p.slow[O_WAT] * U));
+                    xs.push(("bs_dmg_u", p.slow[O_DMG] * U));
+                }
                 if x.act == 2 {
                     // the move-on option: the fast memory's own figure (the record under brain-a-rec; slow + residual
                     // under the old names) and the slow part's, of reserve, water, damage, tiredness and cold, for the
@@ -2388,6 +2451,11 @@ impl Mind for BrainA {
             }
         }
         let mut kind = 1u8;
+        // the chance of a random pick: (line 17)^2; ARM T only (way 11): plus ED^2 x desperate + ER^2 x rich, at most a half
+        let need = body[1].min(1.0).max((1.0 - body[0]).max(0.0));
+        let desperate = ((need - 0.5) / 0.5).max(0.0).min(1.0);
+        let rich = (body[0] - 1.0).max(0.0).min(1.0);
+        let chance = if self.way == 11 { (self.sq(I_EPS_ROOT) + self.sq(I_ED) * desperate + self.sq(I_ER) * rich).min(0.5) } else { self.sq(I_EPS_ROOT) };
         // MEASURING only (read by no choice): 0 the pick led by the totals, 1 a fresh random pick, 2 a stretch repeat
         let mut pick_mark = 0.0f64;
         // ARM K only (way 9): a running stretch takes an option with the picked option's memory key if one is offered
@@ -2417,7 +2485,7 @@ impl Mind for BrainA {
             pick_mark = 2.0;
             self.block_tally(TK_REPEAT, 1);
             r
-        } else if self.learning && d.f(0) < self.sq(I_EPS_ROOT) {
+        } else if self.learning && d.f(0) < chance {
             kind = 2;
             pick_mark = 1.0;
             self.block_tally(TK_RANDOM, 1);
@@ -2709,6 +2777,10 @@ impl Mind for BrainA {
             // how the pick was made: 0 by the totals (the reason code may still say 2 when the novelty bonus led), 1 a
             // fresh random pick, 2 a stretch repeat (arm k only)
             xs.push(("pick_rnd", pick_mark));
+            // the chance of a random pick at this decision and arm T's two readings behind it (computed for every name)
+            xs.push(("t_desp", desperate));
+            xs.push(("t_rich", rich));
+            xs.push(("t_chance", chance));
             let (pull, other) = if pick < n_off {
                 let w = self.why[pick].1;
                 let mut o = f64::MIN;
@@ -2987,7 +3059,7 @@ impl Mind for BrainA {
     fn load(bytes: &[u8]) -> Self {
         let h = bytes.first().map_or(0, |&n| n as usize + 1);
         let way = if bytes.len() > h { std::str::from_utf8(&bytes[1..h]).ok().and_then(way_of) } else { None };
-        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S, NAME_REC_K);
+        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S, NAME_REC_K, NAME_REC_I, NAME_REC_T);
         let mut r = Rd { b: bytes, i: h };
         let mut a = BrainA::new();
         a.way = way.unwrap_or(0);
@@ -3171,5 +3243,8 @@ impl Mind for BrainA {
 
     fn set_inborn(&mut self, list: &[f64]) {
         self.inb = list.to_vec();
+        if self.way == 10 && self.decisions == 0 {
+            self.set_beliefs();
+        }
     }
 }

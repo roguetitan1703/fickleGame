@@ -356,6 +356,8 @@ pub struct Meas {
 
 /// Review five B5: the most inborn numbers the judge hands over.
 pub const INBORN_MAX: usize = 64;
+/// arms I and T only, behind `--past-cap on` (never an exam list): the longest list handed over
+pub const INBORN_PAST_MAX: usize = 72;
 /// The purpose number of the draw that shuffles an inborn list (`--inborn-shuffle SEED`).
 const SHUFFLE_PURPOSE: u64 = 50;
 
@@ -1297,6 +1299,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut diary_out: Option<String> = None;
     let mut animals_out: Option<String> = None;
     let mut tallies_out: Option<String> = None;
+    let mut past_cap = false;
     let mut decisions_out: Option<String> = None;
     let mut decisions_days: (i64, i64) = (1, 20);
     let mut marks: Vec<i64> = A_MARKS.to_vec();
@@ -1354,6 +1357,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--diary" => diary_out = Some(v),
             "--animals-out" => animals_out = Some(v),
             "--tallies-out" => tallies_out = Some(v),
+            "--past-cap" => past_cap = on_off("--past-cap", &v)?,
             "--decisions-out" => decisions_out = Some(v),
             "--decisions-days" => {
                 let (a, b) = v.split_once("..").ok_or(format!("--decisions-days A..B, got {}", v))?;
@@ -1410,7 +1414,26 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     }
     // review five B5: at most 64 inborn numbers, shuffled when asked; review six: each rounded to a multiple of 1/256
     // and held within -8 and 8, after the all-zeros list or the scale when asked
-    let inborn = inborn_hand(inborn, shuffle, inborn_zero, inborn_scale)?;
+    // arms I and T (30 Nov): a list past the cap is handed over only with `--past-cap on`, and the text then says it is
+    // not an exam list; the numbers past the cap are rounded and held as the others are
+    let n_listed = inborn.len();
+    let inborn = if past_cap && n_listed > INBORN_MAX {
+        if n_listed > INBORN_PAST_MAX {
+            return Err(format!("--inborn: the list has {} numbers; with --past-cap on at most {}", n_listed, INBORN_PAST_MAX));
+        }
+        if shuffle.is_some() {
+            return Err("--inborn-shuffle is not taken with a list past the cap".to_string());
+        }
+        let rest: Vec<f64> = inborn[INBORN_MAX..].to_vec();
+        let mut head = inborn_hand(inborn[..INBORN_MAX].to_vec(), None, inborn_zero, inborn_scale)?;
+        if rest.iter().any(|x| x.is_nan()) {
+            return Err("--inborn: the list holds a number that is not a number".to_string());
+        }
+        head.extend(rest.iter().map(|&x| inborn_round(if inborn_zero { 0.0 } else { x * inborn_scale.unwrap_or(1.0) })));
+        head
+    } else {
+        inborn_hand(inborn, shuffle, inborn_zero, inborn_scale)?
+    };
     let (lo, hi) = seeds.ok_or(usage.to_string())?;
     if !crate::boundary::known(&mind) {
         return Err(format!("unknown mind {}", mind));
@@ -1484,6 +1507,9 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         }
         if let Some(f) = inborn_scale {
             t.push_str(&format!("\nevery inborn number was multiplied by {} before the rounding (--inborn-scale)\n", f));
+        }
+        if inborn.len() > INBORN_MAX {
+            t.push_str(&format!("\nthe inborn list holds {} numbers, past the judge's cap of {} (--past-cap on): NOT AN EXAM LIST\n", inborn.len(), INBORN_MAX));
         }
         if !inborn.is_empty() {
             let l: Vec<String> = inborn.iter().map(|x| format!("{}", x)).collect();

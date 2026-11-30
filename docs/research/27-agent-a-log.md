@@ -2456,3 +2456,61 @@ Program: the build of commit 2061b30 (MD5 3a2cc858dda60f249cb826bc8ec99783), cop
 `D:\Work\fickle-lab\agent-a` with the harness, both seed lists and `run-all.bat` (the four runs one after another). On
 the laptop it gives the three fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`. Started 30 Nov
 about 17:50, through WMI so it outlives the session; four judge processes at below-normal priority.
+
+Notes on S1 (the coordinator's ruling, 30 Nov): the two zeros S1 holds fixed are places 55 (the weight of the learned
+future, `I_A_F`) and 61 (the weight of the energy a remembered place promises, `I_A_PROM_E`); no other number in either
+seed list is 0. Place 62 (`I_A_MAKE`, the weight of what an act was seen to make takeable) is in neither seed list (61
+numbers each), so the brain reads it as 0 and S1 never breeds it. `brain-a-rec` reads 62 places (`N_INBORN` = 62), not 61
+as I first said.
+
+## Arms I (starting beliefs at birth, brain-a-rec-i) and T (the chance of a random pick by need, brain-a-rec-t)
+
+Briefs (coordinator, 30 Nov evening): the lead's rules, given above in the code's own words (`NAME_REC_I`,
+`NAME_REC_T`). Places in the list (the coordinator's ruling): X1 (take-in, wetness, water reading) at place 63, X3
+(strike, hardness, damage reading) at 64, both inside the judge's cap of 64; ED at 65, ER at 66 and X2 (take-in,
+hardness, reserve, falling with the amount) at 67, behind `judge --past-cap on` (a list past 64 numbers is refused
+without it, and with it the judge's text says "NOT AN EXAM LIST"; at most 72 numbers). Every arm I and arm T list writes
+place 62 as 0 explicitly, so the part `I_A_MAKE` switches stays off as in the seeds.
+
+Code: arm I sets, at birth only (`set_inborn` with no decision made), the slow part's weights of the three slots in both
+copies: at every knot of the copy's bumps for that amount, the weight on that reading is X x u_knot (or X x (1 - u_knot));
+each copy reads an amount as a straight-line mix of its two nearest knots, so its guess is X x u exactly at birth, u the
+amount squashed as the brain squashes it (z / (1 + |z|), z = amount / scale). Nothing reads X after birth. The water a
+drink brings is covered by I1: water's row has wetness 1. Arm T: chance = (line 17)^2 + ED^2 x desperate + ER^2 x rich,
+at most 0.5, read at each decision from the body readings of that decision. Print terms (read by no choice, every name):
+`t_desp`, `t_rich`, `t_chance` on each decision; on take-ins and strikes `t_wet`, `u_wet`, `t_hard`, `u_hard` (-1 when
+the hardness is not yet known) and the slow part's guesses `bs_res_u`, `bs_wat_u`, `bs_dmg_u`.
+
+Checks of the arm I and T build (run15, binary kept as `bin/fickle-pen-r15.exe`): built 124 s; kit-check 122 pass, 0
+fail; hashes `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; animals files byte for byte: brain-a-rec
+selected two to a world = p-rec-sel2 (58 s), own = p-rec-own2 (59 s), brain-a-rec-s selected eight to a world = s-sel8
+(163 s), brain-a selected eight to a world = s1-g09-c3 (132 s), arm k at line 17 = 0 = m-rec-e0 (36 s); arm I with X1 =
+X3 = 0 and place 62 = 0 (64 numbers) = brain-a-rec on the A3 bred list (worlds 41 to 46, 50 s); arm T with ED = ER = 0 (66
+numbers, `--past-cap on`) = the same (48 s), its text saying "NOT AN EXAM LIST" once; the same 66-number list without
+`--past-cap` refused ("the list has 66 numbers; the judge hands over at most 64", exit 2).
+
+Arm I's sizes, measured (brain-a-rec on the A3 bred list, worlds 41 to 46, two to a world, print; run15 and run15b, the
+second only to count by band, its animals file equal to the first's). The change of a reading over a chosen act is the
+next decision's reading minus this one's. Bands of the squashed amount u in the spacing of copy 0's knots (2/7): band 3
+holds u from -1/7 to 1/7 (it holds 0), band 5 from 3/7 to 5/7, band 7 (the top) from 5/7 up.
+- Take-ins by wetness: band 3 (things) n 37,211, mean water change -0.000088; band 5, water n 559, mean -0.061577, and
+  things n 26, mean +0.000158; **band 7 (the top) holds no take-in**: water's wetness 1 squashes to u = 0.431 at this
+  list's scale (1.1484375^2). Used instead, marked: band 5, the highest band with take-ins, water and things pooled, n
+  585, mean -0.058830. **X1 = -0.05859375** (-15/256).
+- Paid take-ins by hardness: band 3 (the lowest) n 1,416, mean reserve change +0.003227; band 4 n 312, +0.004682; not yet
+  known n 17,382, +0.001788. **X2 = 0.00390625** (1/256; the guess X2 x (1 - u) equals it at u = 0).
+- Strikes by hardness: band 7 (the top) n 256, mean damage change +0.019648; band 5 n 756, +0.011809; band 4 n 113,
+  +0.016222; band 3 n 2,180, +0.000173; not yet known n 6,166, +0.001016. **X3 = 0.01953125** (5/256).
+
+Lists (`restart-a/lists/i46/`): each seed list (61 numbers, line 17 = 0.4) with place 62 = 0, then X1 at 63, X3 at 64,
+and for I2 and all three places 65 and 66 = 0 and X2 at 67 (`--past-cap on`). A3 is the seed list itself under
+`brain-a-rec`.
+
+Predictions for arm I's runs (written before them; the lead's not read), worlds 1 to 46, two to a world, each against A3
+of its own seed list:
+- I1 alone: the share that never drank lower by 0 to 10 points; the median day of the first drink earlier by 0 to 0.2
+  days; deaths of thirst fewer by 0% to 50%; kJ a day within -5% and +5%;
+- I2 alone: kJ a day within -5% and +5%; alive and at or above birth fat within 5 animals;
+- I3 alone: deaths by damage fewer by 0% to 50%; kJ a day within -10% and +5%;
+- I1 and I3 together: the two above together; all three: within 5% of kJ a day and 6 animals of I1 and I3 together;
+- the random share 16.0% within 0.3 points in every run.
