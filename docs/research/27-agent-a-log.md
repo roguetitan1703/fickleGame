@@ -1644,3 +1644,126 @@ Predictions (before the runs; `brain-a-rec`, two to a world, worlds 41 to 46, 40
 - E. The record's mean at the end against the mean computed again from the print's readings: within 10% in every cell with
   at least 30 trials.
 - F. 259.0 minutes a day reproduced exactly (selected).
+
+**Checks, all met:** fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; kit-check 122 pass, 0 fail.
+Per-animal files byte for byte (`cmp`) the earlier runs of every name, eight to a world unless said: `brain-a` selected =
+`s1-g09-c3.tsv`, own = `s3-own-none.tsv`; `brain-a-rec` selected = `r-rec-sel8.tsv`, own = `r-rec-own8.tsv`, and two to a
+world with the print = `p-rec-sel2.tsv`, `p-rec-own2.tsv`; `brain-a-n` frozen from day 10 = `m2-n-fl10.tsv`; `brain-a-rec-m`,
+`-p`, `-mp` selected = `m6-m-sel8.tsv`, `m6-p-sel8.tsv`, `m6-mp-sel8.tsv`; `brain-a-pf` and `brain-a-pvf` frozen at 41 =
+`s2-pf-fl41.tsv`, `s2-pvf-fl41.tsv`. No new name. Inborn lists untouched; seeds 41 to 46 only. The shadow sits in the
+fields `follow`, `follow_open`, `pid_next` and the place field `pid`; nothing that sets a value or a pick reads them.
+
+Runs: `brain-a-rec`, two to a world, worlds 41 to 46, 40 days, exam flags, the print days 1 to 40 and stderr kept
+(`restart-a/m7run.sh`, analysis `m7.py`, table `m7tab.py`; outputs `out/f-rec-sel2-m7.txt`, `out/f-rec-own2-m7.txt`).
+Horizon h = 52.17 (selected; window 52 minutes) and 60.06 (own; 60 minutes). F, calibration: hungry daylight rest with
+nothing takeable sensed **259.0** minutes a day (selected; reproduced); own 201.2.
+
+**A. What the record says follows each act** (pooled over animals and slots: trials, mean discounted change of the reserve,
+water and damage readings over the window; "valued" = median over decisions where the act is offered of what followed
+valued at that moment's prices, per minute of the act, the best row of that act by today's total, under that reading; for
+walks, today's best walk of the kind)
+
+| act | read as | sel n | sel res | sel wat | sel dmg | sel valued | own n | own res | own wat | own dmg | own valued |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| rest | one cell | 34401 | -0.00043 | +0.00111 | -0.000233 | -0.1883 | 24157 | -0.00055 | +0.00133 | -0.000244 | -0.1265 |
+| rest | two cells, light | 16005 | -0.00032 | +0.00035 | -0.000147 | -0.1255 | 10848 | -0.00042 | -0.00012 | -0.000172 | -0.1457 |
+| rest | two cells, dark | 18396 | -0.00053 | +0.00176 | -0.000308 | -0.1288 | 13309 | -0.00066 | +0.00252 | -0.000303 | -0.1509 |
+| rest | four cells, light, not full | 14584 | -0.00028 | +0.00061 | -0.000142 | -0.1880 | 10274 | -0.00039 | +0.00029 | -0.000152 | -0.1666 |
+| rest | four cells, light, full | 1421 | -0.00068 | -0.00227 | -0.000191 | -0.1816 | 574 | -0.00097 | -0.00758 | -0.000526 | -0.0649 |
+| rest | four cells, dark, not full | 18052 | -0.00052 | +0.00183 | -0.000310 | -0.1285 | 13039 | -0.00064 | +0.00258 | -0.000304 | -0.1893 |
+| rest | four cells, dark, full | 344 | -0.00127 | -0.00191 | -0.000235 | -0.4832 | 270 | -0.00122 | -0.00064 | -0.000251 | -0.3083 |
+| walk to a place | one cell | 14598 | -0.00062 | -0.00099 | -0.000038 | 0.0000 | 22010 | -0.00118 | -0.00002 | -0.000572 | 0.0000 |
+| walk to a place | two cells, light | 6435 | -0.00006 | -0.00335 | +0.000312 | 0.0000 | 10428 | -0.00056 | +0.00038 | -0.000496 | 0.0000 |
+| walk to a place | two cells, dark | 8163 | -0.00107 | +0.00087 | -0.000315 | 0.0000 | 11582 | -0.00173 | -0.00039 | -0.000640 | -0.1449 |
+| walk to a place | four cells, light, not full | 4163 | -0.00026 | -0.00362 | +0.000846 | 0.0000 | 6921 | -0.00094 | +0.00244 | -0.000183 | -0.0351 |
+| walk to a place | four cells, light, full | 2272 | +0.00029 | -0.00286 | -0.000665 | 0.3398 | 3507 | +0.00018 | -0.00368 | -0.001114 | 0.0000 |
+| walk to a place | four cells, dark, not full | 6914 | -0.00105 | +0.00163 | -0.000169 | 0.0000 | 9441 | -0.00176 | -0.00012 | -0.000771 | -0.4006 |
+| walk to a place | four cells, dark, full | 1249 | -0.00114 | -0.00337 | -0.001125 | 0.0000 | 2141 | -0.00161 | -0.00156 | -0.000061 | 0.0000 |
+| walk to unknown ground | one cell | 8413 | -0.00082 | +0.00307 | +0.001314 | -3.8831 | 5769 | -0.00160 | +0.00579 | +0.000534 | -2.4616 |
+| walk to unknown ground | two cells, light | 4376 | -0.00029 | +0.00252 | +0.001123 | -2.2477 | 2124 | -0.00064 | +0.00629 | +0.001789 | -1.4328 |
+| walk to unknown ground | two cells, dark | 4037 | -0.00140 | +0.00368 | +0.001521 | -4.5906 | 3645 | -0.00216 | +0.00550 | -0.000198 | -3.0497 |
+| walk to unknown ground | four cells, light, not full | 1811 | -0.00119 | +0.00635 | +0.003487 | -4.5719 | 1453 | -0.00169 | +0.00967 | +0.003013 | -3.2797 |
+| walk to unknown ground | four cells, light, full | 2565 | +0.00034 | -0.00018 | -0.000547 | 1.4822 | 671 | +0.00162 | -0.00103 | -0.000861 | 1.1306 |
+| walk to unknown ground | four cells, dark, not full | 2581 | -0.00136 | +0.00611 | +0.002836 | -5.2950 | 2854 | -0.00246 | +0.00706 | -0.000393 | -3.3884 |
+| walk to unknown ground | four cells, dark, full | 1456 | -0.00149 | -0.00063 | -0.000812 | -1.4819 | 791 | -0.00107 | -0.00011 | +0.000503 | -2.2419 |
+| move on | one cell | 464 | +0.00006 | -0.00012 | +0.000383 | -0.6459 | 839 | +0.00066 | +0.00086 | +0.000730 | -1.2348 |
+| move on | two cells, light | 101 | +0.00183 | +0.00029 | -0.000250 | -0.0443 | 171 | +0.00346 | +0.00108 | +0.001391 | -0.2948 |
+| move on | two cells, dark | 363 | -0.00043 | -0.00024 | +0.000559 | -1.1190 | 668 | -0.00006 | +0.00080 | +0.000561 | -1.4025 |
+| move on | four cells, light, not full | 41 | -0.00033 | +0.00886 | -0.000354 | -0.7687 | 47 | +0.00195 | +0.00587 | +0.005028 | -1.2341 |
+| move on | four cells, light, full | 60 | +0.00330 | -0.00556 | -0.000179 | 1.0021 | 124 | +0.00403 | -0.00074 | +0.000012 | 0.4034 |
+| move on | four cells, dark, not full | 210 | -0.00024 | -0.00008 | +0.000870 | -1.4820 | 368 | +0.00080 | +0.00182 | +0.000929 | -1.6138 |
+| move on | four cells, dark, full | 153 | -0.00068 | -0.00045 | +0.000133 | -0.1809 | 300 | -0.00113 | -0.00046 | +0.000109 | -0.7346 |
+| approach | one cell | 24605 | +0.00174 | -0.00221 | +0.000486 | -1.8216 | 26916 | +0.00087 | -0.00118 | +0.000356 | -1.5272 |
+| approach | two cells, light | 18584 | +0.00238 | -0.00310 | +0.000444 | 0.1961 | 20713 | +0.00152 | -0.00207 | +0.000349 | 0.2348 |
+| approach | two cells, dark | 6021 | -0.00024 | +0.00053 | +0.000616 | -5.9525 | 6203 | -0.00130 | +0.00180 | +0.000382 | -5.6899 |
+| approach | four cells, light, not full | 8739 | +0.00321 | -0.00375 | +0.001144 | -0.7578 | 9293 | +0.00180 | -0.00174 | +0.001568 | -1.7087 |
+| approach | four cells, light, full | 9845 | +0.00164 | -0.00251 | -0.000178 | 2.9210 | 11420 | +0.00130 | -0.00235 | -0.000643 | 3.7652 |
+| approach | four cells, dark, not full | 4276 | +0.00001 | +0.00136 | +0.000952 | -6.2694 | 4423 | -0.00112 | +0.00277 | +0.000431 | -6.4174 |
+| approach | four cells, dark, full | 1745 | -0.00084 | -0.00151 | -0.000207 | -5.9878 | 1780 | -0.00174 | -0.00061 | +0.000262 | -2.7156 |
+| take in | one cell | 60551 | +0.00078 | -0.00190 | +0.000258 | -1.6360 | 46715 | +0.00088 | -0.00204 | +0.000255 | -1.6013 |
+| take in | two cells, light | 40610 | +0.00131 | -0.00263 | +0.000290 | 3.8096 | 31630 | +0.00147 | -0.00252 | +0.000322 | 1.3090 |
+| take in | two cells, dark | 19941 | -0.00029 | -0.00043 | +0.000195 | -6.6566 | 15085 | -0.00037 | -0.00103 | +0.000116 | -4.3373 |
+| take in | four cells, light, not full | 14680 | +0.00126 | -0.00285 | +0.001098 | -0.0290 | 11113 | +0.00096 | -0.00288 | +0.001296 | -4.7846 |
+| take in | four cells, light, full | 25930 | +0.00133 | -0.00251 | -0.000168 | 6.4766 | 20517 | +0.00174 | -0.00232 | -0.000206 | 5.9153 |
+| take in | four cells, dark, not full | 12663 | -0.00053 | +0.00130 | +0.000276 | -5.9960 | 8657 | -0.00062 | -0.00031 | -0.000524 | -3.3673 |
+| take in | four cells, dark, full | 7278 | +0.00012 | -0.00342 | +0.000053 | -2.9812 | 6428 | -0.00002 | -0.00200 | +0.000977 | -3.3389 |
+
+The best walk to a place had no record (its slot never closed; what followed read as 0) at 27.3% (selected) and 18.2% (own)
+of the hungry daylight rest minutes, and at 23.0% and 12.6% of the dark rest minutes.
+
+**B. Hungry daylight rests with nothing takeable sensed** (share of the minutes where a walk, move-on or approach would
+outrank rest with what followed added to every option at full weight; won by)
+
+| | selected | own |
+|---|---|---|
+| decisions; minutes a day | 10,542; 259.0 | 7,041; 201.2 |
+| today (no what-followed) | 0.0% | 0.0% |
+| today rest's total minus the best of those, quartiles | 0.048 / 0.104 / 0.187 | 0.034 / 0.081 / 0.150 |
+| one cell | 94.5% (place walk 85.4, approach 9.1, move-on 0.0) | 98.9% (place walk 91.4, approach 5.9, move-on 1.6) |
+| two cells | 94.9% (place walk 79.3, approach 15.5, move-on 0.1) | 97.7% (place walk 90.9, approach 6.3, move-on 0.5) |
+| four cells | 95.1% (place walk 74.1, approach 20.9, move-on 0.1) | 97.7% (place walk 84.2, approach 13.1, move-on 0.5) |
+| the same with walks to places left out, one / two / four cells | 65.4% / 80.9% / 73.5% | 72.6% / 91.9% / 90.3% |
+
+Walks to unknown ground won 0.0% everywhere.
+
+**C. Rests in the dark** (same share)
+
+| | selected | own |
+|---|---|---|
+| decisions; minutes a day | 18,451; 453.3 | 13,339; 381.0 |
+| today | 0.1% | 0.1% |
+| today rest's total minus the best, quartiles | 0.064 / 0.134 / 0.265 | 0.046 / 0.114 / 0.249 |
+| one cell | 87.9% (place walk 85.7, approach 2.1, move-on 0.1) | 92.0% (place walk 89.1, approach 1.6, move-on 1.4) |
+| two cells | 88.2% (place walk 85.9, approach 2.0, move-on 0.3) | 92.9% (place walk 89.5, approach 2.1, move-on 1.4) |
+| four cells | 88.2% (place walk 85.9, approach 2.0, move-on 0.3) | 92.9% (place walk 88.7, approach 2.8, move-on 1.4) |
+| walks to places left out, one / two / four cells | 24.8% / 13.2% / 14.2% | 40.7% / 26.6% / 28.3% |
+
+**D. Thirst reading above a half, a drink offered within reach** (take-in row on water, reach gap at or below 0)
+
+| | selected | own |
+|---|---|---|
+| decisions | 483 | 2,168 |
+| a drink chosen | 1.7% | 1.0% |
+| some other act above the drink, today | 98.3% (place walk 95.4, approach 1.9, take-in 0.8, block walk 0.2) | 99.1% (place walk 76.9, rest 6.3, grip 3.1, release 3.1, push 2.9, strike 2.4, approach 2.2, take-in 2.0) |
+| with what followed, one cell | 98.1% (place walk 90.7, approach 5.0, push 2.1) | 95.3% (place walk 79.1, take-in 5.8, push 3.9, release 3.1, move-on 1.9) |
+| two cells | 98.1% (place walk 94.8, push 2.5) | 95.0% (place walk 81.4, push 4.1, release 3.1, take-in 3.0) |
+| four cells | 98.1% (push 33.7, place walk 29.8, approach 20.1, take-in 14.1) | 95.0% (place walk 81.4, push 4.1, release 3.1, take-in 3.0) |
+
+**E. The record against what happened.** The record's mean at the end (mean of all closed windows) against the same window
+computed again from the print's readings (the change between one decision's readings and the next, spread over the act's
+minutes, the same discount): for rest, both walks, move-on and approach, in every cell of both lists, the trials agree
+exactly or within 2 (the cell of a few decisions falls the other side of the light line at the print's four decimals) and
+the three means agree to the printed digits (largest gap 0.000008 in damage, move-on light not full, own; 0.00002 in water,
+approach dark full, selected). Full lines in the two `-m7.txt` files.
+
+**Against the predictions.** A: rest's reserve in hungry light -0.004 to +0.002 right (-0.00028, -0.00039); walks to a
+place above rest by 0 to 0.004: selected right (+0.00002), own wrong (-0.00055); walks to unknown ground above rest wrong
+(-0.00091, -0.00130); move-on above rest: selected wrong (-0.00005), own right (+0.00234); approach and take-in above rest
+right; water after a walk to a place lower than after rest: selected right (-0.00362 against +0.00061), own wrong (+0.00244
+against +0.00029); rest valued -1.0 to -0.05 right (-0.188, -0.167); walks valued above rest: place walks right (0.000,
+-0.035), walks to unknown ground wrong (-4.57, -3.28). B 20% to 70% wrong (95.1%, 97.7%); most often a walk right. C 0% to
+20% wrong (88.2%, 92.9%). D today 0% to 10% wrong (98.3%, 99.1%); with what followed 0% to 15% wrong (98.1%, 95.0%). E within
+10% right. F 259.0 right.
+
+G. Machine time: build 1.5 min; checks (hash, kit-check, ten eight-to-a-world runs) 9 min; the two print runs 67 s and 98 s;
+analysis about 10 min. Prints and stderr deleted once counted; `commands.txt` makes them again.
