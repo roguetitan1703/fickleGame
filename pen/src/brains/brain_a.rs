@@ -2376,6 +2376,22 @@ impl BrainA {
                 let af = self.n(I_A_F);
                 xs.push(("g_dmg_u", p.blend[O_DMG] * U));
                 xs.push(("g_dmgw_u", (p.blend[O_DMG] + af * p.blend[O_FDMG] + p.trust_slow * (p.spread[O_DMG] + af * p.spread[O_FDMG])) * U));
+                // MEASURING only (H4, FICKLE_H4=1): the weight of the damage part, value_terms' s x A_DMG / max(L_DMG - damage,
+                // guard), its pieces, and the guess's own pieces (future damage, the spread, the slow part's trust)
+                if crate::decisions::h4_on() {
+                    let su = self.s_units();
+                    let md = (self.n(I_L_DMG) - body[2]).max(guard());
+                    xs.push(("w_dmg", su * self.n(I_A_DMG) / md));
+                    xs.push(("s_u", su));
+                    xs.push(("a_dmg", self.n(I_A_DMG)));
+                    xs.push(("l_dmg", self.n(I_L_DMG)));
+                    xs.push(("a_f", af));
+                    xs.push(("dmg_r", body[2]));
+                    xs.push(("g_fdmg_u", p.blend[O_FDMG] * U));
+                    xs.push(("g_spr_u", p.spread[O_DMG] * U));
+                    xs.push(("g_fspr_u", p.spread[O_FDMG] * U));
+                    xs.push(("trust_slow", p.trust_slow));
+                }
                 xs.push(("g_dmgs_u", p.slow[O_DMG] * U));
                 // the fast memory's own figure (slow part + its residual), its residual alone, and the key it is kept
                 // under (target look, part, beyond reach) with the row's hardness (-1 until touched)

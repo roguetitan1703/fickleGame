@@ -326,6 +326,11 @@ impl Rec {
         let nblocks = ((days + crate::judge::A_BLOCK - 1) / crate::judge::A_BLOCK) as usize;
         let mut out = vec![];
         for (ci, c) in w.creatures.iter().enumerate() {
+            // MEASURING only (H4, FICKLE_H4=1): the world's booking of this animal's damage by source, at the end, to stderr
+            if crate::decisions::h4_on() {
+                let s: Vec<String> = c.dmg_src.iter().map(|(k, v)| format!("{}={:.6}", k, v)).collect();
+                eprintln!("DSRC_END\t{}\t{}\t{:.6}\t{}", w.seed, ci, c.damage, s.join(";"));
+            }
             let death = c.death.map(|(t, cause)| {
                 let need = match cause {
                     "hunger" => "energy",

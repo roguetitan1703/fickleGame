@@ -84,6 +84,17 @@ pub struct Rec {
     pending: Vec<Option<Dec>>,
     text: String,
     tab: Vec<BTreeMap<i64, Cnt>>,
+    /// MEASURING only (H4): the last day a `dsrc` row was written for each animal
+    dsrc_day: Vec<i64>,
+}
+
+/// MEASURING only (H4): with FICKLE_H4=1 the decision print adds `tki` rows (per take-in option on a thing: the thing,
+/// its guard, contents, the guard's what-if damage for this take-in, the Truth's harm) and a `dsrc` row at each animal's
+/// first decision of a day (the world's booking of its damage by source so far); brain_a's explain adds the weight of
+/// its damage part; the animals record writes each animal's booking at the end to stderr.
+pub fn h4_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_H4").map_or(false, |v| v == "1"))
 }
 
 fn target_text(t: Target) -> String {
@@ -114,7 +125,7 @@ fn cheb_to(w: &World, ci: usize, sensed: &[Sensed], t: Target) -> Option<i32> {
 impl Rec {
     pub fn new(w: &World, days: (i64, i64)) -> Rec {
         let n = w.creatures.len();
-        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect() }
+        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect(), dsrc_day: vec![0; n] }
     }
 
     /// Creature `ci` has chosen (`boundary::decide`, after the act is begun): read it all, change nothing.
@@ -193,6 +204,24 @@ impl Rec {
         for e in explain.iter().filter(|e| e.option >= opts.len()) {
             let terms: Vec<String> = e.terms.iter().map(|(n, v)| format!("{}={:.4}", n, v)).collect();
             lines.push_str(&format!("gto\t{}\t{}\t{:.4}\t{}\t{}\n", at, e.option, e.total, e.trials, terms.join(";")));
+        }
+        if h4_on() {
+            // tki: seed animal day minute index thing guard payload guard_whatif truth_harm material_harm_per_gram
+            for (i, o) in opts.iter().enumerate() {
+                if let (act::TAKEIN, Target::Thing(id)) = (o.act, o.target) {
+                    let t = &w.things[id as usize];
+                    let gw = if (o.part as usize) < c.parts.len() { crate::meet::guard_calc(&c.parts[o.part as usize], act::TAKEIN, 0.0, t).unwrap_or(0.0) } else { 0.0 };
+                    let fh = food_of(o.target).map_or(-1.0, |f| f.harm);
+                    lines.push_str(&format!("tki\t{}\t{}\t{}\t{:.4}\t{:.4}\t{:.6}\t{:.6}\t{:.6}\n", at, i, id, t.guard, t.payload, gw, fh, w.tables.mats[t.mat].harm));
+                }
+            }
+            if self.dsrc_day[ci] != day {
+                self.dsrc_day[ci] = day;
+                let mut ks: Vec<(&&str, &f64)> = c.dmg_src.iter().collect();
+                ks.sort_by(|a, b| a.0.cmp(b.0));
+                let s: Vec<String> = ks.iter().map(|(k, v)| format!("{}={:.6}", k, v)).collect();
+                lines.push_str(&format!("dsrc\t{}\t{:.6}\t{}\n", at, c.damage, s.join(";")));
+            }
         }
         // every food in view
         let mut foods: Vec<(u32, f64, i32, i32)> = Vec::new();
