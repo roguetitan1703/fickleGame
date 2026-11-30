@@ -5457,3 +5457,29 @@ toward the mean of everything, and must not take a plain best of many.
 
 Builder A's thirst tables are now in its log and committed with this. It has gone on to the
 print marks and the "keeps at it" arm.
+
+### Facts from A2's code on its pulls to the untried and its records (Builder A, 30 Nov)
+
+Read from `brain_a.rs` by Builder A, with line numbers in its hand-in; to be written in its
+log with its next commit. No run. The lead has not read the lines itself yet.
+
+- All three pulls to the untried (the novelty bonus, the optimism, the worth of changing a
+  thing) read the count of **this option's own record** (target look, held look, act, part,
+  reach bit), and fade as 1/(1+n) squared. The count is cut back when an outcome surprises.
+  So they are already counted "in the situation" as far as the record's key goes. The
+  outside reader wrote that they count trials of the act anywhere; that is not what the
+  code does. What is left of its suggestion is the speed of the fade and that the key does
+  not hold the body's state.
+- Rest: all rests share one record unless a part is named or that part holds something; then
+  the record is keyed by the look of what is held. Builder B's "rest on 2 to 4 trials" at the
+  stone bites is therefore **rest while holding that thing**, a record of its own met a
+  handful of times. Cold and tiredness in a record are one running mean.
+- Remembered places: each of the 32 has its walk record keyed by its place in the list. When
+  a new place takes the oldest one's place it **inherits the old place's walk record and
+  count**. A new place is then judged by another place's past. This is a fault to mend with
+  the record design, and one more way a place walk's figure is not its own.
+
+What follows for the designs: "trying counted in the situation" is dropped as a separate arm
+(it is nearly what there is). The arm under test stays "keeps at it". The record design
+must give "rest while holding X" the plain rest's figures until its own trials outweigh
+them, and must clear a place's record when the place is replaced.
