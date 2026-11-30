@@ -8761,3 +8761,65 @@ wins is a second arm only after its count.
 
 **Noted for the body's design, not acted on:** the animal perceives a thing's width and does
 not perceive its own mouth's. Half the dud bites are on things too wide to take in.
+
+### K8: on paper the share by evidence removes nine dud bites in ten; arm E is ordered as a switch (1 Dec, 04:38 by the machine's clock)
+
+Builder B, the candidate, worlds 41 to 46, 40 days; a recount only, nothing changed in how
+the brain chooses (all ten pieces' animals files equal the earlier runs; the sums recomputed
+with today's shares match the printed sums within a millionth at 10.7 million options). In
+its log, brain-b-r1 9457307.
+
+**The recount under arm E.** Of 4,101 known-dud bites the dud bite is the highest sum in
+3,846 today. Under arm E, with d kept as a true running figure for each record (the form
+that would be built): 368 to 436, depending on the floor. With d stood in for by the gap
+between the two guesses: 336 to 470. The general guess's share for the reserve at a dud
+bite falls from about 0.08 to under 0.001; at a paying bite its median is 0.15, so there it
+keeps a say, as intended. Of 4,910 paying bites that are the highest sum today, 359 to 376
+stop being so (829 in the stand-in form).
+
+**The general guess's miss on take-ins** (guess less outcome, millionths): +213 to +339 on
+average in every ten-day band. Split: -160 to -380 on bites that paid, +840 to +1,050 on
+bites that did not. It guesses about the same for both; it does not tell them apart.
+
+**Its learning:** 175,000 steps from acts just done, 700,000 from stored moments learned
+again (four to one, as built). Of the stored moments drawn 36% are gains; of real acts 22%.
+
+Against the lead's predictions:
+- "The dud bite stays the highest in under 15%": right (9 to 11%).
+- "Under 5% of paying bites lose their place": **wrong**, 7.3 to 7.7% in the form to be
+  built. Not known yet: what takes their place. Two fifths of paying bites have another
+  take-in as the next best, a hair behind, so many of these may be one paying bite changing
+  places with another. Counted with the build, below.
+- "The general guess is hopeful by over 100 on average in every band after the first":
+  right.
+- "Over 70% of its learning is stored moments": right (80%, by construction). "Over 40% of
+  those are gains, under 15% of real acts are": wrong on both, 36% and 22%. Wins are
+  rehearsed more than they happen, by half again, not by three times.
+
+**A choice Builder B made in the recount, now the lead's.** The record keeps a spread for
+three readings only (reserve, water, damage). Arm E applies to those three; the other things
+a record guesses keep today's share. Accepted: those three are what the sum is made of at a
+bite.
+
+**Arm E, ordered from Builder B as a switch (off unless asked for), on its own.** The rule
+as written on this page this morning, with d a running figure in each record for each of the
+three readings, the floor a marked constant. With the switch off every file must be
+byte-equal to today's. Then first sight, the candidate with and without it, worlds 41 to 46,
+40 days and 160 days. This is one arm and one mechanism, counted three times (K6, K7, K8).
+**Predictions for the first sight (12 animals):**
+- bites on known duds, days 14 to 40: under 6% of bites (14.5% now), so the exam's second
+  count would pass;
+- take-ins that give nothing: 28 to 38% of take-ins (39 to 47% now);
+- handling minutes a day, days 21 to 40: 10 to 30% fewer; walks to things that are no food:
+  under 7 a day (10.5 now at eight to a world; the two-to-a-world figure is read beside it);
+- energy eaten a day within 10% of today's; thriving at day 40, 9 to 12 of 12 (10 now);
+- fat at day 109: 38,000 to 50,000 kJ (38,500 now): a small gain if any. The lead does not
+  expect this arm alone to move the year.
+- **Stop line:** if energy eaten falls by over 10%, or thriving at day 40 falls by 3 or
+  more, arm E is not carried further and the lead looks at what the general guess's say was
+  good for.
+- Also from the kept tables, no run: of the paying bites that lose their place under arm E,
+  what becomes the highest instead (another bite that pays, a bite that does not, a walk,
+  rest), as counts.
+If the first sight holds, the lead puts arm E through the board itself; nothing is adopted
+in the entry that reports it.
