@@ -427,13 +427,27 @@ def agree(kind, hs, sf, out, args):
     tsv = lambda nm, w: "%s/%s-w%02d.tsv" % (out, nm, w)
     for nm, v in zip(names, pop):
         write_list("%s/%s.inb" % (out, nm), v)
+    work = [(cmd(kind, "%s/%s.inb" % (out, nm), w, chg[w], tsv(nm, w)), tsv(nm, w)) for w in ws for nm in names]
+    # fixed=LIST: the unbred list on the same worlds, its lives after all the others in the order (the start list is L00)
+    fixed = []
+    if o["fixed"]:
+        fixed = ["F-unbred"]
+        write_list("%s/F-unbred.inb" % out, start_list(kind, o["fixed"]))
+        work += [(cmd(kind, "%s/F-unbred.inb" % out, w, chg[w], tsv("F-unbred", w)), tsv("F-unbred", w)) for w in ws]
     t0 = time.time()
-    run_all(out, [(cmd(kind, "%s/%s.inb" % (out, nm), w, chg[w], tsv(nm, w)), tsv(nm, w)) for w in ws for nm in names])
+    if o["part"]:
+        # part=A:B runs only lives A..B-1 of this fixed order (world by world, list by list) and stops: the lives are
+        # the same commands wherever they run; the analysis is made by a call without part once all files are present
+        a, b = (int(x) for x in o["part"].split(":"))
+        run_all(out, work[a:b])
+        print("agree part %d:%d done: %.0f s" % (a, b, time.time() - t0), flush=True)
+        return
+    run_all(out, work)
     wall = time.time() - t0
     keys = ["days_lived"] + ["fat%d" % d for d in FAT_DAYS]
     # per list and world: the means over its 2 animals of days lived and of the fat / 1290 at each of FAT_DAYS
     per = {}
-    for nm in names:
+    for nm in names + fixed:
         per[nm] = {}
         for w in ws:
             a = animal_scores(tsv(nm, w))
@@ -452,7 +466,9 @@ def agree(kind, hs, sf, out, args):
                 xa = [sum(per[nm][w][k] for w in a) / n for nm in names]
                 xb = [sum(per[nm][w][k] for w in b) / n for nm in names]
                 rho.append(spearman(xa, xb))
-            rows.append({"A": sorted(a), "B": sorted(b), "rho": rho})
+            fx = {nm: {"A": [sum(per[nm][w][k] for w in a) / n for k in range(len(keys))],
+                       "B": [sum(per[nm][w][k] for w in b) / n for k in range(len(keys))]} for nm in fixed + ["L00"]}
+            rows.append({"A": sorted(a), "B": sorted(b), "rho": rho, "fixed_and_start_L00": fx})
         table[n] = {"splits": rows}
         for k, key in enumerate(keys):
             v = [x["rho"][k] for x in rows if x["rho"][k] is not None]
@@ -462,7 +478,7 @@ def agree(kind, hs, sf, out, args):
                              "undefined": len(rows) - len(v)}
     st = {"kind": kind, "mind": MIND_ARGS, "harness_seed": hs, "worlds": ws, "changes": {str(w): chg[w] for w in ws},
           "wall_s": wall, "jobs": njobs(out), "lists": dict(zip(names, pop)), "score_keys": keys, "per_world": per,
-          "table": table, "list_means": {nm: [sum(per[nm][w][k] for w in ws) / nw for k in range(len(keys))] for nm in names}}
+          "table": table, "list_means": {nm: [sum(per[nm][w][k] for w in ws) / nw for k in range(len(keys))] for nm in names + fixed}}
     json.dump(st, open(out + "/agree.json", "w", encoding="utf-8"), indent=1)
     f = lambda x: "-" if x is None else "%.3f" % x
     with open(out + "/agree.txt", "w", encoding="utf-8") as h:
@@ -472,7 +488,7 @@ def agree(kind, hs, sf, out, args):
                 s = t[key]
                 h.write("%d+%d %s: mean %s sd %s min %s max %s undefined %d of %d\n" % (n, n, key, f(s["mean"]), f(s["sd"]), f(s["min"]),
                                                                                       f(s["max"]), s["undefined"], splits))
-        for nm in names:
+        for nm in names + fixed:
             h.write("%s over all %d worlds: %s\n" % (nm, nw, " ".join("%s %.3f" % kv for kv in zip(keys, st["list_means"][nm]))))
 
 
@@ -480,7 +496,7 @@ def options(args, kind):
     # luck: the throw-out line, 0.2 by the terms; changed only to test the harness (a dry run of 4 lists)
     # set: worlds in each of sets A and B (the lead sets it); unbred: the unbred list scored beside every generation
     o = {"pop": "16", "keep": "6", "gens": "10", "final": "1", "mind": DEFAULT_MIND[kind][0], "flags": DEFAULT_MIND[kind][1],
-         "luck": "0.2", "set": "6", "unbred": "", "nworlds": "28", "splits": "20", "fatday": "109"}
+         "luck": "0.2", "set": "6", "unbred": "", "nworlds": "28", "splits": "20", "fatday": "109", "part": "", "fixed": ""}
     for a in args:
         k, v = a.split("=", 1)
         assert k in o, a

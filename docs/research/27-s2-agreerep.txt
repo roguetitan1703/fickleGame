@@ -1,0 +1,66 @@
+# the set-size measurement's report from agree.json: per score (days lived; fat at day 109 / 1290; also day 80), the
+# split of the lists x worlds table (a list's score on a world = the mean of its 2 animals) into lists, worlds and the
+# rest; F, the signal, the trust at n worlds; the same without L00; each list's means and its distance from L00; the rank
+# agreements (5 splits shown, mean and sd over all); the fixed lists. usage: python -I agreerep.py AGREE_JSON
+import sys, json, math
+
+st = json.load(open(sys.argv[1], encoding="utf-8"))
+keys = st["score_keys"]
+ws = st["worlds"]
+per = st["per_world"]
+names = sorted(n for n in st["lists"])
+L1 = math.log(1.25)
+
+
+def anova(lists, k):
+    L, W = len(lists), len(ws)
+    y = [[per[n][str(w)][k] for w in ws] for n in lists]
+    m = sum(map(sum, y)) / (L * W)
+    lm = [sum(r) / W for r in y]
+    wm = [sum(y[i][j] for i in range(L)) / L for j in range(W)]
+    ss_l = W * sum((x - m) ** 2 for x in lm)
+    ss_w = L * sum((x - m) ** 2 for x in wm)
+    ss_t = sum((y[i][j] - m) ** 2 for i in range(L) for j in range(W))
+    ss_r = ss_t - ss_l - ss_w
+    df_l, df_w, df_r = L - 1, W - 1, (L - 1) * (W - 1)
+    ms_l, ms_w, ms_r = ss_l / df_l, ss_w / df_w, ss_r / df_r
+    sig = max(0.0, (ms_l - ms_r) / W)
+    trust = {n: (sig / (sig + ms_r / n) if sig + ms_r / n > 0 else 0.0) for n in (6, 10, 14, 28)}
+    return {"lists": (ss_l, df_l, ms_l), "worlds": (ss_w, df_w, ms_w), "rest": (ss_r, df_r, ms_r),
+            "F": ms_l / ms_r if ms_r > 0 else None, "signal": sig, "trust": trust}
+
+
+for key in ("days_lived", "fat109", "fat80"):
+    k = keys.index(key)
+    for lab, lists in (("all 16 lists", names), ("without L00", [n for n in names if n != "L00"])):
+        a = anova(lists, k)
+        print("%s, %s: lists SS %.4g df %d MS %.4g | worlds SS %.4g df %d MS %.4g | rest SS %.4g df %d MS %.4g | F %.3f | signal %.4g | trust n=6 %.3f n=10 %.3f n=14 %.3f n=28 %.3f" % (
+            (key, lab) + a["lists"] + a["worlds"] + a["rest"] + (a["F"], a["signal"]) + tuple(a["trust"][n] for n in (6, 10, 14, 28))))
+print()
+L0 = st["lists"]["L00"]
+print("list  days_lived  fat109  fat80  | numbers differing from L00 (of %d)  sum |difference|  sum |steps x1.25|" % len(L0))
+for n in names + [x for x in st["list_means"] if x not in names]:
+    mm = st["list_means"][n]
+    v = st["lists"].get(n)
+    if v:
+        d = [(a, b) for a, b in zip(v, L0) if a != b]
+        steps = sum(abs(math.log(a / b)) / L1 for a, b in d if a * b > 0)
+        if any(a * b <= 0 for a, b in d):  # X1 may cross zero: no ratio then
+            steps = float("nan")
+        print("%s  %.2f  %.3f  %.3f  | %d  %.4f  %.2f" % (n, mm[0], mm[keys.index("fat109")], mm[keys.index("fat80")], len(d),
+                                                        sum(abs(a - b) for a, b in d), steps))
+    else:
+        print("%s  %.2f  %.3f  %.3f  | (fixed list, not of this generation)" % (n, mm[0], mm[keys.index("fat109")], mm[keys.index("fat80")]))
+print()
+for n, t in st["table"].items():
+    for key in ("days_lived", "fat109", "fat80"):
+        k = keys.index(key)
+        s = t[key]
+        first5 = " ".join("%.3f" % x["rho"][k] if x["rho"][k] is not None else "-" for x in t["splits"][:5])
+        print("%s+%s %s: first 5 splits %s | over %d splits mean %.3f sd %.3f min %.3f max %.3f undefined %d" % (
+            n, n, key, first5, len(t["splits"]), s["mean"], s["sd"], s["min"], s["max"], s["undefined"]))
+    for i, x in enumerate(t["splits"][:5]):
+        fx = x["fixed_and_start_L00"]
+        print("   split %d A %s B %s | %s" % (i + 1, x["A"], x["B"], " | ".join(
+            "%s A days %.1f fat109 %.3f B days %.1f fat109 %.3f" % (nm, f["A"][0], f["A"][keys.index("fat109")], f["B"][0],
+                                                                   f["B"][keys.index("fat109")]) for nm, f in fx.items())))

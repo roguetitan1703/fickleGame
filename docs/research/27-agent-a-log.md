@@ -2844,3 +2844,33 @@ Results (outputs: `restart-a/s1/s1a-bred.txt`, `s1e-bred.txt`, `restart-a/out/ru
   - S1-c alive at the end 2-6: right (4).
   - Thriving at the end at most 2: right (0).
   - The last band's kJ per handling minute under half of the first band's: right.
+
+## S1 ends; the S2 harness; the set-size measurement on the mended mind (30 Nov - 1 Dec)
+
+- **S1 on the laptop.** The unbred line (seed 201) finished. Lines 102 and 202 were not run: an empty file at each of
+  their output paths made their first step (os.makedirs) stop. The batch and s1.py were not edited.
+- **A6, the unbred line** (outputs `restart-a/s1/s1a-unbred.txt`, `s1e-unbred.txt`, `out/run34.log`).
+  - Best of g09 is L00 (19, 22, 1.268). It differs from own-eps0.4 in 35 of 61 places; the largest move is place 44,
+    the damage trace's scale: 1 to 0.695 (-1.63 steps).
+  - Rank correlation between odd and even worlds (split by position), mean by thirds: 0.057, 0.115, 0.020.
+  - S1-b, spring, the six together: alive 55 of 72, thriving 40.
+  - S1-b, day 60, the six together: alive 30, thriving 2.
+  - L00 over 109 days: alive at days 40, 80, 109 = 11, 8, 2; thriving at day 109 = 0.
+- **The S2 harness** (`restart-a/s2.py`, copy `27-s2-harness.txt`; check `27-s2-check.txt`). The terms are the lead's
+  of 30 Nov as amended four times. The dry run (one generation, 4 lists and the 2 fixed lists, throw-out line -2) gave
+  scores recomputed from the files equal to the json (16 of 16). F-start gave the same lives as L00.
+  - `--change looks` and `--change harm` at day 60 on 160-day lives both apply (named in the report).
+  - The animals file's death day is 1 + days lived (`animals.rs` day_text). The harness counts days lived as death
+    day - 1.
+- **Set-size measurement, mended mind** (r22m, brain-a-rec-i --forget oldest). Generation 0's 16 lists of line 301 on
+  28 worlds, plus the unbred list. Outputs are in `restart-a/s2/agree22/report.txt`.
+  - Lives were split between this PC (0-223) and the laptop (224-475). One life from each machine, run again on the
+    other, gave byte-equal files.
+  - Days lived: F 1.715, trust at n = 6, 10, 14, 28: 0.133, 0.203, 0.263, 0.417.
+  - Fat at day 109: F 1.773, trust 0.142, 0.216, 0.279, 0.436.
+  - Rank agreement A against B, mean (sd) over 20 splits:
+    - 6+6: days 0.145 (0.224), fat109 0.158 (0.159)
+    - 10+10: days 0.188 (0.250), fat109 0.202 (0.197)
+    - 14+14: days 0.313 (0.133), fat109 0.346 (0.141)
+  - One 160-day life takes 52-56 s alone. Per life of wall time: this PC at 2 processes 27.5 s; the laptop at 6
+    processes 15.8 s.
