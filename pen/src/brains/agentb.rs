@@ -39,6 +39,13 @@ pub const NAME_FS: &str = "agentb-fs";
 /// and damage readings is the record's (its mean rise, less its fall share times the level now) in place of the
 /// read-out's prediction of the act's own change; the read-out of the change after the act is kept. Nothing else differs.
 pub const NAME_REC: &str = "agentb-rec";
+/// A diagnostic arm, not a candidate ("Rover B", docs/LOG.md of 30 Nov): `agentb` exactly, except that when its own
+/// choice is rest, with the light reading above a half and the fullness reading under a half, the move-on option of
+/// the decision is done instead (if none is offered, the rest stands). Learning runs on what was done.
+pub const NAME_S: &str = "agentb-s";
+/// Act numbers of contract 2: move on, rest.
+const ACT_MOVEON: usize = 2;
+const ACT_REST: usize = 3;
 
 /// Sizes.
 const NR: usize = 64;
@@ -224,6 +231,11 @@ pub struct AgentB {
     fs: bool,
     /// the `agentb-rec` arm: a pair's record gives the act's own change
     rec: bool,
+    /// the `agentb-s` arm: rest in the light with the gut under half full becomes move on
+    keep: bool,
+    /// at the last decision (`agentb-s` only, for `explain`): 0 the rule did not apply, 1 it fired, 2 it applied and no
+    /// move on was offered
+    ovr: u8,
     ready: bool,
     draws: u64,
     // fixed random links
@@ -277,6 +289,8 @@ impl AgentB {
             fp: false,
             fs: false,
             rec: false,
+            keep: false,
+            ovr: 0,
             ready: false,
             draws: 0,
             wr: vec![],
@@ -326,6 +340,12 @@ impl AgentB {
     pub fn new_rec() -> AgentB {
         let mut a = AgentB::new();
         a.rec = true;
+        a
+    }
+
+    pub fn new_s() -> AgentB {
+        let mut a = AgentB::new();
+        a.keep = true;
         a
     }
 
@@ -1006,6 +1026,8 @@ impl Mind for AgentB {
             NAME_FS
         } else if self.rec {
             NAME_REC
+        } else if self.keep {
+            NAME_S
         } else {
             NAME
         }
@@ -1133,7 +1155,20 @@ impl Mind for AgentB {
                 best_bonus = nov;
             }
         }
-        let c = best.map_or(0, |b| b.1);
+        let mut c = best.map_or(0, |b| b.1);
+        if self.keep {
+            // the arm's one rule: the brain's own rest, in the light, with the gut under half full, becomes move on
+            self.ovr = 0;
+            if matches!(cands[c].which, Which::Option(_)) && cands[c].act == ACT_REST && s.inner[IN_LIGHT] > 0.5 && s.needs[r_full(s)] < 0.5 {
+                match cands.iter().position(|cd| matches!(cd.which, Which::Option(_)) && cd.act == ACT_MOVEON) {
+                    Some(m) => {
+                        c = m;
+                        self.ovr = 1;
+                    }
+                    None => self.ovr = 2,
+                }
+            }
+        }
         self.why = whys;
         self.why_chosen = c;
         self.why_pos = (s.inner[IN_EAST], s.inner[IN_SOUTH]);
@@ -1253,13 +1288,15 @@ impl Mind for AgentB {
 
     fn load(bytes: &[u8]) -> Self {
         let is = |nm: &str| bytes.len() > nm.len() && bytes[0] as usize == nm.len() && &bytes[1..nm.len() + 1] == nm.as_bytes();
-        let (fp, fs, rec) = (is(NAME_FP), is(NAME_FS), is(NAME_REC));
+        let (fp, fs, rec, keep) = (is(NAME_FP), is(NAME_FS), is(NAME_REC), is(NAME_S));
         let name = if fp {
             NAME_FP
         } else if fs {
             NAME_FS
         } else if rec {
             NAME_REC
+        } else if keep {
+            NAME_S
         } else {
             NAME
         };
@@ -1270,6 +1307,7 @@ impl Mind for AgentB {
         a.fp = fp;
         a.fs = fs;
         a.rec = rec;
+        a.keep = keep;
         a.inb = r.list();
         a.learning = r.u() == 1;
         a.ready = r.u() == 1;
@@ -1409,6 +1447,10 @@ impl Mind for AgentB {
                 }
                 terms.push(("wplaces".to_string(), nw));
                 terms.push(("wnear".to_string(), dw));
+                if self.keep {
+                    // the arm's rule at this decision: 0 did not apply, 1 fired, 2 applied with no move on offered
+                    terms.push(("ovr".to_string(), self.ovr as f64));
+                }
             }
             out.push(OptionWhy { option: y.opt, total: y.total, terms, trials: y.n as u32, source: y.source });
         }

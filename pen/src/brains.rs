@@ -35,6 +35,7 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         agentb::NAME_FP => Some(Box::new(agentb::AgentB::new_fp())),
         agentb::NAME_FS => Some(Box::new(agentb::AgentB::new_fs())),
         agentb::NAME_REC => Some(Box::new(agentb::AgentB::new_rec())),
+        agentb::NAME_S => Some(Box::new(agentb::AgentB::new_s())),
         _ => None,
     }
 }
@@ -65,6 +66,7 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         agentb::NAME_FP => Some(Box::new(agentb::AgentB::load(bytes))),
         agentb::NAME_FS => Some(Box::new(agentb::AgentB::load(bytes))),
         agentb::NAME_REC => Some(Box::new(agentb::AgentB::load(bytes))),
+        agentb::NAME_S => Some(Box::new(agentb::AgentB::load(bytes))),
         _ => None,
     }
 }
@@ -82,6 +84,7 @@ pub const PLAIN: &[&str] = &[
     agentb::NAME_FP,
     agentb::NAME_FS,
     agentb::NAME_REC,
+    agentb::NAME_S,
 ];
 
 pub fn reads_plain(name: &str) -> bool {

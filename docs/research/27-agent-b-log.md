@@ -314,6 +314,88 @@ hunger 10, thirst 9 (7 by day 20). Prediction 24 to 34: **wrong**.
 
 Nothing was tuned. Machine time this session: about 0.3 hours (the runs 10 to 216 s each on four threads).
 
+### A diagnostic arm: `agentb-s`, "keeps going" (30 Nov; "Rover B" in `docs/LOG.md`; not a candidate)
+
+The lead's rule, built as written: `agentb` chooses as it does; if and only if its choice is rest (act 3, an option of
+the decision), the light reading (inner place 0) is above a half and the fullness reading (`r_full`, place 5 of the
+contract 3 readings) is under a half, the first move-on option (act 2) of the decision is done instead; if none is
+offered the rest stands. The candidate done is what the brain records and learns from (its features, the pending act,
+the place, the last act). `explain` gives `ovr` on the first option (0 the rule did not apply, 1 it fired, 2 it applied
+and no move-on was offered), under this name only. Nothing else differs; the other names run the same arithmetic.
+
+Predictions (mine, before the runs; 40 days, worlds 41 to 46). Nearest measured: `agentb` bred, 2 to a world, 1,721 kJ
+a day, 11 of 12 alive, 22.9 pieces met a day, 87% eaten (the lead's); 211 minutes a day of rest in the light hungry;
+`agentb` unbred (body numbers), 2 to a world, 1 of 12, 408 / 2,031 kJ a day in days 1-20 / 21-40; 8 to a world, bred
+29 of 48, unbred 3 of 48.
+- Bred, 2 to a world: minutes of move-on a day 100 to 300; energy 1,700 to 2,800 kJ a day; alive 8 to 12 of 12; pieces
+  met a day 25 to 45, share eaten 75 to 90%.
+- Unbred, 2 to a world: alive 0 to 4 of 12; energy over all days 500 to 1,500 kJ a day.
+- 8 to a world: bred 20 to 34 of 48; unbred 0 to 8 of 48.
+
+**Checks, result: met.** Fingerprints 7893a699eac57686, d39a6674758b4538, d21914cf7fc02c27; kit-check 122 pass, 0
+fail. The other names, per-animal files byte for byte with earlier ones (`out/s6-chk-*`): `agentb` unbred 2 to a world
+20 days = `s4-phys-n2-off`, bred 8 to a world 40 days = `s1-sel-c3`, unbred 2 to a world 40 days = `s5-phys-n2-agentb`;
+`agentb-see` unbred 2 to a world 20 days = `s4-phys-n2-off`; `agentb-fp` unbred 8 to a world frozen at day 10 =
+`s3-phys-agentb-fp-f10`; `agentb-fs` bred 8 to a world frozen at day 10 = `s3-sel-agentb-fs-f10`; `agentb-rec` unbred
+2 to a world 40 days = `s5-phys-n2-rec`. The lead's `yard2.py` on `agentb` bred, 2 to a world: 22.85 pieces met a day,
+87.1% eaten (the lead's 22.9 and 87%).
+
+**Stop line reached:** `agentb-s` bred, 2 to a world, 5 of 12 alive at day 40. The 8-to-a-world runs of `agentb-s` were
+not made. Prints of days 1 to 40 (7.5 GB each), deleted after counting. Animal-days: block rows for A and E, print
+days for B, C and D.
+
+| | bred `agentb` | bred `agentb-s` | unbred `agentb` | unbred `agentb-s` |
+|---|---|---|---|---|
+| A. energy a day, all days / days 21-40, kJ | 1,721 / 1,803 | 2,438 / 2,370 | 767 / 2,031 | 1,424 / 2,564 |
+| alive at day 40, of 12 | 11 | **5** | 1 | 1 |
+| deaths by cause | hunger 1 | thirst 7 | hunger 6, thirst 5 | thirst 6, hunger 5 |
+| 8 to a world, alive of 48 / deaths | 29 / hunger 10, thirst 9 | not run | 3 / hunger 23, thirst 21, damage 1 | not run |
+| B. rule fired a day | 0 | 15.99 | 0 | 18.74 |
+| rule applied, no move-on offered, a day | 0 | 0 | 0 | 0 |
+| minutes a day: move-on | 0.3 | 160.4 | 67.5 | 219.3 |
+| rest | 849.0 | 721.2 | 993.1 | 472.0 |
+| walk | 9.1 | 13.3 | 147.6 | 217.7 |
+| approach | 80.2 | 79.5 | 34.1 | 66.5 |
+| take-in | 480.4 | 428.6 | 56.0 | 244.3 |
+| C. pieces met a day | 22.85 | 37.87 | 17.19 | 37.50 |
+| share of met pieces eaten | 0.871 | 0.741 | 0.456 | 0.387 |
+| met within 1 cell / 2 cells or more, a day | 7.69 / 15.16 | 9.06 / 28.81 | 5.24 / 11.96 | 14.75 / 22.75 |
+| E. take-ins a day / empty | 480.4 / 435.9 | 427.4 / 387.4 | 56.0 / 25.6 | 244.3 / 74.4 |
+
+Fat at day 40 against birth fat 22,519 kJ (each animal living): bred `agentb` 9,652; 5,632; 23,873; 7,664; 11,728;
+2,949; 3,964; 24,127; 10,654; 12,201; 8,375. Bred `agentb-s` 38,902; 1,202; 31,855; 28,449; 34,327. Unbred `agentb`
+29,788; unbred `agentb-s` 42,077.
+
+D. The lead's `net.py`, after a decision in the light with the gut under 0.4 and nothing takeable sensed: per act, how
+many a day, then the change in reserve / water missing / damage and the kJ eaten over 30, 60, 120, 240 minutes
+(`net-*.txt` hold every row; here 60 and 240 minutes).
+
+| run | act | a day | 60 min: reserve, water missing, damage, kJ | 240 min: reserve, water missing, damage, kJ |
+|---|---|---|---|---|
+| bred `agentb` | rest | 21.06 | -0.00040, +0.00020, -0.00114, 54 | -0.00127, +0.00028, -0.00185, 236 |
+| | walk | 0.21 | +0.00503, -0.03622, +0.01211, 284 | +0.00413, -0.07469, +0.01886, 573 |
+| | approach | 11.30 | +0.00275, -0.00243, +0.00712, 215 | +0.00280, -0.00852, +0.01185, 556 |
+| | take-in | 116.09 | -0.00080, +0.00127, -0.00045, 74 | -0.00315, +0.00444, -0.00169, 296 |
+| bred `agentb-s` | move-on | 4.27 | +0.00081, +0.01138, +0.00205, 194 | -0.00346, +0.03420, +0.00368, 480 |
+| | walk | 0.36 | -0.00254, -0.01152, +0.01147, 88 | -0.01066, -0.06501, +0.03238, 283 |
+| | approach | 6.61 | +0.00251, -0.00176, +0.00700, 231 | +0.00244, -0.00502, +0.00980, 641 |
+| | take-in | 99.78 | -0.00121, +0.00330, -0.00045, 68 | -0.00478, +0.01297, -0.00069, 279 |
+| unbred `agentb` | rest | 14.24 | -0.00128, +0.00667, -0.00054, 13 | -0.00511, +0.02182, -0.00099, 57 |
+| | walk | 9.94 | -0.00349, +0.01903, +0.00273, 18 | -0.01293, +0.04051, +0.01707, 68 |
+| | move-on | 0.35 | -0.00366, -0.00763, +0.00245, 73 | -0.01480, +0.02466, +0.00022, 231 |
+| | approach | 2.70 | +0.00158, +0.00084, +0.00488, 194 | +0.00174, +0.00210, +0.00591, 566 |
+| | take-in | 7.40 | -0.00133, -0.00135, -0.00002, 64 | -0.00779, +0.00963, -0.00352, 164 |
+| unbred `agentb-s` | walk | 14.08 | -0.00410, +0.01727, -0.00077, 26 | -0.01482, +0.06756, +0.00569, 138 |
+| | move-on | 5.32 | -0.00216, +0.01333, +0.00131, 90 | -0.00920, +0.03303, +0.00251, 281 |
+| | approach | 8.83 | -0.00108, +0.00791, +0.00582, 128 | -0.00308, +0.00405, +0.02457, 516 |
+| | take-in | 71.90 | -0.00251, +0.00043, -0.00005, 16 | -0.01041, +0.00216, +0.00168, 55 |
+
+Against my predictions (bred, 2 to a world): move-on 100 to 300 minutes, met (160); energy 1,700 to 2,800, met (2,438);
+alive 8 to 12, **wrong** (5); pieces met 25 to 45, met (37.9); share eaten 75 to 90%, **wrong** (74.1%). Unbred: alive
+0 to 4, met (1); energy 500 to 1,500, met (1,424). 8 to a world: not run.
+
+Machine time: build 84 s, judge runs 783 s, the lead's and my counting scripts about 25 minutes on one thread.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
