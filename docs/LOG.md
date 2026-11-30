@@ -7036,3 +7036,75 @@ Predictions, written before any of it is looked at:
   what kills in autumn.
 - The settings that moved most are among: the weight of the pull to the untried, the
   weight a record needs before it outweighs the general guess, the rate of a random pick.
+
+### Why four bites of sweet pulp in ten give nothing: the gut is full or the thing is out of reach, the brain half knows it, and its record of the thing outvotes what it can see (30 Nov, late night)
+
+**H2a (Builder C; A3, worlds 41 to 46; a reading-only print, all 18 animals files unchanged;
+counts match H1).** From the code, a take-in can give nothing in five ways; two happen:
+
+| days | gave kJ | gave none | of which the gut had no room | the thing was above the mouth's reach |
+|---|---|---|---|---|
+| 1-5 | 1,857 | 1,164 | 555 | 609 |
+| 6-20 | 6,427 | 5,121 | 3,985 | 1,136 |
+| 21-40 | 7,686 | 5,391 | 4,119 | 1,272 |
+
+A thing is taken whole or not at all. The bites that give nothing are on pieces three and a
+half times as heavy (0.031 kg dry against 0.009) taken at a fuller gut (the fullness
+reading 0.79 against 0.51). The Grazer and the Knower never have one: both are told by the
+world whether the piece fits before they bite.
+
+What the animal can see beforehand: its own fullness, yes; whether the thing is above its
+reach, yes (the brain's own reach figure marks exactly the bites that fail for reach, and
+none of those that give); the piece's weight, only after it has gripped or pushed it (known
+at 4 to 9% of bites); length and width look the same for the pieces that fit and those that
+do not.
+
+What the brain guesses: for the bites that will give nothing it guesses a third of the
+gain it guesses for those that give (569 against 1,708 millionths of the reserve reading),
+and takes them anyway, because a third of a gain is still a gain. The record of that
+take-in carries 87 to 91% of the guess; the general part, which reads the body, carries the
+rest. And it repeats: 4,281 of the 5,391 follow a bite of the same thing that had just given
+nothing; one animal bit one piece 117 times.
+
+Against the predictions: "over 70% on a thing with nothing left": **wrong**, there is no
+such state in this world. "The brain's guess differs by under 20% between the two": **wrong**,
+it differs threefold; the brain half knows and bites. "They come in runs": right, four
+fifths are repeats.
+
+From the code (H2c): a minute of strike, push, grip, take-in or release costs twice a
+resting minute and a moving minute about three times (more when tired); only rest lowers
+tiredness (by 1/360 a minute; every other minute raises it by 1/960); when the body is
+paying for heat, any minute that is not rest costs half as much again. So about 140 wasted
+acts a day in spring cost in the order of 100 kJ, not the 1,000 that separate A3 from the
+Grazer; in autumn 625 a day cost several hundred and leave no rest, so tiredness stays up
+and with it the price of every step.
+
+**What this is, in the brain's own terms.** The guess for an act on a thing is a weighted
+average of two voices: the record of that act on that look (how it went before) and the
+general part (what the body's readings and the thing's amounts say now). With 20 or 30
+trials the record has nine tenths of the vote. But the record cannot see the gut or the
+reach; it holds one mean over full and empty, near and far. So the one voice that could
+say "not now, you are full" is outvoted exactly when the animal is experienced. This is
+the same shape as the thin-record fault turned over: there a thin record spoke too loudly;
+here a thick one silences what the body knows.
+
+The mend the lead is weighing, not ordered until the fiddle count (H2b) is in, because one
+change to how the two voices combine must be judged against both faults: the two voices
+add instead of averaging. The general part says what this kind of act gives a body in this
+state; the record holds only how much better or worse this look has turned out than the
+general part said, and that correction is what is shrunk when trials are few. Then a full
+gut lowers the guess for every bite however thick its record. (This is how conditioning
+has been modelled since the 1970s: every cue present adds to one prediction and all learn
+from the one error.) And one more thing a real animal has: it remembers that this very
+piece just gave it nothing.
+
+**H3, ordered (Builder C), with predictions.** A3 gets 38 bites of sweet pulp a day that
+give energy, the Grazer 52, on the same minutes of walking. The wasted acts are cheap, so
+the gap is in what A3 does while its gut has room. Predictions:
+- The Grazer's gut is above 0.6 full in over 60% of its minutes; A3's in under 35%.
+- In A3's minutes with the gut under 0.6: over 35% resting, 30 to 45% moving, 10 to 20%
+  on strikes, pushes, grips and releases, under 15% biting.
+- With the gut under 0.6, a food that fits is within reach at 20 to 40% of A3's decisions,
+  and it bites it at under half of those.
+- Of A3's minutes moving, under a third end in a bite that gives energy; of the Grazer's,
+  over half.
