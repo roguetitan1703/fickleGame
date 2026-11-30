@@ -196,6 +196,70 @@ to a world, worlds 41 to 46: thirst deaths by day 20 from 21 to 3 to 12; drinks 
 at over half of the offers; alive at day 40 from 3 to 3 to 15 of 48 (hunger would remain the next cause). Selected list:
 within 5 of its 29.
 
+### The remedy built (30 Nov, second session; let through in `docs/LOG.md`)
+
+**Built as `agentb-rec`** (`pen/src/brains/agentb.rs`, registered in `pen/src/brains.rs`). For an option of the decision
+(not the brain's own walks to places, which are not options) whose pair has a record in the look memory (the `source`
+3 of `explain`: count above 0; for an act with no target the record of that act), the act's own change of the reserve,
+water and damage readings is the record's, rise mean less fall share times the level now (as `rec_gain` reads a
+record), in place of the read-out's prediction `theta_r . phi`; the read-out of the change after the act (`theta .
+phi`) is added as before. Tired and cold, and options with no record, keep the read-outs. Learning, the memories, the
+bonus, the hope and the jitter are untouched; no new inborn number. A fact read from the code: the read-out of the
+act's own change is fitted to the change beyond the reading's average change a minute times the act's minutes, while
+the record holds the whole change; the page said the record in place of the read-out, so the whole change is used.
+`agentb` runs the same arithmetic as before (the remedy's branch is taken only under the new name). For step 0,
+`explain` now also gives, for an option with a record: `own_r`, `own_w`, `own_d` (the record's own change as above),
+`ro_r`, `ro_w`, `ro_d` (the read-out's prediction of the act's own change) and `recm_w` (the record's plain mean
+change of water, rise less fall).
+
+**Checks, predicted:** fingerprints and kit-check (122) unchanged; the per-animal file of `agentb` on step 1's run
+(contract 3, selected list) byte for byte `out/s1-sel-c3.tsv`. **Result: met** for fingerprints (7893a699eac57686,
+d39a6674758b4538, d21914cf7fc02c27) and kit-check (122 pass, none fail).
+
+**Step 0, prediction** (the 41 decisions of step 4(a), water reading 1.0 and over, a drink in reach, after the last
+drink; rerun of the same print with the new terms): the record's mean change of water for the drink -1.0 to -0.2 (a
+drink lowers the reading); the read-out's prediction of the drink's own change -0.3 to +0.5, at least 0.3 above the
+record's. If the print is not the same as before (518 offers after the last drink, 41 at 1.0 and over), that is
+reported first.
+
+**Check, result: met.** The per-animal file of `agentb` on step 1's run is byte for byte `out/s1-sel-c3.tsv`
+(`out/s5-sel-agentb.tsv`, 29 of 48, 125 s); the 20-day print run's per-animal file is byte for byte step 4's
+(`out/s5-phys-n8-agentb-d20.tsv` = `out/s4-phys-n8.tsv`).
+
+**Step 0, result** (`prints/s5-n8-agentb.tsv`, 7.1 GB, deleted after reading; `q5.py`, `q5-n8-agentb.txt`). The
+same print: 518 decisions after the last drink with a drink in reach, 41 at a water reading of 1.0 and over, the
+drink's water part -1.474 as before; every one of the 518 has a record. Means over the drink option, by water reading:
+
+| water reading | decisions | record's mean change of water (`recm_w`) | record's own change as the remedy reads it (`own_w`) | read-out's prediction of the drink's own change (`ro_w`) |
+|---|---|---|---|---|
+| under 0.5 | 389 | -0.0752 | -0.0274 | -0.0260 |
+| 0.5 to 1.0 | 88 | -0.0191 | -0.0792 | +0.0171 |
+| **1.0 and over** | **41** | **-0.0581** | **-1.0420** | **+0.2231** |
+
+Against the prediction: the record's mean change -1.0 to -0.2, **wrong** (-0.058); the read-out's own change -0.3 to
++0.5, met (+0.223); at least 0.3 above the record's mean change, **wrong by a little** (0.281 above). The remedy's
+reading of the record (fall share times the level now) gives -1.042 at these decisions.
+
+**Step 2: the per-act inborn prior on the body-numbers list.** `I_PRIOR` is place 22 of the list and there are 16 acts
+(`N_INBORN` = 38). `docs/research/agentb/physics-pay.txt` has 38 lines; places 22 to 37 read 0, 0, 0, 0, 0, 0, 0, 0, 0,
+0, 0, 0, 0, 0, 0, 0. Every act's prior is zero. Met.
+
+**Step 3, predictions before the runs** (body-numbers list, exam settings, contract 3, worlds 41 to 46, 40 days). The
+nearest measured `agentb` rows: eight to a world 3 of 48 alive at day 40 (`out/s3-phys-unfrozen.tsv`), 21 thirst deaths
+by day 20; of drinks offered within reach after the animal's first drink (every decision with a take-in on water in
+reach, days 1 to 20 of the print), 0.117 taken (14,485 of 124,093; counted this session, `q5-n8-agentb.txt`); two to a
+world, the lead's 1 of 12 at day 40 and 408 kJ a day in days 1 to 20, classes per animal-day in days 1 to 20 c2 4.6,
+c3 172.6, c4 1.2, c6 5.5.
+- `agentb-rec`, eight to a world: thirst deaths by day 20, 3 to 12; alive at day 40, 3 to 15 of 48, most other deaths
+  hunger; drinks taken after a first drink: the page said over half; with this count, which takes in every decision at
+  a pool, sated or not, 0.15 to 0.40.
+- `agentb-rec`, two to a world: alive at day 40, 2 to 7 of 12; energy eaten a day 500 to 1,500 kJ in days 1 to 20 and
+  800 to 2,500 in days 21 to 40; c6 (on the way to food) 5 to 25 a day; c3 100 to 200; water short at the end of day 3
+  under `agentb`'s; harm from own acts in days 1 to 3 within half to twice `agentb`'s.
+- `agentb`, two to a world, 40 days (no measured row with the per-animal file at 40 days): 1 to 2 of 12 alive at day
+  40; 380 to 430 kJ a day in days 1 to 20.
+- `agentb-rec`, selected list, eight to a world: 24 to 34 of 48 alive at day 40.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.

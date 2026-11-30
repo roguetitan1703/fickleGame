@@ -34,6 +34,11 @@ pub const NAME_FP: &str = "agentb-fp";
 /// The same brain, except that `freeze_learning` leaves the running scales and the spread of worth going on (only the
 /// read-outs and the look memory stop): the other way of drawing the line for the scales.
 pub const NAME_FS: &str = "agentb-fs";
+/// The remedy of 30 Nov (docs/research/27-agent-b-log.md, "A remedy, proposed and not built", let through in docs/LOG.md):
+/// for an option of the decision whose pair has a record in the look memory, the act's own change of the reserve, water
+/// and damage readings is the record's (its mean rise, less its fall share times the level now) in place of the
+/// read-out's prediction of the act's own change; the read-out of the change after the act is kept. Nothing else differs.
+pub const NAME_REC: &str = "agentb-rec";
 
 /// Sizes.
 const NR: usize = 64;
@@ -195,6 +200,13 @@ struct Why {
     n: f64,
     source: u8,
     hope: u8,
+    /// for an option whose pair has a record (else zeros, `has_rec` false): per followed reading the record's own change
+    /// as the remedy reads it (rise less fall share times the level now), the read-out's prediction of the act's own
+    /// change, and the record's plain mean change (rise less fall) of the water reading
+    has_rec: bool,
+    own: [f64; NT],
+    ro: [f64; NT],
+    recm_w: f64,
 }
 
 pub struct AgentB {
@@ -210,6 +222,8 @@ pub struct AgentB {
     fp: bool,
     /// the `agentb-fs` arm: the freeze leaves the running scales and the spread going on
     fs: bool,
+    /// the `agentb-rec` arm: a pair's record gives the act's own change
+    rec: bool,
     ready: bool,
     draws: u64,
     // fixed random links
@@ -262,6 +276,7 @@ impl AgentB {
             frozen: false,
             fp: false,
             fs: false,
+            rec: false,
             ready: false,
             draws: 0,
             wr: vec![],
@@ -305,6 +320,12 @@ impl AgentB {
     pub fn new_fs() -> AgentB {
         let mut a = AgentB::new();
         a.fs = true;
+        a
+    }
+
+    pub fn new_rec() -> AgentB {
+        let mut a = AgentB::new();
+        a.rec = true;
         a
     }
 
@@ -983,6 +1004,8 @@ impl Mind for AgentB {
             NAME_FP
         } else if self.fs {
             NAME_FS
+        } else if self.rec {
+            NAME_REC
         } else {
             NAME
         }
@@ -1009,13 +1032,40 @@ impl Mind for AgentB {
         }
         let mut worth = vec![0.0; cands.len()];
         let mut parts = vec![[0.0; NK]; cands.len()];
+        // per candidate: an option whose pair has a record; the record's own change (rise less fall share times the
+        // level now); the read-out's prediction of the act's own change; the record's mean change of water
+        let mut recw = vec![(false, [0.0; NT], [0.0; NT], 0.0); cands.len()];
         for (c, cd) in cands.iter().enumerate() {
+            if matches!(cd.which, Which::Option(_)) && cd.n > 0.0 {
+                let (ra, _) = self.recs(cd.key, cd.act);
+                let mut own = [0.0; NT];
+                let mut ro = [0.0; NT];
+                for k in 0..NT {
+                    own[k] = ra.m[M_UP + k] - ra.fall_share(k) * s.needs[k].max(0.0);
+                    let th = &self.theta_r[k * NF..(k + 1) * NF];
+                    let mut q = 0.0;
+                    for i in 0..NF {
+                        q += th[i] * cd.phi[i];
+                    }
+                    ro[k] = q;
+                }
+                recw[c] = (true, own, ro, ra.m[M_UP + 1] - ra.m[M_FALL + 1]);
+            }
             let mut b = 0.0;
             for k in 0..NK {
-                let th = &thq[k * NF..(k + 1) * NF];
                 let mut q = 0.0;
-                for i in 0..NF {
-                    q += th[i] * cd.phi[i];
+                if self.rec && recw[c].0 && k < NT {
+                    // the remedy: the record's own change, and the read-out of the change after the act
+                    let th = &self.theta[k * NF..(k + 1) * NF];
+                    for i in 0..NF {
+                        q += th[i] * cd.phi[i];
+                    }
+                    q += recw[c].1[k];
+                } else {
+                    let th = &thq[k * NF..(k + 1) * NF];
+                    for i in 0..NF {
+                        q += th[i] * cd.phi[i];
+                    }
                 }
                 parts[c][k] = w[k] * q;
                 b += w[k] * q;
@@ -1076,7 +1126,8 @@ impl Mind for AgentB {
                 Which::Option(i) => i,
                 Which::GoTo(..) => usize::MAX,
             };
-            whys.push(Why { opt, total: sc, t, n: cd.n, source, hope: cd.hope });
+            let (has_rec, own, ro, recm_w) = recw[c];
+            whys.push(Why { opt, total: sc, t, n: cd.n, source, hope: cd.hope, has_rec, own, ro, recm_w });
             if best.map_or(true, |b| sc > b.0) {
                 best = Some((sc, c));
                 best_bonus = nov;
@@ -1202,11 +1253,13 @@ impl Mind for AgentB {
 
     fn load(bytes: &[u8]) -> Self {
         let is = |nm: &str| bytes.len() > nm.len() && bytes[0] as usize == nm.len() && &bytes[1..nm.len() + 1] == nm.as_bytes();
-        let (fp, fs) = (is(NAME_FP), is(NAME_FS));
+        let (fp, fs, rec) = (is(NAME_FP), is(NAME_FS), is(NAME_REC));
         let name = if fp {
             NAME_FP
         } else if fs {
             NAME_FS
+        } else if rec {
+            NAME_REC
         } else {
             NAME
         };
@@ -1216,6 +1269,7 @@ impl Mind for AgentB {
         let mut a = AgentB::new();
         a.fp = fp;
         a.fs = fs;
+        a.rec = rec;
         a.inb = r.list();
         a.learning = r.u() == 1;
         a.ready = r.u() == 1;
@@ -1318,6 +1372,17 @@ impl Mind for AgentB {
             }
             let mut terms: Vec<(String, f64)> = WHY_NAMES.iter().zip(y.t.iter()).map(|(n, v)| (n.to_string(), *v)).collect();
             terms.push(("hk".to_string(), y.hope as f64));
+            if y.has_rec {
+                // what the pair's record says the act does to the reserve, water and damage readings (as the remedy
+                // reads it), the read-out's prediction of the same, and the record's plain mean change of water
+                for (k, nm) in ["r", "w", "d"].iter().enumerate() {
+                    terms.push((format!("own_{}", nm), y.own[k]));
+                }
+                for (k, nm) in ["r", "w", "d"].iter().enumerate() {
+                    terms.push((format!("ro_{}", nm), y.ro[k]));
+                }
+                terms.push(("recm_w".to_string(), y.recm_w));
+            }
             if out.is_empty() {
                 if let Some(b) = bw {
                     terms.push(("bw".to_string(), b.total));
