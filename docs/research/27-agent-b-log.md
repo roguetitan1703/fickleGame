@@ -1485,6 +1485,28 @@ differs only by the header line and the wall time); soft at day 10, strikes on t
 other than comb wall, 0 with damage (without the change 3,462, of them 896 with damage, summed 2.344); comb wall 48, 12
 with damage, summed .960. Printed days 1-10 the same in both.
 
+### J1 to J5 (30 Nov, evening): disk, the merged build, the mended Tender, the belief checks, the watching test
+
+**J1.** Prints deleted by the lead's ruling (D: 22.23 GB free before, 56.04 after); kept: the rec-e16 and rec-e16-d60
+prints and every file under 1 MB. New branch `push-on-a2` = brain-a 9774b93 with push-on-a merged (a539aaf; my 10
+commits, M1 resting on the 7 before it). Checks: kit 122, the three fingerprints; brain-a-rec on the A3 list (and on
+bred.inb), worlds 41-46, against A's r19 (copied as bin/a-ref19.exe): identical but for the 217 `known` rows my judge
+adds with --measures on (808 lines against 591).
+
+**J2.** The Tender mended (e6b3175): it tends only with its water store (1 - water need) at or above 0.5 and fat plus
+gut energy at or above that of a newborn body for its full lean mass; else the finder's choice. `--tender-lines` for
+tuning inside the lead's limits. At (0.5, 1): Tenders 6 of 6 alive; usable watched acts 7.89 a day on days 1-5 (13.25
+received), 7.56 on days 6-40; mean distance 19.3 on days 1-5; newborns (A3) 2,736 kJ a day, 5 of 6 alive, 3 thriving.
+The other four settings in the lead's order also kept 6 of 6 Tenders and 6.40 to 8.86 usable acts a day.
+
+**J3, J4** were started before I wrote predictions; none is claimed for them.
+
+**J5 predictions, before the runs** (newborns, brain-a-rec-w beside the mended Tender, worlds 41-46): W = 0 gives the
+files of brain-a-rec beside the same Tender, the mind name aside; the share of options on days 1-5 with a seen pull
+above 0 is 0 at W = 0 and 0.02 to 0.15 at 101/256 and 202/256; kJ a day on days 1-5 within 300 of W = 0 at both W
+(spring); the first paying take-in of a material seen taken in by the Tender comes earlier at W = 202/256 than at W =
+0 in more worlds than later.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
