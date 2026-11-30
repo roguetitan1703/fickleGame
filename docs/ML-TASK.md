@@ -297,9 +297,12 @@ need. We want the research used and something of our own added, not the circuit 
   and the scripted grazer have been measured with it.
   **As measured and fixed on 30 Nov (docs/LOG.md, "The push test on known duds"):** the test
   is two counts, and the pass number goes on the second. (1) The swap, on things the animal
-  already knows give nothing: the kind of act stays the same in under 10% of asked
-  decisions. The Grazer, B's selected list and A2 all pass it, so the swap alone does not
-  catch the known offender. (2) In the animal's own life: of its bites on days 14 to 40
+  already knows give nothing: the copy keeps its act on the option that now carries the
+  known dud in under 10% of asked decisions (corrected 1 Dec: this line first said "the kind
+  of act stays the same", which is a different column and is near a half for every brain
+  that follows the amounts to another thing; the count that was measured and given the line
+  is "kept that option"). The Grazer, B's selected list and A2 all pass it, so the swap
+  alone does not catch the known offender. (2) In the animal's own life: of its bites on days 14 to 40
   made by its own sums (random picks counted apart), under 10% are on things it already
   knows give nothing. The Grazer passes; B's selected list (75%), A2 bred (30%), A2 unbred
   (17%) and the test animal Rover (21% and 13%) fail. A candidate passes the push test only

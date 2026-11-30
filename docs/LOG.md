@@ -7905,3 +7905,56 @@ loses thriving animals and the line's second half is met on all four. The lead's
 A3 with the mend on worlds 1 to 40 over 109 days (r22m, Builder C's build) is byte for byte
 Builder B's file from its own build, with B's print rows left out: 62 alive, 29 and 33 by
 halves. The hand-in is rerun and stands.
+
+### The push test on the mended mind: it fails the second count, as every learner has (12.5 to 16%, line 10%). A wrong word in the exam sheet corrected. (1 Dec)
+
+**Builder B (the same tool that measured A2 and the Rover; its script reproduces their
+figures; worlds 41 to 46, 12 animals, 40 days).**
+
+| | count 1: kept its bite on the option now carrying a known dud | count 2: bites on days 14-40 that fall on a known dud |
+|---|---|---|
+| A3 with the mend | 1.7% | **16.0%** (5,283 of 33,051) |
+| start list with the mend | 1.6% | **13.1%** |
+| start list, water belief, mend (the candidate) | 0.7% | **14.5%** |
+| A3 without the mend | 1.0% | 15.1% |
+| start list without the mend | 0.7% | 12.5% |
+| Grazer | no rows (it knows no dud) | 0% |
+| earlier: A2 bred / unbred | 1.5% / 2.1% | 30% / 17% |
+
+A known dud is a thing the animal has itself bitten five times or more and never had
+anything from. Per animal the second count runs from 4% to 30%; in the candidate no animal
+of twelve is under 10%. The mend does not move it. Breeding (S1) moved it a little (15 to
+12.5).
+
+Predictions: "count 2 between 5 and 20%": right. "The start list within 5 points of A3":
+right. "A fail on at least one count": right. "Count 1 between 8 and 25%": wrong, and wrong
+because the lead had the wrong column in mind.
+
+**The lead's error in the exam sheet.** On 30 Nov the lead wrote count 1 into the sheet from
+memory as "the kind of act stays the same in under 10%". The count that was measured and
+given its line was "the copy kept that bite" on the option handed the dud. The "same kind
+of act" column is near a half for every brain (it bites the thing the food moved to, as it
+should). Builder B read the rule correctly and flagged the wording. The sheet is corrected
+in this commit, with the correction marked.
+
+Also in the count, with no line on the sheet yet: after the swap the copy keeps a strike,
+push or grip on the same option in 25 to 30% of asked decisions, in every learner. Those
+acts are held less by the amounts than a bite is.
+
+**So the candidate fails one exam item, and has since A2.** It was struck from the mend
+list last night as "20 kJ a day". That was a judgement of cost and is still true of the
+energy; it is not true of the exam, which asks whether the bite follows what is perceived.
+The lead put the two together too quickly. Before any mend, the count (Builder B, from the
+rows it kept, no new runs): what the known duds are and why the brain's own sum still says
+bite. Predictions:
+- over 60% of the known-dud bites are on materials that are food elsewhere (sweet pulp,
+  hopper flesh, leaf), where the thing bitten is out of the mouth's reach or cannot be taken
+  in as it is; under 20% are on things that are never food (wood, stone, bark);
+- at those bites the record of the look holds 10 trials or more in over half of the cases
+  and its guessed gain is above zero: the record is of the look, which pays on other
+  things, and the brain has nothing that says "this very thing";
+- the thing's height or state, which the brain perceives, would tell the two apart: the
+  general part's guess, taken alone, is lower for the dud than for the paying thing of the
+  same look in over 70% of pairs.
+If the duds are mostly things that are never food, the lead is wrong and it is a push in the
+plain sense, as it was for B's selected list.
