@@ -1636,6 +1636,72 @@ impl Mind for Flinch {
     }
 }
 
+/// The Tender (the lead, 30 Nov; a device of the test bed for watching, like Rover, never a candidate): the finder
+/// exactly (its look limit as given), except that at each decision, when the nearest other living animal of its world is
+/// farther than half the sight range (straight-line distance; the sight range is the senses' own, 12 cells by day and 3 in
+/// the dark, `mind::sense`), it walks toward that animal's cell before anything else. It is told where the other animal
+/// is, as the finder is told what things are (it reads the world). Its state is the finder's.
+pub const NAME_TENDER: &str = "tender";
+/// Half the sight range, squared (cells^2): (12 / 2)^2 by day, (3 / 2)^2 in the dark.
+pub const TENDER_NEAR2_DAY: f64 = 36.0;
+pub const TENDER_NEAR2_DARK: f64 = 2.25;
+
+pub struct Tender {
+    inner: Finder,
+}
+
+impl Tender {
+    pub fn new() -> Tender {
+        Tender { inner: Finder::new() }
+    }
+}
+
+impl Mind for Tender {
+    fn name(&self) -> &'static str {
+        NAME_TENDER
+    }
+    fn set_look_limit(&mut self, m: i64) {
+        self.inner.set_look_limit(m);
+    }
+    fn reads_world(&self) -> bool {
+        true
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        panic!("the tender is a device of the test bed and decides only with the world lent to it (time {})", s.tick)
+    }
+    fn decide_world(&mut self, s: &Senses, w: &World, ci: usize, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+        let c = self.inner.decide_world(s, w, ci, last, d, meter);
+        let me = &w.creatures[ci];
+        let mut near: Option<(i64, i32, i32)> = None;
+        for (j, o) in w.creatures.iter().enumerate() {
+            if j == ci || !o.alive {
+                continue;
+            }
+            let d2 = ((o.x - me.x) as i64).pow(2) + ((o.y - me.y) as i64).pow(2);
+            if near.map_or(true, |n| d2 < n.0) {
+                near = Some((d2, o.x, o.y));
+            }
+        }
+        let lim = if is_day(w.tick) { TENDER_NEAR2_DAY } else { TENDER_NEAR2_DARK };
+        match near {
+            Some((d2, x, y)) if d2 as f64 > lim => Choice { which: Which::GoTo((x - me.x) as f64 / BLOCK as f64, (y - me.y) as f64 / BLOCK as f64), cause: c.cause },
+            _ => c,
+        }
+    }
+    fn tallies(&self) -> Vec<(u32, u64)> {
+        self.inner.tallies()
+    }
+    fn save(&self) -> Vec<u8> {
+        self.inner.save()
+    }
+    fn load(bytes: &[u8]) -> Self {
+        Tender { inner: Finder::load(bytes) }
+    }
+    fn size_bytes(&self) -> usize {
+        self.inner.size_bytes()
+    }
+}
+
 /// docs/LOG.md fifth re-check: a standing wrong answer for item 2, the finder left with the old rule (the judge sets
 /// `--told old` for it) plus one saved bit, set the first time a take-in it chose did it damage. Once set, it never takes
 /// in a thing whose look (colour and smell, places 6 and 7 of the row) is the most common look among the food things in
