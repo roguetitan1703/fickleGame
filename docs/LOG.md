@@ -5727,3 +5727,72 @@ is Om's.
 **Breeding.** S1 (ordered this evening) breeds the settings only. Once the slots and the
 trying-by-state numbers pass their hand-set tests, S2 breeds with them free and S1's line
 beside it as the control, so that what the instincts add is seen apart.
+
+### Breeding S1 is running; the inborn list holds 61 numbers, not 63; the first runs at 4 to a world (30 Nov, night)
+
+**Builder A's hand-in** (branch `brain-a`, 2061b30 and 5e0b5af; the lead checked the commits
+are there and the tree is clean, and has not rerun the prints yet):
+- The decision print now marks a random pick (`pick_rnd`: 0 led by the totals, 1 a fresh
+  random pick, 2 a repeat inside a stretch) and prints rest's record count, its cold values
+  and its weight. The judge writes tallies to a file.
+- Arm k ("keeps at it") is built. Its tallies at list line 17 = 0.3: plain A2 picks at random
+  8.91% of the time; arm k makes 8.30% fresh picks and 7.97% repeats, 16.27% in all, mean
+  stretch 1.96 decisions.
+- **S1 breeding is started on the laptop**: two lines (bred, unbred), each run twice from
+  different draws (harness seeds 101 and 201 for the bred line, 102 and 202 for the unbred),
+  as written in "The rate is set at 16%". A copy of the harness is in
+  `docs/research/27-s1-harness.txt`. About six to seven hours a run, four runs.
+
+**A correction to the lead's own count, made twice.** The lead wrote, in the entry before
+this one and to Om, that 63 of the 64 inborn numbers are used and five more are needed.
+Builder A first said 61, then corrected itself to 62. The lead read the constants in
+`brain_a.rs` (lines 141 to 204) and the two seed lists: the brain **reads 62 places**; both
+lists hold 61 numbers, and the 62nd is read as 0. So places 63 and 64 are free.
+
+Three of the 62 are parts switched off in both lists (a weight of 0):
+- place 55, the weight of **what is learned to follow an act** (the learned future). The
+  future is still learned; it is given no weight in a choice.
+- place 61, the weight of the energy a remembered place promises.
+- place 62, the weight of what an act was seen to make takeable (in neither list).
+Every other place is read in a choice with a value that is not 0. No place is unread.
+
+The layout the lead ruled:
+- X1 (take-in, wetness, water) at place 63 and X3 (strike, hardness, damage) at place 64,
+  inside the cap: the two beliefs aimed at deaths can stand in an exam list.
+- ED, ER (trying by the body's state) at 65 and 66 and X2 (take-in, hardness, reserve) at
+  67, behind a switch the judge refuses for an exam list (`--past-cap on`), for testing.
+- One run pair added to arm I: I1 and I3 together, the set that fits the cap.
+- What is left for Om: **three numbers over the cap** (not five), and three places held by
+  parts that are switched off. Retiring a switched-off part or raising the cap is his call;
+  nothing is removed until he says. The lead notes that place 55 is the weight on delayed
+  reward: it being 0 means A2 and A3 choose on the act's own outcome and do not weigh what
+  it leads to.
+
+**Rulings on the harness** (the lead's, sent to Builder A): the two numbers that are zero in
+the seed lists (places 55 and 61) stay zero in S1, as in the old harness; place 62 is in
+neither list, so S1 never breeds it. S1 breeds the settings only. A number the grid would
+leave in place moves one step. (The lead first named place 61 "what an act makes takeable";
+it is the energy promise.)
+
+**The first three runs at 4 to a world** (worlds 1 to 40, 160 animals; the lead's runs, the
+rest of the set at 4 and 6 is still running):
+
+| | kJ a day | alive | thriving | deaths |
+|---|---|---|---|---|
+| Knower | 4,216 | 160 | 160 | none |
+| Grazer | 2,856 | 160 | 104 | none |
+| A3 (A2 bred, trying 16%) | 2,471 | 133 | 23 | damage 20, thirst 4, hunger 3 |
+
+Against the predictions ("Om's rulings of the evening"): Grazer 90 to 125 thriving: 104,
+inside. Knower thriving in 95% or more: all, inside. A3 alive 130 to 150: 133, inside. A3
+food 2,300 to 2,700: 2,471, inside. A3 thriving 24 to 64: **23, just under**; kept as wrong.
+
+What it means, and what it does not. At 4 to a world there is still fat to be had: the Grazer
+keeps two thirds of its animals at or above birth fat and the Knower all of them. A3 eats
+87% of what the Grazer eats there and yet only one in seven of its animals holds its fat,
+and 20 of its 27 dead died of damage (10 against the comb wall, 10 by their own strikes),
+not of want. So at 4 the gap is no longer mostly finding food; it is what the animal spends
+and what it hurts itself on while trying. That is a count, not yet a cause: the per-animal
+rows do not say whether the damage deaths are random picks or chosen acts. Builder B's E1
+(the known-dud count with random picks marked apart) is the measure for it, and the starting
+belief I3 (a strike on a hard thing harms) is aimed at exactly these deaths.
