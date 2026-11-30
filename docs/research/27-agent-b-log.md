@@ -260,6 +260,60 @@ c3 172.6, c4 1.2, c6 5.5.
   40; 380 to 430 kJ a day in days 1 to 20.
 - `agentb-rec`, selected list, eight to a world: 24 to 34 of 48 alive at day 40.
 
+**Step 3, results** (`out/s5-*`, `q5.py` on the prints of days 1 to 20, `q6.py` on the per-animal files; prints
+deleted after reading). Per animal-day figures are over the days alive in each 20-day block. `agentb`'s eight-to-a-world
+row is the measured `out/s3-phys-unfrozen.tsv`; its two-to-a-world row is a new 40-day run (its days 1 to 20 rows are
+byte for byte the 20-day run's), with its classes from step 4's print.
+
+Eight to a world, 40 days:
+
+| | `agentb` | `agentb-rec` |
+|---|---|---|
+| alive at day 40, of 48 | 3 | **2** |
+| deaths by cause | hunger 23, thirst 21, damage 1 | hunger 29, thirst 15, damage 2 |
+| thirst deaths by day 20 | 21 | **15** |
+| of drinks offered in reach after a first drink (days 1 to 20), share taken | 0.117 (14,485 of 124,093) | 0.263 (45,370 of 172,436) |
+| animal-days, days 1-20 / 21-40 | 646 / 155 | 602 / 98 |
+| energy eaten a day, days 1-20 / 21-40, kJ | 1,015 / 2,599 | 684 / 1,769 |
+
+At the thirst deaths under `agentb-rec`, after the last drink, a drink was in reach at 1,134 decisions (518 under
+`agentb`); at a water reading of 1.0 and over, 28: the record's own change of water (`own_w`) -0.755, the read-out's
+own change -1.410, the drink's water part -14.4 (under `agentb` +0.223 and -1.47). At 0.5 to 1.0, 102: -0.779, -1.214,
+-7.1. Under 0.5, 1,004: -0.180, -0.302, +1.4.
+
+Two to a world, 40 days:
+
+| | `agentb` | `agentb-rec` |
+|---|---|---|
+| alive at day 40, of 12 | 1 | **0** |
+| deaths by cause | hunger 6, thirst 5 | hunger 8, thirst 4 |
+| animal-days, days 1-20 / 21-40 | 162 / 46 | 167 / 13 |
+| energy eaten a day, kJ, days 1-20 / 21-40 | 408 / 2,031 | **635 / 353** |
+| minutes moving / resting / handling a day, days 1-20 | 239 / 1,045 / 136 | 448 / 624 / 341 |
+| the same, days 21-40 | 444 / 809 / 60 | 312 / 887 / 32 |
+| take-ins a day / of them empty, days 1-20 | 59.1 / 26.6 | 150.3 / 124.1 |
+| the same, days 21-40 | 45.0 / 22.3 | 32.1 / 9.1 |
+| water short at the end of day 3, L (11 animals with a row) | 0.315 | 0.159 |
+| harm from own acts, days 1-3 (mean of 12) | 0.366 | 0.485 |
+| decisions a day, days 1-20 | 335 | 541 |
+| food in view and not eaten, a day | 184 | 313 |
+| c2 / c3 / c4 / c6 a day | 4.6 / 172.6 / 1.2 / 5.5 | 4.7 / 294.3 / 2.0 / 12.2 |
+| of drinks offered after a first drink, share taken | 0.175 | 0.089 |
+
+Against the predictions: eight to a world, thirst deaths by day 20 3 to 12, **wrong** (15; the lead's 4 to 14,
+wrong); alive at day 40 3 to 15, **wrong** (2; the lead's 3 to 10, wrong); most other deaths hunger, met (29); share
+of drinks taken 0.15 to 0.40, met (0.263; the page's over half, wrong). Two to a world: alive 2 to 7, **wrong** (0; the
+lead's 3 to 7, wrong); energy days 1-20 500 to 1,500, met (635; the lead's 700 to 1,600, wrong); days 21-40 800 to
+2,500, **wrong** (353 over 13 animal-days; the lead's 1,500 to 2,600, wrong); c6 5 to 25, met (12.2; the lead's 10 to
+30, met); c3 100 to 200, **wrong** (294); water short at day 3 under `agentb`'s, met; harm within half to twice, met.
+`agentb` two to a world: 1 of 12, met; 408 kJ, met. By the lead's line, thirst deaths did not fall under 15.
+
+For information, the selected list (`sel40-best.txt`), eight to a world, 40 days: `agentb-rec` **13** of 48 alive at
+day 40 (per world 1 to 3; fat of the living 3,480 kJ), deaths hunger 21, thirst 14 (7 by day 20); `agentb` 29 of 48,
+hunger 10, thirst 9 (7 by day 20). Prediction 24 to 34: **wrong**.
+
+Nothing was tuned. Machine time this session: about 0.3 hours (the runs 10 to 216 s each on four threads).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
