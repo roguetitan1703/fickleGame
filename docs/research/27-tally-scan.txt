@@ -1,0 +1,51 @@
+# list every judge report (a .txt whose first line starts "judge, world A") under ROOT changed on or after 29 Nov 2026,
+# with its end time (the file's change time, this machine's clock), its wall seconds and threads from the report's
+# "wall: X s in all with N threads" line. Also counts .tsv animals files under ROOT whose report is gone (untimed).
+# usage: python -I wallscan.py ROOT OUT_TSV
+import os, sys, re, time
+
+ROOT, OUT = sys.argv[1], sys.argv[2]
+T0 = time.mktime((2026, 11, 29, 0, 0, 0, 0, 0, -1))
+RX = re.compile(r"wall: ([0-9.]+) s in all with (\d+) threads?")
+SKIP = ("-target", "node_modules", ".git", "target")
+rows = []
+untimed = {}
+for d, dirs, files in os.walk(ROOT):
+    dirs[:] = [x for x in dirs if not x.endswith(SKIP)]
+    for f in files:
+        p = os.path.join(d, f)
+        try:
+            mt = os.path.getmtime(p)
+        except OSError:
+            continue
+        if mt < T0:
+            continue
+        if f.endswith(".txt"):
+            try:
+                with open(p, encoding="utf-8", errors="replace") as h:
+                    first = h.readline()
+                    if not first.startswith("judge, world A"):
+                        continue
+                    m = None
+                    for line in h:
+                        x = RX.search(line)
+                        if x:
+                            m = x
+            except OSError:
+                continue
+            if m:
+                rows.append((p.replace("\\", "/"), time.strftime("%Y-%m-%d %H:%M", time.localtime(mt)), m.group(1), m.group(2)))
+            else:
+                untimed.setdefault(d.replace("\\", "/"), [0, 0])[0] += 1
+        elif f.endswith(".tsv") and not os.path.exists(p[:-4] + ".txt"):
+            with open(p, encoding="utf-8", errors="replace") as h:
+                if h.readline().startswith("kind\tseed\tanimal"):
+                    k = untimed.setdefault(d.replace("\\", "/"), [0, 0])
+                    k[1] += 1
+with open(OUT, "w", encoding="utf-8", newline="\n") as h:
+    for r in rows:
+        h.write("timed\t%s\t%s\t%s\t%s\n" % r)
+    for d, (a, b) in sorted(untimed.items()):
+        h.write("untimed\t%s\t%d reports without a wall line\t%d animals files without a report\n" % (d, a, b))
+print(len(rows), "timed reports;", sum(a for a, b in untimed.values()), "reports without wall;",
+      sum(b for a, b in untimed.values()), "animals files without a report")

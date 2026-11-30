@@ -2874,3 +2874,61 @@ Results (outputs: `restart-a/s1/s1a-bred.txt`, `s1e-bred.txt`, `restart-a/out/ru
     - 14+14: days 0.313 (0.133), fat109 0.346 (0.141)
   - One 160-day life takes 52-56 s alone. Per life of wall time: this PC at 2 processes 27.5 s; the laptop at 6
     processes 15.8 s.
+
+## Machine-hours tally, 29 Nov to 1 Dec (asked 1 Dec)
+
+Sources: the last line of every judge report (`wall: X s in all with N threads`) changed on or after 29 Nov, on both
+machines (scan script `27-tally-scan.txt`), and Agent A's harness logs (harness lives keep no report). The sum is in
+`27-tally-sum.txt`. Rules for reading the table:
+- Wall h is the sum of each run's own wall time. Runs that overlapped are each counted in full.
+- Process h is wall × threads (judge reports) or wall × processes (harness runs).
+- The day is the day the run ended (the file's change time).
+- Owner is by folder: restart-a and checks-a are A; restart-b and checks-b are B; speed and checks-c are C; lead-dice
+  and lead-follow are the lead. Other folders are listed by name; the files do not say who ran them.
+- Copies of laptop files on this PC (restart-a/s1, restart-a/s2/lap) are counted once.
+
+Each cell gives wall h / process h / runs.
+
+| owner | machine | 29 Nov | 30 Nov | 1 Dec | total wall h / process h |
+|---|---|---|---|---|---|
+| A | PC | - | 5.97 / 22.44 / 626 | 1.35 / 4.04 / 311 | 7.32 / 26.48 |
+| A | laptop | - | 5.84 / 23.36 / 2883 | 3.90 / 14.22 / 1219 | 9.74 / 37.58 (bound below; 41.88 at most) |
+| B | PC | - | 3.18 / 12.72 / 162 | 1.28 / 5.13 / 32 | 4.46 / 17.85 |
+| B | laptop | - | - | - | none timed (no reports left in agent-b) |
+| C | PC | - | 1.03 / 2.02 / 113 | 1.13 / 1.18 / 56 | 2.16 / 3.21 |
+| lead | PC | - | 4.65 / 18.60 / 122 | 1.47 / 5.89 / 19 | 6.12 / 24.49 |
+| lead | laptop | - | 0.87 / 2.62 / 2 | - | 0.87 / 2.62 |
+| folder appetite | PC | - | 0.25 / 0.95 / 8 | - | 0.25 / 0.95 |
+| folder contract3 | PC | - | 0.09 / 0.28 / 5 | - | 0.09 / 0.28 |
+| folder decisions | PC | - | 0.01 / 0.02 / 16 | - | 0.01 / 0.02 |
+| folder dossier-04 | PC | - | 0.01 / 0.01 / 1 | - | 0.01 / 0.01 |
+| folder gate | PC | - | 0.61 / 2.14 / 44 | - | 0.61 / 2.14 |
+| folder k6 | PC | - | 0.03 / 0.09 / 3 | - | 0.03 / 0.09 |
+| folder outside-review | PC | - | 0.38 / 1.52 / 39 | - | 0.38 / 1.52 |
+| folder review6-wt | PC | 0.38 / 1.52 / 30 | - | - | 0.38 / 1.52 |
+| folder yardstick | PC | - | 0.06 / 0.22 / 5 | - | 0.06 / 0.22 |
+| all | PC | 0.38 / 1.52 | 16.27 / 61.01 | 5.23 / 16.24 | 21.88 / 78.78 |
+| all | laptop | - | 6.71 / 25.98 | 3.90 / 14.22 | 10.61 / 40.20 |
+
+- A's laptop agree22 part 288:448 ran 3870 s at 2 processes and then at 6. It is counted at 2; at 6 it adds 4.30
+  process h.
+- A's runs counted from harness logs, not reports:
+  - Laptop: S1 bred and unbred g00-g09, wall_s in each generation's json, 4 processes, 192 lives each; agree22 parts
+    224:288 (1014 s × 6), 448:476 (535 s × 6) and 288:448; one check life (52 s).
+  - This PC: run29 time i and j (168 s and 173 s × 1), run29 dry (473 s × 4), calib (334 s × 4), run31 dry
+    (1134 s × 4), run32 dry (1323 s × 4), run33b (1456 s × 2, 53 lives), one check life (56 s).
+- The lead's check against `lead-dice/out/progress.txt`: 110 labels, 20420 s. All 110 have reports whose walls are
+  within 5 s (report sum 20410 s). The 2 reports not in progress.txt are the two laptop lives (3142 s).
+
+Untimed (animals files with no report and no logged wall):
+
+| what | runs |
+|---|---|
+| A, restart-a/s2/agree, the r21 measurement (stopped) | 141 |
+| A, restart-a/s2/agree22 part 0:224 before the resume (224 less 53 timed) | 171 |
+| A, restart-a/s2/r22chk | 3 |
+| A, restart-a/out | 1 |
+| C, speed/h1-h5/rows (30, 18, 18, 18, 52) | 136 |
+| lead, lead-follow | 2 |
+| folders decisions/out, gate/p1, k6/run (2 each), yardstick (5) | 11 |
+| B, restart-b/commands.txt, 346 lines, no times | not counted as runs |

@@ -1,0 +1,83 @@
+# machine-hours tally, 29 Nov - 1 Dec, from judge reports (wall seconds and threads in each report's last line) and from
+# Agent A's harness logs (harness lives keep no report). Owner by folder: restart-a, checks-a -> A; restart-b, checks-b
+# -> B; speed, checks-c -> C; lead-dice, lead-follow -> lead; other folders listed by name. Laptop files: agent-a -> A;
+# the lead's two laptop lives (g-rover-bred-109, g-own-e40-109, run in agent-b\lead and copied to lead-dice/out) ->
+# lead, laptop. Copies of laptop files on this PC (restart-a/s1, restart-a/s2/lap) are not counted again.
+import collections, json, glob, os, time
+
+B = "D:/Work/Delpat/builds/tmp/"
+OWN = {"restart-a": "A", "checks-a": "A", "restart-b": "B", "checks-b": "B", "speed": "C", "checks-c": "C",
+       "lead-dice": "lead", "lead-follow": "lead"}
+LEAD_LAPTOP = ("g-rover-bred-109.txt", "g-own-e40-109.txt")
+acc = collections.defaultdict(lambda: [0.0, 0.0, 0])  # (owner, machine, day) -> wall s, process s, runs
+src = collections.defaultdict(list)
+
+
+def add(owner, machine, day, wall, procs, what, runs=1):
+    a = acc[(owner, machine, day)]
+    a[0] += wall; a[1] += wall * procs; a[2] += runs
+    src[(owner, machine)].append(what)
+
+
+for fn, machine in (("pc.tsv", "PC"), ("laptop.tsv", "laptop")):
+    for line in open(fn, encoding="utf-8"):
+        g = line.rstrip("\n").split("\t")
+        if g[0] != "timed":
+            continue
+        p, when, wall, thr = g[1], g[2], float(g[3]), int(g[4])
+        if "/restart-a/s1/" in p or "/restart-a/s2/lap/" in p:
+            continue
+        day = when[:10]
+        m = machine
+        if machine == "laptop":
+            owner = "A" if "/agent-a/" in p else "B"
+        else:
+            top = p[len(B):].split("/")[0]
+            owner = OWN.get(top, "other:" + top)
+            if os.path.basename(p) in LEAD_LAPTOP:
+                m = "laptop"
+        add(owner, m, day, wall, thr, p)
+
+# Agent A's harness runs (no reports): S1 generations on the laptop (4 processes; wall_s in each generation's json; day
+# of the json's change time)
+for line in ("s1-bred", "s1-unbred"):
+    for f in sorted(glob.glob(B + "restart-a/s1/%s/g*.json" % line)):
+        st = json.load(open(f, encoding="utf-8"))
+        day = time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(f)))
+        add("A", "laptop", day, st["wall_s"], 4, f, 192)
+# S2 harness runs, walls from the run logs
+H = [("A", "PC", "2026-11-30", 168, 1, "run29 s2 time i (6 lives, 1 process)", 6),
+     ("A", "PC", "2026-11-30", 173, 1, "run29 s2 time j (6 lives)", 6),
+     ("A", "PC", "2026-11-30", 473, 4, "run29 s2 dry, 109-day terms, thrown generation (48 lives, 4 processes)", 48),
+     ("A", "PC", "2026-11-30", 334, 4, "run29 calib, S1 g09 rerun (192 lives of 40 days, 4 processes)", 192),
+     ("A", "PC", "2026-12-01", 1134, 4, "run31 s2 dry (120 lives, 4 processes)", 120),
+     ("A", "PC", "2026-12-01", 1323, 4, "run32 s2 dry (120 lives, 4 processes)", 120),
+     ("A", "PC", "2026-12-01", 1456, 2, "run33b s2 agree22 part 0:224 resumed (53 lives, 2 processes)", 53),
+     ("A", "PC", "2026-12-01", 56, 1, "run33b check life 288", 1),
+     ("A", "laptop", "2026-12-01", 1014, 6, "laptop agree22 part 224:288 (64 lives, 6 processes)", 64),
+     ("A", "laptop", "2026-12-01", 535, 6, "laptop agree22 part 448:476 (28 lives, 6 processes)", 28),
+     ("A", "laptop", "2026-12-01", 52, 1, "laptop agree22chk life 0", 1)]
+for h in H:
+    add(h[0], h[1], h[2], h[3], h[4], h[5], h[6])
+# laptop agree22 part 288:448: 3870 s, 2 processes until the S1 unbred line ended, then 6; counted here at 2 (the
+# lower bound); the upper bound (6) is given in the notes
+add("A", "laptop", "2026-12-01", 3870, 2, "laptop agree22 part 288:448 (160 lives, 2 then 6 processes; process-hours counted at 2)", 160)
+
+days = ["2026-11-29", "2026-11-30", "2026-12-01"]
+owners = sorted({k[0] for k in acc}, key=lambda o: (o.startswith("other"), o))
+print("owner | machine | " + " | ".join("%s wall h / process h / runs" % d[5:] for d in days) + " | total wall h / process h")
+for o in owners:
+    for m in ("PC", "laptop"):
+        cells = []
+        tw = tp = 0.0
+        any_ = False
+        for d in days:
+            a = acc.get((o, m, d))
+            if a:
+                any_ = True
+                cells.append("%.2f / %.2f / %d" % (a[0] / 3600, a[1] / 3600, a[2]))
+                tw += a[0]; tp += a[1]
+            else:
+                cells.append("-")
+        if any_:
+            print("%s | %s | %s | %.2f / %.2f" % (o, m, " | ".join(cells), tw / 3600, tp / 3600))
