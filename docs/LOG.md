@@ -6299,3 +6299,24 @@ test bed, not a candidate. The count is repeated with it. Prediction: usable wat
 (thing known to the watcher) 3 or more a day in days 1 to 5; if still under 1, the fault is
 in what the watcher knows of the thing (the row unknown), not in distance, and that is
 looked at next.
+
+### Where rest's expected chill comes from in the code, and a hole in the lead's last reading (30 Nov, night)
+
+Builder A, from the code (no run): on the bred A3 list rest's cold part is -49 times the
+brain's guess of the change in the cold reading over the rest, per minute; -0.30 a minute is
+a guessed rise of 0.006 a minute. The guess blends the rest record's mean with the general
+part; the record learns the cold reading after a rest less before it, and wears an old chill
+down to 2% within about 100 rests when no chill comes. So a part that stays at -0.30 through
+days 3 to 12 means one of three things: the general part still guesses a rise and keeps a
+large share because the record's count keeps being cut back; or the rests read are on rarely
+used records (rest while holding a thing) that keep old means; or **chills really happen
+inside rests**.
+
+The third is a hole in what the lead wrote in the entry above ("the brain expects a chill
+that hardly ever comes"). That rested on the cold reading at the moment of decisions; a
+reading that rises during a rest and is gone by the next decision would not show there. The
+claim is **not settled**. Builder B counts, from the prints it kept, what the cold reading
+really did over each rest, and which term of the blend carries the guess (R3).
+
+Checks passed on Builder A's build so far: arm I with the corrected X1 equals the earlier
+build byte for byte; arm W at W = 0 equals A3 byte for byte with watching on and off.
