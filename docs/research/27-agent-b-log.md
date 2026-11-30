@@ -70,6 +70,29 @@ misleading.
 | body numbers | places go on | 0 to 4 | 0 to 4 | 1 to 4 |
 | body numbers | places frozen | 0 to 4 | 0 to 4 | 0 to 4 |
 
+**Check, result: met.** With no flag, and with `--freeze-learning-at 41`, the per-animal file is byte for byte step 1's
+(29 of 48 alive at day 40 both times).
+
+**Step 3, results** (alive at day 40 of 48; `out/s3-*`; about 95 s a run on four threads). The lead's measured rows
+beside them; "old freeze" is `--freeze-at`, which in this brain stops the read-outs only.
+
+| list | run | from birth | from day 10 | from day 30 | unfrozen |
+|---|---|---|---|---|---|
+| selected | old freeze (measured by the lead) | 0 | 8 | 22 | 29 |
+| selected | learning frozen, places go on (`agentb`) | 0 | 1 | 7 | 29 (step 1) |
+| selected | learning frozen, places frozen too (`agentb-fp`) | 0 | 5 | 6 | |
+| body numbers | learning frozen, places go on | 0 | 0 | 0 | 3 |
+| body numbers | learning frozen, places frozen too | 0 | 0 | 0 | |
+
+Fat of the living at day 40 (selected): places go on 5,051 (one animal) and 5,345 kJ; places frozen 10,251 and 4,361.
+The body-numbers list unfrozen is 3 of 48 here (contract 3, 40 days), as in the gate table.
+
+Against the predictions: from birth, met everywhere. From day 10, met (1 and 5 within 0 to 8 and 0 to 6). From day 30,
+selected list: **wrong**, 7 and 6 against 10 to 24 and 5 to 22 (the second just inside). Body numbers: day 30 with
+places going on, **wrong** (0 against 1 to 4); the rest inside their ranges. The new freeze, which adds the look memory,
+the running scales and the spread of worth to what the old one froze, takes the selected list from 22 to 7 at day 30.
+Freezing the place memory as well changes 1 to 5 at day 10 and 7 to 6 at day 30.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
