@@ -6465,3 +6465,183 @@ times and at 16 times the pull to the untried).
   is not reaching the choice and its size against an option's worth is looked at first. If
   they are earlier and food is not up, watching points at food the newborn would have found
   anyway.
+
+### A night of results: the learners do not live through the cold season; they eat a fifth as well per minute of handling; a water belief ends the early deaths; four arms read against their predictions (30 Nov, late night)
+
+**1. A life of 109 days (worlds 1 to 40, 2 to a world, born in spring; the cold season
+starts at day 110, autumn at 75).**
+
+| mind | alive at day 109, of 80 | deaths | food, kJ a day: days 11-40, 41-70, 81-109 | minutes handling a day: days 11-70, 81-109 |
+|---|---|---|---|---|
+| Knower | 80 | none | 5,100, 5,120, 4,340 | 57, 84 |
+| Grazer | 79 | hunger 1 | 4,200, 4,105, 3,080 | 69, 108 |
+| A3, bred list | 18 | hunger 30, strike 21, thirst 6, comb wall 5 | 3,330, 2,470, 1,450 | 208, 740 |
+| A3, unbred list | 20 | hunger 33, thirst 21, strike 5, comb wall 1 | 3,765, 2,750, 1,620 | 281, 800 |
+| Rover (test animal) | 28 | hunger 22, strike 19, flesh 4, thirst 4, comb wall 3 | 3,330, 2,880, 1,220 | 251, 990 |
+
+Deaths of A3 by ten-day band: 9 in the first ten days, none from day 10 to 39, 11 from day
+40 to 79, then 7, 10 and 25. From day 81 every learner handles things for 700 to 1,100
+minutes a day and takes 1,000 to 1,700 kJ from it; the Grazer handles 108 minutes for 3,030.
+
+Against the lead's predictions (written after the summer-born correction): food on days 61
+to 80 between 1,700 and 2,500: 2,570, just over. Minutes moving on days 91 to 109 at least
+30% above days 61 to 80: 502 against 418, 20% above: wrong. Not predicted at all: **three
+quarters of the learners die before day 109, most of hunger in autumn.** Every result so far
+was read at day 40, in spring and early summer. Om's question two days ago was whether a
+life is long enough to train on; the answer under it is that this brain does not yet get
+through its first autumn.
+
+**2. Energy per minute of handling (the lead's count from its own files, worlds 1 to 40,
+40 days).** Knower 88 kJ per minute handling, 58 minutes a day. Grazer 60, 70 minutes. A3
+bred 8 on days 1 to 5, then 13 to 14, on 220 to 270 minutes; A3 unbred 12, on 300 minutes;
+Rover 9 to 11. So against the Grazer, A3 handles four times as long and takes a fifth as
+much per minute. The lead has spent a day on how much the animal walks and rests; the
+walking arms raised food and never fat, and the gap to the Grazer is not there. It is in
+what the animal does with its minutes at a thing. What those minutes go on is not known;
+the count is ordered (H1, Builder C) with predictions in the entry above.
+
+**3. The screen of the two other switched-off parts (worlds 1 to 20, 40 animals).**
+
+| born | setting | food gain, kJ a day (s.e.) | alive | thriving | minutes resting, days 1-10 |
+|---|---|---|---|---|---|
+| spring | A3 | | 34 | 21 | 405 |
+| spring | what follows an act (place 55), 0.25 | +617 (94) | 30 | 18 | 109 |
+| spring | 0.5 | -186 (273) | 16 | 4 | 80 |
+| spring | 1.0 | -1,461 (340) | 5 | 0 | 81 |
+| spring | place 62, 0.5 / 1.0 | -108 (92) / -80 (132) | 32 / 32 | 18 / 20 | 517 / 465 |
+| summer | A3 | | 24 | 6 | 810 |
+| summer | place 55, 0.25 | +92 (174) | 1 | 0 | 162 |
+| summer | 0.5 / 1.0 | -1,396 / -1,515 | 0 / 0 | 0 / 0 | 89 / 75 |
+| summer | place 62, 0.5 / 1.0 | +144 (152) / -266 (193) | 23 / 19 | 5 / 5 | 789 / 853 |
+
+Place 55 in its old form stops the animal resting and kills it: deaths of thirst 4, 16 and
+29 of 40 for the spring-born, by strikes 26 of 40 for the summer-born at 0.25. The lead
+predicted moving within 10% and food within 200: wrong at every setting. Place 62: no
+effect the spread can show (predicted; "deaths by damage not lower" right). Neither is
+adopted. With place 61 that is all three switched-off parts: none is a missing piece in the
+form it has.
+
+**4. Arm F, first screen (Builder A; worlds 41 to 46, 12 animals, born at year day 60;
+recounted by the lead from the files).**
+
+| | alive | thriving | kJ a day | days 1-10 / 21-40 |
+|---|---|---|---|---|
+| A3 | 8 | 2 | 2,327 | 1,646 / 2,574 |
+| pooling alone | 12 | 2 | 2,358 | 1,517 / 2,826 |
+| pooling, what follows at 0.5 | 8 | 1 | 2,219 | 1,276 / 2,512 |
+| pooling, what follows at 1 | 8 | 1 | 2,090 | 1,118 / 2,287 |
+
+Pooling alone, summer-born: predicted within 150 kJ: right (+31), and four more alive, not
+predicted. What follows at 1: minutes moving 524 (predicted 450 to 700: right); food 300 to
+900 over A3: wrong (237 under); 2 to 6 more alive: wrong (none); thriving not fewer: wrong
+(1 fewer). **The second part fails by the stop line, but not for the reason the lead wrote
+down beforehand.** Builder A first reported that a walk is followed by no better a change
+than a rest, then corrected its own reading of the signs from the code: over the half hour
+after it, a walk to a remembered place is followed by a smaller fall of the reserve reading
+than a rest is (-253 against -526 millionths) and by much less thirst (the animal drinks on
+arrival); a walk to an unmet block is level on reserve and better on water; moving on is
+worse on reserve, from only 9 acts. So the brain was told, rightly, that such walks lead
+somewhere, and the animals still ate less and ended thinner. The credit is divided by the
+reserve reading, like the act's own outcome, so a few decisions at a low reserve carry
+most of it (the mean credit a minute at 0.5 is three to twelve times the mean at 1); the
+percentiles are being printed. Why a rightly signed credit lowers food is not known and the
+lead does not guess. Place 55 above 0 is not run again until the handling ledger is read.
+Pooling alone goes to the lead's screen on worlds 1 to 20, both births. The
+spring-born half of this screen was not run; Builder A runs it with the print, because the
+fault pooling mends (the thin record of rest overstating a chill) is a spring fault.
+
+**5. Arm W beside an untold animal (two A3 to a world, watching on).** The lead predicted an
+option would carry a watched mark in under 2% of decisions: 45% of decisions offer one.
+Wrong by a factor of twenty: two animals in a world do see each other act. With the weight
+at 4 and 16 times the pull to the untried: alive 8 and 4 of 12 against 8, thriving 0 and 0
+against 2, food 2,120 and 2,004 against 2,327. Watching an animal that knows nothing costs
+food and lives. A mark is made when the other is fed or the thing changes, so a strike that
+breaks something is copied like a meal. Not taken to 46 worlds in this bed; the Tender bed
+(a told animal) is the test, and step 7 of the plan (a mixed world) carries this warning.
+
+**6. Arm J, eight lists of three random beliefs each.** Days 21 to 40 within 10% of A3 for
+at least 6 of 8 lists: 5 (two of the other three are above A3, by 27 and 37%; one is 32%
+under). Days 1 to 10 between 30% under and 10% over: 7 of 8. At most 2 lists losing 3 or
+more animals more than A3: 1. Alive ranges from 5 to 11 of 12 against A3's 8, which 12
+animals cannot tell from luck. Read: random beliefs mostly give way by day 21; the slots
+are fit to be bred in S2, not before.
+
+On 4 to 6: all three screens were run born at year day 60 only. The lead ordered F on both
+births and W and J born in spring; Builder A read "born in spring and at year day 60" as
+one birth (the lead caught it because A's control equalled the summer-born file byte for
+byte). The spring-born half of F is ordered; W and J are not repeated in spring in these
+beds.
+
+**7. Starting beliefs on 46 worlds, bred list (Builder A; 92 animals).**
+
+| | alive | thriving | kJ a day | never drank | deaths |
+|---|---|---|---|---|---|
+| A3 | 81 | 60 | 3,152 | 6 | comb wall 6, strike 4, hunger 1 |
+| water belief (I1) | **92** | 55 | 3,013 | 0 | none |
+| strike belief (I3) | 79 | 56 | 3,217 | 9 | comb wall 7, strike 5, thirst 1 |
+| water + strike | 91 | 50 | 3,070 | 0 | strike 1 |
+| reserve belief (I2) | 80 | 57 | 3,090 | 10 | strike 6, comb wall 4, thirst 2 |
+| all three | 88 | 54 | 3,047 | 0 | strike 3, thirst 1 |
+
+Predictions: I1 on the bred list "no change the spread can show": wrong, it is the largest
+gain in lives of any arm so far. I3 "deaths by damage fall from about 10 to 3 to 8": wrong,
+12. I2 "0 to 200 kJ more": wrong, 62 less. By the stop line I1 goes on; I3 and I2 do not
+(the three belief checks on them still finish, for the method).
+
+The lead's own count on the pairs: of A3's 11 dead, 10 died of damage on days 2.6 to 6.4,
+and of those 6 had never drunk and 4 first drank after minute 2,000 (the median animal
+drinks at minute 561). The same 11 animals under the water belief all drink between minute
+518 and 1,353 and all live. So A3's early deaths "by damage" belong to animals that had not
+found water. What a thirsty newborn does that damages it has not been counted (ordered, A2).
+The cost: 5 fewer thriving and 139 kJ a day less; inside the spread of 92 animals, to be
+watched on the unbred list.
+
+Builder B's check C2 on the same beliefs (worlds 41 to 46): food in days 21 to 40 without
+against with the belief 1.07 (water) and 1.06 (strike): by then the animal has learned what
+the belief told it. C1 (how fast the record takes over from the belief) for the water
+belief: gap left at 1, 2, 3, 5, 10, 20 trials .41, .59, .87, .45, .155, .19 against a bar of
+.65, .48, .38, .27, .16, .09, on 8 to 20 pairs, too few to rule.
+
+**8. Arm P (the cleared place record), Builder A's screen, worlds 41 to 46, summer-born.**
+3,181 kJ a day against 2,327 (+37%), alive 11 against 8, thriving 2 and 2; minutes moving
+rise to 1,000 and more. The lead predicted 0 to 150 kJ: wrong. More food, no more fat, as
+with the place promise. It is in the lead's screen now.
+
+**9. The Tender bed (Builder B, T2).** Beside the Tender a newborn is given 8 to 9 watched
+acts a day on days 1 to 5 and knows the thing in 2.4 to 6.5 of them (predicted 3 or more:
+met on 4 days of 5). But every Tender dies by day 15 (thirst 5, hunger 1): it tends when it
+should drink. Mended by the lead's rule (it tends only while its own water is at least half
+and its reserve at least its starting level) and repeated before the watching test.
+
+**10. The ledger of A3's choices (Builder B, worlds 41 to 46, days 14 to 40).** Food, alive,
+thriving at four rates of trying (2.2, 9, 16, 25%): 2,080/10/2, 2,744/11/6, 2,900/10/7,
+3,096/12/7; the share of bites by its own choice that are things it knows to be duds: .30,
+.16, .15, .13; a random bite is a known dud about 40% of the time; the share of choices
+resting on 20 or more trials .41 to .54.
+
+**11. Speed (Builder C, branch `brain-a-speed`, tip 851b2d0).** Four changes, each with every
+check byte for byte: the trace prints only on request; the body's part of the features made
+once a decision; measuring terms made only when asked for; one saved allocation. 1.9 times
+faster on one thread (72 to 38 s on the test run), 1.4 to 1.8 times on six. The lead is
+rerunning the build against a file it made before Builder C existed (worlds 1 to 40). What
+is left is the brain's own arithmetic; the next step would reorder a sum and change results
+in the last digit, so it is not taken.
+
+**12. Faults in the work.** Builder B's counting script held 30 GB and other runs failed for
+memory; it was rewritten. Its folder reached 44 GB with C: at 2 GB free; the lead ordered
+the prints deleted and a 2 GB limit on any kept print. Builder A stopped a waiting script
+that was Builder B's; nothing had run. Builder A read the lead's predictions for arm F
+before writing its own, so its own are marked as written after. The lead's rerun of Builder
+A's first hand-in from committed code is still owed.
+
+**What the lead takes from the night.**
+1. The measure "alive and fat at day 40 of spring" hides the real failure. From here every
+   candidate is also read over 109 days, and the cold season is the hard case.
+2. The gap to the Grazer is in handling. No further arm on walking or resting is designed
+   until the handling ledger is read.
+3. One starting belief (drink) removes every early death on the bred list. That is the
+   reviewer's point made concrete, and it is the first arm that moves "all animals alive".
+4. Three of the lead's predictions tonight were wrong by a wide margin in the same way: it
+   reasoned about a mechanism (few sightings, already drinks, walks are underpriced) without
+   the count. The counts now come first by rule: no arm is ordered on a mechanism that has
+   not been counted.
