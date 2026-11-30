@@ -6993,3 +6993,24 @@ best setting still gets one life of 109 days on six worlds, since day 40 has mis
 **r20** (Builder A's branch with the speed work merged by hand): kit 122, the three
 fingerprints, and every byte-for-byte compare of the earlier build hold, the arms included.
 The candidate as one mind (`brain-a-rec-c`) is coded and building as r21.
+
+### The candidate as one mind is built (r21); predictions before the lead reads it (30 Nov, late night)
+
+Builder A, `brain-a-rec-c` (branch `brain-a`, 57ffa25): A3 with the water belief and the
+cleared place record, nothing else. Kit 122, the three fingerprints; with the belief at 0 it
+equals the cleared-place-record arm byte for byte; the older minds are unchanged. A first
+look on six worlds: 12 of 12 alive on both lists.
+
+Predictions for the lead's reads (against A3 on the same worlds; 92 animals at 40 days):
+- bred list, spring-born: 88 to 92 alive (A3 81); 36 to 48 thriving (A3 60); food 350 to
+  550 kJ a day higher.
+- bred list, summer-born: 60 to 72 alive (A3 59); 6 to 14 thriving (A3 15); food 400 to 650
+  higher.
+- unbred list, spring-born: 85 to 92 alive (A3 75); 25 to 38 thriving (A3 48); food 250 to
+  500 higher.
+- unbred list, summer-born: 60 to 78 alive (A3 44); food 250 to 500 higher.
+- A life of 109 days (bred, worlds 1 to 40, of 80): 0 to 2 deaths in the first ten days;
+  26 to 40 alive at day 109 (A3 18; the two parts alone 28 and 21); at least 35 deaths in
+  days 80 to 109, because neither part touches the autumn fiddling.
+If the 109-day figure falls under 26, the gain of the cleared place record did not repeat
+and its adoption is withdrawn.
