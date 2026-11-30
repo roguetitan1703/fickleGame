@@ -6800,3 +6800,28 @@ does not lack the knowledge of *which* thing is food; it finds the main foods wi
 Six animals a run cannot rule on lives either way. So ruling 3 (watching brought forward)
 has now been tried in two beds and has not paid in either; the lead tells Om so, and holds
 the next version of the rule until the handling ledger says what the learner actually lacks.
+
+### The twins check cannot rule at this size; the walk credit is near zero in the typical decision (30 Nov, late night)
+
+**C1 with its floor (Builder B).** The floor is the gap between two animals that both lack
+the belief (the two animals of one world, same thing, same number of trials). For the
+strike guess the floor at birth is 6,672 millionths against a twins' gap of 8,396: four
+fifths of the gap between twins is two different lives, one fifth the belief. After the
+first trial the gap less the floor is -748, 184, 1,217, 3,442, 2,013, 2,678 (at 1, 2, 3, 5,
+10, 20 trials) on 12 to 63 pairs: noise around nothing. For the water guess there are 3 to
+11 pairs and the figures swing from -17,914 to 4,312. **This check, as the lead designed
+it, cannot tell a belief that gives way from one that does not on six worlds.** The fault is
+in the design: twins stop being twins at their first act. A check that could rule would
+feed both brains the same recorded trials; it is not built now, because the other two
+checks answer the question that matters: by days 21 to 40 the animal born without does the
+act as often as the one born with (C2: 1.07 and 1.06), and in a changed world the believer's
+guess falls as fast as the other's (C3). C1 is recorded as not able to rule, not as passed.
+
+**The walk credit, percentiles (Builder A, the two summer prints rerun; animals files
+unchanged).** Credit a minute, median (10th to 90th percentile): at weight 1, moving on
+-0.090 (-0.218 to -0.025), a walk to a remembered place +0.009 (-0.089 to +0.215), a walk
+to an unmet block -0.030 (-0.108 to +0.130); at 0.5 the medians are -0.058, +0.001, -0.014.
+The large means at 0.5 come from a far tail (not from a low reserve; none was under 0.2 in
+those days). So in the typical decision the credit is a few hundredths against a walk's
+cost of 0.3 to 0.6 a minute: rightly signed for the place walk, and too small to matter.
+Over the next half hour a walk leads to only slightly better things than a rest. Closed.
