@@ -7108,3 +7108,42 @@ the gap is in what A3 does while its gut has room. Predictions:
   and it bites it at under half of those.
 - Of A3's minutes moving, under a third end in a bite that gives energy; of the Grazer's,
   over half.
+
+### The first breeding line selected luck, by the test written before it was read (30 Nov, late night)
+
+Builder A, from S1's kept files only (bred line, seed 101; ten generations of 16 lists, each
+scored on 12 worlds with 2 animals; recomputed standings match the harness for all 160
+lists).
+
+- **Odd worlds against even worlds.** The agreement between the lists' order on one half of
+  the worlds and their order on the other half, per generation: -0.10, 0.07, 0.27, -0.08,
+  -0.26, 0.21, 0.19, -0.14, 0.04, 0.04 (split by world number), and -0.08, -0.18, 0.16,
+  -0.24, -0.21, -0.06, 0.46, 0.09, 0.16, 0.32 (split evenly, six and six). Means over the
+  last third: -0.02 and 0.19. The lead predicted 0.2 to 0.5 and wrote that under 0.2 means
+  the line selected luck. **It is under 0.2 both ways: wrong prediction, and the line
+  selected luck.**
+- The scores do not climb: the median list has 14, 18, 17, 16, 15, 13.5, 14, 13.5, 17, 20
+  fat animals of 24 over the generations and eats 3,054, 3,352, 3,196, 3,075, 3,026, 2,838,
+  2,818, 2,745, 2,886, 2,984 kJ a day. Each generation is scored on other worlds, and that
+  is most of what moves.
+- In the last generation the six kept lists score 22, 21, 21, 21, 20, 20 fat animals with
+  a standard error of 1.3 to 1.7 each; the five lists just below score 20. The cut between
+  kept and dropped is inside the noise.
+- 49 of the best list's 61 numbers moved. The largest moves, in steps of the largest single
+  change: the clock's scale -1.8, the scale of length -1.5, **the scale of the fullness
+  reading +1.4**, **the weight of damage -1.4**, the weight of reserve +1.3, the weight of
+  water -1.25, the weight a record needs to outweigh the general guess -1.05. The lead
+  predicted the pull to the untried, that record weight and the rate of random picks: one
+  of three. Two of the moves point the way tonight's counts do (the gut heard louder, the
+  mending of damage weighed less), and all six kept lists share them; with selection this
+  noisy that is a hint and no more.
+
+This is what plan step 5 said would happen and what the audit listed as drift: 12 worlds a
+list cannot rank 16 lists. S1's remaining lines (the unbred line is running; the two second
+seeds have not started) will have the same fault. Om said to keep the laptop running; the
+lead tells him this and asks whether the second seeds should give way to S2, which scores
+each list on two sets of worlds and keeps a list only if both sets agree. Builder A still
+rescoring the best six on worlds 41 to 46 and running the best list over 109 days.
+
+A correction by Builder A to its 109-day table for arm T: "thriving" there was counted at
+day 40. At day 109, A3 has 0 fat animals of 12 on worlds 41 to 46, and 4 alive.
