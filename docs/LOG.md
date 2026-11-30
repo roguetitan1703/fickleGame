@@ -7765,3 +7765,42 @@ In numbers, for A3 with the mend on worlds 41 to 46:
   hunger; the median death falls on days 125 to 145.
 If the deaths of the hard season are mostly damage or thirst, the lead is wrong and the
 ledger says what they are instead.
+
+### Arm M counted on six worlds: the empty-record share falls from 95% to 22%, autumn food from 1,600 to 3,900 kJ a day (1 Dec, morning)
+
+**Builder B, R0 to R2 (A3, bred list, worlds 41 to 46, 12 animals, 109 days; its build's
+default equals the earlier files; each run repeated with identical animals files).**
+
+| days 81 to 109 | old rule, 256 | **M1: longest untouched goes, 256** | M2: old rule, 1,024 |
+|---|---|---|---|
+| fiddles, share of decisions | 77.3% | 20.3% | 24.4% |
+| fiddles on an empty record | 95.5% | **22.0%** | 8.3% |
+| record thrown out at least once | 95.7% | 25.5% | 0.5% |
+| handling acts a day | 665 | 360 | 351 |
+| kJ eaten a day | 1,591 | **3,890** | 3,212 |
+| kJ a handling act | 2.4 | 10.8 | 9.2 |
+| leaf in reach: taken in | 4% | 61% | 61% |
+| alive at days 40 / 80 / 109, of 12 | 10 / 9 / 4 | 12 / 12 / 11 | 11 / 11 / 11 |
+
+Days 21 to 40, M1 against the old rule: fiddles on an empty record 9.2% against 17.7%;
+handling acts a day 188 against 185; kJ a day 3,370 against 3,108; kJ an act 17.9 against
+16.8. An animal makes 760 to 1,040 different records in 109 days (1,000 to 1,300 with the
+larger memory).
+
+Against the lead's predictions:
+1. Autumn, empty record under 25%: right (22.0%). Handling under 350 a day: wrong by ten
+   (360). Leaf taken in at over 20% of chances: right (61%).
+2. Spring, empty record under 8%: wrong (9.2%). Handling 120 to 185: wrong by three (188).
+   Over 20 kJ an act: wrong (17.9). The mend does little in spring; the lead expected more.
+5. "600 to 3,000 different records": right. "So the larger memory only puts the fault off,
+   over 40% still empty in autumn": **wrong** (8.3%). About 1,000 records are made in 109
+   days, so 1,024 places are just enough for a life that long. The room alone cures it too,
+   for a while; the rule cures it at no cost in room, and that is the one carried.
+H5's first lines, read from the same table: autumn handling under 350 (wrong by ten), over
+6 kJ an act (right), 1,800 to 2,800 kJ a day (**wrong, it eats 3,890**).
+
+By the line as amended on 1 Dec (own figure under 25%, and no 40-day run losing more than
+8 thriving animals), M1 has passed its first half. The 40-day runs are the lead's and are
+running. A fault of the lead's own cost forty minutes here: the wait rule in its script
+counted every shell on the machine as a heavy job, so its runs never started. Found by
+looking, mended, restarted.
