@@ -7853,3 +7853,48 @@ What the lead takes from it, with its limits:
   the breeding round's two scores select on.
 - **The day of the fat score, by the rule written last night:** 42 of 52 are alive at day
   109 and 6 at day 160, so the fat score is read at day 109. Days lived counts to day 160.
+
+### Arm M on 80 animals: 62 alive at day 109 against 18. The mend cures the autumn deaths. (1 Dec, morning)
+
+**Builder B, R3 (A3, bred list, worlds 1 to 40, 109 days, its own build, with and without
+the mend; the lead recounted both files: 62 and 18, halves 29/33 and 4/14).**
+
+| | with the mend | without |
+|---|---|---|
+| alive of 80 at days 40 / 80 / 109 | 73 / 68 / **62** | 71 / 60 / **18** |
+| worlds 1-20, of 40, at day 109 | 29 | 4 |
+| worlds 21-40, of 40, at day 109 | 33 | 14 |
+| kJ a day, days 1-40 / 41-80 / 81-109 | 3,328 / 3,069 / 3,738 | 3,189 / 2,515 / 1,509 |
+| handling acts a day, same bands | 239 / 178 / 364 | 245 / 197 / 712 |
+| deaths in days 81-109 | 6 (5 own strikes, 1 hunger) | 42 (29 hunger, 10 own strikes, 3 thirst) |
+| fat of the living at day 109 | 29,500 kJ (62 animals) | 35,100 (18) |
+
+Prediction (30 to 55 alive): **wrong, it is 62.** The line for saying "the mend cures the
+autumn deaths" was 34 or more: met, by 44 animals, on both halves. The lead says it.
+The lead's guess in the first entry, that the fault "may be real but not what kills", was
+the cautious half of a wrong prediction; so was "autumn food over 2,000" (3,738).
+
+The lead's own 40-day runs with r22m (worlds 1 to 46, 92 animals; with the mend / without):
+
+| list, born | alive | thriving | kJ a day |
+|---|---|---|---|
+| bred, spring | 85 / 81 | 65 / 60 | 3,304 / 3,152 |
+| bred, summer | 69 / 59 | 19 / 15 | 2,923 / 2,323 |
+| unbred, spring | 79 / 75 | 53 / 48 | 3,579 / 3,410 |
+| unbred, summer | running | | |
+
+Predictions for these: spring-born 55 to 72 thriving and 78 to 90 alive: right. Summer-born
+12 to 35 thriving and 55 to 72 alive: right. No run loses thriving animals, so far.
+
+**The mend is adopted** (its own figure under 25%; no 40-day run losing over 8 thriving, the
+fourth run to be added here when it ends; 62 against 18 over 109 days, two builds, two code
+trees, byte-equal lives). The mind that is bred is the candidate with the mend: the start
+list, the water belief, and "the record longest untouched leaves a full memory".
+
+**Next for Builder B: the push test on the mended mind.** The exam sheet's rule (4.2): a
+candidate passes only if both counts are under 10%. Nobody has put A3 or the start list
+through it. Prediction, written before the count: A3 with the mend, first count (swapped
+known duds, same kind of act) 8 to 25%; second count (bites on known duds by its own sums,
+days 14 to 40) 5 to 20%. The start list within 5 points of A3 on each. The lead expects a
+fail on at least one count; if both pass, the lead was wrong and the candidate has cleared
+an exam item it has never been aimed at.
