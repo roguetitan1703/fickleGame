@@ -2710,3 +2710,31 @@ rich (at most 0.5) against A3's 0.16:
 - random share: T-desperate 9.0% to 11%; T-rich 11% to 17%; T-both 12% to 19%;
 - kJ a day within -8% and +8% of A3 in every run; alive within 5 of 92; alive and at or above birth fat within 6;
 - T-desperate: deaths of energy and of thirst together not more than A3's plus 3; first drink median within 0.1 day.
+
+**Arm I's runs, results** (worlds 1 to 46, two to a world, 40 days, spring; of 92; r15 build; `restart-a/out/i46-*`):
+
+| list, run | alive | thriving | kJ a day | deaths | never drank | first drink median (days) |
+|---|---|---|---|---|---|---|
+| bred A3 | 81 | 60 | 3,152 | comb wall 6, strike 4, energy 1 | 6 | 0.40 |
+| bred I1 | 92 | 55 | 3,013 | none | 0 | 0.38 |
+| bred I3 | 79 | 56 | 3,217 | comb wall 7, strike 5, water 1 | 9 | 0.37 |
+| bred I1+I3 | 91 | 50 | 3,070 | strike 1 | 0 | 0.35 |
+| bred I2 | 80 | 57 | 3,090 | strike 6, comb wall 4, water 2 | 10 | 0.44 |
+| bred all three | 88 | 54 | 3,047 | strike 3, water 1 | 0 | 0.41 |
+| unbred A3 | 75 | 48 | 3,410 | water 16, comb wall 1 | 17 | 0.35 |
+| unbred I1 | 91 | 50 | 3,382 | energy 1 | 0 | 0.41 |
+| unbred I3 | 79 | 47 | 3,331 | water 13 | 12 | 0.47 |
+| unbred I1+I3 | 89 | 54 | 3,378 | energy 1, comb wall 1, water 1 | 0 | 0.43 |
+| unbred I2 | 75 | 45 | 3,325 | water 17 | 17 | 0.45 |
+| unbred all three | 90 | 46 | 3,343 | energy 2 | 0 | 0.42 |
+
+Random share 15.83% to 15.91% in every run. Unbred A3's 17 dead: 16 of thirst, all 17 never drank, dead on days 3.4 to
+5.2; under I1 16 of the same animals live (first drink at minutes 545 to 3,632) and one dies on day 25.2 (first drink
+645). Bred A3's 11 dead: 10 by damage on days 2.6 to 6.4 with no drink or a first drink after minute 2,000; all 11 live
+under I1 (first drink 518 to 1,353).
+Against the predictions: I1 never-drank share lower by 0 to 10 points right on bred (-7), wrong on unbred (-18); first
+drink earlier by 0 to 0.2 days right on bred (0.02), wrong on unbred (0.06 later); thirst deaths fewer by 0% to 50%
+wrong on unbred (16 to 0; bred had none); kJ within 5% right on both (-4.4%, -0.8%). I2 kJ within 5% right on both (-2.0%,
+-2.5%), thriving within 5 right (-3, -3). I3 damage deaths fewer by 0% to 50% wrong on both (bred 10 to 12, unbred 1 to
+0), kJ -10% to +5% right (+2.1%, -2.3%). All three within 5% of kJ and 6 animals of I1 and I3 together right on both.
+Random share right.
