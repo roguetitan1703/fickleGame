@@ -189,7 +189,13 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
                 let (x, y) = (w.creatures[ci].x, w.creatures[ci].y);
                 set_ground(w, h, x, y);
             }
-            take_in(w, ci, pi, o.target, &mut out)
+            // MEASURING only (H2a): with FICKLE_TAKEIN=1, one stderr line per take-in on a thing: why it gives or not,
+            // the thing's amounts as the world has them, and its row as this animal perceives it. Reads only.
+            let pre = if takein_print_on() { takein_pre(w, ci, pi, o.target) } else { None };
+            take_in(w, ci, pi, o.target, &mut out);
+            if let Some(s) = pre {
+                eprintln!("{}\t{:.4}\t{}", s, out.energy_in, out.text.split(':').next().unwrap_or(""));
+            }
         }
         act::RELEASE => release(w, ci, pi, o.target, &mut out),
         _ => {}
@@ -204,6 +210,68 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
         out.text.push_str(&format!(", guarded: damage {:.3}", g));
     }
     out
+}
+
+fn takein_print_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_TAKEIN").map_or(false, |v| v == "1"))
+}
+
+/// MEASURING only (H2a): the take-in line's head, read before the take-in. Columns: TAKEIN, seed, tick, animal, thing,
+/// material, label, cause the world's rules give (part / above reach / wider than the part / contents / gives nothing /
+/// no room / takes), height, the part's bare reach, width, the part's width, payload, attached, place, plant, minute
+/// the thing last moved, gut dry matter, gut room, the thing's dry matter, then the 24 places of its row as this animal
+/// perceives it (boundary::thing_row; -1 or the unknown mark where not known).
+fn takein_pre(w: &World, ci: usize, pi: usize, target: Target) -> Option<String> {
+    let id = match target {
+        Target::Thing(id) => id,
+        _ => return None,
+    };
+    let c = &w.creatures[ci];
+    let part = &c.parts[pi];
+    let t = &w.things[id as usize];
+    let m = &w.tables.mats[t.mat];
+    let dm = t.weight * (1.0 - m.water);
+    let cause = if !part.lined || c.held[pi].is_some() {
+        "part"
+    } else if t.height > part.reach(0.0) {
+        "above reach"
+    } else if t.wid > part.wid {
+        "wider than the part"
+    } else if t.payload > 0.0 {
+        "contents"
+    } else if m.kj_dry == 0.0 && m.harm == 0.0 {
+        "gives nothing"
+    } else if c.body.g + dm > c.body.room() {
+        "no room"
+    } else {
+        "takes"
+    };
+    let row = crate::boundary::thing_row(w, ci, id, t.x - c.x, t.y - c.y, false);
+    let rs: Vec<String> = row.iter().map(|v| format!("{:.4}", v)).collect();
+    Some(format!(
+        "TAKEIN\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{}\t{:?}\t{}\t{}\t{:.6}\t{:.6}\t{:.6}\t{}",
+        w.seed,
+        w.tick,
+        ci,
+        id,
+        m.name,
+        t.label,
+        cause,
+        t.height,
+        part.reach(0.0),
+        t.wid,
+        part.wid,
+        t.payload,
+        t.attached as u8,
+        t.place,
+        t.plant,
+        t.moved,
+        c.body.g,
+        c.body.room(),
+        dm,
+        rs.join("\t")
+    ))
 }
 
 fn held_len(w: &World, ci: usize, pi: usize) -> f64 {
