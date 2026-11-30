@@ -7632,3 +7632,48 @@ ahead in 2 or fewer, "ahead on worlds it never saw" is withdrawn.
 (b) The start list with the water belief over 160 days, worlds 1 to 20 and 41 to 46, 52
 animals. Prediction: 10 to 20 alive at day 109, 0 to 3 at day 160; the living at day 109
 carry 25,000 to 45,000 kJ.
+
+### The two checks: the start list is ahead on never-bred worlds only weakly; no animal reaches day 160 and half of them die in autumn of their own strikes (1 Dec, small hours)
+
+**(a) The start list (S1's best) against A3 on worlds 41 to 46, 40 days, in conditions
+neither was bred in** (the lead's runs, same build).
+
+| condition | animals | alive, start / A3 | thriving, start / A3 | fat of the living, kJ |
+|---|---|---|---|---|
+| born day 20, 2 to a world | 12 | 12 / 10 | 5 / 8 | 24,884 / 26,867 |
+| born day 40, 2 to a world | 12 | 12 / 10 | 7 / 4 | 23,140 / 21,159 |
+| born day 0, 4 to a world | 24 | 22 / 22 | 5 / 4 | 18,872 / 12,887 |
+| born day 60, 4 to a world | 24 | 16 / 19 | 8 / 1 | 22,614 / 10,775 |
+| all | 72 | 62 / 61 | **25 / 17** | |
+
+Predictions: "ahead on thriving in at least 3 of 4": right, by one animal in one of them.
+"30 to 48 thriving of 72": **wrong**, 25. "A3 15 to 33": right, 17. The written line (ahead
+in 2 or fewer: withdrawn) is not met, so "ahead on worlds it never saw" stands, but as it
+is: 8 animals of 72, about one and a half standard errors. The reader was right that the
+earlier entry oversold it. It is a start list.
+
+**(b) The start list with the water belief, 160 days, worlds 1 to 20 and 41 to 46, 52
+animals.**
+
+| day | 40 | 80 | 109 | 160 |
+|---|---|---|---|---|
+| alive of 52 | 52 | 49 | 14 | 0 |
+| fat of the living, kJ | | 27,100 | 8,200 | |
+
+Deaths: their own strikes 25, hunger 21, thirst 5, harmful food 1. The last one dies on day
+152. Predictions: 10 to 20 alive at day 109: right. 0 to 3 at day 160: right. "The living at
+day 109 carry 25,000 to 45,000 kJ": **wrong**, about 8,000, six days of lying still. (The
+35,000 the reader and the lead both used was A3's figure on other worlds.)
+
+What it shows:
+- Between day 80 and day 109, 35 of 49 die and the rest lose two thirds of their fat. Half
+  of all deaths in the life are from the animal's own strikes. In autumn it strikes leaf
+  thousands of times on an empty record (H2b); a bare strike hurts the striker. This is the
+  first count that ties the memory fault to deaths and not only to wasted minutes. It does
+  not prove the mend cures it; arm M's lives will.
+- A fat score read at day 109 is also 0 for 38 of 52. So the day of the fat score cannot be
+  fixed before the mind is. **Rule, written now:** the fat score of the breeding round is
+  read at the latest of days 80, 109 and 160 at which at least half of the start list's
+  animals are alive, in the lead's own 160-day read of the mind that will be bred. On the
+  unmended mind that is day 80. The lead reruns this read with the mended mind when Builder
+  B hands over its build; the harness takes the day as a setting.
