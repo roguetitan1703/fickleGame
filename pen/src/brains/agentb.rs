@@ -31,6 +31,9 @@ pub const NAME: &str = "agentb";
 /// The same brain, except that `freeze_learning` also stops the place memory (docs/research/27-agent-b-log.md, the
 /// restart of 30 Nov: the place memory is both what was perceived where and what acts did there, so it is run both ways).
 pub const NAME_FP: &str = "agentb-fp";
+/// The same brain, except that `freeze_learning` leaves the running scales and the spread of worth going on (only the
+/// read-outs and the look memory stop): the other way of drawing the line for the scales.
+pub const NAME_FS: &str = "agentb-fs";
 
 /// Sizes.
 const NR: usize = 64;
@@ -178,13 +181,35 @@ struct Cand {
     hope: u8,
 }
 
+/// Parts of a candidate's score kept for `explain`: the five read-outs' worth over the scale (reserve, water, damage,
+/// tired, cold), the inborn prior of the act, the bonus for few trials, the hope of a trial never made, the jitter.
+const NWHY: usize = NK + 4;
+const WHY_NAMES: [&str; NWHY] = ["reserve", "water", "damage", "tired", "cold", "prior", "few", "hope", "jitter"];
+
+#[derive(Clone, Copy)]
+struct Why {
+    /// the option's index, or `usize::MAX` for a walk to a place
+    opt: usize,
+    total: f64,
+    t: [f64; NWHY],
+    n: f64,
+    source: u8,
+    hope: u8,
+}
+
 pub struct AgentB {
+    /// the last decision's candidates, for `explain` (not saved; nothing the brain does reads it)
+    why: Vec<Why>,
+    why_chosen: usize,
+    why_pos: (f64, f64),
     inb: Vec<f64>,
     learning: bool,
     /// `freeze_learning` was called: nothing learned about what an act is worth or does changes from then on
     frozen: bool,
     /// the `agentb-fp` arm: the freeze stops the place memory too
     fp: bool,
+    /// the `agentb-fs` arm: the freeze leaves the running scales and the spread going on
+    fs: bool,
     ready: bool,
     draws: u64,
     // fixed random links
@@ -229,10 +254,14 @@ pub struct AgentB {
 impl AgentB {
     pub fn new() -> AgentB {
         AgentB {
+            why: vec![],
+            why_chosen: 0,
+            why_pos: (0.0, 0.0),
             inb: vec![],
             learning: true,
             frozen: false,
             fp: false,
+            fs: false,
             ready: false,
             draws: 0,
             wr: vec![],
@@ -270,6 +299,12 @@ impl AgentB {
     pub fn new_fp() -> AgentB {
         let mut a = AgentB::new();
         a.fp = true;
+        a
+    }
+
+    pub fn new_fs() -> AgentB {
+        let mut a = AgentB::new();
+        a.fs = true;
         a
     }
 
@@ -421,7 +456,15 @@ impl AgentB {
         let changed = if o.target_changed { 1.0 } else { 0.0 };
         if self.frozen {
             // learning frozen: the running scales, the rates and the look memory (what acts do) stay as they are; the
-            // place memory goes on being written unless this is the `agentb-fp` arm
+            // place memory goes on being written unless this is the `agentb-fp` arm; the scales go on in `agentb-fs`
+            if self.fs {
+                for k in 0..NRD {
+                    self.dsq[k] += o.need_change[k] * o.need_change[k];
+                }
+                self.csq[0] += changed * changed;
+                self.csq[1] += share * share;
+                self.nseen += 1.0;
+            }
             let pend = match self.pend.take() {
                 Some(p) => p,
                 None => return,
@@ -938,6 +981,8 @@ impl Mind for AgentB {
     fn name(&self) -> &'static str {
         if self.fp {
             NAME_FP
+        } else if self.fs {
+            NAME_FS
         } else {
             NAME
         }
@@ -983,7 +1028,7 @@ impl Mind for AgentB {
         let mean = worth.iter().sum::<f64>() / nc;
         let var = worth.iter().map(|b| (b - mean) * (b - mean)).sum::<f64>() / nc;
         let sd = var.sqrt();
-        if !self.frozen {
+        if !self.frozen || self.fs {
             let rate = (1.0 / (self.nspread + 1.0)).max(self.n(I_MRATE));
             self.spread += rate * (sd - self.spread);
             self.nspread += 1.0;
@@ -993,6 +1038,8 @@ impl Mind for AgentB {
         let pot = self.hope(&s.needs, &w, meter);
         let mut best: Option<(f64, usize)> = None;
         let mut best_bonus = 0.0;
+        let mut whys = core::mem::take(&mut self.why);
+        whys.clear();
         for (c, cd) in cands.iter().enumerate() {
             // a bonus for a pair tried few times; a trial never made also carries its kind's hope
             let h = match cd.hope {
@@ -1007,12 +1054,38 @@ impl Mind for AgentB {
             // draw for being many (remedy 1, docs/research/27-agent-b-log.md)
             let jitter = temp * (2.0 * self.draw(d) - 1.0) / (1.0 + cd.n).sqrt();
             let sc = worth[c] / scale + self.n(I_PRIOR + cd.act) + nov + jitter;
+            // kept for `explain` only (read by the decision print); nothing below reads it
+            let mut t = [0.0; NWHY];
+            for k in 0..NK {
+                t[k] = parts[c][k] / scale;
+            }
+            t[NK] = self.n(I_PRIOR + cd.act);
+            t[NK + 1] = bonus / (1.0 + cd.n);
+            t[NK + 2] = bonus * h / scale;
+            t[NK + 3] = jitter;
+            let source = if cd.n > 0.0 {
+                3
+            } else if self.nsurp > 0.0 {
+                2
+            } else if t[NK] != 0.0 {
+                1
+            } else {
+                0
+            };
+            let opt = match cd.which {
+                Which::Option(i) => i,
+                Which::GoTo(..) => usize::MAX,
+            };
+            whys.push(Why { opt, total: sc, t, n: cd.n, source, hope: cd.hope });
             if best.map_or(true, |b| sc > b.0) {
                 best = Some((sc, c));
                 best_bonus = nov;
             }
         }
         let c = best.map_or(0, |b| b.1);
+        self.why = whys;
+        self.why_chosen = c;
+        self.why_pos = (s.inner[IN_EAST], s.inner[IN_SOUTH]);
         let chosen = &cands[c];
         // learn from the last act now that the next one is chosen
         if let (true, Some(o)) = (self.has_prev, last) {
@@ -1128,13 +1201,21 @@ impl Mind for AgentB {
     }
 
     fn load(bytes: &[u8]) -> Self {
-        let fp = bytes.len() > NAME_FP.len() && bytes[0] as usize == NAME_FP.len() && &bytes[1..NAME_FP.len() + 1] == NAME_FP.as_bytes();
-        let name = if fp { NAME_FP } else { NAME };
+        let is = |nm: &str| bytes.len() > nm.len() && bytes[0] as usize == nm.len() && &bytes[1..nm.len() + 1] == nm.as_bytes();
+        let (fp, fs) = (is(NAME_FP), is(NAME_FS));
+        let name = if fp {
+            NAME_FP
+        } else if fs {
+            NAME_FS
+        } else {
+            NAME
+        };
         let h = name.len() + 1;
         assert!(bytes.len() > h && bytes[0] as usize == name.len() && &bytes[1..h] == name.as_bytes(), "saved bytes do not begin with the name {}", name);
         let mut r = Rd { b: &bytes[h..], k: 0 };
         let mut a = AgentB::new();
         a.fp = fp;
+        a.fs = fs;
         a.inb = r.list();
         a.learning = r.u() == 1;
         a.ready = r.u() == 1;
@@ -1216,6 +1297,57 @@ impl Mind for AgentB {
     /// memory stay as they are; the reservoir and the place memory go on (the place memory stops too in `agentb-fp`).
     fn freeze_learning(&mut self) {
         self.frozen = true;
+    }
+
+    /// For each option of the last decision: its score and the parts it is the sum of (`WHY_NAMES`), `hk` the kind of
+    /// hope it carried (0 none, 1 a look never met, 2 an act never made on it, 3 a place never tried), the trials in its
+    /// pair's record, and its source (3 the pair has a record in memory, 2 the read-outs have learned, 1 an inborn prior,
+    /// 0 nothing). Walks to places are not options of the decision; so the entry of the first option also carries `bw`,
+    /// the best walk's score, and when a walk was chosen its parts as `cw_` and the name.
+    fn explain(&self) -> Vec<OptionWhy> {
+        let mut out = vec![];
+        let mut bw: Option<&Why> = None;
+        for y in self.why.iter() {
+            if y.opt == usize::MAX && bw.map_or(true, |b| y.total > b.total) {
+                bw = Some(y);
+            }
+        }
+        for y in self.why.iter() {
+            if y.opt == usize::MAX {
+                continue;
+            }
+            let mut terms: Vec<(String, f64)> = WHY_NAMES.iter().zip(y.t.iter()).map(|(n, v)| (n.to_string(), *v)).collect();
+            terms.push(("hk".to_string(), y.hope as f64));
+            if out.is_empty() {
+                if let Some(b) = bw {
+                    terms.push(("bw".to_string(), b.total));
+                }
+                if let Some(ch) = self.why.get(self.why_chosen).filter(|ch| ch.opt == usize::MAX) {
+                    terms.push(("cw_total".to_string(), ch.total));
+                    for (n, v) in WHY_NAMES.iter().zip(ch.t.iter()) {
+                        terms.push((format!("cw_{}", n), *v));
+                    }
+                    terms.push(("cw_hk".to_string(), ch.hope as f64));
+                    terms.push(("cw_trials".to_string(), ch.n));
+                }
+                // remembered water: places where the water reading fell, how many, and the nearest in blocks
+                let (mut nw, mut dw) = (0.0, -1.0);
+                for pl in self.places.iter() {
+                    if pl.2.m[M_FALL + 1] > 0.0 {
+                        nw += 1.0;
+                        let (dx, dy) = (pl.0 - self.why_pos.0, pl.1 - self.why_pos.1);
+                        let dd = (dx * dx + dy * dy).sqrt();
+                        if dw < 0.0 || dd < dw {
+                            dw = dd;
+                        }
+                    }
+                }
+                terms.push(("wplaces".to_string(), nw));
+                terms.push(("wnear".to_string(), dw));
+            }
+            out.push(OptionWhy { option: y.opt, total: y.total, terms, trials: y.n as u32, source: y.source });
+        }
+        out
     }
 
     fn inborn(&self) -> Vec<f64> {

@@ -93,6 +93,109 @@ places going on, **wrong** (0 against 1 to 4); the rest inside their ranges. The
 the running scales and the spread of worth to what the old one froze, takes the selected list from 22 to 7 at day 30.
 Freezing the place memory as well changes 1 to 5 at day 10 and 7 to 6 at day 30.
 
+**The running scales drawn the other way** (the lead asked where they fall; I put them on the frozen side, because they
+are statistics of what acts did and they scale the memory's features into the frozen read-outs; the spread of worth
+with them, as a learned scale of worth). A third arm, `agentb-fs`: the freeze stops the read-outs and the look memory
+only; the scales, the spread and the place memory go on. Prediction, selected list: from day 10 1 to 8, from day 30 7
+to 22 (between the new freeze and the old one; if near 22, the scales are what the new freeze's deaths come from; if
+near 7, the look memory).
+
+### Step 4: `explain`, and the decision print (predictions before the runs)
+
+Merged the print (`origin/pen-a2-decisions` c311676, then the lead's mend c554ef0). `explain` gives, for each option of
+the decision: its score and the parts it is the sum of (`reserve`, `water`, `damage`, `tired`, `cold`: each read-out's
+worth over the spread; `prior`: the inborn prior of the act; `few`: the bonus for few trials; `hope`: the hope of a trial
+never made; `jitter`), `hk` the kind of hope, `trials` the pair record's count, and `source` (3 the pair has a record, 2
+the read-outs have learned, 1 an inborn prior, 0 nothing). Walks to places are the brain's own candidates, not options,
+so the first option's entry also carries the best walk's score (`bw`), the chosen walk's parts (`cw_`), and the
+remembered water (`wplaces`: places where the water reading fell; `wnear`: the nearest, in blocks).
+
+Checks, predicted: fingerprints and kit-check unchanged (122 with the print's row); the per-animal file with no flag is
+step 1's byte for byte; with the print on it is the same as with it off (body-numbers list, two to a world, 20 days).
+
+Predictions, body-numbers list, days 1 to 20:
+- (a) eight to a world, the animals dead of thirst, from their last drink to death, decisions with water in view or
+  remembered: the chosen act is a drink or a step toward water at under a fifth of them; most are rest or an act on a
+  thing in reach; the largest part of the chosen score is the bonus (`few` plus `hope`) or the jitter at over half,
+  not the water read-out (my note of 29 Nov: resting looks good to the water read-out while water is out of sight).
+- (b) two to a world, world 44 animal 1 against an animal of the same list dead in week one: in both, class 3 (valued
+  but outranked) is the largest class in days 1 to 5, 40 to 80% of decisions with food in view; animal 44/1 has a share
+  of classes 4 to 6 (chosen) at least ten points above the other's.
+
+**Checks, results: met.** Fingerprints 7893a699eac57686, d39a6674758b4538, d21914cf7fc02c27; kit-check 122 pass, none
+fail; with no flag the per-animal file is step 1's byte for byte (29 of 48); with the print on (body numbers, two to a
+world, 20 days) the per-animal file is byte for byte the one with it off.
+
+**The scales drawn the other way, result** (`agentb-fs`, selected list, alive at day 40 of 48): from day 10 4, from day
+30 7. Met for day 10, and at the bottom of the range for day 30. So the scales and the spread are not what kills: frozen
+or going on, day 30 gives 7. What the new freeze adds to the old one and what takes 22 to 7 is the look memory.
+
+**(a) Thirst deaths, eight to a world, body numbers, days 1 to 20** (print `prints/phys-n8.tsv`, 4.8 GB, deleted after
+reading; `q4a.py`, `q4a2.py`, outputs `q4a-n8.txt`, `q4a2-n8.txt`). 21 of the 48 died of thirst by day 20 (days 2.4 to
+19.7; 13 by day 6.5); two never drank. For the 19 that drank, from the last drink to death, 30,255 decisions had water
+in view (2,831) or remembered (27,424 more: a place where the water reading fell). Water reading at them: mean 0.51.
+- Chosen: take in a thing 6,924; walk to a place 6,734; strike 3,631; approach a thing 3,508; push 3,039; rest 2,569;
+  grip 1,703; retreat 752; release 933; move on 205; acts on animals 242; release water 6; **approach water 9; drink 0**.
+- Largest part of the chosen score: reserve 12,505; water 8,397; damage 4,643; jitter 1,586; few 1,268; hope 1,240;
+  tired 616. Walks were chosen by the water read-out 2,694 times, by the reserve 1,665, by hope 1,154.
+- A drink within reach was offered at 518 of these decisions and never taken. Its rank among the options: mean 46
+  above it; first 15 times of 2,831 water options. The part by which the chosen beat the water option most: water
+  1,276, reserve 748, damage 691, others 101.
+- The drink's own parts against the chosen's, by thirst (means): reading under 0.5 (389): drink 4.03 against 5.77, both
+  carried by the damage read-out (3.79 against 5.22). Reading 0.5 to 1.0 (88): drink's water part 3.46 against the
+  chosen's 5.78, below it in 86 of 88. Reading 1.0 and over (41; the line is 1.5): **the drink's water part is -1.47
+  against the chosen's +2.81, below it in 41 of 41, and below zero in 21**. The drink's source was memory (3) every time.
+  So near death the water read-out values a drink as making thirst worse, and values other acts as relieving it.
+- Against the prediction: drinks or steps to water under a fifth, met (9 of 30,255). Most rest or act on a thing in
+  reach: met for acts on things, rest is only 8%. The bonus or jitter the largest part at over half: **wrong**, 13%;
+  the read-outs (reserve, water, damage) carry 84%.
+
+**(b) Two to a world, body numbers, days 1 to 20** (`prints/phys-n2.tsv`, kept; `q4b.py`, `q4b-n2.txt`). Six of 12
+alive at day 20; four died in week one, all of thirst (41/1 day 4.5, 42/1 4.0, 43/1 5.6, 46/1 2.6). Classes of decisions
+with food in view and not eaten, by five days (c1 not offered, c2 valued at nothing, c3 outranked, c4 cut short, c5
+reached and empty, c6 on the way):
+
+| animal | days | decisions | food in view, not eaten | c1 | c2 | c3 | c4 | c5 | c6 |
+|---|---|---|---|---|---|---|---|---|---|
+| 44/1 (alive) | 1-5 | 2,446 | 1,303 | 0 | 1 | 1,214 | 1 | 0 | 87 |
+| 44/1 | 6-10 | 3,172 | 1,597 | 0 | 0 | 1,423 | 0 | 0 | 174 |
+| 44/1 | 11-15 | 3,038 | 556 | 0 | 0 | 479 | 0 | 0 | 77 |
+| 44/1 | 16-20 | 2,239 | 635 | 0 | 0 | 555 | 0 | 0 | 80 |
+| 41/1 (dead day 4.5) | 1-5 | 909 | 412 | 0 | 17 | 372 | 1 | 0 | 22 |
+| 42/1 (dead day 4.0) | 1-5 | 3,421 | 679 | 0 | 8 | 663 | 0 | 0 | 8 |
+| 43/1 (dead day 5.6) | 1-5 | 697 | 288 | 0 | 114 | 173 | 0 | 0 | 1 |
+| 46/1 (dead day 2.6) | 1-5 | 815 | 554 | 0 | 53 | 494 | 0 | 0 | 7 |
+
+What won class 3, and the part by which it beat the food's option most:
+- 44/1 (3,671 in days 1 to 20): take in another thing 960, approach a thing 857, strike 482, rest 384, walk 313, push
+  290; beat the food by the reserve read-out 2,209, damage 734, water 368, jitter 237.
+- 41/1: rest 134, push 53, retreat 41, walk 41; by water 165, jitter 67, hope 55. 42/1: walk 408, grip 136; by water
+  341, reserve 155, damage 122. 43/1: rest 161 of 173; by water 159. 46/1: strike 260, walk 130; by damage 360, water 102.
+
+The whole list per animal-day, days 1 to 20: two to a world 335 decisions, 184 with food in view and not eaten (c2 4.6,
+c3 172.6, c4 1.2, c5 0, c6 5.5); eight to a world 575 and 236 (c2 4.7, c3 212.0, c4 0.5, c5 0, c6 18.9). Beside the
+lead's yardstick (two to a world): grazer 108 (offered, not chosen 33.3, cut short 27.0, on the way 47.8); told patient
+94 (74.0, 0.06, 19.6).
+
+Against the prediction: class 3 the largest in days 1 to 5 in both, met; at 40 to 80%, **wrong**, it is 60 to 98% (44/1
+93%). 44/1's chosen share (c4 to c6) ten points above the dead one's: **wrong**, 6.8% against 0.3 to 5.6%.
+
+### A remedy, proposed and not built (one page)
+
+What the counts say: the slow learner's read-out of the water reading is a single straight fit over all thirst levels.
+After the first drinks the look and place memory hold what a drink did (source 3 at every drink offered), but the
+read-out turns that record into a worth that near the death line comes out negative for the drink (-1.47) and positive
+for strikes, walks and take-ins of other things (+2.81). The thirsty animal therefore never drinks again with water in
+reach. The same read-out, through the reserve, wins most class-3 decisions of the one animal that ate well.
+
+Proposal: for each option whose pair has a memory record, take the act's own change for water, damage and the reserve
+from the record (its mean rise, and its fall share times the level now, as `rec_gain` already does for walks) in place
+of the read-out's prediction of the act's own change; keep the read-out for the change after the act. No new inborn
+number. Control: a switch that restores the read-out (`agentb` against a new name). Prediction, body-numbers list, eight
+to a world, worlds 41 to 46: thirst deaths by day 20 from 21 to 3 to 12; drinks taken within reach after a first drink
+at over half of the offers; alive at day 40 from 3 to 3 to 15 of 48 (hunger would remain the next cause). Selected list:
+within 5 of its 29.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
