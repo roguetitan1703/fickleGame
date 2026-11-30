@@ -4733,3 +4733,46 @@ What can be read off without deciding anything:
   walls and its own strikes), on the unbred list thirst.
 - The Knower loses no animal at any size and its living are never under birth fat. That is
   the distance still to go.
+
+### The push test is built and works; the measure as the lead specified it gives no pass number yet (30 Nov)
+
+Builder B's numbers (`brain-b-r1` 89e83dc for the tool, judge and boundary files only; e3e8ac3
+for its log). With the tool on, per-animal files are byte for byte the same; a second copy
+asked the decision unchanged chose as the mind did at every sampled decision; checks pass.
+The lead read the tool's code: a swap changes which thing each option points at and nothing
+else, so the Grazer, which reads the truth about things, is tested fairly.
+
+Swaps that moved the thing first chosen to an option of another kind of act:
+
+| | Grazer | B1 bred | B1 unbred |
+|---|---|---|---|
+| decisions counted | 2,091 | 8,254 | 885 |
+| the copy kept the same kind of act | 36% | 52% | 35% |
+| the same, if it chose blind | 18% | 7% | 15% |
+| first choice a take-in: kept taking in | 38% | 52% | 14% |
+| first choice had no thing (rest, move on, walk): copy still chose it | 100% | 75% | 71% |
+
+**Against the lead's predictions: three of four wrong.** The Grazer under 30%: 36%. B1 bred 60
+to 95%: 52%. B1 unbred between the two: under both. No-thing choices kept in over 80%: the
+Grazer yes, B1 no (75% and 71%).
+
+What it shows and what it does not. The known offender stands out where it should: B1 bred
+keeps taking in on a swapped thing in 52% of cases against 14% for the same brain unbred, and
+keeps its kind of act seven times as often as blind choice would. But the Grazer, which has no
+push by construction, keeps its kind of act in 36% too, because the thing it is handed in the
+swap is often one that also merits the act (fruit falls in clusters). So "stays with the act"
+alone cannot carry a pass number: it counts staying for a good reason and staying for none
+alike.
+
+**The refinement (the lead's, ordered now):** each test row also carries what the judge knows
+about the thing the first option was handed: whether that act on that thing would bring
+anything (energy now, or water), whether it is within reach, and how often this animal has
+already done that act on that material and how often it brought something. The count is then
+made on **known duds only**: swaps that hand the first option a thing on which its act brings
+nothing and which this animal has itself tried at least five times for nothing. (A learner
+trying a thing it has never met is not pushed; that is exploring, and is counted apart.) A
+mind that chooses by what it perceives leaves a known dud; a pushed act stays.
+
+Predictions, on known duds, first choice a take-in: the Grazer keeps taking in in under 5%
+(on any dud; it does not learn); B1 bred in 40 to 80%; B1 unbred in under 20%. The pass number is set from these three, and A2 and
+Rover are measured as soon as the tool is on Builder A's branch.
