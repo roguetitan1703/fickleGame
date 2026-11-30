@@ -6057,3 +6057,59 @@ measured and 0.0036 against 0.0032).
 
 The twelve runs (A3, I1, I3, I1 and I3, I2, all three; both lists; worlds 1 to 46) are
 running. The lead's predictions are in "Om asks: does death still reset what was learned".
+
+### Born in summer: the walking does not fade with age. The lead's reading of the curve was wrong (30 Nov, night)
+
+The run written in "Om asks how much training a life gives": Grazer and A3 bred born at year
+day 60 (the air cools over the 40 days; autumn begins on day 16 of life), worlds 1 to 40, 2
+to a world. Per five days of life:
+
+| A3 bred, born at year day 60 | 1-5 | 6-10 | 11-15 | 16-20 | 21-25 | 26-30 | 31-35 | 36-40 |
+|---|---|---|---|---|---|---|---|---|
+| food, kJ a day | 1,201 | 2,013 | 2,388 | 2,939 | 2,816 | 2,621 | 2,308 | 2,454 |
+| minutes moving | 502 | 342 | 317 | 506 | 511 | 535 | 571 | 565 |
+| minutes resting | 721 | 949 | 972 | 664 | 550 | 425 | 283 | 257 |
+| Grazer: food | 3,107 | 4,075 | 4,133 | 3,579 | 3,186 | 3,123 | 3,114 | 3,208 |
+| Grazer: minutes moving | 544 | 491 | 496 | 244 | 181 | 178 | 164 | 150 |
+
+End of day 40: A3 51 of 80 alive, 13 thriving, 2,323 kJ a day (born in spring: 71, 53,
+3,189). Grazer 76 of 80 alive, all 76 thriving.
+
+Against the predictions: A3's minutes moving in days 36 to 40 over days 6 to 10, predicted
+0.45 to 0.75: **1.65**. The Grazer's, predicted 0.9 to 1.2: **0.31**. Both wrong, and the
+first is past the line the lead wrote for itself: "above 0.85 means the fade is mostly
+weather and the lead's reading is wrong."
+
+**So the lead's reading is withdrawn.** The lead told Om that the learner "peaks early, then
+loses ground" with age, and that a longer run of this brain gives a worse animal. Born into
+cooling air the same brain walks more as it ages, not less, and rests less every five days.
+What falls and rises with the days is the air, not the animal's experience:
+- born in spring, the air warms and it lies still more and eats less each week;
+- born in summer, it lies still most in its first, warmest fortnight (950 minutes a day, and
+  eats half what the spring-born eats then), and walks more as the air cools.
+
+What stands from the curve: the brain is at its best within ten days when the air is cool,
+so 40 days is not too short for it to learn what it learns; and in warm air it lies down
+while thin. That is the outside reader's first gap ("lying down hungry") with its cause now
+visible: this brain prices lying still by cold (measured this morning at the stone bites),
+so warmth makes rest the best-valued thing whatever the gut says. The Grazer eats 4,100 kJ
+through the same warm days.
+
+What it does **not** show: that age or practice is harmless over a long life. The long-life
+runs answer that, and they cross summer, so they must be read against the air.
+
+A second thing the lead did not know: the Grazer itself changes in autumn. In its 109-day
+run it moves about 490 minutes a day until day 70 and about 170 from day 80, and its food
+falls from 4,100 to 3,000. So "share of the Grazer's food" means different things by season.
+
+**Predictions for the long-life runs, amended before reading them** (A3 bred, 109 days,
+born in spring). The figure for days 61 to 80 stands (1,700 to 2,500 kJ a day), now for a
+stated reason: those are the warmest days. Added: in days 91 to 109 (autumn, cooling) its
+minutes moving are at least 30% above its days 61 to 80, and its food is higher than in days
+61 to 80. If walking does not come back as the air cools, age matters after all and the
+withdrawn reading returns.
+
+**What it means for the work.** The first fault to mend is the price of lying still, not a
+fade with practice: rest must be weighed against what the body is losing while it rests,
+in any weather. No rule is written yet. Builder B's ledger by age (L7, L8) is now read by the
+air as well: it is asked to add the mean air per band.
