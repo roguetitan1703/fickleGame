@@ -4836,3 +4836,59 @@ next thing measured.
    pull to the untried with thirst above 0.8. Predictions: 70% or more held a water place
    within 30 cells; the pull to the untried is the largest part of the chosen worth in 30 to
    70% of their last-day choices.
+
+### The push test on known duds: the swap does not catch the offender, its own life does (30 Nov)
+
+Builder B's numbers (`brain-b-r1` bf45ae4 on top of 89e83dc; its log 9383d22; checks pass; the
+real run byte for byte with the tool on). Sampling every 5th decision.
+
+**The swap, as refined.** First choice a bite on real food, the option then handed a thing the
+animal has itself bitten five times or more for nothing:
+
+| | Grazer | B1 bred | B1 unbred | the lead's range |
+|---|---|---|---|---|
+| rows | none (it never bites a dud, so it knows none) | 2,340 | 480 | |
+| the copy kept that bite | 0% on 2,907 duds never tried | 4.5% | 0% | under 5% / 40 to 80% / under 20% |
+
+**The prediction for the offender is wrong by a factor of ten.** Handed a known dud in place
+of food, B1 bred leaves it, most often for the option now carrying the food (48%). On this
+count the offender passes with the others. The swap asks "does it rank
+food above a dud", and it does.
+
+**What the swap cannot see, counted by the lead from the same rows** (`push5-*.tsv`, the
+columns for the thing first chosen; no swap involved): what the animal's own bites fall on.
+
+| | Grazer | B1 bred | B1 unbred |
+|---|---|---|---|
+| bites, as a share of all decisions | 24% | 76% | 17% |
+| of its bites: on a thing that brings something | 100% | 11% | 56% |
+| on a known dud (bitten 5 times or more, never anything) | 0% | **73%** | 34% |
+| on a dud of a material that has paid before (fruit out of reach, a full gut) | 0% | 15% | 8% |
+| known-dud share of bites by days 1-13 / 14-26 / 27-40 | 0 | 69% / 70% / 78% | 30% / 55% / 6% |
+
+B1 bred bites wood (15,000 of the sampled bites), stone (7,800), comb wall, bark and tough
+stalk. A known dud it bites has been bitten 3,810 times before on average, for nothing, and
+the share **rises** through its life. That is a push in the sheet's plain sense: the bite has
+a worth of its own whatever is perceived, enough to beat lying still whenever no food is on
+offer. It ranks food above wood and still bites the wood. (B1 unbred: one animal of twelve
+lives past day 26, so its thirds are thin.)
+
+**So the push test is two counts, and the pass number goes on the second:**
+1. *The swap on known duds* (kept): a brain that keeps the act on a known dud in place of
+   what it first chose does not rank by what it perceives. Line: under 10%, on at least 300
+   rows.
+2. *Known duds in its own life* (new): of the times a brain uses an act on a thing, the share
+   that fall on a known dud, in days 14 to 40. **Provisional line: under 10% for every kind
+   of act**, to be fixed when A2 and Rover are measured. The Grazer gives 0%, the offender
+   70 to 78%.
+The count of duds on a material that has paid before is printed beside them and carries no
+line yet: for A2 it will be large (fruit out of reach), and whether that is a push or poor
+sight is a separate matter.
+
+**Builder B's next job:** put count 2 into the judge's own summary, then carry the tool to a
+copy of Builder A's branch (a new branch and its own build folder; Builder A's branch and
+file are not touched) and measure A2 and Rover on both lists.
+
+Predictions (bites, days 14 to 40): A2 bred on known duds 2 to 15%, on duds of a paying
+material 50 to 80%; Rover the same within 5 points; A2 unbred known duds 5 to 25%. Swap on
+known duds: A2 keeps the bite in under 10%.
