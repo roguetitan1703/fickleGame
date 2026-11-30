@@ -6723,3 +6723,34 @@ own water is at least half and its reserve at least its starting level): 6 of 6 
 alive at day 40 (before: none past day 15); usable watched acts per newborn 7.9 a day on
 days 1 to 5 and 7.6 a day after (target 3); the newborn beside it, with no brain reading the
 watching, 2,736 kJ a day, 5 of 6 alive, 3 thriving. The watching test runs on this bed.
+
+### The water belief on the unbred list: 91 of 92 alive against 75 (30 Nov, late night)
+
+Builder A, worlds 1 to 46, 92 animals, born in spring; recounted by the lead from the files.
+
+| unbred list | alive | thriving | kJ a day | never drank | deaths |
+|---|---|---|---|---|---|
+| A3 | 75 | 48 | 3,410 | 17 | thirst 16, comb wall 1 |
+| water belief (I1) | **91** | 50 | 3,382 | 0 | hunger 1 |
+| strike belief (I3) | 79 | 47 | 3,331 | 12 | thirst 13 |
+| water + strike | 89 | 54 | 3,378 | 0 | 3 |
+| reserve belief (I2) | 75 | 45 | 3,325 | 17 | thirst 17 |
+| all three | 90 | 46 | 3,343 | 0 | hunger 2 |
+
+Prediction (unbred, water belief alone): deaths of thirst from about 16 to between 2 and 9,
+4 to 14 more alive. Result: thirst deaths 16 to 0, 16 more alive: past the range on the good
+side. All 17 dead under A3 had never drunk and died on days 3.4 to 5.2; under the belief 16
+of them live and first drink between minute 545 and 3,632. No cost shows: thriving 50
+against 48, food 28 kJ a day lower.
+
+On both lists together: **183 of 184 alive with the water belief against 156 without.** By
+the stop line it goes into breeding. Two things the lead holds on to. First, this belief
+was typed in by the lead (take in, wetness, the water reading), which is not what Om ruled
+or the reviewer asked: beliefs are to be found by selection. The result says a belief of
+this kind is worth a place on the list; the bred one has to find it for itself in S2, with
+the typed one as the mark to beat. Second, it is a result at day 40. A life of 109 days
+with it is run by the lead now. Prediction (bred list, worlds 1 to 40, 80 animals): deaths
+in the first ten days fall from 9 to between 0 and 2; alive at day 109 between 18 and 30
+against A3's 18, because the belief does nothing for autumn.
+
+The strike and reserve beliefs fail on this list too (thirst deaths 13 and 17 against 16).
