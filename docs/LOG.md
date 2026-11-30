@@ -6407,3 +6407,61 @@ to 20 as the lead's screen was): A3; F with place 55 at 0 (pooling alone); at 0.
   follows a walk turns out no better than what follows rest (the credit is near 0 or below),
   the arm fails for a stated reason: on these worlds moving does not pay in the next half
   hour, and the window or the yardstick is looked at before anything else.
+
+### Predictions written before three sets of runs: the lead's screen of pooling and of the cleared place record; the handling ledger; the watching test (30 Nov, late night)
+
+**The lead's screen (worlds 1 to 20, 2 to a world, both births; Builder A's build r19, bred
+A3 list).** Two arms, each against A3 on the same worlds (A3: spring-born 34 alive, 21
+thriving, 3,013 kJ a day; summer-born 24, 6, 2,240).
+
+- Pooling alone (arm F with place 55 at 0). Summer-born: 3 to 10 more alive of 40, food
+  within 200 either way, thriving within 2. Spring-born: more rest (minutes resting on days
+  1 to 10 up from 405 to between 450 and 650), food 100 to 500 a day lower, alive within 3,
+  thriving between 6 fewer and 2 more.
+- The cleared place record (arm P). Summer-born: food 300 to 900 a day higher, 0 to 6 more
+  alive, thriving within 3, minutes moving on days 31 to 40 at 800 or more. Spring-born:
+  food between level and 600 higher, thriving 2 to 10 fewer (it walks more and ends thinner,
+  as with the place promise), alive within 3.
+- Stop line as for the three switched-off parts: carried to worlds 1 to 46 and both lists
+  only with a gain of 300 kJ a day or 5 thriving of 40 on one birth without losing as much
+  on the other. For pooling, 5 more alive of 40 on one birth without 3 fewer thriving on the
+  other also carries it.
+
+**The handling ledger (H1, Builder C).** Found by the lead in its own files tonight: per
+minute spent handling things, the Knower takes 88 kJ, the Grazer 60 and A3 13 to 14; A3
+handles for 220 to 300 minutes a day against 60 to 70. Over 109 days A3 handles 800 minutes
+a day in the cold season for 1,200 kJ. The count asked: where A3's handling minutes go, by
+kind of act and by thing, against the Grazer and the Knower in the same worlds (41 to 46).
+Predictions, before any count:
+- On the things all three minds eat, A3's energy per minute of handling is within 30% of
+  the Grazer's. The gap is in what is handled, not in how.
+- Half or more of A3's handling minutes on days 6 to 40 go on acts other than taking in its
+  three best things; strikes are 20 to 50% of handling minutes.
+- In the cold season (days 81 to 109) over 60% of A3's handling minutes go on things that
+  give under 5 kJ a minute, while the thing the Grazer lives on then gives over 20; A3 has
+  taken that thing in fewer than 20 times in its life.
+- Of A3's handling minutes, under a quarter follow a random pick (the 16%); most follow a
+  choice the brain made by its own sums.
+If the first is wrong (the same thing gives A3 far less per minute), the fault is in the
+body's state when it eats (tired, weak) and not in the choice, and the ledger says which.
+
+**The watching test: predictions** (Builder B; one mended Tender and one newborn with the
+watching arm to a world, worlds 41 to 46, both births, the weight of watching at 0, at 4
+times and at 16 times the pull to the untried).
+- The share of options on days 1 to 5 that carry a watched mark: 5 to 25%.
+- At 4 times, spring-born: the newborn first takes in the things it saw the Tender eat
+  earlier than at 0 in at least 4 of the 6 worlds; food on days 1 to 5 is 150 to 700 kJ a
+  day higher; the share of take-ins on days 1 to 5 that cost more than they give is 3 to 15
+  points lower; food on days 21 to 40 is within 300 either way (no lasting gain expected:
+  by then its own records carry it); alive within 1 of 6.
+- At 16 times: the gain on days 1 to 5 is not smaller than at 4 times (200 to 900) and
+  not more than 1 fewer alive. (Beside an untold animal 16 times cost 4 of 12 lives; beside
+  a told one the lead expects no such cost. If it costs lives here too, the watcher copies
+  acts whose worth it cannot see, and the rule needs the outcome it saw, not the act alone.)
+- Summer-born: the same directions; the gain on days 1 to 5 between 0 and 700.
+- Stop line: carried to worlds 1 to 46 and into breeding as one more number only if food on
+  days 1 to 5 rises by 300 kJ a day in at least 5 of the 6 worlds on one birth and is not
+  lower on the other. If the first take-ins are not earlier in at least 4 worlds, the pull
+  is not reaching the choice and its size against an option's worth is looked at first. If
+  they are earlier and food is not up, watching points at food the newborn would have found
+  anyway.
