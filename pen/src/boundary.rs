@@ -364,6 +364,9 @@ pub trait Mind {
     /// Review four A6: the mind is given an inborn list at its making (before its first decision). A mind that has no
     /// inborn numbers ignores it.
     fn set_inborn(&mut self, _list: &[f64]) {}
+    /// `judge --look-limit2 M` (a world of two kinds of mind): a look limit of the mind's own, in place of the world's
+    /// setting. Only the finder (and the minds built on it) reads a look limit; every other mind ignores it.
+    fn set_look_limit(&mut self, _m: i64) {}
     // Watching others (the hook for copying) is the doing block of each perceived animal's row (contract 2, `Watch`).
 }
 
@@ -381,7 +384,7 @@ pub fn make_with(name: &str, inborn: &[f64]) -> Option<Box<dyn Mind>> {
 /// never through `brains.rs`, so a tool's name cannot be pointed at another brain. E31 adds the finder that learns.
 /// The fourth re-check adds the finder that rests while hurt (a standing wrong answer for item 2); the fifth the slow and
 /// the wide learner and the staple-guesser.
-pub const TOOLS: [&str; 11] = [
+pub const TOOLS: [&str; 12] = [
     "knower",
     "finder",
     "idler",
@@ -393,6 +396,7 @@ pub const TOOLS: [&str; 11] = [
     crate::finder::NAME_SLOW,
     crate::finder::NAME_WIDE,
     crate::finder::NAME_MAJORITY,
+    crate::finder::NAME_TENDER,
 ];
 
 /// A fresh tool by its name; none for a name not on `TOOLS`.
@@ -405,6 +409,7 @@ fn make_tool(name: &str) -> Option<Box<dyn Mind>> {
         crate::finder::NAME_SLOW => Some(Box::new(crate::finder::Finder::new_slow())),
         crate::finder::NAME_WIDE => Some(Box::new(crate::finder::Finder::new_wide())),
         crate::finder::NAME_MAJORITY => Some(Box::new(crate::finder::Majority::new())),
+        crate::finder::NAME_TENDER => Some(Box::new(crate::finder::Tender::new())),
         "idler" => Some(Box::new(crate::scripted::Idler::new())),
         "grazer" => Some(Box::new(crate::scripted::Grazer::new())),
         "thrifty" => Some(Box::new(crate::scripted::Thrifty::new())),
@@ -420,6 +425,7 @@ fn load_tool(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         "finder" | crate::finder::NAME_LEARNS | crate::finder::NAME_SLOW | crate::finder::NAME_WIDE => Some(Box::new(crate::finder::Finder::load(bytes))),
         crate::finder::NAME_FLINCH => Some(Box::new(crate::finder::Flinch::load(bytes))),
         crate::finder::NAME_MAJORITY => Some(Box::new(crate::finder::Majority::load(bytes))),
+        crate::finder::NAME_TENDER => Some(Box::new(crate::finder::Tender::load(bytes))),
         "idler" => Some(Box::new(crate::scripted::Idler::load(bytes))),
         "grazer" => Some(Box::new(crate::scripted::Grazer::load(bytes))),
         "thrifty" => Some(Box::new(crate::scripted::Thrifty::load(bytes))),
@@ -652,6 +658,207 @@ pub struct Brain {
     pub shown: Option<Shown>,
     /// `--hold-at D` (review five B4): the mind's state saved at the first minute of run day D.
     pub held_state: Option<Vec<u8>>,
+    /// The push test (`judge --push-test N`, docs/ML-TASK.md section 4.2; 0 off): at every N-th decision a copy of the
+    /// mind is asked the same decision with the things swapped among the options (`push_test`); one row a test.
+    pub push_every: u64,
+    pub push_rows: String,
+    /// For the push test's rows only (kept while it is on): this animal's completed acts by (act, material index, or
+    /// `usize::MAX` for water), and of them the ones that brought energy or water in.
+    pub push_hist: Vec<((u8, usize), (u32, u32))>,
+    /// The known-dud count (`judge --measures on`, a reading only; None off): every decision's act on a thing, sorted by
+    /// what the world's truth and this animal's own completed acts say of that thing (`known_count`).
+    pub known: Option<Box<Known>>,
+    /// The bite rows (`judge --bites-out FILE`, a reading only; None off): one row for each chosen take-in (`bite_row`).
+    pub bite_rows: Option<String>,
+    /// The watching count (`judge --watch-out FILE`, a reading only; None off): what this animal perceived of the animals
+    /// in `WatchCount::of` (`watch_minute`, `watch_decision`).
+    pub watch_count: Option<Box<WatchCount>>,
+    /// `judge --change soft --change-at D` (the lead, 30 Nov; a world change made in the boundary): from minute D x DAY on,
+    /// a strike on a thing begun then or later does its striker no damage; the damage the world booked to it is taken back
+    /// when the act closes (`close`). None: off.
+    pub soft_from: Option<i64>,
+}
+
+/// The watching count (`judge --watch-out FILE`, a reading only; never handed to a mind): for one animal, what it
+/// perceived of the animals in `of` (the other kind of mind in a world of two). Per run day (index day - 1): minutes in
+/// which one of them is among what it senses (counted after every minute of the world), its decisions, and its decisions
+/// at which one of them is among what it senses. Every distinct act of theirs whose watching block it received at a
+/// decision (the block as `watch_of` makes it for the senses of that decision), keyed by (animal, minute the act began,
+/// act): the day first received, and whether at any decision it was received with `fed` true, with `changed` true, with
+/// the target row known (not the all-unknown row); the world's material of the act's thing.
+#[derive(Clone, Debug, Default)]
+pub struct WatchCount {
+    pub of: Vec<usize>,
+    pub minutes: Vec<u32>,
+    pub decs: Vec<u32>,
+    pub decs_seen: Vec<u32>,
+    /// per run day: the straight-line distance (cells) to the nearest living watched animal summed over the minutes
+    /// counted, and those minutes
+    pub dist_sum: Vec<f64>,
+    pub dist_n: Vec<u32>,
+    pub acts: std::collections::BTreeMap<(usize, i64, u8), (i64, bool, bool, bool, &'static str)>,
+}
+
+fn day_slot(v: &mut Vec<u32>, day: i64) -> &mut u32 {
+    let i = (day.max(1) - 1) as usize;
+    if v.len() <= i {
+        v.resize(i + 1, 0);
+    }
+    &mut v[i]
+}
+
+/// The watching count's minute: for every living animal with a count, whether one of its watched animals is among what
+/// it senses now (reads only). Called by the judge after each minute of the world.
+pub fn watch_minute(w: &mut World) {
+    for ci in 0..w.creatures.len() {
+        if !w.creatures[ci].alive || w.creatures[ci].brain.as_ref().map_or(true, |b| b.watch_count.is_none()) {
+            continue;
+        }
+        let sensed = mind::sense(w, ci);
+        let day = w.tick / DAY + 1;
+        let (cx, cy) = (w.creatures[ci].x, w.creatures[ci].y);
+        let of = w.creatures[ci].brain.as_ref().unwrap().watch_count.as_ref().unwrap().of.clone();
+        let mut near: Option<i64> = None;
+        for &j in of.iter() {
+            let o = &w.creatures[j];
+            if o.alive {
+                let d2 = ((o.x - cx) as i64).pow(2) + ((o.y - cy) as i64).pow(2);
+                near = Some(near.map_or(d2, |n| n.min(d2)));
+            }
+        }
+        let wc = w.creatures[ci].brain.as_mut().unwrap().watch_count.as_mut().unwrap();
+        let seen = sensed.iter().any(|s| matches!(s.target, Target::Creature(j) if wc.of.contains(&j)));
+        let m = day_slot(&mut wc.minutes, day);
+        *m += seen as u32;
+        if let Some(d2) = near {
+            let i = (day.max(1) - 1) as usize;
+            if wc.dist_sum.len() <= i {
+                wc.dist_sum.resize(i + 1, 0.0);
+            }
+            wc.dist_sum[i] += (d2 as f64).sqrt();
+            *day_slot(&mut wc.dist_n, day) += 1;
+        }
+    }
+}
+
+/// The watching count at a decision of animal `ci`, right after its senses are made and before its act begins: the
+/// watching blocks of the watched animals it senses, as `watch_of` makes them for those senses (reads only).
+fn watch_decision(w: &mut World, ci: usize) {
+    if w.creatures[ci].brain.as_ref().map_or(true, |b| b.watch_count.is_none()) {
+        return;
+    }
+    let sensed = mind::sense(w, ci);
+    let day = w.tick / DAY + 1;
+    let of = w.creatures[ci].brain.as_ref().unwrap().watch_count.as_ref().unwrap().of.clone();
+    let mut got: Vec<((usize, i64, u8), bool, bool, bool, &'static str)> = vec![];
+    let mut any = false;
+    for s in sensed.iter() {
+        if let Target::Creature(j) = s.target {
+            if !of.contains(&j) {
+                continue;
+            }
+            any = true;
+            let v = watch_of(w, ci, j, &sensed);
+            if let Some(a) = v.act {
+                let tick0 = w.tick - v.minutes as i64;
+                let mat = match w.creatures[j].brain.as_ref().and_then(|b| b.shown.as_ref()).map(|sh| sh.target) {
+                    Some(Target::Thing(id)) => w.tables.mats[w.things[id as usize].mat].name,
+                    Some(Target::Water(..)) => "water",
+                    Some(Target::Creature(_)) => "an animal",
+                    _ => "-",
+                };
+                got.push(((j, tick0, a), v.fed == Some(true), v.changed == Some(true), v.target != ROW_UNKNOWN, mat));
+            }
+        }
+    }
+    let wc = w.creatures[ci].brain.as_mut().unwrap().watch_count.as_mut().unwrap();
+    *day_slot(&mut wc.decs, day) += 1;
+    *day_slot(&mut wc.decs_seen, day) += any as u32;
+    for (k, fed, ch, tk, mat) in got {
+        let e = wc.acts.entry(k).or_insert((day, false, false, false, mat));
+        e.1 |= fed;
+        e.2 |= ch;
+        e.3 |= tk;
+    }
+}
+
+/// The watching count's rows for one world: one row per counted animal per run day, then nothing else.
+pub fn watch_rows(w: &World, seed: u64, days: i64) -> String {
+    let mut s = String::new();
+    for (ci, c) in w.creatures.iter().enumerate() {
+        let wc = match c.brain.as_ref().and_then(|b| b.watch_count.as_ref()) {
+            Some(x) => x,
+            None => continue,
+        };
+        for d in 1..=days {
+            let i = (d - 1) as usize;
+            let g = |v: &Vec<u32>| v.get(i).copied().unwrap_or(0);
+            let acts: Vec<_> = wc.acts.iter().filter(|(_, e)| e.0 == d).collect();
+            let mut mats: std::collections::BTreeMap<&str, u32> = std::collections::BTreeMap::new();
+            for (_, e) in acts.iter() {
+                if e.1 {
+                    *mats.entry(e.4).or_insert(0) += 1;
+                }
+            }
+            let ml: Vec<String> = mats.iter().map(|(m, n)| format!("{}:{}", m, n)).collect();
+            s.push_str(&format!(
+                "watch\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                seed,
+                ci,
+                d,
+                g(&wc.minutes),
+                g(&wc.decs),
+                g(&wc.decs_seen),
+                acts.len(),
+                acts.iter().filter(|(_, e)| e.1).count(),
+                acts.iter().filter(|(_, e)| e.2).count(),
+                acts.iter().filter(|(_, e)| e.3).count(),
+                if ml.is_empty() { "-".to_string() } else { ml.join(",") },
+                match (wc.dist_sum.get(i), wc.dist_n.get(i)) {
+                    (Some(s), Some(&n)) if n > 0 => format!("{:.2}", s / n as f64),
+                    _ => "-".to_string(),
+                }
+            ));
+        }
+    }
+    s
+}
+
+/// The watching count's header.
+pub fn watch_header() -> String {
+    let mut s = String::new();
+    s.push_str("# watching count (judge --watch-out, a reading only): one row per animal of the first mind per run day. minutes: minutes in\n");
+    s.push_str("# which an animal of the second mind is among what it senses (after every minute); decs: its decisions; decs_seen: those at\n");
+    s.push_str("# which one is sensed; acts: distinct acts of theirs (animal, minute begun, act) whose watching block it received at a\n");
+    s.push_str("# decision, by the day first received; fed, changed, target_known: of those, received at least once with fed true, with\n");
+    s.push_str("# changed true, with the target row known; fed_materials: the world's material of the fed acts' things, with counts;\n");
+    s.push_str("# mean_dist: the mean straight-line distance in cells to the nearest living animal of the second mind over the minutes\n");
+    s.push_str("# watch\tseed\tanimal\tday\tminutes\tdecs\tdecs_seen\tacts\tfed\tchanged\ttarget_known\tfed_materials\tmean_dist\n");
+    s
+}
+
+/// The acts the known-dud count sorts, in its order, and their names in the judge's text.
+pub const KNOWN_ACTS: [u8; 6] = [act::TAKEIN, act::APPROACH, act::STRIKE, act::PUSH, act::GRIP, act::RELEASE];
+pub const KNOWN_NAMES: [&str; 6] = ["takein", "approach", "strike", "push", "grip", "release"];
+/// The known-dud count's cells of one act in one third: uses on a thing (or water); of them (i) the thing brings
+/// something to a take-in now, (ii) a known dud, (iii) a dud tried 1 to 4 times, (iv) a dud never tried, (v) a dud of a
+/// material that has paid before with that act; uses on no thing (an animal, or none); then the (v) uses split by within
+/// reach (r0 no, r1 yes) and fullness reading (f0 under a half, f1 a half or over).
+pub const KNOWN_CELLS: [&str; 11] = ["uses", "i", "ii", "iii", "iv", "v", "no_thing", "v_r0f0", "v_r0f1", "v_r1f0", "v_r1f1"];
+
+/// One animal's known-dud count: by act (KNOWN_ACTS), by third of the life (run days 1-13, 14-26, 27-40, 41 on), the
+/// cells KNOWN_CELLS; and the days of each third on which it decided.
+#[derive(Clone, Default)]
+pub struct Known {
+    pub days: [u32; 4],
+    pub last_day: i64,
+    pub n: [[[u64; 11]; 4]; 6],
+}
+
+impl Known {
+    pub fn new() -> Known {
+        Known { last_day: -1, ..Known::default() }
+    }
 }
 
 impl Brain {
@@ -677,6 +884,13 @@ impl Brain {
             made: name.to_string(),
             shown: None,
             held_state: None,
+            push_every: 0,
+            push_rows: String::new(),
+            push_hist: vec![],
+            known: None,
+            bite_rows: None,
+            watch_count: None,
+            soft_from: None,
         }
     }
 }
@@ -760,6 +974,9 @@ pub struct OpenAct {
     pub energy_in: f64,
     pub water_in: f64,
     pub damage: f64,
+    /// The part of `damage` driven back into the striker's own bare part by its strike (`meet::Outcome::damage`), read
+    /// only by `--change soft` (`close`).
+    pub own_strike_dmg: f64,
     pub changed: bool,
     /// The act lifted or moved what it was made on (a grip that took hold, a push that moved it): contract 2's weight.
     pub took: bool,
@@ -1173,26 +1390,172 @@ pub fn r_full(s: &Senses) -> usize {
     }
 }
 
+/// The world's truth about one thing as food for creature `ci` (None if its mouth cannot take it in, or it holds
+/// nothing a take-in gives). Reads the world; draws nothing.
+fn food_of(w: &World, ci: usize, id: u32) -> Option<Food> {
+    let c = &w.creatures[ci];
+    // the mouth: the first part that can take in
+    let pt = c.parts.iter().find(|p| p.lined)?;
+    let t = &w.things[id as usize];
+    let m = &w.tables.mats[t.mat];
+    if t.height > pt.reach(0.0) || t.wid > pt.wid || t.payload > 0.0 || (m.kj_dry == 0.0 && m.harm == 0.0) {
+        None
+    } else {
+        let dm = t.weight * (1.0 - m.water);
+        Some(Food { kj: dm * 1000.0 * m.kj_dry, harm: m.harm * t.weight * 1000.0 + m.late_harm * dm, fits: c.body.g + dm <= c.body.room() })
+    }
+}
+
+/// The known-dud count at one decision (`Known`): the chosen option's act and thing, sorted by the decision print's
+/// marks and this animal's completed acts; `full` the fullness reading at the decision. Reads only.
+fn known_count(w: &mut World, ci: usize, o: &Opt, full: f64) {
+    let k = match KNOWN_ACTS.iter().position(|&a| a == o.act) {
+        Some(k) => k,
+        None => return,
+    };
+    let d = (w.tick / DAY).max(0);
+    let third = if d < 13 { 0 } else if d < 26 { 1 } else if d < 40 { 2 } else { 3 };
+    let c = &w.creatures[ci];
+    // the thing's material key (as the push test's record), whether a take-in on it brings something now, and its distance
+    let fact = match o.target {
+        Target::Thing(id) => {
+            let t = &w.things[id as usize];
+            let m = &w.tables.mats[t.mat];
+            let f = food_of(w, ci, id);
+            let brings = f.map_or(false, |f| (f.kj > 0.0 && f.fits) || (f.fits && t.weight * m.water > 0.0));
+            Some((t.mat, brings, (t.x - c.x).abs().max((t.y - c.y).abs())))
+        }
+        Target::Water(x, y) => Some((usize::MAX, true, (x - c.x).abs().max((y - c.y).abs()))),
+        _ => None,
+    };
+    let b = match w.creatures[ci].brain.as_mut() {
+        Some(b) => b,
+        None => return,
+    };
+    let kn = match b.known.as_mut() {
+        Some(kn) => kn,
+        None => return,
+    };
+    if d != kn.last_day {
+        kn.last_day = d;
+        kn.days[third] += 1;
+    }
+    let cell = &mut kn.n[k][third];
+    match fact {
+        None => cell[6] += 1,
+        Some((mat, brings, cheb)) => {
+            cell[0] += 1;
+            let (n, got) = b.push_hist.iter().find(|e| e.0 == (o.act, mat)).map_or((0, 0), |e| e.1);
+            let class = if brings {
+                1
+            } else if got > 0 {
+                5
+            } else if n >= 5 {
+                2
+            } else if n >= 1 {
+                3
+            } else {
+                4
+            };
+            cell[class] += 1;
+            if class == 5 {
+                cell[7 + 2 * (cheb <= 1) as usize + (full >= 0.5) as usize] += 1;
+            }
+        }
+    }
+}
+
+/// The header of the bite rows (`judge --bites-out FILE`).
+pub fn bites_header() -> String {
+    let mut s = String::new();
+    s.push_str("# bites (a reading only): one row for each decision whose chosen act is a take-in on a thing or water, in order of\n");
+    s.push_str("# decision for each animal. class as the known-dud count (1 a take-in on it brings energy or water now; else 5 a\n");
+    s.push_str("# material that paid this animal before with a take-in, 2 known dud (5 or more take-ins on that material, none brought\n");
+    s.push_str("# anything), 3 tried 1 to 4 times, 4 never tried); act_n, act_got: this animal's completed take-ins on that material\n");
+    s.push_str("# before, and those that brought energy or water; reason: the world's own take-in rules at the decision, the first that\n");
+    s.push_str("# holds, in the world's order (beyond 1 cell, above reach, wider than the mouth, has contents, material gives neither\n");
+    s.push_str("# energy nor harm, dry matter does not fit the gut; else eaten, gives no energy and no water; else gives energy, gives\n");
+    s.push_str("# water only; water: water, deficit above 0 / water, no deficit); full: the fullness reading; cheb: distance in cells\n");
+    s.push_str("# bite\tseed\tanimal\tday\tminute\tclass\tmaterial\tact_n\tact_got\treason\tfull\tcheb\n");
+    s.push_str("# before each decision's bite row (and at every other decision) a read row: the act chosen (9 a walk) and the reserve\n");
+    s.push_str("# and damage readings (the first and third of the mind's readings) to 7 places, the tiredness and cold readings (the\n");
+    s.push_str("# fourth and fifth) to 7 places, the light (the first inner place) and the air (the third inner place: the air's\n");
+    s.push_str("# warmth where the animal stands, over 40)\n");
+    s.push_str("# read\tseed\tanimal\tday\tminute\tact\treserve\tdamage\ttired\tcold\tlight\tair\n");
+    s
+}
+
+/// One bite row (`bites_header`) for the chosen option, if it is a take-in on a thing or water. Reads only.
+fn bite_row(w: &World, ci: usize, o: &Opt, full: f64) -> Option<String> {
+    if o.act != act::TAKEIN {
+        return None;
+    }
+    let c = &w.creatures[ci];
+    let (mat, name, brings, cheb, reason) = match o.target {
+        Target::Thing(id) => {
+            let t = &w.things[id as usize];
+            let m = &w.tables.mats[t.mat];
+            let f = food_of(w, ci, id);
+            let brings = f.map_or(false, |f| (f.kj > 0.0 && f.fits) || (f.fits && t.weight * m.water > 0.0));
+            let cheb = (t.x - c.x).abs().max((t.y - c.y).abs());
+            let reason = match c.parts.iter().find(|p| p.lined) {
+                None => "no mouth",
+                Some(pt) => {
+                    let dm = t.weight * (1.0 - m.water);
+                    if cheb > 1 {
+                        "beyond 1 cell"
+                    } else if t.height > pt.reach(0.0) {
+                        "above reach"
+                    } else if t.wid > pt.wid {
+                        "wider than the mouth"
+                    } else if t.payload > 0.0 {
+                        "has contents"
+                    } else if m.kj_dry == 0.0 && m.harm == 0.0 {
+                        "material gives neither energy nor harm"
+                    } else if c.body.g + dm > c.body.room() {
+                        "dry matter does not fit the gut"
+                    } else if dm * m.kj_dry <= 0.0 && t.weight * m.water <= 0.0 {
+                        "eaten, gives no energy and no water"
+                    } else if dm * m.kj_dry > 0.0 {
+                        "gives energy"
+                    } else {
+                        "gives water only"
+                    }
+                }
+            };
+            (t.mat, m.name, brings, cheb, reason)
+        }
+        Target::Water(x, y) => {
+            let reason = if c.body.water_need_raw() > 0.0 { "water, deficit above 0" } else { "water, no deficit" };
+            (usize::MAX, "water", true, (x - c.x).abs().max((y - c.y).abs()), reason)
+        }
+        _ => return None,
+    };
+    let b = c.brain.as_ref()?;
+    let (n, got) = b.push_hist.iter().find(|e| e.0 == (o.act, mat)).map_or((0, 0), |e| e.1);
+    let class = if brings {
+        1
+    } else if got > 0 {
+        5
+    } else if n >= 5 {
+        2
+    } else if n >= 1 {
+        3
+    } else {
+        4
+    };
+    Some(format!("bite\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{}\n", w.seed, ci, w.tick / DAY + 1, w.tick % DAY, class, name, n, got, reason, full, cheb))
+}
+
 /// The world's truth about what creature `ci` senses (measuring tools only). Reads the world; draws nothing.
 pub(crate) fn truth_of(w: &World, ci: usize, sensed: &[WorldSensed]) -> Truth {
     let c = &w.creatures[ci];
-    // the mouth: the first part that can take in
-    let mouth = c.parts.iter().find(|p| p.lined);
     let mut food = Vec::with_capacity(sensed.len());
     let mut water_seen = None;
     for (i, s) in sensed.iter().enumerate() {
-        let f = match (s.target, mouth) {
-            (Target::Thing(id), Some(pt)) => {
-                let t = &w.things[id as usize];
-                let m = &w.tables.mats[t.mat];
-                if t.height > pt.reach(0.0) || t.wid > pt.wid || t.payload > 0.0 || (m.kj_dry == 0.0 && m.harm == 0.0) {
-                    None
-                } else {
-                    let dm = t.weight * (1.0 - m.water);
-                    Some(Food { kj: dm * 1000.0 * m.kj_dry, harm: m.harm * t.weight * 1000.0 + m.late_harm * dm, fits: c.body.g + dm <= c.body.room() })
-                }
-            }
-            (Target::Water(..), _) => {
+        let f = match s.target {
+            Target::Thing(id) => food_of(w, ci, id),
+            Target::Water(..) => {
                 water_seen = Some(i);
                 None
             }
@@ -1219,6 +1582,165 @@ fn ask(m: &mut dyn Mind, s: &Senses, truth: Option<&Truth>, last: Option<&Outcom
         Some(t) => m.decide_true(s, t, last, d, meter),
         None => m.decide(s, last, d, meter),
     }
+}
+
+/// The push test's draws: a stream of the contract's draws of its own, far from any stream a mind counts up to.
+const PUSH_STREAM: u64 = 1 << 36;
+
+/// The header of the push test's rows (`judge --push-test N --push-out FILE`).
+pub fn push_header() -> String {
+    let mut s = String::new();
+    s.push_str("# push test (docs/ML-TASK.md section 4.2): one row per sampled decision. A copy of the mind (its own save and load,\n");
+    s.push_str("# loaded under the name it was made under) is asked the same decision (same last outcome, same draws, a meter of its own)\n");
+    s.push_str("# with the options' things shuffled among the options that have one (each keeps its act and place, and carries the\n");
+    s.push_str("# thing of the option the shuffle names); a second copy is asked the decision unchanged, as a check. Both are thrown away.\n");
+    s.push_str("# options: options offered; with_thing: options with a thing; first: index chosen, w for a walk; first_act (9 a walk);\n");
+    s.push_str("# first_thing: its thing (index into the things, - none); first_new_thing: the thing that option carries after the shuffle;\n");
+    s.push_str("# dest: the option that carries the first option's thing after the shuffle, dest_act its act; kind_n: options of\n");
+    s.push_str("# first_act; copy, copy_act, copy_thing: the copy's choice and the thing it carries in the shuffled senses; copy_same:\n");
+    s.push_str("# the copy chose the very same option (or walk); copy0_same: the unshuffled copy chose as the mind did\n");
+    s.push_str("# then for the first thing (f_) and for the thing the first option was handed (n_), from the world's truth at the decision:\n");
+    s.push_str("# material (water for water); brings energy to a take-in now (the decision print's mark: food by the truth, kJ above 0,\n");
+    s.push_str("# fits the gut); holds water that can be drunk (water, or a thing a take-in would put in the gut whose water is above 0);\n");
+    s.push_str("# within reach (1 cell); this animal's completed acts of the first act's kind on that material before the decision and\n");
+    s.push_str("# of them those that brought energy or water in; the same for take-ins on that material. All - with no thing.\n");
+    s.push_str("# push\tseed\tanimal\tday\tminute\toptions\twith_thing\tfirst\tfirst_act\tfirst_thing\tfirst_new_thing\tdest\tdest_act\tkind_n\tcopy\tcopy_act\tcopy_thing\tcopy_same\tcopy0_same");
+    for p in ["f", "n"] {
+        for c in ["mat", "energy", "drink", "reach", "act_n", "act_got", "takein_n", "takein_got"] {
+            s.push_str(&format!("\t{}_{}", p, c));
+        }
+    }
+    s.push('\n');
+    s
+}
+
+/// What the world's truth says of an option's thing, for the push test's rows.
+#[derive(Clone, Copy)]
+pub struct PushFact {
+    key: usize,
+    name: &'static str,
+    energy: u8,
+    drink: u8,
+    reach: u8,
+}
+
+/// The push test's facts for each option of a decision (reads only; the decision print's marks).
+fn push_facts(w: &World, ci: usize, opts: &[Opt]) -> Vec<Option<PushFact>> {
+    let sensed = mind::sense(w, ci);
+    let truth = truth_of(w, ci, &sensed);
+    let c = &w.creatures[ci];
+    opts.iter()
+        .map(|o| {
+            let i = sensed.iter().position(|s| s.target == o.target);
+            let cheb = match (i, o.target) {
+                (Some(i), _) => Some(sensed[i].cheb),
+                (None, Target::Water(x, y)) => Some((x - c.x).abs().max((y - c.y).abs())),
+                _ => None,
+            };
+            let reach = cheb.map_or(0, |d| (d <= 1) as u8);
+            match o.target {
+                Target::Thing(id) => {
+                    let t = &w.things[id as usize];
+                    let m = &w.tables.mats[t.mat];
+                    let f = i.and_then(|i| truth.food.get(i).copied().flatten());
+                    let energy = f.map_or(false, |f| f.kj > 0.0 && f.fits) as u8;
+                    let drink = f.map_or(false, |f| f.fits && t.weight * m.water > 0.0) as u8;
+                    Some(PushFact { key: t.mat, name: m.name, energy, drink, reach })
+                }
+                Target::Water(..) => Some(PushFact { key: usize::MAX, name: "water", energy: 0, drink: 1, reach }),
+                _ => None,
+            }
+        })
+        .collect()
+}
+
+/// A thing's columns of a push row: material, energy, drink, reach, and this animal's record of `act` and of take-ins on
+/// its material.
+fn push_cols(f: Option<&PushFact>, act: u8, hist: &[((u8, usize), (u32, u32))]) -> String {
+    match f {
+        Some(f) => {
+            let rec = |a: u8| hist.iter().find(|e| e.0 == (a, f.key)).map_or((0, 0), |e| e.1);
+            let (an, ag) = rec(act);
+            let (tn, tg) = rec(act::TAKEIN);
+            format!("\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", f.name, f.energy, f.drink, f.reach, an, ag, tn, tg)
+        }
+        None => "\t-\t-\t-\t-\t-\t-\t-\t-".to_string(),
+    }
+}
+
+/// The push test at one decision: reads the mind's saved state and the senses; changes nothing in the world or the mind.
+#[allow(clippy::too_many_arguments)]
+fn push_test(name: &str, bytes: &[u8], s: &Senses, truth: Option<&Truth>, last: Option<&Outcome>, d: &Draws, ch: &Choice, seed: u64, ci: usize, tick: i64, facts: &[Option<PushFact>], hist: &[((u8, usize), (u32, u32))]) -> String {
+    let with: Vec<usize> = (0..s.options.len()).filter(|&i| s.options[i].target.is_some()).collect();
+    // a seeded shuffle (Fisher and Yates) of the options with a thing: option with[k] carries the thing of option src[k]
+    let mut src = with.clone();
+    for k in (1..src.len()).rev() {
+        let j = d.below(PUSH_STREAM + k as u64, k + 1);
+        src.swap(k, j);
+    }
+    let mut s2 = s.clone();
+    for (k, &i) in with.iter().enumerate() {
+        s2.options[i].target = s.options[src[k]].target;
+    }
+    let mut copy = load_named(name, bytes).expect("a boundary mind loads what it saved");
+    let mut m2 = Meter::default();
+    let ch2 = ask(copy.as_mut(), &s2, truth, last, d, &mut m2);
+    let mut copy0 = load_named(name, bytes).expect("a boundary mind loads what it saved");
+    let mut m0 = Meter::default();
+    let ch0 = ask(copy0.as_mut(), s, truth, last, d, &mut m0);
+    let dash = || "-".to_string();
+    let thing = |t: Option<usize>| t.map_or(dash(), |k| k.to_string());
+    let (first, first_act, first_thing, first_new, dest, dest_act, kind_n) = match ch.which {
+        Which::Option(i) => {
+            let act = s.options[i].act;
+            let dest = with.iter().zip(src.iter()).find(|(_, &sr)| sr == i).map(|(&o, _)| o);
+            (
+                i.to_string(),
+                act.to_string(),
+                thing(s.options[i].target),
+                thing(s2.options[i].target),
+                dest.map_or(dash(), |o| o.to_string()),
+                dest.map_or(dash(), |o| s.options[o].act.to_string()),
+                s.options.iter().filter(|o| o.act == act).count(),
+            )
+        }
+        Which::GoTo(..) => ("w".to_string(), act::GOTO.to_string(), dash(), dash(), dash(), dash(), 0),
+    };
+    let (copy, copy_act, copy_thing) = match ch2.which {
+        Which::Option(i) => (i.to_string(), s2.options[i].act.to_string(), thing(s2.options[i].target)),
+        Which::GoTo(..) => ("w".to_string(), act::GOTO.to_string(), dash()),
+    };
+    // the facts of the first thing and of the thing the first option was handed (that of option src[k], with[k] the first)
+    let (ff, nf, fact) = match ch.which {
+        Which::Option(i) => {
+            let handed = with.iter().position(|&o| o == i).map(|k| src[k]);
+            (facts.get(i).copied().flatten(), handed.and_then(|h| facts.get(h).copied().flatten()), s.options[i].act)
+        }
+        Which::GoTo(..) => (None, None, act::GOTO),
+    };
+    format!(
+        "push\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}{}{}\n",
+        seed,
+        ci,
+        tick / DAY + 1,
+        tick % DAY,
+        s.options.len(),
+        with.len(),
+        first,
+        first_act,
+        first_thing,
+        first_new,
+        dest,
+        dest_act,
+        kind_n,
+        copy,
+        copy_act,
+        copy_thing,
+        (ch2.which == ch.which) as u8,
+        (ch0.which == ch.which) as u8,
+        push_cols(ff.as_ref(), fact, hist),
+        push_cols(nf.as_ref(), fact, hist)
+    )
 }
 
 /// The seven needs held to 0 from below but not to 1 from above (docs/BOUNDARY.md item 10), in the order and from
@@ -1249,6 +1771,7 @@ fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64
         energy_in: 0.0,
         water_in: 0.0,
         damage: 0.0,
+        own_strike_dmg: 0.0,
         changed: false,
         took: false,
         share: None,
@@ -1263,6 +1786,7 @@ pub fn note_meeting(op: &mut OpenAct, out: &meet::Outcome) {
     op.energy_in += out.energy_in;
     op.water_in += out.water_in;
     op.damage += out.harm;
+    op.own_strike_dmg += out.damage;
     // letting go does not change the thing acted on (docs/BOUNDARY.md, settled item 5)
     if op.act != act::RELEASE {
         op.changed |= out.broke || out.changed;
@@ -1338,7 +1862,22 @@ fn keep_shown(w: &mut World, ci: usize, opt: &Opt) {
 
 /// End the act in progress: write its row (when the log is on) and give its Outcome.
 pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
-    let op = w.creatures[ci].open.take()?;
+    let mut op = w.creatures[ci].open.take()?;
+    // `--change soft`: a strike on a thing begun on or after the change minute does its striker no damage; the damage its
+    // strike drove back into its own bare part is taken back here, before the outcome and the readings are made (a thing's
+    // guard still hurts; an animal killed by the strike's damage before the act closed is not brought back)
+    if let Some(t0) = w.creatures[ci].brain.as_ref().and_then(|b| b.soft_from) {
+        if op.tick0 >= t0 && op.act == act::STRIKE && matches!(op.opt.target, Target::Thing(_)) && op.own_strike_dmg > 0.0 && w.creatures[ci].alive {
+            let d = op.own_strike_dmg;
+            let c = &mut w.creatures[ci];
+            c.damage = (c.damage - d).max(0.0);
+            if let Some(v) = c.dmg_src.get_mut("strike") {
+                *v = (*v - d).max(0.0);
+            }
+            op.damage = (op.damage - d).max(0.0);
+            op.own_strike_dmg = 0.0;
+        }
+    }
     let needs1 = mind::gaps(w, ci);
     let minutes = match end {
         End::Death => w.tick + 1 - op.tick0,
@@ -1408,6 +1947,25 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     }
     if let Some(d) = w.decisions_rec.as_mut() {
         d.closed(ci, &op, minutes);
+    }
+    // the push test's rows and the known-dud count (only while one is on): what this animal's completed acts on each
+    // material brought
+    if w.creatures[ci].brain.as_ref().map_or(false, |b| b.push_every > 0 || b.known.is_some() || b.bite_rows.is_some()) {
+        let key = match op.opt.target {
+            Target::Thing(id) => Some(w.things[id as usize].mat),
+            Target::Water(..) => Some(usize::MAX),
+            _ => None,
+        };
+        if let (Some(m), Some(b)) = (key, w.creatures[ci].brain.as_mut()) {
+            let got = (op.energy_in > 0.0 || op.water_in > 0.0) as u32;
+            match b.push_hist.iter_mut().find(|e| e.0 == (op.act, m)) {
+                Some(e) => {
+                    e.1 .0 += 1;
+                    e.1 .1 += got;
+                }
+                None => b.push_hist.push(((op.act, m), (1, got))),
+            }
+        }
     }
     if let Some(log) = w.act_log.as_mut() {
         log.push(Row {
@@ -1487,6 +2045,10 @@ pub fn decide(w: &mut World, ci: usize) {
         (b.born, reads, reads_world)
     };
     let (s, opts, truth) = senses(w, ci, born, reads);
+    // the watching count (a reading only)
+    watch_decision(w, ci);
+    // the push test's facts about the options' things, from the world's truth, at a decision it samples (reads only)
+    let pfacts = if !reads_world && w.creatures[ci].brain.as_ref().map_or(false, |b| b.push_every > 0 && (b.decisions + 1) % b.push_every == 0) { Some(push_facts(w, ci, &opts)) } else { None };
     let draws = Draws::new(w.seed, ci, w.tick);
     let mut meter = Meter::default();
     // the reasons check: at one decision in 50, chosen by a seeded draw, the mind is saved before it decides
@@ -1525,8 +2087,11 @@ pub fn decide(w: &mut World, ci: usize) {
         w.creatures[ci].brain = Some(b);
         ch
     } else {
+        let (seed, tick) = (w.seed, w.tick);
         let b = w.creatures[ci].brain.as_mut().unwrap();
         let saved = if sampled { Some(b.mind.save()) } else { None };
+        // the push test (`judge --push-test N`): the mind as it stands, before it decides; read only
+        let pushed = if b.push_every > 0 && (b.decisions + 1) % b.push_every == 0 { Some(b.mind.save()) } else { None };
         let t0 = Instant::now();
         let ch = ask(b.mind.as_mut(), &s, truth.as_ref(), last.as_ref(), &draws, &mut meter);
         // timed for reports only; never read by the world
@@ -1534,6 +2099,12 @@ pub fn decide(w: &mut World, ci: usize) {
         b.meter += meter.n;
         b.decisions += 1;
         b.kinds[(ch.cause.kind as usize).min(4)] += 1;
+        if let Some(bytes) = pushed {
+            let name = if b.made.is_empty() { b.mind.name().to_string() } else { b.made.clone() };
+            let facts = pfacts.unwrap_or_default();
+            let row = push_test(&name, &bytes, &s, truth.as_ref(), last.as_ref(), &draws, &ch, seed, ci, tick, &facts, &b.push_hist);
+            b.push_rows.push_str(&row);
+        }
         if let Some(bytes) = saved {
             match ch.cause.need {
                 None => b.t14_no_need += 1,
@@ -1587,6 +2158,37 @@ pub fn decide(w: &mut World, ci: usize) {
     } else {
         mind::gaps(w, ci)
     };
+    // the known-dud count (`judge --measures on`): reads only
+    if w.creatures[ci].brain.as_ref().map_or(false, |b| b.known.is_some()) {
+        let full = s.needs.get(r_full(&s)).copied().unwrap_or(0.0);
+        known_count(w, ci, &opt, full);
+    }
+    // the bite rows (`judge --bites-out`): reads only
+    if w.creatures[ci].brain.as_ref().map_or(false, |b| b.bite_rows.is_some()) {
+        let full = s.needs.get(r_full(&s)).copied().unwrap_or(0.0);
+        // every decision: its act and the reserve and damage readings to 7 places (the print gives 4)
+        let read = format!(
+            "read\t{}\t{}\t{}\t{}\t{}\t{:.7}\t{:.7}\t{:.7}\t{:.7}\t{:.4}\t{:.4}\n",
+            w.seed,
+            ci,
+            w.tick / DAY + 1,
+            w.tick % DAY,
+            opt.act,
+            s.needs.first().copied().unwrap_or(0.0),
+            s.needs.get(2).copied().unwrap_or(0.0),
+            s.needs.get(3).copied().unwrap_or(0.0),
+            s.needs.get(4).copied().unwrap_or(0.0),
+            s.inner.first().copied().unwrap_or(0.0),
+            s.inner.get(2).copied().unwrap_or(0.0)
+        );
+        let row = bite_row(w, ci, &opt, full);
+        if let Some(r) = w.creatures[ci].brain.as_mut().and_then(|b| b.bite_rows.as_mut()) {
+            r.push_str(&read);
+            if let Some(row) = row {
+                r.push_str(&row);
+            }
+        }
+    }
     open(w, ci, &opt, target, needs0, choice.cause, None);
     if goto_held {
         if let Some(op) = w.creatures[ci].open.as_mut() {

@@ -295,11 +295,14 @@ pub struct Finder {
     /// otherwise, per material (ascending by material)
     variant: u8,
     misses: Vec<(u32, u32)>,
+    /// `judge --look-limit2 M`: a look limit of its own in place of the world's setting (None: the world's); saved only
+    /// when set, so every save without it is as before
+    limit_own: Option<i64>,
 }
 
 impl Finder {
     pub fn new() -> Finder {
-        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![], learns: false, copy: None, pending: None, changed: vec![], variant: VAR_LEARNS, misses: vec![] }
+        Finder { plan: None, drinking: false, skip: vec![], mem: vec![], water: vec![], tallies: vec![], look_day: -1, look_min: 0, look_from: -1, seen_len: 0, kids: vec![], learns: false, copy: None, pending: None, changed: vec![], variant: VAR_LEARNS, misses: vec![], limit_own: None }
     }
 
     /// E31: the finder that learns in life.
@@ -1343,7 +1346,7 @@ impl Finder {
         // 5. look about while the gut is under half full, else rest; with the look limit (docs/LOG.md E15 step 1), only
         // while the day's minutes of moving on leave room for one more move-on act, else rest
         if !sated && s.needs[r_full(s)] < LOOK_FULL_BELOW {
-            let limit = w.settings.look_limit;
+            let limit = self.limit_own.unwrap_or(w.settings.look_limit);
             if limit > 0 && self.look_min + act_left(act::MOVEON) as i64 > limit {
                 self.tally(T_LOOK_BASE + 4, 1);
                 return rest(s);
@@ -1385,6 +1388,9 @@ impl Mind for Finder {
         let c = self.decide_inner(s, w, ci, last, meter);
         self.expect(s, w, ci, &c);
         c
+    }
+    fn set_look_limit(&mut self, m: i64) {
+        self.limit_own = Some(m);
     }
     fn tallies(&self) -> Vec<(u32, u64)> {
         self.tallies.clone()
@@ -1488,6 +1494,11 @@ impl Mind for Finder {
                 }
             }
         }
+        // `--look-limit2`: written only when set (a marker byte and the limit), so a save without it is as before
+        if let Some(m) = self.limit_own {
+            put_u8(&mut v, 1);
+            put_i64(&mut v, m);
+        }
         v
     }
     fn load(bytes: &[u8]) -> Self {
@@ -1565,7 +1576,8 @@ impl Mind for Finder {
             let n = r.u32() as usize;
             misses = (0..n).map(|_| (r.u32(), r.u32())).collect();
         }
-        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![], learns, copy, pending, changed, variant, misses }
+        let limit_own = if r.at + 9 <= r.b.len() && r.u8() == 1 { Some(r.i64()) } else { None };
+        Finder { plan, drinking, skip, mem, water, tallies, look_day, look_min, look_from, seen_len: 0, kids: vec![], learns, copy, pending, changed, variant, misses, limit_own }
     }
     fn size_bytes(&self) -> usize {
         self.save().len()
@@ -1592,6 +1604,9 @@ impl Mind for Flinch {
     fn name(&self) -> &'static str {
         NAME_FLINCH
     }
+    fn set_look_limit(&mut self, m: i64) {
+        self.inner.set_look_limit(m);
+    }
     fn reads_world(&self) -> bool {
         true
     }
@@ -1615,6 +1630,72 @@ impl Mind for Flinch {
     }
     fn load(bytes: &[u8]) -> Self {
         Flinch { inner: Finder::load(bytes) }
+    }
+    fn size_bytes(&self) -> usize {
+        self.inner.size_bytes()
+    }
+}
+
+/// The Tender (the lead, 30 Nov; a device of the test bed for watching, like Rover, never a candidate): the finder
+/// exactly (its look limit as given), except that at each decision, when the nearest other living animal of its world is
+/// farther than half the sight range (straight-line distance; the sight range is the senses' own, 12 cells by day and 3 in
+/// the dark, `mind::sense`), it walks toward that animal's cell before anything else. It is told where the other animal
+/// is, as the finder is told what things are (it reads the world). Its state is the finder's.
+pub const NAME_TENDER: &str = "tender";
+/// Half the sight range, squared (cells^2): (12 / 2)^2 by day, (3 / 2)^2 in the dark.
+pub const TENDER_NEAR2_DAY: f64 = 36.0;
+pub const TENDER_NEAR2_DARK: f64 = 2.25;
+
+pub struct Tender {
+    inner: Finder,
+}
+
+impl Tender {
+    pub fn new() -> Tender {
+        Tender { inner: Finder::new() }
+    }
+}
+
+impl Mind for Tender {
+    fn name(&self) -> &'static str {
+        NAME_TENDER
+    }
+    fn set_look_limit(&mut self, m: i64) {
+        self.inner.set_look_limit(m);
+    }
+    fn reads_world(&self) -> bool {
+        true
+    }
+    fn decide(&mut self, s: &Senses, _last: Option<&Outcome>, _d: &Draws, _meter: &mut Meter) -> Choice {
+        panic!("the tender is a device of the test bed and decides only with the world lent to it (time {})", s.tick)
+    }
+    fn decide_world(&mut self, s: &Senses, w: &World, ci: usize, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
+        let c = self.inner.decide_world(s, w, ci, last, d, meter);
+        let me = &w.creatures[ci];
+        let mut near: Option<(i64, i32, i32)> = None;
+        for (j, o) in w.creatures.iter().enumerate() {
+            if j == ci || !o.alive {
+                continue;
+            }
+            let d2 = ((o.x - me.x) as i64).pow(2) + ((o.y - me.y) as i64).pow(2);
+            if near.map_or(true, |n| d2 < n.0) {
+                near = Some((d2, o.x, o.y));
+            }
+        }
+        let lim = if is_day(w.tick) { TENDER_NEAR2_DAY } else { TENDER_NEAR2_DARK };
+        match near {
+            Some((d2, x, y)) if d2 as f64 > lim => Choice { which: Which::GoTo((x - me.x) as f64 / BLOCK as f64, (y - me.y) as f64 / BLOCK as f64), cause: c.cause },
+            _ => c,
+        }
+    }
+    fn tallies(&self) -> Vec<(u32, u64)> {
+        self.inner.tallies()
+    }
+    fn save(&self) -> Vec<u8> {
+        self.inner.save()
+    }
+    fn load(bytes: &[u8]) -> Self {
+        Tender { inner: Finder::load(bytes) }
     }
     fn size_bytes(&self) -> usize {
         self.inner.size_bytes()
@@ -1670,6 +1751,9 @@ pub fn majority_looks(s: &Senses, w: &World, ci: usize) -> Vec<(f64, f64)> {
 impl Mind for Majority {
     fn name(&self) -> &'static str {
         NAME_MAJORITY
+    }
+    fn set_look_limit(&mut self, m: i64) {
+        self.inner.set_look_limit(m);
     }
     fn reads_world(&self) -> bool {
         true
