@@ -1796,3 +1796,205 @@ world 33 / 23 of 48):
   total in most of them; H2 the drink row's trials median 1 to 10, its guessed change of water smaller in size than the
   realised one; H3 a drink follows within 10 minutes at 20% to 60% and within 60 minutes at 50% to 90%; H4 half or more of
   the animals that died of thirst had such a moment in their last two days.
+
+**Checks, all met:** fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; kit-check 122 pass, 0 fail.
+Per-animal files byte for byte (`cmp`) the earlier runs: `brain-a` selected and own eight to a world (`s1-g09-c3.tsv`,
+`s3-own-none.tsv`); `brain-a-rec` two to a world with the print (`p-rec-sel2.tsv`, `p-rec-own2.tsv`) and eight to a world
+with the print (`r-rec-sel8.tsv`, `r-rec-own8.tsv`); `brain-a-n` frozen at 10 (`m2-n-fl10.tsv`); `brain-a-rec-m`, `-p`,
+`-mp` selected eight to a world (`m6-*-sel8.tsv`); `brain-a-pf`, `brain-a-pvf` frozen at 41 (`s2-pf-fl41.tsv`,
+`s2-pvf-fl41.tsv`). Inborn lists untouched; seeds 41 to 46 only. The lead's scripts reproduce on `brain-a-rec` (fresh
+print): `yard2.py` 36.09 pieces met a day, 79.8% eaten; `net.py` rest 10,542 starts, reserve -0.00052 at 60 minutes.
+Stop line not reached (selected two to a world 11 of 12), so the eight-to-a-world runs were made.
+
+Scripts: `restart-a/run8.sh` (all runs and counts), `s8.py`, `h8.py`, `m7.py`; the lead's `yard2.py` and `net.py` used as
+they are. Outputs `out/s-*`, `out/q-rec-*`.
+
+**A. Survival and energy** (rec = `brain-a-rec`, same build; selected / own)
+
+| | rec | S |
+|---|---|---|
+| two to a world: kJ a day over all animal-days (days 1-40) | 2,080 / 2,056 | 3,193 / 3,107 |
+| kJ a day, days 1-20 and 21-40 | 1,973, 2,191 / 2,116, 1,984 | 3,102, 3,285 / 2,745, 3,550 |
+| alive at day 40, of 12 | 10 / 5 | 11 / 7 |
+| mean fat at day 40 of those alive (kJ; 22,519 at birth) | 11,966 / 8,515 | 30,578 / 21,188 |
+| deaths by cause | damage 1, water 1 / damage 1, energy 3, water 3 | damage 1 (comb wall) / energy 1, water 4 |
+| eight to a world: alive of 48 | 33 / 23 | 32 / 27 |
+| eight to a world: deaths by cause | damage 5, energy 7, water 3 / energy 12, water 13 | damage 6, energy 8, water 2 / energy 4, water 17 |
+
+**B. Per animal-day, two to a world**
+
+| | rec | S |
+|---|---|---|
+| override firings | 0 / 0 | 13.45 / 6.45 |
+| minutes of move-on | 11.4 / 24.0 | 153.8 / 107.4 |
+| rest in the light, gut under 0.4, nothing takeable sensed (minutes) | 259.0 / 201.2 | 0.0 / 0.0 |
+| override wanted, no move-on offered | - | 0 / 0 |
+| minutes of rest (all) | 846.5 / 691.7 | 609.1 / 336.1 |
+| minutes of walk | 230.8 / 264.3 | 251.7 / 305.7 |
+
+**C. Meeting and taking** (`yard2.py`; a day)
+
+| | rec | S |
+|---|---|---|
+| pieces met | 36.1 / 38.7 | 54.7 / 56.4 |
+| share of met pieces eaten | 79.8% / 73.4% | 80.4% / 76.4% |
+| met within 1 cell | 11.6 / 14.0 | 13.6 / 18.0 |
+| met 2 cells off or more | 24.5 / 24.7 | 41.1 / 38.4 |
+
+**D. The shadow record under the arm beside the step 0 record** (`brain-a-rec`, same worlds; four cells; trials and mean
+discounted change of the reading over the window; the arm's rest has no trials in light, not full, as the override always
+fired there)
+
+Selected:
+
+| act | read as | S n | S res | S wat | S dmg | step 0 n | step 0 res | step 0 wat | step 0 dmg |
+|---|---|---|---|---|---|---|---|---|---|
+| rest | light, not full | 0 | - | - | - | 14584 | -0.00028 | +0.00061 | -0.000142 |
+| rest | light, full | 7714 | +0.00025 | -0.00041 | -0.000270 | 1421 | -0.00068 | -0.00227 | -0.000191 |
+| rest | dark, not full | 17706 | -0.00041 | +0.00116 | -0.000292 | 18052 | -0.00052 | +0.00183 | -0.000310 |
+| rest | dark, full | 1450 | -0.00117 | -0.00045 | +0.000030 | 344 | -0.00127 | -0.00191 | -0.000235 |
+| walk to a place | light, not full | 4935 | -0.00088 | -0.00496 | +0.000123 | 4163 | -0.00026 | -0.00362 | +0.000846 |
+| walk to a place | light, full | 3064 | +0.00013 | -0.00237 | +0.000103 | 2272 | +0.00029 | -0.00286 | -0.000665 |
+| walk to a place | dark, not full | 9015 | -0.00168 | +0.00048 | -0.000605 | 6914 | -0.00105 | +0.00163 | -0.000169 |
+| walk to a place | dark, full | 1442 | -0.00170 | -0.00147 | -0.000689 | 1249 | -0.00114 | -0.00337 | -0.001125 |
+| walk to unknown ground | light, not full | 2693 | -0.00130 | +0.00561 | +0.003673 | 1811 | -0.00119 | +0.00635 | +0.003487 |
+| walk to unknown ground | light, full | 2330 | +0.00035 | -0.00053 | -0.000071 | 2565 | +0.00034 | -0.00018 | -0.000547 |
+| walk to unknown ground | dark, not full | 3775 | -0.00154 | +0.00373 | +0.001278 | 2581 | -0.00136 | +0.00611 | +0.002836 |
+| walk to unknown ground | dark, full | 1437 | -0.00171 | -0.00053 | -0.000591 | 1456 | -0.00149 | -0.00063 | -0.000812 |
+| move on | light, not full | 6014 | +0.00232 | +0.00186 | +0.000189 | 41 | -0.00033 | +0.00886 | -0.000354 |
+| move on | light, full | 202 | +0.00259 | -0.00010 | -0.000100 | 60 | +0.00330 | -0.00556 | -0.000179 |
+| move on | dark, not full | 364 | +0.00031 | +0.00102 | +0.000661 | 210 | -0.00024 | -0.00008 | +0.000870 |
+| move on | dark, full | 212 | -0.00105 | -0.00018 | -0.000099 | 153 | -0.00068 | -0.00045 | +0.000133 |
+| approach | light, not full | 14803 | +0.00362 | -0.00154 | +0.000739 | 8739 | +0.00321 | -0.00375 | +0.001144 |
+| approach | light, full | 15549 | +0.00172 | -0.00124 | -0.000044 | 9845 | +0.00164 | -0.00251 | -0.000178 |
+| approach | dark, not full | 4287 | -0.00021 | +0.00188 | +0.000567 | 4276 | +0.00001 | +0.00136 | +0.000952 |
+| approach | dark, full | 1983 | -0.00154 | -0.00114 | -0.000121 | 1745 | -0.00084 | -0.00151 | -0.000207 |
+| take in | light, not full | 17604 | +0.00224 | -0.00068 | +0.000512 | 14680 | +0.00126 | -0.00285 | +0.001098 |
+| take in | light, full | 36180 | +0.00159 | -0.00100 | +0.000066 | 25930 | +0.00133 | -0.00251 | -0.000168 |
+| take in | dark, not full | 15552 | -0.00098 | +0.00170 | +0.000109 | 12663 | -0.00053 | +0.00130 | +0.000276 |
+| take in | dark, full | 6927 | -0.00007 | -0.00255 | -0.000000 | 7278 | +0.00012 | -0.00342 | +0.000053 |
+
+Own:
+
+| act | read as | S n | S res | S wat | S dmg | step 0 n | step 0 res | step 0 wat | step 0 dmg |
+|---|---|---|---|---|---|---|---|---|---|
+| rest | light, not full | 0 | - | - | - | 10274 | -0.00039 | +0.00029 | -0.000152 |
+| rest | light, full | 2996 | +0.00026 | -0.00026 | -0.000483 | 574 | -0.00097 | -0.00758 | -0.000526 |
+| rest | dark, not full | 6809 | -0.00052 | +0.00147 | -0.000465 | 13039 | -0.00064 | +0.00258 | -0.000304 |
+| rest | dark, full | 618 | -0.00131 | -0.00012 | -0.000510 | 270 | -0.00122 | -0.00064 | -0.000251 |
+| walk to a place | light, not full | 5387 | -0.00121 | -0.00243 | -0.000161 | 6921 | -0.00094 | +0.00244 | -0.000183 |
+| walk to a place | light, full | 2375 | -0.00000 | -0.00390 | -0.000502 | 3507 | +0.00018 | -0.00368 | -0.001114 |
+| walk to a place | dark, not full | 10635 | -0.00217 | +0.00436 | -0.000373 | 9441 | -0.00176 | -0.00012 | -0.000771 |
+| walk to a place | dark, full | 1309 | -0.00181 | -0.00621 | -0.000713 | 2141 | -0.00161 | -0.00156 | -0.000061 |
+| walk to unknown ground | light, not full | 1934 | -0.00142 | +0.01166 | +0.002949 | 1453 | -0.00169 | +0.00967 | +0.003013 |
+| walk to unknown ground | light, full | 1210 | +0.00111 | -0.00113 | -0.000238 | 671 | +0.00162 | -0.00103 | -0.000861 |
+| walk to unknown ground | dark, not full | 2950 | -0.00156 | +0.00593 | -0.000625 | 2854 | -0.00246 | +0.00706 | -0.000393 |
+| walk to unknown ground | dark, full | 1160 | -0.00179 | -0.00147 | -0.001009 | 791 | -0.00107 | -0.00011 | +0.000503 |
+| move on | light, not full | 2132 | +0.00298 | +0.00355 | +0.001529 | 47 | +0.00195 | +0.00587 | +0.005028 |
+| move on | light, full | 154 | +0.00372 | -0.00330 | -0.000078 | 124 | +0.00403 | -0.00074 | +0.000012 |
+| move on | dark, not full | 740 | -0.00060 | +0.00504 | +0.000306 | 368 | +0.00080 | +0.00182 | +0.000929 |
+| move on | dark, full | 313 | -0.00099 | -0.00081 | +0.000290 | 300 | -0.00113 | -0.00046 | +0.000109 |
+| approach | light, not full | 14250 | +0.00187 | +0.00120 | +0.001103 | 9293 | +0.00180 | -0.00174 | +0.001568 |
+| approach | light, full | 13610 | +0.00120 | -0.00240 | -0.000110 | 11420 | +0.00130 | -0.00235 | -0.000643 |
+| approach | dark, not full | 6297 | -0.00084 | +0.00448 | +0.000051 | 4423 | -0.00112 | +0.00277 | +0.000431 |
+| approach | dark, full | 2665 | -0.00179 | -0.00112 | -0.000624 | 1780 | -0.00174 | -0.00061 | +0.000262 |
+| take in | light, not full | 18878 | +0.00112 | -0.00110 | +0.000404 | 11113 | +0.00096 | -0.00288 | +0.001296 |
+| take in | light, full | 31663 | +0.00136 | -0.00267 | +0.000195 | 20517 | +0.00174 | -0.00232 | -0.000206 |
+| take in | dark, not full | 17846 | -0.00093 | +0.00219 | -0.000370 | 8657 | -0.00062 | -0.00031 | -0.000524 |
+| take in | dark, full | 7825 | -0.00035 | -0.00202 | -0.000106 | 6428 | -0.00002 | -0.00200 | +0.000977 |
+
+**E. Undiscounted, after a start in the light (clock 6:00 to 18:00, as `net.py` counts) with gut under 0.4 and nothing
+takeable sensed** (`net.py`; change of reserve, thirst and damage readings, kJ eaten). Selected:
+
+| act | starts a day | reserve 30 min | 60 | 120 | 240 | thirst 60 | damage 60 | kJ 60 | kJ 240 |
+|---|---|---|---|---|---|---|---|---|---|
+| rest, rec | 25.90 | -0.00048 | -0.00052 | -0.00073 | -0.00159 | +0.00159 | -0.00037 | 45.8 | 204.3 |
+| rest, S | 0 | - | - | - | - | - | - | - | - |
+| move-on, rec | 0.04 | -0.00118 | -0.00035 | -0.00233 | -0.00520 | +0.00850 | -0.00213 | 144.0 | 423.7 |
+| move-on, S | 4.62 | +0.00082 | +0.00216 | +0.00286 | +0.00210 | +0.00461 | +0.00033 | 230.3 | 652.5 |
+| walk, rec | 7.22 | -0.00059 | -0.00046 | -0.00034 | -0.00190 | +0.00649 | +0.00245 | 147.0 | 549.1 |
+| walk, S | 10.12 | -0.00164 | -0.00243 | -0.00409 | -0.00814 | +0.00349 | +0.00190 | 103.3 | 433.2 |
+| approach, rec | 6.37 | +0.00090 | +0.00249 | +0.00423 | +0.00566 | -0.00376 | +0.00133 | 224.8 | 740.6 |
+| approach, S | 8.99 | -0.00022 | +0.00060 | +0.00151 | +0.00266 | -0.00324 | +0.00213 | 191.8 | 760.0 |
+| take-in, rec | 15.76 | -0.00004 | +0.00122 | +0.00378 | +0.00667 | -0.00123 | +0.00199 | 157.8 | 729.5 |
+| take-in, S | 12.20 | +0.00006 | +0.00086 | +0.00201 | +0.00280 | -0.00233 | +0.00184 | 166.1 | 684.0 |
+| other, rec | 12.34 | -0.00056 | -0.00065 | -0.00044 | -0.00128 | +0.00329 | +0.00596 | 97.2 | 447.3 |
+| other, S | 12.45 | -0.00054 | -0.00041 | -0.00010 | -0.00017 | -0.00209 | +0.00634 | 118.8 | 552.3 |
+
+Own:
+
+| act | starts a day | reserve 30 min | 60 | 120 | 240 | thirst 60 | damage 60 | kJ 60 | kJ 240 |
+|---|---|---|---|---|---|---|---|---|---|
+| rest, rec | 20.10 | -0.00048 | -0.00065 | -0.00099 | -0.00182 | +0.00080 | -0.00029 | 38.4 | 186.1 |
+| rest, S | 0 | - | - | - | - | - | - | - | - |
+| move-on, rec | 0.06 | +0.00150 | +0.00140 | +0.00186 | -0.00254 | +0.02135 | +0.01242 | 209.9 | 509.8 |
+| move-on, S | 2.09 | +0.00135 | +0.00294 | +0.00380 | +0.00341 | +0.01174 | +0.00218 | 261.7 | 714.8 |
+| walk, rec | 11.66 | -0.00107 | -0.00183 | -0.00355 | -0.00778 | +0.00739 | -0.00012 | 111.2 | 398.3 |
+| walk, S | 11.97 | -0.00121 | -0.00192 | -0.00367 | -0.00642 | +0.00272 | +0.00112 | 114.1 | 469.7 |
+| approach, rec | 8.17 | +0.00042 | +0.00109 | +0.00106 | -0.00061 | -0.00033 | +0.00127 | 185.4 | 557.2 |
+| approach, S | 15.87 | -0.00031 | -0.00021 | +0.00059 | +0.00103 | +0.00679 | +0.00187 | 168.9 | 712.6 |
+| take-in, rec | 13.74 | -0.00028 | +0.00010 | +0.00095 | +0.00145 | -0.00187 | +0.00015 | 121.9 | 551.7 |
+| take-in, S | 22.71 | -0.00013 | +0.00075 | +0.00228 | +0.00409 | -0.00069 | -0.00012 | 149.9 | 682.1 |
+| other, rec | 26.81 | -0.00056 | -0.00056 | -0.00078 | -0.00216 | +0.00121 | +0.00225 | 97.3 | 407.7 |
+| other, S | 33.02 | -0.00029 | +0.00050 | +0.00193 | +0.00183 | +0.00438 | +0.00366 | 141.4 | 618.6 |
+
+**F. Acts a day, two to a world** (decisions a day; selected / own)
+
+| | rec | S | up or down |
+|---|---|---|---|
+| take-ins | 148.8 / 133.5 | 172.6 / 245.4 | up / up |
+| empty take-ins | 114.2 / 97.9 | 124.7 / 193.7 | up / up |
+| strike | 20.1 / 39.3 | 25.6 / 55.6 | up / up |
+| push | 33.5 / 39.7 | 35.1 / 66.1 | up / up |
+| grip | 32.3 / 69.5 | 41.3 / 71.2 | up / up |
+| release | 13.8 / 40.6 | 15.8 / 37.7 | up / down |
+
+**H. The drink at thirsty moments** (`brain-a-rec`, two to a world unless said; thirst reading above a half, a take-in on
+water offered with reach gap at or below 0)
+
+H1. Medians, per minute as the total is. The chosen walk to a place is the day's best place walk (the one chosen unless
+an EPS draw). Selected, 483 moments: chosen a walk to a place 452, approach 10, drink 8, take-in 4, push 3, block walk 3,
+retreat 2, move-on 1. Own, 2,168: walk to a place 1,661, rest 132, grip 68, release 66, push 63, strike 52, approach 50,
+take-in 44, drink 21, block walk 6, retreat 3, move-on 2.
+
+| term | sel drink row | sel chosen offered row (28) | sel chosen place walk (452) | own drink row | own chosen offered row (501) | own chosen place walk (1,661) |
+|---|---|---|---|---|---|---|
+| res | -0.1855 | -0.3870 | -0.2524 | -0.2258 | -0.2256 | -0.1987 |
+| wat | 7.5409 | 2.2854 | -1.0452 | 129.3367 | -0.8790 | -1.8411 |
+| dmg | -0.6349 | 0.0253 | 0.0968 | 0.2130 | 0.2191 | 0.1024 |
+| tired | -0.0019 | -0.0129 | -0.0043 | -0.0005 | -0.0001 | 0.0000 |
+| cold | -0.0055 | 0 | 0 | 0 | 0 | 0 |
+| novel | 0.0003 | 0.0341 | 0.0003 | 0.0133 | 0.3333 | 0.0002 |
+| disagree | 0.9400 | 0.1361 | 0.0045 | 3.7474 | 0.0048 | 0.0010 |
+| optimism | 0.0122 | 1.3259 | 0.0108 | 0.1370 | 2.7751 | 0.0034 |
+| place promise | - | - | 26.8345 | - | - | 486.7281 |
+| changed, future, look, make | 0 | 0 | 0 | 0 | 0 | 0 |
+| total | 7.3606 | 62.6407 | 25.8740 | 132.2041 | 21.5696 | 484.7859 |
+
+H2. The drink row's trials (the brain's count), quartiles: selected 99 / 99 / 99; own 14 / 14 / 71. When the drink was
+chosen (selected 8, own 21): guessed change of the water reading (blend) median -0.0050 (range -0.4385 to -0.0001) and
+-0.0091 (range -0.2358 to +0.1130); realised change at the next decision median -0.298 (range -0.327 to -0.295) and -0.298
+(range -0.372 to -0.295); 0.2 litres in every time.
+
+H3. The thing is water (material `water`) at all 483 and 2,168; the print does not give the amount it holds. Followed by a
+drink within 10 minutes: 8 (1.7%) and 35 (1.6%); within 60 minutes: 11 (2.3%) and 125 (5.8%). Eight to a world: 1,498
+and 1,735 moments; within 10 minutes 3.7% and 5.4%, within 60 minutes 7.4% and 15.4%.
+
+H4. Died of thirst at eight to a world: selected 3, own 13; with such a moment in their last two days alive: 0 and 0. (Two
+to a world: 1 and 3; 0 and 2.)
+
+**Against the predictions.** B: firings 15 to 80 a day wrong (13.45, 6.45); move-on 150 to 450 minutes: selected right
+(153.8), own wrong (107.4); hungry daylight rest 0 to 40 right (0.0, 0.0); no move-on offered 0% to 10% right (0). A: energy
+1,800 to 3,000 wrong (3,193), own 1,700 to 2,900 wrong (3,107); alive 6 to 11 right (11), own 3 to 8 right (7); eight to a
+world 25 to 38 right (32), own 15 to 30 right (27); thirst deaths up by 0 to 8: selected wrong (down by 1), own right (up by
+4). C: pieces met 40 to 70 right (54.7, 56.4); eaten 60% to 85% right (80.4%, 76.4%). D: move-on reserve in light, not full
+-0.002 to +0.003 right (+0.00232, +0.00298); above rest: the arm's rest has no trials in that cell; above the step 0 rest
+(-0.00028, -0.00039). E: move-on reserve at 60 minutes -0.001 to +0.004 right (+0.00216, +0.00294). F: take-ins up 0% to
+40%: selected right (+16%), own wrong (+84%); strike, push, grip, release down: wrong (all four up on the selected list,
+three of four up on the own list). H1 right (place promise median 26.8 against the drink's total 7.4; 486.7 against
+132.2); H2 trials median 1 to 10 wrong (99, 14), guessed smaller than realised right; H3 within 10 minutes 20% to 60%
+wrong (1.7%, 1.6%), within 60 minutes 50% to 90% wrong (2.3%, 5.8%); H4 half or more wrong (0 of 3, 0 of 13).
+
+G. Machine time: build 1 min; checks (hash, kit-check, eight runs) 7 min; the arm: prints 91 s and 121 s, eight to a world
+58 s and 70 s; `brain-a-rec` prints 75 s, 146 s, 367 s, 281 s; counts about 45 min. Prints and stderr deleted once
+counted.
