@@ -3761,3 +3761,93 @@ day in days 1 to 20, 1 of 12 alive at day 40):
   (5.5 now).
 - If thirst deaths do not fall under 15, the record is not what the animal chooses by even
   when it is put first, and the fault is elsewhere in B's chooser.
+
+### Builder A's three measurements: the guess is wrong, not only its price (30 Nov)
+
+Builder A's numbers (`brain-a` ffed0aa; its log, "The lead's three measurements before any
+remedy"; about 15 machine-minutes; all checks pass; only its brain's file and registering
+lines changed). **Rerun by the lead:** guesses frozen with counts running, from day 10: 13 of
+48 alive, 19 hunger and 16 damage deaths, as reported.
+
+**1. Is the harm guess wrong, or its price?** Two to a world, days 1 to 40; millionths of the
+damage reading for one take-in (the death line is 1,000,000; the body heals 100,000 a day).
+
+| material | eaten: times | eaten: the brain's guess | eaten: what happened | refused: times | refused: the brain's guess | of it, the slow part alone |
+|---|---|---|---|---|---|---|
+| sweet pulp | 6,137 | -135 | -26, never harmed | 9,206 | 8,056 | 6,265 |
+| hopper flesh | 1,551 | -298 | -23, never | 405 | 9,292 | 9,673 |
+| grub flesh | 50 | 354 | -50, never | 364 | 27,815 | 27,987 |
+| rotten pulp | 172 | 5,777 | 9,307, always | 13,283 | 15,229 | 3,525 |
+| bitter pulp | 45 | 812 | 24,812, always | 565 | 20,532 | 8,709 |
+
+(Selected list; the own list is the same picture.) Harm in this world is all or nothing by
+material: sweet pulp, flesh and comb never raised the damage reading in about 14,700 take-ins;
+rotten and bitter pulp always did. The brain guesses right for what it eats. For 9,206 sweet
+pulp take-ins it refuses, it guesses the harm of rotten pulp, and most of that guess comes
+from the slow part, the part that generalises. For flesh it refuses, all of it does.
+
+Against the lead's range (the guess 5 to 50 times the measured harm for sweet pulp; "both"):
+the measured harm is none at all, so no multiple fits; the range was the wrong shape. "Both"
+is half right: the guess is the fault. The price is not shown to be: rotten pulp really costs
+about 1% of a death a bite and at forty bites a day would kill in days, so refusing it is
+right. **The builder's remedy (count only unhealed harm) is not let through:** with a short
+horizon it changes little, with a long one it makes rotten pulp free.
+
+**2. Stuck, or unlearning?** Guesses frozen, the counts behind the pull to try new things
+still counted (alive at day 40 of 48, selected list):
+
+| frozen from | everything learned frozen | guesses frozen, counts running | unfrozen |
+|---|---|---|---|
+| day 10 | 7 (13 strike deaths) | 13 (11) | 30 (5) |
+| day 30 | 14 (16) | 16 (13) | 30 |
+
+Against the lead's ranges (10 to 22; 16 to 28; strike deaths back under 9): the first two
+met, the second at its floor; strike deaths **wrong**, they stay at 11 and 13. So being stuck
+on what was new explains 6 of the 23 animals lost from day 10 and 2 of the 16 from day 30.
+The rest is an animal that cannot go on learning, and what it most visibly fails to learn is
+to stop striking. **A lives by what it goes on learning, the caution answered.** By the same
+measure B does too, more strongly (1 to 5 of 29 from day 10), with that caution still open
+for B.
+
+**3. Does resting while tired make it colder?** Millionths of the cold reading a minute over
+a rest.
+
+| rests begun with tiredness | times | measured | the brain's guess |
+|---|---|---|---|
+| 0.9 or more | 112 / 107 | 2,614 / 1,313 | 7,332 / 5,916 |
+| under 0.1 | 37,395 / 23,549 | 122 / 136 | 72 / 72 |
+| 0.9 or more, in the light (own list) | 64 | 17 | 5,480 |
+
+Against the lead's range (measured under a fifth of the guess; a false tie through
+tiredness): **wrong on both counts.** Rest while tired is really colder, about twenty times
+colder than rest when fresh, because those rests are in the dark; the guess is three to four
+times too high in the dark and some three hundred times too high in the light. And tiredness
+does not carry it: with tiredness set to nothing the guess is unchanged. The largest single
+part is the brain's own record for "rest", which pools cold rests in the dark with warm ones
+in the light.
+
+**The two findings are one.** A record that pools what the animal could tell apart: sweet
+pulp with rotten, rest in the light with rest in the dark. And a generalising part that then
+speaks over the record. The row tells sweet pulp from rotten (hardness is exact per material,
+sheet section 3); the inner light reading tells day from night. This is the rule set this
+morning from B's hand-in, with one clause added from A's: **the record decides, and the
+record is kept apart for what the animal's own readings and the thing's own amounts tell
+apart.**
+
+**A's remedy round, by that rule** (the builder's to design within it, under a new name with
+the old brain as control): the fast memory's record is kept by the thing's physical amounts
+as the row gives them, by a fixed rule with sizes only and no list of kinds; where a record
+has trials it gives the act's own change, and the slow part speaks only for what has not been
+met, losing its say as trials are counted. Nothing about the price of harm changes. The rest
+record and the light are left for the next round; one thing at a time.
+
+Predictions, the lead's, from the nearest measured rows (own list, two to a world: 1,570 kJ
+a day in days 1 to 20 and 2,377 in days 21 to 40, most of the second from two sleepless
+animals; 6 of 12 alive at day 40; eight to a world 21 of 48):
+- refused sweet pulp take-ins guessed harmful: from 9,206 to under 2,000 (selected list);
+- own list, two to a world: energy eaten on days with tiredness under 0.1, from 1,090 to
+  1,600 to 2,800 kJ a day; days 21 to 40 overall 2,200 to 3,400; alive at day 40, 6 to 10 of
+  12; eight to a world, 21 to 32 of 48;
+- deaths by damage do not rise by more than 3 (rotten and bitter pulp stay refused).
+- If refused sweet pulp stays above 6,000, the pooling is not where the wrong guess comes
+  from and the builder stops and reports.
