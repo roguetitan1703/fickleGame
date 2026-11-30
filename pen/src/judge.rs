@@ -299,6 +299,8 @@ pub struct PenYearA {
     pub decisions: Option<String>,
     /// the push test's rows of this world (`--push-test N`), animal by animal; empty when off
     pub push: String,
+    /// the known-dud count of each animal (`--measures on`, a reading only; by creature index, None without a brain)
+    pub known: Vec<Option<crate::boundary::Known>>,
     /// the minds' own report counts (`Mind::tallies`), summed over the animals; empty for every mind but the knower
     pub tallies: Vec<(u32, u64)>,
     /// docs/LOG.md E16: the ledger's text and (residual kJ, residual g, kJ grown and placed), when it was kept
@@ -816,7 +818,8 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
             push.push_str(&std::mem::take(&mut b.push_rows));
         }
     }
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, push, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
+    let known: Vec<Option<crate::boundary::Known>> = w.creatures.iter().map(|c| c.brain.as_ref().and_then(|b| b.known.as_ref().map(|k| (**k).clone()))).collect();
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, push, known, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -912,6 +915,13 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
                 }
                 if let Some(dd) = mo.decisions {
                     w.decisions_rec = Some(Box::new(crate::decisions::Rec::new(&w, dd)));
+                }
+                if mo.on {
+                    for c in w.creatures.iter_mut() {
+                        if let Some(b) = c.brain.as_mut() {
+                            b.known = Some(Box::new(crate::boundary::Known::new()));
+                        }
+                    }
                 }
                 if mo.push > 0 {
                     for c in w.creatures.iter_mut() {
@@ -1276,6 +1286,7 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
         let (t, d) = crate::measures::text(mind, lo, &ms);
         s.push_str(&t);
         diary = d;
+        s.push_str(&known_text(&r));
     }
     let mut rows = String::new();
     if mo.animals {
@@ -1284,6 +1295,10 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
             if let Some(a) = p.animals.as_ref() {
                 rows.push_str(&crate::animals::text(lo + i as u64, a, &marks));
             }
+        }
+        // the known-dud count's rows, a kind of their own after all the others (`grep -v '^known'` gives the file without it)
+        if mo.on {
+            rows.push_str(&known_rows(lo, &r));
         }
     }
     let mut drows = String::new();
@@ -1296,6 +1311,97 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
         }
     }
     (s, secs, diary, rows, drows)
+}
+
+/// The known-dud count's thirds of the life in the judge's text: run days 1-13, 14-26, 27-40, days 14-40, all days.
+const KNOWN_SPANS: [(&str, &[usize]); 5] = [("d1-13", &[0]), ("d14-26", &[1]), ("d27-40", &[2]), ("d14-40", &[1, 2]), ("all", &[0, 1, 2, 3])];
+
+/// The known-dud count summed over the animals and worlds (`--measures on`): for each act, by third of the life, the
+/// uses on a thing a day lived and the shares (i) to (v).
+fn known_text(r: &[PenYearA]) -> String {
+    use crate::boundary::KNOWN_NAMES;
+    let mut days = [0u64; 4];
+    let mut n = [[[0u64; 11]; 4]; 6];
+    for p in r.iter() {
+        for k in p.known.iter().flatten() {
+            for t in 0..4 {
+                days[t] += k.days[t] as u64;
+                for a in 0..6 {
+                    for c in 0..11 {
+                        n[a][t][c] += k.n[a][t][c];
+                    }
+                }
+            }
+        }
+    }
+    let mut s = String::from("\nknown duds (a reading only): each decision's act on a thing (or water), sorted by what the world's truth and the animal's own\n");
+    s.push_str("completed acts say of that thing: (i) a take-in on it brings energy or water now (the decision print's marks; for every act the\n");
+    s.push_str("take-in mark of the thing); not (i): (ii) a known dud (this animal completed 5 or more acts of that kind on that material, none\n");
+    s.push_str("brought anything), (iii) tried 1 to 4 times, none brought anything, (iv) never tried, (v) a material that has paid this animal\n");
+    s.push_str("before with that act. per act and span: animal-days, uses on a thing a day, shares (i) to (v), uses on no thing; for (v) the\n");
+    s.push_str("uses within reach (1 cell) and with the fullness reading a half or over\n");
+    for (a, name) in KNOWN_NAMES.iter().enumerate() {
+        for (span, ts) in KNOWN_SPANS.iter() {
+            let ad: u64 = ts.iter().map(|&t| days[t]).sum();
+            let mut c = [0u64; 11];
+            for &t in ts.iter() {
+                for j in 0..11 {
+                    c[j] += n[a][t][j];
+                }
+            }
+            if ad == 0 {
+                continue;
+            }
+            let u = c[0].max(1) as f64;
+            let v = c[5].max(1) as f64;
+            s.push_str(&format!(
+                "  {} {}: animal-days {}, uses {} ({:.2} a day); (i) {:.1}% (ii) {:.1}% (iii) {:.1}% (iv) {:.1}% (v) {:.1}%; no thing {}; (v) within reach {:.1}%, full a half or over {:.1}%\n",
+                name,
+                span,
+                ad,
+                c[0],
+                c[0] as f64 / ad as f64,
+                100.0 * c[1] as f64 / u,
+                100.0 * c[2] as f64 / u,
+                100.0 * c[3] as f64 / u,
+                100.0 * c[4] as f64 / u,
+                100.0 * c[5] as f64 / u,
+                c[6],
+                100.0 * (c[9] + c[10]) as f64 / v,
+                100.0 * (c[8] + c[10]) as f64 / v
+            ));
+        }
+    }
+    s
+}
+
+/// The known-dud count's rows of the per-animal file: a column row, then per world, animal, act and third of the life
+/// (run days 1-13, 14-26, 27-40, 41 on) the days it decided on and the cells `boundary::KNOWN_CELLS`.
+fn known_rows(lo: u64, r: &[PenYearA]) -> String {
+    use crate::boundary::{KNOWN_NAMES, KNOWN_CELLS};
+    let mut s = String::from("known\tseed\tanimal\tact\tdays_from\tdays");
+    for c in KNOWN_CELLS.iter() {
+        s.push('\t');
+        s.push_str(c);
+    }
+    s.push('\n');
+    for (i, p) in r.iter().enumerate() {
+        let thirds = if p.days > 40 { 4 } else { 3 };
+        for (ci, k) in p.known.iter().enumerate() {
+            if let Some(k) = k {
+                for (a, name) in KNOWN_NAMES.iter().enumerate() {
+                    for t in 0..thirds {
+                        s.push_str(&format!("known\t{}\t{}\t{}\t{}\t{}", lo + i as u64, ci, name, [1, 14, 27, 41][t], k.days[t]));
+                        for c in k.n[a][t].iter() {
+                            s.push_str(&format!("\t{}", c));
+                        }
+                        s.push('\n');
+                    }
+                }
+            }
+        }
+    }
+    s
 }
 
 /// "on" or "off" for a flag.
