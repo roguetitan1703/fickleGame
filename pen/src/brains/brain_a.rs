@@ -2358,6 +2358,10 @@ impl BrainA {
                 let f = self.follow_read(x, c);
                 xs.push((FF[j], self.follow_price(&f, &body) / why_div.max(guard())));
             }
+            // MEASURING only (S1-S4, FICKLE_LOOK=1): the target's look, the key its records are kept under (-1: no target)
+            if crate::decisions::look_on() {
+                xs.push(("tlook", if x.has_t && x.tlook != LOOK_NONE { x.tlook as f64 } else { -1.0 }));
+            }
             if i == 0 {
                 if let Some((ld, lc, lm)) = self.last_out {
                     xs.push(("last_dmg_u", ld * U));
