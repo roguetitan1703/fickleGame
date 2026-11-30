@@ -406,9 +406,9 @@ impl Rec {
 /// The file's header lines.
 pub fn header() -> String {
     let mut s = String::new();
-    s.push_str("# dec\tseed\tanimal\tday\tminute\tr0..r7\tgut\toptions\tchosen\tact\ttarget\tcause_need\tcause_kind\tcause_strength\n");
+    s.push_str("# dec\tseed\tanimal\tday\tminute\tr0..r7\tgut\toptions\tchosen\tact\ttarget\tcause_need\tcause_kind\tcause_strength\tnew_food_near\n");
     s.push_str("# opt\tseed\tanimal\tday\tminute\tindex\tact\ttarget\tdist\twithin_reach\tmaterial\tbrings_energy\tkJ\tsource\ttotal\ttrials\tterms\n");
-    s.push_str("# res\tseed\tanimal\tday\tminute\tminutes\tkJ_in\tlitres_in\tharm\tcut_short\tempty_takein\tclass\tbest_food\tbest_kJ\n");
+    s.push_str("# res\tseed\tanimal\tday\tminute\tminutes\tkJ_in\tlitres_in\tharm\tcut_short\tempty_takein\tclass\tbest_food\tbest_kJ\ttarget_changed\tmoved\n");
     s.push_str("# tab\tseed\tanimal\tdays\tdecisions\tcounted\tc1\tc2\tc3\tc23\tc4\tc5\tc6\twinners\n");
     s
 }
@@ -433,7 +433,7 @@ pub fn check() -> (bool, String) {
         let f: Vec<&str> = l.split('\t').collect();
         match f[0] {
             "dec" => {
-                if f.len() != 21 {
+                if f.len() != 22 {
                     bad += 1;
                 }
                 ndec += 1;
