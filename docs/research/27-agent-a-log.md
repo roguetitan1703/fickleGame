@@ -1097,3 +1097,42 @@ pulp 0 to 15%: right (0%); memory's own figure 6,000 to 10,000: right (8,843); i
 **Stopped here, as the brief says:** sweet and rotten pulp never share a key, so keeping the record by physical amounts
 (step 1) would not separate anything the key does not already separate. Nothing of step 1 or 2 is built or run. The print
 file is deleted; the command in `commands.txt` makes it again byte for byte.
+
+## The remedy round, re-aimed: the memory keeps the outcome itself (30 Nov, fourth session)
+
+Asked by the lead (`docs/LOG.md` on the lead's branch, "One more count, the lead's" to the end). Decided by the lead: a
+new name `brain-a-rec` whose memory keeps per slot the running mean of the act's own outcome figures; guess = w x record +
+(1 - w) x slow part, w = n / (n + KB); slope on the store level kept on the plain outcome; cut-back on a surprise measured
+against the record; everything after the act, the price of harm, the slow part, the key and the inborn list untouched.
+
+### Step 0: a shadow of the plain record, read by no choice
+
+Built into the brain under every name as measuring only (not saved, read by no choice): per key, the number of acts done
+with the outcome seen (`sh_n`, never cut back) and the plain mean of the reserve, water and damage changes they brought,
+every trial weighed alike. `explain` carries `sh_n` and `sh_dmg_u` on take-in options. It is written where the fast memory
+learns, from the same outcome.
+
+Prediction (selected list, two to a world, worlds 41 to 46, days 1 to 40, r0's command): per-animal file byte for byte
+step 6's; fingerprints and kit-check 122 pass; at the 9,206 refused sweet pulp take-ins: shadow mean 0 to 300 (the lead's
+tally 84; the shadow counts the damage reading's change, which carries healing, so it may read below 0: -100 to 300),
+plain trials 200 to 400 (the lead's 290), the brain's count 20 (as r0).
+
+**Step 0 checks, all met:** fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; kit-check 122 pass, 0
+fail; per-animal file with the print on (`out/s0-sel-on.tsv`) byte for byte step 6's `s6-sel-off.tsv`. 47 s;
+`restart-a/s0.py`, `out/s0-sel.txt`.
+
+**Step 0 result**, take-ins on the food of a class-3 decision, offered and refused (millionths of the damage reading):
+
+| material | refused | brain's guess | shadow (plain mean) | plain trials (mean) | brain's count (mean) | shadow 500 or more | plain trials 100 or fewer | never done |
+|---|---|---|---|---|---|---|---|---|
+| sweet pulp | 9,206 | 8,056 | 35 | 287.6 | 20.0 | 259 | 4,512 | 74 |
+| rotten pulp | 13,283 | 15,229 | 8,847 | 11.8 | 8.3 | 13,258 | 13,283 | 2 |
+| bitter pulp | 565 | 20,532 | 40,842 | 2.8 | 1.5 | 537 | 565 | 25 |
+| hopper flesh | 405 | 9,292 | -43 | 56.3 | 17.7 | 0 | 313 | 47 |
+| grub flesh | 364 | 27,815 | -15 | 0.7 | 0.6 | 0 | 364 | 283 |
+| rotten bitter pulp | 318 | 28,006 | 48,773 | 0.7 | 0.6 | 214 | 318 | 104 |
+| comb | 32 | 9,769 | -17 | 0.8 | 0.8 | 0 | 32 | 24 |
+
+Against the prediction: shadow -100 to 300: right (35); plain trials 200 to 400: right (287.6); brain's count 20: right.
+Stop line (shadow 500 or more, or 100 trials or fewer): not met on the means (35 on 287.6), so step 1 goes on; said so it
+is not missed, 4,512 of the 9,206 single refusals stand on 100 plain trials or fewer.

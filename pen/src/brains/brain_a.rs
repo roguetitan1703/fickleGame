@@ -534,6 +534,10 @@ pub struct BrainA {
     /// brain-a-n only, once frozen: how often each act (by its key) has been done, counted on from the fast memory's
     /// count at the freeze; read only by the pull to try what is new
     nov: Vec<(u128, f64)>,
+    /// MEASURING only (the remedy round's step 0; read by no choice, not saved): per key, a shadow of the plain record:
+    /// the number of acts done with the outcome seen, and the plain mean of the change of reserve, water and damage they
+    /// brought (every trial weighed alike, never cut back)
+    shadow: Vec<(u128, f64, [f64; 3])>,
 }
 
 /// The parts of an option's value as `explain` names them: the guessed change of reserve, water and damage weighed by the
@@ -661,6 +665,7 @@ impl BrainA {
             why_x: vec![],
             last_out: None,
             nov: vec![],
+            shadow: vec![],
         }
     }
 
@@ -1482,6 +1487,20 @@ impl BrainA {
             }
         }
         if self.learns() {
+            // MEASURING only: the shadow of the plain record (read by no choice)
+            let key = prev.key();
+            let at = match self.shadow.binary_search_by(|e| e.0.cmp(&key)) {
+                Ok(i) => i,
+                Err(i) => {
+                    self.shadow.insert(i, (key, 0.0, [0.0; 3]));
+                    i
+                }
+            };
+            let sh = &mut self.shadow[at];
+            sh.1 += 1.0;
+            for c in 0..3 {
+                sh.2[c] += (y[c] - sh.2[c]) / sh.1;
+            }
             let slow = self.predict(&prev, meter).slow;
             let mut resid = [0.0; NI];
             for j in 0..NI {
@@ -1749,6 +1768,12 @@ impl Mind for BrainA {
                     xs.push(("key_part", x.part as f64));
                     xs.push(("key_reach", x.reach_bit() as f64));
                     xs.push(("hard", if x.tk & (1 << 3) != 0 { x.t[3] } else { -1.0 }));
+                    let (shn, shd) = match self.shadow.binary_search_by(|e| e.0.cmp(&x.key())) {
+                        Ok(k) => (self.shadow[k].1, self.shadow[k].2[2]),
+                        Err(_) => (0.0, 0.0),
+                    };
+                    xs.push(("sh_n", shn));
+                    xs.push(("sh_dmg_u", shd * U));
                 }
                 if x.act == 3 {
                     let mut m2 = Meter::default();
