@@ -7732,3 +7732,36 @@ nothing" was a share, and the lead did not turn it into a cost until now.
 So one counted fault stands (the full memory). Builder C now carries Builder B's memory
 rule onto the candidate's branch (execution only), so that the candidate itself can be read
 with the mend the moment arm M's own reading is in.
+
+### First sight of the memory mend: 11 of 12 alive at day 109 against 4. The lead's own reads start; predictions for what comes after autumn. (1 Dec, morning)
+
+Builder C carried Builder B's memory rule onto the candidate's branch (`brain-a-m` 5d5d705,
+program r22m). Checks: the three fingerprints and kit 122; default animals files byte for
+byte equal to r21 for three minds; the rule given as "fewest, 256" changes nothing; and with
+the new rule its animals file for A3 on worlds 41 to 46 over 109 days is byte for byte
+Builder B's own (B's file has 289 rows more, all from its prints, at the end). Two builders,
+two trees, the same lives.
+
+That file, and one 160-day run beside it (A3, bred list, worlds 41 to 46, 12 animals):
+alive at days 40 / 80 / 109 / 160: **12 / 12 / 11 / 0 with the mend, 10 / 9 / 4 / 0 without.**
+Twelve animals, six worlds: a first sight, not the reading. Builder B's counted figures
+(R1) are not in yet. The lead now runs, with r22m:
+1. A3 with the mend, worlds 1 to 40, 109 days (the reading the adopting line is written
+   for; predictions in the entry of last night: 30 to 55 alive of 80);
+2. the candidate (start list with the water belief) with the mend, 160 days, worlds 1 to 20
+   and 41 to 46, 52 animals. Prediction, written knowing the 12 above: alive at day 109, 30
+   to 46 of 52; at day 160, 0 to 6; the living at day 109 carry 15,000 to 35,000 kJ;
+3. A3 with the mend at 40 days on worlds 1 to 46, both births, both lists (predictions of
+   last night stand).
+
+**What the lead expects after autumn, written before any count (H5, Builder C).** With the
+mend the animal reaches the hard season, but with a third to a half of the fat it needs to
+lie through it (about 60,000 kJ; the Knower enters with about 85,000), and starves there.
+In numbers, for A3 with the mend on worlds 41 to 46:
+- days 81 to 109: under 350 handling acts a day (665 without); over 6 kJ an act (2.4);
+  1,800 to 2,800 kJ eaten a day;
+- fat of the living at day 109: 20,000 to 40,000 kJ;
+- days 110 to 160: under 600 kJ eaten a day; 70% or more of the deaths in that band are
+  hunger; the median death falls on days 125 to 145.
+If the deaths of the hard season are mostly damage or thirst, the lead is wrong and the
+ledger says what they are instead.
