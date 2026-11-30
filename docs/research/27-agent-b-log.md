@@ -1280,6 +1280,77 @@ Run times 97 s (day 60) and 58 s (spring), both exit 0; build: `push-on-a` with 
 `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`. Counts `pa8/q24-*.txt`, script `q24.py`, error output kept in
 `pa8/*.err`.
 
+### R2: the same two prints over all decisions (30 Nov; measuring only)
+
+Counts by `q25.py` on reruns of the R1 prints (the R1 prints had been deleted; the reruns give R1's count exactly), light
+| dark. (a) share of decisions by the chosen act; (b) mean readings at the decision; (d) share of decisions offering a
+rest where a take-in offered has a total above the best rest's, and distinct things that are targets of offered options
+within reach.
+
+| | day 60 | spring |
+|---|---|---|
+| decisions | 20,222 \| 14,704 | 26,964 \| 18,531 |
+| rest | .2351 \| .3673 | .1080 \| .2121 |
+| move-on | .0016 \| .0033 | .0022 \| .0032 |
+| walk to a remembered place | .0803 \| .1267 | .1042 \| .1708 |
+| walk to an unmet block | .0228 \| .0376 | .0357 \| .0738 |
+| handling | .2449 \| .2761 | .2922 \| .3144 |
+| take-in | .2395 \| .1306 | .2451 \| .1540 |
+| approach | .1519 \| .0450 | .1822 \| .0548 |
+| retreat | .0239 \| .0133 | .0304 \| .0168 |
+| reserve, water | .8388, .0432 \| .8176, .0588 | .7669, .0413 \| .7567, .0454 |
+| damage, tiredness | .2875, .1844 \| .2878, .1594 | .3919, .5698 \| .3809, .6047 |
+| cold, air | .0000, .5114 \| .0003, .4348 | .0004, .2924 \| .0011, .2123 |
+| take-in above best rest | .3715 \| .2276 | .4301 \| .2870 |
+| things within reach | 5.24 \| 3.35 | 4.50 \| 3.77 |
+
+(c) mean total; parts res, wat, dmg, tired, cold, novel, disagree, optimism, place promise (changed, future, look, make 0):
+- day 60, best rest: L .1190 (-.2030, -.0041, .3034, .0178, -.0029, .0035, .0007, .0036); D .1708 (-.1717, -.0057, .3270,
+  .0158, -.0016, .0030, .0005, .0035).
+- day 60, best move-on: L -.1218 (-.4483, -.0156, .3443, -.0151, .0003, .0051, .0019, .0057); D -.1265 (-.4470, -.0235,
+  .3466, -.0155, .0003, .0049, .0020, .0057).
+- day 60, best walk to a remembered place: L .6651 (-.4071, -.0178, .4176, -.0168, .0023, .0767, .0123, .0816; promise
+  .5163); D .9740 (-.3690, -.0245, .4068, -.0174, .0026, .0577, .0108, .0677; .8393).
+- spring, best rest: L -.0829 (-.2520, -.0099, .4284, .0287, -.3014, .0102, .0014, .0117); D -.0501 (-.2165, -.0114,
+  .4249, .0282, -.2971, .0092, .0012, .0115).
+- spring, best move-on: L -.1669 (-.5490, -.0375, .4131, -.0105, .0013, .0055, .0026, .0075); D -.1884 (-.5600, -.0455,
+  .4107, -.0104, .0010, .0053, .0027, .0078).
+- spring, best walk to a remembered place: L .7180 (-.5583, -.0449, .5499, -.0098, .0202, .0446, .0113, .0830; .6221);
+  D .8267 (-.5451, -.0626, .5293, -.0090, .0191, .0252, .0098, .0334; .8268).
+
+Runs 97 s (day 60) and 62 s (spring); prints kept in `pa8/print-r2-*.tsv`.
+
+### M1 and M2: a world of two kinds of mind, and how often a newborn perceives the finder (30 Nov)
+
+**M1, built** (push-on-a 6cf1157; judge, boundary and finder files): `--mind2 NAME --mind2-count K [--inborn2 FILE]
+[--look-limit2 M]`, the last K animals of each world made afresh under NAME before anything else is set on the brains;
+the first mind's inborn list goes to the first mind's animals only. The finder takes a look limit of its own through a new
+trait method (`set_look_limit`, a no-op for every other mind; saved only when set). With `--mind2` the animal, block and
+day rows end with the mind's name. `--watch-out FILE` (a reading only): every first-mind animal counts, per run day, the
+minutes in which a second-mind animal is among what it senses (after every minute), its decisions and those sensing one,
+and the distinct acts (animal, minute begun, act) whose watching block reached it at a decision, with fed, changed and the
+target row known, and the fed acts' materials. The read rows of the bites file carry the air reading.
+Checks: fingerprints unchanged, kit-check 122 pass; the grazer's animals file (worlds 41-46) the same as before M1;
+`--mind2 brain-a-rec --mind2-count 1 --inborn2 bred.inb` beside `--mind brain-a-rec --inborn bred.inb` gives the plain
+run's 759 rows once the mind column is taken off.
+
+**M2** (finder, look limit 120, and A3, one each to a world, worlds 41-46, 40 days, exam flags), per A3 animal-day lived:
+
+| band | animal-days | minutes perceiving | decisions | sensing it | acts | fed | changed | target known |
+|---|---|---|---|---|---|---|---|---|
+| day 1 | 6 | 16.8 | 480.5 | 8.7 | 2.17 | 1.83 | 2.17 | .33 |
+| day 2 | 6 | 11.7 | 431.3 | 4.3 | 1.17 | 1.17 | 1.17 | .50 |
+| day 3 | 5 | 15.4 | 478.8 | 12.6 | 1.20 | 1.00 | 1.20 | .20 |
+| day 4 | 4 | 10.0 | 481.5 | 3.5 | 1.00 | 1.00 | 1.00 | 0 |
+| day 5 | 4 | 2.5 | 521.2 | 1.0 | .50 | .25 | .50 | .25 |
+| days 6-40 | 140 | 8.9 | 395.9 | 4.0 | .64 | .56 | .64 | .24 |
+
+Fed materials: sweet pulp 10 and grub flesh 1 (day 1); hopper flesh 3, grub flesh 2, sweet pulp 2 (day 2); sweet pulp 3,
+hopper flesh 2 (day 3); sweet pulp 4 (day 4); sweet pulp 1 (day 5); days 6-40 sweet pulp 53, grub flesh 14, hopper flesh
+9, tuber flesh 2. Animals perceiving it at all on days 1-5: 6, 5, 2, 2, 2. With watching off: the same minutes and
+decisions, every watching count 0, and the same outcomes: A3 2,793 kJ a day, 4 of 6 alive, 3 at or above birth fat (1
+damage, 1 thirst); finder 5,408, 6 of 6, 6. Run times 22 s and 20 s.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
