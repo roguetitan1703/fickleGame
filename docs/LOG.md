@@ -7677,3 +7677,16 @@ What it shows:
   animals are alive, in the lead's own 160-day read of the mind that will be bred. On the
   unmended mind that is day 80. The lead reruns this read with the mended mind when Builder
   B hands over its build; the harness takes the day as a setting.
+
+**Correction to the entry above (1 Dec).** Builder A found that the animals file writes a
+death day as 1 + the days lived. The lead's count of the 160-day life took a death on day
+"109.x" as alive at day 109. Counted by the fat written at each mark: alive of 52 at days
+40 / 80 / 109 / 160 is **52 / 48 / 13 / 0** (not 52 / 49 / 14 / 0); fat of the living 27,700
+kJ at day 80 and 8,900 at day 109; 35 die between day 80 and day 109, as written. Nothing
+that was concluded changes. The lead's earlier "alive at day 109 of 80" figures came from
+runs that ended on day 109 and counted the animals still alive at the end; they stand.
+
+**Builder A, first timings of a 160-day life** (this PC, one process): 28 s a world of two
+animals. The laptop is 3.3 times slower on the same work (1,108 s against 334 s for one S1
+generation, files byte for byte the same). The full table and the set-size measurement
+follow in its report; the machine-hours go to Om from that table.
