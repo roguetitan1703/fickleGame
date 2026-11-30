@@ -6754,3 +6754,49 @@ in the first ten days fall from 9 to between 0 and 2; alive at day 109 between 1
 against A3's 18, because the belief does nothing for autumn.
 
 The strike and reserve beliefs fail on this list too (thirst deaths 13 and 17 against 16).
+
+### The watching test beside a told animal: the mark reaches one option in eight and changes little; it is not carried (30 Nov, late night)
+
+Builder B, six runs: one mended Tender and one newborn with the watching arm to a world,
+worlds 41 to 46, 6 newborns a run. With the weight at 0 the run equals plain A3 beside the
+same Tender, byte for byte.
+
+| born | weight | food, kJ a day: days 1-5 / 6-10 / 11-20 / 21-40 | alive / thriving of 6 | duds among take-ins, days 1-5 | options carrying a mark |
+|---|---|---|---|---|---|
+| spring | 0 | 1,852 / 3,066 / 3,278 / 2,631 | 5 / 3 | 49% | 0 |
+| spring | 4 times | 1,868 / 2,970 / 3,474 / 3,016 | 6 / 2 | 52% | 13% |
+| spring | 16 times | 2,130 / 2,802 / 3,134 / 2,954 | 5 / 3 | 49% | 12% |
+| summer | 0 | 1,528 / 1,870 / 2,121 / 2,760 | 2 / 2 | 39% | 0 |
+| summer | 4 times | 1,735 / 1,650 / 2,054 / 2,154 | 3 / 0 | 46% | 10% |
+| summer | 16 times | 1,939 / 2,085 / 2,227 / 2,508 | 1 / 1 | 45% | 10% |
+
+Against the predictions:
+- Options carrying a mark, 5 to 25%: right (10 to 13%).
+- At 4 times, spring-born: first take-in of the things the Tender ate earlier in at least 4
+  of 6 worlds: **wrong.** The Tender was seen eating five things. The newborn finds two of
+  them itself in its first hours (the same minute at every weight); for the other three the
+  first take-in is earlier in some worlds and later in as many. Food on days 1 to 5 up by
+  150 to 700: **wrong** (16). Duds 3 to 15 points fewer: **wrong** (3 more). Days 21 to 40
+  within 300: 385 over, just outside. Alive within 1: right.
+- At 16 times, spring-born: gain on days 1 to 5 of 200 to 900: right (278); no more than 1
+  fewer alive: right.
+- Summer-born, gain on days 1 to 5 between 0 and 700: right (207 and 411).
+- Stop line (300 kJ a day on days 1 to 5 in 5 of 6 worlds on one birth): not met in spring;
+  in summer the mean is 207 and 411 but the animals then die: at 16 times five of six die
+  of strikes between days 18 and 40, and in the two summer runs with the weight on, three
+  Tenders die "struck by creature". **Watching in this form is not carried.**
+
+What the lead wrote down beforehand for this case: "if it costs lives here too, the watcher
+copies acts whose worth it cannot see, and the rule needs the outcome it saw, not the act
+alone." A mark is made when the watched animal is fed *or the thing changes*, so a strike
+is copied like a meal. That is the first thing to look at, and it is looked at by count
+before the rule is touched (ordered from Builder B's kept prints: which acts were done
+under a mark, whether the mark changed the pick, what the late strikes were aimed at and
+what struck the Tenders).
+
+The larger reading, with the handling figures of this night: even with the weight at 0, 73%
+of a spring newborn's take-ins on days 1 to 5 are of things the Tender eats. The newborn
+does not lack the knowledge of *which* thing is food; it finds the main foods within hours.
+Six animals a run cannot rule on lives either way. So ruling 3 (watching brought forward)
+has now been tried in two beds and has not paid in either; the lead tells Om so, and holds
+the next version of the rule until the handling ledger says what the learner actually lacks.
