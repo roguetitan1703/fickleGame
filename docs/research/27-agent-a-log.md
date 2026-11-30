@@ -1012,3 +1012,23 @@ Against the prediction: rests at 0.9 or more: count 50 to 600 right (112, 107); 
 to 20,000 a minute right (7,332; 5,916); measured -2,000 to +3,000 right (2,614; 1,313). Under 0.1: count 3,000 to 30,000
 right for own (23,549), above for selected (37,395); minutes 20 to 200 wrong (10); guess -1,000 to +1,000 right (72);
 measured -2,000 to +2,000 right (122; 136). Tiredness carries the guess (60% sure): wrong.
+
+**Measurement 2, result** (`restart-a/out/m2-n-fl*.txt`; 45 to 53 s a run). Check met: `brain-a-n` frozen from day 41,
+per-animal file byte for byte the unfrozen file (step 1's `s1-g09-c3.tsv`).
+
+Selected list, eight to a world, worlds 41 to 46, 40 days, contract 3; alive at day 40 of 48, deaths over the 48 lives:
+
+| freeze | alive | energy | damage | of which bare strikes | comb wall | rotten pulp | bitter pulp |
+|---|---|---|---|---|---|---|---|
+| unfrozen (step 1; `brain-a-n` from day 41 the same) | 30 | 9 | 8 | 5 | 3 | 0 | 0 |
+| `brain-a` from day 10 (step 3) | 7 | 23 | 18 | 13 | 3 | 1 | 1 |
+| `brain-a-n` from day 10 | 13 | 19 | 16 | 11 | 3 | 2 | 0 |
+| `brain-a` from day 30 (step 3) | 14 | 12 | 22 | 16 | 3 | 1 | 2 |
+| `brain-a-n` from day 30 | 16 | 12 | 20 | 13 | 4 | 0 | 3 |
+
+(Unfrozen also 1 death by water.) Against the prediction: from day 10, 6 to 20 alive: right (13); strike deaths 4 to
+12: right (11). From day 30, 12 to 26: right (16); strike deaths 4 to 14: right (13).
+
+Machine time for the three measurements: build about 2 minutes; runs about 6 minutes (step 6 checks and prints 2.9,
+step 7 2.5); analysis outside the judge about 5. The two print files (3.1 GB) are deleted; the commands in
+`commands.txt` make them again byte for byte.
