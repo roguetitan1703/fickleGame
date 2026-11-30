@@ -5,7 +5,11 @@ predictions are kept. Machine time is counted at the end of each entry.
 
 ## Where I am (kept current; read this first to restart me)
 
-- **Now (30 Nov):** claim (2), food behind one act. Build 2.1 (a learned record of what an act makes
+- **Restart of 30 Nov (brief `research/33`, Brief 2): steps 1 to 5 done**, results under "The restart of
+  30 Nov" at the end of this log; `freeze_learning` and `explain` are in `brain_a.rs`; two diagnostic
+  names `brain-a-pf`, `brain-a-pvf` registered; the `BRAINA_WALK` build print added (to go before a
+  hand-in with the others). Waiting on the lead. What follows below is the state before the restart.
+- **Before the restart (30 Nov):** claim (2), food behind one act. Build 2.1 (a learned record of what an act makes
   takeable, inborn number 62 A_MAKE) is in `brain_a.rs`; run 2.1 (gen-14 best list, worlds 1 to 12, 110
   days, A_MAKE 0 against 1) is half done: the "off" half is in the log under "Claim (2)"; the "on" half
   is running.
@@ -691,3 +695,130 @@ novelty in days 1 to 10 and by the guessed reserve gain after; class 4 (cut shor
 Prediction, question 2 (the two animals that ate as the grazer does, days 36 to 45): the reserve part of
 the food options' totals falls as fullness and fat move (the drive is 1/reserve), the take-in's novelty
 is spent, and rest wins on its tiredness part; walks fall to near nothing from day 41.
+
+**Step 4 checks, all met:** fingerprints unchanged; kit-check 122 pass, 0 fail; the 40-day eight-a-world
+file (`s4-check.tsv`) byte for byte step 1's; with the print on, the per-animal file byte for byte the
+file with it off, both lists (45 days, two to a world). The two animals of question 2 reproduce under
+contract 3: own list world 42 animal 1, 4,614 kJ a day in days 21 to 40 on 1,191 minutes moving;
+selected world 41 animal 0, 3,976 on 865. Print files 1.8 GB (selected) and 1.4 GB (own), 52 and 32 s.
+Every chosen walk's build print was joined to its print row (12 of 12 animals in each list).
+
+**Question 1** (two to a world, worlds 41 to 46; per animal-day lived; `restart-a/out/q1-sel.txt`,
+`q1-own.txt` hold the five-day rows and the winners by five days). Classes: 1 not offered, 2 valued at
+nothing, 3 valued but outranked, 4 chosen and cut short, 5 chosen, reached, empty, 6 on the way.
+
+| list, days | animal-days | food in view, not eaten | c1 | c2 | c3 | c4 | c5 | c6 |
+|---|---|---|---|---|---|---|---|---|
+| selected, 1-5 | 58 | 282.5 | 0 | 11.0 | 235.5 | 6.0 | 0 | 30.1 |
+| selected, 6-10 | 55 | 224.0 | 0 | 4.3 | 198.2 | 0.0 | 0 | 21.4 |
+| selected, 11-15 | 55 | 194.7 | 0 | 6.9 | 164.8 | 2.1 | 0 | 20.9 |
+| selected, 16-20 | 55 | 247.2 | 0 | 10.6 | 209.0 | 1.5 | 0 | 26.2 |
+| selected, 1-20 | 223 | 237.7 | 0 | 8.3 | 202.3 | 2.4 | 0 | 24.7 |
+| selected, 21-40 | 176 | 150.0 | 0 | 3.9 | 125.1 | 0.0 | 0 | 21.1 |
+| own, 1-5 | 57 | 223.5 | 0 | 8.8 | 181.5 | 7.4 | 0 | 25.8 |
+| own, 6-10 | 42 | 249.1 | 0 | 8.3 | 198.8 | 1.8 | 0 | 40.2 |
+| own, 11-15 | 40 | 212.6 | 0 | 13.4 | 147.4 | 18.6 | 0 | 33.0 |
+| own, 16-20 | 40 | 195.4 | 0 | 2.6 | 159.5 | 2.6 | 0 | 30.6 |
+| own, 1-20 | 179 | 220.8 | 0 | 8.3 | 173.0 | 7.5 | 0 | 31.9 |
+| own, 21-40 | 124 | 186.9 | 0 | 3.6 | 149.5 | 1.4 | 0 | 32.5 |
+
+Beside them (the lead's rows, days 1 to 20): grazer 108 such decisions a day, 33.3 offered not chosen,
+27.0 cut short, 47.8 on the way; told patient 94, 74.0, 0.06, 19.6.
+
+Class 3, what won, days 1 to 20 (share of class 3): selected: rest 21.0%, walks 17.9% (to a remembered
+place 12.3%, two blocks out 5.6%), strike on a thing 13.8%, approach to another thing 12.1%, push 12.0%,
+grip 8.7%, take-in of another thing 3.8%. Own: approach to another thing 19.8%, rest 17.8%, walks 17.5%
+(place 9.3%, blocks 8.1%), push 10.2%, grip 8.2%, take-in of another thing 7.0%, strike 6.1%, retreat
+6.1%.
+
+By which term (the part in which the winner most exceeds the food's option, which is the take-in when
+in reach, else the approach; for a walk, its guess, optimism or promise against the same parts of the
+food's option), all 45 days, largest counts: selected: rest by `res` 13,745, rest by `dmg` 7,855, walk to
+a place by its guess 5,857, push by `dmg` 5,611, strike by `dmg` 5,408, grip by `dmg` 4,822, approach by
+`res` 3,582, strike by `optimism` 2,587. Own: rest by `res` 7,241, approach by `res` 5,717, rest by `dmg`
+4,906, push by `dmg` 3,135, walk to a place by its guess 2,883, approach by `dmg` 2,839, grip by `dmg`
+2,641, strike by `dmg` 2,275, take-in of another thing by `dmg` 2,220, walk two blocks out by its guess
+2,215. In days 1 to 5 walks win by their guess (selected: places 1,777, blocks 1,218); from day 26 rest
+by `res` and `dmg` leads every five days in both lists.
+
+Against the prediction: class 1 0 (predicted 5 to 20%: wrong, every food in view is offered); class 2
+3.5% of counted, days 1 to 20, both lists (5 to 15%: wrong, below); class 3 85% selected, 78% own (40 to
+70%: wrong, above); class 4 1% and 3% (2 to 10%: selected below); class 5 0 (0 to 3%: right); class 6
+10% and 14% (10 to 30%: right). Winners: walks and approaches lead only in own list (approach first);
+rest is first or second in both, which I did not predict. Terms: `dmg` (the food option's guessed harm)
+decides more class-3 decisions than optimism and novelty, against my prediction.
+
+**Question 2** (`restart-a/out/q2-own-42-1.txt`, `q2-sel-41-0.txt`, days 34 to 45, from the print; the
+numbers per decision are means over that day's decisions).
+
+The tiredness reading (place 3), mean by day: own list, world 42, animal 1: 1.00 on every day 20 to 39,
+0.69 on day 40, 0.01 on day 41, 0.00 to 0.15 on days 42 to 45. Selected, world 41, animal 0: 1.00 on days
+3 to 13 and 20 to 34, 0.05 on day 35, 0.00 to 0.06 on days 36 to 45 (this animal stops on day 35, not 41).
+
+| animal, day | tiredness | kJ in | minutes resting | rest's total | rest's `cold` part | rest's `res` part | best food option's total | its `dmg` | its `res` |
+|---|---|---|---|---|---|---|---|---|---|
+| own 42/1, day 38 | 1.00 | 3,754 | 0 | -0.660 | -0.495 | -0.203 | 0.806 | -0.473 | 0.469 |
+| own 42/1, day 39 | 1.00 | 3,850 | 0 | -0.674 | -0.496 | -0.211 | 1.184 | -1.548 | 1.547 |
+| own 42/1, day 40 | 0.69 | 3,497 | 720 | -0.434 | -0.263 | -0.224 | -1.979 | -4.781 | 1.952 |
+| own 42/1, day 41 | 0.01 | 21 | 1,260 | -0.135 | 0.000 | -0.136 | 2.374 | -1.012 | -0.089 |
+| own 42/1, day 43 | 0.00 | 482 | 1,350 | -0.173 | -0.001 | -0.163 | -1.801 | -2.724 | -0.144 |
+| own 42/1, day 44 | 0.00 | 0 | 1,440 | -0.166 | 0.003 | -0.173 | -0.759 | 0.059 | -0.951 |
+| sel 41/0, day 34 | 1.00 | 3,335 | 150 | -0.827 | -0.772 | -0.219 | -2.575 | -4.956 | 1.802 |
+| sel 41/0, day 35 | 0.05 | 2,306 | 1,120 | -0.123 | 0.009 | -0.165 | -7.831 | -8.936 | 0.575 |
+| sel 41/0, day 36 | 0.00 | 210 | 1,400 | -0.097 | 0.007 | -0.109 | -1.795 | -1.220 | -0.636 |
+| sel 41/0, day 40 | 0.00 | 1,322 | 1,360 | -0.166 | -0.007 | -0.152 | -0.405 | -1.017 | 0.322 |
+| sel 41/0, day 44 | 0.00 | 1,756 | 1,260 | -0.030 | -0.004 | -0.189 | -0.606 | -3.863 | 2.975 |
+
+So, in the numbers they chose by: rest's total rose from -0.63 (own) and -0.83 (selected) to between
+-0.03 and -0.17 on the day the tiredness reading fell from 1 to 0; nearly all of that is rest's `cold` part (the guessed rise
+of cold while resting), -0.49 and -0.77 a minute while tiredness read 1, 0.00 once it read 0. Rest's
+`res` and `tired` parts barely move (-0.20 to -0.14; 0.03 to 0.00). The food options' totals move about
+from day to day and are carried mostly by their guessed harm (`dmg`, -0.1 to -8.9) and reserve gain
+(`res`); the fast memory has met them all (source 3, trials 5 to 36). Resting minutes went from 0 to 150
+to 1,120 to 1,440 a day within one day of the tiredness change.
+
+Across both lists, days 1 to 40, two to a world, per animal-day by the day's mean tiredness reading:
+
+| list | tiredness >= 0.9 | between | < 0.1 |
+|---|---|---|---|
+| selected: animal-days; kJ a day; minutes moving; resting | 59; 3,224; 1,153; 15 | 64; 1,450; 634; 598 | 276; 1,150; 93; 1,271 |
+| own: animal-days; kJ a day; minutes moving; resting | 76; 3,638; 1,196; 32 | 59; 1,969; 679; 549 | 168; 1,090; 94; 1,277 |
+
+Against the prediction: walks fall to near nothing from the stop (right); rest wins on its tiredness
+part (wrong: on its cold part, which goes to zero); the food options' reserve part falls as fat moves
+(not seen: it moves both ways day to day). The selected animal stops on day 35, not 41.
+
+One more count, read from the same prints before they were deleted: chosen take-ins on things the
+world's truth calls food, by the `dmg` part the brain put on them: part at or below -1 a minute:
+selected 3,039 take-ins, 6.9% harmed, mean harm 0.00118 a take-in; own 2,102, 7.7%, 0.00132. Part
+between -1 and -0.1: selected 868, 0.5%, 0.00006; own 1,500, 0.4%, 0.00006. Part above -0.1: selected
+4,627, 1.4%, 0.00017; own 3,782, 1.0%, 0.00017. (`restart-a/harmcheck.py`.)
+
+### Step 5: one page proposing a remedy (not built)
+
+**What it rests on.** At tiredness 0 the animals rest 1,270 minutes a day on 1,100 kJ; rest is valued at
+-0.03 to -0.17 a minute and the food options lose to it mostly by their `dmg` part (-1 to -9 a minute,
+question 2), and in class 3 the `dmg` part decides more lost food decisions than any part but rest's
+`res` (question 1). The harm behind it is real but small: food take-ins guessed most harmful hurt 7 to 8
+times in 100, by 0.0012 to 0.0013 on average, while the body heals 0.1 of the death line a day
+(`BODY-NUMBERS.md`), about 77 such take-ins' worth. The drive prices damage as A_DMG x change / (death
+line - damage), as if it were never healed: a harm of 0.0013 costs about what 0.0013 of the reserve unit
+does (42 kJ), though it is gone in 19 minutes of the body's own healing and the 42 kJ are not.
+
+**The remedy.** Price a guessed harm by the part of it the body will not have healed within the brain's
+horizon (H_ROOT^2 minutes): harm counted = max(0, guessed damage change - healing a minute x the
+horizon's minutes), with the healing rate as one new inborn number (physics value 0.1 a day, from the
+body's book). It is a body number, the same in every world; it names no thing, look or act, and adds
+nothing to an act's worth whatever is perceived.
+
+**Control.** The new number at 0 gives the brain as now (every list without it reads 0).
+
+**Prediction, written before any build** (selected list, eight to a world, worlds 41 to 46, 40 days):
+the share of class-3 food decisions decided by `dmg` falls by half or more; kJ a day on days with
+tiredness under 0.1 rises from 1,150 to 1,500 to 2,500 at two to a world; alive at day 40 of 48 between
+20 and 34 (now 30): bare strikes get cheaper too, and damage deaths may rise from 8 to between 8 and 16,
+which could take the gain away. If damage deaths pass 16, the remedy is wrong as priced and is dropped.
+
+Machine time for the restart: builds about 6 minutes, runs about 35 minutes (step 1 1.2, step 2 2.4,
+step 3 16.6, step 4 3.4, analysis scripts outside the judge about 10). The two print files (3.2 GB)
+are deleted after this entry; the command in `commands.txt` makes them again byte for byte.
