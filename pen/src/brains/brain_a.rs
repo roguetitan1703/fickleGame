@@ -439,6 +439,8 @@ struct Place {
     en: f64,
     n: f64,
     stamp: u64,
+    /// MEASURING only (read by no choice, not saved): the minute (`clock`) it was last stood at, within half a block
+    seen: f64,
 }
 
 #[derive(Clone, Copy)]
@@ -545,6 +547,11 @@ pub struct BrainA {
     /// the number of acts done with the outcome seen, and the plain mean of the change of reserve, water and damage they
     /// brought (every trial weighed alike, never cut back)
     shadow: Vec<(u128, f64, [f64; 3])>,
+    /// MEASURING only (read by no choice, not saved): at the last learning of the fast memory, whether its count was cut
+    /// back, and which readings' misses passed the bar (reserve, water, damage)
+    last_cut: Option<[bool; 3]>,
+    /// MEASURING only: the widest target (row width over trunk length) of a take-in that brought energy so far
+    wmax_paid: f64,
 }
 
 /// The parts of an option's value as `explain` names them: the guessed change of reserve, water and damage weighed by the
@@ -673,6 +680,8 @@ impl BrainA {
             last_out: None,
             nov: vec![],
             shadow: vec![],
+            last_cut: None,
+            wmax_paid: 0.0,
         }
     }
 
@@ -1128,10 +1137,17 @@ impl BrainA {
         for c in 0..3 {
             miss[c] = su * (y[c] - m.resid(c, lv)).abs();
         }
+        // MEASURING only: which readings' misses pass the bar, and whether the count is cut back (read by no choice)
+        let mut over = [false; 3];
+        for c in 0..3 {
+            over[c] = miss[c] > kappa * (m.dev[c] + guard());
+        }
+        let mut cut = false;
         if m.n > c0 {
             for c in 0..3 {
                 if miss[c] > kappa * (m.dev[c] + guard()) {
                     m.n = c0;
+                    cut = true;
                     break;
                 }
             }
@@ -1152,6 +1168,7 @@ impl BrainA {
             m.mean[j] += rate * (y[j] - m.mean[j]);
         }
         m.stamp = self.decisions;
+        self.last_cut = if cut { Some(over) } else { None };
     }
 
     /// The fast part learns the residuals of the later changes and novelty, met at store levels `lv`.
@@ -1244,10 +1261,10 @@ impl BrainA {
                             old = k;
                         }
                     }
-                    self.places[old] = Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions };
+                    self.places[old] = Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions, seen: self.clock };
                     old
                 } else {
-                    self.places.push(Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions });
+                    self.places.push(Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions, seen: self.clock });
                     self.places.len() - 1
                 }
             }
@@ -1605,6 +1622,12 @@ impl Mind for BrainA {
         let had_prev = self.prev.is_some() && last.is_some();
         // MEASURING only: what came back from the last act, for `explain`
         self.last_out = last.map(|o| (o.need_change.get(R_DMG).copied().unwrap_or(0.0), o.need_change.get(R_COLD).copied().unwrap_or(0.0), o.minutes as f64));
+        self.last_cut = None;
+        if let (Some(o), Some(p)) = (last, self.prev.as_ref()) {
+            if p.act == ACT_TAKEIN && p.has_t && o.energy_in > 0.0 && p.t[2] > self.wmax_paid {
+                self.wmax_paid = p.t[2];
+            }
+        }
         if let Some(o) = last {
             self.after(s, o, meter);
         } else {
@@ -1641,6 +1664,13 @@ impl Mind for BrainA {
                 for (dx, dy) in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)] {
                     self.visit(bx + dx, by + dy, 0.5);
                 }
+            }
+        }
+        // MEASURING only: the places stood at now (read by no choice)
+        let clock_now = self.clock;
+        for p in self.places.iter_mut() {
+            if (p.e - here.0).abs().max((p.s - here.1).abs()) <= 0.5 {
+                p.seen = clock_now;
             }
         }
         let n_opts = raws.len();
@@ -1778,6 +1808,11 @@ impl Mind for BrainA {
                     }
                     xs.push(("light", body[5]));
                     xs.push(("tired_r", body[3]));
+                    if let Some(c) = self.last_cut {
+                        xs.push(("cut_r", c[0] as u8 as f64));
+                        xs.push(("cut_w", c[1] as u8 as f64));
+                        xs.push(("cut_d", c[2] as u8 as f64));
+                    }
                 }
                 if x.act == ACT_TAKEIN {
                     let af = self.n(I_A_F);
@@ -1798,6 +1833,33 @@ impl Mind for BrainA {
                     };
                     xs.push(("sh_n", shn));
                     xs.push(("sh_dmg_u", shd * U));
+                    // the guess of harm with the plain count in place of the brain's count (brain-a-rec's formula)
+                    if p.n > 0.0 {
+                        let kb = self.n(I_KB).max(0.0);
+                        let tp = if shn + kb > 0.0 { kb / (shn + kb) } else { 1.0 };
+                        xs.push(("g_dmg_pn_u", (tp * p.slow[O_DMG] + (1.0 - tp) * p.fast[O_DMG]) * U));
+                    }
+                    xs.push(("t_gap", x.t[0]));
+                    xs.push(("t_w", x.t[2]));
+                    xs.push(("wmax_paid", self.wmax_paid));
+                }
+                if x.act == 2 {
+                    // the move-on option: the fast memory's own figure (the record under brain-a-rec; slow + residual
+                    // under the old names) and the slow part's, of reserve, water, damage, tiredness and cold, for the
+                    // whole act; the shadow's plain count and plain means
+                    const MO_F: [&str; 5] = ["mo_f_res_u", "mo_f_wat_u", "mo_f_dmg_u", "mo_f_tired_u", "mo_f_cold_u"];
+                    const MO_S: [&str; 5] = ["mo_s_res_u", "mo_s_wat_u", "mo_s_dmg_u", "mo_s_tired_u", "mo_s_cold_u"];
+                    for j in 0..5 {
+                        xs.push((MO_F[j], p.fast[j] * U));
+                        xs.push((MO_S[j], p.slow[j] * U));
+                    }
+                    xs.push(("mo_mins", self.mins(2)));
+                    if let Ok(k) = self.shadow.binary_search_by(|e| e.0.cmp(&x.key())) {
+                        xs.push(("mo_sh_n", self.shadow[k].1));
+                        xs.push(("mo_sh_res_u", self.shadow[k].2[0] * U));
+                        xs.push(("mo_sh_wat_u", self.shadow[k].2[1] * U));
+                        xs.push(("mo_sh_dmg_u", self.shadow[k].2[2] * U));
+                    }
                 }
                 if x.act == 3 {
                     let mut m2 = Meter::default();
@@ -1843,6 +1905,78 @@ impl Mind for BrainA {
         };
         let chosen = raws[pick];
         let pc = preds[pick];
+        // MEASURING only (read by no choice): on the first offered option, the best walk to a place and to a block on offer
+        // with their parts per minute, the places with an energy gain, the nearest of them, and the kind of walk chosen
+        if !self.why_x.is_empty() {
+            let mut xs: Vec<(&'static str, f64)> = vec![];
+            let m = self.mins(ACT_GOTO);
+            let (mut bp, mut bb): (Option<usize>, Option<usize>) = (None, None);
+            let mut kp = 0.0;
+            // walks: places from the offered options' end, then blocks (`n_opts` counts the places in)
+            let n_off = s.options.len();
+            for i in n_off..raws.len() {
+                if raws[i].part == PART_FRONTIER {
+                    if bb.map_or(true, |b| vals[i] > vals[b]) {
+                        bb = Some(i);
+                    }
+                } else {
+                    kp += 1.0;
+                    if bp.map_or(true, |b| vals[i] > vals[b]) {
+                        bp = Some(i);
+                    }
+                }
+            }
+            xs.push(("wp_k", kp));
+            if let Some(i) = bp {
+                let (v0, op, pr) = split[i];
+                xs.push(("wp_tot", vals[i]));
+                xs.push(("wp_v0", v0 / m));
+                xs.push(("wp_op", op / m));
+                xs.push(("wp_pr", pr / m));
+                xs.push(("wp_en", (self.places[raws[i].part as usize].en > 0.0) as u8 as f64));
+            }
+            if let Some(i) = bb {
+                let (v0, op, _) = split[i];
+                xs.push(("wb_tot", vals[i]));
+                xs.push(("wb_v0", v0 / m));
+                xs.push(("wb_op", op / m));
+            }
+            let mut nen = 0.0;
+            let mut near: Option<(usize, f64)> = None;
+            for (pi, p) in self.places.iter().enumerate() {
+                if p.en > 0.0 {
+                    nen += 1.0;
+                    let d = ((p.e - here.0) * (p.e - here.0) + (p.s - here.1) * (p.s - here.1)).sqrt();
+                    if near.map_or(true, |b| d < b.1) {
+                        near = Some((pi, d));
+                    }
+                }
+            }
+            xs.push(("pl_en_n", nen));
+            if let Some((pi, d)) = near {
+                let p = &self.places[pi];
+                // positions are in blocks of 8 cells (inner senses 7 and 8)
+                xs.push(("pl_near_cells", d * 8.0));
+                xs.push(("pl_near_since", self.clock - p.seen));
+                let su = self.s_units();
+                let pr = su * (self.n(I_A_PROM) * self.water_w(body[1]) * p.wat * body[1].max(0.0) + self.n(I_A_PROM_E) * self.n(I_A_RES) * p.en / body[0].max(guard()));
+                xs.push(("pl_near_pr", pr / m));
+                if let Some(i) = (n_off..raws.len()).find(|&i| raws[i].is_place && raws[i].part != PART_FRONTIER && raws[i].part as usize == pi) {
+                    xs.push(("pl_near_tot", vals[i]));
+                }
+            }
+            if pick >= n_off {
+                let k = if chosen.part == PART_FRONTIER {
+                    3.0
+                } else if self.places[chosen.part as usize].en > 0.0 {
+                    1.0
+                } else {
+                    2.0
+                };
+                xs.push(("walk_kind", k));
+            }
+            self.why_x[0].extend(xs);
+        }
         // BUILD PRINT (allowed while building, ruling of 29 Nov; removed before the hand-in): a chosen walk is not one of the
         // offered options, so `explain` cannot speak of it; its value's parts per minute of a walk, read by nothing else
         if pick >= s.options.len() {
@@ -2125,7 +2259,7 @@ impl Mind for BrainA {
         for _ in 0..np {
             let (e, s, wat, en, n) = (r.f(), r.f(), r.f(), r.f(), r.f());
             let stamp = r.u();
-            a.places.push(Place { e, s, wat, en, n, stamp });
+            a.places.push(Place { e, s, wat, en, n, stamp, seen: 0.0 });
         }
         let nv = r.u() as usize;
         for _ in 0..nv {

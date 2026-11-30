@@ -1314,3 +1314,154 @@ bitter pulp, 3.75).
 Machine time this round: builds 3 x 1.5 min; judge runs about 11 min (step 0 print 47 s, checks 3 min, four prints 3.8 min,
 eight to a world 2 min); analysis outside the judge about 15 min. The four print files (about 6.5 GB) are deleted; the
 commands in `commands.txt` make them again byte for byte.
+
+## Measuring round on `brain-a-rec`: hungry rests, places, walks, the count, empty bites (30 Nov, fifth session)
+
+Asked by the lead (`docs/LOG.md`, "A's remedy read"). Nothing a choice reads changes. Two to a world, worlds 41 to 46, days
+1 to 40, both lists; outputs `restart-a/out/m5-*`, scripts `restart-a/m5.py`.
+
+What was added, measuring only (read by no choice, not saved):
+- on the first offered option of each decision: the best walk to a remembered place on offer (`wp_tot` its value a minute;
+  its parts a minute: `wp_v0` the guess, `wp_op` optimism, `wp_pr` the promise; `wp_en` 1 when that place has an energy
+  gain recorded; `wp_k` how many place walks were offered) and the best walk to a block two out (`wb_tot`, `wb_v0`,
+  `wb_op`); the places with an energy gain recorded (`pl_en_n`), the nearest of them in cells (`pl_near_cells`), minutes
+  since it was last stood at, within half a block (`pl_near_since`; a new measuring field on each place, `seen`), the
+  promise the chooser reads for it a minute (`pl_near_pr`) and its walk's value when offered (`pl_near_tot`); the kind of
+  walk chosen (`walk_kind`: 1 a place with an energy gain, 2 another place, 3 a block); when the fast memory's count was cut
+  back at the learning from the last act, which readings' misses passed the bar (`cut_r`, `cut_w`, `cut_d`);
+- on take-in options: the guess of harm with the plain count in place of the brain's count (`g_dmg_pn_u`), the reach gap
+  the brain computes (`t_gap`), the row's width over trunk length (`t_w`), and the widest target of a take-in that brought
+  energy to this animal so far (`wmax_paid`).
+
+What the row can and cannot give for item 5, read from the code: a take-in brings energy only if the thing's height is
+at most the mouth's reach (its length + 0.3 m), its width at most the mouth's width, it holds nothing, and its dry matter
+fits the gut (`boundary::truth_of`). Height: the row gives height minus the body's bare reach (the longest mover's length
++ 0.3), and the brain's reach gap is that plus its longest bare reach estimate minus the mouth's length and its own
+R_EXTRA, so the 0.3 and R_EXTRA cancel and the gap above 0 is "too high" exactly (when the longest mover has been
+offered). Width: the row gives the thing's width over trunk length, but **the mouth's width is not sensed** (a part gives
+its length, strength and whether lined); measured against the widest bite that paid this animal before, as a stand-in.
+Contents: **not on the row** (places 14 to 23 read unknown). Fit: the fullness reading is sensed, the thing's dry matter is
+not (weight known only after a grip or push; water share never).
+
+Predictions (written before the runs; "the moments" are rests chosen in the light, the gut under 0.1 full, no harmless
+food in view, by the lead's definitions):
+1. Selected list: rest at the moments 185 to 200 minutes a day (the lead's 193). Rest's value -0.2 to -0.03 a minute; the
+   best place walk on offer -0.6 to -0.1, under rest, its promise part 0 to 0.3, its optimism near 0, its guess part
+   negative and carrying it; the best block walk under rest; the best other option under rest.
+2. At least one place with an energy gain in 70 to 98% of the moments; nearest, median 10 to 40 cells; minutes since
+   there, median 200 to 2,000; promise a minute 0.01 to 0.3.
+3. Walks chosen with the gut under 0.1 in the light: to a place with an energy gain 50 to 80%, another place 5 to 25%, a
+   block 10 to 40%; harmless food in view on arrival or within 30 minutes: 30 to 70%, 10 to 40%, 10 to 40%; minutes to
+   the next paying bite, median 30 to 200.
+4. Cut-backs on sweet pulp take-in slots: the reserve reading's miss passes the bar in 70 to 95%, water 5 to 30%, damage 0
+   to 10%; on an empty bite 60 to 90%. The guess of harm at refused sweet pulp with the plain count: 200 to 1,200
+   (selected; the brain's 2,663).
+5. Empty bites on sweet pulp with the gut under 0.3: too high 30 to 70%; wider than the widest paid bite 10 to 40%; both 5
+   to 20%; neither 10 to 40%.
+Check: with the print on, the per-animal files byte for byte step 2's (`p-rec-sel2.tsv`, `p-rec-own2.tsv`).
+
+Added by the lead before the runs: the move-on act (act 2). New measuring terms on the move-on option: the fast memory's own
+figure (under `brain-a-rec` the record) and the slow part's, of reserve, water, damage, tiredness and cold for the whole act
+(`mo_f_*_u`, `mo_s_*_u`), the minutes its value is spread over (`mo_mins`), and the shadow's plain count and plain means
+(`mo_sh_*`). Correction made before any number was read: the first build put place walks in with the offered options (the
+brain's `n_opts` counts the places in), so its place-walk terms were never written; mended, rebuilt, rerun.
+
+Predictions for the move-on additions (written before the runs): at the moments, move-on offered in 90 to 100%; its value
+-0.6 to -0.15 a minute, under rest in 90 to 100%; the brain's count 5 to 100; its record: reserve change -0.0005 to 0 for
+the act, water reading up (thirst) 0 to +0.002, damage 0 or below; move-ons chosen with the gut under 0.1 in the light:
+under 2 a day; from their start, minutes until harmless food in view, median 5 to 60, to the next paying bite 30 to 300.
+
+**Checks, all met:** with the print on, the per-animal files byte for byte step 2's (`m5-rec-sel2.tsv` = `p-rec-sel2.tsv`,
+`m5-rec-own2.tsv` = `p-rec-own2.tsv`). Prints 47 s and 71 s; `restart-a/m5.py`; `out/m5-rec-sel2.txt`, `out/m5-rec-own2.txt`.
+
+**Results** (`brain-a-rec`, two to a world, worlds 41 to 46, days 1 to 40; selected list 407 animal-days, own 350). Values
+are a minute, in the chooser's units; quartiles as lower / median / upper.
+
+1. Rests at the moments (light, gut under 0.1, no harmless food in view): selected 7,869 rests, **193.3 minutes a day**
+   (the lead's 193); own 5,848 rests, 167.1 minutes a day.
+
+| at the moments | selected: quartiles | mean | own: quartiles | mean |
+|---|---|---|---|---|
+| rest's value | -0.235 / -0.165 / -0.100 | -1.745 | -0.265 / -0.125 / -0.091 | -0.492 |
+| best walk to a place: value | -0.593 / -0.345 / -0.206 | -28.9 | -0.699 / -0.263 / -0.145 | -2.76 |
+| its guess part | -0.643 / -0.380 / -0.222 | -32.4 | -0.759 / -0.276 / -0.161 | -3.56 |
+| its optimism | 0.007 / 0.022 / 0.060 | 3.48 | 0.005 / 0.019 / 0.051 | 0.33 |
+| its promise | 0 / 0 / 0 | 0.044 | 0 / 0 / 0 | 0.483 |
+| best walk to a block: value | -0.806 / -0.512 / -0.271 | -4.12 | -1.098 / -0.485 / -0.236 | -1.73 |
+| its guess part | -0.819 / -0.558 / -0.291 | -6.67 | -1.298 / -0.489 / -0.238 | -2.14 |
+| its optimism | 0 / 0.001 / 0.041 | 2.56 | 0 / 0 / 0.025 | 0.41 |
+| best offered option of another act | -0.399 / -0.282 / -0.177 | -3.22 | -0.482 / -0.246 / -0.144 | -0.97 |
+| move-on: value | -0.751 / -0.566 / -0.377 | -5.25 | -0.971 / -0.405 / -0.306 | -1.48 |
+
+   Rest's parts (means): selected res -0.197, wat -1.784, dmg +0.089, tired +0.004, cold -0.007, novel +0.001, disagree
+   +0.002, optimism +0.146; own res -0.154, wat -0.429, dmg +0.085, tired +0.003, cold -0.004, novel +0.002, optimism
+   +0.004. A place walk was offered at every moment on the selected list and at 5,698 of 5,848 on the own (to a place with
+   an energy gain at 6,963 and 5,657). The best besides rest, and where it stands: selected another act 4,832 (2 above
+   rest), a place walk 2,190 (1 above), a block walk 847 (3 above); own another act 3,441 (5 above), a place walk 1,882 (1
+   above), a block walk 525 (0 above). That other act: selected approach 4,764, retreat 1,928, take-in 570, move-on 265,
+   push 169, grip 84, release 74, strike 15; own approach 3,214, retreat 1,604, move-on 365, take-in 352, release 146,
+   grip 94, push 43, strike 30.
+
+   Move-on at the moments: offered at every one; under rest at 7,867 of 7,869 and 5,845 of 5,848. Its parts (medians):
+   selected res -0.573, tired -0.011, novel 0.006, disagree 0.004, optimism 0.008, dmg +0.070 (present at 5,900), cold
+   +0.056 (1,226), wat -7.74 (405, when thirsty); own res -0.364, tired -0.005, novel 0.006, optimism 0.003, dmg +0.012,
+   wat -2.17 (889). The brain's count: median 6 (quartiles 2 / 6 / 10 selected, 2 / 6 / 12 own); plain count median 12 and
+   14. What its record says one move-on (10 minutes) does, millionths of the reading, medians (record; slow part; plain
+   mean): selected reserve -835; -905; -946. Water (thirst) +6,483; +4,357; +3,847. Damage -67; -119; -284. Tiredness
+   +7,440; +8,059. Cold 0; 0. Own reserve -815; -943; -956. Water +2,830; +3,779; +2,508. Damage -40; -31; -218.
+   Tiredness +5,209; +4,618. Cold 0; 0.
+
+2. Places with an energy gain recorded, at the moments: selected held at 100% of them (count 10 / 30 / 32), own at 97.4%
+   (27 / 31 / 31). Nearest, cells: selected 2.0 / 4.5 / 15.6 (mean 11.4), own 1.0 / 3.2 / 6.3 (mean 7.4). Minutes since
+   last stood at: selected 0 / 0 / 1,301 (mean 1,146), own 0 / 0 / 423 (mean 875); it stood within half a block of it at
+   4,360 of 7,869 and 3,696 of 5,698 moments, where no walk to it is offered. Promise a minute the chooser reads for it: 0
+   / 0 / 0 in both (means 0.003 and 0.944). The walk to it, where offered: selected -1.232 / -0.615 / -0.387 (3,509), own
+   -3.186 / -0.672 / -0.318 (2,002). Whether harmless food lay at the place at that minute: **not measured**; it needs the
+   world's truth for a place not in view, which only a world-side change could give.
+
+3. Walks and move-ons chosen with the gut under 0.1 in the light (minutes from the start; quartiles):
+
+| list, kind | times (a day) | food in view on arrival or within 30 min | until harmless food in view | never | to the next paying bite | none |
+|---|---|---|---|---|---|---|
+| selected, to a place with an energy gain | 875 (2.15) | 0.557 | 12 / 29 / 58 | 29 | 34 / 108 / 434 | 7 |
+| selected, to another place | 481 (1.18) | 0.187 | 26 / 79 / 207 | 190 | 110 / 207 / 1,088 | 0 |
+| selected, to a block | 1,288 (3.16) | 0.358 | 20 / 57 / 129 | 51 | 209 / 1,204 / 2,740 | 3 |
+| selected, move-on | 26 (0.06) | 0.577 | 12 / 21 / 73 | 1 | 32 / 170 / 1,449 | 0 |
+| own, to a place with an energy gain | 2,277 (6.51) | 0.320 | 19 / 48 / 116 | 393 | 34 / 85 / 171 | 550 |
+| own, to another place | 845 (2.41) | 0.275 | 29 / 78 / 133 | 1 | 112 / 223 / 405 | 41 |
+| own, to a block | 1,129 (3.23) | 0.396 | 19 / 49 / 129 | 23 | 271 / 1,212 / 2,775 | 4 |
+| own, move-on | 23 (0.07) | 0.522 | 16 / 30 / 80 | 1 | 20 / 355 / 3,020 | 1 |
+
+4. Cut-backs of the count at the learning from a sweet pulp take-in: selected 1,079 in 38,840 take-ins (29,362 empty),
+   own 1,346 in 32,333 (24,198 empty). Which readings' misses passed the bar: reserve alone 559 and 719 (51.8%, 53.4%);
+   reserve with another 91 and 151; reserve in all 650 and 870 (60.2%, 64.6%); water in all 311 and 415 (28.8%, 30.8%);
+   damage in all 230 and 251 (21.3%, 18.6%). On an empty bite: 249 and 314 (23.1%, 23.3%); reserve on an empty bite 65
+   and 108 (6.0%, 8.0%). Largest cells: reserve on a paid bite 516 and 646; water on a paid bite 141 and 161; damage on an
+   empty bite 101 and 94; damage on a paid bite 99 and 97. The guess of harm at refused sweet pulp with the plain count in
+   place of the brain's: selected 2,818 (on 6,003 of 6,086 with a record) against the brain's 2,663; by world 41 1,237
+   (1,559), 42 10,410 (8,212), 43 3,773 (4,038), 44 736 (1,160), 45 774 (911), 46 492 (720). Own 3,625 against 4,108; 41
+   2,191 (13,267), 42 13,924 (10,500), 43 -1 (998), 44 602 (1,046), 45 296 (430), 46 1,599 (2,559).
+
+5. Sweet pulp take-ins with the gut under 0.3: empty, selected 2,773: too high (the brain's reach gap above 0) 2,748
+   (99.1%), too high and wider than the widest bite that paid it before 25, wider only 0, neither 0. Own 2,824: 2,788
+   (98.7%), 36, 0, 0. Paid, selected 3,328: neither 3,279, wider only 40, neither with none paid yet 9, too high 0; own
+   2,278: 2,233, 38, 7, 0. Missing from the row: the mouth's width, the thing's contents, its dry matter.
+
+Against my predictions: 1. 185 to 200 minutes: right (193.3); rest -0.2 to -0.03: right (median -0.165); place walk -0.6
+to -0.1 and under rest: right (median -0.345; under rest at 2,189 of 2,190 where it was the best besides rest); its promise
+0 to 0.3: right (median 0); optimism near 0: right; guess carrying it: right; block and other acts under rest: right.
+Move-on offered 90 to 100%: right; value -0.6 to -0.15: right (-0.566, -0.405); under rest: right; count 5 to 100: right
+(6); record reserve -500 to 0: wrong (-835, -815); water 0 to +2,000: wrong (+6,483, +2,830); damage 0 or below: right;
+under 2 a day: right (0.06, 0.07); until food in view 5 to 60: right (21, 30); to a paying bite 30 to 300: right selected
+(170), wrong own (355). 2. at least one place in 70 to 98%: wrong selected (100%), right own (97.4%); nearest 10 to 40
+cells: wrong (4.5, 3.2); minutes since 200 to 2,000: wrong (median 0); promise 0.01 to 0.3: wrong (median 0). 3. to a
+place with a gain 50 to 80%: wrong selected (32.8%), right own (53.3%); another place 5 to 25%: right; a block 10 to 40%:
+wrong selected (48.2%), right own (26.4%); food in view within 30 minutes: right in all six; to a paying bite median 30 to
+200: right for places with a gain (108, 85), wrong for other places (207, 223) and blocks (1,204, 1,212). 4. reserve 70
+to 95%: wrong (60.2%, 64.6%); water 5 to 30%: right selected (28.8%), wrong own (30.8%); damage 0 to 10%: wrong (21.3%,
+18.6%); on an empty bite 60 to 90%: wrong (23.1%, 23.3%); with the plain count 200 to 1,200: wrong (2,818, 3,625). 5. too
+high 30 to 70%: wrong (99.1%, 98.7%); wider 10 to 40%: wrong (0.9%, 1.3%, all with too high); both 5 to 20%: wrong;
+neither 10 to 40%: wrong (0).
+
+Machine time this round: builds 3 x 1.2 min; prints 3.8 min (the selected print run three times: before the place-walk
+mend, after it, and with the move-on terms); analysis about 12 min. Print files deleted; `commands.txt` makes them again.
