@@ -6113,3 +6113,34 @@ withdrawn reading returns.
 fade with practice: rest must be weighed against what the body is losing while it rests,
 in any weather. No rule is written yet. Builder B's ledger by age (L7, L8) is now read by the
 air as well: it is asked to add the mean air per band.
+
+### Om: keep the laptop breeding running; work faster. A screen of the three switched-off parts, run by the lead now (30 Nov, night)
+
+**Om's answers.** S1 keeps running as a first look. And: the tests take little time, there
+are two builders, and the work is slow because the lead gets tangled.
+
+What changes in how the work is run:
+- A question that the built program can already answer by a list file is run by the lead at
+  once on a small bed, not queued behind a builder.
+- Builders screen each arm on worlds 41 to 46 first and hand that in the same hour; the
+  46-world set follows only where the screen or the lead asks for it.
+- One fault at a time gets the next design: tonight that is the price of lying still.
+
+**The screen.** Three parts of A3 are switched off by a weight of 0 and can be switched on
+by the list alone: place 55 (what is learned to follow an act; by the code it never applies
+to a walk), place 61 (the energy a remembered place promises, which values a walk back to
+where food was), place 62 (what an act was seen to make takeable). Selection set the first
+two to 0 when trying was at 2% and the score was days lived. A3 bred with each at 0.25, 0.5
+and 1 (place 62 at 0.5 and 1), 2 to a world, worlds 1 to 20, born in spring and born at year
+day 60. Controls: the A3 runs already made, the same twenty worlds.
+
+Predictions (against A3, 40 animals, the summer-born being the hard case):
+- place 61 at 0.5: more minutes walking in days 6 to 15 of the summer-born (by 10% or
+  more); food over the life between 200 under and 400 over; animals alive within 3 either
+  way. The lead does not expect a clear gain: this morning's count had walks to remembered
+  places followed by a loss.
+- place 55: minutes moving within 10% of A3 at every setting; food between 200 under and
+  150 over.
+- place 62: food between 150 under and 250 over; deaths by damage not lower.
+- Stop line: a setting is taken further (worlds 1 to 46, both lists) only if it gains 300
+  kJ a day or 5 thriving of 40 on either birth without losing as much on the other.
