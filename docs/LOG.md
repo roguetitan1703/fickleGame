@@ -7804,3 +7804,52 @@ By the line as amended on 1 Dec (own figure under 25%, and no 40-day run losing 
 running. A fault of the lead's own cost forty minutes here: the wait rule in its script
 counted every shell on the machine as a heavy job, so its runs never started. Found by
 looking, mended, restarted.
+
+### With the memory mend, the first learners live through the year: 6 of 52 at day 160, 42 at day 109 against 13 (1 Dec, morning)
+
+**The lead's run: the candidate (S1's start list with the water belief) with the mend, 160
+days, worlds 1 to 20 and 41 to 46, 52 animals, program r22m; beside the same lives without
+the mend, run last night.**
+
+| alive of 52 at day | 40 | 80 | 109 | 160 |
+|---|---|---|---|---|
+| without the mend | 52 | 48 | 13 | 0 |
+| **with the mend** | 52 | 47 | **42** | **6** |
+
+Fat of the living: 33,000 kJ at day 80 and 37,000 at day 109 (without: 27,700 and 8,900).
+Deaths by cause with the mend: hunger 35, thirst 5, own strikes 6 (without: hunger 21, own
+strikes 25, thirst 5, harmful food 1). The six alive at day 160 end with 1,100 to 6,400 kJ:
+they are through, with nothing to spare.
+
+Food and the day, with the mend (all animals alive in the block):
+
+| days | kJ eaten a day | resting min | moving min | handling acts |
+|---|---|---|---|---|
+| 1-20 | 2,985 | 689 | 549 | 202 |
+| 41-60 | 2,123 | 1,051 | 294 | 94 |
+| 81-100 | 3,828 | 350 | 774 | 313 |
+| 101-120 | 2,887 | 382 | 761 | 293 |
+| 121-140 | 558 | 1,026 | 306 | 99 |
+| 141-160 | 407 | 1,100 | 233 | 66 |
+
+The hard season by the fat carried into it (day 109), and who lived to day 160: under
+40,000 kJ, 0 of 20; 40,000 to 49,000, 1 of 10; 50,000 to 59,000, 3 of 9; 60,000 and over,
+2 of 3. Of the 36 that die in the hard season, 35 die of hunger; the median death is on day
+149, eleven days from the end.
+
+Predictions: alive at day 109, 30 to 46: right (42). At day 160, 0 to 6: right, at its top
+(6). Fat at day 109, 15,000 to 35,000: wrong by a little (37,000). For the hard season
+(written for H5): under 600 kJ eaten a day: right; 70% or more of deaths hunger: right
+(97%); median death on days 125 to 145: wrong, later (149).
+
+What the lead takes from it, with its limits:
+- No learner had ever passed day 152 before this run. This is one run on 26 worlds with the
+  candidate; A3 with the mend on 80 animals is being run by Builder B and by the lead.
+- Autumn was a bookkeeping fault. What is left is a sum: the animal enters the hard season
+  with about 37,000 kJ, eats about 500 a day in it and spends about 1,500, and needs about
+  50,000 to 60,000. It is short by ten days. That is a matter of how much it lays up from
+  day 41 to day 109 (it eats 2,100 a day and rests 1,050 minutes in days 41 to 60) and how
+  still it lies in the hard season (it still moves 230 to 300 minutes a day). Both are what
+  the breeding round's two scores select on.
+- **The day of the fat score, by the rule written last night:** 42 of 52 are alive at day
+  109 and 6 at day 160, so the fat score is read at day 109. Days lived counts to day 160.
