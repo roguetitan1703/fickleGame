@@ -4948,3 +4948,64 @@ is the world's reason in 60 to 80%; the brain's own guess for those bites is a g
 reserve in 90% or more (it has not learned that a full gut takes nothing). For bites on known
 duds, the largest part of the sum is the brain's guess of a reserve gain in 40 to 70% and the
 pull to the untried or the copies' disagreement in the rest.
+
+### The record on one clock, as a shadow: it would not choose sanely, and the belief as the lead proposed it would not hold (30 Nov)
+
+Builder A's numbers (`brain-a` e5cee2d; shadow only, every name byte for byte; its
+bookkeeping check agrees with the print in all 19 cells with 500 trials or more; its log,
+"The record on one clock"). Not rerun by the lead: nothing is built on it, and its rest and
+walk figures agree with the lead's own count of this morning (rest -0.0005). The builder
+started one build while three heavy jobs were running, and said so.
+
+**Against the lead's predictions: four of four wrong.**
+
+| | predicted | measured, bred / unbred |
+|---|---|---|
+| A2, hungry daylight rests: move-on above rest on its own record alone | under 20% | 22% / 50% |
+| the same with the belief (+0.002 at 2, 5, 10 trials) | 60 to 100% at each | 41, 68, 82% / 54, 57, 65% |
+| A2, rests in the dark: anything above rest | under 15% | 91% / 94% |
+| Rover's own record, no rule, no belief: move-on above rest where the rule fired | 70 to 100% | 50% / 53% |
+
+**What the shadow shows that the lead had not seen.**
+
+1. *It ranks a walk to a remembered place first almost always, day and night.* A walk to a
+   place is the top option at 77% and 83% of the hungry daylight rests, and something other
+   than rest is top at 91% and 94% of the rests in the dark, with or without the belief.
+   Over all decisions the top option on this record is the one the brain chose in 3%. Yet on
+   average what follows a walk to a place is worse than what follows a rest on reserve,
+   damage and tiredness, by day and by night (it is better only on water, by day). The
+   lead's reading, not yet measured: each remembered place has its own thin record, rest has
+   one thick one (14,584 trials), and the animal is asked for the best of many; the best of
+   many thin records is a lucky one. This is a known trap (the best-looking of many
+   uncertain estimates is biased upward), and leaning a thin record on the slot's own mean
+   at the weight of two trials does nothing against it. Builder A is asked for the trial
+   counts behind the winning records, which will confirm or sink this reading.
+2. *Move-on is never the top option, belief or not* (0 to 3%). The belief lifts it above
+   rest; the lucky place walk stays above both.
+3. *In Rover's own life moving on does not pay at first.* Over each animal's first 30
+   move-ons its own measured record reads -0.0015 falling to -0.0009 of reserve, a loss.
+   In days 1 to 13 its record puts moving on above rest at 16% and 23% of the moments the
+   rule fired; in days 14 to 26 at 58% and 94%; in days 27 to 40 at 71% and 92%. Moving on
+   starts to pay only once the animal can eat what it meets.
+
+**What this does to the lead's own proposal (`research/35`).** A belief "held at the weight
+of a few trials" would be outvoted by the animal's own first two days of moving on, which
+are a loss, and the animal would stop, rightly by the belief's own rule and wrongly for its
+life. To last until moving pays it would have to weigh like hundreds of trials, and a belief
+that heavy is a habit by another name. So the proposal as written is weakened by the lead's
+own measurement, and the note is amended to say so. Rover still shows what is there to be
+gained; it does not show that this belief gets it.
+
+**What a record of what followed must have before it can be trusted with a choice** (the
+list so far; each item came from a measurement that stopped a build):
+1. one clock for every act, the act's own minutes inside it;
+2. the reserve and the other readings, not food eaten;
+3. it must know the body's state: what follows a walk to water depends on thirst, what
+   follows moving on depends on whether the animal can yet eat what it meets;
+4. thin records must not win by luck when the best of many is taken;
+5. it must follow a life that changes (a plain mean over the whole life remembers the first
+   bad fortnight for ever).
+Items 3 to 5 are what a learned predictor that reads the body's state is for, taught on the
+measured hour, not on its own guesses. That is a larger piece of design than one remedy, and
+the outside review is asked exactly this (its question 3). **No further design is ordered
+from Builder A until that review is in;** Builder A is on the thirst deaths meanwhile.

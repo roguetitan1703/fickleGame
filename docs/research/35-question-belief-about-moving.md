@@ -102,6 +102,30 @@ be said for it:
    tell this belief from a push?
 3. If no: which of the other roads, or what else?
 
+## Added the same evening: a measurement that weakens this proposal
+
+After this note was written, Builder A measured what the corrected record would say, as a
+shadow that no choice reads (`docs/LOG.md`, "The record on one clock"). Three results bear
+on the proposal above, and they go against it:
+
+1. In Rover's own life moving on does **not** pay at first. Over each animal's first 30
+   move-ons its own record reads a loss (-0.0015 falling to -0.0009 of reserve). In days 1
+   to 13 the record puts moving on above rest at only 16% and 23% of the moments the hand
+   rule fired; from day 14 at 58% to 94%. Moving on pays once the animal can eat what it
+   meets, not before.
+2. So a belief "at the weight of a few trials" would be outvoted by the animal's own first
+   two days, and the animal would stop moving. To last until moving pays, the belief would
+   have to weigh like hundreds of trials, and that is a habit, which is what the sheet
+   forbids.
+3. The record itself, compared on one clock, does not choose sanely yet: it ranks a walk to a
+   remembered place first at about nine moments in ten, by day and by night, and agrees with
+   the brain's actual choice in 3% of decisions.
+
+The lead's view now: the question is still worth a ruling in principle, but **the belief as
+proposed here should not be built.** What Rover shows is what there is to gain. Getting it
+honestly needs a learned predictor of what follows that reads the body's state, which is a
+larger piece of design, and the outside review has been asked about exactly that.
+
 While this is with you, nothing that depends on the answer is built. The builders are
 measuring: what the corrected record would say with and without such a belief (as a shadow no
 choice reads), and why animals die of thirst.
