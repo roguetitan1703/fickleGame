@@ -291,10 +291,20 @@ tell a learner from an inborn passer (sheet 4.B).
 
 Until an animal lays up fat, long lives only select for dying later. And never on days lived
 alone: on that measure selection halved A's walking and cut what it ate by a third or more
-(fault 3b), so the measure must count fat carried as well. The form proposed after the
-reader's reply: days lived plus the days of lying still the body's fat would pay for (about
-1,290 kJ a day; a founder is born with 17). Whether that is a score the authors write is Om's
-to say. When an animal lays up fat:
+(fault 3b), so fat carried is counted as well. **Om's ruling, 30 Nov: two scores, both shown,
+never added into one**: days lived, and the days of lying still the body's fat would pay for
+(about 1,290 kJ a day; a founder is born with 17). His reason: selection so far could not
+tell luck from skill, and let through lists that lived long doing nothing useful while better
+ones died early. So selection must show what it is selecting. When an animal lays up fat:
+
+- A list is kept only if no other list beats it on both scores (the lead's reading of "both,
+  not a combination").
+- For every list kept, what its animals do is printed beside the list it came from: minutes
+  moving, energy eaten, empty take-ins, harm from its own acts.
+- Luck against skill: each list is scored on two separate sets of worlds. If the order of
+  the lists on one set does not foretell their order on the other, the round selected luck
+  and nothing is kept from it.
+- Single animals' scores are printed, not only the list's sum.
 
 - Three repeats from different draws, always. One run is never reported as a result.
 - The best six lists of each generation scored again on twelve fresh worlds before any is kept.

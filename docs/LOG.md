@@ -3475,3 +3475,19 @@ the base brain from the two hand-ins.
 Not predicted here, on purpose: the builders write their own ranges before each run, and the
 lead writes its ranges for the learning-only freeze when the first hook is merged and it has
 read what each brain's freeze stops.
+
+### Om's ruling on how selection is scored: two scores, both shown, never one number (30 Nov)
+
+Asked whether selection may be scored on days lived plus the days the body's fat would last,
+Om said: score, and show both; not either one, and not the two added together, because then
+the difference cannot be seen. His reason is the fault he remembers from the selection runs:
+they could not tell luck from skill, the good ones could die early, and lists that lived long
+doing nothing useful were let through. Selection has to show what it is selecting.
+
+Written into the sheet (4.4) and the plan (step 5). His words settle two things: both scores
+are printed side by side, and they are never summed. The rest is the lead's reading of how to
+carry that out, and is marked so in the plan: a list is kept only if no other beats it on
+both; what the kept list's animals do is printed beside its parent's; each list is scored on
+two separate sets of worlds and a round whose order does not repeat between them keeps
+nothing; single animals' scores are printed. Selection is still not run until some list banks
+fat.
