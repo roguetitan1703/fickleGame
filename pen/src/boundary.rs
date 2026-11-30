@@ -1301,6 +1301,9 @@ pub fn bites_header() -> String {
     s.push_str("# energy nor harm, dry matter does not fit the gut; else eaten, gives no energy and no water; else gives energy, gives\n");
     s.push_str("# water only; water: water, deficit above 0 / water, no deficit); full: the fullness reading; cheb: distance in cells\n");
     s.push_str("# bite\tseed\tanimal\tday\tminute\tclass\tmaterial\tact_n\tact_got\treason\tfull\tcheb\n");
+    s.push_str("# before each decision's bite row (and at every other decision) a read row: the act chosen (9 a walk) and the reserve\n");
+    s.push_str("# and damage readings (the first and third of the mind's readings) to 7 places\n");
+    s.push_str("# read\tseed\tanimal\tday\tminute\tact\treserve\tdamage\n");
     s
 }
 
@@ -1966,8 +1969,21 @@ pub fn decide(w: &mut World, ci: usize) {
     // the bite rows (`judge --bites-out`): reads only
     if w.creatures[ci].brain.as_ref().map_or(false, |b| b.bite_rows.is_some()) {
         let full = s.needs.get(r_full(&s)).copied().unwrap_or(0.0);
-        if let Some(row) = bite_row(w, ci, &opt, full) {
-            if let Some(r) = w.creatures[ci].brain.as_mut().and_then(|b| b.bite_rows.as_mut()) {
+        // every decision: its act and the reserve and damage readings to 7 places (the print gives 4)
+        let read = format!(
+            "read\t{}\t{}\t{}\t{}\t{}\t{:.7}\t{:.7}\n",
+            w.seed,
+            ci,
+            w.tick / DAY + 1,
+            w.tick % DAY,
+            opt.act,
+            s.needs.first().copied().unwrap_or(0.0),
+            s.needs.get(2).copied().unwrap_or(0.0)
+        );
+        let row = bite_row(w, ci, &opt, full);
+        if let Some(r) = w.creatures[ci].brain.as_mut().and_then(|b| b.bite_rows.as_mut()) {
+            r.push_str(&read);
+            if let Some(row) = row {
                 r.push_str(&row);
             }
         }
