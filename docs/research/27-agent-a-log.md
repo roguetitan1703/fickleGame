@@ -2803,3 +2803,44 @@ Predictions for run27, written before it starts:
   within 2 of A3's. Day 60: thriving lower than spring for at least 4 of the 6.
 - S1-c: L11 for 109 days: alive at day 109 is 2 to 6. Thriving at day 109 is at most 2. kJ per handling minute in days
   81-109 is under half of days 1-40, as with A3.
+
+Results (outputs: `restart-a/s1/s1a-bred.txt`, `s1e-bred.txt`, `restart-a/out/run27.log`):
+- Recomputing every list's standing from its per-world files gave the same figures as g*.json for all 160 lists.
+- S1-a, best list per generation as (thriving, alive, ratio) of 24 animals:
+  - g0 (20,24,1.311), g1 (23,24,1.519), g2 (20,24,1.280), g3 (18,24,1.342), g4 (17,23,1.197)
+  - g5 (16,23,1.163), g6 (17,24,1.180), g7 (16,23,1.203), g8 (18,24,1.337), g9 (22,24,1.555)
+- S1-a, median thriving per generation (g0 to g9): 14, 18, 17, 16, 15, 13.5, 14, 13.5, 17, 20.
+- S1-a, rank correlation between odd and even worlds, mean by thirds (g0-2, g3-6, g7-9):
+  - split by world number: 0.079, 0.015, -0.020
+  - split by position, 6 and 6: -0.035, -0.012, 0.192
+- S1-d: L11 differs from the start list in 49 of 61 places. The largest moves, in x1.25 steps:
+  - 20 DAY_A, 8 to 5.375: -1.78
+  - 24 SCALE_T length: -1.46
+  - 39 SCALE_B fullness: +1.42
+  - 19 R_EXTRA: -1.40
+  - 2 A_DMG: -1.37
+  - 25 SCALE_T width: +1.36
+- S1-e: in g09, thriving runs 22 down to 15 and its SE over worlds is 1.3 to 3.1. The kept six score 20-22 thriving with SE 1.3-1.7. Ranks 7 to 11 also score 20 thriving with SE 1.7.
+- Check: r21 gives the harness's file g09/L11-w04 byte for byte.
+- S1-b, spring-born, alive / thriving of 12:
+  - L11 11/11, L12 11/11, L14 9/9, L02 12/9, L06 12/8, L09 12/8, A3 10/7
+  - kJ a day: 2930, 2922, 3218, 2706, 2794, 2667; A3 2900
+- S1-b, day 60, alive / thriving of 12:
+  - L11 8/6, L12 9/7, L14 9/4, L02 11/7, L06 10/5, L09 9/6, A3 8/2
+  - kJ a day: 2473, 2930, 2377, 2593, 2457, 2664; A3 2327
+- S1-c, L11 for 109 days, beside A3:
+  - alive at days 40, 80 and 109: 11, 9, 4 (A3 10, 9, 4)
+  - thriving at day 40: 11 (A3 7); thriving at day 109: 0 (A3 0)
+  - kJ a day by band (1-40, 41-80, 81-109): 2930, 2142, 1523 (A3 2900, 2317, 1591)
+  - handling minutes a day by band: 158, 132, 780 (A3 196, 156, 665)
+  - kJ per handling minute by band: 18.51, 16.25, 1.95 (A3 14.78, 14.89, 2.39)
+  - deaths: strike 4, energy 2, water 2 (A3 energy 6, comb wall 1, water 1)
+- Against the predictions:
+  - r21 check: right.
+  - S1-b alive 9-12 in spring: right.
+  - Thriving 2-7: wrong (8-11).
+  - Mean within 2 of A3: wrong (9.33 against 7).
+  - Day 60 lower for at least 4 of 6: right (6 of 6).
+  - S1-c alive at the end 2-6: right (4).
+  - Thriving at the end at most 2: right (0).
+  - The last band's kJ per handling minute under half of the first band's: right.
