@@ -3456,3 +3456,22 @@ in four places; gates 1 and 2 named a gate of competence with the reader's four 
 push test and the giving-way test written down; beliefs over physical amounts only; gate 4 in
 three arms with its first rung at four to a world; the base provisional; both builders start
 with the same two tools on their own brain. Open with Om: the selection measure.
+
+### The restart: one worker for the world's side, both builders on their own brain (30 Nov)
+
+Step 1's done-line (each of the reader's objections answered in writing) is met for what the
+reader read: the page and sheet sections 4.A, 4.B and 4.4. The reader did not read the
+contract's changes, the plan or the log's tables; said here so nobody takes the answer for
+more than it is.
+
+The briefs are `research/33-briefs-restart-30-nov.md`. Three agents: a worker (Sonnet) puts
+two hooks on the world's side (a call that freezes a brain's learning and nothing else; a
+call by which a brain says what number it put on each option and from what) and builds the
+decision print with the judge's truth beside each option; Builder A and Builder B (Opus) each
+merge today's `pen-a2`, reproduce their own measured row, implement the two calls for their
+own brain, and answer two questions each with counts. Nobody builds a remedy. The lead names
+the base brain from the two hand-ins.
+
+Not predicted here, on purpose: the builders write their own ranges before each run, and the
+lead writes its ranges for the learning-only freeze when the first hook is merged and it has
+read what each brain's freeze stops.
