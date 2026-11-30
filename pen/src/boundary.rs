@@ -656,6 +656,9 @@ pub struct Brain {
     /// mind is asked the same decision with the things swapped among the options (`push_test`); one row a test.
     pub push_every: u64,
     pub push_rows: String,
+    /// For the push test's rows only (kept while it is on): this animal's completed acts by (act, material index, or
+    /// `usize::MAX` for water), and of them the ones that brought energy or water in.
+    pub push_hist: Vec<((u8, usize), (u32, u32))>,
 }
 
 impl Brain {
@@ -683,6 +686,7 @@ impl Brain {
             held_state: None,
             push_every: 0,
             push_rows: String::new(),
+            push_hist: vec![],
         }
     }
 }
@@ -1242,13 +1246,78 @@ pub fn push_header() -> String {
     s.push_str("# dest: the option that carries the first option's thing after the shuffle, dest_act its act; kind_n: options of\n");
     s.push_str("# first_act; copy, copy_act, copy_thing: the copy's choice and the thing it carries in the shuffled senses; copy_same:\n");
     s.push_str("# the copy chose the very same option (or walk); copy0_same: the unshuffled copy chose as the mind did\n");
-    s.push_str("# push\tseed\tanimal\tday\tminute\toptions\twith_thing\tfirst\tfirst_act\tfirst_thing\tfirst_new_thing\tdest\tdest_act\tkind_n\tcopy\tcopy_act\tcopy_thing\tcopy_same\tcopy0_same\n");
+    s.push_str("# then for the first thing (f_) and for the thing the first option was handed (n_), from the world's truth at the decision:\n");
+    s.push_str("# material (water for water); brings energy to a take-in now (the decision print's mark: food by the truth, kJ above 0,\n");
+    s.push_str("# fits the gut); holds water that can be drunk (water, or a thing a take-in would put in the gut whose water is above 0);\n");
+    s.push_str("# within reach (1 cell); this animal's completed acts of the first act's kind on that material before the decision and\n");
+    s.push_str("# of them those that brought energy or water in; the same for take-ins on that material. All - with no thing.\n");
+    s.push_str("# push\tseed\tanimal\tday\tminute\toptions\twith_thing\tfirst\tfirst_act\tfirst_thing\tfirst_new_thing\tdest\tdest_act\tkind_n\tcopy\tcopy_act\tcopy_thing\tcopy_same\tcopy0_same");
+    for p in ["f", "n"] {
+        for c in ["mat", "energy", "drink", "reach", "act_n", "act_got", "takein_n", "takein_got"] {
+            s.push_str(&format!("\t{}_{}", p, c));
+        }
+    }
+    s.push('\n');
     s
+}
+
+/// What the world's truth says of an option's thing, for the push test's rows.
+#[derive(Clone, Copy)]
+pub struct PushFact {
+    key: usize,
+    name: &'static str,
+    energy: u8,
+    drink: u8,
+    reach: u8,
+}
+
+/// The push test's facts for each option of a decision (reads only; the decision print's marks).
+fn push_facts(w: &World, ci: usize, opts: &[Opt]) -> Vec<Option<PushFact>> {
+    let sensed = mind::sense(w, ci);
+    let truth = truth_of(w, ci, &sensed);
+    let c = &w.creatures[ci];
+    opts.iter()
+        .map(|o| {
+            let i = sensed.iter().position(|s| s.target == o.target);
+            let cheb = match (i, o.target) {
+                (Some(i), _) => Some(sensed[i].cheb),
+                (None, Target::Water(x, y)) => Some((x - c.x).abs().max((y - c.y).abs())),
+                _ => None,
+            };
+            let reach = cheb.map_or(0, |d| (d <= 1) as u8);
+            match o.target {
+                Target::Thing(id) => {
+                    let t = &w.things[id as usize];
+                    let m = &w.tables.mats[t.mat];
+                    let f = i.and_then(|i| truth.food.get(i).copied().flatten());
+                    let energy = f.map_or(false, |f| f.kj > 0.0 && f.fits) as u8;
+                    let drink = f.map_or(false, |f| f.fits && t.weight * m.water > 0.0) as u8;
+                    Some(PushFact { key: t.mat, name: m.name, energy, drink, reach })
+                }
+                Target::Water(..) => Some(PushFact { key: usize::MAX, name: "water", energy: 0, drink: 1, reach }),
+                _ => None,
+            }
+        })
+        .collect()
+}
+
+/// A thing's columns of a push row: material, energy, drink, reach, and this animal's record of `act` and of take-ins on
+/// its material.
+fn push_cols(f: Option<&PushFact>, act: u8, hist: &[((u8, usize), (u32, u32))]) -> String {
+    match f {
+        Some(f) => {
+            let rec = |a: u8| hist.iter().find(|e| e.0 == (a, f.key)).map_or((0, 0), |e| e.1);
+            let (an, ag) = rec(act);
+            let (tn, tg) = rec(act::TAKEIN);
+            format!("\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", f.name, f.energy, f.drink, f.reach, an, ag, tn, tg)
+        }
+        None => "\t-\t-\t-\t-\t-\t-\t-\t-".to_string(),
+    }
 }
 
 /// The push test at one decision: reads the mind's saved state and the senses; changes nothing in the world or the mind.
 #[allow(clippy::too_many_arguments)]
-fn push_test(name: &str, bytes: &[u8], s: &Senses, truth: Option<&Truth>, last: Option<&Outcome>, d: &Draws, ch: &Choice, seed: u64, ci: usize, tick: i64) -> String {
+fn push_test(name: &str, bytes: &[u8], s: &Senses, truth: Option<&Truth>, last: Option<&Outcome>, d: &Draws, ch: &Choice, seed: u64, ci: usize, tick: i64, facts: &[Option<PushFact>], hist: &[((u8, usize), (u32, u32))]) -> String {
     let with: Vec<usize> = (0..s.options.len()).filter(|&i| s.options[i].target.is_some()).collect();
     // a seeded shuffle (Fisher and Yates) of the options with a thing: option with[k] carries the thing of option src[k]
     let mut src = with.clone();
@@ -1288,8 +1357,16 @@ fn push_test(name: &str, bytes: &[u8], s: &Senses, truth: Option<&Truth>, last: 
         Which::Option(i) => (i.to_string(), s2.options[i].act.to_string(), thing(s2.options[i].target)),
         Which::GoTo(..) => ("w".to_string(), act::GOTO.to_string(), dash()),
     };
+    // the facts of the first thing and of the thing the first option was handed (that of option src[k], with[k] the first)
+    let (ff, nf, fact) = match ch.which {
+        Which::Option(i) => {
+            let handed = with.iter().position(|&o| o == i).map(|k| src[k]);
+            (facts.get(i).copied().flatten(), handed.and_then(|h| facts.get(h).copied().flatten()), s.options[i].act)
+        }
+        Which::GoTo(..) => (None, None, act::GOTO),
+    };
     format!(
-        "push\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+        "push\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}{}{}\n",
         seed,
         ci,
         tick / DAY + 1,
@@ -1307,7 +1384,9 @@ fn push_test(name: &str, bytes: &[u8], s: &Senses, truth: Option<&Truth>, last: 
         copy_act,
         copy_thing,
         (ch2.which == ch.which) as u8,
-        (ch0.which == ch.which) as u8
+        (ch0.which == ch.which) as u8,
+        push_cols(ff.as_ref(), fact, hist),
+        push_cols(nf.as_ref(), fact, hist)
     )
 }
 
@@ -1499,6 +1578,24 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     if let Some(d) = w.decisions_rec.as_mut() {
         d.closed(ci, &op, minutes);
     }
+    // the push test's rows (only while it is on): what this animal's completed acts on each material brought
+    if w.creatures[ci].brain.as_ref().map_or(false, |b| b.push_every > 0) {
+        let key = match op.opt.target {
+            Target::Thing(id) => Some(w.things[id as usize].mat),
+            Target::Water(..) => Some(usize::MAX),
+            _ => None,
+        };
+        if let (Some(m), Some(b)) = (key, w.creatures[ci].brain.as_mut()) {
+            let got = (op.energy_in > 0.0 || op.water_in > 0.0) as u32;
+            match b.push_hist.iter_mut().find(|e| e.0 == (op.act, m)) {
+                Some(e) => {
+                    e.1 .0 += 1;
+                    e.1 .1 += got;
+                }
+                None => b.push_hist.push(((op.act, m), (1, got))),
+            }
+        }
+    }
     if let Some(log) = w.act_log.as_mut() {
         log.push(Row {
             tick0: op.tick0,
@@ -1577,6 +1674,8 @@ pub fn decide(w: &mut World, ci: usize) {
         (b.born, reads, reads_world)
     };
     let (s, opts, truth) = senses(w, ci, born, reads);
+    // the push test's facts about the options' things, from the world's truth, at a decision it samples (reads only)
+    let pfacts = if !reads_world && w.creatures[ci].brain.as_ref().map_or(false, |b| b.push_every > 0 && (b.decisions + 1) % b.push_every == 0) { Some(push_facts(w, ci, &opts)) } else { None };
     let draws = Draws::new(w.seed, ci, w.tick);
     let mut meter = Meter::default();
     // the reasons check: at one decision in 50, chosen by a seeded draw, the mind is saved before it decides
@@ -1629,7 +1728,8 @@ pub fn decide(w: &mut World, ci: usize) {
         b.kinds[(ch.cause.kind as usize).min(4)] += 1;
         if let Some(bytes) = pushed {
             let name = if b.made.is_empty() { b.mind.name().to_string() } else { b.made.clone() };
-            let row = push_test(&name, &bytes, &s, truth.as_ref(), last.as_ref(), &draws, &ch, seed, ci, tick);
+            let facts = pfacts.unwrap_or_default();
+            let row = push_test(&name, &bytes, &s, truth.as_ref(), last.as_ref(), &draws, &ch, seed, ci, tick, &facts, &b.push_hist);
             b.push_rows.push_str(&row);
         }
         if let Some(bytes) = saved {
