@@ -1596,6 +1596,12 @@ struct literal, mended before any count; files `restart-b/pa20`, prints deleted 
   handling minute 9.15, kJ a day 3,212; leaf take-in offered 63,653, chosen 38,695 (28,463 gave energy). Alive at
   40/80/109: 11/11/11 (one comb-wall death in days 0-10). Records made by day 40/80/all: 491-649 / 682-888 /
   889-1,299 (the early death 341). My prediction (count 0 under 20%): right (8.3%).
+- R3 (worlds 1-40, 109 days, no prints; M1 872 s, the default from the same build with `--forget fewest` 830 s, 4
+  threads): alive at days 40/80/109 of 80: M1 73/68/62, default 71/60/18; worlds 1-20: M1 35/33/29, default 34/28/4;
+  worlds 21-40: M1 38/35/33, default 37/32/14. Deaths in days 81-109: M1 6 (strike damage 5, energy 1), default 42
+  (energy 29, strike damage 10, water 3). Food a day for days 1-40/41-80/81-109: M1 3,328/3,069/3,738, default
+  3,189/2,515/1,509; handling minutes a day: M1 239/178/364, default 245/197/712. Mean fat of the living at day 109:
+  M1 29,543 kJ (62), default 35,065 kJ (18). My prediction (M1 alive at 109 above the default): right.
 
 ## Where I am (kept up to date; for a new lead restarting me)
 
