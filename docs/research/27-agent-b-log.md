@@ -1536,6 +1536,25 @@ food within 1 cell at the next decision). My predictions, numbers only:
 - F5: the best other option is rest in more decisions than any other kind, in autumn.
 - F6: an animal meets 20 or more distinct leaf looks in days 81-109.
 
+**H2b, F1-F3 results** (push-on-a2 30b690a + fc86383, build `restart-b/fickle-h2-target`; the reports are
+`restart-b/pa19/F13-spring.txt` and `F13-autumn.txt`, the pickles `pa19/q32-*.pkl`, the prints deleted after counting).
+Checks: fingerprints held; kit 122 after the kit row was mended for the new dec column (121 before the mend); the
+animals files of both 40-day runs equal the earlier A3 file (pa13/e16-a2.tsv), and equal A's r19 A3 file once the
+known rows are left out; the 109-day animals files of the three 109-day runs are the same. Prints: 1.28 and 1.09 GB for
+days 21-30 and 31-40, 4.78 GB for days 81-95 and 5.18 GB for days 96-109 (over 2 GB; deleted when counted).
+- F1: autumn median n 0 for every top row (n = 0 at 95.5% of all fiddle choices; n under 3 at 96.1%); the plain life
+  count median 229 (grip leaf 564). Spring median n 9, n under 3 at 25.2%, life count median 37.
+- F2: autumn medians a minute: total 7.53, optimism 4.01, unsure 0.0022, damage 0.20, reserve -0.36, water 0,
+  novelty 3.00, rest 0.73; drive median 106, 90th 475. Spring: total 0.20, optimism 0.023, novelty 0.030; drive 59, 92.
+- F3: autumn cuts are rare: a cut in the last five learnings at 1.0% of fiddle choices, 0.3 cuts per 100 fiddles;
+  the key had been evicted from the 256-key memory at 95.7% of choices, and at 82.1% it had been evicted after every
+  trial but at most one; the memory held 256 keys at every fiddle choice in both bands. Spring: 19.7% and 5.1 per 100,
+  evicted 22.8%. Count before a cut mean 14.4 (spring) and 14.9 (autumn); after, C0 + 1 = 2.07.
+- Against my predictions: F1 right (median n under 3 and over 60% under 3 in autumn; life count far above n). F2
+  right (optimism the largest positive part, the unsure pull under a tenth of it) in autumn; in spring the damage
+  part (0.28) is larger than optimism (0.023), wrong there. F3 cut share over 30%: wrong (1.0%); evicted over 30%:
+  right (95.7%).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
