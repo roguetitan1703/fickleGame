@@ -5232,3 +5232,160 @@ no colder than a rest). Rest's record stands on fewer than 5 trials at 60 to 90%
 dud-bite decisions and at under 30% of all rest decisions. The day: rest 847, then 700 to
 730, then 580 to 610 minutes; 3.4 to 4.0 kJ per minute not resting at all three rates; the
 tiredness reading at the median rises by under 0.1 from 2.2% to 25%.
+
+### The confirmation in full: trying holds on both lists and at 8 to a world; nobody banks fat at 8 (30 Nov)
+
+The lead's runs, worlds 1 to 40 (`D:/Work/Delpat/builds/tmp/lead-dice/out/f-*.tsv`; counted
+with `per.awk` and, world by world, `pair.sh`). One run is still to come (bred, 25%, 8 to a
+world). "Thriving" below means alive at day 40 and at or above birth fat, counted of all
+born.
+
+2 to a world, 80 animals:
+
+| | kJ a day | alive | thriving | died of thirst |
+|---|---|---|---|---|
+| Knower | 5,187 | 80 | 80 | 0 |
+| Grazer | 4,067 | 80 | 80 | 0 |
+| A2 bred, 2.2% (as bred) | 1,755 | 62 | 7 | 9 |
+| A2 bred, 9% | 2,746 | 70 | 41 | 1 |
+| A2 bred, 16% | 3,189 | 71 | 53 | 0 |
+| A2 bred, 25% | 3,139 | 68 | 34 | 2 |
+| Rover bred | 3,123 | 74 | 53 | 0 |
+| A2 unbred, 1.6% (as written) | 1,896 | 40 | 5 | 31 |
+| A2 unbred, 9% | 3,133 | 63 | 36 | 16 |
+| A2 unbred, 25% | 3,216 | 67 | 25 | 11 |
+| Rover unbred | 2,803 | 47 | 13 | 33 |
+
+8 to a world, 320 animals:
+
+| | kJ a day | alive | thriving | died of thirst | died of hunger |
+|---|---|---|---|---|---|
+| Grazer | 1,679 | 257 | 0 | 0 | 63 |
+| A2 bred, 2.2% | 1,267 | 203 | 0 | 29 | 54 |
+| A2 bred, 9% | 1,543 | 256 | 1 | 8 | 34 |
+| Rover bred | 1,860 | 223 | 2 | 7 | 59 |
+| A2 unbred, 1.6% | 1,467 | 150 | 1 | 123 | 47 |
+| A2 unbred, 9% | 1,807 | 214 | 5 | 75 | 31 |
+
+World by world (mean difference, its standard error, worlds where the first is above):
+- bred 9% over base, at 2: +973 (100), 37 of 40; at 8: +269 (27), 37 of 40, 53 more alive.
+- bred 16% over base, at 2: +1,495 (111), 40 of 40.
+- unbred 9% over base, at 2: +1,241 (219), 36 of 40, 23 more alive; at 8: +384 (48), 35 of
+  40, 64 more alive.
+- Rover over A2, bred, at 2: +1,322 (140), 38 of 40; at 8: +594 (26), 40 of 40, 20 more
+  alive.
+- bred 25% against Rover, at 2: +136 (111), above in 21 of 40: no difference.
+- Grazer over bred 9%, at 2: +1,388 (82), 40 of 40; at 8: +129 (19), 34 of 40, 1 more alive.
+
+**Against the predictions (those not already scored above).** Unbred as written 1,800 to
+2,200 and 28 to 44 alive: 1,896 and 40, inside. Unbred dice at 9%, gain 300 to 750:
+**+1,241, above**; alive within 5 under to 15 over base: **23 over, above.** Rover bred
+2,800 to 3,400: 3,123, inside. Dice at 25% within 300 of Rover: 16 apart, inside. Bred at 8
+as it is, 198 to 240 alive: 203, inside. Dice at 9%, 16 to 58 more alive: 53, inside; gain
+100 to 250: **269, just above.** Every miss is on the side of having guessed trying too weak.
+
+What it says.
+- Trying is worth about 1,000 to 1,500 kJ a day at 2 to a world on either list, and at 8 it
+  brings A2 level with the Grazer in animals alive (256 against 257).
+- The best rate seen is 16%, not 25%: more food comes with 25% but fewer thrive (34 against
+  53). 16% equals Rover on thriving (53 and 53) with no rule. A sweep around it is started.
+- The unbred list's killer is thirst, and trying halves it (31 to 16 at 2, 123 to 75 at 8).
+  It stays the unbred list's first cause of death.
+- **At 8 to a world nobody banks fat, the Grazer included** (0 of 320 thriving, 63 dead of
+  hunger). The exam's bar at 8 cannot be a bar on fat in 40 days; what the Knower does there
+  (a wider diet) is the question, as the outside reader said.
+- Still 1,300 to 1,400 kJ a day under the Grazer at 2. That is the other half: what a minute
+  up is worth.
+
+### Why the thirsty die: most never found water and lay still (30 Nov)
+
+Builder A's numbers (partial hand-in; T tables only, not yet in its log or committed; K1 to
+K3 still running; 8 to a world, worlds 41 to 46, A2 bred / A2 unbred / Rover bred / Rover
+unbred). Not rerun by the lead; the per-animal files are byte for byte the lead's.
+
+- Died of thirst: 3 / 13 / 2 / 17. **Ever drank in their lives: 1 of 3, 0 of 13, 2 of 2, 3 of
+  17.** On the unbred list they die never having found water.
+- Held a remembered water place at the start of their last two days: 2 of 3, 4 of 13, 2 of
+  2, 6 of 17. The animals alive at day 40 hold one at 98% of their decisions, 4 to 6 cells
+  away.
+- In their last two days the unbred A2 animals rest for 2,580 of the 2,880 minutes. They die
+  of thirst lying down.
+- The pull to the untried is the largest part of the chosen option in 46 to 63% of their
+  decisions, and the acts it picks are handling things.
+
+Against the lead's predictions: 70% or more held a water place within 30 cells: **wrong**,
+14 of 35. The pull to the untried the largest part in 30 to 70%: right.
+
+This is the same fault as the hungry rests, seen from the other side: an animal that does not
+move does not find water. The confirmation agrees: with trying at 9% the unbred list's thirst
+deaths halve.
+
+### Builder B's count at three rates of trying: no cold at the stone bites; trying cuts them by itself (30 Nov)
+
+Builder B's numbers (`brain-b-r1` 474d221, `push-on-a` 8e02e83; boundary file only; every
+decision joined; checks hold). Days 14 to 40, worlds 41 to 46, A2 bred at 2.2% / 9% / 25%.
+
+- The print cannot tell a random pick from a decision led by the novelty bonus (both carry
+  the same mark), so the known-dud count with random picks left out is **not had**. Builder B
+  stopped as ordered. Ruling: the brain's own print must say it (Builder A's job); the judge
+  does not copy the brain's rule.
+- At the bites on known duds the cold reading is exactly 0 in 99% and more. Rest's cold part
+  there is -0.34 by day and -0.40 by night; nothing really happens to the cold reading in a
+  rest or a bite. **The brain expects a chill that does not come.** Rest's record there
+  stands on fewer than 5 trials in 52% of those decisions, against 5% of all its rests.
+- With more trying the known-dud bites fall by themselves: 13,812 / 5,605 / 3,366. Rest's
+  false cold shrinks with them (-0.34 / -0.25 / -0.04 by day).
+- The day: rest 877 / 746 / 669 minutes; walks to remembered places 132 / 305 / 387;
+  take-in 171 / 116 / 78 minutes for more food. Per minute not resting, about 4.1 / 4.3 /
+  4.3 kJ: unchanged, as the outside reader found.
+- The tiredness reading is at its top (1.0) at the upper quartile at 2.2% and 9%, and above a
+  half in 31 to 82% of the minutes spent on anything but rest.
+
+Against the lead's predictions: known-dud bites in the dark in 60 to 90%: **wrong**, 41 to
+44%. The cold reading above 0 in 70% or more: **wrong**, under 1%. A bite no colder than a
+rest: right, and empty, since neither chills. Rest's record under 5 trials at 60 to 90% of
+those decisions: **wrong** at 2.2% (52%) and 25% (22%), right at 9% (63%); under 30% of all
+rests: right. Rest minutes 700 to 730 and 580 to 610: **wrong**, 746 and 669 (counted over
+days 14 to 40, the lead's ranges were for the whole life). 3.4 to 4.0 kJ per minute not
+resting: **just above**, 4.1 to 4.3.
+
+What it says: a record met a handful of times is filled in from a general guess, and for
+"rest beside this thing" the general guess says cold. The animal then will not rest there and
+does the harmless thing left. More trying thickens the records and the fault fades. This is
+item 4 of the list (thin records must not carry a choice) in a second place.
+
+### What the lead decides from the review and these three results (30 Nov)
+
+1. **Trying first, by the plain number.** The random-pick rate is set by a sweep on worlds 1
+   to 40 (12%, 16%, 20% at 2; 16% at 8; both lists), judged on thriving animals, then alive,
+   then kJ. Whether selection may now move it is Om's rule (no selection until a list banks
+   fat): at 2 to a world a list now does (53 of 80 thriving); the question is put to him.
+2. **One test of "trying that keeps at it"** (the outside reader's suggestion; Dabney and
+   others 2021), as an arm beside A2, against plain trying at the same share of random
+   decisions, worlds 1 to 46. The rule: on a random pick, draw a stretch L = whole part of
+   1/u capped at 8, and take the same option again while it is offered. No act is named.
+3. **The other half is the lead's next design:** the record must read the body's state (room
+   in the gut for a bite, thirst for a drink), an act is credited only with what it adds over
+   what the same minutes of rest bring, and a record met a few times must not carry a choice.
+   Nothing is ordered on it until the lead has written it.
+4. **The frame.** Each brain is placed between a floor (a mind that picks any option at
+   random, every time) and the Knower, at each crowding, over worlds 1 to 46, with the spread
+   over worlds. Builder B builds the floor mind and the per-world tool.
+
+**Predictions.**
+
+The sweep (worlds 1 to 40): bred at 12%: 42 to 55 thriving of 80; at 20%: 38 to 52. Bred at
+16%, 8 to a world: 250 to 275 alive of 320, 1,600 to 1,750 kJ a day. Unbred at 16%, at 2:
+63 to 70 alive, 30 to 42 thriving; at 8: 215 to 245 alive.
+
+"Keeps at it" against plain trying at the same share (2 to a world, worlds 1 to 46): a gain
+of 200 under to 150 over, at 9% and at 16%; above plain in 15 to 28 of the 46 worlds; 0 to 8
+more deaths by damage of 92. The repeats fall on handling acts (strike, push, grip, take-in)
+in 50 to 80%, on walks to a place in under 20%, on moving on in under 5%. So the lead
+expects it **not** to help: one option in eighty is a move-on, and repeating a strike is not
+a journey. Stop line: the arm is kept only if it gains 150 or more in 30 or more worlds at
+either rate, or has 6 or more thriving animals more of 92.
+
+The floor mind (worlds 1 to 46): at 2 to a world 0 to 14 of 92 alive at day 40, 600 to 2,000
+kJ a day lived, hunger under a third of the deaths; at 8 to a world 0 to 15% alive. Grazer
+at 2: 4,000 to 4,150 with 92 alive; Knower 5,150 to 5,250.
