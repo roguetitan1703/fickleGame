@@ -5662,3 +5662,68 @@ it:
 
 If the count reaches all alive and one of these fails, the report says "not met" and names
 which.
+
+### Om asks: does death still reset what was learned, and are instincts baked in at birth? Where each stands (30 Nov)
+
+**What was said and ruled.** On 29 Nov Om proposed that progress should survive death (the
+child starts from what the parent learned) and that animals get instincts when they
+reproduce. The lead first advised yes. The outside review came that night, and the plan's
+rulings, all accepted by Om on 30 Nov, settled it another way:
+- ruling 7: knowledge passes from parent to child **by watching only, never by inheriting
+  what was learned**;
+- ruling 1: a brain **may be born with starting beliefs** about what an act does, written as
+  slots by the author, filled by selection, held at the weight of a few trials;
+- the plan's principle: inherit what is true in every world (water eases thirst), learn what
+  differs between worlds (which looks are food).
+
+**Where it stands, plainly.**
+- Death still ends everything that animal learned. That is as ruled.
+- What crosses death today is only the list of inborn numbers, mixed and nudged in breeding.
+  A child's list is each number from one of two parents at random, a fifth of them moved.
+- **Watching is not built.** It was ordered in the plan (step 2, beside the remedies) and
+  the lead has not started it. It is owed.
+- **Starting beliefs are not built in A2.** Its 63 inborn numbers are settings (drive
+  weights, learning speeds, scales, the rate of trying). None is a belief about the world.
+  An A2 animal is born not knowing that a wet thing eases thirst. The measurements say what
+  that costs: its guess for a drink is a change of 0.005 to 0.009 in the water reading where
+  a drink really gives 0.3, and on the unbred list most of those that die of thirst never
+  drank in their lives.
+
+The lead left ruling 1 unused for a day while chasing the remedy by the record. It is
+ordered now.
+
+**The rule for a starting belief in A2 (arm I), the lead's.** A belief is the starting value
+of the brain's own learned guess, not a term added to a choice:
+- A2's general guess (its "slow part") is a table of weights over the amounts of the thing,
+  learned in life from nothing. At birth, for one act, one amount of the thing and one
+  reading, the weights are set so that the guess is X times the squashed amount (or X times
+  1 less it, for "falls with the amount"). X is one inborn number; the author fixes the act,
+  the amount, the reading and the direction; selection fills X, either sign.
+- From the first trial the same weights are learned as always, and the record of the exact
+  thing outweighs them after a few trials. Nothing is added at decision time. With X at 0
+  it is A2 exactly.
+- Three slots to start, all true in every world: **I1** take-in, the thing's wetness, the
+  water reading; **I2** take-in, the thing's hardness (falls with it), the reserve; **I3**
+  strike, the thing's hardness, the damage reading.
+- It names no look, no smell, no thing and no place. Each must pass the giving-way test and
+  the two checks the outside reader added (twins converge; learned without it).
+
+Hand-set first, then bred: I1 at the measured size of a drink (0.3 at full wetness); I3 and
+I2 at the measured mean of what a strike on a hard thing and a paying bite give (Builder A
+reports them from an existing print before setting them).
+
+Predictions (A3 with the slots, worlds 1 to 46, 2 to a world, against A3): **unbred list,
+I1 alone:** deaths of thirst fall from about 16 of 92 to 2 to 9; 4 to 14 more alive. **Bred
+list, I1 alone:** no change the spread can show (it already drinks). **I3 alone:** deaths by
+damage (about 10 of 92 on the bred list) fall to 3 to 8. **I2 alone:** 0 to 200 kJ a day
+more. All three: on the unbred list 75 to 88 of 92 alive. Stop line: a slot that does not
+beat A3 by twice the standard error on the thing it is for is not carried into breeding.
+
+**The 64.** The sheet caps the inborn list at 64 numbers; 63 are used. Three slots and the
+two numbers of trying by the body's state need five. Either numbers this brain no longer
+reads are retired, or the cap rises. Builder A reports which numbers A3 never reads; the cap
+is Om's.
+
+**Breeding.** S1 (ordered this evening) breeds the settings only. Once the slots and the
+trying-by-state numbers pass their hand-set tests, S2 breeds with them free and S1's line
+beside it as the control, so that what the instincts add is seen apart.
