@@ -7436,3 +7436,71 @@ whose autumn is run by a bookkeeping fault would breed ways around the fault. Bu
 finishes the harness, its dry run and its timing meanwhile; the start is the lead's word
 with the mind to breed. Om asked for the fixes first and the training after; this is that
 order.
+
+### The bites it turns down are mostly food that does hurt. "Fear after a hurt" is not a fault; that mend is dropped. (1 Dec, small hours)
+
+**H4 (Builder C; A3, Grazer, Knower; worlds 41 to 46, days 6 to 40; readings only; all 18
+animals files equal H1's byte for byte).** H3 had counted 17,356 decisions where A3, with
+room in the gut and a "fitting" food in reach, did not bite, and the damage part of that
+bite's worth was -27 a minute. The lead took it for a wrong fear. It is not.
+
+What the turned-down food was:
+
+| material | decisions | the brain's guessed hurt (millionths) | the real hurt of a bite |
+|---|---|---|---|
+| rotten pulp | 11,022 | 6,826 | 12,560 |
+| sweet pulp | 4,330 | -17 | 0 |
+| bitter pulp | 705 | 7,749 | 37,500 |
+| rotten bitter pulp | 643 | 13,829 | 13,700 |
+| hopper flesh, comb, grub | 656 | | 0 |
+
+71% of the bites turned down would have hurt, by the world's own sums, and the brain's
+guess is about half the real hurt. The judge's word "fitting" (brings energy and goes in the
+mouth) does not ask whether the food harms; the Grazer, written by hand, bites only food
+with no harm at all. So A3 and the Grazer are doing the same thing here. A bite of sweet
+pulp or hopper flesh that gives energy raised A3's damage reading once in 10,000.
+
+Against the predictions (written before the count):
+- "The guessed hurt is carried by the record of that look in over 70%": right (the record's
+  figure 7,222 against the general part's 540; the record's share 0.77). "That record has
+  under 5 trials in over half": wrong, the median is 6.
+- "The reading rises in under 10% of its own good bites": right (0.01%). "The real hurt is
+  under a tenth of the guess at the bites turned down": **wrong, and the whole idea with
+  it.** The real hurt is about twice the guess.
+- "Hurt once by that look" (right, 78%), "its record cut back by that surprise" (wrong,
+  17%), "bitten fewer than 3 times since" (right in part: median 0 before the decision,
+  7 over the rest of the life).
+- The other reading the lead had named, "it has hurt itself into fearing its food": also
+  wrong. The weight on damage is 7 to 10% over its level in an unhurt animal.
+
+So of the 27,023 decisions with room and food in reach, the good food turned down is about
+5,000, and damage is not why (guessed hurt of sweet pulp there: -17). The lead's recount
+from Builder C's kept rows, with its own rule for "taken": 27,023 decisions; turned down by
+material within 2% of the table; 70.9% would have hurt.
+
+Two more things in the count:
+- Where A3's damage comes from, days 6 to 40, 12 animals: its own strikes 16.9 (wood 8.6,
+  stone 5.6), the guarded hive 5.9, harmful food 3.1. The Knower: strikes 13.1, rotten pulp
+  2.2. The Grazer: none.
+- Resting in daylight with gut under 0.6 and no bite on offer (8,445 decisions; a known
+  food in sight at 47%): rest is worth +0.14 a minute, approaching a thing -0.06, moving on
+  -0.19. Nothing in the brain's sum for an approach holds the food that follows it: its
+  reserve part is -0.35, the cost of the walk alone. In this list the weight on what comes
+  after an act is 0. That is the old "meeting food" question, not a new fault; the breeding
+  round varies that weight, and the count is kept for reading its kept lists.
+
+**What stands of the three faults named last night:** (1) the full memory (arm M, being
+built); (2) bites that give nothing because the gut is full or the thing is out of the
+mouth's reach (mend still the lead's to design); (3) is struck out.
+
+**The twins check, rebuilt (Builder C; this is the check the lead designed with a hole).**
+One animal lives; a second brain rides in it as a shadow: it is shown the same options, is
+told the act the first brain chose, and learns from the same outcomes. The two differ only
+in the starting belief. Run both ways round (the brain with the belief drives; the brain
+without drives), and once with two brains that both lack the belief, where the gap must be
+exactly 0, which proves the tool. Measured: at each key where the two brains' guesses
+differed at birth, the gap between their guesses over the gap at birth, before that key's
+1st, 2nd, 3rd, 5th, 10th and 20th trial. Bar as before: .65, .48, .38, .27, .16, .09.
+Prediction for the water belief: under the bar at the 3rd trial and after; at the 1st and
+2nd it may sit up to 0.1 over. If it is over the bar at the 10th or 20th, the belief does
+not give way and comes out of the candidate until it does.
