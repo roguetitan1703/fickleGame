@@ -4132,3 +4132,58 @@ over).
    small (under 0.5 in the chooser's units); harmless food is really there 40 to 80% of the
    time. Of cut-backs on sweet pulp slots, 70 to 95% are tripped by the reserve reading on an
    empty bite.
+
+### The yardstick for getting to food, on five minds (30 Nov)
+
+A worker's counts from the judge's print (no code changed; two to a world, worlds 41 to 46,
+days 1 to 40; files and exact commands in `D:/Work/Delpat/builds/tmp/yardstick/`). Its
+script first reproduced the lead's five counts on `brain-a-rec` (407 animal-days; rest 846.5
+against 847; 193.3 against 193; 15.3 against 15; 314.7 against 315), and its rule for light
+(06:00 to 18:00, `world.rs` `is_day`) agrees with the brain's own light reading on all
+73,465 rests checked. Alive at day 40 matches the known rows (10 and 8 of 12).
+
+**A correction to the lead's own labels:** act 2 is "move on" (walk on to find something),
+not "look". The diary's tables carry the wrong label; the diary's text does not use it.
+
+A hungry spell opens in the light with the gut under 0.1 full and no harmless food in view,
+and closes at the next paying bite, at dark or at death.
+
+| per animal-day | `brain-a-rec` | `brain-a` | grazer | told | B's `agentb` |
+|---|---|---|---|---|---|
+| energy eaten, kJ | 2,080 | 1,504 | 4,122 | 5,204 | 1,721 |
+| hungry spells | 2.1 | 2.4 | 1.7 | 0.8 | 2.1 |
+| a paying bite within 60 minutes | 54% | 52% | 97% | 100% | 60% |
+| within 180 minutes | 75% | 72% | 99% | 100% | 78% |
+| spell ends at dark with no bite | 17% | 16% | 1% | 0% | 14% |
+| minutes until harmless food is in view, median | 22 | 20 | 2 | 2 | 17.5 |
+| minutes inside spells | 262 | 305 | 27 | 4 | 213 |
+| of them resting | 204 | 226 | 0 | 0 | 143 |
+| of them moving on / walking to a place | 0.7 / 30 | 1.4 / 38 | 10 / 0 | 1.3 / 0.9 | 0 / 1.6 |
+| of them taking in | 5.5 | 3.9 | 0 | 0 | 51 |
+| rest in the light with the gut under 0.4, no harmless food in view | 325 | 350 | 0 | 0 | 273 |
+| rest in the dark with harmless food within reach | 11 | 39 | 233 | 377 | 12 |
+| take-in, minutes | 149 | 38 | 63 | 43 | 480 |
+
+Against the lead's predictions (a paying bite within 60 minutes): grazer 70 to 95%, **above**
+(97); told 60 to 95%, **above** (100); `brain-a-rec` 10 to 35%, **wrong, far too low a
+guess** (54); the old brain within 10 points of it, met (52); B's 15 to 50%, **above** (60);
+the lean that B is above A by 10 points or more, wrong (6 points).
+
+What it says, and no more:
+- **By the rule written beforehand, B's way of getting to food does not move into the base
+  first** (6 points above `brain-a-rec`, under the 15 asked). B rests through two thirds of
+  its hungry spells as A does, and spends 480 minutes a day on take-ins for 1,721 kJ.
+- The scripted animals never rest hungry in daylight with nothing in view. They move on, and
+  food is in view within two minutes. Both brains rest through most of such a spell. A's
+  brain almost never uses the move-on act (0.7 minutes a day inside spells).
+- The scripted animals spend the night beside food (233 and 377 minutes of dark rest with
+  harmless food within reach); the brains do not (11 and 12). So the two-minute figure is
+  partly where they slept. The yardstick does not separate "does not move on" from "is far
+  from food when it wakes"; Builder A's measurement, running, is asked for both (what the
+  move-on act and the walks are worth at those moments, and what follows each).
+- **A line of this morning's reading withdrawn:** "it goes into the night empty" is no fault.
+  The grazer and the told animal also spend 242 and 202 minutes of the dark with the gut
+  under 0.1; a gut empties overnight.
+- A whole day's eating is short work for all of them (43 to 63 minutes of take-in for the
+  scripted animals). The brains do not lack time; they lack the 325 minutes of hungry
+  daylight they spend lying down.
