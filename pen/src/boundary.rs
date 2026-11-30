@@ -1492,7 +1492,7 @@ pub fn bites_header() -> String {
     s.push_str("# holds, in the world's order (beyond 1 cell, above reach, wider than the mouth, has contents, material gives neither\n");
     s.push_str("# energy nor harm, dry matter does not fit the gut; else eaten, gives no energy and no water; else gives energy, gives\n");
     s.push_str("# water only; water: water, deficit above 0 / water, no deficit); full: the fullness reading; cheb: distance in cells\n");
-    s.push_str("# bite\tseed\tanimal\tday\tminute\tclass\tmaterial\tact_n\tact_got\treason\tfull\tcheb\n");
+    s.push_str("# bite\tseed\tanimal\tday\tminute\tclass\tmaterial\tact_n\tact_got\treason\tfull\tcheb\tthing\theight\tcontents\n");
     s.push_str("# before each decision's bite row (and at every other decision) a read row: the act chosen (9 a walk) and the reserve\n");
     s.push_str("# and damage readings (the first and third of the mind's readings) to 7 places, the tiredness and cold readings (the\n");
     s.push_str("# fourth and fifth) to 7 places, the light (the first inner place) and the air (the third inner place: the air's\n");
@@ -1507,6 +1507,14 @@ fn bite_row(w: &World, ci: usize, o: &Opt, full: f64) -> Option<String> {
         return None;
     }
     let c = &w.creatures[ci];
+    // the known-dud job (a reading): the thing's number, its height and whether it holds anything
+    let thing = match o.target {
+        Target::Thing(id) => {
+            let t = &w.things[id as usize];
+            format!("t{}\t{:.4}\t{}", id, t.height, (t.payload > 0.0) as u8)
+        }
+        _ => "w\t-\t-".to_string(),
+    };
     let (mat, name, brings, cheb, reason) = match o.target {
         Target::Thing(id) => {
             let t = &w.things[id as usize];
@@ -1560,7 +1568,7 @@ fn bite_row(w: &World, ci: usize, o: &Opt, full: f64) -> Option<String> {
     } else {
         4
     };
-    Some(format!("bite\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{}\n", w.seed, ci, w.tick / DAY + 1, w.tick % DAY, class, name, n, got, reason, full, cheb))
+    Some(format!("bite\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{}\t{}\n", w.seed, ci, w.tick / DAY + 1, w.tick % DAY, class, name, n, got, reason, full, cheb, thing))
 }
 
 /// The world's truth about what creature `ci` senses (measuring tools only). Reads the world; draws nothing.
