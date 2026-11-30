@@ -26,6 +26,50 @@ Result, all met: `hash --days 5` 7893a699eac57686, `hash --world big --days 20 -
 world 41 to 46: 7 6 4 4 4 4; fat of the living 4,219 kJ); under contract 3 the same 29 and the per-animal file
 (`out/s1-sel-c3.tsv`, 2,236 lines) is byte for byte `out/s1-sel-c2.tsv`. 93 s and 99 s on four threads.
 
+### Step 2: freezing learning and nothing else
+
+Merged `origin/pen-a2-decisions` 8c4abfb (the two hooks, `--freeze-learning-at D`). `freeze_learning` sets a flag;
+from then on the brain writes only what is on the "goes on" side below.
+
+**Every piece of state the brain writes in a life, and its side of the line.**
+
+| state | what it is | side | why |
+|---|---|---|---|
+| `wr`, `wu`, `tau`, `wh`, `ready` | the fixed random links, drawn once at the first decision | neither | written once, never again |
+| `draws` | count of seeded draws used | goes on | the jitter's draw; nothing learned |
+| `res` | the reservoir (short state): readings, their change, the last act, fading | goes on | what was perceived lately, through fixed links |
+| `pend`, `last_act` | the act under way, filed when its outcome comes | goes on | bookkeeping |
+| `theta_r`, `p_r` | read-out of each act's own change, and its fit's spread | frozen | learned worth |
+| `theta`, `p` | read-out of the change after the act, and its fit's spread | frozen | learned worth |
+| `z`, `prev_phi`, `has_prev` | the learner's trace and last features | inert | read only by the learner, which no longer runs |
+| `rate_num`, `rate_den` | each reading's average change a minute | frozen | read only by the learner |
+| `surp`, `nsurp` | the surprise scale | frozen | read only by the learner |
+| `dsq`, `csq`, `nseen` | running scales of what acts did to the readings | frozen | learned about what acts do; they scale the memory's features into the frozen read-outs |
+| `spread`, `nspread` | running spread of worth across the options | frozen | a learned scale of worth (divides worth and the bonus) |
+| `looks`, `lrec`, `lpool`, `none_rec` | the look memory: per look met and act, what the act did | frozen | what an act does; a look is entered only with a record, so it stops whole |
+| `places`, `pacts` | the place memory: where each act was made, and what each act did there | **both** | the place is what was perceived where; its record is what acts did there (energy, water). Run both ways: `--mind agentb` goes on writing it, `--mind agentb-fp` freezes it too |
+
+Read off this: from birth, the new freeze leaves the spread at 0, so worth and the hope are divided by the guard
+1/256, and the hope of a never-met look or act is its prior alone (one trial that puts all right, counted one in two);
+the read-outs are 0. A brain frozen from birth chooses by the inborn priors, the hope and the jitter.
+
+**Check, prediction:** with the new build and no flag, the per-animal file of step 1 (contract 3) is byte for byte the
+same (the change files places through a helper with the same arithmetic); with `--freeze-learning-at 41` on a 40-day run
+it is the same again (the call never comes).
+
+**Step 3, predictions before the runs** (eight to a world, worlds 41 to 46, 40 days, contract 3; alive at day 40 of 48).
+Nearest measured: the old freeze (read-outs only) on the selected list, 0 / 8 / 22 from birth / day 10 / day 30, and 29
+unfrozen; the body-numbers list unfrozen 3 (gate table, contract 2, 160-day run). The new freeze stops more (look
+memory, scales, spread), so it can only take away from what the read-outs-only freeze left, unless the memory was
+misleading.
+
+| list | arm | from birth | from day 10 | from day 30 |
+|---|---|---|---|---|
+| selected | places go on (`agentb`) | 0 to 2 | 0 to 8 | 10 to 24 |
+| selected | places frozen (`agentb-fp`) | 0 to 2 | 0 to 6 | 5 to 22 |
+| body numbers | places go on | 0 to 4 | 0 to 4 | 1 to 4 |
+| body numbers | places frozen | 0 to 4 | 0 to 4 | 0 to 4 |
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.

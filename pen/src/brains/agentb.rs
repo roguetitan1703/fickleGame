@@ -28,6 +28,9 @@
 use crate::boundary::*;
 
 pub const NAME: &str = "agentb";
+/// The same brain, except that `freeze_learning` also stops the place memory (docs/research/27-agent-b-log.md, the
+/// restart of 30 Nov: the place memory is both what was perceived where and what acts did there, so it is run both ways).
+pub const NAME_FP: &str = "agentb-fp";
 
 /// Sizes.
 const NR: usize = 64;
@@ -178,6 +181,10 @@ struct Cand {
 pub struct AgentB {
     inb: Vec<f64>,
     learning: bool,
+    /// `freeze_learning` was called: nothing learned about what an act is worth or does changes from then on
+    frozen: bool,
+    /// the `agentb-fp` arm: the freeze stops the place memory too
+    fp: bool,
     ready: bool,
     draws: u64,
     // fixed random links
@@ -224,6 +231,8 @@ impl AgentB {
         AgentB {
             inb: vec![],
             learning: true,
+            frozen: false,
+            fp: false,
             ready: false,
             draws: 0,
             wr: vec![],
@@ -256,6 +265,12 @@ impl AgentB {
             pend: None,
             last_act: 0,
         }
+    }
+
+    pub fn new_fp() -> AgentB {
+        let mut a = AgentB::new();
+        a.fp = true;
+        a
     }
 
     fn n(&self, k: usize) -> f64 {
@@ -404,6 +419,18 @@ impl AgentB {
     fn record(&mut self, o: &Outcome) {
         let share = if o.share < 0.0 { 0.0 } else { o.share };
         let changed = if o.target_changed { 1.0 } else { 0.0 };
+        if self.frozen {
+            // learning frozen: the running scales, the rates and the look memory (what acts do) stay as they are; the
+            // place memory goes on being written unless this is the `agentb-fp` arm
+            let pend = match self.pend.take() {
+                Some(p) => p,
+                None => return,
+            };
+            if !self.fp {
+                self.record_place(&pend, o, share, changed);
+            }
+            return;
+        }
         for k in 0..NRD {
             self.dsq[k] += o.need_change[k] * o.need_change[k];
         }
@@ -421,15 +448,7 @@ impl AgentB {
             Some(p) => p,
             None => return,
         };
-        let mut v = [0.0; NM];
-        for k in 0..NT {
-            let dk = o.need_change[k];
-            v[M_UP + k] = dk.max(0.0);
-            v[M_FALL + k] = (-dk).max(0.0);
-            v[M_LVL + k] = pend.lvl[k].max(0.0);
-        }
-        v[M_CHG] = changed;
-        v[M_SHARE] = share;
+        let v = Self::outcome_vec(&pend, o, share, changed);
         let floor = self.n(I_MRATE);
         if self.n(I_MEM) > 0.0 {
             match pend.key {
@@ -463,7 +482,27 @@ impl AgentB {
                 None => self.none_rec[pend.act].add(&v, floor),
             }
         }
-        // every act is filed under its place (a walk under the place walked to)
+        self.record_place(&pend, o, share, changed);
+    }
+
+    /// What an act did, as one sample of a record.
+    fn outcome_vec(pend: &Pend, o: &Outcome, share: f64, changed: f64) -> [f64; NM] {
+        let mut v = [0.0; NM];
+        for k in 0..NT {
+            let dk = o.need_change[k];
+            v[M_UP + k] = dk.max(0.0);
+            v[M_FALL + k] = (-dk).max(0.0);
+            v[M_LVL + k] = pend.lvl[k].max(0.0);
+        }
+        v[M_CHG] = changed;
+        v[M_SHARE] = share;
+        v
+    }
+
+    /// The place memory: every act is filed under its place (a walk under the place walked to).
+    fn record_place(&mut self, pend: &Pend, o: &Outcome, share: f64, changed: f64) {
+        let v = Self::outcome_vec(pend, o, share, changed);
+        let floor = self.n(I_MRATE);
         if self.n(I_PLACE) > 0.0 {
             let i = match self.place_index(pend.east, pend.south) {
                 Some(i) => i,
@@ -897,7 +936,11 @@ impl AgentB {
 
 impl Mind for AgentB {
     fn name(&self) -> &'static str {
-        NAME
+        if self.fp {
+            NAME_FP
+        } else {
+            NAME
+        }
     }
 
     fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
@@ -940,9 +983,11 @@ impl Mind for AgentB {
         let mean = worth.iter().sum::<f64>() / nc;
         let var = worth.iter().map(|b| (b - mean) * (b - mean)).sum::<f64>() / nc;
         let sd = var.sqrt();
-        let rate = (1.0 / (self.nspread + 1.0)).max(self.n(I_MRATE));
-        self.spread += rate * (sd - self.spread);
-        self.nspread += 1.0;
+        if !self.frozen {
+            let rate = (1.0 / (self.nspread + 1.0)).max(self.n(I_MRATE));
+            self.spread += rate * (sd - self.spread);
+            self.nspread += 1.0;
+        }
         let scale = self.spread + G;
         let (temp, bonus) = (self.n(I_TEMP), self.n(I_BONUS));
         let pot = self.hope(&s.needs, &w, meter);
@@ -971,7 +1016,7 @@ impl Mind for AgentB {
         let chosen = &cands[c];
         // learn from the last act now that the next one is chosen
         if let (true, Some(o)) = (self.has_prev, last) {
-            if self.learning {
+            if self.learning && !self.frozen {
                 let phi1 = chosen.phi.clone();
                 self.learn(&phi1, o, &w, meter);
             }
@@ -1008,8 +1053,9 @@ impl Mind for AgentB {
     }
 
     fn save(&self) -> Vec<u8> {
-        let mut v = vec![NAME.len() as u8];
-        v.extend_from_slice(NAME.as_bytes());
+        let name = self.name();
+        let mut v = vec![name.len() as u8];
+        v.extend_from_slice(name.as_bytes());
         let mut w = Wr { v };
         w.list(&self.inb);
         w.u(self.learning as u64);
@@ -1074,14 +1120,21 @@ impl Mind for AgentB {
             None => w.u(0),
         }
         w.u(self.last_act as u64);
+        // written only once frozen, so an unfrozen brain saves the same bytes as before the freeze existed
+        if self.frozen {
+            w.u(1);
+        }
         w.v
     }
 
     fn load(bytes: &[u8]) -> Self {
-        let h = NAME.len() + 1;
-        assert!(bytes.len() > h && bytes[0] as usize == NAME.len() && &bytes[1..h] == NAME.as_bytes(), "saved bytes do not begin with the name {}", NAME);
+        let fp = bytes.len() > NAME_FP.len() && bytes[0] as usize == NAME_FP.len() && &bytes[1..NAME_FP.len() + 1] == NAME_FP.as_bytes();
+        let name = if fp { NAME_FP } else { NAME };
+        let h = name.len() + 1;
+        assert!(bytes.len() > h && bytes[0] as usize == name.len() && &bytes[1..h] == name.as_bytes(), "saved bytes do not begin with the name {}", name);
         let mut r = Rd { b: &bytes[h..], k: 0 };
         let mut a = AgentB::new();
+        a.fp = fp;
         a.inb = r.list();
         a.learning = r.u() == 1;
         a.ready = r.u() == 1;
@@ -1143,6 +1196,7 @@ impl Mind for AgentB {
             a.pend = Some(Pend { key, act, east, south, lvl });
         }
         a.last_act = r.u() as usize;
+        a.frozen = r.k < r.b.len() && r.u() == 1;
         a
     }
 
@@ -1156,6 +1210,12 @@ impl Mind for AgentB {
 
     fn set_learning(&mut self, on: bool) {
         self.learning = on;
+    }
+
+    /// From now on the read-outs, their fit spreads, the running scales and rates, the spread of worth and the look
+    /// memory stay as they are; the reservoir and the place memory go on (the place memory stops too in `agentb-fp`).
+    fn freeze_learning(&mut self) {
+        self.frozen = true;
     }
 
     fn inborn(&self) -> Vec<f64> {
