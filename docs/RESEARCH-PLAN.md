@@ -252,9 +252,13 @@ tell a learner from an inborn passer (sheet 4.B).
   grazer's (3,400 kJ or more); under 0.05 L short of water at the end of day 3; no thirst
   death before day 20; harm from its own acts in days 1 to 3 under 0.2; fat rising through
   day 80. Then the same against the grazer at eight to a world.
-- **Stop line**: if two remedies leave intake at two to a world under half the grazer's, A's
-  way of valuing moving and taking in is reviewed as a whole and the choice of base is
-  reopened (B's body-numbers brain with its place memory and no push).
+- **Stop line**: if two remedies leave intake at two to a world under half the grazer's by
+  more than twice the spread, A's way of valuing moving and taking in is reviewed as a whole
+  and the choice of base is reopened (B's body-numbers brain with its place memory and no
+  push). Read over worlds 1 to 46, world by world: the mean over worlds of half the grazer's
+  intake less the brain's, against twice its standard error. (Reworded 30 Nov with Om's yes,
+  after the outside review: as first written the line sat 19 kJ from A2's figure on six
+  worlds, where one smallest step of one inborn number moves the figure by up to 340.)
 
 ### Step 3. Gate 3: getting at guarded food (credit across acts and across time)
 

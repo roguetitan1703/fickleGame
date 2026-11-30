@@ -5389,3 +5389,43 @@ either rate, or has 6 or more thriving animals more of 92.
 The floor mind (worlds 1 to 46): at 2 to a world 0 to 14 of 92 alive at day 40, 600 to 2,000
 kJ a day lived, hunger under a third of the deaths; at 8 to a world 0 to 15% alive. Grazer
 at 2: 4,000 to 4,150 with 92 alive; Knower 5,150 to 5,250.
+
+### Om's rulings of the evening, and who banks fat at each crowding (30 Nov)
+
+**Rulings (Om, 30 Nov).** (1) The random-pick rate is set by sweep first; selection comes
+after, scored on thriving animals with the spread beside each rank, bred and unbred side by
+side. (2) The plan's stop line is reworded with the spread in it (`RESEARCH-PLAN.md`, done).
+(3) The fuller Fickle Orders are now the project's Orders in Work OS.
+
+**Om's question: a list banks fat at 2 to a world only; why not at the others, and is it a
+fluke?** What the runs already made say (worlds 41 to 46, the lead's files of this morning;
+thriving = alive at day 40 and at or above birth fat, of all born):
+
+| to a world | Knower | Grazer | Rover bred | A2 bred as it is |
+|---|---|---|---|---|
+| 2 | 12 of 12, 5,204 kJ | 12 of 12, 4,122 | 6 of 12, 3,193 | 2 of 12, 2,080 |
+| 4 | 24 of 24, 4,234 | 16 of 24, 2,932 | 9 of 24, 2,555 | 1 of 24, 1,760 |
+| 6 | 36 of 36, 3,149 | 0 of 36, 2,158 | 4 of 36, 2,346 | 0 of 36, 1,478 |
+| 8 | 48 of 48, 2,458 | 0 of 48, 1,725 | 2 of 48, 1,977 | 0 of 48, 1,351 |
+
+The Grazer's whole world eats 8.2, 11.7, 12.9 and 13.8 thousand kJ a day at 2, 4, 6 and 8:
+the open food a world grows is nearly all taken from 6 upward, and it is shared. An animal
+holds its fat at about 2,700 to 2,900 kJ a day. At 6 and 8 the share falls under that for
+every animal that lives on open food, told or untold. The Knower thrives at every crowding
+because a third of its food is grub flesh and tuber, which must be got at by handling and
+which no other animal here eats. So fat at 6 and 8 is a question of a wider diet (gate 3),
+not of trying.
+
+A2 with trying has been run at 2 and 8 only. The runs at 4 and 6 are started now.
+
+Predictions (worlds 1 to 40; A2 bred with trying at 16%, beside A2 as it is and the Grazer):
+at 4 to a world (160 animals) the Grazer has 90 to 125 thriving; A2 as it is 0 to 8 thriving
+and 105 to 125 alive; A2 at 16% 24 to 64 thriving, 130 to 150 alive, 2,300 to 2,700 kJ a
+day. At 6 to a world (240 animals) the Grazer has 0 to 24 thriving; A2 as it is 0 to 3
+thriving and 165 to 190 alive; A2 at 16% 0 to 19 thriving and 185 to 215 alive. The Knower
+thrives in 95% or more at 4, 6 and 8.
+
+**Against the sheet's first gate** (at 2 to a world, 3,400 kJ a day or more in days 21 to 40,
+which is four fifths of the Grazer; worlds 1 to 40): Grazer 4,162; A2 as it is 1,512; A2 at
+9% 2,744; at 16% 3,197; at 25% 3,127; Rover 3,292; unbred at 9% 3,310. **Not passed by any
+of them.** On these 40 worlds four fifths of the Grazer is 3,330.
