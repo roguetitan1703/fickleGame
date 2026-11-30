@@ -2004,6 +2004,13 @@ impl Mind for BrainA {
         self.learning = on;
     }
 
+    /// From now on nothing learned of what an act does or is worth changes (the slow part, the fast memory, the mean
+    /// minutes of each act, what acts make takeable, the replay store); places and blocks met go on being written, except
+    /// under brain-a-pf (places stop) and brain-a-pvf (places and blocks met stop). The random choice goes on.
+    fn freeze_learning(&mut self) {
+        self.frozen = true;
+    }
+
     fn inborn(&self) -> Vec<f64> {
         self.inb.clone()
     }

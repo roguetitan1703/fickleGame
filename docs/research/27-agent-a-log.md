@@ -600,3 +600,14 @@ no freeze they are the same brain):
   perceived);
 - `brain-a-pf`: as `brain-a`, and places frozen (no new place, no promise raised or halved);
 - `brain-a-pvf`: as `brain-a-pf`, and visited blocks frozen.
+
+**Step 2 checks** (`origin/pen-a2-decisions` 8c4abfb merged; contract 3, gen-9 list, eight to a world,
+worlds 41 to 46, 40 days). Prediction: fingerprints unchanged; kit-check 121 pass; the unfrozen
+per-animal file byte for byte step 1's (the new lines change nothing until the freeze is called);
+`--freeze-learning-at 41` (a day past the 40-day life) byte for byte the unfrozen file, under all three
+names (the per-animal file may name the mind; if so the two other names are compared on everything but
+that).
+
+Result, all met: fingerprints unchanged; kit-check 121 pass, 0 fail; the unfrozen file and the three
+files frozen from day 41 (`brain-a`, `brain-a-pf`, `brain-a-pvf`) are each byte for byte step 1's
+`s1-g09-c3.tsv` (the file does not carry the mind's name). 34 to 37 s a run.
