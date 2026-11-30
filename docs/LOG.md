@@ -3267,3 +3267,15 @@ admission rule lets in is not known and is not run, to keep them unseen.
 
 Meanwhile, and held until the reader's reply is answered: the two builders' briefs are
 drafted as a Work OS note. Neither builder is restarted.
+
+**Corrected the same hour: the paragraph above on the unseen seeds is wrong.** The lead misread
+its own sheet. Seeds 47 to 60 are not the exam's seeds. They are the held-back worlds: nothing
+is built or selected on them and a hand-in's last figures are read there. The exam's seeds are
+the outside reviewer's choice among the sealed seeds 101 to 130, which the program refuses to
+run without a flag (`CANDIDATES.md`; dossier 2 and 5; the builders' briefs of 29 Nov). Draft 3
+said "the exam's seeds and its changed worlds, chosen after hand-in"; draft 4 put "seeds 47 to
+60" at the front of that same sentence and the lead then read the list as one thing. So
+fourteen seeds for twelve worlds was never the case, and the rule for running past seed 60 is
+taken out of the sheet. Section 3 now says the two things apart. Found by reading an old brief
+("seeds 101-130 never run, worlds 47-60 kept for your final report") against the sheet. The
+slip is added to the list of misses on the reader's page.

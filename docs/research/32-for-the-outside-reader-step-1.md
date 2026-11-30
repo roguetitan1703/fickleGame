@@ -76,7 +76,9 @@ All on worlds 41 to 46 with the exam's settings, one year, unless said. Source f
    twenty trials in a world where it is false.
 5. No selection until some list banks fat, and then never on days lived alone. This departs
    from the owner's direction of 29 Nov; he has been told and may overrule it.
-6. Worlds 41 to 46 are opened for building. Seeds 47 and up are unseen.
+6. Worlds 41 to 46 are opened for building. Seeds 47 to 60 stay held back for a hand-in's
+   last figures. The exam's own seeds, yours to choose among the sealed 101 to 130, are
+   untouched.
 
 ## Questions, in the order the lead would most like them answered
 
@@ -125,6 +127,9 @@ All on worlds 41 to 46 with the exam's settings, one year, unless said. Source f
    - Appetite (b): predicted fewer than half alive at day 160; all 48 are.
    - A brief to a builder left out the told animal's look limit, so three rows were the
      wrong yardstick until rerun.
+   - While writing this page the lead misread its own sheet, took seeds 47 to 60 for the
+     exam's seeds, and wrote a rule for running past 60. Caught against draft 3 and an old
+     brief within the hour and taken out (`LOG.md`, last section).
 
    The lead's own reading of these (opinion): it predicts from one line or from a sum with an
    unchecked input, and it expects the brains to be more settled, and a constrained animal
@@ -138,4 +143,4 @@ All on worlds 41 to 46 with the exam's settings, one year, unless said. Source f
   both.
 - Whether watching a told animal changes what a newborn eats. Not yet run.
 - Whether any untold brain can arrive at day 110 with fat. None has, at any density.
-- How many of seeds 47 to 60 the admission rule lets in. Never run, to keep them unseen.
+- How many of the sealed seeds 101 to 130 the admission rule lets in. Never run.
