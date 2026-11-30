@@ -4645,3 +4645,55 @@ Predictions for Rover B (bred, 2 to a world):
 - **What it decides.** Nothing by itself. If Rover B comes out 15% or more above Rover at 2
   to a world and no worse at 8, that is put beside the choice of base when the lead next
   reports to Om. If it is under, B1's better share of met pieces eaten is all B brings.
+
+### Rover B: keeping going feeds B1 better too, and it dies of thirst. Builder B's next job is the push test (30 Nov)
+
+Builder B's numbers (`brain-b-r1` 4a326fa; checks pass; every other name byte for byte; its
+log, "A diagnostic arm: agentb-s"). The lead's own rerun of Rover B bred, 2 to a world, gives
+the same 5 of 12 alive, 2,438 kJ a day and 7 deaths by thirst.
+
+| bred, 2 to a world | B1 | Rover B | the lead's range |
+|---|---|---|---|
+| pieces met a day | 22.9 | 37.9 | 35 to 55 |
+| share of met pieces eaten | 87% | 74% | 80 to 90%: **under** |
+| energy a day, kJ | 1,721 | 2,438 | 2,300 to 3,200, under Rover's (3,193): inside |
+| alive at day 40, of 12 | 11 | 5 | 9 to 12: **wrong** |
+| deaths | hunger 1 | thirst 7 | |
+
+The stop line (6 of 12 or fewer) was reached, so the 8-to-a-world runs were not made. The
+rule fired 16 times a day and a move-on was always there to take.
+
+What it says. "Does not keep going" is a fault of both brains: with the same hand rule B1
+meets two thirds more food and eats 40% more. But B1 cannot pay for the moving in water, and
+seven of twelve die of thirst; four of the five that live are well above birth fat. B1 hardly
+walks at all (9 minutes a day against A2's 231) and bites 430 to 480 times a day, nine in ten
+of them empty, with or without the rule. Rover (A2 with the rule) keeps 11 of 12 and eats a
+third more than Rover B. On this test A2 is the better base, on thicker figures than this
+morning's, and thirst is now the first killer in both brains.
+
+**Builder B's next job, in the same hour** (after four hours with nothing, which was the
+lead's fault and is said to Om): the **push test**, owed since the sheet was written
+(`ML-TASK.md` section 4.2) and needed before any belief from birth can be judged. It is in the
+judge, not in a brain, so it does not touch Builder A's file. The lead's specification:
+
+- At sampled decisions of an ordinary run (every 20th decision of each animal), the judge
+  makes a copy of the brain as it stands (by its own save and load) and asks the copy the same
+  decision again with the things' rows swapped among the options: every option keeps its act
+  and its place in the list, and carries another option's thing. The copy is thrown away; the
+  real run is byte for byte what it was.
+- Counted only where the option first chosen had a thing and got a different one: did the
+  copy choose **the same kind of act**; did it choose **the option now carrying the thing
+  first chosen**; or neither. Given apart for swaps that moved the first thing to an option
+  of the same kind of act and to one of another kind, and by the kind of act first chosen.
+  Beside it, the share to be expected if the copy chose blind among the options.
+- Decisions whose first choice had no thing (rest, move on, a walk) are counted apart: how
+  often the copy still chose it after the swap.
+
+Measured first, as the sheet says, on the Grazer (which chooses by the thing alone), on B1
+bred (the known offender: a leaning to take in whatever is there) and on B1 unbred. The pass
+number is set by the lead after those. A2 and Rover are measured when Builder A's branch has
+the tool.
+
+Predictions (swaps that move the first thing to another kind of act): the Grazer stays with
+the same kind of act in under 30%; B1 bred in 60 to 95%; B1 unbred between the two. Where
+the first choice had no thing, the copy still chooses it in over 80% for all three.
