@@ -6956,3 +6956,40 @@ saw onto anything of that look, the parent included, without the outcome. **Watc
 parked** in this form. Its next form marks only what the watcher saw feed the other; it is
 not built until the handling faults are mended, because a newborn that already eats its
 parent's food has little to gain from being pointed at it.
+
+### The early deaths are strikes led by the pull to the untried; trying by the body's state loses on both lists; r20 passes (30 Nov, late night)
+
+**The ten animals that die early under A3 (Builder A; the ten worlds, days 1 to 7, each
+animal's rows equal to the 46-world files).** In its short life each struck 75 to 247
+times; of its own picks among those strikes, **the pull to the untried led 38 to 125** (in
+seven of the ten, over four fifths of them); random picks were 13 to 55. On day 1, 31 to 59
+strikes each, of which three quarters to nine tenths harmed the striker. The seven that died
+by day 3.1 ended day 1 owing 0.60 to 0.82 of their water with damage at 0.40 to 0.71, and
+day 2 with damage at 0.91 to 1.00. The same animals with the water belief end day 1 owing
+0.05 to 0.16 with damage 0.11 to 0.39, strike more over the week (131 to 400) but mostly not
+led by the untried (8 to 47), and all live. What they strike: sweet pulp, wood, bitter pulp,
+grub flesh.
+
+So the early deaths, the autumn fiddling and (in the count before) most of the strikes of a
+dying animal share one thing: an act that does harm or nothing, chosen because the brain
+counts it untried. H2b counts why that pull does not die.
+
+**Trying by the body's state (arm T; Builder A; worlds 1 to 46, 92 animals).**
+
+| list | setting | alive | thriving | kJ a day |
+|---|---|---|---|---|
+| bred | A3 | 81 | 60 | 3,152 |
+| bred | more trying when desperate | 81 | 42 | 2,709 |
+| bred | more when rich | 80 | 50 | 2,851 |
+| bred | both | 82 | 46 | 2,890 |
+| unbred | A3 | 75 | 48 | 3,410 |
+| unbred | desperate / rich / both | 75 / 72 / 76 | 47 / 42 / 49 | 3,117 / 3,118 / 3,229 |
+
+Every setting eats less than A3 on both lists and has fewer or as many fat animals; alive
+is level. Om asked for trying to follow the body's state (30 Nov). In this form (a chance of
+a random pick that rises with need or with plenty) it does not pay. It is not adopted; the
+best setting still gets one life of 109 days on six worlds, since day 40 has misled before.
+
+**r20** (Builder A's branch with the speed work merged by hand): kit 122, the three
+fingerprints, and every byte-for-byte compare of the earlier build hold, the arms included.
+The candidate as one mind (`brain-a-rec-c`) is coded and building as r21.
