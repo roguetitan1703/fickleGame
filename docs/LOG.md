@@ -5796,3 +5796,107 @@ and what it hurts itself on while trying. That is a count, not yet a cause: the 
 rows do not say whether the damage deaths are random picks or chosen acts. Builder B's E1
 (the known-dud count with random picks marked apart) is the measure for it, and the starting
 belief I3 (a strike on a hard thing harms) is aimed at exactly these deaths.
+
+### Om asks how much training a life gives. The curve by day of life: the learner peaks by day 10 to 25 and then loses ground (30 Nov, night)
+
+**Om's question** (his words, shortened): "how is it even training? I feel like it is training
+in very short bursts ... how many runs is it even getting?" He had proposed carrying learning
+across death as a way to give the brain a longer run, and offers the other way: "make it
+survive longer, make it survive years, then we can run it fast forward."
+
+He also asked for the outside reader's passage on what a newborn knows. It is review 31,
+finding F3 (`research/31`, lines 133 to 147): a newborn has four and a half days to find by
+trial that taking in the wet thing eases thirst; selection cannot write that belief because
+no place in the list holds it, so it raised trying instead; the remedy is K starting
+beliefs of **four numbers each (which amount, which act, which reading, how much), all four
+set by selection, none by the author**, each only the starting value of the brain's own
+guess at the weight of a few trials. **The lead's arm I departs from this**: it fixes the
+act, the amount and the reading by hand and leaves selection only the size. That is a fair
+first test of the form (does a belief of the right shape cure thirst and give way), and it
+is not what goes into breeding: for S2 the slots must be free, so that selection finds
+"wet, take in, water" itself (the reader's check D3: at least two of three repeats select
+it). A free belief costs four places, and two are free under the cap, so the cap question
+becomes real at S2. The rule for free slots is owed by the lead.
+
+**How much practice a life holds** (the lead's runs, worlds 1 to 40, 2 to a world, counted
+from the per-day rows): an A3 animal makes about 443 choices a day, about 17,700 in a 40-day
+life, among about 80 options each; 109 take-ins a day, 58 of them empty.
+
+**Food by stretch of life, kJ a day** (mean over the animals alive that day):
+
+| days | 1-5 | 6-10 | 11-15 | 16-20 | 21-25 | 26-30 | 31-35 | 36-40 |
+|---|---|---|---|---|---|---|---|---|
+| Grazer | 3,113 | 4,206 | 4,308 | 4,254 | 4,222 | 4,228 | 4,135 | 4,061 |
+| Knower | 5,613 | 5,276 | 5,211 | 5,102 | 5,156 | 5,110 | 5,053 | 4,968 |
+| A3 bred | 2,036 | 3,554 | 3,553 | 3,663 | 3,551 | 3,344 | 3,100 | 2,789 |
+| A3 unbred | 1,333 | 3,637 | 3,820 | 4,041 | 4,042 | 3,831 | 3,765 | 3,090 |
+| A2 bred (2.2%) | 1,175 | 2,379 | 2,265 | 2,214 | 1,974 | 1,640 | 1,280 | 1,126 |
+| A2 bred, trying 9% | 1,578 | 2,937 | 3,210 | 3,360 | 3,301 | 2,968 | 2,590 | 2,106 |
+| Rover bred | 1,679 | 3,411 | 3,494 | 3,291 | 3,347 | 3,318 | 3,245 | 3,258 |
+
+**Minutes moving a day:**
+
+| days | 1-5 | 6-10 | 11-15 | 16-20 | 21-25 | 26-30 | 31-35 | 36-40 |
+|---|---|---|---|---|---|---|---|---|
+| Grazer | 546 | 465 | 456 | 457 | 466 | 471 | 477 | 497 |
+| A3 bred | 846 | 709 | 626 | 621 | 559 | 492 | 448 | 393 |
+| A3 unbred | 768 | 841 | 748 | 780 | 737 | 656 | 637 | 529 |
+| A2 bred (2.2%) | 542 | 435 | 329 | 334 | 270 | 172 | 123 | 102 |
+| Rover bred | 808 | 625 | 563 | 528 | 422 | 415 | 382 | 372 |
+
+What the table says:
+- **The learner is not short of practice in a 40-day life.** It reaches its best within 10
+  days. At its best it is close to the Grazer: A3 bred eats 84 to 87% of the Grazer's food in
+  days 6 to 25, A3 unbred 95% in days 16 to 25.
+- **Then it loses ground.** From day 26 the food falls every five days, at every rate of
+  trying, on both lists, while the Grazer holds. It is the lean animals too (A3 bred, animals
+  under birth fat: 3,486 in days 6 to 10, 2,197 in days 36 to 40), so it is not fed animals
+  easing off. Walking falls with it and rest rises (A3 bred rests 325 minutes a day in the
+  first days and 853 in the last).
+- **Rover does not lose ground** (3,258 at the end against 3,411 at day 6 to 10), though it
+  also walks less. So the fall is not forced by the world.
+- The 40-day mean the lead has been reporting hides three parts: a poor first five days, a
+  middle close to the Grazer, a falling end. The exam's window (days 21 to 40, and fat rising
+  to day 80) sits on the falling end, rightly.
+
+**What trivial thing would also produce it.** The run starts at year day 0 (spring) and the
+air warms from a mean of 12 to 22 over these days. Rest is priced by cold in this brain
+(measured this morning), so warmer days alone would make lying still cheaper. The Grazer's
+steady food says the supply is not falling. So there are three candidate causes and the lead
+does not know the shares: warming weather; the pulls to the untried fading with every trial
+(they fall as 1 over (1+n) squared); the walk records turning bad. A plan line (3a) already
+noted of older lists that A "stops walking by days 41 to 60 and rests on about 1,000 kJ";
+the lead did not look for it in A3.
+
+**What it means for Om's two roads.** Carrying learning over death, or living for years,
+both give the brain a longer run. On these figures a longer run of *this* brain gives a
+worse animal, not a better one: what it has at day 40 is less than what it had at day 15.
+So the fade comes first. The long life is the right measure of it, and is run now.
+
+**Speed, measured.** A3 runs about 20 animal-days a second on four threads of this PC. World
+A's year is 160 days, so one animal-year is about 8 seconds, about 450 animal-years an hour.
+Breeding on 109-day lives (to the edge of winter) costs about 35 minutes a generation here,
+against 13 at 40 days. No animal that is told nothing has yet lived through a winter.
+
+**Runs ordered now, the lead's** (2 to a world, worlds 1 to 40, the exam's settings):
+- Long life, 109 days (spring, summer, autumn, stopping before winter): Grazer, Knower,
+  A3 bred, A3 unbred, Rover bred.
+- Weather apart from age: Grazer and A3 bred born at year day 60 (the air cools from about
+  21 to about 8 over the 40 days).
+
+Predictions:
+- A3 bred, days 61 to 80: 1,700 to 2,500 kJ a day, 40 to 60% of the Grazer's in those days;
+  200 to 330 minutes moving. Alive at day 109: 55 to 68 of 80. Mean fat of the living peaks
+  between day 45 and day 80.
+- A3 unbred, days 61 to 80: 2,000 to 3,000 kJ a day. Alive at day 109: 45 to 62.
+- Rover bred, days 61 to 80: 2,800 to 3,500 (within 15% of its days 21 to 40).
+- Grazer, days 61 to 80: 3,800 to 4,500, all 80 alive at day 109. Knower all alive.
+- Born at year day 60, A3 bred: minutes moving in days 36 to 40 over days 6 to 10 between
+  0.45 and 0.75 (born in spring it is 0.55); the Grazer's 0.9 to 1.2. Above 0.85 for A3 means
+  the fade is mostly weather and the lead's reading is wrong.
+
+What each outcome means. If A3's food in days 61 to 80 is within a fifth of its days 6 to 25,
+the fall is a dip and there is no fade to mend; longer scored lives can go straight into
+breeding. If it is under 60% of the Grazer's, the fade is the first fault to mend, before
+more breeding and before any carrying-over of learning, and the next breeding scores a life
+of 80 days or more so that selection can see it.
