@@ -1637,7 +1637,7 @@ impl Mind for Flinch {
 }
 
 /// The Tender (the lead, 30 Nov; a device of the test bed for watching, like Rover, never a candidate): the finder
-/// exactly (its look limit as given), except that at each decision, when the nearest other living animal of its world is
+/// exactly (its look limit as given), except that at each decision while its own needs are met (`tender_needs_met`), when the nearest other living animal of its world is
 /// farther than half the sight range (straight-line distance; the sight range is the senses' own, 12 cells by day and 3 in
 /// the dark, `mind::sense`), it walks toward that animal's cell before anything else. It is told where the other animal
 /// is, as the finder is told what things are (it reads the world). Its state is the finder's.
@@ -1645,6 +1645,24 @@ pub const NAME_TENDER: &str = "tender";
 /// Half the sight range, squared (cells^2): (12 / 2)^2 by day, (3 / 2)^2 in the dark.
 pub const TENDER_NEAR2_DAY: f64 = 36.0;
 pub const TENDER_NEAR2_DARK: f64 = 2.25;
+/// The lead's mend (30 Nov): the Tender walks back to the young only while its own needs are met; otherwise it chooses
+/// as the finder (the Knower) does. Marked, the lead's, tunable in this order: the water store (1 - the water need,
+/// clipped) at or above this share of full: 1/2, may be lowered toward 1/3 ...
+pub const TENDER_WATER_SHARE: f64 = 0.5;
+/// ... then the reserve ((fat + energy in the gut) / the reserve unit) at or above this share of its starting reserve
+/// (a newborn's body for its full lean mass, `Body::new`): 1, may be lowered by up to 15% (0.85).
+pub const TENDER_RESERVE_LINE: f64 = 1.0;
+/// The two lines for a run (`judge --tender-lines WATER,RESERVE`, for tuning inside the limits above); the marked
+/// constants when unset.
+pub static TENDER_LINES: std::sync::Mutex<Option<(f64, f64)>> = std::sync::Mutex::new(None);
+
+/// Whether the Tender's own needs are met (see `TENDER_WATER_SHARE`, `TENDER_RESERVE_LINE`).
+fn tender_needs_met(w: &World, ci: usize) -> bool {
+    let (ws, rl) = TENDER_LINES.lock().unwrap().unwrap_or((TENDER_WATER_SHARE, TENDER_RESERVE_LINE));
+    let b = &w.creatures[ci].body;
+    let start = crate::body::Body::new(b.lean_full).fat + crate::body::Body::new(b.lean_full).e_g;
+    1.0 - b.water_need() >= ws && b.fat + b.e_g >= rl * start
+}
 
 pub struct Tender {
     inner: Finder,
@@ -1671,6 +1689,9 @@ impl Mind for Tender {
     }
     fn decide_world(&mut self, s: &Senses, w: &World, ci: usize, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
         let c = self.inner.decide_world(s, w, ci, last, d, meter);
+        if !tender_needs_met(w, ci) {
+            return c;
+        }
         let me = &w.creatures[ci];
         let mut near: Option<(i64, i32, i32)> = None;
         for (j, o) in w.creatures.iter().enumerate() {

@@ -1666,6 +1666,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut worlds_out: Option<String> = None;
     let mut watch_out: Option<String> = None;
     let mut soft = false;
+    let mut tender_lines: Option<(f64, f64)> = None;
     let (mut mind2, mut mind2_count, mut inborn2_file, mut look_limit2): (Option<String>, Option<u32>, Option<String>, Option<i64>) = (None, None, None, None);
     let mut push_every: Option<u64> = None;
     let mut marks: Vec<i64> = A_MARKS.to_vec();
@@ -1739,6 +1740,14 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--inborn2" => inborn2_file = Some(v),
             "--look-limit2" => look_limit2 = Some(v.parse::<i64>().ok().filter(|&m| m >= 0).ok_or(format!("--look-limit2 M (minutes, 0 for none), got {}", v))?),
             "--worlds-out" => worlds_out = Some(v),
+            // the Tender's two lines (the lead's limits: water share 1/3 to 1/2, reserve line 0.85 to 1)
+            "--tender-lines" => {
+                let p: Vec<f64> = v.split(',').filter_map(|x| x.parse::<f64>().ok()).collect();
+                if p.len() != 2 || !(p[0] >= 1.0 / 3.0 - 1e-9 && p[0] <= 0.5) || !(p[1] >= 0.85 - 1e-9 && p[1] <= 1.0) {
+                    return Err(format!("--tender-lines WATER,RESERVE (water 1/3 to 0.5, reserve 0.85 to 1), got {}", v));
+                }
+                tender_lines = Some((p[0], p[1]));
+            }
             "--push-test" => push_every = Some(v.parse::<u64>().ok().filter(|&n| n >= 1).ok_or(format!("--push-test N (every N-th decision, N at least 1), got {}", v))?),
             "--decisions-days" => {
                 let (a, b) = v.split_once("..").ok_or(format!("--decisions-days A..B, got {}", v))?;
@@ -1936,6 +1945,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         }
     };
     *MIND2.lock().unwrap() = m2.clone();
+    *crate::finder::TENDER_LINES.lock().unwrap() = tender_lines;
     let text = if world_a {
         if lives.is_some() {
             return Err("--lives-out is not made for world A".to_string());
@@ -2042,7 +2052,12 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
                 t.push_str(&format!("the second mind's inborn list as handed over (--inborn2; each a multiple of 1/256 within -8 and 8): {}\n", l.join(" ")));
             }
         }
+        if m2.as_ref().map_or(false, |m| m.name == crate::finder::NAME_TENDER) {
+            let (ws, rl) = tender_lines.unwrap_or((crate::finder::TENDER_WATER_SHARE, crate::finder::TENDER_RESERVE_LINE));
+            t.push_str(&format!("the tender tends only with its water store at or above {:.4} of full and its reserve at or above {:.4} of its starting reserve; otherwise it chooses as the finder\n", ws, rl));
+        }
         *MIND2.lock().unwrap() = None;
+        *crate::finder::TENDER_LINES.lock().unwrap() = None;
         t.push_str(&format!("\nwall: {:.1} s in all with {} threads; one world's {}-day run {:.1} s mean (lowest {:.1}, highest {:.1})\n", t0.elapsed().as_secs_f64(), threads, days, secs.iter().sum::<f64>() / secs.len() as f64, secs.iter().cloned().fold(f64::INFINITY, f64::min), secs.iter().cloned().fold(0.0, f64::max)));
         t
     } else {
