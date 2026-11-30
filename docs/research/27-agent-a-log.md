@@ -3056,3 +3056,271 @@ at day 1, 20 and 40 and at the end; kJ grown a day; kJ eaten a day by all 8.
 | candidate | 36441 | 49693 | 57689 | 58472 | 14683 | 12674 |
 
 The Knower's worlds grow 4457-4763 kJ of grub flesh a day. The Grazer's worlds grow 94-254.
+
+## The opening acts, F1 to F4 (asked 1 Dec)
+
+Setting as in E: worlds 41-46, 40 days, spring-born, the exam flags, 8 to a world (and 2 to a world). An opening act is
+a strike, push or grip on a thing that is not itself taken in, after which a food thing that was not available is
+available. Available means a thing on the ground (Place::Ground): only those are sensed (world.rs 1226 at h5-print).
+
+### The opening pairs in the world's code (lines at h5-print 7c3bff3)
+
+- A strike that breaks a thing (depth above its break thickness): meet.rs 498 calls break_thing (meet.rs 58).
+  - A fixed thing with things Inside lets one out (meet.rs 60-73). This is the log: material bark, fixed, regrows grubs
+    inside up to 6, one each 1440 minutes (world.rs 1144-1150).
+  - Any other thing splits into halves, and what was Inside or Under it goes to the ground (meet.rs 75-121):
+    - tuft: tough stalk holding a tuber (world.rs 1168);
+    - hive: comb wall holding comb; it has a guard, 0.08, reach 0.9 (world.rs 1178-1180);
+    - nut: nut case holding a kernel (world.rs 1123);
+    - flat stone: stone with a grub Under it (world.rs 1136-1137).
+- A push that moves a thing to the next cell leaves what was Under it on the ground (meet.rs 625, 652-655). Only flat
+  stones have things Under them (a grub).
+- A strike on wood:
+  - Stems are fixed wood things of plants (add_stem, world.rs 1546-1551). strike_shakes (meet.rs 333, called from
+    strike at 482) drops the plant's hanging fruit when the strike's energy is at least the plant's shake.
+  - Only "tree" has a shake above 0: 40 J, fruit at 1.2 m (world.rs 2063). Low bush, berry bush and nut tree have shake
+    0 (world.rs 2058, 2067, 2100, 2108), so striking their stems frees nothing new (their fruit is already in reach).
+  - Sticks (wood, world.rs 1140) break into halves and hold nothing. Thickets (wood, fixed) do nothing.
+- A strike with energy of at least 1 on an attached thing that is not fixed detaches it (meet.rs 476). That is fruit
+  itself, which is taken in, so it is not an opening act.
+- A grip moves the thing to Held and never lets out what is in it (meet.rs 677-699).
+- Root spots (root skin holding a root, world.rs 1859) exist only after a world change (CH_ROOT). None are in these
+  worlds.
+- Damage: a bare strike books damage back to the striker, back_depth / part thickness × hurt_share (meet.rs 527). A
+  guard does damage while it still holds contents (meet.rs 203, 287). Death comes at damage 1.0 (world.rs 3209), so the
+  damage figures below are already shares of the damage that kills.
+
+How the Knower chooses: it reads the world's true contents. refresh_kids (knower.rs 206) and kids_of (knower.rs 245)
+list what each thing holds. The what-if predict (knower.rs 264-316) follows break_thing, the shake and the push to list
+which food each act frees. It is told which barks, stones and stalks hold food; it does not guess.
+
+### Measuring print, and checks
+
+Branch brain-a-open (9d1c3c9, from brain-a-sup 1865239). It only measures; with FICKLE_OPEN=1 it writes:
+- OPN rows: at every strike, push or grip on a thing, the food it held before the act, and the food that was freed
+  (held before, now on the ground and not attached), with the harm booked;
+- HLD rows: at each day's start, per material, the things on the map and how many hold food. "Holds food" counts
+  contents with energy, and for a tree stem (shake above 0) its hanging fruit;
+- hld rows in the decision print: the things holding food within 1 cell, or the targets of offered strikes, pushes
+  and grips, and which options act on them;
+- in brain-a's explain, for each option: its record (n, guessed reserve change, guessed damage), its learned
+  "what follows" figures, and its total recounted with A_F at 0, 0.25, 1 and 4 (see F4).
+
+Checks:
+- Prints off, against r22m: 18 of 18 animals files byte-equal (three minds, 6 worlds).
+- FICKLE_OPEN=1 with no decision print: the opn8 lives against r22m, 12 of 12 byte-equal; the opn2 lives against h5's
+  2-to-a-world lives, 12 of 12.
+- The candidate's prints (60 jobs: 8 to a world in 5-day ranges, 2 to a world in 20-day ranges):
+  - their decision rows equal the ledger's p-rows byte for byte, 60 of 60;
+  - at every option the explain's own total equals the printed total, and the total recounted at A_F 0 equals it
+    exactly: worst difference 0.000000 in all 60 jobs.
+- The prints were run twice: once for the summary rows, and again with the parser keeping one row per opening option.
+  The second run's shared rows (dr, hl, sm, oo, animals) equal the first's, 300 of 300.
+- Every table total below equals the sum of the per-day rows (out/f-perday-*.tsv).
+- Prints: 60 a run, 16.4 GB, each deleted after parsing. Laptop, at up to 6 processes.
+- Kept:
+  - parsed rows: restart-a/open/rows. sx = OPN, HLD; dr = decisions; hl = hld rows; op = one row per opening option;
+    pp = one row per near decision; sm, oo = the first summary.
+  - here: the tables in 27-open-tables.txt; the scripts in 27-open-oparse.txt, 27-open-fan.txt, 27-open-mkjobs.txt and
+    27-open-ldrive.txt.
+
+### F1, the Knower (8 to a world: 1920 animal-days, 12893 acts on things, each matched to its decision)
+
+Every act takes 1 minute. kJ is the animal's own take-in of the freed food within its next 3 decisions, per act.
+
+| pair | acts a day | on things holding food | freed / held food | own take-in in 3 / freed | another animal took / freed | kJ per act | damage per act |
+|---|---|---|---|---|---|---|---|
+| strike wood (tree) | 2.583 | 2.583 | 4959 / 4959 | 4951 / 4959 | 162 / 4959 | 318.27 | 0.00890 |
+| strike bark | 1.679 | 1.679 | 3224 / 3224 | 3212 / 3224 | 12 / 3224 | 176.77 | 0.00034 |
+| push stone | 1.460 | 1.460 | 2803 / 2803 | 2791 / 2803 | 13 / 2803 | 210.80 | 0 |
+| strike tough stalk | 0.470 | 0.470 | 902 / 902 | 900 / 902 | 2 / 902 | 293.16 | 0 |
+| strike comb wall | 0.017 | 0.017 | 32 / 32 | 32 / 32 | 0 / 32 | 1426.67 | 0 |
+| grip stone | 0.368 | 0.001 | 0 / 2 | - | - | 0 | 0 |
+| grip wood | 0.139 | 0 | 0 / 0 | - | - | 0 | 0 |
+| all | 6.715 | 6.209 | 11920 / 11922 | 11886 / 11920 | 189 / 11920 | | |
+
+First success: all 48 animals have one, median day 1. Successes by day 10 / 20 / 40: 3177 / 6105 / 11886.
+
+The holders on the map at each day's start, in the Knower's worlds (HLD rows, 240 world-days):
+
+| material | things a day | holding food a day | holding / things |
+|---|---|---|---|
+| wood | 243.8 | 14.9 | 3566 / 58521 = 0.061 |
+| stone | 128.0 | 8.5 | 2044 / 30720 = 0.067 |
+| bark | 12.0 | 7.2 | 1723 / 2880 = 0.598 |
+| tough stalk | 119.3 | 4.8 | 1143 / 28629 = 0.040 |
+| comb wall | 11.1 | 0.9 | 205 / 2675 = 0.077 |
+
+Halves of broken things stay on the map as holders that hold nothing, so the Knower's worlds count more tough stalk
+and comb wall things.
+
+The Knower at 2 to a world (480 animal-days, 6471 acts):
+
+| pair | acts a day | freed / held | own in 3 | another animal | kJ per act |
+|---|---|---|---|---|---|
+| strike bark | 5.260 | 2525 / 2525 | 2523 | 2 | 179.43 |
+| strike wood | 3.267 | 1568 / 1568 | 1566 | 30 | 266.68 |
+| push stone | 2.902 | 1393 / 1393 | 1393 | 1 | 213.81 |
+| strike tough stalk | 0.950 | 456 / 456 | 456 | 0 | 296.86 |
+| strike comb wall | 0.067 | 32 / 32 | 32 | 0 | 1426.67 |
+
+All acts: 13.481 a day. First success: median day 1.
+
+### F2, the candidate (8 to a world: 1874 animal-days, 101006 acts on things)
+
+"In 3" and "in 10" are the candidate's own take-ins of the freed food within its next 3 or 10 decisions. "kJ per act"
+counts own take-ins in 3, over all acts of the pair. "kJ per freeing act" counts own take-ins in 10, over freeing acts.
+
+| pair | acts a day | on holders a day | not on holders a day | freed / on holders | own in 3 / freed | own in 10 / freed | another animal / freed | kJ per act | kJ per freeing act | damage per act |
+|---|---|---|---|---|---|---|---|---|---|---|
+| push wood | 8.230 | 1.287 | 6.943 | 0 / 2411 | | | | 0 | | 0 |
+| grip wood | 7.980 | 1.022 | 6.958 | 0 / 1915 | | | | 0 | | 0 |
+| grip stone | 2.968 | 0.186 | 2.782 | 0 / 348 | | | | 0 | | 0 |
+| push stone | 2.692 | 0.195 | 2.496 | 239 / 366 | 164 / 239 | 168 / 239 | 49 / 239 | 7.23 | 156.6 | 0 |
+| strike wood | 1.590 | 0.188 | 1.402 | 93 / 353 | 72 / 93 | 75 / 93 | 58 / 93 | 9.81 | 388.9 | 0.01300 |
+| strike stone | 0.738 | 0.101 | 0.637 | 0 / 190 | | | | 0 | | 0.01810 |
+| grip tough stalk | 0.622 | 0.566 | 0.056 | 0 / 1061 | | | | 0 | | 0 |
+| push bark | 0.602 | 0.599 | 0.003 | 0 / 1123 | | | | 0 | | 0 |
+| push tough stalk | 0.583 | 0.515 | 0.068 | 0 / 965 | | | | 0 | | 0 |
+| grip bark | 0.566 | 0.555 | 0.011 | 0 / 1041 | | | | 0 | | 0 |
+| strike comb wall | 0.552 | 0.028 | 0.524 | 27 / 52 | 8 / 27 | 8 / 27 | 10 / 27 | 10.93 | 418.5 | 0.00650 |
+| strike tough stalk | 0.195 | 0.181 | 0.014 | 3 / 339 | 2 / 3 | 2 / 3 | 1 / 3 | 1.67 | 203.2 | 0.00771 |
+| strike bark | 0.114 | 0.110 | 0.003 | 194 / 207 | 127 / 194 | 131 / 194 | 41 / 194 | 105.44 | 119.4 | 0.00606 |
+| all (with food things) | 53.899 | 5.655 | 48.243 | 556 / 10598 | 373 / 556 | 384 / 556 | 159 / 556 | | | |
+
+The full table, with the acts on food things (pulp, flesh, comb) that hold nothing, is in 27-open-tables.txt. Every act
+takes 1 minute.
+
+First success:
+- own take-in within 3: all 48 animals have one, median day 4.0; successes by day 10 / 20 / 40: 95 / 194 / 373;
+- within 10: median day 2.5; 100 / 203 / 384.
+
+Holders at each day's start, in the candidate's worlds:
+- stone: 7076 of 30689 hold food (0.231);
+- wood: 3817 / 54987 (0.069);
+- bark: 2877 / 2880 (0.999);
+- tough stalk: 2733 / 2792 (0.979);
+- comb wall: 607 / 7889 (0.077).
+
+The candidate at 2 to a world (480 animal-days, 33818 acts):
+- all acts: 70.454 a day; on holders 6.390 a day; freed 147 of 3067; own take-in in 3: 78 of 147, in 10: 88; another
+  animal: 28.
+- Freeing pairs:
+  - push stone: 62 of 104; own in 3: 40, in 10: 46; another animal 7.
+  - strike wood: 24 of 112; own in 3: 13, in 10: 15; another animal 5.
+  - strike bark: 37 of 44; own in 3: 19, in 10: 21; another animal 7.
+  - strike comb wall: 24 of 46; own in 3: 6, in 10: 6; another animal 9.
+  - strike tough stalk: 0 of 62. Strike stone: 0 of 38.
+- First success, own take-in within 3: 11 of 12 animals, median day 6.0; by day 10 / 20 / 40: 23 / 46 / 78.
+
+### F3, the candidate's books where a thing holding food is within 1 cell
+
+"Near decisions" are decisions with a thing holding food (world's truth) in the animal's cell or a neighbouring one: at
+8 to a world, 126098 of 557494 decisions; at 2 to a world, 47944 of 174947.
+
+An opening option is one that can free food by the code above: a strike on such a thing, or a push on such a stone.
+Grips, and pushes on other things, are left out because they never free food. The mind offers 4 strikes (and 4 pushes)
+per thing. At every near decision at least one opening option is on offer (126098 of 126098; 47944 of 47944).
+
+Totals and parts are per minute, as the explain gives them. Records are for (act, look); "x1e6" means printed times a
+million. Values are mean / median over the options. 8 to a world:
+
+| pair | options (decisions) | chosen | total | best other option's total | rest's total | dmg part | res part | record n; n = 0 | guessed reserve change x1e6 | guessed damage x1e6 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| strike wood | 347228 (84343) | 353 | -33.75 / -29.42 | 6.758 / 0.2531 | -0.4555 / -0.3573 | -33.69 | -0.7278 | 6.94 / 6.14; 16093 | -65.78 / -59.1 | 13040 / 11410 |
+| strike stone | 83292 (20224) | 190 | -39.12 / -34.67 | 12.58 / -0.0334 | -0.4619 / -0.308 | -40.44 | -0.6529 | 3.95 / 3.14; 6928 | -56.64 / -54.23 | 15630 / 14090 |
+| push stone | 83292 (20224) | 366 | -2.533 / -2.144 | 12.58 / -0.0334 | -0.4619 / -0.308 | -3.622 | -0.6722 | 9.60 / 9; 1287 | -59.12 / -54.82 | 1116 / 492.6 |
+| strike tough stalk | 60844 (14828) | 339 | -26.68 / -25.73 | 12.56 / 0.269 | -0.4116 / -0.3219 | -33.00 | -0.6165 | 0.85 / 1; 28850 | -57.56 / -55.66 | 12190 / 12000 |
+| strike bark | 45432 (11358) | 207 | -24.00 / -26.72 | 11.54 / 0.1164 | -0.3853 / -0.2727 | -34.77 | -0.5693 | 0.67 / 0; 26223 | -57.08 / -54.13 | 12840 / 12770 |
+| strike comb wall | 17560 (4390) | 52 | -42.51 / -33.57 | 5.613 / 0.48 | -0.277 / -0.2385 | -48.75 | -0.4935 | 0.61 / 0; 12422 | -57.71 / -54.83 | 16710 / 14120 |
+
+The other parts (wat, tired, cold, changed, novel, future, disagree, optimism) are in 27-open-tables.txt. The "future"
+part is 0 at every option, because A_F is 0 in the list.
+
+The "what follows" figures. In way 10 the weight at I_A_F multiplies these, in value_terms (brain_a.rs at 1865239):
+
+    1604  let af = if walk || self.way == 15 { 0.0 } else { self.n(I_A_F) };
+    1606  let parts = [s * self.n(I_A_RES) * (b[O_RES] + af * b[O_FRES]) / mr, -s * ww * (b[O_WAT] + af * b[O_FWAT]), -s * self.n(I_A_DMG) * dmg / md];
+    1613  ... af * b[O_FNOV], self.n(I_DIS) * unc];
+
+The damage line (1605) is `b[O_DMG] + af * b[O_FDMG] + p.trust_slow * (p.spread[O_DMG] + af * p.spread[O_FDMG])`. unc
+adds `af * spread` to the reserve and water terms. So in way 10, "what follows" is the record's own learned figures
+O_FRES, O_FWAT, O_FDMG and O_FNOV for the act's kind, and for rest it is rest's own record's figures. The figure that
+compares a kind of act with rest, f_credit (dr = f_pool[k].3[0] - f_pool[0].3[0], lines 1459-1469), is used only
+when the way is 15. The candidate is way 10, and its list holds A_F = 0.0 at index 54 (I_A_F; s1-best-i1.inb).
+
+Learned figures, x1e6, mean / median, the option against rest at the same decisions (8 to a world):
+
+| pair | option: reserve | option: water | option: damage | option: novelty | rest: reserve | rest: water | rest: damage | rest: novelty |
+|---|---|---|---|---|---|---|---|---|
+| strike wood | 1007 / 588.9 | -910.1 / -998.1 | 805.7 / 477 | 1.883 / 1.252 | 30.58 / -200 | -940.5 / -688.7 | -229.2 / -397.7 | 1.119 / 0.7227 |
+| strike stone | 402.4 / 105.5 | -590.4 / -636.3 | 405.9 / 177.3 | 1.551 / 1.065 | -23.31 / -217.4 | -534.7 / -374.5 | -333.9 / -503.8 | 0.8976 / 0.5481 |
+| push stone | 732.8 / 502.9 | -705 / -884.1 | -65.21 / -261 | 1.63 / 1.15 | -23.31 / -217.4 | -534.7 / -374.5 | -333.9 / -503.8 | 0.8976 / 0.5481 |
+| strike tough stalk | 528.4 / 313.9 | 94.37 / -300.3 | 1602 / 544.2 | 2.78 / 1.784 | -23.05 / -243 | -158.3 / -110.4 | -149.8 / -403 | 1.405 / 0.7701 |
+| strike bark | 1236 / 721.4 | 450 / 124.7 | 1003 / 269.6 | 3.154 / 1.8 | -108.1 / -318.6 | 212.4 / 154.9 | -49.68 / -407.2 | 1.649 / 0.7418 |
+| strike comb wall | 420.5 / 74.27 | -186.5 / 17.45 | 1301 / 163.6 | 3.345 / 2.164 | -206.7 / -443 | -647.3 / -355.1 | -25.63 / -445.7 | 1.948 / 1.061 |
+
+Together in total units, as the code adds them at A_F = 1 (v_af1 - v_af0 per option), and how often the option's
+figure is above rest's:
+
+| pair | 8: option | 8: rest | 8: option above rest | 2: option | 2: rest | 2: option above rest |
+|---|---|---|---|---|---|---|
+| strike wood | 4.89 / 7.869 | -0.0934 / 0.0746 | 222363 / 347228 | 12.29 / 10.42 | 0.590 / 0.547 | 106711 / 144452 |
+| strike stone | -10.72 / 3.443 | -1.505 / 0.0416 | 47226 / 83292 | 17.53 / 13.33 | 0.521 / 0.444 | 20753 / 25788 |
+| push stone | -9.349 / 8.402 | -1.505 / 0.0416 | 56984 / 83292 | 12.38 / 12.4 | 0.521 / 0.444 | 21309 / 25788 |
+| strike tough stalk | -22.8 / 4.943 | -2.48 / 0.0548 | 36952 / 60844 | 12.45 / 11.97 | 0.532 / 0.468 | 14337 / 17624 |
+| strike bark | 3.693 / 9.552 | -0.123 / 0.0341 | 31468 / 45432 | 10.03 / 10.94 | 0.384 / 0.392 | 8903 / 11968 |
+| strike comb wall | -0.570 / 4.285 | -0.021 / 0.0553 | 10660 / 17560 | 23.22 / 16.41 | 0.646 / 0.609 | 19226 / 23124 |
+
+2 to a world, the totals (mean): strike wood -33.47, strike stone -42.2, push stone -2.834, strike comb wall -57.62,
+strike tough stalk -26.51, strike bark -31.72; best other 1.8 to 5.1; rest -0.16 to -0.26. Record n = 0: strike bark
+8306 of 11968, strike tough stalk 11170 of 17624, strike comb wall 13608 of 23124, strike wood 7527 of 144452, push
+stone 441 of 25788. All rows are in 27-open-tables.txt.
+
+### F4, the recount (no new life; the same decisions)
+
+How it was recomputed:
+- In the build, brain-a computes, for every option at every decision, its total again with the A_F weight replaced by
+  0, 0.25, 1 and 4: total_at_af (brain_a.rs on brain-a-open).
+- total_at_af repeats decide's total step by step: (own value + optimism) / minutes, with value_terms_af taking A_F as
+  an argument (the old value_terms is now value_terms_af(..., self.n(I_A_F))). It then adds, as decide does, the
+  approach look-ahead to the take-in (on a fresh meter), the make look-ahead, the place's promise and the way-15
+  credit.
+- Checks:
+  - the recount at A_F 0 equals the total the choice was made by, at every option of every printed decision (worst
+    0.000000);
+  - the A_F terms enter linearly (worst |v4 - v0 - 4(v1 - v0)| over |v4| is 0.0027, from the 6-figure print).
+- The count: at each near decision, which option has the highest recounted total, and whether it is an opening option.
+  Nothing else in the decision changes; the records are the ones the animal had at that moment.
+
+The highest total is an opening option:
+
+| A_F | 8 to a world | 2 to a world |
+|---|---|---|
+| 0 (as it is) | 831 / 126098 (0.66%) | 209 / 47944 (0.44%) |
+| 0.25 | 7695 / 126098 (6.10%) | 1162 / 47944 (2.42%) |
+| 1 | 15383 / 126098 (12.20%) | 3132 / 47944 (6.53%) |
+| 4 | 23284 / 126098 (18.47%) | 5328 / 47944 (11.11%) |
+
+By pair, the options that are the decision's highest at A_F 0 / 0.25 / 1 / 4:
+
+| pair | 8 to a world | 2 to a world |
+|---|---|---|
+| strike wood | 39 / 1626 / 6014 / 10744 | 4 / 104 / 917 / 1874 |
+| strike stone | 56 / 304 / 851 / 1918 | 3 / 179 / 627 / 1052 |
+| push stone | 287 / 3840 / 4847 / 4833 | 94 / 769 / 1012 / 934 |
+| strike tough stalk | 264 / 443 / 838 / 1705 | 50 / 47 / 132 / 387 |
+| strike bark | 151 / 1405 / 2694 / 3872 | 23 / 34 / 71 / 331 |
+| strike comb wall | 34 / 77 / 139 / 212 | 35 / 29 / 373 / 750 |
+
+In life, the chosen option was an opening option at 1507 of 126098 near decisions at 8 to a world: strike wood 353,
+strike stone 190, push stone 366, strike tough stalk 339, strike bark 207, strike comb wall 52. These equal F2's acts
+on holders from the OPN rows, pair by pair (353, 190, 366, 339, 207, 52), a cross-check between the two kinds of rows.
+
+The best other option at the near decisions, by the total as it is (8 to a world): take in sweet pulp 31112, rest
+28277, strike sweet pulp 7501, grip sweet pulp 6330, push sweet pulp 6208, take in tough stalk 5006, approach sweet
+pulp 4270, push wood 3516.
+
+A first summary counted every strike, push and grip on a near holder (push and grip on wood, bark and stalks too). It
+gave 10310 / 33645 of 126098 at A_F 0 / 1. That count is kept in the sm rows but is not the measure: those acts free
+nothing.

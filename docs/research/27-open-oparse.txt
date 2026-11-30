@@ -1,0 +1,171 @@
+# Agent A, the opening acts (F1-F4): read one decision print of the opening build (FICKLE_OPEN=1) and write
+#   PREFIX.dr.tsv  one row per decision, as lparse.py (seed animal day minute act target cmat cbr ckj minutes kj litres
+#                  harm cut empty pin pbr pkj)
+#   PREFIX.hl.tsv  one row per hld row: seed animal day minute thing material distance food-held kJ-held offered, then
+#                  the decision's chosen act, target, kJ in and minutes
+#   PREFIX.sm.tsv  at decisions with a hld row at distance 1 or less ("near" decisions), one summary row (columns below)
+#   PREFIX.oo.tsv  at near decisions, the best opening option (largest total among the strikes, pushes and grips offered
+#                  on a thing holding food within 1 cell) and the rest option, with their parts and records
+# An opening option: an offered strike, push or grip whose target is a thing of a hld row at distance 1 or less.
+# Totals: the explain's v_now (the total the choice was made by) and v_af0, v_af025, v_af1, v_af4 (recounted with A_F
+# at 0, 0.25, 1, 4).
+# usage: python -I oparse.py PRINT PREFIX
+import sys
+
+src, pre = sys.argv[1], sys.argv[2]
+fo = open(pre + ".dr.tsv", "w", encoding="utf-8", newline="\n")
+fh = open(pre + ".hl.tsv", "w", encoding="utf-8", newline="\n")
+fs = open(pre + ".sm.tsv", "w", encoding="utf-8", newline="\n")
+fq = open(pre + ".oo.tsv", "w", encoding="utf-8", newline="\n")
+fp = open(pre + ".op.tsv", "w", encoding="utf-8", newline="\n")
+fpp = open(pre + ".pp.tsv", "w", encoding="utf-8", newline="\n")
+AF = ["v_af0", "v_af025", "v_af1", "v_af4"]
+# .op.tsv: one row per opening-pair option at a near decision: seed animal day minute act material thing distance
+#   food-held kJ-held option-index chosen, then PK, then for each AF key whether it is the decision's highest total
+# .pp.tsv: one row per near decision: seed animal day minute n-opening-pair-options chosen-index chosen-act, then for
+#   each AF key: highest is an opening-pair option (1/0), best opening-pair total, best other total; then the best
+#   other option by v_now: act, material; then rest's v_af0 v_af1 o_fres_u o_fwat_u o_fdmg_u o_fnov o_n
+PK = ["o_n", "o_res_u", "o_dmg_u", "o_fres_u", "o_fwat_u", "o_fdmg_u", "o_fnov", "res", "wat", "dmg", "tired", "cold",
+      "changed", "novel", "future", "disagree", "optimism", "look", "make", "v_now"] + AF
+KEEP = ["res", "wat", "dmg", "tired", "cold", "changed", "novel", "future", "disagree", "optimism", "look", "make",
+        "o_n", "o_res_u", "o_dmg_u", "o_fres_u", "o_fwat_u", "o_fdmg_u", "o_fnov", "v_now"] + AF
+prev = {}
+cur = None
+n = nh = nd = 0
+worst = [0.0, 0.0]  # largest |v_now - printed total|, largest |v_af0 - v_now|
+
+
+def terms(s):
+    d = {}
+    if s:
+        for kv in s.split(";"):
+            k, _, v = kv.partition("=")
+            try:
+                d[k] = float(v)
+            except ValueError:
+                pass
+    return d
+
+
+def best(idx, key, opts):
+    b = None
+    for i in idx:
+        v = opts[i]["t"].get(key)
+        if v is not None and (b is None or v > opts[b]["t"][key]):
+            b = i
+    return b
+
+
+with open(src, encoding="utf-8", errors="replace") as f:
+    for line in f:
+        c = line[0]
+        if c == "d" and line.startswith("dec\t"):
+            p = line.rstrip("\n").split("\t")
+            a = p[2]
+            cur = {"seed": p[1], "a": a, "day": p[3], "min": p[4], "chosen": p[15], "act": p[16], "tgt": p[17],
+                   "cmat": "-", "cbr": "", "ckj": "", "pt": prev.get(a, "-"), "pin": 0, "pbr": 0, "pkj": 0.0,
+                   "opts": [], "hld": [], "near": False}
+        elif c == "o" and line.startswith("opt\t"):
+            if cur is None:
+                continue
+            p = line.rstrip("\n").split("\t")
+            cur["opts"].append(p)
+            if p[5] == cur["chosen"]:
+                cur["cmat"], cur["cbr"], cur["ckj"] = p[10], p[11], p[12]
+            if p[7] == cur["pt"]:
+                cur["pin"] = 1
+                if p[11] == "1":
+                    cur["pbr"] = 1
+                k = float(p[12])
+                if k > cur["pkj"]:
+                    cur["pkj"] = k
+        elif c == "h" and line.startswith("hld\t"):
+            if cur is None:
+                continue
+            p = line.rstrip("\n").split("\t")
+            cur["hld"].append(p)
+            if p[7] != "" and int(p[7]) <= 1:
+                cur["near"] = True
+        elif c == "r" and line.startswith("res\t"):
+            if cur is None:
+                continue
+            p = line.rstrip("\n").split("\t")
+            ps = ("%d\t%d\t%.3f" % (cur["pin"], cur["pbr"], cur["pkj"])) if cur["pt"].startswith("t") else "-\t-\t-"
+            fo.write("\t".join([cur["seed"], cur["a"], cur["day"], cur["min"], cur["act"], cur["tgt"], cur["cmat"], cur["cbr"],
+                                cur["ckj"], p[5], p[6], p[7], p[8], p[9], p[10]]) + "\t" + ps + "\n")
+            tail = "\t".join([cur["act"], cur["tgt"], p[6], p[5]])
+            for h in cur["hld"]:
+                fh.write("\t".join(h[1:]) + "\t" + tail + "\n")
+                nh += 1
+            if cur["near"]:
+                nd += 1
+                opts = []
+                for o in cur["opts"]:
+                    o = o + [""] * (17 - len(o))
+                    opts.append({"i": int(o[5]), "act": o[6], "tgt": o[7], "mat": o[10], "total": float(o[14]) if o[14] else None, "t": terms(o[16])})
+                openi = set()
+                hmat = {}
+                for h in cur["hld"]:
+                    if h[7] != "" and int(h[7]) <= 1 and h[10] != "-":
+                        for ai in h[10].split(","):
+                            openi.add(int(ai.split(":")[1]))
+                        hmat[h[5]] = h[6]
+                openi = sorted(i for i in openi if i < len(opts))
+                other = [i for i in range(len(opts)) if i not in openi]
+                for o in opts:
+                    if "v_now" in o["t"] and o["total"] is not None:
+                        worst[0] = max(worst[0], abs(o["t"]["v_now"] - o["total"]))
+                    if "v_now" in o["t"] and "v_af0" in o["t"]:
+                        worst[1] = max(worst[1], abs(o["t"]["v_af0"] - o["t"]["v_now"]))
+                rest = next((i for i in range(len(opts)) if opts[i]["act"] == "3"), None)
+                bo = best(openi, "v_now", opts)
+                bx = best(other, "v_now", opts)
+                ba = best(range(len(opts)), "v_now", opts)
+                g = lambda i, k: ("%.4f" % opts[i]["t"][k]) if i is not None and k in opts[i]["t"] else ""
+                row = [cur["seed"], cur["a"], cur["day"], cur["min"], str(len(opts)), str(len(openi)), cur["chosen"], cur["act"], cur["tgt"],
+                       str(ba) if ba is not None else "", opts[ba]["act"] if ba is not None else "",
+                       str(bo) if bo is not None else "", opts[bo]["act"] if bo is not None else "", opts[bo]["tgt"] if bo is not None else "",
+                       hmat.get(opts[bo]["tgt"], "") if bo is not None else "", g(bo, "v_now"), g(bx, "v_now"), g(rest, "v_now")]
+                for k in AF:
+                    b1 = best(range(len(opts)), k, opts)
+                    o1 = best(openi, k, opts)
+                    x1 = best(other, k, opts)
+                    row += [str(b1) if b1 is not None else "", "1" if (b1 is not None and b1 in openi) else "0", g(o1, k), g(x1, k)]
+                fs.write("\t".join(row) + "\n")
+                # opening-pair options (acts that can free food, from the code): a strike on a thing holding food within
+                # 1 cell, or a push on a stone holding food within 1 cell; grips and other pushes never free food
+                hinfo = {}
+                for h in cur["hld"]:
+                    if h[7] != "" and int(h[7]) <= 1:
+                        hinfo["t" + h[5]] = (h[6], h[7], h[8], h[9])  # hld gives the bare number, options "tN"
+                pairi = [i for i, o in enumerate(opts) if o["tgt"] in hinfo and (o["act"] == "4" or (o["act"] == "5" and hinfo[o["tgt"]][0] == "stone"))]
+                nonp = [i for i in range(len(opts)) if i not in pairi]
+                top = {k: best(range(len(opts)), k, opts) for k in AF}
+                for i in pairi:
+                    o = opts[i]
+                    hi = hinfo[o["tgt"]]
+                    fp.write("\t".join([cur["seed"], cur["a"], cur["day"], cur["min"], o["act"], hi[0], o["tgt"], hi[1], hi[2], hi[3], str(i),
+                                        "1" if str(i) == cur["chosen"] else "0"] +
+                                       [("%.6g" % o["t"][k]) if k in o["t"] else "" for k in PK] +
+                                       ["1" if top[k] == i else "0" for k in AF]) + "\n")
+                row = [cur["seed"], cur["a"], cur["day"], cur["min"], str(len(pairi)), cur["chosen"], cur["act"]]
+                for k in AF:
+                    b1, o1, x1 = top[k], best(pairi, k, opts), best(nonp, k, opts)
+                    row += ["1" if (b1 is not None and b1 in pairi) else "0", g(o1, k), g(x1, k)]
+                xb = best(nonp, "v_now", opts)
+                row += [opts[xb]["act"] if xb is not None else "", opts[xb]["mat"] if xb is not None else ""]
+                row += [g(rest, k) for k in ("v_af0", "v_af1", "o_fres_u", "o_fwat_u", "o_fdmg_u", "o_fnov", "o_n")]
+                fpp.write("\t".join(row) + "\n")
+                for lab, i in (("open", bo), ("rest", rest)):
+                    if i is None:
+                        continue
+                    o = opts[i]
+                    fq.write("\t".join([cur["seed"], cur["a"], cur["day"], cur["min"], lab, str(i), o["act"], o["tgt"], o["mat"],
+                                        "%.4f" % o["total"] if o["total"] is not None else ""] +
+                                       [("%.6g" % o["t"][k]) if k in o["t"] else "" for k in KEEP]) + "\n")
+            prev[cur["a"]] = cur["tgt"]
+            n += 1
+            cur = None
+for h in (fo, fh, fs, fq, fp, fpp):
+    h.close()
+print("decisions", n, "hld", nh, "near", nd, "worst_vnow_vs_total %.6f worst_af0_vs_vnow %.6f" % (worst[0], worst[1]))

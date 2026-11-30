@@ -1,0 +1,33 @@
+# Agent A, the opening acts: job lists. usage: python -I mkjobs.py
+EX = ("--world a --decay on --food rate --reach on --readings plain --tired cost --looks dealt --sizes dealt --supply held "
+      "--shape dealt --ground dealt --dead body --measures on --contract 3 --threads 1")
+MIND = {"m": "--mind brain-a-rec-i --inborn s1-best-i1.inb --forget oldest", "kn": "--mind finder --look-limit 120",
+        "gr": "--mind grazer"}
+W = range(41, 47)
+OPEN = "FICKLE_OPEN=1"
+
+
+def job(tag, kind, env, prog, mind, w, n, days, extra=""):
+    a = "%s %s --seeds %d..%d --animals %d --days %d --marks 0,20,40%s" % (MIND[mind], EX, w, w, n, days, extra)
+    return "\t".join([tag, kind, env, prog, a])
+
+
+L = [job("try-m-41", "print", OPEN, "open.exe", "m", 41, 8, 3, " --decisions-days 1..2")]
+# the opening build with prints off against r22m (the E lives' animals files are r22m's own, kept on this PC)
+for m in ("m", "kn", "gr"):
+    for w in W:
+        L.append(job("chk-o-%s-%d" % (m, w), "plain", "-", "open.exe", m, w, 8, 40))
+# the opening rows (OPN, HLD) of whole lives, no decision print: Knower and candidate, 8 and 2 to a world
+for n in (8, 2):
+    for m in ("kn", "m"):
+        for w in W:
+            L.append(job("opn%d-%s-%d" % (n, m, w), "plain", OPEN, "open.exe", m, w, n, 40))
+# the candidate's decision prints with the opening rows: 8 to a world in 5-day ranges, 2 to a world in 20-day ranges
+for n in (8, 2):
+    step = 5 if n == 8 else 20
+    for w in W:
+        for a in range(1, 41, step):
+            b = a + step - 1
+            L.append(job("q%d-m-%d-%d-%d" % (n, w, a, b), "print", OPEN, "open.exe", "m", w, n, min(b + 1, 40), " --decisions-days %d..%d" % (a, b)))
+open("jobs-open.txt", "w", newline="\n").write("\n".join(L) + "\n")
+print(len(L))

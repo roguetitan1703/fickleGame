@@ -1,0 +1,275 @@
+# Agent A, the opening acts (F1-F4): tables. usage: python -I fan.py LEDGER_ROWS OPEN_ROWS OUT_DIR
+# Decisions: LEDGER_ROWS/p{8,2}-{kn,m}-W-A-B.dr.tsv (the E lives, r22m-equal); opening rows: OPEN_ROWS/opn{8,2}-{kn,m}-W.sx.tsv
+# (OPN, HLD; the same lives, opening build, prints off); the candidate's near decisions: OPEN_ROWS/q{8,2}-m-W-A-B.sm.tsv,
+# .oo.tsv. Acts: 4 strike, 5 push, 6 grip, 7 take in.
+import collections, glob, os, re, statistics, sys
+
+LR, OR, O = sys.argv[1], sys.argv[2], sys.argv[3]
+os.makedirs(O, exist_ok=True)
+W = range(41, 47)
+ACTN = {"4": "strike", "5": "push", "6": "grip"}
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def drfiles(n, m, w):
+    fs = glob.glob(os.path.join(LR, "p%d-%s-%d-*.dr.tsv" % (n, m, w)))
+    return sorted(fs, key=lambda f: int(re.search(r"-(\d+)-\d+\.dr\.tsv$", f).group(1)))
+
+
+def decisions(n, m, w):
+    """per animal, the life's decisions in order: (day, minute, act, target, kJ in, minutes, harm)"""
+    by = collections.defaultdict(list)
+    for f in drfiles(n, m, w):
+        for line in open(f, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            by[int(g[1])].append((int(g[2]), int(g[3]), g[4], g[5], float(g[10]), int(g[9]), float(g[12])))
+    return by
+
+
+def opn_rows(n, m, w):
+    opn, hld = collections.defaultdict(list), []
+    f = os.path.join(OR, "opn%d-%s-%d.sx.tsv" % (n, m, w))
+    for line in open(f, encoding="utf-8"):
+        g = line.rstrip("\n").split("\t")
+        if g[0] == "OPN":
+            freed = [] if g[13] == "-" else [x.split(":")[0] for x in g[13].split(",")]
+            opn[int(g[2])].append({"day": int(g[3]), "min": int(g[4]), "act": g[5], "id": "t" + g[6], "mat": g[7], "held": g[8],
+                                   "n": int(g[9]), "kj": float(g[10]), "nf": int(g[11]), "kjf": float(g[12]),
+                                   "freed": set("t" + x for x in freed), "harm": float(g[14])})
+        elif g[0] == "HLD":
+            hld.append((int(g[2]), g[3], int(g[4]), int(g[5]), float(g[6])))
+    return opn, hld
+
+
+def animal_days(n, m, w):
+    f = os.path.join(LR, "chk-h-%s-%d.animals.tsv" % (m, w)) if n == 8 else drfiles(2, m, w)[-1].replace(".dr.tsv", ".animals.tsv")
+    k = 0
+    for line in open(f, encoding="utf-8"):
+        g = line.split("\t")
+        if g[0] == "day" and int(g[3]) <= 40:
+            k += 1
+    return k
+
+
+def match(dec, opns):
+    """each OPN row to its decision: the next decision of the animal (in order) with the same act and target that began no
+    later than the row's minute; returns [(opn, index of the decision or None)]"""
+    res = []
+    j = 0
+    for o in opns:
+        t = o["day"] * 1440 + o["min"]
+        k = j
+        hit = None
+        while k < len(dec):
+            d = dec[k]
+            if d[0] * 1440 + d[1] > t:
+                break
+            if d[2] == o["act"] and d[3] == o["id"]:
+                hit = k
+            k += 1
+        # the last such decision begun by the row's minute
+        if hit is not None:
+            j = hit + 1
+        res.append((o, hit))
+    return res
+
+
+def study(n, m):
+    """per (act, material): counters, over the six worlds"""
+    C = collections.defaultdict(collections.Counter)
+    K = collections.defaultdict(lambda: collections.defaultdict(float))
+    mins = collections.defaultdict(list)
+    first = []  # per animal: first day with a success (within 3, within 10), and counts by day 10, 20, 40
+    perday = collections.Counter()
+    ad = 0
+    unmatched = 0
+    allopn = 0
+    hold = collections.defaultdict(lambda: [0, 0, 0])  # material -> things-days, holding, days
+    for w in W:
+        if not drfiles(n, m, w) or not os.path.exists(os.path.join(OR, "opn%d-%s-%d.sx.tsv" % (n, m, w))):
+            continue
+        ad += animal_days(n, m, w)
+        dec = decisions(n, m, w)
+        opn, hld = opn_rows(n, m, w)
+        for (d, mat, cnt, h, kj) in hld:
+            if d <= 40:
+                x = hold[mat]
+                x[0] += cnt
+                x[1] += h
+                x[2] += 1
+        # every take-in that brought energy: thing -> [(time, animal, kJ)]
+        takes = collections.defaultdict(list)
+        for a, seq in dec.items():
+            for (dy, mn, act, tg, kj, mi, hm) in seq:
+                if act == "7" and kj > 0:
+                    takes[tg].append((dy * 1440 + mn, a, kj))
+        for a in sorted(opn):
+            seq = dec.get(a, [])
+            succ3, succ10 = [], []
+            for o, k in match(seq, opn[a]):
+                if o["day"] > 40:
+                    continue
+                allopn += 1
+                key = (ACTN[o["act"]], o["mat"])
+                c = C[key]
+                c["acts"] += 1
+                perday[(w, a, o["day"])] += 1
+                c["held"] += o["n"] > 0
+                K[key]["harm"] += o["harm"]
+                if k is None:
+                    unmatched += 1
+                    c["unmatched"] += 1
+                    continue
+                mins[key].append(seq[k][5])
+                if o["n"] == 0:
+                    continue
+                if o["nf"] == 0:
+                    continue
+                c["freed"] += 1
+                # the animal's own take-ins of the freed food in its next 3 and next 10 decisions
+                k3 = [d for d in seq[k + 1:k + 4] if d[2] == "7" and d[3] in o["freed"] and d[4] > 0]
+                k10 = [d for d in seq[k + 1:k + 11] if d[2] == "7" and d[3] in o["freed"] and d[4] > 0]
+                if k3:
+                    c["own3"] += 1
+                    K[key]["kj3"] += sum(d[4] for d in k3)
+                    succ3.append(o["day"])
+                if k10:
+                    c["own10"] += 1
+                    K[key]["kj10"] += sum(d[4] for d in k10)
+                    succ10.append(o["day"])
+                t0 = o["day"] * 1440 + o["min"]
+                if any(b != a and tt >= t0 for f in o["freed"] for (tt, b, kj) in takes.get(f, [])):
+                    c["other"] += 1
+                    K[key]["kjo"] += sum(kj for f in o["freed"] for (tt, b, kj) in takes.get(f, []) if b != a and tt >= t0)
+            first.append((w, a, succ3, succ10))
+        # animals with no opening act at all
+        for a in dec:
+            if a not in opn:
+                first.append((w, a, [], []))
+    return C, K, mins, first, perday, ad, unmatched, allopn, hold
+
+
+for n in (8, 2):
+    say("=" * 100)
+    say("%d to a world" % n)
+    for m, mname in (("kn", "Knower"), ("m", "candidate")):
+        C, K, mins, first, perday, ad, unm, allopn, hold = study(n, m)
+        if ad == 0:
+            say("%s: no rows" % mname)
+            continue
+        say("")
+        say("%s, %d to a world: animal-days %d; strikes, pushes and grips on things %d (decision not found for %d); per-day rows sum %d" % (
+            mname, n, ad, allopn, unm, sum(perday.values())))
+        with open(os.path.join(O, "f-perday-%s-%d.tsv" % (m, n)), "w", encoding="utf-8", newline="\n") as h:
+            h.write("world\tanimal\tday\tstrikes_pushes_grips_on_things\n")
+            for (w, a, d), v in sorted(perday.items()):
+                h.write("%d\t%d\t%d\t%d\n" % (w, a, d, v))
+        say("act, material | acts a day | on things holding food a day | not holding a day | freed food: n / of holding | own take-in in 3: n / of freed | in 10: n / of freed | another animal: n / of freed | kJ own in 3 per act | kJ own in 10 per freeing act | minutes, mean (n) | harm per act, share of 1.0")
+        for key in sorted(C, key=lambda k: -C[k]["acts"]):
+            c, k = C[key], K[key]
+            mm = mins[key]
+            say("%s %s | %.3f | %.3f | %.3f | %d / %d | %d / %d | %d / %d | %d / %d | %.2f | %.1f | %s | %.5f" % (
+                key[0], key[1], c["acts"] / ad, c["held"] / ad, (c["acts"] - c["held"]) / ad, c["freed"], c["held"],
+                c["own3"], c["freed"], c["own10"], c["freed"], c["other"], c["freed"], k["kj3"] / c["acts"],
+                k["kj10"] / c["freed"] if c["freed"] else 0, ("%.1f (%d)" % (sum(mm) / len(mm), len(mm))) if mm else "-",
+                k["harm"] / c["acts"]))
+        tot = collections.Counter()
+        for c in C.values():
+            tot.update(c)
+        say("all | %.3f | %.3f | %.3f | %d / %d | %d / %d | %d / %d | %d / %d" % (tot["acts"] / ad, tot["held"] / ad, (tot["acts"] - tot["held"]) / ad,
+                                                                               tot["freed"], tot["held"], tot["own3"], tot["freed"], tot["own10"], tot["freed"], tot["other"], tot["freed"]))
+        say("CHECK acts in the table %d, per-day rows %d" % (tot["acts"], sum(perday.values())))
+        # first success
+        for lab, ix in (("own take-in within 3 decisions", 2), ("within 10", 3)):
+            days = [min(f[ix]) for f in first if f[ix]]
+            by = [sum(1 for f in first for d in f[ix] if d <= D) for D in (10, 20, 40)]
+            say("first success (%s): animals with one %d of %d; day, median %s; successes by day 10 / 20 / 40: %d / %d / %d" % (
+                lab, len(days), len(first), ("%.1f" % statistics.median(days)) if days else "-", by[0], by[1], by[2]))
+        if n == 8:
+            say("holders on the map at the start of each day (HLD rows, %s's worlds): material | things a day | holding food | share" % mname)
+            for mat, (cnt, h, dd) in sorted(hold.items(), key=lambda x: -x[1][1]):
+                if h == 0:
+                    continue
+                say("  %s | %.1f | %.1f | %d / %d = %.3f" % (mat, cnt / dd, h / dd, h, cnt, h / cnt))
+
+# ---------- F3, F4: opening-pair options (a strike on a thing holding food within 1 cell, or a push on such a stone) ----------
+# .op.tsv columns: 0-3 seed animal day minute, 4 act, 5 material, 6 thing, 7 distance, 8 food things held, 9 kJ held,
+#   10 option index, 11 chosen, 12-35 PK (as oparse.py), 36-39 highest total at A_F 0, 0.25, 1, 4
+# .pp.tsv columns: 0-3 key, 4 opening-pair options, 5 chosen index, 6 chosen act, 7-18 per A_F (0, 0.25, 1, 4): highest is an
+#   opening-pair option, best opening-pair total, best other total; 19-20 best other by v_now: act, material; 21-27 rest's
+#   v_af0 v_af1 o_fres_u o_fwat_u o_fdmg_u o_fnov o_n
+PK = ["o_n", "o_res_u", "o_dmg_u", "o_fres_u", "o_fwat_u", "o_fdmg_u", "o_fnov", "res", "wat", "dmg", "tired", "cold",
+      "changed", "novel", "future", "disagree", "optimism", "look", "make", "v_now", "v_af0", "v_af025", "v_af1", "v_af4"]
+J = {k: 12 + i for i, k in enumerate(PK)}
+AFS = ("0", "0.25", "1", "4")
+fl = lambda x: float(x) if x != "" else 0.0
+
+
+def mm(v):
+    return ("%.4g / %.4g" % (sum(v) / len(v), statistics.median(v))) if v else "-"
+
+
+for n in (8, 2):
+    fp = sorted(glob.glob(os.path.join(OR, "q%d-m-*.pp.tsv" % n)))
+    if not fp:
+        continue
+    say("")
+    say("=" * 100)
+    PP = {}
+    for f in fp:
+        for line in open(f, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            PP[tuple(g[:4])] = g
+    OP = []
+    for f in sorted(glob.glob(os.path.join(OR, "q%d-m-*.op.tsv" % n))):
+        for line in open(f, encoding="utf-8"):
+            OP.append(line.rstrip("\n").split("\t"))
+    N = len(PP)
+    on = [g for g in PP.values() if int(g[4]) > 0]
+    say("F3/F4, candidate, %d to a world (files %d): decisions with a thing holding food within 1 cell %d; an opening-pair option on offer at %d; options %d" % (
+        n, len(fp), N, len(on), len(OP)))
+    # linearity check: the A_F terms enter the total linearly, so v_af4 - v_af0 = 4 (v_af1 - v_af0) and v_af025 - v_af0 = (v_af1 - v_af0) / 4
+    lin = max([abs((fl(r[J["v_af4"]]) - fl(r[J["v_af0"]])) - 4 * (fl(r[J["v_af1"]]) - fl(r[J["v_af0"]]))) for r in OP] +
+              [abs((fl(r[J["v_af025"]]) - fl(r[J["v_af0"]])) - 0.25 * (fl(r[J["v_af1"]]) - fl(r[J["v_af0"]]))) for r in OP] + [0.0])
+    say("CHECK v_af0 = v_now on every option: worst %.6f; linearity in A_F, worst %.4g (rounding of %%.6g)" % (
+        max([abs(fl(r[J["v_af0"]]) - fl(r[J["v_now"]])) for r in OP] + [0.0]), lin))
+    by = collections.defaultdict(list)
+    for r in OP:
+        by[(ACTN[r[4]], r[5])].append(r)
+    fol = lambda r: fl(r[J["v_af1"]]) - fl(r[J["v_af0"]])
+    rfol = lambda g: fl(g[22]) - fl(g[21])
+    for key in sorted(by, key=lambda k: -len(by[k])):
+        rows = by[key]
+        decs = set(tuple(r[:4]) for r in rows)
+        say("")
+        say("%s %s: options %d at %d decisions; chosen %d of %d" % (key[0], key[1], len(rows), len(decs), sum(r[11] == "1" for r in rows), len(rows)))
+        say("  total (mean / median): %s; best other option's total at the same decisions: %s; rest's total: %s" % (
+            mm([fl(r[J["v_now"]]) for r in rows]), mm([fl(PP[d][9]) for d in decs]), mm([fl(PP[d][21]) for d in decs if PP[d][21] != ""])))
+        say("  parts (mean): " + "; ".join("%s %.4g" % (k, sum(fl(r[J[k]]) for r in rows) / len(rows)) for k in
+                                        ("res", "wat", "dmg", "tired", "cold", "changed", "novel", "future", "disagree", "optimism")))
+        say("  record (act, look): n mean / median %s, n = 0 at %d of %d; guessed reserve change x1e6 %s; guessed damage x1e6 %s" % (
+            mm([fl(r[J["o_n"]]) for r in rows]), sum(fl(r[J["o_n"]]) == 0 for r in rows), len(rows),
+            mm([fl(r[J["o_res_u"]]) for r in rows]), mm([fl(r[J["o_dmg_u"]]) for r in rows])))
+        say("  learned what follows (x1e6; mean / median): reserve %s, water %s, damage %s, novelty %s" % tuple(
+            mm([fl(r[J[k]]) for r in rows]) for k in ("o_fres_u", "o_fwat_u", "o_fdmg_u", "o_fnov")))
+        wr = [r for r in rows if PP[tuple(r[:4])][21] != ""]
+        say("  rest's at the same options' decisions (x1e6): reserve %s, water %s, damage %s, novelty %s" % tuple(
+            mm([fl(PP[tuple(r[:4])][c]) for r in wr]) for c in (23, 24, 25, 26)))
+        say("  what follows in total units (v_af1 - v_af0): option %s; rest %s; option above rest at %d of %d" % (
+            mm([fol(r) for r in wr]), mm([rfol(PP[tuple(r[:4])]) for r in wr]), sum(fol(r) > rfol(PP[tuple(r[:4])]) for r in wr), len(wr)))
+        say("  F4, this option is the decision's highest total at A_F 0 / 0.25 / 1 / 4: " + " / ".join(
+            "%d" % sum(r[36 + j] == "1" for r in rows) for j in range(4)) + " of %d" % len(rows))
+    say("")
+    say("F4, all opening pairs: the highest total is an opening-pair option, of %d decisions with one on offer:" % len(on))
+    for j, k in enumerate(AFS):
+        c = sum(1 for g in on if g[7 + 3 * j] == "1")
+        say("  A_F %s: %d of %d (%.2f%%)" % (k, c, len(on), 100.0 * c / len(on) if on else 0))
+    bo = collections.Counter((ACTN.get(g[19], g[19]), g[20]) for g in on)
+    say("  the best other option at those decisions (by the total as it is): " + "; ".join(
+        "%s %s %d" % (a, m_, c) for (a, m_), c in bo.most_common(8)))
+open(os.path.join(O, "f-tables.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))
