@@ -1687,6 +1687,25 @@ the share appears, (b) in the blend only). My predictions:
 - K7e: at threshold 5 the dud bite is still the highest sum in under half of the 4,101; at most 10% of the 5,000 paying
   bites stop being the highest.
 
+**K7 results** (push-on-a2 a919c19; fingerprints held, kit 122; each range's animals file equal to pa21's, bites equal to
+pa23's. Two copies of run43 were started at once by my mistake; both were killed, pa24 cleared, and the script was run
+once. Report `pa24/K7-p2i.txt`, tables `pa24/q40-p2i-*.pkl`, `pa24/bites-p2i-1-7.tsv`; scripts q40.py, q41.py, run43.sh.
+Prints deleted.)
+- K7b, general part's reserve guess at the k-th bite (12 animals): stone 1st -15 (5/12 above 0), 5th 395, 20th 806, 50th
+  2,015, 200th 259 (5 animals); wood 1st 0 (0/12), 5th 760, 20th 1,675, 50th 617, 200th none; tough stalk 1st 621, 5th
+  1,784, 20th 1,012, 50th 968, 200th -64 (1 animal).
+- K7c, known-dud bites by reason: wider than the mouth 1,971, median 342, above 0 in 1,347; gives nothing 1,135, median
+  439, above 0 in 908; has contents 994, median 574, above 0 in 889; above reach 1. All: above 0 in 3,144/4,101. Record's
+  guess median -65, blend -24, record's share .92. The brain is given the thing's width, not the mouth's.
+- K7d: the median share sits on n/(n + KB) at counts rounding down to 1, 50, 100; at 2 it is .592 against .575 (counts
+  cut back to 2.14 share the bin).
+- K7e, dud bite still the highest of 4,101 (printed 3,846): threshold 5: 956 (a), 1,892 (b); 10: 1,768, 2,388; 20:
+  2,722, 3,065. Paying bites of 5,000 (printed highest 4,910) that stop being highest: 5: 1,266, 532; 10: 1,004, 404; 20:
+  660, 262.
+- Graded: K7b wrong (stone and wood at the 1st bite are not above 0). K7c wrong (68% and 80.0%, not over 80%, for two
+  reasons). K7d wrong at n = 2 (.017 off). K7e first half right (956 and 1,892 under 2,051), second wrong (25.8% and
+  10.8% of 4,910).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
