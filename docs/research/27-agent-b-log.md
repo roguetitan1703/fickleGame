@@ -1555,6 +1555,20 @@ days 21-30 and 31-40, 4.78 GB for days 81-95 and 5.18 GB for days 96-109 (over 2
   part (0.28) is larger than optimism (0.023), wrong there. F3 cut share over 30%: wrong (1.0%); evicted over 30%:
   right (95.7%).
 
+**H2b, F4-F6 results** (`restart-b/pa19/F46-spring.txt`, `F46-autumn.txt`, from the same pickles):
+- F4 autumn, all fiddles: the target changed after 62.4%, was moved or lifted after 54.2%; new food within 1 cell
+  at the next decision after 44.1%; a take-in that gave kJ within 5 minutes after 8.0% (55.7 kJ when so); body damage
+  0.0066 per 100. Spring: 33.3%, 26.1%, 14.3%, 12.8% (128 kJ), 0.058.
+- F5 autumn: the best other option was another fiddle at 124,807 of 131,962, then approach 3,728, take-in 1,929, rest
+  1,165; median margin 0.074 a minute. Where a take-in on leaf was offered and a fiddle chosen (109,361): take-in
+  total 2.54 (reserve 2.57, optimism 0.009, novelty 0.005) against the fiddle 7.62 (optimism 4.00, novelty 3.00,
+  reserve -0.35, rest 0.79). Spring, sweet pulp bringing energy offered and a fiddle chosen (1,396): take-in 4.55
+  against fiddle -0.11.
+- F6: one distinct leaf look per animal in days 81-109 (9 animals with leaf options); leaf (look, act) pairs with a
+  record at their last sight median 3, full keys 10.
+- Against my predictions: F4 under 5%: wrong (8.0%). F5 rest the commonest best other: wrong (another fiddle, and
+  rest fourth). F6 20 or more looks: wrong (1).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
