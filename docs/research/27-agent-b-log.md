@@ -1223,6 +1223,63 @@ L6 and E1). E1's classes are the bites file's known-dud classes: (i) a take-in o
   list (the known-dud share of random bites under half that of bites by the totals) and pay more often; (v) bites
   nearly all by the totals.
 
+**L7 and L8 added by the coordinator** (the ledger by age band; what the chosen options rest on), counted by `q21.py`
+from the same runs; the first ledger run was stopped after two runs and all six rerun (`run18.sh`) so the prints are
+kept for it. Walks are not printed options, so in L8 their totals are A's terms `wp_tot` and `wb_tot` and a chosen
+walk's total `ch_tot`; a walk's own record count is not in the print; the novelty of a walk to unknown ground is not in
+the print (only `wb_op`); a chosen walk that is not the best of its kind has only the sum of its pulls (`ch_pull`).
+**Predictions, before the runs:** L7: for A's minds, minutes of travel a day and pieces per 100 minutes of walking to a
+remembered place fall from days 16-25 to 31-40, and rest minutes rise; the grazer's tables change by under 15%. L8:
+the chosen option's record has 20 or more trials in over 70% of choices by the totals from day 16 on, and 0 trials in
+under 5%; random picks have 0 trials far more often; the pulls to the untried on the chosen option shrink with age.
+
+### Thin rests: what rest beats when the reserve is low (R1, 30 Nov; measuring only)
+
+Runs: `brain-a-rec` on `bred-eps0.4.inb` (A3), worlds 41-46, 2 to a world, 40 days, exam flags, decision print days 3-12,
+born at year day 60 (`--start-day 60`) and in spring (no `--start-day`). Count (`q24.py`): decisions where the chosen act
+is rest and the reserve reading is under 1; for those the mean total and its parts for the chosen rest, the best move-on,
+the best walk to a remembered place (A's terms `wp_*`, with the place promise `wp_pr`) and the best take-in offered. The
+air reading (third inner place, the air's warmth over 40) is added to the bites file's read rows for this (boundary file,
+a reading only).
+
+**Predictions, before the runs:** thin rests are a larger share of decisions at day 60 than in spring (by 1.5 to 3
+times); at them the cold reading is above 0 in over 50% at day 60 and under 20% in spring; rest's largest part is its
+cold part at day 60 and its tiredness part in spring; the best walk to a remembered place has the larger reserve part
+but a total below rest's in over half of them.
+
+**Results** (all decisions joined to a read row; parts are A's printed per-minute terms, absent counted 0; a walk has no
+`look` or `make` term in the print, rest and the others no place promise):
+
+| | day 60 | spring |
+|---|---|---|
+| decisions, days 3-12 | 34,926 | 45,495 |
+| rest with reserve reading under 1 | 9,932 (.2844) | 6,610 (.1453) |
+| mean air reading at those | .4627 | .2486 |
+| cold reading above 0 at those | .0080 | .0177 |
+
+Mean total and parts at those decisions:
+
+| born | option | n | total | res | wat | dmg | tired | cold | novel | disagree | optimism | changed | place promise |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| day 60 | rest (chosen) | 9,932 | .20289 | -.16308 | -.00011 | .35301 | .00991 | -.00107 | .00191 | .00023 | .00209 | 0 | - |
+| day 60 | best move-on | 9,932 | -.11625 | -.45214 | -.00052 | .34082 | -.01552 | .00023 | .00434 | .00184 | .00470 | 0 | - |
+| day 60 | best walk to a remembered place | 9,932 | .08804 | -.42472 | -.00035 | .39384 | -.01792 | .00308 | .05244 | .01082 | .05840 | 0 | .01246 |
+| day 60 | best take-in offered | 5,208 | -7.49522 | .16270 | .26857 | -8.22686 | -.01533 | .00221 | .07404 | .15255 | .07936 | .00754 | - |
+| spring | rest (chosen) | 6,610 | .16821 | -.21313 | -.00672 | .39112 | .01300 | -.02131 | .00215 | .00035 | .00274 | 0 | - |
+| spring | best move-on | 6,610 | -.28452 | -.62739 | -.02396 | .36011 | -.01103 | .00158 | .00542 | .00296 | .00780 | 0 | - |
+| spring | best walk to a remembered place | 6,610 | -.07200 | -.59180 | -.03695 | .45901 | -.01487 | .02978 | .02606 | .01096 | .03748 | 0 | .00834 |
+| spring | best take-in offered | 3,594 | -6.19025 | -.12791 | -.10178 | -6.22857 | -.01009 | .00757 | .03992 | .16588 | .06229 | .00244 | - |
+
+The terms `future`, `look` and `make` are 0 in every row. Against my predictions: thin rests a larger share at day 60, met
+(1.96 times); cold reading above 0 in over 50% at day 60, not met (.8%), under 20% in spring, met (1.8%); rest's largest
+part the cold part at day 60, not met (damage part .353 is the largest, cold -.001), tiredness part in spring, not met
+(damage part .391); best walk with the larger reserve part, not met (its reserve part is more negative than rest's in both),
+total below rest's on the mean, met in both (I counted means, not the share of decisions).
+
+Run times 97 s (day 60) and 58 s (spring), both exit 0; build: `push-on-a` with M1 and the air column (below), fingerprints
+`7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`. Counts `pa8/q24-*.txt`, script `q24.py`, error output kept in
+`pa8/*.err`.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
