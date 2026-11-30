@@ -42,13 +42,20 @@ pub const NAME_PVF: &str = "brain-a-pvf";
 /// often each act (by its key) has been done, read only by the pull to try what is new (novelty, optimism, the worth of
 /// changing a thing); every guess stays frozen (the lead's measurement 2, 30 Nov).
 pub const NAME_N: &str = "brain-a-n";
-/// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n. With no learning freeze they are one brain.
+/// The remedy round (the lead, 30 Nov): the fast memory keeps, per slot, the act's own outcome itself (the running mean of
+/// each of the next outcome's figures), not its difference from the slow part's guess; the guess of the act's own change
+/// is w x the record + (1 - w) x the slow part, w = n / (n + KB). What follows the act is kept as before. Its learning
+/// freeze is `brain-a`'s.
+pub const NAME_REC: &str = "brain-a-rec";
+/// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n, 4 brain-a-rec. With no learning freeze the
+/// first four are one brain.
 fn way_of(name: &str) -> Option<u8> {
     match name {
         NAME => Some(0),
         NAME_PF => Some(1),
         NAME_PVF => Some(2),
         NAME_N => Some(3),
+        NAME_REC => Some(4),
         _ => None,
     }
 }
@@ -702,6 +709,11 @@ impl BrainA {
         }
     }
 
+    /// brain-a-rec: the fast memory keeps the act's own outcome, not its difference from the slow part's guess.
+    fn keeps_record(&self) -> bool {
+        self.way == 4
+    }
+
     fn n(&self, k: usize) -> f64 {
         self.inb.get(k).copied().unwrap_or(0.0)
     }
@@ -923,9 +935,17 @@ impl BrainA {
         let trust_slow = if n + kb > 0.0 { kb / (n + kb) } else { 1.0 };
         let mut blend = [0.0; NO];
         let mut fast = [0.0; NO];
+        // brain-a-rec: for the act's own outcome (the first NI figures) the memory holds the record itself, mixed with the
+        // slow part by their shares; what follows the act stays a difference from the slow part, as in brain-a
+        let rec = self.keeps_record();
         for j in 0..NO {
-            fast[j] = slow[j] + resid[j];
-            blend[j] = slow[j] + (1.0 - trust_slow) * resid[j];
+            if rec && j < NI {
+                fast[j] = resid[j];
+                blend[j] = trust_slow * slow[j] + (1.0 - trust_slow) * resid[j];
+            } else {
+                fast[j] = slow[j] + resid[j];
+                blend[j] = slow[j] + (1.0 - trust_slow) * resid[j];
+            }
         }
         let nn = self.nov_n(x.key(), n);
         Pred { blend, slow, spread, n, trust_slow, fast, nn }
@@ -1506,7 +1526,10 @@ impl BrainA {
             for j in 0..NI {
                 resid[j] = y[j] - slow[j];
             }
-            self.learn_fast_next(prev.key(), &resid, share_known, &levels(&prev.b));
+            // brain-a-rec: the memory learns the outcome itself (its slope on the store level, its spread and the surprise
+            // that cuts its count back are then all on the plain outcome, measured against the record)
+            let learnt = if self.keeps_record() { y } else { resid };
+            self.learn_fast_next(prev.key(), &learnt, share_known, &levels(&prev.b));
             let mut t = [0.0; NO];
             let mut mask = [false; NO];
             for j in 0..NI {
@@ -1552,6 +1575,7 @@ impl Mind for BrainA {
             1 => NAME_PF,
             2 => NAME_PVF,
             3 => NAME_N,
+            4 => NAME_REC,
             _ => NAME,
         }
     }
@@ -2074,7 +2098,7 @@ impl Mind for BrainA {
     fn load(bytes: &[u8]) -> Self {
         let h = bytes.first().map_or(0, |&n| n as usize + 1);
         let way = if bytes.len() > h { std::str::from_utf8(&bytes[1..h]).ok().and_then(way_of) } else { None };
-        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N);
+        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC);
         let mut r = Rd { b: bytes, i: h };
         let mut a = BrainA::new();
         a.way = way.unwrap_or(0);

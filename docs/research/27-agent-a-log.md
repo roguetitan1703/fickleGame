@@ -1136,3 +1136,48 @@ fail; per-animal file with the print on (`out/s0-sel-on.tsv`) byte for byte step
 Against the prediction: shadow -100 to 300: right (35); plain trials 200 to 400: right (287.6); brain's count 20: right.
 Stop line (shadow 500 or more, or 100 trials or fewer): not met on the means (35 on 287.6), so step 1 goes on; said so it
 is not missed, 4,512 of the 9,206 single refusals stand on 100 plain trials or fewer.
+
+### Step 1: `brain-a-rec`, built
+
+What changed, only under the new name (`keeps_record`, way 4), in `predict` and `after`:
+- The fast memory's slot learns the act's own outcome `y` (the eight next-outcome figures: changes of reserve, water,
+  damage, tiredness, cold; changed or not; share reached; held or not) where `brain-a` hands it `y` minus the slow part's
+  guess. Same slot layout (`Mem`), same key, same rate (1/n, held at or above 1 / FLOOR_ROOT^2).
+- The guess of the act's own change, figure j of the eight: blend = (KB / (n + KB)) x slow + (n / (n + KB)) x record(j),
+  with record(j) the slot's mean, and for reserve, water and damage the mean plus the slot's slope (held within -1 and 1)
+  times how far the level of the store that change fills (fullness, water, damage) stands from its mean, read from n = 2 on,
+  as before; the slope and the means are now fitted on the plain outcome. n = 0: the slow part alone.
+- The cut-back: a miss of more than KAPPA spreads in reserve, water or damage cuts n back to C0, where a miss is now
+  S x |outcome - record| and the spread the running mean of those misses (so measured against the record).
+- What follows the act (the four later figures, their memory and its learning, the pull to try what is new, novelty,
+  optimism), the price of harm, the pessimism on damage (KB / (n + KB) x the copies' disagreement), the slow part, the key
+  and the inborn list are as in `brain-a`. No new inborn number.
+- Said so it is not missed: the share reached is learned only when the world gives it; a slot that never got one keeps 0
+  where `brain-a` kept a residual of 0, so its blend of the share is pulled toward 0, not toward the slow part. No choice
+  reads the share guess (it is learned and printed, never valued), so nothing a choice reads differs by it.
+- Under `brain-a-rec` the measuring terms `g_dmgf_u` read the record itself and `g_dmgr_u` the record minus the slow part.
+
+Prediction for the checks: fingerprints unchanged; kit-check 122 pass; old names: selected list eight to a world 30 of 48
+and the file byte for byte step 1's `s1-g09-c3.tsv`; own list 21 of 48 and byte for byte `s3-own-none.tsv`; two to a world
+byte for byte step 6's `s6-sel-off.tsv` and `s6-own-off.tsv`; `brain-a-n` frozen from day 10 byte for byte `m2-n-fl10.tsv`.
+
+### Step 2, predictions (written before the runs)
+
+From the nearest rows (`brain-a`; KB 1.87 selected and 2 own; the brain's count at refused sweet pulp 20 on the old rule,
+which cuts back on misses of reserve and water as well as damage, so the count stays in the tens and the slow part keeps
+KB / (n + KB) of the say, 5 to 30%):
+- (a) selected, two to a world: guess at refused sweet pulp 300 to 2,500 (now 8,056); refused sweet pulp take-ins 2,000 to
+  8,000 (9,206); eaten sweet pulp guessed -200 to 200; rotten pulp refused guessed 6,000 to 15,000 (15,229). Days 1 to 20
+  per animal-day: food in view not eaten 120 to 230 (237.7); c2 3 to 12 (8.3); c3 90 to 200 (202.3); c4 1 to 6 (2.4); c6
+  20 to 50 (24.7); in class 3 rest wins 25 to 45% (21.0%).
+- (b) own, two to a world: kJ a day in days 1 to 20 1,600 to 2,600 (1,570), days 21 to 40 1,600 to 3,300 (2,377); on days
+  with tiredness under 0.1, 1,200 to 2,400 kJ (1,090); animal-days at tiredness 0.9 or more, both lists, 40 to 160 (135);
+  alive at day 40 4 to 9 of 12 (6).
+- (c) eight to a world: own 15 to 30 of 48 (21), selected 18 to 34 (30); deaths by damage up by 0 to 5 (own 0, selected 8),
+  by bare strikes 3 to 10 (selected 5).
+- (d) take-ins on rotten pulp and on bitter pulp: 1 to 2.5 times the old count in each run.
+
+**Step 1 checks, all met:** fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; kit-check 122 pass, 0
+fail; old name `brain-a`: selected eight to a world 30 of 48, file byte for byte `s1-g09-c3.tsv`; own eight to a world 21
+of 48, byte for byte `s3-own-none.tsv`; two to a world byte for byte `s6-sel-off.tsv` and `s6-own-off.tsv`; `brain-a-n`
+frozen from day 10 byte for byte `m2-n-fl10.tsv` (13 of 48). 10 to 54 s a run (`restart-a/rr.sh`, `out/c-*`).
