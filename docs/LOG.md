@@ -5009,3 +5009,56 @@ Items 3 to 5 are what a learned predictor that reads the body's state is for, ta
 measured hour, not on its own guesses. That is a larger piece of design than one remedy, and
 the outside review is asked exactly this (its question 3). **No further design is ordered
 from Builder A until that review is in;** Builder A is on the thirst deaths meanwhile.
+
+### What A2's wasted bites fall on: stone, and fruit there is no room for (30 Nov)
+
+Builder B's numbers (`push-on-a` ba17905, `brain-b-r1` a84036f; a new judge count, one row per
+bite with the world's reason; joined to the decision print with no mismatch; the three
+per-animal files equal the lead's own; no brain file touched). Days 14 to 40, 2 to a world.
+
+| bites a day | A2 bred | A2 unbred | Rover bred |
+|---|---|---|---|
+| that pay | 38 | 37 | 50 |
+| on a known dud | 51 | 22 | 37 |
+| on food that gives nothing then | 81 | 72 | 88 |
+
+**Known duds.** Stone (33, 17 and 26 a day), then tough stalk and wood. Three in four are
+made with the gut under half full. The brain's guess of the reserve it will gain from them is
+right (about nothing; a gain in 15 to 22% of them). What carries the bite is not hunger:
+the largest positive part of its sum is the **damage part** in 67%, 36% and 49% of them (the
+brain expects its damage to fall while it bites the stone) and the **disagreement of its two
+copies** in 17%, 40% and 32%. The totals are near nothing or below: the bite wins as the least
+bad of a set of losses, and the runner-up is most often an approach.
+
+**Food that gives nothing.** Sweet pulp, all of it. The world's reason: no room in the gut in
+62 to 65% (the gut at least half full in four out of five), fruit above reach in 35 to 38%.
+The brain guesses a gain in two thirds of these bites.
+
+**Against the lead's predictions.** Known duds mostly comb wall and tough stalk, wood and stone
+under 30%: **wrong**, stone alone is over half. "No room in the gut" 60 to 80%: right. The
+brain guesses a gain for those in 90% or more: **wrong**, 63 to 67%. The largest part behind a
+known-dud bite is the reserve guess (40 to 70%) or the pull to the untried: **wrong on both**;
+it is the damage part and the copies' disagreement, and the pull to the untried is under 7%.
+
+What it says.
+- The memory is blind to the body's state. A bite on fruit with room and a bite on the same
+  fruit with none share one record, so the record says "sometimes pays", and the animal bites
+  88 times a day for nothing. This is the same fault as the drink (one record for a drink
+  when thirsty and a drink when not), and the same as item 3 of the list in the section
+  above.
+- The stone is bitten by a hurt animal that expects to mend while biting. Mending happens
+  with time whatever the animal does. If an act is credited with what would have happened
+  anyway, any act can look like a cure. Whether rest is credited the same (so that it is a
+  wash) or the stone's record is a lucky one is not known, and is asked for next.
+- The bred list bites stone twice as much as the unbred (51 against 22 known-dud bites a
+  day), and its damage part is far larger (0.27 against 0.0007 at the median).
+
+**Builder B's next job** (measuring, from the print, on the copy of A's branch): at known-dud
+bites, each part of the sum beside the same part of the rest option at that decision; the
+animal's damage reading there; and for sweet pulp bites, what was gained with room in the gut
+and without.
+
+Predictions: at known-dud bites the bite's damage part is larger than rest's in 60% or more
+(a lucky or mis-kept record, not a wash); the damage reading there is above 0.3 at the
+median on the bred list and under 0.1 on the unbred; sweet pulp bitten with fullness under a
+half pays in 60 to 90% of bites, with fullness at a half or over in under 15%.
