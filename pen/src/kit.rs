@@ -2068,6 +2068,11 @@ pub fn selfcheck() -> String {
         let (pass, got) = crate::animals::sums_check();
         line("the per-animal rows (judge --animals-out; world A, 12 random, worlds 11..12, 45 days): the text is the same with and without them, the day rows sum to the block rows, and the block rows sum to the judge's own block lines (kJ eaten and minutes per animal-day)", pass, got);
     }
+    // docs/research/33, brief 1: the decision print
+    {
+        let (pass, got) = crate::decisions::check();
+        line("the decision print (judge --decisions-out; world A, 3 grazers, worlds 11..12, 6 days): the judge's text and the per-animal rows are the same with it on, every decision has its option rows and its result row, and the table adds up to the result rows", pass, got);
+    }
     // review four: contract 2, the inborn list, rebirth, measure 3 mended
     {
         let (pass, got) = contract_senses_check();
