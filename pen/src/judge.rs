@@ -297,6 +297,8 @@ pub struct PenYearA {
     pub animals: Option<Vec<crate::animals::AnimalRes>>,
     /// docs/research/33, brief 1: the decision print's rows of this world, when asked for
     pub decisions: Option<String>,
+    /// the push test's rows of this world (`--push-test N`), animal by animal; empty when off
+    pub push: String,
     /// the minds' own report counts (`Mind::tallies`), summed over the animals; empty for every mind but the knower
     pub tallies: Vec<(u32, u64)>,
     /// docs/LOG.md E16: the ledger's text and (residual kJ, residual g, kJ grown and placed), when it was kept
@@ -352,7 +354,13 @@ pub struct Meas {
     /// docs/research/33, brief 1 (`--decisions-out FILE [--decisions-days A..B]`, a reading only): keep the decision print
     /// for these run days
     pub decisions: Option<(i64, i64)>,
+    /// docs/ML-TASK.md section 4.2 (`--push-test N --push-out FILE`, a reading only): the push test at every N-th
+    /// decision of each animal; 0 off
+    pub push: u64,
 }
+
+/// The push test's rows of the last `judge_a_c_all` (by world, then animal), for `--push-out`.
+static PUSH_ROWS: Mutex<String> = Mutex::new(String::new());
 
 /// Review five B5: the most inborn numbers the judge hands over.
 pub const INBORN_MAX: usize = 64;
@@ -802,7 +810,13 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
     let meas = w.measures.take().map(|m| m.finish(&w));
     let animals = w.animals_rec.take().map(|a| a.finish(&w, days, &block_alive));
     let decisions = w.decisions_rec.take().map(|d| d.finish());
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
+    let mut push = String::new();
+    for c in w.creatures.iter_mut() {
+        if let Some(b) = c.brain.as_mut() {
+            push.push_str(&std::mem::take(&mut b.push_rows));
+        }
+    }
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, push, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -899,6 +913,13 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
                 if let Some(dd) = mo.decisions {
                     w.decisions_rec = Some(Box::new(crate::decisions::Rec::new(&w, dd)));
                 }
+                if mo.push > 0 {
+                    for c in w.creatures.iter_mut() {
+                        if let Some(b) = c.brain.as_mut() {
+                            b.push_every = mo.push;
+                        }
+                    }
+                }
                 w.freeze_at = mo.freeze_at;
                 w.freeze_learning_at = mo.freeze_learning_at;
                 w.reborn_at = mo.reborn_at;
@@ -913,6 +934,13 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
         }
     });
     let r: Vec<PenYearA> = results.into_inner().unwrap().into_iter().map(|x| x.expect("every job ran")).collect();
+    if mo.push > 0 {
+        let mut p = crate::boundary::push_header();
+        for y in r.iter() {
+            p.push_str(&y.push);
+        }
+        *PUSH_ROWS.lock().unwrap() = p;
+    }
     let secs: Vec<f64> = r.iter().map(|p| p.secs).collect();
     let n = r.len();
     let cal = CAL_A;
@@ -1288,7 +1316,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1299,6 +1327,8 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut tallies_out: Option<String> = None;
     let mut decisions_out: Option<String> = None;
     let mut decisions_days: (i64, i64) = (1, 20);
+    let mut push_out: Option<String> = None;
+    let mut push_every: Option<u64> = None;
     let mut marks: Vec<i64> = A_MARKS.to_vec();
     let mut e15 = crate::situations::E15::default();
     let (mut mind, mut seeds, mut threads, mut out, mut lives, mut sealed) = (String::new(), None, 1usize, String::new(), None, false);
@@ -1355,6 +1385,8 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--animals-out" => animals_out = Some(v),
             "--tallies-out" => tallies_out = Some(v),
             "--decisions-out" => decisions_out = Some(v),
+            "--push-out" => push_out = Some(v),
+            "--push-test" => push_every = Some(v.parse::<u64>().ok().filter(|&n| n >= 1).ok_or(format!("--push-test N (every N-th decision, N at least 1), got {}", v))?),
             "--decisions-days" => {
                 let (a, b) = v.split_once("..").ok_or(format!("--decisions-days A..B, got {}", v))?;
                 let a: i64 = a.parse().map_err(|_| format!("--decisions-days A..B, got {}", v))?;
@@ -1430,6 +1462,16 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     }
     if decisions_out.is_some() {
         mo.decisions = Some(decisions_days);
+    }
+    // the push test: `--push-out FILE` turns it on, at every 20th decision unless `--push-test N` says otherwise
+    if push_every.is_some() && push_out.is_none() {
+        return Err("--push-test N needs --push-out FILE".to_string());
+    }
+    if push_out.is_some() {
+        if !world_a {
+            return Err("--push-out is for --world a".to_string());
+        }
+        mo.push = push_every.unwrap_or(20);
     }
     if diary_out.is_some() && !mo.on {
         return Err("--diary needs --measures on".to_string());
@@ -1509,6 +1551,15 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
                 }
             }
             std::fs::write(p, decision_rows.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
+        }
+        if let Some(p) = push_out.as_ref() {
+            if let Some(dir) = std::path::Path::new(p).parent() {
+                if !dir.as_os_str().is_empty() {
+                    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", p, e))?;
+                }
+            }
+            let rows = std::mem::take(&mut *PUSH_ROWS.lock().unwrap());
+            std::fs::write(p, rows.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
         }
         if let Some(p) = diary_out.as_ref() {
             if let Some(dir) = std::path::Path::new(p).parent() {
