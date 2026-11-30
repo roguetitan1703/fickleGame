@@ -3491,3 +3491,63 @@ both; what the kept list's animals do is printed beside its parent's; each list 
 two separate sets of worlds and a round whose order does not repeat between them keeps
 nothing; single animals' scores are printed. Selection is still not run until some list banks
 fat.
+
+### The world's-side hooks and the decision print: merged, with one mend to the lead's own spec (30 Nov)
+
+Worker's work on `pen-a2-decisions` (8c4abfb the hooks, c311676 the print), read by the lead
+and rerun from the committed code. Two calls on the brain trait with empty default bodies:
+`freeze_learning` (the judge's `--freeze-learning-at D`) and `explain` (what number a brain
+put on each option and from what). `judge --decisions-out FILE [--decisions-days A..B]`
+writes every decision, every option with the world's truth beside it, what came back, and a
+table of food in view and not eaten.
+
+Checks, rerun by the lead on c554ef0: the three fingerprints; 122 kit checks; for the grazer
+and the told patient animal on worlds 41 to 46, 20 days, two to a world, the per-animal file
+with the print on is byte for byte the file with it off, and the judge's text differs only in
+its line of wall time.
+
+**A fault in the lead's spec, mended by the lead (c554ef0).** The brief sorted each such
+decision by the richest food in view. So the grazer, walking to the nearest food, was counted
+54 times a day as offered food and not choosing it. Now a decision is sorted by the food the
+choice is aimed at when it is aimed at one, and only otherwise by the richest in view.
+
+**The yardstick, after the mend** (worlds 41 to 46, days 1 to 20, two to a world, per
+animal-day; neither animal says why, so "valued at nothing" and "outranked" are one class).
+
+| animal | decisions | food in view, not eaten | not offered | offered, not chosen | chosen, cut short | reached, empty | on the way |
+|---|---|---|---|---|---|---|---|
+| grazer | 265 | 108 | 0 | 33.3 | 27.0 | 0 | 47.8 |
+| told, patient | 223 | 94 | 0 | 74.0 | 0.06 | 0 | 19.6 |
+
+When food is in view and not chosen, what wins is rest: in world 41, 91 to 239 of the
+grazer's 129 to 284 such decisions in five days, and most of the told animal's (it also
+strikes, pushes and grips, which is its work on guarded food). So "offered, not chosen" is
+not a fault in itself. A brain's counts are read beside these two rows.
+
+**What the old freeze stops, read in each brain's code before predicting** (the reader's
+rule). `--freeze-at` calls each brain's own `set_learning(false)`.
+- A (`brain_a.rs`): that flag gates its learning, and also its random try
+  (`if self.learning && draw < eps`). The dossier had said it stops more than learning.
+- B (`agentb.rs` at 9a690ed): the flag gates only the call to `learn` (the slow learner).
+  `record`, which writes its memory of looks and of places, is called at every decision
+  whatever the flag.
+
+**So a statement of this morning is wrong for B and is corrected.** The lead wrote, and told
+the reader, that the freeze "stops remembering places as well as learning" for both brains.
+For B it never did. B frozen from day 10 has 8 of 48 alive at day 40 against 29, and frozen
+from birth none, with its memory of places and looks still being written. B lives by what
+its slow learner goes on finding out, which is also a mark against the lead's line that B's
+selected list "lives by an inborn push". Sheet 4.A is mended.
+
+**Predictions for the freeze of learning only** (alive at day 40 of 48, eight to a world,
+worlds 41 to 46, selected lists; ranges, starting from the measured rows: everything frozen
+0 / 0 / 10 for A and 0 / 8 / 22 for B from birth / day 10 / day 30; unfrozen 30 and 29).
+- A, where the new freeze leaves places and the random try running: from birth 0 to 10; from
+  day 10, 3 to 22; from day 30, 14 to 30. The lead expects A to gain on its old rows.
+- B, where the new freeze must stop the look memory as well (it is what an act did on a
+  look) and may keep places: from birth 0 to 2; from day 10, 2 to 10; from day 30, 14 to 24.
+  The lead expects B at or under its old rows.
+- What follows. If a brain frozen in learning only from day 10 keeps under half its unfrozen
+  animals, it lives by what it goes on learning, and that is the first measured sign of a
+  learner in this project. If A rises to near 30 from day 10, A's living after day 10 is
+  remembered places and trying at random, not learning.

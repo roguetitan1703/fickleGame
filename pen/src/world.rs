@@ -881,8 +881,12 @@ pub struct World {
     pub measures: Option<Box<crate::measures::Rec>>,
     /// docs/LOG.md K6: per-animal readings for `judge --animals-out` (a reading only).
     pub animals_rec: Option<Box<crate::animals::Rec>>,
+    /// docs/research/33, brief 1: the decision print for `judge --decisions-out` (a reading only).
+    pub decisions_rec: Option<Box<crate::decisions::Rec>>,
     /// docs/LOG.md E17, measure 2's harness: at the first minute of this run day every mind is told to stop learning.
     pub freeze_at: Option<i64>,
+    /// `--freeze-learning-at D`: at the first minute of this run day every animal's brain is told `freeze_learning` once.
+    pub freeze_learning_at: Option<i64>,
     /// Review four B4's control: at the first minute of this run day every living animal's mind is made afresh.
     pub reborn_at: Option<i64>,
     /// Review five B4, `--hold-at D`: at the first minute of run day D every living animal's mind state is saved, and at
@@ -1006,7 +1010,9 @@ impl World {
             mats_before: None,
             measures: None,
             animals_rec: None,
+            decisions_rec: None,
             freeze_at: None,
+            freeze_learning_at: None,
             reborn_at: None,
             hold_at: None,
             resave_from: None,
@@ -2289,6 +2295,15 @@ impl World {
                 for c in self.creatures.iter_mut() {
                     if let Some(b) = c.brain.as_mut() {
                         b.mind.set_learning(false);
+                    }
+                }
+            }
+        }
+        if let Some(d) = self.freeze_learning_at {
+            if self.tick == d * DAY {
+                for c in self.creatures.iter_mut() {
+                    if let Some(b) = c.brain.as_mut() {
+                        b.mind.freeze_learning();
                     }
                 }
             }

@@ -161,8 +161,10 @@ All on worlds 41 to 46; the tables are in `LOG.md`.
   in three days (told animal: 0.07 to 0.09); A's selected list strikes bare-handed 73 to 88
   times in three days and loses 9 of 48 to it.
 - Frozen from day 10, A has 0 of 48 alive at day 40 and B 8, against 30 and 29 unfrozen.
-  The switch stops remembering places as well as learning, so which of the two they live by
-  is not known.
+  For A the switch also stops remembering places and the random try, so which of these it
+  lives by is not known. For B it stops only the slow learner (its memory of looks and
+  places goes on being written; read from the code on 30 Nov), so B's fall is already a
+  result about learning: B lives by what its slow learner goes on finding out after day 10.
 - Credit goes to whatever came just before; rest took the credit for drinks, and selection
   then bred the looking-ahead out (`research/28`, item 4).
 

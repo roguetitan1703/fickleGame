@@ -295,6 +295,8 @@ pub struct PenYearA {
     pub secs: f64,
     /// docs/LOG.md K6: per-animal readings, when asked for
     pub animals: Option<Vec<crate::animals::AnimalRes>>,
+    /// docs/research/33, brief 1: the decision print's rows of this world, when asked for
+    pub decisions: Option<String>,
     /// the minds' own report counts (`Mind::tallies`), summed over the animals; empty for every mind but the knower
     pub tallies: Vec<(u32, u64)>,
     /// docs/LOG.md E16: the ledger's text and (residual kJ, residual g, kJ grown and placed), when it was kept
@@ -331,6 +333,8 @@ pub struct PenYearA {
 pub struct Meas {
     pub on: bool,
     pub freeze_at: Option<i64>,
+    /// `--freeze-learning-at D`: the run day at whose first minute every animal's brain is told `freeze_learning` once
+    pub freeze_learning_at: Option<i64>,
     /// review four B4's control: the run day at whose first minute every living animal's mind is made afresh
     pub reborn_at: Option<i64>,
     /// review five B4: the run day at whose first minute every living animal's mind state is saved, to be loaded back at
@@ -345,6 +349,9 @@ pub struct Meas {
     pub window: Option<(i64, i64)>,
     /// docs/LOG.md K6 (`--animals-out FILE`, a reading only): keep the per-animal readings
     pub animals: bool,
+    /// docs/research/33, brief 1 (`--decisions-out FILE [--decisions-days A..B]`, a reading only): keep the decision print
+    /// for these run days
+    pub decisions: Option<(i64, i64)>,
 }
 
 /// Review five B5: the most inborn numbers the judge hands over.
@@ -794,7 +801,8 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
     });
     let meas = w.measures.take().map(|m| m.finish(&w));
     let animals = w.animals_rec.take().map(|a| a.finish(&w, days, &block_alive));
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
+    let decisions = w.decisions_rec.take().map(|d| d.finish());
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -864,6 +872,13 @@ pub fn judge_a_c_text(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
 /// `judge_a_c_text` and, with `mo.animals`, the per-animal rows of docs/LOG.md K6 (empty otherwise; the text is the same).
 #[allow(clippy::too_many_arguments)]
 pub fn judge_a_c_full(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, decay: bool, food: bool, days: i64, animals: u32, reach: bool, yields: bool, e15: crate::situations::E15, marks_at: &[i64], mo: Meas, inborn: &[f64]) -> (String, Vec<f64>, String, String) {
+    let (s, secs, diary, rows, _) = judge_a_c_all(mind, genome, lo, hi, threads, decay, food, days, animals, reach, yields, e15, marks_at, mo, inborn);
+    (s, secs, diary, rows)
+}
+
+/// `judge_a_c_full` and, with `mo.decisions`, the decision print's text (docs/research/33, brief 1; empty otherwise).
+#[allow(clippy::too_many_arguments)]
+pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, decay: bool, food: bool, days: i64, animals: u32, reach: bool, yields: bool, e15: crate::situations::E15, marks_at: &[i64], mo: Meas, inborn: &[f64]) -> (String, Vec<f64>, String, String, String) {
     let jobs: Vec<u64> = (lo..=hi).collect();
     let results: Mutex<Vec<Option<PenYearA>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
     let next = AtomicUsize::new(0);
@@ -881,7 +896,11 @@ pub fn judge_a_c_full(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
                 if mo.animals {
                     w.animals_rec = Some(Box::new(crate::animals::Rec::new(&w, marks_at.len(), ((days + A_BLOCK - 1) / A_BLOCK) as usize)));
                 }
+                if let Some(dd) = mo.decisions {
+                    w.decisions_rec = Some(Box::new(crate::decisions::Rec::new(&w, dd)));
+                }
                 w.freeze_at = mo.freeze_at;
+                w.freeze_learning_at = mo.freeze_learning_at;
                 w.reborn_at = mo.reborn_at;
                 w.hold_at = mo.hold_at;
                 w.resave_from = if mo.resave { mo.hold_at.or(mo.resave_at) } else { None };
@@ -1239,7 +1258,16 @@ pub fn judge_a_c_full(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
             }
         }
     }
-    (s, secs, diary, rows)
+    let mut drows = String::new();
+    if mo.decisions.is_some() {
+        drows.push_str(&crate::decisions::header());
+        for p in r.iter() {
+            if let Some(d) = p.decisions.as_ref() {
+                drows.push_str(d);
+            }
+        }
+    }
+    (s, secs, diary, rows, drows)
 }
 
 /// "on" or "off" for a flag.
@@ -1253,7 +1281,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--freeze-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1261,6 +1289,8 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut inborn_scale: Option<f64> = None;
     let mut diary_out: Option<String> = None;
     let mut animals_out: Option<String> = None;
+    let mut decisions_out: Option<String> = None;
+    let mut decisions_days: (i64, i64) = (1, 20);
     let mut marks: Vec<i64> = A_MARKS.to_vec();
     let mut e15 = crate::situations::E15::default();
     let (mut mind, mut seeds, mut threads, mut out, mut lives, mut sealed) = (String::new(), None, 1usize, String::new(), None, false);
@@ -1315,7 +1345,18 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--measures" => mo.on = on_off("--measures", &v)?,
             "--diary" => diary_out = Some(v),
             "--animals-out" => animals_out = Some(v),
+            "--decisions-out" => decisions_out = Some(v),
+            "--decisions-days" => {
+                let (a, b) = v.split_once("..").ok_or(format!("--decisions-days A..B, got {}", v))?;
+                let a: i64 = a.parse().map_err(|_| format!("--decisions-days A..B, got {}", v))?;
+                let b: i64 = b.parse().map_err(|_| format!("--decisions-days A..B, got {}", v))?;
+                if a < 1 || a > b {
+                    return Err(format!("--decisions-days A..B with 1 <= A <= B, got {}", v));
+                }
+                decisions_days = (a, b);
+            }
             "--freeze-at" => mo.freeze_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--freeze-at D (a run day), got {}", v))?),
+            "--freeze-learning-at" => mo.freeze_learning_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--freeze-learning-at D (a run day), got {}", v))?),
             "--reborn-at" => mo.reborn_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--reborn-at D (a run day), got {}", v))?),
             "--hold-at" => mo.hold_at = Some(v.parse::<i64>().ok().filter(|&d| d >= 0).ok_or(format!("--hold-at D (a run day), got {}", v))?),
             "--resave" => mo.resave = on_off("--resave", &v)?,
@@ -1375,6 +1416,12 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         return Err("--animals-out is for --world a".to_string());
     }
     mo.animals = animals_out.is_some();
+    if decisions_out.is_some() && !world_a {
+        return Err("--decisions-out is for --world a".to_string());
+    }
+    if decisions_out.is_some() {
+        mo.decisions = Some(decisions_days);
+    }
     if diary_out.is_some() && !mo.on {
         return Err("--diary needs --measures on".to_string());
     }
@@ -1419,7 +1466,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         if mo.resave && mo.hold_at.is_none() && mo.resave_at.is_none() {
             return Err("--resave on needs --hold-at D or --resave-at D (the first morning it applies)".to_string());
         }
-        let (mut t, secs, diary, animal_rows) = judge_a_c_full(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days, animals, reach, yields, e15, &marks, mo, &inborn);
+        let (mut t, secs, diary, animal_rows, decision_rows) = judge_a_c_all(&mind, genome.unwrap_or("none"), lo, hi, threads, decay, food, days, animals, reach, yields, e15, &marks, mo, &inborn);
         if let Some(sd) = shuffle {
             t.push_str(&format!("\nthe inborn list was handed over in an order shuffled by the seeded draw of seed {}\n", sd));
         }
@@ -1440,6 +1487,14 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
                 }
             }
             std::fs::write(p, animal_rows.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
+        }
+        if let Some(p) = decisions_out.as_ref() {
+            if let Some(dir) = std::path::Path::new(p).parent() {
+                if !dir.as_os_str().is_empty() {
+                    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", p, e))?;
+                }
+            }
+            std::fs::write(p, decision_rows.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
         }
         if let Some(p) = diary_out.as_ref() {
             if let Some(dir) = std::path::Path::new(p).parent() {
