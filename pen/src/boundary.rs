@@ -673,6 +673,10 @@ pub struct Brain {
     /// The watching count (`judge --watch-out FILE`, a reading only; None off): what this animal perceived of the animals
     /// in `WatchCount::of` (`watch_minute`, `watch_decision`).
     pub watch_count: Option<Box<WatchCount>>,
+    /// `judge --change soft --change-at D` (the lead, 30 Nov; a world change made in the boundary): from minute D x DAY on,
+    /// a strike on a thing begun then or later does its striker no damage; the damage the world booked to it is taken back
+    /// when the act closes (`close`). None: off.
+    pub soft_from: Option<i64>,
 }
 
 /// The watching count (`judge --watch-out FILE`, a reading only; never handed to a mind): for one animal, what it
@@ -886,6 +890,7 @@ impl Brain {
             known: None,
             bite_rows: None,
             watch_count: None,
+            soft_from: None,
         }
     }
 }
@@ -969,6 +974,9 @@ pub struct OpenAct {
     pub energy_in: f64,
     pub water_in: f64,
     pub damage: f64,
+    /// The part of `damage` driven back into the striker's own bare part by its strike (`meet::Outcome::damage`), read
+    /// only by `--change soft` (`close`).
+    pub own_strike_dmg: f64,
     pub changed: bool,
     /// The act lifted or moved what it was made on (a grip that took hold, a push that moved it): contract 2's weight.
     pub took: bool,
@@ -1763,6 +1771,7 @@ fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64
         energy_in: 0.0,
         water_in: 0.0,
         damage: 0.0,
+        own_strike_dmg: 0.0,
         changed: false,
         took: false,
         share: None,
@@ -1777,6 +1786,7 @@ pub fn note_meeting(op: &mut OpenAct, out: &meet::Outcome) {
     op.energy_in += out.energy_in;
     op.water_in += out.water_in;
     op.damage += out.harm;
+    op.own_strike_dmg += out.damage;
     // letting go does not change the thing acted on (docs/BOUNDARY.md, settled item 5)
     if op.act != act::RELEASE {
         op.changed |= out.broke || out.changed;
@@ -1852,7 +1862,22 @@ fn keep_shown(w: &mut World, ci: usize, opt: &Opt) {
 
 /// End the act in progress: write its row (when the log is on) and give its Outcome.
 pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
-    let op = w.creatures[ci].open.take()?;
+    let mut op = w.creatures[ci].open.take()?;
+    // `--change soft`: a strike on a thing begun on or after the change minute does its striker no damage; the damage its
+    // strike drove back into its own bare part is taken back here, before the outcome and the readings are made (a thing's
+    // guard still hurts; an animal killed by the strike's damage before the act closed is not brought back)
+    if let Some(t0) = w.creatures[ci].brain.as_ref().and_then(|b| b.soft_from) {
+        if op.tick0 >= t0 && op.act == act::STRIKE && matches!(op.opt.target, Target::Thing(_)) && op.own_strike_dmg > 0.0 && w.creatures[ci].alive {
+            let d = op.own_strike_dmg;
+            let c = &mut w.creatures[ci];
+            c.damage = (c.damage - d).max(0.0);
+            if let Some(v) = c.dmg_src.get_mut("strike") {
+                *v = (*v - d).max(0.0);
+            }
+            op.damage = (op.damage - d).max(0.0);
+            op.own_strike_dmg = 0.0;
+        }
+    }
     let needs1 = mind::gaps(w, ci);
     let minutes = match end {
         End::Death => w.tick + 1 - op.tick0,
