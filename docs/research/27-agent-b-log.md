@@ -1757,6 +1757,15 @@ pa26/; the paying bites' new winners are not in the kept K8 tables, which keep o
   (-8.5%); 12 of 12 alive in both wrong (11); thriving at least the candidate's wrong (9 against 10); alive at 160 at
   least the candidate's right (6 against 2).
 
+**Item 1 and W1-W4, written before the runs** (item 1 from a K8-program print of days 14-40; W from a new build with
+readings only: water and damage guesses, shares, n, s, d on take-in and strike options, and the damage each animal took by
+day and source in the bite file; days 1-109, both arms). The water reading is water owed (0 full, thirst death 1.5);
+"lowest quarter" is taken as the quarter nearest thirst death, owed 1.125 or more. My predictions:
+- Item 1: among paying bites that stop being highest, the commonest new winner is another take-in that pays.
+- W1: drinks a day fewer under evidence than under count in days 21-60, and minutes a day at 1.125 or more owed higher.
+- W2: at thirsty drink decisions the share for water under evidence is below count's, and the drink is chosen less often.
+- W3: strikes a day more under evidence than under count in days 81-109.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
