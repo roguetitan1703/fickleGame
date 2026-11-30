@@ -1233,6 +1233,60 @@ remembered place fall from days 16-25 to 31-40, and rest minutes rise; the graze
 the chosen option's record has 20 or more trials in over 70% of choices by the totals from day 16 on, and 0 trials in
 under 5%; random picks have 0 trials far more often; the pulls to the untried on the chosen option shrink with age.
 
+**Results** (run20 on the M1 build, read rows with the air; plus `rec-e16-d60`, 16% list from year day 60; rec-e09's
+print was lost to a full disk and rerun as run27. Counts in `restart-b/pa7/q20-*.txt` and `q21-*.txt`; prints kept).
+Per-animal checks: rec-base and s-base give the lead's rec-sel-2 and s-sel-2 animals files; rec-e09 and rec-e25 the E
+job's. Outcomes (12 animals, 40 days):
+
+| run | random share (E1) | kJ a day | alive | at or above birth fat | rest min a day (14-40) | paying take-ins a day | pieces a day | bites a day | known dud / pays now (all bites) |
+|---|---|---|---|---|---|---|---|---|---|
+| grazer | - | 4,122 | 12 | 12 | 944 | 64.0 | 64.0 | 64.0 | 0 / 1.000 |
+| rec-base (2.2%) | .0216 | 2,080 | 10 | 2 | 877 | 33.9 | 31.5 | 170.1 | .301 / .221 |
+| rec-e09 | .0897 | 2,744 | 11 | 6 | 746 | 47.1 | 46.6 | 115.6 | .163 / .426 |
+| rec-e16 | .1603 | 2,900 | 10 | 7 | 726 | 48.2 | 48.0 | 93.6 | .152 / .520 |
+| rec-e25 | .2502 | 3,096 | 12 | 7 | 668 | 48.4 | 48.2 | 78.0 | .133 / .635 |
+| s-base | .0218 | 3,193 | 11 | 6 | 695 | 47.6 | 45.2 | 175.1 | .212 / .283 |
+| rec-e16-d60 | .1600 | 2,327 | 8 | 2 | 456 | 78.5 | 78.0 | 109.9 | .050 / .717 |
+
+E1 random bites against bites by the totals, known dud / pays now: rec-base .316 / .221 against .301 / .221; e09 .407
+/ .253 against .161 / .427; e16 .396 / .270 against .147 / .524; e25 .409 / .312 against .125 / .644.
+L7 by band (days 1-5, 6-15, 16-25, 31-40), rest minutes / travel minutes / pieces per 100 minutes of walking to a
+remembered place: rec-base 653, 856, 749, 976 / 434, 288, 225, 150 / 2.77, 3.30, 4.63, 3.88; rec-e16 320, 728, 643,
+855 / 683, 407, 462, 322 / 3.01, 4.16, 4.21, 4.79; s-base 275, 541, 616, 801 / 719, 453, 342, 306 / 3.03, 3.70, 4.44,
+3.05; grazer 853, 946, 949, 940 / 455, 307, 329, 351 (kJ a day 3,204, 4,155, 4,346, 4,224). Air (minute-weighted),
+light / dark: .26 / .18 (days 1-5) rising to .47 / .39 (31-40) in every year-day-0 run; rec-e16-d60 .55 / .46 falling to
+.30 / .22. Rest's cold part (best rest offered), light: rec-base -.272, -.320, -.330, -.329; rec-e16 -.346, -.199,
+-.202, -.018; s-base -.266, -.330, -.319, -.124; rec-e16-d60 -.0001, -.010, -.125, -.232.
+L8, choices by the totals, 20+ trials / 0 trials, days 16-25 and 31-40: rec-base .543 / .010, .542 / .046; rec-e16 .469
+/ .036, .408 / .064; s-base .524 / .008, .453 / .089. Random picks, 0 trials: rec-base .034, .038; rec-e16 .018, .021;
+s-base .022, .043. Novelty on the chosen printed option, by band: rec-base .486, .077, .063, .174; rec-e16 .570, .167,
+.150, .226; s-base .395, .081, .056, .312. Rest best overall (share of decisions), days 31-40: rec-base .233, rec-e16
+.283, s-base .227, rec-e16-d60 .024 (its chosen record at 0 trials .591 of choices in days 31-40).
+
+**Predictions against the results:**
+- L1: rest 50 to 70% of minutes: rec-base 61% and rec-e16 50% right, s-base 48% wrong. Reserve change of rest negative
+  and take-in the only positive kind: right in every run.
+- L2: sweet pulp over 60% of kJ: right (grazer 74%, rec-base 69%, rec-e16 71%, s-base 67%); mean kJ of a paying
+  take-in 40 to 120: right (66 to 71).
+- L3: pieces a day at 16% above 2.2%: right (48.0 against 31.5). Most pieces after a walk to a remembered place: wrong;
+  most pieces have no travel since the previous piece (rec-base 23.4 of 31.5, rec-e16 29.7 of 48.0).
+- L4: walk to a remembered place then paying within 60 minutes in 30 to 70%: rec-base .593, s-base .537 right, rec-e16
+  .722 wrong; walk to unknown ground lower: wrong in all three (.699, .649, .739).
+- L5: median under 30: right (2 to 4).
+- L6 (16%): random travel paying within 60 minutes less often by 10 to 40 points: wrong (remembered place random .738,
+  by the totals .699; unknown ground .708 against .754). Pieces per 100 minutes higher after random travel: right (4.88
+  against 3.13; 6.72 against 4.23).
+- E1: random shares in the four ranges: right (.022, .090, .160, .250). Random bites known duds under half as often as
+  bites by the totals, and paying more often: wrong at every list (random bites are known duds more often and pay less
+  often). (v) bites nearly all by the totals: right (random bites 0.35 to 2.2 a day).
+- L7: travel minutes fall from 16-25 to 31-40: right (rec-base, rec-e16, s-base); pieces per 100 minutes of remembered
+  walks fall: rec-base and s-base right, rec-e16 wrong (4.21 to 4.79); rest minutes rise: right; the grazer's tables
+  change by under 15%: right (travel +7%, kJ -3%, rest -1%).
+- L8: 20+ trials in over 70% of choices by the totals from day 16: wrong (.41 to .54). 0 trials under 5%: right in
+  days 16-25, wrong in days 31-40 for rec-e16 and s-base (.064, .089). Random picks 0 trials far more often: wrong
+  (more often in 2 of 6 cells). Pulls shrink with age: wrong after day 16 (novelty rises from 16-25 to 31-40 in all
+  three).
+
 ### Thin rests: what rest beats when the reserve is low (R1, 30 Nov; measuring only)
 
 Runs: `brain-a-rec` on `bred-eps0.4.inb` (A3), worlds 41-46, 2 to a world, 40 days, exam flags, decision print days 3-12,
