@@ -1507,6 +1507,22 @@ above 0 is 0 at W = 0 and 0.02 to 0.15 at 101/256 and 202/256; kJ a day on days 
 (spring); the first paying take-in of a material seen taken in by the Tender comes earlier at W = 202/256 than at W =
 0 in more worlds than later.
 
+**Results, J3 to J5 and the counts after** (numbers handed in by message; files in `restart-b/pa15` to `pa18` and
+`pa17/q30-*.txt`, `q31-all.txt`):
+- J3 (C1, I3, blend g_dmg_u): gap / gap at 0 .832, .752, .706, .834, .734, .420 at n = 1, 2, 3, 5, 10, 20 (pairs 130 to
+  25), above KB / (KB + n) at every n. The floor (animal 0 against animal 1 of the twin without; a new run, the prints
+  having been deleted): (gap - floor) / (the same at 0) for I3 -.434, .107, .706, 1.997, 1.168, 1.554; for I1 -.626,
+  -.011, -.375, -.561, .151, -.260.
+- J4 (C3 on soft at run day 20): I3 6 of 10 animals fell under a fifth (median 79 trials, 3 of 6 at 10 or fewer), 4
+  never; the twin without 3 of 11 (median 4, all 3 at 10 or fewer), 8 never. Believed strikes a day rose after the
+  change in both (I3 12.25 to 33.49; twin 6.84 to 28.49).
+- J5: the W = 0 check held (animals, watch and bites files); the newborns' figures are in the hand-in. Against my
+  predictions: the check right; pull shares .134, .115, .097, .100, inside 0.02 to 0.15, right; days 1-5 kJ within 300
+  of W = 0 in spring (1,868 and 2,130 against 1,852), right; earlier first take-ins at W = 202/256 than at 0 in more
+  worlds than later, counted over (world, material) where the two differ: spring 9 earlier, 5 later, right; year day
+  60: 5 earlier, 6 later, wrong.
+- K1 to K3 (from the kept prints): in the hand-in.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
