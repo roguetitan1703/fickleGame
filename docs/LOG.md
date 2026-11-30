@@ -7564,3 +7564,71 @@ State was stale and the lead read it out without checking. It is closed.
 
 6. **"Make birth and inheritance in the pen the next main line" (28 Nov).** Closed by the
    plan: step 7, after the gates, with stop line 4.
+
+### The second read against the lead's picks: four agree, one pick changed, three things read too kindly (1 Dec, small hours)
+
+The independent reader (fresh Fable, high effort, not given the lead's picks; it says it
+saw the first words of item 6 by accident) reported on the same questions.
+
+| question | the lead's pick | the reader's pick | final |
+|---|---|---|---|
+| cap of 64 | stays; slots behind the switch; separate allowance only if they win | the same, with "win" written before the round | **as picked** |
+| protected childhood | not now; back at step 7 or if early deaths return | the same; "tell Om it is scheduled, not dropped" | **as picked**, and also back if early deaths return at 4 or 8 to a world |
+| perception stage | parked until a candidate lives the year | the same | **as picked**; looked at first if autumn fiddling outlives arm M |
+| breeding waits for the memory mend | yes | yes, but choose the mind on the mend's own figure and day 40, not on lives | **changed in part**, below |
+| unbred-start lines of S2 | required, run beside the others | run last; meet the side-by-side rule by scoring the unbred list and the start list on each generation's worlds | **changed to the reader's** |
+| birth and inheritance as the main line | closed by the plan | closed; bring forward only the paper sum of lives a habit needs | **as picked**, with the sum added to the lead's list |
+
+Under the three questions Om closed on 30 Nov the reader finds loose ends, none for Om
+today: ruling 5 has no numbers yet (asked again at step 7); "selection does not repeat"
+(ruling 6) has no working definition; nobody has counted the builders' hours against stop
+line 2; whether being fed or led by a parent counts as "watching" (ruling 7).
+
+**What the reader says the lead read too kindly, and what the lead does about each.**
+
+1. *The best list of S1 adopted as the base.* One line, one seed, its repeat lines
+   cancelled by the lead; "12 of 12 comparisons" is six near-alike lists on the same six
+   worlds; the 46-world figure is 40 worlds it was bred on; over 109 days it is level with
+   A3. **Accepted.** The entry before last overstated it. What stands: it is the *start
+   list* for the next round, not a result; whether breeding repeats is what S2's three
+   repeats test. A check on the six never-bred worlds under conditions it was not bred in
+   is run now (below).
+2. *Arm M's adopting line.* "Each half ahead by 4" is about 1.4 standard errors and can be
+   met at 26 alive, the same figure the entry calls "not what kills". **Accepted; the line
+   is amended before any result of arm M has been seen:**
+   - M1 becomes the mind that is bred if its own figure holds (fiddles on an empty record
+     in autumn under 25%) and no 40-day run loses more than 8 thriving animals. A memory
+     that throws out the newest record is a fault whether or not it is what kills.
+   - "The mend cures autumn" is said only at 34 or more alive of 80. The halves branch is
+     struck out.
+   Also accepted: "bookkeeping, not choosing" was kind. An empty record wins on a hopeful
+   guess of 4.0 and a pull of 3.0 against the leaf's 2.5; with the memory mended a truly
+   new thing will still outbid food for its first trials. That is counted in arm M's print.
+3. *S2's terms.* No learner has reached day 160; the living at day 109 carry about 35,000
+   kJ against a hard season of about 60,000. So "fat at day 160" is 0 for nearly all and the
+   round would select on days lived alone, which step 5 forbids. And the luck line (0.2)
+   sits on sets of six worlds, where S1 measured -0.02 and 0.19 on twenty. **Accepted; the
+   terms are amended before the round starts:**
+   - The fat score is read at the hard season's door: fat at day 109, in days of lying
+     still (0 if dead by then). Days lived is still counted to day 160.
+   - The size of the two sets is set by measurement: Builder A's dry run scores one
+     generation on 28 worlds and reports the agreement of the two orders at sets of 6, 10
+     and 14 worlds. The smallest size with agreement over 0.2 on either score is used; if
+     none reaches it, the round does not start and the lead brings Om that fact.
+   - Order: line (i) and line (ii), first repeat, together; agreement read after three
+     generations; then the second and third repeats; unbred-start lines last. The unbred
+     list and the start list are scored on every generation's worlds and printed beside it.
+   - "Selection does not repeat" (ruling 6), defined now: of a line's three repeats, fewer
+     than two end with kept lists that beat the start list on worlds 41 to 46 on at least
+     one score and lose on neither.
+   - The start list is read over 160 days first (below).
+
+**Two checks run now by the lead, predictions first.**
+(a) The start list against A3 on the never-bred worlds 41 to 46, 40 days, under conditions
+neither was bred in: born at year day 20 and at 40 (2 to a world), and at 4 to a world born
+at day 0 and at 60. 72 animals a list. Prediction: the start list has more thriving animals
+in at least 3 of the 4; in all, 30 to 48 thriving of 72 against A3's 15 to 33. If it is
+ahead in 2 or fewer, "ahead on worlds it never saw" is withdrawn.
+(b) The start list with the water belief over 160 days, worlds 1 to 20 and 41 to 46, 52
+animals. Prediction: 10 to 20 alive at day 109, 0 to 3 at day 160; the living at day 109
+carry 25,000 to 45,000 kJ.
