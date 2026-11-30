@@ -7177,3 +7177,30 @@ Where this leaves the candidate: A3 with the water belief. What every learner sh
 the last column of deaths: 37 to 51 of 80 die between days 80 and 109, whatever was added.
 Nothing tried so far touches autumn. The count of the autumn fiddling (H2b) is the next
 thing read.
+
+### "The breeding line selected luck" was too strong: on worlds it never saw, its best six all beat A3 (30 Nov, late night)
+
+Builder A, the six kept lists of the last generation and A3 on worlds 41 to 46 (never bred
+on), 12 animals each, 40 days; the current build reproduces the harness's own file byte for
+byte.
+
+| born | thriving of 12, the six lists | A3 | alive, six lists together | A3 | food, kJ a day, six lists | A3 |
+|---|---|---|---|---|---|---|
+| spring | 11, 11, 9, 9, 8, 8 | 7 | 67 of 72 | 10 of 12 | 2,667 to 3,218 | 2,900 |
+| summer | 6, 7, 4, 7, 5, 6 | 2 | 56 of 72 | 8 of 12 | 2,377 to 2,930 | 2,327 |
+
+The lead's prediction: at least 4 of the 6 with more fat animals than A3: right, 6 of 6 on
+both births. Food between level and 400 over A3: half right (three lists eat less in
+spring and are fatter all the same).
+
+So the entry before last said too much. The test it used (do the two halves of the worlds
+rank the 16 lists of one generation alike) shows that *within* a generation the lists
+cannot be told apart, which is true and is why the cut between kept and dropped is noise.
+It does not show that ten generations moved nowhere: sixteen near-alike lists can drift
+together in a good direction while their order among themselves stays luck. On six worlds
+it never saw the line is ahead of A3 in fat animals in 12 comparisons of 12. Six worlds and
+12 animals are few; the lead rescoring the best list on worlds 1 to 46 against A3 itself
+(40 of those were bred on, in turns of 12, so this is a larger look, not a fresh one).
+Prediction: spring-born, 64 to 78 thriving of 92 (A3: 60), food within 200 of A3's 3,152;
+summer-born, 22 to 40 thriving (A3: 15) and 62 to 75 alive (A3: 59). If it comes in at
+A3's figures, the six-world result was luck after all.
