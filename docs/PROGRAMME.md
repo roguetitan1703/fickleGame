@@ -1,5 +1,8 @@
 # The programme (27 Nov 2026)
 
+**Overtaken, 30 Nov 2026.** This programme is overtaken by `RESEARCH-PLAN.md`, which Om adopted
+on 30 Nov 2026 and which is now the one plan. Kept as the record of what was meant then.
+
 Written by the lead after three rounds of reading (`docs/research/00` to `13`). It replaces the
 build table in `PLAN.md`. `PROBLEM.md` remains the statement of the problem; where this file
 and that one differ on aim or method, this one is later and wins.

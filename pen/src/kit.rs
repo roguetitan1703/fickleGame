@@ -2063,6 +2063,11 @@ pub fn selfcheck() -> String {
         let (b, _, db) = crate::judge::judge_a_m_text("random", "none", 11, 14, 4, true, true, 3, 12, true, false, e, &crate::judge::A_MARKS, mo);
         line("world A judge with the measures, 12 random (every E15 setting on; worlds 11..14, 3 days): the same text and diary at 1 and 4 threads", a == b && da == db && a.contains("MEASURES"), format!("{} and {} bytes, diary {} and {} bytes, equal {}", a.len(), b.len(), da.len(), db.len(), a == b && da == db));
     }
+    // docs/LOG.md K6: the per-animal rows
+    {
+        let (pass, got) = crate::animals::sums_check();
+        line("the per-animal rows (judge --animals-out; world A, 12 random, worlds 11..12, 45 days): the text is the same with and without them, the day rows sum to the block rows, and the block rows sum to the judge's own block lines (kJ eaten and minutes per animal-day)", pass, got);
+    }
     // review four: contract 2, the inborn list, rebirth, measure 3 mended
     {
         let (pass, got) = contract_senses_check();
@@ -2075,6 +2080,10 @@ pub fn selfcheck() -> String {
     {
         let (pass, got) = watch_check();
         line("contract 2, item 3: with watching on, A's row of B names the act B began (a strike), A's token for what it struck and the row of what B's striking part holds; with watching off, and on every row of a thing, the block reads unknown", pass, got);
+    }
+    {
+        let (pass, got) = appetite3_check();
+        line("contract 3: place 6 of the readings is the body's fat target less its fat and gut energy, over the founder's sum (not clipped): 10,000 kJ under the target +10,000/unit, at it 0, 10,000 over -10,000/unit (to 1e-9); 0 under contract 2 and under contract 3 with --contract-off appetite; the fat clock runs early under it", pass, got);
     }
     {
         let (pass, got) = reserve2_check();
@@ -3805,6 +3814,37 @@ fn reserve2_check() -> (bool, String) {
     let r2 = readings2(&w, ci)[0];
     let pass = (r0 - 1.0).abs() < 1e-12 && r1 > 0.0 && (r1 - want).abs() < 1e-12 && p1 == 0.0 && r2 == 0.0;
     (pass, format!("a founder reads {:.6} (founder's sum {:.0} kJ); fat 0, gut empty, lean 0.8 of full: {:.6} (want {:.6}; the plain reading {}); lean below the line: {}", r0, founder, r1, want, p1, r2))
+}
+
+/// Contract 3: place 6 of the readings.
+fn appetite3_check() -> (bool, String) {
+    use crate::world::OFF_APPETITE;
+    let run = |contract: u8, c3: bool, off: u8| -> (Vec<f64>, f64, bool) {
+        let mut w = c2_bare(contract, false);
+        w.settings.contract3 = c3;
+        w.settings.fat_early = c3;
+        w.settings.contract_off = off;
+        let ci = w.add_creature(30, 30);
+        let early = w.creatures[ci].body.early;
+        let founder = reserve_sum(&crate::body::Body::new(w.creatures[ci].body.lean_full));
+        let mut out = vec![];
+        for d in [10000.0, 0.0, -10000.0] {
+            let t = w.creatures[ci].body.fat_target();
+            let b = &mut w.creatures[ci].body;
+            b.e_g = 0.0;
+            b.fat = t - d;
+            out.push(readings2(&w, ci)[6]);
+            assert_eq!(readings(&w, ci).len(), if contract == 2 { 8 } else { 6 });
+        }
+        (out, founder, early)
+    };
+    let (r3, unit, early) = run(2, true, 0);
+    let (r2, _, _) = run(2, false, 0);
+    let (ro, _, early_off) = run(2, true, OFF_APPETITE);
+    let want = [10000.0 / unit, 0.0, -10000.0 / unit];
+    let ok3 = (0..3).all(|k| (r3[k] - want[k]).abs() < 1e-9);
+    let pass = ok3 && r2 == vec![0.0; 3] && ro == vec![0.0; 3] && early && early_off;
+    (pass, format!("unit {:.3} kJ; contract 3: {:?} (want {:?}); contract 2: {:?}; contract 3 appetite off: {:?}; fat clock early {} (and with appetite off {})", unit, r3, want, r2, ro, early, early_off))
 }
 
 /// Item 5: eight stones at equal distances (four at 1 cell straight, four at 1 cell slant) are listed by token under

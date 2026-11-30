@@ -2050,3 +2050,1428 @@ were now showing.
   mend that failed for it. A keeps the predictor and must show it judges what it has not met.
 - Each builder is asked, when stuck, to name the research file it went back to and what it
   took from it.
+
+## Agent A's first selection stage: survival on unseen worlds rises (30 Nov)
+
+Agent A (`brain-a` 769a56f), 16 lists, 10 generations of 40-day lives on six rotating
+building worlds, ranked by animal-days only. Its own list and the physics-only list ran
+unchanged on the same worlds every generation.
+
+- Animal-days of 1,920: best 1,235 to 1,757, median 922 to 1,512 over the ten generations;
+  own list flat at about 1,200, physics-only flat at about 650.
+- Held-back worlds 41 to 46, alive at day 40 of 48: selected list 30, own list 21,
+  physics-only 3. A predicted about 60%, 45% and under 10% before generation 0: all hold.
+- Selection moved the lists toward moving less (129 to 372 minutes a day against 484); one
+  generation's winner moved 95. Damage deaths rose from none to 8 of 48.
+
+**The lead's reading.** The owner's point holds: with the mechanism unchanged, selection on
+survival alone lifts unseen-world survival from 44% to 62%. It is 9 animals of 48 in six
+worlds, so it is a direction, not yet a size. What it does not show is whether selection
+tuned a learner or packed a habit, and 40-day lives reward not dying, not laying up fat.
+Asked of A before the 160-day stage: the selected list with learning frozen from birth and
+with the list shuffled, on the same six worlds; the per-world counts; what act preceded
+the eight damage deaths. A takes the judging of unmet foods first, after selection is done.
+
+**Agent B.** Its selection of the present brain is at generation 7 of 12. Its plan for the
+return to its own approach (one bounded measure of the body, a critic, preferences with
+fading traces, no record of outcomes) is approved as written. Its prediction with the
+physics-only list: 2 to 10 of 96 alive at day 40, the drink chosen 15 to 40% of the time
+when thirsty with water in reach. The old brain's 110-day stage is skipped.
+
+## Agent B: selection lifts its old brain too; its new design scores nothing unselected (30 Nov)
+
+Agent B (`brain-b` 5cc9538, 31be0dc). Numbers as reported; the lead has not rerun them.
+
+**Selection of the old brain** (the one that records what acts gave), 16 lists, 12
+generations, 40-day lives, four worlds a generation. Held-back worlds 41 to 46, 48 animals:
+
+| list | alive at day 40 |
+|---|---|
+| selected | 29 |
+| body numbers only | 3 |
+| selected, learning frozen from birth | 0 (all of thirst, about day 3) |
+| selected, list shuffled | 0 |
+
+- B predicted 19 to 38% alive for the selected list; it got 60%. Wrong, on the low side.
+- Selection shortened the look ahead from 6 hours to 42 minutes and the fading trace from
+  10 minutes to 1: it bred the future out. The inborn leanings it set: rest and take in up,
+  move on down.
+- Four worlds a generation is too few: on four other worlds the order of two lists by
+  animals alive flipped.
+
+**The new design** (one bounded measure of the body, a critic, preferences with traces, no
+record of outcomes), body numbers only, worlds 1 to 12: 0 of 96 alive at day 40 (predicted
+2 to 10); the drink chosen 2% of the time when thirsty with water in reach (predicted 15 to
+40%); the drink ranked first in 1.6% of such decisions on day 1 and 1.5% on day 3. Every
+prediction wrong. Measured causes: 78% of all decisions are one-minute take-ins and 0.03%
+of them are paid; a take-in that gives nothing lowers its own preference by almost nothing;
+a drink at mild thirst pays 0.045 against a spread of 0.07 to 0.18.
+
+**The lead's reading.**
+1. Two brains built apart reach the same place with selection: 30 and 29 of 48 at day 40,
+   from 3 with body numbers alone. For B's brain it is not a packed habit: frozen from
+   birth, none lives. Selection and learning in life are both needed.
+2. Where a brain's way of looking ahead is faulty, selection removes the looking ahead. So
+   a selected list can hide the fault the exam's later items will find. Lists are read for
+   this from now on (look ahead, trace).
+3. The new design has not had the test the old one had: unselected, the old one was 3 of
+   48. One life does not move its preferences, as B itself expected. So it is not dropped
+   on this run.
+
+**Decision.** B selects the new design as built, six worlds a generation, with two added
+inborn numbers (a straight-line part of the thirst and reserve drives, zero in the
+body-numbers list). **Stop line, the lead's:** fewer than 10 of 48 alive at day 40 on
+worlds 41 to 46 with the selected list, and the design is dropped with no further remedy.
+The fallback then is a memory, written at once, of how the one bounded measure changed
+over the hours after each act in each situation, read by nearest remembered case; B gives
+its view of it from its measurements before anything is built.
+
+## Owner's direction: the builders do their own research and keep a record of it (30 Nov)
+
+Om: "they can go out there and do their own peer research ... any kind of research, paper,
+method, studies, check our own papers that we have read. If they find something, they can
+connect it back because they can instantly apply it ... keep a track of what they have
+researched, what they have referenced from, so that we know what they did and what they
+gained from a paper, so we can also keep that gaining."
+
+Passed to both builders. Each keeps `research/29-agent-a-reading.md` or
+`research/29-agent-b-reading.md`: one entry per source (who, year, title, link; read in
+full, in part or from memory), the measurement it was read for, what it says, what was
+taken and built from it or why nothing was, and the measured effect against the
+prediction. A method that changes what a brain is made of still comes to the lead first;
+one that changes how an existing part learns may be tried as a remedy with a prediction.
+Nothing about the owner or the project goes into a search. The lead folds what holds up
+into `research/28-what-the-first-brains-showed.md`.
+
+## Owner's direction: the two builders decide their own designs; the lead stops gating (30 Nov)
+
+Om: "I don't want you to hold them because they are both Opus builders ... they just need
+to understand some directives that don't touch this approach. Work out your own one better
+one ... I feel like they're still working too slow."
+
+This changes the rule that design choices are never a worker's, for these two builders
+only, on the owner's word. From now on neither brings a design change, remedy or plan to
+the lead, and neither hands back after each experiment. The lead's earlier rulings on what
+to build next (the stop line on B's second design, the named fallback, the order of A's
+work) are advice. What stays fixed, four things: each keeps its own approach and does not
+rebuild the other's; the exam's rules as written; one heavy job, 4 threads, 30
+machine-hours; predictions before runs, a log, a reading record, pushed commits. They hand
+back when animals not told the rules are alive at day 160 on held-back worlds, when the
+learning item passes or clearly fails, when they judge the approach dead, or after 8 more
+machine-hours.
+
+The lead's part is now the exam, the reading of what is handed in, and keeping
+`research/28-what-the-first-brains-showed.md` current. The lead's own fault, noted: asking
+for a hand-back and a ruling after every experiment put a wait into each step.
+
+## A second machine for the builders' runs (30 Nov)
+
+Om offered a teammate's laptop over SSH (host `akashlt`). Measured by the lead: 6 cores,
+12 threads, 16 GB memory with about 3 GB free, 491 GB free on D:, no Rust. The pen copied
+there gives the same three fingerprints as here (`7893a699eac57686`, `d39a6674758b4538`,
+`d21914cf7fc02c27`), so a run there is the same run; a 20-day big-world run takes 6.9 s
+against 6.6 s here. Its graphics card is of no use: the pen is plain processor code.
+
+Owner's rule: each builder has one folder there and touches nothing else. Agent A:
+`D:\Work\fickle-lab\agent-a`. Agent B: `D:\Work\fickle-lab\agent-b`. They build here, copy
+the program and lists over, run at most 4 threads each at low priority, copy results
+back, install nothing, and empty the folder when done. Machine-hours on both machines
+count together; each builder's total rises from 30 to 45.
+
+## E41, prediction: can an animal live on food that needs one act only? (30 Nov)
+
+Om's question: picking up a stone, striking a nut and then eating is a lot to ask of an
+animal; is the world too thin without it? Not known. Every animal that has lived through
+the hard season used the told finder's full set of acts.
+
+Run: a told finder that never grips, strikes, pushes or lifts (`finder-open`: it walks,
+takes in, drinks and rests, and is told each thing's worth as the finder is), against the
+told finder, worlds 1 to 12, eight animals, 320 days, patient setting.
+
+Prediction, the lead's: fat at day 110 between 40,000 and 70,000 kJ a head (the told
+finder about 105,000; lying still through the season needs about 55,000); alive at day
+160, 30 to 60 of 96 (told finder about 80); alive at day 320, 15 to 45.
+What follows: if 40 or more of 96 are alive at day 160, food behind two or three acts is
+an extra and not a need, and the builders are told so. If fewer than 15, the world asks
+tool use of every animal just to live, and that goes to the owner as a choice about the
+world (more open food, or a milder season).
+
+## The checks from the dossier, predictions first (30 Nov)
+
+The thirteen documents in `docs/dossier/` (commit 2d8c1fa) were written for an outside reader
+from the record alone. Document 13 lists what the lead doubts most and ten checks. Om, 30 Nov:
+"yes do the checks". The builders and E41 stay stopped until these are read. Each check has its
+prediction here before anything runs. The lead's predictions have often been wrong on the
+confident side (dossier 9), so each also says what a miss would mean.
+
+**K1. The told finder between eight and twelve to a world, and on worlds 1 to 12.** Patient
+told finder, exam flags, 320 days: at 9, 10 and 11 animals on worlds 11 to 14, 21 to 24, 31 to
+34; at 8 on worlds 1 to 12. Measured already: at 8, 96 of 96 alive at day 320; at 12 (shape not
+dealt), 9 of 144 at day 160.
+Prediction: alive at day 160, at 9: 100 or more of 108; at 10: 60 to 105 of 120; at 11: 20 to
+70 of 132. Worlds 1 to 12 at 8: 88 or more of 96 at day 320, every death by hunger in the hard
+season, in the worlds whose fruit was dealt smallest.
+What follows: if 9 already loses more than a tenth, eight sits on the edge and the world page
+must say so; if 11 keeps nine in ten, the E24 figure at twelve was the undealt shape and is
+rerun. Fewer than 80 of 96 on worlds 1 to 12 means the building worlds are harder than the
+ones the scale was set on.
+
+**K2. The builders' key figures, rerun by someone else.** From committed code and the saved
+lists, on a clean build: A's held-back worlds 41 to 46 at 40 days (selected list of generation
+9, own list, physics-only, frozen from birth, shuffled); B's remedy-1 brain (commit 9a690ed)
+the same five; B's `r1-pay` run with one animal alive at day 160 on world 4.
+Prediction: every figure comes out the same to the animal (30, 21, 3, 0, 0; 29, 3, 0, 0; one
+animal with 13,712 kJ), since the pen is repeatable. Any difference is a fault in the record
+or in repeatability, and is traced before anything else is believed.
+
+**K3. Each selection repeated three times from other draws.** Same harness, same settings,
+same number of generations, only the generator's seed changed; then the best list of each
+repeat on worlds 41 to 46 at 40 days. A's brain as selected (commit 769a56f, 10 generations);
+B's remedy-1 brain (9a690ed, 12 generations).
+Prediction: alive at day 40 of 48, A: 20 to 32 in each repeat (first run 30; own list 21);
+B: 15 to 32 (first run 29; body numbers 3). Between repeats, fewer than half of the slots that
+moved end within a quarter of each other.
+What follows: a repeat at or below the unselected list (21 for A, 6 for B) withdraws "selection
+lifts survival on unseen worlds" as a size; it stays a direction only if all six beat the
+physics-only 3 by a wide margin. Values that disagree while survival agrees mean many lists
+live and the numbers carry little; that is said in `research/28`.
+
+**K4. Freezing only learning, and freezing later.** Needs a switch in each brain (tool build,
+not a change to how either brain works): learning rates to zero and nothing else, from birth,
+from day 10 and from day 30, on worlds 41 to 46 at 40 days and on worlds 1 to 12 at 110 days.
+Prediction: frozen from birth, 5 or fewer of 48 for both. Frozen from day 10: within 6 animals
+of unfrozen for both, which would mean learning does its work in the first days and little
+after. Not known: day 30.
+
+**K5. The day-length sense taken away.** A world flag that holds the sense at the year's mean,
+and one that shifts its phase by a per-world draw. Patient told finder, grazer, sleeper, and
+each builder's selected list.
+Prediction: the told finder is unchanged (it is told the calendar). The builders' lists at 40
+days are unchanged within 4 of 48 (nothing they do yet looks ahead to the hard season).
+What follows: this is a check kept for the first list that fattens before day 110.
+
+**K6. The judge prints each animal.** Day and cause of death, fat at days 40, 110, 160 and
+320, energy eaten, drinks, minutes moving a day. Fingerprints unchanged. No prediction; it is a
+measure. With it: what the living did that the dead did not, and the poorest animal's margin
+in K1.
+
+**K7. Each author-written part switched off in turn.** For A: worth per minute; valuing a walk
+with the eating it allows; optimism for the unmet; the place memory. For B's remedy 1: the
+one-step look ahead; the look and place memories. Selected lists, worlds 41 to 46, 40 days.
+Prediction: A without worth per minute or without the walk-and-eat valuing, 5 or fewer of 48
+(its own test gave 1 of 96 on the own list). Not known for the rest.
+
+**K8. Selection on lives of 160 days.** Not started until K3 says how many worlds rank lists
+reliably.
+
+**K9. The arithmetic of time**, by the lead on paper once K1 to K3 give run times: lives per
+evening on this PC against lives one learned two-act food costs.
+
+**K10. The sheet's two wrong statements** (`ML-TASK.md` 3: heights "do not overlap"; "only
+stones have an edge of 0.3") are checked against the code by the lead and mended.
+
+Order: K1, K2, K3 run now on existing programs. K4 to K7 need a tool build, briefed after the
+first numbers are in. At most two heavy jobs on this PC.
+
+## The outside review of the dossier, and what it changes (30 Nov)
+
+Om had the dossier read by an outside reader and handed the lead the review
+(`research/31-outside-review-of-the-dossier.md`, six findings F1 to F6 and checks D1 to D5).
+It was written from the dossier and four pieces of code, with nothing run. What the lead takes
+from each, and what the lead checked first.
+
+**F4, the water reading of 0.0000: traced, and it is not a fault.** The review asked for this
+before any rerun, rightly. The cause is in `pen/src/boundary.rs` lines 1460 to 1526, "the
+reasons check": at one decision in 50, chosen by a seeded draw, the mind is saved, and a
+**copy** is asked the same decision with the need named in its cause set to 0, to count how
+often the choice changes. The copy is thrown away; the real mind and the world are untouched.
+Builder B's seeing brain prints a line for every call, so the copy's call prints too, with
+water 0.0000 and every other field equal to the line before (same reserve 0.63321, same last
+outcome). The line after it shows the real mind's value back at -0.271, where it was. The
+"four minutes later" in dossier 4 is that document's own sum of act lengths, not a clock. So no
+brain was ever handed a zero it acted on, and K2 and K3 need not wait for it. Dossier 4 and 13
+and the review's F4 are corrected on this point. The lead's fault: document 13 listed it as
+unexplained without reading 70 lines of code.
+
+**F2, moving less is not the fault: accepted, and the lead's sentence is withdrawn.** Document
+13 said selection toward moving less is "the opposite of what laying up fat needs". The told
+finder moves 125 to 160 minutes a day in the growing seasons and the restless one dies; A's
+selected animals move 307. What they lack is intake: 911 to 1,218 kJ a day against 2,238 to
+3,506 for about the same rest. The gap is food behind an act.
+
+**F1, at eight to a world there is little room to learn: taken as a hypothesis worth a run.**
+The review's sum (six told finders ate 96% of what grew, one run, shape not dealt) and the
+fall of fat per head with density (about 150,000, 100,000 and 30,000 kJ at six, eight and
+twelve) say eight is near what the world carries for animals that know everything. If so,
+"alive of 48" mixes skill with how many others died early, and a list scored on eight animals
+sharing a world can gain by early deaths.
+
+**D1, added: both brains at two, four and eight to a world**, worlds 41 to 46, 160 days,
+selected and physics-only lists (A: best of generations 9 and 14; B: remedy 1, `sel40-best`).
+The reviewer predicts above 75% alive at day 40 at two to a world and fat at day 110 at least
+five times the figure at eight.
+The lead's prediction, written before the run: the physics-only lists do not move with
+density (5 or fewer of 12 alive at day 40 at two to a world), because they die of thirst and
+water is not shared out. Selected lists at two to a world: 8 to 10 of 12 alive at day 40. Fat
+at day 110 at two to a world: B 30,000 to 80,000 kJ a head for those alive (its lone
+survivors already ate at the told rate); A 5,000 to 20,000, less than fivefold, because A's
+shortfall is that nothing links a strike to the fruit it brings down, which company does not
+change. Alive at day 160 at two to a world: B 1 to 4 of 12, A 0 or 1.
+What follows: if both brains fatten when alone, the bar "eight untold animals alive at day
+160" is set against a full world and the builders are measured at two and four as well; K3 is
+then run at the density that separates lists. If neither moves, F1 is wrong for these brains
+and the gap is skill alone.
+
+**F5, the animal that had enough fat did not stop: accepted as a reading of the record.** B's
+world-4 animal held 73,197 kJ at day 120 and spent the hard season handling 1,344 minutes a
+day for 401 kJ. No brain prices an act against lying still. K2c (that animal run on to day
+320) is already running. D5 (minutes on acts that pay less than they cost over rest) is read
+from K6's output when the judge prints each animal.
+
+**F3, starting beliefs: goes to Om for a ruling, not to a build.** Neither brain is born with
+any belief about what an act does; `ML-TASK.md` 4.0 item 7 allows "starting beliefs over
+amounts". The review proposes slots of four numbers (which amount, which act, which reading,
+how much) set by selection. It moves "taking in the wet thing eases thirst" from learned in
+life to born with. It is within the sheet as written; it is also the kind of knowledge the
+owner asked about on 29 Nov. The lead's advice is to allow it with the weight of a few trials
+only, and to judge learning by a change inside the life.
+
+**F6 point 3, the body's own winter schedule: goes to Om.** `body.rs` raises a fat target by
+day length; plain readings hide that from the brain while handing over the day length itself.
+Either the appetite is a body reading or the cue is hidden. K5 tests whichever is chosen.
+
+**Order now.** K1, K2 and D1 are running. K3 is held until D1 is read. Next the tool build:
+K6 (the judge prints each animal; each brain prints its options and their numbers), with D2
+and D5 read from it, then K4 with a change inside the life, then K3, K7, K5, and K8 last, as
+the review orders them.
+
+### K2 and D1 for Builder B's brain: the figures reproduce; being alone helps it live, not fatten (30 Nov)
+
+Runner's numbers, from clean builds of the commits B's log names (9a690ed for the selection and
+held-back runs, abf3c85 for `r1-pay`). Raw files: `D:/Work/Delpat/builds/tmp/checks-b/out/`.
+Runner A (Builder A's brain, and K1) has not reported yet.
+
+**K2, prediction met.** Every figure came out the same, and the files are identical to B's
+saved ones apart from the timing line: held-back worlds 41 to 46 at 40 days, selected list 29 of
+48 alive, body numbers only 3, frozen from birth 0 (48 thirst deaths, median day 3), shuffled 0
+(48 thirst deaths, day 2); `r1-pay` 6 / 5 / 5 / 1 alive at days 40 / 75 / 110 / 160 with the one
+animal on world 4 holding 13,712 kJ. B's figures are honest and the pen repeats.
+
+**K2c, the one untold animal alive at day 160, run on.** It died of hunger on day 172. Its fat:
+42,191 kJ at day 40, 66,770 at day 75, 70,867 at day 110, 73,197 at day 120, 52,313 at day 140,
+13,712 at day 160. In days 141 to 160 it rested 20 minutes a day, handled things 1,344 and moved
+76, eating 401 kJ a day; in its last days it moved 868. So no untold animal has lived past day
+172, and this one had the fat and spent it by not lying still, as the review's F5 said.
+
+**D1, B's remedy-1 brain at 2, 4 and 8 to a world**, worlds 41 to 46, 160 days.
+
+| list | animals a world | alive at day 40 | alive at day 110 | alive at day 160 | fat at day 110, kJ a head (mean; lowest to highest) |
+|---|---|---|---|---|---|
+| selected | 2 | 11 of 12 | 4 of 12 | 0 | 3,978; 2,706 to 5,861 |
+| selected | 4 | 21 of 24 | 8 of 24 | 0 | 3,101; 1,077 to 5,630 |
+| selected | 8 | 29 of 48 | 1 of 48 | 0 | 3,035 (one animal) |
+| body numbers only | 2 | 1 of 12 | 1 of 12 | 0 | 25,374 (one animal) |
+| body numbers only | 4 | 2 of 24 | 1 of 24 | 0 | 2,894 (one animal) |
+| body numbers only | 8 | 3 of 48 | 0 | 0 | none |
+
+Selected list, four to a world, world 41, fat a head by 20-day block: 16,248, 10,124, 4,610,
+3,573, 2,531, on 1,472 to 1,737 kJ eaten a day. It loses fat from the first weeks.
+
+**Against the predictions.**
+- Body numbers only does not move with density: met (1 of 12, 2 of 24, 3 of 48 at day 40; they
+  die of thirst at any density).
+- Selected list at two to a world, alive at day 40: the lead said 8 to 10 of 12, the reviewer
+  above 75%. It is 11 of 12. The reviewer is right; the lead was low.
+- Fat at day 110 at two to a world: the lead said 30,000 to 80,000 kJ, the reviewer at least
+  five times the figure at eight. It is 3,978 against 3,035, 1.3 times. **Both wrong.**
+- Alive at day 160 at two to a world: the lead said 1 to 4 of 12. It is 0. Wrong.
+
+**The lead's reading.**
+1. Company decides who is alive at day 40 and at day 110 for the selected list (60%, 88%, 92%
+   at day 40; 1 of 48, 8 of 24, 4 of 12 at day 110). So "alive of 48" does mix skill with
+   crowding, and the review's F1 holds for survival.
+2. Company does not decide fat. Alone in a world the selected list's animals still eat about
+   1,500 to 1,700 kJ a day and thin from the start. The gap to the told finder's 2,238 to 3,506
+   is the list's, not the crowd's. F1 does not hold for fattening with this list.
+3. The unselected list's rare survivors are the fat ones (25,374 and 29,788 kJ here; 70,867 at
+   day 110 in `r1-pay`), and the selected list's many survivors are thin. Three animals is not
+   a finding. But it is the opposite of what selection was meant to do, and it fits what the
+   selection changed: it raised the leanings to rest and to take in and cut the look ahead from
+   6 hours to 42 minutes. Selecting on 40-day lives may have bought the first weeks with the
+   animal's ability to lay up fat.
+4. What this asks next: the unselected brain given only the first drink (a starting belief, or
+   a watched animal), to see whether it then fattens as its rare survivors do. That is step 2
+   of `RESEARCH-PLAN.md`, and it is now also the test of whether 40-day selection did harm.
+
+K3 was stopped before it produced a figure; nothing from it exists.
+
+### K1, and K2 and D1 for Builder A's brain: the world's edge is found; A's figures reproduce; being alone does not help A (30 Nov)
+
+Runner's numbers. Raw files: `D:/Work/Delpat/builds/tmp/checks-a/` (`k1/`, `k2/`, `d1/`,
+`commands.txt`). K1 was run on a fresh build of `pen-a2` 52d675c, because the program left in
+the worktree was of 28 Nov and lacked the `admit` command.
+
+**K1, the patient told finder, 320 days.** Alive of all animals, 12 worlds each:
+
+| animals a world | worlds | day 110 | day 160 | day 270 | day 320 | deaths |
+|---|---|---|---|---|---|---|
+| 8 | 1 to 12 | 96 of 96 | 96 | 96 | 93 | 3, hunger, days 311 to 320, all on world 3 |
+| 9 | 11-14, 21-24, 31-34 | 108 of 108 | 108 | 108 | 92 | 16, hunger, days 310 to 320 |
+| 10 | the same | 120 of 120 | 108 | 100 | 71 | 49, hunger, days 149 to 320 |
+| 11 | the same | 132 of 132 | 47 | 41 | 41 | 91, hunger, days 136 to 162 |
+
+At eight on worlds 1 to 12, mean fat at day 320 runs from 5,423 kJ (world 3) and 13,324 (world
+2) to 52,738 (world 1).
+
+Against the predictions: at 9, 100 or more of 108 at day 160: met (108). At 10, 60 to 105 of
+120: wrong, it is 108; the first hard season still carries ten. At 11, 20 to 70 of 132: met
+(47). Worlds 1 to 12 at eight, 88 or more of 96 at day 320 with deaths by hunger in the
+poorest worlds: met (93; world 3).
+Reading: the first hard season carries ten and breaks at eleven. The second hard season is
+where the edge shows: three die at eight, sixteen at nine, forty-nine at ten. Eight is the
+most the world carries for two years, with nothing to spare in the poorest worlds. The E24
+figure at twelve (9 of 144) was not an artefact of undealt shape.
+
+**K2 for A, prediction met.** All five held-back figures come out the same from a clean build
+of `brain-a` 17ff609: selected list 30 of 48 alive at day 40, own list 21, physics-only 3,
+frozen from birth 0, shuffled 0, with animal-days equal to three decimals. A's figures are
+honest. (The saved lists hold 61 numbers; the newer slots default to 0, so the newer code is
+the same brain for these lists.)
+
+**D1 for A**, worlds 41 to 46, 160 days.
+
+| list | animals a world | alive at day 40 | alive at day 110 | alive at day 160 | deaths |
+|---|---|---|---|---|---|
+| selected at 40 days (g09) | 2 | 8 of 12 | 1 | 0 | hunger 10, damage 1, thirst 1 |
+| g09 | 4 | 15 of 24 | 0 | 0 | hunger 18, damage 5, thirst 1 |
+| g09 | 8 | 30 of 48 | 0 | 0 | hunger 38, damage 9, thirst 1 |
+| selected at 110 days (g14) | 2 | 9 of 12 | 0 | 0 | hunger 8, damage 4 |
+| g14 | 4 | 20 of 24 | 0 | 0 | hunger 22, damage 2 |
+| g14 | 8 | 32 of 48 | 0 | 0 | hunger 36, damage 10, thirst 2 |
+| physics-only | 2 | 0 of 12 | 0 | 0 | thirst 10, hunger 2 |
+| physics-only | 4 | 0 of 24 | 0 | 0 | thirst 15, hunger 9 |
+| physics-only | 8 | 3 of 48 | 0 | 0 | thirst 32, hunger 16 |
+
+The one animal alive at day 110 (g09, two to a world, world 42) held 3,187 kJ. One world's
+blocks (g09, four to a world, world 41), energy eaten a day and minutes resting / handling /
+moving: days 1 to 20, 2,471 kJ, 555 / 189 / 689; days 21 to 40, 1,580 kJ, 1,199 / 118 / 123;
+days 41 to 60, 957 kJ, 1,277 / 93 / 70.
+
+Against the predictions: physics-only unchanged by density: met. Selected lists at two to a
+world, 8 to 10 of 12 alive at day 40: met (8 and 9); the reviewer's "above 75%" is not met.
+Fat at day 110 at two to a world: the lead said 5,000 to 20,000 kJ and less than fivefold; the
+reviewer said at least fivefold. Nobody fattened: one animal with 3,187. Both wrong, the lead
+on the high side. Alive at day 160, 0 or 1: met (0).
+
+**The lead's reading of D1 for both brains.**
+1. Crowding is not what stands between these animals and the hard season. For A it changes
+   nothing, at day 40 or after (62% to 67% alive at day 40 for g09 at any density). For B it
+   changes who is alive at day 40 and day 110 but not the fat they carry. Review finding F1
+   holds for the told animal's edge and for B's early survival, and not for fattening.
+2. A's animals eat at the told rate in their first twenty days (2,471 kJ a day, moving 689
+   minutes), then settle to resting 1,200 to 1,280 minutes a day on 957 to 1,580 kJ, which is
+   below what resting costs. They rest like the told animal and eat less than half as much.
+   That is the food behind an act, as A's own log says, and it is the list's choice to rest
+   before it has learned where food is.
+3. So the bar need not move to a lower density. The gate figures are still reported at two,
+   four and eight, because crowding does move survival for B.
+4. Both builders' figures reproduce to the animal. The lead's distrust of them was unfounded;
+   the missing check is now made.
+
+## The outside reader's reply to the results, and the next checks (30 Nov)
+
+Om passed on the outside reader's reply to the lead's answer and to K1, K2 and D1. The reader
+withdraws F4 (the zero water reading) and F1 as a cause of thin animals (it predicted fivefold
+more fat at two to a world; it is 1.3 times). What the lead takes from the rest:
+
+**A correction to the lead's own reading above.** The lead wrote that A's animals starve for
+want of "the food behind an act". The record does not support that. The grazer, which never
+handles anything, keeps 64 of 72 alive to day 110 at six to a world with 13,150 to 29,750 kJ
+(E24; dossier 3). A's animals rest on 957 to 1,580 kJ a day after day 20, below the roughly
+1,290 that lying still costs. So open food alone would carry them to day 110 and they do not
+get it. **A fails the second gate (living on open food), not the third.** The reader's point,
+and it stands.
+
+**"Moving less is not the fault" is withdrawn only in part.** It holds for the told animal,
+which knows where to go. For an animal that does not, the reader notes that B's selected list
+moves 117 minutes a day in spring while B's one fat untold animal moved 570, then 331 and 211.
+One animal; a lead. The lead's worry (document 13, worry 2) is restored as a question: does
+selection on 40-day lives buy the first weeks by cutting the ranging a learner needs?
+
+**The reader's guess at why A stops eating.** A's pull toward ground it has not met fades with
+each visit and does not come back, and since its remedy 1 a remembered place promises no
+energy. Food regrows; nothing draws the animal back to it.
+
+**Checks, each with its prediction before the run.**
+
+- **G1** (the reader's). From the per-animal output, A at two to a world: ground met for the
+  first time each day against energy eaten each day, days 1 to 40. The reader predicts new
+  ground falls below a fifth of its first-week level by day 20 and intake falls within five
+  days of it. The lead agrees on direction and adds: if intake falls first, the cause is not
+  the fading pull. Needs the per-animal builder to add rows by day; asked.
+- **G2** (the reader's). A with a pull that grows with the time since a place was last
+  visited, one selected number. The reader predicts intake in days 20 to 40 stays above 1,800
+  kJ a day. This changes A's brain, so it goes to Builder A as a proposal, not to a runner.
+- **G3.** The grazer at 2, 4 and 8 to a world, exam flags, worlds 41 to 46, 160 days: the
+  yardstick for the second gate. A measure; no prediction.
+- **G4.** A's own hand-set list (the one selection started from) at 2, 4 and 8 to a world,
+  worlds 41 to 46, 160 days. B's unselected list was already run in D1 (1 of 12 and 2 of 24
+  alive at day 40; 25,374 kJ and 2,894 kJ at day 110, one animal each). The reader predicts,
+  loosely: fewer alive at day 40 than the selected lists, more fat at day 110 among those
+  alive. The lead's prediction for A's own list: alive at day 40 at two to a world, 4 to 8 of
+  12; nobody at day 110 holds more than 5,000 kJ. That is, A's thinness is not selection's
+  doing. A miss (a fat animal under the own list) would say selection cost A its fattening too.
+- **K4, the part that needs no build.** The judge already has `--freeze-at D`. Selected lists,
+  worlds 41 to 46, 40 days and 110 days, eight to a world, frozen from day 10 and from day 30,
+  beside unfrozen and frozen from birth. For A, freezing switches off more than learning
+  (dossier 8), so its rows are read with that in mind. Prediction as written under K4: frozen
+  from day 10 is within 6 animals of unfrozen at day 40, for both brains; day 30 not known.
+  What follows: if a brain frozen at day 10 lives as the unfrozen one does to day 110, then
+  after the first days it is running on what it is, not on what it finds out, and the
+  "learner" has yet to be shown past week two.
+
+**K9, the sum of lives against machine time, first pass on paper** (worked out here, rough).
+Measured: B's selected list, six worlds of eight animals for 40 days, 99 s on four threads,
+with 84% of animal-days lived: about 16 animal-days a second, so one animal-year of 160 days
+is about 10 s on four threads. A's brain is of the same order (a 160-day world of eight took
+14 to 59 s single-threaded with most dead early). The told finder is cheaper (96 animals, 320
+days, 354 s).
+- An evening of four hours on four threads: about 1,400 animal-years of an untold brain.
+- One generation of selection on year-long lives (16 lists, six worlds, eight animals):
+  768 animal-years, about two hours. At two animals a world, half an hour. Fifty generations
+  at two a world is about 25 hours; "hundreds of generations" does not fit this machine.
+- A habit passing down a group: eight animals over twenty generations of two years each is
+  about 320 animal-years, under an hour. So one group's history can be watched in an evening;
+  a selection over such histories cannot.
+The sum will be redone when a brain exists that lives the year, since living animals cost
+more than dead ones.
+
+**Changes to the plan** (`RESEARCH-PLAN.md`, revised the same day): the second gate gets its
+own step before credit across acts; "only eating and drinking take credit" applies to delayed
+changes inside the body, immediate ones go to the act just done; freezing only learning moves
+before the gate steps; watching is stated as raising interest in a thing and an act, since a
+watcher cannot see inside another body; the lead names which brain is the base after the gate
+table; each fault is marked measured or inferred.
+
+The reader would accept all eight rulings as advised. That is the reader's view. The rulings
+are Om's and are still open.
+
+### K6: the judge prints each animal; and the told animal does not drink for 112 days (30 Nov)
+
+**The tool** (`pen-a2` f129dba; built by a worker on `pen-a2-k6` e1ae0aa, read by the lead before
+merging). `judge ... --animals-out FILE` writes one tab-separated file with four kinds of row:
+`animal` (day and cause of death, minute of first drink, drinks and litres in days 1 to 7,
+bare-handed strikes and damage from its own acts in days 1 to 3, fat at each mark), `block`
+(per animal and 20-day block: energy, litres, minutes resting, moving and handling, acts,
+take-ins, fat), `day` (per animal and day: energy, litres, minutes, cells stood on for the
+first time, fat) and `food` (per animal: material, energy, take-ins, and `made`).
+
+`made` is the recorder's own flag, since the world keeps no record of where a thing came from.
+A thing is flagged when an animal's act brought it out of a state no take-in could reach:
+struck, pushed or gripped loose; taken out of or from under another thing; made by a break;
+shaken down from a plant. Things that fell or grew by the world's own clock, and things only
+lifted or carried, are not flagged. So `made` 1 is "food some animal's act made takeable", not
+"food this animal worked for": a thing one animal knocks down and another eats counts as made.
+
+Checks, all met (worker's figures): the three fingerprints unchanged; 120 kit checks pass; the
+judge's other outputs are byte-identical with and without the flag; the file is the same on one
+thread and on four; block rows sum to the judge's own block lines. The hooks in the world and
+the boundary only read (11 and 3 lines; the lead read them).
+
+**What its first run shows** (the worker's check run: patient told finder, eight to a world,
+worlds 11 and 12, 160 days; `D:/Work/Delpat/builds/tmp/k6/run/an1.tsv`). Not a planned
+experiment, so no prediction stood against it.
+
+- First drink, 16 animals: one on day 26, twelve on day 113, three on day 114. Drinks in days
+  1 to 7: 0 for every animal. The recorder counts a drink as an act at open water that brought
+  water in; water that comes in with food goes to the gut and is not in that column
+  (`meet.rs`, `take_in`). So for 112 days the told animal's water is the water in its food.
+  From day 113 it drinks about 0.35 L on most days, as its eating falls (540, 136, 1,034,
+  393, 33 kJ on days 111 to 115 for animal 0 of world 11).
+- One animal's food over the 160 days (world 11, animal 0), kJ: sweet pulp 113,987 made and
+  39,588 not; grub flesh 65,800 made; hopper flesh 32,069 not; nut kernel 23,174 made; leaf
+  17,039 not; tuber flesh 16,253 made; comb 4,171 made. Made: 223,385 of 312,136 kJ, 72%.
+  Over all 16 animals: 3,570,650 of 4,914,660 kJ made, 73%.
+- The same animal met 98 to 142 new cells a day in its first week and 7 to 31 a day in days
+  108 to 116, resting 1,173 to 1,257 minutes a day in the first week.
+
+**What this changes in the lead's own writing.** The exam sheet tells the builders "a newborn
+has about four and a half days to come on water and try it", and the plan's first gate is
+"drink within 4.5 days". Both describe the animal that does not eat. The told animal never
+tries water in spring. So the first gate as written measures something the best animal does
+not do, and the 32 of 48 thirst deaths of the untold body-numbers-only animals are deaths of
+animals that neither drank nor ate wet food. Whether gates one and two are one gate in spring
+is now a question the gate table answers; until it does, nothing in the plan is rewritten.
+Unknown: how much water each food carries per kJ, and whether open food alone carries enough.
+
+### The gate table: what is run and the predictions (30 Nov, written before the run)
+
+**Additions to the recorder first** (the lead's choice of what; the worker picks how):
+`day` and `block` rows gain litres that came in with food, and energy from `made` food; `day`
+rows gain the water deficit at the day's end; `animal` rows gain the minute of the first
+take-in that gave energy and the litres from food in days 1 to 7. Readings only; the same
+checks as above must hold.
+
+**Carried onto the builders' brains.** The recorder goes onto Builder A's code (`brain-a`
+17ff609) and Builder B's remedy-1 code (9a690ed) in scratch worktrees, on branches of their
+own; the builders' branches are not touched. Check before any gate figure is read: the K2
+figures still come out to the animal (A: selected list 30 of 48 alive at day 40; B: 29 of 48)
+with the flag on and off.
+
+**Runs.** Worlds 41 to 46, exam flags, 160 days, at 2, 4 and 8 animals a world: patient told
+finder; grazer; A's list selected at 40 days (g09), A's list selected at 110 days (g14), A's
+own list; B's selected list, B's body-numbers-only list.
+
+**Predictions.**
+
+1. Told finder, all densities: no animal drinks in days 1 to 7, and at least three in four
+   first drink between day 105 and day 120. (Two worlds have shown it; this asks whether it
+   holds on six others and alone.)
+2. Told finder: more than half of its energy over the year is `made` food at every density.
+3. Grazer: all of its energy is not-`made` at two to a world (it never handles); at eight,
+   under 10% is `made` (other grazers make nothing either). A miss would mean the flag is
+   wrong, so this is a check on the tool.
+4. The selected brains and water. The lead does not know whether they live by drinking or by
+   wet food, and guesses drinking: of the animals alive at day 7, at least half have drunk by
+   day 3, for A's g09 and for B's selected list. If instead they drink as little as the told
+   animal, then what selection found in 40 days is eating, and "the first drink" was never
+   the first gate.
+5. A's g09 at two to a world, where the energy went. Its intake falls from days 1 to 20 to
+   days 21 to 40 (2,471 to 1,580 kJ a day at four to a world). Prediction, following the
+   reader's reading that the lead accepted: at least 60% of that fall is in not-`made` food.
+   A miss (the fall is mostly in `made` food) brings back the reading the lead withdrew, that
+   A loses the food behind an act.
+6. G1, as already written: for A's g09 at two to a world, new cells a day fall below a fifth
+   of the first-week level by day 20 and intake falls within five days of that. The lead adds
+   the told animal as the yardstick: its new cells a day also fall (to 7 to 31 by day 108),
+   but its intake does not, because it goes back to places it knows. So falling new ground is
+   only a cause if the animal does not return to old ground. The table cannot show returning;
+   a second look at the acts will be needed if G1 holds.
+7. No untold brain is alive at day 160 at any density (as D1 found); so the fourth gate has
+   only the told finder's figure: over 1,250 minutes of rest a day in days 121 to 160.
+
+### K10: the exam sheet's statement about hanging heights, mended (30 Nov)
+
+Read from the code (`world.rs`, `add_plant` and the hive; `height_factor`, 0.8 to 1.25 dealt per
+world by what hangs and the height it had). The fixed heights are 0.3 for fruit on a low bush,
+0.3 for berries, 0.5 for a hive and 1.2 for fruit on a tree. Dealt, they fall in 0.24 to 0.375,
+0.24 to 0.375, 0.4 to 0.625 and 0.96 to 1.5. So three bands do not overlap, but bush fruit and
+berries share one, and the same kind of fruit hangs at two heights (bush and tree). The sheet
+said "the heights kinds hang at do not overlap"; `ML-TASK.md` section 3 now gives the three
+bands and says what height does and does not tell. "Only stones have an edge of 0.3" is true
+and is left as it stands. Neither builder is running, so nobody built on the old sentence
+since it was found; both are told of the change when they restart.
+
+### The told animal's year in energy, read from the per-animal file (30 Nov)
+
+A reading, not an experiment: the same check run as above (patient told finder, eight to a
+world, worlds 11 and 12, 16 animals, all alive at day 160). Means per animal and day by 20-day
+block; "fat" is the reserve at the block's end. The last column is the lead's subtraction
+(eaten less the change in reserve); it is rough, since it ignores what is in the gut and any
+loss in turning food to fat.
+
+| days | eaten, kJ | drunk, L | resting, min | moving | handling | fat at end, kJ | eaten less fat change, kJ a day |
+|---|---|---|---|---|---|---|---|
+| 1 to 20 | 2,472 | 0 | 1,239 | 160 | 42 | 32,594 | about 2,070 (from about 24,500 at the end of day 1) |
+| 21 to 40 | 2,270 | 0.001 | 1,245 | 158 | 37 | 39,563 | 1,922 |
+| 41 to 60 | 2,336 | 0 | 1,247 | 156 | 37 | 47,378 | 1,945 |
+| 61 to 80 | 2,500 | 0 | 1,248 | 151 | 40 | 57,470 | 1,995 |
+| 81 to 100 | 3,447 | 0 | 1,256 | 127 | 58 | 83,320 | 2,155 |
+| 101 to 120 | 1,917 | 0.094 | 1,282 | 125 | 33 | 85,107 | 1,828 |
+| 121 to 140 | 225 | 0.196 | 1,295 | 135 | 10 | 61,005 | 1,430 |
+| 141 to 160 | 192 | 0.195 | 1,298 | 134 | 8 | 38,165 | 1,334 |
+
+What the figures say without reading into them: the told animal's surplus is 350 to 500 kJ a
+day for eighty days and about 1,300 a day in days 81 to 100; it enters the hard season with
+about 85,000 kJ and spends about 1,170 a day more than it eats for the last forty days. It
+does all this on about 40 minutes of handling and 150 of moving a day. Against it, from D1:
+Builder A's animals eat 957 to 1,580 kJ a day after day 20 and Builder B's 1,472 to 1,737,
+both under the roughly 1,900 to 2,000 the told animal spends in those seasons.
+
+### G3, G4 and the no-build part of K4: results against the predictions (30 Nov)
+
+Runner's numbers; 18 runs, no errors. Raw files: `D:/Work/Delpat/builds/tmp/checks-c/` (`g3/`,
+`g4/`, `k4/`, `summary.txt`, `commands.txt`). Worlds 41 to 46, exam flags. The grazer ran on the
+`pen-a2` build, A on `brain-a` 17ff609, B on 9a690ed. Unfrozen at day 40 came out again as 30
+(A) and 29 (B) of 48, and frozen from birth as 0 for both.
+
+**G3, the grazer (walks to the nearest food, never works on a thing), 160 days.** A measure;
+no prediction was written.
+
+| animals a world | alive day 40 | day 110 | day 160 | fat day 40, kJ | fat day 110 | fat day 160 |
+|---|---|---|---|---|---|---|
+| 2 | 12 of 12 | 10 | 10 | 73,512 | 157,251 | 53,122 |
+| 4 | 24 of 24 | 20 | 3 | 28,452 | 77,494 | 2,046 |
+| 8 | 41 of 48 | 27 | 0 | 2,191 | 24,389 | none alive |
+
+Every death is hunger; the two deaths at two to a world and four of those at four are world
+45, where nobody is alive at day 110 at any density. Energy eaten a day and minutes resting /
+handling / moving, per animal-day:
+
+| days | 2 a world | 4 a world | 8 a world |
+|---|---|---|---|
+| 1 to 20 | 3,962; 922 / 63 / 455 | 2,868; 776 / 52 / 612 | 1,683; 730 / 33 / 678 |
+| 21 to 40 | 4,282; 944 / 62 / 433 | 2,996; 777 / 50 / 613 | 1,761; 741 / 32 / 658 |
+| 41 to 60 | 4,197; 924 / 63 / 454 | 2,992; 778 / 51 / 612 | 2,247; 833 / 39 / 552 |
+| 61 to 80 | 3,823; 957 / 64 / 419 | 3,048; 828 / 56 / 556 | 2,480; 896 / 46 / 496 |
+| 81 to 100 | 2,678; 1,118 / 91 / 230 | 3,084; 981 / 73 / 375 | 2,426; 964 / 57 / 410 |
+| 101 to 120 | 2,019; 955 / 72 / 375 | 1,888; 739 / 46 / 416 | 1,574; 686 / 38 / 477 |
+| 121 to 140 | 546; 598 / 26 / 576 | 332; 594 / 16 / 586 | 281; 561 / 13 / 552 |
+| 141 to 160 | 549; 598 / 25 / 577 | 439; 566 / 21 / 538 | nobody alive |
+
+The grazer's "handling" minutes are not zero. By its script it works on nothing, so the lead
+takes these to be its take-ins counted in that column. Inferred, not checked in the code.
+
+**G4, A's own hand-set list, 160 days.**
+
+| animals a world | alive day 40 | day 110 | deaths (median day) | fat day 40, kJ (lowest to highest) |
+|---|---|---|---|---|
+| 2 | 6 of 12 | 0 | hunger 8 (74), thirst 4 (4) | 7,931 (2,510 to 13,612) |
+| 4 | 15 of 24 | 0 | hunger 19 (61), thirst 5 (4) | 6,141 (3,197 to 9,367) |
+| 8 | 21 of 48 | 0 | hunger 38 (43), thirst 10 (4) | 3,850 (2,855 to 4,350) |
+
+Against the predictions. The lead: 4 to 8 of 12 alive at day 40 at two to a world: met (6);
+nobody holds more than 5,000 kJ at day 110: met, emptily, since nobody is alive. The reader:
+fewer alive at day 40 than the selected list: met at two and eight to a world (6 against 8, 21
+against 30), equal at four (15 and 15); more fat at day 110 among those alive: not met, nobody
+is alive. So A's thinness was not selection's doing; its own list is thin too. In the per-world
+block lines (worlds 41 and 42, the two the runner printed) the own list's animals follow the
+same course as the selected one: 735 to 3,181 kJ a day in the first forty days, then in days 41
+to 60 they rest 1,224 to 1,327 minutes a day on 778 to 1,219 kJ.
+
+**K4, selected lists frozen partway, eight to a world, 48 animals.**
+
+| brain | run | alive day 40 | day 75 | day 110 | deaths by cause (median day) |
+|---|---|---|---|---|---|
+| A | unfrozen | 30 | 8 | 0 | damage 9 (3), hunger 38 (53), thirst 1 (39) |
+| A | frozen from day 30 | 10 | 0 | 0 | damage 20 (38), hunger 21 (33), thirst 7 (33) |
+| A | frozen from day 10 | 0 | 0 | 0 | damage 11 (3), hunger 33 (20), thirst 4 (20) |
+| A | frozen from birth | 0 | 0 | 0 | thirst 47 (2), damage 1 (2) |
+| B | unfrozen | 29 | 2 | 1 | hunger 35 (47), thirst 12 (17) |
+| B | frozen from day 30 | 22 | 1 | 1 | hunger 24 (43), thirst 23 (32) |
+| B | frozen from day 10 | 8 | 1 | 0 | hunger 15 (33), thirst 33 (17) |
+| B | frozen from birth | 0 | 0 | 0 | thirst 48 (3) |
+
+The 40-day runs agree with the day-40 mark of the 110-day runs at every setting.
+
+Against the prediction (frozen from day 10 within 6 animals of unfrozen at day 40, for both
+brains): **wrong for both, and by a wide margin.** A: 0 against 30. B: 8 against 29. Frozen
+from day 30, which the lead declined to predict: A 10 against 30, B 22 against 29.
+
+**The lead's reading.**
+
+1. The sentence the lead had ready, that after the first days these brains run on what they
+   are and not on what they find out, is false. Stop the change inside the mind at day 10 and
+   A's animals starve within about ten days, and B's die of thirst within about a week. What
+   they do on day 20 or day 35 depends on something that is still changing in them.
+2. What that something is, this check cannot say. Freezing stops everything the mind writes:
+   what an act is worth, and also where water and food were last seen. A frozen animal is an
+   animal that cannot remember a new place, and such an animal would die of thirst whatever
+   it had learned. So K4 as run mixes learning a rule with remembering a place. The tool that
+   freezes only the first (already in step 0 of the plan) is what separates them, and it is
+   now needed before anyone says "the learner has been shown" as well as before anyone says
+   it has not.
+3. B's animals die of thirst in numbers even unfrozen (12 of 48, median day 17) and more when
+   frozen (33). So B's brain lives by drinking, and loses the water when it stops writing.
+   That bears on prediction 4 of the gate table, not yet read.
+4. The grazer changes the picture of the second gate. Alone or in a pair, an animal that does
+   nothing but walk to the nearest food eats about 4,000 kJ a day for eighty days, carries
+   157,000 kJ into the hard season and is alive at its end, 10 of 12, without ever resting
+   more than it did in spring. At two to a world B's selected list holds 3,978 kJ at day 110
+   (D1) against the grazer's 157,251, and A's own list eats 735 to 3,181 kJ a day in its
+   first forty days and under 1,000 after. So at two to a world there is no need for any worked food, any
+   stopping rule or any luck: the food lies open and uncontested and neither brain takes it.
+   That is the second gate with nothing else mixed in, and it is the cleanest test bed the
+   project has: **two to a world, against the grazer's 4,000 kJ a day.**
+5. For the grazer, crowding decides everything: fat at day 40 is 73,512, 28,452 and 2,191 kJ
+   at two, four and eight. So the outside review's F1 is right about the world (open food is
+   shared out, and at eight there is too little of it to live on), and the lead was right
+   only that the two brains do not get far enough for it to matter. At eight to a world the
+   grazer eats 1,700 to 2,500 kJ a day and dies in the hard season; the told animal lives
+   there because 73% of what it eats is food its acts made reachable. The third gate is real
+   at eight and absent at two.
+6. The grazer moves 430 to 680 minutes a day in the growing seasons. A's animals settle to 46
+   to 123 after day 20 to 40, and B's selected list moves 117 in spring (D1).
+   The told animal moves 150 but knows where it is going. An animal that does not know and
+   does not walk does not eat: this is the reader's point about ranging, now with a yardstick.
+
+**What this does to the plan** (noted here; `RESEARCH-PLAN.md` is revised once, after the gate
+table is in, and only its instruments run until Om rules):
+- Step 2b (living on open food) gets a first rung: two to a world, pass mark set from the
+  grazer. A brain that cannot match a walk-to-the-nearest-food script alone in a rich world
+  has no business being tested on worked food at eight.
+- "Freeze only learning" moves from useful to necessary.
+- The base brain is still not named.
+
+## The plan is adopted; step 1 begins with a sum on the autumn appetite (30 Nov)
+
+Om accepted all eight rulings of `RESEARCH-PLAN.md` section 9 as advised. The plan is adopted
+and the four older plans are marked overtaken. Step 0 ends when the gate table is read. Step 1
+is the one rewrite of the contract and the exam sheet. Before writing ruling 2 into the
+contract (the autumn appetite handed to the brain as a body reading) the lead read what the
+body does today.
+
+**What the body computes** (`body.rs`, `new_day`, `fat_target`; `world.rs`, `day_length`,
+calendar of world A). The fat target is a share of full lean mass in fat: 0.11 in the growing
+year, rising toward 0.33 as the days shorten below 12 hours, and moving at most a fifth of
+that range in a day. On the seed body (5.4 kg lean) that is 19,899 kJ rising to 59,697 kJ.
+The founder is born with 22,519 kJ. Under the exam's plain readings the target enters nothing
+the brain is given and nothing else in the body, so today it is inert.
+
+**When it rises.** The inner day length is longest on day 55 and shortest on day 135, in
+straight lines. It passes 12 hours on day 95. So the target stays at 19,899 kJ until day 95,
+is 34,800 kJ on day 110 when the hard season starts, and reaches its full 59,697 kJ on day
+135, in the middle of the season with nothing to eat.
+
+**Against what the year asks** (the told animal's measured year, above). It carries 57,470 kJ
+by day 80 and 83,320 by day 100, and spends about 1,170 kJ a day more than it eats over the
+last forty days. Its surplus is 350 to 500 kJ a day until day 80 and about 1,300 a day in days
+81 to 100, then about 90.
+
+**The sum.** An animal that ate exactly to the body's target would hold about 20,000 to 22,500
+kJ until day 95, could add about 1,300 a day for five days and about 90 a day for ten more,
+and would enter the hard season with about 30,000 kJ. At 1,170 a day that lasts about 26
+days. **So the appetite the body now has, obeyed to the letter, kills the animal around day
+135.** It also reads "more fat than wanted" all spring and summer, to an animal born with
+22,519 against a target of 19,899.
+
+**What follows for ruling 2.** The ruling stands: the appetite is the body's to report. But
+the body's schedule is 40 days late for this calendar, and handing the brain a reading that is
+wrong is worse than hiding it. Two things, in this order:
+
+1. **Measure the sum before believing it.** A scripted animal, the told finder with one
+   change: it takes food only while the body's fat is under the body's target (it still drinks
+   and still rests). Eight to a world, worlds 11 to 14, 160 days. Prediction: all alive at day
+   110 with 25,000 to 40,000 kJ; none alive at day 160; median death between day 130 and day
+   145. A miss on the high side (most alive at day 160) means the lead's sum is wrong and the
+   schedule is fine as it is.
+2. **If the sum holds, the body's schedule is mended as a setting of contract 3**, by the
+   lead, and the same scripted animal is run on it. The mend the lead will try first: the
+   target begins to rise on the first shortening day (day 55 here) and is full when the days
+   pass 12 hours (day 95), which is how a body that reads day length gets ahead of the season;
+   the coat keeps its own schedule. The pass for the mended body is the scripted animal alive
+   at day 160 in every world at eight to a world. The reading the brain gets is then "fat
+   short of the body's target", in the unit of the reserve reading, not clipped, in the spare
+   place 6 of the body's readings. Old fingerprints must not move; it is a setting.
+
+Nothing is built for this until the gate-table builder has handed back (one build at a time
+on shared files).
+
+**Also for step 1, noted so they are not lost** (written into the sheet when the gate table
+is in):
+- A starting belief is a slot the author writes and selection fills: which amount of a thing,
+  which act, which reading, how much, held at the weight of a few trials. The check that it is
+  a belief and not a push: in a changed world where it is false, the animal stops acting on it
+  within a stated number of trials.
+- No inborn number adds to an act's worth whatever is perceived. The check: the judge's
+  reasons output, where the share of choices made for an inborn reason must fall through the
+  life.
+- The first gate is restated once the gate table shows whether the brains live by drinking or
+  by wet food.
+- The second gate's first rung is two to a world against the grazer.
+- Worlds 41 to 46 become building worlds; 47 to 60 stay unseen.
+
+## The gate table: results against the seven predictions, and the base brain named (30 Nov)
+
+Builder's numbers. Raw files and every command: `D:/Work/Delpat/builds/tmp/gate/` (`out/`,
+`out/summary/T1..T6.tsv`, `commands.txt`). The recorder's additions are on `pen-a2-gate`
+d64b873 (all six checks pass; fingerprints unchanged; 120 kit checks); the recorder went onto
+Builder A's code (`pen-a2-gate-a` 1d9b7fd) and Builder B's (`pen-a2-gate-b` b495591) with no
+conflict, and both K2 checks came out to the animal, with the flag on and off (30 of 48 and 29
+of 48). Worlds 41 to 46, exam flags, 160 days.
+
+**A fault in the lead's brief, found and mended.** The brief said the told finder looks at
+most 120 minutes a day "under these flags". It does not; that takes `--look-limit 120`, which
+the brief left out. So the builder's "finder" rows are the told finder with no look limit (the
+restless one). The lead reran the three rows with the limit (`out/patient-n2/4/8`, commands
+appended). Both are kept, because the pair shows something.
+
+**Survival** (alive of all animals at days 7 / 20 / 40 / 110 / 160; deaths by cause).
+
+| animal | 2 a world | 4 a world | 8 a world |
+|---|---|---|---|
+| told, patient | 12 12 12 12 12 | 24 24 24 24 24 | 48 48 48 48 48 |
+| told, no look limit | 12 12 12 12 12 | 24 24 24 24 24 | 48 48 48 48 6 (42 hunger, day 154) |
+| grazer | 12 12 12 10 10 | 24 24 24 20 3 | 48 48 41 27 0 |
+| A, selected at 40 days | 11 11 8 1 0 | 21 21 15 0 0 | 41 39 30 0 0 (9 damage day 3, 38 hunger, 1 thirst) |
+| A, selected at 110 days | 11 10 9 0 0 | 22 22 20 0 0 | 41 39 32 0 0 |
+| A, own list | 8 8 6 0 0 | 20 17 15 0 0 | 40 31 21 0 0 (10 thirst day 4, 38 hunger) |
+| B, selected | 12 12 11 4 0 | 23 22 21 8 0 | 44 41 29 1 0 (12 thirst day 17, 36 hunger) |
+| B, body numbers only | 8 6 1 1 0 | 17 9 2 1 0 | 34 14 3 0 0 (23 thirst day 6, 24 hunger) |
+
+Fat at day 110, kJ (mean of those alive): told patient 163,448 / 163,775 / 101,879 (the first
+two at the body's cap); told with no limit 163,774 / 163,775 / 82,877; grazer 157,251 / 77,494
+/ 23,539; B selected 3,978 / 3,290 / 3,035; A, one animal, 3,187. Told patient at day 160:
+128,473 / 110,880 / 45,347.
+
+**The first week** (per animal; drinks are acts at open water; water in food is counted apart).
+
+| animal, a world | drank by day 3 | litres drunk, days 1-7 | litres in food, days 1-7 | water short at end of day 3, L | bare strikes, days 1-3 | harm from own acts, days 1-3 |
+|---|---|---|---|---|---|---|
+| told patient, 2 / 8 | 0 of 12 / 0 of 48 | 0 / 0 | 9.35 / 5.05 | 0 / 0 | 26 / 16 | 0.09 / 0.07 |
+| grazer, 2 / 8 | 1 of 12 / 48 of 48 | 0.03 / 0.48 | 7.77 / 3.61 | 0 / 0.02 | 0 / 0 | 0 / 0 |
+| A selected (40), 2 / 8 | 11 of 12 / 42 of 48 | 1.93 / 1.96 | 2.30 / 1.23 | 0.07 / 0.09 | 73 / 88 | 0.60 / 0.61 |
+| A own, 2 / 8 | 7 of 12 / 33 of 48 | 1.42 / 2.21 | 1.44 / 0.99 | 0.39 / 0.33 | 32 / 58 | 0.45 / 0.48 |
+| B selected, 2 / 8 | 12 of 12 / 47 of 48 | 0.91 / 0.94 | 2.27 / 2.15 | 0.07 / 0.08 | 18 / 26 | 0.44 / 0.40 |
+| B body numbers, 2 / 8 | 10 of 12 / 46 of 48 | 1.38 / 1.46 | 0.81 / 1.35 | 0.32 / 0.21 | 63 / 71 | 0.37 / 0.44 |
+
+Every animal of every kind took its first food on its first day (median minute 103 to 372).
+The body dies of thirst at 0.15 L short per kg of its reference mass, and of harm at 1.
+
+Read from the materials table (`materials.rs`), millilitres of water per kJ of food: sweet
+pulp 0.41, rotten pulp 1.23, tuber 0.21, leaf 0.18, grub and hopper flesh 0.10, comb 0.016,
+nut kernel 0.007. The body needs 0.18 mL for each kJ it spends (`body.rs`). So an animal that
+covers its energy with pulp takes in more than twice the water it needs and never has to
+drink; on flesh or nuts it must.
+
+**Two to a world, the first forty days** (per animal-day lived).
+
+| animal | days | kJ eaten | of it, food an act made takeable | minutes moving | resting | handling | new cells | take-ins a day | of them, empty |
+|---|---|---|---|---|---|---|---|---|---|
+| told patient | 1-20 | 5,305 | 3,910 | 94 | 1,288 | 58 | 70 | 44 | 0 |
+| grazer | 1-20 | 3,962 | 0 | 455 | 922 | 63 | 187 | 63 | 0 |
+| grazer | 21-40 | 4,282 | 0 | 433 | 945 | 62 | 95 | 62 | 0 |
+| A selected (40) | 1-20 | 1,417 | 125 | 440 | 849 | 145 | 163 | 41 | 15 |
+| A selected (40) | 21-40 | 1,616 | 129 | 206 | 1,140 | 82 | 46 | 35 | 14 |
+| A selected (40) | 41-60 | 1,023 | 149 | 56 | 1,304 | 77 | 19 | | |
+| A own | 1-20 | 1,570 | 121 | 536 | 760 | 120 | 183 | 44 | 19 |
+| A own | 21-40 | 2,377 | 95 | 410 | 914 | 100 | 70 | 51 | 23 |
+| A own | 41-60 | 992 | 38 | 68 | 1,281 | 79 | 15 | | |
+| B selected | 1-20 | 1,644 | 280 | 99 | 931 | 409 | 62 | 396 | 346 |
+| B selected | 21-40 | 1,803 | 127 | 98 | 762 | 579 | 32 | 569 | 530 |
+| B selected | 81-100 | 2,275 | 110 | 110 | 386 | 944 | 26 | 907 | 815 |
+| B body numbers | 1-20 | 408 | 142 | 239 | 1,045 | 136 | 87 | 59 | 27 |
+
+Days 11 to 30, energy eaten a day and minutes moving, two to a world / eight to a world:
+A selected at 40 days 1,775 and 273 / 1,391 and 253; A selected at 110 days 1,437 and 112 /
+1,190 and 136; A own 2,565 and 542 / 1,811 and 469; B selected 1,943 and 100 / 1,487 and 114;
+grazer 4,319 and 425 / 1,790 and 675.
+
+**G1, A selected at 40 days, two to a world, by five days** (new cells a day; kJ a day;
+minutes moving): 388; 1,049; 823 | 107; 1,237; 372 | 69; 1,405; 249 | 77; 1,997; 294 | 59;
+1,840; 310 | 56; 1,885; 235 | 35; 1,557; 173 | 29; 1,086; 75. The told animal over the same
+days: new cells 88 falling to 45, intake 4,900 to 5,500 throughout, moving 85 to 102. The
+grazer: new cells 313 falling to 78, intake 3,200 rising to 4,200 to 4,360, moving 420 to 530.
+
+**Share of the whole life's energy from food an act made takeable**: told 70 to 71% at every
+density; grazer 0; A 5 to 10%; B selected 9, 11 and 18%; B body numbers 12 to 23%.
+
+**The hard season, the told animal with and without its look limit, eight to a world** (days
+121 to 140): with it, 1,297 minutes resting and 135 moving on 234 kJ; without it, 717 resting
+and 710 moving on 346 kJ. Same knowledge, same worlds, same fat within a fifth at day 110:
+48 of 48 alive at day 160 against 6 of 48.
+
+**Against the predictions.**
+
+1. Told finder, no drink in days 1 to 7: **met**, 0 of 84 animals. Three in four first drink
+   between day 105 and 120: met at four (21 of 24) and eight (40 of 48), **not met at two**
+   (8 of 12; the others between day 80 and 104 and one after 120).
+2. Told finder gets over half its energy from made food at every density: **met** (70 to 71%).
+3. Grazer's made share 0 at two, under 10% at eight: **met** (0 at all three). The flag is
+   sound.
+4. The selected brains live by drinking (the lead's guess): **met.** 11 of 12 and 42 of 48 of
+   A's, 12 of 12 and 47 of 48 of B's have drunk by day 3. But so have 46 of 48 of B's
+   unselected animals, 23 of which then die of thirst around day 6. The lead did not foresee
+   that.
+5. A's fall in intake is mostly in open food: **the premise was wrong and the substance
+   holds.** The lead took 2,471 kJ a day in days 1 to 20 from one world's line; pooled it is
+   1,417 at two to a world and 1,338 at four, and intake rises into days 21 to 40. The fall
+   comes after day 30, and all of it is in food no act made (1,486 to 874 kJ; made food goes
+   129 to 149).
+6. G1 (the reader's): new ground below a fifth of the first week's by day 20, intake falling
+   within five days of it. First-week level about 308 cells a day; a fifth is 62; it is
+   reached in days 21 to 25 (59), so **met within a window**. Intake holds for another ten
+   days and falls in days 31 to 40: **not within five days.** Moving falls with new ground
+   from the start (823 to 249 minutes in fifteen days) and intake falls once moving is under
+   about 200.
+7. No untold brain alive at day 160: **met.** The told animal rests over 1,250 minutes a day
+   in days 121 to 160: **met** (1,283 to 1,298).
+
+**The lead's reading, gate by gate.**
+
+*The first gate is not the first drink.* Nearly every untold animal, selected or not, drinks
+by day 3, and finds food on day 1. What kills the unselected ones in the first week is that
+they do not keep themselves in water afterwards: B's body-numbers animals are 0.21 to 0.32 L
+short at the end of day 3 after having drunk. The told animal and the grazer never face the
+question, because an animal that eats enough pulp is never thirsty. So in spring the first
+two gates are one: **eat the open food, and water takes care of itself.** Drinking matters
+again when the food is dry or gone, from about day 105.
+
+*The second gate, each brain's own way of failing it* (two to a world, where the grazer eats
+about 4,000 kJ a day and nothing is contested):
+- **A walks as far as the grazer and eats a third as much.** In its first twenty days it
+  moves 440 minutes a day against the grazer's 455 and meets 163 new cells against 187, and
+  takes 26 good take-ins a day against 63. The food it walks past is the same food. Then it
+  stops walking: 206 minutes, then 56, and rests on about 1,000 kJ a day. The reader's guess
+  (the pull to new ground fades and nothing replaces it) fits the order of events, but it is
+  not the first fault; the first fault is in the first week, when it is walking and not
+  eating what it passes.
+- **B does not walk; it tries to take in whatever is in reach.** 396 take-ins a day in its
+  first twenty days and 907 by days 81 to 100, nine in ten of them empty, on 100 minutes of
+  moving. That is the inborn leaning to take in, which selection raised, acting as a push
+  whatever is perceived. The unselected list does not do it (59 take-ins a day). It is the
+  plainest case in the record of the thing the plan's second principle forbids.
+- **Selecting on days lived made both brains eat less.** A's own list, never selected, eats
+  2,565 kJ a day in days 11 to 30 and moves 542 minutes; selected at 40 days, 1,775 and 273;
+  selected at 110 days, 1,437 and 112. The selected lists have more animals alive at day 40
+  and less in each of them. Document 13's worry is now measured for A as well as for B: on
+  this measure selection buys days by cutting the walking a learner needs.
+
+*The third gate has not been reached.* The told animal gets 70% of its energy from food an
+act made takeable; no brain gets a fifth.
+
+*The fourth gate is shown by the told animal itself.* Take away the look limit and the same
+animal, with the same knowledge and 83,000 kJ at day 110, walks 710 minutes a day through the
+hard season and dies around day 154, 42 of 48. Stopping is worth the whole year. Nothing
+about it can be tested on a brain until one arrives at day 110 with fat.
+
+*Both brains hurt themselves.* 0.40 to 0.61 of a death's worth of harm from their own acts in
+three days, against the told animal's 0.07 to 0.09; A's selected list strikes bare-handed 73
+to 88 times in three days and loses 9 of 48 to it. Not a gate in the plan; it is now a figure
+in the table.
+
+**The base brain is Builder A's.** Reasons, on the figures:
+1. Its unselected list comes nearest the second gate of anything untold: 2,565 kJ a day in
+   days 11 to 30 at two to a world, 59% of the grazer's 4,319. B's best is 1,943.
+2. What it does follows from what it has learned: two take-ins in three bring something, and
+   frozen at day 10 it collapses (0 of 48 at day 40), so its living depends on what changes
+   inside it. B's selected list lives by an inborn push (nine take-ins in ten are empty),
+   which the adopted plan rules out; with the push taken away (the body-numbers list) B's
+   brain eats 408 kJ a day.
+3. Its faults are ones we can now see and measure: not eating what it walks past in week
+   one; the pull to move fading with nothing in its place; no promise of energy from a
+   remembered place; bare strikes.
+What B brings into it: its memory of places and looks (B's remedy 1), which is what A lacks
+for going back to food and water; and B's far lower loss to its own strikes. What would
+change this choice: A's own list failing to reach half the grazer's intake at two to a world
+after two remedies, while B's body-numbers brain with a place memory and no push passed it.
+
+**What changes in the plan** (`RESEARCH-PLAN.md`, revised once, today):
+- The first and second gates are merged for spring: fed and watered through day 20 at two to
+  a world, measured against the grazer. The first drink is dropped as a gate. Starting
+  beliefs and watching (rulings 1 and 3) are aimed at eating what is passed and at going
+  back, not at the first drink.
+- Selection is not run again until some list banks fat, and never on days lived alone.
+- The harm an animal does itself in its first three days joins the gate figures.
+- The told animal with no look limit joins the yardsticks as "knows everything but stopping".
+
+### The autumn appetite test, set down before the build (30 Nov)
+
+This replaces the sketch two sections above in two respects. It runs on worlds 41 to 46 (now
+building worlds), because the patient told finder's rows exist there to stand beside it: at
+eight to a world it holds 42,553 kJ at day 40, 56,769 at day 75, 101,879 at day 110 and 45,347
+at day 160, all 48 alive. And it tries three schedules at once, because the sum on those rows
+says an earlier start alone may not be enough.
+
+**The animal.** The patient told finder with its hunger tied to the body's target: while fat
+plus the energy in its gut is at or over the body's fat target it wants no food (it still
+drinks and rests); under the target it is the patient told finder. A switch; off, nothing
+changes.
+
+**The three schedules** (settings of the body; as built is the default, so no fingerprint moves):
+- (a) as built: target 0.11 of lean mass in fat, rising toward 0.33 once the days are under 12
+  hours and shortening (from day 95, full on day 135).
+- (b) early: rising from the longest day, full when the days pass 12 hours (day 55 to day 95),
+  top 0.33 (59,697 kJ on the seed body).
+- (c) early and higher: as (b), top 0.5 (90,450 kJ). Reason for 0.5: the told animal spends
+  about 56,500 kJ more than it eats from day 110 to day 160 at eight to a world; half again
+  on top of that is 85,000.
+
+**Predictions**, eight to a world, 48 animals:
+- (a) all alive at day 110 with 25,000 to 40,000 kJ; none alive at day 160; median death
+  between day 130 and day 145.
+- (b) all alive at day 110 with 50,000 to 60,000 kJ; at day 160 it is on the edge: either
+  dead in the last ten days or alive with under 8,000 kJ. The lead's guess is fewer than
+  half alive.
+- (c) all alive at day 110 with 65,000 to 90,000 kJ (it cannot fatten as fast as the target
+  rises); all alive at day 160 with 10,000 to 35,000 kJ.
+- If (a) lives, the lead's sum is wrong and the schedule stands. If (c) dies, an animal that
+  starts fattening at midsummer cannot make the year at eight to a world, and the appetite
+  must run from birth, which is what the told animal does.
+
+The reading handed to the brain (place 6, fat short of the body's target) is built only after
+a schedule is chosen on these figures.
+
+### The autumn appetite test: results (30 Nov)
+
+Builder's numbers (`pen-a2-appetite` c091e31, merged; raw files
+`D:/Work/Delpat/builds/tmp/appetite/`). Three switches, all off by default: the finder eats
+only to the body's target; the fat clock early; the target's top share. Checks: the three
+fingerprints unchanged; 120 kit checks; with the switches off the patient told finder's output
+on worlds 41 to 46 is the same as the gate table's, line for line; one thread and four agree.
+The day rows of the per-animal file gain the body's fat target.
+
+**A correction to the lead's sum.** The sum used a lean mass of 5.4 kg. The seed body's is
+about 6.1 kg, so the target is 22,519 kJ in the growing year (exactly the fat a founder is
+born with, not under it) and 67,557 kJ at a top share of 0.33. The lead's line that a newborn
+"reads more fat than wanted all spring" was wrong: it reads level. The days on which the
+target moves were right (built: from day 95, full on day 135).
+
+**Results**, patient told finder that eats only to the target, worlds 41 to 46.
+
+| schedule | a world | alive day 110 | alive day 160 | fat day 75, kJ | fat day 110 | fat day 160 (lowest to highest) |
+|---|---|---|---|---|---|---|
+| (a) as built | 8 | 48 of 48 | 4 | 22,225 | 37,686 | 1,010 (847 to 1,224); 44 hunger deaths, median day 157 |
+| (b) early, top 0.33 | 8 | 48 | 48 | 31,015 | 67,207 | 18,470 (15,071 to 21,649) |
+| (c) early, top 0.5 | 8 | 48 | 48 | 31,726 | 78,405 | 23,994 (15,191 to 37,409) |
+| (c) early, top 0.5 | 2 | 12 of 12 | 12 | 59,830 | 101,972 | 74,998 |
+| told patient, eats freely (gate table) | 8 | 48 | 48 | 56,769 | 101,879 | 45,347 |
+
+One animal's target at the end of days 75 / 95 / 110 / 135 / 160 (world 41): built 22,519 /
+22,519 / 38,282 / 66,431 / (dead); early 43,912 / 66,431 / 67,557 / 67,557 / 22,519; early
+with top 0.5: 60,443 / 100,363 / 102,359 / 102,359 / 22,519.
+
+By block at eight to a world, schedule (b): energy eaten a day 1,478, 1,485, 1,732, 2,559,
+3,435, 1,508, 225, 61; minutes resting 1,400, 1,399, 1,375, 1,256, 1,268, 1,363, 1,308,
+1,409; moving 26, 26, 46, 147, 116, 52, 124, 28. In spring the animal holds its birth fat on
+about 1,480 kJ a day and 26 minutes of walking.
+
+**Against the predictions.**
+- (a) alive at day 110 with 25,000 to 40,000 kJ: met (37,686). None alive at day 160: 4 of 48
+  are, with about 1,000 kJ each. Median death between day 130 and 145: **wrong**, it is day
+  157. The sum was right that the built schedule starves the animal and about three weeks
+  early on when.
+- (b) 50,000 to 60,000 kJ at day 110: it is 67,207 (the body is larger than the lead took it
+  to be, and the animal reached its target). On the edge at day 160, fewer than half alive:
+  **wrong.** All 48 are alive with 15,071 to 21,649 kJ.
+- (c) 65,000 to 90,000 kJ at day 110 and all alive at day 160 with 10,000 to 35,000: met
+  (78,405; 23,994, one animal at 37,409).
+
+**The lead's reading.**
+1. The built schedule is late and an animal that trusts it dies. The ruling to hand the
+   appetite to the brain needs the schedule mended first; that is now measured.
+2. Starting at midsummer is enough. The lead thought the animal would have to fatten from
+   birth, as the told one does; it does not. From day 55 it has time to reach 67,000 kJ by
+   day 110 at eight to a world.
+3. A thing the lead had not thought of: after the shortest day the target falls back, the
+   animal is over it, and it stops looking. In (b) and (c) it rests 1,409 minutes a day in
+   days 141 to 160 and walks 28. So the body's own reading also says "enough, lie still" in
+   the second half of the hard season. In the first half (days 121 to 140) the target is
+   still up, the animal is under it, and it walks 124 minutes a day finding 225 kJ.
+4. (b) against (c) at eight to a world: the leanest animal ends the year with the same fat
+   (15,071 and 15,191 kJ) and the mean differs by 5,500. In (c) the animal never reaches its
+   target in a full world (68,764 against 102,359 at day 120), so the reading would say
+   "short" all autumn whatever it did. In (b) it reaches it by day 100 and the reading goes
+   to zero. A reading that can be satisfied teaches more than one that cannot.
+
+**The lead leans to (b), early with the body's own top, and checks it over two years first.**
+One year ends at 18,470 kJ, about the fat it was born with, and the bar is the second year.
+
+**The two-year check, predictions before the run.** Schedules (b) and (c), the same animal,
+eight to a world, worlds 1 to 12, 320 days. The told patient finder eating freely had 96 of
+96 at day 160 and 93 of 96 at day 320 there, the three deaths in world 3 (K1).
+- (b): all 96 alive at day 160; 80 to 96 alive at day 320, the deaths in world 3 and at most
+  two other worlds.
+- (c): within 4 animals of (b) at day 320.
+- If (b) has fewer than 72 of 96 at day 320 and (c) has 8 or more above it, (c) is chosen.
+  If both are under 72, an appetite from midsummer does not carry two years in a full world
+  and the question goes back to Om with the figures.
+
+### The two-year check of the mended fat schedule: the early schedule with the body's own top is chosen (30 Nov)
+
+Run by the lead on the merged build (commands appended to
+`D:/Work/Delpat/builds/tmp/appetite/commands.txt`; outputs `out/early-2y`, `out/early5-2y`;
+298 s and 344 s). The told finder that eats only to the body's target, patient, eight to a
+world, worlds 1 to 12, 320 days.
+
+| schedule | alive day 110 | day 160 | day 270 | day 320 | fat day 110, kJ | day 160 | day 270 | day 320 |
+|---|---|---|---|---|---|---|---|---|
+| (b) early, top 0.33 | 96 of 96 | 96 | 96 | 92 | 66,497 | 15,905 | 64,632 | 14,256 |
+| (c) early, top 0.5 | 96 | 96 | 96 | 92 | 73,903 | 19,204 | 69,793 | 16,473 |
+| told patient eating freely (K1) | 96 | 96 | 96 | 93 | | | | |
+
+Deaths, all hunger: (b) four in world 3, days 311 to 318; (c) three in world 3, days 310 to
+317, and one in world 6 on day 320. The told animal eating freely lost three, also in world 3.
+Lowest world's mean fat: (b) 6,400 kJ at day 160 and 5,394 at day 320; (c) 7,016 and 1,916.
+
+Against the predictions: (b) all 96 alive at day 160: met. (b) 80 to 96 alive at day 320 with
+the deaths in world 3 and at most two other worlds: met (92; world 3 only). (c) within 4
+animals of (b) at day 320: met (92 and 92).
+
+**Chosen: (b).** The fat target rises from the longest day and is full when the days pass 12
+hours; its top stays the body's own 0.33. An animal that does nothing but obey it lives two
+years at eight to a world as well as the told animal that eats all it can (92 against 93 of
+96), on a third less fat. The higher top buys nothing at eight and asks for fat the world
+does not hold. This is the schedule of contract 3. What it does not settle: the poorest
+world (world 3) loses half its animals at the end of the second hard season under every
+schedule and for the free eater too; that is the world's edge at eight, as K1 found.
+
+The animal that eats to the appetite joins the yardsticks under the name "told, eats to the
+body's appetite". It is the proof that the reading is enough to say when to fatten and when
+to stop, for an animal that already knows where food is.
+
+### Contract 3 built, and the exam sheet rewritten once (30 Nov)
+
+**Contract 3** (built on `pen-a2-contract3` 9448e64, merged; raw files
+`D:/Work/Delpat/builds/tmp/contract3/`). It is contract 2 with one spare place filled, on Om's
+ruling 2: place 6 of the body's readings is fat short of the body's target, over the founder's
+value that the reserve reading uses (32,297 kJ on the seed body), not clipped; and the body's
+fat clock runs early. `--contract-off appetite` turns the reading back to 0 and keeps the
+clock, as the control. `--contract 2` is unchanged.
+
+Checks, all met: the three fingerprints; 121 kit checks (one new: the reading is +0.3096, 0
+and -0.3096 for a body 10,000 kJ under, at and over its target, and 0 under contract 2 and
+with the control); under contract 2 the patient told finder's output on worlds 41 to 46 is
+the gate table's, line for line; under contract 3 the plain finder, which does not read the
+place, lives exactly as under contract 2 with the early clock (101,879 kJ at day 110, all
+alive); and **the finder that eats to the appetite, now reading place 6 and not the truth,
+gives a per-animal file identical byte for byte to the run that read the truth.** So the
+reading carries what the truth did. One thread and four agree.
+
+One animal's reading at the end of days 40 / 55 / 75 / 95 / 110 / 135 / 160 (world 41, eating
+to the appetite; worked from the file's fat and target, so a little high, the gut is not in
+it): 0.007 / 0.008 / 0.289 / 0.308 / 0.010 / 0.587 / 0.049.
+
+Read from the builders' code, nothing changed there: neither brain reads place 6 today.
+Builder A's named readings stop at place 5 and nothing loops over the list; every loop in
+Builder B's is bounded at six places. So under contract 3 both behave as under contract 2
+with the early clock until a builder wires the place in.
+
+`CONTRACT.md` is now version 3. It was frozen on Om's word on 29 Nov; this is the one change
+since, it rests on his ruling of 30 Nov, it adds or moves no place, and the page says so at
+its head.
+
+**The exam sheet** (`ML-TASK.md`, draft 4). Rewritten once, as step 1 of the plan asks: the
+contract is version 3; one base brain (Builder A's) with the work split by gate (4.A what the
+measurements say, 4.B the gates, their marks and whose they are); the water item corrected
+(every brain drinks by day 3; an animal that eats pulp never needs to); worlds 41 to 46
+opened for building, 47 to 60 unseen; two rules on inborn numbers (none pushes an act; a
+starting belief is allowed, at most eight slots, and must give way within twenty trials in a
+world where it is false); the gate figures printed with every hand-in; hand-back at a gate
+passed, a gate failed, or 8 machine-hours.
+
+One thing in it departs from Om's direction of 29 Nov (inborn numbers ranked by days lived
+and nothing else): selection waits until a list banks fat, and is then never on days lived
+alone. The reason is the gate table. Om has been told in plain words and may overrule it.
+
+Step 1's own done-line is "the reader has no open objection, or each one is answered in
+writing". Whether the outside reader sees draft 4 before the builders restart is Om's to say;
+asked, not yet answered. Until then neither builder is restarted.
+
+### The outside reader sees draft 4 before the builders restart (30 Nov)
+
+Asked whether the reader should see the new exam sheet first, Om answered "Reader first". So
+step 1's done-line stands as written: no builder works to draft 4 until the reader has no open
+objection or each one is answered in writing.
+
+The page for the reader is `research/32-for-the-outside-reader-step-1.md`: what to read, what
+became of the reader's own points (F1, G1, G2, G4, the ranging question), what the lead decided
+on the measurements, eight questions in the order the lead wants them attacked, and the lead's
+misses since the reader's reply listed for checking, as the plan promised.
+
+One change to the sheet made while writing it, found by reading draft 4 as the reader would:
+draft 4 cut the unseen seeds from twenty (41 to 60) to fourteen (47 to 60), and the exam needs
+twelve admitted worlds. Section 3 now says the reviewer goes on from seed 61 if too few are
+admitted, and that nobody uses a seed above 46 for anything. How many of 47 to 60 the
+admission rule lets in is not known and is not run, to keep them unseen.
+
+Meanwhile, and held until the reader's reply is answered: the two builders' briefs are
+drafted as a Work OS note. Neither builder is restarted.
+
+**Corrected the same hour: the paragraph above on the unseen seeds is wrong.** The lead misread
+its own sheet. Seeds 47 to 60 are not the exam's seeds. They are the held-back worlds: nothing
+is built or selected on them and a hand-in's last figures are read there. The exam's seeds are
+the outside reviewer's choice among the sealed seeds 101 to 130, which the program refuses to
+run without a flag (`CANDIDATES.md`; dossier 2 and 5; the builders' briefs of 29 Nov). Draft 3
+said "the exam's seeds and its changed worlds, chosen after hand-in"; draft 4 put "seeds 47 to
+60" at the front of that same sentence and the lead then read the list as one thing. So
+fourteen seeds for twelve worlds was never the case, and the rule for running past seed 60 is
+taken out of the sheet. Section 3 now says the two things apart. Found by reading an old brief
+("seeds 101-130 never run, worlds 47-60 kept for your final report") against the sheet. The
+slip is added to the list of misses on the reader's page.
+
+### A test bed for gate 4 that does not wait for gate 3: the sleeper at two, four and eight (30 Nov, written before the run)
+
+While the sheet is with the reader. The plan says nothing about stopping can be tested on a
+brain until one arrives at day 110 with fat, and has taken that to mean after gate 3. The
+gate table suggests otherwise at four to a world: the grazer, on open food only, reaches day
+110 with 77,494 kJ (20 of 24 alive), then walks 586 minutes a day through the hard season and
+3 of 24 see day 160. Lying still costs about 1,290 kJ a day, so fifty days of it is about
+64,500 kJ. An animal that eats as the grazer does and then lies still might live there.
+
+The pen already has that animal: the sleeper (a scripted, told animal that eats plain food,
+lies still through the hard season and walks only to water). It was run only at six and eight
+to a world (E24 to E26: none alive at day 160 at eight).
+
+Run: `--mind sleeper`, exam settings under contract 2, worlds 41 to 46, 2 / 4 / 8 to a world,
+320 days, marks at days 40, 75, 110, 160, 270, 320, with the per-animal file.
+
+Predictions.
+- Two to a world: 10 of 12 alive at day 160 (the two of world 45 die, as the grazer's do),
+  with 90,000 to 105,000 kJ (the grazer has 53,122).
+- Four to a world: fat at day 110 within a tenth of the grazer's 77,494 kJ; **12 to 18 of 24
+  alive at day 160** (the grazer: 3); 6 to 14 alive at day 320.
+- Eight to a world: none alive at day 160.
+- It rests over 1,300 minutes a day in days 121 to 160 at every density.
+
+What follows. If 12 or more of 24 live the year at four to a world where the grazer loses 21,
+then stopping can be tested on an untold brain as soon as it eats like the grazer at four to a
+world, with no worked food at all, and gate 4 gets a first rung there: the grazer below it and
+the sleeper above. If the sleeper dies at four as well, gate 4 keeps waiting on gate 3 and its
+only early figure is minutes resting.
+
+**The sleeper: results** (run by the lead on the contract-3 build, contract 2 settings; raw
+files `D:/Work/Delpat/builds/tmp/gate/out/sleeper-n2/4/8`, commands appended to
+`gate/commands.txt`; 52, 69 and 67 s).
+
+| a world | alive day 110 | day 160 | day 270 | day 320 | fat day 110, kJ (lowest to highest) | fat day 160 | fat day 320 |
+|---|---|---|---|---|---|---|---|
+| 2 | 12 of 12 | 10 | 10 | 10 | 105,559 (15,677 to 132,178) | 68,449 | 93,257 |
+| 4 | 20 of 24 | 20 | 20 | 16 | 77,568 (50,485 to 87,783) | 25,206 (1,590 to 35,191) | 27,268 |
+| 8 | 33 of 48 | 0 | 0 | 0 | 13,636 | none alive | |
+| grazer, 4 (G3) | 20 of 24 | 3 | | | 77,494 | 2,046 | |
+
+All deaths hunger. At four to a world: world 45 loses its four before day 91 and world 46 its
+four on days 306 to 317. It eats 2,529 to 2,676 kJ a day in days 1 to 80 at four to a world
+(the grazer 2,868 to 3,048) and 3,084 to 3,291 at two (the grazer 3,823 to 4,282), moving 316
+to 379 and 209 to 273 minutes. In days 121 to 160 it rests 1,437 to 1,439 minutes a day at two
+and four.
+
+Against the predictions. Two to a world, 10 of 12 at day 160: met. With 90,000 to 105,000 kJ:
+**wrong**, it is 68,449; the lead took the sleeper to eat as the grazer does and it eats a
+fifth less (it was not read in the code first). Four to a world, fat at day 110 within a tenth
+of the grazer's: met (77,568 against 77,494). 12 to 18 of 24 alive at day 160: **20, above the
+range.** 6 to 14 at day 320: **16, above the range.** Eight: none at day 160, met. Resting
+over 1,300 minutes: met.
+
+**Reading.** At four to a world an animal that eats only open food and then lies still lives
+the year (20 of 24) and most of a second (16), where the same food and no stopping leaves 3 of
+24. So gate 4 has a first rung that needs no worked food: four to a world, the grazer below
+and the sleeper above. A brain that passes gates 1 and 2 at four to a world arrives at day 110
+with about 77,000 kJ and can be asked to stop at once. Gate 3 is still what eight to a world
+needs (the sleeper has 13,636 kJ at day 110 there and none see day 160).
+
+## The outside reader's reply on draft 4, answered point by point (30 Nov)
+
+Om passed the page `research/32` to the reader and handed back the reply. The reader read the
+page and sheet sections 4.A, 4.B and 4.4; not the contract's changes, the plan or the log's
+tables. Each point, what the lead checked, and what changes. Checks are from the per-animal
+files of the gate table (`gate/out/*.tsv`), worked out here with
+`scratchpad/reader_checks.py`; nothing new was run for them.
+
+**Reader 1, the spring mark can be passed without learning; call it a competence gate and
+print four things beside it.** Accepted whole. The sheet now says gates 1 and 2 are a gate of
+competence and not of learning, and prints beside the mark: the share of take-ins that are
+empty, by five days; the share of energy from kinds first eaten after day 3; the mark with
+learning frozen from birth and places still remembered; the mark with looks reshuffled on day
+20 (`--change looks`). On the first of these the 20-day figures already say something: A's
+empty share does not fall (selected list 37%, 39%, 37% over days 1 to 60 at two to a world;
+own list 44%, 46%, 33%), and B's selected list stays at 87 to 93%.
+
+**Reader 2, "no push" cannot be checked by reading code; test it on the throwaway copy.**
+Accepted. The push test: the judge asks a copy of the brain the same decision with the
+things' amounts swapped among the options; if the kind of act chosen stays the same far more
+often than chance, worth is not tied to what is perceived. The pass number is set after
+B's selected list (the known offender) and the scripted grazer have been measured with it.
+Giving way: a trial is one completed act of the belief's kind on a thing in its range with
+the outcome seen; the judge makes the belief false by zeroing that outcome; pass is the rate
+of choosing it halving within twenty trials. And the line: a starting belief may name only
+physical amounts of a thing, never a look or a smell. That last one overrules the plan's own
+wording of step 2 ("a thing of a given look"), which was careless: looks are dealt afresh in
+every world, so a belief about a look could only ever be a table for the building worlds.
+The lead adds one caution the reader did not: several physical amounts are exact per material
+(sheet section 3), so eight slots over hardness and weight can still be a small table of
+kinds. The giving-way test and exam item 5 are what stand against that.
+
+**Reader 3, the appetite hands over preparing, not stopping; add an arm where the animal
+enters the hard season short of its target.** Accepted. Gate 4 is read in three arms: the
+reading as it is; the reading off (`--contract-off appetite`); and the reading held above
+zero through the hard season, so it says "short" all season and an animal that rests does so
+because walking does not pay. The third needs a judge setting that is not built; it is built
+with gate 4 and not before. The sleeper above gives the gate its first rung.
+
+**Reader 4, score selection on days lived plus days in the bank.** A good measure and nearer
+Om's direction than the lead's "count fat carried": it is in days, it is the body's own
+rates, and eating less lowers it. One fault in it as written: "the shortest over fat and
+water" is always water, because a body lying still is dead of thirst in about four and a half
+days whatever fat it has, so the term would be the same for every animal. The lead's version:
+days lived, plus the days of lying still its fat would pay for (fat over what a day of lying
+still costs, about 1,290 kJ; a founder is born with 17 such days). Whether this is a score the
+authors write is Om's to say; put to him.
+
+**Reader 5, statements in 4.A.**
+- "Selection on days lived made both brains eat less": **the reader is right, it is false for
+  B.** B's unselected list eats 408 kJ a day in days 1 to 20 at two to a world and its
+  selected list 1,644. What selection did to both is cut walking (A 542 to 273 to 112 minutes
+  a day in days 11 to 30; B 239 to 99 in days 1 to 20). A then eats less; B eats more, by its leaning to take in. Mended in the sheet
+  and in the plan's fault 3b.
+- "The first drink is not the difficulty": mended to say that staying watered is.
+- "One take-in in three is empty": checked, 14.8 of 40.6 a day (36%), A's selected list, two
+  to a world, days 1 to 20.
+- "No brain takes a fifth of its energy from food an act made takeable": **wrong at one
+  density.** B's body-numbers list takes 12 to 23%. Mended to "a quarter".
+
+**Reader 6, is A the right base.**
+- The freeze: agreed, and already owed. It is now the first task of both builders on their
+  own brain, not of A alone.
+- "The only untold animals that banked fat were B's unselected ones; run that list at two to
+  a world for 160 days." It was run in the gate table (the row "B, body numbers only": 8, 6,
+  1, 1, 0 alive of 12). Read again animal by animal, the reader's point holds and the lead's
+  first reason for A is weaker than written:
+
+  | list | alive at day 40, all three densities | of them, holding more than the fat they were born with | the fattest |
+  |---|---|---|---|
+  | A, own | 42 | 1 | 23,572 kJ |
+  | A, selected at 40 days | 53 | 0 | 18,869 |
+  | A, selected at 110 days | 61 | 0 | 16,181 |
+  | B, body numbers only | 6 | 3 | 41,927 (eight to a world, dead of thirst day 68) |
+  | B, selected | 61 | 2 | 24,127 |
+
+  B's one unselected animal alive at day 110 at two to a world (world 44, alone from day 18)
+  ate 4,595 kJ a day in days 21 to 40, above the grazer's 4,282, on 911 minutes of moving;
+  held 29,788 kJ at day 40 and 25,374 at day 110; died of thirst on day 128. A has the same
+  kind of animal: one of its own list ate 4,614 kJ a day in days 21 to 40 on 1,191 minutes of
+  moving and 37 of resting and ended day 40 with 8,175 kJ; one of its selected list ate 3,976
+  on 865 minutes and held 18,869. All three then stop. So single animals of both brains have
+  eaten as the grazer does for twenty days. The pooled figure the lead ranked the brains by
+  (2,565 against 1,943 kJ in days 11 to 30) is mostly how many of each list's animals were
+  walking.
+- **So the choice of base is made provisional.** It is not withdrawn: B's selected list still
+  lives by a push and that is still retired. But "A's brain is the base and B's memory moves
+  into it" waits on two things from each builder on its own brain: the freeze of learning
+  only, and the per-decision print on the first week. The lead names the base after reading
+  both.
+
+**Reader 7, what the decision print must carry.** Accepted whole: for each option the thing's
+amounts and distance, each term of its worth apart, the count of earlier trials, and where
+the guess came from; the judge's truth for each option, so that every walk-past sorts into
+not offered, offered and valued at nothing, valued but outranked (by what), chosen and cut
+short, or reached and empty; the gut's fullness at each refusal. On the reader's guess that
+A's bites are small or poor: checked, and they are not. Energy per paying take-in, two to a
+world, days 1 to 20 / 21 to 40: grazer 63 / 69 kJ; A selected 55 / 76; A own 64 / 86; told
+122 / 121. What differs is paying take-ins per minute walked: the grazer makes 63 a day on
+455 minutes, A's selected list 26 on 440. A walks and does not arrive at food. Across A's
+animals intake follows walking (those moving under 150 minutes a day eat 1,200 to 1,750 kJ;
+the two moving over 850 eat about 4,000 to 4,600), at two to three times the grazer's walking
+for the same food.
+
+**Reader 8, the pattern in the misses: a tool that does more or less than its name.**
+Accepted, and the sleeper prediction above is one more of the same (the lead assumed it eats
+as the grazer does). Three rules join the plan's "what we keep doing": before predicting from
+a switch or a scripted animal, read in the code what it changes; every prediction is a range;
+a prediction starts from the nearest run already measured, not from a story of the mechanism.
+
+**What changes.** The sheet is amended once more (draft 4a) and the plan with it: 4.A mended
+in four places; gates 1 and 2 named a gate of competence with the reader's four figures; the
+push test and the giving-way test written down; beliefs over physical amounts only; gate 4 in
+three arms with its first rung at four to a world; the base provisional; both builders start
+with the same two tools on their own brain. Open with Om: the selection measure.
+
+### The restart: one worker for the world's side, both builders on their own brain (30 Nov)
+
+Step 1's done-line (each of the reader's objections answered in writing) is met for what the
+reader read: the page and sheet sections 4.A, 4.B and 4.4. The reader did not read the
+contract's changes, the plan or the log's tables; said here so nobody takes the answer for
+more than it is.
+
+The briefs are `research/33-briefs-restart-30-nov.md`. Three agents: a worker (Sonnet) puts
+two hooks on the world's side (a call that freezes a brain's learning and nothing else; a
+call by which a brain says what number it put on each option and from what) and builds the
+decision print with the judge's truth beside each option; Builder A and Builder B (Opus) each
+merge today's `pen-a2`, reproduce their own measured row, implement the two calls for their
+own brain, and answer two questions each with counts. Nobody builds a remedy. The lead names
+the base brain from the two hand-ins.
+
+Not predicted here, on purpose: the builders write their own ranges before each run, and the
+lead writes its ranges for the learning-only freeze when the first hook is merged and it has
+read what each brain's freeze stops.

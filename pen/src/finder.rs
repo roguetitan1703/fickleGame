@@ -1247,6 +1247,19 @@ impl Finder {
         let n = self.mem.len() as u64;
         self.tally(T_MEM_DAY + day, n);
         let me = &w.creatures[ci];
+        // the appetite test's switch (`--finder-eats-to-target on`): while fat plus gut energy is at or over the body's
+        // fat target it wants no food, so a plan under way is dropped and no food plan or food look-about is begun
+        // (under contract 3 it reads place 6 of its readings, the same sum over the founder's unit)
+        let sated = w.settings.finder_eats_to_target
+            && match (w.settings.appetite(), s.needs.get(6)) {
+                (true, Some(&short)) => short <= 0.0,
+                _ => me.body.fat + me.body.e_g >= me.body.fat_target(),
+            };
+        if sated {
+            if let Some(p) = self.plan.take() {
+                self.end_plan(&p, 0);
+            }
+        }
         // 1. the plan under way
         if let Some(mut p) = self.plan.take() {
             match self.step(&mut p, s, w, ci, &sensed, last) {
@@ -1308,6 +1321,9 @@ impl Finder {
         }
         // 4. choose a food it knows of
         for _ in 0..8 {
+            if sated {
+                break;
+            }
             let mut p = match self.choose(w, ci, &sensed, meter) {
                 Some(p) => p,
                 None => break,
@@ -1326,7 +1342,7 @@ impl Finder {
         }
         // 5. look about while the gut is under half full, else rest; with the look limit (docs/LOG.md E15 step 1), only
         // while the day's minutes of moving on leave room for one more move-on act, else rest
-        if s.needs[r_full(s)] < LOOK_FULL_BELOW {
+        if !sated && s.needs[r_full(s)] < LOOK_FULL_BELOW {
             let limit = w.settings.look_limit;
             if limit > 0 && self.look_min + act_left(act::MOVEON) as i64 > limit {
                 self.tally(T_LOOK_BASE + 4, 1);

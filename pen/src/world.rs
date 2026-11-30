@@ -423,9 +423,16 @@ pub struct Settings {
     /// For diagnosis only (`--contract-off LIST`): under contract 2, the parts named (bits `OFF_*`) behave as under
     /// contract 1. 0 unless set; read only under contract 2.
     pub contract_off: u8,
+    /// Contract 3 (`--contract 3`; contract is 2 as well): see `appetite`.
+    pub contract3: bool,
     /// docs/LOG.md E18: the most fat a body may hold, as a share of its full lean mass in kJ/33,500 (FAT_CAP_SHARE unless
     /// set).
     pub fat_cap: f64,
+    /// The appetite test (off unless set): the finder wants no food while its fat plus gut energy is at or over the
+    /// body's fat target; the body's fat clock runs from the longest day; the top share of the fat target.
+    pub finder_eats_to_target: bool,
+    pub fat_early: bool,
+    pub fat_top: f64,
     /// docs/LOG.md E19: sizes dealt per world and per thing (off unless set).
     pub sizes_dealt: bool,
     /// docs/LOG.md E20: the big pen's ponds placed by the seed and the founders' pond drawn (off unless set).
@@ -458,13 +465,19 @@ pub const OFF_RESERVE: u8 = 4;
 pub const OFF_ORDER: u8 = 8;
 pub const OFF_SORT: u8 = 16;
 pub const OFF_TOUCH: u8 = 32;
+/// Contract 3 only: place 6 of the readings (fat short of the body's target) reads 0 again (the early fat clock stays).
+pub const OFF_APPETITE: u8 = 64;
 /// The parts' names for `--contract-off`, by bit order.
-pub const OFF_NAMES: [&str; 6] = ["clock", "rows", "reserve", "order", "sort", "touch"];
+pub const OFF_NAMES: [&str; 7] = ["clock", "rows", "reserve", "order", "sort", "touch", "appetite"];
 
 impl Settings {
     /// Contract 2 is on and the part `off` (an `OFF_*` bit) has not been turned back to contract 1.
     pub fn c2(&self, off: u8) -> bool {
         self.contract == 2 && self.contract_off & off == 0
+    }
+    /// Contract 3 (contract 2 plus the early fat clock and place 6 of the readings) is on and place 6 has not been turned back.
+    pub fn appetite(&self) -> bool {
+        self.contract == 2 && self.contract3 && self.contract_off & OFF_APPETITE == 0
     }
 }
 
@@ -562,7 +575,7 @@ impl Default for Settings {
         // Lead, 26 Nov, worked by hand: at 0.25 one bare forelimb strike on wood cost 0.11 of a life; at 0.05 it
         // costs 0.02 and a day heals five such mistakes. Curiosity 0.05 was worth more than a fruit to a hungry
         // creature (a fruit eases D by about 0.04); 0.005 falls below the cost of one act after about 5 tries.
-        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, fat_cap: crate::body::FAT_CAP_SHARE, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false, told_old: false, change_seed: None }
+        Settings { hurt_share: 0.05, curiosity: 0.005, bushes: 6, effort: 0.0003, watch_trust: 0.5, creatures: N_CREATURES as u32, big: false, lazy_rest: false, search: 0.1, year_start: YEAR_START, cal: CAL_OLD, decay: DECAY_OLD, food: FOOD_OLD, reach: REACH_OLD, yields: false, look_limit: 0, readings: READINGS_OLD, tired: TIRED_OLD, looks_dealt: false, dead_body: false, change: CHANGE_NONE, contract: 1, watch: false, contract_off: 0, contract3: false, fat_cap: crate::body::FAT_CAP_SHARE, finder_eats_to_target: false, fat_early: false, fat_top: crate::body::F_HI, sizes_dealt: false, ground_dealt: false, supply_held: false, shape_dealt: false, told_old: false, change_seed: None }
     }
 }
 
@@ -866,6 +879,8 @@ pub struct World {
     pub mats_before: Option<Vec<crate::materials::Material>>,
     /// docs/LOG.md E17: measures 3, 4 and 6, kept only when asked for (they read; they change nothing).
     pub measures: Option<Box<crate::measures::Rec>>,
+    /// docs/LOG.md K6: per-animal readings for `judge --animals-out` (a reading only).
+    pub animals_rec: Option<Box<crate::animals::Rec>>,
     /// docs/LOG.md E17, measure 2's harness: at the first minute of this run day every mind is told to stop learning.
     pub freeze_at: Option<i64>,
     /// Review four B4's control: at the first minute of this run day every living animal's mind is made afresh.
@@ -990,6 +1005,7 @@ impl World {
             stand_mat: None,
             mats_before: None,
             measures: None,
+            animals_rec: None,
             freeze_at: None,
             reborn_at: None,
             hold_at: None,
@@ -2211,6 +2227,8 @@ impl World {
             body: {
                 let mut b = Body::new(0.9 * bw);
                 b.cap_share = self.settings.fat_cap;
+                b.early = self.settings.fat_early;
+                b.top = self.settings.fat_top;
                 b
             },
             ease: vec![[0.0; NN]; (self.nb * self.nb) as usize],
@@ -3032,7 +3050,15 @@ impl World {
                 // docs/LOG.md E17: the measures read the act before and after its meeting
                 let mut mrec = self.measures.take();
                 let pre = mrec.as_mut().and_then(|m| m.pre(self, ci, &o));
+                let mut arec = self.animals_rec.take();
+                let apre = arec.as_mut().and_then(|a| a.pre(self, &o));
                 let out = crate::meet::resolve(self, ci, &o);
+                if let Some(mut a) = arec {
+                    if let Some(p) = apre {
+                        a.post(self, ci, &o, p, &out);
+                    }
+                    self.animals_rec = Some(a);
+                }
                 if let Some(mut m) = mrec {
                     if let Some(pre) = pre {
                         m.post(self, ci, &o, pre, &out);
