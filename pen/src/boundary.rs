@@ -384,7 +384,7 @@ pub fn make_with(name: &str, inborn: &[f64]) -> Option<Box<dyn Mind>> {
 /// never through `brains.rs`, so a tool's name cannot be pointed at another brain. E31 adds the finder that learns.
 /// The fourth re-check adds the finder that rests while hurt (a standing wrong answer for item 2); the fifth the slow and
 /// the wide learner and the staple-guesser.
-pub const TOOLS: [&str; 11] = [
+pub const TOOLS: [&str; 12] = [
     "knower",
     "finder",
     "idler",
@@ -396,6 +396,7 @@ pub const TOOLS: [&str; 11] = [
     crate::finder::NAME_SLOW,
     crate::finder::NAME_WIDE,
     crate::finder::NAME_MAJORITY,
+    crate::finder::NAME_TENDER,
 ];
 
 /// A fresh tool by its name; none for a name not on `TOOLS`.
@@ -408,6 +409,7 @@ fn make_tool(name: &str) -> Option<Box<dyn Mind>> {
         crate::finder::NAME_SLOW => Some(Box::new(crate::finder::Finder::new_slow())),
         crate::finder::NAME_WIDE => Some(Box::new(crate::finder::Finder::new_wide())),
         crate::finder::NAME_MAJORITY => Some(Box::new(crate::finder::Majority::new())),
+        crate::finder::NAME_TENDER => Some(Box::new(crate::finder::Tender::new())),
         "idler" => Some(Box::new(crate::scripted::Idler::new())),
         "grazer" => Some(Box::new(crate::scripted::Grazer::new())),
         "thrifty" => Some(Box::new(crate::scripted::Thrifty::new())),
@@ -423,6 +425,7 @@ fn load_tool(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         "finder" | crate::finder::NAME_LEARNS | crate::finder::NAME_SLOW | crate::finder::NAME_WIDE => Some(Box::new(crate::finder::Finder::load(bytes))),
         crate::finder::NAME_FLINCH => Some(Box::new(crate::finder::Flinch::load(bytes))),
         crate::finder::NAME_MAJORITY => Some(Box::new(crate::finder::Majority::load(bytes))),
+        crate::finder::NAME_TENDER => Some(Box::new(crate::finder::Tender::load(bytes))),
         "idler" => Some(Box::new(crate::scripted::Idler::load(bytes))),
         "grazer" => Some(Box::new(crate::scripted::Grazer::load(bytes))),
         "thrifty" => Some(Box::new(crate::scripted::Thrifty::load(bytes))),
@@ -685,6 +688,10 @@ pub struct WatchCount {
     pub minutes: Vec<u32>,
     pub decs: Vec<u32>,
     pub decs_seen: Vec<u32>,
+    /// per run day: the straight-line distance (cells) to the nearest living watched animal summed over the minutes
+    /// counted, and those minutes
+    pub dist_sum: Vec<f64>,
+    pub dist_n: Vec<u32>,
     pub acts: std::collections::BTreeMap<(usize, i64, u8), (i64, bool, bool, bool, &'static str)>,
 }
 
@@ -705,10 +712,28 @@ pub fn watch_minute(w: &mut World) {
         }
         let sensed = mind::sense(w, ci);
         let day = w.tick / DAY + 1;
+        let (cx, cy) = (w.creatures[ci].x, w.creatures[ci].y);
+        let of = w.creatures[ci].brain.as_ref().unwrap().watch_count.as_ref().unwrap().of.clone();
+        let mut near: Option<i64> = None;
+        for &j in of.iter() {
+            let o = &w.creatures[j];
+            if o.alive {
+                let d2 = ((o.x - cx) as i64).pow(2) + ((o.y - cy) as i64).pow(2);
+                near = Some(near.map_or(d2, |n| n.min(d2)));
+            }
+        }
         let wc = w.creatures[ci].brain.as_mut().unwrap().watch_count.as_mut().unwrap();
         let seen = sensed.iter().any(|s| matches!(s.target, Target::Creature(j) if wc.of.contains(&j)));
         let m = day_slot(&mut wc.minutes, day);
         *m += seen as u32;
+        if let Some(d2) = near {
+            let i = (day.max(1) - 1) as usize;
+            if wc.dist_sum.len() <= i {
+                wc.dist_sum.resize(i + 1, 0.0);
+            }
+            wc.dist_sum[i] += (d2 as f64).sqrt();
+            *day_slot(&mut wc.dist_n, day) += 1;
+        }
     }
 }
 
@@ -773,7 +798,7 @@ pub fn watch_rows(w: &World, seed: u64, days: i64) -> String {
             }
             let ml: Vec<String> = mats.iter().map(|(m, n)| format!("{}:{}", m, n)).collect();
             s.push_str(&format!(
-                "watch\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                "watch\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
                 seed,
                 ci,
                 d,
@@ -784,7 +809,11 @@ pub fn watch_rows(w: &World, seed: u64, days: i64) -> String {
                 acts.iter().filter(|(_, e)| e.1).count(),
                 acts.iter().filter(|(_, e)| e.2).count(),
                 acts.iter().filter(|(_, e)| e.3).count(),
-                if ml.is_empty() { "-".to_string() } else { ml.join(",") }
+                if ml.is_empty() { "-".to_string() } else { ml.join(",") },
+                match (wc.dist_sum.get(i), wc.dist_n.get(i)) {
+                    (Some(s), Some(&n)) if n > 0 => format!("{:.2}", s / n as f64),
+                    _ => "-".to_string(),
+                }
             ));
         }
     }
@@ -798,8 +827,9 @@ pub fn watch_header() -> String {
     s.push_str("# which an animal of the second mind is among what it senses (after every minute); decs: its decisions; decs_seen: those at\n");
     s.push_str("# which one is sensed; acts: distinct acts of theirs (animal, minute begun, act) whose watching block it received at a\n");
     s.push_str("# decision, by the day first received; fed, changed, target_known: of those, received at least once with fed true, with\n");
-    s.push_str("# changed true, with the target row known; fed_materials: the world's material of the fed acts' things, with counts\n");
-    s.push_str("# watch\tseed\tanimal\tday\tminutes\tdecs\tdecs_seen\tacts\tfed\tchanged\ttarget_known\tfed_materials\n");
+    s.push_str("# changed true, with the target row known; fed_materials: the world's material of the fed acts' things, with counts;\n");
+    s.push_str("# mean_dist: the mean straight-line distance in cells to the nearest living animal of the second mind over the minutes\n");
+    s.push_str("# watch\tseed\tanimal\tday\tminutes\tdecs\tdecs_seen\tacts\tfed\tchanged\ttarget_known\tfed_materials\tmean_dist\n");
     s
 }
 
