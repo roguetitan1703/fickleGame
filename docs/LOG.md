@@ -8823,3 +8823,93 @@ byte-equal to today's. Then first sight, the candidate with and without it, worl
   rest), as counts.
 If the first sight holds, the lead puts arm E through the board itself; nothing is adopted
 in the entry that reports it.
+
+### The summer rests counted: the brain prices a walk to known food by the walk alone (1 Dec, 04:51 by the machine's clock)
+
+Builder C, the true candidate, worlds 41 to 46, 12 animals, days 41 to 109, with a
+measuring build (animals files byte-equal to r22m with the prints on and off). Every band's
+energy and handling minutes equal the per-day rows. Builder C reports three breaches of the
+rules (a build started with four heavy jobs running; two of its own runs overlapping, which
+spoiled the Knower and Grazer rows, all 30 redone one at a time and now passing the check;
+the control finished before the stop order). The candidate's rows were not touched by that.
+
+**The candidate, days 41 to 80:** 2,287 kJ eaten a day; 335 minutes moving, 1,007 resting;
+fat stands at 32,600 to 33,800. Days 81 to 109: 4,083 kJ; 841 moving, 284 resting; fat
+rises to 38,500.
+
+**Take-ins (12 animals a mind).**
+
+| | days 41-80: take-ins a day; giving nothing; kJ per take-in that gives | days 81-109 |
+|---|---|---|
+| candidate | 54.7; 34.1%; 63.4 | 222.4; 41.0%; 31.1 |
+| Grazer | 63.3; 0.2%; 63.5 | 97.6; 0.3%; 29.4 |
+| Knower | 43.4; 0%; 115.9 | 76.5; 0%; 55.7 |
+
+In summer the candidate's gap to the Grazer (2,287 against 4,010) is three quarters "a third
+of its bites give nothing" and one quarter "fewer bites"; a bite that gives, gives exactly
+what the Grazer's does. In autumn the candidate bites 222 times a day to the Grazer's 98 and
+eats more than it.
+
+**Rests in daylight, days 41 to 80.** 22,695 of 76,816 daylight decisions (29.5%). At those
+rests the gut reading is 0.215 at the median and under a quarter in 55%. A thing of a look
+the animal has eaten with gain three times or more is in sight but out of reach at 63.9% of
+them (at 50.8% with no such thing within reach either); within reach at 15.6%; neither at
+33.6%. In autumn it rests at 4.3% of daylight decisions, with the gut at 0.81.
+
+**What the sum says at those rests (14,501 of them, known food in sight, out of reach).**
+Mean a minute: rest -0.099, the best walk to a thing -0.301, the best walk to a known look
+-0.355. Rest's sum is above the walk's in 14,452. The largest part of the difference is the
+guessed reserve in 13,646 (rest -0.19, the walk -0.42 to -0.46), damage in 550, tiredness
+in 304. The walk's credit for what waits at its end (the "look ahead") is +0.013 to +0.015 a
+minute. The best other option is a walk at 8,784 of the rests, a fiddle at 4,851, a bite at
+866.
+
+Against the lead's predictions (written 02:22):
+- Take-ins a day, candidate 45 to 75: right. Grazer 65 to 75: 63.3, just under. 25 to 45%
+  of the candidate's give nothing: right. A giving take-in within 25% of the Grazer's:
+  right (the same to a tenth of a kJ).
+- "Over half the gap is fewer take-ins that yield, under a third is less per take-in":
+  right (100% and 0%).
+- "35 to 60% of daylight decisions are rests": wrong, 29.5%. "At over half of them known
+  food is in sight out of reach": right (64%). So it is "does not go to food it knows", not
+  "does not go looking".
+- "The walk loses to rest by its guessed chill or tiredness, not its guessed energy":
+  **wrong.** It loses on guessed energy, at 94% of them.
+
+**What this says.** The brain guesses, rightly, that a minute of walking burns more than a
+minute of rest. What it does not hold is that the walk ends at food: the credit for that is
+a twentieth of the walk's guessed cost. So with an empty gut and food it knows forty paces
+off, sitting scores higher. This is the same shape as the opening acts at eight to a world
+(a strike on bark pays nothing itself and is worth what comes after) and as the weight on
+"what follows the act", which is 0 in the bred list. Three counts on three behaviours now
+point at one thing the brain lacks: **the worth of an act that pays nothing itself but puts
+a paying act within reach.** Thrift, as S1 bred it, may be nothing more than turning that
+small credit down further, which saves bad walks and good ones alike. Not yet counted; that
+is the next count, and no rule is written until it is in.
+
+**Ordered from Builder C (S6 to S10). Predictions:**
+- S6, from the code: how the walk's look-ahead is worked out, and its inborn numbers in the
+  candidate's list, its parent's and the unbred list. The lead predicts the candidate's is
+  lower than its parent's by a third or more (thrift is that number).
+- S7, what going is truly worth, by the animal's own next half hour: summer daylight, known
+  food in sight out of reach, none in reach, gut under a quarter. The lead predicts it walks
+  to it at under 40% of such decisions; that after such a walk it takes in 40 to 120 kJ in
+  the next 30 minutes; after a rest under 10.
+- S8, a recount at the 14,501 rests: put in place of the look-ahead the record's own guess
+  for a bite of that look, shared over the walk's guessed minutes plus the bite. The lead
+  predicts the walk then beats rest at under 30% of them for one bite, and at over 60% for
+  three bites: the worth of going is in the several bites a thing holds, and a rule that
+  counts one will still sit.
+- S9, the walks of autumn: the lead predicts over 60% of walks start with the gut above a
+  half, over half start with a paying thing already within reach, the target is leaf in
+  over half, and the look-ahead is the largest part of walk over rest in over half. That is,
+  in autumn the same small credit, with leaves everywhere, keeps it walking when it should
+  sit.
+- S10, why a third of the bites of sweet pulp give nothing: the lead predicts "wider than
+  the mouth" is the largest single reason (over 40%), not "eaten out" as it guessed on 30
+  Nov.
+
+**Also from this hand-in.** The Knower in the first weeks of the hard season eats nut kernel
+(66% of its energy), leaf, grubs, sweet pulp, tuber. Nut kernel is behind a case. The
+candidates that starve there have nut cases in sight at more than half their decisions.
+The hard season's food is hidden food too.
