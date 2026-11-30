@@ -8913,3 +8913,71 @@ is the next count, and no rule is written until it is in.
 (66% of its energy), leaf, grubs, sweet pulp, tuber. Nut kernel is behind a case. The
 candidates that starve there have nut cases in sight at more than half their decisions.
 The hard season's food is hidden food too.
+
+### Arm E, first sight: the dud bites fall to 5% and the living are fatter, but four of twelve die early of thirst and injury (1 Dec, 05:08 by the machine's clock)
+
+Builder B built the share by evidence as a switch (`--blend evidence`; off unless asked;
+push-on-a2 cb8e467). With it off the candidate's animals files are byte-equal to today's;
+with it on, the shares the brain uses agree with the formula at all 5,724 checked. Not an
+adoption; a first sight on worlds 41 to 46, 12 animals.
+
+| 40 days | candidate | with arm E |
+|---|---|---|
+| bites on known duds, days 14-40 | 14.5% | **5.3%** (every living animal under 10%) |
+| kept its bite on a thing now carrying a dud (the exam's first count) | 0.7% | 2.4% |
+| take-ins a day; share giving nothing | 87; 46.7% | 67; 38.7% |
+| walks a day to things that are no food | 13.7 | 7.0 |
+| moving minutes a day, days 11-20 | 594 | 422 |
+| energy eaten a day | 3,010 kJ | 2,753 |
+| alive / thriving at day 40 | 12 / 10 | 11 / 9 |
+
+| 160 days | candidate: alive; fat of the living | with arm E |
+|---|---|---|
+| day 40 | 12; 32,600 | 11; 34,200 |
+| day 80 | 12; 33,800 | 9; 41,800 |
+| day 109 | 12; 38,500 | 8; 53,000 |
+| day 160 | 2; 1,300 | 6; 3,800 |
+
+Deaths with arm E: injury from a comb wall on day 6, thirst on days 42 and 58, injury from
+its own strikes on day 107, hunger on days 145 and 160. The candidate: ten, all hunger, all
+after day 131.
+
+Against the lead's predictions:
+- known duds under 6% of bites: right (5.3%). The exam's second count would pass.
+- take-ins giving nothing 28 to 38%: 38.7%, wrong by a hair.
+- handling 10 to 30% fewer in days 21 to 40: right (126 against 143). Walks to no-food
+  things under 7 a day: 7.0, at the line.
+- energy eaten within 10%: right (8.5% less). Thriving 9 to 12: right (9).
+- fat at day 109, 38,000 to 50,000: wrong, 53,000, but it is the fat of 8 survivors against
+  12.
+- The stop line (energy down over 10%, or thriving down by 3) is not met.
+
+What the lead did not predict and should have asked itself: early deaths. Four of twelve
+before day 110 by thirst and injury. On all 46 worlds the candidate loses 13 of 92 before day
+110 (6 thirst, 7 its own strikes), so on six worlds one or two would be expected; four may be
+luck or may be the rule. Two ways the rule could do it, neither counted: the general guess
+is what knows that wet things give water when the body is dry (the inborn water belief
+lives there, and the record does not see the body's state), so shutting it out may blunt
+thirst; and the same share widens the guessed damage, so shutting it out makes the animal
+less wary of what hurts.
+
+**Next, in this order.**
+1. The lead reruns the 40-day run itself and compares it byte for byte with Builder B's.
+2. The board for arm E (the lead's runs, `lead-dice/screen12.sh`). Predictions:
+   - worlds 1 to 46, 160 days: alive at day 40, 84 to 91 of 92 (candidate 92); thriving, 66
+     to 78 (74); alive at day 109, 62 to 78 (80); fat at day 109, 44,000 to 56,000 (42,600);
+     living the year, 25 to 45 (20); deaths before day 110 by thirst or injury, 14 to 28 (13).
+   - worlds 61 to 80: alive at day 109, 26 to 34 of 40 (35); living the year, 9 to 20 (8).
+   - eight to a world, worlds 1 to 20: thriving at day 40, 0 to 5 of 160 (0); alive at day
+     109, 50 to 90 (55); at day 160, 0 to 8 (0).
+   - born in summer, 40 days: alive 72 to 84 of 92 (81); thriving 62 to 76 (70).
+3. **The line, written now.** Arm E goes forward to an adoption entry only if on both sets
+   of worlds (1 to 46 and 61 to 80) it has more living the year than the candidate and does
+   not lose more than 8 alive of 92 at day 109. If its deaths by thirst or injury before day
+   110 exceed the candidate's by more than 10 of 92, it is not carried as it is whatever the
+   year says: the cause is counted and the rule mended first.
+4. Builder B meanwhile counts the two suspects (W1 to W3). Predictions: with arm E, drinks a
+   day fall by over 20% in days 21 to 60; at drink options when the water reading is in its
+   lowest quarter, the record's guessed water gain is below the general guess's in over 70%
+   of cases and the general guess's share is under 5%; bites of comb wall and strikes a day
+   rise by over 30%.
