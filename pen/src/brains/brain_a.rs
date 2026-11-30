@@ -2722,6 +2722,11 @@ impl Mind for BrainA {
                     xs.push(("drive", drive));
                     xs.push(("mem_len", self.mem.len() as f64));
                 }
+                // K6 (a reading): on every option, the record's own guess of the damage reading's change and the blend's
+                // (millionths, whole act), and the minutes the parts are divided by
+                xs.push(("k6_dmgf_u", p.fast[O_DMG] * U));
+                xs.push(("k6_dmgb_u", p.blend[O_DMG] * U));
+                xs.push(("k6_div", why_div));
                 // H2b: on a strike, push, grip or release on a thing, the key and its life: the plain count of acts done
                 // under it, the cuts among its last five learnings (and how many are kept), its cuts and evictions in life
                 if (x.has_t && matches!(x.act, 4 | 5 | 6)) || x.act == 8 {
