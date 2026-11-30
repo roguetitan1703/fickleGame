@@ -6033,3 +6033,27 @@ in the lead's own folder, the three fingerprints, and the tallies at list line 1
 side, arm P, arm J, arm T's runs, S1's end with the additions above, arm k last. Builder B:
 frame table, then `--mind2` and the count of how often a newborn perceives the Knower, then
 the ledger by age, the known-dud count, the three checks on a belief.
+
+### Arm I's sizes, and a fault in the lead's wording caught before the runs (30 Nov, night)
+
+Builder A (branch `brain-a`, 3e9f5aa): the build with arms I and T passes kit-check 122 and
+the three fingerprints; arm I with every size at 0 and arm T with both numbers at 0 are byte
+for byte A3; a list longer than 64 is refused without the test switch. The lead has not
+rerun these.
+
+Sizes, measured on A3 bred, worlds 41 to 46, 2 to a world (the change in a reading over one
+chosen act):
+- a drink of water: -0.0616 in the water reading (559 drinks);
+- a strike on a thing in the top band of hardness: +0.0196 in the damage reading (256);
+- a paying take-in of a thing in the lowest band of hardness: +0.0032 in the reserve (1,416).
+
+**The lead's fault.** The rule said "X1 at the measured size of a drink at full wetness".
+The brain squashes an amount before using it, and water's full wetness squashes to 0.431 on
+the bred list (0.5 on the unbred). Set as written, a newborn would have expected -0.025 from
+a drink that gives -0.062. Corrected before any run with it finished: X1 is set so that the
+newborn's guess equals the measured drink, -37/256 on the bred list and -32/256 on the
+unbred. X3 = 5/256 and X2 = 1/256 stand (their born guesses are 0.0178 against 0.0196
+measured and 0.0036 against 0.0032).
+
+The twelve runs (A3, I1, I3, I1 and I3, I2, all three; both lists; worlds 1 to 46) are
+running. The lead's predictions are in "Om asks: does death still reset what was learned".
