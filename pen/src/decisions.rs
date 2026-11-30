@@ -188,21 +188,47 @@ impl Rec {
                 None => lines.push_str("\t\t\t\t\n"),
             }
         }
-        // the best food in view
-        let mut best: Option<(u32, f64, i32, i32)> = None;
+        // every food in view
+        let mut foods: Vec<(u32, f64, i32, i32)> = Vec::new();
         for s2 in sensed.iter() {
             if let Target::Thing(id) = s2.target {
                 if let Some(kj) = brings(s2.target) {
-                    let better = match best {
-                        None => true,
-                        Some((bid, bkj, bch, bd2)) => (kj > bkj) || (kj == bkj && ((s2.cheb, s2.dist2) < (bch, bd2) || ((s2.cheb, s2.dist2) == (bch, bd2) && id < bid))),
-                    };
-                    if better {
-                        best = Some((id, kj, s2.cheb, s2.dist2));
-                    }
+                    foods.push((id, kj, s2.cheb, s2.dist2));
                 }
             }
         }
+        // most kJ, the nearest on a tie, then the lowest number
+        let pick = |c: &[(u32, f64, i32, i32)]| -> Option<(u32, f64, i32, i32)> {
+            let mut b: Option<(u32, f64, i32, i32)> = None;
+            for f in c.iter() {
+                let better = match b {
+                    None => true,
+                    Some((bid, bkj, bch, bd2)) => (f.1 > bkj) || (f.1 == bkj && ((f.2, f.3) < (bch, bd2) || ((f.2, f.3) == (bch, bd2) && f.0 < bid))),
+                };
+                if better {
+                    b = Some(*f);
+                }
+            }
+            b
+        };
+        // The lead's mend (LOG, 30 Nov): the food the decision is sorted by is the food the choice is aimed at, when it
+        // is aimed at one (a take-in on it, an approach to it, a walk to within 1 cell of it); only otherwise the best
+        // in view. An animal walking to the nearest food is on its way to food, not passing the richest one.
+        let aimed: Vec<(u32, f64, i32, i32)> = match choice.which {
+            Which::Option(i) => foods.iter().filter(|f| opts[i].target == Target::Thing(f.0) && matches!(opts[i].act, act::TAKEIN | act::APPROACH)).cloned().collect(),
+            Which::GoTo(..) => match goto_cell {
+                Some((gx, gy)) => foods
+                    .iter()
+                    .filter(|f| {
+                        let t = &w.things[f.0 as usize];
+                        (gx - t.x).abs().max((gy - t.y).abs()) <= 1
+                    })
+                    .cloned()
+                    .collect(),
+                None => Vec::new(),
+            },
+        };
+        let best = pick(&aimed).or_else(|| pick(&foods));
         let mut offered = false;
         let mut rel = Rel::Not;
         let mut valued_nothing = false;
