@@ -6242,3 +6242,60 @@ off the ground, and this form of it does not weigh the walk's cost against the p
 promise is not cut down by the minutes of walking or by the chance the place is eaten out.
 So place 61 is not adopted at these weights. The weight of 0.25 and the other two parts are
 still running.
+
+### R2 and M2: the season effect is rest's cold part after all; a newborn beside a told animal has almost nothing to watch (30 Nov, night)
+
+**R2 (Builder B; A3 bred, worlds 41 to 46, days 3 to 12, all decisions, light | dark).**
+
+| | born in summer | born in spring |
+|---|---|---|
+| share of decisions that are rest | 0.24 \| 0.37 | 0.11 \| 0.21 |
+| air | 0.51 \| 0.43 | 0.29 \| 0.21 |
+| cold reading | 0.0000 \| 0.0003 | 0.0004 \| 0.0011 |
+| tiredness reading | 0.18 \| 0.16 | 0.57 \| 0.60 |
+| damage reading | 0.29 \| 0.29 | 0.39 \| 0.38 |
+| worth of the best rest, per minute | +0.12 \| +0.17 | -0.08 \| -0.05 |
+| of which its cold part | -0.003 \| -0.002 | **-0.30 \| -0.30** |
+| worth of the best move-on | -0.12 \| -0.13 | -0.17 \| -0.19 |
+
+**The lead's second correction was the wrong one.** Two entries ago the lead wrote that
+"prices lying still by cold" was not supported, from R1. R1 was cut on the decisions where
+the animal chose rest, and it chooses rest exactly when the cold part is small; the lead
+asked for that cut and then read it as if it were all decisions. Over all decisions, rest
+carries a cold part of -0.30 a minute for the spring-born and nothing for the summer-born,
+and that is the whole difference between a rest worth +0.12 and one worth -0.08. So the
+first statement stands, now with its number: **in spring the animal keeps moving because
+its brain expects rest to chill it; in summer nothing holds rest down and it lies still.**
+
+And the cold reading itself is almost never above 0 in either season. The brain expects a
+chill that hardly ever comes (the thin-record fault found at the stone bites this morning).
+So A3's good figures in spring rest partly on a wrong belief about cold. The spring-born pay
+for it: tiredness three times the summer-born's and more damage. What it means: a mend of
+the thin record of rest will, by itself, make the spring-born lie down as the summer-born
+do. The price of a walk has to be mended first or together.
+
+Walks: the best walk to a remembered place is worth +0.67 to +0.97 on average, nearly all
+of it the water a place promises (0.52 to 0.84), so it is high when the animal is thirsty
+and a plain cost when it is not; there is no such part for food (place 61 is 0).
+
+**M2 (the bed for watching: one Knower and one A3 newborn to a world, watching on, worlds
+41 to 46).** Per newborn per day: minutes perceiving the Knower 17, 12, 15, 10, 2.5 on days
+1 to 5 and 9 a day after; watched acts 2.2, 1.2, 1.2, 1.0, 0.5; of those, acts whose thing
+the watcher knew: 0.33, 0.5, 0.2, 0, 0.25. From day 3 only 2 of the 6 newborns perceive the
+Knower at all. With watching off every count is 0 and the outcomes are identical, as they
+must be (no brain reads it yet). The M1 build passes kit-check 122, the three fingerprints
+and both file comparisons.
+
+Against the line the lead wrote first ("under once a day there is nothing to watch and the
+test bed is wrong, not the rule"): a usable watched act comes about once in three days. **The
+bed is wrong.** A newborn dropped in a world with a told animal is not a young animal beside
+its parent: they part within the first day. In animals the parent keeps near the young and
+the young follow. The bed needs that before watching can be tested at all.
+
+**The bed, mended (the lead's rule; a test animal, like Rover).** A scripted mind, the
+"Tender": it forages as the Knower does, but when the newborn is farther than half the
+newborn's sight range it walks back toward it before anything else. It is a device of the
+test bed, not a candidate. The count is repeated with it. Prediction: usable watched acts
+(thing known to the watcher) 3 or more a day in days 1 to 5; if still under 1, the fault is
+in what the watcher knows of the thing (the row unknown), not in distance, and that is
+looked at next.
