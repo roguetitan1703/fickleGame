@@ -7366,3 +7366,73 @@ What "put right" covers, each with where it now stands:
   after its count).
 - The exam sheet's push-test line: written.
 - The State in Work OS: tidied tonight.
+
+### Why autumn is spent fiddling: the memory is full and throws out the record of the act just done. A mend is ordered before any breeding. (1 Dec, small hours)
+
+**H2b (Builder B; A3, bred list, worlds 41 to 46, 12 animals; readings only; the animals
+files equal the earlier ones).** A "fiddle" is a strike, push, grip or release. 19,558 of
+76,870 decisions on days 21 to 40 are fiddles (25%); 131,962 of 170,684 on days 81 to 109
+(77%).
+
+| | days 21-40 | days 81-109 |
+|---|---|---|
+| chosen fiddle's record is empty (count 0) | 17.7% | **95.5%** |
+| median count of the chosen record | 9 | 0 |
+| times the animal had already done that very act (median) | 37 | 229 |
+| a surprise cut the record in its last five trials | 19.7% | 1.0% |
+| the record had been thrown out of memory at least once | 22.8% | 95.7% |
+| thrown out after every trial but at most one | 16.0% | 82.1% |
+| records held, of 256 places | 256 | 256 |
+
+The memory holds 256 records. When it is full, the record with the fewest uses goes. A new
+record has the fewest uses, so it is the first to go. From day 21 the memory is full; in
+autumn the leaf acts are new records, so each is learned from once, thrown out, and met
+again as never tried. The worth of the median autumn fiddle is 7.5 a minute: 4.0 from the
+hopeful guess of an empty record and 3.0 from the pull to the untried. Taking in the leaf,
+which is on offer at 109,361 of those decisions, is worth 2.5. What the fiddle was chosen
+over is another fiddle (124,807 of 131,962). Each animal met one leaf look only. 8% of
+autumn fiddles are followed within five minutes by a bite that gives energy.
+
+Against the lead's predictions (written before the count):
+- "Record of under 3 trials in over half, though done hundreds of times": right (96 to 100%).
+- "The pull to the untried carries it, not the pull to the unsure": right (7.0 against 0.002).
+- "Cut by a surprise within its last five trials in over half": **wrong** (1%). The lead's
+  guess at the cause was wrong; the print named the cause, as the order asked it to.
+- "On days 21 to 40 the best other option is rest in over 60%": wrong. It is another fiddle
+  in 70%, a take-in in 12%, rest in 10%.
+
+This is a fault in the brain's bookkeeping, not in its way of choosing, and it was found by
+counting, after two days of arms that guessed. It also touches spring: one fiddle in six is
+already on an emptied record by days 21 to 40.
+
+**The mend (arm M), the lead's design.** Nothing about choosing changes. Only which record
+goes when the memory is full:
+- M1: the record that has gone longest untouched goes (touched = read for a guess at a
+  decision where its act was on offer, or learned from; reading never makes a record). Among
+  equals, the one with fewer uses. The memory stays at 256.
+- M2, to tell the rule from the room: the old rule with 1,024 places. Not a candidate (a
+  bigger memory with no cost breaks "every trait has a cost"); it is read on six worlds only.
+- Also counted: how many different records one animal makes by days 40, 80 and 109.
+
+Predictions, written before any run (A3, bred list; arm M1 against A3):
+1. Worlds 41 to 46, days 81 to 109: fiddles on an empty record fall from 95.5% to under 25%;
+   handling acts a day from 665 to under 350; with a leaf in reach it takes the leaf in at
+   over 20% of decisions (now 4%).
+2. Days 21 to 40: fiddles on an empty record from 17.7% to under 8%; handling acts a day
+   120 to 185 (now 185); kJ an act over 20 (now 16.8).
+3. Worlds 1 to 40, a life of 109 days, of 80: **30 to 55 alive** (A3: 18); autumn food over
+   2,000 kJ a day (now 1,509).
+4. Worlds 1 to 46, 40 days, of 92: spring-born 55 to 72 thriving (A3 60) and 78 to 90 alive
+   (81); summer-born 12 to 35 thriving (15) and 55 to 72 alive (59).
+5. An animal makes 600 to 3,000 different records by day 109; so M2 only puts the fault
+   off: in autumn over 40% of its fiddles are still on an empty record.
+- The line for adopting M1: 34 or more alive of 80 at day 109 (three standard errors over
+  18), or both halves (worlds 1 to 20, 21 to 40) each ahead by 4 or more; and no 40-day run
+  loses more than 8 thriving animals. Under 26 alive: the fault is real but is not what
+  kills in autumn, and it is kept only if day 40 is no worse.
+
+**The breeding round S2 waits for this reading.** Breeding lives of 160 days on a mind
+whose autumn is run by a bookkeeping fault would breed ways around the fault. Builder A
+finishes the harness, its dry run and its timing meanwhile; the start is the lead's word
+with the mind to breed. Om asked for the fixes first and the training after; this is that
+order.
