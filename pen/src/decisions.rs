@@ -163,9 +163,60 @@ impl Rec {
         }
         head.push_str(&format!("\t{:.4}\t{}\t{}\t{}\t{}", c.body.g / c.body.room(), opts.len(), chosen, cact, ttext));
         head.push_str(&format!("\t{}\t{}\t{:.4}\n", choice.cause.need.map_or("-".to_string(), |n| n.to_string()), choice.cause.kind, choice.cause.strength));
+        let at = format!("{}\t{}\t{}\t{}", self.seed, ci, day, w.tick % DAY);
+        // MEASURING only (opening print, FICKLE_OPEN=1): `hld` rows: seed animal day minute thing material distance
+        // food-held kJ-held offered; one for each thing the animal senses within 1 cell, or that an offered strike, push
+        // or grip aims at, that holds food (`World::held_food`); offered: the strikes, pushes and grips offered on it as
+        // act:index (comma separated, `-` none). Written after the options. Brain-a's extra numbers for the opening print
+        // (`o_*`, `v_*`) are kept in the option rows only at decisions with such a thing within 1 cell.
+        let mut hld_text = String::new();
+        let mut hld_near = false;
+        if crate::world::open_on() {
+            let mut ids: Vec<u32> = sensed
+                .iter()
+                .filter_map(|s2| match s2.target {
+                    Target::Thing(id) if s2.cheb <= 1 => Some(id),
+                    _ => None,
+                })
+                .collect();
+            for o in opts.iter() {
+                if let (act::STRIKE | act::PUSH | act::GRIP, Target::Thing(id)) = (o.act, o.target) {
+                    ids.push(id);
+                }
+            }
+            ids.sort();
+            ids.dedup();
+            let kp = w.kid_pairs(Some(&ids));
+            for &id in ids.iter() {
+                let (n, kj, _) = w.held_food(id, &kp);
+                if n == 0 {
+                    continue;
+                }
+                let offered: Vec<String> = opts
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, o)| o.target == Target::Thing(id) && matches!(o.act, act::STRIKE | act::PUSH | act::GRIP))
+                    .map(|(i, o)| format!("{}:{}", o.act, i))
+                    .collect();
+                let dd = cheb_to(w, ci, &sensed, Target::Thing(id));
+                if dd.map_or(false, |d| d <= 1) {
+                    hld_near = true;
+                }
+                hld_text.push_str(&format!(
+                    "hld\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\n",
+                    at,
+                    id,
+                    w.tables.mats[w.things[id as usize].mat].name,
+                    dd.map_or(String::new(), |d| d.to_string()),
+                    n,
+                    kj,
+                    if offered.is_empty() { "-".to_string() } else { offered.join(",") }
+                ));
+            }
+        }
+        let keep_term = |n: &str| hld_near || !(n.starts_with("o_") || n.starts_with("v_now") || n.starts_with("v_af"));
         // the options
         let mut lines = String::new();
-        let at = format!("{}\t{}\t{}\t{}", self.seed, ci, day, w.tick % DAY);
         for (i, o) in opts.iter().enumerate() {
             let dist = cheb_to(w, ci, &sensed, o.target);
             let (mat, br, kj) = match o.target {
@@ -193,7 +244,7 @@ impl Rec {
             ));
             match explain.iter().find(|e| e.option == i) {
                 Some(e) => {
-                    let terms: Vec<String> = e.terms.iter().map(|(n, v)| format!("{}={:.4}", n, v)).collect();
+                    let terms: Vec<String> = e.terms.iter().filter(|(n, _)| keep_term(n)).map(|(n, v)| format!("{}={:.4}", n, v)).collect();
                     lines.push_str(&format!("\t{}\t{:.4}\t{}\t{}\n", e.source, e.total, e.trials, terms.join(";")));
                 }
                 None => lines.push_str("\t\t\t\t\n"),
@@ -205,6 +256,7 @@ impl Rec {
             let terms: Vec<String> = e.terms.iter().map(|(n, v)| format!("{}={:.4}", n, v)).collect();
             lines.push_str(&format!("gto\t{}\t{}\t{:.4}\t{}\t{}\n", at, e.option, e.total, e.trials, terms.join(";")));
         }
+        lines.push_str(&hld_text);
         if h4_on() {
             // tki: seed animal day minute index thing guard payload guard_whatif truth_harm material_harm_per_gram
             for (i, o) in opts.iter().enumerate() {

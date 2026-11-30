@@ -20,6 +20,14 @@ thread_local! {
     static SUP_GROWN: std::cell::RefCell<Vec<f64>> = std::cell::RefCell::new(Vec::new());
 }
 
+/// MEASURING only (opening print): FICKLE_OPEN=1 turns it on: `OPN` rows to stderr at each strike, push or grip on a
+/// thing (`meet::resolve`), `HLD` rows to stderr at the start of each day (`World::hold_rows`), `hld` rows in the
+/// decision print, and brain-a's explain adds each option's record and its totals recounted at other weights of A_F.
+pub fn open_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_OPEN").map_or(false, |v| v == "1"))
+}
+
 fn sup_book(mat: usize, kj: f64) {
     SUP_GROWN.with(|g| {
         let mut g = g.borrow_mut();
@@ -1522,6 +1530,76 @@ impl World {
         eprint!("{}", s);
     }
 
+    /// MEASURING only (opening print): the (holder, content) pairs of things inside or under another, for the holders
+    /// in `want` (sorted) or for every holder; sorted by holder, then content.
+    pub fn kid_pairs(&self, want: Option<&[u32]>) -> Vec<(u32, u32)> {
+        let mut v = vec![];
+        for t in self.things.iter() {
+            if let Place::Inside(p) | Place::Under(p) = t.place {
+                if want.map_or(true, |w| w.binary_search(&p).is_ok()) {
+                    v.push((p, t.id));
+                }
+            }
+        }
+        v.sort();
+        v
+    }
+
+    /// MEASURING only (opening print): the food a thing holds: its contents (inside or under it) of a material that gives
+    /// energy, and, for the fixed stem of a plant that a strike can shake (its shake above 0: `meet::strike_shakes`),
+    /// that plant's fruit still hanging (attached, on the map) of such a material. (count, kJ, ids); `kids` from
+    /// `kid_pairs`.
+    pub fn held_food(&self, id: u32, kids: &[(u32, u32)]) -> (u32, f64, Vec<u32>) {
+        let mut v = vec![];
+        let start = kids.partition_point(|&(p, _)| p < id);
+        for &(p, k) in kids[start..].iter() {
+            if p != id {
+                break;
+            }
+            if self.tables.mats[self.things[k as usize].mat].kj_dry > 0.0 {
+                v.push(k);
+            }
+        }
+        let t = &self.things[id as usize];
+        if t.plant >= 0 && t.fixed && self.plants[t.plant as usize].shake > 0.0 {
+            for &f in self.plants[t.plant as usize].fruit.iter() {
+                let th = &self.things[f as usize];
+                if th.attached && th.place == Place::Ground && self.tables.mats[th.mat].kj_dry > 0.0 {
+                    v.push(f);
+                }
+            }
+        }
+        let kj = v.iter().map(|&k| self.food_kj(k)).sum();
+        (v.len() as u32, kj, v)
+    }
+
+    /// MEASURING only (opening print): at the start of each day, per material, the things on the map (place ground, not
+    /// gone), how many of them hold food (`held_food`), and the kJ they hold: `HLD seed day material things holding kJ`
+    /// (materials with at least one thing on the map).
+    pub fn hold_rows(&self) {
+        let n = self.tables.mats.len();
+        let kids = self.kid_pairs(None);
+        let (mut cnt, mut hold, mut kj) = (vec![0u32; n], vec![0u32; n], vec![0.0f64; n]);
+        for t in self.things.iter() {
+            if t.place != Place::Ground {
+                continue;
+            }
+            cnt[t.mat] += 1;
+            let (h, k, _) = self.held_food(t.id, &kids);
+            if h > 0 {
+                hold[t.mat] += 1;
+                kj[t.mat] += k;
+            }
+        }
+        let mut s = String::new();
+        for m in 0..n {
+            if cnt[m] > 0 {
+                s.push_str(&format!("HLD\t{}\t{}\t{}\t{}\t{}\t{:.3}\n", self.seed, self.tick / DAY + 1, self.tables.mats[m].name, cnt[m], hold[m], kj[m]));
+            }
+        }
+        eprint!("{}", s);
+    }
+
     /// MEASURING only (supply print): at the end, each day's kJ taken in by all the animals by material, from their
     /// own budgets: `EAT seed day material kJ` (rows with kJ above 0).
     pub fn supply_eaten(&self, days: i64) {
@@ -2417,6 +2495,10 @@ impl World {
         // MEASURING only (supply print): the row at the start of each day
         if self.tick % DAY == 0 && supply_on() {
             self.supply_row();
+        }
+        // MEASURING only (opening print): the holders at the start of each day
+        if self.tick % DAY == 0 && open_on() {
+            self.hold_rows();
         }
         self.growth();
         self.grow_caps();

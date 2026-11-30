@@ -33,6 +33,13 @@
 
 use crate::boundary::{Cause, Choice, Draws, Meter, Mind, OptionWhy, Outcome, Row24, Senses, Which};
 
+thread_local! {
+    /// MEASURING only (opening print, FICKLE_OPEN=1): the last decision's extra numbers per offered option, made by
+    /// `decide` and read by the `explain` that follows it; kept per brain (by its address), since the boundary may ask a
+    /// sampled copy of the mind between the two
+    static OPEN_MEAS: std::cell::RefCell<std::collections::HashMap<usize, Vec<Vec<(&'static str, f64)>>>> = std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
 pub const NAME: &str = "brain-a";
 /// The same brain, whose learning freeze (`freeze_learning`) also stops the places (diagnosis: places counted as learned).
 pub const NAME_PF: &str = "brain-a-pf";
@@ -1469,6 +1476,84 @@ impl BrainA {
         af * (s * self.n(I_A_RES) * dr / mr - s * ww * dw) / (self.mins(act) + F_WIN)
     }
 
+    /// MEASURING only (opening print): an option's total as `decide` works it out, with the weight A_F set to `af` in
+    /// place of place 55's: the same steps (own value and optimism over the act's minutes; an approach's look ahead to
+    /// the take-in; an act's look ahead through what it was seen to make; a place's promise; arm F's credit), the same
+    /// guesses (`p`; the look-aheads' guesses asked again with a meter of their own). Changes nothing.
+    fn total_at_af(&self, x: &Raw, p: &Pred, body: &[f64; NB], op: f64, drive: f64, in_opts: bool, af: f64) -> f64 {
+        let mut meter = Meter::default();
+        let (v0, _, _) = self.value_terms_af(p, body, x.is_place, af);
+        let mut v = (v0 + op) / self.mins(x.act);
+        let a_look = self.n(I_A_LOOK);
+        if x.act == 0 && x.has_t && a_look > 0.0 {
+            if let Some((pi, plen, pmover)) = self.taker {
+                let mut h = *x;
+                h.act = ACT_TAKEIN;
+                h.part = pi;
+                h.plen = plen;
+                h.pmover = pmover;
+                h.plined = true;
+                h.holds = false;
+                h.hlook = LOOK_NONE;
+                h.t[0] = x.t[0] + self.bare_max - (plen + self.n(I_R_EXTRA));
+                h.t[9] = 1.0;
+                let ph = self.predict(&h, &mut meter);
+                let (vh, _, _) = self.value_terms_af(&ph, body, false, af);
+                let oh = self.optimism(ph.nn, drive);
+                if vh + oh > 0.0 {
+                    v = (v0 + op + a_look * (vh + oh)) / (self.mins(0) + a_look * self.mins(ACT_TAKEIN));
+                }
+            }
+        }
+        let a_make = self.n(I_A_MAKE);
+        if in_opts && a_make > 0.0 && x.has_t && x.act >= 4 && x.act <= 8 && x.act != ACT_TAKEIN {
+            if let (Some(mi), Some((pi, plen, pmover))) = (self.make_find(x.act, x.part, x.hlook, x.tlook), self.taker) {
+                let m = &self.makes[mi];
+                let mut e = 0.0f64;
+                for &(lk, c, tt, tk) in m.outs.iter() {
+                    let mut h = Raw::empty();
+                    h.act = ACT_TAKEIN;
+                    h.part = pi;
+                    h.plen = plen;
+                    h.pmover = pmover;
+                    h.plined = true;
+                    h.has_t = true;
+                    h.tlook = lk;
+                    h.t = tt;
+                    h.t[9] = 1.0;
+                    h.tk = tk;
+                    h.b = *body;
+                    let ph = self.predict(&h, &mut meter);
+                    let (vh, _, _) = self.value_terms_af(&ph, body, false, af);
+                    let oh = self.optimism(ph.nn, drive);
+                    e = e.max(c / (m.tries + 1.0) * (vh + oh));
+                }
+                if e > 0.0 {
+                    v = (v * self.mins(x.act) + a_make * e) / (self.mins(x.act) + a_make * (self.mins(0) + self.mins(ACT_TAKEIN)));
+                }
+            }
+        }
+        if x.is_place && x.part != PART_FRONTIER {
+            let su = self.s_units();
+            let g = guard();
+            let pr = su * (self.n(I_A_PROM) * self.water_w(body[1]) * x.pl[1] + self.n(I_A_PROM_E) * self.n(I_A_RES) * x.pl[2] / body[0].max(g));
+            v += pr / self.mins(ACT_GOTO);
+        }
+        if self.way == 15 {
+            if let Some(k) = Self::f_kind(x) {
+                if af != 0.0 {
+                    let s = self.s_units();
+                    let mr = body[0].max(guard());
+                    let ww = self.water_w(body[1]);
+                    let dr = self.f_pool[k].3[0] - self.f_pool[0].3[0];
+                    let dw = self.f_pool[k].3[1] - self.f_pool[0].3[1];
+                    v += af * (s * self.n(I_A_RES) * dr / mr - s * ww * dw) / (self.mins(x.act) + F_WIN);
+                }
+            }
+        }
+        v
+    }
+
     /// ARM F: the act just ended (`prev`, `minutes` long, from the minute `clock`): its change of reserve and water,
     /// spread evenly over its minutes, goes pro rata into every window open (each holds only what came after its own act
     /// ended); a window whose 30 minutes have passed closes into its kind's pooled record at the usual rate; then the act
@@ -1594,6 +1679,12 @@ impl BrainA {
 
     /// As `value`, with its nine parts apart (`WHY_NAMES` 0 to 8), summed in the same order.
     fn value_terms(&self, p: &Pred, body: &[f64; NB], walk: bool) -> (f64, [f64; 3], [f64; 9]) {
+        self.value_terms_af(p, body, walk, self.n(I_A_F))
+    }
+
+    /// `value_terms` with the weight A_F (place 55) given (MEASURING only: the opening print's recount calls it with
+    /// other weights; every choice calls it with place 55's own through `value_terms`).
+    fn value_terms_af(&self, p: &Pred, body: &[f64; NB], walk: bool, af_list: f64) -> (f64, [f64; 3], [f64; 9]) {
         let s = self.s_units();
         let g = guard();
         let mr = body[0].max(g);
@@ -1601,7 +1692,7 @@ impl BrainA {
         let md = (self.n(I_L_DMG) - body[2]).max(g);
         let b = &p.blend;
         // ARM F (way 15): place 55 weighs only arm F's credit; the learned later changes stay at 0 on every option
-        let af = if walk || self.way == 15 { 0.0 } else { self.n(I_A_F) };
+        let af = if walk || self.way == 15 { 0.0 } else { af_list };
         let dmg = b[O_DMG] + af * b[O_FDMG] + p.trust_slow * (p.spread[O_DMG] + af * p.spread[O_FDMG]);
         let parts = [s * self.n(I_A_RES) * (b[O_RES] + af * b[O_FRES]) / mr, -s * ww * (b[O_WAT] + af * b[O_FWAT]), -s * self.n(I_A_DMG) * dmg / md];
         let at = self.sq(I_A_TIRED);
@@ -3253,6 +3344,10 @@ impl Mind for BrainA {
         }
         // what `explain` reports: for each offered option its parts (`WHY_NAMES`), count and source; read by nothing else
         self.why.clear();
+        if crate::world::open_on() {
+            let key = self as *const Self as usize;
+            OPEN_MEAS.with(|m| m.borrow_mut().entry(key).or_default().clear());
+        }
         let mut m_opts: Vec<(f64, f64, f64, Option<(f64, [f64; NB], f64, f64)>)> = Vec::with_capacity(s.options.len());
         for (i, x) in raws.iter().enumerate() {
             let p = self.predict(x, meter);
@@ -3373,6 +3468,27 @@ impl Mind for BrainA {
                     *k /= why_div.max(guard());
                 }
                 self.why.push((v, why, p.n, source));
+                // MEASURING only (opening print, read by no choice): the record's count and guesses for this option
+                // (reserve, damage, and the four learned later changes, x 1e6 but novelty as valued), and its total
+                // recounted with A_F at 0, 0.25, 1 and 4 (`total_at_af`); v_now is the total as chosen by
+                if crate::world::open_on() {
+                    const U6: f64 = 1_000_000.0;
+                    let mut row: Vec<(&'static str, f64)> = vec![
+                        ("o_n", p.n),
+                        ("o_res_u", p.blend[O_RES] * U6),
+                        ("o_dmg_u", p.blend[O_DMG] * U6),
+                        ("o_fres_u", p.blend[O_FRES] * U6),
+                        ("o_fwat_u", p.blend[O_FWAT] * U6),
+                        ("o_fdmg_u", p.blend[O_FDMG] * U6),
+                        ("o_fnov", p.blend[O_FNOV]),
+                        ("v_now", v),
+                    ];
+                    for (nm, a) in [("v_af0", 0.0), ("v_af025", 0.25), ("v_af1", 1.0), ("v_af4", 4.0)] {
+                        row.push((nm, self.total_at_af(x, &p, &body, op, drive, i < n_opts, a)));
+                    }
+                    let key = self as *const Self as usize;
+                    OPEN_MEAS.with(|m| m.borrow_mut().entry(key).or_default().push(row));
+                }
                 // MEASURING only (read by no choice): what `explain` needs to name its numbers for this option, which it
                 // makes when asked (`measure_terms`); the two guesses for a rest are taken now, before this decision's
                 // learning changes the slow part (their own meter, so the cost count is as before)
@@ -3955,6 +4071,24 @@ impl Mind for BrainA {
                 source,
             })
             .collect();
+        // MEASURING only (opening print): each offered option's extra numbers from the decision just made
+        if crate::world::open_on() {
+            let key = self as *const Self as usize;
+            OPEN_MEAS.with(|m| {
+                let m = m.borrow();
+                let rows = match m.get(&key) {
+                    Some(r) => r,
+                    None => return,
+                };
+                for e in out.iter_mut() {
+                    if let Some(row) = rows.get(e.option) {
+                        for &(name, v) in row.iter() {
+                            e.terms.push((name.to_string(), v));
+                        }
+                    }
+                }
+            });
+        }
         // MEASURING only (H3, with FICKLE_GOTO=1): the walks (remembered places and walks to unmet blocks), which are not
         // offered options, as entries past the offered ones (index = the walk's place in the valued list): total, the parts
         // per minute of a walk as `why` gives them for an option, the place's promise, whether it is a walk to an unmet

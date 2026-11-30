@@ -123,6 +123,16 @@ pub fn break_thing(w: &mut World, id: u32, at: (i32, i32)) -> bool {
 pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
     let mut out = Outcome::default();
     let pi = o.part as usize;
+    // MEASURING only (opening print, FICKLE_OPEN=1): before a strike, push or grip on a thing, the food it holds
+    // (`World::held_food`), its material and what the part holds; written after the act as an `OPN` row. Reads only.
+    let open_before = match (crate::world::open_on(), o.act, o.target) {
+        (true, act::STRIKE | act::PUSH | act::GRIP, Target::Thing(id)) => {
+            let kp = w.kid_pairs(Some(&[id]));
+            let held = w.creatures[ci].held[pi].map_or("-", |h| w.tables.mats[w.things[h as usize].mat].name);
+            Some((id, w.tables.mats[w.things[id as usize].mat].name, held, w.held_food(id, &kp)))
+        }
+        _ => None,
+    };
     if let Target::Thing(id) = o.target {
         // review five A5 item 2: under contract 2 a thing is touched only by an act that reaches it (an act the rules
         // below would refuse as above reach does not); under contract 1 by any act made on it
@@ -208,6 +218,38 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
         }
         out.harm += g;
         out.text.push_str(&format!(", guarded: damage {:.3}", g));
+    }
+    // MEASURING only (opening print): `OPN seed animal day minute act thing material held-material food-held kJ-held
+    // freed kJ-freed freed-ids harm`; freed: of the food held before, what is now on the map and not attached (a content
+    // let out, a fruit fallen); ids as id:material; harm as the act booked it (its own and a guard's)
+    if let Some((id, mat, held, (n, kj, ids))) = open_before {
+        let freed: Vec<u32> = ids
+            .iter()
+            .cloned()
+            .filter(|&k| {
+                let t = &w.things[k as usize];
+                t.place == Place::Ground && !t.attached
+            })
+            .collect();
+        let fkj: f64 = freed.iter().map(|&k| w.food_kj(k)).sum();
+        let fs: Vec<String> = freed.iter().map(|&k| format!("{}:{}", k, w.tables.mats[w.things[k as usize].mat].name)).collect();
+        eprintln!(
+            "OPN\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{:.3}\t{}\t{:.6}",
+            w.seed,
+            ci,
+            w.tick / DAY + 1,
+            w.tick % DAY,
+            o.act,
+            id,
+            mat,
+            held,
+            n,
+            kj,
+            freed.len(),
+            fkj,
+            if fs.is_empty() { "-".to_string() } else { fs.join(",") },
+            out.harm
+        );
     }
     out
 }
