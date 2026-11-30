@@ -62,10 +62,11 @@ it. **[part]** means a run supports part of it.
    B's selected animals move 100 minutes a day and make 400 to 900 take-ins a day, nine in
    ten of them empty: an inborn leaning to take in, raised by selection, acting as a push.
    (gate table)
-3b. **[measured] Selecting on days lived made both brains eat less.** A's own list eats 2,565
-   kJ a day in days 11 to 30 at two to a world and moves 542 minutes; selected at 40 days,
-   1,775 and 273; selected at 110 days, 1,437 and 112. More animals are alive at day 40 and
-   each carries less. (gate table, D1)
+3b. **[measured; corrected on the reader's reply] Selecting on days lived cut walking in both
+   brains.** A then eats less: its own list eats 2,565 kJ a day in days 11 to 30 at two to a
+   world and moves 542 minutes; selected at 40 days, 1,775 and 273; selected at 110 days,
+   1,437 and 112. B moves 239 minutes unselected and 99 selected and eats more selected, by
+   its push. More animals are alive at day 40 and each carries less. (gate table, D1)
 3c. **[measured] Both brains hurt themselves.** 0.40 to 0.61 of a death's worth of harm from
    their own acts in three days, against the told animal's 0.07 to 0.09; A's selected list
    loses 9 of 48 to its own bare strikes. (gate table)
@@ -132,6 +133,10 @@ Four principles for everything below:
 ## 4. What we keep doing
 
 - A question, a prediction and a stop line written before every run; wrong predictions kept.
+- Three rules for the lead's predictions (the reader's reading of its misses, 30 Nov): before
+  predicting from a switch or a scripted animal, read in the code what it changes; every
+  prediction is a range; start from the nearest run already measured, not from a story of
+  the mechanism.
 - The pen, the present body, and the told finder as the yardstick. None is rebuilt.
 - The simulation repeatable to the bit, with its fingerprints.
 - Worlds held back that no list or brain is built on. Worlds 47 to 60 are still unseen.
@@ -221,14 +226,19 @@ Each step ends with numbers read against its prediction, and a go, change or sto
 
 ### Step 2. Gates 1 and 2: fed and watered on open food (recast after the gate table)
 
-The base brain is Builder A's (`LOG.md`, 30 Nov). The test bed is two to a world on worlds
-41 to 46, where the grazer eats about 4,000 kJ a day and nothing is contested; then eight.
+The base brain was named as Builder A's and made provisional the same day (`LOG.md`, "The
+outside reader's reply on draft 4"): both builders first put the decision print and the
+freeze of learning only on their own brain and show what their animals do in week one; the
+lead names the base from that. The test bed is two to a world on worlds 41 to 46, where the
+grazer eats about 4,000 kJ a day and nothing is contested; then four and eight. This is a
+gate of competence, not of learning, and the sheet prints four figures beside its mark to
+tell a learner from an inborn passer (sheet 4.B).
 
 - First the cause, from the acts: why A's animals walk as far as the grazer in week one and
   take a third as much. This needs the per-decision print owed from step 0.
 - Then remedies, the builder's to choose, one at a time, each with its control. On the table:
-  a starting belief about what taking in a thing of a given look does to the energy reading
-  (ruling 1); a pull back to a place where something was eaten, growing with the time since
+  a starting belief about what taking in a thing of given physical amounts does to the energy
+  reading (ruling 1; never a look or a smell, corrected on the reader's reply); a pull back to a place where something was eaten, growing with the time since
   the last visit (the reader's G2); B's memory of places and looks moved in.
 - **Watching** (ruling 3), side by side with the above: a newborn beside a told animal, with
   the watching part of the contract on. Does it eat what the told one eats sooner than one
@@ -265,6 +275,12 @@ The base brain is Builder A's (`LOG.md`, 30 Nov). The test bed is two to a world
 - Every act valued as what it is expected to bring, less what it costs beyond lying still for
   the minutes it takes. A failure lowers the guess for similar things, not only that look.
 - With the autumn appetite ruled on (ruling 2), the animal is asked to fatten and then stop.
+- **First rung, needing no worked food** (measured 30 Nov): four to a world, between the
+  grazer (3 of 24 alive at day 160) and the sleeper (20 of 24; 16 at day 320). A brain that
+  eats as the grazer does at four to a world can be asked to stop at once.
+- Read in three arms (the reader's point): the appetite reading as it is; off; and held above
+  zero through the hard season, so that resting is shown to come from walking not paying and
+  not from a reading that says "full". The third needs a judge setting built with this gate.
 - **Pass**: untold animals alive at day 160 and at day 320 on unseen worlds, resting within a
   fifth of the told animal's minutes in the hard season. Numbers for "how many" are set in
   step 1 from D1's densities.
@@ -275,7 +291,10 @@ The base brain is Builder A's (`LOG.md`, 30 Nov). The test bed is two to a world
 
 Until an animal lays up fat, long lives only select for dying later. And never on days lived
 alone: on that measure selection halved A's walking and cut what it ate by a third or more
-(fault 3b), so the measure must count fat carried as well. When an animal lays up fat:
+(fault 3b), so the measure must count fat carried as well. The form proposed after the
+reader's reply: days lived plus the days of lying still the body's fat would pay for (about
+1,290 kJ a day; a founder is born with 17). Whether that is a score the authors write is Om's
+to say. When an animal lays up fat:
 
 - Three repeats from different draws, always. One run is never reported as a result.
 - The best six lists of each generation scored again on twelve fresh worlds before any is kept.
@@ -314,10 +333,14 @@ one newborn's first five days, drinking or not, and what it weighed.
 
 - **The lead**: the rules, the exam, every prediction and stop line, the reruns, reading the
   numbers, the paper sums, and telling Om plainly when a line is reached.
-- **Builder A**: its brain is the base. Step 2 first (fed and watered on open food at two to
-  a world), then gate 3 (credit across acts).
-  **Builder B**: moves its memory of places and looks into the base, takes the figure for
-  harm from an animal's own acts, then gate 4. Its take-in leaning is retired. Each chooses
+- **Both builders, first**: the decision print and the freeze of learning only, each on its
+  own brain; then A shows why its animals walk and do not arrive at food, and B why its
+  unselected animals drink and still die of thirst and what its few fat ones do. The lead
+  names the base from those two hand-ins.
+  **Then, the base's builder**: step 2 (fed and watered on open food at two to a world),
+  then gate 3 (credit across acts).
+  **The other**: moves what its brain does better into the base, takes the figure for
+  harm from an animal's own acts, then gate 4. B's take-in leaning is retired either way. Each chooses
   its own design for its part. They may end
   up as one brain; that is accepted (ruling 4) and said in the record. They hand back at a
   gate passed, a gate failed, or after 8 machine-hours.

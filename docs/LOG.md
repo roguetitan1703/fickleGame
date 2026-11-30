@@ -3279,3 +3279,180 @@ fourteen seeds for twelve worlds was never the case, and the rule for running pa
 taken out of the sheet. Section 3 now says the two things apart. Found by reading an old brief
 ("seeds 101-130 never run, worlds 47-60 kept for your final report") against the sheet. The
 slip is added to the list of misses on the reader's page.
+
+### A test bed for gate 4 that does not wait for gate 3: the sleeper at two, four and eight (30 Nov, written before the run)
+
+While the sheet is with the reader. The plan says nothing about stopping can be tested on a
+brain until one arrives at day 110 with fat, and has taken that to mean after gate 3. The
+gate table suggests otherwise at four to a world: the grazer, on open food only, reaches day
+110 with 77,494 kJ (20 of 24 alive), then walks 586 minutes a day through the hard season and
+3 of 24 see day 160. Lying still costs about 1,290 kJ a day, so fifty days of it is about
+64,500 kJ. An animal that eats as the grazer does and then lies still might live there.
+
+The pen already has that animal: the sleeper (a scripted, told animal that eats plain food,
+lies still through the hard season and walks only to water). It was run only at six and eight
+to a world (E24 to E26: none alive at day 160 at eight).
+
+Run: `--mind sleeper`, exam settings under contract 2, worlds 41 to 46, 2 / 4 / 8 to a world,
+320 days, marks at days 40, 75, 110, 160, 270, 320, with the per-animal file.
+
+Predictions.
+- Two to a world: 10 of 12 alive at day 160 (the two of world 45 die, as the grazer's do),
+  with 90,000 to 105,000 kJ (the grazer has 53,122).
+- Four to a world: fat at day 110 within a tenth of the grazer's 77,494 kJ; **12 to 18 of 24
+  alive at day 160** (the grazer: 3); 6 to 14 alive at day 320.
+- Eight to a world: none alive at day 160.
+- It rests over 1,300 minutes a day in days 121 to 160 at every density.
+
+What follows. If 12 or more of 24 live the year at four to a world where the grazer loses 21,
+then stopping can be tested on an untold brain as soon as it eats like the grazer at four to a
+world, with no worked food at all, and gate 4 gets a first rung there: the grazer below it and
+the sleeper above. If the sleeper dies at four as well, gate 4 keeps waiting on gate 3 and its
+only early figure is minutes resting.
+
+**The sleeper: results** (run by the lead on the contract-3 build, contract 2 settings; raw
+files `D:/Work/Delpat/builds/tmp/gate/out/sleeper-n2/4/8`, commands appended to
+`gate/commands.txt`; 52, 69 and 67 s).
+
+| a world | alive day 110 | day 160 | day 270 | day 320 | fat day 110, kJ (lowest to highest) | fat day 160 | fat day 320 |
+|---|---|---|---|---|---|---|---|
+| 2 | 12 of 12 | 10 | 10 | 10 | 105,559 (15,677 to 132,178) | 68,449 | 93,257 |
+| 4 | 20 of 24 | 20 | 20 | 16 | 77,568 (50,485 to 87,783) | 25,206 (1,590 to 35,191) | 27,268 |
+| 8 | 33 of 48 | 0 | 0 | 0 | 13,636 | none alive | |
+| grazer, 4 (G3) | 20 of 24 | 3 | | | 77,494 | 2,046 | |
+
+All deaths hunger. At four to a world: world 45 loses its four before day 91 and world 46 its
+four on days 306 to 317. It eats 2,529 to 2,676 kJ a day in days 1 to 80 at four to a world
+(the grazer 2,868 to 3,048) and 3,084 to 3,291 at two (the grazer 3,823 to 4,282), moving 316
+to 379 and 209 to 273 minutes. In days 121 to 160 it rests 1,437 to 1,439 minutes a day at two
+and four.
+
+Against the predictions. Two to a world, 10 of 12 at day 160: met. With 90,000 to 105,000 kJ:
+**wrong**, it is 68,449; the lead took the sleeper to eat as the grazer does and it eats a
+fifth less (it was not read in the code first). Four to a world, fat at day 110 within a tenth
+of the grazer's: met (77,568 against 77,494). 12 to 18 of 24 alive at day 160: **20, above the
+range.** 6 to 14 at day 320: **16, above the range.** Eight: none at day 160, met. Resting
+over 1,300 minutes: met.
+
+**Reading.** At four to a world an animal that eats only open food and then lies still lives
+the year (20 of 24) and most of a second (16), where the same food and no stopping leaves 3 of
+24. So gate 4 has a first rung that needs no worked food: four to a world, the grazer below
+and the sleeper above. A brain that passes gates 1 and 2 at four to a world arrives at day 110
+with about 77,000 kJ and can be asked to stop at once. Gate 3 is still what eight to a world
+needs (the sleeper has 13,636 kJ at day 110 there and none see day 160).
+
+## The outside reader's reply on draft 4, answered point by point (30 Nov)
+
+Om passed the page `research/32` to the reader and handed back the reply. The reader read the
+page and sheet sections 4.A, 4.B and 4.4; not the contract's changes, the plan or the log's
+tables. Each point, what the lead checked, and what changes. Checks are from the per-animal
+files of the gate table (`gate/out/*.tsv`), worked out here with
+`scratchpad/reader_checks.py`; nothing new was run for them.
+
+**Reader 1, the spring mark can be passed without learning; call it a competence gate and
+print four things beside it.** Accepted whole. The sheet now says gates 1 and 2 are a gate of
+competence and not of learning, and prints beside the mark: the share of take-ins that are
+empty, by five days; the share of energy from kinds first eaten after day 3; the mark with
+learning frozen from birth and places still remembered; the mark with looks reshuffled on day
+20 (`--change looks`). On the first of these the 20-day figures already say something: A's
+empty share does not fall (selected list 37%, 39%, 37% over days 1 to 60 at two to a world;
+own list 44%, 46%, 33%), and B's selected list stays at 87 to 93%.
+
+**Reader 2, "no push" cannot be checked by reading code; test it on the throwaway copy.**
+Accepted. The push test: the judge asks a copy of the brain the same decision with the
+things' amounts swapped among the options; if the kind of act chosen stays the same far more
+often than chance, worth is not tied to what is perceived. The pass number is set after
+B's selected list (the known offender) and the scripted grazer have been measured with it.
+Giving way: a trial is one completed act of the belief's kind on a thing in its range with
+the outcome seen; the judge makes the belief false by zeroing that outcome; pass is the rate
+of choosing it halving within twenty trials. And the line: a starting belief may name only
+physical amounts of a thing, never a look or a smell. That last one overrules the plan's own
+wording of step 2 ("a thing of a given look"), which was careless: looks are dealt afresh in
+every world, so a belief about a look could only ever be a table for the building worlds.
+The lead adds one caution the reader did not: several physical amounts are exact per material
+(sheet section 3), so eight slots over hardness and weight can still be a small table of
+kinds. The giving-way test and exam item 5 are what stand against that.
+
+**Reader 3, the appetite hands over preparing, not stopping; add an arm where the animal
+enters the hard season short of its target.** Accepted. Gate 4 is read in three arms: the
+reading as it is; the reading off (`--contract-off appetite`); and the reading held above
+zero through the hard season, so it says "short" all season and an animal that rests does so
+because walking does not pay. The third needs a judge setting that is not built; it is built
+with gate 4 and not before. The sleeper above gives the gate its first rung.
+
+**Reader 4, score selection on days lived plus days in the bank.** A good measure and nearer
+Om's direction than the lead's "count fat carried": it is in days, it is the body's own
+rates, and eating less lowers it. One fault in it as written: "the shortest over fat and
+water" is always water, because a body lying still is dead of thirst in about four and a half
+days whatever fat it has, so the term would be the same for every animal. The lead's version:
+days lived, plus the days of lying still its fat would pay for (fat over what a day of lying
+still costs, about 1,290 kJ; a founder is born with 17 such days). Whether this is a score the
+authors write is Om's to say; put to him.
+
+**Reader 5, statements in 4.A.**
+- "Selection on days lived made both brains eat less": **the reader is right, it is false for
+  B.** B's unselected list eats 408 kJ a day in days 1 to 20 at two to a world and its
+  selected list 1,644. What selection did to both is cut walking (A 542 to 273 to 112 minutes
+  a day in days 11 to 30; B 239 to 99 in days 1 to 20). A then eats less; B eats more, by its leaning to take in. Mended in the sheet
+  and in the plan's fault 3b.
+- "The first drink is not the difficulty": mended to say that staying watered is.
+- "One take-in in three is empty": checked, 14.8 of 40.6 a day (36%), A's selected list, two
+  to a world, days 1 to 20.
+- "No brain takes a fifth of its energy from food an act made takeable": **wrong at one
+  density.** B's body-numbers list takes 12 to 23%. Mended to "a quarter".
+
+**Reader 6, is A the right base.**
+- The freeze: agreed, and already owed. It is now the first task of both builders on their
+  own brain, not of A alone.
+- "The only untold animals that banked fat were B's unselected ones; run that list at two to
+  a world for 160 days." It was run in the gate table (the row "B, body numbers only": 8, 6,
+  1, 1, 0 alive of 12). Read again animal by animal, the reader's point holds and the lead's
+  first reason for A is weaker than written:
+
+  | list | alive at day 40, all three densities | of them, holding more than the fat they were born with | the fattest |
+  |---|---|---|---|
+  | A, own | 42 | 1 | 23,572 kJ |
+  | A, selected at 40 days | 53 | 0 | 18,869 |
+  | A, selected at 110 days | 61 | 0 | 16,181 |
+  | B, body numbers only | 6 | 3 | 41,927 (eight to a world, dead of thirst day 68) |
+  | B, selected | 61 | 2 | 24,127 |
+
+  B's one unselected animal alive at day 110 at two to a world (world 44, alone from day 18)
+  ate 4,595 kJ a day in days 21 to 40, above the grazer's 4,282, on 911 minutes of moving;
+  held 29,788 kJ at day 40 and 25,374 at day 110; died of thirst on day 128. A has the same
+  kind of animal: one of its own list ate 4,614 kJ a day in days 21 to 40 on 1,191 minutes of
+  moving and 37 of resting and ended day 40 with 8,175 kJ; one of its selected list ate 3,976
+  on 865 minutes and held 18,869. All three then stop. So single animals of both brains have
+  eaten as the grazer does for twenty days. The pooled figure the lead ranked the brains by
+  (2,565 against 1,943 kJ in days 11 to 30) is mostly how many of each list's animals were
+  walking.
+- **So the choice of base is made provisional.** It is not withdrawn: B's selected list still
+  lives by a push and that is still retired. But "A's brain is the base and B's memory moves
+  into it" waits on two things from each builder on its own brain: the freeze of learning
+  only, and the per-decision print on the first week. The lead names the base after reading
+  both.
+
+**Reader 7, what the decision print must carry.** Accepted whole: for each option the thing's
+amounts and distance, each term of its worth apart, the count of earlier trials, and where
+the guess came from; the judge's truth for each option, so that every walk-past sorts into
+not offered, offered and valued at nothing, valued but outranked (by what), chosen and cut
+short, or reached and empty; the gut's fullness at each refusal. On the reader's guess that
+A's bites are small or poor: checked, and they are not. Energy per paying take-in, two to a
+world, days 1 to 20 / 21 to 40: grazer 63 / 69 kJ; A selected 55 / 76; A own 64 / 86; told
+122 / 121. What differs is paying take-ins per minute walked: the grazer makes 63 a day on
+455 minutes, A's selected list 26 on 440. A walks and does not arrive at food. Across A's
+animals intake follows walking (those moving under 150 minutes a day eat 1,200 to 1,750 kJ;
+the two moving over 850 eat about 4,000 to 4,600), at two to three times the grazer's walking
+for the same food.
+
+**Reader 8, the pattern in the misses: a tool that does more or less than its name.**
+Accepted, and the sleeper prediction above is one more of the same (the lead assumed it eats
+as the grazer does). Three rules join the plan's "what we keep doing": before predicting from
+a switch or a scripted animal, read in the code what it changes; every prediction is a range;
+a prediction starts from the nearest run already measured, not from a story of the mechanism.
+
+**What changes.** The sheet is amended once more (draft 4a) and the plan with it: 4.A mended
+in four places; gates 1 and 2 named a gate of competence with the reader's four figures; the
+push test and the giving-way test written down; beliefs over physical amounts only; gate 4 in
+three arms with its first rung at four to a world; the base provisional; both builders start
+with the same two tools on their own brain. Open with Om: the selection measure.
