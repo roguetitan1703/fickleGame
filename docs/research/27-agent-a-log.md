@@ -2514,3 +2514,41 @@ of its own seed list:
 - I3 alone: deaths by damage fewer by 0% to 50%; kJ a day within -10% and +5%;
 - I1 and I3 together: the two above together; all three: within 5% of kJ a day and 6 animals of I1 and I3 together;
 - the random share 16.0% within 0.3 points in every run.
+
+**X1 replaced (the coordinator's ruling, 30 Nov).** The first X1 was -15/256 (-0.05859375): the pooled mean of band 5 put
+as the guess at u = 1. The belief is "the guess at birth equals what the act really does", and the guess is X1 x u; with
+water at u = 0.431 that X1 made a newborn expect -0.025 from a drink that gives -0.0616. X1 is now set so that X1 x
+u(water) equals the mean for water alone (n 559, -0.061577), per list: bred, wetness scale 1.1484375^2, u(water) =
+0.43124, X1 = -0.142791, on the grid -37/256 = **-0.14453125** (born guess for a drink -0.0623); unbred (own-eps0.4),
+scale 1, u(water) = 0.5, X1 = -0.123154, on the grid -32/256 = **-0.125** (born guess -0.0625). X3 and X2 stand; their
+born guesses, the same on both lists (both have hardness scale 1.4140625^2): a strike on a top-band hard thing (mean u
+0.909) 0.01775 against the measured 0.01965; a take-in of a lowest-band thing (mean u 0.089) 0.00356 against 0.00323.
+run16 was stopped after its first run (i46-bred-a3, which needs no X); no run with the first X1 finished.
+When run16 was stopped a second copy of `run16.sh` was found running ("./run16.sh", started by no shell of mine and not
+by the coordinator); it was still waiting for a free place. Both copies were stopped; nothing the second started wrote a
+file. The runs go on under `run16b.sh` (one copy, checked).
+
+## Arms W, P and J (the audit, 30 Nov)
+
+Built on brain-a-rec under three new names; every existing name is meant to stay byte for byte.
+- **Arm W, `brain-a-rec-w`.** For each perceived animal its doing block is read each decision; an act is new when the
+  minute it began (now less the block's minutes) differs by more than half a minute from the one kept for that animal.
+  The first time a new act is seen with fed or changed true, and its thing's colour and smell are known, the count for
+  (look of the thing, act) rises by one, at most 3. An option on a thing of that look with that act gets W^2 x (count /
+  3) x the drive / (1 + n)^2 added to its optimism (so it shows in the optimism part), n the record's trials. W is place
+  68 (`--past-cap on`); places 62 to 67 are written 0. Print terms `w_seen`, `w_pull` on every option.
+- **Arm P, `brain-a-rec-pl`.** The name `brain-a-rec-p` the coordinator gave is taken (the old diagnostic arm, way 6), so
+  the arm is named `brain-a-rec-pl`. When a new place takes the oldest place's slot, the walk record under that slot's
+  key (a go-to with that slot number) is removed: the next walk there reads as a record never met. Nothing else.
+- **Arm J, `brain-a-rec-j`.** Three slots of four numbers at places 69 to 80 (act, amount, reading, size): act = whole
+  part of |value| mod 9 (0 approach, 1 retreat, 2 move on, 3 rest, 4 strike, 5 push, 6 grip, 7 take in, 8 release),
+  amount = whole part of |value| mod 10 (0 gap, 1 length, 2 width, 3 hardness, 4 weight, 5 edge, 6 end, 7 wetness, 8
+  stillness, 9 distance), a negative amount number meaning "falls with the amount", reading = whole part of |value| mod
+  3 (0 reserve, 1 water, 2 damage). At birth each slot with size other than 0 sets arm I's cells; slots on the same act,
+  amount and reading add. Arm I's own setting now first sets its cells to 0 and then adds, so a list handed over twice
+  before birth gives the same weights (checked against the r15 build below).
+
+Predictions for arm P's screen (worlds 41 to 46, two to a world, bred A3 list, start day 60, against brain-a-rec on the
+same): kJ a day within -5% and +5%; alive within 2 of the control's; alive and at or above birth fat within 2; deaths of
+thirst within 2; random share the same within 0.3 points. (Few places reach the oldest slot's replacement in 40 days, so
+the arm should move little; a larger move would mean the old slot's record was steering walks to the new place.)

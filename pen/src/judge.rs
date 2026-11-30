@@ -357,7 +357,7 @@ pub struct Meas {
 /// Review five B5: the most inborn numbers the judge hands over.
 pub const INBORN_MAX: usize = 64;
 /// arms I and T only, behind `--past-cap on` (never an exam list): the longest list handed over
-pub const INBORN_PAST_MAX: usize = 72;
+pub const INBORN_PAST_MAX: usize = 80;
 /// The purpose number of the draw that shuffles an inborn list (`--inborn-shuffle SEED`).
 const SHUFFLE_PURPOSE: u64 = 50;
 

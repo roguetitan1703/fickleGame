@@ -71,6 +71,17 @@ pub const NAME_REC_I: &str = "brain-a-rec-i";
 /// rich, at most a half; need = the larger of the water reading (at most 1) and 1 - the reserve reading (not under 0),
 /// desperate = (need - a half) / a half and rich = the reserve reading - 1, each held within 0 and 1.
 pub const NAME_REC_T: &str = "brain-a-rec-t";
+/// ARM W, watching (the lead, 30 Nov): `brain-a-rec`, except that for each (look of the thing, act) it counts, up to 3,
+/// the acts of that kind on a thing of that look it saw another animal do and end in a change or a take-in (each watched
+/// act once), and the options of that look and act get a pull W^2 x (count / 3) x the drive / (1 + n)^2, n the record's
+/// own trials.
+pub const NAME_REC_W: &str = "brain-a-rec-w";
+/// ARM P (the lead, 30 Nov): `brain-a-rec`, except that when a new place takes the oldest place's slot, that slot's walk
+/// record is cleared (as a record never met).
+pub const NAME_REC_P2: &str = "brain-a-rec-pl";
+/// ARM J, free belief slots (the lead, 30 Nov): `brain-a-rec`, except that at birth each of three slots (act, amount,
+/// reading, size; places 69 to 80) with a size other than 0 sets the slow part's starting weights as arm I does.
+pub const NAME_REC_J: &str = "brain-a-rec-j";
 /// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n, 4 brain-a-rec, 5 brain-a-rec-m, 6
 /// brain-a-rec-p, 7 brain-a-rec-mp, 8 brain-a-rec-s, 9 brain-a-rec-k. With no learning freeze the first four are one
 /// brain.
@@ -88,6 +99,9 @@ fn way_of(name: &str) -> Option<u8> {
         NAME_REC_K => Some(9),
         NAME_REC_I => Some(10),
         NAME_REC_T => Some(11),
+        NAME_REC_W => Some(12),
+        NAME_REC_P2 => Some(13),
+        NAME_REC_J => Some(14),
         _ => None,
     }
 }
@@ -224,6 +238,16 @@ pub const I_X3: usize = 63;
 /// and 66 of the list, past the judge's cap of 64
 pub const I_ED: usize = 64;
 pub const I_ER: usize = 65;
+/// ARM W only (`brain-a-rec-w`): the weight of what was watched (squared); place 68, past the judge's cap
+pub const I_W: usize = 67;
+/// ARM J only (`brain-a-rec-j`): three belief slots of four numbers (act, amount, reading, size), places 69 to 80, past
+/// the judge's cap
+pub const I_J: usize = 68;
+pub const NJ: usize = 3;
+/// ARM J: the ranges an index number is wrapped over: the acts that can be aimed at a thing (approach to release, 0 to 8),
+/// the target thing's amounts (`NT`), the readings reserve, water and damage
+pub const J_ACTS: usize = 9;
+pub const J_READS: usize = 3;
 /// acts remembered with what they made takeable, and the looks remembered per act
 const NMAKE: usize = 256;
 const NMO: usize = 3;
@@ -623,6 +647,12 @@ pub struct BrainA {
     /// ARM K only (`brain-a-rec-k`, not saved): the stretch running after a random pick: the picked option's memory key,
     /// the repeats still allowed, and the decisions in the stretch so far (the pick and its repeats)
     stretch: Option<(u128, u32, u32)>,
+    /// ARM W only (`brain-a-rec-w`, not saved): for each (look of the thing, act), the times another animal was seen to do
+    /// that act on such a thing and change it or take it in, at most 3
+    w_seen: Vec<(u32, u8, f64)>,
+    /// ARM W only: for each perceived animal (the watcher's token for it), the minute its last watched act began and
+    /// whether that act is counted
+    w_track: Vec<(u64, f64, bool)>,
 }
 
 /// ARM K: the longest stretch a random pick may start (the pick and its repeats). MARKED CONSTANT (the lead: 8).
@@ -766,6 +796,8 @@ impl BrainA {
             clock_open: vec![],
             clock_all: [(0.0, [0.0; 5]); 4],
             stretch: None,
+            w_seen: vec![],
+            w_track: vec![],
         }
     }
 
@@ -1424,6 +1456,17 @@ impl BrainA {
                     }
                     self.pid_next += 1;
                     self.places[old] = Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions, seen: self.clock, pid: self.pid_next };
+                    // ARM P only (way 13): the walk record kept under that slot is cleared, as a record never met
+                    if self.way == 13 {
+                        let mut x = Raw::empty();
+                        x.act = ACT_GOTO;
+                        x.part = old as u8;
+                        x.tlook = LOOK_PLACE;
+                        x.is_place = true;
+                        if let Ok(k) = self.find(x.key()) {
+                            self.mem.remove(k);
+                        }
+                    }
                     old
                 } else {
                     self.pid_next += 1;
@@ -1767,21 +1810,58 @@ impl BrainA {
     /// (or X x (1 - u)), u the squashed target amount as `bumps` makes it. Each copy reads an amount as a straight-line mix
     /// of its two nearest knots, so a weight of X x u_knot at every knot gives X x u exactly. Nothing else is set.
     fn set_beliefs(&mut self) {
-        let d = 2.0 / (K as f64 - 1.0);
-        let slots = [(ACT_TAKEIN, 7usize, O_WAT, self.n(I_X1), false), (ACT_TAKEIN, 3, O_RES, self.n(I_X2), true), (4u8, 3, O_DMG, self.n(I_X3), false)];
-        for &(act, k, out, x, falls) in slots.iter() {
-            if x == 0.0 {
-                continue;
+        let slots: Vec<(u8, usize, usize, f64, bool)> = if self.way == 14 {
+            // ARM J: three free slots; each index number's whole part of its absolute value, wrapped over its range; a
+            // negative amount number means "falls with the amount"
+            (0..NJ)
+                .map(|s| {
+                    let b = I_J + 4 * s;
+                    let a = self.n(b);
+                    let k = self.n(b + 1);
+                    let r = self.n(b + 2);
+                    ((a.abs() as usize % J_ACTS) as u8, k.abs() as usize % NT, [O_RES, O_WAT, O_DMG][r.abs() as usize % J_READS], self.n(b + 3), k < 0.0)
+                })
+                .collect()
+        } else {
+            vec![(ACT_TAKEIN, 7usize, O_WAT, self.n(I_X1), false), (ACT_TAKEIN, 3, O_RES, self.n(I_X2), true), (4u8, 3, O_DMG, self.n(I_X3), false)]
+        };
+        // the cells a slot writes are first set to 0, so that handing the list over twice before birth gives the same
+        // weights (arm I set them; two slots on one cell add)
+        for &(act, k, out, x, _) in slots.iter() {
+            if x != 0.0 {
+                self.clear_belief(act, k, out);
             }
-            for c in 0..2 {
-                let b = Self::base(act, c);
-                // copy 0: K knots from -1, spaced d; copy 1: K + 1 knots from -1 - d/2, spaced d
-                let (n, u0) = if c == 0 { (K, -1.0) } else { (K + 1, -1.0 - 0.5 * d) };
-                for j in 0..n {
-                    let u = u0 + j as f64 * d;
-                    let slot = F_T + k * NS + j;
-                    self.w[(b + slot) * NO + out] = x * if falls { 1.0 - u } else { u };
-                }
+        }
+        for &(act, k, out, x, falls) in slots.iter() {
+            if x != 0.0 {
+                self.add_belief(act, k, out, x, falls);
+            }
+        }
+    }
+
+    /// ARMS I and J: set to 0 the cells `add_belief` writes for act `act`, target amount `k`, output `out`.
+    fn clear_belief(&mut self, act: u8, k: usize, out: usize) {
+        for c in 0..2 {
+            let b = Self::base(act, c);
+            let n = if c == 0 { K } else { K + 1 };
+            for j in 0..n {
+                self.w[(b + F_T + k * NS + j) * NO + out] = 0.0;
+            }
+        }
+    }
+
+    /// ARMS I and J: add to the slow part's weights (both copies) for act `act`, target amount `k`, output `out` the belief
+    /// X x u (or X x (1 - u)) at every knot.
+    fn add_belief(&mut self, act: u8, k: usize, out: usize, x: f64, falls: bool) {
+        let d = 2.0 / (K as f64 - 1.0);
+        for c in 0..2 {
+            let b = Self::base(act, c);
+            // copy 0: K knots from -1, spaced d; copy 1: K + 1 knots from -1 - d/2, spaced d
+            let (n, u0) = if c == 0 { (K, -1.0) } else { (K + 1, -1.0 - 0.5 * d) };
+            for j in 0..n {
+                let u = u0 + j as f64 * d;
+                let slot = F_T + k * NS + j;
+                self.w[(b + slot) * NO + out] += x * if falls { 1.0 - u } else { u };
             }
         }
     }
@@ -2113,6 +2193,9 @@ impl Mind for BrainA {
             9 => NAME_REC_K,
             10 => NAME_REC_I,
             11 => NAME_REC_T,
+            12 => NAME_REC_W,
+            13 => NAME_REC_P2,
+            14 => NAME_REC_J,
             _ => NAME,
         }
     }
@@ -2222,13 +2305,67 @@ impl Mind for BrainA {
         let mut parts_of: Vec<[f64; 3]> = Vec::with_capacity(raws.len());
         let mut vals: Vec<f64> = Vec::with_capacity(raws.len());
         let mut split: Vec<(f64, f64, f64)> = Vec::with_capacity(raws.len());
+        // ARM W only (way 12): what it watched. Each perceived animal's last strike, push, grip, take-in or release (the
+        // doing block): a new act when the minute it began (now less the block's minutes) differs from the one kept; it
+        // counts once, when it is seen to have changed or fed and its thing's look is known
+        if self.way == 12 {
+            let now = self.clock;
+            for th in s.things.iter() {
+                let wb = match th.doing.as_ref() {
+                    Some(wb) => wb,
+                    None => continue,
+                };
+                let act = match wb.act {
+                    Some(a) => a,
+                    None => continue,
+                };
+                if wb.minutes < 0.0 {
+                    continue;
+                }
+                let began = now - wb.minutes;
+                let at = self.w_track.iter().position(|e| e.0 == th.token);
+                let fresh = match at {
+                    Some(k) => (self.w_track[k].1 - began).abs() > 0.5,
+                    None => true,
+                };
+                if fresh {
+                    match at {
+                        Some(k) => self.w_track[k] = (th.token, began, false),
+                        None => self.w_track.push((th.token, began, false)),
+                    }
+                }
+                let k = self.w_track.iter().position(|e| e.0 == th.token).unwrap_or(0);
+                let hit = wb.fed == Some(true) || wb.changed == Some(true);
+                if hit && !self.w_track[k].2 && wb.target[P_COLOUR] >= 0.0 && wb.target[P_SMELL] >= 0.0 {
+                    self.w_track[k].2 = true;
+                    let look = look_of(&wb.target);
+                    match self.w_seen.iter().position(|e| e.0 == look && e.1 == act) {
+                        Some(j) => self.w_seen[j].2 = (self.w_seen[j].2 + 1.0).min(3.0),
+                        None => self.w_seen.push((look, act, 1.0)),
+                    }
+                }
+            }
+        }
         // what `explain` reports: for each offered option its parts (`WHY_NAMES`), count and source; read by nothing else
         self.why.clear();
         self.why_x.clear();
         for (i, x) in raws.iter().enumerate() {
             let p = self.predict(x, meter);
             let (v0, parts, vt) = self.value_terms(&p, &body, x.is_place);
+            // ARM W only: the pull of what was watched, W^2 x (seen / 3) x the drive / (1 + n)^2, added to the optimism
+            let w_seen = if i < s.options.len() && x.has_t {
+                self.w_seen.iter().find(|e| e.0 == x.tlook && e.1 == x.act).map_or(0.0, |e| e.2)
+            } else {
+                0.0
+            };
+            let w_pull = if self.way == 12 && w_seen > 0.0 {
+                let dn = 1.0 + p.n;
+                self.sq(I_W) * (w_seen / 3.0) * drive / (dn * dn)
+            } else {
+                0.0
+            };
             let op = self.optimism(if i < n_opts { p.nn } else { met[i] }, drive);
+            let op = if w_pull != 0.0 { op + w_pull } else { op };
             let mut v = (v0 + op) / self.mins(x.act);
             let mut why = [0.0f64; NWHY];
             why[..9].copy_from_slice(&vt);
@@ -2322,6 +2459,9 @@ impl Mind for BrainA {
                 const U: f64 = 1_000_000.0;
                 // SHADOW: what the record says follows this act, valued now, per minute of the act as its own change
                 // is, read with one, two and four cells
+                // ARM W's count for this option's look and act, and its pull (whole act, as the optimism is)
+                xs.push(("w_seen", w_seen));
+                xs.push(("w_pull", w_pull));
                 const FF: [&str; 3] = ["ff1", "ff2", "ff4"];
                 for (j, &c) in [1usize, 2, 4].iter().enumerate() {
                     let f = self.follow_read(x, c);
@@ -3059,7 +3199,7 @@ impl Mind for BrainA {
     fn load(bytes: &[u8]) -> Self {
         let h = bytes.first().map_or(0, |&n| n as usize + 1);
         let way = if bytes.len() > h { std::str::from_utf8(&bytes[1..h]).ok().and_then(way_of) } else { None };
-        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S, NAME_REC_K, NAME_REC_I, NAME_REC_T);
+        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S, NAME_REC_K, NAME_REC_I, NAME_REC_T, NAME_REC_W, NAME_REC_P2, NAME_REC_J);
         let mut r = Rd { b: bytes, i: h };
         let mut a = BrainA::new();
         a.way = way.unwrap_or(0);
@@ -3243,7 +3383,7 @@ impl Mind for BrainA {
 
     fn set_inborn(&mut self, list: &[f64]) {
         self.inb = list.to_vec();
-        if self.way == 10 && self.decisions == 0 {
+        if (self.way == 10 || self.way == 14) && self.decisions == 0 {
             self.set_beliefs();
         }
     }
