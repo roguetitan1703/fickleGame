@@ -396,6 +396,89 @@ alive 8 to 12, **wrong** (5); pieces met 25 to 45, met (37.9); share eaten 75 to
 
 Machine time: build 84 s, judge runs 783 s, the lead's and my counting scripts about 25 minutes on one thread.
 
+### The push test, built into the judge (30 Nov; `docs/ML-TASK.md` section 4.2, the lead's specification in `docs/LOG.md`)
+
+Built in `pen/src/boundary.rs` and `pen/src/judge.rs` only. `judge ... --push-out FILE [--push-test N]` (N 20 unless
+given): at every N-th decision of each animal (its 20th, 40th, ...), before the mind decides, the judge saves it with
+its own `save`; after the real decision, it loads a copy (`load_named`, under the name the mind was made under, as the
+reasons check does) and asks it the same decision (same last outcome, same draws, same truth for a tool, a meter of its
+own) with the options' things shuffled: the options that have a thing keep their act and place, and option `with[k]`
+carries the thing of option `src[k]`, `src` a Fisher-Yates shuffle of `with` by the contract's draws on streams 2^36 +
+k (`Draws::below`). Options with no thing are left as they are. A second copy is asked the decision unshuffled, as a
+check that a copy decides as the mind did. Both are thrown away; nothing is written to the world or the mind; the
+rows are kept on the brain and written at the end. The grazer and `agentb` are copied by their own save and load.
+
+The rows give the facts; `q9.py` counts them. "The option now carrying the thing first chosen" is the option that took
+the chosen option's thing in the shuffle. "A different thing" means a different entry of the senses' things.
+
+**Predictions (mine, before the runs).** Checks: with the flag on, the per-animal file and the out file are byte for
+byte the ones with it off; fingerprints and kit-check (122) unchanged; the unshuffled copy chooses as the mind did at
+every sampled decision. Swaps that moved the first thing to another kind of act, the copy chose the same kind of act:
+grazer 0 to 30%; `agentb` bred 50 to 95%; `agentb` unbred 30 to 90%. First choice with no thing: the copy chose the
+same option in 80 to 100% for all three.
+
+**The tool is commit 89e83dc** (only `pen/src/boundary.rs` and `pen/src/judge.rs`).
+
+**Checks, result: met.** Fingerprints 7893a699eac57686, d39a6674758b4538, d21914cf7fc02c27; kit-check 122 pass, 0
+fail. With `--push-out` against without, for each of the three runs, the per-animal file is byte for byte the same and
+the out file is the same but for its wall-clock line (`wall: ... s`, which differs between any two runs; compared with
+that line removed). The unshuffled copy chose as the mind did at every sampled decision (6,199, 14,848 and 3,328 of
+them). Commands (`D:/Work/Delpat/builds/tmp/restart-b/commands.txt`): `fickle-pen judge --mind M --world a --decay on
+--food rate --reach on --readings plain --tired cost --looks dealt --contract 3 --sizes dealt --supply held --shape dealt
+--ground dealt --dead body --measures on --seeds 41..46 --threads 4 --days 40 --animals 2 --marks 40 [--inborn LIST]
+--animals-out out/s7-T-on.tsv --push-out prints/push-T.tsv --out out/s7-T-on.txt`, M grazer (no list) or agentb (bred
+`sel40-best.txt`, unbred `physics-pay.txt`); the same without `--push-out` for the off runs. Counts: `q9.py`
+(`q9-grazer.txt`, `q9-sel.txt`, `q9-phys.txt`); the rows are kept in `prints/push-*.tsv` (0.3 to 0.7 MB).
+
+**A.** Counted: the option first chosen had a thing and after the shuffle carries a different one. (a) the copy chose
+the same kind of act; (b) it chose the option now carrying the thing first chosen. Blind: the mean share of options of
+the first act's kind (for a), the mean of 1 over the options (for b).
+
+| | grazer | `agentb` bred | `agentb` unbred |
+|---|---|---|---|
+| decisions sampled | 6,199 | 14,848 | 3,328 |
+| counted | 2,589 | 8,829 | 1,034 |
+| first option had a thing and kept it in the shuffle (not counted) | 558 | 4,025 | 447 |
+| same-kind swaps: n; a and b, a only, b only, neither | 498; 0.793, 0.169, 0.000, 0.038 | 575; 0.343, 0.360, 0.000, 0.297 | 149; 0.275, 0.342, 0.000, 0.383 |
+| same-kind swaps: (a) / blind; (b) / blind | 0.962 / 0.355; 0.793 / 0.045 | 0.703 / 0.158; 0.343 / 0.019 | 0.617 / 0.274; 0.275 / 0.035 |
+| **other-kind swaps**: n; a and b, a only, b only, neither | 2,091; 0.000, 0.364, 0.048, 0.588 | 8,254; 0.000, 0.515, 0.063, 0.423 | 885; 0.000, 0.353, 0.215, 0.433 |
+| **other-kind swaps: (a)** / blind; (b) / blind | **0.364** / 0.176; 0.048 / 0.027 | **0.515** / 0.074; 0.063 / 0.018 | **0.353** / 0.145; 0.215 / 0.029 |
+
+By the act first chosen, other-kind swaps, n; (a) / blind; (b) / blind (same-kind swaps are in the `q9-*.txt` files):
+
+| first act | grazer | `agentb` bred | `agentb` unbred |
+|---|---|---|---|
+| approach | 998; 0.344 / 0.314; 0.049 / 0.039 | 1,023; 0.496 / 0.157; 0.076 / 0.021 | 185; 0.584 / 0.235; 0.059 / 0.032 |
+| take-in | 1,093; 0.382 / 0.050; 0.047 / 0.017 | 7,067; 0.524 / 0.059; 0.062 / 0.017 | 383; 0.141 / 0.067; 0.431 / 0.034 |
+| strike | 0 | 79; 0.228 / 0.246; 0.000 / 0.008 | 66; 0.606 / 0.239; 0.000 / 0.013 |
+| push | 0 | 50; 0.220 / 0.204; 0.020 / 0.015 | 33; 0.394 / 0.197; 0.000 / 0.020 |
+| grip | 0 | 7; 0.000 / 0.193; 0.000 / 0.018 | 120; 0.525 / 0.202; 0.000 / 0.019 |
+| the rest pooled | 0 | 28; 0.357 / 0.217; 0.179 / 0.025 | 98; 0.347 / 0.132; 0.143 / 0.028 |
+
+**B.** First choice with no thing; the copy chose the same option after the shuffle:
+
+| | grazer | `agentb` bred | `agentb` unbred |
+|---|---|---|---|
+| all | 3,052; 1.000 | 1,994; 0.752 | 1,847; 0.708 |
+| rest | 2,250; 1.000 | 1,956; 0.751 | 1,030; 0.638 |
+| move-on | 802; 1.000 | 0 | 63; 0.889 |
+| walk | 0 | 37; 0.838 | 654; 0.836 |
+| other (no thing, not these three) | 0 | 1; 1.000 | 100; 0.480 |
+
+**C.** Other-kind swaps, (a) by thirds of the life (n; share):
+
+| days | grazer | `agentb` bred | `agentb` unbred |
+|---|---|---|---|
+| 1-13 | 733; 0.363 | 1,843; 0.483 | 585; 0.325 |
+| 14-26 | 674; 0.347 | 2,945; 0.522 | 125; 0.296 |
+| 27-40 | 684; 0.382 | 3,466; 0.525 | 175; 0.486 |
+
+Against my predictions: other-kind (a), grazer 0 to 30%, **wrong** (36.4%); `agentb` bred 50 to 95%, met (51.5%);
+unbred 30 to 90%, met (35.3%). No thing first: 80 to 100%, met for the grazer (100%), **wrong** for `agentb` bred (75.2%)
+and unbred (70.8%).
+
+Machine time: build 76 s; judge runs 80 s (2 to 33 s each; the push test adds 0 to 5 s a run); counting under a minute.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
