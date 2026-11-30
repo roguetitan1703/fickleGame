@@ -1465,3 +1465,145 @@ neither 10 to 40%: wrong (0).
 
 Machine time this round: builds 3 x 1.2 min; prints 3.8 min (the selected print run three times: before the place-walk
 mend, after it, and with the move-on terms); analysis about 12 min. Print files deleted; `commands.txt` makes them again.
+
+## Diagnostic arms on `brain-a-rec`: moves on, goes to it (30 Nov, sixth session)
+
+Asked by the lead (`docs/LOG.md`, "Why it lies down hungry"). **Diagnostic only, not candidates:** each pushes an act by
+hand, which the sheet forbids in a real brain; they measure a ceiling. Outputs `restart-a/out/m6-*`, script `m6.py`.
+
+What was built (only `brain_a.rs` and the registering lines): three names, `brain-a-rec-m`, `brain-a-rec-p`,
+`brain-a-rec-mp` (ways 5, 6, 7), each `brain-a-rec` (its record, its formula) plus `hand_rule`, applied after the brain
+has valued its options and drawn its pick (the random draw included), overriding the pick. It records and learns from
+the act actually done, under that act's own key; values, draws and learning are otherwise `brain-a-rec`'s.
+- "Its record says a take-in on a thing brings energy": the fast memory's slot for a take-in on a thing of that look,
+  within reach, by the part that takes in, exists with a count of at least 1 and a record of the reserve change above 0.
+  (The slot's look is what the row gives; no name, no material, no truth.)
+- P (first, in MP): fullness reading under 0.4; among the things sensed with no take-in offered on them (farther than
+  reach) whose record pays, those whose recorded damage change is at most the larger of 0 and the damage change recorded
+  in the paying take-in slot with the largest count (the plain test: "no worse than the take-in it has kept doing, and
+  never asked to be worse than harmless"); the nearest by the row's distance (then the lowest option) is approached, when
+  that approach is offered. Light or dark.
+- M: light reading above a half, fullness under 0.1, and no thing sensed whose record pays: the move-on option (the best
+  valued if several), when offered.
+- A measuring term `rule` (1 M, 2 P) on the first option when the rule fired.
+- One more measuring item on take-in options (for d): the reserve change of the bite as the chooser blends it
+  (`g_res_u`), the record (`g_resf_u`), the slow part (`g_ress_u`), and the record's share w = n / (n + KB) (`w_rec`).
+
+Predictions (written before the runs; two to a world unless said; `brain-a-rec` now: selected 10 of 12 alive, 1,973 and
+2,191 kJ a day, about 2,080 over all; own 5 of 12, 2,116 and 1,984):
+- kJ a day over all animal-days, selected: M 2,100 to 3,000; P 2,100 to 2,600; MP 2,300 to 3,200. Own: M 2,000 to 2,900;
+  P 2,000 to 2,500; MP 2,200 to 3,100.
+- Alive at day 40, of 12: selected M 7 to 11, P 8 to 12, MP 7 to 12; own M 3 to 8, P 4 to 8, MP 3 to 9.
+- Firings a day: M 10 to 60; P 5 to 40. After an M firing, minutes to harmless paying food within reach, median 20 to 120,
+  to the next paying bite 40 to 200; after a P firing 3 to 15 and 5 to 40.
+- (b) Rest in the light, gut under 0.1 (none sensed / sensed farther / within reach): `brain-a-rec` 132.5 / 60.9 / 15.3
+  exactly; M none sensed 0 to 30; P sensed farther 0 to 20.
+- (c) Eight to a world, alive of 48: selected M 26 to 38, P 30 to 38, MP 26 to 40 (rec 33); own M 16 to 30, P 20 to 30, MP
+  16 to 32 (rec 23); thirst deaths under M up by 0 to 6.
+- (d) At empty bites on sweet pulp beyond reach, gut under 0.3 (`brain-a-rec`, selected): the record of the reserve change
+  -300 to +300 millionths; the slow part +1,000 to +10,000; the brain's count median 1 to 10; w 0.3 to 0.85; plain trials
+  of that slot median 50 to 1,000.
+Checks: fingerprints; kit-check 122; `brain-a` eight to a world byte for byte `s1-g09-c3.tsv`; `brain-a-rec` two to a
+world with the print byte for byte `p-rec-sel2.tsv` and `p-rec-own2.tsv`, eight to a world byte for byte `r-rec-sel8.tsv`
+and `r-rec-own8.tsv`.
+
+**Checks, all met:** fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; kit-check 122 pass; `brain-a`
+eight to a world byte for byte `s1-g09-c3.tsv` (30 of 48); `brain-a-rec` with the print byte for byte `p-rec-sel2.tsv` and
+`p-rec-own2.tsv`, eight to a world byte for byte `r-rec-sel8.tsv` and `r-rec-own8.tsv`. The selected P and MP prints were run
+twice (the second time to count firings with food already within reach, a line added to `m6.py` after the first); their
+per-animal files are byte for byte the first. Summary `out/m6-summary.txt`; scripts `m6.py`, `m6run.sh`, `sum6.py`.
+
+**(a) Two to a world, days 1 to 40** (rec = `brain-a-rec`, same build)
+
+| | sel rec | sel M | sel P | sel MP | own rec | own M | own P | own MP |
+|---|---|---|---|---|---|---|---|---|
+| alive at day 40, of 12 | 10 | 10 | 0 | 0 | 5 | 6 | 0 | 0 |
+| animal-days | 407 | 426 | 94 | 45 | 350 | 259 | 59 | 57 |
+| kJ a day, over all animal-days | 2,080 | 1,881 | 1,172 | 722 | 2,056 | 2,026 | 664 | 256 |
+| kJ a day, days 1 to 20 | 1,973 | 1,967 | 1,243 | 722 | 2,116 | 1,952 | 664 | 256 |
+| kJ a day, days 21 to 40 | 2,191 | 1,787 | 686 | - | 1,984 | 2,111 | - | - |
+| take-ins a day / empty, days 1 to 20 | 136.8 / 99.7 | 124.7 / 89.6 | 62.4 / 39.5 | 40.0 / 25.9 | 134.6 / 93.3 | 141.6 / 100.9 | 57.1 / 41.6 | 16.4 / 8.8 |
+| the same, days 21 to 40 | 161.2 / 129.1 | 90.9 / 64.0 | 23.2 / 11.2 | - | 132.2 / 103.5 | 199.4 / 166.7 | - | - |
+| litres short at the end of day 3 | 0.132 | 0.090 | 0.017 | 0.148 | 0.351 | 0.156 | 0.487 | 0.434 |
+| harm from own acts, days 1 to 3 | 0.622 | 0.596 | 0.359 | 0.313 | 0.456 | 0.497 | 0.216 | 0.228 |
+| deaths | damage 1, water 1 | damage 2 | energy 2, water 10 | water 12 | damage 1, energy 3, water 3 | water 6 | energy 1, water 11 | energy 2, water 10 |
+
+Minutes a day by act: sel rec rest 846.5, walk 230.8, take-in 148.8, approach 77.3, push 33.5, grip 32.3, retreat 21.5, strike
+20.1, release 13.8, move-on 11.4. Sel M rest 923.8, walk 209.9, take-in 108.6, approach 63.9, push 32.0, move-on 31.0, grip
+21.1, retreat 17.6, strike 17.5, release 10.5. Sel P approach 531.7, rest 480.1, walk 185.6, take-in 57.4, push 31.3, grip
+14.8, retreat 13.0, strike 8.3, release 6.8, move-on 3.9. Sel MP approach 823.4, walk 192.7, rest 100.2, take-in 40.0, push
+18.6, retreat 17.8, grip 16.8, move-on 10.9, release 8.4, strike 5.1. Own rec rest 691.7, walk 264.3, take-in 133.5,
+approach 94.8, grip 69.5, release 40.6, push 39.7, strike 39.3, retreat 29.6, move-on 24.0. Own M rest 699.0, walk 236.0,
+take-in 168.4, approach 96.5, push 62.2, move-on 54.5, strike 32.0, retreat 31.9, grip 29.7, release 14.4. Own P approach
+685.9, rest 216.9, walk 206.0, take-in 57.1, grip 36.5, push 24.8, strike 18.3, retreat 16.4, release 15.4, move-on 10.2.
+Own MP approach 615.2, rest 342.1, walk 185.9, move-on 63.9, grip 28.1, push 18.8, take-in 16.4, retreat 15.5, release 13.9,
+strike 7.0.
+
+Fat at day 40 (22,519 at birth; dead `-`): sel rec 11,867; 24,657; 3,135; 6,594; -; 2,556; 19,594; 27,541; 5,079; 17,002;
+1,633; - (worlds 41 to 46, animals 0 and 1). Sel M 5,159; 28,821; 6,094; 3,957; 16,905; 5,106; 22,431; 1,747; -; 6,701;
+9,993; -. Own rec -; 4,680; -; 5,936; -; -; 7,023; 17,333; 7,603; -; -; -. Own M -; -; -; 12,657; 1,308; 4,688; -; -; 18,648;
+-; 12,419; 14,915. P and MP: all dead.
+
+Hand rule firings, and after each (minutes; quartiles):
+
+| arm, rule | fired | a day | fired with harmless paying food already within reach (judge's truth) | to harmless paying food within reach | never | to the next paying bite | never |
+|---|---|---|---|---|---|---|---|
+| sel M, M | 986 | 2.31 | not counted (first version of the script) | 16 / 46 / 142 | 0 | 40 / 341 / 1,844 | 0 |
+| sel P, P | 42,181 | 448.73 | 29,663 | 1 / 1 / 2 | 5,059 | 177 / 455 / 817 | 15,628 |
+| sel MP, M | 30 | 0.67 | 1 | 12 / 30 / 113 | 0 | 97 / 167 / 755 | 1 |
+| sel MP, P | 33,772 | 750.49 | 25,951 | 1 / 1 / 1 | 3,318 | 403 / 810 / 1,921 | 14,905 |
+| own M, M | 820 | 3.17 | 22 | 23 / 73 / 200 | 14 | 40 / 413 / 1,076 | 288 |
+| own P, P | 34,463 | 584.12 | 29,604 | 1 / 1 / 1 | 987 | 270 / 559 / 1,027 | 18,249 |
+| own MP, M | 320 | 5.61 | 9 | 56 / 163 / 320 | 34 | 104 / 354 / 584 | 209 |
+| own MP, P | 29,990 | 526.14 | 22,367 | 1 / 1 / 2 | 1,666 | 349 / 668 / 1,103 | 12,954 |
+
+Said so it is not missed: P as decided ("a thing sensed farther than reach whose record pays") does not ask that nothing
+within reach pays; it fired with harmless paying food already within reach at 70% (sel P) to 86% (own P) of its firings.
+Nothing was changed for it.
+
+**(b) Rest in the light, minutes a day (none sensed / sensed farther / within reach)**
+
+| | gut under 0.1 | 0.1 to 0.4 | 0.4 or more |
+|---|---|---|---|
+| sel rec | **132.5 / 60.9 / 15.3** (reproduced) | 126.5 / 5.6 / 0.7 | 50.1 / 1.0 / 0.6 |
+| sel M | 81.0 / 62.7 / 18.9 | 175.6 / 7.0 / 1.6 | 70.8 / 1.8 / 0.5 |
+| sel P | 59.3 / 2.3 / 0.0 | 49.6 / 0.0 / 0.0 | 24.8 / 0.4 / 1.4 |
+| sel MP | 4.0 / 0.0 / 0.2 | 0 / 0 / 0 | 0 / 0 / 0 |
+| own rec | 109.6 / 57.5 / 9.7 | 91.5 / 9.2 / 5.5 | 24.9 / 2.1 / 0.7 |
+| own M | 73.5 / 50.8 / 7.6 | 118.1 / 6.2 / 3.6 | 47.8 / 4.2 / 0.4 |
+| own P | 30.0 / 9.8 / 1.4 | 10.3 / 0 / 0 | 10.7 / 1.4 / 0 |
+| own MP | 36.3 / 57.7 / 12.6 | 8.4 / 4.2 / 0 | 2.8 / 0 / 0 |
+
+**(c) Eight to a world, days 1 to 40**
+
+| | alive, of 48 | energy | water | damage (bare strikes / comb wall) |
+|---|---|---|---|---|
+| sel rec | 33 | 7 | 3 | 5 (3 / 2) |
+| sel M | 38 | 1 | 4 | 5 (4 / 1) |
+| sel P | 0 | 7 | 41 | 0 |
+| sel MP | 0 | 1 | 47 | 0 |
+| own rec | 23 | 12 | 13 | 0 |
+| own M | 27 | 5 | 16 | 0 |
+| own P | 0 | 4 | 44 | 0 |
+| own MP | 0 | 6 | 42 | 0 |
+
+**(d) `brain-a-rec`, empty sweet pulp bites beyond reach with the gut under 0.3** (millionths of the reserve reading for the
+bite; quartiles, mean): selected 2,773 bites: blend -53 / -47 / -33 (-28); record -53 / -53 / -51 (-52); slow part -48 / 46
+/ 219 (117); the brain's count 16 / 41 / 137 (81.6); w 0.896 / 0.957 / 0.987 (0.913); plain trials of that beyond-reach slot
+235 / 509 / 1,035 (693); the `res` part of the bite's value a minute -0.317 / -0.247 / -0.183 (-0.164). Own 2,824 bites:
+blend -53 / -50 / -32 (-25); record -53 / -53 / -52 (-52); slow -60 / 21 / 179 (101); count 13 / 34 / 85 (63.1); w 0.867 /
+0.944 / 0.977 (0.893); plain trials 156 / 354 / 992 (577); `res` part -0.181 / -0.155 / -0.105 (-0.081).
+
+**Against the predictions.** Mine: kJ over all, sel M 2,100 to 3,000 wrong (1,881), P 2,100 to 2,600 wrong (1,172), MP 2,300
+to 3,200 wrong (722); own M 2,000 to 2,900 right (2,026), P and MP wrong (664, 256). Alive: sel M 7 to 11 right (10), P 8 to
+12 wrong (0), MP 7 to 12 wrong (0); own M 3 to 8 right (6), P and MP wrong (0). Firings: M 10 to 60 a day wrong (2.3, 3.2); P
+5 to 40 wrong (449, 584). After M: to food within reach 20 to 120 right (46, 73), to a paying bite 40 to 200 wrong (341, 413).
+After P: 3 to 15 wrong (1), 5 to 40 wrong (455, 559). (b) rec reproduced: right; M none sensed 0 to 30 wrong (81.0); P sensed
+farther 0 to 20 right (2.3). (c) sel M 26 to 38 right (38), own M 16 to 30 right (27), P and MP wrong (0 everywhere); thirst
+deaths under M up by 0 to 6: right (+1, +3). (d) record -300 to 300 right (-53); slow part 1,000 to 10,000 wrong (median 46);
+count 1 to 10 wrong (41); w 0.3 to 0.85 wrong (0.957); plain trials 50 to 1,000 right (509).
+The lead's: M 2,600 to 3,600 (1,881), P 2,200 to 2,900 (1,172), MP 3,000 to 4,200 (722): all wrong; MP alive 10 to 12 (0):
+wrong; thirst deaths under M not up by more than 3: met (+1, +3).
+
+Machine time this round: build 1 min; judge runs about 11 min; analysis about 25 min. Prints deleted; `commands.txt` makes
+them again.

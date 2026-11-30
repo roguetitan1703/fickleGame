@@ -47,8 +47,14 @@ pub const NAME_N: &str = "brain-a-n";
 /// is w x the record + (1 - w) x the slow part, w = n / (n + KB). What follows the act is kept as before. Its learning
 /// freeze is `brain-a`'s.
 pub const NAME_REC: &str = "brain-a-rec";
-/// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n, 4 brain-a-rec. With no learning freeze the
-/// first four are one brain.
+/// DIAGNOSTIC ARMS, not candidates (the lead, 30 Nov: each pushes an act by hand, which the sheet forbids in a real brain;
+/// they measure a ceiling): `brain-a-rec` plus a hand rule applied after it has valued its options (`hand_rule`). M "moves
+/// on", P "goes to it", MP both (P first).
+pub const NAME_REC_M: &str = "brain-a-rec-m";
+pub const NAME_REC_P: &str = "brain-a-rec-p";
+pub const NAME_REC_MP: &str = "brain-a-rec-mp";
+/// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n, 4 brain-a-rec, 5 brain-a-rec-m, 6
+/// brain-a-rec-p, 7 brain-a-rec-mp. With no learning freeze the first four are one brain.
 fn way_of(name: &str) -> Option<u8> {
     match name {
         NAME => Some(0),
@@ -56,6 +62,9 @@ fn way_of(name: &str) -> Option<u8> {
         NAME_PVF => Some(2),
         NAME_N => Some(3),
         NAME_REC => Some(4),
+        NAME_REC_M => Some(5),
+        NAME_REC_P => Some(6),
+        NAME_REC_MP => Some(7),
         _ => None,
     }
 }
@@ -720,7 +729,84 @@ impl BrainA {
 
     /// brain-a-rec: the fast memory keeps the act's own outcome, not its difference from the slow part's guess.
     fn keeps_record(&self) -> bool {
-        self.way == 4
+        self.way >= 4
+    }
+
+    /// DIAGNOSTIC ARMS only: the record of a take-in on a thing of this look within reach (by the part that takes in), if
+    /// its record of the reserve change is above zero on at least one trial: that record's damage change.
+    fn pays(&self, row: &Row24) -> Option<f64> {
+        let (pi, _, _) = self.taker?;
+        let key = ((look_of(row) as u128) << 64) | ((LOOK_NONE as u128) << 32) | ((ACT_TAKEIN as u128) << 16) | ((pi as u128) << 8);
+        let m = &self.mem[self.find(key).ok()?];
+        if m.n >= 1.0 && m.mean[O_RES] > 0.0 {
+            Some(m.mean[O_DMG])
+        } else {
+            None
+        }
+    }
+
+    /// DIAGNOSTIC ARMS only: the hand rule, after the brain has valued its options. Returns (1 move-on or 2 approach, the
+    /// option index). P: fullness reading under 0.4, and a thing sensed with no take-in offered on it (farther than reach)
+    /// whose take-in record pays and whose recorded damage change is at most the larger of 0 and the damage change recorded
+    /// for the take-in slot that pays with the largest count: the nearest such thing (row distance, then the lowest option)
+    /// is approached, when that approach is offered. M: light reading above a half, fullness under 0.1, and no thing sensed
+    /// whose take-in record pays: the move-on option (the best valued, if several), when offered.
+    fn hand_rule(&self, s: &Senses, body: &[f64; NB], vals: &[f64]) -> Option<(u8, usize)> {
+        let p_on = self.way == 6 || self.way == 7;
+        let m_on = self.way == 5 || self.way == 7;
+        if p_on && body[4] < 0.4 {
+            if let Some((pi, _, _)) = self.taker {
+                let mut thr: Option<(f64, f64)> = None;
+                for m in self.mem.iter() {
+                    let act = ((m.key >> 16) & 0xff) as u8;
+                    let part = ((m.key >> 8) & 0xff) as u8;
+                    if act == ACT_TAKEIN && part == pi && (m.key & 1) == 0 && m.n >= 1.0 && m.mean[O_RES] > 0.0 && thr.map_or(true, |t| m.n > t.0) {
+                        thr = Some((m.n, m.mean[O_DMG]));
+                    }
+                }
+                if let Some((_, td)) = thr {
+                    let lim = td.max(0.0);
+                    let mut best: Option<(f64, usize)> = None;
+                    for (oi, o) in s.options.iter().enumerate() {
+                        if o.act != 0 {
+                            continue;
+                        }
+                        let ti = match o.target {
+                            Some(t) => t,
+                            None => continue,
+                        };
+                        if s.options.iter().any(|q| q.act == ACT_TAKEIN && q.target == Some(ti)) {
+                            continue;
+                        }
+                        if let Some(row) = s.things.get(ti).and_then(|t| t.row.as_ref()) {
+                            if let Some(d) = self.pays(row) {
+                                if d <= lim && best.map_or(true, |b| row[P_DIST] < b.0) {
+                                    best = Some((row[P_DIST], oi));
+                                }
+                            }
+                        }
+                    }
+                    if let Some((_, oi)) = best {
+                        return Some((2, oi));
+                    }
+                }
+            }
+        }
+        if m_on && body[5] > 0.5 && body[4] < 0.1 {
+            let any = s.things.iter().any(|t| t.row.as_ref().map_or(false, |r| self.pays(r).is_some()));
+            if !any {
+                let mut best: Option<usize> = None;
+                for (oi, o) in s.options.iter().enumerate() {
+                    if o.act == 2 && best.map_or(true, |b| vals[oi] > vals[b]) {
+                        best = Some(oi);
+                    }
+                }
+                if let Some(oi) = best {
+                    return Some((1, oi));
+                }
+            }
+        }
+        None
     }
 
     fn n(&self, k: usize) -> f64 {
@@ -1593,6 +1679,9 @@ impl Mind for BrainA {
             2 => NAME_PVF,
             3 => NAME_N,
             4 => NAME_REC,
+            5 => NAME_REC_M,
+            6 => NAME_REC_P,
+            7 => NAME_REC_MP,
             _ => NAME,
         }
     }
@@ -1839,6 +1928,12 @@ impl Mind for BrainA {
                         let tp = if shn + kb > 0.0 { kb / (shn + kb) } else { 1.0 };
                         xs.push(("g_dmg_pn_u", (tp * p.slow[O_DMG] + (1.0 - tp) * p.fast[O_DMG]) * U));
                     }
+                    // the reserve change of the bite: the chooser's blend, the record (memory's own figure), the slow part,
+                    // and the record's share w = n / (n + KB)
+                    xs.push(("g_res_u", p.blend[O_RES] * U));
+                    xs.push(("g_resf_u", p.fast[O_RES] * U));
+                    xs.push(("g_ress_u", p.slow[O_RES] * U));
+                    xs.push(("w_rec", 1.0 - p.trust_slow));
                     xs.push(("t_gap", x.t[0]));
                     xs.push(("t_w", x.t[2]));
                     xs.push(("wmax_paid", self.wmax_paid));
@@ -1894,7 +1989,7 @@ impl Mind for BrainA {
             }
         }
         let mut kind = 1u8;
-        let pick = if self.learning && d.f(0) < self.sq(I_EPS_ROOT) {
+        let mut pick = if self.learning && d.f(0) < self.sq(I_EPS_ROOT) {
             kind = 2;
             self.block_tally(TK_RANDOM, 1);
             d.below(1, raws.len())
@@ -1903,6 +1998,14 @@ impl Mind for BrainA {
         } else {
             ties.first().copied().unwrap_or(0)
         };
+        // DIAGNOSTIC ARMS only (ways 5 to 7): the hand rule overrides the pick; everything else is brain-a-rec's
+        let mut rule = 0u8;
+        if self.way >= 5 {
+            if let Some((k, oi)) = self.hand_rule(s, &body, &vals) {
+                pick = oi;
+                rule = k;
+            }
+        }
         let chosen = raws[pick];
         let pc = preds[pick];
         // MEASURING only (read by no choice): on the first offered option, the best walk to a place and to a block on offer
@@ -1974,6 +2077,9 @@ impl Mind for BrainA {
                     2.0
                 };
                 xs.push(("walk_kind", k));
+            }
+            if rule > 0 {
+                xs.push(("rule", rule as f64));
             }
             self.why_x[0].extend(xs);
         }
@@ -2232,7 +2338,7 @@ impl Mind for BrainA {
     fn load(bytes: &[u8]) -> Self {
         let h = bytes.first().map_or(0, |&n| n as usize + 1);
         let way = if bytes.len() > h { std::str::from_utf8(&bytes[1..h]).ok().and_then(way_of) } else { None };
-        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC);
+        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP);
         let mut r = Rd { b: bytes, i: h };
         let mut a = BrainA::new();
         a.way = way.unwrap_or(0);

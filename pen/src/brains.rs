@@ -37,6 +37,9 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         brain_a::NAME_PVF => Some(Box::new(brain_a::BrainA::named(brain_a::NAME_PVF))),
         brain_a::NAME_N => Some(Box::new(brain_a::BrainA::named(brain_a::NAME_N))),
         brain_a::NAME_REC => Some(Box::new(brain_a::BrainA::named(brain_a::NAME_REC))),
+        brain_a::NAME_REC_M => Some(Box::new(brain_a::BrainA::named(brain_a::NAME_REC_M))),
+        brain_a::NAME_REC_P => Some(Box::new(brain_a::BrainA::named(brain_a::NAME_REC_P))),
+        brain_a::NAME_REC_MP => Some(Box::new(brain_a::BrainA::named(brain_a::NAME_REC_MP))),
         _ => None,
     }
 }
@@ -67,6 +70,9 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         brain_a::NAME_PVF => Some(Box::new(brain_a::BrainA::load(bytes))),
         brain_a::NAME_N => Some(Box::new(brain_a::BrainA::load(bytes))),
         brain_a::NAME_REC => Some(Box::new(brain_a::BrainA::load(bytes))),
+        brain_a::NAME_REC_M => Some(Box::new(brain_a::BrainA::load(bytes))),
+        brain_a::NAME_REC_P => Some(Box::new(brain_a::BrainA::load(bytes))),
+        brain_a::NAME_REC_MP => Some(Box::new(brain_a::BrainA::load(bytes))),
         _ => None,
     }
 }
@@ -84,6 +90,9 @@ pub const PLAIN: &[&str] = &[
     brain_a::NAME_PVF,
     brain_a::NAME_N,
     brain_a::NAME_REC,
+    brain_a::NAME_REC_M,
+    brain_a::NAME_REC_P,
+    brain_a::NAME_REC_MP,
 ];
 
 pub fn reads_plain(name: &str) -> bool {
