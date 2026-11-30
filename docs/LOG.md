@@ -8218,3 +8218,193 @@ matter more than it thought. Not an adoption of anything; a row on the board.
 - Born in summer (day 60), a life of 160 days, worlds 1 to 46 (read at ages 40, 80, 109 and
   160; age 80 is deep in the hard season): candidate alive at age 80, 5 to 30 of 92; at age
   160, 0 to 10. Grazer: 50 to 92 at age 160. Knower: 80 to 92.
+
+### The board, first full reading; the breeding test; the known duds; the ledger (1 Dec, 03:27 by the machine's clock)
+
+Nothing in this entry is an adoption. The builders and the lead's runs were stopped for an
+hour by the usage limit and resumed; the runs themselves had gone on.
+
+**The board (2 animals to a world, worlds 1 to 46, 92 animals, unless said).**
+
+| mind | day 40: alive / thriving | born in summer, age 40 | day 109: alive; fat of the living | lives the year | born in summer, lives 160 days | eight to a world (160 animals, worlds 1-20): thriving at 40 / alive at 109 / at 160 | bites on known duds |
+|---|---|---|---|---|---|---|---|
+| Grazer | 92 / 92 | 86 / 86 | 89; 137,800 kJ | **85** (ends with 43,300) | 51 | 0 / 84 / **0** | 0% |
+| Knower | 92 / 92 | 92 / 92 | 92; 163,800 | **92** (128,500) | 92 | 160 / 160 / **160** | not run |
+| A3 | 81 / 60 | 59 / 15 | worlds 1-40: 18 of 80; 3,200 | not run | not run | at 40 days, earlier: 0 thriving of 320 | 15.1% |
+| A3 + memory mend | 85 / 65 | 69 / 19 | worlds 1-40: 62 of 80; 26,200 | not run | not run | not run | 16.0% |
+| A3 + memory four times the size | worlds 1-40: 72 / 54 of 80 | not run | worlds 1-40: 62 of 80; **36,900** | not run | not run | not run | not run |
+| A3 + water belief + mend | 91 / 58 | not run | 73; 25,900 | **0** | not run | not run | not run |
+| candidate (the same + S1's list) | 92 / 74 | 81 / 70 | 80; 42,600 | **20** | 1 | 0 / 55 / **0** | 14.5% |
+
+**Against the predictions.**
+- Candidate, born in summer, 40 days: 66 to 80 alive, 45 to 62 thriving. Found 81 and 70:
+  both wrong, more (the start list alone had 64 and 51).
+- Grazer over the year: 70 to 92 alive, ending with 40,000 to 100,000 kJ. Found 85 and
+  43,300: right. Knower: 85 to 92, 80,000 to 145,000. Found 92 and 128,500: right.
+- A3 + water belief + mend without S1's list: thriving at day 40, 60 to 72 (58: wrong by
+  two); alive at day 109, 70 to 84 (73: right); alive at day 160, 5 to 25 (**0: wrong**).
+- Memory four times the size, old forgetting: 52 to 68 alive of 80 (62: right); fat 15,000
+  to 32,000 (**36,900: wrong, more**).
+- Eight to a world: candidate alive at day 109, 72 to 128 (**55: wrong, fewer**); at day
+  160, 0 to 16 (0: right). Grazer 144 or more at day 109 (**84: wrong**), 96 to 160 at day
+  160 (**0: wrong**). Knower 136 to 160 at day 160 (160: right).
+- Born in summer, 160 days: candidate alive at age 80, 5 to 30 (**67: wrong, more**; they
+  hold 4,700 kJ and die in the next weeks); at age 160, 0 to 10 (1: right). Grazer 50 to 92
+  (51: right, at the edge). Knower 80 to 92 (92: right).
+
+**What the floor and the ceiling say.**
+1. At two to a world the Grazer lives the year on fat: it enters the hard season with
+   137,800 kJ and leaves with 43,300, a loss of 94,000 in 51 days while walking 690 minutes
+   a day for 600 kJ. The Knower loses 35,000 and hardly moves. The candidate enters with
+   42,600. The reading written before the run stands: the candidate's gap is the fat it
+   does not lay down before day 110, not the last ten days. To live the season lying still
+   takes about 56,000 kJ at the Knower's rate of loss; the candidate's survivors are the
+   ones that had 50,000 or more.
+2. **At eight to a world, which is Om's bar, the Grazer fails too:** none thriving at day
+   40, none alive at day 160. The Knower passes whole. There the food is about 2,300 to
+   2,500 kJ an animal a day, and the Knower lives on it because it walks 157 minutes a day;
+   the Grazer walks 580 to 680 and the candidate eats 1,500 to 1,900. At eight to a world
+   the candidate is level with the no-brain floor at day 40 (151 alive against 119, none
+   thriving) and behind it at day 109. This was already so at 40 days on 29 Nov (0 thriving
+   of 320 for both); the lead had not said it plainly since. Every gain on this board is at
+   two to a world.
+3. Born in summer, even the Grazer loses 41 of 92. The candidate loses all but one.
+
+**The memory.** A memory of 1,024 records with the old rule ("fewest uses leaves first")
+keeps as many alive at day 109 as the mend (62 of 80) with more fat (36,900 against
+26,200; about four standard errors). The auditor's sceptic was right that the larger memory
+does at least as well. The mend stays as it is for now (it is in every candidate run), and
+the two are put side by side on the candidate over the whole year before anything is said.
+A memory four times the size is a body that costs more; nothing in the pen charges for it
+yet, and that is the lead's to decide, not a tuning.
+
+**S1's list.** On worlds 1 to 46 the candidate beats the same mind without S1's list on
+every column: 74 against 58 thriving at day 40, fat at day 109 of 42,600 against 25,900, 20
+against 0 living the year. But the list was bred on worlds 1 to 40. On worlds 41 to 46 (12
+animals): thriving 10 against 7, alive at day 109 12 against 9, fat at day 109 38,500
+against 37,000, living the year 2 against 0. So most of the fat gain is on the worlds it
+was bred on. Twelve animals cannot settle it. The plan names worlds 47 to 60 as held back
+and 101 to 130 as sealed; worlds 61 to 100 are named nowhere and have never been run. The
+lead sets apart **worlds 61 to 80 as a carry-over set**: never bred on, used only to ask
+whether a bred list keeps its gain on worlds it has not seen. (The lead's choice; Om is
+told.)
+
+**Builder A: the test for breeding (16 lists by 28 worlds, 448 lives of 160 days).**
+- Days lived: F = 1.72; trust in a list's mean over 6 / 10 / 14 / 28 worlds = 0.13 / 0.20 /
+  0.26 / 0.42. Fat at day 109: F = 1.77; trust 0.14 / 0.22 / 0.28 / 0.44. Without the start
+  list among the 16: F 1.95 and 1.92.
+- The line was F of 2.1 or more and trust 0.5 at 14 worlds or fewer. **Not met. S2 does not
+  start.** Prediction: F under 1.5 (wrong: there is a little more difference between lists
+  than the lead expected, about 1 chance in 25 of being luck); trust at 14 under 0.3
+  (right).
+- By the same numbers a list's mean would need 36 to 39 worlds to be trusted at 0.5. One
+  line at 14 + 14 worlds costs 16.8 hours on both machines together (26.5 on the laptop
+  alone); at 38 + 38 about 45 hours a line, and the plan asks for three repeats of each of
+  two lines. That is the figure for Om.
+- How far a list is from the start list (how many numbers changed, by how much) does not go
+  with how differently it scores (rank agreement 0.06 and below).
+- The old measure, for the record: rank agreement between two halves, mean over 20 splits,
+  0.15 at 6 + 6, 0.19 to 0.20 at 10 + 10, 0.31 to 0.35 at 14 + 14, wandering from -0.2 to
+  0.7 between splits. The struck line (over 0.2) would have passed at 14 + 14.
+- The start list against the unbred list on these 28 worlds: 124 days lived against 114;
+  fat score 19.6 against 10.2.
+- Inside a front the code orders by the worse of a list's two ranks, then the better, then
+  the name. The dry run never needed it. Recorded; the rule is the lead's to write if a
+  round is ever started.
+- Builder A's unbred lists from S1, worlds 41 to 46: the six kept lists of the last
+  generation have 55 of 72 alive and 40 thriving born in spring (their parent 10 and 7 of
+  12, so 60 and 42 at that rate), 30 of 72 and 2 born in summer. No gain. As logged.
+
+**Builder B: what the known duds are (K1 to K5; A3 with the mend and the candidate, 40
+days, new print runs; all 8 animals files equal the earlier ones).**
+- 5,283 of 33,051 bites and 4,101 of 28,294 on days 14 to 40 (the same numerators as the
+  push test's second count).
+- They are stone (45 to 50%), wood (21 to 22%), tough stalk (20 to 26%), comb wall (5%).
+  All but 16 are on materials that never fed that animal.
+- Why the bite gives nothing: the thing is wider than the mouth (48%), the material gives
+  nothing (28 to 33%), it has something inside (18 to 24%).
+- The brain knows: the record at the bite holds 25 and 16 trials at the median, and its
+  guessed gain is below zero in all but 8 cases of each run. Yet the bite's sum is the
+  highest on offer in 94 to 95% of them. The largest part of that sum is the guessed
+  mending of damage (+0.28 and +0.11 a minute at the median, against -0.17 and -0.11 for
+  the reserve).
+- The best other option was to go to something (1,868 and 871), to fiddle with something
+  (1,112 and 1,212), to rest (1,017 and 1,180).
+- **The lead's three predictions were all wrong.** It expected food-looking things that
+  could not be taken in, records that pay, and a general part that could tell them apart.
+  They are stones and wood, and the brain's own record says they give nothing. As written
+  beforehand: "it is a push in the plain sense".
+- What is not yet counted is the thing that matters: the largest part of a sum is not what
+  made it beat the others (the lead's own caution of 30 Nov). The body mends by itself
+  whatever the animal does, and the brain books that to the act. If it books it to every
+  act alike, it decides nothing and the bite wins because everything else costs more. If it
+  books it unevenly, that is a fault in how outcomes are booked, and the same fault would
+  sit under the leaf-fiddling of 30 Nov and perhaps under rest being blamed for the night's
+  cold. **K6, ordered, predictions now:** at a known-dud bite, the bite's sum less the best
+  other's, part by part. The lead predicts the damage parts differ by under 0.05 a minute at
+  the median and damage is the largest part of the difference in under 30% of cases; where
+  rest is the best other, its guessed chill is the largest part in over 60%; where going to
+  something is, tiredness or reserve in over 60%. If damage is the largest part of the
+  difference in over half, the booking is uneven and the lead looks at how.
+
+**Builder C: the ledger through the year (H5), first of four minds.** It was run on A3 with
+the mend, as ordered on 30 Nov before the candidate was named; on the board that mind has
+none living the year, and the candidate rests more and eats less in summer than it does. So
+the ledger describes A3 with the mend. Worlds 41 to 46, 12 animals:
+- Days 81 to 109: 360 handling acts a day (predicted under 350: wrong by ten); 10.8 kJ an
+  act (over 6: right); 3,890 kJ eaten a day (1,800 to 2,800: wrong, more). It eats 3,890
+  and spends 4,140: 943 minutes moving, 136 resting. Fat falls from 29,000 to 26,100
+  (predicted 20,000 to 40,000: right).
+- Days 41 to 80: eats 2,659, spends 2,656; fat stands still at 29,000. 73 take-ins a day,
+  41% of them giving nothing; a take-in that gives anything gives 62 kJ.
+- Hard season: 1,350 kJ a day in days 110 to 135, then 280 (predicted under 600: wrong for
+  the first weeks); all 11 deaths hunger (right); median death day 140 (right).
+- In their last ten days, wood is in sight at 75 to 90% of decisions, stone at 50 to 65%,
+  **nut cases at 54 to 66%**; they grip, push and bite the cases (3,097 bites, none giving
+  anything) and get 14% of their little energy from kernels. What the Knower eats there
+  (2,100 kJ a day in days 121 to 140 at two to a world) is not yet printed.
+- The summer count the lead ordered (what is in sight when it rests, which part of the sum
+  puts rest first) is not in the prints kept; it needs one more print run. Ordered now, on
+  the candidate itself.
+
+**Runs ordered now (the lead's, `lead-dice/screen11.sh`), predictions:**
+- Candidate with the memory four times the size, old forgetting, 160 days, worlds 1 to 46:
+  thriving at day 40, 68 to 80; alive at day 109, 76 to 88; fat at day 109, 45,000 to
+  60,000; living the year, 20 to 45.
+- The same with the mend's forgetting: the same ranges; within 8 of the row above at day
+  160.
+- Carry-over set, worlds 61 to 80, 160 days, 40 animals a mind: candidate thriving at day
+  40, 27 to 35; without S1's list, 22 to 30. Fat at day 109: candidate 34,000 to 46,000;
+  without, 28,000 to 40,000. Living the year: 2 to 9 against 0 to 3. S1's list is said to
+  carry over only if here, as on worlds 41 to 46, the candidate has more thriving at day 40
+  and more living the year; if the fat at day 109 is level here too, its gain in fat is
+  called a gain on the worlds it was bred on and no more.
+
+**The independent checker (the recounts the lead owed; its own scripts, the builders' only read
+for file layouts).**
+- The empty-record share in autumn (95.5%): 126,087 of 131,962, the same. But the raw prints
+  were deleted; this is a recount of the builder's kept list of chosen acts, not of the raw
+  rows. It rests on 9 animals, not 12 as the log says (spring on 11). The count includes
+  letting go; without it, 93.9%.
+- The mend's 22.0%: 8,625 of 39,184, the same, 12 animals. Letting go is 62% of those; without
+  it 10.1%. The larger memory: 8.3% (11 animals), 4.7% without letting go.
+- The push test: both counts the same for every mind (candidate 4,101 of 28,294 = 14.5%;
+  13 of 1,972 = 0.7%). For two minds it could be recounted from single bite rows; for the rest
+  only from the program's own totals. **The log's wording was wrong:** the program counts a
+  known dud per material ("five earlier bites of that material, none paying"), not per thing.
+  Counted per single thing bitten five times before without pay, the share is 22.1% for the
+  candidate and 25.9% for A3 with the mend. Three bites instead of five changes nothing.
+- S1's unbred line: the same (best list by generation 19, 17, 15, 16, 15, 16, 22, 16, 16, 19;
+  agreement 0.105, -0.028, 0.029).
+- The twins table: the first row is the gap at the record's last offer before it is first
+  learned from. That is the birth gap only if nothing else was learned in between, and in
+  three records of four something was (ratios from 0.004 to 12). So the lead's "the first
+  column is the birth gap again" was loose, though the first row is before any trial of that
+  record and the bar's first figure does belong to the second row. More to the point: the
+  figures in the log are means over the 83 and 77 records whose birth gap is over 0.001. Over
+  all 1,581 and 1,187 records the means are far above the bar (11.1, 3.4, 1.9, 6.3, 1.5, 4.7:
+  tiny birth gaps under the division), and the **medians are under the bar at every row
+  without any shift** (0.53, 0.16, 0.10, 0.05, 0.03, 0.01 and 0.58, 0.14, 0.10, 0.05, 0.03,
+  0.01 against 0.65, 0.48, 0.38, 0.27, 0.16, 0.09). So the water belief gives way by the
+  median of all records as the bar was first written, and by the mean of the large-gap
+  records with the shift. The lead should have given both; the verdict stands on the first.
