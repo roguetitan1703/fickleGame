@@ -6320,3 +6320,45 @@ really did over each rest, and which term of the blend carries the guess (R3).
 
 Checks passed on Builder A's build so far: arm I with the corrected X1 equals the earlier
 build byte for byte; arm W at W = 0 equals A3 byte for byte with watching on and off.
+
+### R3: the chill is real but rare, and the brain's fear of it is kept alive by not resting (30 Nov, night)
+
+Builder B, from the kept prints (A3 bred, worlds 41 to 46, days 3 to 12). The cold reading
+is read here over the whole rest (after less before), not at the decision.
+
+| | born in summer | born in spring |
+|---|---|---|
+| chosen rests in which the cold reading rose | 0.1% (light), 1.2% (dark) | 2.0%, 3.5% |
+| mean real rise over a chosen rest of 10 minutes | 0.00002, 0.0002 | 0.0024, 0.0031 |
+| the brain's guessed rise, at the rests it chose | 0.0002, 0.0002 | 0.0043, 0.0043 |
+| the brain's guessed rise, at every decision | 0.0006, 0.0003 | **0.062, 0.061** |
+| ... where rest's record has under 5 trials | 0.0015 | **0.108** (record), 0.081 (general part) |
+| ... where it has 20 or more | 0.0004 | 0.007 |
+| share of decisions where rest's record has under 5 trials | 12% | 36% |
+| change in the cold reading over a chosen walk | -0.00005 to -0.0004 | -0.0007 to -0.0019 |
+
+So:
+- **Chills over a rest are real in spring, and rare**: about one rest in forty, and about 0.1
+  of the reading when one comes. Walking warms. The lead's "a chill that hardly ever comes"
+  was half right (rare) and half wrong (not imagined).
+- **Where the animal declines to rest, its guess is twenty times the average real rise.**
+  The guess is carried by rest records with few trials, which hold a mean of 0.11. A record
+  that has just met a chill is cut back to a count near 1, weighs the chill heavily, and
+  then is not chosen, so it is not corrected: the fear is kept alive by not resting. Where
+  the record is thick (20 or more trials) the guess is 0.007, near the truth.
+- In spring a third of all decisions meet a thin rest record; in summer an eighth.
+
+What it means for the design. Two faults pull in opposite directions and A3's spring figures
+are their balance: walks are all cost (too little moving), and a thin record of rest
+overstates a rare chill (too much moving). Mending either alone moves the animal the wrong
+way: thin records leaning on the pooled record would make the spring-born lie down like the
+summer-born. So the next arm mends both at once, and is judged on both births. The lead
+writes that rule next, from this table and R1; nothing is ordered until it is written.
+
+**Screen, place 61 at 0.25:** spring-born +347 kJ a day (s.e. 188), 29 alive of 40 against
+34, 19 thriving against 21; summer-born +66 (198), 20 alive against 24, 4 thriving against
+6. No setting of place 61 gains by the stop line; it is not taken further in this form.
+
+Builder B's rulings: the change `soft` (a strike does the striker no damage) is built for
+the giving-way check on the strike belief; `dry` is not built (it needs a hook in the body).
+The Tender comes back to the young past 6 cells by day and 1.5 in the dark.
