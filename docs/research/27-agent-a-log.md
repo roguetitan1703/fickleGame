@@ -1181,3 +1181,135 @@ KB / (n + KB) of the say, 5 to 30%):
 fail; old name `brain-a`: selected eight to a world 30 of 48, file byte for byte `s1-g09-c3.tsv`; own eight to a world 21
 of 48, byte for byte `s3-own-none.tsv`; two to a world byte for byte `s6-sel-off.tsv` and `s6-own-off.tsv`; `brain-a-n`
 frozen from day 10 byte for byte `m2-n-fl10.tsv` (13 of 48). 10 to 54 s a run (`restart-a/rr.sh`, `out/c-*`).
+
+### Step 2 (a): selected list, two to a world, with the print (`out/a-*-sel2.txt`, `out/e-*-sel2.txt`)
+
+Both runs from the same build, `--marks 0,40` (fat at birth and at day 40), days 1 to 40; old `brain-a` 41 s, `brain-a-rec`
+62 s. Millionths of the damage reading for one take-in.
+
+Eaten (take-ins on things the world's truth calls food): times; the chooser's guess; what happened (mean change handed back).
+
+| material | old: times | guess | happened | rec: times | guess | happened |
+|---|---|---|---|---|---|---|
+| sweet pulp | 6,137 | -135 | -26 | 9,478 | 27 | -31 |
+| hopper flesh | 1,551 | -298 | -23 | 2,191 | 125 | -31 |
+| rotten pulp | 172 | 5,777 | 9,307 | 112 | 5,226 | 11,026 |
+| grub flesh | 50 | 354 | -50 | 41 | 1,334 | -61 |
+| bitter pulp | 45 | 812 | 24,812 | 36 | 3,033 | 44,007 |
+| rotten bitter pulp | 32 | 3,545 | 21,494 | 18 | 3,420 | 21,888 |
+| comb | 4 | -1,513 | -35 | 5 | 225 | -56 |
+
+Shares harmed: all or nothing by material in both, as before.
+
+Refused (class 3, the food's take-in offered): times; the chooser's guess; the record (the memory's own figure: old, slow
++ residual; rec, the record); the slow part; the shadow (plain mean); the brain's count; plain trials.
+
+| material | old: times | guess | record | slow | shadow | count | plain | rec: times | guess | record | slow | shadow | count | plain |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| sweet pulp | 9,206 | 8,056 | 8,843 | 6,265 | 35 | 20.0 | 287.6 | 6,086 | 2,663 | 1,897 | 4,629 | 318 | 16.4 | 1,176.0 |
+| rotten pulp | 13,283 | 15,229 | 21,895 | 3,525 | 8,847 | 8.3 | 11.8 | 25,449 | 9,482 | 13,667 | 1,178 | 7,211 | 4.8 | 11.1 |
+| bitter pulp | 565 | 20,532 | 41,501 | 8,709 | 40,842 | 1.5 | 2.8 | 1,782 | 30,485 | 44,195 | 11,102 | 38,197 | 0.7 | 20.6 |
+| hopper flesh | 405 | 9,292 | 9,004 | 9,673 | -43 | 17.7 | 56.3 | 254 | 6,581 | -36 | 8,144 | -35 | 7.8 | 55.1 |
+| grub flesh | 364 | 27,815 | 27,726 | 27,987 | -15 | 0.6 | 0.7 | 255 | 6,684 | -301 | 10,605 | -53 | 1.4 | 1.5 |
+| rotten bitter pulp | 318 | 28,006 | 53,116 | 14,558 | 48,773 | 0.6 | 0.7 | 228 | 9,819 | 8,315 | 8,655 | 10,534 | 1.4 | 2.0 |
+| comb | 32 | 9,769 | 8,168 | 12,341 | -17 | 0.8 | 0.8 | 2 | -39 | -69 | 813 | -69 | 52.0 | 75.0 |
+
+Refused sweet pulp by world (times; guess; record; shadow), rec: 41: 1,543; 1,559; -56; -41. 42 (sweet and bitter pulp
+share a look): 1,110; 8,212; 10,486; 1,961. 43: 465; 4,038; 255; -59. 44: 1,215; 1,160; -62; -65. 45: 719; 911; -49; -51.
+46: 1,034; 720; -17; -37. Old: 41: 2,852; 12,346; 14,173; -49. 42: 630; 3,013; 3,482; 1,189. 43: 1,486; 5,832; 6,042; -52.
+44: 1,109; 6,702; 7,348; -69. 45: 1,758; 3,143; 3,291; -39. 46: 1,371; 11,252; 11,584; -47.
+
+Days 1 to 20, per animal-day lived (old 223 animal-days, rec 207):
+
+| | food in view not eaten | c1 | c2 | c3 | c4 | c5 | c6 |
+|---|---|---|---|---|---|---|---|
+| old | 237.7 | 0 | 8.3 | 202.3 | 2.4 | 0 | 24.7 |
+| rec | 229.0 | 0 | 8.4 | 194.2 | 0.2 | 0 | 26.1 |
+
+What wins in class 3, days 1 to 20 (share; 7t take-in of another thing, 3 rest, 9g walk to a place or block, 4t strike, 5t
+push, 6t grip, 0t approach to another thing, 1t retreat, 8t release onto a thing, 7w drink): old: rest 21.0%, walks 17.9%,
+strike 13.8%, approach 12.1%, push 12.0%, grip 8.7%, take-in of another thing 3.8%, retreat 3.8%, release 2.4%. Rec: take-in
+of another thing 31.0%, rest 16.0%, push 11.1%, walks 10.1%, strike 9.8%, grip 9.8%, approach 4.7%, release 2.6%, drink
+1.6%.
+
+Chosen take-ins that brought no energy and no water, by target material, days 1 to 40: old: sweet pulp 2,275, stone 1,314,
+wood 1,125, water 303, tough stalk 186, comb 159, none 158, comb wall 80, bark 72, rotten pulp 24, hopper flesh 18, grub
+flesh 4. Rec: sweet pulp 29,362, stone 10,067, tough stalk 3,365, wood 2,089, water 947, none 185, bark 141, comb wall 122,
+comb 77, hopper flesh 67, rotten pulp 35, flesh 4.
+
+By the day's mean tiredness reading, days 1 to 40 (animal-days; kJ a day; minutes moving; resting): old: 0.9 or more 59;
+3,224; 1,153; 15. Under 0.1 276; 1,150; 93; 1,271. Between 64; 1,450; 634; 598. Rec: 0.9 or more 100; 4,118; 758; 38.
+Under 0.1 230; 1,058; 79; 1,290. Between 77; 2,488; 582; 571.
+
+Stop line after the build (guess at refused sweet pulp not under 3,000): not met, 2,663; the runs go on.
+
+### Step 2 (b): own list, two to a world, with the print (`out/a-*-own2.txt`, `out/e-*-own2.txt`; old 31 s, rec 91 s)
+
+| own list, two to a world | old `brain-a` | `brain-a-rec` |
+|---|---|---|
+| alive at day 40, of 12 | 6 | 5 |
+| kJ a day, days 1 to 20 (animal-days) | 1,570 (179) | 2,116 (191) |
+| kJ a day, days 21 to 40 (animal-days) | 2,377 (124) | 1,984 (159) |
+| minutes moving / resting / handling a day, days 1 to 20 | 536 / 760 / 121 | 536 / 573 / 319 |
+| the same, days 21 to 40 | 410 / 914 / 100 | 265 / 834 / 327 |
+| take-ins a day / of them empty, days 1 to 20 | 44.0 / 19.4 | 134.6 / 93.3 |
+| the same, days 21 to 40 | 50.8 / 23.2 | 132.2 / 103.5 |
+| litres short at the end of day 3 (mean of those alive) | 0.393 (12) | 0.351 (11) |
+| harm from own acts, days 1 to 3 (mean of 12) | 0.4484 | 0.4556 |
+| deaths by cause | energy 2, water 4 | energy 3, water 3, damage 1 (strike) |
+| tiredness 0.9 or more: animal-days; kJ; moving; resting | 76; 3,638; 1,196; 32 | 115; 3,438; 765; 29 |
+| tiredness under 0.1: animal-days; kJ; moving; resting | 168; 1,090; 94; 1,277 | 150; 837; 77; 1,294 |
+| between: animal-days; kJ; moving; resting | 59; 1,969; 679; 549 | 85; 2,336; 529; 526 |
+| refused sweet pulp: times; guess; record; slow; shadow; count; plain trials | 6,808; 6,887; 7,295; 6,370; 191; 7.3; 401.2 | 8,953; 4,108; 3,151; 5,637; 565; 10.4; 1,039.6 |
+| days 1 to 20 per animal-day: food in view not eaten; c2; c3; c4; c6 | 220.8; 8.3; 173.0; 7.5; 31.9 | 316.8; 10.3; 275.1; 2.2; 29.2 |
+
+Fat at day 40 beside fat at birth (22,519 kJ for every animal), seed/animal, dead `-`: old: 42/0 14,849; 42/1 8,175; 43/0
+4,089; 44/0 3,651; 44/1 23,572; 45/1 2,510; the other six dead. Rec: 41/1 4,680; 42/1 5,936; 44/0 7,023; 44/1 17,333; 45/0
+7,603; the other seven dead.
+
+Selected list, two to a world, the same rows: alive 8 (old) and 10 (rec) of 12; kJ a day 1,417 and 1,973 (days 1 to 20),
+1,616 and 2,191 (21 to 40); moving / resting / handling 440 / 849 / 145 and 408 / 789 / 235 (1 to 20), 206 / 1,140 / 82 and
+272 / 906 / 262 (21 to 40); take-ins a day / empty 40.6 / 14.8 and 136.8 / 99.7 (1 to 20), 34.9 / 13.7 and 161.2 / 129.1
+(21 to 40); litres short at the end of day 3 0.070 and 0.132; harm from own acts days 1 to 3 0.5960 and 0.6216; deaths:
+old damage 1 (comb wall), energy 2, water 1; rec damage 1 (strike), water 1. Fat at day 40: old 41/0 18,869; 42/0 5,095;
+42/1 8,057; 43/0 3,676; 43/1 2,825; 45/1 4,883; 46/0 2,925; 46/1 4,464. Rec 41/0 11,867; 41/1 24,657; 42/0 3,135; 42/1
+6,594; 43/1 2,556; 44/0 19,594; 44/1 27,541; 45/0 5,079; 45/1 17,002; 46/0 1,633.
+
+Animal-days at tiredness 0.9 or more, both lists, days 1 to 40: old 135 (59 + 76), rec 215 (100 + 115).
+
+### Step 2 (c): eight to a world (`out/c-old-*8`, `out/r-rec-*8`; 44 to 61 s)
+
+| | alive at day 40, of 48 | deaths: energy | water | damage | of which bare strikes | comb wall |
+|---|---|---|---|---|---|---|
+| selected, old | 30 | 9 | 1 | 8 | 5 | 3 |
+| selected, rec | 33 | 7 | 3 | 5 | 3 | 2 |
+| own, old | 21 | 18 | 9 | 0 | 0 | 0 |
+| own, rec | 23 | 12 | 13 | 0 | 0 | 0 |
+
+### Step 2 (d): take-ins done on rotten and bitter pulp (from the per-animal files' food rows)
+
+| run | rotten pulp | bitter pulp | rotten bitter pulp |
+|---|---|---|---|
+| selected, two to a world: old / rec | 172 / 112 | 45 / 36 | 32 / 18 |
+| own, two to a world: old / rec | 167 / 172 | 20 / 37 | 8 / 30 |
+| selected, eight to a world: old / rec | 1,039 / 769 | 166 / 173 | 156 / 107 |
+| own, eight to a world: old / rec | 1,274 / 723 | 133 / 120 | 95 / 76 |
+
+### Against the predictions
+
+(a) guess at refused sweet pulp 300 to 2,500: wrong, above (2,663; own list 4,108); refused sweet pulp 2,000 to 8,000:
+right (6,086; own 8,953 above its own old 6,808); eaten sweet pulp guessed -200 to 200: right (27); rotten pulp refused
+guessed 6,000 to 15,000: right (9,482). Food in view not eaten 120 to 230: right (229.0; own 316.8, up from 220.8); c2 3 to
+12 right (8.4); c3 90 to 200 right (194.2); c4 1 to 6 wrong, below (0.2); c6 20 to 50 right (26.1); rest wins 25 to 45% of
+class 3: wrong (16.0%; the take-in of another thing wins 31.0%).
+(b) kJ days 1 to 20 1,600 to 2,600: right (2,116); days 21 to 40 1,600 to 3,300: right (1,984); under 0.1 tiredness 1,200 to
+2,400: wrong, below (837; selected 1,058); animal-days at 0.9 or more 40 to 160: wrong, above (215); alive 4 to 9: right
+(5).
+(c) own 15 to 30: right (23); selected 18 to 34: right (33); damage deaths up by 0 to 5: right (down 3 selected, 0 own);
+bare strikes 3 to 10: right (3).
+(d) 1 to 2.5 times the old: wrong in 7 of 12 cells (below 1: rotten pulp in three runs, rotten bitter pulp in two, bitter
+pulp in two); right in 5 (own two to a world all three, selected bitter pulp eight to a world, own rotten pulp none).
+
+Machine time this round: builds 3 x 1.5 min; judge runs about 11 min (step 0 print 47 s, checks 3 min, four prints 3.8 min,
+eight to a world 2 min); analysis outside the judge about 15 min. The four print files (about 6.5 GB) are deleted; the
+commands in `commands.txt` make them again byte for byte.
