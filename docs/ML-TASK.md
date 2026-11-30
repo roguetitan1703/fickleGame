@@ -48,6 +48,8 @@ midsummer and falls back after the shortest day (`CONTRACT.md` 1b, place 6).
   wrote (`--change looks | harm | harm-stand | early | move | root`) are open too.
 - **Worlds it never sees:** seeds 47 to 60, the exam's seeds and its changed worlds, chosen
   after hand-in by an outside reviewer who has not seen the brain or its figures (section 5).
+  Fourteen seeds are few for twelve admitted worlds: if too few are admitted the reviewer
+  goes on from seed 61, and no builder or runner uses a seed above 46 for anything.
 - **The scale** (`LOG.md` E24 to E26; twelve worlds, two years, eight animals). Grazer and
   thrifty grazer: all alive at day 110, none at day 160. Sleeper (eats plain food, lies still through the hard season, walks only to water): none
   alive at day 160 in any world. At eight the last die 19 to 35 days short of spring; at six,

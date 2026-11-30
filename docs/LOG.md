@@ -3247,3 +3247,23 @@ alone. The reason is the gate table. Om has been told in plain words and may ove
 Step 1's own done-line is "the reader has no open objection, or each one is answered in
 writing". Whether the outside reader sees draft 4 before the builders restart is Om's to say;
 asked, not yet answered. Until then neither builder is restarted.
+
+### The outside reader sees draft 4 before the builders restart (30 Nov)
+
+Asked whether the reader should see the new exam sheet first, Om answered "Reader first". So
+step 1's done-line stands as written: no builder works to draft 4 until the reader has no open
+objection or each one is answered in writing.
+
+The page for the reader is `research/32-for-the-outside-reader-step-1.md`: what to read, what
+became of the reader's own points (F1, G1, G2, G4, the ranging question), what the lead decided
+on the measurements, eight questions in the order the lead wants them attacked, and the lead's
+misses since the reader's reply listed for checking, as the plan promised.
+
+One change to the sheet made while writing it, found by reading draft 4 as the reader would:
+draft 4 cut the unseen seeds from twenty (41 to 60) to fourteen (47 to 60), and the exam needs
+twelve admitted worlds. Section 3 now says the reviewer goes on from seed 61 if too few are
+admitted, and that nobody uses a seed above 46 for anything. How many of 47 to 60 the
+admission rule lets in is not known and is not run, to keep them unseen.
+
+Meanwhile, and held until the reader's reply is answered: the two builders' briefs are
+drafted as a Work OS note. Neither builder is restarted.
