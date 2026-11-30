@@ -970,3 +970,45 @@ against -298). Raw guess over the measured mean, where the mean is above 0: over
 rotten pulp 1.6 and 1.3, bitter pulp 0.83 and 0.46, rotten bitter pulp 1.30 and 0.52. Where the measured mean is below 0
 (sweet pulp, hopper flesh, grub flesh, comb) the refused take-ins' guess is 6,900 to 27,800 against a measured -17 to
 -66.
+
+### Measurement 3, result: the cold reading over rests, measured beside the guess
+
+Same print runs (two to a world, worlds 41 to 46, days 1 to 40). Rests chosen, by the tiredness reading at their start;
+light or dark by the inner light reading at their start (above 0.5 light). Millionths of the cold reading per minute.
+Measured: the change handed back at the next decision over the rest's minutes (sum over sum); guess: the guessed change
+for a rest (`g_cold_u`) over the minutes the value is spread over (`mins`, equal to the rest's own minutes here: every
+rest took 10 minutes, and the brain's mean is 10).
+
+| list, group | rests | mean minutes | measured a minute | guessed a minute | guess with tiredness set to 0 |
+|---|---|---|---|---|---|
+| selected, tiredness 0.9 or more | 112 | 10.0 | 2,614 | 7,332 | 7,385 |
+| selected, 0.9 or more, dark | 72 | 10.0 | 2,718 | 7,610 | 7,705 |
+| selected, 0.9 or more, light | 40 | 10.0 | 2,427 | 6,832 | 6,810 |
+| selected, under 0.1 | 37,395 | 10.0 | 122 | 72 | 62 |
+| selected, under 0.1, dark | 19,697 | 10.0 | 156 | 97 | 91 |
+| selected, under 0.1, light | 17,698 | 10.0 | 84 | 44 | 31 |
+| own, tiredness 0.9 or more | 107 | 10.0 | 1,313 | 5,916 | 6,224 |
+| own, 0.9 or more, dark | 43 | 10.0 | 3,243 | 6,565 | 6,950 |
+| own, 0.9 or more, light | 64 | 10.0 | 17 | 5,480 | 5,736 |
+| own, under 0.1 | 23,549 | 10.0 | 136 | 72 | 66 |
+| own, under 0.1, dark | 12,690 | 10.0 | 180 | 102 | 99 |
+| own, under 0.1, light | 10,859 | 10.0 | 85 | 36 | 28 |
+
+Guess over measured, tiredness 0.9 or more: selected 2.8 (dark 2.8, light 2.8), own 4.5 (dark 2.0, light 325); under
+0.1: 0.59 and 0.53.
+
+Which input carries the guessed rise. Setting tiredness to 0 in a copy of the inputs leaves the guess at 100.7% (selected)
+and 105% (own) of itself: the tiredness input does not carry it. The guess split by input (millionths per rest, mean;
+the parts add to the guess): the fast memory's residual for the rest key is the largest single part at tiredness 0.9 or
+more, 19,221 of 73,324 (selected) and 21,312 of 59,160 (own), against 65 and -61 under 0.1. The slow part's share, 54,103
+and 37,848, is spread over every input; its difference between rests at 0.9 or more and under 0.1, by input (selected;
+own): reserve 4,725; 4,879, water 3,067; 4,740, damage 3,158; 3,413, tiredness 2,716; -17, fullness 2,567; 2,021, inner
+light -545; -928, day length 4,759; 3,842, temperature 6,393; 3,172, trace of eating 7,093; -396, trace of harm 2,841;
+2,508, last decision's largest water gain guessed 7,020; 5,757, largest reserve gain guessed 3,352; 2,917, bias and the
+rest 6,305; 5,165 (the bias's input is 1 at every rest; its part differs because the weights differ at the times these
+rests happen), fast memory 19,156; 21,372.
+
+Against the prediction: rests at 0.9 or more: count 50 to 600 right (112, 107); minutes 5 to 60 right (10); guess 5,000
+to 20,000 a minute right (7,332; 5,916); measured -2,000 to +3,000 right (2,614; 1,313). Under 0.1: count 3,000 to 30,000
+right for own (23,549), above for selected (37,395); minutes 20 to 200 wrong (10); guess -1,000 to +1,000 right (72);
+measured -2,000 to +2,000 right (122; 136). Tiredness carries the guess (60% sure): wrong.
