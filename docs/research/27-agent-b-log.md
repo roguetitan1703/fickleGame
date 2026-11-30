@@ -1569,6 +1569,17 @@ days 21-30 and 31-40, 4.78 GB for days 81-95 and 5.18 GB for days 96-109 (over 2
 - Against my predictions: F4 under 5%: wrong (8.0%). F5 rest the commonest best other: wrong (another fiddle, and
   rest fourth). F6 20 or more looks: wrong (1).
 
+**Arm M, written before the runs** (push-on-a2 with `--forget fewest|oldest`, `--mem 256|1024`, `--records-out`;
+build `restart-b/fickle-m-target`). The touch clock is the brain's own minutes since birth (`clock`, the sum of its acts'
+minutes): Senses.tick is 0 under contract 3, and for one animal any clock that rises at every decision orders touches
+the same way as the world's minute, since no two decisions share a minute. Reading never made a record before this arm
+(the guess reads `find` only; only learning calls `entry`), and that is kept. My predictions, numbers only:
+- R0: the default animals file equals H2b's.
+- R1 (M1): autumn fiddles fall below 50% of decisions (H2b 77.3%); fiddle choices with count 0 below 30% (H2b
+  95.5%); alive at day 109 at least 4 of 12 (default 4).
+- R2 (M2): autumn fiddle choices with count 0 below 20%.
+- R3: M1 alive at day 109 of 80 above the default's on the same worlds.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
