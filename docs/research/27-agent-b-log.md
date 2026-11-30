@@ -1632,6 +1632,24 @@ four day ranges (1-10, 11-20, 21-30, 31-40, each deleted when counted; days 1-13
   part's above 0.
 - K5: the best other option is another take-in at most known-dud bites.
 
+**Known-dud results** (push-on-a2 57bcc0c, build `restart-b/fickle-k-target`; fingerprints held, kit 122; every
+animals file equals its pa21 run; files `restart-b/pa22/K-p1.txt`, `K-p2i.txt`, bites files kept, prints deleted).
+Known-dud bites days 14-40: P1 5,283 of 33,051, P2i 4,101 of 28,294 (as count 2).
+- K1: P1 stone 2,652 (50.2%), wood 1,102, tough stalk 1,038, comb wall 285, bark 144, comb 62; food elsewhere 16 (all
+  comb). P2i stone 1,861 (45.4%), tough stalk 1,056, wood 898, comb wall 219, comb 41, bark 26; food elsewhere 0.
+- K2: wider than the mouth 47.8% / 48.1%; material gives nothing 32.6% / 27.7%; has contents 18.4% / 24.2%; no gut
+  room 1.2% / 0; above reach 3 / 1. Earlier bites on this very thing (any animal) p10/p50/p90 0/7/38 and 0/4/22.
+- K3: n p10/p50/p90 5/25/226 and 4/16/76; n >= 10 4,082 and 2,768. Record's guessed gain median -67 and -65
+  millionths (above 0 in 8 bites each); general part alone +285 and +440 (above 0 in 3,656 and 3,144); record's share
+  .931 and .916. Largest part: damage 3,677 / 1,995, reserve 1,012 / 1,154, other 538 / 833, novelty 41 / 0,
+  optimism 15 / 119.
+- K4: no known-dud bite has an earlier paying bite by the same animal on a thing of the same look (0 pairs in both).
+- K5: best other P1 approach 1,868, fiddle 1,112, rest 1,017, take-in 543, retreat 541, move on 202; P2i fiddle
+  1,212, rest 1,180, approach 871, take-in 394, retreat 367, move on 77; margin median .137 and .177 a minute.
+- Against my predictions: K1 one material over half: P1 right (50.2%), P2i wrong (45.4%); food elsewhere under 20%
+  right. K2 "gives nothing" commonest: wrong (wider than the mouth); median thing bitten before: right. K3: right on
+  all three. K5 another take-in commonest: wrong.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
