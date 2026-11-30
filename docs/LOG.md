@@ -3661,3 +3661,103 @@ ranges, written here before they are run).
    the predictor learned (nights are cold and animals are tired at night).
 
 The base brain is still not named; Builder B has not handed in.
+
+## Builder B's hand-in, and what the two hand-ins say together (30 Nov)
+
+Builder B's numbers (`brain-b-r1` c73dd50, a branch cut where the measured brain of 9a690ed
+still runs; `brain-b` with remedies 3 and 4 is untouched; its log `research/27-agent-b-log.md`,
+"Restart of 30 Nov"; raw files `D:/Work/Delpat/builds/tmp/restart-b/`). Checks all pass:
+fingerprints, 122 kit checks, its measured row (29 of 48), contract 3 byte for byte contract
+2, frozen past the life's end byte for byte unfrozen, print on byte for byte print off; only
+its brain's file and its registering lines differ from `pen-a2`. **Rerun by the lead:**
+selected list, learning frozen from day 10 and day 30, 1 and 7 alive by the judge's count, as
+reported (deaths: thirst 37 and 30, hunger 10 and 11). About 1.3 machine-hours.
+
+**Learning frozen and nothing else** (alive at day 40 of 48, eight to a world; from birth /
+day 10 / day 30). In this brain the freeze stops the slow learner, the look memory and the
+running scales.
+
+| list | unfrozen | old freeze (slow learner only) | learning frozen, places written | places frozen too | scales left running |
+|---|---|---|---|---|---|
+| selected | 29 | 0 / 8 / 22 | 0 / 1 / 7 | 0 / 5 / 6 | – / 4 / 7 |
+| body numbers | 3 | | 0 / 0 / 0 | 0 / 0 / 0 | |
+
+Against the lead's ranges (0 to 2; 2 to 10; 14 to 24): from birth met; from day 10 **one
+under**; from day 30 **wrong by half** (7 against 14 to 24). The lead expected B at or under
+its old rows; it is far under. What takes 22 to 7 is the look memory (the builder's third
+arm rules out the scales). Places written or not: 1 and 5, 7 and 6; as with A, the memory of
+places is not what these animals live by inside forty days.
+
+**Both brains, frozen in their learning alone from day 10, lose most of their animals:** A
+keeps 7 of 30, B 1 to 5 of 29. From day 30, A 14 and B 7. The same caution stands for both
+(a frozen count leaves the pull to try new things standing), and A's fourth arm is running to
+settle it. But the line "after the first days these brains run on what they are" is now
+false three ways over.
+
+**Why B's unselected animals drink and still die of thirst** (eight to a world, days 1 to
+20, 21 thirst deaths, 19 of them after drinking). From the last drink to death those 19 had
+30,255 decisions with water in view or remembered. They walked to water 9 times and drank 0
+times. A drink within reach was on offer 518 times and never taken. The brain's memory holds
+what a drink did (it has a record every time). But the slow learner's read-out, one straight
+fit over all levels of thirst, turns it into a worth that near the death line is negative
+for the drink (-1.47) and positive for striking, walking and eating other things (+2.81):
+lower for the drink in 41 of 41 such decisions. So the thirstier the animal, the worse a
+drink looks. It is not the try-bonus or the jitter (13% of choices); the read-outs carry 84%.
+
+**B's one fat animal passes food as the dead ones do** (two to a world): 93% of its decisions
+with food in view are "valued but outranked", and it is on its way to food in 6.8% against
+0.3 to 5.6% for the four that died in week one. It wins by eating other things and going to
+other things (the reserve read-out), where the dead ones rest or wander (the water read-out).
+
+**The two hand-ins together.**
+
+| | A, selected / own | B, body numbers | grazer | told |
+|---|---|---|---|---|
+| decisions a day with food in view and not eaten (two to a world, days 1 to 20) | 238 / 221 | 184 | 108 | 94 |
+| of them valued but outranked | 202 / 173 | 173 | (33, one class) | (74, one class) |
+| on the way to food | 25 / 32 | 5.5 | 48 | 20 |
+| food not offered, or valued at nothing | 0 and 8 | 0 and 5 | 0 | 0 |
+
+- **It is the same fault in both, and it is not perceiving, not remembering and not trying.**
+  Every food in view is offered, already met and on record. Each brain then puts a number on
+  eating or drinking that is wrong, and wrong through the part that generalises: A's guess of
+  harm, B's straight-line read-out. The record of what the act did on that very thing is
+  right in both.
+- The reader's point 6 is answered, differently from how either of us put it. B's fat
+  unselected animals do not eat by a better rule; and A's eaters were sleepless. Neither
+  brain has the base's virtue yet. A's own list keeps 21 of 48 to day 40 against B's 3,
+  because B's fault kills by thirst in a week and A's starves over two months.
+
+**A rule the lead sets from this, for whichever brain is the base.** Where an animal has its
+own record of what this act did on this kind of thing, the record decides what the act is
+expected to do; the part that generalises speaks only for what has not been met, and loses
+its say as trials are counted. This is the sheet's own account of why a predictor earns its
+place (4.1: a new food judged before it is tasted), turned into a rule. B's proposed remedy
+is this rule for its brain. Whether A's fault is the same (its fast memory holds the food and
+its guess of harm still wins) is what A's first measurement, now running, will show.
+
+**The base is still not named, and the lead changes how it will be.** The plan said: from
+these two hand-ins. They do not separate the brains; they show one fault in two forms. Each
+builder has one small remedy with its control. So one round, each on its own brain, and then
+the base by this line, written now: the brain whose unselected list eats more energy a day in
+days 21 to 40 at two to a world, worlds 41 to 46, with its control row reproducing today's
+figure. Within 15% of each other, A, for its 21 of 48. The plan's stop line stands (two
+remedies under half the grazer's intake).
+
+**B's remedy is let through** (the evidence is direct: 518 offered drinks, none taken, with
+the record in memory): for an option whose pair has a memory record, the act's own change in
+water, damage and reserve comes from the record in place of the read-out; the read-out keeps
+the change after the act. No new inborn number. Control: the old name runs the old brain.
+On the body-numbers list only; B's per-act inborn prior must read zero for every act in that
+list and the builder is to show it.
+
+Predictions, the lead's, as ranges from the nearest measured rows (body-numbers list:
+eight to a world, 21 thirst deaths by day 20 and 3 alive at day 40; two to a world, 408 kJ a
+day in days 1 to 20, 1 of 12 alive at day 40):
+- eight to a world: thirst deaths by day 20, 4 to 14; alive at day 40, 3 to 10 (hunger takes
+  most of those saved from thirst, as it takes A's);
+- two to a world: alive at day 40, 3 to 7 of 12; energy eaten in days 1 to 20, 700 to 1,600
+  kJ a day; in days 21 to 40, 1,500 to 2,600; decisions on the way to food, 10 to 30 a day
+  (5.5 now).
+- If thirst deaths do not fall under 15, the record is not what the animal chooses by even
+  when it is put first, and the fault is elsewhere in B's chooser.
