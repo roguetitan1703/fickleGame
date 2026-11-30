@@ -490,11 +490,14 @@ struct Mem {
     /// guess at a decision with its act on offer, or learned from) and when it was made; not saved
     touched: f64,
     born: f64,
+    /// MEASURING only (K8; read by no choice, not saved): for reserve, water and damage, the running mean of |the slow
+    /// part's guess just before learning - the outcome|, at the record's own rate
+    k8d: [f64; 3],
 }
 
 impl Mem {
     fn new(key: u128, stamp: u64) -> Mem {
-        Mem { key, n: 0.0, mean: [0.0; NO], dev: [0.0; 3], mx: [0.0; 3], cxx: [0.0; 3], cxy: [0.0; 6], stamp, touched: 0.0, born: 0.0 }
+        Mem { key, n: 0.0, mean: [0.0; NO], dev: [0.0; 3], mx: [0.0; 3], cxx: [0.0; 3], cxy: [0.0; 6], stamp, touched: 0.0, born: 0.0, k8d: [0.0; 3] }
     }
     /// The residual of output j at store levels `lv`: the mean, plus the slope times how far the level is from its mean.
     fn resid(&self, j: usize, lv: &[f64; 3]) -> f64 {
@@ -645,6 +648,13 @@ pub struct BrainA {
     mlog: Vec<(u128, u8, u8, f64, f64)>,
     /// MEASURING only (H2b): the count just before the last cut
     last_cut_nb: f64,
+    /// MEASURING only (K8; read by no choice, not saved): the last act learned from: its act, the slow part's guess of the
+    /// reserve change just before learning, the outcome, and whether it brought energy or water
+    k8_last: Option<(u8, f64, f64, bool)>,
+    /// MEASURING only (K8): counts in life: steps toward a real act's outcome, of them those that would enter the store
+    /// of moments where something happened, of them gains; moments learned again, of them from that store, of them gains;
+    /// steps toward what follows an act (temporal difference), real and learned again
+    k8c: [f64; 8],
     /// arm M: the longest untouched record leaves a full memory (else the fewest uses), the memory's size, and whether the
     /// different records made are counted (the plain record's keys, `shadow`, at the brain's minutes 40 and 80 days)
     forget_oldest: bool,
@@ -831,6 +841,8 @@ impl BrainA {
             last_cut: None,
             mlog: vec![],
             last_cut_nb: 0.0,
+            k8_last: None,
+            k8c: [0.0; 8],
             forget_oldest: rule.map_or(false, |r| r.0),
             nmem: rule.map_or(NMEM, |r| r.1),
             count_records: rule.map_or(false, |r| r.2),
@@ -1400,6 +1412,31 @@ impl BrainA {
         (v, parts, t)
     }
 
+    /// MEASURING only (K8, arm E recount; read by no choice): the nine parts' sum as `value_terms` makes it, with the slow
+    /// part's share per output `g` in the blend of the act's own outcome, `g[O_RES]` and `g[O_WAT]` in the pull to the
+    /// unsure and `g[O_DMG]` in the widened damage. What follows the act keeps its blend.
+    fn k8_sum(&self, p: &Pred, body: &[f64; NB], walk: bool, g: &[f64; NI]) -> f64 {
+        let mut q = *p;
+        for j in 0..NI {
+            q.blend[j] = g[j] * p.slow[j] + (1.0 - g[j]) * p.fast[j];
+        }
+        let s = self.s_units();
+        let gd = guard();
+        let mr = body[0].max(gd);
+        let ww = self.water_w(body[1]);
+        let md = (self.n(I_L_DMG) - body[2]).max(gd);
+        let b = &q.blend;
+        let af = if walk || self.way == 15 { 0.0 } else { self.n(I_A_F) };
+        let dmg = b[O_DMG] + af * b[O_FDMG] + g[O_DMG] * (p.spread[O_DMG] + af * p.spread[O_FDMG]);
+        let parts = [s * self.n(I_A_RES) * (b[O_RES] + af * b[O_FRES]) / mr, -s * ww * (b[O_WAT] + af * b[O_FWAT]), -s * self.n(I_A_DMG) * dmg / md];
+        let at = self.sq(I_A_TIRED);
+        let tired = -s * at * at * b[O_TIRED];
+        let cold = -s * self.sq(I_A_COLD) * b[O_COLD];
+        let unc = s * (g[O_RES] * self.n(I_A_RES).abs() * (p.spread[O_RES] + af * p.spread[O_FRES]) / mr + g[O_WAT] * ww.abs() * (p.spread[O_WAT] + af * p.spread[O_FWAT]));
+        let d = 1.0 + p.nn;
+        parts[0] + parts[1] + parts[2] + tired + cold + self.n(I_V_CHANGED) * b[O_CHANGED] / (d * d) + self.bonus(p.nn) + af * b[O_FNOV] + self.n(I_DIS) * unc
+    }
+
     /// One step of the slow part toward `target` on the outputs `mask` keeps.
     fn learn_slow(&mut self, x: &Raw, target: &[f64; NO], mask: &[bool; NO], meter: &mut Meter) {
         let (y, fs, cnt) = self.slow(x, meter);
@@ -1681,6 +1718,17 @@ impl BrainA {
             }
             let k = d.below(10 + r as u64, self.store[h].len());
             let m = self.store[h][k];
+            // MEASURING only (K8): moments learned again, from which store, gains, and with what follows
+            self.k8c[3] += 1.0;
+            if h == 0 {
+                self.k8c[4] += 1.0;
+            }
+            if m.y[O_RES] > 0.0 || m.y[O_WAT] < 0.0 {
+                self.k8c[5] += 1.0;
+            }
+            if m.has_next {
+                self.k8c[7] += 1.0;
+            }
             let mut t = [0.0; NO];
             let mut mask = [false; NO];
             for j in 0..NI {
@@ -2315,6 +2363,26 @@ impl BrainA {
             // that cuts its count back are then all on the plain outcome, measured against the record)
             let learnt = if self.keeps_record() { y } else { resid };
             self.learn_fast_next(prev.key(), &learnt, share_known, &levels(&prev.b));
+            // MEASURING only (K8; read by no choice): the record's running mean of the slow part's miss, at the record's
+            // own rate; the last act's slow guess and outcome; the counts of steps
+            if let Ok(i) = self.find(prev.key()) {
+                let floor = 1.0 / self.sq(I_FLOOR_ROOT).max(1.0);
+                let m = &mut self.mem[i];
+                let rate = (1.0 / m.n.max(1.0)).max(floor);
+                for c in 0..3 {
+                    m.k8d[c] += rate * ((slow[c] - y[c]).abs() - m.k8d[c]);
+                }
+            }
+            let k8_gain = y[O_RES] > 0.0 || y[O_WAT] < 0.0;
+            let k8_strike = k8_gain || y[O_DMG] > 0.0 || o.target_changed;
+            self.k8_last = Some((prev.act, slow[O_RES], y[O_RES], o.energy_in > 0.0 || o.water_in > 0.0));
+            self.k8c[0] += 1.0;
+            if k8_strike {
+                self.k8c[1] += 1.0;
+            }
+            if k8_gain {
+                self.k8c[2] += 1.0;
+            }
             // ARM F only: the kind's pooled record learns the five readings' changes at the usual rate, never cut back
             if self.way == 15 {
                 if let Some(k) = Self::f_kind(&prev) {
@@ -2745,6 +2813,76 @@ impl Mind for BrainA {
                     let sb: f64 = tb.iter().sum();
                     xs.push(("k7_da", (sa - s0) / why_div.max(guard())));
                     xs.push(("k7_db", (sb - s0) / why_div.max(guard())));
+                }
+                // K8 (a reading): arm E's recount on an option whose record holds 2 or more. Per reading c of reserve,
+                // water, damage: the slow part's share g = KB s^2 / (KB s^2 + n d^2), s the record's spread (its
+                // running mean miss, in reading units), d the slow part's miss: version 1 |slow - record| now, version
+                // 2 the record's running mean of |slow - outcome|; both floored at 1e-6 (a) or 1e-4 (b). Printed: the
+                // change of the sum a minute with g per reading (the other outputs keep today's share) and with the
+                // reserve's g for every output, and the reserve's g
+                if p.n >= 2.0 {
+                    if let Ok(mi) = self.find(x.key()) {
+                        let s0: f64 = vt.iter().sum();
+                        let mut gt = [p.trust_slow; NI];
+                        let chk = self.k8_sum(&p, &body, x.is_place, &gt) - s0;
+                        if chk.abs() > 1e-6 {
+                            xs.push(("k8_chk", chk));
+                        }
+                        let kb = self.n(I_KB).max(0.0);
+                        let su = self.s_units();
+                        let m = &self.mem[mi];
+                        for (vn, ver) in [("1", 1), ("2", 2)] {
+                            for (fname, fl) in [("a", 1e-6f64), ("b", 1e-4f64)] {
+                                let mut g3 = [0.0; 3];
+                                for c in 0..3 {
+                                    let s = (m.dev[c] / su).max(fl);
+                                    let d = if ver == 1 { (p.slow[c] - p.fast[c]).abs() } else { m.k8d[c] }.max(fl);
+                                    g3[c] = kb * s * s / (kb * s * s + p.n * d * d);
+                                }
+                                gt[..3].copy_from_slice(&g3);
+                                for j in 3..NI {
+                                    gt[j] = p.trust_slow;
+                                }
+                                let sp = self.k8_sum(&p, &body, x.is_place, &gt);
+                                let gr = [g3[0]; NI];
+                                let sr = self.k8_sum(&p, &body, x.is_place, &gr);
+                                let nm = |t: &str| -> &'static str {
+                                    match (vn, fname, t) {
+                                        ("1", "a", "p") => "k8_1ap",
+                                        ("1", "a", "r") => "k8_1ar",
+                                        ("1", "a", "g") => "k8g_1a",
+                                        ("1", "b", "p") => "k8_1bp",
+                                        ("1", "b", "r") => "k8_1br",
+                                        ("1", "b", "g") => "k8g_1b",
+                                        ("2", "a", "p") => "k8_2ap",
+                                        ("2", "a", "r") => "k8_2ar",
+                                        ("2", "a", "g") => "k8g_2a",
+                                        ("2", "b", "p") => "k8_2bp",
+                                        ("2", "b", "r") => "k8_2br",
+                                        _ => "k8g_2b",
+                                    }
+                                };
+                                xs.push((nm("p"), (sp - s0) / why_div.max(guard())));
+                                xs.push((nm("r"), (sr - s0) / why_div.max(guard())));
+                                // the reserve's share in millionths (4 decimals would hide small shares)
+                                xs.push((nm("g"), g3[0] * U));
+                            }
+                        }
+                    }
+                }
+                if i == 0 {
+                    // K8: the last act learned from (act, slow guess of reserve before learning and outcome, millionths;
+                    // whether it paid) and the counts of steps in life
+                    if let Some((la, ls, ly, lp)) = self.k8_last.take() {
+                        xs.push(("k8_la", la as f64));
+                        xs.push(("k8_ls_u", ls * U));
+                        xs.push(("k8_ly_u", ly * U));
+                        xs.push(("k8_lp", lp as u8 as f64));
+                    }
+                    const KC: [&str; 8] = ["k8c_real", "k8c_rstrike", "k8c_rgain", "k8c_rep", "k8c_pstrike", "k8c_pgain", "k8c_td", "k8c_tdrep"];
+                    for j in 0..8 {
+                        xs.push((KC[j], self.k8c[j]));
+                    }
                 }
                 // H2b: on a strike, push, grip or release on a thing, the key and its life: the plain count of acts done
                 // under it, the cuts among its last five learnings (and how many are kept), its cuts and evictions in life
@@ -3338,6 +3476,7 @@ impl Mind for BrainA {
             if let Some(prev) = self.prev {
                 let ft = self.future_target(&chosen, prev_minutes, meter);
                 self.learn_future(&prev, &ft, true, meter);
+                self.k8c[6] += 1.0;
             }
             if let Some((h, k)) = self.pending.take() {
                 if k < self.store[h].len() {
