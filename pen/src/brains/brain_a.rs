@@ -703,6 +703,13 @@ impl<'a> Rd<'a> {
     }
 }
 
+/// The BRAINA_* build prints on stderr are written only when the environment variable FICKLE_TRACE is 1 (read once per
+/// run). They are read by nothing in the run, so the world is the same with them on or off.
+fn trace_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_TRACE").map_or(false, |v| v == "1"))
+}
+
 /// the one guard against dividing by nothing
 fn guard() -> f64 {
     1.0 / 256.0
@@ -1615,7 +1622,9 @@ impl BrainA {
                 r.1[q] += (sums[q] - r.1[q]) / r.0;
             }
             // BUILD PRINT (measuring): one closed window
-            eprintln!("BRAINA_FOLLOW bid={} kind={} cell={} res={:.6} wat={:.6} dmg={:.6}", self.bid, kind, cell, sums[0], sums[1], sums[2]);
+            if trace_on() {
+                eprintln!("BRAINA_FOLLOW bid={} kind={} cell={} res={:.6} wat={:.6} dmg={:.6}", self.bid, kind, cell, sums[0], sums[1], sums[2]);
+            }
         }
         let kind = if prev.act == ACT_GOTO && prev.part == PART_FRONTIER {
             1
@@ -1745,10 +1754,12 @@ impl BrainA {
                 a.1[q] += (sums[q] - a.1[q]) / a.0;
             }
             // BUILD PRINT (measuring): one closed window on one clock
-            eprintln!(
-                "BRAINA_CLOCK bid={} kind={} cell={} res={:.6} wat={:.6} dmg={:.6} tired={:.6} cold={:.6}",
-                self.bid, kind, cell, sums[0], sums[1], sums[2], sums[3], sums[4]
-            );
+            if trace_on() {
+                eprintln!(
+                    "BRAINA_CLOCK bid={} kind={} cell={} res={:.6} wat={:.6} dmg={:.6} tired={:.6} cold={:.6}",
+                    self.bid, kind, cell, sums[0], sums[1], sums[2], sums[3], sums[4]
+                );
+            }
         }
     }
 
@@ -1992,16 +2003,18 @@ impl BrainA {
             // BUILD PRINT (allowed while building, ruling of 29 Nov; to be removed before the hand-in): the day just
             // ended, from numbers the brain already holds; nothing here is read back
             let c = &self.dcount;
-            eprintln!(
-                "BRAINA day={} food={} nothing={} drinks={} kj={:.0} move={} foodwalk={} waterwalk={} frontier={} approach={} first_drink_min={:.0} res={:.4} wat={:.3} dec={} makes={} madeeat={} madekj={:.0} nmake={}",
-                self.day_alive, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], self.first_drink_min, s.needs.first().copied().unwrap_or(0.0), s.needs.get(1).copied().unwrap_or(0.0), self.decisions, c[9], c[10], c[11], self.makes.len()
-            );
+            if trace_on() {
+                eprintln!(
+                    "BRAINA day={} food={} nothing={} drinks={} kj={:.0} move={} foodwalk={} waterwalk={} frontier={} approach={} first_drink_min={:.0} res={:.4} wat={:.3} dec={} makes={} madeeat={} madekj={:.0} nmake={}",
+                    self.day_alive, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], self.first_drink_min, s.needs.first().copied().unwrap_or(0.0), s.needs.get(1).copied().unwrap_or(0.0), self.decisions, c[9], c[10], c[11], self.makes.len()
+                );
+            }
             self.dcount = [0.0; 12];
             self.day_alive = today as f64;
             self.tally(T_ALIVE_DAY + today.min(999), 1);
         }
         // BUILD PRINT: every act that hurt the body, with what it was done with and to
-        if o.damage > 0.0 {
+        if o.damage > 0.0 && trace_on() {
             eprintln!(
                 "BRAINA_HARM bid={} day={:.3} act={} part={} plen={:.3} holds={} hlook={} tlook={} has_t={} tk={} t={:?} dmg={:.4} level={:.4} dec={}",
                 self.bid, self.clock / td, prev.act, prev.part, prev.plen, prev.holds, prev.hlook, prev.tlook, prev.has_t, prev.tk, prev.t, o.damage, s.needs.get(R_DMG).copied().unwrap_or(0.0), self.decisions
@@ -2018,7 +2031,9 @@ impl BrainA {
             self.dcount[2] += 1.0;
             if self.first_drink_min < 0.0 {
                 self.first_drink_min = self.clock;
-                eprintln!("BRAINA_FIRSTDRINK min={:.0} dec={}", self.clock, self.decisions);
+                if trace_on() {
+                    eprintln!("BRAINA_FIRSTDRINK min={:.0} dec={}", self.clock, self.decisions);
+                }
             }
         }
         self.dcount[3] += o.energy_in;
@@ -2951,7 +2966,7 @@ impl Mind for BrainA {
         }
         // BUILD PRINT (allowed while building, ruling of 29 Nov; removed before the hand-in): a chosen walk is not one of the
         // offered options, so `explain` cannot speak of it; its value's parts per minute of a walk, read by nothing else
-        if pick >= s.options.len() {
+        if pick >= s.options.len() && trace_on() {
             let (v0, op, pr) = split[pick];
             let m = self.mins(ACT_GOTO);
             eprintln!(
