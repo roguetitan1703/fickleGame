@@ -616,9 +616,9 @@ pub struct BrainA {
     /// for `explain` only (not saved, read by no choice): each offered option of the last decision, its total, its parts
     /// (`WHY_NAMES`, per minute as the total is), the fast part's count and where the guess came from
     why: Vec<(f64, [f64; NWHY], f64, u8)>,
-    /// MEASURING only (the lead's measurements 1 and 3, 30 Nov; read by no choice): named numbers for `explain` beside the
-    /// parts, per offered option
-    why_x: Vec<Vec<(&'static str, f64)>>,
+    /// MEASURING only (the lead's measurements 1 and 3, 30 Nov; read by no choice): what the last decision kept so that
+    /// `explain` can give its named numbers beside the parts, per offered option (`measure_terms`)
+    meas: Measured,
     /// MEASURING only: the last outcome's change of the damage and cold readings and its minutes
     last_out: Option<(f64, f64, f64)>,
     /// brain-a-n only, once frozen: how often each act (by its key) has been done, counted on from the fast memory's
@@ -663,19 +663,66 @@ pub struct BrainA {
     w_track: Vec<(u64, f64, bool)>,
     /// ARM W only (measuring): the watched acts counted over the life, not capped (print term `w_n`)
     w_n: u32,
+    /// SPEED only (not saved, read by no choice): bumped at every change of the slow part's weights `w` or of the inborn
+    /// list, so that the two caches below are never read across such a change
+    w_gen: u64,
     /// ARM F only (`brain-a-rec-f`, not saved): per kind (0 rest, 1 move on, 2 walk to a remembered place, 3 walk to an
     /// unmet block) the pooled record: its count, the means of the five readings' changes, the count of closed
     /// 30-minute windows and the means of the reserve and water readings' changes over them
     f_pool: [(f64, [f64; 5], f64, [f64; 2]); 4],
     /// ARM F only: the open windows: kind, the minute the act ended, the changes of reserve and water so far
     f_open: Vec<(usize, f64, [f64; 2])>,
+    /// SPEED only: the body block of `features` for the last body asked for (every option of one decision shares it)
+    body_cache: std::cell::RefCell<BodyCache>,
+    /// SPEED only: per act and copy, the slow part's sum over the body block alone, for options with no slot before it
+    /// (walks to places and blocks): the same products added in the same order as `slow` adds them
+    pre_cache: std::cell::RefCell<Vec<PreCache>>,
 }
 
-/// ARM F: the window after an act ends, in minutes (the author's)
-const F_WIN: f64 = 30.0;
+/// MEASURING only (read by no choice, not saved): what one decision kept for `explain`: every option valued (offered
+/// options first), its guess, total and the parts of its total, the body and place, the pick and how it was made, and per
+/// offered option the arm W numbers, the divisor of its parts and the rest's two guesses taken at the decision.
+#[derive(Default)]
+struct Measured {
+    raws: Vec<Raw>,
+    preds: Vec<Pred>,
+    vals: Vec<f64>,
+    split: Vec<(f64, f64, f64)>,
+    body: [f64; NB],
+    here: (f64, f64),
+    n_off: usize,
+    pick: usize,
+    rule: u8,
+    best: f64,
+    pick_mark: f64,
+    desperate: f64,
+    rich: f64,
+    chance: f64,
+    opts: Vec<(f64, f64, f64, Option<(f64, [f64; NB], f64, f64)>)>,
+}
+
+/// SPEED only: the body block of the features: per copy the slots and weights, in the order `features` pushes them.
+struct BodyCache {
+    valid: bool,
+    gen: u64,
+    key: [u64; NB],
+    f: [[(usize, f64); 3 * NB]; 2],
+    n: [usize; 2],
+}
+
+/// SPEED only: one act and copy's slow-part sum over the body block alone.
+#[derive(Clone, Copy)]
+struct PreCache {
+    valid: bool,
+    gen: u64,
+    key: [u64; NB],
+    y: [f64; NO],
+}
 
 /// ARM K: the longest stretch a random pick may start (the pick and its repeats). MARKED CONSTANT (the lead: 8).
 const LMAX: u32 = 8;
+/// ARM F: the window after an act ends, in minutes (the author's)
+const F_WIN: f64 = 30.0;
 /// ARM K: draw places of the brain's own stream that no other name uses
 const DRAW_STRETCH: u64 = 21;
 const DRAW_STRETCH_TIE: u64 = 22;
@@ -718,6 +765,13 @@ impl<'a> Rd<'a> {
         let hi = self.u() as u128;
         (hi << 64) | lo
     }
+}
+
+/// The BRAINA_* build prints on stderr are written only when the environment variable FICKLE_TRACE is 1 (read once per
+/// run). They are read by nothing in the run, so the world is the same with them on or off.
+fn trace_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_TRACE").map_or(false, |v| v == "1"))
 }
 
 /// the one guard against dividing by nothing
@@ -802,7 +856,7 @@ impl BrainA {
             bid: 0.0,
             tallies: vec![],
             why: vec![],
-            why_x: vec![],
+            meas: Measured::default(),
             last_out: None,
             nov: vec![],
             shadow: vec![],
@@ -818,8 +872,11 @@ impl BrainA {
             w_seen: vec![],
             w_track: vec![],
             w_n: 0,
+            w_gen: 0,
             f_pool: [(0.0, [0.0; 5], 0.0, [0.0; 2]); 4],
             f_open: vec![],
+            body_cache: std::cell::RefCell::new(BodyCache { valid: false, gen: 0, key: [0; NB], f: [[(0, 0.0); 3 * NB]; 2], n: [0, 0] }),
+            pre_cache: std::cell::RefCell::new(vec![PreCache { valid: false, gen: 0, key: [0; NB], y: [0.0; NO] }; NA * 2]),
         }
     }
 
@@ -1042,6 +1099,55 @@ impl BrainA {
 
     /// Active slots of each copy for an option, and how many.
     fn features(&self, x: &Raw, out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2]) {
+        self.features_split(x, out, cnt);
+    }
+
+    /// The body block of `features`: per copy, for each body amount its bumps and then its straight-line slot, zero
+    /// weights left out, exactly as `features` made them before; kept for the last body asked for.
+    fn body_features(&self, b: &[f64; NB], out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2]) {
+        let mut key = [0u64; NB];
+        for k in 0..NB {
+            key[k] = b[k].to_bits();
+        }
+        let mut bc = self.body_cache.borrow_mut();
+        if !bc.valid || bc.gen != self.w_gen || bc.key != key {
+            let mut f = [[(0usize, 0.0f64); 3 * NB]; 2];
+            let mut n = [0usize; 2];
+            for k in 0..NB {
+                let sc = self.sq(I_SCALE_B + k);
+                let bb = bumps(b[k], sc);
+                for c in 0..2 {
+                    for &(j, wt) in bb[c].iter() {
+                        if wt != 0.0 {
+                            f[c][n[c]] = (F_B + k * NS + j, wt);
+                            n[c] += 1;
+                        }
+                    }
+                }
+                let z = b[k] / sc.max(guard());
+                for c in 0..2 {
+                    let wt = z / (1.0 + z.abs());
+                    if wt != 0.0 {
+                        f[c][n[c]] = (F_LIN + k, wt);
+                        n[c] += 1;
+                    }
+                }
+            }
+            bc.valid = true;
+            bc.gen = self.w_gen;
+            bc.key = key;
+            bc.f = f;
+            bc.n = n;
+        }
+        for c in 0..2 {
+            let n = bc.n[c];
+            out[c][cnt[c]..cnt[c] + n].copy_from_slice(&bc.f[c][..n]);
+            cnt[c] += n;
+        }
+    }
+
+    /// `features`, also giving per copy the number of slots before the body block and the number up to its end.
+    fn features_split(&self, x: &Raw, out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2]) -> ([usize; 2], [usize; 2]) {
         *cnt = [0, 0];
         let push = |out: &mut [[(usize, f64); MAXF]; 2], cnt: &mut [usize; 2], c: usize, slot: usize, wt: f64| {
             if wt != 0.0 {
@@ -1086,14 +1192,9 @@ impl BrainA {
                 push(out, cnt, c, F_LINED + if x.plined { 1 } else { 0 }, 1.0);
             }
         }
-        for k in 0..NB {
-            let sc = self.sq(I_SCALE_B + k);
-            amount(out, cnt, F_B + k * NS, Some(x.b[k]), sc);
-            let z = x.b[k] / sc.max(guard());
-            for c in 0..2 {
-                push(out, cnt, c, F_LIN + k, z / (1.0 + z.abs()));
-            }
-        }
+        let pre = *cnt;
+        self.body_features(&x.b, out, cnt);
+        let body_end = *cnt;
         if x.is_place {
             for k in 0..NPL {
                 amount(out, cnt, F_PL + k * NS, Some(x.pl[k]), self.sq(I_SCALE_PL + k));
@@ -1102,6 +1203,7 @@ impl BrainA {
         for c in 0..2 {
             push(out, cnt, c, F_BIAS, 1.0);
         }
+        (pre, body_end)
     }
 
     fn base(act: u8, c: usize) -> usize {
@@ -1112,11 +1214,29 @@ impl BrainA {
     fn slow(&self, x: &Raw, meter: &mut Meter) -> ([[f64; NO]; 2], [[(usize, f64); MAXF]; 2], [usize; 2]) {
         let mut fs = [[(0usize, 0.0f64); MAXF]; 2];
         let mut cnt = [0usize; 2];
-        self.features(x, &mut fs, &mut cnt);
+        let (pre, body_end) = self.features_split(x, &mut fs, &mut cnt);
         let mut y = [[0.0; NO]; 2];
+        let mut key = [0u64; NB];
+        for k in 0..NB {
+            key[k] = x.b[k].to_bits();
+        }
+        let act = (x.act as usize).min(NA - 1);
         for c in 0..2 {
             let b = Self::base(x.act, c);
-            for i in 0..cnt[c] {
+            let mut start = 0;
+            // no slot before the body block: the sum over the body block is the same for every such option of this act
+            // at this body and these weights, so it is taken from the last one (the same products added in the same order)
+            if pre[c] == 0 {
+                let pc = self.pre_cache.borrow()[act * 2 + c];
+                if pc.valid && pc.gen == self.w_gen && pc.key == key {
+                    y[c] = pc.y;
+                    start = body_end[c];
+                }
+            }
+            for i in start..cnt[c] {
+                if pre[c] == 0 && start == 0 && i == body_end[c] {
+                    self.pre_cache.borrow_mut()[act * 2 + c] = PreCache { valid: true, gen: self.w_gen, key, y: y[c] };
+                }
                 let (slot, wt) = fs[c][i];
                 let row = &self.w[(b + slot) * NO..(b + slot + 1) * NO];
                 for j in 0..NO {
@@ -1375,6 +1495,7 @@ impl BrainA {
     /// One step of the slow part toward `target` on the outputs `mask` keeps.
     fn learn_slow(&mut self, x: &Raw, target: &[f64; NO], mask: &[bool; NO], meter: &mut Meter) {
         let (y, fs, cnt) = self.slow(x, meter);
+        self.w_gen += 1;
         let alpha = self.n(I_ALPHA).max(0.0);
         for c in 0..2 {
             let mut norm = 0.0;
@@ -1721,7 +1842,9 @@ impl BrainA {
                 r.1[q] += (sums[q] - r.1[q]) / r.0;
             }
             // BUILD PRINT (measuring): one closed window
-            eprintln!("BRAINA_FOLLOW bid={} kind={} cell={} res={:.6} wat={:.6} dmg={:.6}", self.bid, kind, cell, sums[0], sums[1], sums[2]);
+            if trace_on() {
+                eprintln!("BRAINA_FOLLOW bid={} kind={} cell={} res={:.6} wat={:.6} dmg={:.6}", self.bid, kind, cell, sums[0], sums[1], sums[2]);
+            }
         }
         let kind = if prev.act == ACT_GOTO && prev.part == PART_FRONTIER {
             1
@@ -1851,10 +1974,12 @@ impl BrainA {
                 a.1[q] += (sums[q] - a.1[q]) / a.0;
             }
             // BUILD PRINT (measuring): one closed window on one clock
-            eprintln!(
-                "BRAINA_CLOCK bid={} kind={} cell={} res={:.6} wat={:.6} dmg={:.6} tired={:.6} cold={:.6}",
-                self.bid, kind, cell, sums[0], sums[1], sums[2], sums[3], sums[4]
-            );
+            if trace_on() {
+                eprintln!(
+                    "BRAINA_CLOCK bid={} kind={} cell={} res={:.6} wat={:.6} dmg={:.6} tired={:.6} cold={:.6}",
+                    self.bid, kind, cell, sums[0], sums[1], sums[2], sums[3], sums[4]
+                );
+            }
         }
     }
 
@@ -1950,6 +2075,7 @@ impl BrainA {
 
     /// ARMS I and J: set to 0 the cells `add_belief` writes for act `act`, target amount `k`, output `out`.
     fn clear_belief(&mut self, act: u8, k: usize, out: usize) {
+        self.w_gen += 1;
         for c in 0..2 {
             let b = Self::base(act, c);
             let n = if c == 0 { K } else { K + 1 };
@@ -1962,6 +2088,7 @@ impl BrainA {
     /// ARMS I and J: add to the slow part's weights (both copies) for act `act`, target amount `k`, output `out` the belief
     /// X x u (or X x (1 - u)) at every knot.
     fn add_belief(&mut self, act: u8, k: usize, out: usize, x: f64, falls: bool) {
+        self.w_gen += 1;
         let d = 2.0 / (K as f64 - 1.0);
         for c in 0..2 {
             let b = Self::base(act, c);
@@ -2036,6 +2163,491 @@ impl BrainA {
         s * self.n(I_A_RES) * f[0] / mr - s * ww * f[1] - s * self.n(I_A_DMG) * f[2] / md
     }
 
+    /// MEASURING only (read by no choice): the named numbers `explain` gives beside the parts, per offered option of the
+    /// last decision, made from what that decision kept (`Measured`). Everything read here is as it was when the decision
+    /// valued its options: nothing it reads is changed between the valuing and `explain`, except the slow part, whose
+    /// two guesses for a rest were taken at the decision.
+    fn measure_terms(&self, mk: &Measured) -> Vec<Vec<(&'static str, f64)>> {
+        let raws = &mk.raws;
+        let preds = &mk.preds;
+        let vals = &mk.vals;
+        let split = &mk.split;
+        let body = mk.body;
+        let here = mk.here;
+        let pick = mk.pick;
+        let rule = mk.rule;
+        let best = mk.best;
+        let pick_mark = mk.pick_mark;
+        let desperate = mk.desperate;
+        let rich = mk.rich;
+        let chance = mk.chance;
+        let n_off_kept = mk.n_off;
+        let mut why_x: Vec<Vec<(&'static str, f64)>> = Vec::with_capacity(n_off_kept);
+        for i in 0..n_off_kept {
+            let x = &raws[i];
+            let p = preds[i];
+            let (w_seen, w_pull, why_div, a3) = mk.opts[i];
+            // MEASURING only (read by no choice; its own meter, so the cost count is as before): raw guesses in
+            // millionths of a reading, for the whole act, before any weighing
+            let mut xs: Vec<(&'static str, f64)> = vec![];
+            const U: f64 = 1_000_000.0;
+            // SHADOW: what the record says follows this act, valued now, per minute of the act as its own change
+            // is, read with one, two and four cells
+            // ARM W's count for this option's look and act, and its pull (whole act, as the optimism is)
+            xs.push(("w_seen", w_seen));
+            xs.push(("w_pull", w_pull));
+            xs.push(("w_n", self.w_n as f64));
+            // ARM F, on an offered option with no thing as target: kind, own count, pooled count, the three weights, the
+            // pooled means of the five readings, what follows this kind and what follows rest (reserve, water), the
+            // credit added (a value a minute; nothing changes between the decision and this reading)
+            if let Some(k) = if self.way == 15 { Self::f_kind(x) } else { None } {
+                let (wo, wp, wg) = self.f_weights(p.n, k);
+                let pl = &self.f_pool[k];
+                xs.push(("k_kind", k as f64));
+                xs.push(("k_n", p.n));
+                xs.push(("k_N", pl.0));
+                xs.push(("k_wown", wo));
+                xs.push(("k_wpool", (1.0 - wo) * wp));
+                xs.push(("k_wgen", wg));
+                const KP: [&str; 5] = ["k_res_u", "k_wat_u", "k_dmg_u", "k_tired_u", "k_cold_u"];
+                for j in 0..5 {
+                    xs.push((KP[j], pl.1[j] * U));
+                }
+                xs.push(("f_n", pl.2));
+                xs.push(("f_res_u", pl.3[0] * U));
+                xs.push(("f_wat_u", pl.3[1] * U));
+                xs.push(("f_rest_res_u", self.f_pool[0].3[0] * U));
+                xs.push(("f_rest_wat_u", self.f_pool[0].3[1] * U));
+                xs.push(("f_credit", self.f_credit(k, x.act, &body)));
+            }
+            const FF: [&str; 3] = ["ff1", "ff2", "ff4"];
+            for (j, &c) in [1usize, 2, 4].iter().enumerate() {
+                let f = self.follow_read(x, c);
+                xs.push((FF[j], self.follow_price(&f, &body) / why_div.max(guard())));
+            }
+            if i == 0 {
+                if let Some((ld, lc, lm)) = self.last_out {
+                    xs.push(("last_dmg_u", ld * U));
+                    xs.push(("last_cold_u", lc * U));
+                    xs.push(("last_min", lm));
+                }
+                xs.push(("light", body[5]));
+                xs.push(("tired_r", body[3]));
+                if let Some(c) = self.last_cut {
+                    xs.push(("cut_r", c[0] as u8 as f64));
+                    xs.push(("cut_w", c[1] as u8 as f64));
+                    xs.push(("cut_d", c[2] as u8 as f64));
+                }
+            }
+            if x.act == ACT_TAKEIN {
+                let af = self.n(I_A_F);
+                xs.push(("g_dmg_u", p.blend[O_DMG] * U));
+                xs.push(("g_dmgw_u", (p.blend[O_DMG] + af * p.blend[O_FDMG] + p.trust_slow * (p.spread[O_DMG] + af * p.spread[O_FDMG])) * U));
+                xs.push(("g_dmgs_u", p.slow[O_DMG] * U));
+                // the fast memory's own figure (slow part + its residual), its residual alone, and the key it is kept
+                // under (target look, part, beyond reach) with the row's hardness (-1 until touched)
+                xs.push(("g_dmgf_u", p.fast[O_DMG] * U));
+                xs.push(("g_dmgr_u", (p.fast[O_DMG] - p.slow[O_DMG]) * U));
+                xs.push(("key_look", x.tlook as f64));
+                xs.push(("key_part", x.part as f64));
+                xs.push(("key_reach", x.reach_bit() as f64));
+                xs.push(("hard", if x.tk & (1 << 3) != 0 { x.t[3] } else { -1.0 }));
+                let (shn, shd) = match self.shadow.binary_search_by(|e| e.0.cmp(&x.key())) {
+                    Ok(k) => (self.shadow[k].1, self.shadow[k].2[2]),
+                    Err(_) => (0.0, 0.0),
+                };
+                xs.push(("sh_n", shn));
+                xs.push(("sh_dmg_u", shd * U));
+                // the guess of harm with the plain count in place of the brain's count (brain-a-rec's formula)
+                if p.n > 0.0 {
+                    let kb = self.n(I_KB).max(0.0);
+                    let tp = if shn + kb > 0.0 { kb / (shn + kb) } else { 1.0 };
+                    xs.push(("g_dmg_pn_u", (tp * p.slow[O_DMG] + (1.0 - tp) * p.fast[O_DMG]) * U));
+                }
+                // the reserve change of the bite: the chooser's blend, the record (memory's own figure), the slow part,
+                // and the record's share w = n / (n + KB)
+                xs.push(("g_wat_u", p.blend[O_WAT] * U));
+                xs.push(("g_res_u", p.blend[O_RES] * U));
+                xs.push(("g_resf_u", p.fast[O_RES] * U));
+                xs.push(("g_ress_u", p.slow[O_RES] * U));
+                xs.push(("w_rec", 1.0 - p.trust_slow));
+                xs.push(("t_gap", x.t[0]));
+                xs.push(("t_w", x.t[2]));
+                xs.push(("wmax_paid", self.wmax_paid));
+            }
+            if x.has_t && (x.act == ACT_TAKEIN || x.act == 4) {
+                // ARM I's slots seen (every name): the target's wetness and hardness (-1 unknown), squashed as
+                // `bumps` squashes them, and the slow part's guess of reserve, water and damage (millionths)
+                let sq = |v: f64, sc: f64| {
+                    let z = v / sc.max(guard());
+                    z / (1.0 + z.abs())
+                };
+                let hk = x.tk & (1 << 3) != 0;
+                xs.push(("t_wet", x.t[7]));
+                xs.push(("u_wet", sq(x.t[7], self.sq(I_SCALE_T + 7))));
+                xs.push(("t_hard", if hk { x.t[3] } else { -1.0 }));
+                xs.push(("u_hard", if hk { sq(x.t[3], self.sq(I_SCALE_T + 3)) } else { -1.0 }));
+                xs.push(("bs_res_u", p.slow[O_RES] * U));
+                xs.push(("bs_wat_u", p.slow[O_WAT] * U));
+                xs.push(("bs_dmg_u", p.slow[O_DMG] * U));
+                // on a strike, the blended guess of damage the choice uses (record and slow part together); a take-in
+                // prints it above, with g_wat_u and g_res_u
+                if x.act == 4 {
+                    xs.push(("g_dmg_u", p.blend[O_DMG] * U));
+                }
+            }
+            if x.act == 2 {
+                // the move-on option: the fast memory's own figure (the record under brain-a-rec; slow + residual
+                // under the old names) and the slow part's, of reserve, water, damage, tiredness and cold, for the
+                // whole act; the shadow's plain count and plain means
+                const MO_F: [&str; 5] = ["mo_f_res_u", "mo_f_wat_u", "mo_f_dmg_u", "mo_f_tired_u", "mo_f_cold_u"];
+                const MO_S: [&str; 5] = ["mo_s_res_u", "mo_s_wat_u", "mo_s_dmg_u", "mo_s_tired_u", "mo_s_cold_u"];
+                for j in 0..5 {
+                    xs.push((MO_F[j], p.fast[j] * U));
+                    xs.push((MO_S[j], p.slow[j] * U));
+                }
+                xs.push(("mo_mins", self.mins(2)));
+                if let Ok(k) = self.shadow.binary_search_by(|e| e.0.cmp(&x.key())) {
+                    xs.push(("mo_sh_n", self.shadow[k].1));
+                    xs.push(("mo_sh_res_u", self.shadow[k].2[0] * U));
+                    xs.push(("mo_sh_wat_u", self.shadow[k].2[1] * U));
+                    xs.push(("mo_sh_dmg_u", self.shadow[k].2[2] * U));
+                }
+            }
+            if x.act == 3 {
+                let (p0_cold, by, bias, other) = a3.unwrap_or((0.0, [0.0; NB], 0.0, 0.0));
+                xs.push(("g_cold_u", p.blend[O_COLD] * U));
+                xs.push(("g_cold_t0_u", p0_cold * U));
+                xs.push(("g_cold_fast_u", (p.blend[O_COLD] - p.slow[O_COLD]) * U));
+                // the record it read: its count (the trials behind it, after any cut back), its stored cold value,
+                // the slow part's cold value, and the record's share w = n / (n + KB) (the chooser's blend is
+                // w x record + (1 - w) x slow under brain-a-rec)
+                xs.push(("r_n", p.n));
+                xs.push(("r_cold_rec_u", p.fast[O_COLD] * U));
+                xs.push(("r_cold_slow_u", p.slow[O_COLD] * U));
+                xs.push(("r_w_rec", 1.0 - p.trust_slow));
+                xs.push(("mins", self.mins(3)));
+                xs.push(("act_min", self.act_min[3]));
+                const CB: [&str; NB] = ["cb0_u", "cb1_u", "cb2_u", "cb3_u", "cb4_u", "cb5_u", "cb6_u", "cb7_u", "cb8_u", "cb9_u", "cb10_u", "cb11_u"];
+                for k in 0..NB {
+                    xs.push((CB[k], by[k] * U));
+                }
+                xs.push(("cbias_u", bias * U));
+                xs.push(("cother_u", other * U));
+            }
+            why_x.push(xs);
+        }
+        if why_x.is_empty() {
+            return why_x;
+        }
+        let chosen = raws[pick];
+        // MEASURING only (read by no choice): on the first offered option, the best walk to a place and to a block on offer
+        // with their parts per minute, the places with an energy gain, the nearest of them, and the kind of walk chosen
+        if !why_x.is_empty() {
+            let mut xs: Vec<(&'static str, f64)> = vec![];
+            let m = self.mins(ACT_GOTO);
+            let (mut bp, mut bb): (Option<usize>, Option<usize>) = (None, None);
+            let mut kp = 0.0;
+            // walks: places from the offered options' end, then blocks (`n_opts` counts the places in)
+            let n_off = n_off_kept;
+            for i in n_off..raws.len() {
+                if raws[i].part == PART_FRONTIER {
+                    if bb.map_or(true, |b| vals[i] > vals[b]) {
+                        bb = Some(i);
+                    }
+                } else {
+                    kp += 1.0;
+                    if bp.map_or(true, |b| vals[i] > vals[b]) {
+                        bp = Some(i);
+                    }
+                }
+            }
+            xs.push(("wp_k", kp));
+            // ARM F: the credit of the best walk to a place and to a block, with its own count and three weights; and
+            // each kind's pooled record: count, windows closed, what follows (reserve, water) and the cold mean
+            if self.way == 15 {
+                for (nm, bi) in [("wp", bp), ("wb", bb)] {
+                    if let Some(i) = bi {
+                        if let Some(k) = Self::f_kind(&raws[i]) {
+                            let (wo, wp, wg) = self.f_weights(preds[i].n, k);
+                            let cr = self.f_credit(k, ACT_GOTO, &body);
+                            let names: [&'static str; 5] = if nm == "wp" {
+                                ["wp_fcr", "wp_kn", "wp_kwown", "wp_kwpool", "wp_kwgen"]
+                            } else {
+                                ["wb_fcr", "wb_kn", "wb_kwown", "wb_kwpool", "wb_kwgen"]
+                            };
+                            let vs = [cr, preds[i].n, wo, (1.0 - wo) * wp, wg];
+                            for j in 0..5 {
+                                xs.push((names[j], vs[j]));
+                            }
+                        }
+                    }
+                }
+                const FK: [[&str; 5]; 4] = [
+                    ["fk0_N", "fk0_fn", "fk0_fres_u", "fk0_fwat_u", "fk0_cold_u"],
+                    ["fk1_N", "fk1_fn", "fk1_fres_u", "fk1_fwat_u", "fk1_cold_u"],
+                    ["fk2_N", "fk2_fn", "fk2_fres_u", "fk2_fwat_u", "fk2_cold_u"],
+                    ["fk3_N", "fk3_fn", "fk3_fres_u", "fk3_fwat_u", "fk3_cold_u"],
+                ];
+                for k in 0..4 {
+                    let pl = &self.f_pool[k];
+                    let vs = [pl.0, pl.2, pl.3[0] * 1e6, pl.3[1] * 1e6, pl.1[4] * 1e6];
+                    for j in 0..5 {
+                        xs.push((FK[k][j], vs[j]));
+                    }
+                }
+            }
+            if let Some(i) = bp {
+                let (v0, op, pr) = split[i];
+                xs.push(("wp_tot", vals[i]));
+                xs.push(("wp_v0", v0 / m));
+                xs.push(("wp_op", op / m));
+                xs.push(("wp_pr", pr / m));
+                xs.push(("wp_en", (self.places[raws[i].part as usize].en > 0.0) as u8 as f64));
+                // the nine parts of its own guessed value (`WHY_NAMES` 0 to 8) per minute of a walk
+                const WPT: [&str; 9] = ["wp_res", "wp_wat", "wp_dmg", "wp_tired", "wp_cold", "wp_chg", "wp_nov", "wp_fnov", "wp_dis"];
+                let (_, _, t) = self.value_terms(&preds[i], &body, true);
+                for k in 0..9 {
+                    xs.push((WPT[k], t[k] / m));
+                }
+            }
+            if let Some(i) = bb {
+                let (v0, op, _) = split[i];
+                xs.push(("wb_tot", vals[i]));
+                xs.push(("wb_v0", v0 / m));
+                xs.push(("wb_op", op / m));
+            }
+            let mut nen = 0.0;
+            let mut near: Option<(usize, f64)> = None;
+            for (pi, p) in self.places.iter().enumerate() {
+                if p.en > 0.0 {
+                    nen += 1.0;
+                    let d = ((p.e - here.0) * (p.e - here.0) + (p.s - here.1) * (p.s - here.1)).sqrt();
+                    if near.map_or(true, |b| d < b.1) {
+                        near = Some((pi, d));
+                    }
+                }
+            }
+            xs.push(("pl_en_n", nen));
+            if let Some((pi, d)) = near {
+                let p = &self.places[pi];
+                // positions are in blocks of 8 cells (inner senses 7 and 8)
+                xs.push(("pl_near_cells", d * 8.0));
+                xs.push(("pl_near_since", self.clock - p.seen));
+                let su = self.s_units();
+                let pr = su * (self.n(I_A_PROM) * self.water_w(body[1]) * p.wat * body[1].max(0.0) + self.n(I_A_PROM_E) * self.n(I_A_RES) * p.en / body[0].max(guard()));
+                xs.push(("pl_near_pr", pr / m));
+                if let Some(i) = (n_off..raws.len()).find(|&i| raws[i].is_place && raws[i].part != PART_FRONTIER && raws[i].part as usize == pi) {
+                    xs.push(("pl_near_tot", vals[i]));
+                }
+            }
+            if pick >= n_off {
+                let k = if chosen.part == PART_FRONTIER {
+                    3.0
+                } else if self.places[chosen.part as usize].en > 0.0 {
+                    1.0
+                } else {
+                    2.0
+                };
+                xs.push(("walk_kind", k));
+            }
+            if rule > 0 {
+                xs.push(("rule", rule as f64));
+            }
+            // SHADOW: the best walk to a place and to a block with what followed added at full weight (per minute of a
+            // walk), under one, two and four cells; and what followed alone for today's best walk of each kind
+            const WPF: [&str; 3] = ["wpf1", "wpf2", "wpf4"];
+            const WBF: [&str; 3] = ["wbf1", "wbf2", "wbf4"];
+            const WPV: [&str; 3] = ["wpF1", "wpF2", "wpF4"];
+            const WBV: [&str; 3] = ["wbF1", "wbF2", "wbF4"];
+            for (j, &c) in [1usize, 2, 4].iter().enumerate() {
+                let (mut tp, mut tb): (Option<f64>, Option<f64>) = (None, None);
+                for i in n_off..raws.len() {
+                    let fv = self.follow_price(&self.follow_read(&raws[i], c), &body) / m;
+                    let t = vals[i] + fv;
+                    if raws[i].part == PART_FRONTIER {
+                        tb = Some(tb.map_or(t, |b: f64| b.max(t)));
+                    } else {
+                        tp = Some(tp.map_or(t, |b: f64| b.max(t)));
+                    }
+                    if Some(i) == bp {
+                        xs.push((WPV[j], fv));
+                    }
+                    if Some(i) == bb {
+                        xs.push((WBV[j], fv));
+                    }
+                }
+                if let Some(t) = tp {
+                    xs.push((WPF[j], t));
+                }
+                if let Some(t) = tb {
+                    xs.push((WBF[j], t));
+                }
+            }
+            // SHADOW, the record on one clock: for every option (offered, places, blocks) its one-clock worth; for each
+            // belief variant (none; X +0.002 with 2, 5, 10 trials; X +0.001 with 5) the top option's kind (its act; 9 a walk to
+            // a place, 10 a walk to unknown ground) and the best move-on's worth; the best rest's worth; whether the top with
+            // no belief is the option picked; the best move-on's cell's own trials and reserve mean (no belief)
+            const VARS: [(f64, f64); 5] = [(0.0, 0.0), (0.002, 2.0), (0.002, 5.0), (0.002, 10.0), (0.001, 5.0)];
+            const OTOP: [&str; 5] = ["oc_top0", "oc_top1", "oc_top2", "oc_top3", "oc_top4"];
+            const OMO: [&str; 5] = ["oc_mo0", "oc_mo1", "oc_mo2", "oc_mo3", "oc_mo4"];
+            let w0: Vec<f64> = raws.iter().map(|x| self.clock_price(&self.clock_guess(x, None).0, &body)).collect();
+            let kind_of = |i: usize| -> f64 {
+                if raws[i].act == ACT_GOTO && raws[i].part == PART_FRONTIER {
+                    10.0
+                } else if raws[i].act == ACT_GOTO {
+                    9.0
+                } else {
+                    raws[i].act as f64
+                }
+            };
+            for (v, &(xr, k)) in VARS.iter().enumerate() {
+                let mut top: Option<(f64, usize)> = None;
+                let mut mo: Option<f64> = None;
+                for i in 0..raws.len() {
+                    let w = if raws[i].act == 2 && v > 0 { self.clock_price(&self.clock_guess(&raws[i], Some((xr, k))).0, &body) } else { w0[i] };
+                    if raws[i].act == 2 {
+                        mo = Some(mo.map_or(w, |b: f64| b.max(w)));
+                    }
+                    if top.map_or(true, |t| w > t.0) {
+                        top = Some((w, i));
+                    }
+                }
+                if let Some((_, i)) = top {
+                    xs.push((OTOP[v], kind_of(i)));
+                    if v == 0 {
+                        xs.push(("oc_hit", (i == pick) as u8 as f64));
+                        // the top option's slot: its closed windows over all cells (0: the guess was the animal's average hour)
+                        let key = self.fkey(&raws[i]);
+                        let n = match self.clock_rec.binary_search_by(|e| e.0.cmp(&key)) {
+                            Ok(j) => self.clock_rec[j].1.iter().map(|c| c.0).sum::<f64>(),
+                            Err(_) => 0.0,
+                        };
+                        xs.push(("oc_topn", n));
+                        // when the top is a walk to a place: its own cell's windows, the places on offer, its worth's terms,
+                        // the best rest's worth's terms, and the worth of the pooled walk to a remembered place
+                        if raws[i].act == ACT_GOTO && raws[i].part != PART_FRONTIER {
+                            let cell = Self::fcell(&raws[i]);
+                            let own = match self.clock_rec.binary_search_by(|e| e.0.cmp(&key)) {
+                                Ok(j) => self.clock_rec[j].1[cell].0,
+                                Err(_) => 0.0,
+                            };
+                            xs.push(("oc_top_own", own));
+                            let npl = raws.iter().filter(|x| x.act == ACT_GOTO && x.part != PART_FRONTIER).count();
+                            xs.push(("oc_npl", npl as f64));
+                            const TP: [&str; 5] = ["oc_tp_res", "oc_tp_wat", "oc_tp_dmg", "oc_tp_tired", "oc_tp_cold"];
+                            const RP: [&str; 5] = ["oc_rp_res", "oc_rp_wat", "oc_rp_dmg", "oc_rp_tired", "oc_rp_cold"];
+                            let tp = self.clock_parts(&self.clock_guess(&raws[i], None).0, &body);
+                            for q in 0..5 {
+                                xs.push((TP[q], tp[q]));
+                            }
+                            xs.push(("oc_tw", w0[i]));
+                            let mut br: Option<usize> = None;
+                            for r in 0..raws.len() {
+                                if raws[r].act == 3 && br.map_or(true, |b| w0[r] > w0[b]) {
+                                    br = Some(r);
+                                }
+                            }
+                            if let Some(r) = br {
+                                let rp = self.clock_parts(&self.clock_guess(&raws[r], None).0, &body);
+                                for q in 0..5 {
+                                    xs.push((RP[q], rp[q]));
+                                }
+                            }
+                            xs.push(("oc_pool", self.clock_price(&self.clock_pooled_place(cell), &body)));
+                        }
+                    }
+                }
+                if let Some(m) = mo {
+                    xs.push((OMO[v], m));
+                }
+            }
+            let mut rest: Option<f64> = None;
+            let mut bmo: Option<usize> = None;
+            for i in 0..raws.len() {
+                if raws[i].act == 3 {
+                    rest = Some(rest.map_or(w0[i], |b: f64| b.max(w0[i])));
+                }
+                if raws[i].act == 2 && bmo.map_or(true, |b| w0[i] > w0[b]) {
+                    bmo = Some(i);
+                }
+            }
+            if let Some(r) = rest {
+                xs.push(("oc_rest", r));
+            }
+            if let Some(i) = bmo {
+                let (_, n, m) = self.clock_guess(&raws[i], None);
+                xs.push(("oc_mon", n));
+                xs.push(("oc_mores", m));
+            }
+            // MEASURING (the last two days of those that died of thirst): remembered places with a water share above 0,
+            // and the nearest in cells (positions are in blocks of 8 cells)
+            let mut wn = 0.0;
+            let mut wnear: Option<f64> = None;
+            for p in self.places.iter() {
+                if p.wat > 0.0 {
+                    wn += 1.0;
+                    let d = ((p.e - here.0) * (p.e - here.0) + (p.s - here.1) * (p.s - here.1)).sqrt() * 8.0;
+                    wnear = Some(wnear.map_or(d, |b: f64| b.min(d)));
+                }
+            }
+            xs.push(("pw_n", wn));
+            if let Some(d) = wnear {
+                xs.push(("pw_near_cells", d));
+            }
+            // the best walk to a remembered place whose water share is above 0 (by today's total): whether it is the top of
+            // the totals, its total and its parts per minute of a walk (water, reserve, tiredness, the place's promise)
+            let mut ww: Option<usize> = None;
+            for i in n_off..raws.len() {
+                if raws[i].part != PART_FRONTIER && raws[i].pl[1] > 0.0 && ww.map_or(true, |b| vals[i] > vals[b]) {
+                    ww = Some(i);
+                }
+            }
+            if let Some(i) = ww {
+                let (_, _, t) = self.value_terms(&preds[i], &body, true);
+                xs.push(("ww_tot", vals[i]));
+                xs.push(("ww_top", (vals[i] >= best) as u8 as f64));
+                xs.push(("ww_wat", t[1] / m));
+                xs.push(("ww_res", t[0] / m));
+                xs.push(("ww_tired", t[3] / m));
+                xs.push(("ww_pr", split[i].2 / m));
+            }
+            // the chosen option: its total, the pull to the untried (novelty plus optimism, per minute as the total is) and
+            // the largest of its other terms
+            xs.push(("ch_tot", vals[pick]));
+            // how the pick was made: 0 by the totals (the reason code may still say 2 when the novelty bonus led), 1 a
+            // fresh random pick, 2 a stretch repeat (arm k only)
+            xs.push(("pick_rnd", pick_mark));
+            // the chance of a random pick at this decision and arm T's two readings behind it (computed for every name)
+            xs.push(("t_desp", desperate));
+            xs.push(("t_rich", rich));
+            xs.push(("t_chance", chance));
+            let (pull, other) = if pick < n_off {
+                let w = self.why[pick].1;
+                let mut o = f64::MIN;
+                for k in 0..NWHY {
+                    if k != 6 && k != 9 {
+                        o = o.max(w[k]);
+                    }
+                }
+                (w[6] + w[9], o)
+            } else {
+                let (_, _, t) = self.value_terms(&preds[pick], &body, true);
+                let mut o = split[pick].2 / m;
+                for k in 0..9 {
+                    if k != 6 {
+                        o = o.max(t[k] / m);
+                    }
+                }
+                (t[6] / m + split[pick].1 / m, o)
+            };
+            xs.push(("ch_pull", pull));
+            xs.push(("ch_other", other));
+            why_x[0].extend(xs);
+        }
+        why_x
+    }
+
     /// Learn from what the last act did (and count it).
     fn after(&mut self, s: &Senses, o: &Outcome, meter: &mut Meter) {
         let prev = match self.prev {
@@ -2101,16 +2713,18 @@ impl BrainA {
             // BUILD PRINT (allowed while building, ruling of 29 Nov; to be removed before the hand-in): the day just
             // ended, from numbers the brain already holds; nothing here is read back
             let c = &self.dcount;
-            eprintln!(
-                "BRAINA day={} food={} nothing={} drinks={} kj={:.0} move={} foodwalk={} waterwalk={} frontier={} approach={} first_drink_min={:.0} res={:.4} wat={:.3} dec={} makes={} madeeat={} madekj={:.0} nmake={}",
-                self.day_alive, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], self.first_drink_min, s.needs.first().copied().unwrap_or(0.0), s.needs.get(1).copied().unwrap_or(0.0), self.decisions, c[9], c[10], c[11], self.makes.len()
-            );
+            if trace_on() {
+                eprintln!(
+                    "BRAINA day={} food={} nothing={} drinks={} kj={:.0} move={} foodwalk={} waterwalk={} frontier={} approach={} first_drink_min={:.0} res={:.4} wat={:.3} dec={} makes={} madeeat={} madekj={:.0} nmake={}",
+                    self.day_alive, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], self.first_drink_min, s.needs.first().copied().unwrap_or(0.0), s.needs.get(1).copied().unwrap_or(0.0), self.decisions, c[9], c[10], c[11], self.makes.len()
+                );
+            }
             self.dcount = [0.0; 12];
             self.day_alive = today as f64;
             self.tally(T_ALIVE_DAY + today.min(999), 1);
         }
         // BUILD PRINT: every act that hurt the body, with what it was done with and to
-        if o.damage > 0.0 {
+        if o.damage > 0.0 && trace_on() {
             eprintln!(
                 "BRAINA_HARM bid={} day={:.3} act={} part={} plen={:.3} holds={} hlook={} tlook={} has_t={} tk={} t={:?} dmg={:.4} level={:.4} dec={}",
                 self.bid, self.clock / td, prev.act, prev.part, prev.plen, prev.holds, prev.hlook, prev.tlook, prev.has_t, prev.tk, prev.t, o.damage, s.needs.get(R_DMG).copied().unwrap_or(0.0), self.decisions
@@ -2127,7 +2741,9 @@ impl BrainA {
             self.dcount[2] += 1.0;
             if self.first_drink_min < 0.0 {
                 self.first_drink_min = self.clock;
-                eprintln!("BRAINA_FIRSTDRINK min={:.0} dec={}", self.clock, self.decisions);
+                if trace_on() {
+                    eprintln!("BRAINA_FIRSTDRINK min={:.0} dec={}", self.clock, self.decisions);
+                }
             }
         }
         self.dcount[3] += o.energy_in;
@@ -2474,7 +3090,7 @@ impl Mind for BrainA {
         }
         // what `explain` reports: for each offered option its parts (`WHY_NAMES`), count and source; read by nothing else
         self.why.clear();
-        self.why_x.clear();
+        let mut m_opts: Vec<(f64, f64, f64, Option<(f64, [f64; NB], f64, f64)>)> = Vec::with_capacity(s.options.len());
         for (i, x) in raws.iter().enumerate() {
             let p = self.predict(x, meter);
             let (v0, parts, vt) = self.value_terms(&p, &body, x.is_place);
@@ -2564,13 +3180,13 @@ impl Mind for BrainA {
                 v += pr / self.mins(ACT_GOTO);
             }
             // ARM F only: the credit of what follows this kind over what follows rest (a value a minute)
-            let f_k = if self.way == 15 { Self::f_kind(x) } else { None };
-            let f_cr = match f_k {
-                Some(k) => self.f_credit(k, x.act, &body),
-                None => 0.0,
-            };
-            if f_cr != 0.0 {
-                v += f_cr;
+            if self.way == 15 {
+                if let Some(k) = Self::f_kind(x) {
+                    let f_cr = self.f_credit(k, x.act, &body);
+                    if f_cr != 0.0 {
+                        v += f_cr;
+                    }
+                }
             }
             if i < s.options.len() {
                 // where the guess came from: the fast memory when it has met this key, else the slow part when it guesses
@@ -2588,159 +3204,20 @@ impl Mind for BrainA {
                     *k /= why_div.max(guard());
                 }
                 self.why.push((v, why, p.n, source));
-                // MEASURING only (read by no choice; its own meter, so the cost count is as before): raw guesses in
-                // millionths of a reading, for the whole act, before any weighing
-                let mut xs: Vec<(&'static str, f64)> = vec![];
-                const U: f64 = 1_000_000.0;
-                // SHADOW: what the record says follows this act, valued now, per minute of the act as its own change
-                // is, read with one, two and four cells
-                // ARM W's count for this option's look and act, and its pull (whole act, as the optimism is)
-                xs.push(("w_seen", w_seen));
-                xs.push(("w_pull", w_pull));
-                xs.push(("w_n", self.w_n as f64));
-                // ARM F, on an offered option with no thing as target: kind, own count, pooled count, the three weights, the
-                // pooled means of the five readings, what follows this kind and what follows rest (reserve, water), the
-                // credit added (a value a minute)
-                if let Some(k) = f_k {
-                    let (wo, wp, wg) = self.f_weights(p.n, k);
-                    let pl = &self.f_pool[k];
-                    xs.push(("k_kind", k as f64));
-                    xs.push(("k_n", p.n));
-                    xs.push(("k_N", pl.0));
-                    xs.push(("k_wown", wo));
-                    xs.push(("k_wpool", (1.0 - wo) * wp));
-                    xs.push(("k_wgen", wg));
-                    const KP: [&str; 5] = ["k_res_u", "k_wat_u", "k_dmg_u", "k_tired_u", "k_cold_u"];
-                    for j in 0..5 {
-                        xs.push((KP[j], pl.1[j] * U));
-                    }
-                    xs.push(("f_n", pl.2));
-                    xs.push(("f_res_u", pl.3[0] * U));
-                    xs.push(("f_wat_u", pl.3[1] * U));
-                    xs.push(("f_rest_res_u", self.f_pool[0].3[0] * U));
-                    xs.push(("f_rest_wat_u", self.f_pool[0].3[1] * U));
-                    xs.push(("f_credit", f_cr));
-                }
-                const FF: [&str; 3] = ["ff1", "ff2", "ff4"];
-                for (j, &c) in [1usize, 2, 4].iter().enumerate() {
-                    let f = self.follow_read(x, c);
-                    xs.push((FF[j], self.follow_price(&f, &body) / why_div.max(guard())));
-                }
-                if i == 0 {
-                    if let Some((ld, lc, lm)) = self.last_out {
-                        xs.push(("last_dmg_u", ld * U));
-                        xs.push(("last_cold_u", lc * U));
-                        xs.push(("last_min", lm));
-                    }
-                    xs.push(("light", body[5]));
-                    xs.push(("tired_r", body[3]));
-                    if let Some(c) = self.last_cut {
-                        xs.push(("cut_r", c[0] as u8 as f64));
-                        xs.push(("cut_w", c[1] as u8 as f64));
-                        xs.push(("cut_d", c[2] as u8 as f64));
-                    }
-                }
-                if x.act == ACT_TAKEIN {
-                    let af = self.n(I_A_F);
-                    xs.push(("g_dmg_u", p.blend[O_DMG] * U));
-                    xs.push(("g_dmgw_u", (p.blend[O_DMG] + af * p.blend[O_FDMG] + p.trust_slow * (p.spread[O_DMG] + af * p.spread[O_FDMG])) * U));
-                    xs.push(("g_dmgs_u", p.slow[O_DMG] * U));
-                    // the fast memory's own figure (slow part + its residual), its residual alone, and the key it is kept
-                    // under (target look, part, beyond reach) with the row's hardness (-1 until touched)
-                    xs.push(("g_dmgf_u", p.fast[O_DMG] * U));
-                    xs.push(("g_dmgr_u", (p.fast[O_DMG] - p.slow[O_DMG]) * U));
-                    xs.push(("key_look", x.tlook as f64));
-                    xs.push(("key_part", x.part as f64));
-                    xs.push(("key_reach", x.reach_bit() as f64));
-                    xs.push(("hard", if x.tk & (1 << 3) != 0 { x.t[3] } else { -1.0 }));
-                    let (shn, shd) = match self.shadow.binary_search_by(|e| e.0.cmp(&x.key())) {
-                        Ok(k) => (self.shadow[k].1, self.shadow[k].2[2]),
-                        Err(_) => (0.0, 0.0),
-                    };
-                    xs.push(("sh_n", shn));
-                    xs.push(("sh_dmg_u", shd * U));
-                    // the guess of harm with the plain count in place of the brain's count (brain-a-rec's formula)
-                    if p.n > 0.0 {
-                        let kb = self.n(I_KB).max(0.0);
-                        let tp = if shn + kb > 0.0 { kb / (shn + kb) } else { 1.0 };
-                        xs.push(("g_dmg_pn_u", (tp * p.slow[O_DMG] + (1.0 - tp) * p.fast[O_DMG]) * U));
-                    }
-                    // the reserve change of the bite: the chooser's blend, the record (memory's own figure), the slow part,
-                    // and the record's share w = n / (n + KB)
-                    xs.push(("g_wat_u", p.blend[O_WAT] * U));
-                    xs.push(("g_res_u", p.blend[O_RES] * U));
-                    xs.push(("g_resf_u", p.fast[O_RES] * U));
-                    xs.push(("g_ress_u", p.slow[O_RES] * U));
-                    xs.push(("w_rec", 1.0 - p.trust_slow));
-                    xs.push(("t_gap", x.t[0]));
-                    xs.push(("t_w", x.t[2]));
-                    xs.push(("wmax_paid", self.wmax_paid));
-                }
-                if x.has_t && (x.act == ACT_TAKEIN || x.act == 4) {
-                    // ARM I's slots seen (every name): the target's wetness and hardness (-1 unknown), squashed as
-                    // `bumps` squashes them, and the slow part's guess of reserve, water and damage (millionths)
-                    let sq = |v: f64, sc: f64| {
-                        let z = v / sc.max(guard());
-                        z / (1.0 + z.abs())
-                    };
-                    let hk = x.tk & (1 << 3) != 0;
-                    xs.push(("t_wet", x.t[7]));
-                    xs.push(("u_wet", sq(x.t[7], self.sq(I_SCALE_T + 7))));
-                    xs.push(("t_hard", if hk { x.t[3] } else { -1.0 }));
-                    xs.push(("u_hard", if hk { sq(x.t[3], self.sq(I_SCALE_T + 3)) } else { -1.0 }));
-                    xs.push(("bs_res_u", p.slow[O_RES] * U));
-                    xs.push(("bs_wat_u", p.slow[O_WAT] * U));
-                    xs.push(("bs_dmg_u", p.slow[O_DMG] * U));
-                    // on a strike, the blended guess of damage the choice uses (record and slow part together); a take-in
-                    // prints it above, with g_wat_u and g_res_u
-                    if x.act == 4 {
-                        xs.push(("g_dmg_u", p.blend[O_DMG] * U));
-                    }
-                }
-                if x.act == 2 {
-                    // the move-on option: the fast memory's own figure (the record under brain-a-rec; slow + residual
-                    // under the old names) and the slow part's, of reserve, water, damage, tiredness and cold, for the
-                    // whole act; the shadow's plain count and plain means
-                    const MO_F: [&str; 5] = ["mo_f_res_u", "mo_f_wat_u", "mo_f_dmg_u", "mo_f_tired_u", "mo_f_cold_u"];
-                    const MO_S: [&str; 5] = ["mo_s_res_u", "mo_s_wat_u", "mo_s_dmg_u", "mo_s_tired_u", "mo_s_cold_u"];
-                    for j in 0..5 {
-                        xs.push((MO_F[j], p.fast[j] * U));
-                        xs.push((MO_S[j], p.slow[j] * U));
-                    }
-                    xs.push(("mo_mins", self.mins(2)));
-                    if let Ok(k) = self.shadow.binary_search_by(|e| e.0.cmp(&x.key())) {
-                        xs.push(("mo_sh_n", self.shadow[k].1));
-                        xs.push(("mo_sh_res_u", self.shadow[k].2[0] * U));
-                        xs.push(("mo_sh_wat_u", self.shadow[k].2[1] * U));
-                        xs.push(("mo_sh_dmg_u", self.shadow[k].2[2] * U));
-                    }
-                }
-                if x.act == 3 {
+                // MEASURING only (read by no choice): what `explain` needs to name its numbers for this option, which it
+                // makes when asked (`measure_terms`); the two guesses for a rest are taken now, before this decision's
+                // learning changes the slow part (their own meter, so the cost count is as before)
+                let a3 = if x.act == 3 {
                     let mut m2 = Meter::default();
                     let mut x0 = *x;
                     x0.b[3] = 0.0;
                     let p0 = self.predict(&x0, &mut m2);
-                    xs.push(("g_cold_u", p.blend[O_COLD] * U));
-                    xs.push(("g_cold_t0_u", p0.blend[O_COLD] * U));
-                    xs.push(("g_cold_fast_u", (p.blend[O_COLD] - p.slow[O_COLD]) * U));
-                    // the record it read: its count (the trials behind it, after any cut back), its stored cold value,
-                    // the slow part's cold value, and the record's share w = n / (n + KB) (the chooser's blend is
-                    // w x record + (1 - w) x slow under brain-a-rec)
-                    xs.push(("r_n", p.n));
-                    xs.push(("r_cold_rec_u", p.fast[O_COLD] * U));
-                    xs.push(("r_cold_slow_u", p.slow[O_COLD] * U));
-                    xs.push(("r_w_rec", 1.0 - p.trust_slow));
-                    xs.push(("mins", self.mins(3)));
-                    xs.push(("act_min", self.act_min[3]));
                     let (by, bias, other) = self.slow_by_input(x, O_COLD);
-                    const CB: [&str; NB] = ["cb0_u", "cb1_u", "cb2_u", "cb3_u", "cb4_u", "cb5_u", "cb6_u", "cb7_u", "cb8_u", "cb9_u", "cb10_u", "cb11_u"];
-                    for k in 0..NB {
-                        xs.push((CB[k], by[k] * U));
-                    }
-                    xs.push(("cbias_u", bias * U));
-                    xs.push(("cother_u", other * U));
-                }
-                self.why_x.push(xs);
+                    Some((p0.blend[O_COLD], by, bias, other))
+                } else {
+                    None
+                };
+                m_opts.push((w_seen, w_pull, why_div, a3));
             }
             split.push((v0, op, pr));
             preds.push(p);
@@ -2838,313 +3315,9 @@ impl Mind for BrainA {
         }
         let chosen = raws[pick];
         let pc = preds[pick];
-        // MEASURING only (read by no choice): on the first offered option, the best walk to a place and to a block on offer
-        // with their parts per minute, the places with an energy gain, the nearest of them, and the kind of walk chosen
-        if !self.why_x.is_empty() {
-            let mut xs: Vec<(&'static str, f64)> = vec![];
-            let m = self.mins(ACT_GOTO);
-            let (mut bp, mut bb): (Option<usize>, Option<usize>) = (None, None);
-            let mut kp = 0.0;
-            // walks: places from the offered options' end, then blocks (`n_opts` counts the places in)
-            let n_off = s.options.len();
-            for i in n_off..raws.len() {
-                if raws[i].part == PART_FRONTIER {
-                    if bb.map_or(true, |b| vals[i] > vals[b]) {
-                        bb = Some(i);
-                    }
-                } else {
-                    kp += 1.0;
-                    if bp.map_or(true, |b| vals[i] > vals[b]) {
-                        bp = Some(i);
-                    }
-                }
-            }
-            xs.push(("wp_k", kp));
-            // ARM F: the credit of the best walk to a place and to a block, with its own count and three weights; and
-            // each kind's pooled record: count, windows closed, what follows (reserve, water) and the cold mean
-            if self.way == 15 {
-                for (nm, bi) in [("wp", bp), ("wb", bb)] {
-                    if let Some(i) = bi {
-                        if let Some(k) = Self::f_kind(&raws[i]) {
-                            let (wo, wp, wg) = self.f_weights(preds[i].n, k);
-                            let cr = self.f_credit(k, ACT_GOTO, &body);
-                            let names: [&'static str; 5] = if nm == "wp" {
-                                ["wp_fcr", "wp_kn", "wp_kwown", "wp_kwpool", "wp_kwgen"]
-                            } else {
-                                ["wb_fcr", "wb_kn", "wb_kwown", "wb_kwpool", "wb_kwgen"]
-                            };
-                            let vs = [cr, preds[i].n, wo, (1.0 - wo) * wp, wg];
-                            for j in 0..5 {
-                                xs.push((names[j], vs[j]));
-                            }
-                        }
-                    }
-                }
-                const FK: [[&str; 5]; 4] = [
-                    ["fk0_N", "fk0_fn", "fk0_fres_u", "fk0_fwat_u", "fk0_cold_u"],
-                    ["fk1_N", "fk1_fn", "fk1_fres_u", "fk1_fwat_u", "fk1_cold_u"],
-                    ["fk2_N", "fk2_fn", "fk2_fres_u", "fk2_fwat_u", "fk2_cold_u"],
-                    ["fk3_N", "fk3_fn", "fk3_fres_u", "fk3_fwat_u", "fk3_cold_u"],
-                ];
-                for k in 0..4 {
-                    let pl = &self.f_pool[k];
-                    let vs = [pl.0, pl.2, pl.3[0] * 1e6, pl.3[1] * 1e6, pl.1[4] * 1e6];
-                    for j in 0..5 {
-                        xs.push((FK[k][j], vs[j]));
-                    }
-                }
-            }
-            if let Some(i) = bp {
-                let (v0, op, pr) = split[i];
-                xs.push(("wp_tot", vals[i]));
-                xs.push(("wp_v0", v0 / m));
-                xs.push(("wp_op", op / m));
-                xs.push(("wp_pr", pr / m));
-                xs.push(("wp_en", (self.places[raws[i].part as usize].en > 0.0) as u8 as f64));
-                // the nine parts of its own guessed value (`WHY_NAMES` 0 to 8) per minute of a walk
-                const WPT: [&str; 9] = ["wp_res", "wp_wat", "wp_dmg", "wp_tired", "wp_cold", "wp_chg", "wp_nov", "wp_fnov", "wp_dis"];
-                let (_, _, t) = self.value_terms(&preds[i], &body, true);
-                for k in 0..9 {
-                    xs.push((WPT[k], t[k] / m));
-                }
-            }
-            if let Some(i) = bb {
-                let (v0, op, _) = split[i];
-                xs.push(("wb_tot", vals[i]));
-                xs.push(("wb_v0", v0 / m));
-                xs.push(("wb_op", op / m));
-            }
-            let mut nen = 0.0;
-            let mut near: Option<(usize, f64)> = None;
-            for (pi, p) in self.places.iter().enumerate() {
-                if p.en > 0.0 {
-                    nen += 1.0;
-                    let d = ((p.e - here.0) * (p.e - here.0) + (p.s - here.1) * (p.s - here.1)).sqrt();
-                    if near.map_or(true, |b| d < b.1) {
-                        near = Some((pi, d));
-                    }
-                }
-            }
-            xs.push(("pl_en_n", nen));
-            if let Some((pi, d)) = near {
-                let p = &self.places[pi];
-                // positions are in blocks of 8 cells (inner senses 7 and 8)
-                xs.push(("pl_near_cells", d * 8.0));
-                xs.push(("pl_near_since", self.clock - p.seen));
-                let su = self.s_units();
-                let pr = su * (self.n(I_A_PROM) * self.water_w(body[1]) * p.wat * body[1].max(0.0) + self.n(I_A_PROM_E) * self.n(I_A_RES) * p.en / body[0].max(guard()));
-                xs.push(("pl_near_pr", pr / m));
-                if let Some(i) = (n_off..raws.len()).find(|&i| raws[i].is_place && raws[i].part != PART_FRONTIER && raws[i].part as usize == pi) {
-                    xs.push(("pl_near_tot", vals[i]));
-                }
-            }
-            if pick >= n_off {
-                let k = if chosen.part == PART_FRONTIER {
-                    3.0
-                } else if self.places[chosen.part as usize].en > 0.0 {
-                    1.0
-                } else {
-                    2.0
-                };
-                xs.push(("walk_kind", k));
-            }
-            if rule > 0 {
-                xs.push(("rule", rule as f64));
-            }
-            // SHADOW: the best walk to a place and to a block with what followed added at full weight (per minute of a
-            // walk), under one, two and four cells; and what followed alone for today's best walk of each kind
-            const WPF: [&str; 3] = ["wpf1", "wpf2", "wpf4"];
-            const WBF: [&str; 3] = ["wbf1", "wbf2", "wbf4"];
-            const WPV: [&str; 3] = ["wpF1", "wpF2", "wpF4"];
-            const WBV: [&str; 3] = ["wbF1", "wbF2", "wbF4"];
-            for (j, &c) in [1usize, 2, 4].iter().enumerate() {
-                let (mut tp, mut tb): (Option<f64>, Option<f64>) = (None, None);
-                for i in n_off..raws.len() {
-                    let fv = self.follow_price(&self.follow_read(&raws[i], c), &body) / m;
-                    let t = vals[i] + fv;
-                    if raws[i].part == PART_FRONTIER {
-                        tb = Some(tb.map_or(t, |b: f64| b.max(t)));
-                    } else {
-                        tp = Some(tp.map_or(t, |b: f64| b.max(t)));
-                    }
-                    if Some(i) == bp {
-                        xs.push((WPV[j], fv));
-                    }
-                    if Some(i) == bb {
-                        xs.push((WBV[j], fv));
-                    }
-                }
-                if let Some(t) = tp {
-                    xs.push((WPF[j], t));
-                }
-                if let Some(t) = tb {
-                    xs.push((WBF[j], t));
-                }
-            }
-            // SHADOW, the record on one clock: for every option (offered, places, blocks) its one-clock worth; for each
-            // belief variant (none; X +0.002 with 2, 5, 10 trials; X +0.001 with 5) the top option's kind (its act; 9 a walk to
-            // a place, 10 a walk to unknown ground) and the best move-on's worth; the best rest's worth; whether the top with
-            // no belief is the option picked; the best move-on's cell's own trials and reserve mean (no belief)
-            const VARS: [(f64, f64); 5] = [(0.0, 0.0), (0.002, 2.0), (0.002, 5.0), (0.002, 10.0), (0.001, 5.0)];
-            const OTOP: [&str; 5] = ["oc_top0", "oc_top1", "oc_top2", "oc_top3", "oc_top4"];
-            const OMO: [&str; 5] = ["oc_mo0", "oc_mo1", "oc_mo2", "oc_mo3", "oc_mo4"];
-            let w0: Vec<f64> = raws.iter().map(|x| self.clock_price(&self.clock_guess(x, None).0, &body)).collect();
-            let kind_of = |i: usize| -> f64 {
-                if raws[i].act == ACT_GOTO && raws[i].part == PART_FRONTIER {
-                    10.0
-                } else if raws[i].act == ACT_GOTO {
-                    9.0
-                } else {
-                    raws[i].act as f64
-                }
-            };
-            for (v, &(xr, k)) in VARS.iter().enumerate() {
-                let mut top: Option<(f64, usize)> = None;
-                let mut mo: Option<f64> = None;
-                for i in 0..raws.len() {
-                    let w = if raws[i].act == 2 && v > 0 { self.clock_price(&self.clock_guess(&raws[i], Some((xr, k))).0, &body) } else { w0[i] };
-                    if raws[i].act == 2 {
-                        mo = Some(mo.map_or(w, |b: f64| b.max(w)));
-                    }
-                    if top.map_or(true, |t| w > t.0) {
-                        top = Some((w, i));
-                    }
-                }
-                if let Some((_, i)) = top {
-                    xs.push((OTOP[v], kind_of(i)));
-                    if v == 0 {
-                        xs.push(("oc_hit", (i == pick) as u8 as f64));
-                        // the top option's slot: its closed windows over all cells (0: the guess was the animal's average hour)
-                        let key = self.fkey(&raws[i]);
-                        let n = match self.clock_rec.binary_search_by(|e| e.0.cmp(&key)) {
-                            Ok(j) => self.clock_rec[j].1.iter().map(|c| c.0).sum::<f64>(),
-                            Err(_) => 0.0,
-                        };
-                        xs.push(("oc_topn", n));
-                        // when the top is a walk to a place: its own cell's windows, the places on offer, its worth's terms,
-                        // the best rest's worth's terms, and the worth of the pooled walk to a remembered place
-                        if raws[i].act == ACT_GOTO && raws[i].part != PART_FRONTIER {
-                            let cell = Self::fcell(&raws[i]);
-                            let own = match self.clock_rec.binary_search_by(|e| e.0.cmp(&key)) {
-                                Ok(j) => self.clock_rec[j].1[cell].0,
-                                Err(_) => 0.0,
-                            };
-                            xs.push(("oc_top_own", own));
-                            let npl = raws.iter().filter(|x| x.act == ACT_GOTO && x.part != PART_FRONTIER).count();
-                            xs.push(("oc_npl", npl as f64));
-                            const TP: [&str; 5] = ["oc_tp_res", "oc_tp_wat", "oc_tp_dmg", "oc_tp_tired", "oc_tp_cold"];
-                            const RP: [&str; 5] = ["oc_rp_res", "oc_rp_wat", "oc_rp_dmg", "oc_rp_tired", "oc_rp_cold"];
-                            let tp = self.clock_parts(&self.clock_guess(&raws[i], None).0, &body);
-                            for q in 0..5 {
-                                xs.push((TP[q], tp[q]));
-                            }
-                            xs.push(("oc_tw", w0[i]));
-                            let mut br: Option<usize> = None;
-                            for r in 0..raws.len() {
-                                if raws[r].act == 3 && br.map_or(true, |b| w0[r] > w0[b]) {
-                                    br = Some(r);
-                                }
-                            }
-                            if let Some(r) = br {
-                                let rp = self.clock_parts(&self.clock_guess(&raws[r], None).0, &body);
-                                for q in 0..5 {
-                                    xs.push((RP[q], rp[q]));
-                                }
-                            }
-                            xs.push(("oc_pool", self.clock_price(&self.clock_pooled_place(cell), &body)));
-                        }
-                    }
-                }
-                if let Some(m) = mo {
-                    xs.push((OMO[v], m));
-                }
-            }
-            let mut rest: Option<f64> = None;
-            let mut bmo: Option<usize> = None;
-            for i in 0..raws.len() {
-                if raws[i].act == 3 {
-                    rest = Some(rest.map_or(w0[i], |b: f64| b.max(w0[i])));
-                }
-                if raws[i].act == 2 && bmo.map_or(true, |b| w0[i] > w0[b]) {
-                    bmo = Some(i);
-                }
-            }
-            if let Some(r) = rest {
-                xs.push(("oc_rest", r));
-            }
-            if let Some(i) = bmo {
-                let (_, n, m) = self.clock_guess(&raws[i], None);
-                xs.push(("oc_mon", n));
-                xs.push(("oc_mores", m));
-            }
-            // MEASURING (the last two days of those that died of thirst): remembered places with a water share above 0,
-            // and the nearest in cells (positions are in blocks of 8 cells)
-            let mut wn = 0.0;
-            let mut wnear: Option<f64> = None;
-            for p in self.places.iter() {
-                if p.wat > 0.0 {
-                    wn += 1.0;
-                    let d = ((p.e - here.0) * (p.e - here.0) + (p.s - here.1) * (p.s - here.1)).sqrt() * 8.0;
-                    wnear = Some(wnear.map_or(d, |b: f64| b.min(d)));
-                }
-            }
-            xs.push(("pw_n", wn));
-            if let Some(d) = wnear {
-                xs.push(("pw_near_cells", d));
-            }
-            // the best walk to a remembered place whose water share is above 0 (by today's total): whether it is the top of
-            // the totals, its total and its parts per minute of a walk (water, reserve, tiredness, the place's promise)
-            let mut ww: Option<usize> = None;
-            for i in n_off..raws.len() {
-                if raws[i].part != PART_FRONTIER && raws[i].pl[1] > 0.0 && ww.map_or(true, |b| vals[i] > vals[b]) {
-                    ww = Some(i);
-                }
-            }
-            if let Some(i) = ww {
-                let (_, _, t) = self.value_terms(&preds[i], &body, true);
-                xs.push(("ww_tot", vals[i]));
-                xs.push(("ww_top", (vals[i] >= best) as u8 as f64));
-                xs.push(("ww_wat", t[1] / m));
-                xs.push(("ww_res", t[0] / m));
-                xs.push(("ww_tired", t[3] / m));
-                xs.push(("ww_pr", split[i].2 / m));
-            }
-            // the chosen option: its total, the pull to the untried (novelty plus optimism, per minute as the total is) and
-            // the largest of its other terms
-            xs.push(("ch_tot", vals[pick]));
-            // how the pick was made: 0 by the totals (the reason code may still say 2 when the novelty bonus led), 1 a
-            // fresh random pick, 2 a stretch repeat (arm k only)
-            xs.push(("pick_rnd", pick_mark));
-            // the chance of a random pick at this decision and arm T's two readings behind it (computed for every name)
-            xs.push(("t_desp", desperate));
-            xs.push(("t_rich", rich));
-            xs.push(("t_chance", chance));
-            let (pull, other) = if pick < n_off {
-                let w = self.why[pick].1;
-                let mut o = f64::MIN;
-                for k in 0..NWHY {
-                    if k != 6 && k != 9 {
-                        o = o.max(w[k]);
-                    }
-                }
-                (w[6] + w[9], o)
-            } else {
-                let (_, _, t) = self.value_terms(&preds[pick], &body, true);
-                let mut o = split[pick].2 / m;
-                for k in 0..9 {
-                    if k != 6 {
-                        o = o.max(t[k] / m);
-                    }
-                }
-                (t[6] / m + split[pick].1 / m, o)
-            };
-            xs.push(("ch_pull", pull));
-            xs.push(("ch_other", other));
-            self.why_x[0].extend(xs);
-        }
         // BUILD PRINT (allowed while building, ruling of 29 Nov; removed before the hand-in): a chosen walk is not one of the
         // offered options, so `explain` cannot speak of it; its value's parts per minute of a walk, read by nothing else
-        if pick >= s.options.len() {
+        if pick >= s.options.len() && trace_on() {
             let (v0, op, pr) = split[pick];
             let m = self.mins(ACT_GOTO);
             eprintln!(
@@ -3255,12 +3428,25 @@ impl Mind for BrainA {
             ctx[1] = ctx[1].max(p.blend[O_RES]);
         }
         self.ctx = ctx;
-        Choice { which: which[pick], cause: Cause { need: Some(need as u8), kind, strength: vals[pick] } }
+        // MEASURING only: kept for `explain`
+        let strength = vals[pick];
+        self.meas = Measured { raws, preds, vals, split, body, here, n_off: s.options.len(), pick, rule, best, pick_mark, desperate, rich, chance, opts: m_opts };
+        Choice { which: which[pick], cause: Cause { need: Some(need as u8), kind, strength } }
     }
 
     fn save(&self) -> Vec<u8> {
         let name = self.name();
-        let mut v = vec![name.len() as u8];
+        // room for it all at once (a Raw is under 330 bytes); the room changes nothing in the bytes written
+        let room = 1024
+            + 8 * (self.inb.len() + self.w.len())
+            + self.mem.len() * 8 * (5 + NO + 15)
+            + self.places.len() * 48
+            + self.visited.len() * 24
+            + (self.store[0].len() + self.store[1].len()) * (2 * 330 + 8 * NI + 16)
+            + self.makes.len() * (40 + NMO * (24 + 8 * NT))
+            + 16 * (self.takeable.len() + self.made.len() + self.tallies.len() + self.nov.len());
+        let mut v = Vec::with_capacity(room);
+        v.push(name.len() as u8);
         v.extend_from_slice(name.as_bytes());
         put_u(&mut v, self.inb.len() as u64);
         for x in self.inb.iter() {
@@ -3556,6 +3742,7 @@ impl Mind for BrainA {
     /// its key and where the guess came from. Walks to places and to blocks two out are not offered options and are not
     /// in it.
     fn explain(&self) -> Vec<OptionWhy> {
+        let why_x = self.measure_terms(&self.meas);
         self.why
             .iter()
             .enumerate()
@@ -3567,7 +3754,7 @@ impl Mind for BrainA {
                     .zip(why.iter())
                     .filter(|(_, &v)| v != 0.0)
                     .map(|(name, &v)| (name.to_string(), v))
-                    .chain(self.why_x.get(i).into_iter().flatten().map(|&(name, v)| (name.to_string(), v)))
+                    .chain(why_x.get(i).into_iter().flatten().map(|&(name, v)| (name.to_string(), v)))
                     .collect(),
                 trials: n.max(0.0) as u32,
                 source,
@@ -3581,6 +3768,7 @@ impl Mind for BrainA {
 
     fn set_inborn(&mut self, list: &[f64]) {
         self.inb = list.to_vec();
+        self.w_gen += 1;
         if (self.way == 10 || self.way == 14) && self.decisions == 0 {
             self.set_beliefs();
         }
