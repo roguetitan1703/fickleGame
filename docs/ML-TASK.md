@@ -295,6 +295,15 @@ need. We want the research used and something of our own added, not the circuit 
   If the kind of act chosen stays the same far more often than chance, its worth is not tied
   to what is perceived. The pass number is set after B's selected list, the known offender,
   and the scripted grazer have been measured with it.
+  **As measured and fixed on 30 Nov (docs/LOG.md, "The push test on known duds"):** the test
+  is two counts, and the pass number goes on the second. (1) The swap, on things the animal
+  already knows give nothing: the kind of act stays the same in under 10% of asked
+  decisions. The Grazer, B's selected list and A2 all pass it, so the swap alone does not
+  catch the known offender. (2) In the animal's own life: of its bites on days 14 to 40
+  made by its own sums (random picks counted apart), under 10% are on things it already
+  knows give nothing. The Grazer passes; B's selected list (75%), A2 bred (30%), A2 unbred
+  (17%) and the test animal Rover (21% and 13%) fail. A candidate passes the push test only
+  if it passes both.
 - **A starting belief is allowed** (ruling 1 of the plan). It is a slot the author writes and
   selection fills: which physical amount of a thing, which act, which reading, how much. It
   may name physical amounts only, never a look or a smell (those are dealt afresh in every

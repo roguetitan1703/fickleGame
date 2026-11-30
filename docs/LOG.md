@@ -7227,3 +7227,95 @@ built as a harness and timed before any hours are asked of Om:
 - 16 lists, 6 kept, as S1, so the two can be compared. Three repeats of every line.
 - At the end the kept six are rescored on worlds 29 to 40 and 41 to 46, never bred on, with
   what their animals do in autumn printed beside each.
+
+### Om asks whether the agreed fixes are done. The lead wrote S2's terms from memory again; corrected from the plan. H3 (30 Nov, late night)
+
+**The same fault as with S1.** Om asked whether the fixes agreed and written in the plan
+are done. Setting the lead's S2 terms of two entries ago against plan step 5 line by line,
+four of them break it:
+- the plan (Om's ruling of 30 Nov): two scores, both shown, **never added into one**; a list
+  is kept only if no other beats it on both. The lead wrote one added score.
+- the plan: lives **long enough to cross the hard season, with a change inside some**. The
+  lead wrote 109 days, which stops a day before the hard season, and no change.
+- the plan: the best six of **each generation** scored again on twelve fresh worlds before
+  any is kept. The lead wrote a rescoring at the line's end only.
+- ruling 1 and the reviewer: beliefs **set by selection**. The lead put the free belief
+  slots off to "a later line" and bred only the size of the belief it typed in.
+The terms of two entries ago are withdrawn. S2's terms, taken from the plan:
+
+1. **Life:** a full year of 160 days, born in spring, 2 animals to a world. In half of each
+   set's worlds a change falls at day 60: looks reshuffled in one, a food turned harmful in
+   the next, by turns.
+2. **Two scores, shown side by side, never added:** the days lived (mean over the animals),
+   and the days of lying still that the fat carried at the end would pay for, at 1,290 kJ a
+   day (a dead animal counts 0).
+3. **Worlds:** bred on worlds 1 to 40; 41 to 46 are never touched until the end. Each
+   generation draws three separate sets: A and B of six worlds each, and R of twelve.
+   Every list is scored on A and on B. The agreement between the lists' order on A and on
+   B is taken for each score. If it is under 0.2 on both scores, the generation selected
+   luck and nothing is kept from it: the parents stand and new children are drawn.
+4. **Kept:** otherwise the best eight by A and B together (a list stands ahead of another
+   only if it beats it on both scores; fronts are peeled off in turn) are scored again on
+   R, and the six kept are the best six on R by the same rule.
+5. **Printed beside every kept list:** minutes moving, energy eaten, take-ins that gave
+   nothing, harm from its own acts, handling acts a day, each by season; and every single
+   animal's two scores.
+6. **What is bred:** only numbers the mind reads. Two kinds of line, three repeats each,
+   from the bred A3 list: (i) the settings and the size of the typed water belief; (ii) the
+   settings and three free belief slots of four numbers each, generation 0 drawn at random,
+   the typed belief absent. Line (i) is the mark line (ii) has to beat. The same two from
+   the unbred list if the hours allow.
+7. **Hours first.** Builder A builds and times this; the sum and the options (fewer lists,
+   one starting list, both machines) go to Om before a line starts.
+
+**The push test's two counts and its pass line are now in the exam sheet** (`ML-TASK.md`,
+the push-test rule), owed since 30 Nov morning.
+
+**H3 (Builder C; A3, Grazer and Knower on worlds 41 to 46, days 6 to 40; a reading-only
+print, animals files unchanged).**
+
+| | A3 | Grazer | Knower |
+|---|---|---|---|
+| mean fullness of the gut, in the light | 0.47 | 0.77 | 0.82 |
+| share of daylight minutes at rest with the gut under 0.3 | 64% | 0 | 0 |
+| ... with the gut at 0.3 to 0.6 | 49% | 0 | 59% |
+| decisions with room in the gut where a food that fits is within reach | 31% | 32% | 62% |
+| minutes moving per 1,000 kJ eaten | 167 | 101 | 18 |
+| minutes moving that end in a bite that gives energy | 42% | 60% | 93% |
+
+When a food that fits is within reach and the gut has room (27,023 decisions): A3 bites it
+in 9,667 (36%); it strikes, pushes, grips or lets go instead in 10,521 (39%), rests in
+1,920, bites something that gives nothing in 1,424, walks off in 2,900. **At the 17,356
+where it chose something else, the brain's sum for the best food that fits is -18.3 a
+minute: a gain to the reserve of +6.2 and a damage part of -27.3.** It believes the bite
+will hurt it. What it does instead is worth +0.36 a minute to the brain, of which +0.40 is
+the mending of damage. The acts chosen instead fall on rotten pulp (3,931), sweet pulp
+(3,482) and wood (1,126).
+
+Its walking: 60% of its moving minutes are walks to remembered places, which bring 13.5 kJ
+in the half hour after per minute walked; an approach to a thing in sight brings 125 (the
+Grazer's: 129). The Grazer does not walk to places at all.
+
+Against the predictions: the Grazer's gut above 0.6 in over 60% of its minutes: wrong by
+the letter (47% of all minutes; 83% of daylight), right in the light; A3 under 35%: right
+(25%). A3 with room in its gut: over 35% resting: right; 10 to 20% on strikes, pushes and
+grips: wrong, 5 to 7%; under 15% biting: right. A fitting food within reach at 20 to 40%:
+right (31%); bitten at under half: right (36%). Under a third of A3's moving ends in a
+bite: wrong (42%); the Grazer's over half: right.
+
+Two things stand out and neither is explained yet: **the brain turns down two fitting bites
+in three because it expects to be hurt**, and **it lies still in daylight with an empty
+gut**, which the Grazer never does. H4 (ordered) counts the first: what the guessed damage
+is made of, whether such bites do hurt, and what happened to the animal the last time it
+bit that look. Predictions, before the count:
+- The guessed hurt is carried by the record of that look, not by the general part, in over
+  70% of the bites turned down, and that record has under 5 trials in over half of them.
+- Of A3's own bites of sweet pulp that gave energy, the damage reading rose in under 10%;
+  the mean real hurt of a bite is under a tenth of what the brain guesses at the bites it
+  turns down.
+- In over half of the bites turned down, the animal was hurt by a bite of that look once,
+  its record of it was cut back to a count near 1 by that surprise, and it has bitten that
+  look fewer than 3 times since.
+If instead the guessed hurt is small and the weight on it is large (the damage reading
+itself is high, from the animal's own strikes), the fault is that it has hurt itself into
+fearing its food, and D5 will show it.
