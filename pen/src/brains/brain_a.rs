@@ -2487,6 +2487,13 @@ impl Mind for BrainA {
                     xs.push((OTOP[v], kind_of(i)));
                     if v == 0 {
                         xs.push(("oc_hit", (i == pick) as u8 as f64));
+                        // the top option's slot: its closed windows over all cells (0: the guess was the animal's average hour)
+                        let key = self.fkey(&raws[i]);
+                        let n = match self.clock_rec.binary_search_by(|e| e.0.cmp(&key)) {
+                            Ok(j) => self.clock_rec[j].1.iter().map(|c| c.0).sum::<f64>(),
+                            Err(_) => 0.0,
+                        };
+                        xs.push(("oc_topn", n));
                     }
                 }
                 if let Some(m) = mo {
@@ -2511,6 +2518,62 @@ impl Mind for BrainA {
                 xs.push(("oc_mon", n));
                 xs.push(("oc_mores", m));
             }
+            // MEASURING (the last two days of those that died of thirst): remembered places with a water share above 0,
+            // and the nearest in cells (positions are in blocks of 8 cells)
+            let mut wn = 0.0;
+            let mut wnear: Option<f64> = None;
+            for p in self.places.iter() {
+                if p.wat > 0.0 {
+                    wn += 1.0;
+                    let d = ((p.e - here.0) * (p.e - here.0) + (p.s - here.1) * (p.s - here.1)).sqrt() * 8.0;
+                    wnear = Some(wnear.map_or(d, |b: f64| b.min(d)));
+                }
+            }
+            xs.push(("pw_n", wn));
+            if let Some(d) = wnear {
+                xs.push(("pw_near_cells", d));
+            }
+            // the best walk to a remembered place whose water share is above 0 (by today's total): whether it is the top of
+            // the totals, its total and its parts per minute of a walk (water, reserve, tiredness, the place's promise)
+            let mut ww: Option<usize> = None;
+            for i in n_off..raws.len() {
+                if raws[i].part != PART_FRONTIER && raws[i].pl[1] > 0.0 && ww.map_or(true, |b| vals[i] > vals[b]) {
+                    ww = Some(i);
+                }
+            }
+            if let Some(i) = ww {
+                let (_, _, t) = self.value_terms(&preds[i], &body, true);
+                xs.push(("ww_tot", vals[i]));
+                xs.push(("ww_top", (vals[i] >= best) as u8 as f64));
+                xs.push(("ww_wat", t[1] / m));
+                xs.push(("ww_res", t[0] / m));
+                xs.push(("ww_tired", t[3] / m));
+                xs.push(("ww_pr", split[i].2 / m));
+            }
+            // the chosen option: its total, the pull to the untried (novelty plus optimism, per minute as the total is) and
+            // the largest of its other terms
+            xs.push(("ch_tot", vals[pick]));
+            let (pull, other) = if pick < n_off {
+                let w = self.why[pick].1;
+                let mut o = f64::MIN;
+                for k in 0..NWHY {
+                    if k != 6 && k != 9 {
+                        o = o.max(w[k]);
+                    }
+                }
+                (w[6] + w[9], o)
+            } else {
+                let (_, _, t) = self.value_terms(&preds[pick], &body, true);
+                let mut o = split[pick].2 / m;
+                for k in 0..9 {
+                    if k != 6 {
+                        o = o.max(t[k] / m);
+                    }
+                }
+                (t[6] / m + split[pick].1 / m, o)
+            };
+            xs.push(("ch_pull", pull));
+            xs.push(("ch_other", other));
             self.why_x[0].extend(xs);
         }
         // BUILD PRINT (allowed while building, ruling of 29 Nov; removed before the hand-in): a chosen walk is not one of the

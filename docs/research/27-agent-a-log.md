@@ -2038,3 +2038,132 @@ Predictions (before the runs; selected / own):
 - J5. Rover's own record puts move-on above rest at 40% to 90% of firings, rising from days 1-13 to 27-40.
 - J6. First 5 firings: reserve mean so far near 0 (few trials); by firings 26-30, +0.000 to +0.004.
 - J7. Record and print within 1% in every cell compared.
+
+Correction to the build list above: `oc_mon` and `oc_mores` are the trials and the reserve mean of the best move-on's
+own cell (no belief). Added after the first runs (same day, measuring only): `oc_topn`, the closed windows (all cells) of
+the top option's slot with no belief; `brain-a-rec` was printed again with it (`i-rec-*`; per-animal files byte for byte
+`p-rec-sel2.tsv` and `p-rec-own2.tsv`; the figures below that the first print also gives are equal in both).
+
+**Checks, all met:** fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; kit-check 122 pass, 0 fail.
+Per-animal files byte for byte (`cmp`) the earlier runs of every name: `brain-a` sel and own eight to a world; `brain-a-rec`
+sel and own eight to a world (`r-rec-*8`) and two to a world with the print (`p-rec-*2`, twice); `brain-a-rec-s` sel and
+own eight to a world (`s-*8`) and two to a world with the print (`s-*2`); `brain-a-n` frozen at 10; `brain-a-rec-m`, `-p`,
+`-mp` sel eight; `brain-a-pf`, `brain-a-pvf` frozen at 41. Scripts `restart-a/run9.sh`, `run9b.sh`, `m9.py`, `m9tab.py`;
+outputs `out/h-*-m9.txt`, `out/i-rec-*-m9.txt`.
+
+**J1. The one-clock record** (pooled over animals and slots: trials; mean change of the reading from the decision over the
+window, discounted; rec = `brain-a-rec`, S = `brain-a-rec-s`, two to a world). Selected:
+
+| cell | act | rec n | res | wat | dmg | tired | cold | S n | res | wat | dmg | tired | cold |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| light, not full | rest | 14584 | -0.00048 | +0.00107 | -0.00026 | -0.00364 | -0.00020 | 0 | - | - | - | - | - |
+| light, not full | move on | 41 | -0.00121 | +0.01359 | -0.00060 | +0.01058 | +0.00039 | 6014 | +0.00108 | +0.00440 | -0.00002 | +0.02473 | +0.00013 |
+| light, not full | walk to a place | 4164 | -0.00062 | -0.00144 | +0.00049 | +0.01262 | +0.00032 | 4935 | -0.00122 | -0.00240 | -0.00007 | +0.00822 | -0.00004 |
+| light, not full | walk to unknown ground | 1811 | -0.00136 | +0.00775 | +0.00288 | +0.01980 | +0.00027 | 2693 | -0.00147 | +0.00685 | +0.00302 | +0.02414 | +0.00006 |
+| light, not full | approach | 8739 | +0.00298 | -0.00322 | +0.00106 | +0.00669 | +0.00009 | 14803 | +0.00337 | -0.00113 | +0.00068 | +0.01241 | +0.00013 |
+| light, not full | take in | 14680 | +0.00175 | -0.00443 | +0.00117 | +0.00273 | +0.00055 | 17604 | +0.00305 | -0.00268 | +0.00061 | +0.00911 | +0.00023 |
+| dark, not full | rest | 18060 | -0.00063 | +0.00227 | -0.00038 | -0.00425 | +0.00049 | 17714 | -0.00059 | +0.00123 | -0.00038 | -0.01373 | +0.00048 |
+| dark, not full | move on | 210 | -0.00096 | +0.00262 | +0.00033 | +0.00323 | -0.00010 | 365 | -0.00062 | +0.00267 | +0.00026 | +0.00644 | -0.00067 |
+| dark, not full | walk to a place | 6915 | -0.00134 | +0.00279 | -0.00033 | +0.00923 | -0.00026 | 9016 | -0.00191 | +0.00191 | -0.00069 | +0.00232 | -0.00048 |
+| dark, not full | walk to unknown ground | 2581 | -0.00155 | +0.00726 | +0.00231 | +0.01107 | -0.00002 | 3775 | -0.00171 | +0.00447 | +0.00097 | +0.00511 | +0.00004 |
+| dark, not full | approach | 4276 | -0.00008 | +0.00156 | +0.00088 | +0.00285 | +0.00036 | 4287 | -0.00029 | +0.00213 | +0.00053 | +0.00275 | +0.00020 |
+| dark, not full | take in | 12663 | -0.00027 | -0.00020 | +0.00033 | +0.00160 | +0.00196 | 15552 | -0.00073 | +0.00034 | +0.00016 | -0.00033 | +0.00092 |
+
+Own:
+
+| cell | act | rec n | res | wat | dmg | tired | cold | S n | res | wat | dmg | tired | cold |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| light, not full | rest | 10278 | -0.00056 | +0.00066 | -0.00029 | -0.00589 | -0.00046 | 0 | - | - | - | - | - |
+| light, not full | move on | 47 | +0.00082 | +0.00822 | +0.00385 | +0.01155 | +0.00000 | 2132 | +0.00161 | +0.00562 | +0.00078 | +0.02437 | +0.00004 |
+| light, not full | walk to a place | 6922 | -0.00119 | +0.00397 | -0.00035 | +0.01135 | -0.00009 | 5387 | -0.00149 | -0.00041 | -0.00031 | +0.00744 | -0.00016 |
+| light, not full | walk to unknown ground | 1453 | -0.00187 | +0.01171 | +0.00247 | +0.01787 | +0.00101 | 1934 | -0.00158 | +0.01280 | +0.00244 | +0.01941 | +0.00031 |
+| light, not full | approach | 9293 | +0.00163 | -0.00122 | +0.00149 | +0.00693 | -0.00004 | 14250 | +0.00170 | +0.00157 | +0.00102 | +0.00822 | +0.00003 |
+| light, not full | take in | 11113 | +0.00152 | -0.00503 | +0.00146 | +0.00348 | +0.00017 | 18878 | +0.00155 | -0.00223 | +0.00047 | +0.00684 | +0.00007 |
+| dark, not full | rest | 13043 | -0.00074 | +0.00284 | -0.00040 | -0.00820 | +0.00082 | 6814 | -0.00070 | +0.00154 | -0.00058 | -0.01698 | +0.00041 |
+| dark, not full | move on | 368 | -0.00022 | +0.00381 | +0.00074 | +0.00093 | -0.00030 | 741 | -0.00127 | +0.00661 | +0.00016 | +0.00319 | -0.00088 |
+| dark, not full | walk to a place | 9441 | -0.00194 | +0.00116 | -0.00084 | +0.00591 | -0.00020 | 10636 | -0.00234 | +0.00547 | -0.00046 | +0.00283 | +0.00017 |
+| dark, not full | walk to unknown ground | 2854 | -0.00257 | +0.00817 | -0.00050 | +0.00530 | +0.00046 | 2950 | -0.00174 | +0.00706 | -0.00073 | +0.00262 | +0.00062 |
+| dark, not full | approach | 4423 | -0.00119 | +0.00291 | +0.00040 | +0.00170 | -0.00008 | 6297 | -0.00091 | +0.00466 | +0.00003 | +0.00188 | +0.00009 |
+| dark, not full | take in | 8658 | -0.00029 | -0.00255 | -0.00040 | +0.00168 | +0.00038 | 17846 | -0.00074 | +0.00117 | -0.00032 | +0.00093 | +0.00008 |
+
+**J2. `brain-a-rec`, rests chosen in the light, gut under 0.4, nothing takeable sensed** (10,542 and 7,041 decisions;
+259.0 and 201.2 minutes a day, reproduced). Share of those decisions:
+
+| variant | move-on top, sel / own | move-on above rest (not asked; for reading) | any option other than rest top | top by act, selected | top by act, own |
+|---|---|---|---|---|---|
+| none | 0.1% / 0.1% | 21.5% / 49.6% | 94.9% / 97.6% | place walk 76.7, retreat 6.3, grip 6.3, strike 3.2, approach 1.9, push 0.4, move-on 0.1, take-in 0.1 | place walk 83.0, strike 7.9, push 3.8, approach 1.4, take-in 0.9, retreat 0.5, move-on 0.1 |
+| X +0.002, k 2 | 0.0% / 0.0% | 41.2% / 53.6% | 94.9% / 97.5% | as none, move-on 0.0 | as none, move-on 0.0 |
+| X +0.002, k 5 | 1.9% / 0.0% | 67.9% / 57.2% | 96.3% / 97.5% | place walk 76.7, move-on 1.9, approach 1.4, others as none | as none, move-on 0.0 |
+| X +0.002, k 10 | 3.3% / 0.1% | 81.8% / 65.3% | 96.3% / 97.5% | place walk 75.6, move-on 3.3, approach 1.1, others as none | place walk 82.9, move-on 0.1, approach 1.3, others as none |
+| X +0.001, k 5 | 0.9% / 0.0% | 40.6% / 53.6% | 95.8% / 97.5% | place walk 76.7, move-on 0.9, others as none | as none, move-on 0.0 |
+
+With no belief, the top was a walk to a place at 8,087 and 5,842 of these decisions; in every one its slot had closed
+windows (none was the fallback to the animal's average hour); no top other than rest came from a slot without a closed
+window.
+
+**J3. `brain-a-rec`, rests chosen in the dark** (18,451 and 13,339 decisions): any option other than rest top, none: 90.9%
+/ 93.8% (selected: place walk 78.0, strike 5.7, take-in 2.5, push 1.9, grip 1.6, approach 0.6, retreat 0.4; own: place
+walk 79.6, strike 8.7, push 2.6, take-in 1.0, approach 0.7, retreat 0.6, move-on 0.4, grip 0.2). X +0.002, k 5: the same
+to the decimal (90.9% / 93.8%). (For reading: `brain-a-rec-s` in the dark, 95.4% / 92.2%.)
+
+**J4. `brain-a-rec`, all decisions: the one-clock top (no belief) is the option chosen**
+
+| act chosen | selected | own |
+|---|---|---|
+| all | 6,143 of 185,423 (3.3%) | 3,745 of 194,844 (1.9%) |
+| rest | 2,995 of 34,456 (8.7%) | 1,491 of 24,213 (6.2%) |
+| move-on | 2 of 464 (0.4%) | 0 of 839 (0.0%) |
+| walk to a place | 762 of 14,605 (5.2%) | 722 of 22,096 (3.3%) |
+| walk to unknown ground | 4 of 8,413 (0.0%) | 0 of 5,771 (0.0%) |
+| approach | 987 of 24,616 (4.0%) | 531 of 26,921 (2.0%) |
+| take-in that brought energy | 776 of 11,881 (6.5%) | 396 of 10,181 (3.9%) |
+| take-in that brought water | 46 of 2,061 (2.2%) | 83 of 2,241 (3.7%) |
+| take-in that brought nothing | 190 of 46,612 (0.4%) | 311 of 34,302 (0.9%) |
+| strike | 113 of 8,194 (1.4%) | 19 of 13,761 (0.1%) |
+| push | 53 of 13,621 (0.4%) | 34 of 13,895 (0.2%) |
+| grip | 55 of 13,140 (0.4%) | 36 of 24,335 (0.1%) |
+| release | 147 of 5,609 (2.6%) | 90 of 14,219 (0.6%) |
+| retreat | 13 of 1,751 (0.7%) | 32 of 2,070 (1.5%) |
+
+**J5. `brain-a-rec-s`, where the override fired: move-on above rest on the one-clock worth, no belief**
+
+| days | selected | own |
+|---|---|---|
+| all | 2,998 of 5,946 (50.4%) | 1,060 of 2,007 (52.8%) |
+| 1-13 | 276 of 1,782 (15.5%) | 257 of 1,143 (22.5%) |
+| 14-26 | 1,010 of 1,753 (57.6%) | 330 of 350 (94.3%) |
+| 27-40 | 1,712 of 2,411 (71.0%) | 473 of 514 (92.0%) |
+
+**J6. `brain-a-rec-s`, each animal's first 30 firings in blocks of 5** (pooled over the 12 animals: the best move-on's own
+cell, light and not full, its measured reserve change so far, no belief; its mean trials; share of firings with move-on
+above rest under none / X +0.002 with k 2 / 5 / 10)
+
+| firings | sel n | sel reserve so far | sel trials | sel above | own n | own reserve so far | own trials | own above |
+|---|---|---|---|---|---|---|---|---|
+| 1-5 | 60 | -0.00145 | 1.9 | 25.0 / 23.3 / 26.7 / 26.7% | 60 | -0.00142 | 1.3 | 56.7 / 41.7 / 36.7 / 33.3% |
+| 6-10 | 60 | -0.00224 | 5.6 | 33.3 / 25.0 / 26.7 / 26.7% | 60 | -0.00200 | 5.6 | 51.7 / 50.0 / 41.7 / 31.7% |
+| 11-15 | 60 | -0.00194 | 10.9 | 33.3 / 33.3 / 33.3 / 33.3% | 60 | -0.00142 | 10.6 | 41.7 / 41.7 / 40.0 / 40.0% |
+| 16-20 | 57 | -0.00156 | 15.5 | 33.3 / 35.1 / 35.1 / 35.1% | 60 | -0.00111 | 15.2 | 36.7 / 36.7 / 33.3 / 33.3% |
+| 21-25 | 55 | -0.00114 | 21.6 | 34.5 / 34.5 / 40.0 / 36.4% | 60 | -0.00105 | 19.8 | 33.3 / 33.3 / 33.3 / 33.3% |
+| 26-30 | 55 | -0.00086 | 26.1 | 41.8 / 43.6 / 45.5 / 38.2% | 60 | -0.00093 | 24.9 | 33.3 / 33.3 / 33.3 / 33.3% |
+
+**J7. Bookkeeping:** three cells with 500 trials or more, the record against the same window computed from the print's
+readings (`brain-a-rec`, selected; reserve, water, damage, tiredness, cold):
+- rest, light, not full: record n 14,584: -0.00048, +0.00107, -0.00026, -0.00364, -0.00020; print n 14,584: the same.
+- take-in, light, full: record n 25,930: +0.00164, -0.00256, -0.00017, +0.00772, +0.00015; print n 25,928: the same.
+- walk to a place, dark, not full: record n 6,915: -0.00134, +0.00279, -0.00033, +0.00923, -0.00026; print n 6,916:
+  -0.00134, +0.00279, -0.00033, +0.00924, -0.00026.
+All 19 cells with 500 trials or more agree to the printed digits or within 0.00002; trials equal or within 2 (the light
+line at the print's four decimals).
+
+**Against the predictions.** J1: rest's reserve -0.004 to -0.0005: wrong by a hair on the selected list (-0.00048), right
+on the own (-0.00056); S's move-on +0.000 to +0.004 right (+0.00108, +0.00161); approach and take-in
+above rest right; walks to unknown ground below rest right. J2 move-on top with no belief 0% to 20% right (0.1%, 0.1%);
+with the belief at k 2, 5, 10: 10% to 60%, 20% to 80%, 30% to 90% all wrong (0.0 to 3.3%); X +0.001 k 5 10% to 60% wrong
+(0.9%, 0.0%); other than rest top with no belief 20% to 80% wrong (94.9%, 97.6%). J3 10% to 70% wrong (90.9%, 93.8%). J4
+10% to 50% wrong (3.3%, 1.9%). J5 40% to 90% right (50.4%, 52.8%), rising right. J6 first five near 0: wrong (-0.00145,
+-0.00142); by firings 26-30 +0.000 to +0.004 wrong (-0.00086, -0.00093). J7 within 1% right.
+
+J8. Commit: see the commit that carries this section. Machine time: two builds, 68 s each (the first started while three
+cargo/rustc/pen processes ran, as said above); checks (hash, kit-check, twelve eight-to-a-world runs) 13 min; prints
+89, 124, 123, 135, 86, 126 s; counts about 30 min. Prints and stderr deleted once counted.
