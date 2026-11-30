@@ -286,6 +286,21 @@ impl Draws {
     }
 }
 
+/// What a brain says about one option of the decision it has just made (`Mind::explain`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct OptionWhy {
+    /// an index into the options of the decision just made
+    pub option: usize,
+    /// the number the brain chose by
+    pub total: f64,
+    /// name and value of each part of that number
+    pub terms: Vec<(String, f64)>,
+    /// how many earlier completed trials of this kind the brain counts
+    pub trials: u32,
+    /// 0 nothing, 1 inborn, 2 the slow learner, 3 memory
+    pub source: u8,
+}
+
 /// The cost meter: a mind adds one per multiply-add or table read in its inner loops.
 #[derive(Default)]
 pub struct Meter {
@@ -333,6 +348,15 @@ pub trait Mind {
     /// docs/LOG.md E17, measure 2: learning switched off (false) or on (true) from now on. A mind that does not learn
     /// (every scripted animal) does nothing.
     fn set_learning(&mut self, _on: bool) {}
+    /// The judge's `--freeze-learning-at D` (docs/research/33, brief 1): called once, at the start of day D, for every
+    /// animal. From then on nothing the brain has learned about what an act is worth or does may change (what it has
+    /// perceived where may go on being written). A brain that does not learn does nothing.
+    fn freeze_learning(&mut self) {}
+    /// Called by the decision recorder right after a decision, for recorded animals only: why each option of that decision
+    /// stood where it did. Reads only. Empty for a brain that does not say.
+    fn explain(&self) -> Vec<OptionWhy> {
+        vec![]
+    }
     /// Review four A6: the mind's inborn numbers, as a plain list (empty for a mind that has none).
     fn inborn(&self) -> Vec<f64> {
         vec![]
