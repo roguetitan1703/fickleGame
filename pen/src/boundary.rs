@@ -1174,7 +1174,7 @@ pub fn r_full(s: &Senses) -> usize {
 }
 
 /// The world's truth about what creature `ci` senses (measuring tools only). Reads the world; draws nothing.
-fn truth_of(w: &World, ci: usize, sensed: &[WorldSensed]) -> Truth {
+pub(crate) fn truth_of(w: &World, ci: usize, sensed: &[WorldSensed]) -> Truth {
     let c = &w.creatures[ci];
     // the mouth: the first part that can take in
     let mouth = c.parts.iter().find(|p| p.lined);
@@ -1406,6 +1406,9 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     if let Some(a) = w.animals_rec.as_mut() {
         a.closed(ci, &op);
     }
+    if let Some(d) = w.decisions_rec.as_mut() {
+        d.closed(ci, &op, minutes);
+    }
     if let Some(log) = w.act_log.as_mut() {
         log.push(Row {
             tick0: op.tick0,
@@ -1589,6 +1592,14 @@ pub fn decide(w: &mut World, ci: usize) {
         if let Some(op) = w.creatures[ci].open.as_mut() {
             op.cut = true;
         }
+    }
+    // the decision print (`judge --decisions-out`): reads only
+    if w.decisions_rec.is_some() {
+        let mut rec = w.decisions_rec.take();
+        if let Some(r) = rec.as_mut() {
+            r.decided(&*w, ci, &s, &opts, &choice);
+        }
+        w.decisions_rec = rec;
     }
     if contract2 && w.settings.watch {
         keep_shown(w, ci, &opt);

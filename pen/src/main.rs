@@ -14,6 +14,7 @@ mod c3c;
 mod c3d;
 mod c7;
 mod dealt;
+mod decisions;
 mod e29;
 mod diary;
 mod evolve;
