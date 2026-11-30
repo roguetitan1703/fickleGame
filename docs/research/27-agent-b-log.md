@@ -1580,6 +1580,18 @@ the same way as the world's minute, since no two decisions share a minute. Readi
 - R2 (M2): autumn fiddle choices with count 0 below 20%.
 - R3: M1 alive at day 109 of 80 above the default's on the same worlds.
 
+**Arm M, R0 and R1 results** (push-on-a2 e82b862; the first build deadlocked on three locks of the new rule in one
+struct literal, mended before any count; files `restart-b/pa20`, prints deleted when counted, each under 1.7 GB):
+- R0: the default animals file equals H2b's; `--forget fewest --mem 256` gives the same file. Fingerprints held, kit 122.
+- R1 (M1), days 81-109: fiddles 20.3% of decisions (default 77.3%); fiddle choices with count 0 22.0% (95.5%);
+  median count 10 (0); key thrown out at least once 25.5% (95.7%); handling minutes a day 359.7 (664.5), kJ a
+  handling minute 10.8 (2.39), kJ a day 3,890 (1,591); take-in on leaf offered at 63,949 decisions, a leaf take-in
+  chosen at 39,141 (30,894 gave energy). Days 21-40: fiddles 23.4% (25.4%), count 0 9.2% (17.7%), median 11 (9),
+  thrown out 12.3% (22.8%), handling minutes a day 187.9 (184.9), kJ a handling minute 17.9 (16.8). Alive at days
+  40/80/109: 12/12/11 of 12 (default 10/9/4). Different records made by day 40/80/all: 432-575 / 576-826 / 761-1042.
+- Against my predictions: R0 right; fiddles under 50% right (20.3%); count 0 under 30% right (22.0%); alive at 109 at
+  least 4 right (11).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
