@@ -188,6 +188,12 @@ impl Rec {
                 None => lines.push_str("\t\t\t\t\n"),
             }
         }
+        // MEASURING only (H3): a brain's entries past the offered options (brain_a's walks, with FICKLE_GOTO=1), as `gto`
+        // rows: seed, animal, day, minute, index, total, trials, terms. None without that setting.
+        for e in explain.iter().filter(|e| e.option >= opts.len()) {
+            let terms: Vec<String> = e.terms.iter().map(|(n, v)| format!("{}={:.4}", n, v)).collect();
+            lines.push_str(&format!("gto\t{}\t{}\t{:.4}\t{}\t{}\n", at, e.option, e.total, e.trials, terms.join(";")));
+        }
         // every food in view
         let mut foods: Vec<(u32, f64, i32, i32)> = Vec::new();
         for s2 in sensed.iter() {
@@ -239,7 +245,7 @@ impl Rec {
             // its option: the take-in when there is one, else the approach
             let bopt = opts.iter().position(|o| o.target == bt && o.act == act::TAKEIN).or_else(|| opts.iter().position(|o| o.target == bt && o.act == act::APPROACH));
             if !explain.is_empty() {
-                let min_total = explain.iter().map(|e| e.total).fold(f64::INFINITY, f64::min);
+                let min_total = explain.iter().filter(|e| e.option < opts.len()).map(|e| e.total).fold(f64::INFINITY, f64::min);
                 valued_nothing = match bopt.and_then(|k| explain.iter().find(|e| e.option == k)) {
                     None => true,
                     Some(e) => e.source == 0 || e.total <= min_total,

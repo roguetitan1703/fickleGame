@@ -882,6 +882,12 @@ fn trace_on() -> bool {
     *ON.get_or_init(|| std::env::var("FICKLE_TRACE").map_or(false, |v| v == "1"))
 }
 
+/// MEASURING only (H3): `explain` also speaks of the walks when FICKLE_GOTO=1.
+fn goto_print_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_GOTO").map_or(false, |v| v == "1"))
+}
+
 /// the one guard against dividing by nothing
 fn guard() -> f64 {
     1.0 / 256.0
@@ -3915,7 +3921,8 @@ impl Mind for BrainA {
     /// in it.
     fn explain(&self) -> Vec<OptionWhy> {
         let why_x = self.measure_terms(&self.meas);
-        self.why
+        let mut out: Vec<OptionWhy> = self
+            .why
             .iter()
             .enumerate()
             .map(|(i, &(total, why, n, source))| OptionWhy {
@@ -3931,7 +3938,32 @@ impl Mind for BrainA {
                 trials: n.max(0.0) as u32,
                 source,
             })
-            .collect()
+            .collect();
+        // MEASURING only (H3, with FICKLE_GOTO=1): the walks (remembered places and walks to unmet blocks), which are not
+        // offered options, as entries past the offered ones (index = the walk's place in the valued list): total, the parts
+        // per minute of a walk as `why` gives them for an option, the place's promise, whether it is a walk to an unmet
+        // block, whether it was picked, and v0 recomputed less v0 kept (a check that the recompute is the decision's own)
+        if goto_print_on() {
+            let mk = &self.meas;
+            let m = self.mins(ACT_GOTO).max(guard());
+            for i in mk.n_off..mk.raws.len() {
+                let x = &mk.raws[i];
+                let (v0, _, vt) = self.value_terms(&mk.preds[i], &mk.body, x.is_place);
+                let (v0k, op, pr) = mk.split[i];
+                let mut terms: Vec<(String, f64)> = vec![];
+                for k in 0..9 {
+                    terms.push((WHY_NAMES[k].to_string(), vt[k] / m));
+                }
+                terms.push(("optimism".to_string(), op / m));
+                terms.push(("prom".to_string(), pr / m));
+                terms.push(("front".to_string(), (x.part == PART_FRONTIER) as u8 as f64));
+                terms.push(("chosen".to_string(), (mk.pick == i) as u8 as f64));
+                terms.push(("dist".to_string(), x.pl[0]));
+                terms.push(("v0chk".to_string(), v0 - v0k));
+                out.push(OptionWhy { option: i, total: mk.vals[i], terms, trials: mk.preds[i].n.max(0.0) as u32, source: 0 });
+            }
+        }
+        out
     }
 
     fn inborn(&self) -> Vec<f64> {
