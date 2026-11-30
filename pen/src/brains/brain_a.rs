@@ -53,8 +53,12 @@ pub const NAME_REC: &str = "brain-a-rec";
 pub const NAME_REC_M: &str = "brain-a-rec-m";
 pub const NAME_REC_P: &str = "brain-a-rec-p";
 pub const NAME_REC_MP: &str = "brain-a-rec-mp";
+/// DIAGNOSTIC ARM S, "keeps going", not a candidate (the lead, 30 Nov): `brain-a-rec`, except that when its own choice is
+/// rest, its light reading is above a half and its fullness reading under a half, it does the move-on option instead (the
+/// best valued if several; when none is offered the rest stands).
+pub const NAME_REC_S: &str = "brain-a-rec-s";
 /// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n, 4 brain-a-rec, 5 brain-a-rec-m, 6
-/// brain-a-rec-p, 7 brain-a-rec-mp. With no learning freeze the first four are one brain.
+/// brain-a-rec-p, 7 brain-a-rec-mp, 8 brain-a-rec-s. With no learning freeze the first four are one brain.
 fn way_of(name: &str) -> Option<u8> {
     match name {
         NAME => Some(0),
@@ -65,6 +69,7 @@ fn way_of(name: &str) -> Option<u8> {
         NAME_REC_M => Some(5),
         NAME_REC_P => Some(6),
         NAME_REC_MP => Some(7),
+        NAME_REC_S => Some(8),
         _ => None,
     }
 }
@@ -1842,6 +1847,7 @@ impl Mind for BrainA {
             5 => NAME_REC_M,
             6 => NAME_REC_P,
             7 => NAME_REC_MP,
+            8 => NAME_REC_S,
             _ => NAME,
         }
     }
@@ -2097,6 +2103,7 @@ impl Mind for BrainA {
                     }
                     // the reserve change of the bite: the chooser's blend, the record (memory's own figure), the slow part,
                     // and the record's share w = n / (n + KB)
+                    xs.push(("g_wat_u", p.blend[O_WAT] * U));
                     xs.push(("g_res_u", p.blend[O_RES] * U));
                     xs.push(("g_resf_u", p.fast[O_RES] * U));
                     xs.push(("g_ress_u", p.slow[O_RES] * U));
@@ -2167,10 +2174,27 @@ impl Mind for BrainA {
         };
         // DIAGNOSTIC ARMS only (ways 5 to 7): the hand rule overrides the pick; everything else is brain-a-rec's
         let mut rule = 0u8;
-        if self.way >= 5 {
+        if self.way >= 5 && self.way <= 7 {
             if let Some((k, oi)) = self.hand_rule(s, &body, &vals) {
                 pick = oi;
                 rule = k;
+            }
+        }
+        // DIAGNOSTIC ARM S only (way 8): the brain's own rest, in the light with the fullness reading under a half, becomes
+        // the move-on option (the best valued if several); with none offered the rest stands (`rule` 4, counted)
+        if self.way == 8 && pick < s.options.len() && raws[pick].act == 3 && body[5] > 0.5 && body[4] < 0.5 {
+            let mut best: Option<usize> = None;
+            for (oi, o) in s.options.iter().enumerate() {
+                if o.act == 2 && best.map_or(true, |b| vals[oi] > vals[b]) {
+                    best = Some(oi);
+                }
+            }
+            match best {
+                Some(oi) => {
+                    pick = oi;
+                    rule = 3;
+                }
+                None => rule = 4,
             }
         }
         let chosen = raws[pick];
@@ -2204,6 +2228,12 @@ impl Mind for BrainA {
                 xs.push(("wp_op", op / m));
                 xs.push(("wp_pr", pr / m));
                 xs.push(("wp_en", (self.places[raws[i].part as usize].en > 0.0) as u8 as f64));
+                // the nine parts of its own guessed value (`WHY_NAMES` 0 to 8) per minute of a walk
+                const WPT: [&str; 9] = ["wp_res", "wp_wat", "wp_dmg", "wp_tired", "wp_cold", "wp_chg", "wp_nov", "wp_fnov", "wp_dis"];
+                let (_, _, t) = self.value_terms(&preds[i], &body, true);
+                for k in 0..9 {
+                    xs.push((WPT[k], t[k] / m));
+                }
             }
             if let Some(i) = bb {
                 let (v0, op, _) = split[i];
@@ -2535,7 +2565,7 @@ impl Mind for BrainA {
     fn load(bytes: &[u8]) -> Self {
         let h = bytes.first().map_or(0, |&n| n as usize + 1);
         let way = if bytes.len() > h { std::str::from_utf8(&bytes[1..h]).ok().and_then(way_of) } else { None };
-        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP);
+        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S);
         let mut r = Rd { b: bytes, i: h };
         let mut a = BrainA::new();
         a.way = way.unwrap_or(0);

@@ -1767,3 +1767,32 @@ against +0.00029); rest valued -1.0 to -0.05 right (-0.188, -0.167); walks value
 
 G. Machine time: build 1.5 min; checks (hash, kit-check, ten eight-to-a-world runs) 9 min; the two print runs 67 s and 98 s;
 analysis about 10 min. Prints and stderr deleted once counted; `commands.txt` makes them again.
+
+## Diagnostic arm S ("keeps going") on brain-a-rec, and the drink at thirsty moments
+
+Brief: the lead's LOG, "Step 0 of the second remedy: the rule as the lead wrote it would not work..." (pen-a2, 6fc2cea).
+Not a candidate, not the remedy.
+
+Built (`pen/src/brains/brain_a.rs`, `pen/src/brains.rs`): a new name `brain-a-rec-s` (way 8), `brain-a-rec` in every
+other respect. After the brain has picked (its own pick, the EPS draw included): if the pick is rest (an offered option of
+act 3), the light reading is above a half and the fullness reading under a half, the pick becomes the move-on option
+(the best valued if several are offered; `rule` 3 on the first option's terms); with no move-on offered the rest stands
+(`rule` 4). Nothing else is overridden. Learning runs on what was done. The shadow record of what followed stays on, read
+by no choice. Two measuring terms more, read by no choice (for the drink table): `g_wat_u` on take-in rows (the guessed
+change of water, blend), and on the first option the nine parts of today's best place walk's own guessed value per minute
+of a walk (`wp_res` ... `wp_dis`).
+
+Predictions (before the runs; selected / own; `brain-a-rec` now: 2,080 / 2,056 kJ a day, 10 / 5 of 12 alive, eight to a
+world 33 / 23 of 48):
+- B. Override firings 15 to 80 a day; move-on 150 to 450 minutes a day; hungry daylight rest with nothing takeable sensed
+  0 to 40 minutes a day (from 259.0 / 201.2); wanted with no move-on offered 0% to 10% of the wanted.
+- A. Energy 1,800 to 3,000 / 1,700 to 2,900 kJ a day; alive two to a world 6 to 11 / 3 to 8; eight to a world 25 to 38 /
+  15 to 30 of 48; thirst deaths up by 0 to 8.
+- C. Pieces met 40 to 70 a day; share eaten 60% to 85%.
+- D. The record of what followed a move-on, light and not full: reserve -0.002 to +0.003, above the record for rest.
+- E. Undiscounted, after a hungry daylight start, move-on, reserve at 60 minutes -0.001 to +0.004.
+- F. Take-ins a day up by 0% to 40%; strike, push, grip and release a day down.
+- H. At thirsty moments with a drink within reach (`brain-a-rec`): H1 the chosen walk's place promise alone above the drink's
+  total in most of them; H2 the drink row's trials median 1 to 10, its guessed change of water smaller in size than the
+  realised one; H3 a drink follows within 10 minutes at 20% to 60% and within 60 minutes at 50% to 90%; H4 half or more of
+  the animals that died of thirst had such a moment in their last two days.
