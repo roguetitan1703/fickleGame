@@ -1677,6 +1677,16 @@ D:/Work/Delpat/builds/tmp/restart-b/; scripts q38.py, q39.py, run42.sh. Prints d
 - Graded: K6a wrong (damage median -.008, largest in 697/4,101 = 17%). K6b half right: falls while resting, but rises while
   handling, by more than it falls at rest (take-in +49.7). K6c right (75.3%).
 
+**K7, written before the run** (P2i again, 40 days, the print for days 1-40 in five ranges; a reading added on every
+option with a record: the change of the option's sum, a minute, when the slow part's share is set to 0, (a) everywhere
+the share appears, (b) in the blend only). My predictions:
+- K7b: the general part's reserve guess for a take-in is above 0 at the median at the 1st, 5th and 20th bite of stone,
+  wood and tough stalk, and still above 0 at the 50th bite of stone.
+- K7c: at the known-dud bites the general part's guess is above 0 in over 80%, for each of the three reasons.
+- K7d: the median share at n follows n / (n + KB), KB 1.4766, within .01 at each n where 20 or more options sit.
+- K7e: at threshold 5 the dud bite is still the highest sum in under half of the 4,101; at most 10% of the 5,000 paying
+  bites stop being the highest.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
