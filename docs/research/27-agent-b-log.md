@@ -1603,6 +1603,15 @@ struct literal, mended before any count; files `restart-b/pa20`, prints deleted 
   3,189/2,515/1,509; handling minutes a day: M1 239/178/364, default 245/197/712. Mean fat of the living at day 109:
   M1 29,543 kJ (62), default 35,065 kJ (18). My prediction (M1 alive at 109 above the default): right.
 
+**The push test on the mended mind, written before the runs.** Tool: the push test and known-dud count of 36a48bc
+(brain-b-r1; on push-on-a as 3096169, merged into push-on-a2), build `restart-b/fickle-m-target` (push-on-a2
+e82b862). Counts by `q35.py`, which applies q10.py's count A/B1 cell (ii) and q11.py's take-in (ii) over days 14-40;
+on the old A2 files it gives 30.1% and 17.0% and the swap 0.015 / 0.021, as handed in before. My predictions:
+- P4 Grazer: count 2 0%, count 1 no rows.
+- P3 (no mend), A3: count 2 between 15 and 40%; the swap (same option) under 3%.
+- P1 (A3 with M1): count 2 lower than P3's A3 by at least 5 points; the swap under 3%.
+- P2 (S1 list with M1): count 2 under 25%.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
