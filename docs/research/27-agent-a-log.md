@@ -2632,3 +2632,61 @@ Minutes moving a day by five days (A3; P): 499, 346, 352, 444, 550, 590, 573, 65
 1,025, 1,086. Resting: 737, 962, 956, 790, 542, 367, 267, 68; 733, 846, 761, 333, 79, 30, 102, 12.
 Against the predictions: kJ a day within 5% wrong (+37%); alive within 2 wrong (+3); thriving within 2 right (same);
 thirst deaths within 2 right (none in either); random share right (0.04 points). Twelve animals: one death is 8 points.
+
+**run19 (build of 79e3498, r19).** Kit 122/0; the three hashes as before; byte for byte: brain-a-rec (selected),
+brain-a, brain-a-rec-k at 0, arm I with X1 alone (= r15), brain-a-rec-pl (= r17), arm J's slot (= r17).
+
+**Arm W screen** (two A3 to a world, --watch on, worlds 41 to 46, start day 60). W = 0 equals brain-a-rec byte for byte.
+
+| run | kJ a day | alive | thriving | deaths | decisions with w_seen > 0 | mean w_seen, w_pull on those options | acts counted per animal (median, mean, most; none) |
+|---|---|---|---|---|---|---|---|
+| brain-a-rec | 2,327 | 8 | 2 | energy 3, strike 1 | | | |
+| W = 0 | 2,327 | 8 | 2 | energy 3, strike 1 | 45.4% | 2.09, 0 | 29, 26.8, 47; 2 |
+| W^2 3.985 OPT | 2,120 | 8 | 0 | strike 2, energy 2 | (print lost, rerun) | | |
+| W^2 15.94 OPT | 2,004 | 4 | 0 | energy 5, strike 3 | 37.7% | 2.10, 40.2 (largest 164,186) | 17, 18.1, 44; 2 |
+
+The W^2 = 4 OPT run left its animals file but no print and no text: the judge stopped while writing them (stderr was not
+kept); it is run again with stderr kept. Against the predictions: W = 0 equal right; share of decisions 5% to 30% wrong
+(45%, 38%); mean w_seen 1 to 2.5 right; acts counted median 5 to 60 right; W^2 ~ 4 OPT kJ within 10% right (-8.9%), alive
+within 2 right, thriving within 3 right; W^2 ~ 16 OPT kJ -15% to +10% right (-13.9%), alive within 3 wrong (-4).
+
+**Arm F screen** (bred A3, worlds 41 to 46, two to a world, start day 60; print of days 3 to 12):
+
+| run | kJ a day | alive | thriving | deaths | kJ d1-10 | kJ d21-40 | min moving a day | min resting a day |
+|---|---|---|---|---|---|---|---|---|
+| A3 | 2,327 | 8 | 2 | energy 3, strike 1 | 1,646 | 2,574 | 497 | 599 |
+| F, place 55 = 0 | 2,358 | 12 | 2 | none | 1,517 | 2,826 | 474 | 664 |
+| F, 0.5 | 2,219 | 8 | 1 | comb wall 2, energy 1, strike 1 | 1,276 | 2,512 | 480 | 613 |
+| F, 1 | 2,090 | 8 | 1 | energy 3, comb wall 1 | 1,118 | 2,287 | 524 | 593 |
+
+Print, days 3 to 12 (credit a value a minute, mean over decisions; following changes in millionths of the reading over
+30 minutes, mean over decisions): rest's cold part A3 -0.0036, F0 -0.0016, F0.5 -0.0035, F1 -0.0043. Credit on the
+best move-on / best place walk / best block walk: F0.5 -0.381 / -0.365 / -1.189; F1 -0.097 / +0.071 / +0.003. Pooled
+records (N; reserve, water following): F0 rest 557; -233, +699; move-on 9; -443, -4,541; place walk 213; +40, -18,489;
+block walk 156; -267, -4,171. F0.5 rest 629; -339, +1,422; move-on 9; -1,135, -10,634; place 178; -213, -22,901; block
+150; -464, +159. F1 rest 637; -526, +956; move-on 9; -1,259, +4,041; place 175; -253, -18,507; block 156; -519, -1,465.
+At each animal's last decision, move-on's reserve following above rest's: F0 7 of 12, F0.5 5 of 11, F1 1 of 11; block
+walk's: 10, 7, 7.
+Against my predictions: F0 kJ 0% to -15% wrong (+1.3%); moving 5% to 30% fewer wrong (-4.6%); alive within 2 wrong (+4);
+rest's cold part at most a third of A3's wrong (44%). F0.5 and F1: move-on's reserve following above rest's in more
+than half wrong (5 of 11, 1 of 11), block walk's right (7 of 11 each); credit on best move-on above 0 wrong (both),
+on best block walk above 0 wrong at 0.5, right at 1 (+0.003); kJ -10% to +20% right at 0.5 (-4.6%), wrong at 1 (-10.2%);
+alive within 3 right; at 1 moving within 20% right (+5.4%).
+
+**Arm J screen** (bred A3 with the eight random lists, worlds 41 to 46, two to a world, start day 60):
+
+| list | alive | thriving | kJ d1-10 | kJ d21-40 | deaths |
+|---|---|---|---|---|---|
+| A3 | 8 | 2 | 1,646 | 2,574 | energy 3, strike 1 |
+| j1 | 6 | 2 | 1,704 | 2,624 | comb wall 2, strike 2, energy 1, water 1 |
+| j2 | 11 | 4 | 1,291 | 3,525 | comb wall 1 |
+| j3 | 9 | 2 | 946 | 2,682 | energy 3 |
+| j4 | 5 | 0 | 1,310 | 1,755 | strike 1, energy 6 |
+| j5 | 6 | 2 | 1,600 | 2,483 | pale flesh 1, strike 1, energy 3, water 1 |
+| j6 | 9 | 1 | 1,407 | 2,701 | energy 2, water 1 |
+| j7 | 8 | 1 | 1,468 | 2,375 | comb wall 2, strike 1, energy 1 |
+| j8 | 11 | 2 | 1,326 | 3,277 | comb wall 1 |
+
+Against the predictions: days 21 to 40 within 10% of A3 for 6 of 8 wrong (5 of 8: j1, j3, j5, j6, j7); days 1 to 10
+within 20% for 6 of 8 wrong (5 of 8); j1 lower in days 1 to 10 wrong (+3.5%), j6 right (-14.5%); alive within 3 for
+every list right.
