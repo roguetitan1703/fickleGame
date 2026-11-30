@@ -9087,3 +9087,97 @@ of 160 at days 40, 80, 109, 160; two: 92, 86, 80, 20 of 92, thriving 74, fat at 
   child (added to, or multiplied), whether this weight is among the numbers changed, and
   its value in every list of S1's last generation. The lead predicts it is changed by
   multiplying and is 0 in all of them.
+
+### S6 to S10: going to known food is worth ten times resting, a bite's worth would send it, and a third of its bites are bites on a full gut (1 Dec, 05:29 by the machine's clock)
+
+Builder C, the true candidate, worlds 41 to 46, 12 animals, days 41 to 109, measuring build
+h5-print 9decc77 (pushed; animals files byte-equal to r22m with the prints on and off; the
+energy in the counted rows equals the day rows). Tables `speed/h5/tables7.txt`; parsed rows
+kept in `speed/h5/rows/ci7-*`.
+
+**The lead's own check first.** The lead's rerun of Builder B's arm E run on worlds 41 to 46
+(40 days, the switch on and off) is byte-equal to Builder B's two animals files, and the
+programs are the same file.
+
+**S6, the look-ahead in the code and the lists.** A walk to a thing is credited with a
+pretend take-in at its end: the whole value the brain guesses for that take-in, added only
+if it is above zero, shared over the walk's and the bite's minutes. Its inborn number is
+1.21 in the candidate's list, 1.09 in its parent's, 1 unbred. *Prediction "lower than the
+parent's by a third": wrong; it is 12% higher.* Thrift is not that number. What S1's
+breeding did move: the weight on the guessed reserve, 1.35 against 1.0 (energy spent looms
+a third larger), and the extra reach it counts on, 0.19 against 0.26.
+
+**S7, what going is truly worth** (summer daylight, a known food look in sight out of reach,
+none in reach).
+
+| gut reading | decisions | went to it | rested | next 30 minutes after going | after resting |
+|---|---|---|---|---|---|
+| under a quarter | 13,407 | 24.3% | 49.9% | 218 kJ (median 131), 11 minutes moving | 21 kJ (median 0) |
+| a quarter or over | 16,338 | 35.8% | 29.7% | 175 kJ (median 128), 15 minutes moving | 28 kJ (median 0) |
+
+*Predictions: "goes at under 40% when hungry", right (24%). "40 to 120 kJ after going",
+wrong, it is more (218). "Under 10 after resting", wrong on the mean (21), right on the
+median (0).* It goes less when hungrier. The ones it went on were the ones its sum liked
+best, so 218 is not what every rest would have brought; but the gap is ten to one.
+
+**S8, the recount at the 14,501 rests.** As the brain sums it today the walk is above rest
+at 45 of them. Put the pretend take-in's guessed reserve gain alone in place of today's
+credit, and the walk is above rest at 11,037 (76%) for one bite, 11,117 for three, 11,131
+for six. *Prediction "under 30% for one bite, over 60% for three": wrong.* The number of
+bites does not matter; one would do. The guessed reserve gain of that bite is +5.3 (a walk
+costs about 0.45 a minute), above zero at 77.5% of the rests. So the brain's own records say
+the food over there is worth some ten minutes of walking, and yet the credit it gives the
+walk is +0.013. Something else in the pretend take-in's value cancels the gain, or brings
+the whole to zero or under so that nothing is added. Not counted yet. That is S11.
+
+**S9, the walks of autumn** (21,231 walks to a thing). Gut reading 0.89 at the median, over
+a half in 97%. Target: leaf 43%, hopper flesh 24%, sweet pulp 23%. A known food already in
+reach at 23%. The look-ahead is the largest part of walk over rest at 84% (its mean 2.17 a
+minute, 160 times what it is at the summer rests). The next half hour brings 138 kJ.
+*Predictions: gut over a half in over 60%, right; look-ahead the largest part in over half,
+right; a paying thing already in reach in over half, wrong (23%); leaf over half, wrong
+(43%).*
+
+**S10, why bites of sweet pulp give nothing.** Days 41 to 80: 6,123 of 17,473 fail; 5,380
+of those (88%) because the food does not fit the gut, 743 because the thing is above reach.
+Days 81 to 109: 20,136 of 31,603 fail, 99% because the food does not fit the gut. "Wider
+than the mouth": none. *Prediction "wider than the mouth is the largest reason": wrong, as
+was "eaten out" before it.*
+
+**What this says, as the lead reads it.**
+1. The same credit is near nothing in summer when the animal is empty beside food, and
+   large in autumn when it is full. It runs backwards against need. Why is S11.
+2. A third of its summer bites and two fifths of its autumn bites are bites into a full gut.
+   The Grazer makes none (0.2%). A record is kept by look, act and part; it does not see
+   the body. It says "+63 kJ" for sweet pulp whether the gut has room or not. The general
+   guess does see the body, and today's blend shuts it out once the record has a few dozen
+   trials. Arm E was written for exactly a record whose outcomes are spread (nothing or 60)
+   where the general guess can tell which: it should hand the say back. Whether the general
+   guess has in fact learned "full gut, no gain" is not known. That is S12 and W5.
+3. Thrift (S1's gain) looks like one number, the weight on spent energy. A one-number run
+   says whether it is.
+
+**Ordered. Predictions:**
+- **S11, Builder C, the 14,501 summer rests** (and beside them the 3,256 times it went while
+  hungry): the pretend take-in's value part by part (reserve, water, damage, tiredness,
+  cold, newness, the pull to the unsure), how often the whole is above zero, and which
+  record it reads (its count, whether it is the "beyond reach" record, the reach gap the
+  brain expects after the walk). The lead predicts the whole is above zero at under 20% of
+  the rests and over 80% of the goings; that guessed damage is the largest part against it
+  at over half of the rests; and, as a second guess if that is wrong, that the pretend bite
+  is priced from the "beyond reach" record at over half.
+- **S12, Builder C, bites into a full gut:** the share of sweet pulp and leaf bites that
+  fail for want of room, by the animal's own gut reading in bands; and at those failed
+  bites, the record's guess and count, the general guess, and the general guess's share.
+  The lead predicts over 80% fail when the reading is above 0.9 and under 5% below 0.5 (the
+  animal's own reading could tell); the record's guess is above zero at over 90% with a
+  count over 50 at the median; the general guess is above zero at over 70% (it has not
+  learned it either); its share is under 5%.
+- **W5, Builder B, the same under arm E:** bites that fail for want of room, a day, the
+  candidate beside arm E, days 14 to 40. The lead predicts arm E cuts them by under 20%:
+  the say goes back to a general guess that does not know.
+- **The lead's own run:** the candidate with the weight on spent energy put back to 1.0
+  (one line changed), two to a world on worlds 1 to 46, 160 days, after the dose runs. The
+  lead predicts fat at day 109 of 26,000 to 34,000 (the candidate 42,600; without S1's list
+  25,900), 0 to 8 living the year (20), and moving minutes up by a fifth or more: most of
+  S1's gain is that one number.
