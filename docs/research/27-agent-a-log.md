@@ -1607,3 +1607,40 @@ wrong; thirst deaths under M not up by more than 3: met (+1, +3).
 
 Machine time this round: build 1 min; judge runs about 11 min; analysis about 25 min. Prints deleted; `commands.txt` makes
 them again.
+
+## Step 0 of the second remedy: a shadow record of what followed each act (read by no choice)
+
+Brief: the lead's LOG, "What follows each act in the brain's own life" (pen-a2, bf55b65). Measuring only; nothing a choice
+reads changes. Built on brain-a at b552eac.
+
+What was built (`pen/src/brains/brain_a.rs`; no new name; every name keeps it, read by nothing a choice reads):
+- `follow`: per slot, four cells (light reading above a half or not, fullness reading above a half or not, both read at the
+  decision, from the option's own body row): trials and the plain running mean (step 1/n) of the change of reserve, water
+  and damage readings after the act ended, minute k after the end weighted gamma^k (gamma = 1 - 1/h, h = H_ROOT^2, the
+  brain's own discount, as `future_target` uses), k = 1 to floor(h) (52 minutes selected, 60 own). Each later act's change
+  (from the readings handed back) is spread evenly over its minutes. No bootstrapping, no meter.
+- Slots: the memory key, except a walk to a remembered place, kept under the place's own number (a measuring field `pid`
+  given when a place is written or loaded; not saved); walks to unknown ground (blocks) share one key.
+- Open windows are carried in a list (slot, cell, start minute, sums so far). A window cut by death or by the end of the
+  run is never closed and so never recorded (dropped).
+- Read three ways: one cell (the slot's mean over all trials); two cells (light bit: the two fullness cells pooled) and four
+  cells, each leaning w = n/(n+KB) on its own mean against the slot's all-cells mean (0 for a slot never closed).
+- Valued at the prices of the moment as an act's own change is (reserve, water and damage parts of `value_terms`, no
+  spread, no A_F), divided by the option's own minutes divisor: measuring terms `ff1`, `ff2`, `ff4` on every offered
+  option; on the first option `wpf1/2/4`, `wbf1/2/4` (the best place walk and best block walk total with what followed
+  added) and `wpF1/2/4`, `wbF1/2/4` (what followed alone, for today's best walk of each kind).
+- A build print `BRAINA_FOLLOW` (stderr) for each closed window: act kind, cell, the three sums.
+
+Predictions (before the runs; `brain-a-rec`, two to a world, worlds 41 to 46, 40 days):
+- A. In hungry light (cell light, not full) what followed the reserve, both lists: rest -0.004 to +0.002 of the reserve
+  reading; walks to a place, walks to unknown ground and move-on each above rest by 0 to 0.004; approach and take-in above
+  rest. Water after walks to a place lower (more drunk) than after rest. Valued now, per minute: rest -1.0 to -0.05; the
+  walks above rest.
+- B. Hungry daylight rests with nothing takeable sensed: a walk, move-on or approach would outrank rest with what followed
+  added in 20% to 70% of those minutes (four cells), most often a walk.
+- C. Rests in the dark: 0% to 20%.
+- D. Thirst above a half, water within reach: some other act outranks the drink today in 0% to 10%; with what followed
+  added 0% to 15%.
+- E. The record's mean at the end against the mean computed again from the print's readings: within 10% in every cell with
+  at least 30 trials.
+- F. 259.0 minutes a day reproduced exactly (selected).

@@ -450,6 +450,8 @@ struct Place {
     stamp: u64,
     /// MEASURING only (read by no choice, not saved): the minute (`clock`) it was last stood at, within half a block
     seen: f64,
+    /// MEASURING only (not saved): a number of its own, so the record of what followed a walk there stays with this place
+    pid: u64,
 }
 
 #[derive(Clone, Copy)]
@@ -561,6 +563,16 @@ pub struct BrainA {
     last_cut: Option<[bool; 3]>,
     /// MEASURING only: the widest target (row width over trunk length) of a take-in that brought energy so far
     wmax_paid: f64,
+    /// SHADOW, measuring only (the second remedy's step 0; read by no choice, not saved): the record of what followed each
+    /// act, per slot (`fkey`) in four cells (light reading above a half or not, fullness reading above a half or not, both
+    /// at the decision): trials and the plain mean of the discounted change of reserve, water and damage over the horizon
+    /// after the act ended, from the readings handed back (`follow_add`)
+    follow: Vec<(u128, [(f64, [f64; 3]); 4])>,
+    /// SHADOW: the windows still open: slot, cell, the minute (`clock`) the act ended, the sums so far, the act's code for
+    /// the build print
+    follow_open: Vec<(u128, usize, f64, [f64; 3], u8)>,
+    /// the number the next new place takes (measuring only)
+    pid_next: u64,
 }
 
 /// The parts of an option's value as `explain` names them: the guessed change of reserve, water and damage weighed by the
@@ -691,6 +703,9 @@ impl BrainA {
             shadow: vec![],
             last_cut: None,
             wmax_paid: 0.0,
+            follow: vec![],
+            follow_open: vec![],
+            pid_next: 0,
         }
     }
 
@@ -1347,10 +1362,12 @@ impl BrainA {
                             old = k;
                         }
                     }
-                    self.places[old] = Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions, seen: self.clock };
+                    self.pid_next += 1;
+                    self.places[old] = Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions, seen: self.clock, pid: self.pid_next };
                     old
                 } else {
-                    self.places.push(Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions, seen: self.clock });
+                    self.pid_next += 1;
+                    self.places.push(Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions, seen: self.clock, pid: self.pid_next });
                     self.places.len() - 1
                 }
             }
@@ -1422,6 +1439,148 @@ impl BrainA {
         self.makes.iter().position(|m| m.act == act && m.part == part && m.hlook == hlook && m.tlook == tlook)
     }
 
+    /// SHADOW slot of an act (measuring only): a walk to a remembered place under that place's own number, every other
+    /// act (walks to unknown ground among them, all under one slot) under its memory key.
+    fn fkey(&self, x: &Raw) -> u128 {
+        if x.is_place && x.part != PART_FRONTIER {
+            let pid = self.places.get(x.part as usize).map_or(0, |p| p.pid);
+            ((LOOK_PLACE as u128) << 64) | ((pid as u128) << 32) | ((ACT_GOTO as u128) << 16) | (0xFD_u128 << 8)
+        } else {
+            x.key()
+        }
+    }
+
+    /// SHADOW cell: light reading above a half (2) plus fullness reading above a half (1), both at the decision.
+    fn fcell(x: &Raw) -> usize {
+        (if x.b[5] > 0.5 { 2 } else { 0 }) + (if x.b[4] > 0.5 { 1 } else { 0 })
+    }
+
+    /// SHADOW, measuring only: add the act just ended to every open window, close the windows whose horizon has passed
+    /// into the record (a plain running mean), and open one for the act just ended. A window cut by death or the end of
+    /// the run is never closed and so never recorded. Read by no choice.
+    fn follow_step(&mut self, prev: &Raw, o: &Outcome, minutes: f64) {
+        let h = self.sq(I_H_ROOT).max(1.0);
+        let gamma = (1.0 - 1.0 / h).max(0.0);
+        let hm = h.floor();
+        let c = |k: usize| o.need_change.get(k).copied().unwrap_or(0.0) / minutes;
+        let rate = [c(R_RES), c(R_WAT), c(R_DMG)];
+        let a0 = self.clock;
+        let a1 = self.clock + minutes;
+        // gamma^k for k = 0 .. the horizon
+        let mut gk: Vec<f64> = vec![1.0];
+        while (gk.len() as f64) <= hm {
+            let last = gk[gk.len() - 1];
+            gk.push(last * gamma);
+        }
+        let mut closed: Vec<(u128, usize, [f64; 3], u8)> = vec![];
+        let mut keep: Vec<(u128, usize, f64, [f64; 3], u8)> = vec![];
+        for w in self.follow_open.iter() {
+            let (key, cell, start, mut sums, kind) = *w;
+            // minutes k (1 = the first minute after the act ended) this act covers, up to the horizon
+            let lo = (a0 - start).max(0.0);
+            let hi = (a1 - start).min(hm);
+            let mut k = lo + 1.0;
+            let mut wsum = 0.0;
+            while k <= hi {
+                wsum += gk[(k as usize).min(gk.len() - 1)];
+                k += 1.0;
+            }
+            for q in 0..3 {
+                sums[q] += rate[q] * wsum;
+            }
+            if a1 - start >= hm {
+                closed.push((key, cell, sums, kind));
+            } else {
+                keep.push((key, cell, start, sums, kind));
+            }
+        }
+        self.follow_open = keep;
+        for (key, cell, sums, kind) in closed.into_iter() {
+            let at = match self.follow.binary_search_by(|e| e.0.cmp(&key)) {
+                Ok(i) => i,
+                Err(i) => {
+                    self.follow.insert(i, (key, [(0.0, [0.0; 3]); 4]));
+                    i
+                }
+            };
+            let r = &mut self.follow[at].1[cell];
+            r.0 += 1.0;
+            for q in 0..3 {
+                r.1[q] += (sums[q] - r.1[q]) / r.0;
+            }
+            // BUILD PRINT (measuring): one closed window
+            eprintln!("BRAINA_FOLLOW bid={} kind={} cell={} res={:.6} wat={:.6} dmg={:.6}", self.bid, kind, cell, sums[0], sums[1], sums[2]);
+        }
+        let kind = if prev.act == ACT_GOTO && prev.part == PART_FRONTIER {
+            1
+        } else if prev.act == ACT_GOTO {
+            2
+        } else if prev.act == 0 {
+            3
+        } else {
+            10 + prev.act
+        };
+        let key = self.fkey(prev);
+        self.follow_open.push((key, Self::fcell(prev), a1, [0.0; 3], kind));
+    }
+
+    /// SHADOW, measuring only: what the record says follows the act `x`, read with one cell (the slot's mean over all
+    /// cells), two cells (light bit) or four cells; a cell with n trials leans n/(n+KB) on its own mean against the slot's.
+    fn follow_read(&self, x: &Raw, cells: usize) -> [f64; 3] {
+        let key = self.fkey(x);
+        let e = match self.follow.binary_search_by(|e| e.0.cmp(&key)) {
+            Ok(i) => &self.follow[i].1,
+            Err(_) => return [0.0; 3],
+        };
+        let mut all = (0.0, [0.0; 3]);
+        for c in e.iter() {
+            all.0 += c.0;
+            for q in 0..3 {
+                all.1[q] += c.0 * c.1[q];
+            }
+        }
+        if all.0 <= 0.0 {
+            return [0.0; 3];
+        }
+        let mut slot = [0.0; 3];
+        for q in 0..3 {
+            slot[q] = all.1[q] / all.0;
+        }
+        let cell = Self::fcell(x);
+        let pick: Vec<usize> = match cells {
+            1 => return slot,
+            2 => vec![cell & 2, (cell & 2) + 1],
+            _ => vec![cell],
+        };
+        let mut n = 0.0;
+        let mut s = [0.0; 3];
+        for &c in pick.iter() {
+            n += e[c].0;
+            for q in 0..3 {
+                s[q] += e[c].0 * e[c].1[q];
+            }
+        }
+        let kb = self.n(I_KB);
+        let w = n / (n + kb);
+        let mut out = [0.0; 3];
+        for q in 0..3 {
+            let own = if n > 0.0 { s[q] / n } else { 0.0 };
+            out[q] = w * own + (1.0 - w) * slot[q];
+        }
+        out
+    }
+
+    /// SHADOW, measuring only: what followed, valued at the prices of this moment as an act's own change is valued
+    /// (reserve, water, damage parts of `value_terms`, no spread, no A_F), for the whole act.
+    fn follow_price(&self, f: &[f64; 3], body: &[f64; NB]) -> f64 {
+        let s = self.s_units();
+        let g = guard();
+        let mr = body[0].max(g);
+        let ww = self.water_w(body[1]);
+        let md = (self.n(I_L_DMG) - body[2]).max(g);
+        s * self.n(I_A_RES) * f[0] / mr - s * ww * f[1] - s * self.n(I_A_DMG) * f[2] / md
+    }
+
     /// Learn from what the last act did (and count it).
     fn after(&mut self, s: &Senses, o: &Outcome, meter: &mut Meter) {
         let prev = match self.prev {
@@ -1434,6 +1593,7 @@ impl BrainA {
             self.act_n[a] += 1.0;
             self.act_min[a] += (minutes - self.act_min[a]) / self.act_n[a];
         }
+        self.follow_step(&prev, o, minutes);
         self.clock += minutes;
         let su = self.s_units();
         let th = self.sq(I_T_HOUR).max(1.0);
@@ -1889,6 +2049,13 @@ impl Mind for BrainA {
                 // millionths of a reading, for the whole act, before any weighing
                 let mut xs: Vec<(&'static str, f64)> = vec![];
                 const U: f64 = 1_000_000.0;
+                // SHADOW: what the record says follows this act, valued now, per minute of the act as its own change
+                // is, read with one, two and four cells
+                const FF: [&str; 3] = ["ff1", "ff2", "ff4"];
+                for (j, &c) in [1usize, 2, 4].iter().enumerate() {
+                    let f = self.follow_read(x, c);
+                    xs.push((FF[j], self.follow_price(&f, &body) / why_div.max(guard())));
+                }
                 if i == 0 {
                     if let Some((ld, lc, lm)) = self.last_out {
                         xs.push(("last_dmg_u", ld * U));
@@ -2080,6 +2247,36 @@ impl Mind for BrainA {
             }
             if rule > 0 {
                 xs.push(("rule", rule as f64));
+            }
+            // SHADOW: the best walk to a place and to a block with what followed added at full weight (per minute of a
+            // walk), under one, two and four cells; and what followed alone for today's best walk of each kind
+            const WPF: [&str; 3] = ["wpf1", "wpf2", "wpf4"];
+            const WBF: [&str; 3] = ["wbf1", "wbf2", "wbf4"];
+            const WPV: [&str; 3] = ["wpF1", "wpF2", "wpF4"];
+            const WBV: [&str; 3] = ["wbF1", "wbF2", "wbF4"];
+            for (j, &c) in [1usize, 2, 4].iter().enumerate() {
+                let (mut tp, mut tb): (Option<f64>, Option<f64>) = (None, None);
+                for i in n_off..raws.len() {
+                    let fv = self.follow_price(&self.follow_read(&raws[i], c), &body) / m;
+                    let t = vals[i] + fv;
+                    if raws[i].part == PART_FRONTIER {
+                        tb = Some(tb.map_or(t, |b: f64| b.max(t)));
+                    } else {
+                        tp = Some(tp.map_or(t, |b: f64| b.max(t)));
+                    }
+                    if Some(i) == bp {
+                        xs.push((WPV[j], fv));
+                    }
+                    if Some(i) == bb {
+                        xs.push((WBV[j], fv));
+                    }
+                }
+                if let Some(t) = tp {
+                    xs.push((WPF[j], t));
+                }
+                if let Some(t) = tb {
+                    xs.push((WBF[j], t));
+                }
             }
             self.why_x[0].extend(xs);
         }
@@ -2365,7 +2562,8 @@ impl Mind for BrainA {
         for _ in 0..np {
             let (e, s, wat, en, n) = (r.f(), r.f(), r.f(), r.f(), r.f());
             let stamp = r.u();
-            a.places.push(Place { e, s, wat, en, n, stamp, seen: 0.0 });
+            a.pid_next += 1;
+            a.places.push(Place { e, s, wat, en, n, stamp, seen: 0.0, pid: a.pid_next });
         }
         let nv = r.u() as usize;
         for _ in 0..nv {
