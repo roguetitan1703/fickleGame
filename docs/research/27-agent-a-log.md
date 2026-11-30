@@ -2756,8 +2756,8 @@ under I1 (alive, days 1 to 7): 2/1 308, 84, untried 31 other 193; 7/1 131, 34, u
 other 63 energy 2; 24/0 279, 61, untried 47 other 169 energy 2; 27/1 189, 39, untried 24 other 126; 29/0 218, 64, untried
 21 other 131 energy 2; 41/1 192, 33, untried 24 other 135. The per-day lines (strikes and harmed, take-ins and harmed,
 materials, damage and water-owed readings at the day's last decision) and the other animal of each world are in
-run25.log. Day 1 of the seven animals dead by day 3 under A3: water owed at the day's end 0.60 to 0.82 and damage 0.40
-to 0.75; under I1 the same animals end day 1 owing 0.05 to 0.16.
+run25.log. Day 1 of the seven animals dead by day 3.1 under A3 (2/1, 14/1, 18/1, 20/0, 24/0, 27/1, 29/0): water owed at
+the day's end 0.60 to 0.82 and damage 0.40 to 0.71; under I1 the same animals end day 1 owing 0.05 to 0.16.
 
 **Arm T's runs** (worlds 1 to 46, two to a world, 40 days, spring; of 92; r20; A3 is arm I's A3 run):
 
