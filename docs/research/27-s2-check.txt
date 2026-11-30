@@ -1,44 +1,50 @@
 # independent check of an S2 generation json (160-day terms): each list's two scores on A, B (and R) recomputed from
-# its animals files and its .sc files; the sets disjoint and within 1-40; the changes by turns; no list in the A+B order
-# is dominated by one after it. usage: python -I s2chk.py GEN_JSON
+# its animals files and its .sc files, score 2 at the line's fat day (OUT_DIR/mind.json) and all three fat days against
+# the *_all entries; the sets disjoint and within 1-40; the changes by turns; no list in the A+B order is dominated by one
+# after it; each fat entry agrees with the death day. usage: python -I s2chk.py GEN_JSON
 import sys, os, json
 
 st = json.load(open(sys.argv[1], encoding="utf-8"))
 gdir = os.path.splitext(sys.argv[1])[0]
+fatday = json.load(open(os.path.join(os.path.dirname(sys.argv[1]), "mind.json"), encoding="utf-8"))["fatday"]
+DAYS3 = (80, 109, 160)
 wa, wb, wr = st["worlds_a"], st["worlds_b"], st["worlds_r"]
-assert len(set(wa + wb + wr)) == 24 and all(1 <= w <= 40 for w in wa + wb + wr)
+assert len(set(wa + wb + wr)) == len(wa) + len(wb) + len(wr) and all(1 <= w <= 40 for w in wa + wb + wr)
 for ws in (wa, wb, wr):
     assert ws == sorted(ws)
     assert [st["changes"][str(w)] for w in ws] == [[None, "looks", None, "harm"][i % 4] for i in range(len(ws))]
-print("A", wa, "B", wb, "R", wr, "| rank corr", st["rank_corr_ab"], "| thrown", st["thrown_out"])
+print("fat day", fatday, "| A", wa, "B", wb, "R", wr, "| rank corr", st["rank_corr_ab"], "| thrown", st["thrown_out"])
+ODD = []
 
 
 def scores(nm, ws):
-    d = f = 0.0; n = 0; d2 = f2 = 0.0
+    # [days lived, fat80, fat109, fat160], means over the animals; days lived = death day - 1 (animals.rs day_text)
+    tot = [0.0] * 4; tot2 = [0.0] * 4; n = 0
     for w in ws:
         t = "%s/%s-w%02d.tsv" % (gdir, nm, w)
-        col = None
+        cols = None
         for line in open(t, encoding="utf-8"):
             g = line.rstrip("\n").split("\t")
             if g[0] == "kind":
-                col = [i for i, h in enumerate(g) if h.startswith("animal=fat_kJ_d109")][0]
+                cols = [[i for i, h in enumerate(g) if h.startswith("animal=fat_kJ_d%d" % d)][0] for d in DAYS3]
             if g[0] == "animal":
                 n += 1
-                # death day = 1 + days lived (animals.rs day_text); alive at the mark of day 109 = lived at least 109
-                d += 160 if g[3] == "alive" else float(g[3]) - 1
-                alive109 = g[3] == "alive" or float(g[3]) - 1 >= 109
-                if alive109 != (g[col] != "-"):
-                    ODD.append((t, g[2], g[3], g[col]))
-                if alive109 and g[col] != "-":
-                    f += float(g[col]) / 1290
+                lived = 160.0 if g[3] == "alive" else float(g[3]) - 1
+                tot[0] += lived
+                for k, (d, c) in enumerate(zip(DAYS3, cols)):
+                    alive_d = lived >= d
+                    if alive_d != (g[c] != "-"):
+                        ODD.append((t, g[2], g[3], d, g[c]))
+                    if alive_d and g[c] != "-":
+                        tot[1 + k] += float(g[c]) / 1290
         for line in open(t[:-4] + ".sc", encoding="utf-8").readlines()[1:]:
-            a, x, y = line.split()
-            d2 += float(x); f2 += float(y)
-    assert abs(d - d2) < 1e-9 and abs(f - f2) < 1e-9, (nm, ws)
-    return [d / n, f / n]
+            x = line.split()
+            for k in range(4):
+                tot2[k] += float(x[1 + k])
+    assert all(abs(p - q) < 1e-9 for p, q in zip(tot, tot2)), (nm, ws, tot, tot2)
+    return [x / n for x in tot]
 
 
-ODD = []
 bad = ok = 0
 allres = dict(st["res"]); allres.update(st.get("res_fixed", {}))
 for nm in allres:
@@ -47,13 +53,15 @@ for nm in allres:
         if s not in r:
             continue
         x = scores(nm, ws)
-        same = all(abs(p - q) < 1e-12 for p, q in zip(x, r[s]))
+        two = [x[0], x[1 + DAYS3.index(fatday)]]
+        same = all(abs(p - q) < 1e-12 for p, q in zip(two, r[s])) and all(abs(p - q) < 1e-12 for p, q in zip(x, r[s + "_all"]))
         ok += same; bad += not same
-        print("%s %s days lived %.3f fat days %.4f | json %.3f %.4f %s" % (nm, s, x[0], x[1], r[s][0], r[s][1], "equal" if same else "DIFFERS"))
+        print("%s %s days lived %.3f fat days at %d %.4f | json %.3f %.4f %s" % (nm, s, two[0], fatday, two[1], r[s][0], r[s][1],
+                                                                          "equal" if same else "DIFFERS"))
 print("set scores equal %d, differ %d" % (ok, bad))
 if not st["thrown_out"]:
     o = st["order_ab"]
     ab = {nm: st["res"][nm]["AB"] for nm in o}
     dom = [(a, b) for i, a in enumerate(o) for b in o[i + 1:] if ab[b][0] >= ab[a][0] and ab[b][1] >= ab[a][1] and ab[b] != ab[a]]
     print("A+B order", o, "| a later list dominating an earlier one:", dom or "none", "| R order", st["order_r"], "| kept", st["kept"])
-print("animals whose day-109 fat entry disagrees with their death day (alive after day 109 = a number):", ODD or "none")
+print("fat entries that disagree with the death day (alive at the mark = a number):", ODD or "none")

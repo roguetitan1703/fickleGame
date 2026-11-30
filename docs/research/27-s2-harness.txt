@@ -22,9 +22,10 @@ WORLDS = range(1, 41)
 NA, NB, NR, NR_SCORED = 6, 6, 12, 8
 FINAL_WORLDS = list(range(41, 47))
 FAT_DAY = 1290.0
-FAT_MARK = 109
+FAT_DAYS = (80, 109, 160)
+FAT_MARK = 109  # the day score 2 is read at: a setting of the line (fatday=80|109|160), kept in OUT_DIR/mind.json
 SEASONS = ((1, 35), (36, 75), (76, 110), (111, 160))
-MARKS = "0,40,109,160"
+MARKS = "0,40,80,109,160"
 LUCK = 0.2
 NSET, I_X1, I_J = 61, 62, 68
 LEN = {"i": 64, "j": 80}
@@ -160,32 +161,40 @@ def run_all(out, work):
 
 
 def animal_scores(tsv):
-    # per animal: score 1 = days lived (160 if alive at the end); score 2 = the fat at day 109 / 1290 (0 if dead by
-    # day 109)
-    ec = None
+    # per animal: (animal, score 1 = days lived (160 if alive at the end), then the fat / 1290 at each day of FAT_DAYS
+    # (0 if dead by that day)); score 2 is the one at the line's FAT_MARK
+    ec = {}
     res = []
     for line in open(tsv, encoding="utf-8"):
         g = line.rstrip("\n").split("\t")
         if g[0] == "kind":
-            ec = next(i for i, h in enumerate(g) if h.split("|")[0] == "animal=fat_kJ_d%d" % FAT_MARK)
+            ec = {d: next(i for i, h in enumerate(g) if h.split("|")[0] == "animal=fat_kJ_d%d" % d) for d in FAT_DAYS}
         elif g[0] == "animal":
             # the file's death day counts from 1 (1 + days lived, floored to a tenth: animals.rs day_text)
             lived = float(DAYS) if g[3] == "alive" else float(g[3]) - 1.0
             # the judge writes "-" when the animal was not alive at the mark
-            fat = float(g[ec]) / FAT_DAY if g[ec] != "-" else 0.0
-            res.append((int(g[2]), lived, fat))
+            fats = tuple(float(g[ec[d]]) / FAT_DAY if g[ec[d]] != "-" else 0.0 for d in FAT_DAYS)
+            res.append((int(g[2]), lived) + fats)
     return res
 
 
 def write_scores(tsv):
     with open(tsv[:-4] + ".sc", "w", encoding="utf-8", newline="\n") as h:
-        h.write("animal\tdays_lived\tfat109_over_1290\n")
-        h.write("".join("%d\t%r\t%r\n" % x for x in animal_scores(tsv)))
+        h.write("animal\tdays_lived\t" + "\t".join("fat%d_over_1290" % d for d in FAT_DAYS) + "\n")
+        h.write("".join("\t".join(["%d" % x[0]] + ["%r" % y for y in x[1:]]) + "\n" for x in animal_scores(tsv)))
 
 
-def set_scores(tsvs):
+def set_all(tsvs):
+    # [days lived, fat / 1290 at each of FAT_DAYS], means over the animals of the files (kept beside score 2)
     a = [x for t in tsvs for x in animal_scores(t)]
-    return [sum(x[1] for x in a) / len(a), sum(x[2] for x in a) / len(a)]
+    return [sum(x[k] for x in a) / len(a) for k in range(1, 2 + len(FAT_DAYS))]
+
+
+def set_scores(tsvs, fat_day=None):
+    # [score 1, score 2 read at fat_day (default the line's FAT_MARK)], means over the animals of the files
+    k = 2 + FAT_DAYS.index(fat_day or FAT_MARK)
+    a = [x for t in tsvs for x in animal_scores(t)]
+    return [sum(x[1] for x in a) / len(a), sum(x[k] for x in a) / len(a)]
 
 
 def seasons(tsvs):
@@ -295,15 +304,17 @@ def generation(line, kind, hs, start, out, g, prev, pop_n, keep, fixed):
     t0 = time.time()
     run_all(out, [(cmd(kind, "%s/%s.inb" % (gdir, nm), w, chg[w], tsv(nm, w)), tsv(nm, w)) for nm in allnames for w in wa + wb])
     wall_ab = time.time() - t0
-    res = {nm: {"A": set_scores([tsv(nm, w) for w in wa]), "B": set_scores([tsv(nm, w) for w in wb]),
-                "seasons_AB": seasons([tsv(nm, w) for w in wa + wb])} for nm in names}
-    fres = {nm: {"A": set_scores([tsv(nm, w) for w in wa]), "B": set_scores([tsv(nm, w) for w in wb]),
-                 "seasons_AB": seasons([tsv(nm, w) for w in wa + wb])} for nm, _ in fixed}
+    one = lambda nm: {"A": set_scores([tsv(nm, w) for w in wa]), "B": set_scores([tsv(nm, w) for w in wb]),
+                      "A_all": set_all([tsv(nm, w) for w in wa]), "B_all": set_all([tsv(nm, w) for w in wb]),
+                      "seasons_AB": seasons([tsv(nm, w) for w in wa + wb])}
+    res = {nm: one(nm) for nm in names}
+    fres = {nm: one(nm) for nm, _ in fixed}
     rho = [spearman([res[nm]["A"][k] for nm in names], [res[nm]["B"][k] for nm in names]) for k in (0, 1)]
     thrown = all(x is None or x < LUCK for x in rho)
     st = {"line": line, "kind": kind, "mind": MIND_ARGS, "harness_seed": hs, "gen": g,"worlds_a": wa, "worlds_b": wb, "worlds_r": wr,
           "changes": {str(w): chg[w] for w in wa + wb + wr}, "change_at": CHANGE_AT, "pop": pop_n, "keep": keep,
           "scores": "[days lived of %d, fat at day %d / 1290 (0 if dead by then)], means over the set's animals, never added" % (DAYS, FAT_MARK),
+          "scores_all": "A_all, B_all, R_all: [days lived, fat / 1290 at days %s]" % (FAT_DAYS,),
           "fixed_lists": {nm: v for nm, v in fixed},
           "rank_corr_ab": {"days_lived": rho[0], "fat_days": rho[1]}, "luck_line": LUCK, "thrown_out": thrown, "lists": dict(zip(names, pop))}
     wall_r = 0.0
@@ -331,6 +342,7 @@ def generation(line, kind, hs, start, out, g, prev, pop_n, keep, fixed):
         wall_r = time.time() - t1
         for nm in top:
             res[nm]["R"] = set_scores([tsv(nm, w) for w in wr])
+            res[nm]["R_all"] = set_all([tsv(nm, w) for w in wr])
             res[nm]["seasons_R"] = seasons([tsv(nm, w) for w in wr])
         order_r, fronts_r, q1, q2 = front_order(top, {nm: tuple(res[nm]["R"]) for nm in top})
         for nm in top:
@@ -378,7 +390,7 @@ def final(out, kind, start, gens):
     res = {}
     for lab, _ in entries:
         ts = ["%s/%s-w%02d.tsv" % (fdir, lab, w) for w in FINAL_WORLDS]
-        res[lab] = {"scores": set_scores(ts), "seasons": seasons(ts)}
+        res[lab] = {"scores": set_scores(ts), "scores_all": set_all(ts), "seasons": seasons(ts)}
     st = {"from_gen": gens - 1, "kept_from_gen": last["kept_from_gen"], "worlds": FINAL_WORLDS, "wall_s": time.time() - t0,
           "lists": dict(entries), "res": res}
     json.dump(st, open(out + "/final.json", "w", encoding="utf-8"), indent=1)
@@ -418,7 +430,14 @@ def agree(kind, hs, sf, out, args):
     t0 = time.time()
     run_all(out, [(cmd(kind, "%s/%s.inb" % (out, nm), w, chg[w], tsv(nm, w)), tsv(nm, w)) for w in ws for nm in names])
     wall = time.time() - t0
-    per = {nm: {w: set_scores([tsv(nm, w)]) for w in ws} for nm in names}
+    keys = ["days_lived"] + ["fat%d" % d for d in FAT_DAYS]
+    # per list and world: the means over its 2 animals of days lived and of the fat / 1290 at each of FAT_DAYS
+    per = {}
+    for nm in names:
+        per[nm] = {}
+        for w in ws:
+            a = animal_scores(tsv(nm, w))
+            per[nm][w] = [sum(x[1 + k] for x in a) / len(a) for k in range(len(keys))]
     table = {}
     for n in (6, 10, 14):
         if 2 * n > nw:
@@ -429,40 +448,39 @@ def agree(kind, hs, sf, out, args):
             s = rr.sample(ws, 2 * n)
             a, b = s[:n], s[n:]
             rho = []
-            for k in (0, 1):
+            for k in range(len(keys)):
                 xa = [sum(per[nm][w][k] for w in a) / n for nm in names]
                 xb = [sum(per[nm][w][k] for w in b) / n for nm in names]
                 rho.append(spearman(xa, xb))
             rows.append({"A": sorted(a), "B": sorted(b), "rho": rho})
-        summ = []
-        for k in (0, 1):
+        table[n] = {"splits": rows}
+        for k, key in enumerate(keys):
             v = [x["rho"][k] for x in rows if x["rho"][k] is not None]
             m = sum(v) / len(v) if v else None
             sd = math.sqrt(sum((x - m) ** 2 for x in v) / (len(v) - 1)) if len(v) > 1 else None
-            summ.append({"mean": m, "sd": sd, "min": min(v) if v else None, "max": max(v) if v else None,
-                         "undefined": len(rows) - len(v)})
-        table[n] = {"splits": rows, "days_lived": summ[0], "fat_days": summ[1]}
+            table[n][key] = {"mean": m, "sd": sd, "min": min(v) if v else None, "max": max(v) if v else None,
+                             "undefined": len(rows) - len(v)}
     st = {"kind": kind, "mind": MIND_ARGS, "harness_seed": hs, "worlds": ws, "changes": {str(w): chg[w] for w in ws},
-          "wall_s": wall, "jobs": njobs(out), "lists": dict(zip(names, pop)), "per_world": per, "table": table,
-          "list_means": {nm: [sum(per[nm][w][k] for w in ws) / nw for k in (0, 1)] for nm in names}}
+          "wall_s": wall, "jobs": njobs(out), "lists": dict(zip(names, pop)), "score_keys": keys, "per_world": per,
+          "table": table, "list_means": {nm: [sum(per[nm][w][k] for w in ws) / nw for k in range(len(keys))] for nm in names}}
     json.dump(st, open(out + "/agree.json", "w", encoding="utf-8"), indent=1)
     f = lambda x: "-" if x is None else "%.3f" % x
     with open(out + "/agree.txt", "w", encoding="utf-8") as h:
         h.write("worlds %s; %d lists; wall %.0f s at %d processes\n" % (ws, pop_n, wall, njobs(out)))
         for n, t in table.items():
-            for k in ("days_lived", "fat_days"):
-                s = t[k]
-                h.write("%d+%d %s: mean %s sd %s min %s max %s undefined %d of %d\n" % (n, n, k, f(s["mean"]), f(s["sd"]), f(s["min"]),
+            for key in keys:
+                s = t[key]
+                h.write("%d+%d %s: mean %s sd %s min %s max %s undefined %d of %d\n" % (n, n, key, f(s["mean"]), f(s["sd"]), f(s["min"]),
                                                                                       f(s["max"]), s["undefined"], splits))
         for nm in names:
-            h.write("%s over all %d worlds: days lived %.2f fat days %.3f\n" % ((nm, nw) + tuple(st["list_means"][nm])))
+            h.write("%s over all %d worlds: %s\n" % (nm, nw, " ".join("%s %.3f" % kv for kv in zip(keys, st["list_means"][nm]))))
 
 
 def options(args, kind):
     # luck: the throw-out line, 0.2 by the terms; changed only to test the harness (a dry run of 4 lists)
     # set: worlds in each of sets A and B (the lead sets it); unbred: the unbred list scored beside every generation
     o = {"pop": "16", "keep": "6", "gens": "10", "final": "1", "mind": DEFAULT_MIND[kind][0], "flags": DEFAULT_MIND[kind][1],
-         "luck": "0.2", "set": "6", "unbred": "", "nworlds": "28", "splits": "20"}
+         "luck": "0.2", "set": "6", "unbred": "", "nworlds": "28", "splits": "20", "fatday": "109"}
     for a in args:
         k, v = a.split("=", 1)
         assert k in o, a
@@ -471,10 +489,13 @@ def options(args, kind):
 
 
 def set_mind(out, o):
-    global MIND_ARGS, NA, NB, LUCK
+    global MIND_ARGS, NA, NB, LUCK, FAT_MARK
     NA = NB = int(o["set"])
     LUCK = float(o["luck"])
-    m = {"mind": o["mind"], "flags": o["flags"].split(), "set": NA, "luck": LUCK, "unbred": o["unbred"]}
+    FAT_MARK = int(o["fatday"])
+    if FAT_MARK not in FAT_DAYS:
+        raise SystemExit("S2STOP: fatday must be one of %s" % (FAT_DAYS,))
+    m = {"mind": o["mind"], "flags": o["flags"].split(), "set": NA, "luck": LUCK, "unbred": o["unbred"], "fatday": FAT_MARK}
     f = out + "/mind.json"
     if os.path.exists(f):
         old = json.load(open(f, encoding="utf-8"))
