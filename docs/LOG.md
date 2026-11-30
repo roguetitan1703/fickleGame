@@ -3989,3 +3989,34 @@ remedy, where putting the record first raised early intake 1.56 times and no mor
 beside each choice), from this print: world 41's first animal, alive and the fattest at day
 40, beside world 44's second, dead on day 3 of bites at the comb's wall. A worker makes the
 tables; the lead writes the diary.
+
+### The diary owed since step 0: two newborns' first five days (30 Nov)
+
+Written: `research/34-diary-two-newborns.md` (the old brain, selected list; world 41's first
+animal, alive and fattest at day 40, and world 44's second, dead on day 3). A worker made the
+tables from the print; its checks pass (energy eaten in days 1 to 5 matches the per-animal
+file to the third decimal for all four animals; decisions and results equal in number). One
+of its columns (the passed food's own option beside each bout) came out empty and was not
+used; the lead took the reasons for refusals from the raw print with its own count.
+
+What the diary adds to the measurements:
+- The fear of food is there in the first hours. World 41's animal took its first bite of
+  sweet pulp at 02:59 (28 kJ, no harm) and its second at 17:25; in between it passed sweet
+  pulp within reach in 67 decisions, the bite's sum reading +2 for energy and -14 for guessed
+  harm. Water within reach 42 times, guessed harm -9. World 44's animal never drank: 7
+  decisions within reach of water, guessed harm -124 on a thing never tried.
+- The best animal of twelve is a sleepless one: 20 minutes of rest on day 2, none on days 4
+  and 5, tiredness at the top from the afternoon of day 2; 120 kJ on day 2, then 4,731,
+  3,211 and 5,297.
+- **New: the pull to what is untried has no ceiling near the thirst line.** In this brain an
+  untried option is worth a set amount times the drive, and the drive is divided by the
+  distance left to the line. World 44's animal: worth of an untried act 48 by mid-morning of
+  day 1, 93 by evening, 130 to 215 on day 2, 1,928 to 15,018 in its last hour, against
+  ordinary worths of 1 to 10. What it chose with it: bare strikes at wood and stone, and a
+  second bite of bitter pulp (worth 2,997: +3,863 for being barely tried, -572 for the harm
+  rightly guessed), which killed it. Recorded as a death by damage; it is a death of thirst
+  by another road. Not part of the remedy now building. To measure across all animals before
+  anything is changed: of deaths by damage, how many came with the thirst reading above 0.8
+  and the chosen option's worth mostly this term.
+- Neither animal learns to leave the comb's wall alone at 8% of a death a touch: four touches
+  in five days, eight in two.
