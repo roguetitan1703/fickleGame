@@ -8408,3 +8408,61 @@ for file layouts).**
   0.01 against 0.65, 0.48, 0.38, 0.27, 0.16, 0.09). So the water belief gives way by the
   median of all records as the bar was first written, and by the mean of the large-gap
   records with the shift. The lead should have given both; the verdict stands on the first.
+
+### Machine-hours so far; what S1's list changed; the count at eight to a world ordered (1 Dec, 03:33 by the machine's clock)
+
+**Machine-hours, 29 Nov to 1 Dec (Builder A's tally from every timed run report and harness
+log; in its log, brain-a 8164600).** Hours of running / hours times processes or threads:
+
+| who | this PC | laptop |
+|---|---|---|
+| Builder A | 7.3 / 26.5 | 9.7 / 37.6 |
+| Builder B | 4.5 / 17.9 | none timed |
+| Builder C | 2.2 / 3.2 | - |
+| the lead's runs | 6.1 / 24.5 | 0.9 / 2.6 |
+| older folders | 1.8 / 6.8 | - |
+| all | 21.9 / 78.8 | 10.6 / 40.2 |
+
+Not timed: 312 of Builder A's lives (the stopped measurement and the first part of the
+second), 136 of Builder C's print runs, Builder B's laptop runs. The lead's own file of run
+times agrees with the reports within 5 seconds on all 110 runs. The plan sets "45
+machine-hours a builder" (step 5) without saying whether a run on four threads counts once
+or four times. Counted as hours of running, Builder A is at 17, well inside; counted by
+processes it is at 64, over. Both figures go to Om.
+
+**What S1's list changed (the lead's count from the board's own files, worlds 1 to 46).**
+Per animal-day:
+
+| days | candidate: kJ in; resting / moving minutes; kJ per minute moving | the same mind without S1's list | Grazer | Knower |
+|---|---|---|---|---|
+| 21-40 | 2,835; 919 / 377; 7.5 | 3,352; 692 / 542; 6.2 | 4,178; 899 / 472; 8.8 | 5,076; 1,288 / 95; 54 |
+| 41-60 | 2,307; 1,040 / 303; 7.6 | 2,825; 796 / 485; 5.8 | 4,133; 884 / 489; 8.4 | 5,121; 1,289 / 96; 54 |
+| 61-80 | 2,588; 941 / 374; 6.9 | 3,037; 698 / 562; 5.4 | 3,951; 934 / 433; 9.1 | 4,963; 1,287 / 92; 54 |
+| 81-100 | 3,965; 341 / 782; 5.1 | 3,701; 181 / 910; 4.1 | 3,070; 1,159 / 176; 17.5 | 4,336; 1,307 / 50; 87 |
+
+So what selection found in S1 is **thrift**: the bred list eats a fifth less than its parent
+and walks a third less, and ends fatter. The lead's reading of this morning ("it sits
+through summer", as the fault) was half wrong: sitting is where its gain over its parent
+comes from. What is left to explain is narrower. In summer the candidate gets nearly the
+Grazer's food for a minute of walking (7.6 against 8.4) and walks 300 minutes where the
+Grazer walks 490; in autumn it walks 780 minutes where the Grazer walks 176 for the same
+food. Its walking does not follow what walking brings. The Knower gets 54 kJ for a minute
+of walking because it knows where to go. Builder C's count (what is in sight and what the
+sum says, at rests in summer and in autumn) is aimed at this and is unchanged.
+
+**Ordered from Builder A: the ledger at eight to a world (E1 to E5).** Nobody has counted
+why the Knower lives at Om's bar and the Grazer and the candidate do not, though it has been
+plain since 29 Nov that they do not. Worlds 41 to 46, eight animals, 40 days, the three
+minds, with Builder C's measuring build. Predictions:
+- The Knower eats 2,300 to 2,600 kJ a day, the Grazer and the candidate 1,400 to 1,800
+  (known from the board; here as a check of the build).
+- The Knower gets over 30% of its energy from materials the Grazer never takes in.
+- Per minute of walking the Knower gets over 10 kJ, the Grazer and the candidate under 4.
+- The Grazer's take-ins that give nothing are under 5% of its take-ins; the candidate's 30
+  to 50%.
+- At eight to a world over 30% of the Grazer's walks to a thing end with no energy taken
+  (the thing was eaten by another first, or eaten out); at two to a world under 10%.
+- The food that grows in a world in a day is under 25,000 kJ at eight to a world, that is,
+  under 3,100 an animal: the Knower's 2,400 is most of what there is, and no mind can thrive
+  there by eating more, only by spending less. If the supply is far above that (over 40,000
+  a day), the lead is wrong and the others fail for want of finding it.
