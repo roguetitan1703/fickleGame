@@ -229,7 +229,9 @@ Each step ends with numbers read against its prediction, and a go, change or sto
 The base brain was named as Builder A's and made provisional the same day (`LOG.md`, "The
 outside reader's reply on draft 4"): both builders first put the decision print and the
 freeze of learning only on their own brain and show what their animals do in week one; the
-lead names the base from that. The test bed is two to a world on worlds 41 to 46, where the
+lead names the base from that. Done on 30 Nov after one remedy round each: the base is
+Builder A's (`LOG.md`, "The remedy round"); the stop line below counts from there. The test
+bed is two to a world on worlds 41 to 46, where the
 grazer eats about 4,000 kJ a day and nothing is contested; then four and eight. This is a
 gate of competence, not of learning, and the sheet prints four figures beside its mark to
 tell a learner from an inborn passer (sheet 4.B).

@@ -118,9 +118,12 @@ here there is to be **one base brain**, and the work is split by gate. The lead 
 A's on 30 Nov and made that provisional the same day on the outside reader's reply: of the
 animals alive at day 40, three of B's six unselected ones hold more fat than they were born
 with against one of A's 156, and the check that A "collapses when frozen" also stopped its
-memory of places. The base is named after both brains have been run with learning frozen and
-nothing else, and after each builder has shown from its decisions what its animals do in week
-one. B's leaning to take in stays retired whatever the choice. Sections 4.0 to 4.3 stand as
+memory of places. The base was to be named after both brains had been run with learning
+frozen and nothing else, and after each builder had shown from its decisions what its animals
+do in week one. That was done, and one remedy round each: **the base is Builder A's brain,
+named on 30 Nov** by a line written before the round (`LOG.md`, "The remedy round"), on thin
+figures said there. It is reopened if two remedies leave its intake under half the grazer's.
+B's leaning to take in stays retired. Sections 4.0 to 4.3 stand as
 the thinking both builders started from; 4.A and 4.B are what governs now.
 
 Before it writes anything a builder reads: this file; `RESEARCH-PLAN.md`; `CONTRACT.md`;

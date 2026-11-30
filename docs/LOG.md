@@ -3851,3 +3851,141 @@ animals; 6 of 12 alive at day 40; eight to a world 21 of 48):
 - deaths by damage do not rise by more than 3 (rotten and bitter pulp stay refused).
 - If refused sweet pulp stays above 6,000, the pooling is not where the wrong guess comes
   from and the builder stops and reports.
+
+## The remedy round: B's fails its stop line, A's was aimed at a cause that is not there; the base is named (30 Nov)
+
+**Builder B's remedy** (`brain-b-r1` b144eba; new name `agentb-rec`, the old name still runs
+the old brain; body-numbers list; the builder shows its per-act inborn numbers all read zero
+in that list; its log, "Restart of 30 Nov", the remedy pages). **Rerun by the lead** from its
+built program, eight to a world: 2 of 48 alive at day 40; deaths by thirst 15, hunger 29,
+damage 2; thirst deaths by day 20, 15. As reported.
+
+| measure (body-numbers list, worlds 41 to 46) | old brain | with the remedy | the lead's range | |
+|---|---|---|---|---|
+| eight to a world: thirst deaths by day 20 | 21 | 15 | 4 to 14 | missed by one |
+| alive at day 40, of 48 | 3 | 2 | 3 to 10 | missed |
+| deaths by hunger / thirst / damage | 23 / 21 / 1 | 29 / 15 / 2 | | |
+| two to a world: alive at day 40, of 12 | 1 | 0 | 3 to 7 | missed |
+| energy eaten a day, days 1 to 20 | 408 | 635 | 700 to 1,600 | missed |
+| energy eaten a day, days 21 to 40 | 2,031 (one animal) | 353 (13 animal-days) | 1,500 to 2,600 | missed |
+| decisions a day on the way to food | 5.5 | 12.2 | 10 to 30 | met |
+| take-ins a day, and of them empty | 59 / 27 | 150 / 124 | | |
+| minutes a day moving / resting / handling | 239 / 1,045 / 136 | 448 / 624 / 341 | | |
+| short of water at the end of day 3, litres | 0.315 | 0.159 | | |
+| harm from its own acts, days 1 to 3 | 0.366 | 0.485 | | |
+| selected list, eight to a world, alive of 48 | 29 | 13 | | |
+
+At the 41 decisions near the thirst line the record says a drink lowers the thirst reading
+(-0.058), the old read-out said it raises it (+0.223), and with the remedy the brain reads
+the record. So the record is right and is now read first, and the animals do more of
+everything: two and a half times the take-ins, twice the walking, half the water debt at day
+3. They die sooner, of hunger, because five take-ins in six bring nothing. **Five of the
+lead's six ranges missed, and the stop line written beforehand is reached** ("if thirst
+deaths do not fall under 15 ... the fault is elsewhere in B's chooser"). It is not chased
+further now; see the base below.
+
+**Builder A's remedy round** (`brain-a` bec2795; about 10 machine-minutes; nothing built).
+The builder stopped at step 0, as briefed. The lead's premise was that A's memory pools sweet
+pulp with rotten. It does not. The memory is kept by the thing's look, the act, the part and
+whether the thing is in reach; sweet and rotten pulp look different in all six worlds; of
+9,206 refused sweet pulp take-ins, none had a memory slot that ever recorded rotten pulp (610,
+all in world 42, share a look with bitter pulp). **The lead's reading was wrong, and it broke
+the lead's own rule of this morning** (read the code a switch changes before predicting from
+it): "pooled" was read off the size of a guess, without reading how the memory is keyed. Step
+0 was put in the brief against exactly this, and it cost ten minutes in place of a build.
+
+What step 0 shows instead (selected list, two to a world, days 1 to 40; millionths of the
+damage reading for one take-in):
+
+| take-ins on sweet pulp | times | the chooser's guess | the slow part | the memory's own figure | of it, the memory's difference | trials, by the brain's count |
+|---|---|---|---|---|---|---|
+| eaten | 6,137 | -135 | 102 | -186 | -287 | 38.3 |
+| refused | 9,206 | 8,056 | 6,265 | 8,843 | 2,579 | 20.0 |
+
+**A's memory does not keep what the act did.** It keeps how far the outcome fell from the
+slow part's guess at the time, and gives back the slow part's guess *now* plus that
+difference. Where the slow part's guess moves (102 where the animal eats, 6,265 where it
+refuses, the same material), the memory moves with it. So in A the part that generalises
+never loses its say, however often the thing has been tried.
+
+**Rerun by the lead:** the print made again from the builder's program and counted with the
+lead's own script: 9,206 refused, 8,056 / 6,265 / 8,843 / 2,579, the same figure in each of
+the six worlds and by hardness read or not, no look shared between sweet and rotten pulp, one
+(world 42) between sweet and bitter. All as reported.
+
+**One more count, the lead's, from the same print:** a plain tally, per animal and per memory
+slot, of the harm that followed each take-in it did.
+
+- Take-ins that harmed: sweet pulp 0 of 8,412; hopper flesh 0 of 1,569; water 0 of 1,804;
+  comb 0 of 163; grub flesh 0 of 54; stone, wood, bark and stalk 0 of 2,697. Rotten pulp 172
+  of 196 (8,229 a take-in); bitter pulp 45 of 45 (25,451); rotten bitter pulp 32 of 32
+  (21,563); the comb's wall 18 of 80 (18,000). (The builder's 6,137 eaten sweet pulp take-ins
+  is a narrower count than the lead's 8,412; the difference is not traced; neither shows one
+  harmful bite.)
+- At the 9,206 refusals, 9,132 had such a tally for that slot, from 290 earlier take-ins on
+  average, and it reads **84** (284 of them above 500, world 42's shared look). The brain's
+  guess at those moments is 8,056, about a hundred times the tally. Its own count of trials
+  there is 20: it cuts its count back on a surprise, while the animal has bitten that look
+  290 times.
+- The animal's state: it refuses with the gut 0.27 full, the thirst reading at 0.12 and the
+  damage reading at 0.095; it eats at 0.47, 0.04 and 0.05. It refuses when it is emptier,
+  thirstier and more hurt.
+
+**The two results together.** The rule "the record decides" was right about where A's fault
+is and wrong about what would cure B. In B the record was already kept, was put first, and
+the animals still die. In A there is no record in the rule's sense, and the rule's second
+clause (the generalising part loses its say as trials are counted) has never been tried on
+it; the lead's tally says what such a record would read.
+
+**The base is named: Builder A's brain.** By the line written before the round (unselected
+list, two to a world, worlds 41 to 46, energy eaten a day in days 21 to 40): A 2,377 with no
+remedy built (6 of 12 alive); B 353 with its remedy (0 of 12), 2,031 without (1 of 12).
+Against either of B's figures A is higher or within 15%, and the line gives a tie to A. How
+thin this is, said plainly: A's figure leans on two sleepless animals and B's on one animal.
+What carries the choice is the tie-break (A's own list keeps 21 of 48 to day 40 at eight to
+a world against B's 3) and that A's fault is now located in one formula while B's, by its own
+stop line, is somewhere not yet found. The plan's stop line counts from here: two remedies
+on A that leave intake under half the grazer's, and the base is reopened. B's brain stays as
+it is on its branches. Its builder's next work (plan section 8: the memory of looks moved
+into the base, then harm from an animal's own acts) starts when A's remedy is merged, so that
+two workers do not write in one file.
+
+**A's remedy, by the same rule, now aimed at what was measured** (the builder's to design
+within it; new name `brain-a-rec`; every old name runs the old brain byte for byte):
+
+- The memory keeps, per slot, the act's own outcome itself: the running mean of each change
+  over the act. No longer a difference from the slow part's guess.
+- The guess for the act's own change is w x the record + (1 - w) x the slow part, with
+  w = n / (n + KB), the list's own KB. A thing never met (n = 0) is judged by the slow part
+  alone, as now.
+- The slot's own slope on the level of the store it fills stays, on the plain outcome. The
+  cut-back of the count on a surprise stays, measured against the record; the builder prints
+  the brain's count beside the plain number of trials.
+- What comes after the act (the later changes, the pull to what is new) is untouched. The
+  price of harm is untouched. No new inborn number.
+- Step 0, before anything is built: a shadow copy of the plain record in the print, read by
+  no choice. At the refused sweet pulp take-ins it must read under 500 on more than 100
+  trials (the lead's tally: 84 on 290). If it does not, stop and report.
+
+Predictions, the lead's, as ranges from the nearest measured rows (A as it is; and B's
+remedy, where putting the record first raised early intake 1.56 times and no more):
+
+- the guess of harm at refused sweet pulp take-ins: from 8,056 to 200 to 1,500; the number
+  of such refusals from 9,206 to 2,500 to 7,000 (rest still outranks by its own term);
+- own list, two to a world: energy eaten on days with tiredness under 0.1, from 1,090 to
+  1,400 to 2,700 kJ; days 1 to 20 overall, from 1,570 to 1,700 to 2,900; days 21 to 40, from
+  2,377 to 1,800 to 3,300 (it may fall: rest's guessed cold rides the same formula, and if
+  the sleepless animals rest, their walking-and-eating goes); animal-days with tiredness at
+  0.9 or more (both lists, days 1 to 40), from 135 to under 70;
+- alive at day 40: 5 to 10 of 12 (6 now); eight to a world, own list 19 to 32 of 48 (21),
+  selected list 20 to 34 (30; a list tuned on the old formula may lose);
+- deaths by damage not up by more than 3; take-ins done on rotten and bitter pulp not above
+  twice today's.
+- **Stop lines.** Step 0's as above. After the build: if the guess is under 1,500 and energy
+  on rested days is still under 1,400, the guess of harm was not what holds intake down;
+  that is the first of the plan's two remedies spent, and the second is rest's own term.
+
+**Also started:** the diary owed since step 0 (one newborn's first five days with the reason
+beside each choice), from this print: world 41's first animal, alive and the fattest at day
+40, beside world 44's second, dead on day 3 of bites at the comb's wall. A worker makes the
+tables; the lead writes the diary.
