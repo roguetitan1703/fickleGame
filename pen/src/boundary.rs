@@ -364,6 +364,9 @@ pub trait Mind {
     /// Review four A6: the mind is given an inborn list at its making (before its first decision). A mind that has no
     /// inborn numbers ignores it.
     fn set_inborn(&mut self, _list: &[f64]) {}
+    /// `judge --look-limit2 M` (a world of two kinds of mind): a look limit of the mind's own, in place of the world's
+    /// setting. Only the finder (and the minds built on it) reads a look limit; every other mind ignores it.
+    fn set_look_limit(&mut self, _m: i64) {}
     // Watching others (the hook for copying) is the doing block of each perceived animal's row (contract 2, `Watch`).
 }
 
@@ -664,6 +667,140 @@ pub struct Brain {
     pub known: Option<Box<Known>>,
     /// The bite rows (`judge --bites-out FILE`, a reading only; None off): one row for each chosen take-in (`bite_row`).
     pub bite_rows: Option<String>,
+    /// The watching count (`judge --watch-out FILE`, a reading only; None off): what this animal perceived of the animals
+    /// in `WatchCount::of` (`watch_minute`, `watch_decision`).
+    pub watch_count: Option<Box<WatchCount>>,
+}
+
+/// The watching count (`judge --watch-out FILE`, a reading only; never handed to a mind): for one animal, what it
+/// perceived of the animals in `of` (the other kind of mind in a world of two). Per run day (index day - 1): minutes in
+/// which one of them is among what it senses (counted after every minute of the world), its decisions, and its decisions
+/// at which one of them is among what it senses. Every distinct act of theirs whose watching block it received at a
+/// decision (the block as `watch_of` makes it for the senses of that decision), keyed by (animal, minute the act began,
+/// act): the day first received, and whether at any decision it was received with `fed` true, with `changed` true, with
+/// the target row known (not the all-unknown row); the world's material of the act's thing.
+#[derive(Clone, Debug, Default)]
+pub struct WatchCount {
+    pub of: Vec<usize>,
+    pub minutes: Vec<u32>,
+    pub decs: Vec<u32>,
+    pub decs_seen: Vec<u32>,
+    pub acts: std::collections::BTreeMap<(usize, i64, u8), (i64, bool, bool, bool, &'static str)>,
+}
+
+fn day_slot(v: &mut Vec<u32>, day: i64) -> &mut u32 {
+    let i = (day.max(1) - 1) as usize;
+    if v.len() <= i {
+        v.resize(i + 1, 0);
+    }
+    &mut v[i]
+}
+
+/// The watching count's minute: for every living animal with a count, whether one of its watched animals is among what
+/// it senses now (reads only). Called by the judge after each minute of the world.
+pub fn watch_minute(w: &mut World) {
+    for ci in 0..w.creatures.len() {
+        if !w.creatures[ci].alive || w.creatures[ci].brain.as_ref().map_or(true, |b| b.watch_count.is_none()) {
+            continue;
+        }
+        let sensed = mind::sense(w, ci);
+        let day = w.tick / DAY + 1;
+        let wc = w.creatures[ci].brain.as_mut().unwrap().watch_count.as_mut().unwrap();
+        let seen = sensed.iter().any(|s| matches!(s.target, Target::Creature(j) if wc.of.contains(&j)));
+        let m = day_slot(&mut wc.minutes, day);
+        *m += seen as u32;
+    }
+}
+
+/// The watching count at a decision of animal `ci`, right after its senses are made and before its act begins: the
+/// watching blocks of the watched animals it senses, as `watch_of` makes them for those senses (reads only).
+fn watch_decision(w: &mut World, ci: usize) {
+    if w.creatures[ci].brain.as_ref().map_or(true, |b| b.watch_count.is_none()) {
+        return;
+    }
+    let sensed = mind::sense(w, ci);
+    let day = w.tick / DAY + 1;
+    let of = w.creatures[ci].brain.as_ref().unwrap().watch_count.as_ref().unwrap().of.clone();
+    let mut got: Vec<((usize, i64, u8), bool, bool, bool, &'static str)> = vec![];
+    let mut any = false;
+    for s in sensed.iter() {
+        if let Target::Creature(j) = s.target {
+            if !of.contains(&j) {
+                continue;
+            }
+            any = true;
+            let v = watch_of(w, ci, j, &sensed);
+            if let Some(a) = v.act {
+                let tick0 = w.tick - v.minutes as i64;
+                let mat = match w.creatures[j].brain.as_ref().and_then(|b| b.shown.as_ref()).map(|sh| sh.target) {
+                    Some(Target::Thing(id)) => w.tables.mats[w.things[id as usize].mat].name,
+                    Some(Target::Water(..)) => "water",
+                    Some(Target::Creature(_)) => "an animal",
+                    _ => "-",
+                };
+                got.push(((j, tick0, a), v.fed == Some(true), v.changed == Some(true), v.target != ROW_UNKNOWN, mat));
+            }
+        }
+    }
+    let wc = w.creatures[ci].brain.as_mut().unwrap().watch_count.as_mut().unwrap();
+    *day_slot(&mut wc.decs, day) += 1;
+    *day_slot(&mut wc.decs_seen, day) += any as u32;
+    for (k, fed, ch, tk, mat) in got {
+        let e = wc.acts.entry(k).or_insert((day, false, false, false, mat));
+        e.1 |= fed;
+        e.2 |= ch;
+        e.3 |= tk;
+    }
+}
+
+/// The watching count's rows for one world: one row per counted animal per run day, then nothing else.
+pub fn watch_rows(w: &World, seed: u64, days: i64) -> String {
+    let mut s = String::new();
+    for (ci, c) in w.creatures.iter().enumerate() {
+        let wc = match c.brain.as_ref().and_then(|b| b.watch_count.as_ref()) {
+            Some(x) => x,
+            None => continue,
+        };
+        for d in 1..=days {
+            let i = (d - 1) as usize;
+            let g = |v: &Vec<u32>| v.get(i).copied().unwrap_or(0);
+            let acts: Vec<_> = wc.acts.iter().filter(|(_, e)| e.0 == d).collect();
+            let mut mats: std::collections::BTreeMap<&str, u32> = std::collections::BTreeMap::new();
+            for (_, e) in acts.iter() {
+                if e.1 {
+                    *mats.entry(e.4).or_insert(0) += 1;
+                }
+            }
+            let ml: Vec<String> = mats.iter().map(|(m, n)| format!("{}:{}", m, n)).collect();
+            s.push_str(&format!(
+                "watch\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                seed,
+                ci,
+                d,
+                g(&wc.minutes),
+                g(&wc.decs),
+                g(&wc.decs_seen),
+                acts.len(),
+                acts.iter().filter(|(_, e)| e.1).count(),
+                acts.iter().filter(|(_, e)| e.2).count(),
+                acts.iter().filter(|(_, e)| e.3).count(),
+                if ml.is_empty() { "-".to_string() } else { ml.join(",") }
+            ));
+        }
+    }
+    s
+}
+
+/// The watching count's header.
+pub fn watch_header() -> String {
+    let mut s = String::new();
+    s.push_str("# watching count (judge --watch-out, a reading only): one row per animal of the first mind per run day. minutes: minutes in\n");
+    s.push_str("# which an animal of the second mind is among what it senses (after every minute); decs: its decisions; decs_seen: those at\n");
+    s.push_str("# which one is sensed; acts: distinct acts of theirs (animal, minute begun, act) whose watching block it received at a\n");
+    s.push_str("# decision, by the day first received; fed, changed, target_known: of those, received at least once with fed true, with\n");
+    s.push_str("# changed true, with the target row known; fed_materials: the world's material of the fed acts' things, with counts\n");
+    s.push_str("# watch\tseed\tanimal\tday\tminutes\tdecs\tdecs_seen\tacts\tfed\tchanged\ttarget_known\tfed_materials\n");
+    s
 }
 
 /// The acts the known-dud count sorts, in its order, and their names in the judge's text.
@@ -718,6 +855,7 @@ impl Brain {
             push_hist: vec![],
             known: None,
             bite_rows: None,
+            watch_count: None,
         }
     }
 }
@@ -1303,8 +1441,9 @@ pub fn bites_header() -> String {
     s.push_str("# bite\tseed\tanimal\tday\tminute\tclass\tmaterial\tact_n\tact_got\treason\tfull\tcheb\n");
     s.push_str("# before each decision's bite row (and at every other decision) a read row: the act chosen (9 a walk) and the reserve\n");
     s.push_str("# and damage readings (the first and third of the mind's readings) to 7 places, the tiredness and cold readings (the\n");
-    s.push_str("# fourth and fifth) to 7 places, and the light (the first inner place)\n");
-    s.push_str("# read\tseed\tanimal\tday\tminute\tact\treserve\tdamage\ttired\tcold\tlight\n");
+    s.push_str("# fourth and fifth) to 7 places, the light (the first inner place) and the air (the third inner place: the air's\n");
+    s.push_str("# warmth where the animal stands, over 40)\n");
+    s.push_str("# read\tseed\tanimal\tday\tminute\tact\treserve\tdamage\ttired\tcold\tlight\tair\n");
     s
 }
 
@@ -1851,6 +1990,8 @@ pub fn decide(w: &mut World, ci: usize) {
         (b.born, reads, reads_world)
     };
     let (s, opts, truth) = senses(w, ci, born, reads);
+    // the watching count (a reading only)
+    watch_decision(w, ci);
     // the push test's facts about the options' things, from the world's truth, at a decision it samples (reads only)
     let pfacts = if !reads_world && w.creatures[ci].brain.as_ref().map_or(false, |b| b.push_every > 0 && (b.decisions + 1) % b.push_every == 0) { Some(push_facts(w, ci, &opts)) } else { None };
     let draws = Draws::new(w.seed, ci, w.tick);
@@ -1972,7 +2113,7 @@ pub fn decide(w: &mut World, ci: usize) {
         let full = s.needs.get(r_full(&s)).copied().unwrap_or(0.0);
         // every decision: its act and the reserve and damage readings to 7 places (the print gives 4)
         let read = format!(
-            "read\t{}\t{}\t{}\t{}\t{}\t{:.7}\t{:.7}\t{:.7}\t{:.7}\t{:.4}\n",
+            "read\t{}\t{}\t{}\t{}\t{}\t{:.7}\t{:.7}\t{:.7}\t{:.7}\t{:.4}\t{:.4}\n",
             w.seed,
             ci,
             w.tick / DAY + 1,
@@ -1982,7 +2123,8 @@ pub fn decide(w: &mut World, ci: usize) {
             s.needs.get(2).copied().unwrap_or(0.0),
             s.needs.get(3).copied().unwrap_or(0.0),
             s.needs.get(4).copied().unwrap_or(0.0),
-            s.inner.first().copied().unwrap_or(0.0)
+            s.inner.first().copied().unwrap_or(0.0),
+            s.inner.get(2).copied().unwrap_or(0.0)
         );
         let row = bite_row(w, ci, &opt, full);
         if let Some(r) = w.creatures[ci].brain.as_mut().and_then(|b| b.bite_rows.as_mut()) {

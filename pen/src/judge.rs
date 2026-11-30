@@ -332,6 +332,8 @@ pub struct PenYearA {
     /// docs/LOG.md E39: take-ins of food materials (dry kJ above zero) in the 20 days before the change, by material and
     /// the look the row gave (name, material index, colour, smell, count)
     pub change_looks: Vec<(&'static str, usize, u8, u8, u64)>,
+    /// the watching count's rows of this world (`--watch-out`), animal by animal; empty when off
+    pub watch: String,
 }
 
 /// docs/LOG.md E17: the measures kept on a judged run, and measure 2's harness (the day every mind stops learning).
@@ -375,6 +377,25 @@ static WORLD_ROWS: Mutex<String> = Mutex::new(String::new());
 
 /// The bite rows of the last `judge_a_c_all` (by world, then animal), for `--bites-out`.
 static BITE_ROWS: Mutex<String> = Mutex::new(String::new());
+
+/// The watching count's rows of the last `judge_a_c_all` (by world, then animal), for `--watch-out`.
+static WATCH_ROWS: Mutex<String> = Mutex::new(String::new());
+
+/// A world of two kinds of mind (`--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M]`): the last K animals
+/// of each world run NAME, with its own inborn list and look limit. `watch_out`: every animal of the first mind keeps the
+/// watching count of the second mind's animals (`--watch-out FILE`, a reading only).
+#[derive(Clone, Debug, Default)]
+pub struct Mind2 {
+    pub name: String,
+    pub count: u32,
+    pub inborn: Vec<f64>,
+    pub look_limit: Option<i64>,
+    pub watch_out: bool,
+}
+
+/// Set by the judge's command line for one run of `judge_a_c_all` (None, the default, for every other caller: the kit and
+/// any run without `--mind2`).
+static MIND2: Mutex<Option<Mind2>> = Mutex::new(None);
 
 /// Review five B5: the most inborn numbers the judge hands over.
 pub const INBORN_MAX: usize = 64;
@@ -712,6 +733,8 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
     let nblocks = ((days + A_BLOCK - 1) / A_BLOCK) as usize;
     let mut block_alive = vec![0usize; nblocks];
     let mut block_fat: Vec<Option<f64>> = vec![None; nblocks];
+    // the watching count (`--watch-out`, a reading only): kept when any animal has one
+    let watching = w.creatures.iter().any(|c| c.brain.as_ref().map_or(false, |b| b.watch_count.is_some()));
     for t in 0..=total {
         if t == 0 {
             if let Some(mut a) = w.animals_rec.take() {
@@ -759,6 +782,9 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         if let Some(mut a) = w.animals_rec.take() {
             a.sample_cells(&w, (t / DAY) as usize);
             w.animals_rec = Some(a);
+        }
+        if watching {
+            crate::boundary::watch_minute(&mut w);
         }
     }
     w.finish();
@@ -839,7 +865,8 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         }
     }
     let known: Vec<Option<crate::boundary::Known>> = w.creatures.iter().map(|c| c.brain.as_ref().and_then(|b| b.known.as_ref().map(|k| (**k).clone()))).collect();
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, push, known, bites, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
+    let watch = if watching { crate::boundary::watch_rows(&w, w.seed, days) } else { String::new() };
+    PenYearA { watch, days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, push, known, bites, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -917,6 +944,7 @@ pub fn judge_a_c_full(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize
 #[allow(clippy::too_many_arguments)]
 pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize, decay: bool, food: bool, days: i64, animals: u32, reach: bool, yields: bool, e15: crate::situations::E15, marks_at: &[i64], mo: Meas, inborn: &[f64]) -> (String, Vec<f64>, String, String, String) {
     let jobs: Vec<u64> = (lo..=hi).collect();
+    let m2: Option<Mind2> = MIND2.lock().unwrap().clone();
     let results: Mutex<Vec<Option<PenYearA>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
     let next = AtomicUsize::new(0);
     std::thread::scope(|sc| {
@@ -927,6 +955,33 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
                     break;
                 }
                 let mut w = crate::situations::world_a_e15(jobs[k], mind, decay, food, animals, reach, yields, e15);
+                // `--mind2`: the last K animals' minds made afresh under the second name (its own inborn list and look
+                // limit), before anything else is set on the brains; with `--watch-out` every other animal counts them
+                let n_all = w.creatures.len();
+                let first2 = n_all - m2.as_ref().map_or(0, |m| (m.count as usize).min(n_all));
+                if let Some(m) = m2.as_ref() {
+                    for ci in first2..n_all {
+                        if let Some(mut md) = crate::boundary::make(&m.name) {
+                            if !m.inborn.is_empty() {
+                                md.set_inborn(&m.inborn);
+                            }
+                            if let Some(l) = m.look_limit {
+                                md.set_look_limit(l);
+                            }
+                            let born = w.creatures[ci].brain.as_ref().map_or((w.creatures[ci].x, w.creatures[ci].y), |b| b.born);
+                            let mut b = crate::boundary::Brain::made_as(md, born, &m.name);
+                            b.inborn = m.inborn.clone();
+                            w.creatures[ci].brain = Some(Box::new(b));
+                        }
+                    }
+                    if m.watch_out {
+                        for ci in 0..first2 {
+                            if let Some(b) = w.creatures[ci].brain.as_mut() {
+                                b.watch_count = Some(Box::new(crate::boundary::WatchCount { of: (first2..n_all).collect(), ..Default::default() }));
+                            }
+                        }
+                    }
+                }
                 if mo.on {
                     w.measures = Some(Box::new(crate::measures::Rec::new(&w)));
                 }
@@ -963,7 +1018,17 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
                 w.hold_at = mo.hold_at;
                 w.resave_from = if mo.resave { mo.hold_at.or(mo.resave_at) } else { None };
                 if !inborn.is_empty() {
-                    crate::boundary::give_inborn(&mut w, inborn);
+                    if m2.is_some() {
+                        // the first mind's animals only; the second mind's have their own list (`--inborn2`)
+                        for c in w.creatures[..first2].iter_mut() {
+                            if let Some(b) = c.brain.as_mut() {
+                                b.mind.set_inborn(inborn);
+                                b.inborn = inborn.to_vec();
+                            }
+                        }
+                    } else {
+                        crate::boundary::give_inborn(&mut w, inborn);
+                    }
                 }
                 let py = pen_year_marks(w, days, marks_at);
                 results.lock().unwrap()[k] = Some(py);
@@ -984,6 +1049,13 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
             p.push_str(&y.bites);
         }
         *BITE_ROWS.lock().unwrap() = p;
+    }
+    if m2.as_ref().map_or(false, |m| m.watch_out) {
+        let mut p = crate::boundary::watch_header();
+        for y in r.iter() {
+            p.push_str(&y.watch);
+        }
+        *WATCH_ROWS.lock().unwrap() = p;
     }
     let secs: Vec<f64> = r.iter().map(|p| p.secs).collect();
     let n = r.len();
@@ -1012,6 +1084,18 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
         animals
     );
     s.push_str("intervals: mean +/- 1.96 x sd / sqrt(n), sd over worlds with n - 1\n");
+    if let Some(m) = m2.as_ref() {
+        s.push_str(&format!(
+            "two kinds of mind (--mind2): the last {} of the {} animals of each world run {}{}{}; the others run {}{}\n",
+            m.count.min(animals),
+            animals,
+            m.name,
+            if m.inborn.is_empty() { String::new() } else { format!(", given its own inborn list of {} numbers", m.inborn.len()) },
+            m.look_limit.map_or(String::new(), |l| format!(", with a look limit of its own of {} minutes a day", l)),
+            mind,
+            if m.watch_out { "; every animal of the first mind keeps the watching count of the second's (--watch-out)" } else { "" }
+        ));
+    }
     if let Some(d) = mo.reborn_at {
         s.push_str(&format!("every living animal's mind made afresh (as at birth) at the first minute of day {}\n", d));
     }
@@ -1327,10 +1411,35 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
     }
     let mut rows = String::new();
     if mo.animals {
-        rows.push_str(&crate::animals::header(&marks));
-        for (i, p) in r.iter().enumerate() {
-            if let Some(a) = p.animals.as_ref() {
-                rows.push_str(&crate::animals::text(lo + i as u64, a, &marks));
+        match m2.as_ref() {
+            None => {
+                rows.push_str(&crate::animals::header(&marks));
+                for (i, p) in r.iter().enumerate() {
+                    if let Some(a) = p.animals.as_ref() {
+                        rows.push_str(&crate::animals::text(lo + i as u64, a, &marks));
+                    }
+                }
+            }
+            Some(m) => {
+                // a world of two kinds of mind (`--mind2`): the animal, block and day rows end with the animal's mind
+                let first = animals.saturating_sub(m.count) as usize;
+                let h = crate::animals::header(&marks);
+                rows.push_str(h.trim_end_matches('\n'));
+                rows.push_str("\tmind (animal, block and day rows; --mind2)\n");
+                for (i, p) in r.iter().enumerate() {
+                    if let Some(a) = p.animals.as_ref() {
+                        for l in crate::animals::text(lo + i as u64, a, &marks).lines() {
+                            rows.push_str(l);
+                            let f: Vec<&str> = l.splitn(4, '\t').collect();
+                            if matches!(f[0], "animal" | "block" | "day") && f.len() > 2 {
+                                let ci: usize = f[2].parse().unwrap_or(0);
+                                rows.push('\t');
+                                rows.push_str(if ci >= first { &m.name } else { mind });
+                            }
+                            rows.push('\n');
+                        }
+                    }
+                }
             }
         }
         // the known-dud count's rows, a kind of their own after all the others (`grep -v '^known'` gives the file without it)
@@ -1519,7 +1628,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--worlds-out FILE] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--worlds-out FILE] [--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M] [--watch-out FILE]] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1532,6 +1641,8 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut push_out: Option<String> = None;
     let mut bites_out: Option<String> = None;
     let mut worlds_out: Option<String> = None;
+    let mut watch_out: Option<String> = None;
+    let (mut mind2, mut mind2_count, mut inborn2_file, mut look_limit2): (Option<String>, Option<u32>, Option<String>, Option<i64>) = (None, None, None, None);
     let mut push_every: Option<u64> = None;
     let mut marks: Vec<i64> = A_MARKS.to_vec();
     let mut e15 = crate::situations::E15::default();
@@ -1590,6 +1701,11 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--decisions-out" => decisions_out = Some(v),
             "--push-out" => push_out = Some(v),
             "--bites-out" => bites_out = Some(v),
+            "--watch-out" => watch_out = Some(v),
+            "--mind2" => mind2 = Some(v),
+            "--mind2-count" => mind2_count = Some(v.parse::<u32>().ok().filter(|&k| k > 0).ok_or(format!("--mind2-count K (a whole number above 0), got {}", v))?),
+            "--inborn2" => inborn2_file = Some(v),
+            "--look-limit2" => look_limit2 = Some(v.parse::<i64>().ok().filter(|&m| m >= 0).ok_or(format!("--look-limit2 M (minutes, 0 for none), got {}", v))?),
             "--worlds-out" => worlds_out = Some(v),
             "--push-test" => push_every = Some(v.parse::<u64>().ok().filter(|&n| n >= 1).ok_or(format!("--push-test N (every N-th decision, N at least 1), got {}", v))?),
             "--decisions-days" => {
@@ -1715,6 +1831,54 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             }
         }
     }
+    // a world of two kinds of mind (`--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M]`, `--watch-out FILE`)
+    let m2: Option<Mind2> = match mind2.as_ref() {
+        None => {
+            if mind2_count.is_some() || inborn2_file.is_some() || look_limit2.is_some() || watch_out.is_some() {
+                return Err("--mind2-count, --inborn2, --look-limit2 and --watch-out need --mind2 NAME".to_string());
+            }
+            None
+        }
+        Some(n2) => {
+            if !world_a {
+                return Err("--mind2 is for --world a".to_string());
+            }
+            let k = mind2_count.ok_or("--mind2 NAME needs --mind2-count K".to_string())?;
+            if k > animals {
+                return Err(format!("--mind2-count {} is more than the {} animals of a world", k, animals));
+            }
+            if crate::boundary::make(n2).is_none() || n2 == crate::net::NAME || mind == crate::net::NAME {
+                return Err(format!("--mind2 {}: not a boundary mind the judge can make (and not net)", n2));
+            }
+            if e15.plain && !crate::boundary::reads_plain(n2) {
+                return Err(crate::boundary::plain_refusal(n2));
+            }
+            if e15.contract2 {
+                if let Some(m) = crate::boundary::make(n2) {
+                    if let Some(why) = crate::boundary::contract_refusal_as(m.as_ref(), n2) {
+                        return Err(why);
+                    }
+                }
+            }
+            if n2 == crate::finder::NAME_FLINCH || n2 == crate::finder::NAME_MAJORITY {
+                return Err("--mind2: the finder that rests while hurt and the majority finder need --told old for the whole world; not made as a second mind".to_string());
+            }
+            let mut inb2 = vec![];
+            if let Some(f) = inborn2_file.as_ref() {
+                let text = std::fs::read_to_string(f).map_err(|e| format!("--inborn2 {}: {}", f, e))?;
+                for (n, l) in text.lines().enumerate() {
+                    let l = l.trim();
+                    if l.is_empty() {
+                        continue;
+                    }
+                    inb2.push(l.parse::<f64>().map_err(|_| format!("--inborn2 {}: line {} is not a number: {}", f, n + 1, l))?);
+                }
+                inb2 = inborn_hand(inb2, None, false, None)?;
+            }
+            Some(Mind2 { name: n2.clone(), count: k, inborn: inb2, look_limit: look_limit2, watch_out: watch_out.is_some() })
+        }
+    };
+    *MIND2.lock().unwrap() = m2.clone();
     let text = if world_a {
         if lives.is_some() {
             return Err("--lives-out is not made for world A".to_string());
@@ -1798,6 +1962,22 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             }
             std::fs::write(p, diary.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
         }
+        if let Some(p) = watch_out.as_ref() {
+            if let Some(dir) = std::path::Path::new(p).parent() {
+                if !dir.as_os_str().is_empty() {
+                    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", p, e))?;
+                }
+            }
+            let rows = std::mem::take(&mut *WATCH_ROWS.lock().unwrap());
+            std::fs::write(p, rows.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
+        }
+        if let Some(m) = m2.as_ref() {
+            if !m.inborn.is_empty() {
+                let l: Vec<String> = m.inborn.iter().map(|x| format!("{}", x)).collect();
+                t.push_str(&format!("the second mind's inborn list as handed over (--inborn2; each a multiple of 1/256 within -8 and 8): {}\n", l.join(" ")));
+            }
+        }
+        *MIND2.lock().unwrap() = None;
         t.push_str(&format!("\nwall: {:.1} s in all with {} threads; one world's {}-day run {:.1} s mean (lowest {:.1}, highest {:.1})\n", t0.elapsed().as_secs_f64(), threads, days, secs.iter().sum::<f64>() / secs.len() as f64, secs.iter().cloned().fold(f64::INFINITY, f64::min), secs.iter().cloned().fold(0.0, f64::max)));
         t
     } else {
