@@ -1734,6 +1734,15 @@ run44.sh. Prints deleted.)
   251,859 (.3600); real acts that would enter it 52,016 (.2973), gains 38,751 (.2215).
 - Graded: K8a three of four right; wrong on the paying bites (829, not under 300). K8b right. K8c right.
 
+**Arm E as a switch, written before the runs** (`--blend count|evidence`, push-on-a2; version 2, floor 1e-4 marked
+tunable; 40 days and 160 days, worlds 41-46, 2 to a world, the candidate against itself with the switch on). "Walks to
+things that are no food" counted as chosen approaches to a thing whose option the print marks as bringing no energy, per
+living animal-day. My predictions:
+- 40 days: count 2 under evidence below half the candidate's (pooled); take-ins a day at least 15% fewer, and the share
+  giving nothing lower; kJ eaten a day within 10% of the candidate's; 12 of 12 alive at day 40 in both; thriving under
+  evidence at least the candidate's.
+- 160 days: alive at day 160 under evidence at least the candidate's.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
