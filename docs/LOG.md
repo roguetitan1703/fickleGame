@@ -4697,3 +4697,39 @@ the tool.
 Predictions (swaps that move the first thing to another kind of act): the Grazer stays with
 the same kind of act in under 30%; B1 bred in 60 to 95%; B1 unbred between the two. Where
 the first choice had no thing, the copy still chooses it in over 80% for all three.
+
+### Seven runs at 2, 4, 6 and 8 to a world (30 Nov, at Om's asking)
+
+The lead's own runs (`D:/Work/Delpat/builds/tmp/lead-follow/sizes.sh`, `sizes.awk`, files in
+`sizes/`; worlds 41 to 46, 40 days, exam flags; A's program at 6253ae8 plus the arm, B's at
+b144eba). No prediction was written before these; they are a survey, and nothing is decided
+on them. Each cell: alive at day 40, then energy eaten per animal per day (kJ).
+
+| | 2 to a world | 4 | 6 | 8 |
+|---|---|---|---|---|
+| Grazer | 12 of 12, 4,122 | 24 of 24, 2,932 | 35 of 36, 2,158 | 41 of 48, 1,725 |
+| Knower | 12 of 12, 5,204 | 24 of 24, 4,234 | 36 of 36, 3,149 | 48 of 48, 2,458 |
+| A2 bred | 10 of 12, 2,080 | 17 of 24, 1,760 | 27 of 36, 1,478 | 33 of 48, 1,351 |
+| A2 unbred | 5 of 12, 2,056 | 11 of 24, 1,790 | 19 of 36, 1,701 | 23 of 48, 1,416 |
+| Rover bred | 11 of 12, 3,193 | 21 of 24, 2,555 | 24 of 36, 2,346 | 32 of 48, 1,977 |
+| Rover unbred | 7 of 12, 3,107 | 8 of 24, 2,473 | 19 of 36, 2,441 | 27 of 48, 2,065 |
+| B1 bred | 11 of 12, 1,721 | 21 of 24, 1,550 | 30 of 36, 1,548 | 29 of 48, 1,376 |
+
+Mean fat of the living at day 40 (birth 22,519 kJ): Grazer 73,512 / 28,452 / 5,866 / 2,112;
+Knower 128,689 / 97,535 / 63,592 / 42,553; A2 bred 11,966 / 7,754 / 4,922 / 3,680; Rover bred
+30,578 / 18,668 / 12,645 / 8,714; Rover unbred 21,188 / 18,359 / 12,115 / 7,260.
+
+Deaths, Rover bred: 1 (damage) / 3 (thirst 2, damage 1) / 12 (damage 11, thirst 1) / 16
+(hunger 8, damage 6, thirst 2). Rover unbred: 5 (thirst 4) / 16 (thirst 15) / 17 (thirst 15)
+/ 21 (thirst 17). A2 unbred at 8: hunger 12, thirst 13. B1 bred at 8: hunger 10, thirst 9.
+
+What can be read off without deciding anything:
+- Food is shared, so every mind eats less per head as the world fills; the Grazer falls from
+  4,122 to 1,725.
+- Rover eats about half as much again as A2 at every size, on both lists. From 6 to a world
+  up it eats more per head than the Grazer and its living are fatter than the Grazer's; part
+  of that is fewer mouths, since more of its animals have died.
+- Rover's deaths are not hunger until 8 to a world: on the bred list they are damage (comb
+  walls and its own strikes), on the unbred list thirst.
+- The Knower loses no animal at any size and its living are never under birth fat. That is
+  the distance still to go.
