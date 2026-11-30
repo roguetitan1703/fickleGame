@@ -5429,3 +5429,31 @@ thrives in 95% or more at 4, 6 and 8.
 which is four fifths of the Grazer; worlds 1 to 40): Grazer 4,162; A2 as it is 1,512; A2 at
 9% 2,744; at 16% 3,197; at 25% 3,127; Rover 3,292; unbred at 9% 3,310. **Not passed by any
 of them.** On these 40 worlds four fifths of the Grazer is 3,330.
+
+### Why the shadow record ranked a place walk first: the best of 31 thin records, as the lead guessed (30 Nov)
+
+Builder A's numbers (`brain-a` 850bcb3, pushed; measuring terms read by no choice; every name
+byte for byte, fingerprints and kit-check hold; its log, "The last two days" and the K
+tables). Not rerun by the lead: a shadow no choice reads, and nothing is built on it.
+
+At the moments where the one-clock record put a walk to a remembered place first (hungry
+daylight rests / rests in the dark, bred then unbred):
+- 31 places are on offer at the median, every time (the cap).
+- The winning place's own record at that moment stands on 1 / 0 / 2 / 0 trials at the median.
+- Its worth is 62 / 47 / 46 / 37 at the median; rest's is -1.9 / -2.9 / -1.2 / -2.2. It wins
+  on the reserve part alone in 97% and more.
+- With every place's record pooled into one, a place walk is above rest in 46% / 8% / 27% /
+  7% of those moments. So the walk is not better than rest; the luckiest of 31 small samples
+  is.
+- The outside reader's other guess (a place never walked to borrows the mean of all acts):
+  0% of them. A weaker form holds: in 59 to 65% of the rests in the dark the place has no
+  trial in that moment's own cell and is read from its mean over all cells.
+
+The lead's reading of yesterday evening stands, now measured: taking the best of many thin
+records picks the lucky one (the known bias; van Hasselt 2010). Item 4 of the list is
+confirmed a third time today (place walks here, rest beside a thing, the stone bites). Any
+record of what follows must shrink a thin record toward the pooled record of its kind, not
+toward the mean of everything, and must not take a plain best of many.
+
+Builder A's thirst tables are now in its log and committed with this. It has gone on to the
+print marks and the "keeps at it" arm.
