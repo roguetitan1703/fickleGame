@@ -6144,3 +6144,33 @@ Predictions (against A3, 40 animals, the summer-born being the hard case):
 - place 62: food between 150 under and 250 over; deaths by damage not lower.
 - Stop line: a setting is taken further (worlds 1 to 46, both lists) only if it gains 300
   kJ a day or 5 thriving of 40 on either birth without losing as much on the other.
+
+### Arms W, P and J are coded; the values for their first screens, and the laptop (30 Nov, night)
+
+Builder A (branch `brain-a`, 7c5b85d, not yet built or checked): watching (arm W), the
+cleared place record (arm P, named `brain-a-rec-pl`) and free belief slots (arm J). The
+ranges a slot draws from: 9 acts, 10 amounts of the thing, 3 readings.
+
+**Om, on speed: use Akash's laptop too.** Both machines have 6 cores. The laptop already ran
+S1 on 4 processes (68% load). The lead moved its two remaining 109-day runs there (folder
+agent-b, 3 threads, lowest priority; load 83%), which is above the old limit of 4 threads
+and was told to Om.
+
+**Arm W's first screen does not wait for the mixed world.** Two A3 animals to a world with
+watching on see each other, which is the plan's later question (step 7) in small. Worlds 41
+to 46, bred list, born in spring. W is set against the brain's own pull to an untried thing:
+W squared = 4 times, and 16 times, the list's optimism weight. Control: W = 0.
+Predictions: the count first: an option carries a watched mark in under 2% of decisions,
+because two animals in a whole world seldom see each other act. If so, food is within 150 kJ
+a day of the control at both sizes and the pair is the wrong bed, which the count will say.
+If the mark is carried in 5% or more, the lead writes a prediction for food before the
+46-world run.
+
+**Arm J's first screen: eight lists of random beliefs.** Slots are to be bred, not typed in,
+so the hand screen asks the one thing that can be asked without breeding: does a wrong
+belief give way? Eight lists, each with three slots drawn at random (act, amount, sign,
+reading uniform; size uniform between 8/256 and 40/256, either sign), worlds 41 to 46, bred
+list, against A3. Predictions: food in days 21 to 40 within 10% of A3's for at least 6 of
+the 8 lists; food in days 1 to 10 between 30% under and 10% over; at most 2 lists lose 3 or
+more animals of 12 more than A3 does. If random beliefs cost more than that late in life,
+the beliefs do not give way as designed and arm J is not bred until they do.
