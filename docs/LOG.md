@@ -4508,3 +4508,94 @@ Predictions, the lead's (selected list, two to a world; now 2,080 kJ a day, 36.1
   under 2,600 on the selected list at two to a world means the plan's second remedy is spent
   with intake at about half the grazer's, and by the plan the base is reopened; the lead
   reports that to Om as it stands.
+
+### Step 0 of the second remedy: the rule as the lead wrote it would not work, and the count that chose it was read on the wrong quantity (30 Nov)
+
+Builder A's numbers (`brain-a` 6253ae8; a shadow record read by no choice; every existing name
+byte for byte; checks pass; its log, "Step 0 of the second remedy"). Nothing was built. The
+lead's own recount from a fresh print (`D:/Work/Delpat/builds/tmp/lead-follow/net.py`,
+`net-rec.txt`, `net-gr.txt`) gives the same 10,542 rests, 45.8 and 147.0 kJ, the grazer's
+360.0, and a per-animal file equal to the yardstick's byte for byte.
+
+**Against the lead's predictions and stop lines** (selected list; the own list is the same
+picture):
+- a move outranks rest at the hungry daylight rests, 50 to 90%: **95%**, above, and for a
+  reason the lead had not foreseen (below);
+- in the dark with the record kept apart for light and dark, under 20%: **88%. Wrong, and the
+  stop line (over 40%) is reached.** Keeping day and night apart changes nothing (88% as one
+  cell, 88% as four);
+- the drink outranked in under 5% of thirsty moments with water in reach, and no more often
+  than today: 98% with the record, **98% today**. The record makes it no worse, but the check
+  measured nothing: the lead did not know today's figure. A drink is chosen at 1.7% of those
+  moments (483 of them in 407 animal-days); a walk to a remembered place is valued above it.
+  That is a separate fault, now asked about.
+
+**Why the record made the animal walk day and night: two flaws in the lead's rule.**
+1. *The clock.* The rule said what followed "counts as what the act itself does counts". The
+   brain compares acts by worth per minute of the act. What followed is a lump over the next
+   hour, and for every act that lump is mostly the same slow loss (lying or walking, the body
+   burns and dries). Divided by one minute of rest it is a large loss; divided by a long
+   walk's minutes it is a small one. Rest loses to any long act, at any hour. Acts of
+   different lengths can only be compared over the same stretch of time counted from the
+   decision.
+2. *The quantity.* The count that chose this road was of energy **eaten** in the next hour.
+   The brain weighs the **reserve**, which is eaten less spent. Counted that way:
+
+| after a hungry daylight start, nothing takeable sensed | energy eaten in 60 minutes | reserve reading after 60 minutes | after 120 | thirst after 60 | damage after 60 |
+|---|---|---|---|---|---|
+| base brain: rest | 46 kJ | -0.0005 | -0.0007 | +0.0016 | -0.0004 |
+| walk (to a place or unknown ground) | 147 | -0.0005 | -0.0003 | +0.0065 | +0.0024 |
+| approach | 225 | +0.0025 | +0.0042 | -0.0038 | +0.0013 |
+| strike, push, grip, release (12 starts a day) | 97 | -0.0007 | -0.0004 | +0.0033 | +0.0060 |
+| grazer: move on | 360 | +0.0057 | +0.0104 | -0.0021 | 0 |
+
+After a walk this animal eats three times what it eats after a rest and is **no better off**:
+the extra food is spent on the walking, and it comes back thirstier and hurt. The builder's
+discounted record says the same (rest -0.00028, a walk to a place -0.00026, a walk to unknown
+ground -0.00119; own list: a walk to a place is worse than rest). So the rule written before
+the count ("half as much again or more") was met on food eaten and **fails on the quantity the
+brain weighs**. The lead read its own decision rule on the wrong column. The risk named in
+the earlier section was the true one: a record of this life says "stay", and it is right
+about this life.
+
+**What the table also shows.** The grazer, in the same worlds and from the same kind of
+moment, is far better off an hour after moving on (+0.0057 against the brain's -0.0005 after
+a walk). The brain's walks are short hops to places it remembers, two to ten minutes, then it
+lies down; the grazer keeps moving until food is sensed (12 to 23 minutes). The brain chose
+"move on" 16 times in 407 animal-days from that moment. So there seem to be two ways of
+living that each confirm themselves: an animal that lies down after one hop finds hops do not
+pay, and an animal that keeps going finds going pays. A record of one's own life cannot carry
+an animal from the first to the second. This is why real animals are born restless when
+hungry. It is the lead's reading, not yet measured for this brain: nothing so far shows what
+**this** brain's body and taking would earn if it kept moving.
+
+**So, before the question of a belief from birth goes to Om and the outside reader, one
+measurement** (a diagnostic arm, not a candidate, not the remedy; the second remedy is still
+unspent). Specified in the brain's own terms and so that it cannot override a drink, a bite
+or an approach, after two arms that failed on the lead's wording:
+
+- *Arm S, "keeps going":* whenever the brain's own choice is **rest**, and its light reading
+  is above a half, and its fullness reading is under a half, it moves on instead. Every other
+  choice is the brain's own. The shadow record of what followed stays on, read by no choice.
+
+Predictions (selected list, two to a world; now 2,080 kJ a day, 36.1 pieces met, 80% eaten,
+10 of 12 alive):
+- minutes of moving on a day: 150 to 350 (from under 1);
+- pieces met a day: 45 to 65; share of met pieces eaten: 70 to 85%;
+- energy: 2,700 to 3,900 kJ a day; alive at day 40: 9 to 12;
+- thirst deaths at eight to a world: up by no more than 5 of 48;
+- the animal's own record of what followed a move-on in the light with the gut not full,
+  reserve: +0.001 to +0.005 (it was -0.0003 on 41 trials), and above its record for rest.
+- **What it decides.** If energy reaches 3,000 and its own record of moving on comes out
+  clearly above rest, a belief held from birth would be confirmed by the animal's own life,
+  and the question goes to Om and the reader with these numbers: may an animal be born
+  expecting that moving on with an empty gut is followed by a gain, held at the weight of a
+  few trials and giving way to its own record. If energy stays under 2,600, keeping going is
+  not what this animal lacks, the belief would not help, and the lead looks at what the
+  grazer does after it arrives (it is 0.0057 better off where this brain's approach is
+  0.0025).
+- **Stop line.** If survival falls to 6 of 12 or under, the arm is mis-specified again;
+  report and stop.
+
+Whatever road is taken, a record of what followed is compared over one stretch of time from
+the decision, never per minute of the act.
