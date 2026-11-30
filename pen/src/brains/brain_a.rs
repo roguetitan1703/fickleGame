@@ -2537,6 +2537,11 @@ impl Mind for BrainA {
                     xs.push(("bs_res_u", p.slow[O_RES] * U));
                     xs.push(("bs_wat_u", p.slow[O_WAT] * U));
                     xs.push(("bs_dmg_u", p.slow[O_DMG] * U));
+                    // on a strike, the blended guess of damage the choice uses (record and slow part together); a take-in
+                    // prints it above, with g_wat_u and g_res_u
+                    if x.act == 4 {
+                        xs.push(("g_dmg_u", p.blend[O_DMG] * U));
+                    }
                 }
                 if x.act == 2 {
                     // the move-on option: the fast memory's own figure (the record under brain-a-rec; slow + residual
