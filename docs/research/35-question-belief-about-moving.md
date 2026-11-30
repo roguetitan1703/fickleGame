@@ -126,6 +126,30 @@ proposed here should not be built.** What Rover shows is what there is to gain. 
 honestly needs a learned predictor of what follows that reads the body's state, which is a
 larger piece of design, and the outside review has been asked about exactly that.
 
+## Added after the outside review (`36-outside-review.md`): two things in this note are wrong
+
+1. **Road 1 above, "make the animal try more", was set aside by argument, with no run. The
+   outside reader made the run and the road works.** A2 already has an inborn number for
+   "pick any option at random this often". It is 2.2% on the bred list. At 9% A2 eats 2,744
+   kJ a day with 11 of 12 alive; at 25% it eats 3,096 with 12 of 12 alive, which is Rover's
+   level with no rule about any act. The lead reran these and got the same figures to the
+   digit. They are on the six worlds everything has been looked at on, so the lead is
+   confirming them on 40 other worlds before anything rests on them (`docs/LOG.md`, "The
+   outside review is in").
+2. **The +0.0023 in finding 4 is on the wrong clock.** It is measured from the end of the
+   move. From the decision, with the move's own cost inside, it is +0.0011 for Rover and
+   -0.0012 for A2. The sign holds; the size is half.
+
+Also: "every one was run twice" at the top is too strong. The one-clock shadow and the count
+of pieces met were a builder's alone. And "the living end the 40 days fatter than they were
+born" is true of the mean; 5 of Rover's 11 living are below birth fat.
+
+The reader's answer to the three questions: (1) allowable in principle, should not be built,
+and is not needed; (2) the giving-way test is needed and not enough, and two checks should be
+added if such a belief is ever allowed: twins born with and without it must converge, and the
+twin born without it must come to do the act anyway; (3) road 1. The lead agrees with all
+three. **No ruling is needed from Om on this note now.**
+
 While this is with you, nothing that depends on the answer is built. The builders are
 measuring: what the corrected record would say with and without such a belief (as a shadow no
 choice reads), and why animals die of thirst.
