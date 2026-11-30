@@ -298,6 +298,8 @@ pub struct PenYearA {
     /// docs/research/33, brief 1: the decision print's rows of this world, when asked for
     pub decisions: Option<String>,
     /// the minds' own report counts (`Mind::tallies`), summed over the animals; empty for every mind but the knower
+    /// arm M (`--records-out`, a reading only): one row per animal that counts its different records; empty when off
+    pub records: String,
     pub tallies: Vec<(u32, u64)>,
     /// docs/LOG.md E16: the ledger's text and (residual kJ, residual g, kJ grown and placed), when it was kept
     pub ledger: Option<(String, f64, f64, f64)>,
@@ -804,7 +806,24 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
     let meas = w.measures.take().map(|m| m.finish(&w));
     let animals = w.animals_rec.take().map(|a| a.finish(&w, days, &block_alive));
     let decisions = w.decisions_rec.take().map(|d| d.finish());
-    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
+    // arm M (a reading): the different records each counting mind made by its 40th and 80th day and in all; a mark not
+    // reached is the final count when the animal died before it, else `-`
+    let mut records = String::new();
+    for (ci, c) in w.creatures.iter().enumerate() {
+        if let Some((d40, d80, all)) = c.brain.as_ref().and_then(|b| b.mind.records_made()) {
+            let end = match c.death {
+                Some((t, cause)) => format!("{}\t{}", t / DAY, cause),
+                None => "alive\t-".to_string(),
+            };
+            let mk = |m: Option<usize>| match m {
+                Some(v) => v.to_string(),
+                None if c.death.is_some() => all.to_string(),
+                None => "-".to_string(),
+            };
+            records.push_str(&format!("records\t{}\t{}\t{}\t{}\t{}\t{}\n", w.seed, ci, end, mk(d40), mk(d80), all));
+        }
+    }
+    PenYearA { days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, records, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -915,6 +934,13 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
         }
     });
     let r: Vec<PenYearA> = results.into_inner().unwrap().into_iter().map(|x| x.expect("every job ran")).collect();
+    if crate::brains::brain_a::MEM_RULE.lock().unwrap().map_or(false, |m| m.2) {
+        let mut p = "# records\tseed\tanimal\tdeath_day_or_alive\tcause\tby_day_40\tby_day_80\tall\n".to_string();
+        for y in r.iter() {
+            p.push_str(&y.records);
+        }
+        *RECORD_ROWS.lock().unwrap() = p;
+    }
     let secs: Vec<f64> = r.iter().map(|p| p.secs).collect();
     let n = r.len();
     let cal = CAL_A;
@@ -1280,6 +1306,9 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
 /// MEASURING only: the minds' report counts of the last world-A judge run, summed over the worlds (`--tallies-out`)
 static LAST_TALLIES: std::sync::Mutex<Vec<(u32, u64)>> = std::sync::Mutex::new(Vec::new());
 
+/// Arm M: the record-count rows of the last `judge_a_c_all` (by world, then animal), for `--records-out`.
+static RECORD_ROWS: Mutex<String> = Mutex::new(String::new());
+
 pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
     match v {
         "on" => Ok(true),
@@ -1290,7 +1319,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--forget fewest|oldest] [--mem 256|1024] [--records-out FILE] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1302,6 +1331,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut past_cap = false;
     let mut decisions_out: Option<String> = None;
     let mut decisions_days: (i64, i64) = (1, 20);
+    let (mut forget_oldest, mut mem_n, mut records_out): (Option<bool>, Option<usize>, Option<String>) = (None, None, None);
     let mut marks: Vec<i64> = A_MARKS.to_vec();
     let mut e15 = crate::situations::E15::default();
     let (mut mind, mut seeds, mut threads, mut out, mut lives, mut sealed) = (String::new(), None, 1usize, String::new(), None, false);
@@ -1359,6 +1389,16 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--tallies-out" => tallies_out = Some(v),
             "--past-cap" => past_cap = on_off("--past-cap", &v)?,
             "--decisions-out" => decisions_out = Some(v),
+            // arm M: which record leaves a full memory of the brain-a family, its size, and the count of different records
+            "--forget" => {
+                forget_oldest = Some(match v.as_str() {
+                    "fewest" => false,
+                    "oldest" => true,
+                    _ => return Err(format!("--forget fewest|oldest, got {}", v)),
+                })
+            }
+            "--mem" => mem_n = Some(v.parse::<usize>().ok().filter(|&n| n == 256 || n == 1024).ok_or(format!("--mem 256|1024, got {}", v))?),
+            "--records-out" => records_out = Some(v),
             "--decisions-days" => {
                 let (a, b) = v.split_once("..").ok_or(format!("--decisions-days A..B, got {}", v))?;
                 let a: i64 = a.parse().map_err(|_| format!("--decisions-days A..B, got {}", v))?;
@@ -1495,6 +1535,15 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             }
         }
     }
+    let mem_rule = if forget_oldest.is_some() || mem_n.is_some() || records_out.is_some() {
+        if !world_a {
+            return Err("--forget, --mem and --records-out are for --world a".to_string());
+        }
+        Some((forget_oldest.unwrap_or(false), mem_n.unwrap_or(256), records_out.is_some()))
+    } else {
+        None
+    };
+    *crate::brains::brain_a::MEM_RULE.lock().unwrap() = mem_rule;
     let text = if world_a {
         if lives.is_some() {
             return Err("--lives-out is not made for world A".to_string());
@@ -1559,6 +1608,19 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             }
             std::fs::write(p, diary.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
         }
+        if let Some(p) = records_out.as_ref() {
+            if let Some(dir) = std::path::Path::new(p).parent() {
+                if !dir.as_os_str().is_empty() {
+                    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", p, e))?;
+                }
+            }
+            let rows = std::mem::take(&mut *RECORD_ROWS.lock().unwrap());
+            std::fs::write(p, rows.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
+        }
+        if let Some((o, n, _)) = mem_rule {
+            t.push_str(&format!("arm M: the brain-a family's memory holds {} records; a full memory throws out {}\n", n, if o { "the record longest untouched (then fewer uses, then the older)" } else { "the record with the fewest uses (then the older)" }));
+        }
+        *crate::brains::brain_a::MEM_RULE.lock().unwrap() = None;
         t.push_str(&format!("\nwall: {:.1} s in all with {} threads; one world's {}-day run {:.1} s mean (lowest {:.1}, highest {:.1})\n", t0.elapsed().as_secs_f64(), threads, days, secs.iter().sum::<f64>() / secs.len() as f64, secs.iter().cloned().fold(f64::INFINITY, f64::min), secs.iter().cloned().fold(0.0, f64::max)));
         t
     } else {

@@ -169,6 +169,11 @@ const O_FNOV: usize = 11;
 const NO: usize = 12;
 /// fast memory entries, places, moments per half of the store, replays a decision
 const NMEM: usize = 256;
+
+/// Arm M (`judge --forget fewest|oldest --mem N --records-out FILE`): which record leaves a full memory (false: the fewest
+/// uses, today's rule; true: the longest untouched), how many records the memory holds, and whether the different records
+/// made are counted for the side file. None: today's brain (fewest, 256, not counted). Set by the judge around a run.
+pub static MEM_RULE: std::sync::Mutex<Option<(bool, usize, bool)>> = std::sync::Mutex::new(None);
 const NPLACE: usize = 32;
 const NSTORE: usize = 128;
 const NREPLAY: usize = 4;
@@ -485,11 +490,15 @@ struct Mem {
     cxx: [f64; 3],
     cxy: [f64; 6],
     stamp: u64,
+    /// arm M (`--forget oldest`): the brain's minute (minutes since birth) when this record was last touched (read for a
+    /// guess at a decision with its act on offer, or learned from) and when it was made; not saved
+    touched: f64,
+    born: f64,
 }
 
 impl Mem {
     fn new(key: u128, stamp: u64) -> Mem {
-        Mem { key, n: 0.0, mean: [0.0; NO], dev: [0.0; 3], mx: [0.0; 3], cxx: [0.0; 3], cxy: [0.0; 6], stamp }
+        Mem { key, n: 0.0, mean: [0.0; NO], dev: [0.0; 3], mx: [0.0; 3], cxx: [0.0; 3], cxy: [0.0; 6], stamp, touched: 0.0, born: 0.0 }
     }
     /// The residual of output j at store levels `lv`: the mean, plus the slope times how far the level is from its mean.
     fn resid(&self, j: usize, lv: &[f64; 3]) -> f64 {
@@ -724,6 +733,12 @@ pub struct BrainA {
     /// MEASURING only (read by no choice, not saved): at the last learning of the fast memory, whether its count was cut
     /// back, and which readings' misses passed the bar (reserve, water, damage)
     last_cut: Option<[bool; 3]>,
+    /// arm M: the longest untouched record leaves a full memory (else the fewest uses), the memory's size, and whether the
+    /// different records made are counted (the plain record's keys, `shadow`, at the brain's minutes 40 and 80 days)
+    forget_oldest: bool,
+    nmem: usize,
+    count_records: bool,
+    made_at: [Option<usize>; 2],
     /// MEASURING only: the widest target (row width over trunk length) of a take-in that brought energy so far
     wmax_paid: f64,
     /// SHADOW, measuring only (the second remedy's step 0; read by no choice, not saved): the record of what followed each
@@ -912,6 +927,8 @@ fn bumps(x: f64, sc: f64) -> [[(usize, f64); 2]; 2] {
 
 impl BrainA {
     pub fn new() -> BrainA {
+        // arm M's rule, read once (a guard held across the struct below would lock the mutex against itself)
+        let rule = *MEM_RULE.lock().unwrap();
         BrainA {
             inb: vec![],
             learning: true,
@@ -957,6 +974,10 @@ impl BrainA {
             nov: vec![],
             shadow: vec![],
             last_cut: None,
+            forget_oldest: rule.map_or(false, |r| r.0),
+            nmem: rule.map_or(NMEM, |r| r.1),
+            count_records: rule.map_or(false, |r| r.2),
+            made_at: [None, None],
             wmax_paid: 0.0,
             follow: vec![],
             follow_open: vec![],
@@ -1622,12 +1643,18 @@ impl BrainA {
         match self.find(key) {
             Ok(i) => i,
             Err(mut i) => {
-                if self.mem.len() >= NMEM {
+                if self.mem.len() >= self.nmem {
                     // the entry with the fewest uses, the oldest among equals
                     let mut worst = 0;
                     for k in 1..self.mem.len() {
                         let (a, b) = (&self.mem[k], &self.mem[worst]);
-                        if a.n < b.n || (a.n == b.n && a.stamp < b.stamp) {
+                        let out = if self.forget_oldest {
+                            // arm M1: the longest untouched; then fewer uses; then the older record
+                            a.touched < b.touched || (a.touched == b.touched && (a.n < b.n || (a.n == b.n && a.born < b.born)))
+                        } else {
+                            a.n < b.n || (a.n == b.n && a.stamp < b.stamp)
+                        };
+                        if out {
                             worst = k;
                         }
                     }
@@ -1636,7 +1663,10 @@ impl BrainA {
                         i -= 1;
                     }
                 }
-                self.mem.insert(i, Mem::new(key, self.decisions));
+                let mut m = Mem::new(key, self.decisions);
+                m.touched = self.clock;
+                m.born = self.clock;
+                self.mem.insert(i, m);
                 i
             }
         }
@@ -1687,6 +1717,7 @@ impl BrainA {
             m.mean[j] += rate * (y[j] - m.mean[j]);
         }
         m.stamp = self.decisions;
+        m.touched = self.clock;
         self.last_cut = if cut { Some(over) } else { None };
     }
 
@@ -3044,6 +3075,15 @@ impl Mind for BrainA {
 
     fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
         self.decisions += 1;
+        // arm M (a reading): the different records made by the brain's minute of 40 and 80 days (before this decision's
+        // learning)
+        if self.count_records {
+            for (j, dd) in [40.0f64, 80.0].iter().enumerate() {
+                if self.made_at[j].is_none() && self.clock >= dd * crate::world::DAY as f64 {
+                    self.made_at[j] = Some(self.shadow.len());
+                }
+            }
+        }
         self.block_tally(TK_DECISIONS, 1);
         // BUILD PRINT label (read by nothing but the prints)
         if self.bid == 0.0 {
@@ -3194,6 +3234,12 @@ impl Mind for BrainA {
         let mut m_opts: Vec<(f64, f64, f64, Option<(f64, [f64; NB], f64, f64)>)> = Vec::with_capacity(s.options.len());
         for (i, x) in raws.iter().enumerate() {
             let p = self.predict(x, meter);
+            // arm M1: a record read for a guess at a decision where its act is on offer is touched (reading makes none)
+            if self.forget_oldest && i < s.options.len() {
+                if let Ok(j) = self.find(x.key()) {
+                    self.mem[j].touched = self.clock;
+                }
+            }
             let (v0, parts, vt) = self.value_terms(&p, &body, x.is_place);
             // ARM W only: the pull of what was watched, W^2 x (seen / 3) x the drive / (1 + n)^2, added to the optimism
             let w_seen = if i < s.options.len() && x.has_t {
@@ -3843,6 +3889,14 @@ impl Mind for BrainA {
 
     fn tallies(&self) -> Vec<(u32, u64)> {
         self.tallies.clone()
+    }
+
+    fn records_made(&self) -> Option<(Option<usize>, Option<usize>, usize)> {
+        if self.count_records {
+            Some((self.made_at[0], self.made_at[1], self.shadow.len()))
+        } else {
+            None
+        }
     }
 
     fn set_learning(&mut self, on: bool) {
