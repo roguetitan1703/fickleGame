@@ -1351,6 +1351,49 @@ hopper flesh 2 (day 3); sweet pulp 4 (day 4); sweet pulp 1 (day 5); days 6-40 sw
 decisions, every watching count 0, and the same outcomes: A3 2,793 kJ a day, 4 of 6 alive, 3 at or above birth fat (1
 damage, 1 thirst); finder 5,408, 6 of 6, 6. Run times 22 s and 20 s.
 
+### T1 and T2: the Tender, a finder that keeps near the newborn (30 Nov)
+
+**T1, built** (push-on-a 017c03e; scripted-mind file `finder.rs`, boundary tool list): `tender`, the finder (look
+limit as given) with one rule before anything else: at each decision, when the nearest other living animal is farther
+than half the newborn's sight (sight 12 cells by day and 3 in the dark, `mind::sense`; so 6 and 1.5), it walks toward
+it (a go-to aimed at that animal's block). It knows where the other animal is from the world's positions, as the
+knower knows things; it is a test tool, not a mind. With `--mind2 tender` absent nothing changes: fingerprints
+7893a699eac57686, d39a6674758b4538, d21914cf7fc02c27; kit-check 122 pass. Watch rows gain the mean distance (cells)
+to the nearest living watched animal.
+
+**T2** (A3 with the bred list and the Tender, one each to a world, worlds 41-46, 40 days, exam flags, watching on). No
+prediction was written before this run. Per A3 animal-day lived:
+
+| band | animal-days | minutes perceiving | decisions | sensing it | acts | fed | changed | target known |
+|---|---|---|---|---|---|---|---|---|
+| day 1 | 6 | 546.5 | 572.8 | 284.2 | 9.33 | 3.17 | 7.17 | 6.17 |
+| day 2 | 6 | 498.7 | 401.5 | 152.8 | 8.17 | 1.67 | 6.00 | 6.50 |
+| day 3 | 5 | 414.0 | 427.2 | 145.0 | 3.40 | .40 | 1.40 | 2.40 |
+| day 4 | 5 | 327.0 | 511.0 | 169.4 | 7.80 | 2.40 | 5.00 | 4.40 |
+| day 5 | 5 | 292.4 | 456.0 | 134.4 | 8.00 | 2.20 | 5.60 | 3.60 |
+| days 6-40 | 175 | 55.4 | 462.3 | 12.9 | .85 | .29 | .60 | .51 |
+
+Animals perceiving it at all on days 1-5: 6, 6, 5, 3, 3; on days 6-40: 3. Fed materials: sweet pulp 9, grub flesh 8,
+comb 2 (day 1); sweet pulp 6, grub 4 (day 2); comb 1, hopper 1 (day 3); sweet pulp 6, grub 3, hopper 2, comb 1 (day 4);
+sweet pulp 8, grub 2, comb 1 (day 5); days 6-40 sweet pulp 35, grub 10, tuber 4, hopper 1, comb 1. Minutes perceiving
+per animal, days 1-5: w41 651 531 409 591 489; w42 429 792 679 563 389; w43 625 656 434 0 0; w44 442 100 0 0 0; w45
+602 420 79 0 0; w46 530 493 469 481 584 (the zeros follow the Tender's death). Mean distance between the two by run day
+(over animal-days lived): 11.5, 11.8, 13.3, 10.4, 11.5, 11.3, 10.7, 8.1, 9.0, 10.2, 6.8, 9.4, 11.3, 10.6, 9.3 (days
+1-15; no pair alive after day 15).
+Outcomes: A3 202 animal-days, 3,390 kJ a day, 5 of 6 alive, 5 at or above birth fat, fat 22,519 at day 0 and 36,445 at
+the end (1 death, damage); Tender 39 animal-days, 934 kJ a day, 0 of 6 alive (thirst 5, hunger 1). Run time 49 s.
+
+### C1 and C2 for I1 (30 Nov): predictions, written before the counts
+
+run24 (Builder A's r15, read only) lost I1 and I3: "memory allocation of 379977728 bytes failed" and "... 1113325568
+bytes failed", exit 127. The PC was short of memory because my ledger script q21 held every option's terms of a
+3.9 GB print (30 GB). q21 now keeps a few numbers a decision; its output on the rec-base print is checked against the
+old one before any ledger count from it is used. I1 and I3 are run again (run25). The twin without is I1's list with
+place 63 at 0.
+- C1 I1 (X1, take-in, wetness, water reading; KB 1.87): pairs reaching n = 0 in both twins 10 to 40; the gap over the
+  gap at n = 0 at or under KB / (KB + n) at n = 1, 2, 3 and 5, and above it at one or more of n = 10, 20 (few pairs).
+- C2 I1, days 21-40: believed take-ins a day without over with 0.7 to 1.1 (the bar is 0.5 or more).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
