@@ -8671,3 +8671,93 @@ the code's own comments, not a count.
   the decisions where an openable thing that holds food is within reach.
 If the last two are wrong (the books do hold it and the weight alone hides it), the next arm
 is the weight, which is a number selection could have set and did not, and the lead asks why.
+
+### K7: the general guess grows more hopeful about stone as the animal lives, and the blend cannot shut it out; a rule for the blend written down, to be recounted before it is built (1 Dec, 04:12 by the machine's clock)
+
+Builder B, the candidate, worlds 41 to 46, 40 days. Checks as before (fingerprints, kit-check
+122, animals and bites files equal the earlier runs). In its log, brain-b-r1 754dec4.
+
+**From the code (Builder B's reading, with lines; nothing changed).**
+- The general guess for an act is made from the thing's ten perceived amounts (reach gap,
+  length, width, hardness, weight, edge, end area, wet, still, distance), the part's length
+  and strength, twelve amounts of the body's own state, and one constant. It is not given
+  colour or smell (those only name the record), nor the material, nor what is inside. **It is
+  given the thing's width but not the width of the animal's own mouth.**
+- It is corrected after every act by a fifth of its miss, the step shared out over all the
+  inputs then active; and at every decision four stored moments are learned again at the
+  same rate, from a store that keeps 128 moments "with a gain, harm or change" and 128
+  ordinary ones.
+- The record's share of the blend is n / (n + 1.48), n the record's count, and nothing else.
+- The pull to the unsure is the disagreement of the general guess's two copies times the
+  general guess's share; the same share widens the guessed damage.
+
+**The counts.**
+- The general guess for a bite of stone, by the animal's own count of stone bites
+  (millionths of the reserve reading, median of 12 animals): 1st bite -15; 5th +395; 20th
+  +806; 50th +2,015. Wood: 0, +760, +1,675, +617. Tough stalk: +621, +1,784, +1,012, +968.
+  Every one of those bites gave nothing. The guess does not fall with failure; it climbs.
+- At the 4,101 known-dud bites it is above zero in 68% where the thing is wider than the
+  mouth, 80% where the material gives nothing, 89% where something is inside. The things too
+  wide are wider (median 0.44) than the others (0.15 to 0.18), so the width would tell, if
+  the guess had learned it.
+- The record's share by count: 0.40 at 1, 0.68 at 3, 0.87 at 10, 0.93 at 20, 0.97 at 50.
+- The recount "shut the general guess out once the record has 5 trials": the dud bite stays
+  the highest sum in 956 of 4,101 if it is shut out of everything (blend, the pull to the
+  unsure, the widened damage), in 1,892 if out of the blend only. But the same change makes
+  1,266 (or 532) of 4,910 paying bites stop being the highest.
+
+Against the lead's predictions:
+- "The general guess for stone does not fall; at the 50th bite within 30% of the 1st":
+  right that it does not fall, wrong in size: it rises many times over.
+- "Above zero in over 60% for each reason": right.
+- "The share is count / (count + k), k between 1 and 3": right (1.48).
+- "With the general guess shut out at 5 trials the bite stays highest in under 25%": right
+  for the full cut (23%), wrong for the blend alone (46%). And the cut costs a quarter of
+  the paying bites their place, which the lead had not thought to ask and Builder B's table
+  shows. A plain cut-off is not the mend.
+
+**What is wrong, as the lead now reads it.** Two things, one under the other.
+1. The blend trusts the record by its count alone. A record of stone has 16 outcomes that
+   are all the same (nothing); a record of sweet pulp has outcomes from nothing to 60 kJ.
+   The first has earned the whole say and the second has not, and the rule cannot tell them
+   apart. Worked out as a plain weighing of two guesses by how wrong each tends to be: the
+   general guess's share should be s² / (s² + n d²), where s is the spread of this record's
+   own outcomes and d is how far the general guess has been from them. Today's rule is the
+   special case s = d (it then reads k / (k + n)). The brain already keeps s for each
+   record (it uses it to notice a surprise). d is one more running figure for a record.
+2. The general guess is too hopeful about any take-in, and more so with age. Two suspects,
+   neither counted: its correction is shared over some thirty inputs of which only one or
+   two (width, hardness) tell stone from food, so most of each lesson lands on what all
+   take-ins share; and the stored moments it learns again are half "moments with a gain",
+   far more than gains are in life, so it rehearses its wins.
+Why this matters beyond the exam's dud count: the same blend and the same general guess
+price every walk to a thing, every grip and push and every bite. The candidate walks to ten
+things a day that are no food, makes 48 walks a day to a place, and 39 to 47% of its bites
+give nothing. That is the walking and handling the Grazer and the Knower do not do.
+
+**The rule, written before any count of it (arm E, "the share by evidence").** For a record
+with two or more trials, for each reading it guesses:
+general guess's share = K s² / (K s² + n d²), with K the same 1.48 as today, s the record's
+running spread of that reading's outcomes, d the record's running mean of |general guess -
+outcome| for that reading; both floored at a small fixed amount so neither is ever 0. With
+fewer than two trials, as today. The pull to the unsure and the widening of the guessed
+damage use this share where they use today's. Cost in the body: one more number for a
+reading in each record. Nothing else changes. Not built yet.
+
+**K8, ordered from Builder B (a recount from the kept tables and, where a figure is not in
+them, one more print run), predictions:**
+- Recount every option at the 4,101 dud bites and the 5,000 paying bites under arm E, with
+  d stood in for by |general guess - record's guess| where the true running d is not
+  printed. The lead predicts the dud bite stays the highest sum in under 15% of the 4,101
+  and that under 5% of the 4,910 paying bites lose their place.
+- The general guess's miss (guess less outcome) for take-ins, mean by ten-day band: the lead
+  predicts it is above +100 millionths in every band after the first (hopeful on average,
+  not only for stone).
+- Of all the general guess's correction steps, the share that are stored moments learned
+  again: the lead predicts over 70%; and of those, the share that are "moments with a gain":
+  over 40%, against under 15% of real acts being such moments.
+If the recount holds, arm E is built on its own and goes on the board; the rehearsal of
+wins is a second arm only after its count.
+
+**Noted for the body's design, not acted on:** the animal perceives a thing's width and does
+not perceive its own mouth's. Half the dud bites are on things too wide to take in.
