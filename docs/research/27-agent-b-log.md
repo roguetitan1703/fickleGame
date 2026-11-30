@@ -1658,6 +1658,25 @@ damage change from the bite file's read rows). My predictions:
 - K6b: the damage reading falls a minute while resting and changes less than that while handling.
 - K6c: at paying bites the reserve part is the largest positive share in over 70%.
 
+**K6 results** (push-on-a2 d88e849; fingerprints held, kit 122; each range's animals file equal to pa21's, bites equal to
+pa22's; 12,594 + 9,058 + 5,875 take-ins on things with another option; largest |total - sum of the twelve parts| 0.0003.
+Report `pa23/K6-p2i.txt`, tables `pa23/q38-p2i-*.pkl` and `pa23/bites-p2i-14-22.tsv` under
+D:/Work/Delpat/builds/tmp/restart-b/; scripts q38.py, q39.py, run42.sh. Prints deleted.)
+- Known-dud bites days 14-40: 4,101, all joined to a best other option. Total difference median 0.177 a minute (p10 .012,
+  p90 1.363), positive in 3,846/4,101.
+- Largest positive share: reserve 2,454, damage 697, unsure 531, chill 215, water 86, untried 37, tiredness 19, none
+  positive 62 (all 62 where the best other is another take-in). Medians: reserve .154, unsure .058, damage -.008.
+  "What follows", "make" are 0 in every bite; novelty, changing, look ahead never the largest.
+- By best other kind (n; reserve largest; damage largest): going to something 871, 657, 115; fiddling 1,212, 687, 279;
+  rest 1,180, 580, 195; another take-in 394, 159, 96; retreat 367, 301, 9; moving on 77, 70, 3.
+- K6b: the record's damage guess, millionths a minute: bite median -61.4, best other -51.9; the blend's -64.5 and -54.9.
+  Record n median 16 (bite) and 17 (best other). True change, millionths a minute (minutes): resting -36.1 (265,040),
+  moving -47.0 (148,445), strike +2,611 (5,060), push +26.2 (9,340), grip +58.8 (7,335), take-in +49.7 (28,303), release
+  -48.8 (2,955).
+- K6c, paying bites days 14-40: 14,879, every 2nd, 5,000. Reserve largest in 3,765/5,000, unsure 741, damage 416.
+- Graded: K6a wrong (damage median -.008, largest in 697/4,101 = 17%). K6b half right: falls while resting, but rises while
+  handling, by more than it falls at rest (take-in +49.7). K6c right (75.3%).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
