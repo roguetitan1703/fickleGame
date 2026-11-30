@@ -662,6 +662,8 @@ pub struct Brain {
     /// The known-dud count (`judge --measures on`, a reading only; None off): every decision's act on a thing, sorted by
     /// what the world's truth and this animal's own completed acts say of that thing (`known_count`).
     pub known: Option<Box<Known>>,
+    /// The bite rows (`judge --bites-out FILE`, a reading only; None off): one row for each chosen take-in (`bite_row`).
+    pub bite_rows: Option<String>,
 }
 
 /// The acts the known-dud count sorts, in its order, and their names in the judge's text.
@@ -715,6 +717,7 @@ impl Brain {
             push_rows: String::new(),
             push_hist: vec![],
             known: None,
+            bite_rows: None,
         }
     }
 }
@@ -1286,6 +1289,83 @@ fn known_count(w: &mut World, ci: usize, o: &Opt, full: f64) {
     }
 }
 
+/// The header of the bite rows (`judge --bites-out FILE`).
+pub fn bites_header() -> String {
+    let mut s = String::new();
+    s.push_str("# bites (a reading only): one row for each decision whose chosen act is a take-in on a thing or water, in order of\n");
+    s.push_str("# decision for each animal. class as the known-dud count (1 a take-in on it brings energy or water now; else 5 a\n");
+    s.push_str("# material that paid this animal before with a take-in, 2 known dud (5 or more take-ins on that material, none brought\n");
+    s.push_str("# anything), 3 tried 1 to 4 times, 4 never tried); act_n, act_got: this animal's completed take-ins on that material\n");
+    s.push_str("# before, and those that brought energy or water; reason: the world's own take-in rules at the decision, the first that\n");
+    s.push_str("# holds, in the world's order (beyond 1 cell, above reach, wider than the mouth, has contents, material gives neither\n");
+    s.push_str("# energy nor harm, dry matter does not fit the gut; else eaten, gives no energy and no water; else gives energy, gives\n");
+    s.push_str("# water only; water: water, deficit above 0 / water, no deficit); full: the fullness reading; cheb: distance in cells\n");
+    s.push_str("# bite\tseed\tanimal\tday\tminute\tclass\tmaterial\tact_n\tact_got\treason\tfull\tcheb\n");
+    s
+}
+
+/// One bite row (`bites_header`) for the chosen option, if it is a take-in on a thing or water. Reads only.
+fn bite_row(w: &World, ci: usize, o: &Opt, full: f64) -> Option<String> {
+    if o.act != act::TAKEIN {
+        return None;
+    }
+    let c = &w.creatures[ci];
+    let (mat, name, brings, cheb, reason) = match o.target {
+        Target::Thing(id) => {
+            let t = &w.things[id as usize];
+            let m = &w.tables.mats[t.mat];
+            let f = food_of(w, ci, id);
+            let brings = f.map_or(false, |f| (f.kj > 0.0 && f.fits) || (f.fits && t.weight * m.water > 0.0));
+            let cheb = (t.x - c.x).abs().max((t.y - c.y).abs());
+            let reason = match c.parts.iter().find(|p| p.lined) {
+                None => "no mouth",
+                Some(pt) => {
+                    let dm = t.weight * (1.0 - m.water);
+                    if cheb > 1 {
+                        "beyond 1 cell"
+                    } else if t.height > pt.reach(0.0) {
+                        "above reach"
+                    } else if t.wid > pt.wid {
+                        "wider than the mouth"
+                    } else if t.payload > 0.0 {
+                        "has contents"
+                    } else if m.kj_dry == 0.0 && m.harm == 0.0 {
+                        "material gives neither energy nor harm"
+                    } else if c.body.g + dm > c.body.room() {
+                        "dry matter does not fit the gut"
+                    } else if dm * m.kj_dry <= 0.0 && t.weight * m.water <= 0.0 {
+                        "eaten, gives no energy and no water"
+                    } else if dm * m.kj_dry > 0.0 {
+                        "gives energy"
+                    } else {
+                        "gives water only"
+                    }
+                }
+            };
+            (t.mat, m.name, brings, cheb, reason)
+        }
+        Target::Water(x, y) => {
+            let reason = if c.body.water_need_raw() > 0.0 { "water, deficit above 0" } else { "water, no deficit" };
+            (usize::MAX, "water", true, (x - c.x).abs().max((y - c.y).abs()), reason)
+        }
+        _ => return None,
+    };
+    let b = c.brain.as_ref()?;
+    let (n, got) = b.push_hist.iter().find(|e| e.0 == (o.act, mat)).map_or((0, 0), |e| e.1);
+    let class = if brings {
+        1
+    } else if got > 0 {
+        5
+    } else if n >= 5 {
+        2
+    } else if n >= 1 {
+        3
+    } else {
+        4
+    };
+    Some(format!("bite\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{}\n", w.seed, ci, w.tick / DAY + 1, w.tick % DAY, class, name, n, got, reason, full, cheb))
+}
+
 /// The world's truth about what creature `ci` senses (measuring tools only). Reads the world; draws nothing.
 pub(crate) fn truth_of(w: &World, ci: usize, sensed: &[WorldSensed]) -> Truth {
     let c = &w.creatures[ci];
@@ -1672,7 +1752,7 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     }
     // the push test's rows and the known-dud count (only while one is on): what this animal's completed acts on each
     // material brought
-    if w.creatures[ci].brain.as_ref().map_or(false, |b| b.push_every > 0 || b.known.is_some()) {
+    if w.creatures[ci].brain.as_ref().map_or(false, |b| b.push_every > 0 || b.known.is_some() || b.bite_rows.is_some()) {
         let key = match op.opt.target {
             Target::Thing(id) => Some(w.things[id as usize].mat),
             Target::Water(..) => Some(usize::MAX),
@@ -1882,6 +1962,15 @@ pub fn decide(w: &mut World, ci: usize) {
     if w.creatures[ci].brain.as_ref().map_or(false, |b| b.known.is_some()) {
         let full = s.needs.get(r_full(&s)).copied().unwrap_or(0.0);
         known_count(w, ci, &opt, full);
+    }
+    // the bite rows (`judge --bites-out`): reads only
+    if w.creatures[ci].brain.as_ref().map_or(false, |b| b.bite_rows.is_some()) {
+        let full = s.needs.get(r_full(&s)).copied().unwrap_or(0.0);
+        if let Some(row) = bite_row(w, ci, &opt, full) {
+            if let Some(r) = w.creatures[ci].brain.as_mut().and_then(|b| b.bite_rows.as_mut()) {
+                r.push_str(&row);
+            }
+        }
     }
     open(w, ci, &opt, target, needs0, choice.cause, None);
     if goto_held {
