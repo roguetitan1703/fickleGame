@@ -3244,7 +3244,17 @@ impl Mind for BrainA {
 
     fn save(&self) -> Vec<u8> {
         let name = self.name();
-        let mut v = vec![name.len() as u8];
+        // room for it all at once (a Raw is under 330 bytes); the room changes nothing in the bytes written
+        let room = 1024
+            + 8 * (self.inb.len() + self.w.len())
+            + self.mem.len() * 8 * (5 + NO + 15)
+            + self.places.len() * 48
+            + self.visited.len() * 24
+            + (self.store[0].len() + self.store[1].len()) * (2 * 330 + 8 * NI + 16)
+            + self.makes.len() * (40 + NMO * (24 + 8 * NT))
+            + 16 * (self.takeable.len() + self.made.len() + self.tallies.len() + self.nov.len());
+        let mut v = Vec::with_capacity(room);
+        v.push(name.len() as u8);
         v.extend_from_slice(name.as_bytes());
         put_u(&mut v, self.inb.len() as u64);
         for x in self.inb.iter() {
