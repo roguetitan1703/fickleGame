@@ -4599,3 +4599,26 @@ Predictions (selected list, two to a world; now 2,080 kJ a day, 36.1 pieces met,
 
 Whatever road is taken, a record of what followed is compared over one stretch of time from
 the decision, never per minute of the act.
+
+### Names, so that Om and the lead mean the same animal (30 Nov, at Om's asking)
+
+Proposed by the lead and in use from here on unless Om changes one. The names in the code do
+not change.
+
+| name | what it is | in the code |
+|---|---|---|
+| **Grazer** | scripted, learns nothing: eats safe food it senses, moves on when it senses none, sleeps at night. The yardstick for plain feeding | `grazer` |
+| **Knower** | scripted, learns nothing: is told what every food is and how to get at it, and waits up to two hours for it. The yardstick for skilled feeding | `finder --look-limit 120` |
+| **A1** | Builder A's first learning brain. Kept only as a control | `brain-a` |
+| **A2** | A1 with a plain record of what each act did. The base brain since 30 Nov | `brain-a-rec` |
+| **Rover** | A2 with one rule pushed in by hand: it never lies down in daylight with its gut not full, it moves on. A test animal, never a candidate | `brain-a-rec-s` |
+| **B1** | Builder B's learning brain. On hold | `agentb` |
+| **B2** | B1 with its record read first. Failed its stop line, dropped | `agentb-rec` |
+
+The two lists of numbers an animal is born with:
+- **bred**: the list that came out of the earlier selection (nine generations); `best-g09.inb`
+  for A's brains, `sel40-best.txt` for B's.
+- **unbred**: the builder's own list, never selected; `27-inborn-own.txt`.
+
+Group size is said as "2 to a world", "8 to a world". So "A2 bred, 2 to a world" is one
+exact run. The hand-rule arms M and P of this morning are dropped and get no name.
