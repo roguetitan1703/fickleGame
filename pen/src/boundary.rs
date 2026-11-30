@@ -697,6 +697,8 @@ pub struct WatchCount {
     pub dist_sum: Vec<f64>,
     pub dist_n: Vec<u32>,
     pub acts: std::collections::BTreeMap<(usize, i64, u8), (i64, bool, bool, bool, &'static str)>,
+    /// per material: the minute (world tick) this animal first received a watched act on a thing of it with `fed` true
+    pub fed_first: std::collections::BTreeMap<&'static str, i64>,
 }
 
 fn day_slot(v: &mut Vec<u32>, day: i64) -> &mut u32 {
@@ -774,7 +776,11 @@ fn watch_decision(w: &mut World, ci: usize) {
     let wc = w.creatures[ci].brain.as_mut().unwrap().watch_count.as_mut().unwrap();
     *day_slot(&mut wc.decs, day) += 1;
     *day_slot(&mut wc.decs_seen, day) += any as u32;
+    let now = w.tick;
     for (k, fed, ch, tk, mat) in got {
+        if fed {
+            wc.fed_first.entry(mat).or_insert(now);
+        }
         let e = wc.acts.entry(k).or_insert((day, false, false, false, mat));
         e.1 |= fed;
         e.2 |= ch;
@@ -820,6 +826,9 @@ pub fn watch_rows(w: &World, seed: u64, days: i64) -> String {
                 }
             ));
         }
+        for (m, t) in wc.fed_first.iter() {
+            s.push_str(&format!("seenfed\t{}\t{}\t{}\t{}\n", seed, ci, m, t));
+        }
     }
     s
 }
@@ -833,6 +842,8 @@ pub fn watch_header() -> String {
     s.push_str("# decision, by the day first received; fed, changed, target_known: of those, received at least once with fed true, with\n");
     s.push_str("# changed true, with the target row known; fed_materials: the world's material of the fed acts' things, with counts;\n");
     s.push_str("# mean_dist: the mean straight-line distance in cells to the nearest living animal of the second mind over the minutes\n");
+    s.push_str("# then per animal, rows seenfed\\tseed\\tanimal\\tmaterial\\tminute: the world minute it first received a watched act on a\n");
+    s.push_str("# thing of that material with fed true\n");
     s.push_str("# watch\tseed\tanimal\tday\tminutes\tdecs\tdecs_seen\tacts\tfed\tchanged\ttarget_known\tfed_materials\tmean_dist\n");
     s
 }
