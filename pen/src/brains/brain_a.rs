@@ -89,6 +89,9 @@ pub const NAME_REC_J: &str = "brain-a-rec-j";
 /// and water readings over the 30 minutes after an act of the kind ends, and the option is credited with place 55's
 /// weight x [what follows this kind - what follows rest], valued as its own outcome is, over (its minutes + 30).
 pub const NAME_REC_F: &str = "brain-a-rec-f";
+/// THE CANDIDATE (the lead, 1 Dec): `brain-a-rec` with arm I's starting beliefs (places 63, 64 and 67; the lists set
+/// only X1, the water belief) and arm P's cleared place record. No other arm.
+pub const NAME_REC_C: &str = "brain-a-rec-c";
 /// Which of the names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf, 3 brain-a-n, 4 brain-a-rec, 5 brain-a-rec-m, 6
 /// brain-a-rec-p, 7 brain-a-rec-mp, 8 brain-a-rec-s, 9 brain-a-rec-k. With no learning freeze the first four are one
 /// brain.
@@ -110,6 +113,7 @@ fn way_of(name: &str) -> Option<u8> {
         NAME_REC_P2 => Some(13),
         NAME_REC_J => Some(14),
         NAME_REC_F => Some(15),
+        NAME_REC_C => Some(16),
         _ => None,
     }
 }
@@ -1687,7 +1691,7 @@ impl BrainA {
                     self.pid_next += 1;
                     self.places[old] = Place { e, s: so, wat: 0.0, en: 0.0, n: 0.0, stamp: self.decisions, seen: self.clock, pid: self.pid_next };
                     // ARM P only (way 13): the walk record kept under that slot is cleared, as a record never met
-                    if self.way == 13 {
+                    if self.way == 13 || self.way == 16 {
                         let mut x = Raw::empty();
                         x.act = ACT_GOTO;
                         x.part = old as u8;
@@ -2937,6 +2941,7 @@ impl Mind for BrainA {
             13 => NAME_REC_P2,
             14 => NAME_REC_J,
             15 => NAME_REC_F,
+            16 => NAME_REC_C,
             _ => NAME,
         }
     }
@@ -3583,7 +3588,7 @@ impl Mind for BrainA {
     fn load(bytes: &[u8]) -> Self {
         let h = bytes.first().map_or(0, |&n| n as usize + 1);
         let way = if bytes.len() > h { std::str::from_utf8(&bytes[1..h]).ok().and_then(way_of) } else { None };
-        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S, NAME_REC_K, NAME_REC_I, NAME_REC_T, NAME_REC_W, NAME_REC_P2, NAME_REC_J, NAME_REC_F);
+        assert!(way.is_some(), "saved bytes do not begin with the name {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {} or {}", NAME, NAME_PF, NAME_PVF, NAME_N, NAME_REC, NAME_REC_M, NAME_REC_P, NAME_REC_MP, NAME_REC_S, NAME_REC_K, NAME_REC_I, NAME_REC_T, NAME_REC_W, NAME_REC_P2, NAME_REC_J, NAME_REC_F, NAME_REC_C);
         let mut r = Rd { b: bytes, i: h };
         let mut a = BrainA::new();
         a.way = way.unwrap_or(0);
@@ -3769,7 +3774,7 @@ impl Mind for BrainA {
     fn set_inborn(&mut self, list: &[f64]) {
         self.inb = list.to_vec();
         self.w_gen += 1;
-        if (self.way == 10 || self.way == 14) && self.decisions == 0 {
+        if (self.way == 10 || self.way == 14 || self.way == 16) && self.decisions == 0 {
             self.set_beliefs();
         }
     }
