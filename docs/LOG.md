@@ -5062,3 +5062,90 @@ Predictions: at known-dud bites the bite's damage part is larger than rest's in 
 (a lucky or mis-kept record, not a wash); the damage reading there is above 0.3 at the
 median on the bred list and under 0.1 on the unbred; sweet pulp bitten with fullness under a
 half pays in 60 to 90% of bites, with fullness at a half or over in under 15%.
+
+### The outside review is in: the lead argued a road away without a run, and the road works (30 Nov)
+
+The review Om asked for (a fresh reader at high effort, given the documents and the programs
+and not the lead's thinking; its own view written and saved before it opened this log or note
+35) is `docs/research/36-outside-review.md`. It is committed as it was handed in.
+
+**What it found against the lead, and the lead's own rerun.**
+
+Note 35 set aside "make the animal try more" with an argument: single tries of moving on do
+not pay, so more trying teaches the same lesson harder. No run was made. The reader made the
+run. A2 has an inborn number for "this share of decisions, pick any option at random"
+(number 17 on the list, squared; 2.2% on the bred list, 1.6% on the unbred). Raised, on
+worlds 41 to 46:
+
+| A2, bred list | kJ a day | alive | alive and above birth fat |
+|---|---|---|---|
+| 2.2% (as bred), 2 to a world | 2,080 | 10 of 12 | 2 |
+| 9% | 2,744 | 11 of 12 | 6 |
+| 16% | 2,900 | 10 of 12 | 7 |
+| 25% | 3,096 | 12 of 12 | 7 |
+| Rover, 2.2% (for comparison) | 3,193 | 11 of 12 | 6 |
+| 9%, 8 to a world | 1,549 | 43 of 48 | 0 |
+| 2.2%, 8 to a world (as bred) | 1,351 | 33 of 48 | |
+
+The lead reran all five dice rows with Builder A's program and its own lists
+(`D:/Work/Delpat/builds/tmp/lead-dice/`): every figure is the reader's to the digit, and the
+base run is byte for byte the lead's run of this morning. **The lead's argument was wrong.**
+It is the same error the plan's rules for predictions were written against (a story of the
+mechanism in place of a run), made in a note that went to Om. Note 35 is amended.
+
+Other points of the review the lead accepts as written:
+- No result here carries a measure of luck. The reader moved one inborn number by its
+  smallest step, six times; A2's figure ranged from 1,741 to 2,136 (spread about 150). The
+  plan's stop line (half the Grazer, 2,061) sits 19 from A2's 2,080 and cannot be read. Six
+  worlds, and two animals in one world are not two independent animals.
+- "The living end fatter than they were born" was the kindest reading: 5 of Rover's 11
+  living are below birth fat. Count all born, dead or alive: alive and above birth fat is
+  Grazer 12, Rover 6, A2 2 of 12.
+- Every version of this brain earns 3.5 to 3.9 kJ per minute it is up; the Grazer 8.1. Rover
+  and dice change the minutes up and not what a minute is worth. "The gap is meeting food"
+  hid this second half.
+- Note 35's +0.0023 is on the clock the lead retired the same evening; from the decision it
+  is +0.0011. Same sign, half the size.
+- The known-dud line must leave out picks the brain itself made by dice, or it rules out
+  trying.
+- In the shadow record, a place never walked to borrows the mean of all acts (which holds
+  paying bites), so it sits above rest by construction. This may be what the lead read as
+  "the best of many thin records". Builder A's K1 to K3 will say which.
+- The belief about moving on: its verdict is the lead's of this evening (allowable in
+  principle, should not be built), with one thing added, that it is not needed.
+
+Where the lead does not simply follow the review: the dice result is on the six worlds
+everything has been built and looked at on, as the reader says itself. It is confirmed
+before anything rests on it.
+
+**The confirmation, and the predictions (written before the run).** Worlds 1 to 40, which the
+reader did not touch. They are building worlds by the sheet. The bred list was selected on
+draws from them with the dice at 2.2%, so the comparison there leans against the dice; the
+unbred list was built on worlds 1 to 12. Worlds 47 to 60 stay unseen. Each world is one
+unit: a change is judged by the difference in the same world, over 40 worlds.
+
+At 2 to a world (80 animals):
+- A2 bred as it is: 1,800 to 2,200 kJ a day; 48 to 68 alive; 8 to 20 alive and above birth
+  fat.
+- Dice at 9%: gain of 300 to 750 kJ a day on the mean of the worlds; above its own base in 28
+  to 38 of the 40 worlds; alive no fewer than base less 3; alive and above birth fat 24 to
+  44.
+- Dice at 25%: gain of 500 to 1,100; above base in 30 to 39 worlds.
+- A2 unbred as it is: 1,800 to 2,200; 28 to 44 alive. Dice at 9%: gain of 300 to 750; alive
+  within 5 under to 15 over base.
+- Rover bred: 2,800 to 3,400. Dice at 25% within 300 of it.
+
+At 8 to a world (320 animals), bred list:
+- as it is: 198 to 240 alive. Dice at 9%: 16 to 58 more alive; gain of 100 to 250 kJ a day.
+
+**Stop line.** If dice at 9% gain under 200 kJ a day at 2 to a world, or beat their base in
+fewer than 26 of 40 worlds, the six worlds fooled the reader and the lead, and nothing is
+built on the dice. If they gain 300 or more in 28 worlds or more, trying is the first road,
+and the next designs are the reader's: trying counted in the situation and fading slowly,
+and trying that keeps at it, each measured against plain dice at the same rate.
+
+**What changes in how results are reported from this section on.** Every figure a decision
+rests on is given over the 46 building worlds with the spread over worlds beside it, changes
+are judged world by world, and "alive and above birth fat, of all born" stands beside kJ a
+day. Worlds 41 to 46 stay the bed for prints and quick looks only. The plan's stop line needs
+rewording so that it can be read; that is Om's plan, and it is put to him.
