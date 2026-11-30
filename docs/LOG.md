@@ -7147,3 +7147,33 @@ rescoring the best six on worlds 41 to 46 and running the best list over 109 day
 
 A correction by Builder A to its 109-day table for arm T: "thriving" there was counted at
 day 40. At day 109, A3 has 0 fat animals of 12 on worlds 41 to 46, and 4 alive.
+
+### The candidate over 109 days: 20 alive of 80. The cleared place record's gain did not repeat; its adoption is withdrawn (30 Nov, late night)
+
+The lead's run (r21, `brain-a-rec-c`, bred list, worlds 1 to 40, 80 animals), beside the
+earlier three:
+
+| | alive at day 109 | deaths: days 0-9 / 10-39 / 40-79 / 80-109 | food, kJ a day: days 1-40 / 41-80 / 81-109 | fat of the living |
+|---|---|---|---|---|
+| A3 | 18 | 9 / 0 / 11 / 42 | 3,189 / 2,515 / 1,509 | 35,065 |
+| A3 + cleared place record | 28 | 8 / 2 / 5 / 37 | 3,617 / 4,399 / 2,272 | 24,067 |
+| A3 + water belief | 21 | 0 / 0 / 8 / 51 | 3,005 / 2,473 / 1,519 | 31,732 |
+| the candidate (both) | **20** | 0 / 1 / 12 / 47 | 3,620 / 4,290 / 2,315 | 25,048 |
+
+Predictions: no more than 2 deaths in the first ten days: right (0). At least 35 deaths in
+days 80 to 109: right (47). Alive at day 109 between 26 and 40: **wrong, 20.** The line
+written before the run: under 26, the gain of the cleared place record did not repeat and
+its adoption is withdrawn. **It is withdrawn.** With the early deaths gone, the cleared
+place record adds no lives: the same animals eat 1,100 to 1,800 kJ a day more through
+summer by walking 900 to 1,070 minutes a day, enter autumn with less fat, and die there in
+the same numbers.
+
+The lead's fault in the method: it adopted on a gap of 10 of 80, about two standard errors,
+on one set of worlds, hours after writing that food alone adopts nothing. From here an arm
+is adopted only on a gap of three standard errors, or on two separate sets of worlds that
+agree.
+
+Where this leaves the candidate: A3 with the water belief. What every learner shares is
+the last column of deaths: 37 to 51 of 80 die between days 80 and 109, whatever was added.
+Nothing tried so far touches autumn. The count of the autumn fiddling (H2b) is the next
+thing read.
