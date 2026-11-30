@@ -361,12 +361,17 @@ pub struct Meas {
     /// docs/ML-TASK.md section 4.2 (`--push-test N --push-out FILE`, a reading only): the push test at every N-th
     /// decision of each animal; 0 off
     pub push: u64,
+    /// `--worlds-out FILE` (a reading only): one row per world from the per-animal readings (`world_rows`)
+    pub worlds: bool,
     /// `--bites-out FILE` (a reading only): one row for each chosen take-in on a thing or water
     pub bites: bool,
 }
 
 /// The push test's rows of the last `judge_a_c_all` (by world, then animal), for `--push-out`.
 static PUSH_ROWS: Mutex<String> = Mutex::new(String::new());
+
+/// The per-world rows of the last `judge_a_c_all`, for `--worlds-out`.
+static WORLD_ROWS: Mutex<String> = Mutex::new(String::new());
 
 /// The bite rows of the last `judge_a_c_all` (by world, then animal), for `--bites-out`.
 static BITE_ROWS: Mutex<String> = Mutex::new(String::new());
@@ -1317,6 +1322,9 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
         diary = d;
         s.push_str(&known_text(&r));
     }
+    if mo.worlds {
+        *WORLD_ROWS.lock().unwrap() = world_rows(mind, lo, hi, days, animals, &marks, &r);
+    }
     let mut rows = String::new();
     if mo.animals {
         rows.push_str(&crate::animals::header(&marks));
@@ -1433,6 +1441,73 @@ fn known_rows(lo: u64, r: &[PenYearA]) -> String {
     s
 }
 
+/// The per-world rows (`--worlds-out FILE`): from each world's per-animal readings, so they agree with the per-animal
+/// file. Born: the animals the file has a row for (founders and any born later); animal-days and kJ eaten: the sums of
+/// its block rows; kJ a day lived: their ratio; alive: alive at the end of the run; at or above birth fat: alive, and
+/// fat at the last mark at or above fat at mark 0, each rounded to whole kJ as the file prints them (`-` without a mark
+/// 0); deaths by the cause the world gave (thirst, hunger, damage of any source, any other).
+fn world_rows(mind: &str, lo: u64, hi: u64, days: i64, animals: u32, marks: &[(usize, i64)], r: &[PenYearA]) -> String {
+    let m0 = marks.iter().find(|&&(_, m)| m == 0).map(|&(k, _)| k);
+    let ml = marks.last().map(|&(k, _)| k);
+    let mut s = format!("# per-world rows (judge --worlds-out): mind {}, worlds {}..{}, {} days, {} animals to a world at the start\n", mind, lo, hi, days, animals);
+    s.push_str("# born: animal rows of the per-animal file; animal_days, kJ: sums of its block rows; kJ_a_day: their ratio; alive: at the end of the run;\n");
+    s.push_str("# fat_up: alive with fat at the last mark at or above fat at mark 0 (whole kJ, - without mark 0); deaths by the world's cause\n");
+    s.push_str("# world\tseed\tborn\tanimal_days\tkJ\tkJ_a_day\talive\tfat_up\tthirst\thunger\tdamage\tother\n");
+    for (i, p) in r.iter().enumerate() {
+        let a = match p.animals.as_ref() {
+            Some(a) => a,
+            None => continue,
+        };
+        let (mut ad, mut kj, mut alive, mut up) = (0u64, 0.0f64, 0u32, 0u32);
+        let mut deaths = [0u32; 4];
+        for x in a.iter() {
+            for b in x.blocks.iter() {
+                ad += b.days;
+                kj += b.kj;
+            }
+            match x.death.as_ref() {
+                None => {
+                    alive += 1;
+                    let f = |k: Option<usize>| k.and_then(|k| x.fat_marks.get(k).copied().flatten()).map(|v| format!("{:.0}", v).parse::<f64>().unwrap_or(0.0));
+                    if let (Some(f0), Some(fl)) = (f(m0), f(ml)) {
+                        if fl >= f0 {
+                            up += 1;
+                        }
+                    }
+                }
+                Some((_, c)) => {
+                    let k = if c == "water" {
+                        0
+                    } else if c == "energy" {
+                        1
+                    } else if c.starts_with("damage") {
+                        2
+                    } else {
+                        3
+                    };
+                    deaths[k] += 1;
+                }
+            }
+        }
+        let upt = if m0.is_some() { up.to_string() } else { "-".to_string() };
+        s.push_str(&format!(
+            "world\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            lo + i as u64,
+            a.len(),
+            ad,
+            kj,
+            if ad > 0 { kj / ad as f64 } else { 0.0 },
+            alive,
+            upt,
+            deaths[0],
+            deaths[1],
+            deaths[2],
+            deaths[3]
+        ));
+    }
+    s
+}
+
 /// "on" or "off" for a flag.
 pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
     match v {
@@ -1444,7 +1519,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--worlds-out FILE] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1456,6 +1531,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut decisions_days: (i64, i64) = (1, 20);
     let mut push_out: Option<String> = None;
     let mut bites_out: Option<String> = None;
+    let mut worlds_out: Option<String> = None;
     let mut push_every: Option<u64> = None;
     let mut marks: Vec<i64> = A_MARKS.to_vec();
     let mut e15 = crate::situations::E15::default();
@@ -1514,6 +1590,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             "--decisions-out" => decisions_out = Some(v),
             "--push-out" => push_out = Some(v),
             "--bites-out" => bites_out = Some(v),
+            "--worlds-out" => worlds_out = Some(v),
             "--push-test" => push_every = Some(v.parse::<u64>().ok().filter(|&n| n >= 1).ok_or(format!("--push-test N (every N-th decision, N at least 1), got {}", v))?),
             "--decisions-days" => {
                 let (a, b) = v.split_once("..").ok_or(format!("--decisions-days A..B, got {}", v))?;
@@ -1584,7 +1661,12 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     if animals_out.is_some() && !world_a {
         return Err("--animals-out is for --world a".to_string());
     }
-    mo.animals = animals_out.is_some();
+    if worlds_out.is_some() && !world_a {
+        return Err("--worlds-out is for --world a".to_string());
+    }
+    // the per-world rows are made from the per-animal readings (a reading only; the text is the same)
+    mo.animals = animals_out.is_some() || worlds_out.is_some();
+    mo.worlds = worlds_out.is_some();
     if decisions_out.is_some() && !world_a {
         return Err("--decisions-out is for --world a".to_string());
     }
@@ -1688,6 +1770,15 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
                 }
             }
             let rows = std::mem::take(&mut *PUSH_ROWS.lock().unwrap());
+            std::fs::write(p, rows.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
+        }
+        if let Some(p) = worlds_out.as_ref() {
+            if let Some(dir) = std::path::Path::new(p).parent() {
+                if !dir.as_os_str().is_empty() {
+                    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", p, e))?;
+                }
+            }
+            let rows = std::mem::take(&mut *WORLD_ROWS.lock().unwrap());
             std::fs::write(p, rows.as_bytes()).map_err(|e| format!("{}: {}", p, e))?;
         }
         if let Some(p) = bites_out.as_ref() {
