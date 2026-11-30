@@ -6645,3 +6645,81 @@ A's first hand-in from committed code is still owed.
    reasoned about a mechanism (few sightings, already drinks, walks are underpriced) without
    the count. The counts now come first by rule: no arm is ordered on a mechanism that has
    not been counted.
+
+### The lead's screen of pooling and of the cleared place record; the speed build checked; two belief checks; the Tender mended (30 Nov, late night)
+
+**The speed build is confirmed by the lead.** Builder C's build, and Builder A's r19, each
+give an animals file byte for byte equal to one the lead made before either existed (A3,
+bred list, worlds 1 to 40). That is also the rerun of Builder A's code from the committed
+branch that the lead owed, for A3 itself: Builder C built it from the pushed commit with
+its own tools. Builder A merged the speed branch into `brain-a` by hand (both had changed
+the same file); its build r20 must pass every byte check before it is used, and the lead
+reruns one of them itself.
+
+**The screen (worlds 1 to 20, 40 animals, against A3 on the same worlds).**
+
+| born | arm | food gain, kJ a day (s.e.) | worlds above | alive | thriving | fat of the living, kJ | minutes moving, days 31-40 |
+|---|---|---|---|---|---|---|---|
+| spring | A3 | | | 34 | 21 | 24,772 | 422 |
+| spring | pooling alone | -80 (129) | 6 of 20 | 33 | 17 | 23,804 | 400 |
+| spring | cleared place record | +385 (89) | 16 | 34 | 14 | 19,386 | 871 |
+| summer | A3 | | | 24 | 6 | 13,300 | 570 |
+| summer | pooling alone | -132 (169) | 9 | 23 | 6 | 14,659 | 557 |
+| summer | cleared place record | +435 (91) | 17 | 23 | 3 | 8,635 | 1,003 |
+
+Pooling alone against its predictions. Summer-born: 3 to 10 more alive: **wrong** (1
+fewer; the 12 of 12 on six worlds was luck); food within 200: right; thriving within 2:
+right. Spring-born: rest on days 1 to 10 between 450 and 650: right (466 against 405); food
+100 to 500 lower: 80 lower, just short; alive within 3 and thriving between 6 fewer and 2
+more: right (4 fewer). Stop line not met on either birth: **pooling alone is not carried
+further.** It does what it was built to do (a little more rest in spring) and that is worth
+nothing in food or lives.
+
+The cleared place record against its predictions. Summer-born: food 300 to 900 higher:
+right; 0 to 6 more alive: wrong by one; thriving within 3: right, at the edge; moving at
+800 or more: right. Spring-born: food level to 600 higher: right; thriving 2 to 10 fewer:
+right (7 fewer); alive within 3: right. **The stop line is met by its letter** (300 kJ a day
+on both births), so the arm is carried to worlds 1 to 46 and both lists as written. But the
+line was badly written: this is the third arm that raises food and lowers fat (the place
+promise, the summer-born under arm P on six worlds, now this). The animal walks 870 to
+1,000 minutes a day, eats 400 kJ more and ends with a fifth to a third less fat. Food a day
+is not the measure; fat and lives are.
+
+Predictions for the carried runs (arm P against A3, worlds 1 to 46, 92 animals, 40 days):
+- bred list, spring-born: food 250 to 500 higher; alive within 4; thriving 8 to 20 fewer.
+- bred list, summer-born: food 300 to 550 higher; alive within 4; thriving 2 to 8 fewer.
+- unbred list, either birth: food 100 to 600 higher; thriving level to 20 fewer.
+- a life of 109 days (bred list, worlds 1 to 40, 80 animals): alive at day 109 between 8
+  and 22 against A3's 18; food on days 81 to 109 within 300 of A3's.
+- The line for adopting it, written now: only if at day 109 it has 8 or more animals alive
+  over A3, or if thriving at day 40 is not lower on any of the four runs. A gain in food
+  alone does not adopt it.
+
+**C1 for the strike belief (Builder B; twins with and without, worlds 41 to 46).** The mean
+gap between the twins' guessed damage of a strike, over the gap at birth, after 1, 2, 3, 5,
+10, 20 trials: .83, .75, .71, .83, .73, .42, against a bar of .65, .48, .38, .27, .16, .09.
+Above the bar everywhere. But the check as the lead wrote it has a hole: the twins live
+different lives after their first act, so their guesses differ for reasons that are not the
+belief, and the gap cannot go to 0. Builder B adds the floor (the same gap between two
+animals that both lack the belief) for this table and the water belief's.
+
+**C3 for the strike belief (strikes made harmless to the striker from day 20).** The guessed
+damage of a strike, in millionths, just before the change and after the 1st, 2nd, 3rd, 5th,
+10th and 20th strike that follows:
+
+| | before | 1 | 2 | 3 | 5 | 10 | 20 |
+|---|---|---|---|---|---|---|---|
+| born with the belief (10 animals) | 12,056 | 9,343 | 7,082 | 5,106 | 7,209 | 4,966 | 3,321 |
+| born without (11) | 13,896 | 8,961 | 8,189 | 10,054 | 11,446 | 8,590 | 5,746 |
+
+Strikes of that kind a day rise from 12 to 33 (with) and 7 to 28 (without). So the belief
+gives way in a changed world at least as fast as the guess of an animal born without it.
+The count the lead had written for this check ("trials until the rate of the believed act
+falls under a fifth") points the wrong way for a belief that says "avoid": the rate should
+rise, and did. The lead's error in the check's design; the guess is the measure.
+
+**The Tender, mended.** With the lead's rule at its first setting (it tends only while its
+own water is at least half and its reserve at least its starting level): 6 of 6 Tenders
+alive at day 40 (before: none past day 15); usable watched acts per newborn 7.9 a day on
+days 1 to 5 and 7.6 a day after (target 3); the newborn beside it, with no brain reading the
+watching, 2,736 kJ a day, 5 of 6 alive, 3 thriving. The watching test runs on this bed.
