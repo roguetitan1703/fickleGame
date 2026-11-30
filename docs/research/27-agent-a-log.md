@@ -2167,3 +2167,23 @@ with the belief at k 2, 5, 10: 10% to 60%, 20% to 80%, 30% to 90% all wrong (0.0
 J8. Commit: see the commit that carries this section. Machine time: two builds, 68 s each (the first started while three
 cargo/rustc/pen processes ran, as said above); checks (hash, kit-check, twelve eight-to-a-world runs) 13 min; prints
 89, 124, 123, 135, 86, 126 s; counts about 30 min. Prints and stderr deleted once counted.
+
+## The last two days of the animals that died of thirst
+
+Brief: as the section above (pen-a2, d8b1fdd). Measuring only. Measuring terms on the first option, read by no choice
+(already in commit e5cee2d): `pw_n` (remembered places with a water share above 0) and `pw_near_cells` (cells to the
+nearest, the place's block position times 8, straight line); for the best walk to a remembered place with a water share
+above 0 by today's total: `ww_tot`, `ww_top` (it is the largest total of all options), `ww_wat`, `ww_res`, `ww_tired`
+(its own parts per minute of a walk) and `ww_pr` (the place's promise per minute); the chosen option's total `ch_tot`,
+its pull to the untried `ch_pull` (novelty plus optimism, per minute as the total is) and the largest of its other terms
+`ch_other`. "Water sensed" = some option of that decision has water as its target; "a drink offered within reach" = a
+take-in on water with reach gap at or below 0. Death minute = the end of the animal's last act in the print.
+
+Runs: `brain-a-rec` and `brain-a-rec-s`, selected and own, eight to a world, with the print (whole; deleted once counted).
+
+Predictions (before the runs): T1 a water place held at the start of the last two days by 50% or more of them, nearest
+20 to 150 cells; T2 water sensed at 0% to 10% of their decisions, a drink in reach 0% to 5%, drinks 0 to 3, minutes from
+the last drink to death 1,000 to 6,000, most had drunk at some time; T3 thirst 0.4 to 0.7 at 48 hours, above 0.9 at 2
+hours; T4 rest the largest share of minutes; T5 the walk to a water place top in 10% to 60% of the decisions where it is
+offered; T6 the pull to the untried the largest term of the chosen total in 10% to 50% of their decisions, and in 10% to
+50% of those with thirst above 0.8; T7 the animals alive at day 40 hold a water place at 70% to 100% of their decisions.
