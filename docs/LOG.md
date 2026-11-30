@@ -6825,3 +6825,134 @@ The large means at 0.5 come from a far tail (not from a low reserve; none was un
 those days). So in the typical decision the credit is a few hundredths against a walk's
 cost of 0.3 to 0.6 a minute: rightly signed for the place walk, and too small to matter.
 Over the next half hour a walk leads to only slightly better things than a rest. Closed.
+
+### The handling ledger: three quarters of what the learner does at a thing yields nothing; in autumn it fiddles with leaves all day. The carried runs. (30 Nov, late night)
+
+**H1 (Builder C; worlds 41 to 46, 12 animals a mind; nothing in the source changed; every
+band's totals match the per-day rows).** From the code: a handling act is a strike, push,
+grip, take-in or release; each lasts exactly one minute, whatever the body or the thing. So
+minutes handling are acts.
+
+| | A3 | Grazer | Knower |
+|---|---|---|---|
+| handling acts a day, days 21-40 | 185 | 62 | 55 |
+| kJ per act | 16.8 | 68.9 | 92.2 |
+| acts that give no energy | 75% | 0.1% | 24% |
+
+What A3's acts are, days 21 to 40: taking in sweet pulp 35% (33.9 kJ an act); gripping and
+pushing wood 14%; striking, gripping and pushing sweet pulp 13%; the same on rotten pulp 9%;
+taking in stone 4% (nothing); hopper flesh 4% (107 kJ); letting go 3%; all other 17%. The
+Grazer only takes in: sweet pulp 84%, hopper flesh 16%.
+
+The same thing, the same act: a take-in of sweet pulp gives A3 33.9 kJ and the Grazer 61.3.
+But 41% of A3's take-ins of sweet pulp give nothing at all (5,391 of 13,077); those that
+give anything give 57.7. Hopper flesh gives both the same (106 to 111), leaf the same (17.9
+and 18.6). At its take-ins A3's tiredness reading is 0.39 to 0.87 against the Grazer's 0.03
+to 0.25, and its reserve 0.8 to 1.05 of birth level against 1.0 to 2.1.
+
+By what led the choice (the largest part of the chosen option's worth, A3's own choices):
+on days 21 to 40 the mending of damage leads 39% of handling acts (0.1 kJ an act), the
+guessed energy 38% (43.7 kJ), the pulls to the untried and the unsure 11% (0.6 kJ); random
+picks are 11% (1 kJ).
+
+**Autumn (days 81 to 109).** A3: 665 handling acts a day at 2.4 kJ each; 94% give nothing.
+They are: gripping leaf 27%, pushing leaf 18%, letting go 23%, striking leaf 11%; taking in
+leaf 3%, sweet pulp 2%. The Grazer: 98 acts a day at 29 kJ, 84% of them taking in leaf.
+A3 knows leaf: it had taken it in 1,136 times before day 81 and its record held 8 to 82
+trials. A leaf is within reach at 126,521 of its 170,684 decisions, and at 95,000 of them
+it acts on the leaf, but takes it in 4,491 times. Of its own choices in autumn, **81% are
+led by the pulls to the untried and the unsure**, and give 0.01 kJ an act.
+
+Against the predictions (written before the count):
+- "The same thing gives A3 within 30% of the Grazer per minute": wrong for sweet pulp (45%
+  less), right for hopper flesh and leaf. But the alternative the lead named (a tired, weak
+  body) is not it either: a take-in that yields, yields the same. Four in ten yield nothing.
+- "Half or more of handling on acts other than taking in its three best things": right
+  (about 58%). "Strikes are 20 to 50% of it": wrong, about 10%; grips and pushes are as
+  many again, and the lead had not thought of them at all.
+- Autumn, "over 60% on things giving under 5 kJ a minute": right (94%). "The Grazer's
+  autumn food gives over 20": 18.6. "A3 has taken it in fewer than 20 times": **wrong**,
+  thousands of times. It is not that the learner does not know the autumn food.
+- "Under a quarter follow a random pick": right (11%).
+
+What the lead takes from it, and what is still not counted:
+1. The learner's loss is not walking, not ignorance of what is food, not the body's state.
+   It is acts at a thing that are not eating, and take-ins that give nothing.
+2. "Led by the mending of damage" needs care: the body mends by itself and the brain
+   credits that to whatever it was doing, every option alike. It is the largest part of a
+   cheap act, not what made the brain prefer it. What the act was preferred *over* (rest,
+   most likely, held down in spring by its guessed chill) is not in this count.
+3. In autumn the pulls to the untried and the unsure run the animal. Why they do not wear
+   off after thousands of grips of a leaf is not known. One guess, to be counted and not
+   believed: a surprise cuts a record's count back to about 1, an act with a changing
+   outcome keeps surprising, and so stays "untried" for ever.
+4. Why a take-in of sweet pulp gives nothing four times in ten is not known either (the
+   thing eaten out, the gut full, or something else). The Grazer never meets it.
+
+**H2, ordered, with predictions written now.**
+- H2a (Builder C): the take-ins of sweet pulp that give nothing. Predictions: over 70% of
+  them are on a thing with nothing left to take (the animal, or another, has just eaten
+  it); the brain's guessed gain differs by less than 20% between the take-ins that give and
+  those that do not, that is, it cannot tell a full thing from an empty one; and they come
+  in runs (the median failed take-in is the second or later in a row on the same thing).
+- H2b (Builder B): the acts that are not take-ins. Predictions: in autumn the chosen grip,
+  push or strike of a leaf has a record of under 3 trials in over half of the cases,
+  although the animal has done that act on that look hundreds of times; the pull to the
+  untried carries it, not the pull to the unsure; and the count of that record was cut by a
+  surprise within its last five trials in over half of the cases. On days 21 to 40 the best
+  other option when such an act is chosen is rest in over 60% of cases.
+  If the records at these acts are thick (20 trials or more in most cases), the lead's
+  guess is wrong, and the print says which term carries the pull instead.
+
+**Arm P carried to 46 worlds and to 109 days (the lead's runs; its control on the bred list
+equals Builder A's file byte for byte).**
+
+| list, born | food gain, kJ a day (s.e.) | alive, P / A3 of 92 | thriving, P / A3 |
+|---|---|---|---|
+| bred, spring | +445 (54) | 80 / 81 | 41 / 60 |
+| bred, summer | +538 (69) | 60 / 59 | 9 / 15 |
+| unbred, spring | +357 (57) | 71 / 75 | 28 / 48 |
+| unbred, summer | +322 (58) | 53 / 44 | 1 / 2 |
+
+All eight predictions for these four runs were right (food 250 to 550 higher, alive within
+4 but for the unbred summer-born, thriving 6 to 20 fewer). Over 109 days (bred list, worlds
+1 to 40, of 80): **28 alive against 18**; deaths in days 40 to 79 5 against 11, in days 80 to
+109 37 against 42; food on days 41 to 80 4,399 kJ a day against 2,515, on days 81 to 109
+2,272 against 1,509; it moves 870 to 1,090 minutes a day; the living end with 24,067 kJ of
+fat against 35,065. Predicted: 8 to 22 alive (wrong, more) and autumn food within 300 of
+A3's (wrong, 760 more).
+
+The line for adopting it, written before these runs, was 8 more alive of 80 at day 109, or
+no loss of thriving at day 40. It has 10 more alive. **By that line arm P is adopted into
+the candidate.** The lead notes what the line did not weigh: at day 40 it has a third fewer
+fat animals on every run, and 10 of 80 is about two standard errors. The next run of the
+whole candidate over 109 days is the repeat.
+
+**The water belief over 109 days (bred list, of 80).** Deaths in the first ten days: 0
+against 9 (predicted 0 to 2: right). Alive at day 109: 21 against 18 (predicted 18 to 30:
+right). It removes the early deaths and does nothing for autumn, where 51 die.
+
+**The candidate, from here:** A3 with the water belief and the cleared place record, as one
+mind (Builder A builds it; the lead reads it at 40 days on both births and over 109 days).
+Autumn kills two thirds of every learner so far; H2b is aimed at that.
+
+**Builder A, the spring half of pooling (worlds 41 to 46, days 3 to 12).** Rest chosen in the
+light 10.8% under A3 and 14.1% with pooling, in the dark 21.2% and 27.1%; rest's cold part
+over all decisions -0.300 and -0.162 a minute; the brain's guessed rise of the cold reading
+0.0061 and 0.0033; decisions where rest's record has under 5 trials 34% and 26%. Pooling
+halves the overstated fear, as built; 11 of 12 alive against 10, food 3,014 against 2,900.
+The lead's 20 worlds showed no gain from it; it stays out of the candidate.
+
+**Builder B, the counts on watching (K1 to K3, days 1 to 5, from kept prints).** Of 1,640 to
+2,620 acts chosen under a watched mark per run, the mark changed the pick in 400 to 520 at
+4 times and 960 to 1,250 at 16 times; two thirds of the marked acts are take-ins of sweet
+pulp, which the newborn would mostly have picked anyway; the rest are strikes, pushes and
+grips of wood and stone, copied from a parent that strikes wood and bark for what is
+inside. The newborn struck its own parent 24 to 79 times in five days under a mark at the
+stronger settings (2 to 30 with the weight at 0); the three parents that died were struck
+by the newborn, the only other animal in the world. The summer-born that died late were
+striking 76 to 395 times a day in their last five days. So the watcher copies the act it
+saw onto anything of that look, the parent included, without the outcome. **Watching is
+parked** in this form. Its next form marks only what the watcher saw feed the other; it is
+not built until the handling faults are mended, because a newborn that already eats its
+parent's food has little to gain from being pointed at it.
