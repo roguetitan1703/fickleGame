@@ -170,6 +170,13 @@ const NMEM: usize = 256;
 /// uses, today's rule; true: the longest untouched), how many records the memory holds, and whether the different records
 /// made are counted for the side file. None: today's brain (fewest, 256, not counted). Set by the judge around a run.
 pub static MEM_RULE: std::sync::Mutex<Option<(bool, usize, bool)>> = std::sync::Mutex::new(None);
+/// Arm E (`judge --blend count|evidence`, the lead, 1 Dec): false, today's rule (the general part's share KB / (n + KB));
+/// true, for a record of 2 or more and the readings reserve, water and damage, the share by the evidence (`predict`). Set
+/// by the judge around a run, read once in `BrainA::new`.
+pub static BLEND_EVIDENCE: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
+/// Arm E: the floor of the record's spread s and of the general part's mean miss d, in reading units. TUNABLE (the lead's
+/// marked constant; not on the inborn list).
+const E_FLOOR: f64 = 1e-4;
 const NPLACE: usize = 32;
 const NSTORE: usize = 128;
 const NREPLAY: usize = 4;
@@ -490,8 +497,9 @@ struct Mem {
     /// guess at a decision with its act on offer, or learned from) and when it was made; not saved
     touched: f64,
     born: f64,
-    /// MEASURING only (K8; read by no choice, not saved): for reserve, water and damage, the running mean of |the slow
-    /// part's guess just before learning - the outcome|, at the record's own rate
+    /// For reserve, water and damage, the running mean of |the slow part's guess just before learning - the outcome|, at
+    /// the record's own rate (not saved; it goes with the record). Read by a choice only under arm E (`--blend evidence`),
+    /// as d; a surprise that cuts the count back leaves it as it is.
     k8d: [f64; 3],
 }
 
@@ -568,6 +576,9 @@ struct Pred {
     fast: [f64; NO],
     /// the count the pull to try what is new reads: `n`, except under brain-a-n once frozen (`nov_n`)
     nn: f64,
+    /// arm E: whether the shares by the evidence were used (`ev`), and the slow part's share for reserve, water, damage
+    ev: bool,
+    g: [f64; 3],
 }
 
 pub struct BrainA {
@@ -655,6 +666,8 @@ pub struct BrainA {
     /// of moments where something happened, of them gains; moments learned again, of them from that store, of them gains;
     /// steps toward what follows an act (temporal difference), real and learned again
     k8c: [f64; 8],
+    /// arm E (`--blend evidence`): the slow part's share for a record of 2 or more by the evidence
+    evidence: bool,
     /// arm M: the longest untouched record leaves a full memory (else the fewest uses), the memory's size, and whether the
     /// different records made are counted (the plain record's keys, `shadow`, at the brain's minutes 40 and 80 days)
     forget_oldest: bool,
@@ -797,7 +810,9 @@ impl BrainA {
     pub fn new() -> BrainA {
         // arm M's rule, read once (a guard held across the struct below would lock the mutex against itself)
         let rule = *MEM_RULE.lock().unwrap();
+        let evidence = *BLEND_EVIDENCE.lock().unwrap();
         BrainA {
+            evidence,
             inb: vec![],
             learning: true,
             frozen: false,
@@ -1183,7 +1198,7 @@ impl BrainA {
         let kb = self.n(I_KB).max(0.0);
         // the fast part keeps, per look, what the outcome was beyond the slow part's guess at the time (a residual), so the
         // slow part carries how the outcome follows the body and the fast part what is particular to this look
-        let (n, resid) = match self.find(x.key()) {
+        let (n, resid, e_sd) = match self.find(x.key()) {
             Ok(i) => {
                 let m = &self.mem[i];
                 let lv = levels(&x.b);
@@ -1191,9 +1206,9 @@ impl BrainA {
                 for j in 0..NO {
                     r[j] = m.resid(j, &lv);
                 }
-                (m.n, r)
+                (m.n, r, (m.dev, m.k8d))
             }
-            Err(_) => (0.0, [0.0; NO]),
+            Err(_) => (0.0, [0.0; NO], ([0.0; 3], [0.0; 3])),
         };
         meter.add(8);
         let trust_slow = if n + kb > 0.0 { kb / (n + kb) } else { 1.0 };
@@ -1211,6 +1226,22 @@ impl BrainA {
                 blend[j] = slow[j] + (1.0 - trust_slow) * resid[j];
             }
         }
+        // ARM E (`--blend evidence`): for a record of 2 or more, the slow part's share of reserve, water and damage is
+        // g = KB s^2 / (KB s^2 + n d^2), s the record's spread (its running mean miss, in reading units), d its running mean
+        // of the slow part's miss; both floored at E_FLOOR. Every other output keeps the share by the count.
+        let mut g = [trust_slow; 3];
+        let mut ev = false;
+        if self.evidence && rec && n >= 2.0 {
+            let su = self.s_units();
+            let (dev, dm) = e_sd;
+            for c in 0..3 {
+                let s = (dev[c] / su).max(E_FLOOR);
+                let d = dm[c].max(E_FLOOR);
+                g[c] = kb * s * s / (kb * s * s + n * d * d);
+                blend[c] = g[c] * slow[c] + (1.0 - g[c]) * resid[c];
+            }
+            ev = true;
+        }
         // ARM F only: an option with no thing as target leans, for the five readings, on its kind's pooled record before
         // the slow part: own record n/(n+KB), of the rest the pooled record N/(N+KB), the rest the slow part
         if self.way == 15 {
@@ -1223,7 +1254,7 @@ impl BrainA {
             }
         }
         let nn = self.nov_n(x.key(), n);
-        Pred { blend, slow, spread, n, trust_slow, fast, nn }
+        Pred { blend, slow, spread, n, trust_slow, fast, nn, ev, g }
     }
 
     /// ARM F: the kind of an option with no thing as target: 0 rest, 1 move on, 2 a walk to a remembered place, 3 a walk
@@ -1399,12 +1430,17 @@ impl BrainA {
         let b = &p.blend;
         // ARM F (way 15): place 55 weighs only arm F's credit; the learned later changes stay at 0 on every option
         let af = if walk || self.way == 15 { 0.0 } else { self.n(I_A_F) };
-        let dmg = b[O_DMG] + af * b[O_FDMG] + p.trust_slow * (p.spread[O_DMG] + af * p.spread[O_FDMG]);
+        // arm E: the widened damage takes damage's share, the pull to the unsure reserve's and water's
+        let dmg = b[O_DMG] + af * b[O_FDMG] + (if p.ev { p.g[2] } else { p.trust_slow }) * (p.spread[O_DMG] + af * p.spread[O_FDMG]);
         let parts = [s * self.n(I_A_RES) * (b[O_RES] + af * b[O_FRES]) / mr, -s * ww * (b[O_WAT] + af * b[O_FWAT]), -s * self.n(I_A_DMG) * dmg / md];
         let at = self.sq(I_A_TIRED);
         let tired = -s * at * at * b[O_TIRED];
         let cold = -s * self.sq(I_A_COLD) * b[O_COLD];
-        let unc = p.trust_slow * s * (self.n(I_A_RES).abs() * (p.spread[O_RES] + af * p.spread[O_FRES]) / mr + ww.abs() * (p.spread[O_WAT] + af * p.spread[O_FWAT]));
+        let unc = if p.ev {
+            s * (p.g[0] * self.n(I_A_RES).abs() * (p.spread[O_RES] + af * p.spread[O_FRES]) / mr + p.g[1] * ww.abs() * (p.spread[O_WAT] + af * p.spread[O_FWAT]))
+        } else {
+            p.trust_slow * s * (self.n(I_A_RES).abs() * (p.spread[O_RES] + af * p.spread[O_FRES]) / mr + ww.abs() * (p.spread[O_WAT] + af * p.spread[O_FWAT]))
+        };
         // changing a thing is worth V_CHANGED the first time and fades as novelty does
         let d = 1.0 + p.nn;
         let t = [parts[0], parts[1], parts[2], tired, cold, self.n(I_V_CHANGED) * b[O_CHANGED] / (d * d), self.bonus(p.nn), af * b[O_FNOV], self.n(I_DIS) * unc];
@@ -2868,6 +2904,24 @@ impl Mind for BrainA {
                                 xs.push((nm("g"), g3[0] * U));
                             }
                         }
+                    }
+                }
+                // arm E (a reading, `--blend evidence` only): the shares the brain used for reserve, water, damage, and
+                // what they are made from: the record's spread s and mean miss d (millionths of a reading) and its count n
+                if p.ev {
+                    if let Ok(mi) = self.find(x.key()) {
+                        let su = self.s_units();
+                        let m = &self.mem[mi];
+                        const EG: [&str; 3] = ["e_g0_u", "e_g1_u", "e_g2_u"];
+                        const ES: [&str; 3] = ["e_s0_u", "e_s1_u", "e_s2_u"];
+                        const ED: [&str; 3] = ["e_d0_u", "e_d1_u", "e_d2_u"];
+                        for c in 0..3 {
+                            xs.push((EG[c], p.g[c] * U));
+                            xs.push((ES[c], m.dev[c] / su * U));
+                            xs.push((ED[c], m.k8d[c] * U));
+                        }
+                        // n x 256, a whole number (counts move in 256ths: C0 is on the list)
+                        xs.push(("e_n256", p.n * 256.0));
                     }
                 }
                 if i == 0 {
