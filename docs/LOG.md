@@ -4406,3 +4406,105 @@ side of rest it falls on, which is the point of counting.
 resting (half as much again or more, at 60 minutes), road 1 is built alone. If not, road 1
 alone would teach it to stay, and the question of road 2 goes to Om and the reader with these
 numbers.
+
+### What follows each act in the brain's own life: moving is followed by three times the food. The second remedy (30 Nov)
+
+A worker's count from the judge's print (`yardstick/yard3.py`, `n1.json`, `n3.json`; no code
+changed). Its two calibration figures are exact (259.0 and 58.5 minutes a day). A start is a
+decision made in the light with the gut under 0.4 and no takeable piece sensed.
+
+| after a start where the animal chose | starts a day | energy eaten in the next 60 minutes, mean | in 120 | a paying bite within 60 minutes |
+|---|---|---|---|---|
+| `brain-a-rec`: rest | 25.9 | 46 kJ | 103 | 34% |
+| walk to a place or unknown ground | 7.2 | 147 | 303 | 50% |
+| approach | 6.4 | 225 | 419 | 62% |
+| move on | 0.04 (16 in all) | 144 | 222 | 56% |
+| a take-in (nearly all empty) | 15.8 | 158 | 367 | 48% |
+| grazer: move on | 5.9 | 360 | 682 | 94% |
+
+Against the lead's predictions: grazer after a move-on 150 to 500 kJ (360); `brain-a-rec`
+after a rest 40 to 150 (46); after a walk or move-on 30 to 200 (147 and 144). All inside.
+**By the rule written beforehand, road 1 is built alone:** in the brain's own life a walk is
+followed by 3.2 times the food a rest is followed by, over the "half as much again" asked.
+With the gut under 0.1 the gap is smaller (56 against 34 at 60 minutes, 1.6 times). The
+question of a starting belief does not go to Om and the reader now.
+
+A caution the count cannot remove: it shows what followed, not what the act caused. A walk is
+chosen when the animal has some reason to walk. The record the brain would keep is this same
+kind of figure, so the caution belongs to the remedy too, and step 0 below is built to catch
+it.
+
+**A fact the lead should have asked for on day one.** In both lists the weight on what is
+learned to follow an act is zero (`A_F`, place 54). The builder's own log says why: in its
+first week the learned future "gave every local act a large false credit: rest 'led to'
+drinks", and it was switched off. Since then this brain has valued every act by what the act
+itself does in its own minutes, plus hand-written parts for single cases (an approach valued
+with the bite it allows; a place's promise of water; the pull to the untried). That is why
+moving, whose whole worth comes later, is always a cost. What failed then was a future
+guessed from the brain's own guesses, through the part that generalises. What is ordered now
+is measured.
+
+**The second remedy, the lead's rule** (the builder's to design within it; a new name on top
+of `brain-a-rec`, every existing name byte for byte):
+
+- The brain already has the place for it: beside each act's own change it keeps a guess of
+  the change in reserve, water and damage after the act, over its own horizon (52 and 60
+  minutes in the two lists). Today that guess is taught from the brain's next guess and then
+  given no weight. The remedy changes what it is taught and that it counts.
+- For every act done, **every act alike**, rest, moving on and walks included, the memory
+  keeps per slot a plain record of **what followed**: the change in the reserve, water and
+  damage readings over the brain's own horizon after the act ended, as measured from its own
+  readings, nearer minutes counting more by the brain's own discount. Never a guess built
+  from guesses.
+- By the morning's rule the record is kept apart for what the animal's own readings tell
+  apart. What follows an act depends on the hour and the gut far more than what the act
+  itself does, so the record of what followed is kept in four cells per slot: light reading
+  above or under a half, fullness reading above or under a half. Whether the built brain
+  reads all four, two or one is decided by the lead from step 0's table.
+- The guess of what follows is w x that record + (1 - w) x the generalising part, the same
+  trust-by-trials formula as for the act's own change. The generalising part is taught the
+  same measured quantity.
+- What follows counts in an option's worth as what the act itself does counts: the same
+  readings, the same prices, no separate inborn weight. The lists are not changed.
+- A walk to a remembered place is recorded by that place; walks to unknown ground share one
+  record. This is what a place "promises", learned from visits that paid and visits that did
+  not.
+- Two variants, so that the old hand-written parts are measured against the one rule: with
+  them left as they are (an approach's bite is then counted twice, once by the look-ahead
+  and once by the record, and the lead knows it); and with the approach's look-ahead and the
+  place's promise switched off, the record alone standing for what follows.
+- Untouched: the act's own record (as in `brain-a-rec`), the price of harm, the pull to the
+  untried, the key, the inborn lists.
+
+**Step 0, before anything a choice reads is changed:** the record kept as a shadow, read by
+no choice, every per-animal file byte for byte. It reports, with the record read as one
+cell, as two (light and dark) and as four:
+- what the record says follows a rest, a walk to a place, a walk to unknown ground, a
+  move-on and an approach, in each cell, valued at the prices of the moment;
+- at the hungry daylight rests with nothing takeable sensed: in how many a move would
+  outrank rest with it counted;
+- at rests in the dark: in how many a move would outrank rest (an animal that stops sleeping
+  is the known cost of getting this wrong; 215 sleepless animal-days already);
+- the check against the old failure: at decisions with the thirst reading above a half and
+  water within reach, in how many rest or any other act would outrank the drink (today, and
+  with the shadow counted).
+
+Predictions, the lead's (selected list, two to a world; now 2,080 kJ a day, 36.1 pieces met,
+80% eaten, 259 minutes of hungry daylight rest with nothing takeable sensed, 10 of 12 alive):
+- step 0, read as four cells: a move outranks rest in 50 to 90% of the hungry daylight
+  rests; in under 20% of the rests in the dark; the drink is outranked in under 5% of the
+  thirsty moments, and no more often than today;
+- step 0, read as one cell: a move outranks rest in the dark in over 40% of rests, which is
+  why the lead expects to build the split;
+- built, hand-written parts left on: hungry daylight rest 60 to 160 minutes; pieces met 45 to
+  62 a day; share eaten 70 to 85%; energy 2,600 to 3,600 kJ a day; alive 9 to 12; empty
+  take-ins not up by more than half; thirst deaths at eight to a world not up by more than 4;
+- with the hand-written parts off: within 15% of the same on energy, or the lead learns what
+  those parts were doing.
+- **Stop lines.** Step 0: if under every reading of the record a move outranks rest in under
+  25% of the hungry daylight rests, or the drink is outranked in over 15% of the thirsty
+  moments, or a move outranks rest in over 40% of the rests in the dark, nothing is built
+  until the lead has read the table. After the build: energy
+  under 2,600 on the selected list at two to a world means the plan's second remedy is spent
+  with intake at about half the grazer's, and by the plan the base is reopened; the lead
+  reports that to Om as it stands.
