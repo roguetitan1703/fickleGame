@@ -1398,6 +1398,21 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
                 }
                 inborn = list;
             }
+            // TWIN CHECK only (the lead, 1 Dec): a shadow brain of the same mind with this inborn list rides in each
+            // animal given an inborn list (brain_a's Twin); it never chooses and its lines go to stderr
+            "--twin-inborn" => {
+                let text = std::fs::read_to_string(&v).map_err(|e| format!("--twin-inborn {}: {}", v, e))?;
+                let mut list = vec![];
+                for (n, l) in text.lines().enumerate() {
+                    let l = l.trim();
+                    if l.is_empty() {
+                        continue;
+                    }
+                    list.push(l.parse::<f64>().map_err(|_| format!("--twin-inborn {}: line {} is not a number: {}", v, n + 1, l))?);
+                }
+                let list = inborn_ready(list, None)?;
+                let _ = crate::boundary::TWIN_INBORN.set(list);
+            }
             "--marks" => {
                 marks = v.split(',').map(|x| x.parse::<i64>().map_err(|_| format!("--marks D,D,..., got {}", v))).collect::<Result<Vec<i64>, String>>()?;
             }

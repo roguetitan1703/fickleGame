@@ -364,6 +364,13 @@ pub trait Mind {
     /// Review four A6: the mind is given an inborn list at its making (before its first decision). A mind that has no
     /// inborn numbers ignores it.
     fn set_inborn(&mut self, _list: &[f64]) {}
+    /// TWIN CHECK only (measuring): a shadow mind of the same kind with this inborn list rides in this one; a mind that
+    /// has no such shadow ignores it.
+    fn attach_twin(&mut self, _list: &[f64]) {}
+    /// TWIN CHECK only: lines the shadow's book wrote since last asked, each with the option index of a key's birth.
+    fn twin_lines(&mut self) -> Vec<(Option<usize>, String)> {
+        vec![]
+    }
     // Watching others (the hook for copying) is the doing block of each perceived animal's row (contract 2, `Watch`).
 }
 
@@ -683,13 +690,21 @@ impl Brain {
 
 /// Hand every animal's mind the inborn list (judge flag `--inborn FILE`, review four A6), before its first decision.
 pub fn give_inborn(w: &mut World, list: &[f64]) {
+    let twin = TWIN_INBORN.get();
     for c in w.creatures.iter_mut() {
         if let Some(b) = c.brain.as_mut() {
             b.mind.set_inborn(list);
             b.inborn = list.to_vec();
+            // TWIN CHECK only (`--twin-inborn FILE`): the shadow, made with its own list
+            if let Some(t) = twin {
+                b.mind.attach_twin(t);
+            }
         }
     }
 }
+
+/// TWIN CHECK only (measuring): the inborn list of the shadow mind (judge flag `--twin-inborn FILE`); unset otherwise.
+pub static TWIN_INBORN: std::sync::OnceLock<Vec<f64>> = std::sync::OnceLock::new();
 
 /// `--reborn-at D` (review four B4's control): every living animal's mind is replaced by a fresh one made exactly as at
 /// birth (the same name, the same inborn list). The body and what the world keeps for it are unchanged; the act in
@@ -1491,6 +1506,8 @@ pub fn decide(w: &mut World, ci: usize) {
     let mut meter = Meter::default();
     // the reasons check: at one decision in 50, chosen by a seeded draw, the mind is saved before it decides
     let sampled = w.t14 && h4(w.seed, ci as u64, w.tick as u64, T14_PURPOSE) % T14_EVERY == 0;
+    // TWIN CHECK only: what a shadow's book wrote at this decision (empty without one)
+    let mut twin_out: Vec<(Option<usize>, String)> = vec![];
     let choice = if reads_world {
         // the knower (a measuring tool) reads the whole world: its brain is taken out while it decides, so that the world
         // can be lent to it whole, and put back unchanged
@@ -1556,8 +1573,20 @@ pub fn decide(w: &mut World, ci: usize) {
                 }
             }
         }
+        twin_out = b.mind.twin_lines();
         ch
     };
+    // TWIN CHECK only (measuring, to stderr): the shadow's lines, a key's birth with the material of its option's target
+    for (oi, line) in twin_out {
+        let mat = match oi.and_then(|i| opts.get(i)).map(|o| o.target) {
+            Some(Target::Thing(id)) => w.tables.mats[w.things[id as usize].mat].name,
+            Some(Target::Water(..)) => "water",
+            Some(Target::Creature(_)) => "animal",
+            Some(_) => "-",
+            None => "",
+        };
+        eprintln!("TWIN\t{}\t{}\t{}\t{}\t{}", w.seed, ci, w.tick / DAY + 1, line, mat);
+    }
     let mut goto_held = false;
     let (opt, target) = match choice.which {
         Which::Option(i) => {

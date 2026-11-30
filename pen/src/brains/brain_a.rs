@@ -562,7 +562,96 @@ struct Pred {
     nn: f64,
 }
 
+/// TWIN CHECK only (the lead, 1 Dec; measuring, read by no choice, not saved): a second brain of the same name riding in
+/// this one as a shadow (`--twin-inborn FILE`). At every decision it is given the same senses, outcome and draws, values
+/// its options with its own list, is told the option this brain chose and takes it, and learns through the same code. Its
+/// guesses reach nothing in the world. The book keeps, per record key of an offered option, the gap between the two
+/// brains' guesses of the act's own reserve, water and damage change (this brain's less the shadow's).
+struct Twin {
+    b: BrainA,
+    /// per key: gap at birth (the first decision it is on offer), gap at its last offer, learnings of it so far (calls of
+    /// `learn_fast_next` in this brain), whether it differed at birth by more than one millionth in any reading
+    book: std::collections::BTreeMap<u128, ([f64; 3], [f64; 3], u32, bool)>,
+    /// lines for the world to print: (the option index for a birth, the text)
+    out: Vec<(Option<usize>, String)>,
+    /// counts: offered options compared, of them with a gap other than exactly 0, options whose keys differ between the
+    /// brains, keys born, of them differing at birth, decisions where the shadow could not take the chosen option
+    offers: u64,
+    nonzero: u64,
+    key_miss: u64,
+    born: u64,
+    born_diff: u64,
+    follow_miss: u64,
+}
+
+impl Twin {
+    /// After both brains have decided: book the gap of each offered option's key (the first option with that key).
+    fn book_decision(&mut self, dm: &Measured) {
+        let sm = &self.b.meas;
+        let before = (self.offers / 1000, self.nonzero, self.key_miss);
+        let mut seen: Vec<u128> = vec![];
+        for i in 0..dm.n_off {
+            let k = dm.raws[i].key();
+            if i >= sm.n_off || sm.raws[i].key() != k {
+                self.key_miss += 1;
+                continue;
+            }
+            if seen.contains(&k) {
+                continue;
+            }
+            seen.push(k);
+            self.offers += 1;
+            let (p, q) = (&dm.preds[i], &sm.preds[i]);
+            let g = [p.blend[O_RES] - q.blend[O_RES], p.blend[O_WAT] - q.blend[O_WAT], p.blend[O_DMG] - q.blend[O_DMG]];
+            if g.iter().any(|x| *x != 0.0) {
+                self.nonzero += 1;
+            }
+            match self.book.get_mut(&k) {
+                Some(e) => e.1 = g,
+                None => {
+                    let diff = g.iter().any(|x| x.abs() > 1e-6);
+                    self.born += 1;
+                    if diff {
+                        self.born_diff += 1;
+                        self.out.push((Some(i), format!("TWIN_BIRTH\t{:032x}\t{}\t{:.9}\t{:.9}\t{:.9}", k, dm.raws[i].act, g[0], g[1], g[2])));
+                    }
+                    self.book.insert(k, (g, g, 0, diff));
+                }
+            }
+        }
+        let fm = self.b.forced_miss;
+        let changed = fm != self.follow_miss;
+        self.follow_miss = fm;
+        // a summary when the shadow failed to follow, every 1000 offers, and at the first new nonzero gap or key miss of
+        // each 200
+        let nz_new = self.nonzero != before.1 && (before.1 == 0 || self.nonzero / 200 != before.1 / 200);
+        let km_new = self.key_miss != before.2 && (before.2 == 0 || self.key_miss / 200 != before.2 / 200);
+        if changed || self.offers / 1000 != before.0 || nz_new || km_new {
+            self.out.push((None, self.sum_line()));
+        }
+    }
+
+    fn sum_line(&self) -> String {
+        format!("TWIN_SUM\t{}\t{}\t{}\t{}\t{}\t{}", self.offers, self.nonzero, self.key_miss, self.born, self.born_diff, self.follow_miss)
+    }
+
+    /// The driving brain has just learned this key (`learn_fast_next`): the gap at its last offer is the gap just before.
+    fn learned(&mut self, key: u128) {
+        if let Some(e) = self.book.get_mut(&key) {
+            e.2 += 1;
+            if e.3 && [1, 2, 3, 5, 10, 20].contains(&e.2) {
+                self.out.push((None, format!("TWIN_GAP\t{:032x}\t{}\t{:.9}\t{:.9}\t{:.9}\t{:.9}\t{:.9}\t{:.9}", key, e.2, e.1[0], e.1[1], e.1[2], e.0[0], e.0[1], e.0[2])));
+            }
+        }
+    }
+}
+
 pub struct BrainA {
+    /// TWIN CHECK only (see `Twin`): the shadow riding in this brain, if any
+    twin: Option<Box<Twin>>,
+    /// TWIN CHECK only: in a shadow, the option it is told to take at this decision; and the times it could not
+    forced: Option<Which>,
+    forced_miss: u64,
     inb: Vec<f64>,
     learning: bool,
     /// learning frozen by `freeze_learning`: what was learned of what acts do and are worth stays as it is; what is
@@ -858,6 +947,9 @@ impl BrainA {
             dcount: [0.0; 12],
             first_drink_min: -1.0,
             bid: 0.0,
+            twin: None,
+            forced: None,
+            forced_miss: 0,
             tallies: vec![],
             why: vec![],
             meas: Measured::default(),
@@ -2872,6 +2964,10 @@ impl BrainA {
             // that cuts its count back are then all on the plain outcome, measured against the record)
             let learnt = if self.keeps_record() { y } else { resid };
             self.learn_fast_next(prev.key(), &learnt, share_known, &levels(&prev.b));
+            // TWIN CHECK only (measuring): this key's learning, with the gap at its last offer just before it
+            if let Some(t) = self.twin.as_mut() {
+                t.learned(prev.key());
+            }
             // ARM F only: the kind's pooled record learns the five readings' changes at the usual rate, never cut back
             if self.way == 15 {
                 if let Some(k) = Self::f_kind(&prev) {
@@ -3318,6 +3414,14 @@ impl Mind for BrainA {
                 None => rule = 4,
             }
         }
+        // TWIN CHECK only: a shadow takes the option the driving brain chose (the same option of the same senses, or the
+        // walk with the same offset); where it has no such option it keeps its own pick and the miss is counted
+        if let Some(f) = self.forced.take() {
+            match which.iter().position(|w| *w == f) {
+                Some(j) => pick = j,
+                None => self.forced_miss += 1,
+            }
+        }
         let chosen = raws[pick];
         let pc = preds[pick];
         // BUILD PRINT (allowed while building, ruling of 29 Nov; removed before the hand-in): a chosen walk is not one of the
@@ -3436,6 +3540,15 @@ impl Mind for BrainA {
         // MEASURING only: kept for `explain`
         let strength = vals[pick];
         self.meas = Measured { raws, preds, vals, split, body, here, n_off: s.options.len(), pick, rule, best, pick_mark, desperate, rich, chance, opts: m_opts };
+        // TWIN CHECK only: the shadow decides on the same senses, outcome and draws (its own meter, so this brain's cost
+        // count is as without it), told to take this brain's choice; then the gaps of the offered options are booked
+        if let Some(mut t) = self.twin.take() {
+            t.b.forced = Some(which[pick]);
+            let mut m2 = Meter::default();
+            let _ = t.b.decide(s, last, d, &mut m2);
+            t.book_decision(&self.meas);
+            self.twin = Some(t);
+        }
         Choice { which: which[pick], cause: Cause { need: Some(need as u8), kind, strength } }
     }
 
@@ -3776,6 +3889,22 @@ impl Mind for BrainA {
         self.w_gen += 1;
         if (self.way == 10 || self.way == 14 || self.way == 16) && self.decisions == 0 {
             self.set_beliefs();
+        }
+    }
+
+    /// TWIN CHECK only: a shadow of the same name with this list rides in this brain (before its first decision).
+    fn attach_twin(&mut self, list: &[f64]) {
+        let mut b = BrainA::new();
+        b.way = self.way;
+        b.set_inborn(list);
+        self.twin = Some(Box::new(Twin { b, book: std::collections::BTreeMap::new(), out: vec![], offers: 0, nonzero: 0, key_miss: 0, born: 0, born_diff: 0, follow_miss: 0 }));
+    }
+
+    /// TWIN CHECK only: the lines the shadow's book has written since last asked.
+    fn twin_lines(&mut self) -> Vec<(Option<usize>, String)> {
+        match self.twin.as_mut() {
+            Some(t) => std::mem::take(&mut t.out),
+            None => vec![],
         }
     }
 }
