@@ -4187,3 +4187,88 @@ What it says, and no more:
 - A whole day's eating is short work for all of them (43 to 63 minutes of take-in for the
   scripted animals). The brains do not lack time; they lack the 325 minutes of hungry
   daylight they spend lying down.
+
+### Why it lies down hungry: Builder A's measurement, a flaw in the lead's counts, and an experiment before any remedy (30 Nov)
+
+Builder A's numbers (`brain-a` be15eb6; measuring terms only, every per-animal file byte for
+byte as before; checks pass; about 20 machine-minutes; its log, the last section). Two of its
+figures match counts the lead already had from its own runs (193.3 minutes a day of the
+hungry daylight rest; 2,773 empty sweet pulp bites with the gut under 0.3).
+
+**A flaw in the lead's counts today, found on reading this hand-in.** A take-in is only ever
+offered on a thing within reach. The lead's tables, the yardstick and the brief to Builder A
+all tested "harmless food in view" by looking for a take-in on it, so they meant **within
+reach**. Counted again from the lead's own run (selected list, `brain-a-rec`), asking whether
+harmless paying food is sensed at all, by any option:
+
+| rest in the light, minutes a day | none sensed | sensed, farther than reach | within reach |
+|---|---|---|---|
+| gut under 0.1 full | 132.5 | 60.9 | 15.3 |
+| gut 0.1 to 0.4 | 126.5 | 5.6 | 0.7 |
+
+So of the 325 minutes called "no harmless food in sight", 259 are that, and 67 are rest with
+harmless paying food sensed 1 to 12 cells off and not approached (the approach to it is
+valued at -40 on average against rest's -2). The main reading stands, four fifths of it. The
+yardstick's "food in view" also meant within reach, so its two-minute figure for the scripted
+animals does not show that they find unseen food in two minutes; its comparison of minds and
+what it decided (B is not ahead) stand, the same test having been put to all five.
+
+**Against the lead's predictions.**
+- A remembered place with an energy gain is held at 60 to 95% of those moments: above (100%
+  and 97%). The nearest 5 to 30 cells off: nearer (median 4.5 and 3.2); at 55% and 65% of the
+  moments the animal is standing on it.
+- The walk's promise small: it is nothing at all (median 0). The lead had not known why: the
+  energy part of a place's promise was switched off in both lists by the builder in an earlier round,
+  because it sent animals back to places whose food was gone (233 minutes a day of such
+  walks, hunger deaths 30 against 7 without it).
+- Harmless food really at the place: not measured (needs the world's side).
+- Cut-backs of the count tripped by the reserve reading on an empty bite, 70 to 95%: **wrong**
+  (6% and 8%). Most cut-backs come on paying bites. And with the plain count in place of the
+  brain's, the guess of harm at refused sweet pulp hardly moves (2,818 against 2,663): what
+  is left of it is world 42, where sweet and bitter pulp share a look. The lead's chain
+  "empty bites reset the count and keep the fear alive" is wrong.
+- Empty bites with the gut nearly empty: the lead guessed fruit too wide or too high. It is
+  too high, 99% of them: fruit still up out of reach. The animal bites at fruit it cannot
+  reach, 2,773 times.
+
+**What the measurement shows.** At those hungry daylight rests, a minute of each option is
+worth, by the brain's own sums (medians, selected list): rest -0.17; the best other act,
+mostly an approach, -0.28; the best walk to a remembered place -0.35; the best walk to
+unknown ground -0.51; moving on -0.57. Everything is a cost and rest is the smallest. The
+brain's record of moving on is right as far as it goes: ten minutes of it cost reserve, raise
+thirst and tiredness, and bring nothing by themselves. Nothing in the sum stands for what
+moving leads to. And what it has led to, in this brain's own life, is poor: after a walk to a
+place where it once ate, the next paying bite comes 85 to 108 minutes later at the median,
+against about 24 in the hungry spells that end in a bite, five in six of them, most of which
+it spends lying where it is (fruit falls there). By its own experience,
+waiting under the tree is the better choice. The grazer, in the same worlds, never waits and
+eats twice as much.
+
+**This is the third time today the same shape has turned up:** the worth of an act that pays
+later. This brain has four separate hand-written parts for it (an approach valued with the
+bite it allows, a place's promise, "what an act makes takeable", the pull to the untried),
+and the plan's third stop line for the whole work is "each new ability needing a part written
+for it". The lead will not order a fifth part. Before any remedy, one experiment to size what
+is at stake, so that the second of the plan's two remedies is not spent on a guess.
+
+**The experiment: two diagnostic arms, not candidates.** Each is a rule pushed into the brain
+by hand, which the sheet forbids in a real brain; here it only measures a ceiling. Built by
+Builder A under their own names, `brain-a-rec` untouched.
+- *Arm M, "moves on":* in the light, with its own fullness reading under 0.1, and nothing
+  sensed that its own record says pays, the animal moves on.
+- *Arm P, "goes to it":* with fullness under 0.4, and a thing sensed farther than reach whose
+  take-in its own record says pays and does no harm, the animal approaches it.
+- *Arm MP:* both.
+
+Predictions (selected list, two to a world, 2,080 kJ a day and 10 of 12 alive now; the mean
+fat of those alive at day 40 about 12,000 kJ against 22,519 at birth):
+- arm M: 2,600 to 3,600 kJ a day; arm P: 2,200 to 2,900; arm MP: 3,000 to 4,200;
+- alive at day 40 under MP: 10 to 12; mean fat of those alive: 16,000 to 26,000;
+- thirst deaths under M at eight to a world do not rise by more than 3 (moving costs water).
+- **What it decides.** If MP reaches 3,400 kJ a day (the gate's mark), going to food is the
+  whole of what is left of gates 1 and 2, and the second remedy is how the animal comes by
+  that rule honestly: by a record of what followed its acts, kept for every act alike, or by
+  a starting belief. A starting belief about an act with no thing is outside what the sheet
+  allows today, so that question would go to Om and the outside reader before anything is
+  built. If MP stays under 2,800, the gap is somewhere else and nothing about searching is
+  built.
