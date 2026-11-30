@@ -744,6 +744,11 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         }
     }
     w.finish();
+    // MEASURING only (supply print, FICKLE_SUPPLY=1): the end row and each day's kJ taken in by material
+    if crate::world::supply_on() {
+        w.supply_row();
+        w.supply_eaten(days);
+    }
     let mut blocks = vec![([0.0; 4], 0u64, 0usize); nblocks];
     let mut daily_kj = vec![0.0; days as usize];
     let mut daily_n = vec![0u64; days as usize];

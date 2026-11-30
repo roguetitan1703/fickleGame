@@ -9,6 +9,27 @@ use crate::rng::*;
 use crate::things::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// MEASURING only (supply print): FICKLE_SUPPLY=1 turns it on (see `World::supply_row`).
+pub fn supply_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_SUPPLY").map_or(false, |v| v == "1"))
+}
+
+thread_local! {
+    /// MEASURING only (supply print): kJ grown by material since the last row, in the thread running the world
+    static SUP_GROWN: std::cell::RefCell<Vec<f64>> = std::cell::RefCell::new(Vec::new());
+}
+
+fn sup_book(mat: usize, kj: f64) {
+    SUP_GROWN.with(|g| {
+        let mut g = g.borrow_mut();
+        if g.len() <= mat {
+            g.resize(mat + 1, 0.0);
+        }
+        g[mat] += kj;
+    });
+}
+
 pub const DAY: i64 = 1440;
 /// The body's budget (energy, water, heat, the gut) is in `body.rs` and docs/BODY.md.
 pub const HEAL: f64 = 0.1 / 1440.0;
@@ -1473,8 +1494,64 @@ impl World {
         (self.food_kj(id), t.weight * (1.0 - m.water) * 1000.0)
     }
 
+    /// MEASURING only (supply print, FICKLE_SUPPLY=1): one stderr row per food material (kJ a dry gram above 0):
+    /// `SUP seed day material kJ-present things-present kJ-grown`. kJ present: every thing not gone and not a body
+    /// lying, by its material (hanging, on the ground, inside another, held). kJ grown: what came into the world by
+    /// material since the last row (things that appeared by a rule of growth, a stand's fruit as it was made), 0 on the
+    /// first row. Written at the start of each day (day 1 is the first) and once at the end of a judge's life (day =
+    /// the days lived + 1). Reads only.
+    pub fn supply_row(&self) {
+        let n = self.tables.mats.len();
+        let (mut kj, mut cnt) = (vec![0.0f64; n], vec![0u32; n]);
+        for t in self.things.iter() {
+            if t.place == Place::Gone || t.label == "body" {
+                continue;
+            }
+            kj[t.mat] += self.food_kj(t.id);
+            cnt[t.mat] += 1;
+        }
+        let grown = SUP_GROWN.with(|g| std::mem::take(&mut *g.borrow_mut()));
+        let mut s = String::new();
+        for m in 0..n {
+            if self.tables.mats[m].kj_dry <= 0.0 {
+                continue;
+            }
+            let gk = if self.tick == 0 { 0.0 } else { grown.get(m).copied().unwrap_or(0.0) };
+            s.push_str(&format!("SUP\t{}\t{}\t{}\t{:.3}\t{}\t{:.3}\n", self.seed, self.tick / DAY + 1, self.tables.mats[m].name, kj[m], cnt[m], gk));
+        }
+        eprint!("{}", s);
+    }
+
+    /// MEASURING only (supply print): at the end, each day's kJ taken in by all the animals by material, from their
+    /// own budgets: `EAT seed day material kJ` (rows with kJ above 0).
+    pub fn supply_eaten(&self, days: i64) {
+        let n = self.tables.mats.len();
+        let mut s = String::new();
+        for d in 0..days as usize {
+            let mut v = vec![0.0f64; n];
+            for c in self.creatures.iter() {
+                if let Some(b) = c.budget.get(d) {
+                    for (m, k) in b.ein.iter().enumerate() {
+                        if m < n {
+                            v[m] += *k;
+                        }
+                    }
+                }
+            }
+            for m in 0..n {
+                if v[m] > 0.0 {
+                    s.push_str(&format!("EAT\t{}\t{}\t{}\t{:.3}\n", self.seed, d + 1, self.tables.mats[m].name, v[m]));
+                }
+            }
+        }
+        eprint!("{}", s);
+    }
+
     /// The ledger (when kept): a thing has come into the world.
     fn book_new(&mut self, id: u32) {
+        if supply_on() {
+            sup_book(self.things[id as usize].mat, self.food_kj(id));
+        }
         if self.ledger.is_some() {
             let (kj, g) = self.em_of(id);
             self.ledger.as_mut().unwrap().new_thing(kj, g);
@@ -1605,6 +1682,8 @@ impl World {
         let id = self.spawn(proto, x, y);
         // the ledger booked the prototype as it is; what follows changes the fruit's weight or material
         let before = if self.ledger.is_some() { Some(self.em_of(id)) } else { None };
+        // MEASURING only (supply print): the fruit as booked, taken back and booked again as it is made below
+        let sup_before = if supply_on() { Some((self.things[id as usize].mat, self.food_kj(id))) } else { None };
         // docs/LOG.md E16 change `harm-stand`: a stand's fruit grows of the stands' own material
         let stand_mat = if self.plants[pi].cycle > 0 { self.stand_mat } else { None };
         let t = &mut self.things[id as usize];
@@ -1619,6 +1698,10 @@ impl World {
         if let Some((k0, g0)) = before {
             let (k1, g1) = self.em_of(id);
             self.ledger.as_mut().unwrap().new_thing(k1 - k0, g1 - g0);
+        }
+        if let Some((m0, k0)) = sup_before {
+            sup_book(m0, -k0);
+            sup_book(self.things[id as usize].mat, self.food_kj(id));
         }
         let t = &mut self.things[id as usize];
         t.attached = true;
@@ -2330,6 +2413,10 @@ impl World {
                     }
                 }
             }
+        }
+        // MEASURING only (supply print): the row at the start of each day
+        if self.tick % DAY == 0 && supply_on() {
+            self.supply_row();
         }
         self.growth();
         self.grow_caps();
