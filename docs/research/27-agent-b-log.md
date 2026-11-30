@@ -1109,6 +1109,120 @@ per-animal file with `known` left out equals the lead's `rec-sel-2.tsv` byte for
 Prints deleted after counting; error output of all three kept in `D:/Work/Delpat/builds/tmp/restart-b/pa4/*.err`.
 Counts `pa4/q15-*.txt` (`q15.py`), the tiredness by act `q16.py`; commands in `commands.txt` (`run13.sh`).
 
+### Per-world rows, a compare script, the floor mind, and the frame table on worlds 1 to 46 (30 Nov)
+
+Ruling on E1 (coordinator): the random-pick mark is not rebuilt in the boundary; Builder A will mark it in the brain's
+own print. E1 waits for that.
+
+**F1, built** (judge file only; `brain-b-r1` and `push-on-a`): `judge --worlds-out FILE` writes one row per world made
+from the per-animal readings, so the two agree: world (seed), born (animal rows: founders and any born later),
+animal-days lived and kJ eaten (sums of the block rows), kJ a day lived (their ratio), alive at the end of the run,
+alive at or above birth fat (fat at the last mark at or above fat at mark 0, each rounded to whole kJ as the per-animal
+file prints them; `-` without a mark 0), deaths by the world's cause: thirst (`water`), hunger (`energy`), damage (any
+source), other. `--worlds-out` turns the per-animal readings on (a reading only); the per-animal file is written only
+with `--animals-out`.
+
+**F2, built:** `docs/research/agentb/compare-worlds.py FIRST SECOND` (second minus first, world by world): for kJ a day
+lived, alive, and alive at or above birth fat, each file's mean and sd over worlds, the mean of the differences, their
+sd (n - 1), se (sd / sqrt n), sum, and the worlds where the second is above, below, equal.
+
+**F3, the floor mind: `random`, already in the code** (`pen/src/boundary.rs` `Random`, registered in
+`pen/src/brains.rs`, on the plain-readings list). At every decision it takes one of the offered options, each with the
+same chance, by the contract's draws (`d.below(stream, options)`, the stream being its own count of decisions, as the
+scripted minds draw). It reads nothing else and never walks to a place. No new mind was written, so every name is
+unchanged.
+
+**Predictions for F4, before the runs** (worlds 1-46, 40 days, exam flags, marks 0 and 40; kJ a day lived pooled over
+the run):
+- `random`: kJ a day 100 to 900 at every size; alive at day 40 under 30% of those born at 2 to a world; most deaths by
+  thirst.
+- grazer: 3,000 to 5,000 kJ a day at 2 to a world, falling to 1,200 to 2,500 at 8; alive 90 to 100% at 2, 70 to 95% at 8;
+  at or above birth fat over 80% of the living at 2, under 30% at 8.
+- told finder: 4,000 to 6,500 at 2, 1,800 to 3,200 at 8; alive 95 to 100% at every size; at or above birth fat over 80%
+  of the living at every size.
+- sd over worlds of kJ a day: 10 to 35% of the mean for the grazer and the finder, larger as a share for `random`.
+
+**F1, checked:** the lead's two runs (`brain-a-rec`, worlds 1-40, 2 to a world, `bred.inb` and `bred-eps0.3.inb`)
+rerun on `push-on-a` b7ccf05 with `--animals-out` and `--worlds-out`. The per-animal files are the same as the lead's
+`f-bred-base-2.tsv` and `f-bred-e30-2.tsv` byte for byte (the `known` rows this build appends left out). The world rows
+recomputed from the per-animal files (script `q18.py`): 40 worlds compared, 0 differ in born, animal-days, alive, at or
+above birth fat or any cause of death; largest kJ difference 0.0010 (the per-animal file prints block kJ to 3 places),
+for both files. Run times 186 s and 216 s. Checks on that build: `7893a699eac57686`, `d39a6674758b4538`,
+`d21914cf7fc02c27`, kit-check 122 pass, 0 fail.
+
+**F2, checked** on that pair (first `bred.inb`, second `bred-eps0.3.inb`), 40 worlds in both:
+
+| measure | first mean (sd) | second mean (sd) | difference mean | sd | se | sum | above / below / equal |
+|---|---|---|---|---|---|---|---|
+| kJ a day lived | 1,706.0 (688.3) | 2,678.5 (647.8) | 972.6 | 631.2 | 99.8 | | 37 / 3 / 0 |
+| alive | | | 0.20 | | 0.11 | 8 | 11 / 5 / 24 |
+| alive at or above birth fat | | | 0.85 | | 0.12 | 34 | 26 / 0 / 14 |
+
+The lead's count: gain 973, se 100, above in 37 of 40, 8 more alive. They agree.
+
+**F4, the frame** (worlds 1-46, 40 days, exam flags, marks 0 and 40; `push-on-a` b7ccf05; per-world files in
+`D:/Work/Delpat/builds/tmp/restart-b/frame/`, table by `q17.py`). Born is the founders only in every run (no births).
+kJ a day lived: pooled (all kJ over all animal-days) and as the mean of the worlds; sd over worlds of the per-world
+value. Fat up: alive at day 40 with fat at or above birth fat.
+
+| mind, to a world | kJ a day pooled | mean of worlds | sd over worlds | born | animal-days | alive | fat up | thirst | hunger | damage | other | run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `random`, 2 | 215 | 208 | 125 | 92 | 201 | 0 | 0 | 35 | 0 | 57 | 0 | 11 s |
+| `random`, 4 | 231 | 229 | 90 | 184 | 392 | 0 | 0 | 76 | 0 | 108 | 0 | 13 s |
+| `random`, 6 | 231 | 230 | 83 | 276 | 602 | 0 | 0 | 122 | 0 | 154 | 0 | 12 s |
+| `random`, 8 | 231 | 229 | 65 | 368 | 819 | 0 | 0 | 188 | 0 | 180 | 0 | 15 s |
+| grazer, 2 | 4,074 | 4,074 | 311 | 92 | 3,680 | 92 | 92 | 0 | 0 | 0 | 0 | 17 s |
+| grazer, 4 | 2,866 | 2,866 | 316 | 184 | 7,360 | 184 | 120 | 0 | 0 | 0 | 0 | 21 s |
+| grazer, 6 | 2,107 | 2,106 | 225 | 276 | 11,019 | 271 | 0 | 0 | 5 | 0 | 0 | 21 s |
+| grazer, 8 | 1,685 | 1,680 | 134 | 368 | 14,299 | 298 | 0 | 0 | 70 | 0 | 0 | 25 s |
+| told finder, 2 | 5,189 | 5,189 | 117 | 92 | 3,680 | 92 | 92 | 0 | 0 | 0 | 0 | 22 s |
+| told finder, 4 | 4,219 | 4,219 | 131 | 184 | 7,360 | 184 | 184 | 0 | 0 | 0 | 0 | 30 s |
+| told finder, 6 | 3,103 | 3,103 | 130 | 276 | 11,040 | 276 | 276 | 0 | 0 | 0 | 0 | 38 s |
+| told finder, 8 | 2,418 | 2,418 | 104 | 368 | 14,720 | 368 | 368 | 0 | 0 | 0 | 0 | 45 s |
+
+All twelve exited 0 with empty error output. Against my predictions: `random` 100 to 900 kJ a day met (208 to 231),
+alive under 30% met (0), most deaths by thirst not met (damage the larger cause at 2, 4 and 6; thirst 188 to damage 180
+at 8). Grazer 3,000 to 5,000 at 2 met (4,074), 1,200 to 2,500 at 8 met (1,685); alive 90 to 100% at 2 met (100%), 70
+to 95% at 8 met (81%); fat up over 80% of the living at 2 met (100%), under 30% at 8 met (0). Told finder 4,000 to
+6,500 at 2 met (5,189), 1,800 to 3,200 at 8 met (2,418); alive 95 to 100% met (100% at every size); fat up over 80%
+met (100% at every size). sd 10 to 35% of the mean: grazer 7.6 / 11.0 / 10.7 / 8.0%, met at 4 and 6 only; told finder
+2.3 / 3.1 / 4.2 / 4.3%, not met; `random` a larger share (60 / 39 / 36 / 28%) met.
+
+### The day's ledger by kind of act and kind of travel (30 Nov; measuring only)
+
+Runs: worlds 41-46, 2 to a world, 40 days, exam flags, the decision print and the bites file; days 14-40 counted. The
+grazer; `brain-a-rec` on `bred.inb` (2.2% random) and on `bred-eps0.4.inb` (16%); `brain-a-rec-s` on `bred.inb`. No
+code change: the print, the bites file (read rows: act, reserve, light; bite rows: material, the world's reason) and
+`--worlds-out` give it all (script `q19.py`). Walks are split by A's measuring term `walk_kind`; the grazer gives
+none, so its walks are "walk, kind not given". A piece is a thing (by its number) on which the animal's first take-in
+brings energy or water; its travel is the last travel act since the animal's previous piece ("none" if none).
+
+**Predictions, before the runs:**
+- L1: rest is 50 to 70% of the day's minutes for A's minds and its reserve change negative; take-in the only kind with
+  a positive reserve change summed over the day.
+- L2: sweet pulp over 60% of kJ eaten for every run; the mean kJ of a paying take-in 40 to 120.
+- L3: at 16% random, pieces a day above the 2.2% run, and most pieces after a walk to a remembered place.
+- L4: a walk to a remembered place followed by a paying take-in within 60 minutes in 30 to 70%; walk to unknown ground
+  lower.
+- L5: median minutes not resting between paying take-ins under 30 for every run.
+- L6: Builder A's mark has not reached `push-on-a` (no word); skipped.
+
+**Changed before the runs:** the coordinator's word came that A's mark `pick_rnd` is on `brain-a` at 2061b30 (on the
+first option's terms: 0 by the totals, 1 a fresh random pick, 2 a stretch repeat, arm k only). `push-on-a` is rebased
+onto 2061b30 with my seven judge and boundary commits on top (now 06fc3e8); L is run on that build, with L6, and E1 is
+done from the same prints plus two more runs (9% `bred-eps0.3.inb`, 25% `bred-eps0.5.inb`), script `q20.py` (q19 plus
+L6 and E1). E1's classes are the bites file's known-dud classes: (i) a take-in on it brings energy or water now (pays),
+(ii) known dud, (iii) tried 1 to 4 times, (iv) never tried, (v) a food that paid before and gives nothing now.
+
+**Predictions for L6 and E1, before the runs:**
+- L6 (16%): random travel acts followed by a paying take-in within 60 minutes less often than travel acts by the
+  totals, by 10 to 40 points; pieces per 100 minutes of travel higher after random travel than after travel by the
+  totals.
+- E1: share of decisions picked at random about the list's share while it learns: 1.5 to 3% (2.2%), 6 to 12% (9%),
+  10 to 20% (16%), 18 to 32% (25%). Bites picked at random are known duds less often than bites by the totals at every
+  list (the known-dud share of random bites under half that of bites by the totals) and pay more often; (v) bites
+  nearly all by the totals.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
