@@ -7690,3 +7690,45 @@ runs that ended on day 109 and counted the animals still alive at the end; they 
 animals. The laptop is 3.3 times slower on the same work (1,108 s against 334 s for one S1
 generation, files byte for byte the same). The full table and the set-size measurement
 follow in its report; the machine-hours go to Om from that table.
+
+### The water belief gives way: the twins check, rebuilt, passes both ways round. Failed bites cost about 20 kJ a day and are not worth a mend. (1 Dec, morning)
+
+**The twins check as a shadow brain (Builder C; branch `shadow-twins` 5ae1f4e from brain-a;
+worlds 41 to 46, 12 animals, 40 days).** The tool is proven first: with two brains that both
+lack the belief, 4,982,228 offers were compared and every gap is exactly 0; the animal's
+life is byte for byte the same with a shadow riding as without one.
+
+The keys the belief speaks of (a water gap at birth over a thousandth of the reading): 83
+and 77 keys, all of them take-ins (of water, flesh, pulp, comb, bark, stone), in all 12
+animals. The gap between the two brains' guessed water, over the gap at birth, before that
+key's 1st, 2nd, 3rd, 5th, 10th and 20th trial:
+
+| | 1st | 2nd | 3rd | 5th | 10th | 20th |
+|---|---|---|---|---|---|---|
+| the brain with the belief lives, the other rides | 1.14 | 0.47 | 0.20 | 0.14 | 0.065 | 0.023 |
+| the brain without it lives, the other rides | 0.85 | 0.41 | 0.21 | 0.12 | 0.041 | 0.017 |
+| the bar (after 1, 2, 3, 5, 10, 20 trials) | 0.65 | 0.48 | 0.38 | 0.27 | 0.16 | 0.09 |
+
+The lead recounted both rows from Builder C's kept prints: equal in every cell. The lead's
+terms were off by one: "before the 1st trial" is the gap at birth again, so the first column
+is near 1 by its making, and the bar's first figure belongs to the second column. Read that
+way the belief is under the bar everywhere, and after 19 trials 2% of it is left.
+Prediction ("under the bar at the 3rd trial and after; up to 0.1 over at the 1st and 2nd"):
+right from the 2nd on; the 1st column means nothing. **The water belief passes the twins
+check.** With the changed-world check passed earlier, two of its three checks stand on
+counts; the third (an animal without it learns the same) was shown by the unbred runs.
+
+One thing the tool shows that nobody asked: a belief about water also shifts the guessed
+damage of strikes and pushes, by up to 0.0009 of the reading on a few hundred keys, because
+both brains' slow parts fit what the belief leaves over. Those gaps fall the same way (to 2
+to 3% by the 20th trial). Small, and noted for when several beliefs are bred at once.
+
+**Failed bites, weighed by what they cost.** H2a counted 5,391 bites of sweet pulp that gave
+nothing in days 21 to 40, for 12 animals: 22 a day each, 22 minutes of handling, about 20 kJ
+a day over lying still. Against 665 handling acts a day in autumn it is nothing. The lead
+had it down as a fault to mend; **it is struck from the list.** "41% of its bites give
+nothing" was a share, and the lead did not turn it into a cost until now.
+
+So one counted fault stands (the full memory). Builder C now carries Builder B's memory
+rule onto the candidate's branch (execution only), so that the candidate itself can be read
+with the mend the moment arm M's own reading is in.
