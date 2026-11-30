@@ -357,6 +357,11 @@ pub trait Mind {
     fn explain(&self) -> Vec<OptionWhy> {
         vec![]
     }
+    /// Arm M (`judge --records-out FILE`, a reading only): the different records the mind made by its 40th and 80th day
+    /// of life and in all; None for a mind that does not count them.
+    fn records_made(&self) -> Option<(Option<usize>, Option<usize>, usize)> {
+        None
+    }
     /// Review four A6: the mind's inborn numbers, as a plain list (empty for a mind that has none).
     fn inborn(&self) -> Vec<f64> {
         vec![]
