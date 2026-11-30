@@ -567,3 +567,36 @@ never place 6; the body's fat target does not move before day 55).
 Result, all met: fingerprints `7893a699eac57686`, `d39a6674758b4538`, `d21914cf7fc02c27`; kit-check 121
 pass, none fail; contract 2: 30 of 48 alive at day 40 (per world 6 4 6 4 4 6, as in K2); contract 3:
 `s1-g09-c3.tsv` is byte for byte `s1-g09-c2.tsv` (`cmp`). 34 s and 36 s a run.
+
+### Step 2: what the brain writes in a life, and which side of the freeze each piece falls on
+
+The line (brief): from the freeze on, nothing learned about what an act is worth or does may change;
+what has been perceived where goes on being written. Every field of `BrainA` that changes in a life:
+
+| state | what it is | side | why |
+|---|---|---|---|
+| `w` | the slow part's weights (two copies, per act) | learned: frozen | it is the guess of what an act does |
+| `mem` | the fast memory per (act, part, held look, target look): mean outcomes, count, spread, slopes on store level, later changes | learned: frozen | what an act did to things of a look; its count also sets novelty and optimism |
+| `act_min`, `act_n` | mean minutes each act takes | learned: frozen | what an act does (its length); every option's value is per minute of it |
+| `makes` | what an act was seen to make takeable | learned: frozen | what an act does to the world |
+| `store`, `store_next`, `pending` | replay store of past moments | learned: frozen | read only to train `w` and `mem`; no effect on choice once those are frozen |
+| `places` | up to 32 places: where (east, south), the largest share of water owed filled there, the largest energy gain, count; halved on each arrival | **both** | where it is and that water was found there is perceived; the promise is the worth of a walk there, learned from outcomes, and the halving on arrival is learning from the walk's outcome. Run both ways |
+| `visited` | blocks met, with how often | **both** | where it has been is perceived; it is read only as the novelty of a walk two blocks out (optimism over count, an inborn shape). Run both ways |
+| `trace_eat`, `trace_dmg` | fading traces of energy in and damage | perceived: written | the body's recent history, read as body amounts |
+| `ctx` | the largest water and reserve gain guessed among the last options | perceived: written | a body amount computed afresh each decision from the (frozen) guess |
+| `prev`, `takeable` | the last option chosen; the tokens a take-in reached at the last decision | perceived: written | short state of what it did and saw |
+| `bare_max`, `taker` | the longest bare reach; the part that takes in | perceived: written | its own body, read from the options |
+| `clock`, `decisions`, `aim` | minutes since birth; decisions made; the block the last walk aimed at | perceived: written | time and its own walk |
+| `prev_guess`, `plain_mean`, `plain_n`, `drank`, `day_alive`, `day_drank`, `tallies`, `dcount`, `first_drink_min`, `made`, `bid` | counts and build prints | neither (read by no choice) | written as before |
+
+Not state, said so it is not missed: the random choice (chance EPS^2 a decision, from the seeded
+draws) is the chooser's and goes on under the learning freeze. The old switch (`--freeze-at`,
+`set_learning(false)`) stops the random choice too, and stops places and visited blocks: so the old
+frozen rows and the new differ in those three things as well as in what the new one leaves running.
+
+The three ways run (registered as three names that differ only in what `freeze_learning` stops; with
+no freeze they are the same brain):
+- `brain-a`: learned pieces frozen; places and visited blocks go on being written (both read as
+  perceived);
+- `brain-a-pf`: as `brain-a`, and places frozen (no new place, no promise raised or halved);
+- `brain-a-pvf`: as `brain-a-pf`, and visited blocks frozen.

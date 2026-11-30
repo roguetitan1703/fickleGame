@@ -33,6 +33,8 @@ pub fn make(name: &str) -> Option<Box<dyn Mind>> {
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::new())),
         crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag { loaded: false })),
         brain_a::NAME => Some(Box::new(brain_a::BrainA::new())),
+        brain_a::NAME_PF => Some(Box::new(brain_a::BrainA::named(brain_a::NAME_PF))),
+        brain_a::NAME_PVF => Some(Box::new(brain_a::BrainA::named(brain_a::NAME_PVF))),
         _ => None,
     }
 }
@@ -59,6 +61,8 @@ pub fn load_named(name: &str, bytes: &[u8]) -> Option<Box<dyn Mind>> {
         crate::kit::COUNTER => Some(Box::new(crate::kit::Counter::load(bytes))),
         crate::kit::LOADFLAG => Some(Box::new(crate::kit::LoadFlag::load(bytes))),
         brain_a::NAME => Some(Box::new(brain_a::BrainA::load(bytes))),
+        brain_a::NAME_PF => Some(Box::new(brain_a::BrainA::load(bytes))),
+        brain_a::NAME_PVF => Some(Box::new(brain_a::BrainA::load(bytes))),
         _ => None,
     }
 }
@@ -72,6 +76,8 @@ pub const PLAIN: &[&str] = &[
     crate::table::NAME,
     crate::kit::LOADFLAG,
     brain_a::NAME,
+    brain_a::NAME_PF,
+    brain_a::NAME_PVF,
 ];
 
 pub fn reads_plain(name: &str) -> bool {

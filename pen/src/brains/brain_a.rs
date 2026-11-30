@@ -34,6 +34,19 @@
 use crate::boundary::{Cause, Choice, Draws, Meter, Mind, Outcome, Row24, Senses, Which};
 
 pub const NAME: &str = "brain-a";
+/// The same brain, whose learning freeze (`freeze_learning`) also stops the places (diagnosis: places counted as learned).
+pub const NAME_PF: &str = "brain-a-pf";
+/// The same brain, whose learning freeze also stops the places and the blocks met (both counted as learned).
+pub const NAME_PVF: &str = "brain-a-pvf";
+/// Which of the three names: 0 brain-a, 1 brain-a-pf, 2 brain-a-pvf. With no learning freeze they are one brain.
+fn way_of(name: &str) -> Option<u8> {
+    match name {
+        NAME => Some(0),
+        NAME_PF => Some(1),
+        NAME_PVF => Some(2),
+        _ => None,
+    }
+}
 
 // ---------- sizes ----------
 
@@ -451,6 +464,11 @@ struct Pred {
 pub struct BrainA {
     inb: Vec<f64>,
     learning: bool,
+    /// learning frozen by `freeze_learning`: what was learned of what acts do and are worth stays as it is; what is
+    /// perceived where goes on being written (docs/research/27-agent-a-log.md, step 2 of the restart)
+    frozen: bool,
+    /// which name it was made under (`way_of`): what the learning freeze stops besides what was learned
+    way: u8,
     /// weights: ((act x 2 + copy) x NF + slot) x NO + output
     w: Vec<f64>,
     mem: Vec<Mem>,
@@ -582,6 +600,8 @@ impl BrainA {
         BrainA {
             inb: vec![],
             learning: true,
+            frozen: false,
+            way: 0,
             w: vec![0.0; NA * 2 * NF * NO],
             mem: vec![],
             places: vec![],
@@ -614,6 +634,27 @@ impl BrainA {
             bid: 0.0,
             tallies: vec![],
         }
+    }
+
+    /// The brain under one of its three names (`NAME`, `NAME_PF`, `NAME_PVF`); they differ only in what the learning
+    /// freeze stops.
+    pub fn named(name: &str) -> BrainA {
+        let mut a = BrainA::new();
+        a.way = way_of(name).unwrap_or(0);
+        a
+    }
+
+    /// What is learned of what acts do and are worth may change (not stopped by either freeze).
+    fn learns(&self) -> bool {
+        self.learning && !self.frozen
+    }
+    /// The places may be written: stopped by the old freeze, and by the learning freeze under brain-a-pf and brain-a-pvf.
+    fn writes_places(&self) -> bool {
+        self.learning && !(self.frozen && self.way >= 1)
+    }
+    /// The blocks met may be written: stopped by the old freeze, and by the learning freeze under brain-a-pvf.
+    fn writes_visits(&self) -> bool {
+        self.learning && !(self.frozen && self.way >= 2)
     }
 
     fn n(&self, k: usize) -> f64 {
@@ -1185,7 +1226,7 @@ impl BrainA {
             None => return,
         };
         let minutes = (o.minutes as f64).max(1.0);
-        if self.learning {
+        if self.learns() {
             let a = (prev.act as usize).min(NA - 1);
             self.act_n[a] += 1.0;
             self.act_min[a] += (minutes - self.act_min[a]) / self.act_n[a];
@@ -1307,7 +1348,7 @@ impl BrainA {
                     }
                 }
             }
-            if self.learning {
+            if self.learns() {
                 let i = match self.make_find(prev.act, prev.part, prev.hlook, prev.tlook) {
                     Some(i) => Some(i),
                     None if self.makes.len() < NMAKE => {
@@ -1352,19 +1393,24 @@ impl BrainA {
         if !self.learning {
             return;
         }
-        let slow = self.predict(&prev, meter).slow;
-        let mut resid = [0.0; NI];
-        for j in 0..NI {
-            resid[j] = y[j] - slow[j];
+        if self.learns() {
+            let slow = self.predict(&prev, meter).slow;
+            let mut resid = [0.0; NI];
+            for j in 0..NI {
+                resid[j] = y[j] - slow[j];
+            }
+            self.learn_fast_next(prev.key(), &resid, share_known, &levels(&prev.b));
+            let mut t = [0.0; NO];
+            let mut mask = [false; NO];
+            for j in 0..NI {
+                t[j] = y[j];
+                mask[j] = j != O_SHARE || share_known;
+            }
+            self.learn_slow(&prev, &t, &mask, meter);
         }
-        self.learn_fast_next(prev.key(), &resid, share_known, &levels(&prev.b));
-        let mut t = [0.0; NO];
-        let mut mask = [false; NO];
-        for j in 0..NI {
-            t[j] = y[j];
-            mask[j] = j != O_SHARE || share_known;
+        if !self.writes_places() {
+            return;
         }
-        self.learn_slow(&prev, &t, &mask, meter);
         // a place is written when the act brought a gain worth more than W_PLACE
         let g = guard();
         let mr = prev.b[0].max(g);
@@ -1385,6 +1431,9 @@ impl BrainA {
                 p.en *= 0.5;
             }
         }
+        if !self.learns() {
+            return;
+        }
         let striking = gain_w > 0.0 || gain_e > 0.0 || y[O_DMG] > 0.0 || o.target_changed;
         self.push_moment(Moment { opt: prev, y, share_known, has_next: false, next: Raw::empty(), minutes }, striking);
     }
@@ -1392,7 +1441,11 @@ impl BrainA {
 
 impl Mind for BrainA {
     fn name(&self) -> &'static str {
-        NAME
+        match self.way {
+            1 => NAME_PF,
+            2 => NAME_PVF,
+            _ => NAME,
+        }
     }
 
     fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
@@ -1444,11 +1497,11 @@ impl Mind for BrainA {
         // blocks out in the eight directions are offered, each worth the optimism of the block it aims at
         let (bx, by) = (floor_i(here.0), floor_i(here.1));
         if let Some((ax, ay)) = self.aim.take() {
-            if self.learning {
+            if self.writes_visits() {
                 self.visit(ax, ay, 1.0);
             }
         }
-        if self.learning {
+        if self.writes_visits() {
             self.visit(bx, by, 1.0);
             if body[5] > 0.5 {
                 for (dx, dy) in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)] {
@@ -1627,7 +1680,7 @@ impl Mind for BrainA {
             kind = 2;
         }
         // learn the step before toward what this option promises
-        if self.learning && had_prev {
+        if self.learns() && had_prev {
             if let Some(prev) = self.prev {
                 let ft = self.future_target(&chosen, prev_minutes, meter);
                 self.learn_future(&prev, &ft, true, meter);
@@ -1683,8 +1736,9 @@ impl Mind for BrainA {
     }
 
     fn save(&self) -> Vec<u8> {
-        let mut v = vec![NAME.len() as u8];
-        v.extend_from_slice(NAME.as_bytes());
+        let name = self.name();
+        let mut v = vec![name.len() as u8];
+        v.extend_from_slice(name.as_bytes());
         put_u(&mut v, self.inb.len() as u64);
         for x in self.inb.iter() {
             put_f(&mut v, *x);
@@ -1804,14 +1858,17 @@ impl Mind for BrainA {
             put_u(&mut v, k as u64);
             put_u(&mut v, n);
         }
+        v.push(self.frozen as u8);
         v
     }
 
     fn load(bytes: &[u8]) -> Self {
-        let h = NAME.len() + 1;
-        assert!(bytes.len() > h && bytes[0] as usize == NAME.len() && &bytes[1..h] == NAME.as_bytes(), "saved bytes do not begin with the name {}", NAME);
+        let h = bytes.first().map_or(0, |&n| n as usize + 1);
+        let way = if bytes.len() > h { std::str::from_utf8(&bytes[1..h]).ok().and_then(way_of) } else { None };
+        assert!(way.is_some(), "saved bytes do not begin with the name {}, {} or {}", NAME, NAME_PF, NAME_PVF);
         let mut r = Rd { b: bytes, i: h };
         let mut a = BrainA::new();
+        a.way = way.unwrap_or(0);
         let ni = r.u() as usize;
         a.inb = (0..ni).map(|_| r.f()).collect();
         a.learning = r.b() == 1;
@@ -1931,6 +1988,7 @@ impl Mind for BrainA {
             let n = r.u();
             a.tallies.push((k, n));
         }
+        a.frozen = r.b() == 1;
         a
     }
 
