@@ -13747,3 +13747,67 @@ choice in each mind; energy a day from each food by the "made" mark. Then the se
 hand on Builder B's strikes by part.
 
 A numbers entry.
+
+### Strikes by the part used (Builder B, one hand): the jaw's strikes cost a twentieth of the others' but open at under a quarter of their rate, so the part is not where damage and food come apart; four fifths of all strike damage is on wood and stone, where a strike gives nothing or almost nothing. And Builder C's recount of arm P's first sight: equal (1 Dec, 20:29 by the machine's clock)
+
+**1. Builder B's count** (`restart-b/st/`, branch `push-on-a2` 22d0675, program md5
+000cd705; the candidate, four to a world, worlds 41 to 46, days 1 to 40, 24 animals, 960
+animal-days; rows kept). Given 20:12, expected 21:20, landed 20:25. Its checks: switches
+off, the three fingerprints and the kit-check hold; switches on, world 41's animals file
+the same bytes as before. **One hand**; Builder C is the second (given 20:28, expected
+21:10). 12,958 strikes on things: 4,495 by random pick, 8,463 by the brain's own choice.
+
+| | strikes | damage a strike | damage, sum | no record before; 10 or more |
+|---|---|---|---|---|
+| pick, jaw | 1,166 | .00069 | 0.81 | 72; 537 |
+| pick, hindlimb | 1,088 | .00467 | 5.08 | 166; 167 |
+| pick, forelimb | 1,110 | .01158 | 12.85 | 175; 145 |
+| pick, tail | 1,131 | .01482 | 16.77 | 167; 144 |
+| own, jaw | 7,040 | .00014 | 0.97 | 610; 3,572 |
+| own, hindlimb | 684 | .00103 | 0.71 | 175; 189 |
+| own, forelimb | 547 | .00465 | 2.54 | 183; 74 |
+| own, tail | 192 | .01653 | 3.17 | 65; 14 |
+
+By what is struck, picks and own together (strikes; damage, sum; the share of strikes
+after which the thing gave way or changed, by forelimb / hindlimb / jaw / tail):
+- wood: 1,610; 21.61 (picks 19.91); 0 / 12.2% (fruit fell) / 1.1% / 0.
+- stone: 688; 12.78 (picks 9.68); nothing, by any part, in 688 strikes.
+- tough stalk: 157; 1.29; nothing in 157 strikes.
+- comb wall: 526; 4.13; 82% / 86% / 17% / 88%.
+- sweet pulp that gives nothing yet: 5,695; 0.16; 5.3% / 4.2% / 1.1% / 6.3%.
+- sweet pulp that gives now: 793; 1.01; 95% / 98% / 76% / 100%.
+- hopper flesh: 98; 100% / 100% / 37% / 100%. Grub flesh: 65; 100% / 100% / 2% / 100%.
+Wood and stone are 34.39 of the 42.90 booked by all strikes (80%), and 29.59 of the
+picks' 35.51 (83%). The outcome a strike reports does not say "opened"; the shares are
+of "gave way" or "changed" as the world's own outcome has them.
+
+Picks with a blended guess at or below 0.003: 1,910 of 4,495; jaw 959 of 1,166, hindlimb
+387 of 1,088, forelimb 328 of 1,110, tail 236 of 1,131; with no record before 34 of 580,
+with ten or more 674 of 993.
+
+**The lead's predictions (20:12), scored: three right, three wrong.**
+- The jaw makes 15 to 35% of pick strikes: right (25.9%).
+- Damage a pick strike: jaw under 0.001, every other part over 0.004: right.
+- The other parts book over 90% of pick-strike damage: right (97.7%).
+- Pick strikes with no record before: 50 to 75%: **wrong** (12.9%; 87% of pick strikes
+  are on a look and part already tried, 22% on one tried ten times or more).
+- The jaw opens at half the other parts' rate or better on sweet pulp's cover: **wrong**
+  (on sweet pulp not yet giving, 1.1% against 5.0% for the others together, 0.22 of
+  their rate; on wood, 1.1% against the hindlimb's 12.2%).
+- Picks at or below 0.003 are under 30% of pick strikes: **wrong** (42.5%); over half of
+  them are the jaw's: right by a hair (50.2%).
+
+**The fail clause of 20:12, applied as written.** "It opens at under a quarter of the
+others' rate. Then the part used is not where the damage and the food come apart and no
+remedy is built on it." Reached (0.22). **Point 4 of the 20:12 reading fails. No remedy
+is built on the part.**
+
+**2. Builder C's recount of arm P's first sight** (`speed/recount-armp/`, its own script
+on Builder A's kept rows; none of the first hands' tables opened). Given 20:25, expected
+21:05, landed 20:27. Equal: strikes by the brain's own choice 5,006 and 1,143, by pick
+2,709 and 323; energy a day from food marked made 319.0 and 64.5, not made 2,690.9 and
+2,720.6, by each food as in the 19:17 table; damage a day by source (strike .0414 and
+.0025, all .0716 and .0213). Those figures now stand on two hands, for 12 animals and 40
+days.
+
+A numbers entry. Not read here.
