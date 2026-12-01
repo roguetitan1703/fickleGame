@@ -9791,3 +9791,30 @@ the deaths by its own strikes (Builder B's W6). No new count is ordered here.
 it brings the Grazer when both are hungry in the same season and worlds; the Grazer's own
 rule for where it walks has not been set beside the candidate's choices. One count, to be
 ordered only when a builder is free and the F and W hand-ins have been read.
+
+### The board's owed cells started: four to a world through the year, three minds; predictions first (1 Dec, 07:30 by the machine's clock)
+
+Owed since audit 2 (ruling 8 names two, four and eight to a world; the board holds two and
+eight). No hand-in is unread in full (Builder A's F8 and F9 came back empty and are asked
+for again). The lead's run, `lead-dice/screen16.sh`: worlds 1 to 20, four to a world, 80
+animals a mind, 160 days, the exam's terms, the candidate as on the board, Grazer and
+Knower beside it. Nothing in any list is changed.
+
+What the log already holds: the Grazer at four to a world over 40 days on worlds 1 to 40
+(`f-grazer-4`, recounted now): 160 of 160 alive, 104 thriving, fat 26,000; the Knower
+(`f-knower-4`): all 160 alive and thriving, fat 96,500. At eight to a world on worlds 1 to
+20 through the year: candidate 151 alive at day 40, none thriving, 55 at day 109, none the
+year, 29 dead of their own strikes by day 110; Grazer 119, none, 84, none; Knower all 160
+throughout.
+
+**Predictions, of 80 a mind.**
+- Knower: all 80 alive and thriving at day 40, all 80 live the year, fat at day 109 between
+  120,000 and 150,000.
+- Grazer: 78 to 80 alive at day 40, 40 to 60 thriving, 60 to 76 alive at day 109, 0 to 10
+  live the year.
+- Candidate: 76 to 80 alive at day 40, 10 to 30 thriving, 45 to 65 alive at day 109 with fat
+  of 15,000 to 28,000, 0 to 4 live the year, 5 to 14 dead of their own strikes by day 110.
+- The candidate is below the Grazer on thriving at day 40 and on alive at day 109.
+
+These are board cells. Nothing is adopted or ordered from them in the entry that reports
+them.
