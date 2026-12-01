@@ -9944,3 +9944,83 @@ per-material figure as the program counts it.
   thing.
 
 No line is moved and nothing is adopted on this count.
+
+### The push test's second count per thing: candidate 23.6% of take-ins (13.5% without bites into a full gut), Knower and Grazer 0; arm E not countable from kept rows (1 Dec, 07:53 by the machine's clock)
+
+Builder C, from kept rows only (decisions from Builder A's ledger rows, food freed from A's
+opening rows, the gut from B's bites file and C's own rows; scripts
+`speed/push-thing/`). Days 14 to 40, worlds 41 to 46, two to a world, 12 animals a mind.
+Check that the rows are the same lives: A's candidate day rows are byte-equal to B's, A's
+Knower and Grazer day rows to C's. Check of the method: counted the program's way, per
+material, Builder C gets the program's own figures for all six kinds of act (take-ins
+4,101 of 28,294). A known dud per thing: this animal has used this act on this thing 5
+times before and gained nothing (no energy, no water, no food freed).
+
+| share of uses that fall on a known dud | candidate, per thing, 5 tries | 3 tries | candidate, per material (the program) | Knower, per thing | Knower, per material (the program) | Grazer, per thing |
+|---|---|---|---|---|---|---|
+| take-in | 6,498 of 27,527 = 23.6% | 29.6% | 14.5% | 0 of 13,905 | 0 | 0 of 20,734 |
+| take-in, leaving out bites into a gut too full | 2,838 of 21,101 = 13.5% | 17.5% | | 0 | | 0 |
+| strike | 614 of 5,057 = 12.1% | 18.9% | 63.3% | 0 of 2,994 | **99.9%** | none |
+| push | 2,929 of 9,320 = 31.4% | 40.3% | 79.2% | 0 of 905 | **100%** | none |
+| grip | 2,108 of 7,318 = 28.8% | 38.7% | 76.8% | 2 of 280 | 99.3% | none |
+
+Arm E: per material, from the program's own rows of the 160-day run, take-ins 1,056 of
+20,059 = 5.3%, strike 75%, push 81%, grip 84%. Per thing it cannot be counted: no row with
+a thing's own id and an act's outcome was kept for arm E.
+
+Three facts, counted, two of them about the measure itself:
+- The program does not count freed food as a gain. So by its count every strike and push
+  of the Knower is "a known dud" (99.9%, 100%), though each one frees food (2,994 of 2,994;
+  905 of 905). The sheet's line "under 10% for every kind of act" cannot be applied to
+  strikes, pushes and grips as the program counts them.
+- A grip, an approach, a release and a retreat never gain anything in themselves in these
+  rows, so for them "known dud per thing" only counts repeats.
+- The candidate's gains in these 27 days: 40 of 5,057 strikes and 38 of 9,320 pushes freed
+  food.
+
+**Predictions (07:46), scored.**
+- "Candidate, take-ins per thing with five: 22.1% (21.5 to 22.7)": **wrong** (23.6%; the
+  first auditor's 22.1% is not reproduced by this definition, and which definition gave it
+  is not known).
+- "Arm E per thing 6 to 11%": not counted; no rows.
+- "Grazer 0%, Knower under 2%": right (0 and 0).
+- "At least one other kind of act above 10% per thing for the candidate": right (strike
+  12.1%, push 31.4%, grip 28.8%).
+
+A numbers entry. Owed from it, to be written by the lead in a later entry: the exam sheet's
+wording of the second count for acts other than take-ins (what counts as a gain).
+
+### Ordered from Builder C: how the hungry summer walks end, three minds, from kept rows; predictions first (1 Dec, 07:53 by the machine's clock)
+
+The open question written down at 07:28: in summer, hungry, a walk brings the candidate
+169 kJ in the next half hour, the Grazer 488 (outside world 45), the Knower 1,044.
+
+**What the log already holds (searched before ordering).** Builder A's ledger at two to a
+world, all 40 days, recounted by Builder C today: the candidate makes 32.6 walks a day to
+food things, 57% followed at once by a take-in and 68% before its next walk, and 11.4 walks
+a day to things that are no food, 14% followed by any act on the thing; 7% of its food
+walks are to a thing already empty and 0.2% are lost to another animal. The Grazer: 38.5
+walks, 96% end in a take-in. The Knower: 13.6, 98%. At eight to a world (04:10): 59%
+against 95%. So about half of the candidate's walks to things end in no take-in, and that
+has been known since 04:10. Not counted: what happens at the end of such a walk, and
+whether a walk that does end in food brings as much as the Grazer's.
+
+**The count.** Builder C's kept rows, worlds 41 to 46, two to a world, days 41 to 80,
+daylight, gut under a quarter when the walk starts (the terms of S13 (e)). Every walk to a
+thing sorted by how it ends: a take-in on that thing that gives energy; a take-in that
+gives nothing (with the world's reason); the thing reached and no take-in; dropped before
+it is reached. For each: how many, minutes walked, energy in the half hour after, the
+target's material, food or not, and for the last two what it chose next. No run.
+
+**Predictions.**
+- Of the candidate's walks to things, 35 to 50% end in a take-in on the target that gives
+  energy; the Grazer's (outside world 45) and the Knower's (counting what its act frees)
+  over 90%.
+- 20 to 30% of the candidate's walks are to things that are no food.
+- Of the candidate's walks to food that do not end in a paying take-in, over half end with
+  no take-in at all, and of those over half are dropped before the thing is reached.
+- A walk that does end in a paying take-in brings the candidate 300 to 500 kJ in the half
+  hour after, the Grazer 450 to 600: most of the gap is in the walks that fail, not in what
+  a good walk brings.
+
+No mend is ordered on this count.
