@@ -13185,6 +13185,6 @@ log and the commit times; 30 Nov 18:40 to 1 Dec 19:00; given 19:03, expected 19:
   heading 1 Dec 09:13; fourteen entries on the thread.
 
 A numbers entry. The second hand on Builder B's count is ordered now from a Sonnet
-builder (a rerun with the same print and its own parser, rows kept; given 19:15, expected
+builder (a rerun with the same print and its own parser, rows kept; given 19:14, expected
 20:05). Builder B recounts Builder A's first sight of arm P from its kept rows (given
-19:15, expected 19:45).
+19:14, expected 19:45).
