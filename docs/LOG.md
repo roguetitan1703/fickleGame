@@ -10869,3 +10869,50 @@ the highest would mean the lead does not understand how it chooses) is not met.
 
 A numbers entry. Builder C, free, is given a recount of Builder B's W1 to W6 from B's kept
 tables.
+
+### The random-pick count read against what the log already held (reading, not counted) (1 Dec, 09:34 by the machine's clock)
+
+Searched first: `docs/LOG.md` for "random", "at random", "drawn over", "fell on"; the index
+(`41-what-was-tried.md`) under line 17, "Trying", arm k, arm T.
+
+**What the log already held.**
+- 30 Nov (L5527 to L5532): "31 of its 80 or so options are such walks and a random pick
+  falls on them"; the walks to remembered places took 305 and 387 minutes a day at rates of
+  9% and 25%; which kind of travel the minutes go to was "not measured".
+- The rate of 16% was set by a sweep, not by hand (L5552 to L5576): energy a day, alive,
+  thriving on worlds 1 to 40 were 1,755 / 62 / 7 at 2.2%; 3,189 / 71 / 53 at 16%; 3,139 /
+  68 / 34 at 25%. Fewer random picks fed it worse.
+- Tried on random picks and not adopted: keeping at an act after a random pick (arm k); a
+  rate that moves with the body's state (arm T, three forms, all below the plain rate).
+- Not tried, by the index: anything about what a random pick is drawn over. It has been
+  an even draw over every valued option, the walks included, since the part was built.
+
+**What today's count adds (one hand).** At the end of a hungry walk beside food it could
+eat, the brain's own highest sum is the bite at 1,770 of 2,223 (80%). A random pick there
+is the bite at 3 of 426 (under 1%), and of the 305 random picks that passed over a better
+bite, 160 were a walk away. So the cell 30 Nov left open is partly filled: at these moments
+over half of the random picks go to a walk somewhere else.
+
+**How big it is, roughly.** 321 of the candidate's 3,478 hungry summer walks (9%) end with
+a random pick in place of an offered bite. At the 230 kJ a paying walk brings in its next
+half hour (two hands), that is some 74,000 kJ over about 480 animal-days, near 150 kJ a
+day. The gap to the Grazer in the first eighty days is 1,100 to 1,600 kJ a day. On this
+estimate the random picks at a walk's end are about a tenth of it, not the whole of it.
+The other 288 walks with no bite were the brain's own highest sum (an approach to
+something else at 139), and those are not random picks at all.
+
+**What this reading does not say.** It does not say the rate is too high: the sweep says
+the opposite. It does not say what a random pick buys: every food look the animal knows it
+first bit by some choice, and how many of those first bites were random picks is not
+counted. A change to what the pick is drawn over would cut both the cost and whatever it
+buys, and only the cost has a number.
+
+**The cell that is missing, named, not ordered.** From the kept h12 rows, no run: for
+every random pick in summer, what kind of option it fell on (offered act on a thing, walk
+to a remembered place, walk two blocks out, rest), the minutes it took and the energy in
+the half hour after, beside the same for the choices that were not random picks in a like
+state; and of each animal's first paying bite of each food look, how many came by a random
+pick or within a few acts of one. By the lead's rule no count is ordered on a reading less
+than an entry old; it waits.
+
+No mend is ordered. The rate stays where the sweep put it.
