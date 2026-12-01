@@ -12633,3 +12633,41 @@ largest harm in each arm are all random picks on the comb wall.
 A numbers entry. The count of 18:19 stands on two hands. Both hands read the same mark
 of a random pick, from Builder B's print; Builder C's count with its own print is still
 running.
+
+### The harm of the autumn strikes read against what the log held (1 Dec, 18:23 by the machine's clock)
+
+**A reading, not counted.** It rests on the count of 18:19 (two hands, 18:23) and the
+autumn strikes (two hands). Searched: the index and the log for the random pick (as at
+18:13) and for what the brain knows of wood and stone (F8: 157,896 acts on things that
+hold nothing bring 13 kJ a day; "the general guess about stone"; the push test's known
+duds).
+
+1. **In autumn at two to a world the candidate's strikes hurt it by its random picks,
+   not by its choices.** Picks make 92% of the damage its strikes do: 0.056 a day an
+   animal against 0.005 from the strikes it chooses. All its damage from every source is
+   0.091 a day and it heals about 0.090. So the picks' strikes alone are three fifths of
+   everything that hurts it in autumn.
+2. **The brain already knows.** By its own choice it struck wood once and stone never in
+   those 29 days; the picks struck wood 567 times and stone 141 times, at 0.012 and 0.017
+   a strike. It chooses strikes on a nut case that cost 0.003; the picks' cost 0.014. The
+   pick is uniform over every option, the part of the body used included, and reads
+   nothing of the record.
+3. **The lead put that rule in.** The pick was made uniform so that the animal would try
+   things; the sweep then fixed its rate at 16% by what it fed the animal. The log holds
+   no count of what the picks cost the body before today.
+
+**What in the same sources goes against it, or is not shown.**
+- It is autumn at two to a world, 14 animals, and two candidate deaths. At eight to a
+  world in summer the candidate's damage is more from what it eats than from strikes
+  (18:13), and there no row marks a pick yet. The one count (Builder B, Builder C) is
+  what shows it at four and eight.
+- The sweep says fewer picks feed the animal worse, and a walk taken by a pick is
+  followed by a gain. A rule that only keeps picks off what the record says hurts would
+  leave the walks alone; whether it costs food by another road (picks also find the food
+  that strikes free, with place 62 at 0) is not known.
+- Both hands read one print's mark of a random pick.
+- The brain's own choices still strike while badly hurt (232 strikes at 0.6 or more),
+  with a guessed damage below zero; that harm is small here (0.09 of 23.2) and is left
+  alone.
+
+A reading entry. No order in it.
