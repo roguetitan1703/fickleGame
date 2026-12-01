@@ -12771,3 +12771,33 @@ fat at eight; thriving for the summer-born), E2 becomes the one arm put forward 
 adoption entry, which still waits for an outside audit and the once-only check on worlds
 47 to 60. Anything else: held as it is, no further E2 runs. No file is opened in its
 first ten minutes, and a second hand counts each before the line is applied.
+
+### Om's messages; the full-power push withdrawn; a wrong line of the lead's to Om about merging, looked up and withdrawn (1 Dec, 18:30 by the machine's clock)
+
+Om, 1 Dec evening: "Ignore the full power message, just keeps working / Hows the work
+going? / Is our plan all aligned and fixes and mended all done so now we running all tests
+and training now?" And then: "Which other sessions pen A2 need merging? And what are all
+the open things, tell me? What have we done since last 24 hours? In changes, what progress
+have we attained? What is our current thing right now?"
+
+**Done on the first.** No more hands are added. Builders D and E had finished and are given
+nothing new. The rules of 18:02 stand as they did. The lead's answer to Om: aligned to the
+third audit; not all mended (the remedy for the random picks is being built, not tested;
+the first eighty days and the hidden food have no remedy); counts and one board test are
+running; the only breeding running is the two owed repeats.
+
+**A fault of the lead's.** The lead told Om that its edit of the exam sheet on `pen-a2`
+"needs merging with your other session's work on the same sheet". Looked up when Om asked
+which session: there is none. The Work OS list shows other entries named "exam sheet with
+the outside reader"; they are this same session under the ids its start hook made, all
+off. No branch holds a change to `docs/ML-TASK.md` that `pen-a2` lacks: the only commits
+found are the builders' merges of `pen-a2` into their own branches. The line is withdrawn
+and Om is told. The lead had carried it from its own summary without looking.
+
+**What is true about merging, counted now.** `main` is 412 commits behind `pen-a2` and
+holds nothing `pen-a2` lacks. `pen-m2` (the branch of the main folder) holds 24 commits
+`pen-a2` lacks, every one a copy of `WORK-STATE.md` and nothing else. The builders'
+branches hold the arms' code and the measuring prints and are not merged into `pen-a2`
+before an adoption.
+
+No count is ordered here and no reading made.
