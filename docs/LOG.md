@@ -13051,3 +13051,57 @@ which part took the most and changes that part first.
 
 **Expected, written now.** E2's line applied by 20:15; arm P's by 21:20; S2's terms in
 the log by 21:30; the outside audit back by 22:30; S2's first line running by 02:00.
+
+### A fault in the lead's run script found by the second hand (a run at 12 to a world, void); the breeding test recounted: it already used worlds as blocks, the lead's hope is wrong (1 Dec, 19:10 by the machine's clock)
+
+**The fault.** Builder A, counting `y-e2-6180` as second hand, found 12 animals a world in
+it (240 animals) against 2 a world in the candidate's `u-cand-6180`. The lead's
+`screen21.sh` gave that run no `--animals` flag and the program's default is 12. The
+lead's check now: `y-e2-6180` 20 worlds, 12 a world; the kept candidate files 2, 2, 2 and
+4 a world as labelled. The same line was in `screen22.sh` for arm P's two-to-a-world
+cell; that script was still waiting and had run nothing.
+- `y-e2-6180` is renamed `y-e2-6180-twelve`, is no cell of the board, and is not read: it
+  has no prediction and no line. The lead had not opened it.
+- `screen22.sh` is stopped. `screen23.sh` replaces it: E2 on worlds 61 to 80 again at two
+  to a world (`y-e2-6180b`), then arm P's three cells. Every run names `--animals`, and
+  after each run the script counts the animals a world in the file and writes it beside
+  what was asked.
+- The other two E2 runs of `screen21.sh` name 8 and 2 and go on.
+- Cost on the clock: 22 minutes of a heavy-job slot (1,295 s) and the E2 verdict moves
+  from 20:15 to about 20:30; arm P's from 21:20 to about 21:35.
+- **Rule:** a run script of the lead's names every count that defines a cell (animals,
+  days, worlds) on every line, and checks the landed file against it before the file is
+  called by its label. The second hand's first figures are the worlds and animals a world
+  it finds.
+
+**Builder A's recount of the breeding test with worlds as blocks** (`restart-a/recount-blocks/`,
+kept rows, no run; 16 lists of generation 0 by 28 worlds, two animals a world, 160-day
+lives). Given 19:03, expected 19:45, landed 19:07.
+
+The first count was already two-way (lists by worlds). The one-way figures are the new
+ones, and they are lower, as they must be: F 0.92 and 0.56.
+
+| two-way, 16 lists | F for lists | trust in a list's mean over 14 / 20 / 28 / 38 worlds | worlds for trust 0.5 |
+|---|---|---|---|
+| days lived | 1.72 | 0.26 / 0.34 / 0.42 / 0.49 | 40 |
+| fat at day 109 | 1.77 | 0.28 / 0.36 / 0.44 / 0.51 | 37 |
+| days lived, start list left out | 1.95 | 0.32 / 0.41 / 0.49 / 0.56 | 30 |
+| fat at day 109, start list left out | 1.92 | 0.32 / 0.40 / 0.48 / 0.56 | 31 |
+| days lived ended at day 109 | 1.38 | 0.16 / 0.21 / 0.28 / 0.34 | 74 |
+
+Split in halves 200 times (14 + 14 worlds), the rank agreement of the 16 lists between the
+halves: days lived 0.28 at the median (0.04 to 0.48 from the tenth to the ninetieth);
+fat at day 109 0.34 (0.08 to 0.56). Taking each list as its difference from the start
+list on the same worlds changes nothing in the order.
+
+Hours for one generation of 16 lists, 160-day lives (measured): at 14 + 14 worlds 3.4 on
+this PC, 2.0 on the laptop, 1.25 on both; at 37 worlds 4.5, 2.6 and 1.65; at 40 worlds
+4.9, 2.8 and 1.8.
+
+**The lead's hope (19:03), scored.** "If the first count pooled the worlds' own spread
+into the noise, the trust is understated and fewer worlds are needed": **wrong**; it did
+not pool it. The figures of 1 Dec stand: about 37 to 40 worlds for a trust of one half,
+and ending lives at day 109 makes the order of lists less trustworthy, not cheaper. S2's
+terms are written on these figures (clock row c017).
+
+A numbers entry and a fault. No reading.
