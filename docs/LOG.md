@@ -13105,3 +13105,86 @@ and ending lives at day 109 makes the order of lists less trustworthy, not cheap
 terms are written on these figures (clock row c017).
 
 A numbers entry and a fault. No reading.
+
+### The one count at four to a world (Builder B, one hand): random picks make 87% of strike damage, but in the last five days of the animals that die 60% of the damage is pale flesh eaten by the brain's own choice; and the ledger of the last day's hours (1 Dec, 19:14 by the machine's clock)
+
+**1. Builder B's count** (`restart-b/kill4/`, the K4 print, commit d303cb8 on `push-on-a2`;
+the candidate, four to a world, worlds 41 to 46 and 1 to 6, 48 animals, days 1 to 110).
+Given 18:13 with no expected time; landed 19:10. Checks: animals files with the print
+equal those without, 12 of 12 worlds; worlds 1 to 6 equal the lead's `x-m-cand-4` on every
+shared row; the split lines add up to the world's own booking by source in every band.
+One hand; the prints are deleted and no rows are kept, so the second hand reruns.
+
+By day 110: 12 dead of damage (each printed "largest source strike", which is the largest
+source over the whole life), 5 dead of other causes, 31 alive.
+
+| days | 1-20 | 21-40 | 41-60 | 61-80 | 81-100 | 101-110 |
+|---|---|---|---|---|---|---|
+| strikes a day: random pick; own | 5.5; 10.7 | 4.2; 7.1 | 3.7; 5.4 | 4.1; 4.6 | 8.4; 6.7 | 9.5; 7.1 |
+| damage a day, strikes on things not food: pick; own | .0366; .0110 | .0276; .0026 | .0224; .0008 | .0244; .0019 | .0442; .0041 | .0520; .0014 |
+| pale flesh: pick; own | 0; 0 | 0; 0 | 0; 0 | .0011; .0180 | .0049; .0142 | .0045; .0112 |
+| comb wall: pick; own | .0080; .0209 | .0022; .0015 | .0032; .0022 | .0048; .0028 | .0065; .0026 | .0048; .0015 |
+| all sources: pick; own | .0487; .0432 | .0337; .0129 | .0323; .0113 | .0366; .0348 | .0609; .0232 | .0666; .0153 |
+| healed a day | .0876 | .0488 | .0431 | .0537 | .0814 | .0812 |
+
+The 12 that die of damage (the lead's sums of Builder B's per-animal table):
+
+| | by random picks | by the brain's own choice | share by picks |
+|---|---|---|---|
+| over the life, all sources | 38.21 | 31.25 | 55.0% |
+| of that: strikes; pale flesh; comb wall | 30.05; 1.18; 4.16 | 5.36; 12.05; 6.72 | |
+| last five days, all sources | 3.46 | 10.11 | 25.5% |
+| of that: strikes; pale flesh; comb wall | 2.23; 0.37; 0.64 | 0.71; 8.09; 0.96 | |
+
+Ten of the twelve ate pale flesh in their last five days, 0.35 to 1.25 each; the two that
+did not are world 3's animal that died on day 9 and world 46's on day 107 (its last five
+days are all picks). Four of the twelve carried damage of 0.07 or less four days before
+they died. The twenty largest single acts of the whole count are take-ins of pale flesh,
+0.35 to 0.48 each, in days 76 to 103; nineteen by the brain's own choice. Every one of
+its own 32,703 strikes was the highest sum of its decision.
+
+**The lead's predictions (18:13), scored for four to a world.**
+- Random picks make 60 to 80% of the damage booked to strikes over days 1 to 110:
+  **wrong**, 87.2% (168.76 of 193.49).
+- Of the damage from what it eats, random picks make under 30%: right, 21.3% (17.41 of
+  81.77; the lead's arithmetic from the band rates).
+- The animals that die of damage book 0.12 or more a day in their last five days: right
+  (0.226). Over half of it by random picks: **wrong**, 25.5%.
+- The two predictions for eight to a world wait for Builder C. At four, for the record:
+  in days 41 to 80 picks are 41% and 47% of strikes and 74% and 51% of all damage.
+- **The test written to fail the lead's idea** (picks under a third of the life's damage
+  of those that die): not failed, 55%. Said against the test itself: the animal heals
+  0.04 to 0.09 a day, so most of a life's damage is healed before it dies and the life's
+  sum says little about what kills. The last five days do, and there the picks are a
+  quarter. The lead wrote a test its idea could hardly fail; that is a fault of the kind
+  the third audit named.
+
+Not read here. What it bears on, as numbers only: arm P's board at four to a world was
+predicted to cut deaths by own strikes from 19 to between 4 and 12; that prediction stands
+as written and is scored when the file lands. The board's "dead of own strikes" is the
+print's "damage, largest source strike", a life-long largest source.
+
+**2. The ledger of the hours** (a Sonnet builder; `tmp/clock/`, tables t1 to t6; from this
+log and the commit times; 30 Nov 18:40 to 1 Dec 19:00; given 19:03, expected 19:45, landed
+19:12). One hand; pairings of order to result are its reading, 58 sure and 10 unsure.
+- The window is 1,460 minutes, 118 commits, 136 entries: 74 numbers, 48 orders, 18
+  recounts, 19 faults or rules, 10 readings, 7 of Om's, 5 audits (an entry of two kinds
+  counted in both).
+- 73 orders. From order to first numbers (sure pairings): median 25.5 minutes; 36 where
+  new runs were needed (39 orders), 6 from kept rows (14 orders). By hand: Builder A 27,
+  Builder B 27.5, Builder C 21, the lead's own runs 36.
+- Stretches of 20 minutes or more with no commit: 11, together 879 minutes, 60% of the
+  window. The longest is the limit, 428 minutes (10:54 to 18:02); then 96, 78, 58, 39, 39.
+- Remedies, from order to verdict: the memory mend 161 minutes (carried); arm E 101
+  (not carried); the dose run 81 (closed); the part at 1 241 (failed its line); E2 42 to
+  "between" and 548 to its line (the limit between); the three place weights landed by
+  07:26 and were first counted at 18:02; arms F, W, T closed within 100 minutes each.
+  Twelve remedies or arms saw a verdict in the window; two were carried (the memory mend,
+  the starting beliefs).
+- The deaths by own strikes: first heading 30 Nov 22:18; the random pick first in a
+  heading 1 Dec 09:13; fourteen entries on the thread.
+
+A numbers entry. The second hand on Builder B's count is ordered now from a Sonnet
+builder (a rerun with the same print and its own parser, rows kept; given 19:15, expected
+20:05). Builder B recounts Builder A's first sight of arm P from its kept rows (given
+19:15, expected 19:45).
