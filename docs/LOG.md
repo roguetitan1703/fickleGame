@@ -9642,3 +9642,28 @@ the year, wrong by one (9); moving minutes up by a fifth or more, **wrong** (up 
 
 Scored and left there. This is a numbers entry; no reading and no order follow from it
 here.
+
+### The checker's recount of S11, S12, F5 and F6: every figure matches (1 Dec, 07:05 by the machine's clock)
+
+An independent checker (Opus, isolated; its own scripts in `builds/tmp/checker2/`, kept)
+recounted from the builders' kept rows, running no program of the pen:
+- Builder C, S11 and S12: 22 figures (the two sets' sizes, the shares with the pretend
+  bite above zero, damage as the lowest part at 11,774 of 14,237, the four materials, the
+  1,950 beyond-reach sweet pulp, the record's damage guesses and counts, and all four
+  full-gut tables band by band). All match.
+- Builder A, F5 and F6: 17 figures (animal-days, tries and freed by kind at all four
+  weights, eaten by itself, energy, minutes, alive at day 40, the bark strikes by part with
+  their true damage, the 125 of 207, the Knower's 3,224). All match.
+
+Three things the checker noted that bear on wording, not on numbers:
+- The count "125 of 207 bark strikes with no record" is by the column the parser calls
+  "the record's count for that look and act". Nothing in the parser says it is kept by
+  part. The lead wrote "first tries of a part on a look" (06:39); whether the record is by
+  part is not shown by these rows. Builder A's F9 asks it directly.
+- "Alive at day 40" leaves out animals with a death day printed between 40.0 and 40.9
+  (4 at weight 0.25, 1 at weight 1). The builder counts the same way.
+- "Eaten by itself within three decisions" needs the take-in to give energy; without that
+  the counts are 388, 2,790, 1,366, 92.
+
+A numbers entry. Audit 2's fault 9 is mended for these four counts; K6 to K8, E1 to E5 and
+F1 to F4 are still recounted by no one but their authors.
