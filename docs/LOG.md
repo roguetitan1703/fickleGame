@@ -11258,3 +11258,86 @@ to what a pick is drawn over. What the rows cannot show: a walk to a remembered 
 apart from a walk two blocks out, for a walk that was chosen.
 
 A numbers entry. Builder C, free, is given a recount of Builder A's F8 from A's kept rows.
+
+### Arm E2 on the board, worlds 1 to 46: 36 of 92 live the year against the candidate's 20, thirst deaths 3 against 6, but 15 die of their own strikes as under arm E; 19 early deaths, between the two lines (1 Dec, 10:04 by the machine's clock)
+
+The lead's run (`lead-dice/screen17.sh`, program Builder B's, copied). First the three
+40-day checks on worlds 41 to 46: with no switch the animals file is byte-equal to the
+lead's kept candidate file, with `--blend evidence` to the lead's kept arm E file, and
+E2's equals Builder B's. Then two to a world, worlds 1 to 46, 160 days. (The program
+prints a debug line to the error stream at every walk; the run took 1,492 s and wrote
+1 GB, deleted. The animals files do not depend on it.) Counted with `yr.awk` and
+`season.awk`.
+
+| | candidate | arm E | E2 |
+|---|---|---|---|
+| alive at day 40; thriving | 92; 74 | 90; 79 | 90; 73 |
+| alive at day 80; day 109 | 86; 80 | 83; 68 | 85; 73 |
+| fat of the living at day 109 | 42,570 | 58,330 | 52,939 |
+| living the year; their fat | 20; 2,943 | 45; 5,327 | 36; 5,652 |
+| dead by day 110: thirst; own strikes; comb wall | 6; 7; 0 | 8; 15; 1 | 3; 15; 1 |
+| dead after day 110: hunger; other | 57; 2 | 16; 7 | 33; 4 |
+| energy a day, days 1-40; 41-80; 81-109; 110-160 | 2,954; 2,445; 3,988; 908 | 3,004; 2,598; 3,993; 925 | 2,932; 2,523; 3,789; 900 |
+| minutes moving a day, same spans | 464; 338; 808; 400 | 429; 308; 679; 382 | 441; 307; 675; 378 |
+| bites on known duds, days 14 to 40, as the program counts them | | | 7.2% |
+
+**Predictions (09:22, LOG a3cfc0d), scored.**
+- Dead of thirst or injury by day 110, 9 to 17: **wrong** (19).
+- Alive at day 109, 74 to 84: **wrong** (73). Living the year, 35 to 55: right (36).
+- Fat at day 109, 46,000 to 60,000: right (52,939). Thriving at day 40, 74 to 82:
+  **wrong** (73).
+- Dud bites on worlds 41 to 46, 5 to 8%: right (6.4%, scored at 09:36).
+- At eight to a world: not run (below).
+
+**The line.** Written at 09:22: on to the rest of its board with 17 or fewer early deaths
+and 30 or more living the year; stopped at 20 or more early deaths; between, the lead
+counts the causes first. It has 19 and 36: between. So E2 does not go on to the rest of
+its board now, and it is not stopped.
+
+**The causes, counted from the animals files.**
+- Thirst: 3 (worlds 3, 35, 45; days 36 to 63) against arm E's 8 and the candidate's 6. The
+  suspect "the knowledge that a drink helps lives in the general guess's share for water"
+  fits this count.
+- Own strikes: 15, all between day 77 and day 110 (worlds 2, 3, 6 twice, 8, 10, 11, 15
+  twice, 18, 19, 25, 32, 34, 35). Arm E: 15, days 82 to 109. The candidate: 7, days 82 to
+  110. Giving the damage reading and the widening of guessed harm back the candidate's
+  share did not bring the strike deaths down at all. The suspect "the widening of guessed
+  harm lives in the share arm E takes away" does not fit this count: **the lead's reading
+  of 09:04 on the strikes is wrong.** (W6 already held a figure against it that the lead
+  passed over: arm E's guessed damage of a strike was higher than the candidate's, 505
+  against 296.)
+
+A numbers entry.
+
+### Ordered from Builder B, after its count of the drink: the sum part by part at autumn strikes made while hurt, three arms; predictions first (1 Dec, 10:04 by the machine's clock)
+
+This is the count the line of 09:22 asks for before E2 is decided. Searched: the index
+and the log for strikes in autumn (W3, W4, W6: what is struck most in autumn is food,
+sweet pulp 5.3 a day, rotten pulp 3.2, leaf 3.2; the weight on guessed damage rises 2.4
+to 2.7 times with damage carried; S9: the gut is 0.89 full at the median on autumn walks).
+
+**The count.** The W worlds (3, 6, 8, 12, 13, 16, 18, 19; E2 has six of its strike deaths
+on them), days 81 to 109, candidate, arm E, E2. At every chosen strike, by the damage
+carried (under 0.4; 0.4 to 0.6; 0.6 or more): the target's material and whether it is food,
+holds food, or neither; the strike's sum part by part; the widening of its guessed harm
+and the shares for reserve and damage; the best other option, what it is, and its sum part
+by part; whether the strike was a random pick if the rows mark it. For the animals that
+die of their strikes, the same on their last three days.
+
+**Predictions.**
+- Under E2 the widening of guessed harm and the damage part of a strike's sum are within a
+  quarter of the candidate's at like damage carried (the build's check says the share is
+  the same; this checks that the part is).
+- At strikes made carrying 0.4 or more, over half are on food, not on things that hold
+  food, under every arm.
+- The part that carries those strikes over the best other option is not the guessed
+  reserve: the largest part in the strike's favour is one of the three pulls to the
+  untried or the pull to the unsure at over half, under every arm.
+- Under E2 and arm E the best other option's sum at those decisions is lower than under
+  the candidate (median) by more than the strike's own sum differs: the strike wins
+  because what else is on offer is valued less, not because the strike is valued more.
+
+If the strike's own parts and the best other's are both within a quarter between E2 and
+the candidate at like damage, the difference is in how often the animals come to carry
+that damage, and that is counted next from the same rows (damage taken and healed a day
+by source, from day 60). No mend is ordered on this count.
