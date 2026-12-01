@@ -10773,3 +10773,44 @@ the Grazer's at day 160). The lead keeps its rule (fat printed) and says so here
 hunger death of the candidate's at eight to a world falls between day 109 and day 110.
 
 A numbers entry and a fault. Rule added: the season table is counted from day rows.
+
+### Arm E2 ordered as a switch: the share by evidence for the guessed reserve only; reason, predictions and stop line first (1 Dec, 09:22 by the machine's clock)
+
+Named at 09:04, several entries ago. The index and the K8 entry were read for it: arm E as
+built applies the share by evidence to the three readings a record keeps a spread for
+(reserve, water, damage). The forms counted on paper were two floors and "the reserve's
+share for all". The form "reserve only" has not been counted or built.
+
+**The counted reason.** On the board arm E against the candidate (two to a world, worlds 1
+to 46): 45 of 92 living the year against 20; fat at day 109 of 58,300 against 42,600;
+thriving at day 40, 79 against 74; and 24 dead of thirst or injury by day 110 against 13,
+for which it was not carried. Builder B's W counts (one hand): under arm E the general
+guess's share for water at a drink is 0.05 against 0.17 and the widening of a strike's
+guessed harm is 2 against 71; drinks fall by a half to two thirds; strikes made while
+badly hurt are three times as many. From the code, both shares are the ones arm E
+replaces. The dud bites it cures (14.5% to 5.3%) are won on the guessed reserve (K6).
+
+**The rule, the lead's.** Arm E2: the share by evidence, exactly as arm E has it, for the
+guessed reserve; for water, for damage and for the widening of guessed harm, the share by
+count as in the candidate. Nothing else. A switch, off unless asked. With it off the
+candidate's files are byte-equal; `--blend evidence` still gives arm E's kept file.
+
+**Predictions (two to a world, worlds 1 to 46, 160 days; candidate and arm E in brackets).**
+- Dead of thirst or injury by day 110: 9 to 17 of 92 (13; 24).
+- Alive at day 109: 74 to 84 (80; 68). Living the year: 35 to 55 (20; 45).
+- Fat of the living at day 109: 46,000 to 60,000 (42,600; 58,300). Thriving at day 40: 74
+  to 82 (74; 79).
+- Bites on known duds as the program counts them, days 14 to 40, worlds 41 to 46: 5 to 8%
+  (14.5%; 5.3%).
+- At eight to a world it does not reach the bar: none thriving at day 40, none living the
+  year, as the candidate and arm E.
+
+**The line, written now.** E2 goes on to the rest of its board (worlds 61 to 80, born in
+summer, four and eight to a world, the push test per thing) only if on worlds 1 to 46 its
+dead of thirst or injury by day 110 are 17 or fewer and at least 30 live the year. At 20
+or more early deaths the two suspects are not the cause, the arm stops, and no third form
+is built without a new count. Between, the lead counts the causes before deciding. No
+adoption entry before the next outside audit and the once-only check on worlds 47 to 60.
+
+Builder B builds the switch and its checks and gives a first sight on worlds 41 to 46; the
+board's runs are the lead's.
