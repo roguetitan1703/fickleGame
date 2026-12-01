@@ -39,10 +39,11 @@ c037	Second look at S2's terms of 20:19	outside auditor	audit	1 Dec 20:32	1 Dec 
 c038	The 610's recount; the push test with picks apart	Builder B	recount	1 Dec 20:32	2 Dec 10:00				owed since 18:02; after c035	
 c039	Added retest cell: the pick-harm arm at two to a world, worlds 61-80 (w-ph-2-6180)	lead	run	1 Dec 20:40	1 Dec 21:10	1 Dec 20:55			301 s	
 c040	All hands stopped by the account usage limit	all	stop	1 Dec 20:56		1 Dec 22:50		1 h 54 min lost	the lead from 20:42	
-c041	Measuring print of damage by source by day (--harm-rows)	Builder B	build	1 Dec 22:56	2 Dec 00:20				checks a-d in the log entry	
+c041	Measuring print of damage by source by day (--harm-rows)	Builder B	build	1 Dec 22:56	2 Dec 00:20	1 Dec 23:43		checks a-d passed (one hand)	checks a-d in the log entry	
 c042	The two rules together: w-both-4-2146, w-both-2-6180, w-both-8-2146	lead	run	1 Dec 22:56	1 Dec 23:40				line and predictions in the log	
 c043	Count: the days after 110 at two to a world, pick-harm arm against candidate (kept files)	Builder C	count	1 Dec 22:57	1 Dec 23:45	1 Dec 22:58	lead 23:00	equal; 2 of 3 predictions right	rests on the retest count and the reading before it	
 c044	Count: pick-strike damage on a look and part already tried N times with nothing given (kept strike rows)	Builder C	count	1 Dec 23:00	1 Dec 23:40	1 Dec 23:02	lead 23:04	equal; 4 of 5 predictions right	rests on the 20:28 count and the 20:36 reading	
 c045	Build: the pick-budget rule (second form of the pick rule), checks a-d	Builder C	build	1 Dec 23:06	50 min after				rests on the tried-keys count and its reading	
 c046	Runs: the pick-budget rule alone and with E2, four, eight, two (six files)	lead	run	after c045	45 min after				line and predictions in the log	
-c047	The habits sheet: print (--habits on) and one table script, Grazer and Knower beside	Builder B	build	after c041	3 h after				rows 1-10 in the log; no choice reads it	
+c047	The habits sheet: print (--habits on) and one table script, Grazer and Knower beside	Builder B	build	1 Dec 23:46	2 Dec 02:45				rows 1-10 in the log; no choice reads it	
+c048	Outside audit 5: is the process itself wrong (Om, 23:40)	outside auditor	audit	1 Dec 23:46	2 Dec 01:15				report docs/research/45-outside-audit-5.md	

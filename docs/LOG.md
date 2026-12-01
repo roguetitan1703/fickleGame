@@ -14660,3 +14660,51 @@ No prediction: a measuring build, not a count. Its first table is read by the le
 against the faults already listed in the State before any order rests on it.
 
 A clock-and-order entry.
+
+### Om's charge: the process is wrong; the lead's own count of three days; the damage print is in; outside audit 5 asked on the process itself (1 Dec, 23:46 by the machine's clock)
+
+**Om, in his words (23:40):** "i best beleive our pprocess if fucking wrong / what is the
+problem / every run i see issues like 'the animals is doing X which is not exppected i
+found the cause its Y m i am fixcxing it and runniing the pen again' this 5 issues like
+this each hour for every hour this is it / checkl your own progrres in last 3 days". And
+of the brain: "do you thinkk the brain current structure is soemthign that can react to
+loss? ... or ... just does soem things at tandom and we just pick the aninmal that was
+the most alive and bred it again? this is not a sure shot thigns".
+
+**The lead's count of its own three days** (from git and this log; one hand).
+- Commits on this branch: 46 on 28 Nov, 61 on 29 Nov, 103 on 30 Nov, 127 on 1 Dec. Log
+  entries: 18, 75 and 147 on the last three days. Seventeen headings carry the word
+  "wrong"; one carries an adoption, later softened to "start list, not a result".
+- Where the candidate stands beside the animal that learns nothing (the Grazer) and the
+  one that knows everything (the Knower), four to a world, worlds 1-20, 80 a mind (the
+  board of 1 Dec, two hands): alive at day 109 53 / 71 / 80; fat of the living at day
+  109 20,500 / 56,700 / 163,775; living the year 0 / 5 / 80; energy a day in days 1-40
+  2,224 / 2,766 / 4,198. **The learner is under the floor on every row.**
+- What tonight's two remedies add on new worlds: 5.7 and 7.2 days lived of 126, and fat
+  26,259 to 32,764 under E2. The Grazer's lead in fat is 36,000.
+- The first breeding round: 10 generations of 16 lists. The middle count of animals
+  with fat by generation was 14, 18, 17, 16, 15, 13.5, 14, 13.5, 17, 20 of 24: no steady
+  rise; which list scored best in one half of the worlds said nothing about the other
+  half (-0.10 to 0.04). Its last list does beat the list it began from on other worlds
+  (born in summer: 51 thriving against 15; fat 29,585 against 13,977).
+- The eating gap against the Grazer has stood in the State as the first open fault
+  while the lead's last day went to deaths by own strikes (19 of 80).
+
+**Builder B's damage print** (`lead-dice/lead-both-harm.exe`, brain-a-both 1dc6e3b; given
+22:56, expected 00:20, landed 23:43): checks (a) to (d) passed, one hand. Eight places
+book damage; the row gives the act, the thing and the booking's own name, and pick, own
+or neither. Strike damage on worlds 41-46 is 42.90 and 35.51 by picks when every damage
+during a strike is counted (the 20:28 way), 40.26 and 33.83 when only damage booked as
+"strike" is. Builder B has the habits sheet from 23:46, expected 02:45.
+
+**Outside audit 5** (the same isolated auditor; given 23:46, expected 01:15; report to
+`docs/research/45-outside-audit-5.md`): Om's words, and six questions: progress in three
+days as numbers; whether the work is a loop of patching; whether the brain can react to
+loss; whether breeding can do what Om wants at the measured share of luck; what the
+problem is, ranked; what to change. The lead's own view was not given to it.
+
+**Held until the audit and Om's word:** no new remedy is ordered. The runs already out
+(the two rules together; the pick-budget rule) are counted and their lines applied as
+written, and nothing more is built on them tonight.
+
+A fault-and-clock entry with one order (the audit).
