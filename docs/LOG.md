@@ -9818,3 +9818,60 @@ throughout.
 
 These are board cells. Nothing is adopted or ordered from them in the entry that reports
 them.
+
+### Builder C's recount of Builder A's E1 to E5 and F1 to F4: every figure matches (1 Dec, 07:40 by the machine's clock)
+
+Builder C, from Builder A's kept rows, with its own scripts (`speed/recount-a/`, kept),
+reading none of A's counting code and running no program of the pen. 14 minutes.
+- E1, alive and fat, E4 (the ledger at eight and the walks): 27 table lines, 27 equal.
+- E2 and E3 (what is eaten; the act before a take-in): all equal.
+- E5 (what is in the world by material and day): 894 cells, 894 equal.
+- F1 and F2 (the opening acts and what they free): 109 lines, 109 equal.
+- F3 and F4 (the opening options in the sum, at four weights): 106 lines, 106 equal.
+
+Where A's table left a definition open, Builder C counted both ways and names the one that
+matches. Two that bear on wording the lead has used:
+- "Eaten by itself within three decisions" counts only take-ins that gave energy (as the
+  first checker also noted).
+- "Option above rest" in F3 compares the option's gain from the weight with rest's gain,
+  not the option's sum with rest's sum.
+
+Not recounted: A's per-world check lines and the "per-day rows sum" line.
+
+A numbers entry. With the first checker's recount (07:05), Builder A's E and F counts and
+Builder C's S11 and S12 are now each counted twice by different hands. Builder B's K6 to K8
+are still counted only by Builder B; Builder C is given that recount next.
+
+### Four to a world through the year, counted: Grazer 71 of 80 alive at day 109, candidate 53, Knower 80 (1 Dec, 07:40 by the machine's clock)
+
+The lead's run (`lead-dice/out/x-grazer-4`, `x-knower-4`, `x-m-cand-4`), worlds 1 to 20,
+four to a world, 80 animals a mind, 160 days. Counted with `yr.awk` and the season table.
+
+| of 80 | candidate | Grazer | Knower |
+|---|---|---|---|
+| alive at day 40; thriving | 77; 18 | 80; 41 | 80; 80 |
+| fat of the living at day 40 | 15,900 | 23,100 | 95,900 |
+| alive at day 80; at day 109 | 65; 53 | 79; 71 | 80; 80 |
+| fat of the living at day 109 | 20,500 | 56,700 | 163,775 |
+| living the year | 0 | 5 (each under two days of fat) | 80 |
+| deaths by day 110: hunger; thirst; own strikes; comb wall | 3; 3; 19; 2 | 9; 0; 0; 0 | none |
+| energy eaten a day, days 1-40; 41-80; 81-109 | 2,224; 2,052; 3,012 | 2,766; 2,801; 2,749 | 4,198; 4,077; 3,774 |
+| minutes moving, days 1-40; 41-80; 81-109 | 420; 332; 722 | 623; 603; 456 | 137; 133; 73 |
+
+**Predictions (07:30), scored.**
+- Knower: all alive and thriving at day 40, right; all live the year, right; fat at day 109
+  of 120,000 to 150,000, **wrong** (163,775, the same figure as at two to a world: the
+  ceiling still owed a look; 79 of the 80 hold exactly that figure).
+- Grazer: 78 to 80 alive at day 40, right (80); 40 to 60 thriving, right (41); 60 to 76
+  alive at day 109, right (71); 0 to 10 live the year, right (5).
+- Candidate: 76 to 80 alive at day 40, right (77); 10 to 30 thriving, right (18); 45 to 65
+  alive at day 109, right (53); fat 15,000 to 28,000, right (20,500); 0 to 4 live the year,
+  right (0); 5 to 14 dead of their own strikes by day 110, **wrong** (19).
+- The candidate below the Grazer on thriving at day 40 and alive at day 109: right.
+
+The board's three crowdings, alive at day 109 as a share (two to a world on worlds 1 to 46,
+four and eight on worlds 1 to 20): candidate 87%, 66%, 34%; Grazer 97% (89 of 92,
+`s-grazer-160`, recounted now), 89%, 53%; Knower 100% at all three. Deaths of its own
+strikes by day 110, candidate: 19 of 80 at four, 29 of 160 at eight.
+
+A numbers entry. Nothing is adopted or ordered from it here.
