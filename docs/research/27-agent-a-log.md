@@ -3842,8 +3842,10 @@ rows equal the 109-day run's to its last day (60 of 60).
 | | place 62 at 0 | place 62 at 1 |
 |---|---|---|
 | alive at day 109 (of 48) | 20 | 16 |
-| deaths by damage, strike the largest source | 11 | 21 |
+| deaths by damage, strike the largest source | 10 | 21 |
+| deaths by damage, bitter pulp the largest source | 1 | 0 |
 | deaths by energy | 15 | 11 |
+| deaths by water | 2 | 0 |
 | chosen acts on things a day, days 41-60 | 30.05 | 158.58 |
 | damage carried >= 0.4 at day 100, share of the living | 0.190 | 0.632 |
 
