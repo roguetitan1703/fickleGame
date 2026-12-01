@@ -9181,3 +9181,54 @@ was "eaten out" before it.*
   lead predicts fat at day 109 of 26,000 to 34,000 (the candidate 42,600; without S1's list
   25,900), 0 to 8 living the year (20), and moving minutes up by a fifth or more: most of
   S1's gain is that one number.
+
+### Arm E on the board, worlds 1 to 46 through the year: twice as many live the year, but it fails the line written for it on early deaths (1 Dec, 05:36 by the machine's clock)
+
+The lead's run (`lead-dice/out/v-e-160`, program lead-arm-e, the candidate with the share
+by evidence on), two to a world, 92 animals, 160 days; counted with `lead-dice/yr.awk` from
+the animals file. The candidate's row is from the board's own files.
+
+| | candidate | with arm E | predicted |
+|---|---|---|---|
+| alive at day 40 | 92 | 90 | 84 to 91, right |
+| thriving at day 40 | 74 | 79 | 66 to 78, wrong by one |
+| alive at day 80 | 86 | 83 | |
+| alive at day 109 | 80 | **68** | 62 to 78, right |
+| fat of the living at day 109 | 42,600 | 58,300 | 44,000 to 56,000, wrong (higher) |
+| living the year | 20 | **45** | 25 to 45, right at the edge |
+| of those, under two days of fat | 13 | 20 | |
+| deaths by thirst or injury by day 110 | 13 (6 thirst, 7 own strikes) | **24** (8 thirst, 15 own strikes, 1 comb wall) | 14 to 28, right |
+| deaths after day 110 | 57 hunger, 2 strikes | 16 hunger, 5 strikes, 2 thirst | |
+
+Energy eaten a day, arm E against the candidate: 3,004 against 2,954 in days 1 to 40; 2,598
+against 2,445 in summer; 3,573 against 3,476 in autumn; 532 against 503 in the hard season.
+Moving minutes are lower in every season but the last (429 against 464; 308 against 338;
+663 against 774). Handling in autumn is higher (359 minutes against 304).
+
+**The line (written at 05:08) says no.** Arm E was to go forward only if it lost no more
+than 8 alive of 92 at day 109: it lost 12. And it was not to be carried as it is if deaths
+by thirst or injury before day 110 exceeded the candidate's by more than 10: they exceed by
+11. Both are met by a hair, and the lead does not argue with a hair. Arm E is not carried
+as it is. The runs still queued (worlds 61 to 80, born in summer, eight to a world) finish
+for the record.
+
+**What it shows all the same.** With arm E the animals eat a little more, move less, are a
+third fatter at the door of the hard season and 45 live the year against 20. The price is
+paid in two places: thirst in summer (days 28 to 67, eight deaths against six, so little or
+nothing) and the animal's own strikes in autumn (days 81 to 109, fifteen against seven).
+The strikes are the fault to find. The lead's guess, not counted: a record of a strike says
+"a little damage each time", the same every time, so under arm E it earns the whole say and
+the wariness that the general guess added falls away; the animal strikes on, each strike
+small, and the sum kills it. If so the mend is not in the blend at all: it is that the
+brain weighs a small harm the same whether the body is whole or nearly broken.
+
+**Ordered from Builder B, with its W1 to W5: W6, the strikes of autumn.** Worlds where the
+animal died of its own strikes with arm E (3, 6, 8, 12, 13, 16, 18, 19 among them), days 81
+to 109, the candidate beside arm E. Predictions:
+- strikes a day with arm E are over one and a half times the candidate's;
+- what is struck is nut case at over half;
+- the damage it guesses for a strike is under half the candidate's guess, the true damage a
+  strike the same within a fifth;
+- of the strikes made by animals that died of them, over a tenth were made with the damage
+  reading already above 0.8, and the weight the sum gives to a strike's guessed damage is
+  no larger there than when the reading is under 0.2.
