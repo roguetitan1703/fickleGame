@@ -10456,3 +10456,78 @@ the highest under arm E as built, what wins instead is another paying take-in at
 
 Right 2, wrong 5 (one with two halves), two not scored. A numbers entry; no reading and no
 order of a count follow from it here.
+
+### Builder B's recount of Builder C's walk endings and Builder A's F9: all match; F9's "flat share" depends on how the strikes are numbered (1 Dec, 09:04 by the machine's clock)
+
+Builder B, its own scripts (`restart-b/recount-ca/`), from the kept rows, no run; C's and
+A's counting scripts unopened (it read the header of A's row-making script for the column
+meanings and says so). 7 minutes.
+- The walk endings on the h10 rows: the classes for the three minds, the 884, the 637 on
+  the ground within a cell (sweet pulp 314, hopper flesh 139, rotten pulp 70), the 236
+  hoppers two or three cells off, the 8 gone, the next acts, the 412 later take-ins at a
+  median of 846 minutes, the 3.18 and 6.54 take-ins after a paying walk: all match. The 3
+  walks missing from the 637 + 236 + 8 are rotten pulp four or more cells off.
+- F9: the jaw's share on bark, the hindlimb's on wood holding fruit, the 377, 229 and 169,
+  the medians to six places: all match.
+
+**What Builder B found that bears on the lead's wording.**
+- F9's figures number an animal's strikes among its strikes on bark only. Numbered among
+  all its strikes, the jaw's share on bark is 2 of 11 in its first four strikes, 5 of 14 in
+  its fifth to twelfth and 97 of 188 after; among its strikes on things holding food, 20 of
+  46, 35 of 61, 48 of 100. The lead's prediction was worded "by its own count of them", and
+  on that numbering the share is flat, as logged at 08:48. On the animal's whole life of
+  striking it rises from about a fifth to about a half. Both are counted; neither reaches
+  the 70% the lead predicted.
+- If the search for a take-in stops at any approach, the same thing included, the
+  candidate's classes are 2,013 / 105 / 1,089 / 271.
+- The half hour after a paying walk: with the end counted in, 3.22 and 6.69 take-ins.
+
+A numbers entry. The walk endings and F9 are now each counted by two hands.
+
+### W1 to W6 read against what the log already held (1 Dec, 09:04 by the machine's clock)
+
+Everything here is **reading, not counted**, unless a number is given with its entry (W1
+to W6: LOG 5963061, one hand). The lead searched the index and the log first (strikes, the
+widening of guessed harm, the pulls to the untried, trying by the body's state).
+
+**What the log already held.**
+- 05:08, when arm E's early deaths were first seen, two suspects were written down and not
+  counted: the general guess is where the knowledge that a drink helps a dry body lives
+  (the inborn water belief is there; the record does not see the body's state), and the
+  same share widens the guessed harm of an act the animal is unsure of. Arm E takes that
+  share to near nothing wherever the record has evidence.
+- 30 Nov, from the code: the three pulls to the untried (the bonus for the new, the
+  optimism, the worth of changing a thing) read the count of the option's own record,
+  whose key holds the look, the part and the act. Each part on each look is a new thing to
+  them.
+- 30 Nov, arm T (more random trying when desperate or when rich): not adopted. A3's
+  largest source of damage in days 6 to 40 was its own strikes.
+
+**What W1 to W6 count that fits the two suspects.** The share for water at a drink: 0.17
+for the candidate, 0.05 for arm E, 0.002 at the four dry decisions. The widening of a
+strike's guessed harm: 71 against 2. Drinks fall by half to two thirds; strikes made while
+badly hurt are three times as many; 9 of 16 die of their strikes against 2. Both suspects
+hold on these counts. The lead's other guesses about arm E's strikes (more of them, at nut
+cases, a lower guess of harm) were wrong and are dropped.
+
+**What it shows about the candidate itself, apart from arm E.** Its own strikes are its
+largest source of harm in autumn on these worlds (0.057 a day of 0.087 taken; 0.091 heals),
+and at four to a world 19 of 80 die of them (07:40). F9: it does not settle on the part
+that costs least within its first dozen strikes on bark, and at 169 of 229 first tries of a
+part it had a cheaper one already tried. With the code fact above, the lead's reading is
+that the pulls to the untried pay it to try each part afresh on each look. Not counted:
+which part of the sum leads at those 169.
+
+**What the lead does not conclude.** A mend. Two things are named so they are not lost;
+neither is ordered here, and neither is built before its counted reason, its predictions
+and its stop line are in the log and the index has been read for it:
+- the share by evidence kept for the guessed reserve only, with water and the widening of
+  harm left on the share they have in the candidate. On the board arm E had 45 of 92 living
+  the year against 20 and fat of 58,300 against 42,600 at day 109, and lost on early deaths
+  (24 against 13); the early deaths are the two suspects. Builder B's item 1 counted two
+  other forms on paper, not this one.
+- the count at the 169 first tries: is it the pull to the untried that outvotes the known
+  cheaper part.
+
+Neither bears on opening hidden food, which is what the bar at four and eight to a world
+needs; Builder A's F8 is still the count for that.
