@@ -14169,3 +14169,86 @@ days 1 to 40, strike damage 42.90 in all and 35.51 by picks, as counted twice at
 A check that fails is reported as failed, with the figures.
 
 An order-and-clock entry.
+
+### The retest, two hands: both arms are on by the line of 20:32 (days lived up 2.2 standard errors at four to a world, 4.4 and 4.3 at eight); the pick-harm arm fails the added condition at two to a world (2 living the year against 8); the combined program is in; its line and predictions (1 Dec, 22:56 by the machine's clock)
+
+**A correction first.** The entry before this says Builder C's count "landed 22:55". That
+time was written from the lead's head, a minute ahead of the clock. Its hand-in file is
+stamped 22:53.
+
+**The count.** Builder C first (`speed/recount-lived/hand-in-job2.txt`, its own script),
+then the lead (`lived2.py`): equal in every figure of days lived, living the year, dead
+by day 110 and alive past day 130. Every file holds its worlds at the animals asked.
+The arm less the candidate, by world; standard errors in brackets.
+
+| cell | candidate | pick-harm arm | E2 |
+|---|---|---|---|
+| four, worlds 21-46 (104): days lived an animal | 126.3 | 131.9, +5.65 (+2.2) | 133.4, +7.19 (+2.2) |
+| four: living the year | 0 | 0 | 3 (+1.8) |
+| four: dead by day 110 | 18 | 5 (-3.4) | 20 (+0.4) |
+| eight, worlds 21-46 (208): days lived | 98.0 | 104.6, +6.55 (+4.5) | 103.5, +5.45 (+4.3) |
+| eight: living the year | 0 | 0 | 0 |
+| eight: dead by day 110 | 109 | 59 (-6.0) | 86 (-2.7) |
+| eight: alive past day 130 | 15 | 4 (-2.9) | 24 (+1.4) |
+| two, worlds 61-80 (40): days lived | 138.6 | 143.9, +5.27 (+1.2) | seen: -5.3 (-0.8) |
+| two: living the year | 8 | 2 (-2.0) | seen: 11 |
+
+Flags, Builder C's hand alone (candidate; pick-harm arm; E2). Four: dead of own strikes
+by day 110 10; 0; 18. Fat of the living at day 109 26,259; 25,027; 32,764. Energy a day,
+days 1-40 2,385; 2,271; 2,374, of it from made food 266; 69; 252. Eight: dead of hunger
+65; 54; 43, of own strikes 39; 0; 36; fat 8,069; 5,238; 8,644; energy 1,601; 1,555;
+1,577, made food 193; 72; 183. Two, worlds 61-80 (candidate; pick-harm arm): fat 40,379;
+39,588; energy 2,798; 2,660, made food 319; 84.
+
+**The predictions of 20:32 and 20:41, scored.**
+- The candidate, days lived at four 106 to 122: **wrong** (126.3). At eight 84 to 96:
+  **wrong** (98.0). Living the year 0 to 3 and 0 or 1: right (0, 0).
+- The pick-harm arm less the candidate, at four +6 to +20: **wrong** (+5.65). At eight
+  +2 to +11: right. Living the year at four 0 to 4: right. "On": right.
+- E2 less the candidate, at four 0 to +12: right. At eight -2 to +7: right. Living the
+  year at four 1 to 7: right (3).
+- The pick-harm arm at two, worlds 61-80, days lived within -8 and +5: **wrong** (+5.27).
+  Living the year 2 to 7: right (2).
+Four wrong of thirteen. The candidate lives longer on these worlds than the lead's
+ranges, taken from worlds 1-20, allowed.
+
+**The line of 20:32, applied as written.**
+- The pick-harm arm: days lived 2.2 standard errors up at four; no stop measure down in
+  either cell. **On.**
+- E2: days lived 2.2 up at four; none down. **On.**
+- The condition of 20:41 for the mind S2 breeds: E2 meets it (seen). The pick-harm arm
+  **does not**: living the year at two to a world is 2.0 standard errors down. It is the
+  second file in which that falls (10 against 20 on worlds 1-46, 2.7 down).
+- So: the mind S2's trial breeds is the candidate with E2, unless the two rules
+  together take its place by the line below. The pick-harm arm alone is not in S2's
+  mind and is not put forward for the full board before the fall in living the year at
+  two to a world is counted. Nothing here is an adoption.
+
+**Builder B's combined program** (`lead-dice/lead-both.exe`, branch brain-a-both 5d42762;
+given 20:32, expected 21:35, ended by the usage limit, landed 22:54). Its checks on
+worlds 41 and 44, one hand: with the E2 flag, the same bytes as the E2 program. With no
+flag and with the pick-harm flag the files **differ** from the candidate's and the arm's
+programs: this program adds rows of kind `known` (37 and 73), a measuring print its
+base carries and theirs do not; with those rows taken out every other row is the same.
+The check "the same bytes" is not met to the letter; the lives are the same. The lead's
+counts read animal, day and food rows only. Builder C repeats the compare on worlds 42
+and 45. The print at every walk is gone.
+
+**The two rules together: the runs, the line, the predictions** (the lead's runs,
+`screen26.sh`: `w-both-4-2146`, `w-both-8-2146`, `w-both-2-6180`, both flags; given
+22:56, expected landed 40 minutes after, second hand Builder C, then the lead).
+- The outcome: days lived to day 160 an animal, by world; and living the year.
+- Against the candidate, the line of 20:32 as it stands (bar cell four to a world).
+- **It takes E2's place as S2's mind** only if all three: on against the candidate;
+  against E2 alone days lived 2 standard errors up at four or at eight and not 2 down in
+  the other; and at two to a world on worlds 61-80 not 2 standard errors down on days
+  lived or living the year against `u-cand-6180`.
+- Otherwise E2 alone stays S2's mind, and the two together rest.
+- By luck it takes E2's place about one time in twenty-five.
+- Flags, no stop: dead by day 110 by cause, fat at day 109, energy from made food.
+- Predictions. Less the candidate: +7 to +17 days at four, +6 to +14 at eight; living
+  the year at four 0 to 4. Less E2 alone: -2 to +9 at four, +1 to +9 at eight. At two,
+  worlds 61-80: days lived 0 to +10 over 138.6; living the year 3 to 9 against 8. The
+  lead gives it one chance in three of taking E2's place.
+
+A numbers entry with one order. No reading in it.
