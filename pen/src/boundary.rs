@@ -1437,9 +1437,18 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     } else {
         None
     };
+    // MEASURING only (H11, FICKLE_H11=1): for an approach to a thing, the world's take-in rule on it as the act ends
+    let h11_rule = if w.decisions_rec.is_some() && crate::decisions::h11_on() && op.act == act::APPROACH {
+        Some(crate::decisions::end_rule(w, ci, op.opt.target))
+    } else {
+        None
+    };
     if let Some(d) = w.decisions_rec.as_mut() {
         if let Some(s) = h10_end {
             d.set_end(ci, s);
+        }
+        if let Some(s) = h11_rule {
+            d.set_end_rule(ci, s);
         }
         d.closed(ci, &op, minutes);
     }

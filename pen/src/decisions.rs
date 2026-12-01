@@ -73,6 +73,9 @@ struct Dec {
     h10: Option<(String, &'static str, &'static str)>,
     freed: Option<(usize, f64, String)>,
     end: Option<String>,
+    /// MEASURING only (H11): (b) at the decision, set in `decided`; (a) the rule as the act ends, set by `set_end_rule`
+    h11b: Option<String>,
+    h11a: Option<String>,
 }
 
 #[derive(Default, Clone)]
@@ -95,6 +98,8 @@ pub struct Rec {
     /// (and the struck thing); at its next decision those detached since that minute go into `dropped`
     watch: Vec<Option<(i64, Vec<u32>)>>,
     dropped: std::collections::BTreeSet<u32>,
+    /// MEASURING only (H11): per animal, the thing its last decision chose to approach (none for any other choice)
+    prev_app: Vec<Option<u32>>,
 }
 
 /// MEASURING only (S13): with FICKLE_S13=1 the decision print adds the `bry` row (with the strike-drop mark and the bite's
@@ -226,6 +231,54 @@ fn takein_reason(w: &World, ci: usize, id: u32) -> &'static str {
     }
 }
 
+/// MEASURING only (H11): with FICKLE_H11=1 the decision print adds, after each `h10` row, an `h11` row: (a) for a chosen
+/// approach to a thing, the world's take-in rule for this animal on that thing as the approach ends (`end_rule`) and the
+/// thing's height against the mouth's reach; (b) at the decision after a chosen approach to a thing, whether a take-in on
+/// that thing is offered, its total and parts as the brain's `explain` gives them, the chosen option's, and when it is not
+/// offered why, as the option list shows it.
+pub fn h11_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_H11").map_or(false, |v| v == "1"))
+}
+
+/// MEASURING only (H11): the parts of a value as `explain` names them, in this order, after the total
+const H11_PARTS: [&str; 12] = ["res", "wat", "dmg", "tired", "cold", "changed", "novel", "future", "disagree", "optimism", "look", "make"];
+
+fn h11_block(e: Option<&OptionWhy>) -> String {
+    match e {
+        None => "-".to_string(),
+        Some(e) => {
+            let mut s = format!("{:.6}", e.total);
+            for n in H11_PARTS.iter() {
+                let v = e.terms.iter().find(|(k, _)| k == n).map_or(0.0, |(_, v)| *v);
+                s.push_str(&format!(";{:.6}", v));
+            }
+            s
+        }
+    }
+}
+
+/// MEASURING only (H11): the world's take-in rule for animal `ci` on thing `t` now: first where the thing is when it is
+/// not on the ground (gone, held, inside, under), else `takein_reason`; then the thing's height and the mouth's reach (m).
+/// '-' for a target that is not a thing. Reads only.
+pub fn end_rule(w: &World, ci: usize, t: Target) -> String {
+    match t {
+        Target::Thing(id) => {
+            let th = &w.things[id as usize];
+            let rule = match th.place {
+                crate::things::Place::Ground => takein_reason(w, ci, id),
+                crate::things::Place::Held(..) => "held",
+                crate::things::Place::Inside(_) => "inside",
+                crate::things::Place::Under(_) => "under",
+                crate::things::Place::Gone => "gone",
+            };
+            let reach = w.creatures[ci].parts.iter().find(|p| p.lined).map_or("-".to_string(), |p| format!("{:.4}", p.reach(0.0)));
+            format!("{}\t{:.4}\t{}", rule, th.height, reach)
+        }
+        _ => "-\t-\t-".to_string(),
+    }
+}
+
 /// MEASURING only (S1-S4): with FICKLE_LOOK=1 brain-a's explain gives every offered option its target's look (`tlook`)
 pub fn look_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -267,7 +320,7 @@ fn cheb_to(w: &World, ci: usize, sensed: &[Sensed], t: Target) -> Option<i32> {
 impl Rec {
     pub fn new(w: &World, days: (i64, i64)) -> Rec {
         let n = w.creatures.len();
-        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect(), dsrc_day: vec![0; n], watch: (0..n).map(|_| None).collect(), dropped: std::collections::BTreeSet::new() }
+        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect(), dsrc_day: vec![0; n], watch: (0..n).map(|_| None).collect(), dropped: std::collections::BTreeSet::new(), prev_app: vec![None; n] }
     }
 
     /// Creature `ci` has chosen (`boundary::decide`, after the act is begun): read it all, change nothing.
@@ -298,6 +351,22 @@ impl Rec {
                 }
             }
         }
+        // MEASURING only (H11): the thing the previous decision chose to approach, and this decision's, on every day
+        let prev_app = if h11_on() {
+            let now = match choice.which {
+                Which::Option(i) => match (opts[i].act, opts[i].target) {
+                    (act::APPROACH, Target::Thing(id)) => Some(id),
+                    _ => None,
+                },
+                Which::GoTo(..) => None,
+            };
+            match self.prev_app.get_mut(ci) {
+                Some(p) => std::mem::replace(p, now),
+                None => None,
+            }
+        } else {
+            None
+        };
         let day = w.tick / DAY + 1;
         if day < self.days.0 || day > self.days.1 {
             return;
@@ -568,6 +637,46 @@ impl Rec {
                 }
             }
         }
+        // MEASURING only (H11, b): after a chosen approach to thing `id`: id, take-in on it offered (1/0), why not (as the
+        // option list shows it, '-' when offered), its block (total;parts), the chosen option's block, the count of sensed
+        // things within 1 cell (the list keeps at most the world's cap of them)
+        let h11b = if h11_on() {
+            Some(match prev_app {
+                None => "-\t-\t-\t-\t-\t-".to_string(),
+                Some(id) => {
+                    let tk = opts.iter().position(|o| o.act == act::TAKEIN && o.target == Target::Thing(id));
+                    let why = match tk {
+                        Some(_) => "-",
+                        None => {
+                            let th = &w.things[id as usize];
+                            if th.place != crate::things::Place::Ground {
+                                match th.place {
+                                    crate::things::Place::Held(..) => "held",
+                                    crate::things::Place::Inside(_) => "inside",
+                                    crate::things::Place::Under(_) => "under",
+                                    _ => "gone",
+                                }
+                            } else if (th.x - c.x).abs().max((th.y - c.y).abs()) > 1 {
+                                "beyond 1 cell"
+                            } else if sensed.iter().any(|s2| s2.target == Target::Thing(id)) {
+                                "sensed, no take-in option"
+                            } else {
+                                "within 1 cell, not sensed"
+                            }
+                        }
+                    };
+                    let tb = h11_block(tk.and_then(|k| explain.iter().find(|e| e.option == k)));
+                    let cb = match choice.which {
+                        Which::Option(i) => h11_block(explain.iter().find(|e| e.option == i)),
+                        Which::GoTo(..) => h11_block(explain.iter().find(|e| e.option >= opts.len() && e.terms.iter().any(|(k, v)| k == "chosen" && *v == 1.0))),
+                    };
+                    let near = sensed.iter().filter(|s2| matches!(s2.target, Target::Thing(_)) && s2.cheb <= 1).count();
+                    format!("{}\t{}\t{}\t{}\t{}\t{}", id, tk.is_some() as u8, why, tb, cb, near)
+                }
+            })
+        } else {
+            None
+        };
         let key = match choice.which {
             Which::Option(_) => format!("{}{}", cact, match ctarget {
                 Target::Thing(_) => "t",
@@ -601,7 +710,16 @@ impl Rec {
             },
             freed: None,
             end: None,
+            h11b,
+            h11a: None,
         });
+    }
+
+    /// MEASURING only (H11, a): the take-in rule on the target as the act of creature `ci` ends (`end_rule`).
+    pub fn set_end_rule(&mut self, ci: usize, s: String) {
+        if let Some(Some(d)) = self.pending.get_mut(ci) {
+            d.h11a = Some(s);
+        }
     }
 
     /// MEASURING only (H10): the food the act of creature `ci` freed (`freed_of`), kept for its `h10` row.
@@ -698,6 +816,12 @@ impl Rec {
                 why
             ));
         }
+        // MEASURING only (H11): h11 seed animal day minute | a: end_rule height reach (approach to a thing only) | b:
+        // prev_approach_id takein_offered why_not takein_block chosen_block things_within_1_sensed
+        if let Some(b) = d.h11b.as_ref() {
+            let a = if op.act == act::APPROACH { d.h11a.clone().unwrap_or_else(|| "-\t-\t-".to_string()) } else { "-\t-\t-".to_string() };
+            self.text.push_str(&format!("h11\t{}\t{}\t{}\t{}\t{}\t{}\n", at[1], at[2], at[3], at[4], a, b));
+        }
         let k = (d.day - 1) / 5;
         let e = self.tab[ci].entry(k).or_default();
         e.all += 1;
@@ -749,6 +873,9 @@ pub fn header() -> String {
     s.push_str("# tab\tseed\tanimal\tdays\tdecisions\tcounted\tc1\tc2\tc3\tc23\tc4\tc5\tc6\twinners\n");
     if h10_on() {
         s.push_str("# h10\tseed\tanimal\tday\tminute\tact\ttarget_id\tmaterial\tkJ_in\tlitres_in\tfreed_n\tfreed_kJ\tfreed_ids\tend_cells\tend_within_reach\tend_place\treason_if_empty\n");
+    }
+    if h11_on() {
+        s.push_str("# h11\tseed\tanimal\tday\tminute\tend_rule\tend_height\tend_reach\tprev_approach_id\ttakein_offered\twhy_not\ttakein_block\tchosen_block\tthings_within_1_sensed\n");
     }
     s
 }
