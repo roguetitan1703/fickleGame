@@ -15022,3 +15022,15 @@ as many situations as the learning one, within one; then the bench does not see 
 candidate's learning and the situations are changed before anything is read from them.
 
 An order entry.
+
+### The pick-budget build: all four checks passed and its sight is in, one hand (2 Dec, 00:16 by the machine's clock)
+
+Builder C, `speed/pick2/hand-in.txt`, counted by it at 00:15; not recounted. Check (d):
+the kit-check of `lead-pick2` and `lead-both` gives the same 123 lines and the two
+fingerprints are the same. Sight, worlds 41-46, four to a world, 40 days, without the
+flag and with `--pick-budget 0.09`: random picks 27,784 and 27,321; with the rule, 11,426
+of its 27,321 draws had an option left out, 19,563 options in all (strikes 19,219,
+take-ins 344, no other act), and no draw was left with nothing. Alive at day 40: 24 of
+24 both. Energy a day 2,395 and 2,325; of it made food 250 and 262.
+
+A numbers entry, one hand. No reading in it; the six runs' written line decides.
