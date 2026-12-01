@@ -12999,3 +12999,55 @@ thought.** Each is the lead's, not Om's ruling, and he is told.
   gate is met.
 
 No count is ordered here.
+
+### Om: start the training now, and work on a clock; the whole Orders on one page; the clock file started with every open order's expected time (1 Dec, 19:03 by the machine's clock)
+
+Om, 1 Dec evening: "delete the duplicate orders page and where is write the new orders?
+Where did the whole orders? I agree with your pick on the machine hours. And on the
+perspective thing, keep it recorded, okay, so that we can come back to it as an idea. And
+yeah, please, uh, you know, like put it in your next goal that you have to start the
+training now as I feel like our training, our whole loop of how we work is really spread,
+we spend a lot of time, we don't measure it. We should work on a clock and see what part is
+taking too much time."
+
+**Done.**
+- The Orders. The page "Fickle Orders" now holds the whole text (the draft of 30 Nov that
+  this session could not write then), with Om's rules of today added: the outside auditor,
+  Sonnet builders for small written jobs, three heavy jobs, and the clock. One line of the
+  draft is changed to what is done since the third audit: a hand-in is recounted by a
+  second builder and the lead reruns one of each builder's (the draft said the lead reruns
+  every one). The duplicate draft note is deleted (kept 30 days in the trash).
+- Machine-hours counted by the clock, once a run: now Om's ruling.
+- Perception: kept in `docs/PERCEPTION.md` and as a parked line, marked to come back to.
+- The goal in Work OS is reset: start the training (the second breeding round) and run
+  the work on a clock; test the random-pick remedy and E2 on the board.
+
+**Training. What "start now" meets.** The lead's pick of 18:51 (no hand-scored round
+before Om rules) is overtaken by his word. What stands in the way is counted, not
+opinion: the breeding test of 1 Dec (16 lists by 28 worlds) gave F of 1.72 and 1.77 and a
+trust of 0.26 and 0.28 in a list's mean over 14 worlds, under the go line, and a line at
+38 + 38 worlds costs about 45 machine-hours. Both machines are full now (three heavy jobs
+here; the two repeats on the laptop until about 01:30). So tonight:
+1. Builder A recounts that test with the worlds as blocks. Every list was scored on the
+   same worlds, so what misleads the order of lists is only the part of the spread that
+   differs list by list within a world; if the first count pooled the worlds' own spread
+   into the noise, the trust is understated and fewer worlds are needed. A recount of kept
+   rows, no run.
+2. The lead writes S2's terms with that figure: the size of the two sets, who is cut
+   inside a front, the day of the fat score (day 109, settled), lives ended at day 109 or
+   160, the hours, predictions and the stop line. The mind bred is the one tonight's board
+   carries (the candidate, with arm P or E2 only if its line is met; an adoption still
+   waits for the outside audit and the once-only worlds 47 to 60).
+3. The first line starts when the laptop frees or a slot here does.
+
+**The clock.** `docs/clock.tsv`: one row an order, with when it was given, when it is
+expected back, when it landed, its second hand and its verdict. Started now with the 19
+open rows. Three of them (arm P's build, the two halves of the one count) were given with
+no expected time; that is marked, and from now every order's entry states one. A Sonnet
+builder assembles the ledger of the last day (30 Nov 18:40 to now) from this log and the
+commit times: turnaround by kind of order, each remedy from order to verdict, each fault
+from first sight to cause, and the stretches with nothing landing. The lead reports to Om
+which part took the most and changes that part first.
+
+**Expected, written now.** E2's line applied by 20:15; arm P's by 21:20; S2's terms in
+the log by 21:30; the outside audit back by 22:30; S2's first line running by 02:00.
