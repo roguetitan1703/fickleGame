@@ -1970,7 +1970,7 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
         a.closed(ci, &op);
     }
     if let Some(d) = w.decisions_rec.as_mut() {
-        d.closed(ci, &op, minutes);
+        d.closed(ci, &op, minutes, &w.creatures[ci]);
     }
     // the push test's rows and the known-dud count (only while one is on): what this animal's completed acts on each
     // material brought

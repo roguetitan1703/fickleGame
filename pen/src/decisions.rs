@@ -23,6 +23,15 @@
 //!   decision.
 //! - `tab`: at the end, one for each animal and five days (days 1 to 5, 6 to 10, ...): decisions, decisions counted, and the
 //!   counts c1 c2 c3 c23 c4 c5 c6, and the acts that won in class 3 (and c23) as `act`+target letter:count.
+//! - `k4` (MEASURING only, FICKLE_K4=1, in place of `dec`, `opt` and `res`): one row for each decision when its act
+//!   closes: seed, animal, day, minute, act, target, the target's material, whether it is food (`b` a take-in on it now
+//!   would bring energy, as `opt` says; `f` not that, and its material gives energy; `n` else, and for any other target),
+//!   the damage reading at the decision, the brain's random-pick mark (`pick_rnd` of its explain, `-` when not given), the
+//!   chosen option's total, the highest total of the other offered options and of the best walks to a place and to a block
+//!   (for a chosen walk: of the offered options), the damage it carries at the decision, the world's booking of damage to
+//!   it by source since its last printed close (or the start; `src=amount;...`, `-` when none), the minutes the act ran,
+//!   its damage as the act booked it, the world's booking by source from the decision to the close, and the damage it
+//!   carries and whether it is alive at the close.
 //!
 //! Food in view and not eaten. A decision counts when some thing the animal perceives would bring energy to a take-in now
 //! (the world's `Truth`: `kj` above 0 and it fits the gut) and the choice was not a take-in that brought energy (known when
@@ -71,6 +80,15 @@ struct Dec {
     chose_takein: bool,
     win: String,
     key: String,
+    /// MEASURING only (FICKLE_K4=1): the `k4` row up to the minutes, and the animal's booking of damage by source at the
+    /// decision
+    k4: Option<(String, BTreeMap<&'static str, f64>)>,
+}
+
+/// MEASURING only: FICKLE_K4=1 writes `k4` rows in place of `dec`, `opt` and `res` (read once).
+pub fn k4_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_K4").map_or(false, |v| v == "1"))
 }
 
 #[derive(Default, Clone)]
@@ -89,6 +107,8 @@ pub struct Rec {
     tab: Vec<BTreeMap<i64, Cnt>>,
     /// H2b (a reading): per animal, the things in view that would bring energy at its last printed decision
     prev_food: Vec<Option<Vec<u32>>>,
+    /// MEASURING only (FICKLE_K4=1): per animal, its booking of damage by source at its last printed close
+    k4_last: Vec<BTreeMap<&'static str, f64>>,
 }
 
 fn target_text(t: Target) -> String {
@@ -119,7 +139,7 @@ fn cheb_to(w: &World, ci: usize, sensed: &[Sensed], t: Target) -> Option<i32> {
 impl Rec {
     pub fn new(w: &World, days: (i64, i64)) -> Rec {
         let n = w.creatures.len();
-        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect(), prev_food: (0..n).map(|_| None).collect() }
+        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect(), prev_food: (0..n).map(|_| None).collect(), k4_last: (0..n).map(|_| BTreeMap::new()).collect() }
     }
 
     /// Creature `ci` has chosen (`boundary::decide`, after the act is begun): read it all, change nothing.
@@ -293,6 +313,61 @@ impl Rec {
             }),
             Which::GoTo(..) => "9".to_string(),
         };
+        // MEASURING only (FICKLE_K4=1): the compact row and the booking of damage at the decision
+        let k4 = if k4_on() {
+            let o0: Option<&OptionWhy> = explain.iter().find(|e| e.option == 0);
+            let term = |n: &str| -> Option<f64> { o0.and_then(|e| e.terms.iter().find(|t| t.0 == n).map(|t| t.1)) };
+            let (cmat, cbr) = match ctarget {
+                Target::Thing(id) if chosen >= 0 => {
+                    let m = &w.tables.mats[w.things[id as usize].mat];
+                    (m.name.to_string(), if brings(ctarget).is_some() { 'b' } else if m.kj_dry > 0.0 { 'f' } else { 'n' })
+                }
+                Target::Water(..) => ("water".to_string(), 'n'),
+                _ => ("-".to_string(), 'n'),
+            };
+            let ctot = if chosen >= 0 { explain.iter().find(|e| e.option == chosen as usize).map(|e| e.total) } else { term("ch_tot") };
+            let mut best_other: Option<f64> = None;
+            for e in explain.iter() {
+                if e.option as i64 != chosen {
+                    best_other = Some(best_other.map_or(e.total, |b: f64| b.max(e.total)));
+                }
+            }
+            if chosen >= 0 {
+                for n in ["wp_tot", "wb_tot"] {
+                    if let Some(v) = term(n) {
+                        best_other = Some(best_other.map_or(v, |b: f64| b.max(v)));
+                    }
+                }
+            }
+            let f = |v: Option<f64>| v.map_or("-".to_string(), |x| format!("{:.6}", x));
+            let row = format!(
+                "k4\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                self.seed,
+                ci,
+                day,
+                w.tick % DAY,
+                cact,
+                ttext,
+                cmat,
+                cbr,
+                s.needs.get(2).map_or("-".to_string(), |v| format!("{:.7}", v)),
+                term("pick_rnd").map_or("-".to_string(), |v| format!("{}", v as i64)),
+                f(ctot),
+                f(best_other)
+            );
+            // the booking since this animal's last close (or since the start), and the damage it carries now
+            let mut gap: Vec<String> = Vec::new();
+            for (src, v1) in c.dmg_src.iter() {
+                let dv = v1 - self.k4_last[ci].get(src).copied().unwrap_or(0.0);
+                if dv != 0.0 {
+                    gap.push(format!("{}={:.9}", src, dv));
+                }
+            }
+            let row = format!("{}\t{:.9}\t{}", row, c.damage, if gap.is_empty() { "-".to_string() } else { gap.join(";") });
+            Some((row, c.dmg_src.clone()))
+        } else {
+            None
+        };
         self.pending[ci] = Some(Dec {
             day,
             head,
@@ -305,15 +380,29 @@ impl Rec {
             chose_takein: cact == act::TAKEIN,
             win: key.clone(),
             key,
+            k4,
         });
     }
 
     /// The act of creature `ci` has closed (`boundary::close`).
-    pub fn closed(&mut self, ci: usize, op: &crate::boundary::OpenAct, minutes: i64) {
+    /// `cr` is the animal now (read for the MEASURING `k4` row only: its booking of damage by source and its damage).
+    pub fn closed(&mut self, ci: usize, op: &crate::boundary::OpenAct, minutes: i64, cr: &Creature) {
         let d = match self.pending.get_mut(ci).and_then(|p| p.take()) {
             Some(d) => d,
             None => return,
         };
+        if let Some((row, ds0)) = &d.k4 {
+            let ds1 = &cr.dmg_src;
+            let mut parts: Vec<String> = Vec::new();
+            for (src, v1) in ds1.iter() {
+                let dv = v1 - ds0.get(src).copied().unwrap_or(0.0);
+                if dv != 0.0 {
+                    parts.push(format!("{}={:.9}", src, dv));
+                }
+            }
+            self.text.push_str(&format!("{}\t{}\t{:.9}\t{}\t{:.9}\t{}\n", row, minutes, op.damage, if parts.is_empty() { "-".to_string() } else { parts.join(";") }, cr.damage, cr.alive as u8));
+            self.k4_last[ci] = ds1.clone();
+        }
         let counted = d.best.is_some() && !(d.chose_takein && op.energy_in > 0.0);
         let class: u8 = if !counted {
             0
@@ -342,6 +431,7 @@ impl Rec {
         };
         let empty = op.act == act::TAKEIN && op.energy_in == 0.0 && op.water_in == 0.0;
         let at: Vec<&str> = d.head.split('\t').collect();
+        if d.k4.is_none() {
         self.text.push_str(&d.head);
         self.text.push_str(&d.opts);
         self.text.push_str(&format!(
@@ -361,6 +451,7 @@ impl Rec {
             op.changed as u8,
             op.took as u8
         ));
+        }
         let k = (d.day - 1) / 5;
         let e = self.tab[ci].entry(k).or_default();
         e.all += 1;
@@ -410,6 +501,9 @@ pub fn header() -> String {
     s.push_str("# opt\tseed\tanimal\tday\tminute\tindex\tact\ttarget\tdist\twithin_reach\tmaterial\tbrings_energy\tkJ\tsource\ttotal\ttrials\tterms\n");
     s.push_str("# res\tseed\tanimal\tday\tminute\tminutes\tkJ_in\tlitres_in\tharm\tcut_short\tempty_takein\tclass\tbest_food\tbest_kJ\ttarget_changed\tmoved\n");
     s.push_str("# tab\tseed\tanimal\tdays\tdecisions\tcounted\tc1\tc2\tc3\tc23\tc4\tc5\tc6\twinners\n");
+    if k4_on() {
+        s.push_str("# k4\tseed\tanimal\tday\tminute\tact\ttarget\tmaterial\tfood\tr2\tpick_rnd\tchosen_total\tbest_other_total\tdamage_at_decision\tbooked_since_last_close\tminutes\tact_damage\tbooked_by_source\tdamage_at_close\talive_at_close\n");
+    }
     s
 }
 
