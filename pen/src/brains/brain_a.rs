@@ -721,7 +721,7 @@ pub struct BrainA {
     /// MEASURING only (S8, FICKLE_LOOK=1; read by no choice, not saved): per offered option, [1 if an approach on a thing with
     /// a taker, the look-ahead take-in's value, its optimism, its reserve part, minutes of an approach, of a take-in, the
     /// minutes this option's sum divides by]
-    la: Vec<[f64; 7]>,
+    la: Vec<[f64; 32]>,
     /// MEASURING only (the lead's measurements 1 and 3, 30 Nov; read by no choice): what the last decision kept so that
     /// `explain` can give its named numbers beside the parts, per offered option (`measure_terms`)
     meas: Measured,
@@ -2374,6 +2374,28 @@ impl BrainA {
                         xs.push(("la_res", e[3]));
                         xs.push(("la_ma", e[4]));
                         xs.push(("la_mt", e[5]));
+                        if crate::decisions::lh_on() {
+                            const LH: [&str; 9] = ["lh_res", "lh_wat", "lh_dmg", "lh_tired", "lh_cold", "lh_chg", "lh_nov", "lh_fut", "lh_dis"];
+                            for k in 0..9 {
+                                xs.push((LH[k], e[7 + k]));
+                            }
+                            xs.push(("lh_n", e[16]));
+                            xs.push(("lh_rb", e[17]));
+                            xs.push(("lh_t0", e[18]));
+                            xs.push(("lx_t0", e[19]));
+                            xs.push(("l_bmax", e[20]));
+                            xs.push(("l_plen", e[21]));
+                            xs.push(("l_rx", e[22]));
+                            xs.push(("lh_fres_u", e[23] * U));
+                            xs.push(("lh_sres_u", e[24] * U));
+                            xs.push(("lh_fdmg_u", e[25] * U));
+                            xs.push(("lh_sdmg_u", e[26] * U));
+                            xs.push(("lh_wrec", e[27]));
+                            xs.push(("lh_wid_u", e[28] * U));
+                            xs.push(("lh_bres_u", e[29] * U));
+                            xs.push(("lh_bdmg_u", e[30] * U));
+                            xs.push(("lh_nn", e[31]));
+                        }
                     }
                 }
             }
@@ -3308,7 +3330,10 @@ impl Mind for BrainA {
             // MEASURING only (S8, FICKLE_LOOK=1; read by no choice, its own meter): the same look-ahead guess as below, taken
             // whatever its sign: the take-in's value, its optimism, its reserve part (whole act), and the minutes of an approach
             // and of a take-in the sums divide by
-            let mut la_e = [0.0f64; 6];
+            // S11 (FICKLE_LH=1 as well): its nine value parts (value_terms, as value() sums them), the record's count, the key's
+            // beyond-reach bit, the reach gaps and their pieces, the record's and the slow part's guesses of reserve and damage,
+            // the record's share, the widening added to damage, the blended reserve and damage, the novelty count
+            let mut la_e = [0.0f64; 32];
             if crate::decisions::look_on() && i < n_opts && x.act == 0 && x.has_t {
                 if let Some((pi, plen, pmover)) = self.taker {
                     let mut h = *x;
@@ -3323,8 +3348,28 @@ impl Mind for BrainA {
                     h.t[9] = 1.0;
                     let mut m2 = Meter::default();
                     let ph = self.predict(&h, &mut m2);
-                    let (vh, ph_parts) = self.value(&ph, &body, false);
-                    la_e = [1.0, vh, self.optimism(ph.nn, drive), ph_parts[0], self.mins(0), self.mins(ACT_TAKEIN)];
+                    let (vh, ph_parts, ph_t) = self.value_terms(&ph, &body, false);
+                    la_e[..6].copy_from_slice(&[1.0, vh, self.optimism(ph.nn, drive), ph_parts[0], self.mins(0), self.mins(ACT_TAKEIN)]);
+                    if crate::decisions::lh_on() {
+                        let af = if self.way == 15 { 0.0 } else { self.n(I_A_F) };
+                        la_e[7..16].copy_from_slice(&ph_t);
+                        la_e[16] = ph.n;
+                        la_e[17] = h.reach_bit() as f64;
+                        la_e[18] = h.t[0];
+                        la_e[19] = x.t[0];
+                        la_e[20] = self.bare_max;
+                        la_e[21] = plen;
+                        la_e[22] = self.n(I_R_EXTRA);
+                        la_e[23] = ph.fast[O_RES];
+                        la_e[24] = ph.slow[O_RES];
+                        la_e[25] = ph.fast[O_DMG];
+                        la_e[26] = ph.slow[O_DMG];
+                        la_e[27] = 1.0 - ph.trust_slow;
+                        la_e[28] = ph.trust_slow * (ph.spread[O_DMG] + af * ph.spread[O_FDMG]);
+                        la_e[29] = ph.blend[O_RES];
+                        la_e[30] = ph.blend[O_DMG];
+                        la_e[31] = ph.nn;
+                    }
                 }
             }
             if x.act == 0 && x.has_t && a_look > 0.0 {
@@ -3416,7 +3461,9 @@ impl Mind for BrainA {
                 }
                 self.why.push((v, why, p.n, source));
                 if crate::decisions::look_on() {
-                    self.la.push([la_e[0], la_e[1], la_e[2], la_e[3], la_e[4], la_e[5], why_div]);
+                    let mut e = la_e;
+                    e[6] = why_div;
+                    self.la.push(e);
                 }
                 // MEASURING only (read by no choice): what `explain` needs to name its numbers for this option, which it
                 // makes when asked (`measure_terms`); the two guesses for a rest are taken now, before this decision's

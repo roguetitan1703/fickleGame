@@ -103,6 +103,13 @@ pub fn look_on() -> bool {
     *ON.get_or_init(|| std::env::var("FICKLE_LOOK").map_or(false, |v| v == "1"))
 }
 
+/// MEASURING only (S11): with FICKLE_LOOK=1 and FICKLE_LH=1 brain-a's explain gives every approach on a thing the parts of
+/// its look-ahead take-in's value and the record that guess reads
+pub fn lh_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_LH").map_or(false, |v| v == "1"))
+}
+
 fn target_text(t: Target) -> String {
     match t {
         Target::Thing(id) => format!("t{}", id),
