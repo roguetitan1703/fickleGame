@@ -3486,6 +3486,15 @@ impl Mind for BrainA {
                     for (nm, a) in [("v_af0", 0.0), ("v_af025", 0.25), ("v_af1", 1.0), ("v_af4", 4.0)] {
                         row.push((nm, self.total_at_af(x, &p, &body, op, drive, i < n_opts, a)));
                     }
+                    // F6: the guess of damage's widening (trust in the slow part x its spread, x 1e6), the weight the
+                    // total gives the guessed damage (s x A_DMG / max(L_DMG - damage, guard) / the act's minutes: the
+                    // total moves by minus this times a change of the guess, for an act with no look-ahead added), and
+                    // the part of the option's key
+                    let su = self.s_units();
+                    let md = (self.n(I_L_DMG) - body[2]).max(guard());
+                    row.push(("o_wid_u", p.trust_slow * p.spread[O_DMG] * U6));
+                    row.push(("o_wd", su * self.n(I_A_DMG) / md / self.mins(x.act)));
+                    row.push(("o_part", x.part as f64));
                     let key = self as *const Self as usize;
                     OPEN_MEAS.with(|m| m.borrow_mut().entry(key).or_default().push(row));
                 }

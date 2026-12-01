@@ -233,8 +233,10 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
             .collect();
         let fkj: f64 = freed.iter().map(|&k| w.food_kj(k)).sum();
         let fs: Vec<String> = freed.iter().map(|&k| format!("{}:{}", k, w.tables.mats[w.things[k as usize].mat].name)).collect();
+        // F6 (measuring only): then the part's index and name, the harm again to 9 places, and the guard's share of it
+        let gd = guard.map_or(0.0, |g| g.0);
         eprintln!(
-            "OPN\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{:.3}\t{}\t{:.6}",
+            "OPN\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{:.3}\t{}\t{:.6}\t{}\t{}\t{:.9}\t{:.9}",
             w.seed,
             ci,
             w.tick / DAY + 1,
@@ -248,7 +250,11 @@ pub fn resolve(w: &mut World, ci: usize, o: &Opt) -> Outcome {
             freed.len(),
             fkj,
             if fs.is_empty() { "-".to_string() } else { fs.join(",") },
-            out.harm
+            out.harm,
+            pi,
+            w.creatures[ci].parts.get(pi).map_or("-", |p| p.name),
+            out.harm,
+            gd
         );
     }
     out
