@@ -14592,3 +14592,21 @@ pool, run by the S2 breeding harness alone and read by no exam; every other worl
 46 stays closed to builders." The lead has told him so in its report.
 
 A fault entry.
+
+### The Orders page now carries the exception for the training pool; the earlier refusals were the lead's own wrong session id (1 Dec, 23:29 by the machine's clock)
+
+Om, told the page was his to edit: "you can edit the orders". The lead read the page and
+wrote it again, this time with the session id Work OS gave at this session's last start;
+the write was accepted (Work OS's answer: updated 17:58 UTC, 4,372 characters). The line
+now reads: "Builders never use seeds above 46. Worlds 47 to 60 are held back; 101 to 130
+are the sealed exam. One exception (Om, 1 Dec 2026): worlds 5001 to 6800 are the
+training pool, run by the S2 breeding harness alone (its end test on 6001 to 6200) and
+read by no exam."
+
+The fault behind the refusals of 20:21 and 23:20: the lead passed session ids from
+before its context was last shortened; Work OS takes Orders writes only from the
+session's present id. The lead told Om twice that it could not write the page, which was
+wrong: it could not with the ids it used. From here the lead takes the id from the
+latest start, and tries the plain cause before reporting a door closed.
+
+A fault-and-rule entry.
