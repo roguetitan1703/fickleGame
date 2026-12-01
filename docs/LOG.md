@@ -12895,3 +12895,53 @@ of what to ask, not the builders' speed.
 2 standard errors, the next order on that arm or mind is the count of whose choices book
 that damage or loss (the brain's own, the random pick, or the world), with its second
 hand, before any remedy for it is ordered. A remedy's order names that count.
+
+### Arm P built, its three checks pass; first sight: own-strike damage down 94%, energy down 7.5% (four predictions right, one wrong); its board queued behind E2's (1 Dec, 18:48 by the machine's clock)
+
+Builder A (`brain-a-armp` 75f94cf, built on the code that gives the candidate's lives byte
+for byte; `lead-dice/lead-arm-p.exe`, md5 c5e4c0df; `restart-a/armp/`, rows kept). One
+hand. The rule as built: at a draw that says pick, the options kept are those whose
+blended guess of the act's damage, before the widening, is at or below the flag's value;
+the draw is over the kept options; if none is kept the highest sum is taken. Every valued
+option has its own damage guess, walks included. Chance, sums, records and learning are
+untouched.
+
+**Checks (two to a world, worlds 41 to 46, 40 days, against Builder A's kept lives).** No
+flag: 6 of 6 animals files the same bytes. Flag at 1,000,000: 6 of 6. Measuring print on
+against off, with and without the flag: 6 of 6 each. The copy in `lead-dice`, world 41, no
+flag: the same bytes. The lead ran the copy for two days with the flag at 0.003: exit 0.
+
+**First sight, 12 animals, 480 animal-days.**
+
+| | candidate | arm P, 0.003 |
+|---|---|---|
+| decisions a day | 364.5 | 321.4 |
+| random picks a day | 58.6 | 50.8 |
+| picks with no option kept | | 0 of 24,405 |
+| share of options kept at a pick: median; tenth; ninetieth | | 92.7%; 73.2%; 100% |
+| options dropped at picks: strike; push; grip; take-in; walk; other | | 255,331; 41,905; 55,081; 22,280; 4,253; 593 |
+| strikes a day, all | 16.07 | 3.05 |
+| strikes a day by pick: on things not food; on food | 2.45; 3.19 | 0.11; 0.56 |
+| damage a day from own strikes | 0.0414 | 0.0025 |
+| damage a day, all sources | 0.0716 | 0.0213 |
+| energy a day | 3,010 | 2,785 |
+| alive at day 40; thriving | 12; 10 | 12; 8 |
+
+**The lead's predictions (18:23), scored.**
+- Options kept 85% or more at the median: right (92.7%). Picks with none left under 1%:
+  right (0).
+- Strikes by pick on things that are not food down 80% or more: right (1,175 to 54, 95%).
+- Damage a day from own strikes down by half or more: right (94%).
+- Energy a day within 5% of the candidate's: **wrong** (down 7.5%).
+
+**Figures in the same table that the lead did not predict** (the lead's arithmetic on
+Builder A's rows, no reading): strikes not made by a pick fall from 10.43 a day to 2.38;
+strikes by pick on food fall by 82% as well as those on wood and stone; two thirds of the
+options dropped are strikes; thriving at day 40 is 8 against 10.
+
+The board's predictions and line of 18:23 stand as written; nothing is moved for having
+seen this. The board is `lead-dice/screen22.sh` (files `p-armp-160`, `p-armp-4`,
+`p-armp-8`), started now, waiting behind E2's three runs and the limit of three heavy
+jobs. No file is opened in its first ten minutes; a second hand counts each before the
+line is applied. A second hand on this first sight is owed from the kept rows when a
+builder is free.
