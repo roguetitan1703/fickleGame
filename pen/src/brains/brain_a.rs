@@ -3096,6 +3096,22 @@ impl Mind for BrainA {
                     // prints it above, with g_wat_u and g_res_u
                     if x.act == 4 {
                         xs.push(("g_dmg_u", p.blend[O_DMG] * U));
+                        // MEASURING only (FICKLE_HT=1, the `st` rows): the record as held before this decision (count,
+                        // plain means of damage and reserve, millionths), the general part's share and damage spread
+                        if crate::decisions::ht_on() {
+                            let (rn, md, mr) = match self.find(x.key()) {
+                                Ok(k) => {
+                                    let m = &self.mem[k];
+                                    (m.n, m.mean[O_DMG], m.mean[O_RES])
+                                }
+                                Err(_) => (0.0, f64::NAN, f64::NAN),
+                            };
+                            xs.push(("ht_rn", rn));
+                            xs.push(("ht_rmd_u", if md.is_nan() { -1.0e18 } else { md * U }));
+                            xs.push(("ht_rmr_u", if mr.is_nan() { -1.0e18 } else { mr * U }));
+                            xs.push(("ht_ts", p.trust_slow));
+                            xs.push(("ht_spd_u", p.spread[O_DMG] * U));
+                        }
                     }
                 }
                 if x.act == 2 {

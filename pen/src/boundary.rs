@@ -1011,6 +1011,14 @@ pub struct OpenAct {
     /// (blocked) or its target was gone; a go-to aimed at a cell outside the ground (held inside it); a move on or retreat
     /// with a minute in which it could not move.
     pub cut: bool,
+    /// MEASURING only (read by no mind and no rule; the `st` rows): the meeting rules' own report on the act's thing, as
+    /// `meet::Outcome` gives it: gave way (`broke`), changed (`changed`: detached, or fruit fell), the depth driven in and
+    /// back, and the rules' text (kept for strikes only)
+    pub m_broke: bool,
+    pub m_changed: bool,
+    pub m_depth: f64,
+    pub m_back: f64,
+    pub m_text: String,
 }
 
 /// One row of the act log.
@@ -1785,6 +1793,11 @@ fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64
     w.creatures[ci].open = Some(Box::new(OpenAct {
         plain0,
         cut: false,
+        m_broke: false,
+        m_changed: false,
+        m_depth: 0.0,
+        m_back: 0.0,
+        m_text: String::new(),
         tick0: w.tick,
         act: opt.act,
         mark: if opt.part != 255 { opt.mark } else { 255 },
@@ -1818,6 +1831,14 @@ pub fn note_meeting(op: &mut OpenAct, out: &meet::Outcome) {
     op.took |= out.took;
     if out.share.is_some() {
         op.share = out.share;
+    }
+    // MEASURING only (the `st` rows; read by nothing that chooses)
+    op.m_broke |= out.broke;
+    op.m_changed |= out.changed;
+    op.m_depth = out.depth;
+    op.m_back = out.back_depth;
+    if op.act == act::STRIKE && crate::decisions::ht_on() {
+        op.m_text = out.text.clone();
     }
 }
 

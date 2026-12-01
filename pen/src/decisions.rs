@@ -40,6 +40,10 @@
 //!   parts of the sum), the close (minutes, the act's damage, kJ in, the world's booking by source, damage and alive), and
 //!   what the brain wrote to the record from this act (`hw_*` on the first option of the animal's next decision, and
 //!   when; `-` when it died or the run ended first). The header line names the columns.
+//! - `st` (MEASURING only, FICKLE_HT=1): one row for each chosen strike on a thing, written at its close: the decision
+//!   (food mark as `k4`, the part and what it holds, the brain's key, record before and guesses from its `explain`, the
+//!   totals, readings and parts of the sum), the close (the act's damage, the booking by source, damage, alive) and what
+//!   the meeting rules reported of the thing struck (`meet::strike`: gave way, changed, share, depth in and back, text).
 //!
 //! Food in view and not eaten. A decision counts when some thing the animal perceives would bring energy to a take-in now
 //! (the world's `Truth`: `kj` above 0 and it fits the gut) and the choice was not a take-in that brought energy (known when
@@ -93,6 +97,8 @@ struct Dec {
     k4: Option<(String, BTreeMap<&'static str, f64>)>,
     /// MEASURING only (FICKLE_HT=1): the `ht` row's decision part and the booking of damage by source at the decision
     ht: Option<(String, BTreeMap<&'static str, f64>)>,
+    /// MEASURING only (FICKLE_HT=1): the `st` row's decision part and the booking of damage by source at the decision
+    st: Option<(String, BTreeMap<&'static str, f64>)>,
 }
 
 /// MEASURING only: FICKLE_HT=1 writes `ht` rows, one for each chosen take-in on a thing that can book damage when
@@ -493,6 +499,80 @@ impl Rec {
             }
             _ => None,
         };
+        // MEASURING only (FICKLE_HT=1): a chosen strike on a thing, the `st` row's decision part
+        let st = match ctarget {
+            Target::Thing(id) if ht_on() && chosen >= 0 && cact == act::STRIKE => {
+                let o = &opts[chosen as usize];
+                let th = &w.things[id as usize];
+                let m = &w.tables.mats[th.mat];
+                let food = if brings(ctarget).is_some() { 'b' } else if m.kj_dry > 0.0 { 'f' } else { 'n' };
+                let (pname, held) = match c.parts.get(o.part as usize) {
+                    Some(p) => (p.name.to_string(), match c.held.get(o.part as usize).copied().flatten() {
+                        Some(h) => w.tables.mats[w.things[h as usize].mat].name.to_string(),
+                        None => "-".to_string(),
+                    }),
+                    None => ("-".to_string(), "-".to_string()),
+                };
+                let ec = explain.iter().find(|e| e.option == chosen as usize);
+                let e0 = explain.iter().find(|e| e.option == 0);
+                let t0 = |n: &str| -> Option<f64> { e0.and_then(|e| e.terms.iter().find(|t| t.0 == n).map(|t| t.1)) };
+                let mut bo: Option<(f64, String, String)> = None;
+                for e in explain.iter() {
+                    if e.option as i64 != chosen && bo.as_ref().map_or(true, |b| e.total > b.0) {
+                        let oo = &opts[e.option];
+                        let mat = match oo.target {
+                            Target::Thing(j) => w.tables.mats[w.things[j as usize].mat].name.to_string(),
+                            Target::Water(..) => "water".to_string(),
+                            Target::Creature(j) => format!("animal{}", j),
+                            _ => "-".to_string(),
+                        };
+                        bo = Some((e.total, oo.act.to_string(), mat));
+                    }
+                }
+                for (n, lab) in [("wp_tot", "place"), ("wb_tot", "block")] {
+                    if let Some(v) = t0(n) {
+                        if bo.as_ref().map_or(true, |b| v > b.0) {
+                            bo = Some((v, act::GOTO.to_string(), lab.to_string()));
+                        }
+                    }
+                }
+                let r = |k: usize| s.needs.get(k).map_or("-".to_string(), |v| format!("{:.7}", v));
+                let mut row = format!(
+                    "st\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                    self.seed,
+                    ci,
+                    day,
+                    w.tick % DAY,
+                    id,
+                    m.name,
+                    food,
+                    t0("pick_rnd").map_or("-".to_string(), |v| format!("{}", v as i64)),
+                    o.part,
+                    pname,
+                    held
+                );
+                for n in ["key_look", "key_hlook", "key_part", "key_reach", "t_hard", "ht_rn", "ht_rmd_u", "ht_rmr_u", "w_df_u", "sh_n", "w_ds_u", "ht_ts", "ht_spd_u", "g_dmg_u", "w_dwide_u"] {
+                    row.push('\t');
+                    row.push_str(&term_txt(ec, n));
+                }
+                row.push_str(&format!(
+                    "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.9}\t",
+                    ec.map_or("-".to_string(), |e| format!("{:.6}", e.total)),
+                    bo.as_ref().map_or("-".to_string(), |b| format!("{:.6}", b.0)),
+                    bo.as_ref().map_or("-".to_string(), |b| b.1.clone()),
+                    bo.as_ref().map_or("-".to_string(), |b| b.2.clone()),
+                    r(0),
+                    r(1),
+                    r(2),
+                    c.damage
+                ));
+                row.push_str(&why_txt(ec));
+                row.push('\t');
+                row.push_str(&term_txt(ec, "k6_div"));
+                Some((row, c.dmg_src.clone()))
+            }
+            _ => None,
+        };
         self.pending[ci] = Some(Dec {
             day,
             head,
@@ -507,6 +587,7 @@ impl Rec {
             key,
             k4,
             ht,
+            st,
         });
     }
 
@@ -528,6 +609,31 @@ impl Rec {
             }
             self.text.push_str(&format!("{}\t{}\t{:.9}\t{}\t{:.9}\t{}\n", row, minutes, op.damage, if parts.is_empty() { "-".to_string() } else { parts.join(";") }, cr.damage, cr.alive as u8));
             self.k4_last[ci] = ds1.clone();
+        }
+        // MEASURING only (FICKLE_HT=1): the `st` row's close part, with what the meeting rules said of the thing struck
+        if let Some((row, ds0)) = &d.st {
+            let mut parts: Vec<String> = Vec::new();
+            for (src, v1) in cr.dmg_src.iter() {
+                let dv = v1 - ds0.get(src).copied().unwrap_or(0.0);
+                if dv != 0.0 {
+                    parts.push(format!("{}={:.9}", src, dv));
+                }
+            }
+            self.text.push_str(&format!(
+                "{}\t{}\t{:.9}\t{}\t{:.9}\t{}\t{}\t{}\t{}\t{:.9}\t{:.9}\t{}\n",
+                row,
+                minutes,
+                op.damage,
+                if parts.is_empty() { "-".to_string() } else { parts.join(";") },
+                cr.damage,
+                cr.alive as u8,
+                op.m_broke as u8,
+                op.m_changed as u8,
+                op.share.map_or("-".to_string(), |v| format!("{:.6}", v)),
+                op.m_depth,
+                op.m_back,
+                if op.m_text.is_empty() { "-".to_string() } else { op.m_text.replace('\t', " ") }
+            ));
         }
         // MEASURING only (FICKLE_HT=1): the close part; the row waits for what the brain writes at the animal's next
         // decision (written now, with `-`, when it is dead)
@@ -649,6 +755,7 @@ pub fn header() -> String {
     s.push_str("# res\tseed\tanimal\tday\tminute\tminutes\tkJ_in\tlitres_in\tharm\tcut_short\tempty_takein\tclass\tbest_food\tbest_kJ\ttarget_changed\tmoved\n");
     s.push_str("# tab\tseed\tanimal\tdays\tdecisions\tcounted\tc1\tc2\tc3\tc23\tc4\tc5\tc6\twinners\n");
     if ht_on() {
+        s.push_str("# st\tseed\tanimal\tday\tminute\tthing\tmaterial\tfood\tpick_rnd\tpart\tpart_name\tpart_holds\tkey_look\tkey_hlook\tkey_part\tkey_reach\thard\trec_n\trec_mean_dmg_u\trec_mean_res_u\trec_at_level_dmg_u\tplain_n\tgen_dmg_u\tgen_share\tgen_spread_dmg_u\tblend_dmg_u\twidened_dmg_u\tchosen_total\tbest_other_total\tbest_other_act\tbest_other_material\tr_res\tr_wat\tr_dmg\tdamage_carried\tres\twat\tdmg\ttired\tcold\tchanged\tnovel\tfuture\tdisagree\toptimism\tlook\tmake\tdivisor\tminutes\tact_damage\tbooked_by_source\tdamage_at_close\talive_at_close\tout_broke\tout_changed\tout_share\tout_depth\tout_back_depth\tout_text\n");
         s.push_str("# ht\tseed\tanimal\tday\tminute\tthing\tmaterial\tharm_by\tn_material\tn_thing\tpick_rnd\tchosen_total\tbest_other_total\tbest_other_act\tbest_other_material\tr_res\tr_wat\tr_dmg\tdamage_carried\tkey_look\tkey_hlook\tkey_act\tkey_part\tkey_reach\thard\trec_n\trec_mean_dmg_u\trec_mean_res_u\trec_mean_wat_u\trec_at_level_dmg_u\trec_at_level_res_u\tplain_n\tgen_dmg_u\tgen_res_u\tgen_share\tgen_share_dmg\tgen_spread_dmg_u\tblend_dmg_u\tblend_res_u\tblend_wat_u\twiden_later_u\twiden_spread_u\twidened_dmg_u\tres\twat\tdmg\ttired\tcold\tchanged\tnovel\tfuture\tdisagree\toptimism\tlook\tmake\tdivisor\tminutes\tact_damage\tkJ_in\tbooked_by_source\tdamage_at_close\talive_at_close\twritten_at\tw_look\tw_n_before\tw_n_after\tw_cut\tw_out_dmg_u\tw_learnt_dmg_u\tw_learnt_res_u\tw_learnt_wat_u\tw_mean_dmg_u\tw_mean_res_u\tw_later_target_u\tw_mean_later_dmg_u\n");
     }
     if k4_on() {
