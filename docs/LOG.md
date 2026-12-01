@@ -10714,3 +10714,21 @@ half or more): met, 178 of 229. The reading stands for the 117 where the strike 
 highest sum and says nothing of the 112 where it was not.
 
 A numbers entry.
+
+### Builder B's recount of the walks that end beside food (the h11 rows): every figure matches (1 Dec, 09:18 by the machine's clock)
+
+Builder B, its own scripts (`restart-b/recount-c3/`), from the kept rows, no run, Builder
+C's scripts unopened, the log unread. 2 minutes.
+- The world's rule at the end of the 884 walks, by material (610 would give energy; 239
+  more than a cell off; 26 above reach, 0.87 m at the median; 8 gone; 1 too wide): match.
+  "The rest" of the 610 are bitter pulp 42, rotten bitter pulp 41, pale flesh 9, grub
+  flesh 7.
+- The bite offered at 610 of 610, chosen at none; its sum below, equal, above the chosen
+  act's at 304, 1, 305, the same at any rounding; what was chosen on each side; the
+  medians; the parts: match. One count differs by a split: retreats where the bite was at
+  or above, 39 against 37; two of the 39 are retreats from the walk's own thing.
+- The Grazer's 51 and the Knower's 5; the self-check at 7,168 of 7,168: match.
+
+A numbers entry. The count of 09:13 now stands on two hands. Builder B, free, is given a
+recount of the lead's own counts of today (four to a world; the weight on spent energy put
+back), which no second hand has counted.
