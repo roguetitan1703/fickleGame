@@ -12400,3 +12400,39 @@ days 101-109 14.4; 35.5. So the prediction left unscored at 18:06 ("strikes a da
 A numbers entry. Both counts stand on two hands. The index (`41`) is brought up to line
 12,153 of the log by a helper and spot-checked by the lead; it is committed with this
 entry.
+
+### Builder D's push test readings: the candidate's four figures equal the auditor's to the bite (23.6%, 13.5%, 12.6%, 9.8%); arm E has 21.3%, 4.3%, 3.0%, 2.1% (1 Dec, 18:13 by the machine's clock)
+
+Builder D (a fresh builder; `restart-d/pushtest/`), from Builder B's kept bite rows, worlds
+41 to 46, days 14 to 40, 12 animals an arm; it opened the two row files and nothing else.
+A thing's history is this animal's own earlier bites on the same thing from day 1.
+
+| reading (top of bottom) | candidate | arm E |
+|---|---|---|
+| (a) every bite in | 6,498 of 27,527, 23.6% | 4,206 of 19,775, 21.3% |
+| (b) the line's figure: full-gut refusals out of top and bottom | 2,838 of 21,101, 13.5% | 578 of 13,443, 4.3% |
+| (c) as (b), full-gut refusals not tries | 2,661 of 21,101, 12.6% | 407 of 13,443, 3.0% |
+| (d) every bite in, full-gut refusals not tries | 2,702 of 27,527, 9.8% | 411 of 19,775, 2.1% |
+| bites into a full gut, days 14-40 | 6,426 of 27,527, 23.3% | 6,332 of 19,775, 32.0% |
+| the same, days 1-109 | 29.8% | 36.8% |
+| (b) per animal, lowest to highest | 5.7% to 19.9% | 0.7% to 11.9% (11 animals) |
+
+The known-dud bites of (b) by the world's reason, candidate and arm E: above reach 943
+and 86; wider than the mouth 640 and 270; has contents 602 and 1; a material that gives
+nothing 420 and 46; gives energy now 233 and 175. By material: sweet pulp 1,173 and 216;
+stone 770 and 117; tough stalk 637 and 1; wood 134 and 148. No bite row in either file
+has the reasons "beyond 1 cell", "eaten, gives nothing" or "gives water only". Of arm E's
+12 animals one died on day 6 and three more before day 109.
+
+The candidate's four figures are the outside auditor's, counted again by another hand
+from the same rows: two hands.
+
+**Predictions (18:10, LOG 31675e3), arm E, scored.**
+- "(b) 4 to 8%": right (4.3%).
+- "(a) 10 to 18%": **wrong** (21.3%: with every bite in, arm E is near the candidate).
+- "The share of its bites into a full gut 30 to 40%": right (32.0%).
+- "Under 10% on (b) and on (d), and not on (a)": right.
+
+A numbers entry. On the line's figure arm E passes the bite count on these six worlds and
+the candidate fails; with every bite in both are over 20%, and a third of arm E's bites
+go into a full gut.
