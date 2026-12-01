@@ -12839,3 +12839,59 @@ the damage booked by source it uses the measuring print Builder B built for the 
 world half (`push-on-a2`, switch K4), after its own check that the print changes no life;
 so the booking of damage rests on one print, and Builder C checks its sums a day against
 the world's own booking in the animals file.
+
+### Om: merge to main, done; what the limit was; how long a builder takes and where the lead's hours went; a rule on the order of work (1 Dec, 18:34 by the machine's clock)
+
+Om, 1 Dec evening: "There's no other session that is running right now, so merge it. What
+is the Opus limit that the builders lost hours to? 6 hours, 5 hours to. And you're running
+so many builders, how fast do they get your results? I feel like, you see an issue, and
+from spotting an issue before getting the reason and actually fixing it and checking it and
+applying it takes you like 6 to 12 hours, I feel like."
+
+**Merged.** `main` on the remote and here moved from 06e66c9 (26 Nov) to d226458, a plain
+fast-forward of 415 commits; `main` held nothing `pen-a2` lacked. What it carries: this
+log, the research notes and the dossier, the plan and the exam sheet, and the pen's own
+code as it stands on `pen-a2` (46 files under `pen/src`). What it does not carry: the
+candidate's brain and the arms, which are on the builders' branches until an adoption.
+`pen-m2` (24 copies of `WORK-STATE.md`) is left as it is.
+
+**The limit, as the app reports it now (18:32).** The plan has three: a 5-hour limit (35%
+used, resets 22:50), a weekly limit over all models and a weekly limit for Fable (each 6%
+used, reset 8 Dec 16:30). There is no separate Opus limit; "the Opus limit" was the lead's
+loose name. The builders stood still from 10:54 to 18:02. The weekly limit resets on
+Tuesday at 16:30 and today is Tuesday, so the likely account is: the weekly limit was
+reached near 10:54, reset at 16:30, and work began again at Om's "Continue" at 18:02; five
+and a half hours of limit and one and a half of waiting. Not confirmed: Work OS records no
+limit hit in the last seven days. Use in those seven days by Work OS's estimate: the
+Fickle sessions about 65% of all of Om's use, Opus 68% of it, and builders 79% of this
+session's share. 30 Nov alone was 32% of the week.
+
+**How long things took, from this log's own commit times.**
+
+| | ordered | in | minutes |
+|---|---|---|---|
+| a count from kept rows (push test, four readings) | 18:10 | 18:13 | 3 |
+| a count from kept rows (harm of the autumn strikes) | 18:13 | 18:19 | 6 |
+| its second hand | 18:19 | 18:23 | 4 |
+| a count that needs new runs with a print (Builder C, eight worlds) | 18:07 | 18:31 | 24 |
+| a build with its checks and a first sight (E2) | 09:22 | 09:36 | 14 |
+| one board cell, the lead's run | | | 10 to 14 each |
+| a remedy from order to the board's verdict: E2 | 09:22 | 10:04 | 42 |
+| the same: arm E | 04:38 | 06:19 | 101 |
+| the same: the memory mend, to adoption | 22:58 | 01:39 | 161 |
+
+**The deaths by own strikes, the slow one.** First in the log 30 Nov 22:18 (the early
+deaths are strikes). Arm E's strike deaths 05:36. "305 of 306 passed-over bites are random
+picks" 09:33. The count of whose choices make the strikes' damage was ordered at 18:13 and
+stood on two hands at 18:23. So about twenty hours on the clock, about thirteen of them
+working, from the first sight to the cause, and the remedy is not yet built. In those
+hours the lead ordered three remedies aimed elsewhere (arm E, E2, the part at 1), each of
+which raised strike deaths at two to a world, and several threads beside the question
+(walks, drinks, rests). The count that named the cause took sixteen minutes once asked
+for. Om's six to twelve hours is right for this one, and the hours were the lead's choice
+of what to ask, not the builders' speed.
+
+**Rule, from now.** When a board cell shows a cause of death up or a harm measure down by
+2 standard errors, the next order on that arm or mind is the count of whose choices book
+that damage or loss (the brain's own, the random pick, or the world), with its second
+hand, before any remedy for it is ordered. A remedy's order names that count.
