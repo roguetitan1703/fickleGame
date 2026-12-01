@@ -9411,3 +9411,88 @@ just been wrong by a mile on the last one, and so spans a hundredfold. Predictio
 - at none of the three does it stop resting as it did above (under 200 minutes a day).
 If the first holds, that dose goes on the whole board as an arm. If the animals die as
 above, the lead stops turning weights by hand and waits for the counts.
+
+### The lead repeated its own screen of 30 Nov without reading it; what is new from Builder A's F5 to F7 set apart from what was already known (1 Dec, 06:39 by the machine's clock)
+
+**The fault, the lead's.** On 30 Nov this log already holds (entries "The screen, first four
+runs" and "The screen of the two other switched-off parts", and the rulings on the harness):
+- three weights are 0 in both seed lists: place 55 (what follows an act), place 61 (the
+  energy a remembered place promises), place 62 (what an act was seen to make takeable);
+- **the lead itself ruled that the two zeros stay zero in S1** and that S1 never breeds
+  place 62;
+- all three were screened on A3 at 0.25 to 1: place 55 "stops the animal resting and kills
+  it" at every setting; place 61 raises food by 350 to 520 kJ a day and walking to 1,000
+  minutes, fat falls, the summer-born walk themselves to death; place 62 does nothing the
+  spread can show. "None is a missing piece in the form it has."
+Today the lead wrote these up as finds ("its weight has been 0 since before any breeding",
+"a second weight found at zero", "selection may never have been offered"), predicted mild
+effects for place 55 at 1 when its own log said death, and queued two screens that repeat
+30 Nov on the candidate's list. Two entries today (05:21 and 06:35) carry that
+error of framing; the counts in them stand. Cause: the lead's working memory was cut and it
+did not search its own log before predicting. **Rule for the lead from now: before a
+prediction or an order on any part of the brain, search this log for it and cite what is
+already there.** An index of what has been tried, with line numbers, is being compiled so
+the search is one page.
+
+The queued runs: place 55 at 0.25 and 4 finish (minutes); the place-61 screen stays queued
+because its predictions are written, with this added: 30 Nov says more food, more walking,
+less fat, and the lead should have said so. Neither can end in an adoption.
+
+**What Builder A's counts add that 30 Nov did not have** (brain-a 614441a; tables
+`docs/research/27-f5-tables.txt`, `27-f6-tables.txt`; rows kept in `restart-a/open/rows5`
+and `restart-a/f6/rows`; Builder A kept itself blind to the lead's predictions).
+
+*F5, eight to a world, worlds 41 to 46, 40 days.*
+
+| weight on what follows | 0 | 0.25 | 1 | 4 |
+|---|---|---|---|---|
+| acts that free food, a day | 0.30 | 2.02 | 2.25 | 1.30 |
+| of what is freed, eaten by itself | 67% | 81% | 73% | 25% |
+| pushes and grips that free nothing, a day | 4.9 | 17.1 | 16.5 | 13.1 |
+| energy eaten a day | 1,623 | **2,364** | **2,513** | 801 |
+| minutes handling; moving | 116; 388 | 392; 729 | 445; 892 | 365; 893 |
+| alive at day 40, of 48 | 45 | 27 | 7 | 0 |
+
+*Predictions: freeing acts 0.5 to 1.0 at weight 1, wrong (2.25); under 1.5 at weight 4,
+right; idle pushes and grips up over 20%, right (3.4 times); bark strikes on looks never
+struck stay above 40%, wrong (19%).* New: with the weight on, the animal opens hidden food
+seven times as often, eats four fifths of it itself and eats as much as the Knower does at
+eight to a world (2,394 to 2,521). The knowledge of what opening leads to is in its records
+and is enough. What kills it is the form of the credit: every act gets it, rest does not.
+
+*F6, the damage of a strike.* True damage to the striker on bark, by the part it strikes
+with: jaw 0.0003, hindlimb 0.005, forelimb 0.013, tail 0.017. The Knower strikes bark with
+the jaw only (0.00034); stalk and comb wall with the jaw while holding a stone or a piece of
+wood (no damage at all); wood under fruit with the hindlimb (0.009). The candidate spreads
+its strikes over jaw, hindlimb, tail and forelimb. Its guess with no record at all already
+ranks the parts rightly (jaw 0.003, hindlimb 0.012, forelimb 0.012, tail 0.018) and after
+one or two trials the jaw's is 0.0002. 125 of its 207 bark strikes are first tries of a
+part on a look. *Predictions: the record within twice the truth after 3 trials, right where
+there are cells; the candidate's true damage over 5 times the Knower's, right for bark (17
+times), wrong for wood under fruit (1.5); "with no record the guess is over 3 times the
+truth", wrong (1 to 2.4 times; 11 for the jaw); the recount with the Knower's damage at
+weight 1 over 30%, wrong (16.7%), though with the weight at 0 it goes from 0.65% to 19.5%.*
+Also from the build: the sum already weighs guessed harm more the more harm the body
+carries (the weight goes as one over what is left before the limit). So the lead's thought
+of 06:35, "the price of harm is the same whatever the body's state", is wrong as stated.
+
+*F7.* A child's number is changed by multiplying; a zero is skipped. Index 54 is 0 in every
+list of every generation of both S1 lines. As ruled by the lead on 30 Nov.
+
+**Where this leaves the opening acts.** The records know. A credit that goes to every act
+is the wrong form (twice measured). The part built for the right form, "what an act was
+seen to make takeable" (place 62), did nothing at 0.5 and 1 on 30 Nov, and nobody counted
+why. That is the next count, not another weight turned by hand.
+
+**Ordered from Builder A (F8, F9). Predictions:**
+- F8, place 62 at 1 on the candidate's list, on F2's terms, beside weight 0: from the code,
+  what is recorded as "made takeable", when, and how it enters the sum; then at the opening
+  options, how many records of an act that did free food hold a figure for it, and the
+  size of that part beside the strike's guessed-damage part. The lead predicts under a
+  fifth of such records hold a figure (the seeing misses most of what the act freed), that
+  where it is held the part is under a tenth of the damage part, and that freeing acts a
+  day stay under 0.5 (0.30 now).
+- F9, from kept rows: does it settle on the jaw? The jaw's share of an animal's bark
+  strikes by its own count of them (first 4, 5th to 12th, later). The lead predicts under
+  40% in the first four and over 70% after the twelfth: it learns the part, and the cost
+  is the trying, each look and part afresh.
