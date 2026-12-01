@@ -12487,3 +12487,61 @@ own choices, by source (strikes on hard things, strikes on food, what it eats, t
 wall).
 
 A reading entry. No order in it.
+
+### Ordered: the one count, whose choices make the damage that kills the candidate at four and eight to a world; a first sight of it from kept rows; the two owed repeats of S1's line; predictions first (1 Dec, 18:13 by the machine's clock)
+
+Rests on: the board's deaths by own strikes at four and eight (two hands and the
+auditor), the autumn strikes and the runs through day 109 (two hands each, 18:11), the
+reading of 18:13.
+
+**1. The one count.** The candidate, worlds 41 to 46 and 1 to 6, days 1 to 110. Four to a
+world: Builder B with its print. Eight to a world: Builder C with its print, as soon as
+its check of the random-pick mark against Builder B's is in. Then each recounts the
+other's from its rows. For every act that books damage to the animal (a strike, a bite
+of a food that harms, an act on the comb wall): the damage booked, the source, whether
+the act was a random pick or the brain's own choice, the damage carried at the decision,
+what the target was. Tables: damage a day in 20-day bands by source and by pick or own
+choice, with healing; the same over the life and over the last five days of each animal
+that dies of damage by day 110, beside those that live; decisions and random picks a day
+(the bottom of every share). Checks: the animals rows equal the lead's board files for
+worlds 1 to 6 and Builder A's kept lives for worlds 41 to 46 at eight.
+
+**Predictions.**
+- At eight to a world, days 41 to 80, 55 to 70% of the strikes are random picks.
+- Of the damage booked to strikes over days 1 to 110, random picks make 60 to 80%, at
+  four and at eight.
+- Of the damage from what it eats, random picks make under 30%.
+- Of all damage booked at eight in days 41 to 80, random picks make 35 to 55%.
+- The animals that die of damage by day 110 book 0.12 or more a day in their last five
+  days, and over half of it is made by random picks.
+
+**What would fail the lead's idea, and the cases allow it:** if random picks make under a
+third of the life's damage of the animals that die of damage, the pick is not what kills
+them; the brain's own sums are, and the next count is of those sums at those acts.
+
+**2. A first sight, from kept rows (Builder D, no run).** From Builder B's autumn row
+pieces, two to a world, days 81 to 109, the three arms: the true harm of each strike,
+summed, by random pick or own choice, by the damage carried and by what was struck.
+Prediction: random picks make 60 to 80% of the candidate's damage from strikes; a strike
+on a hard thing that is not food does over ten times the mean harm of a strike on food.
+
+**3. The two owed repeats of S1's bred line (Builder A, on the laptop; about six
+laptop-hours, no model time; Om is told).** S1's own terms, same mind, same lives, same
+worlds, the breeding's own seed changed and nothing else; the bred line only. Each
+repeat's best list is then read by the lead on worlds 61 to 80 in the candidate's form,
+as S1's was (LOG "The board, third batch": with S1's list 31 thriving, 8 living the year,
+fat of the living at day 109 40,400; the same mind without it 28, 0 and 23,400).
+
+**Predictions.** S1's own order inside a generation was luck and its line did not move in
+ten generations, so the lead expects less than S1 found:
+- on worlds 61 to 80 each repeat's best list has 25 to 33 thriving at day 40, 0 to 6
+  living the year, and fat of the living at day 109 of 22,000 to 38,000;
+- at most one of the two reaches both 5 living the year and fat of 34,000.
+
+The plan's stop line 1 is "selection does not repeat". Written now: it repeats if at
+least one of the two lists has, against the same mind without a list, living the year
+and fat both up by 2 standard errors paired by world; if neither does, S1's gain is one
+draw, no further round starts on these terms, and that goes to Om as it stands.
+
+**4. E2's last cell** (`y-e2-4`) is running. When it lands Builder A counts it against the
+kept candidate file, paired by world, before the lead opens it.
