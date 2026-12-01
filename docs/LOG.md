@@ -14322,3 +14322,71 @@ lost end of the year is not lost food, and the lead says so.
 A flag count, not a line: nothing is stopped or put forward on it.
 
 An order entry.
+
+### The days after 110 at two to a world, two hands: every animal that fails the year starves, the arm's and the candidate's alike; the pick-harm arm eats 11% less in days 110 to 130 and near the same after; the next count ordered (1 Dec, 23:00 by the machine's clock)
+
+**The count** (Builder C, `speed/recount-lived/hand-in-job3.txt`, given 22:57, expected
+23:45, landed 22:58; then the lead, `after110.py`): equal in every figure. Kept files, no
+run. Candidate first, then the pick-harm arm.
+
+| | worlds 61-80 (40 a side) | worlds 1-46 (92 a side) |
+|---|---|---|
+| alive at day 110 | 35; 36 | 79; 82 |
+| of them, live the year | 8; 2 | 20; 10 |
+| die after day 110 | 27; 34 | 59; 72 |
+| of those, of hunger | 25; 34 | 57; 69 |
+| died in days 146-160 | 16; 25 | 38; 46 |
+| energy a day, days 81-109 | 4,007; 3,862 | 3,997; 3,825 |
+| of it made food | 352; 137 | 343; 120 |
+| energy a day, days 110-130 | 1,407; 1,250 | 1,391; 1,240 |
+| of it made food | 354; 141 | 354; 121 |
+| energy a day, days 131-160 | 433; 424 | 431; 419 |
+| of it made food | 138; 106 | 135; 98 |
+| fat at day 109, those who live the year | 58,010; 59,268 | 60,736; 63,688 |
+| fat at day 109, those who die after 110 | 35,155; 38,430 | 36,375; 36,158 |
+
+Energy by material in days 110 to 160 cannot be had: the food rows are whole lives.
+Over whole lives of the animals alive at day 110, the arm's made food is lower in every
+material; comb 872 against 4,086 and 704 against 4,896 kJ an animal.
+
+**The predictions of 22:57, scored.**
+1. Three in four or more of the later deaths are of hunger, both sides, both pairs:
+   right (34 of 34 and 69 of 72; 25 of 27 and 57 of 59).
+2. Energy in days 131-160 lower under the arm by 8% or more, its made part by half or
+   more: **wrong** (2.1% and 2.8% lower; made part 23% and 27% lower). The arm's loss is
+   earlier: 11.2% and 10.9% in days 110-130, 3.6% and 4.3% in days 81-109.
+3. Fat at day 109 of the arm's later dead within 10% of the candidate's: right (+9.3%,
+   -0.6%).
+The clause that would show the reading wrong (energy in days 110-160 within 3% of the
+candidate's in both pairs): not met; it is 8.1% and 5.7% lower over those days.
+
+**Also in.** Builder C's compare of the combined program on worlds 42 and 45 (given 22:53,
+landed 22:58): with the E2 flag the same bytes as the E2 program; with no flag and with
+the pick-harm flag the same once the 73 `known` rows are taken out. Two hands on that
+now. Builder A, between reports at 23:00: items 1 to 8 of the second look are in the
+harness, the dry run began 22:59, hand-in expected 00:15, not 23:50.
+
+**Ordered from Builder C: how much of the picks' strike damage falls on a look and part
+already tried with nothing ever given** (given 23:00, expected back 35 minutes after;
+second hand the lead's own script). It rests on the strikes by part and target (two
+hands, 20:28) and the reading of 20:36. No run: Builder B's kept strike rows, the
+candidate, four to a world, worlds 41-46, 40 days, 12,958 strikes. One question: **of the
+picks' strike damage, what share falls on a look and part the same animal has already
+struck N times with nothing ever given or changed, and how many of the strikes that
+bring fruit down fall in that same class?** For N of 3, 5 and 10, with the whole table
+by tries before and by what was struck.
+
+Predictions (the lead's).
+1. With N of 3 the class holds 45% to 70% of the picks' strike damage (35.51); with N
+   of 10, 12% to 30%.
+2. With N of 3 it holds 35% or less of the pick strikes after which fruit fell; with N
+   of 10, 12% or less.
+3. The count the record holds at the strike equals the count of the animal's earlier
+   strikes on the same key in nine rows in ten or more.
+**What would show the reading of 20:36 wrong:** with N of 3 the class holds under 40% of
+the picks' strike damage. Then "tried and never gave" cannot do most of the pick-harm
+arm's work, and the lead says so.
+
+A count for a design the lead has not written; no rule and no build is ordered on it.
+
+A numbers-and-order entry. No reading in it.
