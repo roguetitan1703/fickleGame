@@ -1,0 +1,99 @@
+# Agent A, recount of two animals files (four to a world, worlds 1-20, 160 days, marks 0,40,80,109,160), read-only.
+# usage: python -I rc.py FIRST.tsv SECOND.tsv OUT_FILE   (paired figures are SECOND less FIRST)
+# Columns are taken by header name. Alive at a mark = a fat figure printed at that mark. A death's day is int(death day).
+import math, os, sys, statistics
+
+F1, F2, OUT = sys.argv[1:4]
+BANDS = [(1, 40), (41, 80), (81, 109)]
+MARKS = [40, 80, 109, 160]
+CAUSE = "damage (largest source strike)"
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def num(x):
+    return None if x in ("-", "", "alive") else float(x)
+
+
+def load(f):
+    lines = open(f, encoding="utf-8").read().splitlines()
+    h = [x.split("|") for x in lines[0].split("\t")]
+    an_col = {}
+    day_col = {}
+    for i, parts in enumerate(h):
+        for p in parts:
+            if p.startswith("animal="):
+                an_col[p[7:]] = i
+            elif p.startswith("day="):
+                day_col[p[4:]] = i
+    A, DY = [], []
+    for l in lines[1:]:
+        g = l.split("\t")
+        if g[0] == "animal":
+            fat = {m: num(g[an_col["fat_kJ_d%d" % m]]) for m in [0] + MARKS}
+            A.append({"w": int(g[1]), "a": g[2], "dd": g[an_col["death_day"]], "cause": g[an_col["cause_of_death"]], "fat": fat})
+        elif g[0] == "day":
+            DY.append({"w": int(g[1]), "day": int(g[day_col["day"]]), "kj": float(g[day_col["kJ_in"]]),
+                       "rest": float(g[day_col["min_resting"]]), "move": float(g[day_col["min_moving"]]), "hand": float(g[day_col["min_handling"]])})
+    return A, DY
+
+
+def dead_by_110(x):
+    return x["dd"] != "alive" and int(float(x["dd"])) <= 110
+
+
+def per_world(A):
+    W = {}
+    for w in range(1, 21):
+        L = [x for x in A if x["w"] == w]
+        liv = [x["fat"][109] for x in L if x["fat"][109] is not None]
+        W[w] = {"alive109": len(liv), "strike110": sum(1 for x in L if dead_by_110(x) and x["cause"] == CAUSE),
+                "thr40": sum(1 for x in L if x["fat"][40] is not None and x["fat"][40] >= x["fat"][0]),
+                "year": sum(1 for x in L if x["fat"][160] is not None),
+                "fat109": (sum(liv) / len(liv)) if liv else None, "n": len(L)}
+    return W
+
+
+R = {}
+for lab, f in (("first", F1), ("second", F2)):
+    A, DY = load(f)
+    R[lab] = (A, DY)
+    say("=== %s: %s" % (lab, os.path.basename(f)))
+    say("animals %d; worlds %s" % (len(A), sorted(set(x["w"] for x in A)) == list(range(1, 21)) and "1-20" or sorted(set(x["w"] for x in A))))
+    say("alive (fat printed at the mark): " + "; ".join("day %d %d" % (m, sum(1 for x in A if x["fat"][m] is not None)) for m in MARKS))
+    say("  check, alive by death day: " + "; ".join("day %d %d" % (m, sum(1 for x in A if x["dd"] == "alive" or int(float(x["dd"])) > m)) for m in MARKS))
+    say("thriving at day 40 (fat at day 40 >= fat at day 0): %d" % sum(1 for x in A if x["fat"][40] is not None and x["fat"][40] >= x["fat"][0]))
+    liv = [x["fat"][109] for x in A if x["fat"][109] is not None]
+    say("mean fat of the living at day 109: %.1f kJ (%d living)" % (sum(liv) / max(len(liv), 1), len(liv)))
+    c = {}
+    for x in A:
+        if dead_by_110(x):
+            c[x["cause"]] = c.get(x["cause"], 0) + 1
+    say("deaths by day 110 by cause: " + ("; ".join("%s %d" % kv for kv in sorted(c.items())) or "none") + " (all %d)" % sum(c.values()))
+    for a, b in BANDS:
+        D = [d for d in DY if a <= d["day"] <= b]
+        n = max(len(D), 1)
+        say("days %d-%d: animal-days %d; kJ in a day %.1f; minutes resting %.1f, moving %.1f, handling %.1f" % (
+            a, b, len(D), sum(d["kj"] for d in D) / n, sum(d["rest"] for d in D) / n, sum(d["move"] for d in D) / n, sum(d["hand"] for d in D) / n))
+    say("")
+
+W1, W2 = per_world(R["first"][0]), per_world(R["second"][0])
+say("Paired by world (second less first), over 20 worlds: mean difference; standard error (sd of the world differences / sqrt(n));")
+say("difference in standard errors; n worlds")
+for k, lab in (("alive109", "alive at day 109"), ("strike110", "dead of damage (largest source strike) by day 110"),
+               ("thr40", "thriving at day 40"), ("year", "living the year (alive at day 160)"), ("fat109", "mean fat of the living at day 109 (kJ)")):
+    d = [W2[w][k] - W1[w][k] for w in range(1, 21) if W1[w][k] is not None and W2[w][k] is not None]
+    left = 20 - len(d)
+    m = sum(d) / len(d)
+    se = statistics.stdev(d) / math.sqrt(len(d)) if len(d) > 1 else float("nan")
+    say("  %s: first %s, second %s; difference %.3f; SE %.3f; %.2f SE; n %d%s" % (
+        lab, "%.1f" % sum(W1[w][k] for w in range(1, 21) if W1[w][k] is not None) if k != "fat109" else "-",
+        "%.1f" % sum(W2[w][k] for w in range(1, 21) if W2[w][k] is not None) if k != "fat109" else "-",
+        m, se, m / se if se > 0 else float("nan"), len(d), (" (%d worlds left out: none living in one file or both)" % left) if left else ""))
+say("  per world (first/second): " + "; ".join("w%d alive109 %d/%d strike %d/%d thr40 %d/%d year %d/%d" % (
+    w, W1[w]["alive109"], W2[w]["alive109"], W1[w]["strike110"], W2[w]["strike110"], W1[w]["thr40"], W2[w]["thr40"], W1[w]["year"], W2[w]["year"]) for w in range(1, 21)))
+open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))

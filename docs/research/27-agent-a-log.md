@@ -3870,3 +3870,23 @@ writer) for the layout. I did not open q67-out.txt or q67.py. Days 81-109, three
 | animal-days | 382 | 399 | 312 |
 
 Output: 27-recount-autumn-out.txt; script: 27-recount-autumn.txt.
+
+## Recount of y-e2-4 against x-m-cand-4 (asked 1 Dec)
+
+Two animals files from lead-dice/out, read-only: four to a world, worlds 1-20, 160 days. Paired by world, y-e2-4 less
+x-m-cand-4:
+
+| | x-m-cand-4 | y-e2-4 | difference a world | SE | in SE |
+|---|---|---|---|---|---|
+| alive at day 109 | 53 | 55 | 0.100 | 0.191 | 0.52 |
+| dead by own strikes by day 110 | 20 | 21 | 0.050 | 0.185 | 0.27 |
+| thriving at day 40 | 18 | 21 | 0.150 | 0.196 | 0.77 |
+| living the year | 0 | 3 | 0.150 | 0.082 | 1.83 |
+| mean fat of the living at day 109, kJ (18 worlds) | 20473 | 25855 | 6938 | 1650 | 4.21 |
+
+Output: 27-recount-e2-4-out.txt; script: 27-recount-e2-4.txt.
+
+## S1 bred line, two repeats (started 1 Dec)
+
+Harness seeds 102 and 103 (S1 used 101), s1.py unchanged (md5 41c7d7da), the same binary and start list, on the laptop,
+one after the other: `s1.py bred 102 seed-bred.inb s1r102-bred`, then 103 into `s1r103-bred`.
