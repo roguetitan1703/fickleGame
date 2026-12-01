@@ -14553,3 +14553,25 @@ build; second hand Builder C, then the lead.
 of own strikes at four and eight not down at all.
 
 An order entry.
+
+### Om says yes to the training pool: worlds 5001 to 6800 may be bred on by S2 (1 Dec, 23:19 by the machine's clock)
+
+Om asked why the worlds were not allowed and was told: the Orders page forbids builders
+any world above 46, written to guard the exam worlds; Work OS refused the lead's edit of
+the page. Asked "Do you say yes to the training round using worlds 5001 to 6800?" he
+answered, in his words: "yes / i do".
+
+What it allows, and no more: Builder A's S2 harness may run worlds 5001 to 6800 (bred
+lines and their controls from 5001, the end test on 6001 to 6200), for S2 alone. No
+exam reads them. Every other world above 46 stays closed to builders: 47 to 60 are
+opened once before an adoption, 61 to 80 are the lead's, 101 to 130 are sealed. The
+Orders page still carries the old line; the lead has proposed the exception to Om
+through Work OS and does not edit the page.
+
+What S2's first pair still waits for: Builder A's harness and dry run (now 00:45, moved
+by the builder twice: 23:50, 00:15), the lead's recount of the dry run from the animals
+files, which of the 62 numbers vary (the lead, from Builder A's list), the two repeats
+of S1 on the laptop (about 01:30), and the verdict on which mind is bred (the two rules
+together, then the pick-budget rule; E2 alone as it stands).
+
+A decision entry. No order in it beyond the word to Builder A.
