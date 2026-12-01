@@ -10024,3 +10024,73 @@ target's material, food or not, and for the last two what it chose next. No run.
   a good walk brings.
 
 No mend is ordered on this count.
+
+### How the hungry summer walks end, counted: 59% of the candidate's end in a paying take-in, 38% reach the thing and take nothing; a walk that pays brings it 230 kJ against the Grazer's 494 (1 Dec, 07:58 by the machine's clock)
+
+Builder C, its own kept rows, no run (`speed/walk-ends/`). Worlds 41 to 46, two to a world,
+12 animals a mind; walks to a thing that start in days 41 to 80, in daylight, with the gut
+under a quarter. Check: the hungry decisions and the approaches among them equal S13 (e)'s.
+Not yet recounted by another hand.
+
+| | candidate | Grazer, all six worlds | Grazer, without world 45 | Knower |
+|---|---|---|---|---|
+| walks counted; a day per animal | 3,478; 7.25 | 1,753; 3.65 | 1,241; 3.10 | 555; 1.16 |
+| target is no food | 15.2% | 0 | 0 | 40.4% |
+| ends in a take-in on it that gives energy | 2,063 = 59.3% | 91.8% | 95.9% | 326 = 58.7% |
+| a take-in on it that gives nothing | 105 = 3.0% | 0 | 0 | 0 |
+| reaches it, no take-in | 1,306 = 37.6% | 5.6% | 4.1% | 229 = 41.3% |
+| dropped before it is reached | 4 | 2.6% | 0 | 0 |
+| minutes walked, median | 2 | 2 | 2 | 2 |
+| energy in the half hour after, a walk that paid (mean; median) | 230; 133 | 438; 363 | 494; 457 | 895; 906 |
+| energy in the half hour after, reached and nothing taken | 162; 77 | 321; 225 | 546; 558 | 1,111; 1,106 |
+
+- The candidate's 1,306 walks that reach the thing and take nothing: 880 are to food
+  (hopper flesh 375, sweet pulp 321, rotten pulp 70), 426 to no food (wood 174, stone 150).
+  What it does next: an approach to another thing 439, a walk to a place 317, rest 127, a
+  take-in on another thing 75, retreat 73. It acts on the thing itself at 116.
+- The Knower's 229: a strike on it 130, a push on it 64, a grip on it 28. Within three
+  decisions a take-in of grub flesh, kernel, comb or tuber follows at 162 (any material:
+  220). Freed food itself is not in any kept rows for days 41 to 80.
+- The candidate's 105 empty take-ins are on tough stalk 46, stone 23, wood 18, comb wall 8,
+  bark 6.
+- "Reached" is an estimate: the rows keep a thing's distance only at the start of a
+  decision. A walk counts as reached when its last approach ran the minutes an approach
+  needs from where it started. By the literal reading (the last approach starts within one
+  cell) no walk of any mind is reached.
+
+**Predictions (07:53), scored.**
+- "35 to 50% of the candidate's walks end in a paying take-in": **wrong** (59.3%). "The
+  Grazer's and the Knower's over 90%": right for the Grazer (95.9%); the Knower 87.9% or
+  98.4% by the two stand-ins for freed food, not settled.
+- "20 to 30% of the candidate's walks are to no food": **wrong** (15.2%).
+- "Of its walks to food that do not pay, over half end with no take-in at all": right (884
+  of 888). "Of those, over half are dropped before the thing is reached": **wrong** (4 of
+  884, by the estimate).
+- "A walk that pays brings the candidate 300 to 500 kJ, the Grazer 450 to 600; most of the
+  gap is in the walks that fail": **wrong** for the candidate (230) and wrong in its point:
+  a walk that pays brings the candidate under half of what it brings the Grazer (230
+  against 494).
+
+Right 2, wrong 4, one not settled. A numbers entry; no reading and no order of a count
+follow from it here.
+
+### Ordered: the measuring print to keep what today's counts could not find; and a second hand on Builder C's three newest counts (1 Dec, 07:58 by the machine's clock)
+
+Not a count on a reading. Four cells today could not be counted because the rows were never
+kept: arm E's known duds per thing (no thing id with an outcome); the food the Knower's
+acts free after day 40; where a thing is when an approach ends (so "reached" is an
+estimate); water taken in, in Builder C's rows. Builder C is given the tool work: one
+measuring print (on its h9 build) whose decision rows hold, for every chosen act, the
+thing's own id, the energy and the water taken in, the food the act freed, and the thing's
+distance and whether it is within reach when the act ends. Prints off: every animals file
+byte-equal to the kept ones, or it is not used. Then the kept rows made again with it for
+the candidate, the Grazer and the Knower, worlds 41 to 46, two to a world, 109 days; and
+the same print carried onto arm E's program if it goes on cleanly. The lead predicts
+byte-equal files with prints off and with prints on, and expects nothing else of it.
+
+An independent checker (Opus, isolated, its own scripts) recounts from Builder C's kept
+rows the headline figures of S13 (the energy by source in summer; the 12,526 hungry rests
+and what is near them; the half hour after a walk and after a rest), of the push test per
+thing (the candidate's take-in, strike, push and grip cells), and of how the walks end
+(the four classes for the three minds and the energy in the half hour after). Until it
+reports, the lead writes no reading on the walks.
