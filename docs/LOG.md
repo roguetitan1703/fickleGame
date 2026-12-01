@@ -9667,3 +9667,76 @@ Three things the checker noted that bear on wording, not on numbers:
 
 A numbers entry. Audit 2's fault 9 is mended for these four counts; K6 to K8, E1 to E5 and
 F1 to F4 are still recounted by no one but their authors.
+
+### S13 counted: what each mind eats by season, the harm of a bite, and what is near the candidate's hungry summer rests (1 Dec, 07:24 by the machine's clock)
+
+Builder C (h5-print 2ca0001, pushed; measuring prints only; all 30 new animals files
+byte-equal to the kept ones; energy in the counted rows equals the day rows for all three
+minds; damage booked by material equals the harm of the bites eaten). Worlds 41 to 46, 12
+animals a mind. Rows `speed/h5/rows/{ci9,gr9,kn9}-*`, tables `speed/h5/tables9.txt`. Not
+yet recounted by anyone but Builder C.
+
+**(a) Energy a day by what was eaten.**
+
+| days 41 to 80 | candidate | Grazer | Knower |
+|---|---|---|---|
+| all | 2,287 | 4,010 | 5,031 |
+| sweet pulp | 1,515 | 2,880 | 2,490 |
+| of it struck down from the stem (share of all energy) | 5.8% | none | 34.8% |
+| hopper flesh | 564 | 1,015 | 565 |
+| leaf | 126 | 115 | 90 |
+| flesh from an opened thing (grub, tuber, comb, kernel) | 62 | none | 1,878 |
+| rotten or bitter pulp, share of energy | 0.9% | none | 0.2% |
+| bites of sweet pulp that gave energy, a day | 23.7 | 47.6 | 25.3 |
+
+Days 1 to 40: candidate 3,010 (sweet pulp 2,151, hopper flesh 737); Grazer 4,122 (3,038;
+1,084); Knower 5,204 (sweet pulp 2,666, grub flesh 1,565, hopper flesh 582, tuber 282).
+Days 81 to 109: candidate 4,083 (leaf 1,695, sweet pulp 1,568, hopper flesh 732); Grazer
+2,856 (leaf 1,521, sweet pulp 1,084, hopper flesh 252); Knower 4,255 (nut kernel 1,482,
+leaf 1,150, sweet pulp 936, grub flesh 448).
+
+**(b) The harm of one bite, true, beside the candidate's record.** Rotten pulp: true median
+0.0081 of the damage scale; its record at the bites it took 0.0069, at the pretend bites of
+S11 0.0082. Bitter pulp: true 0.041; record at the pretend bites 0.048, at the bites it
+took 0.0035. Rotten bitter pulp: true 0.018; pretend bites 0.022; at the bites it took 0.
+Pale flesh: true 0.24 a bite (34 bites); record at those bites 0. The Knower eats rotten
+pulp 0.13 to 0.21 times a day (its pieces: 0.024 a bite). The Grazer eats nothing that
+harms.
+
+**(c) The candidate's daylight rests in days 41 to 80 with the gut under a quarter:
+12,526.** From the world's own books at each: the nearest food that pays, does no harm, is
+within its reach and fits its gut is sweet pulp at 10,413 and hopper flesh at 1,988; 7
+cells away at the median (quartiles 5, 7, 9); in sight at 18.6%; of a look it has taken in
+3 times or more at 85%. The nearest food behind an opening act (hanging fruit 5,728, tuber
+5,297, comb 1,459) is 8 cells away at the median, in sight at 25%.
+
+**(d) The walks it weighs at those rests.** A walk to a remembered place and a walk to
+unmet ground are weighed at every one; it holds 31 remembered places at the median. The
+best walk's sum is -0.23 a minute against rest's -0.09; a walk is above rest at 2 of
+12,526; the guessed reserve is the part most against the walk at 88.4%; the credit for
+what a place gave is above zero at 1.
+
+**(e) The other minds at the same gut reading, days 41 to 80, daylight.** The Grazer:
+20,128 decisions, rests at none, walks to a thing at 79.6%. World 45, where both Grazers
+starve, holds 15,706 of them; outside it, the half hour after a walk brings 488 kJ (median
+431). The Knower: 3,109 decisions, rests at 1.2%; the half hour after a walk brings 1,044
+kJ. The candidate: 28,031 decisions, rests at 44.7%; after a walk 169 kJ, after a rest 22.
+
+**Predictions (06:13), scored.**
+- "The Grazer's summer energy is over half leaf": **wrong** (2.9%; it is sweet pulp, 72%).
+- "The Knower's is over a third from struck-down fruit or opened flesh": right (72%).
+- "Neither takes over 2% from rotten or bitter pulp": right.
+- "The record is within twice the truth for rotten and for bitter pulp": right for rotten
+  pulp; for bitter pulp right at the pretend bites and **wrong** at the bites it took (12
+  times too low).
+- "The nearest harmless food is out of sight at over half of the hungry rests": right
+  (81.4%).
+- "At over 80% a walk to a place is on offer and loses to rest on guessed energy, with no
+  credit for what may be there": right (100%; 88.4%; credit above zero at 1 of 12,526).
+- "The hungry Grazer walks, to leaf at over half, and eats over 100 kJ in the next half
+  hour": it walks, right; leaf, **wrong** (43% with world 45, 4% without); 100 kJ, wrong
+  over all six worlds (59), right outside world 45 (488).
+
+A numbers entry. No reading and no order of a new count follow from it here. Builder C,
+now free, is given a recount of Builder A's earlier counts (E1 to E5, F1 to F4) from A's
+kept rows, with its own scripts.
