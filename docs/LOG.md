@@ -14708,3 +14708,56 @@ problem is, ranked; what to change. The lead's own view was not given to it.
 written, and nothing more is built on them tonight.
 
 A fault-and-clock entry with one order (the audit).
+
+### The switch (Om: "Yes, switch"): no more one remedy at a time on whole-year runs; the bench of small situations is brought back; the gap to the Grazer on plain eating comes first (1 Dec, 23:49 by the machine's clock)
+
+**Om, asked "Shall I stop the one-fix-at-a-time loop and switch to small skill tests,
+grazer gap first?": "Yes, switch".**
+
+**A fault found in making the switch.** The small tests already exist. `docs/TESTS.md`
+(27 Nov) specifies eleven situations with a runner (`bench`), pass marks and the floors
+of five hand-written minds: two needs apart (T1), a year with a winter (T2), leaving an
+empty source (T3), refusing a food that sickens later (T4), a first-time need (T5), not
+dithering (T6), a lesser need on the way (T7), going round a hazard (T8), using what
+was seen (T10), relearning (T11), finishing what takes two acts (T34: cracking a nut
+with a held stone). This log, from 30 Nov on, holds no run of the bench on the candidate:
+the lead judged every change by whole-year survival and never went back to the sheet
+built to answer exactly what Om asks. Searched: this log for "bench" and "T34": nothing
+after the sheet's own entries.
+
+**What changes, from this entry.**
+1. No remedy is tested on whole-year runs first. A change to the brain is tried on the
+   bench's situations (seconds to minutes), then on the habits sheet, and goes to a
+   whole-year board only when it has passed something there.
+2. The first target is the floor: the candidate against the Grazer on plain eating.
+3. Runs already out (the two rules together; the pick-budget rule) are counted and their
+   lines applied as written; nothing is built on them before the bench has spoken.
+4. Situations for what the last days found and the sheet lacks are the lead's to write
+   after the first bench table: stopping an act that hurts and never gives; learning by
+   choice the strike that brings food down.
+
+**Ordered from Builder C: the bench on four minds** (given 23:49, after its sight; expected
+60 minutes after; second hand: the same command run again by a Sonnet checker, which
+must give the same file). The candidate, the candidate with E2, the Grazer and the
+Knower, every situation and variant, seeds 1 to 10. If the runner cannot take the
+candidate's make-up (its list, its forgetting, the E2 flag), the smallest pass-through
+that changes no life, with a byte check; reported, not decided, if more is needed.
+**Predictions (the lead's):** the candidate meets 2 to 4 of the 11 situations; it meets
+T1 at the short distance; it misses T2, T4 and T34. E2 meets the same within one. The
+Knower meets 7 or more; the Grazer 2 to 5.
+
+**Ordered from a Sonnet builder: the eating gap by kind of food, from kept files** (given
+23:49, expected 30 minutes after; second hand the lead's script). It rests on the board's
+rows at four to a world (two hands, 1 Dec) and the reading of 18:13. One question:
+**in which foods is the candidate's shortfall against the Grazer?** Files `x-m-cand-4`
+and `x-grazer-4` (worlds 1-20, four to a world, whole lives): energy and take-ins an
+animal-day by material and by the made mark, and energy a take-in.
+**Predictions:** two materials carry 70% or more of the gap; energy a take-in of the
+same material is within 10% between the two; the candidate's take-ins an animal-day are
+15% or more fewer. **What would show the lead wrong:** the gap spread evenly over five
+or more materials, or the candidate's take-ins as many as the Grazer's.
+
+**The second hand on the three files of the two rules together** (landed 23:16, 23:26,
+23:48): a Sonnet checker, given 23:49, expected 15 minutes after; then the lead's count.
+
+An order entry.
