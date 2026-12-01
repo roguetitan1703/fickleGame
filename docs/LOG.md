@@ -14575,3 +14575,20 @@ of S1 on the laptop (about 01:30), and the verdict on which mind is bred (the tw
 together, then the pick-budget rule; E2 alone as it stands).
 
 A decision entry. No order in it beyond the word to Builder A.
+
+### A correction: the exception was not proposed through Work OS; that door is closed too (1 Dec, 23:20 by the machine's clock)
+
+The entry before this says "the lead has proposed the exception to Om through Work OS".
+That was written before the call came back, and the call was refused: Work OS says the
+lead holds the page and must write it, and the write itself was refused at 20:21 because
+this session was started for a task. So nothing has been proposed and the Orders page is
+unchanged. It is the second time tonight the lead wrote an act as done before its tool
+answered (the first: 20:21, the same page). From here an act is logged only from its
+tool's answer.
+
+What stands: Om's yes in chat, logged in his words. What is owed and is Om's to do: one
+line added to the Fickle Orders page, "Exception: worlds 5001 to 6800 are the training
+pool, run by the S2 breeding harness alone and read by no exam; every other world above
+46 stays closed to builders." The lead has told him so in its report.
+
+A fault entry.
