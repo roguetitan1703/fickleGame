@@ -9875,3 +9875,17 @@ four and eight on worlds 1 to 20): candidate 87%, 66%, 34%; Grazer 97% (89 of 92
 strikes by day 110, candidate: 19 of 80 at four, 29 of 160 at eight.
 
 A numbers entry. Nothing is adopted or ordered from it here.
+
+### The Knower's fat figure of 163,775 is the body's own fat limit (1 Dec, 07:41 by the machine's clock)
+
+Owed since audit 2. Read in the code by the lead, nothing run: `pen/src/body.rs` holds the
+most fat a body may carry as 0.8 of its full lean weight (`FAT_CAP_SHARE`, lines 97 and
+277). Every animal has a full lean weight of 6.11 kg; 0.8 x 6.11 x 33,500 kJ a kg is
+163,775 kJ. The limit of 0.2 tried on 29 Nov (E18, E22) was not adopted; 0.8 has stood
+since.
+
+What follows for the board's tables, and no more: where a mind's fat at day 109 reads
+163,775 (the Knower at two to a world, 163,759 on average, and at four, 79 of 80) the
+animals are full, and the figure cannot be used to say how much more food there was to be
+had. The Knower's fat at day 40 and at eight to a world (95,200 at day 109) is below the
+limit and can be compared.
