@@ -13721,3 +13721,29 @@ no world above 46: its dry run is on worlds 1 to 16 under a flag kept for dry ru
 is asked for a yes or a no on the pool. Line i-1 does not start without it.
 
 A fault of the lead's: a thing written as done before it was done.
+
+### Builder C's recount of the breeding test in the scores' own units: equal to Builder A's in every figure; and a recount ordered of the one-hand figures of arm P's first sight (1 Dec, 20:25 by the machine's clock)
+
+A recount, so no predictions. Builder C (`speed/recount-s2/`, its own script on Builder
+A's kept `.sc` rows, each score worked out again from the animals files, all 896 animals
+equal; it opened nothing of `restart-a/s2-ready/` and not this log). Given 20:22,
+expected 20:55, landed 20:24.
+
+Equal to Builder A's: 16 lists by 28 worlds, two animals in each of the 448 cells; every
+list's mean on both scores; the mean squares (days lived: lists 688.81, worlds 5,930.12,
+rest 401.72; fat: 158.77, 3,196.26, 89.54); F 1.71 and 1.77; the root of the signal 3.20
+days lived and 1.57 days of fat; the root of the rest 20.04 and 9.46; the trust at 14, 28
+and 40 worlds (0.26, 0.42, 0.51 and 0.28, 0.44, 0.52); the same with the start list left
+out. The figures S2's terms of 20:19 rest on stand on two hands.
+
+Added by Builder C, one hand: the rank agreement of the 16 lists between the first 14
+worlds and the last 14, 0.48 on days lived and 0.49 on fat. (One split; Builder A's 200
+random splits gave 0.28 and 0.34 at the median, 0.48 and 0.56 at the ninetieth.)
+
+**Ordered from Builder C, a recount (given 20:25, expected back 21:05):** the figures of
+arm P's first sight that stand on one hand and that the reading of 20:12 leans on, from
+Builder A's kept rows with its own script: strikes by random pick and by the brain's own
+choice in each mind; energy a day from each food by the "made" mark. Then the second
+hand on Builder B's strikes by part.
+
+A numbers entry.
