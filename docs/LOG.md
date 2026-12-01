@@ -11474,3 +11474,67 @@ its autumn count.
 
 A numbers entry. No reading is made of "drinks a day" as a measure of thirst until that
 is in: the thirst deaths on the board (3, 6, 8) are the count that stands.
+
+### Where the extra acts go with the part at 1: strikes at hanging sweet pulp, pushes and grips on wood; the gain in energy is the freed food; at two to a world it eats 9% more (1 Dec, 10:09 by the machine's clock)
+
+Builder A (brain-a 15bba19, pushed; `restart-a/f8/out/f8c-tables.txt`), from its kept F8
+rows, and twelve prints-off runs at two to a world on the laptop (348 s); the log unread.
+One hand. Place 62 at 0 and at 1, the candidate.
+
+**A fault of Builder A's, reported by it:** its F8 and F5 tables counted "thriving" from
+the fat at day 20, the wrong column. F8 with the part at 1 is 0, not 1 (as Builder C's
+recount found); F5 at weight 1 is 1, not 0 (the log's F5 table has no thriving row). Three
+older scripts of its (`jsum.py`, `s1c.py`, `sum16.py`) hold the same column; they are
+right only where a run's marks are day 0 then day 40. Which hand-ins used them on runs
+with a day-20 mark is not checked. Builder A is asked for that before anything else.
+
+**Eight to a world, worlds 41 to 46, 40 days.**
+
+| a day | part at 0 | part at 1 |
+|---|---|---|
+| strikes on things that hold food; that are food; neither | 0.61; 3.35; 6.89 | 1.75; 3.28; 29.19 |
+| pushes, the same | 2.66; 4.77; 14.38 | 2.89; 4.81; 44.12 |
+| grips, the same | 2.39; 4.27; 14.59 | 2.62; 4.18; 36.55 |
+| strikes at sweet pulp it cannot bite (hanging fruit counts as "neither") | 4.19 | 22.20 |
+| pushes on wood holding nothing; grips on it | 6.94; 6.96 | 25.83; 28.66 |
+| pushes on stone holding nothing | 2.50 | 11.64 |
+| energy from food freed by its own act; by another's; from food never freed | 70; 32; 1,522 | 277; 58; 1,543 |
+| damage booked to its own acts, all; its strikes; comb wall | 0.0685; 0.0385; 0.0036 | 0.0814; 0.0476; 0.0070 |
+| minutes: strike, push, grip; walking to places; rest | 55; 303; 935 | 131; 344; 813 |
+
+What the records of those acts say they made takeable (rebuilt from the rows; the rebuilt
+record equals the printed tries always and the whole record at 95% of acts with the part
+at 0 and 71% at 1; only matching records counted): for strikes and pushes on things
+holding nothing, mostly "the food that was inside" a thing of that look at some earlier
+act (strikes 129,705 counts, pushes 155,754) and for strikes also the thing's own look
+(120,624); for grips, another thing (79,157). The act made the target's own look takeable
+in 6 to 8% of the push and grip records that hold a look.
+
+Where the other options' sums are printed (3,267 chosen acts with a make part): the act
+was the highest sum at 3,155, and without the make part it would have been below the best
+other at 3,096.
+
+**Two to a world, worlds 41 to 46, 40 days** (the part-at-0 files byte-equal to the kept
+ones, 6 of 6):
+
+| | part at 0 | part at 1 |
+|---|---|---|
+| alive at day 40 of 12; thriving | 12; 10 | 12; 11 |
+| energy a day | 3,010 | 3,279 |
+| minutes handling; moving | 169; 491 | 213; 501 |
+| freeing acts a day; energy freed a day | 0.31; 160 | 1.33; 356 |
+
+**Predictions (09:42, LOG 2575813), scored.**
+- "Over half of the extra grips and pushes are on things that hold no food and whose
+  record says the act made that same thing takeable": the first half right (nearly all of
+  the extra are on things holding nothing), the second **wrong** (6 to 8%; the records
+  hold food once freed from a thing of that look, or another thing).
+- "Energy from freed food is 150 to 350 kJ a day at 1 against under 60 at 0": right at 1
+  (335), **wrong** at 0 (102).
+- "Damage a day from own strikes is at least half as much again at 1": **wrong** (0.055
+  against 0.042 with the comb wall, 30% more).
+- "At two to a world energy a day differs by under 5%": **wrong** (9% more). "Freed food a
+  day at least doubles": right (four times).
+
+A numbers entry. The board cells of the part at 1 (the lead's, three year runs) are
+running; nothing is read from this until they are in.
