@@ -1772,6 +1772,80 @@ day and source in the bite file; days 1-109, both arms). The water reading is wa
   evidence than under count; the median widened damage guess at strikes smaller under evidence; the damage part per unit
   of guessed damage rises with the damage reading (it is divided by the distance to the line).
 
+**Item 1 results** (K8 program, the K8 paying bites: 5,000 of 14,879, printed highest 4,910; stop counts equal K8's; all 7
+animals files equal pa21's; tables `pa27/q48-k8-*.pkl`, report `pa27/item1.txt`). New winner of the paying bites that stop
+being the highest:
+- v2, floor 1e-6, per reading: 376: take-in that pays 265, approach 54, fiddle 36, take-in that does not pay 17, rest 1,
+  tied 3.
+- v2, floor 1e-4, per reading (arm E as built): 359: pays 248, approach 52, fiddle 41, does not pay 15, rest 1, tied 2.
+- v2, floor 1e-6, reserve's share for all: 337: fiddle 269, approach 59, does not pay 5, pays 4.
+- v2, floor 1e-4, reserve's share for all: 123: approach 62, fiddle 51, does not pay 6, pays 4.
+- Graded: right for the per-reading form (248/359 and 265/376); wrong for the reserve-share-for-all form.
+
+**W1-W5 results** (push-on-a2 f762bb8, readings only; fingerprints held, kit 122; the W program's 40-day animals files equal
+the arm E program's with both flags; worlds 41-46, 2 to a world, days 1-109; prints in pieces of 4 days to day 80 and 2
+days after (one piece of 4 days, count 97-100, printed 2,097,237,342 bytes, over the 2 GB rule; it was deleted unread and
+redone in 2-day pieces); every piece's bite rows to its last day equal to its arm's 109-day run, 40 of 40. Reports
+`pa27/W-count.txt`, `pa27/W-evidence.txt`, `pa27/W5.txt`; tables `pa27/q49-*.pkl`; scripts q49.py, q51.py, q52.py.)
+Deaths to day 109: count none; evidence 41/0 day 6.5 damage (comb wall), 41/1 day 42.5 water, 46/1 day 58.9 water, 43/1
+day 107.8 damage (strike). A drink is a take-in on water while water is owed above 0.
+- W1, count / evidence, per living animal-day, by band 1-20, 21-40, 41-60, 61-80, 81-100, 101-109:
+  - drinks a day 3.32, 2.11, 0.91, 0.77, 0.45, 0.70 / 2.02, 0.81, 0.47, 0.49, 1.28, 1.37;
+  - litres a day by drinking .041, .016, .056, .017, .002, .006 / .067, .005, .009, .007, .008, .009; in food 1.025,
+    .939, .616, .822, 1.032, 1.026 / .810, .949, .782, .840, .920, .944;
+  - water owed, minute-weighted: median 0 in every band in both (count .006 in 41-60); 10th centile 0 everywhere; 90th
+    centile .102, .047, .182, .100, .021, .040 / .171, .038, .081, .051, .045, .057;
+  - minutes a day owed 1.125 or more: 0 in every band / 0, 0, 3.4, 0, 0, 3.0 (all from the two thirst deaths and 43/1's
+    last day).
+- W2, decisions with a drink on offer, days 1-109:
+  - owed 1.125 or more: count 0; evidence 4 (drink chosen 1/4): medians record -244 u, general -14,673 u, blend -2,977 u
+    (negative = water gained), general share .0023, n 6.14, s 274 u, d 6,470 u; best other approach 3, fiddle 1.
+  - the rest: count 6,160 (chosen 613 = .100): record -5,641 u, general -36,775 u, blend -13,757 u, share .1714 (p10
+    .0325, p90 .5962), n 7.14, s 12,693 u, d 41,701 u; best other rest 2,196, fiddle 1,668, approach 1,115, pays 736,
+    does not pay 274, other 171. Evidence 5,135 (chosen 541 = .105): record -5,112 u, general -31,993 u, blend -8,267 u,
+    share .0528 (p10 .0001, p90 .5962), n 7.14, s 16,187 u, d 34,704 u; best other rest 1,635, fiddle 1,335, pays 876,
+    approach 753, does not pay 441, other 95.
+  - share for water median by band, count / evidence: .127, .101, .068, .154, .408, .263 / .0095, .0104, .0157, .0917,
+    .206, .044.
+- W3, per living animal-day by band, count / evidence:
+  - strikes a day 17.80, 14.35, 8.72, 10.55, 16.57, 17.66 / 13.88, 9.26, 7.01, 6.79, 13.92, 15.76;
+  - damage from strikes a day .048, .035, .024, .031, .050, .058 / .052, .034, .027, .031, .058, .068; comb wall .034,
+    .006, .006, .009, .012, .010 / .040, .012, .015, .012, .009, .010; pale flesh 0, 0, 0, .008, .017, .009 / 0, 0, 0,
+    .009, .015, .011;
+  - harmful take-ins a day led by rotten pulp in both (.525 / .473 in days 1-20);
+  - at harmful take-ins on things (630 / 542): guessed damage without widening 5,372 / 5,455 u, with 5,782 / 5,745 u;
+    share for damage .1714 / .2690; n 7.14 / 5.14; s 9,031 / 8,870 u; d 7,052 / 7,928 u; harm taken .0180 / .0212;
+  - at strikes (18,223 / 11,550): guessed damage -83 / -7 u, widened -59 / 1 u; share for damage .1714 / .0049; n 7.14 /
+    5.00; s 26 / 43 u; d 2,393 / 3,321 u; harm taken median .00003 / .00017.
+- W4, the four that died under evidence, last three days (full lines in the two reports):
+  - 41/0 (days 4-6), damage reading 0.54-0.94 under evidence against 0.32-0.52 under count; comb wall bites 0, 1, 5
+    against 1, 0, 0; harm taken .038, .163, .476 against .245, .040, .001.
+  - 41/1 (days 40-42): water owed up to .077, .772, 1.499 against .077, .036, .149; drinks on offer 0, 1, 3, chosen 0;
+    share for water .0004 at both days with an offer, blend -154 and -225 u against -17,175 and -29,153 u under count;
+    350 minutes owed 1.125 or more on day 42.
+  - 46/1 (days 56-58): water owed up to .183, .277, 1.486 against .194, .463, .294; drinks on offer 6, 0, 1, chosen 0;
+    share .0041; under count it drank on days 57 and 58 (litres .200, .199; share .127, .117, blend -130,388 u on day
+    57); 325 minutes owed 1.125 or more on day 58.
+  - 43/1 (days 105-107): strikes 26, 50, 81 against 23, 15, 10; harm from strikes .041, .184, .398 against .016, .080,
+    .014; pale flesh .302, 0, .306 against 0; damage reading up to .42, .48, .84 against .04, .05, .04; drinks on offer
+    49 and 39 chosen 0 with share .0000 and blend -1 u on days 105-106.
+- W5, failing because the dry matter does not fit the gut, per living animal-day, count / evidence:
+  - days 14-40: sweet pulp 6,291/20,695 = .304 of 63.9 take-ins a day, 19.42 a day / 6,201/16,229 = .382 of 54.6,
+    20.88 a day; leaf none in either; all take-ins on things 85.0 / 66.6 a day.
+  - days 41-109: sweet pulp 25,351/49,076 = .517, 30.62 a day / 20,802/38,759 = .537, 32.55 a day; leaf 6,879/41,777 =
+    .165, 8.31 a day / 9,642/34,272 = .281, 15.09 a day.
+  - at them under evidence, days 14-40, sweet pulp (6,201 joined): general share for the reserve median .0672; general
+    reserve gain median 601 u, above 0 in 5,389/6,201; record's 532 u, above 0 in 6,047/6,201. Days 41-109: sweet pulp
+    .0551; 216 u, 14,949/20,802; record 309 u, 19,845/20,802; leaf .0184; 106 u, 7,085/9,642; record 203 u,
+    9,615/9,642.
+- Graded:
+  - W1 right (drinks .81 and .47 against 2.11 and .91; owed 1.125 or more 3.4 against 0 minutes a day in 41-60, 0 and 0
+    in 21-40).
+  - W2's thirsty half cannot be graded: count has no drink decisions owed 1.125 or more. Over all drink decisions the
+    share is lower (.0528 against .1714) and the drink is not chosen less often (.105 against .100).
+  - W3 wrong: strikes 13.92 and 15.76 against 16.57 and 17.66 a day.
+  - W5 first half wrong (20.88 against 19.42 a day); second half right (6,047/6,201).
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
