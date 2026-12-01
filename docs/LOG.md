@@ -15002,3 +15002,23 @@ breeding round is Om's order ("you have to start the training now"); stopping it
 his to say, and it is put to him. It does not start meanwhile.
 
 An audit entry. No order in it.
+
+### Om stops the second breeding round; Builder A moves to the bench with two more minds (2 Dec, 00:12 by the machine's clock)
+
+**Om, asked "Shall I stop the second breeding round, as the audit advises?": "Yes, stop
+it".** S2 is stopped. Its terms, harness and the pool of worlds 5001-6800 stay as
+written and unused. The two repeats of S1 already running on the laptop are left to
+finish (about 01:30); nothing is built on them.
+
+**Builder A** (given 00:12, expected 60 minutes after): writes the harness's state as it
+stands to `restart-a/s2-ready/hand-in-2.txt` and stops. Then the bench of
+`docs/TESTS.md`, the same command as Builder C's, seeds 1 to 10, on two more minds, as
+audit 5 advised: the candidate with learning frozen from birth, and a random mind (every
+decision a uniform draw over the options offered). Second hand: the same command run
+again by a Sonnet checker.
+**Predictions (the lead's):** the frozen candidate meets 0 to 2 of the 11 situations;
+the random mind 0 to 1. **What would show the lead wrong:** the frozen candidate meets
+as many situations as the learning one, within one; then the bench does not see the
+candidate's learning and the situations are changed before anything is read from them.
+
+An order entry.
