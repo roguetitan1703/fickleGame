@@ -14252,3 +14252,42 @@ and 45. The print at every walk is gone.
   lead gives it one chance in three of taking E2's place.
 
 A numbers entry with one order. No reading in it.
+
+### The retest read: the two remedies gain by different roads, and the pick-harm arm's animals at two to a world reach day 130 as often and then do not finish the year (1 Dec, 22:57 by the machine's clock)
+
+**A reading, not counted.** It rests on the retest (two hands, 22:56), the first boards of
+both arms (two hands) and Builder B's report from the code (one hand, 22:54). Landed since
+the retest's count and bearing on this: nothing; the three files of the two rules together
+are running and none had landed (the lead looked at `progress.txt` at 22:57). Searched:
+this log and the index for living the year, the autumn strikes and made food. Found: in
+autumn at two to a world random picks make 21.3 of the 23.2 strike damage (18:19 and
+18:23, two hands); under the pick-harm arm energy from made food falls by three quarters in every
+cell counted; fruit fell only to the hindlimb on wood and 350 of those 377 strikes were
+picks (20:28, two hands); the reading of 20:12 that tied the lost year to one named cause
+was marked as overclaimed by audit 4.
+
+1. **The two remedies gain by different roads.** The pick-harm arm takes away deaths of
+   own strikes (10 to 0 at four, 39 to 0 at eight, one hand) and its animals carry no
+   more fat. E2 leaves those deaths (18 and 36) and its animals carry more fat at four
+   (32,764 against 26,259) and die less of hunger at eight (43 against 65).
+2. **At two to a world the pick-harm arm does not lose animals early; it loses the end of
+   the year.** Worlds 61-80: 35 alive past day 130 against 33, days lived up 5.3, fat at
+   day 109 the same within 2%, and 2 living the year against 8. Worlds 1-46 before it:
+   10 against 20.
+3. **The same thing shows at eight**, where no one lives the year in any arm: 4 alive
+   past day 130 against the candidate's 15 and E2's 24, with 50 more alive at day 109.
+
+**What in the same sources goes against it, or is not shown.**
+- When and of what the pick-harm arm's animals die after day 110 is not counted in any
+  file. "The end of the year" is two counts of survivors, not a cause.
+- That the lost made food is the lost year is the reading audit 4 marked. Energy from
+  made food is counted for days 1 to 40 only.
+- At eight the arm keeps 50 more animals alive at day 109 on the same ground; fewer past
+  day 130 may be more mouths, not the rule.
+- 40 animals on worlds 61-80; 2 against 8 is 2.0 standard errors.
+
+**What it points to.** One count, on files already kept: the days after 110 at two to a
+world, by cause of death and by energy eaten and its made part. No remedy and no second
+form of the rule is written here.
+
+A reading entry. No order in it.
