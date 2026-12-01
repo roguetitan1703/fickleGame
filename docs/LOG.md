@@ -10970,3 +10970,70 @@ scored on the lead's run.
 
 A numbers entry. Builder B, free: the two tables reconciled, then a recount of Builder C's
 random-pick count from the kept h12 rows.
+
+### Builder C's recount of the first-tries count: the cases and every large figure match; the subset is 168, not 169 (1 Dec, 09:38 by the machine's clock)
+
+Builder C, its own script (`speed/recount-ft/`), from Builder A's kept F6 rows, no run;
+Builder B's script and output unopened, the log unread. 6 minutes.
+
+| | Builder B (09:15) | Builder C |
+|---|---|---|
+| first tries at eight to a world; cases; on bark; cases at two | 377; 229; 68; 54 | 377; 229; 68; 54 |
+| cases with the tried part's guessed damage the lower | 169 | 168 (167 without the widening) |
+| untried's sum higher / lower, all 229 | 137 / 92 | 137 / 92 |
+| largest in the untried's favour: the three pulls; damage | 178; 51 | 178; 51 |
+| median difference: damage; the three pulls | -16.7; +7.2 | -16.7; +7.2 |
+| damage against the untried; of those smaller than the pulls | 168; 76 | 168; 76 |
+| the chosen strike the highest sum; not | 117; 112 | 117; 112 |
+| true damage of the chosen strike; the tried part's average | 0.0118; 0.0005 | 0.0118; 0.0005 |
+| the commonest pairs (forelimb, hindlimb, tail with the jaw tried; jaw with the hindlimb tried) | 57, 54, 45, 33 | 57, 54, 45, 33 |
+| bark and two to a world, every row | | equal, but the tried part's average damage at two: 0.0030 against 0.0052 (a median of means against a mean) |
+
+Where the two differ: the subset "tried part's guessed damage lower" is 168 by Builder C
+and 169 by Builder B, and its rows follow (76 / 92 against 77 / 92; highest sum 73 / 95
+against 74 / 95; medians -20.7 and +9.6 against -20.3 and +9.8). One case sits on the
+line; nothing read from the subset turns on it.
+
+What Builder C adds: the cases by material are tough stalk 106, bark 68, wood 29, comb
+wall 13, stone 13, so "an opening thing" in these rows is any thing holding food at that
+moment. The rows hold no walks, so "not the highest sum" (112) is among offered opening
+acts only. Counting a first try once per animal, material and part gives 211 cases, not
+229. The 12 parts add up to the total in 556 of 566 rows; the 10 that miss are rounding in
+the print on totals of 3,000 and more.
+
+A numbers entry. The count of 09:15 now stands on two hands.
+
+### Ordered from Builder C: what the random picks fall on, what follows them, and what they buy; predictions first (1 Dec, 09:38 by the machine's clock)
+
+The cell named at 09:34, now an entry old. Searched: the log and the index for "rest
+run", "first bite of", "what a random pick buys": nothing counted. What is held: the sweep
+(fewer random picks fed it worse, L5552 to L5576); S7 and S8 (hungry in summer with known
+food in sight out of reach it rests at 49.9% and goes at 24.3%; at the 14,501 rests the
+walk's printed sum is above rest's at 45).
+
+**The count.** The h12 print made for days 1 to 40 as well (worlds 41 to 46, two to a
+world; byte-equal with the kept animals files or it is not used); then, on days 1 to 80:
+1. Every random pick by what it fell on: a walk to a remembered place, a walk two blocks
+   out, an approach, a bite, a strike, push, grip or release, a retreat, moving on, rest.
+   Minutes each kind took.
+2. In hungry daylight (gut under a quarter): the energy taken in and the minutes moving in
+   the 30 minutes after a random pick, beside the same after a choice that was not one.
+3. Each animal's first paying bite of each food material: was the bite a random pick; was
+   the approach that brought it within reach a random pick; was the first bite of that
+   material at all (paying or not) a random pick.
+4. Runs of rest in hungry daylight (two or more rests in a row): how each ends, by a
+   random pick or by a choice that was not one; the run's length in minutes each way.
+
+**Predictions.**
+- Walks (to a place or two blocks out) are 40 to 55% of the random picks.
+- In hungry daylight the energy in the half hour after a random pick is 50 to 85% of that
+  after a choice that was not one.
+- Under a quarter of first paying bites of a material are random picks; under 30% of the
+  approaches that led to them are.
+- Over half of the hungry daylight rest runs end by a random pick.
+
+**What it decides.** If the first bites are not random picks and the rest runs end by
+them, what the 16% buys is getting up from rest, and the question goes back to S8 (why
+rest outvalues going while hungry), not to the pick. If most first bites are random
+picks, they buy discovery, and any change to what a pick is drawn over cuts into that. No
+mend is ordered on this count either way.
