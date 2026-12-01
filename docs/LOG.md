@@ -11037,3 +11037,158 @@ them, what the 16% buys is getting up from rest, and the question goes back to S
 rest outvalues going while hungry), not to the pick. If most first bites are random
 picks, they buy discovery, and any change to what a pick is drawn over cuts into that. No
 mend is ordered on this count either way.
+
+### Builder B: its two strike tables count the same thing on different worlds; E2 strikes while badly hurt in autumn 844 times against the candidate's 0; the general tables of the random-pick count match (1 Dec, 09:42 by the machine's clock)
+
+Builder B, no build, no run, the log unread (`restart-b/recon-strikes/`,
+`restart-b/recount-c4/`). 4 minutes.
+
+**The two tables.** Both count chosen strikes by the damage the body carries at the
+decision (under plain readings the reading is the body's own figure). This morning's W
+table was on the W worlds (3, 6, 8, 12, 13, 16, 18, 19); today's on worlds 41 to 46. On
+worlds 41 to 46 the candidate never carries 0.6 in days 81 to 109 (highest 0.5985).
+Recounted on the W worlds from the kept rows: candidate 376 and 107 as before; arm E 1,136
+and 389 against 1,135 and 390 (one strike on the 0.8 line, by the print's rounding).
+
+Chosen strikes by damage carried, worlds 41 to 46, two to a world:
+
+| days | damage carried | candidate | arm E | E2 |
+|---|---|---|---|---|
+| 1-40 | all; 0.6 to 0.8; 0.8 or more; highest carried | 7,715; 120; 0; 0.76 | 5,174; 335; 85; 0.99 | 7,283; 49; 0; 0.70 |
+| 41-80 | same | 4,625; 0; 0; 0.48 | 2,625; 18; 0; 0.71 | 4,504; 119; 2; 0.82 |
+| 81-109 | same | 5,883; 0; 0; 0.60 | 3,751; 20; 7; 0.84 | 6,374; 787; 57; 0.88 |
+| 81-109 | 0.4 to 0.6 | 164 | 278 | 888 |
+
+E2's damage a day from its own strikes and healed a day: 0.041 and 0.069 (days 1 to 40),
+0.029 and 0.049 (41 to 80), 0.064 and 0.087 (81 to 109). Damage carried at the end of day
+109 by its 11 living: 0.00 to 0.65, five of them above 0.46.
+
+**The recount of the random-pick count.** The lead's order gave Builder B a wider set than
+Builder C's 610 (every hungry daylight walk to food that would give energy whose very next
+decision was not the bite: 876, not the 610 walks with no bite at all), so the 610's own
+table is not recounted; the fault is in the order. What is on one definition matches:
+- All decisions after an approach to food that would give energy with the bite offered:
+  9,963; random picks 1,645, 13 the bite; not random 8,318, 6,647 the bite: equal.
+- Hungry daylight: 2,650; 426 random, 3 the bite; 2,224 not random, 1,771 the bite (Builder
+  C: 2,649; 426; 3; 2,223; 1,770; one walk on the gut's line).
+- Random picks 20,739 of 130,939, the chance 0.158752441 on every row: equal.
+- Every choice that was not a random pick is rank 1: 453 of 453 on the wider set.
+- On the wider set: random pick with the bite above 406, below 17; not random 453, of
+  which 191 are a bite on another thing and 139 an approach to another.
+
+New from it: of all 20,739 random picks in summer, 10,731 (51.7%) fell on a walk to a
+place or two blocks out; strike 1,938, push 1,914, grip 1,840, retreat 1,833, approach
+1,380, a bite 468, rest 292, move on 282, release 54, a drink 7. The options a pick is
+drawn over: 71 at the median (40 to 418). (The lead's order called `ch_tot` the number of
+options; it is the chosen option's figure. The log's entry of 09:33 has it right.) This
+figure reached the lead after the prediction of 09:38 ("walks are 40 to 55% of the random
+picks") was pushed; Builder C's count on days 1 to 80 is the one it is scored on.
+
+A numbers entry.
+
+### F8 counted: with the part for "what an act was seen to make takeable" at 1 the candidate frees five times the food at eight to a world and eats 16% more; all three of the lead's predictions wrong (1 Dec, 09:42 by the machine's clock)
+
+Builder A (brain-a 1dec104 and brain-a-open 2aeaae1, pushed; tables in
+`restart-a/f8/out/f8-tables.txt`, rows in `restart-a/f8/rows`). Candidate, worlds 41 to
+46, eight to a world, 40 days, born in spring; list place 62 at 0 (the F2 lives) and at 1
+(`s1-best-i1-mk1.inb`, one line changed). The measuring program is byte-equal to the
+candidate's with prints off (12 of 12 files); 108 prints parsed and deleted. One hand.
+
+| | place 62 at 0 | place 62 at 1 |
+|---|---|---|
+| animal-days | 1,874 | 1,919 |
+| strikes / pushes / grips / releases on things, a day | 10.9 / 21.8 / 21.2 / 4.5 | 34.2 / 51.8 / 43.3 / 4.5 |
+| bark struck, a day; freed food | 0.11; 0.10 | 1.22; 0.92 |
+| stone pushed, a day; freed | 0.20; 0.13 | 0.57; 0.48 |
+| wood under fruit struck; freed | 0.19; 0.05 | 0.28; 0.07 |
+| comb wall struck; freed | 0.028; 0.014 | 0.039; 0.018 |
+| food freed, times in all; eaten by the animal itself within 3 decisions; by another | 556; 373; 159 | 2,847; 2,349; 392 |
+| pushes and grips on holders that free nothing, a day | 4.9 | 5.0 |
+| minutes handling; moving, a day | 116; 388 | 190; 437 |
+| energy eaten a day | 1,623 | 1,877 |
+| alive at day 40 of 48; thriving | 45; 0 | 47; 1 |
+| deaths | 1 own strikes, 2 thirst | 1 own strikes |
+| near decisions where an opening act was the highest sum | 0.66% | 3.01% |
+
+**The record.** After an act that freed food, the record for that act holds a look it made
+takeable at 502 of 536 (place 62 at 0) and 2,782 of 2,812 (at 1); its figure is above 0 at
+442 and 2,718. Of pushes and grips on holders that freed nothing, 17% hold a look at 0 and
+36 to 47% at 1. Every bite of freed food within 3 decisions was counted by the code's test
+(388 of 388; 2,386 of 2,387).
+
+**The size of the part, place 62 at 1, at opening options near a thing:**
+
+| option | options | make part above 0 | above a tenth of the damage part | make part, median where above 0 | damage part, median there |
+|---|---|---|---|---|---|
+| strike wood | 444,616 | 86,571 | 49,445 | 0.72 | -5.9 |
+| strike bark | 47,204 | 16,376 | 15,897 | 4.9 | -6.4 |
+| push stone | 40,860 | 10,169 | 9,184 | 0.46 | -0.08 |
+| strike comb wall | 20,592 | 1,424 | 400 | 1.4 | -37.7 |
+| strike stone | 40,860 | 761 | 441 | 0.38 | -2.2 |
+
+Not in the rows: at how many decisions the make part changed the choice.
+
+**Predictions (L9487), scored.**
+- "Under a fifth of the records of an act that freed food hold a figure": **wrong** (94%
+  hold a look, 82% a figure above 0, with the part at 0; 99% and 97% with it at 1).
+- "Where held, the part is under a tenth of the damage part": **wrong** (over a tenth at
+  15,897 of 16,376 bark strikes and 9,184 of 10,169 stone pushes).
+- "Freeing acts a day stay under 0.5 (0.30 now)": **wrong** (1.48 a day against 0.30).
+
+The record saw what the acts freed all along. On 30 Nov the same part at 0.5 and 1 showed
+nothing the spread could tell, on the unmended mind at two to a world; that screen and
+this count are not on the same mind or the same crowding, and which of the two makes the
+difference is not counted.
+
+A numbers entry.
+
+### Ordered: the part at 1 on the board (the lead's runs), where the extra strikes go (Builder A), why E2 drinks less (Builder B); predictions first (1 Dec, 09:42 by the machine's clock)
+
+Searched: the index under place 62 (screened 30 Nov at 0.5 and 1, spring and summer, no
+effect; never bred; "held at 0" was a ruling for breeding, not for a count) and under
+drinks (W1 to W3; the water belief; "drink chosen at 1.7% of thirsty moments").
+
+**1. The candidate with place 62 at 1 ("make at 1") on the board. The lead's runs, program
+r22m, the list above, nothing built.** A counted reason: F8. A test, not an adoption. The
+candidate's figures in brackets.
+- Eight to a world, worlds 1 to 20, the year: energy a day in days 1 to 40 of 1,650 to
+  1,900 (1,530); alive at day 40 148 to 158 of 160 (151); thriving 0 to 6 (0); alive at
+  day 109 55 to 80 (55); living the year 0 to 3 (0); dead of own strikes by day 110 25 to
+  50 (29).
+- Four to a world, worlds 1 to 20: energy a day 2,250 to 2,600 (2,224); thriving at day 40
+  16 to 30 of 80 (18); alive at day 109 48 to 62 (53); the year 0 to 4 (0); dead of own
+  strikes by day 110 17 to 32 (19).
+- Two to a world, worlds 1 to 46: thriving at day 40 68 to 80 of 92 (74); alive at day 109
+  74 to 84 (80); the year 15 to 28 (20); dead of thirst or injury by day 110 10 to 18 (13).
+
+The line, written now: it goes on (worlds 61 to 80, born in summer, the push test, a
+pairing with E2 if E2 passes its own line) only if at eight to a world energy a day in
+days 1 to 40 is 1,650 or more, its dead of own strikes by day 110 are 40 or fewer, and at
+two to a world alive at day 109 is 74 or more. Under 1,600 at eight, F8's gain does not
+carry beyond its six worlds and the part stays at 0. Between, the lead counts first. No
+adoption entry before the next outside audit and the once-only check on worlds 47 to 60.
+
+**2. Builder A, from its kept F8 rows, no print:** with the part at 1 strikes, pushes and
+grips are 34, 52 and 43 a day against 11, 22 and 21, and the named opening acts are under
+3 a day of them. Where the rest go: by the target's material and whether it holds food;
+what look each such act's record says it made takeable; the energy a day that comes from
+freed food and from food lying loose; the damage a day from own strikes. And the same two
+settings at two to a world, 40 days, worlds 41 to 46, prints off (the terms nearest the
+30 Nov screen). The lead predicts: over half of the extra grips and pushes are on things
+that hold no food and whose record says the act made that same thing takeable (a grip
+lifts a thing into reach); energy from freed food is 150 to 350 kJ a day at 1 against
+under 60 at 0; damage a day from own strikes is at least half as much again at 1; at two
+to a world energy a day differs by under 5% and freed food a day at least doubles.
+
+**3. Builder B, why E2 drinks like arm E.** E2 keeps the candidate's share for water, yet
+from day 21 it drinks 0.24, 0.36, 0.17 times a day while water is owed against the
+candidate's 0.80, 0.54, 0.35. From a print of days 21 to 40 on worlds 41 to 46 for the
+three arms: at every decision where a drink is on offer and water is owed, whether it was
+chosen, what was chosen instead, and the drink's sum part by part, with the shares for
+reserve and water and the record's count. The lead predicts: under the candidate the
+reserve part of the drink's sum is above 0 and at the median over half the drink's whole
+sum (the general guess credits a drink with energy, as it does a dud bite); under E2 and
+arm E that part's median is under a fifth of the candidate's; the water part under E2 is
+within a quarter of the candidate's, and under arm E under half of it. If the candidate's
+reserve part is under a fifth of its drink's sum the guess is wrong, and what differs is
+read part by part from the same rows before anything more is said.
