@@ -1,0 +1,227 @@
+# Agent A, F8 continued (d): what each kind of act brings, from the kept F8 rows only (no print, no build).
+# usage: python -I fan8d.py F8_ROWS OUT_DIR
+# Settings: place 62 at 0 = q8-8-W-A-B, animals c8-m-W, whole-life OPN rows q8-8-W-36-40.sx; place 62 at 1 = q5-mk1-W-A-B,
+# animals o5-mk1-W, OPN rows o5-mk1-W.sx. Worlds 41-46, 8 to a world, days 1-40. Row layouts as in f8c/fan8c.py:
+#   dr: 0 seed 1 animal 2 day 3 minute 4 act 5 target 6 cmat 7 cbr (brings_energy) 8 ckj 9 minutes 10 kJ 11 litres 12 harm
+#   ch: 0-3 key 4 chosen 5 act 6 target 7 m_part 8 m_hlook 9 m_tlook 10 m_found 11 m_tries 12 m_nout 13 m_csum 14 m_e
+#       15 make 16 take-in options target:gap
+#   hl: 1 animal 2 day 3 minute 4 thing ...
+#   nx: 0-5 seed animal day minute act target of the act, 6-9 next same-key option (day minute index target), 10 m_found
+#       11 m_tries 12 m_nout 13 m_csum 14 m_e 15 make 16 dmg 17 total
+#   OPN: 2 animal 3 day 4 minute 5 act 6 thing 7 material 11 freed n 12 kJ freed 13 freed ids
+import collections, glob, os, re, statistics, sys
+
+FR, O = sys.argv[1:3]
+os.makedirs(O, exist_ok=True)
+W = range(41, 47)
+SET = [("place 62 at 0", "q8-8", "c8-m-%d.animals.tsv", "q8-8-%d-36-40.sx.tsv"),
+       ("place 62 at 1", "q5-mk1", "o5-mk1-%d.animals.tsv", "o5-mk1-%d.sx.tsv")]
+ACTN = {"4": "strike", "5": "push", "6": "grip", "8": "release"}
+MK = ("4", "5", "6", "8")
+CL = ["holds food inside", "food it can bite now", "food it cannot bite now", "neither"]
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def srt(fs):
+    return sorted(fs, key=lambda f: int(re.search(r"-(\d+)-\d+\.[a-z]+\.tsv$", f).group(1)))
+
+
+def rows(f):
+    for line in open(f, encoding="utf-8"):
+        yield line.rstrip("\n").split("\t")
+
+
+def fl(x):
+    return float(x) if x not in ("", "-") else 0.0
+
+
+def med(v):
+    return statistics.median(v) if v else float("nan")
+
+
+def takeable(c):
+    return [x.split(":")[0] for x in c[16].split(",") if x != "-" and float(x.split(":")[1]) <= 0]
+
+
+res = {}
+for lab, pre, anf, sxf in SET:
+    ad = 0
+    C = collections.defaultdict(collections.Counter)  # (act, material, class) -> sums
+    L = collections.defaultdict(lambda: collections.defaultdict(list))  # (act, material, class) -> lists
+    chk = collections.Counter()
+    hang = collections.Counter()
+    for w in W:
+        for g in rows(os.path.join(FR, anf % w)):
+            if g[0] == "day" and int(g[3]) <= 40:
+                ad += 1
+        drs = srt(glob.glob(os.path.join(FR, "%s-%d-*.dr.tsv" % (pre, w))))
+        chs = srt(glob.glob(os.path.join(FR, "%s-%d-*.ch.tsv" % (pre, w))))
+        hls = srt(glob.glob(os.path.join(FR, "%s-%d-*.hl.tsv" % (pre, w))))
+        nxs = srt(glob.glob(os.path.join(FR, "%s-%d-*.nx.tsv" % (pre, w))))
+        dec = collections.defaultdict(list)
+        for fd, fc in zip(drs, chs):
+            for d, c in zip(rows(fd), rows(fc)):
+                if d[:4] != c[:4]:
+                    chk["dr_ch_mismatch"] += 1
+                dec[int(d[1])].append((d, c))
+        hold = set()
+        for f in hls:
+            for g in rows(f):
+                hold.add((int(g[1]), int(g[2]), int(g[3]), "t" + g[4]))
+        nxk = {}
+        for f in nxs:
+            for g in rows(f):
+                nxk[(int(g[1]), int(g[2]), int(g[3]), g[4], g[5])] = g
+        opn = collections.defaultdict(list)
+        first_free = {}  # thing -> (time, animal, act key) of the first act that freed it
+        for g in rows(os.path.join(FR, sxf % w)):
+            if g[0] != "OPN":
+                continue
+            t = int(g[3]) * 1440 + int(g[4])
+            ids = [] if g[13] == "-" else ["t" + x.split(":")[0] for x in g[13].split(",")]
+            opn[(int(g[2]), g[5], "t" + g[6])].append((t, int(g[11]), float(g[12]), ids))
+            for x in ids:
+                if x not in first_free:
+                    first_free[x] = (t, int(g[2]), (int(g[2]), g[5], "t" + g[6], t))
+        # take-ins with energy, per thing: (time, animal, kJ)
+        eaten = collections.defaultdict(list)
+        food_mats = set()
+        for a, seq in dec.items():
+            for d, c in seq:
+                if d[4] == "7" and d[5].startswith("t") and fl(d[10]) > 0:
+                    eaten[d[5]].append((int(d[2]) * 1440 + int(d[3]), a, fl(d[10])))
+                if d[7] == "1" and d[6] not in ("", "-"):
+                    food_mats.add(d[6])
+        chk["food materials: " + ",".join(sorted(food_mats))] += 1
+        for a, seq in dec.items():
+            for i, (d, c) in enumerate(seq):
+                act, tgt = d[4], d[5]
+                if act not in MK or not tgt.startswith("t"):
+                    continue
+                day, mn = int(d[2]), int(d[3])
+                t0 = day * 1440 + mn
+                tn = int(seq[i + 1][0][2]) * 1440 + int(seq[i + 1][0][3]) if i + 1 < len(seq) else 10 ** 9
+                m = d[6]
+                if (a, day, mn, tgt) in hold:
+                    cl = CL[0]
+                elif d[7] == "1":
+                    cl = CL[1]
+                elif m in food_mats:
+                    cl = CL[2]
+                else:
+                    cl = CL[3]
+                k = (act, m, cl)
+                S = C[k]
+                S["n"] += 1
+                S["min"] += int(d[9])
+                S["harm"] += fl(d[12])
+                # the code's test: take-in targets reaching at the next decision that did not at this one
+                fresh = []
+                if i + 1 < len(seq):
+                    tk0 = set(takeable(c))
+                    fresh = [x for x in dict.fromkeys(takeable(seq[i + 1][1])) if x not in tk0]
+                else:
+                    S["no next decision"] += 1
+                if fresh:
+                    S["found"] += 1
+                    S["found things"] += len(fresh)
+                    if tgt in fresh:
+                        S["found the target itself"] += 1
+                # take-ins of those things within the next 3 decisions
+                kjf, hit = 0.0, False
+                for j in range(i + 1, min(i + 4, len(seq))):
+                    e = seq[j][0]
+                    if e[4] == "7" and e[5] in fresh:
+                        hit = True
+                        kjf += fl(e[10])
+                S["took in"] += hit
+                S["took in kJ"] += kjf
+                L[k]["kj per act"].append(kjf)
+                # the world's freeing (OPN row of this act)
+                ho = [o for o in opn.get((a, act, tgt), []) if t0 <= o[0] < tn]
+                if act != "8":
+                    S["opn rows"] += bool(ho)
+                if ho and ho[0][1] > 0:
+                    S["freed"] += 1
+                    S["freed things"] += ho[0][1]
+                    S["freed kJ"] += ho[0][2]
+                    # energy the animal itself later took in from things this act freed first (as F8c's "freed by own act")
+                    for x in ho[0][3]:
+                        ff = first_free.get(x)
+                        if ff is not None and ff[2] == (a, act, tgt, ho[0][0]):
+                            S["own later kJ"] += sum(kj for (tt, b, kj) in eaten.get(x, []) if b == a and tt >= ff[0])
+                # food it cannot bite now: was the target freed later by any act (attached to a plant or held at this act)
+                if cl == CL[2]:
+                    ff = first_free.get(tgt)
+                    S["target freed later by an act"] += bool(ff is not None and ff[0] > t0)
+                # the record at the choice
+                e_, mk_, tr_ = fl(c[14]), fl(c[15]), fl(c[11])
+                S["e>0"] += e_ > 0
+                L[k]["e"].append(e_)
+                L[k]["make"].append(mk_)
+                L[k]["tries"].append(tr_)
+                # check of the test against the record: the record at the next option with the same key, less this one
+                g = nxk.get((a, day, mn, act, tgt))
+                if g is not None and g[6] != "-" and c[10] == "1" and i + 1 < len(seq):
+                    dt = fl(g[11]) - fl(c[11])
+                    dc = fl(g[13]) - fl(c[13])
+                    chk["check: tries step 1" if abs(dt - 1) < 1e-9 else "check: tries step not 1"] += 1
+                    if not fresh:
+                        chk["check: none found, counts unchanged" if dc == 0 else "check: none found, counts grew"] += 1
+                    else:
+                        chk["check: found, counts grew" if dc > 0 else
+                            ("check: found, counts unchanged, 3 looks kept" if int(fl(c[12])) >= 3 else "check: found, counts unchanged, fewer than 3 kept")] += 1
+    res[lab] = (ad, C, L, chk)
+
+say("F8 continued (d): what each kind of act brings. The candidate, 8 to a world, worlds 41-46, days 1-40, kept F8 rows only.")
+say("Cell = chosen act on a thing x the target's material x class. Classes: holds food inside = a hld row at that decision;")
+say("food it can bite now = the option's brings_energy is 1 (the world's truth: a thing a take-in could eat as it is, within")
+say("mouth reach and width, nothing inside, gives kJ, and its dry matter fits the gut now; distance is not a condition);")
+say("food it cannot bite now = brings_energy 0 and the material is one that has brings_energy 1 at some decision in these rows")
+say("(the rows do not say which condition failed: height, width, contents or a full gut); neither = the rest.")
+say("Columns: n; a day; minutes a day; found = the code's test found something newly takeable at the next decision (a take-in")
+say("option with gap <= 0 that was not at the act's decision; read from the printed gaps); took in = a take-in on one of those")
+say("things within the next 3 decisions (n; kJ sum; kJ per act of the cell); freed = OPN freed n > 0 (n; things; kJ);")
+say("own later kJ = kJ the animal itself took in later from things this act was the first to free; damage = res harm (sum;")
+say("per act; a day); e > 0 share, e median where > 0, make part median (all acts; where > 0), tries median.")
+for lab, (ad, C, L, chk) in res.items():
+    say("")
+    say("%s: animal-days %d; checks %s" % (lab, ad, dict(sorted(chk.items()))))
+    hdr = ("| act | material | class | n | a day | min a day | found | took in n; kJ; kJ/act | freed n; things; kJ | own later kJ |"
+           " damage sum; /act; a day | e>0 share | e median (>0) | make median (all; >0) | tries median |")
+    say(hdr)
+    say("|---" * 15 + "|")
+    for k in sorted(C, key=lambda k: -C[k]["n"]):
+        S, LL = C[k], L[k]
+        n = S["n"]
+        ep = [x for x in LL["e"] if x > 0]
+        mp = [x for x in LL["make"] if x > 0]
+        say("| %s | %s | %s | %d | %.3f | %.2f | %d | %d; %.0f; %.2f | %d; %d; %.0f | %.0f | %.4f; %.5f; %.5f | %.3f | %.4g | %.4g; %.4g | %.0f |" % (
+            ACTN[k[0]], k[1], k[2], n, n / ad, S["min"] / ad, S["found"], S["took in"], S["took in kJ"], S["took in kJ"] / n,
+            S["freed"], S["freed things"], S["freed kJ"], S["own later kJ"], S["harm"], S["harm"] / n, S["harm"] / ad,
+            S["e>0"] / n, med(ep), med(LL["make"]), med(mp), med(LL["tries"])))
+    # totals by act and class, and the checks against earlier totals
+    say("")
+    say("Totals by act (n; a day; found; took in kJ a day; freed n; damage a day):")
+    for act in MK:
+        ks = [k for k in C if k[0] == act]
+        say("  %s: %d; %.3f; %d; %.2f; %d; %.5f" % (ACTN[act], sum(C[k]["n"] for k in ks), sum(C[k]["n"] for k in ks) / ad,
+                                                   sum(C[k]["found"] for k in ks), sum(C[k]["took in kJ"] for k in ks) / ad,
+                                                   sum(C[k]["freed"] for k in ks), sum(C[k]["harm"] for k in ks) / ad))
+    say("Totals by class (n; found; took in kJ a day):")
+    for cl in CL:
+        ks = [k for k in C if k[2] == cl]
+        say("  %s: %d; %d; %.2f" % (cl, sum(C[k]["n"] for k in ks), sum(C[k]["found"] for k in ks), sum(C[k]["took in kJ"] for k in ks) / ad))
+    ks = [k for k in C if k[2] == CL[2]]
+    say("Food it cannot bite now: targets freed later by an act (attached to a plant or held when acted on): %d of %d" % (
+        sum(C[k]["target freed later by an act"] for k in ks), sum(C[k]["n"] for k in ks)))
+    say("TOTALS CHECK: acts %d; damage a day booked to strikes on things %.5f; own later kJ a day %.1f; took-in kJ a day %.1f;"
+        " acts with no next decision %d" % (sum(S["n"] for S in C.values()), sum(C[k]["harm"] for k in C if k[0] == "4") / ad,
+                                          sum(S["own later kJ"] for S in C.values()) / ad, sum(S["took in kJ"] for S in C.values()) / ad,
+                                          sum(S["no next decision"] for S in C.values())))
+open(os.path.join(O, "f8d-tables.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))

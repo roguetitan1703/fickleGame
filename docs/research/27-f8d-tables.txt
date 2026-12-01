@@ -1,0 +1,230 @@
+F8 continued (d): what each kind of act brings. The candidate, 8 to a world, worlds 41-46, days 1-40, kept F8 rows only.
+Cell = chosen act on a thing x the target's material x class. Classes: holds food inside = a hld row at that decision;
+food it can bite now = the option's brings_energy is 1 (the world's truth: a thing a take-in could eat as it is, within
+mouth reach and width, nothing inside, gives kJ, and its dry matter fits the gut now; distance is not a condition);
+food it cannot bite now = brings_energy 0 and the material is one that has brings_energy 1 at some decision in these rows
+(the rows do not say which condition failed: height, width, contents or a full gut); neither = the rest.
+Columns: n; a day; minutes a day; found = the code's test found something newly takeable at the next decision (a take-in
+option with gap <= 0 that was not at the act's decision; read from the printed gaps); took in = a take-in on one of those
+things within the next 3 decisions (n; kJ sum; kJ per act of the cell); freed = OPN freed n > 0 (n; things; kJ);
+own later kJ = kJ the animal itself took in later from things this act was the first to free; damage = res harm (sum;
+per act; a day); e > 0 share, e median where > 0, make part median (all acts; where > 0), tries median.
+
+place 62 at 0: animal-days 1874; checks {'check: found, counts grew': 7039, 'check: none found, counts unchanged': 84276, 'check: tries step 1': 91315, 'food materials: bitter pulp,comb,grub flesh,hopper flesh,rotten bitter pulp,rotten pulp,sweet pulp': 3, 'food materials: bitter pulp,comb,grub flesh,hopper flesh,rotten bitter pulp,rotten pulp,sweet pulp,tuber flesh': 3}
+| act | material | class | n | a day | min a day | found | took in n; kJ; kJ/act | freed n; things; kJ | own later kJ | damage sum; /act; a day | e>0 share | e median (>0) | make median (all; >0) | tries median |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| grip | wood | neither | 13040 | 6.958 | 6.96 | 102 | 43; 1256; 0.10 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.249 | 0.1224 | 0; nan | 42 |
+| push | wood | neither | 13012 | 6.943 | 6.94 | 103 | 44; 1134; 0.09 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.211 | 0.147 | 0; nan | 35 |
+| strike | sweet pulp | food it cannot bite now | 7843 | 4.185 | 4.19 | 136 | 88; 6408; 0.82 | 0; 0; 0 | 0 | 0.1698; 0.00002; 0.00009 | 0.728 | 1.606 | 0; nan | 35 |
+| grip | sweet pulp | food it cannot bite now | 6692 | 3.571 | 3.57 | 31 | 6; 397; 0.06 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.070 | 0.3351 | 0; nan | 22 |
+| push | sweet pulp | food it cannot bite now | 6635 | 3.541 | 3.54 | 42 | 13; 1042; 0.16 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.091 | 0.4732 | 0; nan | 20 |
+| grip | stone | neither | 5214 | 2.782 | 2.78 | 28 | 3; 710; 0.14 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.025 | 0.07025 | 0; nan | 13 |
+| push | stone | neither | 4678 | 2.496 | 2.50 | 33 | 6; 119; 0.03 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.313 | 2.908 | 0; nan | 10 |
+| push | rotten pulp | food it can bite now | 2966 | 1.583 | 1.58 | 73 | 6; 441; 0.15 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.013 | 0.7723 | 0; nan | 5 |
+| release | wood | neither | 2854 | 1.523 | 1.52 | 2833 | 317; 5642; 1.98 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.082 | 3.296 | 0; nan | 1 |
+| strike | wood | neither | 2627 | 1.402 | 1.40 | 68 | 16; 220; 0.08 | 0; 0; 0 | 0 | 34.0534; 0.01296; 0.01817 | 0.132 | 2.656 | 0; nan | 6 |
+| grip | rotten pulp | food it can bite now | 2586 | 1.380 | 1.38 | 73 | 4; 325; 0.13 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.022 | 0.7374 | 0; nan | 6 |
+| push | wood | holds food inside | 2411 | 1.287 | 1.29 | 7 | 4; 812; 0.34 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.129 | 0.3991 | 0; nan | 33 |
+| strike | rotten pulp | food it can bite now | 2342 | 1.250 | 1.25 | 1705 | 67; 10777; 4.60 | 0; 0; 0 | 0 | 0.6873; 0.00029; 0.00037 | 0.096 | 0.8252 | 0; nan | 8 |
+| push | rotten bitter pulp | food it can bite now | 2231 | 1.191 | 1.19 | 71 | 5; 126; 0.06 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.011 | 1.792 | 0; nan | 4 |
+| grip | rotten bitter pulp | food it can bite now | 2121 | 1.132 | 1.13 | 53 | 2; 41; 0.02 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.024 | 0.7339 | 0; nan | 4 |
+| push | comb wall | neither | 2090 | 1.115 | 1.12 | 7 | 1; 17; 0.01 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.031 | 0.2515 | 0; nan | 7 |
+| grip | wood | holds food inside | 1915 | 1.022 | 1.02 | 14 | 8; 741; 0.39 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.235 | 0.198 | 0; nan | 39 |
+| grip | comb wall | neither | 1912 | 1.020 | 1.02 | 14 | 1; 20; 0.01 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.021 | 0.1138 | 0; nan | 6 |
+| push | sweet pulp | food it can bite now | 1882 | 1.004 | 1.00 | 22 | 8; 411; 0.22 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.027 | 0.5875 | 0; nan | 9 |
+| grip | sweet pulp | food it can bite now | 1634 | 0.872 | 0.87 | 17 | 4; 93; 0.06 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.039 | 0.2229 | 0; nan | 11 |
+| strike | rotten bitter pulp | food it can bite now | 1535 | 0.819 | 0.82 | 989 | 26; 349; 0.23 | 0; 0; 0 | 0 | 0.4166; 0.00027; 0.00022 | 0.051 | 1.318 | 0; nan | 4 |
+| push | bitter pulp | food it can bite now | 1374 | 0.733 | 0.73 | 64 | 1; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.002 | 0.0237 | 0; nan | 2 |
+| strike | sweet pulp | food it can bite now | 1360 | 0.726 | 0.73 | 1027 | 524; 18419; 13.54 | 0; 0; 0 | 0 | 1.6526; 0.00122; 0.00088 | 0.430 | 3.19 | 0; nan | 9 |
+| grip | bitter pulp | food it can bite now | 1230 | 0.656 | 0.66 | 57 | 2; 56; 0.05 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.009 | 3.397 | 0; nan | 2 |
+| strike | stone | neither | 1193 | 0.637 | 0.64 | 23 | 2; 46; 0.04 | 0; 0; 0 | 0 | 21.1080; 0.01769; 0.01126 | 0.013 | 0.2052 | 0; nan | 3 |
+| push | bark | holds food inside | 1123 | 0.599 | 0.60 | 8 | 2; 58; 0.05 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.009 | 1.374 | 0; nan | 3 |
+| grip | tough stalk | holds food inside | 1061 | 0.566 | 0.57 | 4 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 2 |
+| release | stone | neither | 1046 | 0.558 | 0.56 | 1040 | 87; 1863; 1.78 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.043 | 0.1984 | 0; nan | 0 |
+| grip | bark | holds food inside | 1041 | 0.555 | 0.56 | 9 | 1; 20; 0.02 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.008 | 0.39 | 0; nan | 3 |
+| strike | comb wall | neither | 982 | 0.524 | 0.52 | 293 | 25; 0; 0.00 | 0; 0; 0 | 0 | 2.7252; 0.00278; 0.00145 | 0.285 | 1.925 | 0; nan | 6 |
+| push | tough stalk | holds food inside | 965 | 0.515 | 0.51 | 3 | 1; 26; 0.03 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.010 | 2.972 | 0; nan | 2 |
+| strike | bitter pulp | food it can bite now | 790 | 0.422 | 0.42 | 755 | 52; 2099; 2.66 | 0; 0; 0 | 0 | 0.5051; 0.00064; 0.00027 | 0.046 | 3.098 | 0; nan | 0 |
+| release | sweet pulp | food it cannot bite now | 779 | 0.416 | 0.42 | 778 | 55; 3340; 4.29 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.050 | 2.904 | 0; nan | 0 |
+| release | rotten pulp | food it can bite now | 637 | 0.340 | 0.34 | 637 | 25; 381; 0.60 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.020 | 0.3281 | 0; nan | 0 |
+| release | rotten bitter pulp | food it can bite now | 549 | 0.293 | 0.29 | 548 | 12; 247; 0.45 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.005 | 0.2819 | 0; nan | 0 |
+| release | comb wall | neither | 504 | 0.269 | 0.27 | 503 | 47; 402; 0.80 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.020 | 0.5006 | 0; nan | 0 |
+| release | wood | holds food inside | 388 | 0.207 | 0.21 | 387 | 20; 1514; 3.90 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.049 | 4.738 | 0; nan | 0 |
+| release | sweet pulp | food it can bite now | 386 | 0.206 | 0.21 | 385 | 43; 1105; 2.86 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.052 | 3.108 | 0; nan | 0 |
+| push | stone | holds food inside | 366 | 0.195 | 0.20 | 238 | 165; 36482; 99.68 | 239; 243; 52684 | 40139 | 0.0000; 0.00000; 0.00000 | 0.555 | 1.167 | 0; nan | 16 |
+| strike | wood | holds food inside | 353 | 0.188 | 0.19 | 100 | 81; 29296; 82.99 | 93; 417; 86170 | 47023 | 4.6982; 0.01331; 0.00251 | 0.144 | 3.344 | 0; nan | 6 |
+| grip | stone | holds food inside | 348 | 0.186 | 0.19 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.086 | 0.02925 | 0; nan | 16 |
+| strike | tough stalk | holds food inside | 339 | 0.181 | 0.18 | 6 | 2; 609; 1.80 | 3; 3; 858 | 609 | 2.6408; 0.00779; 0.00141 | 0.000 | nan | 0; nan | 1 |
+| release | stone | holds food inside | 337 | 0.180 | 0.18 | 335 | 34; 114; 0.34 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.056 | 0.4907 | 0; nan | 0 |
+| release | bitter pulp | food it can bite now | 323 | 0.172 | 0.17 | 321 | 2; 28; 0.09 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.012 | 13.02 | 0; nan | 0 |
+| push | grub flesh | food it can bite now | 237 | 0.126 | 0.13 | 4 | 1; 14; 0.06 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.008 | 3.644 | 0; nan | 0 |
+| grip | grub flesh | food it can bite now | 231 | 0.123 | 0.12 | 4 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| push | hopper flesh | food it can bite now | 230 | 0.123 | 0.12 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | bark | holds food inside | 212 | 0.113 | 0.11 | 211 | 18; 172; 0.81 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.028 | 0.4021 | 0; nan | 0 |
+| push | rotten pulp | food it cannot bite now | 210 | 0.112 | 0.11 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.010 | 6.136 | 0; nan | 7 |
+| strike | bark | holds food inside | 207 | 0.110 | 0.11 | 194 | 128; 22459; 108.50 | 194; 194; 34244 | 24513 | 1.2366; 0.00597; 0.00066 | 0.357 | 35.38 | 0; nan | 0 |
+| strike | stone | holds food inside | 190 | 0.101 | 0.10 | 3 | 0; 0; 0.00 | 0; 0; 0 | 0 | 3.9301; 0.02068; 0.00210 | 0.016 | 4.681 | 0; nan | 4 |
+| grip | hopper flesh | food it can bite now | 181 | 0.097 | 0.10 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | comb | food it cannot bite now | 181 | 0.097 | 0.10 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 2 |
+| push | comb | food it cannot bite now | 166 | 0.089 | 0.09 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 1 |
+| release | tough stalk | holds food inside | 165 | 0.088 | 0.09 | 164 | 13; 295; 1.79 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.006 | 12.31 | 0; nan | 0 |
+| grip | rotten pulp | food it cannot bite now | 165 | 0.088 | 0.09 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.024 | 0.2561 | 0; nan | 6 |
+| strike | rotten pulp | food it cannot bite now | 128 | 0.068 | 0.07 | 123 | 11; 548; 4.28 | 0; 0; 0 | 0 | 0.0522; 0.00041; 0.00003 | 0.125 | 2.108 | 0; nan | 4 |
+| push | tough stalk | neither | 127 | 0.068 | 0.07 | 5 | 1; 139; 1.09 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 3 |
+| strike | hopper flesh | food it can bite now | 126 | 0.067 | 0.07 | 69 | 36; 1923; 15.26 | 0; 0; 0 | 0 | 0.3738; 0.00297; 0.00020 | 0.151 | 13.22 | 0; nan | 0 |
+| push | comb wall | holds food inside | 122 | 0.065 | 0.07 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 8.8800; 0.07279; 0.00474 | 0.008 | 0.7531 | 0; nan | 0 |
+| strike | grub flesh | food it can bite now | 110 | 0.059 | 0.06 | 41 | 8; 1056; 9.60 | 0; 0; 0 | 0 | 0.1895; 0.00172; 0.00010 | 0.064 | 11.53 | 0; nan | 0 |
+| grip | comb wall | holds food inside | 105 | 0.056 | 0.06 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 7.8400; 0.07467; 0.00418 | 0.000 | nan | 0; nan | 0 |
+| grip | tough stalk | neither | 105 | 0.056 | 0.06 | 1 | 1; 26; 0.25 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.019 | 0.7508 | 0; nan | 5 |
+| strike | comb | food it cannot bite now | 97 | 0.052 | 0.05 | 15 | 5; 0; 0.00 | 0; 0; 0 | 0 | 0.1540; 0.00159; 0.00008 | 0.041 | 1.211 | 0; nan | 0 |
+| release | comb wall | holds food inside | 53 | 0.028 | 0.03 | 53 | 3; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.019 | 2.348 | 0; nan | 0 |
+| strike | comb wall | holds food inside | 52 | 0.028 | 0.03 | 27 | 16; 11300; 217.30 | 27; 27; 39536 | 18110 | 3.9978; 0.07688; 0.00213 | 0.058 | 47.9 | 0; nan | 0 |
+| release | rotten pulp | food it cannot bite now | 40 | 0.021 | 0.02 | 40 | 2; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| strike | tough stalk | neither | 27 | 0.014 | 0.01 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.1828; 0.00677; 0.00010 | 0.000 | nan | 0; nan | 1 |
+| release | comb | food it cannot bite now | 22 | 0.012 | 0.01 | 22 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | bark | neither | 20 | 0.011 | 0.01 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 2 |
+| strike | bitter pulp | food it cannot bite now | 14 | 0.007 | 0.01 | 13 | 3; 102; 7.32 | 0; 0; 0 | 0 | 0.0147; 0.00105; 0.00001 | 0.000 | nan | 0; nan | 0 |
+| strike | comb | food it can bite now | 13 | 0.007 | 0.01 | 2 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0243; 0.00187; 0.00001 | 0.000 | nan | 0; nan | 0 |
+| release | tough stalk | neither | 13 | 0.007 | 0.01 | 13 | 2; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | grub flesh | food it can bite now | 12 | 0.006 | 0.01 | 11 | 1; 33; 2.76 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | comb | food it can bite now | 12 | 0.006 | 0.01 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| push | comb | food it can bite now | 12 | 0.006 | 0.01 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | bitter pulp | food it cannot bite now | 12 | 0.006 | 0.01 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.083 | 0.5485 | 0; nan | 4 |
+| push | bitter pulp | food it cannot bite now | 11 | 0.006 | 0.01 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 2 |
+| release | hopper flesh | food it can bite now | 8 | 0.004 | 0.00 | 8 | 1; 23; 2.87 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| strike | bark | neither | 6 | 0.003 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0548; 0.00913; 0.00003 | 0.000 | nan | 0; nan | 0 |
+| push | bark | neither | 6 | 0.003 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | comb | food it can bite now | 5 | 0.003 | 0.00 | 5 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| push | rotten bitter pulp | food it cannot bite now | 5 | 0.003 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 7 |
+| release | flesh | neither | 3 | 0.002 | 0.00 | 3 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 3 |
+| push | grub flesh | food it cannot bite now | 3 | 0.002 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | bitter pulp | food it cannot bite now | 3 | 0.002 | 0.00 | 3 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.333 | 7.543 | 0; nan | 8 |
+| release | bark | neither | 2 | 0.001 | 0.00 | 2 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | tuber flesh | food it can bite now | 1 | 0.001 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| push | hopper flesh | food it cannot bite now | 1 | 0.001 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | rotten bitter pulp | food it cannot bite now | 1 | 0.001 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 4 |
+| strike | rotten bitter pulp | food it cannot bite now | 1 | 0.001 | 0.00 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0006; 0.00059; 0.00000 | 0.000 | nan | 0; nan | 0 |
+
+Totals by act (n; a day; found; took in kJ a day; freed n; damage a day):
+  strike: 20335; 10.851; 5590; 56.36; 317; 0.04209
+  push: 40863; 21.805; 684; 21.78; 239; 0.00474
+  grip: 39808; 21.242; 410; 1.97; 0; 0.00418
+  release: 8341; 4.451; 8302; 8.09; 0; 0.00000
+Totals by class (n; found; took in kJ a day):
+  holds food inside: 11753; 1765; 55.44
+  food it can bite now: 25124; 6943; 20.25
+  food it cannot bite now: 23009; 1207; 6.32
+  neither: 49461; 5071; 6.19
+Food it cannot bite now: targets freed later by an act (attached to a plant or held when acted on): 1016 of 23009
+TOTALS CHECK: acts 109347; damage a day booked to strikes on things 0.04209; own later kJ a day 69.6; took-in kJ a day 88.2; acts with no next decision 0
+
+place 62 at 1: animal-days 1919; checks {'check: found, counts grew': 10718, 'check: found, counts unchanged, 3 looks kept': 24, 'check: none found, counts unchanged': 226449, 'check: tries step 1': 237191, 'food materials: bitter pulp,comb,grub flesh,hopper flesh,rotten bitter pulp,rotten pulp,sweet pulp': 5, 'food materials: bitter pulp,comb,grub flesh,hopper flesh,rotten bitter pulp,rotten pulp,sweet pulp,tuber flesh': 1}
+| act | material | class | n | a day | min a day | found | took in n; kJ; kJ/act | freed n; things; kJ | own later kJ | damage sum; /act; a day | e>0 share | e median (>0) | make median (all; >0) | tries median |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| grip | wood | neither | 54988 | 28.655 | 28.65 | 479 | 256; 5655; 0.10 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.845 | 0.1031 | 0.0253; 0.0297 | 514 |
+| push | wood | neither | 49561 | 25.826 | 25.83 | 402 | 189; 4534; 0.09 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.794 | 0.0838 | 0.019; 0.0241 | 557 |
+| strike | sweet pulp | food it cannot bite now | 42595 | 22.196 | 22.20 | 340 | 191; 18607; 0.44 | 0; 0; 0 | 0 | 0.2068; 0.00000; 0.00011 | 0.938 | 0.7081 | 0.187; 0.2034 | 121 |
+| push | stone | neither | 22335 | 11.639 | 11.64 | 114 | 30; 1104; 0.05 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.880 | 2.302 | 0.5822; 0.6615 | 157 |
+| push | sweet pulp | food it cannot bite now | 7315 | 3.812 | 3.81 | 40 | 7; 948; 0.13 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.268 | 0.2182 | 0; 0.063 | 22 |
+| grip | sweet pulp | food it cannot bite now | 7003 | 3.649 | 3.65 | 37 | 15; 1566; 0.22 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.268 | 0.2728 | 0; 0.0781 | 23 |
+| strike | bark | neither | 5861 | 3.054 | 3.05 | 40 | 12; 573; 0.10 | 0; 0; 0 | 0 | 8.0756; 0.00138; 0.00421 | 0.987 | 9.796 | 2.776; 2.801 | 111 |
+| push | comb wall | neither | 4819 | 2.511 | 2.51 | 43 | 8; 315; 0.07 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.114 | 0.2633 | 0; 0.0758 | 12 |
+| grip | comb wall | neither | 3978 | 2.073 | 2.07 | 30 | 10; 751; 0.19 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.103 | 0.3792 | 0; 0.1092 | 12 |
+| strike | wood | neither | 3469 | 1.808 | 1.81 | 86 | 19; 261; 0.08 | 0; 0; 0 | 0 | 44.0118; 0.01269; 0.02293 | 0.228 | 2.565 | 0; 0.7415 | 9 |
+| grip | stone | neither | 3427 | 1.786 | 1.79 | 22 | 1; 126; 0.04 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.182 | 0.3169 | 0; 0.0915 | 9 |
+| release | wood | neither | 2961 | 1.543 | 1.54 | 2942 | 291; 7828; 2.64 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.104 | 3.507 | 0; 1.013 | 1 |
+| grip | wood | holds food inside | 2912 | 1.517 | 1.52 | 12 | 4; 839; 0.29 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.587 | 0.1015 | 0.01155; 0.0289 | 134 |
+| strike | comb wall | neither | 2856 | 1.488 | 1.49 | 608 | 55; 396; 0.14 | 0; 0; 0 | 0 | 8.3590; 0.00293; 0.00436 | 0.440 | 0.503 | 0; 0.1447 | 15 |
+| push | rotten pulp | food it can bite now | 2810 | 1.464 | 1.46 | 56 | 2; 25; 0.01 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.058 | 0.7456 | 0; 0.2147 | 5 |
+| strike | rotten pulp | food it can bite now | 2584 | 1.347 | 1.35 | 1802 | 108; 12787; 4.95 | 0; 0; 0 | 0 | 1.0302; 0.00040; 0.00054 | 0.359 | 2.169 | 0; 0.6294 | 10 |
+| grip | rotten pulp | food it can bite now | 2569 | 1.339 | 1.34 | 67 | 2; 32; 0.01 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.093 | 0.5309 | 0; 0.1532 | 5 |
+| push | wood | holds food inside | 2391 | 1.246 | 1.25 | 5 | 3; 524; 0.22 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.470 | 0.1034 | 0; 0.0295 | 55 |
+| push | rotten bitter pulp | food it can bite now | 2377 | 1.239 | 1.24 | 133 | 8; 279; 0.12 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.127 | 1.243 | 0; 0.3572 | 4 |
+| strike | bark | holds food inside | 2333 | 1.216 | 1.22 | 1739 | 1484; 258549; 110.82 | 1755; 1755; 308689 | 270711 | 6.3772; 0.00273; 0.00332 | 0.938 | 11.59 | 3.108; 3.341 | 58 |
+| grip | rotten bitter pulp | food it can bite now | 1983 | 1.033 | 1.03 | 85 | 4; 159; 0.08 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.051 | 2.301 | 0; 0.6642 | 4 |
+| push | sweet pulp | food it can bite now | 1816 | 0.946 | 0.95 | 27 | 6; 120; 0.07 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.040 | 0.2466 | 0; 0.0718 | 8 |
+| push | bitter pulp | food it can bite now | 1775 | 0.925 | 0.92 | 86 | 2; 49; 0.03 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.019 | 0.6722 | 0; 0.2241 | 2 |
+| grip | sweet pulp | food it can bite now | 1596 | 0.832 | 0.83 | 16 | 1; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.051 | 0.1437 | 0; 0.0415 | 11 |
+| grip | bitter pulp | food it can bite now | 1465 | 0.763 | 0.76 | 80 | 2; 44; 0.03 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.044 | 0.6173 | 0; 0.1772 | 3 |
+| strike | sweet pulp | food it can bite now | 1305 | 0.680 | 0.68 | 943 | 520; 19190; 14.71 | 0; 0; 0 | 0 | 1.5784; 0.00121; 0.00082 | 0.449 | 0.6003 | 0; 0.1722 | 22 |
+| strike | rotten bitter pulp | food it can bite now | 1240 | 0.646 | 0.65 | 798 | 39; 194; 0.16 | 0; 0; 0 | 0 | 0.3308; 0.00027; 0.00017 | 0.123 | 0.2059 | 0; 0.0595 | 3 |
+| push | tough stalk | holds food inside | 1164 | 0.607 | 0.61 | 14 | 4; 335; 0.29 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.089 | 0.8679 | 0; 0.2493 | 2 |
+| push | stone | holds food inside | 1089 | 0.567 | 0.57 | 920 | 772; 163006; 149.68 | 923; 928; 195411 | 169410 | 0.0000; 0.00000; 0.00000 | 0.891 | 2.458 | 0.6391; 0.7069 | 152 |
+| grip | tough stalk | holds food inside | 1076 | 0.561 | 0.56 | 8 | 2; 91; 0.08 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.140 | 1.027 | 0; 0.2877 | 2 |
+| strike | stone | neither | 1007 | 0.525 | 0.52 | 18 | 5; 476; 0.47 | 0; 0; 0 | 0 | 17.3205; 0.01720; 0.00903 | 0.029 | 2.246 | 0; 0.6395 | 2 |
+| strike | bitter pulp | food it can bite now | 951 | 0.496 | 0.50 | 905 | 34; 1434; 1.51 | 0; 0; 0 | 0 | 0.6201; 0.00065; 0.00032 | 0.035 | 0.6396 | 0; 0.1861 | 0 |
+| release | comb wall | neither | 936 | 0.488 | 0.49 | 935 | 34; 932; 1.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.010 | 0.5104 | 0; 0.1494 | 0 |
+| release | sweet pulp | food it cannot bite now | 880 | 0.459 | 0.46 | 877 | 44; 3164; 3.59 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.024 | 1.901 | 0; 0.5539 | 0 |
+| release | stone | neither | 877 | 0.457 | 0.46 | 874 | 67; 1746; 1.99 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.030 | 1.278 | 0; 0.3679 | 0 |
+| push | bark | holds food inside | 765 | 0.399 | 0.40 | 9 | 2; 26; 0.03 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.142 | 0.3545 | 0; 0.1011 | 2 |
+| grip | bark | holds food inside | 672 | 0.350 | 0.35 | 7 | 1; 128; 0.19 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.124 | 0.8905 | 0; 0.2558 | 1 |
+| release | rotten pulp | food it can bite now | 607 | 0.316 | 0.32 | 604 | 13; 953; 1.57 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| strike | wood | holds food inside | 532 | 0.277 | 0.28 | 144 | 114; 42324; 79.56 | 134; 611; 124913 | 71051 | 6.6171; 0.01244; 0.00345 | 0.182 | 4.545 | 0; 1.314 | 8 |
+| release | rotten bitter pulp | food it can bite now | 456 | 0.238 | 0.24 | 454 | 6; 273; 0.60 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.004 | 1.299 | 0; 0.3925 | 0 |
+| release | bitter pulp | food it can bite now | 402 | 0.209 | 0.21 | 397 | 3; 97; 0.24 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | bark | neither | 387 | 0.202 | 0.20 | 3 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.568 | 0.2159 | 0.0343; 0.06225 | 26 |
+| release | sweet pulp | food it can bite now | 357 | 0.186 | 0.19 | 357 | 35; 869; 2.43 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.008 | 3.397 | 0; 0.9597 | 0 |
+| release | wood | holds food inside | 333 | 0.174 | 0.17 | 330 | 11; 1268; 3.81 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.039 | 6.9 | 0; 1.978 | 0 |
+| strike | tough stalk | holds food inside | 323 | 0.168 | 0.17 | 6 | 1; 0; 0.00 | 1; 1; 250 | 250 | 2.6154; 0.00810; 0.00136 | 0.009 | 0.3307 | 0; 0.0951 | 1 |
+| push | grub flesh | food it can bite now | 258 | 0.134 | 0.13 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | stone | holds food inside | 255 | 0.133 | 0.13 | 2 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.439 | 0.4188 | 0; 0.1202 | 24 |
+| release | tough stalk | holds food inside | 232 | 0.121 | 0.12 | 232 | 7; 147; 0.63 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.009 | 0.0222 | 0; 0.0064 | 0 |
+| push | bark | neither | 228 | 0.119 | 0.12 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.184 | 0.05795 | 0; 0.01675 | 4 |
+| release | bark | holds food inside | 221 | 0.115 | 0.12 | 219 | 14; 1006; 4.55 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.023 | 0.1569 | 0; 0.045 | 0 |
+| grip | grub flesh | food it can bite now | 206 | 0.107 | 0.11 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | hopper flesh | food it can bite now | 190 | 0.099 | 0.10 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| push | comb | food it cannot bite now | 189 | 0.098 | 0.10 | 2 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 1 |
+| push | hopper flesh | food it can bite now | 188 | 0.098 | 0.10 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | stone | holds food inside | 177 | 0.092 | 0.09 | 177 | 17; 142; 0.80 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.073 | 10.7 | 0; 3.061 | 0 |
+| grip | comb | food it cannot bite now | 153 | 0.080 | 0.08 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 1 |
+| push | rotten pulp | food it cannot bite now | 149 | 0.078 | 0.08 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.107 | 0.8433 | 0; 0.2429 | 7 |
+| strike | rotten pulp | food it cannot bite now | 130 | 0.068 | 0.07 | 122 | 21; 884; 6.80 | 0; 0; 0 | 0 | 0.0828; 0.00064; 0.00004 | 0.223 | 3.414 | 0; 0.9891 | 4 |
+| push | comb wall | holds food inside | 127 | 0.066 | 0.07 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 9.2800; 0.07307; 0.00484 | 0.000 | nan | 0; nan | 0 |
+| grip | rotten pulp | food it cannot bite now | 118 | 0.061 | 0.06 | 2 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.025 | 0.6027 | 0; 0.1732 | 7 |
+| grip | comb wall | holds food inside | 113 | 0.059 | 0.06 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 8.1600; 0.07221; 0.00425 | 0.044 | 3.675 | 0; 1.056 | 0 |
+| strike | grub flesh | food it can bite now | 105 | 0.055 | 0.05 | 54 | 24; 3592; 34.21 | 0; 0; 0 | 0 | 0.2994; 0.00285; 0.00016 | 0.095 | 27.27 | 0; 7.868 | 0 |
+| strike | hopper flesh | food it can bite now | 94 | 0.049 | 0.05 | 51 | 34; 2205; 23.46 | 0; 0; 0 | 0 | 0.2122; 0.00226; 0.00011 | 0.043 | 22.78 | 0; 6.483 | 0 |
+| strike | stone | holds food inside | 93 | 0.048 | 0.05 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 1.8009; 0.01936; 0.00094 | 0.043 | 0.4728 | 0; 0.1361 | 2 |
+| release | bark | neither | 83 | 0.043 | 0.04 | 83 | 6; 231; 2.78 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.012 | 0.1457 | 0; 0.0409 | 0 |
+| strike | comb | food it cannot bite now | 79 | 0.041 | 0.04 | 6 | 3; 0; 0.00 | 0; 0; 0 | 0 | 0.1045; 0.00132; 0.00005 | 0.013 | 51.25 | 0; 14.71 | 1 |
+| strike | comb wall | holds food inside | 75 | 0.039 | 0.04 | 36 | 21; 16751; 223.35 | 34; 34; 50277 | 19252 | 5.1028; 0.06804; 0.00266 | 0.053 | 19.62 | 0; 5.888 | 0 |
+| grip | tough stalk | neither | 63 | 0.033 | 0.03 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 3 |
+| push | tough stalk | neither | 49 | 0.026 | 0.03 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 4 |
+| release | comb wall | holds food inside | 38 | 0.020 | 0.02 | 38 | 2; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | rotten pulp | food it cannot bite now | 38 | 0.020 | 0.02 | 38 | 6; 398; 10.48 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | comb | food it cannot bite now | 31 | 0.016 | 0.02 | 31 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | comb | food it can bite now | 17 | 0.009 | 0.01 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| strike | comb | food it can bite now | 14 | 0.007 | 0.01 | 5 | 2; 2344; 167.43 | 0; 0; 0 | 0 | 0.0415; 0.00296; 0.00002 | 0.071 | 4.918 | 0; 1.41 | 0 |
+| push | comb | food it can bite now | 9 | 0.005 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| push | bitter pulp | food it cannot bite now | 7 | 0.004 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 1 |
+| strike | tough stalk | neither | 7 | 0.004 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0362; 0.00518; 0.00002 | 0.000 | nan | 0; nan | 1 |
+| push | grub flesh | food it cannot bite now | 6 | 0.003 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | grub flesh | food it cannot bite now | 6 | 0.003 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | hopper flesh | food it can bite now | 6 | 0.003 | 0.00 | 6 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | grub flesh | food it can bite now | 6 | 0.003 | 0.00 | 6 | 1; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | bitter pulp | food it cannot bite now | 4 | 0.002 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 1 |
+| release | comb | food it can bite now | 4 | 0.002 | 0.00 | 4 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | tough stalk | neither | 4 | 0.002 | 0.00 | 4 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| strike | tuber flesh | food it can bite now | 3 | 0.002 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0006; 0.00021; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| grip | hopper flesh | food it cannot bite now | 2 | 0.001 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| push | hopper flesh | food it cannot bite now | 2 | 0.001 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| strike | bitter pulp | food it cannot bite now | 2 | 0.001 | 0.00 | 2 | 1; 0; 0.00 | 0; 0; 0 | 0 | 0.0025; 0.00126; 0.00000 | 0.500 | 1.843 | 0.2641; 0.5281 | 2 |
+| strike | grub flesh | food it cannot bite now | 2 | 0.001 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0002; 0.00012; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| strike | rotten bitter pulp | food it cannot bite now | 1 | 0.001 | 0.00 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0006; 0.00064; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| release | bitter pulp | food it cannot bite now | 1 | 0.001 | 0.00 | 1 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| strike | tuber flesh | food it cannot bite now | 1 | 0.001 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0002; 0.00023; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| push | tuber flesh | food it cannot bite now | 1 | 0.001 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0000; 0.00000; 0.00000 | 0.000 | nan | 0; nan | 0 |
+| strike | hopper flesh | food it cannot bite now | 1 | 0.001 | 0.00 | 0 | 0; 0; 0.00 | 0; 0; 0 | 0 | 0.0001; 0.00012; 0.00000 | 0.000 | nan | 0; nan | 0 |
+
+Totals by act (n; a day; found; took in kJ a day; freed n; damage a day):
+  strike: 65663; 34.217; 7707; 198.32; 1924; 0.05463
+  push: 99430; 51.813; 1853; 89.25; 923; 0.00484
+  grip: 83183; 43.347; 852; 4.89; 0; 0.00425
+  release: 8650; 4.508; 8609; 9.93; 0; 0.00000
+Totals by class (n; found; took in kJ a day):
+  holds food inside: 14921; 3900; 252.81
+  food it can bite now: 25393; 6939; 23.27
+  food it cannot bite now: 58716; 1499; 13.32
+  neither: 157896; 6683; 12.99
+Food it cannot bite now: targets freed later by an act (attached to a plant or held when acted on): 3399 of 58716
+TOTALS CHECK: acts 256926; damage a day booked to strikes on things 0.05463; own later kJ a day 276.5; took-in kJ a day 302.4; acts with no next decision 6

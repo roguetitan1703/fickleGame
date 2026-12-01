@@ -3796,3 +3796,35 @@ its header name. Full audit: 27-recount-thriving-audit.txt.
 ### The recount (from the h12 rows ci12-W-1-40 and ci12-W-41-80, worlds 41-46, two to a world, days 1-80)
 
 The result is in 27-recount-ledger-out.txt; the script is 27-recount-ledger.txt. I did not open speed/pick-ledger/.
+
+## F8 (d): what each kind of act brings (asked 1 Dec)
+
+The table is read from the kept F8 rows only (no print, no build): 8 to a world, worlds 41-46, 40 days. Each cell is a
+chosen strike, push, grip or release on a thing, by the target's material and one of four classes: holds food inside;
+food it can bite now (brings_energy 1); food it cannot bite now (brings_energy 0 on a material that is food somewhere in
+the rows); neither.
+
+**The code's test.** "Found something" is read directly from the printed take-in gaps: a take-in option with gap <= 0 at
+the next decision that was not there at the act's decision. Checked against the record at the next option with the same
+key:
+
+| | place 62 at 0 | place 62 at 1 |
+|---|---|---|
+| acts checked | 91315 | 237191 |
+| tries rose by 1 | at all | at all |
+| nothing found, counts unchanged | 84276 | 226449 |
+| something found, counts grew | 7039 | 10718 |
+| found, counts unchanged (3 looks already kept) | 0 | 24 |
+
+**Totals equal the earlier ones:**
+
+| | place 62 at 0 | place 62 at 1 |
+|---|---|---|
+| acts | 109347 | 256926 |
+| damage a day booked to strikes on things | 0.04209 | 0.05463 |
+| kJ a day from food the animal's own act freed first | 69.6 | 276.5 |
+
+Hanging fruit: of the "food it cannot bite now" acts, the target was freed later by an act at 1016 of 23009 (place 62 at
+0) and 3399 of 58716 (at 1). The rows do not give the reason for the others.
+
+Tables: 27-f8d-tables.txt; script: 27-f8d-fan8d.txt.
