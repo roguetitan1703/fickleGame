@@ -15034,3 +15034,28 @@ take-ins 344, no other act), and no draw was left with nothing. Alive at day 40:
 24 both. Energy a day 2,395 and 2,325; of it made food 250 and 262.
 
 A numbers entry, one hand. No reading in it; the six runs' written line decides.
+
+### The bench table, one hand: the bench cannot hold the candidate as it stands, so its rows are not valid; the Grazer meets seven situations and the Knower seven (2 Dec, 00:22 by the machine's clock)
+
+Builder C, `speed/bench/hand-in.txt`, counted 00:21; not yet run again by a second hand.
+- **The candidate's rows are not valid.** The bench builds its worlds with the old
+  readings (seven needs). Brain A reads its needs by fixed position as the six plain
+  ones (`brain_a.rs` `body()`, line 1048), so in the bench its "reserve" is the energy
+  need, its "cold" the alone need and its "fullness" cold. Nothing refuses it. Its short
+  runs ran and gave 0 nearly everywhere; they say nothing about the brain. Its year run
+  (T2) was not started. The bench also differs from the exam's world in every setting
+  (decay, food, reach, readings, tiredness, dealt looks and sizes, contract).
+- Marks met, of 11: the Grazer T1, T2, T3, T4, T5a, T6, T11 (seven); the Knower T2, T3,
+  T4, T5a, T6, T11, T34 (seven; T1 1 of 30 runs, T10 16 pairs of the 20 needed). Neither
+  meets T7a or T8.
+- A pass-through for the candidate's make-up is built (branch `bench-pass` 167ca05,
+  `bench-pass.exe`), the same bytes without its flags.
+
+**Predictions of 23:49, scored.** The Knower meets 7 or more: right (7). The Grazer 2 to
+5: **wrong** (7). The candidate's and E2's: not scored, the rows are not valid.
+
+Builder A is told not to run the frozen candidate on the bench; only the random mind.
+Builder C has no order: Om and the lead are deciding the way of working (Om, 00:25:
+"lets discuss, dont act on every message of mine").
+
+A numbers entry. No reading and no order in it.
