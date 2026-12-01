@@ -11106,7 +11106,7 @@ candidate's with prints off (12 of 12 files); 108 prints parsed and deleted. One
 | pushes and grips on holders that free nothing, a day | 4.9 | 5.0 |
 | minutes handling; moving, a day | 116; 388 | 190; 437 |
 | energy eaten a day | 1,623 | 1,877 |
-| alive at day 40 of 48; thriving | 45; 0 | 47; 1 |
+| alive at day 40 of 48; thriving | 45; 0 | 47; 1 [0 by Builder C's recount, 1 Dec: the fattest has 0.775 of its birth fat] |
 | deaths | 1 own strikes, 2 thirst | 1 own strikes |
 | near decisions where an opening act was the highest sum | 0.66% | 3.01% |
 
@@ -11341,3 +11341,83 @@ If the strike's own parts and the best other's are both within a quarter between
 the candidate at like damage, the difference is in how often the animals come to carry
 that damage, and that is counted next from the same rows (damage taken and healed a day
 by source, from day 60). No mend is ordered on this count.
+
+### Builder C's recount of F8: the tables match; thriving with the part at 1 is 0, not 1; and most of the extra strikes and pushes are on bark, stone and comb wall that hold no food (1 Dec, 10:06 by the machine's clock)
+
+Builder C, its own script (`speed/recount-f8/`), from Builder A's kept rows, no run; A's
+tables and counting scripts unopened, the log unread. It read the print statements in the
+code for the row layout. Its checks: every opening row of the whole lives matches a
+decision of the prints (101,006 and 248,276).
+
+- Match, place 62 at 0 and at 1: animal-days, alive at day 40 (45; 47), deaths, chosen
+  strikes, pushes, grips and releases a day, tries and freed food by kind, times food was
+  freed (556; 2,847), eaten by the same animal within 3 decisions (388; 2,387, as A's part
+  d), energy a day (1,622; 1,876), minutes handling and moving, the record after a freeing
+  act (502 of 536; 2,782 of 2,812 hold a look; 442 and 2,718 a figure above 0), and the six
+  rows of the size of the make part.
+- **Differs: thriving at day 40 with the part at 1 is 0, not 1.** The fattest survivor has
+  0.775 of its birth fat (0.639 with the part at 0). Marked in place in the entry of
+  09:42.
+- Not on one definition: "near decisions where an opening act was the highest sum" (A:
+  831 and 4,329; C, counting grips and any thing holding food: 10,292 and 13,982).
+
+**What the recount adds.** A's rows of tries were of things holding food. Over all things
+of the material, a day, with the part at 0 and at 1:
+
+| | part at 0 | part at 1 |
+|---|---|---|
+| strikes on bark, all; on bark holding food; that freed food | 0.11; 0.11; 0.10 | 4.27; 1.22; 0.91 |
+| pushes on stone, all; holding food; freed | 2.69; 0.20; 0.13 | 12.20; 0.57; 0.48 |
+| strikes on comb wall, all; holding food; freed | 0.55; 0.03; 0.01 | 1.53; 0.04; 0.02 |
+| energy in the food freed, 40 days, all kinds | 213,492 | 679,540 |
+
+Of the things freed, the animal that freed them ate 664 of 884 first with the part at 0
+and 2,854 of 3,329 with it at 1; another animal 169 and 387.
+
+A numbers entry. F8's tables stand on two hands, with the one correction.
+
+### The ledger read against what the log held, and the cell 30 Nov left open ordered from Builder C; predictions first (1 Dec, 10:06 by the machine's clock)
+
+**Reading, not counted.** Searched: the index and the log for place 61 (the energy a
+remembered place promises), arm P, "which kind of travel", walking minutes.
+
+What the log held: crediting a walk with the food at its end has been tried in two forms
+(place 61 at 0.25 to 1, and arm P, 30 Nov): food rose by 350 to 520 kJ a day, walking rose
+to 1,000 minutes, fat fell, the summer-born walked themselves to death. The sweep put the
+random picks at 16%; at 25% thriving fell. And on 30 Nov: the random picks fall on walks
+to remembered places, the record says those walks are followed by a loss, the Grazer's
+minutes go to new ground, and "which kind of travel the minutes go to, and what each kind
+brings" was left unmeasured.
+
+What the ledger adds (one hand): the picks get the animal up from hungry rest (65% of
+such runs end by one) and more energy comes in after a pick than after the brain's own
+choice. It does not show that going pays: the ledger counts energy in, not energy spent,
+and the two earlier forms that sent the animal walking more both lost fat. So the lead
+does not read "rest is undervalued" from it. What is still unmeasured is the same cell as
+on 30 Nov, and the rows cannot fill it: a chosen walk is not marked as a walk to a
+remembered place or a walk out over new ground.
+
+**Ordered from Builder C.** One more print column (h13), byte-equal with the print on and
+off or it is not used: for a chosen walk, whether it is to a remembered place or two
+blocks out, and for a place the place record's count and mean. Rows for days 1 to 80,
+worlds 41 to 46. Then, for walks chosen in hungry daylight, by kind of walk and by whether
+the choice was a random pick: how many, minutes, the energy taken in and the change in the
+body's reserve over the next 30 and 60 minutes; beside them the same for a rest that is
+followed by another rest. And for walks to a place: whether the place still held food
+when the animal came.
+
+**Predictions.**
+- Of the random picks that are walks, 70 to 85% are to remembered places (31 of the 39
+  walks on offer).
+- Over the 30 minutes after it, in hungry daylight, a walk two blocks out brings at least
+  30 kJ more than a walk to a remembered place (mean energy in).
+- The reserve's change over the 60 minutes after a random-pick walk in hungry daylight is
+  above that after a rest followed by a rest by 20 to 80 kJ (going pays net at the present
+  dose), and for walks two blocks out alone by more than for walks to places.
+- At under half of the walks to a remembered place does the place still hold food the
+  animal can eat when it arrives.
+
+If walks to remembered places bring no less than walks out, the 30 Nov reading ("those
+walks are followed by a loss") is wrong for the candidate and is withdrawn. No mend is
+ordered on this count; what a random pick is drawn over is not changed on it without a
+further entry, predictions and a line.
