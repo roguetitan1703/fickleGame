@@ -76,6 +76,8 @@ struct Dec {
     /// MEASURING only (H11): (b) at the decision, set in `decided`; (a) the rule as the act ends, set by `set_end_rule`
     h11b: Option<String>,
     h11a: Option<String>,
+    /// MEASURING only (H12): set in `decided`
+    h12: Option<String>,
 }
 
 #[derive(Default, Clone)]
@@ -241,6 +243,17 @@ pub fn h11_on() -> bool {
     *ON.get_or_init(|| std::env::var("FICKLE_H11").map_or(false, |v| v == "1"))
 }
 
+/// MEASURING only (H12): with FICKLE_H12=1 the decision print adds, after each `h11` row, an `h12` row, all read from the
+/// brain's own `explain` (no new reading in any brain): whether the choice was a random pick (`pick_rnd` 1; brain-a
+/// gives it, with the chance `t_chance` and the chosen figure `ch_tot`, on its first offered option), the chosen option's
+/// figure, the figure of the take-in on the thing the previous decision chose to approach when offered, how the two
+/// compare (exactly), and the chosen figure's rank among every entry `explain` gives (offered options and, with
+/// FICKLE_GOTO=1, the walks: every option brain-a valued), with the number of entries, how many equal it, and the highest.
+pub fn h12_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_H12").map_or(false, |v| v == "1"))
+}
+
 /// MEASURING only (H11): the parts of a value as `explain` names them, in this order, after the total
 const H11_PARTS: [&str; 12] = ["res", "wat", "dmg", "tired", "cold", "changed", "novel", "future", "disagree", "optimism", "look", "make"];
 
@@ -352,7 +365,7 @@ impl Rec {
             }
         }
         // MEASURING only (H11): the thing the previous decision chose to approach, and this decision's, on every day
-        let prev_app = if h11_on() {
+        let prev_app = if h11_on() || h12_on() {
             let now = match choice.which {
                 Which::Option(i) => match (opts[i].act, opts[i].target) {
                     (act::APPROACH, Target::Thing(id)) => Some(id),
@@ -677,6 +690,46 @@ impl Rec {
         } else {
             None
         };
+        // MEASURING only (H12): pick_rnd t_chance ch_tot chosen_figure takein_figure takein_vs_chosen rank entries equal
+        // highest ('-' where explain says nothing)
+        let h12 = if h12_on() {
+            let term = |e: Option<&OptionWhy>, n: &str| -> Option<f64> { e.and_then(|e| e.terms.iter().find(|(k, _)| k == n).map(|(_, v)| *v)) };
+            let e0 = explain.iter().find(|e| e.option == 0);
+            let f = |x: Option<f64>| x.map_or("-".to_string(), |v| format!("{:.9}", v));
+            let ce = match choice.which {
+                Which::Option(i) => explain.iter().find(|e| e.option == i),
+                Which::GoTo(..) => explain.iter().find(|e| e.option >= opts.len() && e.terms.iter().any(|(k, v)| k == "chosen" && *v == 1.0)),
+            };
+            let cf = ce.map(|e| e.total);
+            let tf = prev_app.and_then(|id| opts.iter().position(|o| o.act == act::TAKEIN && o.target == Target::Thing(id))).and_then(|k| explain.iter().find(|e| e.option == k)).map(|e| e.total);
+            let cmp = match (tf, cf) {
+                (Some(a), Some(b)) => if a > b { ">" } else if a == b { "=" } else { "<" },
+                _ => "-",
+            };
+            let (rank, eq, hi) = match cf {
+                Some(v) => (
+                    (1 + explain.iter().filter(|e| e.total > v).count()).to_string(),
+                    explain.iter().filter(|e| e.total == v).count().to_string(),
+                    f(explain.iter().map(|e| e.total).fold(None, |m: Option<f64>, x| Some(m.map_or(x, |m| m.max(x))))),
+                ),
+                None => ("-".to_string(), "-".to_string(), "-".to_string()),
+            };
+            Some(format!(
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                term(e0, "pick_rnd").map_or("-".to_string(), |v| format!("{}", v)),
+                f(term(e0, "t_chance")),
+                f(term(e0, "ch_tot")),
+                f(cf),
+                f(tf),
+                cmp,
+                rank,
+                explain.len(),
+                eq,
+                hi
+            ))
+        } else {
+            None
+        };
         let key = match choice.which {
             Which::Option(_) => format!("{}{}", cact, match ctarget {
                 Target::Thing(_) => "t",
@@ -712,6 +765,7 @@ impl Rec {
             end: None,
             h11b,
             h11a: None,
+            h12,
         });
     }
 
@@ -822,6 +876,9 @@ impl Rec {
             let a = if op.act == act::APPROACH { d.h11a.clone().unwrap_or_else(|| "-\t-\t-".to_string()) } else { "-\t-\t-".to_string() };
             self.text.push_str(&format!("h11\t{}\t{}\t{}\t{}\t{}\t{}\n", at[1], at[2], at[3], at[4], a, b));
         }
+        if let Some(h) = d.h12.as_ref() {
+            self.text.push_str(&format!("h12\t{}\t{}\t{}\t{}\t{}\n", at[1], at[2], at[3], at[4], h));
+        }
         let k = (d.day - 1) / 5;
         let e = self.tab[ci].entry(k).or_default();
         e.all += 1;
@@ -876,6 +933,9 @@ pub fn header() -> String {
     }
     if h11_on() {
         s.push_str("# h11\tseed\tanimal\tday\tminute\tend_rule\tend_height\tend_reach\tprev_approach_id\ttakein_offered\twhy_not\ttakein_block\tchosen_block\tthings_within_1_sensed\n");
+    }
+    if h12_on() {
+        s.push_str("# h12\tseed\tanimal\tday\tminute\tpick_rnd\tt_chance\tch_tot\tchosen_figure\ttakein_figure\ttakein_vs_chosen\trank\tentries\tequal\thighest\n");
     }
     s
 }
