@@ -1,0 +1,38 @@
+# Agent A, F8 extra counts: acts a day on things by act (strike, push, grip, release) from the decision rows, both runs;
+# at opening options with A_MAKE 1 (op rows), the make part against a tenth of the damage part.
+# usage: python -I fan8x.py LEDGER_ROWS F8_ROWS OUT_DIR
+import collections, glob, os, statistics, sys
+
+LR, R8, O = sys.argv[1:4]
+out = []
+NAMES = {"4": "strike", "5": "push", "6": "grip", "8": "release"}
+for lab, pat, an in (("A_MAKE 0", os.path.join(LR, "p8-m-*.dr.tsv"), os.path.join(LR, "chk-h-m-%d.animals.tsv")),
+                     ("A_MAKE 1", os.path.join(R8, "q5-mk1-*.dr.tsv"), os.path.join(R8, "o5-mk1-%d.animals.tsv"))):
+    c = collections.Counter()
+    for f in glob.glob(pat):
+        for line in open(f, encoding="utf-8"):
+            g = line.split("\t", 7)
+            if g[4] in NAMES and g[5].startswith("t") and int(g[2]) <= 40:
+                c[g[4]] += 1
+    ad = 0
+    for w in range(41, 47):
+        for line in open(an % w, encoding="utf-8"):
+            g = line.split("\t")
+            if g[0] == "day" and int(g[3]) <= 40:
+                ad += 1
+    out.append("%s: animal-days %d; acts on things a day: %s" % (lab, ad, "; ".join("%s %.3f (%d)" % (NAMES[k], c[k] / ad, c[k]) for k in ("4", "5", "6", "8"))))
+out.append("")
+out.append("A_MAKE 1, opening options at near decisions (op rows: 51 make part, 21 damage part, both as explain gives them): make part"
+           " above a tenth of the size of the damage part")
+by = collections.defaultdict(list)
+for f in glob.glob(os.path.join(R8, "q5-mk1-*.op.tsv")):
+    for line in open(f, encoding="utf-8"):
+        g = line.rstrip("\n").split("\t")
+        by[(g[4], g[5])].append((float(g[51]) if g[51] else 0.0, float(g[21]) if g[21] else 0.0))
+for k, v in sorted(by.items(), key=lambda x: -len(x[1])):
+    mk = [a for a, b in v if a > 0]
+    out.append("  %s %s: options %d; make part above 0 %d; above a tenth of |damage part| %d; where above 0, make part median %.4g,"
+               " damage part median %.4g" % (NAMES.get(k[0], k[0]), k[1], len(v), len(mk), sum(1 for a, b in v if a > 0.1 * abs(b)),
+                                             statistics.median(mk) if mk else 0, statistics.median([b for a, b in v if a > 0]) if mk else 0))
+open(os.path.join(O, "f8x-tables.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))

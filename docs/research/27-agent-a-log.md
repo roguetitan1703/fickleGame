@@ -3511,3 +3511,194 @@ Script: 27-f7-f7.txt.
 - In fan6.py I changed one print line with sed instead of the Edit tool.
 - Nothing else broken: worlds 41-46 only; one laptop run of mine at a time (F5, then F6); this PC only built (131 s,
   with 2 heavy jobs running).
+
+## F8 and F9: what an act was seen to make takeable (list line 62, A_MAKE), and the part struck with (asked 1 Dec)
+
+### F8 (a), the code (brain_a.rs at 1865239, the unmodified brain, as in r22m)
+
+Where it is kept:
+- One Make record per key (act, part, held look, target look): struct Make at line 402; makes at 707.
+- At most 256 records (NMAKE, line 269).
+- Each record holds tries and up to 3 "outs" (NMO, line 270). An out is a look made takeable, with its count and the
+  amounts last seen.
+
+What is recorded, and when (after(), lines 2921-2965). after() runs at the start of the animal's next decision
+(line 3139).
+- The test runs only after a strike, push, grip or release on a thing (acts 4-8, not take-in, with a target;
+  line 2923).
+- "Made takeable" means: things the animal's own offered take-in options reach at that next decision (reach gap
+  t[0] <= 0), whose token was not in the set reached at the act's own decision (that set is taken at 3592-3599;
+  takeables() is at 1890).
+- Only the animal's own take-in options count, and only at the one decision right after the act.
+- The reach gap is height + bare_max - (part length + R_EXTRA + held length) (line 1192). It holds no distance.
+- With learning on (2938), the record for the key is found or made:
+  - tries goes up by 1 at every such act, whether or not anything was made takeable (2949);
+  - each new look made takeable adds 1 to its out's count, or opens an out while fewer than 3 are kept (2962);
+  - a 4th look is dropped.
+- Recording does not depend on A_MAKE, so the weight-0 lives keep records too.
+
+How it enters the sum (lines 3310-3342):
+- Only offered options with a target and act 4-8 except take-in: strike, push, grip, release.
+- Not approach, retreat, move on, rest, take-in or go-to.
+- Only when A_MAKE > 0, a record exists, and the animal has a taking part.
+- e = max over the record's outs of count / (tries + 1) × (guessed value + optimism of a take-in on a thing of that look
+  and those amounts) (3334).
+- If e > 0, the total becomes (total × minutes(act) + A_MAKE × e) / (minutes(act) + A_MAKE × (minutes(approach) +
+  minutes(take-in))) (3337).
+- The explain's "make" part is A_MAKE × e over that divisor.
+
+### F8 runs, prints and checks
+
+The list: restart-a/f8/s1-best-i1-mk1.inb. It is lead-dice/lists/s1-best-i1.inb with line 62 changed from 0 to 1 and
+nothing else (diff: 1 line changed, 2 diff lines).
+
+The build: open8.exe (brain-a-open 2aeaae1, MD5 fe26bb53...), measuring only. brain-a's opening terms add, at every
+decision:
+- a take-in option's reach gap (m_gap);
+- for strikes, pushes, grips and releases on things: the make key (m_part, m_hlook, m_tlook) and the record (m_found,
+  m_tries, m_nout, m_csum), and e as decide would work it out whatever A_MAKE is (make_meas, on its own meter).
+
+The parser oparse8.py adds ch rows (one per decision) and nx rows (each chosen act on a thing, with the next option of
+the same key in the print).
+
+Runs: laptop, 126 jobs (12 prints-off checks; 6 opening lives and 48 prints with A_MAKE 1, 8 to a world; 48 weight-0
+prints at 8 to a world, 12 at 2). Judge time 8918 s; 108 prints of 37.9 GB, each deleted after parsing. Rows are in
+restart-a/f8/rows.
+
+Checks:
+- prints off, against r22m: 12 of 12 animals files byte-equal;
+- the weight-0 decision rows equal F2's, 60 of 60;
+- the weight-0 op rows' first 43 columns equal F6's, 60 of 60;
+- in all 108 prints, the live total equals the recount at A_F 0 (worst 0.000000, A_MAKE 1 included);
+- per-day rows add up;
+- kJ in the animals files equals the decision rows.
+
+Setting as F2: worlds 41-46, 40 days, 8 to a world, spring-born, exam flags, `--mind brain-a-rec-i --forget oldest`.
+
+### F8 (b), A_MAKE 0 and 1 (both A_F 0)
+
+| | A_MAKE 0 | A_MAKE 1 |
+|---|---|---|
+| animal-days | 1874 | 1919 |
+| strikes / pushes / grips / releases on things a day | 10.851 / 21.805 / 21.242 / 4.451 | 34.217 / 51.813 / 43.347 / 4.508 |
+| push stone: tries a day (n); freed a day (n) | 0.195 (366); 0.128 (239) | 0.567 (1089); 0.481 (923) |
+| strike bark | 0.110 (207); 0.104 (194) | 1.216 (2333); 0.915 (1755) |
+| strike wood under fruit | 0.188 (353); 0.050 (93) | 0.277 (532); 0.070 (134) |
+| strike comb wall | 0.028 (52); 0.014 (27) | 0.039 (75); 0.018 (34) |
+| strike stalk | 0.181 (339); 0.002 (3) | 0.168 (323); 0.001 (1) |
+| strike nut case | 0; 0 | 0; 0 |
+| own take-in in 3 / freed; another / freed (all six) | 373 / 556; 159 / 556 | 2349 / 2847; 392 / 2847 |
+| pushes and grips on holders freeing nothing, a day (n) | 4.919 (9218) | 5.024 (9641) |
+| minutes handling / moving a day | 116 / 388 | 190 / 437 |
+| kJ eaten a day | 1623 | 1877 |
+| alive at day 40 / born; thriving | 45 / 48; 0 | 47 / 48; 1 |
+| deaths by cause | damage (strike) 1, water 2 | damage (strike) 1 |
+| bark strikes on holders with record n = 0 | 125 / 207 | 130 / 2333 |
+| near decisions with an opening option the highest total, live | 831 / 126098 (0.66%) | 4329 / 143781 (3.01%) |
+
+Grips and releases free nothing (F1, meet.rs 677-699).
+
+### F8 (c), the make record at freeing acts, at acts freeing nothing, and at opening options
+
+At the animal's next option of the same act on the same look (same make key), after an act that freed food. The record
+holds a look when the sum of its outs' counts is above 0.
+
+| | A_MAKE 0 | A_MAKE 1 |
+|---|---|---|
+| freeing acts with such a next option in the print | 536 (20 had none) | 2812 (35 had none) |
+| record holding a look | 502 / 536 (0.937) | 2782 / 2812 (0.989) |
+| e above 0 | 442 / 536 (0.825) | 2718 / 2812 (0.967) |
+| e median (where above 0) | 7.23 | 9.577 |
+| tries median | 3 | 54 |
+
+By kind, A_MAKE 0 (holding a look; e above 0; e median):
+- push stone: 210 / 221; 186; 4.757;
+- strike bark: 174 / 194; 153; 21.13;
+- strike wood under fruit: 90 / 91; 84; 3.744;
+- strike comb wall: 26 / 27; 18; 8.177.
+
+By kind, A_MAKE 1:
+- strike bark: 1734 / 1755; 1706; 17.23;
+- push stone: 884 / 892; 868; 2.946;
+- wood under fruit: 131 / 131; 122; 4.872;
+- comb wall: 33 / 34; 22; 6.289.
+
+Pushes and grips on holders that freed nothing, at the next option of the same key:
+- A_MAKE 0: grip 4452, holding a look 751 (0.169), e above 0 503, e median 0.1887; push 4646, holding a look 763
+  (0.164), e above 0 449, e median 0.4356.
+- A_MAKE 1: grip 5003, holding a look 2326 (0.465), e above 0 2063, e median 0.1326; push 4501, holding a look 1624
+  (0.361), e above 0 1494, e median 0.146.
+
+Opening options at near decisions, A_MAKE 1 (the make part and the damage part as the explain gives them):
+
+| option | options | make part above 0 | above a tenth of the damage part's size | where above 0: make part median | damage part median | all options: damage part median | total median | best other total median |
+|---|---|---|---|---|---|---|---|---|
+| strike wood under fruit | 444616 | 86571 | 49445 | 0.7168 | -5.949 | -28.01 | -26.03 | 0.3085 |
+| strike stalk | 67952 | 437 | 84 | 0.0324 | -1.113 | -29.63 | -23.55 | 0.4649 |
+| strike bark | 47204 | 16376 | 15897 | 4.887 | -6.382 | -21.12 | -14.27 | 1.215 |
+| strike stone | 40860 | 761 | 441 | 0.3815 | -2.153 | -39.44 | -37.82 | 0.2932 |
+| push stone | 40860 | 10169 | 9184 | 0.4554 | -0.0763 | -1.402 | -1.84 | 0.2932 |
+| strike comb wall | 20592 | 1424 | 400 | 1.352 | -37.67 | -39.98 | -33.51 | 0.8478 |
+
+At A_MAKE 0 the make part is 0 everywhere. e there is above 0 at: wood 50346 of 347228, bark 13688 of 45432, push stone
+31228 of 83292, comb wall 824 of 17560, strike stone 1337 of 83292, stalk 142 of 60844.
+
+At how many decisions the make part changed the chosen act: the rows cannot show it. The non-opening options' totals
+without the make part are not printed.
+
+### F8 (d), freed food taken in within 3 decisions, by the code's test
+
+Here any take-in decision on the freed thing counts, with no kJ condition, so the count is 388 where F2 had 373.
+- A_MAKE 0: 388 cases; counted as made takeable 388; not counted 0.
+- A_MAKE 1: 2387 cases; counted 2386; not counted 1 (not offered as a take-in at the next decision).
+
+### F9, the part struck with (F6 rows; looks from the F8 weight-0 prints, the same lives)
+
+Bark strikes (holding food or not), numbered per animal in time; the jaw's share:
+
+| the animal's own count | 8 to a world | 2 to a world |
+|---|---|---|
+| 1st-4th | 73 / 148 (0.493) | 17 / 38 (0.447) |
+| 5th-12th | 31 / 65 (0.477) | 3 / 7 (0.429) |
+| 13th on | 0 / 0 | 0 / 0 |
+
+No animal struck bark more than 12 times.
+
+Strikes on wood holding fruit; the hindlimb's share:
+
+| the animal's own count | 8 to a world | 2 to a world |
+|---|---|---|
+| 1st-4th | 46 / 190 (0.242) | 10 / 48 (0.208) |
+| 5th-12th | 41 / 157 (0.261) | 14 / 58 (0.241) |
+| 13th on | 3 / 6 | 0 / 6 |
+
+Looks of bark struck, per animal:
+- 8 to a world: 213 strikes by 48 animals; distinct looks per animal median 1, max 1; distinct (look, part) pairs median
+  2, max 4; strikes per pair (122 pairs) median 1, max 7.
+- 2 to a world: 45 strikes by 12 animals; looks median 1, max 1; pairs median 2.5, max 4; strikes per pair (30 pairs)
+  median 1, max 4.
+
+The record is kept by part. The outcome record is keyed by target look, part and beyond-reach (explain's key_look,
+key_part, key_reach); the make record by act, part, held look and target look.
+
+First tries (chosen strike, record n = 0) where the same animal already had a record of 1 or more trials of another
+part on the same thing (the same look):
+
+| | 8 to a world | 2 to a world |
+|---|---|---|
+| bark: first tries; with another part's record | 125; 68 | 31; 17 |
+| bark: chosen part's guessed damage median; other part's (lowest) median; other lower | 0.011864; 0.004027; 53 of 68 | 0.013339; 0.005634; 14 of 17 |
+| wood holding fruit: first tries; with another's record | 33; 29 | 10; 10 |
+| wood: chosen guess median; other's; other lower | 0.004938; 0.005112; 14 of 29 | 0.012820; 0.004127; 7 of 10 |
+| all opening strikes: first tries; with another's | 377; 229 | 100; 54 |
+| all: chosen; other; other lower | 0.010805; 0.003944; 169 of 229 | 0.012880; 0.005632; 40 of 54 |
+
+Tables: 27-f8-tables.txt and 27-f9-tables.txt. Scripts: 27-f8-oparse8.txt, 27-f8-mkjobs.txt, 27-f8-fan5m.txt,
+27-f8-fan8.txt, 27-f8-fan8x.txt and 27-f9-fan9.txt.
+
+### Rules (F8, F9)
+
+- I made build-f8.sh from build-f6.sh with sed (paths only). Every other script was written or edited with the Write
+  and Edit tools.
+- My first fetch of the F8 rows did not run to the end. The rows were copied again, complete.
+- Nothing else: worlds 41-46; one laptop run at a time; this PC only built (175 s).

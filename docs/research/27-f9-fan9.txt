@@ -1,0 +1,103 @@
+# Agent A, F9: the part each animal strikes with, by the strike's number in its life; looks and (look, part) pairs struck;
+# first tries of a part on a look beside the records of other parts on that look.
+# usage: python -I fan9.py F6_ROWS F8_ROWS OUT_DIR
+# Parts and order: F6's OPN rows (o6-N-m-W.sx.tsv: 15 part index, 16 part name), strikes on bark (holding food or not) and
+#   on wood holding fruit (a tree stem: OPN food-held > 0), days 1-40.
+# Looks: the F8 weight-0 prints (same lives; q8-N-W-A-B .ch.tsv: the chosen option's m_part, m_tlook; .dr.tsv: material).
+# First tries: F6's op rows (q6-N-W-A-B.op.tsv: 6 thing, 11 chosen, 12 o_n, 14 o_dmg_u, 40 o_wid_u, 42 o_part), strikes on
+#   things holding food within 1 cell.
+import collections, glob, os, re, statistics, sys
+
+R6, R8, O = sys.argv[1:4]
+os.makedirs(O, exist_ok=True)
+W = range(41, 47)
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def srt(fs):
+    return sorted(fs, key=lambda f: int(re.search(r"-(\d+)-\d+\.[a-z]+\.tsv$", f).group(1)))
+
+
+def binof(i):
+    return "1st-4th" if i <= 4 else ("5th-12th" if i <= 12 else "13th on")
+
+
+for n in (8, 2):
+    say("=" * 100)
+    say("%d to a world" % n)
+    for mat, held, part in (("bark", False, "jaw"), ("wood", True, "hindlimb")):
+        cnt = collections.defaultdict(lambda: [0, 0])
+        animals = 0
+        for w in W:
+            by = collections.defaultdict(list)
+            for line in open(os.path.join(R6, "o6-%d-m-%d.sx.tsv" % (n, w)), encoding="utf-8"):
+                g = line.rstrip("\n").split("\t")
+                if g[0] == "OPN" and g[5] == "4" and g[7] == mat and int(g[3]) <= 40 and (not held or int(g[9]) > 0):
+                    by[int(g[2])].append((int(g[3]), int(g[4]), g[16]))
+            for a, v in by.items():
+                animals += 1
+                for i, (dy, mn, p) in enumerate(sorted(v), 1):
+                    c = cnt[binof(i)]
+                    c[1] += 1
+                    c[0] += p == part
+        say("strikes on %s%s, the %s's share by the strike's number in the animal's life (animals with such strikes: %d):" % (
+            mat, " holding fruit" if held else "", part, animals))
+        for b in ("1st-4th", "5th-12th", "13th on"):
+            k, t = cnt[b]
+            say("  %s: %d / %d (%.3f)" % (b, k, t, k / t if t else 0))
+    # looks of bark struck, per animal (F8 weight-0 prints)
+    looks = collections.defaultdict(set)
+    pairs = collections.defaultdict(collections.Counter)
+    nstr = 0
+    for w in W:
+        for f in srt(glob.glob(os.path.join(R8, "q8-%d-%d-*.ch.tsv" % (n, w)))):
+            dr = f.replace(".ch.tsv", ".dr.tsv")
+            for lc, ld in zip(open(f, encoding="utf-8"), open(dr, encoding="utf-8")):
+                c, d = lc.rstrip("\n").split("\t"), ld.rstrip("\n").split("\t")
+                if c[5] == "4" and d[6] == "bark" and int(c[2]) <= 40 and c[9] != "":
+                    a = (w, int(c[1]))
+                    looks[a].add(c[9])
+                    pairs[a][(c[9], c[7])] += 1
+                    nstr += 1
+    nl = [len(v) for v in looks.values()]
+    npr = [len(v) for v in pairs.values()]
+    spp = [x for v in pairs.values() for x in v.values()]
+    say("bark strikes with a look (F8 weight-0 prints): %d, by %d animals. Per animal: distinct looks struck median %s, max %s;"
+        " distinct (look, part) pairs median %s, max %s. Strikes per pair, over all pairs (%d): median %s, max %s" % (
+            nstr, len(looks), statistics.median(nl) if nl else "-", max(nl) if nl else "-", statistics.median(npr) if npr else "-",
+            max(npr) if npr else "-", len(spp), statistics.median(spp) if spp else "-", max(spp) if spp else "-"))
+    # first tries of a part on a look (record n = 0) beside other parts' records on the same thing
+    for matsel in ("bark", "wood", "all"):
+        first = other = 0
+        g_other, g_chosen = [], []
+        for f in srt(glob.glob(os.path.join(R6, "q6-%d-*.op.tsv" % n))):
+            dec = collections.defaultdict(list)
+            for line in open(f, encoding="utf-8"):
+                g = line.rstrip("\n").split("\t")
+                if g[4] == "4" and (matsel == "all" or g[5] == matsel):
+                    dec[tuple(g[:4])].append(g)
+            for key, rows in dec.items():
+                ch = [r for r in rows if r[11] == "1"]
+                if not ch:
+                    continue
+                c = ch[0]
+                if (float(c[12]) if c[12] else 0.0) != 0.0:
+                    continue
+                first += 1
+                oth = [r for r in rows if r[6] == c[6] and r[42] != c[42] and r[12] != "" and float(r[12]) >= 1.0]
+                if oth:
+                    other += 1
+                    g_chosen.append((float(c[14]) + float(c[40])) / 1e6)
+                    g_other.append(min((float(r[14]) + float(r[40])) / 1e6 for r in oth))
+        say("first tries (chosen strike, record n = 0) on %s: %d; with a record of 1 or more trials of another part on the same"
+            " thing: %d; there, the chosen part's guessed damage median %s, the other part's (lowest of them) median %s;"
+            " the other part's guess below the chosen one's at %d of %d" % (
+                matsel if matsel != "wood" else "wood holding fruit", first, other,
+                ("%.6f" % statistics.median(g_chosen)) if g_chosen else "-", ("%.6f" % statistics.median(g_other)) if g_other else "-",
+                sum(1 for a, b in zip(g_other, g_chosen) if a < b), len(g_chosen)))
+open(os.path.join(O, "f9-tables.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))

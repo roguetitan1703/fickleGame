@@ -1,0 +1,111 @@
+F8 (b). The candidate (brain-a-rec-i, --forget oldest), 8 to a world, worlds 41-46, 40 days, spring-born: the F2 lives
+(s1-best-i1.inb, A_MAKE 0) and the list with line 62 (A_MAKE) set to 1 (s1-best-i1-mk1.inb). Both have A_F 0.
+
+A_F 0 (A_MAKE 0): worlds missing none; animal-days 1874; acts on holders 10598, per-day rows 10598; OPN rows with no decision found 0; live total against the recount at the list's own weight, worst 0.000000
+
+A_F 0, A_MAKE 1: worlds missing none; animal-days 1919; acts on holders 13920, per-day rows 13920; OPN rows with no decision found 0; live total against the recount at the list's own weight, worst 0.000000
+
+| | A_F 0 (A_MAKE 0) | A_F 0, A_MAKE 1 |
+|---|---|---|
+| (a) push stone: tries a day (n) | 0.195 (366) | 0.567 (1089) |
+| (a) push stone: freed a day (n) | 0.128 (239) | 0.481 (923) |
+| (b) push stone: own take-in in 3 / freed; another / freed | 164 / 239; 49 / 239 | 769 / 923; 107 / 923 |
+| (a) strike bark: tries a day (n) | 0.110 (207) | 1.216 (2333) |
+| (a) strike bark: freed a day (n) | 0.104 (194) | 0.915 (1755) |
+| (b) strike bark: own take-in in 3 / freed; another / freed | 127 / 194; 41 / 194 | 1465 / 1755; 187 / 1755 |
+| (a) strike wood (tree under fruit): tries a day (n) | 0.188 (353) | 0.277 (532) |
+| (a) strike wood (tree under fruit): freed a day (n) | 0.050 (93) | 0.070 (134) |
+| (b) strike wood (tree under fruit): own take-in in 3 / freed; another / freed | 72 / 93; 58 / 93 | 103 / 134; 85 / 134 |
+| (a) strike comb wall: tries a day (n) | 0.028 (52) | 0.039 (75) |
+| (a) strike comb wall: freed a day (n) | 0.014 (27) | 0.018 (34) |
+| (b) strike comb wall: own take-in in 3 / freed; another / freed | 8 / 27; 10 / 27 | 12 / 34; 13 / 34 |
+| (a) strike tough stalk: tries a day (n) | 0.181 (339) | 0.168 (323) |
+| (a) strike tough stalk: freed a day (n) | 0.002 (3) | 0.001 (1) |
+| (b) strike tough stalk: own take-in in 3 / freed; another / freed | 2 / 3; 1 / 3 | 0 / 1; 0 / 1 |
+| (a) strike nut case: tries a day (n) | 0.000 (0) | 0.000 (0) |
+| (a) strike nut case: freed a day (n) | 0.000 (0) | 0.000 (0) |
+| (b) strike nut case: own take-in in 3 / freed; another / freed | 0 / 0; 0 / 0 | 0 / 0; 0 / 0 |
+| (a, b) all six: tries a day; freed a day; own in 3 / freed; another / freed | 0.703; 0.297; 373 / 556; 159 / 556 | 2.268; 1.484; 2349 / 2847; 392 / 2847 |
+| (c) pushes and grips on holders that free nothing, a day (n) | 4.919 (9218) | 5.024 (9641) |
+| (d) minutes handling a day | 116 | 190 |
+| (d) minutes moving a day | 388 | 437 |
+| (e) kJ eaten a day (animals file; decision rows) | 1623; 1623 | 1877; 1877 |
+| (f) alive at day 40 / born | 45 / 48 | 47 / 48 |
+| (f) thriving at day 40 (alive, fat at or above birth fat) | 0 | 1 |
+| (f) deaths by cause | damage (largest source strike) 1; water 2 | damage (largest source strike) 1 |
+| (g) bark strikes at near decisions: record n = 0 / all (share); bark strikes in the decision rows | 125 / 207 (0.604); 213 | 130 / 2333 (0.056); 8194 |
+| (h) near decisions where an opening option is the highest total, live | 831 / 126098 (0.66%) | 4329 / 143781 (3.01%) |
+CHECK A_F 0 (A_MAKE 0): tries of the six kinds plus other acts on holders = acts on holders: 1317 + 9281 = 10598; per-day rows 10598
+CHECK A_F 0, A_MAKE 1: tries of the six kinds plus other acts on holders = acts on holders: 4352 + 9568 = 13920; per-day rows 13920
+====================================================================================================
+A_MAKE 0
+OPN rows on holders with no decision found: 0
+
+(c) Acts that freed food: at the animal's next option of the same act on the same look (same make key: act, part, held look, target look): record found; record holding a made-takeable look (sum of counts above 0); figure e above 0; e median (where above 0); tries median
+  all freeing acts: 536; found 503 / 536 (0.938); holding a look 502 / 536 (0.937); e above 0 442 / 536 (0.825); e median 7.23; tries median 3
+  push stone: 221; found 211 / 221 (0.955); holding a look 210 / 221 (0.950); e above 0 186 / 221 (0.842); e median 4.757; tries median 12
+  strike bark: 194; found 174 / 194 (0.897); holding a look 174 / 194 (0.897); e above 0 153 / 194 (0.789); e median 21.13; tries median 1
+  strike wood under fruit: 91; found 90 / 91 (0.989); holding a look 90 / 91 (0.989); e above 0 84 / 91 (0.923); e median 3.744; tries median 8
+  strike comb wall: 27; found 26 / 27 (0.963); holding a look 26 / 27 (0.963); e above 0 18 / 27 (0.667); e median 8.177; tries median 1
+  strike stalk: 3; found 2 / 3 (0.667); holding a look 2 / 3 (0.667); e above 0 1 / 3 (0.333); e median 19.67; tries median 1
+  freed: no later option with the same key in the print: 20
+  grip freeing nothing: no later option with the same key in the print: 18
+  push freeing nothing: no later option with the same key in the print: 102
+
+(c) Pushes and grips on holders that freed nothing, at the next option with the same key:
+  grip: 4452; holding a look 751 / 4452 (0.169); e above 0 503 / 4452 (0.113); e median 0.1887
+  push: 4646; holding a look 763 / 4646 (0.164); e above 0 449 / 4646 (0.097); e median 0.4356
+
+(c) Opening strike options at near decisions (op rows): make part of the total (median; share above 0), e (median where above 0; share above 0), damage part (median), the option's total (median), the best other option's total (median)
+  strike wood under fruit: options 347228; make part median 0, above 0 0 / 347228 (0.000); e median (above 0) 2.965, above 0 50346 / 347228 (0.145); damage part median -30.53; total median -29.42; best other total median 0.2586
+  4 stone: options 83292; make part median 0, above 0 0 / 83292 (0.000); e median (above 0) 1.641, above 0 1337 / 83292 (0.016); damage part median -36.54; total median -34.67; best other total median -0.0373
+  push stone: options 83292; make part median 0, above 0 0 / 83292 (0.000); e median (above 0) 4.153, above 0 31228 / 83292 (0.375); damage part median -1.5; total median -2.144; best other total median -0.0373
+  strike stalk: options 60844; make part median 0, above 0 0 / 60844 (0.000); e median (above 0) 1, above 0 142 / 60844 (0.002); damage part median -31.19; total median -25.73; best other total median 0.2673
+  strike bark: options 45432; make part median 0, above 0 0 / 45432 (0.000); e median (above 0) 23.73, above 0 13688 / 45432 (0.301); damage part median -33.17; total median -26.72; best other total median 0.1164
+  strike comb wall: options 17560; make part median 0, above 0 0 / 17560 (0.000); e median (above 0) 5.202, above 0 824 / 17560 (0.047); damage part median -39.65; total median -33.57; best other total median 0.48
+
+(d) Freed food the animal took in within 3 decisions, by the code's test (things a take-in reaches at the next decision, reach gap <= 0, that it did not reach at the act's decision):
+  counted made takeable (the food taken in): 388
+  freed and taken in within 3: 388
+  the act's test found something made takeable (any thing): 388
+====================================================================================================
+A_MAKE 1
+OPN rows on holders with no decision found: 0
+
+(c) Acts that freed food: at the animal's next option of the same act on the same look (same make key: act, part, held look, target look): record found; record holding a made-takeable look (sum of counts above 0); figure e above 0; e median (where above 0); tries median
+  all freeing acts: 2812; found 2782 / 2812 (0.989); holding a look 2782 / 2812 (0.989); e above 0 2718 / 2812 (0.967); e median 9.577; tries median 54
+  strike bark: 1755; found 1734 / 1755 (0.988); holding a look 1734 / 1755 (0.988); e above 0 1706 / 1755 (0.972); e median 17.23; tries median 37
+  push stone: 892; found 884 / 892 (0.991); holding a look 884 / 892 (0.991); e above 0 868 / 892 (0.973); e median 2.946; tries median 157
+  strike wood under fruit: 131; found 131 / 131 (1.000); holding a look 131 / 131 (1.000); e above 0 122 / 131 (0.931); e median 4.872; tries median 7
+  strike comb wall: 34; found 33 / 34 (0.971); holding a look 33 / 34 (0.971); e above 0 22 / 34 (0.647); e median 6.289; tries median 1
+  freed: no later option with the same key in the print: 35
+  grip freeing nothing: no later option with the same key in the print: 25
+  push freeing nothing: no later option with the same key in the print: 112
+
+(c) Pushes and grips on holders that freed nothing, at the next option with the same key:
+  grip: 5003; holding a look 2326 / 5003 (0.465); e above 0 2063 / 5003 (0.412); e median 0.1326
+  push: 4501; holding a look 1624 / 4501 (0.361); e above 0 1494 / 4501 (0.332); e median 0.146
+
+(c) Opening strike options at near decisions (op rows): make part of the total (median; share above 0), e (median where above 0; share above 0), damage part (median), the option's total (median), the best other option's total (median)
+  strike wood under fruit: options 444616; make part median 0, above 0 86571 / 444616 (0.195); e median (above 0) 2.491, above 0 86572 / 444616 (0.195); damage part median -28.01; total median -26.03; best other total median 0.3085
+  strike stalk: options 67952; make part median 0, above 0 437 / 67952 (0.006); e median (above 0) 0.1121, above 0 437 / 67952 (0.006); damage part median -29.63; total median -23.55; best other total median 0.4649
+  strike bark: options 47204; make part median 0, above 0 16376 / 47204 (0.347); e median (above 0) 17.03, above 0 16382 / 47204 (0.347); damage part median -21.12; total median -14.27; best other total median 1.215
+  4 stone: options 40860; make part median 0, above 0 761 / 40860 (0.019); e median (above 0) 1.321, above 0 762 / 40860 (0.019); damage part median -39.44; total median -37.82; best other total median 0.2932
+  push stone: options 40860; make part median 0, above 0 10169 / 40860 (0.249); e median (above 0) 1.579, above 0 10169 / 40860 (0.249); damage part median -1.402; total median -1.84; best other total median 0.2932
+  strike comb wall: options 20592; make part median 0, above 0 1424 / 20592 (0.069); e median (above 0) 4.667, above 0 1424 / 20592 (0.069); damage part median -39.98; total median -33.51; best other total median 0.8478
+
+(d) Freed food the animal took in within 3 decisions, by the code's test (things a take-in reaches at the next decision, reach gap <= 0, that it did not reach at the act's decision):
+  counted made takeable (the food taken in): 2386
+  freed and taken in within 3: 2387
+  not counted: not offered as a take-in at the next decision: 1
+  the act's test found something made takeable (any thing): 2386
+A_MAKE 0: animal-days 1874; acts on things a day: strike 10.851 (20335); push 21.805 (40863); grip 21.242 (39808); release 4.451 (8341)
+A_MAKE 1: animal-days 1919; acts on things a day: strike 34.217 (65663); push 51.813 (99430); grip 43.347 (83183); release 4.508 (8650)
+
+A_MAKE 1, opening options at near decisions (op rows: 51 make part, 21 damage part, both as explain gives them): make part above a tenth of the size of the damage part
+  strike wood: options 444616; make part above 0 86571; above a tenth of |damage part| 49445; where above 0, make part median 0.7168, damage part median -5.949
+  strike tough stalk: options 67952; make part above 0 437; above a tenth of |damage part| 84; where above 0, make part median 0.0324, damage part median -1.113
+  strike bark: options 47204; make part above 0 16376; above a tenth of |damage part| 15897; where above 0, make part median 4.887, damage part median -6.382
+  strike stone: options 40860; make part above 0 761; above a tenth of |damage part| 441; where above 0, make part median 0.3815, damage part median -2.153
+  push stone: options 40860; make part above 0 10169; above a tenth of |damage part| 9184; where above 0, make part median 0.4554, damage part median -0.0763
+  strike comb wall: options 20592; make part above 0 1424; above a tenth of |damage part| 400; where above 0, make part median 1.352, damage part median -37.67

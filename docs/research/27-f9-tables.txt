@@ -1,0 +1,28 @@
+====================================================================================================
+8 to a world
+strikes on bark, the jaw's share by the strike's number in the animal's life (animals with such strikes: 48):
+  1st-4th: 73 / 148 (0.493)
+  5th-12th: 31 / 65 (0.477)
+  13th on: 0 / 0 (0.000)
+strikes on wood holding fruit, the hindlimb's share by the strike's number in the animal's life (animals with such strikes: 48):
+  1st-4th: 46 / 190 (0.242)
+  5th-12th: 41 / 157 (0.261)
+  13th on: 3 / 6 (0.500)
+bark strikes with a look (F8 weight-0 prints): 213, by 48 animals. Per animal: distinct looks struck median 1.0, max 1; distinct (look, part) pairs median 2.0, max 4. Strikes per pair, over all pairs (122): median 1.0, max 7
+first tries (chosen strike, record n = 0) on bark: 125; with a record of 1 or more trials of another part on the same thing: 68; there, the chosen part's guessed damage median 0.011864, the other part's (lowest of them) median 0.004027; the other part's guess below the chosen one's at 53 of 68
+first tries (chosen strike, record n = 0) on wood holding fruit: 33; with a record of 1 or more trials of another part on the same thing: 29; there, the chosen part's guessed damage median 0.004938, the other part's (lowest of them) median 0.005112; the other part's guess below the chosen one's at 14 of 29
+first tries (chosen strike, record n = 0) on all: 377; with a record of 1 or more trials of another part on the same thing: 229; there, the chosen part's guessed damage median 0.010805, the other part's (lowest of them) median 0.003944; the other part's guess below the chosen one's at 169 of 229
+====================================================================================================
+2 to a world
+strikes on bark, the jaw's share by the strike's number in the animal's life (animals with such strikes: 12):
+  1st-4th: 17 / 38 (0.447)
+  5th-12th: 3 / 7 (0.429)
+  13th on: 0 / 0 (0.000)
+strikes on wood holding fruit, the hindlimb's share by the strike's number in the animal's life (animals with such strikes: 12):
+  1st-4th: 10 / 48 (0.208)
+  5th-12th: 14 / 58 (0.241)
+  13th on: 0 / 6 (0.000)
+bark strikes with a look (F8 weight-0 prints): 45, by 12 animals. Per animal: distinct looks struck median 1.0, max 1; distinct (look, part) pairs median 2.5, max 4. Strikes per pair, over all pairs (30): median 1.0, max 4
+first tries (chosen strike, record n = 0) on bark: 31; with a record of 1 or more trials of another part on the same thing: 17; there, the chosen part's guessed damage median 0.013339, the other part's (lowest of them) median 0.005634; the other part's guess below the chosen one's at 14 of 17
+first tries (chosen strike, record n = 0) on wood holding fruit: 10; with a record of 1 or more trials of another part on the same thing: 10; there, the chosen part's guessed damage median 0.012820, the other part's (lowest of them) median 0.004127; the other part's guess below the chosen one's at 7 of 10
+first tries (chosen strike, record n = 0) on all: 100; with a record of 1 or more trials of another part on the same thing: 54; there, the chosen part's guessed damage median 0.012880, the other part's (lowest of them) median 0.005632; the other part's guess below the chosen one's at 40 of 54

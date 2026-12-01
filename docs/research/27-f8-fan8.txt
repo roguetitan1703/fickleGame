@@ -1,0 +1,191 @@
+# Agent A, F8 (c) and (d): the make record ("what an act was seen to make takeable") at the acts that freed food and at
+# pushes and grips on holders that freed nothing; the make part at opening strike options; and, for freed food the animal
+# took in within 3 decisions, whether the code's test counted it as made takeable, and if not which condition failed.
+# usage: python -I fan8.py F8_ROWS F6_ROWS OUT_DIR
+# Runs: "A_MAKE 0" = q8-8-W-A-B (open8.exe, s1-best-i1.inb) with the OPN rows of the same lives from F6 (o6-8-m-W.sx.tsv);
+#       "A_MAKE 1" = q5-mk1-W-A-B with o5-mk1-W.sx.tsv.
+# Files of a print (oparse8.py): .ch.tsv per decision (0-3 seed animal day minute, 4 chosen, 5 act, 6 target, 7-15 the chosen
+#   option's m_part m_hlook m_tlook m_found m_tries m_nout m_csum m_e make, 16 take-in options target:reach-gap); .nx.tsv per
+#   chosen act with a make key (0-5 seed animal day minute act target, 6-9 next day, minute, index, target, 10-16 m_found
+#   m_tries m_nout m_csum m_e make dmg, 17 total); .op.tsv (12 o_n, 21 dmg, 31 v_now, 43-51 m_part .. make); .pp.tsv (9 best
+#   other total at A_F 0).
+import collections, glob, os, re, statistics, sys
+
+R8, R6, O = sys.argv[1:4]
+os.makedirs(O, exist_ok=True)
+W = range(41, 47)
+RUNS = [("A_MAKE 0", "q8-8-%d-*", lambda w: os.path.join(R6, "o6-8-m-%d.sx.tsv" % w)),
+        ("A_MAKE 1", "q5-mk1-%d-*", lambda w: os.path.join(R8, "o5-mk1-%d.sx.tsv" % w))]
+KIND = {("5", "stone"): "push stone", ("4", "bark"): "strike bark", ("4", "wood"): "strike wood under fruit",
+        ("4", "comb wall"): "strike comb wall", ("4", "tough stalk"): "strike stalk", ("4", "nut case"): "strike nut case"}
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def srt(fs):
+    return sorted(fs, key=lambda f: int(re.search(r"-(\d+)-\d+\.[a-z]+\.tsv$", f).group(1)))
+
+
+def fl(x):
+    return float(x) if x not in ("", "-") else None
+
+
+def med(v):
+    return ("%.4g" % statistics.median(v)) if v else "-"
+
+
+def share(k, n):
+    return "%d / %d (%.3f)" % (k, n, k / n if n else 0)
+
+
+for lab, pat, sxf in RUNS:
+    say("=" * 100)
+    say(lab)
+    freed_nx = collections.defaultdict(list)  # kind -> nx rows of the freeing acts
+    nothing_nx = collections.defaultdict(list)  # "push"/"grip" -> nx rows of pushes and grips on holders that freed nothing
+    nonx = collections.Counter()
+    test = collections.Counter()
+    unmatched = 0
+    for w in W:
+        chf = srt(glob.glob(os.path.join(R8, (pat % w) + ".ch.tsv")))
+        nxf = srt(glob.glob(os.path.join(R8, (pat % w) + ".nx.tsv")))
+        if not chf or not os.path.exists(sxf(w)):
+            say("NOTE world %d missing" % w)
+            continue
+        ch = collections.defaultdict(list)
+        for f in chf:
+            for line in open(f, encoding="utf-8"):
+                g = line.rstrip("\n").split("\t")
+                ti = {}
+                if g[16] != "-":
+                    for x in g[16].split(","):
+                        t, _, v = x.rpartition(":")
+                        ti[t] = float(v)
+                ch[int(g[1])].append((int(g[2]), int(g[3]), g[5], g[6], ti))
+        nx = {}
+        for f in nxf:
+            for line in open(f, encoding="utf-8"):
+                g = line.rstrip("\n").split("\t")
+                nx[(int(g[1]), int(g[2]), int(g[3]))] = g
+        takes = {}
+        opn = collections.defaultdict(list)
+        for line in open(sxf(w), encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            if g[0] == "OPN":
+                freed = [] if g[13] == "-" else ["t" + x.split(":")[0] for x in g[13].split(",")]
+                opn[int(g[2])].append({"day": int(g[3]), "min": int(g[4]), "act": g[5], "id": "t" + g[6], "mat": g[7], "n": int(g[9]),
+                                       "nf": int(g[11]), "freed": freed})
+        for a in sorted(opn):
+            seq = ch.get(a, [])
+            j = 0
+            for o in opn[a]:
+                if o["day"] > 40 or o["n"] == 0:
+                    continue
+                t = o["day"] * 1440 + o["min"]
+                k, hit = j, None
+                while k < len(seq):
+                    d = seq[k]
+                    if d[0] * 1440 + d[1] > t:
+                        break
+                    if d[2] == o["act"] and d[3] == o["id"]:
+                        hit = k
+                    k += 1
+                if hit is None:
+                    unmatched += 1
+                    continue
+                j = hit + 1
+                d = seq[hit]
+                r = nx.get((a, d[0], d[1]))
+                if o["nf"] > 0:
+                    kind = KIND.get((o["act"], o["mat"]), "other")
+                    if r is None or r[6] == "-":
+                        nonx["freed: no later option with the same key in the print"] += 1
+                    else:
+                        freed_nx[kind].append(r)
+                    # (d) own take-in of the freed food within 3 decisions
+                    took = None
+                    for d2 in seq[hit + 1:hit + 4]:
+                        if d2[2] == "7" and d2[3] in o["freed"]:
+                            took = d2[3]
+                            break
+                    if took is None:
+                        continue
+                    test["freed and taken in within 3"] += 1
+                    if hit + 1 >= len(seq):
+                        test["no next decision in the print"] += 1
+                        continue
+                    before, after = d[4], seq[hit + 1][4]
+                    if took in after and after[took] <= 0 and not (took in before and before[took] <= 0):
+                        test["counted made takeable (the food taken in)"] += 1
+                    elif took not in after:
+                        test["not counted: not offered as a take-in at the next decision"] += 1
+                    elif after[took] > 0:
+                        test["not counted: offered at the next decision, reach gap above 0"] += 1
+                    else:
+                        test["not counted: already within reach (gap <= 0) at the act's decision"] += 1
+                    fresh = [x for x, v in after.items() if v <= 0 and not (x in before and before[x] <= 0)]
+                    if fresh:
+                        test["the act's test found something made takeable (any thing)"] += 1
+                elif o["act"] in ("5", "6"):
+                    nm = "push" if o["act"] == "5" else "grip"
+                    if r is None or r[6] == "-":
+                        nonx["%s freeing nothing: no later option with the same key in the print" % nm] += 1
+                    else:
+                        nothing_nx[nm].append(r)
+    say("OPN rows on holders with no decision found: %d" % unmatched)
+    say("")
+    say("(c) Acts that freed food: at the animal's next option of the same act on the same look (same make key: act, part, held"
+        " look, target look): record found; record holding a made-takeable look (sum of counts above 0); figure e above 0; e median"
+        " (where above 0); tries median")
+    allr = []
+    for kind, rows in sorted(freed_nx.items(), key=lambda x: -len(x[1])):
+        allr += rows
+    for kind, rows in [("all freeing acts", allr)] + sorted(freed_nx.items(), key=lambda x: -len(x[1])):
+        n = len(rows)
+        fnd = sum(1 for r in rows if r[10] == "1")
+        cs = sum(1 for r in rows if (fl(r[13]) or 0) > 0)
+        ep = [fl(r[14]) for r in rows if (fl(r[14]) or 0) > 0]
+        say("  %s: %d; found %s; holding a look %s; e above 0 %s; e median %s; tries median %s" % (
+            kind, n, share(fnd, n), share(cs, n), share(len(ep), n), med(ep), med([fl(r[11]) for r in rows if fl(r[11]) is not None])))
+    for k, v in sorted(nonx.items()):
+        say("  %s: %d" % (k, v))
+    say("")
+    say("(c) Pushes and grips on holders that freed nothing, at the next option with the same key:")
+    for nm, rows in sorted(nothing_nx.items()):
+        n = len(rows)
+        cs = sum(1 for r in rows if (fl(r[13]) or 0) > 0)
+        ep = [fl(r[14]) for r in rows if (fl(r[14]) or 0) > 0]
+        say("  %s: %d; holding a look %s; e above 0 %s; e median %s" % (nm, n, share(cs, n), share(len(ep), n), med(ep)))
+    # opening strike options at near decisions
+    say("")
+    say("(c) Opening strike options at near decisions (op rows): make part of the total (median; share above 0), e (median where"
+        " above 0; share above 0), damage part (median), the option's total (median), the best other option's total (median)")
+    pp = {}
+    for f in srt(glob.glob(os.path.join(R8, (pat.replace("%d-*", "*")) + ".pp.tsv"))):
+        for line in open(f, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            pp[tuple(g[:4])] = g
+    byk = collections.defaultdict(list)
+    for f in srt(glob.glob(os.path.join(R8, (pat.replace("%d-*", "*")) + ".op.tsv"))):
+        for line in open(f, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            byk[KIND.get((g[4], g[5]), g[4] + " " + g[5])].append(g)
+    for kind, rows in sorted(byk.items(), key=lambda x: -len(x[1])):
+        mk = [fl(r[51]) or 0.0 for r in rows]
+        e = [fl(r[50]) or 0.0 for r in rows]
+        dm = [fl(r[21]) for r in rows if fl(r[21]) is not None]
+        tot = [fl(r[31]) for r in rows if fl(r[31]) is not None]
+        bo = [fl(pp[tuple(r[:4])][9]) for r in rows if tuple(r[:4]) in pp and fl(pp[tuple(r[:4])][9]) is not None]
+        say("  %s: options %d; make part median %s, above 0 %s; e median (above 0) %s, above 0 %s; damage part median %s; total"
+            " median %s; best other total median %s" % (kind, len(rows), med(mk), share(sum(1 for x in mk if x > 0), len(mk)),
+                                                       med([x for x in e if x > 0]), share(sum(1 for x in e if x > 0), len(e)), med(dm), med(tot), med(bo)))
+    say("")
+    say("(d) Freed food the animal took in within 3 decisions, by the code's test (things a take-in reaches at the next decision,"
+        " reach gap <= 0, that it did not reach at the act's decision):")
+    for k, v in sorted(test.items()):
+        say("  %s: %d" % (k, v))
+open(os.path.join(O, "f8-tables.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))
