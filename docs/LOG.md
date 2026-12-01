@@ -14489,3 +14489,67 @@ which the animal has already paid a set harm finding out, and which has never gi
 form, its constants and its line are for the order.
 
 A reading entry. No order in it.
+
+### Ordered from Builder C: the second form of the pick rule, a budget of harm for finding out; its checks, its runs, its line and predictions (1 Dec, 23:06 by the machine's clock)
+
+It rests on the tried-keys count (two hands, 23:04) and the reading before this entry.
+The cause was counted before this remedy: where the picks' strike damage falls (two
+hands), and what the first form lost (two hands, twice).
+
+**The rule (the lead's; called the pick-budget rule from here).** When the draw says
+random pick, an option is left out of the draw if both hold for its own record:
+- the harm already paid finding out is at or above B: the record's count times the
+  blended guess of the act's damage, the same guess the pick-harm rule reads, before the
+  widening for unsureness;
+- it has not given: the record's own mean of "the thing gave way or changed" is at or
+  below G.
+An option with no record is never left out. None left = no pick, the highest sum is
+taken, as in the first form. The chance of a pick is not changed. Nothing the brain
+learns, and nothing its own sum chooses, is changed. It reads quantities the record
+already holds; it names no act, part or material.
+- B is given by a flag, `--pick-budget B`; first value 0.09, in the units of
+  `--pick-harm`. By the print's medians that is four strikes of the tail on wood, five
+  of the forelimb, ten or eleven of the hindlimb, some fifty of the jaw.
+- G is a marked constant, 0.02: gives less than once in fifty.
+- Both are the lead's first values and are not turned by hand: other values only by a
+  written sweep after this one's verdict.
+
+**The build** (Builder C, its own branch off brain-a-both 5d42762 in its own worktree;
+given 23:06, expected back 50 minutes after). Expected of its checks, worlds 41 and 44,
+40 days: (a) without the new flag the same bytes as today's combined program, with no
+flag, with each of its two flags and with both; (b) with `--pick-budget 1000000` the
+same bytes as without it; (c) its measuring terms on and off, the same lives; (d) the
+fingerprints and the kit-check hold. A check that fails is reported as failed.
+
+**The runs** (the lead's, when the build's checks are in; each names its animals):
+the rule alone, and the rule with E2, each at four and at eight to a world on worlds
+21-46 and at two on worlds 61-80. Six files. Expected landed 45 minutes after the
+build; second hand Builder C, then the lead.
+
+**The line, the rule alone against the candidate** (the form of 20:32).
+- The outcome: days lived to day 160 an animal, by world; and living the year.
+- The cell that bears it: four to a world, worlds 21-46. The second: eight.
+- **On:** days lived 2 standard errors up at four, and no stop.
+- **Stopped:** days lived or living the year 3 down in either cell, or 2 down in both.
+- **Otherwise: not shown;** it rests.
+- For the mind S2 breeds, also: at two to a world on worlds 61-80, not 2 down on days
+  lived or living the year against `u-cand-6180`.
+- **With E2, against E2 alone:** it takes E2's place as S2's mind only if it is on
+  against the candidate, 2 standard errors up on E2 alone at four or at eight and not 2
+  down in the other, and meets the condition at two to a world.
+- By luck "on" comes one time in forty; taking E2's place one in twenty-five.
+- Flags, no stop: dead by day 110 by cause; energy from made food in days 1-40 and
+  81-130; fat at day 109.
+
+**Predictions (the lead's).**
+- The rule alone less the candidate: +1 to +6 days at four, +1 to +6 at eight; dead of
+  own strikes by day 110 at four 3 to 8 against 10, at eight 12 to 30 against 39.
+- Energy from made food in days 1-40 at four: 200 to 290 against 266 (the first form:
+  69).
+- At two, worlds 61-80: days lived -4 to +5 of 138.6; living the year 5 to 11 against 8.
+- With E2 less E2 alone: -2 to +6 days at four, -1 to +5 at eight.
+- "On" for the rule alone: one chance in three. Taking E2's place: one in five.
+**What would show the reading wrong:** energy from made food at four under 150, or dead
+of own strikes at four and eight not down at all.
+
+An order entry.
