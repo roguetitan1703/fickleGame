@@ -9326,3 +9326,27 @@ of autumn is the walking.
   there.
 - What the Grazer does at the same gut reading: the lead predicts it walks, to leaf at
   over half, and eats over 100 kJ in the next half hour.
+
+### Arm E's board closed: at eight to a world a few more reach the hard season, none live the year (1 Dec, 06:19 by the machine's clock)
+
+The lead's run (`lead-dice/out/v-e-8`), eight to a world, worlds 1 to 20, 160 animals.
+
+| | candidate | with arm E | predicted |
+|---|---|---|---|
+| alive at day 40; thriving | 151; 0 | 145; 1 | thriving 0 to 5, right |
+| alive at day 80 | 90 | 99 | |
+| alive at day 109 | 55 | 69 | 50 to 90, right |
+| living the year | 0 | 0 | 0 to 8, right |
+| deaths by day 110: hunger; own strikes; thirst | 74; 29; 2 | 44; 36; 8 | |
+
+Energy eaten a day is the same within 2% in the first eighty days (1,560 and 1,736 against
+1,530 and 1,735; the Knower 2,387 and 2,438). Arm E does nothing for the bar at eight.
+
+Noted for the strikes: at eight to a world the candidate itself loses 29 of 160 to its own
+strikes before day 110, more than it loses that way at two to a world in proportion (7 of
+92). The crowd strikes more. What it strikes and why is in Builder A's and Builder B's
+counts (F6, W6), not guessed here.
+
+**Arm E, the whole board, in one line.** Fewer dud bites, fatter animals, twice as many
+through the year on worlds 1 to 46; a third fewer alive at day 109 on worlds 61 to 80,
+which no list was bred on; more deaths by its own strikes everywhere. Not carried as it is.
