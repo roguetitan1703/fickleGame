@@ -10592,3 +10592,83 @@ bark alone (68) and at two to a world (54).
 If the pulls to the untried are not the largest part at half or more, the lead's reading of
 09:04 ("the pulls to the untried pay it to try each part afresh") is wrong and is withdrawn.
 No mend is ordered on this count.
+
+### The 637 read: at 610 the food would have given energy and the bite was on offer; at 305 of them the bite's sum was above the act it chose (1 Dec, 09:13 by the machine's clock)
+
+Builder C (h5-print 62e165d, pushed; `fickle-pen-h11.exe`; prints only). Byte-equal with
+prints on and off: all 18 animals files, three minds. Self-check: where an approach is
+followed at once by a take-in, the rule printed at the approach's end equals the take-in's
+own reason at 7,168 of 7,168 (candidate), 17,850 of 17,850 (Grazer), 6,462 of 6,462
+(Knower). Rows `speed/h5/rows/ci11-*`, `gr11-*`, `kn11-*`, days 41 to 80; count in
+`speed/walk-ends3/`. One hand so far.
+
+**The world's rule when a hungry summer walk to food ends with no take-in (candidate, 884).**
+
+| | sweet pulp | hopper flesh | rotten pulp | leaf | the rest | all |
+|---|---|---|---|---|---|---|
+| would give energy | 288 | 139 | 70 | 14 | 99 | **610** |
+| more than a cell off | 0 | 236 | 3 | 0 | 0 | 239 |
+| above reach (0.7 to 1.1 m too high) | 26 | 0 | 0 | 0 | 0 | 26 |
+| gone | 7 | 1 | 0 | 0 | 0 | 8 |
+| wider than the mouth | 0 | 0 | 0 | 0 | 1 | 1 |
+
+The Grazer's 51 (outside world 45): 38 a hopper more than a cell off, 11 gone, 2 would give
+energy. The Knower's 5: 4 a hopper off, 1 gone.
+
+**At the 610, the decision after the walk.** A take-in on the thing is among the options
+at 610 of 610. It is chosen at none (that is what puts the walk in this class). Its sum is
+above the chosen act's at 305, equal at 1, below at 304.
+
+| | bite's sum below the chosen act's (304) | at or above it (306) |
+|---|---|---|
+| what was chosen | approach to another thing 139, take-in on another thing 36, grip 31, push 26, rest 15, strike 14 | a walk to a place 160, retreat 37, approach 36, push on it 17, strike on it 15, grip 12 |
+
+By material, offered (of which the bite is below): sweet pulp 288 (133), hopper flesh 139
+(6), rotten pulp 70 (64), leaf 14 (8), the rest 99 (93). Medians over the 610: the bite's
+sum +4.83 a minute (its guessed reserve +7.42, its guessed damage -0.05); the chosen act's
+sum -0.09. The part where the chosen act most exceeds the bite: damage 356, the look-ahead
+90, optimism 66, tiredness 35.
+
+Not in the rows: whether the chosen act was one of the brain's random picks (the
+candidate's list sets them at 16% of decisions: line 17 is 0.4, squared), and what a walk
+to a place is worth on the same scale as the bite (its printed total is the walk's value,
+its parts per minute; 13 such blocks do not add up).
+
+**Predictions (08:46 and 08:51), scored.**
+- "Of the sweet pulp reached and not bitten, over half is above reach": **wrong** (26 of
+  321; 288 would have given energy).
+- "Where the rule says the bite would give energy, the bite is among the options":
+  right (610 of 610); "and loses to the chosen act": **wrong** at half (304 of 610).
+- "Where it loses, the part most against it is the guessed reserve at over half":
+  **wrong** (damage: 310 by the bite's most negative part, 356 by the difference).
+
+A numbers entry. No reading here.
+
+### Ordered from Builder C: the one cell the last entry could not fill, whether the 305 are the brain's random picks; predictions first (1 Dec, 09:13 by the machine's clock)
+
+Not a reading: a cell the rows do not hold. The candidate picks an option at random at 16%
+of its decisions (line 17 of its list, 0.4, squared; in the log since 30 Nov, where a rate
+of 16% fed the animal better than 2%, 9% or 25%). At 305 of the 610 walks that end beside
+food it could have eaten, it chose an act whose printed sum is below the bite's.
+
+**The tool work and the count.** One more print column on h11, byte-equal with prints on
+and off or it is not used: at every decision, whether the choice was a random pick, and
+the figure the brain itself compares for each of the bite and the chosen act (so a walk to
+a place is on the same scale). The summer rows made again; then, for the 610: random pick
+or not, by what was chosen and by material; and among those that were not random picks,
+whether the chosen act was the brain's highest. Beside it, over all the candidate's hungry
+summer decisions that follow an approach to food the rule says would give energy, with the
+bite on offer: how many, how many random picks, how many of the random picks fell on
+something other than the bite.
+
+**Predictions.**
+- Of the 306 where the bite's sum is at or above the chosen act's, over 80% are random
+  picks.
+- Of the 304 where it is below, under 25% are random picks.
+- Where the choice was not a random pick, the chosen act is the highest by the brain's own
+  figure in every case. One exception would mean the lead does not understand how it
+  chooses, and that is looked at before anything else.
+- Random picks are 14 to 18% of the hungry summer decisions counted.
+
+No mend is ordered on it. The rate of random picks was set by measurement on 30 Nov and is
+not turned by hand.
