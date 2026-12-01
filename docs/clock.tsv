@@ -1,20 +1,21 @@
 id	what	who	kind	given	expected	landed	second_hand	verdict	note
-c001	E2 board: worlds 61-80 (y-e2-6180)	lead	lead's run	1 Dec 18:30	1 Dec 18:45	1 Dec 18:53			1,295 s where 600-850 was usual; three heavy jobs shared the PC
-c002	E2 board: eight to a world (y-e2-8)	lead	lead's run	1 Dec 18:30	1 Dec 19:25
-c003	E2 board: born in summer (y-e2-s60y)	lead	lead's run	1 Dec 18:30	1 Dec 19:50
-c004	E2 board: the line applied	lead	verdict	1 Dec 18:30	1 Dec 20:15				needs c001-c003 and their second hands
+c001	E2 board: worlds 61-80 (y-e2-6180)	lead	lead's run	1 Dec 18:30	1 Dec 18:45	1 Dec 18:53		void	1,295 s where 600-850 was usual; three heavy jobs shared the PC; VOID: run at 12 a world (no --animals flag in the lead's script), found by the second hand 19:07; renamed y-e2-6180-twelve, unread
+c002	E2 board: eight to a world (y-e2-8)	lead	lead's run	1 Dec 18:30	1 Dec 19:25				
+c003	E2 board: born in summer (y-e2-s60y)	lead	lead's run	1 Dec 18:30	1 Dec 19:50				
+c020	E2 board: worlds 61-80 at two to a world, again (y-e2-6180b)	lead	lead's run	1 Dec 19:09	1 Dec 20:00				replaces c001; runs after c002, c003
+c004	E2 board: the line applied	lead	verdict	1 Dec 18:30	1 Dec 20:15				needs c001-c003 and their second hands; revised to 20:30 after the void run
 c005	Arm P built, checks, first sight	Builder A	build	1 Dec 18:23	not given	1 Dec 18:45			22 minutes; no expected time was written
-c006	Arm P board: two to a world (p-armp-160)	lead	lead's run	1 Dec 18:47	1 Dec 20:15				waits behind c002, c003
-c007	Arm P board: four to a world (p-armp-4)	lead	lead's run	1 Dec 18:47	1 Dec 20:35
-c008	Arm P board: eight to a world (p-armp-8)	lead	lead's run	1 Dec 18:47	1 Dec 21:00
-c009	Arm P board: the line applied	lead	verdict	1 Dec 18:47	1 Dec 21:20				needs c006-c008 and their second hands
+c006	Arm P board: two to a world (p-armp-160)	lead	lead's run	1 Dec 18:47	1 Dec 20:15				waits behind c002, c003; revised to 20:25
+c007	Arm P board: four to a world (p-armp-4)	lead	lead's run	1 Dec 18:47	1 Dec 20:35				revised to 20:45
+c008	Arm P board: eight to a world (p-armp-8)	lead	lead's run	1 Dec 18:47	1 Dec 21:00				revised to 21:10
+c009	Arm P board: the line applied	lead	verdict	1 Dec 18:47	1 Dec 21:20				needs c006-c008 and their second hands; revised to 21:35
 c010	The one count at four to a world (K1-K5)	Builder B	count with new runs	1 Dec 18:13	not given				no expected time was written; the lead's guess now: 19:30
 c011	The one count at eight to a world (K1-K5)	Builder C	count with new runs	1 Dec 18:32	not given				no expected time was written; the lead's guess now: 20:15
-c012	Second hand on y-e2-6180, y-e2-8, y-e2-s60y	Builder A	recount	1 Dec 18:48	1 Dec 20:00
-c013	Second hand on p-armp-160, -4, -8	Builder A	recount	1 Dec 18:48	1 Dec 21:10
-c014	The two repeats of S1's bred line (seeds 102, 103)	Builder A, laptop	breeding	1 Dec 18:15	2 Dec 01:30
-c015	The breeding test recounted with worlds as blocks (sizing S2)	Builder A	count from kept rows	1 Dec 19:03	1 Dec 19:45
-c016	Ledger of the hours, 30 Nov 18:40 to 1 Dec 19:00	Sonnet builder	count from the log	1 Dec 19:03	1 Dec 19:45
+c012	Second hand on y-e2-6180, y-e2-8, y-e2-s60y	Builder A	recount	1 Dec 18:48	1 Dec 20:00				files now y-e2-8, y-e2-s60y, y-e2-6180b; revised to 20:20
+c013	Second hand on p-armp-160, -4, -8	Builder A	recount	1 Dec 18:48	1 Dec 21:10				revised to 21:25
+c014	The two repeats of S1's bred line (seeds 102, 103)	Builder A, laptop	breeding	1 Dec 18:15	2 Dec 01:30				
+c015	The breeding test recounted with worlds as blocks (sizing S2)	Builder A	count from kept rows	1 Dec 19:03	1 Dec 19:45	1 Dec 19:07			38 minutes early; the first count was already two-way, the lead's hope wrong
+c016	Ledger of the hours, 30 Nov 18:40 to 1 Dec 19:00	Sonnet builder	count from the log	1 Dec 19:03	1 Dec 19:45				
 c017	S2's terms, keep rule, hours, predictions in the log	lead	design	1 Dec 19:03	1 Dec 21:30				needs c015; the mind bred is the one c004/c009 carry
-c018	Outside audit before any adoption	lead (outside auditor)	audit	after c009	1 Dec 22:30
+c018	Outside audit before any adoption	lead (outside auditor)	audit	after c009	1 Dec 22:30				
 c019	S2's first line running	lead, Builder A	breeding	after c017	2 Dec 02:00				starts when the laptop frees (c014) or a PC slot does
