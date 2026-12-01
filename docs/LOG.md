@@ -13460,3 +13460,61 @@ choice, nineteen of the twenty largest bookings). The next count is of the picks
 by part.
 
 A reading entry. The order follows in its own entry.
+
+### Ordered: the count of strikes by the part used (Builder B); Builder C hands in the count at eight on the six worlds it has; Builder A puts the breeding test in the scores' own units (1 Dec, 20:12 by the machine's clock)
+
+Rests on: arm P's board (two hands, 20:03 and 20:09), its first sight (two hands, 19:17)
+and the reading of both (the entry before this, an earlier commit).
+
+**Builder B, the count (new print, new runs). Given 20:12, expected back 21:20.** No kept
+row holds the part a strike was made with. The print for harmful take-ins (built 20:02)
+already reads the part, the record's count and the blended guess; it is widened to write
+one row for every chosen strike. Then the candidate, four to a world, worlds 41 to 46,
+days 1 to 40, print on (about 130 seconds a world). Tables:
+- S1: strikes by random pick or own choice, by part, by what is struck (the material, and
+  the food mark): how many; the damage booked to the striker, mean and sum; the blended
+  guess, mean; the record's count before (none, 1 to 2, 3 to 9, 10 and over).
+- S2: by material and part: the share of strikes after which the thing struck was opened
+  (as the world reports it), and the damage a strike.
+- S3: pick strikes whose blended guess is at or below 0.003, by part and by the record's
+  count.
+
+**Predictions (the lead; F6 and the 18:23 order read first).**
+- The jaw makes 15 to 35% of the strikes by pick.
+- Damage a pick strike at the mean: jaw under 0.001; every other part over 0.004.
+- The parts other than the jaw book over 90% of the damage of pick strikes.
+- Pick strikes with no record before them: 50 to 75% of all pick strikes.
+- On the material that gives the most opened food (sweet pulp's cover), a jaw strike
+  opens at half the rate of the other parts' or better.
+- Pick strikes with a guess at or below 0.003: under 30% of them, and over half of those
+  are the jaw's.
+
+**What would fail point 4 of the reading:** the jaw already makes over half of pick
+strikes; or its damage a strike is not at least five times below the others'; or it
+opens at under a quarter of the others' rate. Then the part used is not where the damage
+and the food come apart and no remedy is built on it.
+
+**No remedy is ordered here.** A second form of the pick rule needs this count on two
+hands, a reading, and a line written first. The second hand is Builder C (its own parser
+on Builder B's print).
+
+**Builder C, the count at eight to a world: cut to the six worlds it has. Given 20:12,
+expected back 20:50.** At 20:02 it had worlds 41, 1, 42, 2, 43 and 3 run and parsed and
+expected the other six by 21:30. Arm P's board has answered at eight what that count was
+ordered for (no death by own strikes of 160 with the picks' strikes out of the draw). It
+stops after the world now running, counts the worlds it has complete, says which, and
+hands in. The 18:13 predictions are scored on those.
+
+**Builder A, a recount from kept rows, no run. Given 20:10 (the lead wrote 20:13 in the
+order, three minutes ahead of the clock; corrected here), expected back 20:45.** The
+breeding test of 1 Dec in the scores' own units: the lists' means, the size of what
+differs between lists, the gain a generation to be expected at 14, 20, 28, 37 and 40
+worlds and the same by the machine-hour; how a child is made from its parent; and its S2
+harness set against the five terms of 30 Nov, with what is a flag and what is fixed. S2's
+terms (clock row c017) are written on that.
+
+**Expected, written now.** Builder C back 20:50; Builder A 20:45; Builder B 21:20 and
+Builder C's second hand on it by 21:50; S2's terms in the log by 21:30; the outside audit
+ordered by 20:40 and back by 22:30.
+
+An order entry.
