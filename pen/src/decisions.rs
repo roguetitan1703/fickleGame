@@ -86,6 +86,18 @@ pub struct Rec {
     tab: Vec<BTreeMap<i64, Cnt>>,
     /// MEASURING only (H4): the last day a `dsrc` row was written for each animal
     dsrc_day: Vec<i64>,
+    /// MEASURING only (S13): per animal, after it chose a strike on a thing of a plant: the minute and the plant's fruit
+    /// (and the struck thing); at its next decision those detached since that minute go into `dropped`
+    watch: Vec<Option<(i64, Vec<u32>)>>,
+    dropped: std::collections::BTreeSet<u32>,
+}
+
+/// MEASURING only (S13): with FICKLE_S13=1 the decision print adds the `bry` row (with the strike-drop mark and the bite's
+/// true harm), the `dsrc` rows, a `pos` row per decision, and at a rest with the gut under 0.25 a `s13r` row: the nearest
+/// thing a take-in would get energy from with no harm and no opening act, and the nearest that needs one first
+pub fn s13_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_S13").map_or(false, |v| v == "1"))
 }
 
 /// MEASURING only (H4): with FICKLE_H4=1 the decision print adds `tki` rows (per take-in option on a thing: the thing,
@@ -138,11 +150,37 @@ fn cheb_to(w: &World, ci: usize, sensed: &[Sensed], t: Target) -> Option<i32> {
 impl Rec {
     pub fn new(w: &World, days: (i64, i64)) -> Rec {
         let n = w.creatures.len();
-        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect(), dsrc_day: vec![0; n] }
+        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect(), dsrc_day: vec![0; n], watch: (0..n).map(|_| None).collect(), dropped: std::collections::BTreeSet::new() }
     }
 
     /// Creature `ci` has chosen (`boundary::decide`, after the act is begun): read it all, change nothing.
     pub fn decided(&mut self, w: &World, ci: usize, s: &Senses, opts: &[Opt], choice: &Choice) {
+        // MEASURING only (S13): the fruit a strike of this animal dropped, on every day (pieces eaten later count)
+        if s13_on() {
+            if let Some((t0, list)) = self.watch.get_mut(ci).and_then(|x| x.take()) {
+                for f in list {
+                    let th = &w.things[f as usize];
+                    if !th.attached && th.moved >= t0 {
+                        self.dropped.insert(f);
+                    }
+                }
+            }
+            if let Which::Option(i) = choice.which {
+                if let (act::STRIKE, Target::Thing(id)) = (opts[i].act, opts[i].target) {
+                    let t = &w.things[id as usize];
+                    let mut list: Vec<u32> = vec![];
+                    if t.attached {
+                        list.push(id);
+                    }
+                    if t.plant >= 0 && (t.plant as usize) < w.plants.len() {
+                        list.extend(w.plants[t.plant as usize].fruit.iter().copied());
+                    }
+                    if !list.is_empty() && ci < self.watch.len() {
+                        self.watch[ci] = Some((w.tick, list));
+                    }
+                }
+            }
+        }
         let day = w.tick / DAY + 1;
         if day < self.days.0 || day > self.days.1 {
             return;
@@ -214,7 +252,9 @@ impl Rec {
         }
         // MEASURING only (H3): a brain's entries past the offered options (brain_a's walks, with FICKLE_GOTO=1), as `gto`
         // rows: seed, animal, day, minute, index, total, trials, terms. None without that setting.
-        for e in explain.iter().filter(|e| e.option >= opts.len()) {
+        // (with FICKLE_S13=1 only at a rest with the gut under 0.25, to keep the print small)
+        let gto_here = !s13_on() || (cact == act::REST && c.body.g / c.body.room() < 0.25);
+        for e in explain.iter().filter(|e| gto_here && e.option >= opts.len()) {
             let terms: Vec<String> = e.terms.iter().map(|(n, v)| format!("{}={:.4}", n, v)).collect();
             lines.push_str(&format!("gto\t{}\t{}\t{:.4}\t{}\t{}\n", at, e.option, e.total, e.trials, terms.join(";")));
         }
@@ -228,6 +268,8 @@ impl Rec {
                     lines.push_str(&format!("tki\t{}\t{}\t{}\t{:.4}\t{:.4}\t{:.6}\t{:.6}\t{:.6}\n", at, i, id, t.guard, t.payload, gw, fh, w.tables.mats[t.mat].harm));
                 }
             }
+        }
+        if h4_on() || s13_on() {
             if self.dsrc_day[ci] != day {
                 self.dsrc_day[ci] = day;
                 let mut ks: Vec<(&&str, &f64)> = c.dmg_src.iter().collect();
@@ -238,11 +280,19 @@ impl Rec {
         }
         // MEASURING only (S10, FICKLE_LOOK=1): for a chosen take-in on a thing, the world's take-in rules at the decision,
         // the first that holds, in the order of Builder B's bite rows (push-on-a2 57bcc0c): bry seed animal day minute reason
-        if look_on() {
+        if look_on() || s13_on() {
             if let (act::TAKEIN, Target::Thing(id)) = (cact, ctarget) {
                 let t = &w.things[id as usize];
                 let m = &w.tables.mats[t.mat];
                 let cheb = (t.x - c.x).abs().max((t.y - c.y).abs());
+                // S13 (FICKLE_S13=1): after the reason, whether a strike dropped this thing (1/0) and the harm the world
+                // books if it is taken in (harm per gram x grams, plus the later harm per kg of dry matter x dry matter)
+                let s13x = if s13_on() {
+                    let dm = t.weight * (1.0 - m.water);
+                    format!("\t{}\t{:.6}", self.dropped.contains(&id) as u8, m.harm * t.weight * 1000.0 + m.late_harm * dm)
+                } else {
+                    String::new()
+                };
                 let reason = match c.parts.iter().find(|p| p.lined) {
                     None => "no mouth",
                     Some(pt) => {
@@ -268,7 +318,85 @@ impl Rec {
                         }
                     }
                 };
-                lines.push_str(&format!("bry\t{}\t{}\n", at, reason));
+                lines.push_str(&format!("bry\t{}\t{}{}\n", at, reason, s13x));
+            }
+        }
+        // MEASURING only (S13): pos seed animal day minute x y; and at a rest with the gut under 0.25, from the world's own
+        // books: s13r seed animal day minute, then for the nearest thing a take-in would get energy from with no harm and
+        // no opening act (within the mouth's reach and width, nothing inside, it fits the gut): thing material cells
+        // in_sight trials (the mind's count for a take-in on that look within reach, -1 if it gives none); then for the
+        // nearest that pays with no harm once opened: thing material(eaten) cells in_sight kind (hanging: attached above
+        // reach; above: loose above reach; wide: wider than the mouth; inside: a thing's contents) guarded; '-' if none
+        if s13_on() {
+            lines.push_str(&format!("pos\t{}\t{}\t{}\n", at, c.x, c.y));
+            if cact == act::REST && c.body.g / c.body.room() < 0.25 {
+                if let Some(jaw) = c.parts.iter().find(|p| p.lined) {
+                    let (reach, mw) = (jaw.reach(0.0), jaw.wid);
+                    let room = c.body.room() - c.body.g;
+                    let mats = &w.tables.mats;
+                    let mut best_a: Option<(i32, i64, u32)> = None;
+                    let mut best_b: Option<(i32, i64, u32, usize, &'static str)> = None;
+                    for (i, t) in w.things.iter().enumerate() {
+                        if t.place != crate::things::Place::Ground {
+                            continue;
+                        }
+                        let (dx, dy) = (t.x - c.x, t.y - c.y);
+                        let key = (dx.abs().max(dy.abs()), (dx as i64) * (dx as i64) + (dy as i64) * (dy as i64), i as u32);
+                        let m = &mats[t.mat];
+                        let dm = t.weight * (1.0 - m.water);
+                        let pays = m.kj_dry > 0.0 && m.harm == 0.0 && m.late_harm == 0.0 && dm <= room;
+                        if pays && t.payload <= 0.0 && t.height <= reach && t.wid <= mw {
+                            if best_a.map_or(true, |b| key < b) {
+                                best_a = Some(key);
+                            }
+                            continue;
+                        }
+                        let kind_mat: Option<(&'static str, usize)> = if t.payload > 0.0 {
+                            match t.birth {
+                                Some((proto, _)) if proto < w.protos.len() => {
+                                    let pm = &mats[w.protos[proto].mat];
+                                    if pm.kj_dry > 0.0 && pm.harm == 0.0 && pm.late_harm == 0.0 {
+                                        Some(("inside", w.protos[proto].mat))
+                                    } else {
+                                        None
+                                    }
+                                }
+                                _ => None,
+                            }
+                        } else if pays && t.height > reach {
+                            Some((if t.attached { "hanging" } else { "above" }, t.mat))
+                        } else if pays && t.wid > mw {
+                            Some(("wide", t.mat))
+                        } else {
+                            None
+                        };
+                        if let Some((k, mi)) = kind_mat {
+                            if best_b.map_or(true, |b| key < (b.0, b.1, b.2)) {
+                                best_b = Some((key.0, key.1, key.2, mi, k));
+                            }
+                        }
+                    }
+                    let mut l = format!("s13r\t{}", at);
+                    match best_a {
+                        Some((d, _, id)) => {
+                            let t = &w.things[id as usize];
+                            let row = crate::boundary::thing_row(w, ci, id, 0, 0, false);
+                            let tr = c.brain.as_ref().and_then(|b| b.mind.takein_trials(&row)).unwrap_or(-1.0);
+                            let seen = sensed.iter().any(|s| s.target == Target::Thing(id));
+                            l.push_str(&format!("\tt{}\t{}\t{}\t{}\t{}", id, mats[t.mat].name, d, seen as u8, tr));
+                        }
+                        None => l.push_str("\t-\t-\t-\t-\t-"),
+                    }
+                    match best_b {
+                        Some((d, _, id, mi, k)) => {
+                            let seen = sensed.iter().any(|s| s.target == Target::Thing(id));
+                            l.push_str(&format!("\tt{}\t{}\t{}\t{}\t{}\t{}", id, mats[mi].name, d, seen as u8, k, (w.things[id as usize].guard > 0.0) as u8));
+                        }
+                        None => l.push_str("\t-\t-\t-\t-\t-\t-"),
+                    }
+                    l.push('\n');
+                    lines.push_str(&l);
+                }
             }
         }
         // every food in view

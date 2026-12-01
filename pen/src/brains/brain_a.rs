@@ -4005,6 +4005,12 @@ impl Mind for BrainA {
         self.tallies.clone()
     }
 
+    fn takein_trials(&self, row: &Row24) -> Option<f64> {
+        let (pi, _, _) = self.taker?;
+        let key = ((look_of(row) as u128) << 64) | ((LOOK_NONE as u128) << 32) | ((ACT_TAKEIN as u128) << 16) | ((pi as u128) << 8);
+        Some(self.find(key).map_or(0.0, |i| self.mem[i].n))
+    }
+
     fn records_made(&self) -> Option<(Option<usize>, Option<usize>, usize)> {
         if self.count_records {
             Some((self.made_at[0], self.made_at[1], self.shadow.len()))

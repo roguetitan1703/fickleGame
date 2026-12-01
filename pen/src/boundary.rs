@@ -362,6 +362,11 @@ pub trait Mind {
     fn records_made(&self) -> Option<(Option<usize>, Option<usize>, usize)> {
         None
     }
+    /// MEASURING only (S13, the decision recorder): the trials of the mind's record for a take-in, within reach, on a thing
+    /// with this row's look; None for a mind that keeps no such record. Reads only.
+    fn takein_trials(&self, _row: &Row24) -> Option<f64> {
+        None
+    }
     /// Review four A6: the mind's inborn numbers, as a plain list (empty for a mind that has none).
     fn inborn(&self) -> Vec<f64> {
         vec![]
