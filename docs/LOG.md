@@ -12151,3 +12151,138 @@ at nearly the candidate's share of decisions (13.8% against 17.2%).
 
 A numbers entry. One hand; the thread is closed. Builder C, free, is given the recount of
 Builder B's W1 to W6 that was announced on 1 Dec at 09:33 and dropped.
+
+### Builder B's autumn strikes: 4,216 of the candidate's 6,896 are random picks (61%), and the share falls as the damage carried rises (64% under 0.2, 52% at 0.6 or more); seven of the lead's nine predictions wrong (1 Dec, 18:06 by the machine's clock)
+
+Builder B (the E2 program, `restart-b/autumn-strikes/q67-out.txt`), the log unread. Worlds
+3, 6, 8, 12, 13, 16, 18, 19, two to a world, days 81 to 109, the candidate, arm E, E2. 40
+checks of animals files, all the same bytes; the candidate's and arm E's strikes equal
+the kept W6 rows (6,896 and 6,304; the damage bands equal). E2 has no kept run on these
+worlds. "Damage carried" is the body's damage reading at the decision. A strike that was
+not the decision's highest sum is a random pick in every band (the two counts are equal).
+One hand.
+
+**Strikes by the damage carried: all; random picks; the brain's own choice.**
+
+| damage carried | candidate | arm E | E2 |
+|---|---|---|---|
+| under 0.2 | 2,862; 1,826; 1,036 | 2,535; 1,822; 713 | 2,643; 1,558; 1,085 |
+| 0.2 to 0.4 | 2,205; 1,373; 832 | 1,283; 931; 352 | 2,010; 1,122; 888 |
+| 0.4 to 0.6 | 1,346; 766; 580 | 961; 682; 279 | 1,434; 793; 641 |
+| 0.6 and over | 483; 251; 232 | 1,525; 1,028; 497 | 576; 232; 344 |
+| all | 6,896; 4,216; 2,680 | 6,304; 4,463; 1,841 | 6,663; 3,705; 2,958 |
+| animal-days | 382 | 399 | 312 |
+
+**What was struck (all bands): random picks; own choice.** Food it can bite already:
+candidate 1,260; 952, arm E 1,080; 581, E2 1,116; 1,272. Food it cannot bite now: 1,513;
+1,267, then 1,653; 827, then 1,300; 1,386. A thing that holds nothing: 1,330; 400, then
+1,610; 376, then 1,188; 258. A thing that then gave food (by the next decision's offers,
+a rough mark): 109; 58, then 119; 48, then 98; 42.
+
+**The sum at a strike, medians, by damage carried (under 0.4; 0.4 to 0.6; 0.6 and over).**
+
+| | candidate | arm E | E2 |
+|---|---|---|---|
+| the strike's whole sum | -0.96; -0.41; +0.09 | -1.43; -2.08; -1.93 | -0.30; -0.13; +0.43 |
+| its damage part | -1.18; -0.28; +0.20 | -1.35; -1.75; -1.84 | -0.27; -0.17; +0.62 |
+| its reserve part | -0.26; -0.32; -0.25 | -0.23; -0.24; -0.19 | -0.19; -0.20; -0.24 |
+| the guessed damage of a strike (blend) | 313; 3; -84 | 516; 484; 395 | 21; -43; -172 |
+| the widening for unsureness | 76; 62; 45 | 2; 2; 3 | 58; 69; 57 |
+| the strike less the best other option | -3.10; -2.19; -1.13 | -3.16; -4.30; -3.62 | -1.52; -1.58; +0.006 |
+| it was the highest sum: yes; no | 1,871; 3,196 and 581; 765 and 232; 251 | 1,067; 2,751 and 279; 682 and 498; 1,027 | 1,977; 2,676 and 643; 791 and 345; 231 |
+
+The largest part in the strike's favour against the best other option, strikes at 0.4 or
+more: damage at 691 of the candidate's 1,829, 605 of arm E's 2,486, 792 of E2's 2,010; one
+of the three pulls to the untried or the pull to the unsure at 606, 1,101 and 688; cold
+at 194, 396 and 170; no part in its favour at 186, 189 and 187.
+
+**The last three days of those that died of their strikes by day 110** (strikes; the
+brain's own; random picks). Candidate, 2 animals: 72; 15; 57 (79% random). Arm E, 9
+animals: 479; 153; 328 (68%). E2, 5 of its 6 (the sixth died on day 77, before the
+prints): 255; 105; 150 (59%). They start their last days with 0.26 to 0.97 damage carried.
+
+**Damage a day in ten-day bands from day 60** (own strikes; comb wall; other; healed):
+candidate days 80-89 0.047; 0.011; 0.029; 0.091 and days 100-109 0.063; 0.007; 0.026;
+0.092. Arm E 0.057; 0.015; 0.023; 0.090 and 0.065; 0.021; 0.048; 0.093. E2 0.054; 0.016;
+0.028; 0.093 and 0.069; 0.016; 0.032; 0.095. Animal-days that start with 0.4 or more
+carried, days 100-109: candidate 34 of 130, arm E 46 of 101, E2 22 of 90.
+
+**Predictions of 10:04 (LOG 745a619), scored.**
+- "Under E2 the widening and the damage part are within a quarter of the candidate's at
+  like damage": the widening is, in two bands of three (58, 69, 57 against 76, 62, 45);
+  the damage part is not in any (**wrong**). The guessed damage of a strike itself is far
+  lower under E2 (21 against 313 under 0.4).
+- "At strikes made carrying 0.4 or more, over half are on food, under every arm": right
+  (71%, 67%, 77%).
+- "The largest part in the strike's favour there is a pull to the untried or the unsure
+  at over half, under every arm": **wrong** (33%, 44%, 34%); damage is as often the
+  largest (38%, 24%, 39%).
+- "Under E2 and arm E the best other option's sum is lower than under the candidate by
+  more than the strike's own sum differs": **wrong** for arm E (the strike's own sum is
+  1.7 to 2.0 lower and the gap to the best other wider); for E2 right on the medians given
+  (the strike 0.3 higher, the gap 0.6 to 1.1 narrower), which is not an exact subtraction.
+
+**Predictions of 18:02 (LOG d444da4), scored.**
+- "Of the candidate's strikes at 0.4 or more, 70% or more are random picks; under 0.2,
+  60% or fewer": **wrong** both ways (56%; 64%).
+- "Under arm E and E2 the brain's own choices are over half of the strikes at 0.4 or
+  more": **wrong** (31%; 49%).
+- "Random-pick strikes fall on things that hold nothing more often than the brain's own,
+  by 15 points or more": right (32% against 15%; 36% against 20%; 32% against 9%).
+- The failing result named there (under a third of the candidate's strikes at 0.4 or
+  more are random picks) did not come: it is 56%.
+
+Three right of nine, counting the first as wrong. A numbers entry; nothing is ordered on
+it but its second hand: Builder A recounts these tables from Builder B's kept rows, and
+Builder C, after its recount of W1 to W6, counts the candidate's strikes on the same
+worlds and days with its own print (the mark of a random pick has had only its author's
+check).
+
+### Builder A's runs through day 109 at eight to a world: with the part at 1, 21 of 48 die of their own strikes against 10; the damage a day from strikes does not rise with the season, it stays at the spring's 0.055 while the candidate's falls to 0.024 (1 Dec, 18:06 by the machine's clock)
+
+Builder A (`restart-a/f8/out/f8e-tables.txt`; brain-a b272664, 4c91903), the log unread.
+Place 62 at 0 and at 1, eight to a world, worlds 41 to 46, 109 days, opening rows on; 72
+jobs on the laptop. The first 40 days equal the kept F8 lives row for row in all 12
+world-settings. The rows mark neither a random pick nor the damage carried at a strike.
+One hand. Read as a count of the strikes, not as a trial: the part at 1 was put away at
+18:02, before this file was opened.
+
+| 20-day band | 1-20 | 21-40 | 41-60 | 61-80 | 81-100 | 101-109 |
+|---|---|---|---|---|---|---|
+| part at 0: alive at the band's end, of 48 | 46 | 45 | 42 | 31 | 21 | 20 |
+| part at 1 | 48 | 47 | 39 | 24 | 19 | 16 |
+| part at 0: dead of own strikes; of hunger | 0; 0 | 1; 0 | 3; 0 | 1; 9 | 5; 5 | 0; 1 |
+| part at 1 | 0; 0 | 1; 0 | 5; 3 | 8; 7 | 5; 0 | 2; 1 |
+| part at 0: strikes, pushes and grips a day | 70 | 38 | 30 | 32 | 62 | 65 |
+| part at 1 | 115 | 144 | 159 | 169 | 165 | 166 |
+| part at 0: damage a day from own strikes | 0.052 | 0.029 | 0.025 | 0.024 | 0.044 | 0.047 |
+| part at 1 | 0.057 | 0.050 | 0.055 | 0.057 | 0.066 | 0.067 |
+| part at 0: damage a day from what it ate | 0.009 | 0.020 | 0.041 | 0.055 | 0.037 | 0.026 |
+| part at 1 | 0.010 | 0.017 | 0.033 | 0.040 | 0.032 | 0.026 |
+| part at 0: all damage a day; healed a day | 0.085; 0.082 | 0.052; 0.049 | 0.073; 0.065 | 0.087; 0.076 | 0.089; 0.084 | 0.076; 0.075 |
+| part at 1 | 0.094; 0.090 | 0.070; 0.067 | 0.095; 0.085 | 0.110; 0.090 | 0.106; 0.097 | 0.105; 0.097 |
+| part at 0: damage carried at the end, mean; animals at 0.4 or more | 0.04; 0 | 0.08; 3 | 0.19; 5 | 0.31; 9 | 0.15; 4 | 0.14; 2 |
+| part at 1 | 0.09; 3 | 0.15; 4 | 0.23; 9 | 0.41; 12 | 0.44; 12 | 0.41; 7 |
+| part at 0: energy a day; of it from freed food | 1,621; 211 | - | 1,588; 180 | - | 3,083; 269 | 3,263; 314 |
+| part at 1 | 1,841; 458 | - | 1,884; 487 | - | 3,745; 589 | 3,958; 524 |
+
+Deaths in all: part at 0, own strikes 10, hunger 15, thirst 2, bitter pulp 1; part at 1,
+own strikes 21, hunger 11. Damage booked to strikes by what was struck, part at 1, days
+41-60 and 61-80: wood 0.024 and 0.020; bark 0.018 and 0.018; comb wall 0.007 and 0.009;
+other things 0.008 and 0.010. Part at 0: wood 0.013 and 0.012; bark 0.001 and 0.001. In
+the last five days of the 21 that died with the part at 1, what they struck most often is
+sweet pulp it could not gain from (up to 52 a day, harm near nothing); the harm is booked
+to bark, wood and comb wall that hold nothing (up to 0.42, 0.16 and 0.22 in five days).
+
+**Predictions of 10:36 (LOG a50ea47), scored.**
+- "Strikes a day in days 41 to 80 at least half as many again as in days 1 to 40": not
+  scorable from the tables handed in (strikes are not given apart from pushes and grips).
+- "Damage a day from its own strikes at least double the 0.055": **wrong** (0.055 and
+  0.057).
+- "Over half of that damage is booked to strikes on wood": **wrong** (43% and 35%).
+- "Energy a day from food it freed is higher in days 41 to 80 than 277": right as far as
+  the rows show (487 in days 41 to 60; the rows mark food freed by any animal's act).
+- "15 to 30 of 48 die of their own strikes with the part at 1, against 5 to 12 at 0":
+  right (21; 10).
+
+A numbers entry; its second hand is Builder B, from Builder A's kept rows.
