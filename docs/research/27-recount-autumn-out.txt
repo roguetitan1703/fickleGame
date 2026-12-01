@@ -1,0 +1,89 @@
+Recount of the autumn strikes (B's kept rows), days 81-109, every chosen strike (act 4) in the q66 pieces.
+Food materials (every material printed with brings_energy 1 in any piece of any arm): bitter pulp, comb, grub flesh, hopper flesh, leaf, nut kernel, pale flesh, rotten bitter pulp, rotten pulp, sweet pulp
+Random pick: pick_rnd = 1 in option 0's printed terms; the brain's own choice: pick_rnd = 0.
+
+=== the candidate: strikes on days 110 left out: 250
+A1. strikes 6896; random picks 4216; brain's own 2680; animal-days 382; strikes with no pick_rnd 0
+A2. by the damage reading at the decision: | band | strikes | random | own |
+    | under 0.2 | 2862 | 1826 | 1036 |
+    | 0.2 to under 0.4 | 2205 | 1373 | 832 |
+    | 0.4 to under 0.6 | 1346 | 766 | 580 |
+    | 0.6 and over | 483 | 251 | 232 |
+A3. by what was struck: | target | strikes | random | own |
+    | food it can bite now | 2212 | 1260 | 952 |
+    | food material, no gain now | 2780 | 1513 | 1267 |
+    | an animal | 7 | 4 | 3 |
+    | anything else | 1897 | 1439 | 458 |
+    anything else by material: nut case 677; wood 568; comb wall 410; stone 141; tough stalk 61; bark 40
+A4. | band | strikes | median sum | median damage part | median reserve part | median blended damage guess | median widening | highest sum | not highest | no sum |
+    | under 0.4 | 5067 | -0.9631 | -1.1826 | -0.2551 | 312.9052 | 462.9884 | 1871 | 3196 | 0 |
+      (blended guess missing on 0, widening missing on 0; ties with the best other entry count as highest: 166)
+    | 0.4 to under 0.6 | 1346 | -0.4061 | -0.2845 | -0.3180 | 3.3853 | 85.1872 | 581 | 765 | 0 |
+      (blended guess missing on 0, widening missing on 0; ties with the best other entry count as highest: 77)
+    | 0.6 and over | 483 | 0.0883 | 0.1973 | -0.2469 | -83.8285 | -44.9698 | 232 | 251 | 0 |
+      (blended guess missing on 0, widening missing on 0; ties with the best other entry count as highest: 35)
+A5. animals dead of 'damage (largest source strike)' with the death's day (int of the death day) at most 110:
+    world 6 animal 1 death day 85.5 (last strike in the rows on day 85): day 83: 8 strikes, own 3, random 5; day 84: 21 strikes, own 4, random 17; day 85: 20 strikes, own 5, random 15
+    world 19 animal 0 death day 110.0 (last strike in the rows on day 109): day 108: 16 strikes, own 3, random 13; day 109: 7 strikes, own 0, random 7; day 110: 0 strikes, own 0, random 0
+    other deaths: w3 a0 119.2 energy; w3 a1 129.8 energy; w6 a0 135.0 energy; w8 a1 153.4 energy; w12 a0 132.0 energy; w12 a1 131.7 energy; w13 a0 63.4 water; w13 a1 75.0 water; w16 a0 152.0 energy; w16 a1 160.6 energy; w18 a0 141.3 energy; w18 a1 135.3 energy; w19 a1 153.6 energy
+
+=== arm E: strikes on days 110 left out: 118
+A1. strikes 6304; random picks 4463; brain's own 1841; animal-days 399; strikes with no pick_rnd 0
+A2. by the damage reading at the decision: | band | strikes | random | own |
+    | under 0.2 | 2535 | 1822 | 713 |
+    | 0.2 to under 0.4 | 1283 | 931 | 352 |
+    | 0.4 to under 0.6 | 961 | 682 | 279 |
+    | 0.6 and over | 1525 | 1028 | 497 |
+A3. by what was struck: | target | strikes | random | own |
+    | food it can bite now | 1661 | 1080 | 581 |
+    | food material, no gain now | 2480 | 1653 | 827 |
+    | an animal | 10 | 1 | 9 |
+    | anything else | 2153 | 1729 | 424 |
+    anything else by material: wood 709; nut case 672; comb wall 400; stone 193; tough stalk 103; bark 74; flesh 2
+A4. | band | strikes | median sum | median damage part | median reserve part | median blended damage guess | median widening | highest sum | not highest | no sum |
+    | under 0.4 | 3818 | -1.4262 | -1.3511 | -0.2275 | 515.8003 | 532.8227 | 1067 | 2751 | 0 |
+      (blended guess missing on 0, widening missing on 0; ties with the best other entry count as highest: 106)
+    | 0.4 to under 0.6 | 961 | -2.0797 | -1.7475 | -0.2353 | 484.0028 | 509.4434 | 279 | 682 | 0 |
+      (blended guess missing on 0, widening missing on 0; ties with the best other entry count as highest: 39)
+    | 0.6 and over | 1525 | -1.9261 | -1.8387 | -0.1853 | 394.8167 | 405.5724 | 498 | 1027 | 0 |
+      (blended guess missing on 0, widening missing on 0; ties with the best other entry count as highest: 67)
+A5. animals dead of 'damage (largest source strike)' with the death's day (int of the death day) at most 110:
+    world 3 animal 1 death day 101.9 (last strike in the rows on day 101): day 99: 18 strikes, own 3, random 15; day 100: 19 strikes, own 3, random 16; day 101: 20 strikes, own 5, random 15
+    world 6 animal 0 death day 101.7 (last strike in the rows on day 101): day 99: 19 strikes, own 4, random 15; day 100: 16 strikes, own 5, random 11; day 101: 9 strikes, own 0, random 9
+    world 8 animal 0 death day 106.0 (last strike in the rows on day 106): day 104: 11 strikes, own 3, random 8; day 105: 31 strikes, own 10, random 21; day 106: 4 strikes, own 1, random 3
+    world 12 animal 1 death day 104.4 (last strike in the rows on day 104): day 102: 14 strikes, own 2, random 12; day 103: 28 strikes, own 8, random 20; day 104: 11 strikes, own 1, random 10
+    world 13 animal 1 death day 109.3 (last strike in the rows on day 109): day 107: 8 strikes, own 0, random 8; day 108: 29 strikes, own 16, random 13; day 109: 5 strikes, own 0, random 5
+    world 16 animal 0 death day 103.7 (last strike in the rows on day 103): day 101: 15 strikes, own 4, random 11; day 102: 8 strikes, own 4, random 4; day 103: 9 strikes, own 1, random 8
+    world 18 animal 0 death day 100.6 (last strike in the rows on day 100): day 98: 20 strikes, own 3, random 17; day 99: 19 strikes, own 0, random 19; day 100: 18 strikes, own 8, random 10
+    world 19 animal 0 death day 96.7 (last strike in the rows on day 96): day 94: 21 strikes, own 6, random 15; day 95: 38 strikes, own 13, random 25; day 96: 30 strikes, own 11, random 19
+    world 19 animal 1 death day 96.5 (last strike in the rows on day 96): day 94: 5 strikes, own 3, random 2; day 95: 32 strikes, own 24, random 8; day 96: 22 strikes, own 13, random 9
+    other deaths: w3 a0 148.3 energy; w6 a1 140.2 energy; w12 a0 145.9 energy
+
+=== E2: strikes on days 110 left out: 243
+A1. strikes 6663; random picks 3705; brain's own 2958; animal-days 312; strikes with no pick_rnd 0
+A2. by the damage reading at the decision: | band | strikes | random | own |
+    | under 0.2 | 2643 | 1558 | 1085 |
+    | 0.2 to under 0.4 | 2010 | 1122 | 888 |
+    | 0.4 to under 0.6 | 1434 | 793 | 641 |
+    | 0.6 and over | 576 | 232 | 344 |
+A3. by what was struck: | target | strikes | random | own |
+    | food it can bite now | 2388 | 1116 | 1272 |
+    | food material, no gain now | 2686 | 1300 | 1386 |
+    | an animal | 3 | 3 | 0 |
+    | anything else | 1586 | 1286 | 300 |
+    anything else by material: wood 535; nut case 535; comb wall 288; stone 156; tough stalk 52; bark 20
+A4. | band | strikes | median sum | median damage part | median reserve part | median blended damage guess | median widening | highest sum | not highest | no sum |
+    | under 0.4 | 4653 | -0.2996 | -0.2743 | -0.1878 | 21.0778 | 104.1591 | 1977 | 2676 | 0 |
+      (blended guess missing on 0, widening missing on 0; ties with the best other entry count as highest: 210)
+    | 0.4 to under 0.6 | 1434 | -0.1346 | -0.1720 | -0.2014 | -42.6022 | 50.8889 | 643 | 791 | 0 |
+      (blended guess missing on 0, widening missing on 0; ties with the best other entry count as highest: 104)
+    | 0.6 and over | 576 | 0.4284 | 0.6240 | -0.2438 | -171.9365 | -133.9674 | 344 | 232 | 0 |
+      (blended guess missing on 0, widening missing on 0; ties with the best other entry count as highest: 29)
+A5. animals dead of 'damage (largest source strike)' with the death's day (int of the death day) at most 110:
+    world 3 animal 0 death day 88.4 (last strike in the rows on day 88): day 86: 17 strikes, own 6, random 11; day 87: 9 strikes, own 1, random 8; day 88: 7 strikes, own 2, random 5
+    world 6 animal 0 death day 87.3 (last strike in the rows on day 87): day 85: 20 strikes, own 7, random 13; day 86: 37 strikes, own 18, random 19; day 87: 2 strikes, own 1, random 1
+    world 6 animal 1 death day 77.3 (last strike in the rows on day None): day 75 not in the rows; day 76 not in the rows; day 77 not in the rows
+    world 8 animal 1 death day 92.9 (last strike in the rows on day 92): day 90: 9 strikes, own 1, random 8; day 91: 4 strikes, own 0, random 4; day 92: 23 strikes, own 13, random 10
+    world 18 animal 0 death day 88.8 (last strike in the rows on day 88): day 86: 12 strikes, own 7, random 5; day 87: 21 strikes, own 6, random 15; day 88: 47 strikes, own 37, random 10
+    world 19 animal 0 death day 96.1 (last strike in the rows on day 96): day 94: 24 strikes, own 3, random 21; day 95: 20 strikes, own 3, random 17; day 96: 3 strikes, own 0, random 3
+    other deaths: w3 a1 63.3 water; w12 a0 147.1 energy; w12 a1 144.6 energy; w18 a1 160.4 energy

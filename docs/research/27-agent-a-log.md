@@ -3852,3 +3852,21 @@ rows equal the 109-day run's to its last day (60 of 60).
 The OPN rows hold no flag for a random pick against the brain's own choice, nor the damage carried when an act was made.
 
 Tables: 27-f8e-tables.txt; scripts: 27-f8e-fan8e.txt, 27-f8e-mkjobs8e.txt.
+
+Correction to F8 (e), same day: the death's day is int(death day), not int(death day)+1. An animal dead at 60.3 has its
+last day row and last OPN row on day 60. Corrected in the tables: deaths by band, alive at each band's end, carried at the
+band's end, and the strikers' last five days (now days death-4 to death). The totals above are unchanged.
+
+## Recount of B's autumn strikes (asked 1 Dec)
+
+Read from B's kept q66-*.pkl pieces and the per-world animals files in restart-b/autumn-strikes/. I read q66.py (the
+writer) for the layout. I did not open q67-out.txt or q67.py. Days 81-109, three arms, every chosen strike.
+
+| | the candidate | arm E | E2 |
+|---|---|---|---|
+| strikes | 6896 | 6304 | 6663 |
+| random picks (pick_rnd 1) | 4216 | 4463 | 3705 |
+| the brain's own | 2680 | 1841 | 2958 |
+| animal-days | 382 | 399 | 312 |
+
+Output: 27-recount-autumn-out.txt; script: 27-recount-autumn.txt.

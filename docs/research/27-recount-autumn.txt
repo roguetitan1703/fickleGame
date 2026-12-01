@@ -1,0 +1,106 @@
+# Agent A, an independent recount of the autumn strikes from Builder B's kept rows (q66-*.pkl pieces and the per-world
+# animals files). Read-only on B's folder. usage: python -I rc.py B_DIR OUT_FILE
+# Pickle layout (from q66.py's writer): {"strikes": [...], "foodmats": [...]}; a strike: seed, an, day, min, dmg_r (damage
+# reading at the decision), tgt ("t.." thing, "c.." animal), mat, br (a take-in would give energy now), tot, parts (12:
+# res wat dmg tired cold changed novel future disagree optimism look make), db (blended damage guess), dw (widening),
+# pick_rnd (1 = random pick, from option 0's terms), best (the highest other entry: option or walk, with tot).
+# Day convention: a decision's day and the animals file's day rows agree; an animal with death day 88.4 has its last day
+# row and last strike on day 88, so the death's day is int(death day).
+import collections, os, pickle, statistics, sys
+
+D, OUT = sys.argv[1], sys.argv[2]
+ARMS = [("cand", "the candidate"), ("ev", "arm E"), ("e2", "E2")]
+W = [3, 6, 8, 12, 13, 16, 18, 19]
+D0, D1 = 81, 109
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def med(v):
+    v = [x for x in v if x is not None]
+    return ("%.4f" % statistics.median(v)) if v else "-"
+
+
+S, FM, AD, DEAD = {}, set(), {}, {}
+for arm, _ in ARMS:
+    S[arm] = []
+    AD[arm] = 0
+    DEAD[arm] = []
+    for w in W:
+        for h in ("a", "b"):
+            p = pickle.load(open(os.path.join(D, "q66-%s-w%d-%s.pkl" % (arm, w, h)), "rb"))
+            FM |= set(p["foodmats"])
+            S[arm] += [dict(s, world=w) for s in p["strikes"]]
+        for line in open(os.path.join(D, "%s-w%d.tsv" % (arm, w)), encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            if g[0] == "day" and D0 <= int(g[3]) <= D1:
+                AD[arm] += 1
+            elif g[0] == "animal" and g[3] != "alive":
+                DEAD[arm].append((w, g[2], float(g[3]), g[4]))
+FOOD = sorted(FM)
+
+
+def dband(r):
+    return "under 0.2" if r < 0.2 else "0.2 to under 0.4" if r < 0.4 else "0.4 to under 0.6" if r < 0.6 else "0.6 and over"
+
+
+def tband(s):
+    if s["tgt"].startswith("c"):
+        return "an animal"
+    if s["br"]:
+        return "food it can bite now"
+    if s["mat"] in FM:
+        return "food material, no gain now"
+    return "anything else"
+
+
+say("Recount of the autumn strikes (B's kept rows), days %d-%d, every chosen strike (act 4) in the q66 pieces." % (D0, D1))
+say("Food materials (every material printed with brings_energy 1 in any piece of any arm): " + ", ".join(FOOD))
+say("Random pick: pick_rnd = 1 in option 0's printed terms; the brain's own choice: pick_rnd = 0.")
+for arm, lab in ARMS:
+    L = [s for s in S[arm] if D0 <= s["day"] <= D1]
+    say("")
+    say("=== %s: strikes on days 110 left out: %d" % (lab, sum(1 for s in S[arm] if s["day"] > D1)))
+    rnd = sum(1 for s in L if s["pick_rnd"] == 1)
+    say("A1. strikes %d; random picks %d; brain's own %d; animal-days %d; strikes with no pick_rnd %d" % (
+        len(L), rnd, sum(1 for s in L if s["pick_rnd"] == 0), AD[arm], sum(1 for s in L if s["pick_rnd"] is None)))
+    say("A2. by the damage reading at the decision: | band | strikes | random | own |")
+    for b in ("under 0.2", "0.2 to under 0.4", "0.4 to under 0.6", "0.6 and over"):
+        M = [s for s in L if dband(s["dmg_r"]) == b]
+        say("    | %s | %d | %d | %d |" % (b, len(M), sum(1 for s in M if s["pick_rnd"] == 1), sum(1 for s in M if s["pick_rnd"] == 0)))
+    say("A3. by what was struck: | target | strikes | random | own |")
+    for b in ("food it can bite now", "food material, no gain now", "an animal", "anything else"):
+        M = [s for s in L if tband(s) == b]
+        say("    | %s | %d | %d | %d |" % (b, len(M), sum(1 for s in M if s["pick_rnd"] == 1), sum(1 for s in M if s["pick_rnd"] == 0)))
+    say("    anything else by material: " + "; ".join("%s %d" % kv for kv in collections.Counter(s["mat"] for s in L if tband(s) == "anything else").most_common()))
+    say("A4. | band | strikes | median sum | median damage part | median reserve part | median blended damage guess | median widening | highest sum | not highest | no sum |")
+    for b, f in (("under 0.4", lambda r: r < 0.4), ("0.4 to under 0.6", lambda r: 0.4 <= r < 0.6), ("0.6 and over", lambda r: r >= 0.6)):
+        M = [s for s in L if f(s["dmg_r"])]
+        hi = sum(1 for s in M if s["tot"] is not None and (s["best"] is None or s["tot"] >= s["best"]["tot"]))
+        nt = sum(1 for s in M if s["tot"] is None)
+        say("    | %s | %d | %s | %s | %s | %s | %s | %d | %d | %d |" % (
+            b, len(M), med([s["tot"] for s in M]), med([s["parts"][2] for s in M]), med([s["parts"][0] for s in M]),
+            med([s["db"] for s in M]), med([s["dw"] for s in M]), hi, len(M) - hi - nt, nt))
+        say("      (blended guess missing on %d, widening missing on %d; ties with the best other entry count as highest: %d)" % (
+            sum(1 for s in M if s["db"] is None), sum(1 for s in M if s["dw"] is None),
+            sum(1 for s in M if s["tot"] is not None and s["best"] is not None and s["tot"] == s["best"]["tot"])))
+    say("A5. animals dead of 'damage (largest source strike)' with the death's day (int of the death day) at most 110:")
+    for (w, a, dd, cause) in sorted(DEAD[arm]):
+        if cause != "damage (largest source strike)" or int(dd) > 110:
+            continue
+        last = int(dd)
+        cells = []
+        for d in (last - 2, last - 1, last):
+            M = [s for s in S[arm] if s["world"] == w and s["an"] == a and s["day"] == d]
+            if d < D0:
+                cells.append("day %d not in the rows" % d)
+            else:
+                cells.append("day %d: %d strikes, own %d, random %d" % (d, len(M), sum(1 for s in M if s["pick_rnd"] == 0), sum(1 for s in M if s["pick_rnd"] == 1)))
+        mx = max((s["day"] for s in S[arm] if s["world"] == w and s["an"] == a), default=None)
+        say("    world %d animal %s death day %.1f (last strike in the rows on day %s): %s" % (w, a, dd, mx, "; ".join(cells)))
+    say("    other deaths: " + "; ".join("w%d a%s %.1f %s" % x for x in sorted(DEAD[arm]) if x[3] != "damage (largest source strike)" or int(x[2]) > 110))
+open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))

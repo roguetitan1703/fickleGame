@@ -86,10 +86,11 @@ for lab, tag, f8an, f8sx in (("place 62 at 0", "m", "c8-m-%d.animals.tsv", "q8-8
                 born += 1
                 a = int(g[2])
                 dd = 10 ** 6 if g[3] == "alive" else float(g[3])
-                alive_end[a] = dd
+                # the death's day is int(death day): an animal dead at 60.3 has its last day row and last OPN row on day
+                # 60 (checked on these rows); alive at a band's end means the death's day is after the band's last day
+                alive_end[a] = int(dd)
                 if g[3] != "alive":
-                    # the death day is days since the start (38.3 = during run day 39)
-                    bi = band(min(int(dd) + 1, 109))
+                    bi = band(max(1, min(int(dd), 109)))
                     deaths[bi][g[4]] += 1
                     if "strike" in g[4]:
                         strikers.append((w, a, dd, g[4]))
@@ -135,7 +136,7 @@ for lab, tag, f8an, f8sx in (("place 62 at 0", "m", "c8-m-%d.animals.tsv", "q8-8
                     S["kjf|" + kind] += float(g[12])
             opn_by_animal[int(g[2])].append((d, act, m, cl, harm))
         for (ww, a, dd, cause) in [s for s in strikers if s[0] == w]:
-            last = int(dd) + 1
+            last = int(dd)
             L = [x for x in opn_by_animal[a] if last - 4 <= x[0] <= last and x[1] == "4"]
             c = collections.Counter((x[2], x[3]) for x in L)
             h = collections.Counter()
