@@ -13635,3 +13635,54 @@ first reads the auditor's answer and recounts the dry run's scores from the anim
 files.
 
 A numbers entry and an order. The predictions above are for a run not yet started.
+
+### The one count at eight to a world (Builder C, one hand, eight worlds): random picks make 87% of strike damage in days 41 to 80, three quarters of it on wood and stone; the animals that die of damage take no more from strikes a day than the living, and more from bitter pulp, rotten pulp and the comb wall by their own choice (1 Dec, 20:21 by the machine's clock)
+
+Builder C (`speed/k4count/`, Builder B's K4 program, its own parser and count; it saw
+nothing of Builder B's count at four). The candidate, eight to a world, worlds 41 to 44
+and 1 to 4, 64 animals, decisions of days 1 to 110. Ordered 18:32 for twelve worlds; cut
+by the lead at 20:12 to the worlds done (LOG a3b2fc8); handed in 20:19 (expected 20:50).
+Rows kept. **One hand**; a Sonnet checker recounts it from the kept rows with its own
+parser (given 20:21, expected 21:10, `tmp/checker-k8/`).
+
+Its checks: the animals files with the print on and off, the same bytes in 8 of 8
+worlds; worlds 1 to 4 equal to the lead's kept `t-m-cand-8` in 32 of 32 animals; worlds
+41 to 44 equal to Builder A's kept lives in 32 of 32; the print's booking against the
+world's own by animal-day, 2 of 5,141 off by more than 0.001 (one act across midnight),
+totals 391.11117 and 391.11117.
+
+- By day 110: dead of hunger 30, of damage labelled largest source strike 14, bitter
+  pulp 1, thirst 1; alive 18.
+- Days 41 to 80: 16,777 strikes, 7,637 by random pick (45.5%). Damage booked by strikes
+  51.72, by the picks' strikes 44.90 (86.8%). All damage booked 159.31, by picks 59.79
+  (37.5%).
+- Strikes by what is struck, days 1 to 110 (strikes by pick; by own choice; damage by
+  pick; by own): wood 6,712; 594; 81.45; 4.31. Stone 1,968; 545; 33.54; 8.09. Comb wall
+  1,472; 2,545; 15.19; 6.65. Nut case 713; 441; 7.74; 2.49. Food that gives now 5,218;
+  11,571; 6.81; 3.46. Food that gives nothing now 7,038; 14,073; 2.72; 1.03. Tough stalk
+  306; 685; 3.47; 3.06. Bark 293; 705; 2.17; 2.33. An animal 198; 364; 2.02; 1.56. So a
+  pick's strike on wood books 0.0121 at the mean, on stone 0.0170, on food 0.0004 to
+  0.0013; wood and stone are 115.0 of the 155.1 booked by all pick strikes (74%).
+- Damage a day from the source "strike", by pick and by own choice, in the bands of
+  days 1-20 to 101-110: .0370; .0118 | .0260; .0031 | .0218; .0032 | .0218; .0036 |
+  .0357; .0084 | .0454; .0040. Healed a day: .081, .050, .067, .075, .086, .075.
+- The 15 dead of damage (1,000 animal-days) against the 18 alive at day 110 (1,980), a
+  day, by pick; by own choice. Strike: .0274; .0061 against .0323; .0044. Bitter pulp:
+  .0011; .0174 against .0005; .0066. Pale flesh: .0007; .0069 against .0016; .0063.
+  Rotten pulp: .0004; .0094 against .0008; .0058. Comb wall: .0041; .0081 against .0047;
+  .0039. All: .0343; .0511 against .0405; .0290.
+- Their last day, summed over the 15 (by pick; by own choice): pale flesh 0.29; 3.07.
+  Bitter pulp 0.06; 1.14. Comb wall 0.24; 0.48. Strike 0.24; 0.07. Seven of the 15 took no
+  pale flesh in their lives; six of them died on days 37 to 60, before it appears, each
+  with bitter pulp eaten by own choice on its last day.
+- The twenty largest single bookings: all take-ins of pale flesh by the brain's own
+  choice, 0.31 to 0.47.
+
+**The lead's predictions (18:13), scored: one right, two wrong.** Of the strikes in days
+41 to 80, 55 to 70% are picks: **wrong** (45.5%). Picks make 60 to 80% of the strike
+damage: **wrong** (86.8%). Picks make 35 to 55% of all damage in days 41 to 80: right
+(37.5%).
+
+A numbers entry, one hand. Not read here. Two figures are set beside the entry of 20:12
+for the count Builder B has in hand (strikes by the part used, which also tables what is
+struck): the picks strike wood 6,712 times and the brain's own choice 594.
