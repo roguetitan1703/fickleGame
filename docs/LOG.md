@@ -13347,3 +13347,67 @@ the second source of damage after strikes (7.89 of 34.71).
   and third cap is not in any row yet.
 
 A reading entry. No order in it.
+
+### Arm P's board, two hands: no animal of 240 dies of its own strikes at four and eight to a world (48 in the candidate) and 40 more of 160 reach day 109, but it eats 4 standard errors less at two and at four; the stop line of 18:23 is reached and arm P is put away as it is (1 Dec, 20:10 by the machine's clock)
+
+The lead's runs (`screen23.sh`, each line names its animals a world and checks the landed
+file): `p-armp-160` landed 19:48, `p-armp-4` 19:52, `p-armp-8` 19:59. Counted first by
+Builder A (`restart-a/recount-board/` r4, r5, r6; its first figures are the worlds and
+animals a world, all as labelled; handed in 20:03), then by the lead (`paired2.py`; no
+file opened in its first ten minutes). Equal in every cell but the one cut known from
+E2's board: dead by day 110 is cut at a death day of 110.0 or less by the lead and at the
+day of death 110 or earlier by Builder A (own strikes at four 19 or 20 in the candidate;
+hunger at eight 74 and 62, or 75 and 64).
+
+Each cell: the candidate; arm P; the difference summed over worlds and how many standard
+errors it is from zero, paired by world.
+
+| | two to a world, worlds 1-46 (92) | four, worlds 1-20 (80) | eight, worlds 1-20 (160) |
+|---|---|---|---|
+| alive at day 40; thriving | 92; 91 (-1.0) / 74; 63; -11 (-2.1) | 77; 79 (+1.5) / 18; 18 | 151; 147 (-1.3) / 0; 0 |
+| alive at day 80 | 86; 84 (-0.5) | 65; 78; +13 (+3.3) | 90; 110; +20 (+3.6) |
+| alive at day 109 | 80; 82; +2 (+0.4) | 53; 75; **+22 (+4.4)** | 55; 95; **+40 (+5.4)** |
+| living the year | 20; 10; **-10 (-2.7)** | 0; 1 | 0; 0 |
+| fat of the living at day 109 | 42,570; 39,515; -2,443 by world (-1.5) | 20,473; 18,953; -1,283 (-0.7) | 7,836; 5,190; -2,236 (-2.1) |
+| dead of own strikes by day 110 | 7; 2; -5 (-1.5) | 19; 0; **-19 (-3.7)** | 29; 0; **-29 (-5.7)** |
+| dead of thirst | 6; 6 | 3; 1 (-1.0) | 2; 2 |
+| dead of hunger | 0; 0 | 3; 3 | 74; 62; -12 (-1.9) |
+| dead of other damage | 0; 2 (comb wall 1, pale flesh 1) | 2; 1 (comb wall) | 0; 1 (bitter pulp) |
+| energy a day, days 1-40 | 2,954; 2,746; **-208 by world (-4.1)** | 2,224; 2,085; **-147 (-4.0)** | 1,530; 1,500; -29 (-1.3) |
+| energy a day, days 41-80; 81-109 (Builder A) | 2,445; 2,288 / 3,988; 3,824 | 2,052; 1,959 / 3,521; 3,193 | 1,735; 1,705 / 3,079; 2,677 |
+| minutes moving a day, days 1-40; 41-80; 81-109 (Builder A) | 464; 450 / 338; 287 / 808; 739 | 420; 413 / 332; 281 / 768; 666 | 383; 386 / 378; 340 / 855; 756 |
+
+**The lead's predictions (18:23), scored: two right, seven wrong.**
+- Two to a world: dead of own strikes 0 to 4, right (2); alive at day 109, 80 to 88, right
+  (82); living the year 18 to 32, **wrong** (10); energy in days 1 to 40, 2,850 to 3,100,
+  **wrong** (2,746).
+- Four: dead of own strikes 4 to 12, **wrong** (0); alive at day 109, 55 to 66, **wrong**
+  (75).
+- Eight: dead of own strikes 8 to 20, **wrong** (0); dead of hunger 74 to 95, **wrong**
+  (62); alive at day 109, 52 to 66, **wrong** (95).
+Five of the seven are wrong on the side of a larger effect than the lead wrote; the two
+at two to a world are wrong on the side of harm.
+
+**The line (18:23), applied as written.** The named gain, dead of own strikes down 3
+standard errors in one cell or 2 in two: met (3.7 at four, 5.7 at eight). Harm, alive at
+day 109: up in every cell. Harm, energy a day in days 1 to 40: 4.1 standard errors down
+at two to a world and 4.0 at four. "Stopped: a harm measure 3 down in one cell or 2 in
+two." **Reached, twice. Arm P is put away as it is.** It is not put forward for an
+adoption, gets no further runs, and is not the mind S2 breeds. "No second form and no
+other value without a new count" stands.
+
+"What would fail the lead's reading: if deaths by own strikes do not fall at four and
+eight": they fell to none. The test is passed.
+
+Said beside the line, not against obeying it: the line stops, for eating less, an arm
+under which 62 more animals of 240 are alive at the hard season's door at four and eight
+to a world. The lead wrote the line before the runs and applies it. Whether energy eaten
+was rightly a stop measure beside alive at day 109 goes to the next outside audit as a
+question; the lead does not answer it for itself.
+
+On the clock: the three runs were expected by 21:00 and landed by 19:59 (574, 262 and
+426 seconds); the second hand was expected at 21:25 and came at 20:03; the line was
+expected at 21:35 and is written now. From the order (18:23) to the verdict: 1 hour 55
+minutes.
+
+A numbers entry.
