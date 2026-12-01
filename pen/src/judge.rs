@@ -1324,7 +1324,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--forget fewest|oldest] [--mem 256|1024] [--records-out FILE] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--forget fewest|oldest] [--mem 256|1024] [--records-out FILE] [--pick-harm X] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1337,6 +1337,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut decisions_out: Option<String> = None;
     let mut decisions_days: (i64, i64) = (1, 20);
     let (mut forget_oldest, mut mem_n, mut records_out): (Option<bool>, Option<usize>, Option<String>) = (None, None, None);
+    let mut pick_harm: Option<f64> = None;
     let mut marks: Vec<i64> = A_MARKS.to_vec();
     let mut e15 = crate::situations::E15::default();
     let (mut mind, mut seeds, mut threads, mut out, mut lives, mut sealed) = (String::new(), None, 1usize, String::new(), None, false);
@@ -1402,6 +1403,8 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
                     _ => return Err(format!("--forget fewest|oldest, got {}", v)),
                 })
             }
+            // arm P: the bar on a random pick's blended damage guess (units of the damage reading); absent: today's draw
+            "--pick-harm" => pick_harm = Some(v.parse::<f64>().ok().filter(|x| x.is_finite()).ok_or(format!("--pick-harm X (a number), got {}", v))?),
             "--mem" => mem_n = Some(v.parse::<usize>().ok().filter(|&n| n == 256 || n == 1024).ok_or(format!("--mem 256|1024, got {}", v))?),
             "--records-out" => records_out = Some(v),
             "--decisions-days" => {
@@ -1549,6 +1552,10 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         None
     };
     *crate::brains::brain_a::MEM_RULE.lock().unwrap() = mem_rule;
+    if pick_harm.is_some() && !world_a {
+        return Err("--pick-harm is for --world a".to_string());
+    }
+    *crate::brains::brain_a::PICK_HARM.lock().unwrap() = pick_harm;
     let text = if world_a {
         if lives.is_some() {
             return Err("--lives-out is not made for world A".to_string());

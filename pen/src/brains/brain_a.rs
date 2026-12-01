@@ -181,6 +181,11 @@ const NMEM: usize = 256;
 /// uses, today's rule; true: the longest untouched), how many records the memory holds, and whether the different records
 /// made are counted for the side file. None: today's brain (fewest, 256, not counted). Set by the judge around a run.
 pub static MEM_RULE: std::sync::Mutex<Option<(bool, usize, bool)>> = std::sync::Mutex::new(None);
+/// Arm P (`judge --pick-harm H`, a marked constant for the trial, not an inborn place): a random pick draws only among the
+/// valued options whose blended guess of the act's damage (`Pred::blend[O_DMG]`, the damage reading's units for the whole
+/// act, before the widening) is at or below H; with none kept the decision takes the highest sum as if the draw had said
+/// no. None: today's draw over every valued option. Set by the judge around a run.
+pub static PICK_HARM: std::sync::Mutex<Option<f64>> = std::sync::Mutex::new(None);
 const NPLACE: usize = 32;
 const NSTORE: usize = 128;
 const NREPLAY: usize = 4;
@@ -745,6 +750,8 @@ pub struct BrainA {
     forget_oldest: bool,
     nmem: usize,
     count_records: bool,
+    /// arm P: the bar on the blended damage guess for a random pick (None: off)
+    pick_harm: Option<f64>,
     made_at: [Option<usize>; 2],
     /// MEASURING only: the widest target (row width over trunk length) of a take-in that brought energy so far
     wmax_paid: f64,
@@ -814,6 +821,11 @@ struct Measured {
     rich: f64,
     chance: f64,
     opts: Vec<(f64, f64, f64, Option<(f64, [f64; NB], f64, f64)>)>,
+    /// arm P, MEASURING only: whether the draw said pick with the bar on (1) or not (0); at such a draw the options kept,
+    /// and the options dropped by act (index = act)
+    pp_draw: f64,
+    pp_kept: f64,
+    pp_drop: [f64; NA],
 }
 
 /// SPEED only: the body block of the features: per copy the slots and weights, in the order `features` pushes them.
@@ -990,6 +1002,7 @@ impl BrainA {
             forget_oldest: rule.map_or(false, |r| r.0),
             nmem: rule.map_or(NMEM, |r| r.1),
             count_records: rule.map_or(false, |r| r.2),
+            pick_harm: *PICK_HARM.lock().unwrap(),
             made_at: [None, None],
             wmax_paid: 0.0,
             follow: vec![],
@@ -2894,6 +2907,19 @@ impl BrainA {
             // how the pick was made: 0 by the totals (the reason code may still say 2 when the novelty bonus led), 1 a
             // fresh random pick, 2 a stretch repeat (arm k only)
             xs.push(("pick_rnd", pick_mark));
+            // arm P (MEASURING only): the draw said pick with the bar on; options valued, kept, and dropped by act
+            // (approach 0, retreat 1, move on 2, rest 3, strike 4, push 5, grip 6, take in 7, release 8, walk 9)
+            if mk.pp_draw > 0.0 {
+                xs.push(("pp_draw", mk.pp_draw));
+                xs.push(("pp_all", raws.len() as f64));
+                xs.push(("pp_kept", mk.pp_kept));
+                const PPD: [&str; 10] = ["pp_d0", "pp_d1", "pp_d2", "pp_d3", "pp_d4", "pp_d5", "pp_d6", "pp_d7", "pp_d8", "pp_d9"];
+                for (a, nm) in PPD.iter().enumerate() {
+                    xs.push((nm, mk.pp_drop[a]));
+                }
+                let other: f64 = mk.pp_drop[10..].iter().sum();
+                xs.push(("pp_dother", other));
+            }
             // the chance of a random pick at this decision and arm T's two readings behind it (computed for every name)
             xs.push(("t_desp", desperate));
             xs.push(("t_rich", rich));
@@ -3608,16 +3634,37 @@ impl Mind for BrainA {
                 }
             }
         }
+        // ARM P only (`--pick-harm H`): the options a random pick may take, in option order (None: every valued option)
+        let mut pp_keep: Option<Vec<usize>> = None;
+        let (mut pp_draw, mut pp_kept, mut pp_drop) = (0.0f64, 0.0f64, [0.0f64; NA]);
         let mut pick = if let Some(r) = repeat {
             kind = 2;
             pick_mark = 2.0;
             self.block_tally(TK_REPEAT, 1);
             r
-        } else if self.learning && d.f(0) < chance {
+        } else if self.learning && d.f(0) < chance && {
+            if let Some(h) = self.pick_harm {
+                let k: Vec<usize> = (0..raws.len()).filter(|&i| preds[i].blend[O_DMG] <= h).collect();
+                pp_draw = 1.0;
+                pp_kept = k.len() as f64;
+                for i in 0..raws.len() {
+                    if preds[i].blend[O_DMG] > h {
+                        pp_drop[(raws[i].act as usize).min(NA - 1)] += 1.0;
+                    }
+                }
+                pp_keep = Some(k);
+            }
+            // with none kept there is no random pick: the highest sum, as if the draw had said no
+            pp_keep.as_ref().map_or(true, |k| !k.is_empty())
+        } {
             kind = 2;
             pick_mark = 1.0;
             self.block_tally(TK_RANDOM, 1);
-            let p = d.below(1, raws.len());
+            // the same draw call over the kept options' count, indexed into them in option order (all kept: today's pick)
+            let p = match &pp_keep {
+                None => d.below(1, raws.len()),
+                Some(k) => k[d.below(1, k.len())],
+            };
             if self.way == 9 {
                 // the stretch length: the whole part of 1/u, at most LMAX
                 let u = d.f(DRAW_STRETCH);
@@ -3785,7 +3832,7 @@ impl Mind for BrainA {
         self.ctx = ctx;
         // MEASURING only: kept for `explain`
         let strength = vals[pick];
-        self.meas = Measured { raws, preds, vals, split, body, here, n_off: s.options.len(), pick, rule, best, pick_mark, desperate, rich, chance, opts: m_opts };
+        self.meas = Measured { raws, preds, vals, split, body, here, n_off: s.options.len(), pick, rule, best, pick_mark, desperate, rich, chance, opts: m_opts, pp_draw, pp_kept, pp_drop };
         // TWIN CHECK only: the shadow decides on the same senses, outcome and draws (its own meter, so this brain's cost
         // count is as without it), told to take this brain's choice; then the gaps of the offered options are booked
         if let Some(mut t) = self.twin.take() {
