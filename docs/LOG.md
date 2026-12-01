@@ -12564,3 +12564,53 @@ terms, same mind"). The slip was in the message only.
 Builder D's first sight could not be counted as ordered: the autumn row pieces hold no
 figure for the harm of a strike. It is redone by joining them to the older pieces of the
 same lives that do (candidate and arm E; E2 has none). Predictions unchanged.
+
+### Builder D's first sight, autumn at two to a world: random picks make 21.3 of the 23.2 damage the candidate's strikes do (92%); the brain's own strikes make 1.9 (1 Dec, 18:19 by the machine's clock)
+
+Builder D (`restart-d/strike-harm/`), no run: each autumn strike of Builder B's later print
+(which marks a random pick) joined to the same strike in B's earlier print of the same
+lives (which holds the harm the world did by that strike), by world, animal, day and
+minute. Worlds 3, 6, 8, 12, 13, 16, 18, 19, two to a world, days 81 to 109. All 6,896 of
+the candidate's strikes and all 6,304 of arm E's joined one to one and agree on target,
+material and damage reading. E2 has no earlier print. One hand.
+
+| | candidate | arm E |
+|---|---|---|
+| strikes: random picks; the brain's own | 4,216; 2,680 | 4,463; 1,841 |
+| harm done, summed: random picks; own | 21.32; 1.87 | 24.69; 1.96 |
+| mean harm of a strike: random; own | 0.0051; 0.0007 | 0.0055; 0.0011 |
+| harm a day an animal: random; own | 0.0558; 0.0049 | 0.0619; 0.0049 |
+
+Harm by the damage carried, candidate (random; own): under 0.2 9.49; 0.41, 0.2 to 0.4
+7.13; 0.79, 0.4 to 0.6 3.39; 0.58, 0.6 and over 1.31; 0.09.
+
+**What was struck, candidate: strikes and harm summed, random picks; the brain's own.**
+
+| struck | random picks | the brain's own |
+|---|---|---|
+| wood | 567; 6.82 | 1; 0 |
+| nut case | 498; 6.76 | 179; 0.59 |
+| comb wall | 200; 2.65 | 210; 0.72 |
+| stone | 141; 2.46 | 0 |
+| tough stalk, bark | 33; 0.21 | 68; 0.19 |
+| food it can bite now | 1,260; 1.30 | 952; 0.31 |
+| a food it cannot gain from now | 1,513; 1.09 | 1,267; 0.04 |
+
+A random-pick strike on a hard thing does 0.012 to 0.017 at the mean (wood 0.0120, nut
+case 0.0136, comb wall 0.0133, stone 0.0174); on food 0.0007 to 0.0010. Arm E is the same
+in kind (wood 708 strikes and 8.42 by picks, 1 strike by its own choice).
+
+**Beside the world's own booking, days 81 to 109, candidate:** all sources 34.71 (0.091 a
+day an animal); under "strike" 21.67; pale flesh 7.89; comb wall 3.68; rotten pulp 1.16.
+The summed harm of strikes is 1.52 above the booking under "strike": on 19 animal-days
+the booking is lower by exactly 0.08, each a day with one strike on the comb wall of harm
+0.08 or more (17 of those 19 strikes are random picks); the rows do not say where that
+0.08 is booked.
+
+**Predictions (18:13, LOG cfb9cea), scored.**
+- "Random picks make 60 to 80% of the candidate's damage from strikes": **wrong**, more
+  (92%).
+- "A strike on a hard thing that is not food does over ten times the mean harm of a
+  strike on food": right (0.0131 against 0.0009 for the picks, fifteen times).
+
+A numbers entry. One hand; a fresh builder (Builder E) recounts the join from the rows.
