@@ -12286,3 +12286,30 @@ to bark, wood and comb wall that hold nothing (up to 0.42, 0.16 and 0.22 in five
   right (21; 10).
 
 A numbers entry; its second hand is Builder B, from Builder A's kept rows.
+
+### Builder C's recount of Builder B's W1 to W6: every figure equal but two small ones (1 Dec, 18:07 by the machine's clock)
+
+Builder C, its own script (`speed/recount-w/`), from Builder B's kept rows in `pa27` and
+`pa28`; no run. It opened no table of B's and not the log; it read B's two extractor
+scripts whole to learn the layout of the row pieces. The recount announced at 09:33 and
+dropped (audit 3, fault 4).
+
+- Equal: drinks a day in the six bands, both arms (3.32 to 0.70; 2.02 to 1.37); the
+  decisions with a drink on offer and the body badly dry (none; 4, a drink at 1); the share
+  for water at the other drink decisions (0.17; 0.05) and the drink chosen at 10.0% and
+  10.5%; strikes a day in the six bands; the full-gut bites of sweet pulp (19.4 a day and
+  30%; 20.9 and 38%; 30.6 and 32.6 after day 40); and for the autumn worlds strikes a day
+  (18.1; 15.8), the three things struck most, the guessed damage of a strike (296; 505),
+  the widening in it (71; 2), the true harm (240 and 3,363; 520 and 4,226 millionths), the
+  strikes made at 0.6 to 0.8 and at 0.8 or more (376 and 107; 1,135 and 390), the damage a
+  day from own strikes (0.057; 0.062) and the dead of own strikes (2; 9 of 16).
+- Not equal: damage healed a day under arm E, 0.090 against Builder B's 0.094 (Builder C
+  leaves out animal-days with no reading on the next day; the candidate's is 0.090 against
+  0.091). The water owed at the median is 0.006, not 0, in one band of the candidate's
+  (days 41 to 60), weighted by minutes.
+- "The share that widens the guessed damage" (0.17 and 0.005) is the share for damage in
+  the blend. The widening as a part of the widened guess is 0.09 and 0.005 at the median.
+
+A numbers entry. W1 to W6 stand on two hands. Builder C is given the candidate's autumn
+strikes on Builder B's worlds with its own print: a second instrument for the mark of a
+random pick, a recount.
