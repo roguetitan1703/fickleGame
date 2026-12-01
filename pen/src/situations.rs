@@ -463,6 +463,12 @@ const SIX: i64 = 360;
 /// What makes the animal's mind: a boundary mind, or none for the table mind.
 pub type Maker<'a> = &'a (dyn Fn() -> Option<Box<dyn boundary::Mind>> + Sync);
 
+/// The bench's pass-through of a mind's make-up, as the judge passes it (`bench ... --inborn FILE --look-limit M`): the
+/// inborn list each animal's mind is handed at its making (empty: none) and the world's look limit (0: none, the default
+/// setting). `--forget` and `--blend` set brain A's own switches, as the judge does. Set once by `parse_args`; nothing
+/// else sets it, so every other caller runs as before.
+pub static MAKEUP: Mutex<(Vec<f64>, i64)> = Mutex::new((Vec::new(), 0));
+
 /// The maker of a mind by its name (none for the table mind).
 fn by_name(mind: &str) -> impl Fn() -> Option<Box<dyn boundary::Mind>> + Sync + '_ {
     move || if boundary::in_world(mind) { None } else { Some(boundary::make(mind).expect("a boundary mind")) }
@@ -474,7 +480,7 @@ fn build(s: &Setup, seed: u64, mind: &str) -> Built {
 }
 
 fn build_with(s: &Setup, seed: u64, mk: Maker) -> Built {
-    let settings = Settings { creatures: 1, ..Settings::default() };
+    let settings = Settings { creatures: 1, look_limit: MAKEUP.lock().unwrap().1, ..Settings::default() };
     let mut w = World::bare_sized(test_tables(), seed, settings, s.w, s.h);
     let pi = 3.14159265;
     let id = |w: &World, n: &str| w.tables.id(n);
@@ -540,6 +546,14 @@ fn add_animal(w: &mut World, s: &Setup, seed: u64, mk: Maker) {
     w.creatures[ci].heading = (h4(seed, ci as u64, 0, HEADING) % 8) as u8;
     if let Some(m) = mk() {
         w.creatures[ci].brain = Some(Box::new(boundary::Brain::new(m, s.animal)));
+    }
+    // the bench's pass-through (`--inborn FILE`), handed as the judge's `give_inborn` hands it
+    let inb = MAKEUP.lock().unwrap().0.clone();
+    if !inb.is_empty() {
+        if let Some(b) = w.creatures[ci].brain.as_mut() {
+            b.mind.set_inborn(&inb);
+            b.inborn = inb;
+        }
     }
 }
 
@@ -1106,11 +1120,16 @@ pub const T2_STARTS: [i64; 3] = [15, 0, 22];
 /// The big pen as T2 sets it up for start `v` (0 a, 1 b, 2 c): 12 animals of `mind`, the reasons check switched on.
 pub fn t2_world(v: usize, seed: u64, mind: &str) -> World {
     let start = T2_STARTS[v];
-    let settings = Settings { big: true, creatures: 12, year_start: start, ..Settings::default() };
+    let (inb, look_limit) = MAKEUP.lock().unwrap().clone();
+    let settings = Settings { big: true, creatures: 12, year_start: start, look_limit, ..Settings::default() };
     // (the net mind is named per creature: the world gives each a network)
     let minds: Vec<String> = if mind == boundary::TABLE { vec![] } else { vec![mind.to_string(); 12] };
     let mut w = World::new_with(seed, false, settings, &minds);
     w.t14 = true;
+    // the bench's pass-through (`--inborn FILE`), as the judge hands it
+    if !inb.is_empty() {
+        boundary::give_inborn(&mut w, &inb);
+    }
     w
 }
 
@@ -1993,6 +2012,59 @@ pub fn parse_args(rest: &[String]) -> BenchArgs {
             "--out" => a.out = v,
             "--threads" => a.threads = v.parse::<usize>().unwrap().max(1),
             "--describe" => a.describe = Some(v),
+            // the pass-through of a mind's make-up, read and checked as the judge reads it
+            "--inborn" => {
+                let text = std::fs::read_to_string(&v).unwrap_or_else(|e| {
+                    eprintln!("--inborn {}: {}", v, e);
+                    std::process::exit(2)
+                });
+                let mut list = vec![];
+                for (n, l) in text.lines().enumerate() {
+                    let l = l.trim();
+                    if l.is_empty() {
+                        continue;
+                    }
+                    list.push(l.parse::<f64>().unwrap_or_else(|_| {
+                        eprintln!("--inborn {}: line {} is not a number: {}", v, n + 1, l);
+                        std::process::exit(2)
+                    }));
+                }
+                let list = crate::judge::inborn_hand(list, None, false, None).unwrap_or_else(|e| {
+                    eprintln!("{}", e);
+                    std::process::exit(2)
+                });
+                MAKEUP.lock().unwrap().0 = list;
+            }
+            "--look-limit" => {
+                MAKEUP.lock().unwrap().1 = v.parse::<i64>().ok().filter(|&m| m >= 0).unwrap_or_else(|| {
+                    eprintln!("--look-limit M (minutes, 0 for none), got {}", v);
+                    std::process::exit(2)
+                })
+            }
+            "--forget" => {
+                let oldest = match v.as_str() {
+                    "fewest" => false,
+                    "oldest" => true,
+                    _ => {
+                        eprintln!("--forget fewest|oldest, got {}", v);
+                        std::process::exit(2)
+                    }
+                };
+                *crate::brains::brain_a::MEM_RULE.lock().unwrap() = Some((oldest, 256, false));
+            }
+            "--blend" => {
+                let (e, r) = match v.as_str() {
+                    "count" => (false, false),
+                    "evidence" => (true, false),
+                    "evidence-reserve" => (true, true),
+                    _ => {
+                        eprintln!("--blend count|evidence|evidence-reserve, got {}", v);
+                        std::process::exit(2)
+                    }
+                };
+                *crate::brains::brain_a::BLEND_EVIDENCE.lock().unwrap() = e;
+                *crate::brains::brain_a::BLEND_EV_RESERVE.lock().unwrap() = r;
+            }
             _ => {
                 eprintln!("unknown flag {}", rest[i]);
                 std::process::exit(2);
