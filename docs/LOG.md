@@ -12545,3 +12545,22 @@ draw, no further round starts on these terms, and that goes to Om as it stands.
 
 **4. E2's last cell** (`y-e2-4`) is running. When it lands Builder A counts it against the
 kept candidate file, paired by world, before the lead opens it.
+
+### The two repeats of S1's bred line are started on the laptop: seeds 102 and 103, about 7.2 laptop-hours; and a slip in the lead's order that Builder A did not follow (1 Dec, 18:16 by the machine's clock)
+
+Builder A: S1's bred line used the harness's seed 101; the repeats use 102 and 103, one
+after the other, low priority, the harness and the program unchanged (same file sums as
+S1). Terms as S1 ran them: 16 lists, 6 kept, 10 generations, 12 worlds a generation drawn
+from worlds 1 to 40, two animals a world, 40 days, the start list `seed-bred.inb`, S1's
+score; then the best list and the start list on worlds 1 to 46. S1's line took 3.6
+laptop-hours, so the two take about 7.2, not the six the lead wrote. The best lists land
+in `agent-a/s1r102-bred` and `s1r103-bred`.
+
+The lead's message to Builder A named the mind as the candidate's (with the forgetting
+rule). That was wrong: S1 was bred on the mind before that mend, with no forgetting rule.
+Builder A kept S1's own terms, which is what the log entry of 18:13 orders ("S1's own
+terms, same mind"). The slip was in the message only.
+
+Builder D's first sight could not be counted as ordered: the autumn row pieces hold no
+figure for the harm of a strike. It is redone by joining them to the older pieces of the
+same lives that do (candidate and arm E; E2 has none). Predictions unchanged.
