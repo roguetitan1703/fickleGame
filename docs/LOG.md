@@ -10188,3 +10188,59 @@ is below the Grazer; at four and eight none of the candidate's lives the year, t
 barely or not (5 of 80, starving; 0 of 160), and every Knower does, on opened food. What bears on that is still out: Builder A's F8 and F9 (the worth of an act
 that frees food) and Builder B's W6 (the deaths by its own strikes, 19 of 80 at four to a
 world). No new count and no mend is ordered until those are read.
+
+### The measuring print h10 is built and its rows are kept; arm E's are not, the print does not go onto Builder B's branch (1 Dec, 08:46 by the machine's clock)
+
+Builder C (h5-print 0ca0587, pushed; `speed/bin/fickle-pen-h10.exe`). Prints only; nothing
+the brain or the world computes is changed. 46 minutes.
+- With prints on and with prints off, every animals file is byte-equal to the kept ones:
+  candidate 18 and 6 files, Grazer 6 and 6, Knower 6 and 6. The lead compared three of the
+  candidate's itself (worlds 41, 44, 46): same.
+- New columns in the decision rows: the target's own id and material; litres drunk in the
+  act; what a strike, push or grip freed (how many things, their energy, their ids); the
+  target's distance and place when the act ends (ground, held, inside, under, gone) and
+  whether it is within one cell; the world's reason when a take-in gives nothing. Note of
+  the columns beside the rows (`speed/h5/rows/h10-columns.txt`).
+- Self-checks: energy in the rows equals the day rows on every animal-day of the three
+  minds (largest gap 0.014 kJ); litres likewise; the Knower's freed food in days 1 to 40
+  equals Builder A's opening rows act by act in all six worlds (5,974 acts; items and
+  energy equal).
+- Rows kept: `speed/h5/rows/ci10-*`, `gr10-*`, `kn10-*`, worlds 41 to 46, two to a world,
+  days 1 to 109; 147 MB. No old rows deleted.
+
+**Not done.** Arm E: the print clashes with Builder B's branch in the brain's file and the
+decision print (B's branch lacks the speed rewrite the print sits on). Builder C stopped
+there, as ordered. So arm E's known duds per thing stay uncounted; arm E is not carried,
+and the lead does not order the merge.
+
+**Two limits of the new columns, as Builder C wrote them.** "Within reach when the act
+ends" is distance only and does not check height. "Litres" is drinking only; water inside
+food is in the day rows.
+
+**For Om, a fact about this PC.** The Microsoft build of the pen fails today: the Windows
+kit's library folder is missing (`Windows Kits/10/Lib` holds only Catalogs). Builder C
+built with the other toolchain, as it did for h9, and the files are byte-equal. Nobody in
+this work removed it as far as the lead knows.
+
+### The one cell left open at 08:07, read off the new rows: where the food is when a hungry walk ends with no bite; predictions first (1 Dec, 08:46 by the machine's clock)
+
+Not a new line of counting: the walk endings of 07:58 done again on the h10 rows, where
+"reached" no longer has to be estimated. Builder C, from its kept rows, no run. Same terms
+(worlds 41 to 46, days 41 to 80, daylight, gut under a quarter at the walk's start).
+
+**The count.** The four classes again with the true distance at the end of the last
+approach. Then, for the candidate's walks to food that end with no take-in (880 by the
+estimate): by material, where the thing is when the walk ends (on the ground within one
+cell; further off; gone; held or inside), what the world's take-in rule would say of a
+bite at the decision after the walk (fits; above reach; wider than the mouth; does not
+fit the gut; gone), and what the animal's own sum gave the bite against what it chose.
+The same for the Grazer's and Knower's few, for comparison.
+
+**Predictions.**
+- The classes move by under 3 points from the estimate (59.3 / 3.0 / 37.6 / 0.1).
+- Of the 321 to sweet pulp, over half are fruit the world's rule puts above reach.
+- Of the 375 to hopper flesh, over half end with the thing gone or more than one cell off.
+- Where the world's rule says the bite would fit (the lead expects under a third of the
+  880), the bite is on offer in the sum and loses to the chosen act.
+
+No mend is ordered on it.
