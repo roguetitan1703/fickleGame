@@ -12945,3 +12945,57 @@ seen this. The board is `lead-dice/screen22.sh` (files `p-armp-160`, `p-armp-4`,
 jobs. No file is opened in its first ten minutes; a second hand counts each before the
 line is applied. A second hand on this first sight is owed from the kept rows when a
 builder is free.
+
+### Om's answers on builders' models, the Orders and heavy jobs; the lead's picks on what was open with him (1 Dec, 18:51 by the machine's clock)
+
+Om, 1 Dec evening: "Yeah, small builders can move to the smaller, but if the build is what
+you have to build, what you have to do specified, then Sonnet builders can do small stuff.
+You can write it, no? You can propose the order, or if you can't, then I will change the
+note from orders to not order. Then you can edit it, and then I'll change it back. What is
+the 45 machine hours a builder? Yeah, I don't mind 3 heavy jobs in one PC if it's running
+and if it's not slowing. And what do I do about the fat score? Are you telling me
+something? And the perception idea, what does it need to be done now? Are you going to
+implement it or something? And for the birth and inheritance thing, do you think it should
+become like that? Like, what is your opinions on that? And on the training part and on the
+brain part, how are we doing?"
+
+**Settled by Om.**
+- Builders' models: small jobs whose terms are fully written (a count, a recount, a run of
+  a given command) may go to Sonnet builders. Builds and anything with judgement in it stay
+  with Opus builders. Design stays the lead's.
+- Three heavy jobs at once on this PC are fine while the machine is not slowed.
+- The Orders: the lead may write the line. Done: the line on the outside auditor is on the
+  page "Fickle Orders" (Work OS let this session write it today; the refusal of 30 Nov did
+  not repeat).
+
+**The lead's picks, on Om's standing word to take the recommended answer after a second
+thought.** Each is the lead's, not Om's ruling, and he is told.
+- *"45 machine-hours a builder"* is the plan's budget for a breeding round (step 5); the
+  plan does not say whether an hour on four threads counts once or four times. Pick: it
+  counts once, by the clock, since the budget bounds how long a machine is tied up. On that
+  count Builder A stood at 17 hours at the tally of 1 Dec. What it does not settle: a
+  breeding line large enough to trust (38 + 38 worlds) costs about 45 hours by itself and
+  the plan asks six, about 270 hours; S2 stays held and those hours go to Om before any
+  line starts.
+- *The fat score.* Om's ruling of 30 Nov is two scores side by side, never summed: days
+  lived, and days of fat. When the fat is read is the lead's: at the latest of days 80, 109
+  and 160 at which at least half of the start list's animals are alive (day 109 for the
+  candidate). Pick: it stays, because a fat score read at day 160 is 0 for nearly every
+  animal and the round would then select on days lived alone, which Om's ruling forbids.
+- *Perception (PERCEPTION.md).* The pick of 30 Nov stands: parked, nothing built. The fault
+  it was first aimed at (only the eight nearest things sensed) was mended by the row of 24.
+  It comes back, step 1 first and the number attended fixed at eight, if a candidate that
+  lives the year is still short of food it has in range.
+- *Birth and inheritance in the pen.* The lead's opinion, given to Om: it should become the
+  main line, one gate later. For: the score written by hand is the weakest part of the
+  programme (S1's order inside a generation was luck, its list is thrift, and a round large
+  enough to trust costs about 270 machine-hours), and selection by who leaves young needs
+  no score. Against starting now: no animal lives the year at four to a world (0 of 80)
+  and 74 of 160 starve at eight, so a population that adds its young would die out before
+  it selected anything. The gate: a mind that lives the year at four to a world with fat
+  left. Until then the design is written on paper (what is inherited, what bearing young
+  costs, a world that changes inside a life so a packed habit loses to a learner), no
+  further hand-scored round is started beyond the two owed repeats, and Om rules when the
+  gate is met.
+
+No count is ordered here.
