@@ -12313,3 +12313,54 @@ dropped (audit 3, fault 4).
 A numbers entry. W1 to W6 stand on two hands. Builder C is given the candidate's autumn
 strikes on Builder B's worlds with its own print: a second instrument for the mark of a
 random pick, a recount.
+
+### Om: the week's model limit is reset, use it for the next two and a half hours; what the lead starts on that, and what it does not (1 Dec, 18:10 by the machine's clock)
+
+**Om, 1 Dec, his words:** "At full power because our weekly limit is somehow reset! And now
+we have 2.5 hours to use all of it, which we can't but we'll try".
+
+More hands, not faster verdicts: the rules of 18:02 stand. What the lead starts:
+
+1. **E2's last cell, run now and left unread.** `lead-dice/screen20.sh`, four to a world,
+   worlds 1 to 20, 160 days, file `y-e2-4`. The line and the lead's guess for it are in the
+   18:02 entry. The file is not opened until Builder B's autumn count has its second hand,
+   and a second hand counts the file before the line is applied.
+2. **A fourth builder, Builder D, on what audit 3's point 6 left owed:** the push test's
+   four readings for every arm that has bite rows (order below).
+3. **Two independent hands at once on the one count** (what the strikes are that kill the
+   candidate at four and eight to a world), ordered as soon as the second hands on the
+   autumn strikes are in: one builder's print on one cell, another's on the other, then
+   each recounts the other from its rows.
+4. **The two owed repeats of S1's bred line**, on the laptop, which is idle: about six
+   laptop-hours, no model time. They were asked of Om on 1 Dec and not answered; his
+   ruling of 30 Nov on open questions ("go with the recommended one") and today's message
+   are taken as yes, and he is told. Ordered from Builder A after its recount, with terms
+   and predictions in that entry.
+
+What it does not do: no new arm, no inborn number turned, no reading of a count that has
+one hand.
+
+### Ordered from Builder D: the push test's four readings per thing, for the candidate and arm E, from Builder B's kept bite rows; predictions first (1 Dec, 18:10 by the machine's clock)
+
+Rests on: the push test per thing (LOG 5f2e651, two hands and a checker) and the sheet's
+pinned wording (LOG d444da4). For the candidate this is a recount of the outside auditor's
+four figures, and Builder D is not given them. For arm E it is new. No run, no build:
+`restart-b/pa27/bites-count-109.tsv` and `bites-evidence-109.tsv`, worlds 41 to 46, days 14
+to 40, bites on things (not water), each thing's history from day 1.
+
+The readings: (a) every bite in the top, the bottom and the history; (b) the line's
+figure: bites the world refuses for a full gut out of the top and the bottom, every
+earlier bite a try; (c) as (b), and full-gut refusals not counted as tries; (d) every
+present bite in, full-gut refusals not counted as tries; and the share of all bites that
+go into a full gut. For (b), the known-dud bites by the world's reason for refusing them.
+
+**Predictions (arm E; the candidate's are a recount).**
+- (b), the line's figure: 4 to 8% (the program's per-material count on these worlds has
+  5.3% for arm E against 14.5%; per thing the candidate has 13.5%).
+- (a), every bite in: 10 to 18%.
+- The share of arm E's bites that go into a full gut: 30 to 40% (W5: 38% of its bites of
+  sweet pulp).
+- Arm E comes under 10% on (b) and on (d), and not on (a).
+
+If arm E is over 10% on (b), the lead's line "arm E cures the dud bites" (already marked
+as six worlds and per material) is wrong per thing too.
