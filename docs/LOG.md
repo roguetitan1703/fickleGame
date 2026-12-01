@@ -11192,3 +11192,69 @@ arm E that part's median is under a fifth of the candidate's; the water part und
 within a quarter of the candidate's, and under arm E under half of it. If the candidate's
 reserve part is under a fifth of its drink's sum the guess is wrong, and what differs is
 read part by part from the same rows before anything more is said.
+
+### The random picks' ledger, days 1 to 80: half fall on walks, 4 of 102 first paying bites are random picks, 65% of hungry rest runs end by one, and the half hour after a random pick brings more energy than after the brain's own choice, not less (1 Dec, 09:58 by the machine's clock)
+
+Builder C (`speed/pick-ledger/`), the log unread. The h12 print made for days 1 to 40 as
+well (worlds 41 to 46, two to a world; animals files byte-equal to the kept ones with the
+print on and off, six of six; the decision columns it shares with the h10 rows equal).
+305,886 decisions of 12 animals; each decision's end is the next one's start at every
+join. One hand.
+
+**1. What a choice falls on, days 1 to 80.**
+
+| | random picks (48,872; 15.98%) | choices that were not (257,014) |
+|---|---|---|
+| a walk (to a place or two blocks out) | 51.1% (9 minutes at the median) | 8.3% |
+| rest | 1.4% | 33.1% (43.6% in days 41 to 80) |
+| a bite | 2.3% | 25.4% |
+| approach to a thing | 6.4% | 14.2% |
+| strike / push / grip | 9.5% / 9.4% / 9.2% | 3.0% / 6.4% / 5.2% |
+| retreat | 8.7% | 0.2% |
+| move on | 1.4% | 20 times in all |
+
+Options valued at a decision: 71 at the median. At the 51,773 chosen rests where the walks
+on offer are printed: 31 walks to remembered places and 8 two blocks out at the median,
+over half of all the options.
+
+**2. Hungry daylight (gut under a quarter): the next 30 minutes.**
+
+| after | decisions | energy, mean; median | minutes moving, mean |
+|---|---|---|---|
+| a random pick | 8,246 | 123; 33 | 14.0 |
+| a choice that was not | 44,471 | 98; 0 | 8.3 |
+| a random pick that was a walk | 4,030 | 129; 42 | 16.2 |
+| a random pick that was rest | 121 | 41; 0 | 7.3 |
+| days 41 to 80: random; not | 4,306; 23,725 | 121; 89 | 12.2; 6.0 |
+
+Of 19,064 rests in hungry daylight, 121 were random picks.
+
+**3. First bites, per animal and food material** (108 pairs; 102 with a paying bite). The
+first paying bite was itself a random pick at 4 of 102. The approach or walk that brought
+the animal to that thing was a random pick at 15 of the 85 that had one in the ten
+decisions before. A random pick among the three decisions before: 49 of 102 (41% is what
+16% a decision gives by chance).
+
+**4. Runs of rest in hungry daylight** (two or more in a row): 3,327. Ended by a random
+pick: 2,151 (65%), of which a walk 1,235. Ended by a choice that was not: 1,047 (an
+approach 404, a bite 289). Still resting when hunger or daylight ended: 129. Length 40
+minutes at the median either way (mean 56 and 48).
+
+**5. Checks.** No choice that was not a random pick is other than rank 1 (0 of 257,014).
+687 random picks landed on the rank 1 option. The days 41 to 80 figures equal the earlier
+hand-in's.
+
+**Predictions (09:38, LOG 8335dbd), scored.**
+- "Walks are 40 to 55% of the random picks": right (51.1%).
+- "In hungry daylight the energy in the half hour after a random pick is 50 to 85% of that
+  after a choice that was not one": **wrong** (125%: 123 against 98).
+- "Under a quarter of first paying bites are random picks; under 30% of the approaches
+  that led to them": right (4%; 18%).
+- "Over half of the hungry daylight rest runs end by a random pick": right (65%).
+
+By the terms written before the count: the first bites are not random picks and the rest
+runs end by them, so the question goes back to why rest outvalues going while hungry, not
+to what a pick is drawn over. What the rows cannot show: a walk to a remembered place
+apart from a walk two blocks out, for a walk that was chosen.
+
+A numbers entry. Builder C, free, is given a recount of Builder A's F8 from A's kept rows.
