@@ -9889,3 +9889,58 @@ What follows for the board's tables, and no more: where a mind's fat at day 109 
 animals are full, and the figure cannot be used to say how much more food there was to be
 had. The Knower's fat at day 40 and at eight to a world (95,200 at day 109) is below the
 limit and can be compared.
+
+### Builder C's recount of Builder B's K6, K7 and K8: every figure that could be recounted matches; the recomputed sums could not be (1 Dec, 07:46 by the machine's clock)
+
+Builder C, from Builder B's kept rows (`restart-b/pa23`, `pa24`, `pa25`), with its own
+scripts (`speed/recount-b/`, kept), B's counting scripts unopened, no program of the pen
+run. 5 minutes.
+- K6 (4,101 known-dud bites against the best other option, part by part): all match,
+  including reserve largest at 2,454, damage at 697, the pull to the unsure at 531, the
+  seven blocks by what the best other option was, and the paying-bite sample.
+- K7 (the general guess by bite number and material; the share by count; "still the
+  highest" at three thresholds): all match.
+- K8 (the share by evidence, two versions, two floors; the slow part's miss by ten days;
+  the learning counters): all match.
+
+**What could not be recounted, because the rows were not kept.**
+- The recomputed sums themselves (K7's thresholds, K8's arm E on paper): only Builder B's
+  result for each bite is kept, not the options' parts, whose print was deleted. Builder C's
+  "still highest" counts are tallies of B's own recomputed values.
+- Which option was "the best other" at each bite: taken from B's kept file.
+- K7's width of the thing by reason (0.44, 0.15, 0.18): no width column kept.
+- K8's check that today's shares match the printed sums at 10.7 million options: only the
+  stored counters are kept.
+
+So the tallies of K6 to K8 are confirmed and the arithmetic under K7's and K8's "on paper"
+figures is still one hand's. Arm E was built and run after K8, and what it does was counted
+from runs (LOG eb4d12e, fbfeae2, a61926f), so nothing now standing rests on that arithmetic alone.
+
+Definitions Builder C had to settle to match: a tie does not count as "still the highest";
+"going to something" is the approach alone; the paying sample is every second paying bite
+in file order, the first 5,000.
+
+A numbers entry.
+
+### Ordered from Builder C: the push test's second count per thing, for the board; predictions first (1 Dec, 07:46 by the machine's clock)
+
+Owed since the ruling in the answer to audit 2's fault 9 (LOG 2857615): the exam sheet says
+"things", so the second count is per thing. The first auditor counted 22.1% for the
+candidate from Builder B's bite rows; nobody has counted it by kind of act, nor for arm E,
+nor for the Grazer and the Knower. This is a count the board owes, from kept rows; no run.
+
+**The count.** Days 14 to 40, worlds 41 to 46, two to a world. A known dud is a thing that
+this animal has used this act on five times before with nothing gained. Of the times an
+animal uses an act on a thing, the share that fall on a known dud: for take-ins, and for
+each other kind of act the rows hold. Beside it the same with three earlier tries, and the
+per-material figure as the program counts it.
+
+**Predictions.**
+- Candidate, take-ins, per thing with five: 22.1% (21.5 to 22.7).
+- Arm E, take-ins: per material it was 5.3%. Per thing the lead predicts 6 to 11%, so it
+  may or may not clear the sheet's 10% line; the lead does not know which side.
+- Grazer 0%. Knower under 2%.
+- For the candidate, at least one other kind of act (striking or pushing) is above 10% per
+  thing.
+
+No line is moved and nothing is adopted on this count.
