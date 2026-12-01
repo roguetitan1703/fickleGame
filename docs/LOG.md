@@ -10094,3 +10094,24 @@ and what is near them; the half hour after a walk and after a rest), of the push
 thing (the candidate's take-in, strike, push and grip cells), and of how the walks end
 (the four classes for the three minds and the energy in the half hour after). Until it
 reports, the lead writes no reading on the walks.
+
+### The exam sheet's wording of the push test's second count, fixed (1 Dec, 08:00 by the machine's clock)
+
+Owed from 07:53. A ruling by the lead on how a count is made, written into `ML-TASK.md`
+(4.2) in this commit; no verdict changes by it.
+- The count is per thing, as the sheet's words say: a known dud is a thing this animal has
+  bitten five times before with nothing gained.
+- Bites the world refuses only because the gut is too full are left out of the line's
+  figure, and the figure with them in is printed beside it. The reason: the line asks
+  whether the animal bites what it knows gives nothing; a thing that did not fit a full gut
+  five times is not known to give nothing. The candidate fails the 10% line either way
+  (13.5% without them, 23.6% with), so this ruling moves no result today. It is the kind of
+  ruling that could be kind to a candidate later, and it goes to the next outside audit by
+  name.
+- The line covers bites only. For strikes, pushes and grips no line stands until an act
+  that frees food is counted as a gain; the program's count for those acts is not to be
+  quoted (it marks every strike of the Knower a dud).
+- The older figures in the sheet (75%, 30%, 17%, 21%, 13%) are per material and stay as
+  the record of what was measured then.
+- The two figures for the candidate are one hand's so far (Builder C); the checker ordered at
+  07:58 recounts them, and the sheet is corrected if they do not hold.

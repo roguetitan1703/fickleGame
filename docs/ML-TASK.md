@@ -307,6 +307,17 @@ need. We want the research used and something of our own added, not the circuit 
   knows give nothing. The Grazer passes; B's selected list (75%), A2 bred (30%), A2 unbred
   (17%) and the test animal Rover (21% and 13%) fail. A candidate passes the push test only
   if it passes both.
+  **How count (2) is counted, fixed 1 Dec (docs/LOG.md, "The push test's second count per
+  thing").** The figures above were counted by the program per material ("five earlier bites
+  of that material, none paying"). The sheet says things, and the count is per thing: a
+  known dud is a thing this animal has bitten five times before with nothing gained (no
+  energy, no water). The line is on that figure with bites the world refuses only because
+  the gut is too full left out, and the figure with them in is printed beside it. Per thing
+  the candidate of 1 Dec has 13.5% (23.6% with full-gut bites in) and fails; the Grazer and
+  the Knower have 0. The line covers bites only. For strikes, pushes and grips no line
+  stands: the program does not count food an act frees as a gain, so it marks every strike
+  of the Knower a dud. If a line is wanted for those acts, an act that frees food counts as
+  a gain, and the count is made per thing from kept rows, not by the program as it is.
 - **A starting belief is allowed** (ruling 1 of the plan). It is a slot the author writes and
   selection fills: which physical amount of a thing, which act, which reading, how much. It
   may name physical amounts only, never a look or a smell (those are dealt afresh in every
