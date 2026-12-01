@@ -12671,3 +12671,50 @@ duds).
   alone.
 
 A reading entry. No order in it.
+
+### Ordered from Builder A: arm P, a random pick does not land on an act the brain's own record says hurts; predictions and the line first (1 Dec, 18:23 by the machine's clock)
+
+Rests on: the harm of the autumn strikes (two hands, 18:23) and the reading of it
+(the entry before this). The counted reason for a new number: a random-pick strike on a
+hard thing does 0.012 to 0.017 at the mean, on food 0.0007 to 0.0010; no kind of
+target lies between 0.0012 and 0.005. One form, one value; no second form and no other
+value without a new count.
+
+**The rule.** When the draw says "random pick", the option is drawn uniformly among the
+valued options whose blended guess of the damage the act brings (the brain's own figure
+for that option, before the widening for unsureness) is at or below H. If none is, there
+is no pick and the highest sum is taken. The chance of a pick is unchanged. H = 0.003 of
+the damage reading, a marked constant given by a flag (`--pick-harm 0.003`), not yet a
+place in the inborn list. Nothing else changes: the sums, the records, what is learned
+from a pick. It reads the brain's guess, never a name; a thing never tried keeps the
+general guess and stays in the draw unless that guess is itself above H.
+
+**Build checks (Builder A).** Without the flag, and with H set above any guess, the
+animals files are the same bytes as the candidate's kept lives (two to a world, worlds
+41 to 46, 40 days). Then a first sight with H at 0.003 on those worlds and days: random
+picks a day; picks with no option left; the share of options kept in the draw; strikes
+by pick on things that are not food; damage a day from own strikes; energy a day.
+
+**Predictions for the first sight (the candidate on those worlds: energy 3,010 a day).**
+- Options kept in the draw: 85% or more at the median decision; picks with none left:
+  under 1%.
+- Strikes by pick on things that are not food fall by 80% or more.
+- Damage a day from its own strikes falls by half or more.
+- Energy a day is within 5% of the candidate's.
+
+**The board, the lead's runs, after the first sight: two to a world worlds 1 to 46, four
+and eight to a world worlds 1 to 20, each against the candidate's kept file.**
+- Two: dead of own strikes by day 110, 0 to 4 (7); alive at day 109, 80 to 88 (80);
+  living the year 18 to 32 (20); energy a day in days 1 to 40, 2,850 to 3,100 (2,954).
+- Four: dead of own strikes 4 to 12 (19); alive at day 109, 55 to 66 (53).
+- Eight: dead of own strikes 8 to 20 (29); dead of hunger by day 110, 74 to 95 (74);
+  alive at day 109, 52 to 66 (55).
+
+**The line, in the form of 18:02.** The named gain: dead of own strikes by day 110, down
+from the candidate's by 3 standard errors in one cell or 2 in two. Harm: alive at day
+109, and for this arm also energy a day in days 1 to 40 (the food the picks may have been
+finding). On: the gain, and neither harm measure 2 down in any cell. Stopped: a harm
+measure 3 down in one cell or 2 in two. Between: one count, of the energy from freed
+food with and without the rule on Builder A's opening rows, and then on or put away.
+What would fail the lead's reading: if deaths by own strikes do not fall at four and
+eight, the picks are not what kills there and the one count's tables say what does.
