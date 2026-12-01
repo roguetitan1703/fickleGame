@@ -13188,3 +13188,39 @@ A numbers entry. The second hand on Builder B's count is ordered now from a Sonn
 builder (a rerun with the same print and its own parser, rows kept; given 19:14, expected
 20:05). Builder B recounts Builder A's first sight of arm P from its kept rows (given
 19:14, expected 19:45).
+
+### Builder B's recount of arm P's first sight: every figure equal to Builder A's; and where the lost energy is: food the print marks as made falls from 319 to 64 kJ a day (1 Dec, 19:17 by the machine's clock)
+
+A recount, so no predictions. Builder B (`restart-b/armp-recount/`, its own script from
+Builder A's kept rows; it opened none of A's scripts or tables and not this log). Given
+19:14, expected 19:45, landed 19:16.
+
+Equal to Builder A's in every cell of the 18:48 table: animal-days 480 and 480; decisions
+a day 364.47 and 321.36; random picks 28,133 and 24,405; no pick left without an option;
+share kept 92.7%, 73.2%, 100%; options dropped by kind of act; strikes a day 16.073 and
+3.054; strikes by pick on things not food 1,175 and 54, on food 1,531 and 269; damage a
+day from own strikes 0.0414 and 0.0025, from all sources 0.0716 and 0.0213; energy 3,009.9
+and 2,785.0; thriving 10 and 8. The first sight stands on two hands.
+
+Added by Builder B, one hand:
+
+| | candidate | arm P |
+|---|---|---|
+| strikes by the brain's own choice | 5,006 | 1,143 |
+| damage a day, comb wall | 0.0203 | 0.0120 |
+| damage a day, rotten pulp; bitter pulp | 0.0043; 0.0034 | 0.0017; 0.0030 |
+| energy a day from sweet pulp: not made; made | 1,953; 199 | 1,971; 37 |
+| from hopper flesh: not made; made | 725; 11 | 743; 1 |
+| from comb (all made) | 63 | 5 |
+| from grub flesh (all made) | 39 | 17 |
+| energy a day from food marked made, all kinds (the lead's sum) | 319 | 64 |
+| energy a day from food not marked made (the lead's sum) | 2,691 | 2,721 |
+
+"Made" is the flag of the animals file's food rows; Builder B reports it as printed and did
+not look up its meaning. By the entry of 08:48 it marks food made takeable by a strike, a
+push, a grip or a release; that is not checked again here.
+
+Numbers only. The drop in energy (225 kJ a day) is the size of the drop in food marked
+made (255); food not marked made is up by 30. This is the count the 18:23 line named for
+its "between" case, come early from the first sight's rows; the board's line is applied
+as written when its files land.

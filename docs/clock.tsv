@@ -4,7 +4,7 @@ c002	E2 board: eight to a world (y-e2-8)	lead	lead's run	1 Dec 18:30	1 Dec 19:25
 c003	E2 board: born in summer (y-e2-s60y)	lead	lead's run	1 Dec 18:30	1 Dec 19:50				
 c020	E2 board: worlds 61-80 at two to a world, again (y-e2-6180b)	lead	lead's run	1 Dec 19:09	1 Dec 20:00				replaces c001; runs after c002, c003
 c004	E2 board: the line applied	lead	verdict	1 Dec 18:30	1 Dec 20:15				needs c001-c003 and their second hands; revised to 20:30 after the void run
-c005	Arm P built, checks, first sight	Builder A	build	1 Dec 18:23	not given	1 Dec 18:45			22 minutes; no expected time was written
+c005	Arm P built, checks, first sight	Builder A	build	1 Dec 18:23	not given	1 Dec 18:45	Builder B, 1 Dec 19:16, equal		22 minutes; no expected time was written
 c006	Arm P board: two to a world (p-armp-160)	lead	lead's run	1 Dec 18:47	1 Dec 20:15				waits behind c002, c003; revised to 20:25
 c007	Arm P board: four to a world (p-armp-4)	lead	lead's run	1 Dec 18:47	1 Dec 20:35				revised to 20:45
 c008	Arm P board: eight to a world (p-armp-8)	lead	lead's run	1 Dec 18:47	1 Dec 21:00				revised to 21:10
@@ -20,4 +20,5 @@ c017	S2's terms, keep rule, hours, predictions in the log	lead	design	1 Dec 19:0
 c018	Outside audit before any adoption	lead (outside auditor)	audit	after c009	1 Dec 22:30				
 c019	S2's first line running	lead, Builder A	breeding	after c017	2 Dec 02:00				starts when the laptop frees (c014) or a PC slot does
 c021	Second hand on the count at four to a world (rerun, own parser)	Sonnet checker	recount with new runs	1 Dec 19:14	1 Dec 20:05				
-c022	Recount of arm P's first sight from kept rows	Builder B	recount	1 Dec 19:14	1 Dec 19:45				
+c022	Recount of arm P's first sight from kept rows	Builder B	recount	1 Dec 19:14	1 Dec 19:45	1 Dec 19:16			2 minutes; every figure equal to Builder A's
+c023	Measuring print for the harmful take-ins: build and checks, no count	Builder B	build	1 Dec 19:17	1 Dec 20:05				
