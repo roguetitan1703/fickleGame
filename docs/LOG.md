@@ -9232,3 +9232,97 @@ to 109, the candidate beside arm E. Predictions:
 - of the strikes made by animals that died of them, over a tenth were made with the damage
   reading already above 0.8, and the weight the sum gives to a strike's guessed damage is
   no larger there than when the reading is under 0.2.
+
+### S11 and S12: it rests beside food that its records say harms it, so the lead's reading of the summer rests was wrong; arm E fails on the carry-over worlds too (1 Dec, 06:13 by the machine's clock)
+
+**Arm E, the rest of its board so far** (the lead's runs; eight to a world still running).
+
+| | candidate | with arm E | predicted |
+|---|---|---|---|
+| worlds 61 to 80 (40 animals): alive at day 109 | 35 | **23** | 26 to 34, wrong (lower) |
+| living the year | 8 | 9 | 9 to 20, right at the edge |
+| dead of thirst or injury by day 110 | 4 | **17** (10 own strikes, 5 thirst, 2 rotten pulp) | |
+| fat of the living at day 109 | 40,400 | 57,100 | |
+| born in summer, 40 days (92): alive; thriving | 81; 70 | 85; 82 | 72 to 84 and 62 to 76, both wrong (better) |
+
+On the worlds no list was bred on, arm E loses a third of the animals by day 109 and gains
+nothing through the year. The line said no at 05:36 on worlds 1 to 46; it says no again
+here, and not by a hair. Arm E is not carried as it is.
+
+**The seasons, from the board's own files** (92 animals a mind, worlds 1 to 46; the lead's
+count from the block rows). Energy eaten a day; minutes moving.
+
+| days | candidate | Grazer | Knower |
+|---|---|---|---|
+| 1 to 40 | 2,954; 464 | 4,074; 475 | 5,189; 96 |
+| 41 to 80 | 2,445; 338 | 4,042; 461 | 5,042; 94 |
+| 81 to 109 | 3,476; 774 | 2,695; 261 | 4,416; 44 |
+| 110 to 160 | 503; 299 | 614; 690 | 1,312; 125 |
+
+The candidate's whole gap to the Grazer at day 109 (42,600 kJ of fat against 137,800) is
+made in the first eighty days: 1,100 to 1,600 kJ a day less eaten, for about the same
+walking. In autumn it eats more than the Grazer and walks three times as much.
+
+**S11, Builder C: what cancels the walk's credit at the summer rests** (measuring build
+h5-print 5899d41, pushed; animals files byte-equal; rows `speed/h5/rows/ci8-*`, tables
+`speed/h5/tables8.txt`). At the 14,501 rests the whole value of the pretend bite is above
+zero at 1.8%; at the 3,256 times it went while hungry, at 96.7%, and there the credit is
+large (7 a minute). What stands against it at the rests is the guessed damage of the bite,
+at 83% of them. And what the animal is resting beside is this:
+
+| the food in sight at the rest | rests | the record's guess for one bite: energy; damage as a share of the damage scale | trials |
+|---|---|---|---|
+| rotten pulp | 6,175 | pays; 0.8% | 15 |
+| sweet pulp | 3,738 | nothing or less; none | 21 |
+| bitter pulp | 2,975 | pays; 4.8% | 2 |
+| rotten bitter pulp | 1,547 | pays little; 2.2% | 2 |
+
+Of the sweet pulp, 1,950 is still out of reach after the walk (fruit hanging above its
+reach) and is priced from its record of bites that could not reach.
+
+*Predictions: "the whole is above zero at under 20% of rests and over 80% of goings", right.
+"Guessed damage is the largest part against it at over half", right. The second guess
+(the beyond-reach record at over half), wrong: 13%.*
+
+**What the lead had wrong, three times over.**
+1. 04:51: "it does not go to food it knows, not: it does not go looking." The wrong way
+   round. The "known food" in sight at those rests is food it has learned harms it, or
+   fruit it cannot reach. It has nothing good in view and does not go looking.
+2. 05:28: "the same credit is near nothing in summer and large in autumn; it runs backwards
+   against need." Wrong. The credit works where the food is good.
+3. 05:28: "one bite's worth would send it" (S8). The lead ordered that recount with the
+   energy of the bite alone and left the damage out. The recount was the lead's design and
+   the design was at fault, not Builder C's count.
+So of the "three counts that point at one lack" (04:51), the summer walk falls out. The
+opening acts stand, and gain one: the hanging fruit at 1,950 rests is the fruit the Knower
+drops by striking the stem.
+
+Not yet known, and the next count: whether the records are right that rotten and bitter
+pulp harm that much; what the Grazer and the Knower eat in summer that the candidate does
+not; and where that food is when the candidate sits empty.
+
+**S12, bites into a full gut.** The world takes a thing whole or not at all. By the animal's
+own gut reading: no bite of sweet pulp fails under 0.75, 63% fail from 0.75 to 0.9, 81 to
+84% above 0.9; no bite of leaf fails under 0.9, 23 to 30% above. At the failed bites the
+record's guess is above zero at 97 to 99% (count 23 to 32), the general guess at 54 to 84%
+though lower than at bites that pay, and its share is 5%. *Predictions: right on the
+reading telling (over 80% above 0.9, none below 0.5), on the record, on the share; "count
+over 50", wrong; "general guess above zero at over 70%", right for sweet pulp, wrong for
+leaf.* The failed bites cost minutes, not food: the gut is full when they happen. The cost
+of autumn is the walking.
+
+**Ordered from Builder C: S13, the summer's food.** Predictions:
+- By material and season, energy and bites a day and the true damage booked, for the
+  candidate, the Grazer and the Knower. The lead predicts the Grazer's summer energy is
+  over half leaf, the Knower's over a third from fruit dropped by a strike or flesh from an
+  opened thing, and that neither takes over 2% of its energy from rotten or bitter pulp.
+- The true damage of a bite by material beside the candidate's record of it. The lead
+  predicts the record is within twice the truth for rotten and for bitter pulp: the
+  refusal is sound.
+- At the candidate's summer rests with the gut under a quarter, from the world's own
+  books: the nearest food that pays, does no harm and is within its reach. The lead
+  predicts it is out of sight at over half of them, and that at over 80% a walk to a place
+  is on offer and loses to rest on its guessed energy, with no credit for what may be
+  there.
+- What the Grazer does at the same gut reading: the lead predicts it walks, to leaf at
+  over half, and eats over 100 kJ in the next half hour.
