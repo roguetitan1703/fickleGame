@@ -12098,3 +12098,56 @@ autumn strikes are random picks" is seen, not predicted. Predicted, unseen:
 What would fail the lead's idea, and the cases allow it: if under a third of the
 candidate's strikes at 0.4 or more are random picks, the picks are not what strikes a hurt
 animal, and the count of the killing strikes starts from the sums.
+
+### The Grazer and the Knower on the hungry table: in hungry daylight the Grazer never rests (0 of 35,004 decisions), the Knower rests at 36 of 5,973, the candidate at 19,064 of 52,717 (1 Dec, 18:03 by the machine's clock)
+
+Builder C (`speed/bin/fickle-pen-h13.exe`, d251f65; `speed/hungry-three/out-hungry-three.txt`),
+the log unread. Worlds 41 to 46, two to a world, days 1 to 80; 24 runs, all 24 animals
+files the same bytes as the kept ones with the print on and off. Hungry daylight as
+before (daylight, the gut under a quarter full). The reserve in kJ by the code's rule.
+One hand. Ordered at 10:54, before the third audit came in; the walk thread it belongs to
+is closed and nothing is ordered on this table.
+
+| | Grazer | Knower | candidate |
+|---|---|---|---|
+| decisions, days 1 to 80 | 254,149 | 212,570 | 305,886 |
+| of them in hungry daylight | 35,004 (13.8%) | 5,973 (2.8%) | 52,717 (17.2%) |
+| rest, share of those | 0 | 0.6% | 36.2% |
+| approach to a thing | 74.7% | 22.5% | 17.0% |
+| take-in on a thing | 17.5% | 43.6% | 15.6% |
+| move on; a walk the mind makes | 7.7%; 0 | 5.4%; 8.0% | 0.3%; 11.0% |
+| strike; push; grip | 0; 0; 0 | 14.8%; 2.9%; 2.2% | 2.9%; 5.3%; 5.3% |
+| minutes a day resting in hungry daylight, days 1-40; 41-80 | 0; 0 | 0; 0.8 | 136; 261 |
+| minutes a day moving in hungry daylight | 55; 61 | 6.5; 7.4 | 67; 62 |
+
+The 30 minutes after a hungry-daylight decision (energy taken in, mean; change in the
+body's reserve, mean and median):
+
+| the choice | Grazer | Knower | candidate |
+|---|---|---|---|
+| move on | 202; +106, +19 (2,702) | 682; +575, +523 (321) | 117; +46, -42 (137) |
+| approach to a thing | 75; -15, -84 (26,134) | 1,002; +900, +927 (1,341) | 201; +137, +61 (8,953) |
+| take-in on a thing | 416; +320, +242 (6,114) | 1,014; +914, +943 (2,606) | 200; +140, +48 (8,245) |
+| strike on a thing | none | 1,147; +1,044, +1,037 (881) | 101; +42, -32 (1,529) |
+| push on a thing | none | 1,175; +1,072, +1,122 (176) | 78; +19, -36 (2,809) |
+| grip on a thing | none | 1,570; +1,445, +1,460 (133) | 73; +12, -39 (2,785) |
+| rest followed by a rest | none | under 50 | 7; -23, -26 (14,494) |
+
+Runs of two or more rests in hungry daylight: the Grazer 0, the Knower 5, the candidate
+3,327.
+
+**Predictions (10:54, LOG aa688a9), scored.**
+- "The Grazer rests at under half the candidate's share of hungry daylight decisions":
+  right (0 against 36%).
+- "The Grazer's move on is followed by a gain in reserve of 50 kJ or more over 30 minutes
+  at the mean": right (+106; the median is +19).
+- "The Knower's approach is followed by 200 kJ or more over 30 minutes": right (+900).
+- "Hungry daylight is under a fifth of the Knower's decisions": right (2.8%).
+
+Four right, and all four were easy. Not predicted: the Grazer's approach, three quarters
+of its hungry daylight decisions, is followed by a loss of reserve at the mean (-15)
+where the candidate's is followed by a gain (+137); and the Grazer is in hungry daylight
+at nearly the candidate's share of decisions (13.8% against 17.2%).
+
+A numbers entry. One hand; the thread is closed. Builder C, free, is given the recount of
+Builder B's W1 to W6 that was announced on 1 Dec at 09:33 and dropped.
