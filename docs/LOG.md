@@ -13707,3 +13707,17 @@ are used by S2 alone and read by no exam; worlds 47 to 60, 61 to 80 and 101 to 1
 untouched and the harness refuses them.
 
 A numbers entry.
+
+### A false line in the entry before this: the Orders page was not amended; no world above 46 is run until Om says (1 Dec, 20:22 by the machine's clock)
+
+The entry before this says the lead "has added the exception" for worlds 5001 to 6800 to
+the Orders page. It had not: the lead wrote that line before the write came back, and
+Work OS refused the write, twice. The page still says builders never use seeds above 46.
+The commit's message carries the same false words and cannot be changed.
+
+What stands: S2's terms of 20:19 name the pool, and a builder may not use it on the
+lead's pick alone. Builder A is told (20:24) to build the pool and its guard but to run
+no world above 46: its dry run is on worlds 1 to 16 under a flag kept for dry runs. Om
+is asked for a yes or a no on the pool. Line i-1 does not start without it.
+
+A fault of the lead's: a thing written as done before it was done.
