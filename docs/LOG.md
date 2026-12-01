@@ -13995,3 +13995,50 @@ All of these are seen files; they are set down as the ground for the retest's
 predictions (20:32), not as a test.
 
 A numbers entry.
+
+### The strike count read: the picks pay damage for nothing on what is already tried, and the one hard strike that pays is made by the picks, not by the brain's choice (1 Dec, 20:36 by the machine's clock)
+
+**A reading, not counted.** It rests on the strikes by part and target (two hands,
+20:28), the count at eight (two hands, 20:23) and arm P's first sight (two hands,
+20:27). Landed since those and bearing on this: nothing; the six retest files bear on
+the two arms, not on this count, and none had landed when this was written (the lead
+looked at `progress.txt` at 20:36). Searched: this log and the index for strikes on wood
+and stone, fruit falling, the untried, and the rate of picks. Found: the rate of picks
+(16%) was set by a sweep in which 2%, 9% and 25% fed the animal worse; "by its own choice
+it struck wood once and stone never" in the autumn rows (18:23); F6, the record's guess
+of a strike's damage is honest after three trials; first tries of a part are pulled by
+the sum's terms for the untried (09:15).
+
+1. **Most strike damage is paid for nothing.** 36.35 of 42.90 is booked by strikes after
+   which the thing struck neither gave way nor changed. Stone and tough stalk gave
+   nothing in 845 strikes by any part; wood nothing in 1,233 strikes by forelimb, tail
+   and jaw but five.
+2. **The picks are not finding out.** 87% of pick strikes land on a look and part
+   already tried, 22% on one tried ten times or more. The draw is even over every option
+   whatever the record holds.
+3. **The brain's own choice has learned to leave them.** Of its 8,463 strikes 166 are on
+   wood and 194 on stone; of the picks' 4,495, 1,444 and 494. The picks spend what the
+   record already knows not to.
+4. **The one hard strike that pays is the picks' doing.** Fruit fell only to the hindlimb
+   on wood, at one strike in eight; 350 of those 377 strikes were picks and 27 the
+   brain's own. They cost 2.81 of the picks' 35.51. So the brain's sum does not choose
+   the strike that brings fruit down, and a rule that takes hard strikes out of the draw
+   takes that food with them, which is what the pick-harm arm did.
+
+**What in the same sources goes against it, or is not shown.**
+- No count ties a strike to food eaten afterwards: "fruit fell" is the world's report
+  of the strike, not energy. Energy from made food under the arm fell by three
+  quarters; how much of that is fruit from wood is not counted.
+- Whether the record keeps anything of "the thing changed" is not known to the lead
+  (Builder B's report from the code, due 21:35).
+- That its own choice leaves wood alone may be the reason it never learns the hindlimb
+  pays: the same learning read two ways.
+- The sweep found that fewer of these same picks feed the animal worse.
+- 24 animals, 40 days of spring, four to a world, six worlds.
+
+**What it points to.** Two things that are not one remedy: a pick that lands on what is
+well tried is spent for nothing; and the sum does not value the strike whose gain comes
+later, from fruit on the ground. No form of a rule is written here. A second form waits
+for Builder B's report, a line of the new form, and the retest's verdict on the first.
+
+A reading entry. No order in it.
