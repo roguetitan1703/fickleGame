@@ -13411,3 +13411,52 @@ expected at 21:35 and is written now. From the order (18:23) to the verdict: 1 h
 minutes.
 
 A numbers entry.
+
+### Arm P's board read against the log: the picks' strikes are what kills at four and eight, and the same picks are how the candidate comes by opened food; one point of the 19:57 reading is wrong (1 Dec, 20:12 by the machine's clock)
+
+**A reading, not counted.** It rests on arm P's board (two hands, 20:03 and 20:09) and its
+first sight (two hands, 19:17). Searched: this log and the index for the damage of a
+strike, for food marked made, and for opened food. Found: F6 (1 Dec, morning): the true
+damage of a strike on bark is set by the part used, jaw 0.0003, hindlimb 0.005, forelimb
+0.013, tail 0.017; the candidate's guess with no record ranks the parts rightly (0.003,
+0.012, 0.012, 0.018); the Knower opens with the jaw, or with a stone or wood held, at no
+damage. The order of 18:23: a pick's strike on a hard thing does 0.012 to 0.017 at the
+mean, on food 0.0007 to 0.0010. First sight: 255,331 strike options dropped at picks;
+strikes by the brain's own choice 5,006 to 1,143 (one hand); food marked made 319 to 64
+kJ a day.
+
+1. **The picks' strikes are what kills at four and eight to a world.** With them out of
+   the draw no animal of 240 died of its own strikes (48 in the candidate) and deaths by
+   other damage did not rise (2 and 2).
+2. **Point 1 of the 19:57 reading is wrong as a cause.** It said those deaths "are ended
+   by a food it chooses, not by its random picks". The cap is the last blow in the rows,
+   but with the strike damage gone the cap killed no animal of 80 at four to a world and
+   one of 92 at two. What that reading listed as not shown (how many would have lived the
+   caps with no damage carried) is now shown for these worlds: all of them.
+3. **The same picks feed and teach.** Under arm P the food marked made falls by four
+   fifths and the brain's own strikes by three quarters. Where few die of strikes (two to
+   a world, 7 of 92) the loss shows in the outcomes, not only in energy eaten: living the
+   year 20 to 10, thriving 74 to 63. Where many die of them the lives saved are several
+   times the loss.
+4. **The damage and the food may come apart at the part used.** By F6 a jaw strike costs
+   a fortieth of a forelimb's or a tail's and the brain's own guess already knows the
+   order. A pick draws over options with the parts as separate options, so most pick
+   strikes would be by the costlier parts; arm P's one threshold dropped untried strikes
+   whole instead.
+
+**What in the same sources goes against it, or is not shown.**
+- Point 4 has no count: no table here has pick strikes by part, their damage by part, or
+  whether a jaw strike opens what the other parts open. F6 was bark only, 207 strikes.
+- The fall in the brain's own strikes is one hand, 12 animals, 40 days.
+- At eight to a world the living are thinner at day 109 (2.1 standard errors). Whether
+  the saved animals only die later is not read: no file here goes past day 160 and none
+  lives the year at eight in either mind.
+- Living the year at two to a world is one cell (2.7 standard errors, 46 worlds).
+
+**What changes.** The count of what the record held at each cap bite (Builder B's print,
+built 20:02) is no longer the next count: the cap does not kill once the strike damage is
+gone. It is kept as a finding to come back to (the brain eats the cap again by its own
+choice, nineteen of the twenty largest bookings). The next count is of the picks' strikes
+by part.
+
+A reading entry. The order follows in its own entry.
