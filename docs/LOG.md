@@ -13224,3 +13224,62 @@ Numbers only. The drop in energy (225 kJ a day) is the size of the drop in food 
 made (255); food not marked made is up by 30. This is the count the 18:23 line named for
 its "between" case, come early from the first sight's rows; the board's line is applied
 as written when its files land.
+
+### E2's rest of the board, two hands: at eight to a world its deaths by own strikes are 40 against 29 (2.1 standard errors up); the stop line of 18:30 is reached and E2 is put away as it is (1 Dec, 19:49 by the machine's clock)
+
+The lead's runs (`screen21.sh`: `y-e2-8` landed 19:13, `y-e2-s60y` 19:27; `screen23.sh`:
+`y-e2-6180b` landed 19:38, the rerun at two to a world). Counted first by Builder A
+(`restart-a/recount-board/`, its own script, landed 19:39; its first figures are the
+worlds and animals a world, all as labelled), then by the lead (`paired2.py`; no file
+opened in its first ten minutes). Equal in every cell but one cut: dead of hunger by day
+110 at eight is 48 and 74 by the lead's cut (death day 110.0 or less) and 49 and 75 by
+Builder A's (the day of death 110 or earlier).
+
+Each row: the candidate; E2; the difference summed over worlds and how many standard
+errors it is from zero, paired by world.
+
+| | eight to a world, worlds 1-20 (160) | worlds 61-80, two (40) | born in summer, two, worlds 1-46 (92) |
+|---|---|---|---|
+| alive at day 40; thriving | 151; 147 (-1.7) / 0; 0 | 38; 39 (+1.0) / 31; 33 (+0.8) | 81; 80 (-0.2) / 70; 70 (0) |
+| alive at day 80 | 90; 94 (+0.6) | 38; 35 (-1.8) | 67; 71 (+0.8) |
+| alive at day 109 | 55; 68; **+13 (+2.0)** | 35; 30; -5 (-1.3) | 1; 6; +5 (+2.3) |
+| living the year | 0; 0 | 8; 11; +3 (+0.9) | 1; 6; +5 (+2.3) |
+| fat of the living at day 109 | 7,836; 10,344; +4,039 by world (+1.9) | 40,379; 49,881; +8,214 by world (+3.9) | one world only |
+| dead of own strikes by day 110 | 29; 40; **+11 (+2.1)** | 3; 6; +3 (+0.8) | 11; 11; 0 |
+| dead of thirst | 2; 4 (+0.8) | 0; 2 (+1.5) | 0; 3 (+1.8) |
+| dead of hunger | 74; 48; -26 (-4.6) | 1; 0 | 77; 70; -7 (-1.5) |
+| energy a day, days 1-40 | 1,530; 1,501; -31 by world (-1.9) | 2,798; 2,873; +61 (+1.1) | 3,344; 3,205; -124 (-2.1) |
+
+**The lead's predictions (18:30), scored: eight right, three wrong.**
+- Worlds 61 to 80: living the year 10 to 18, right (11); alive at day 109, 31 to 37,
+  **wrong** (30); fat 44,000 to 56,000, right (49,881); dead of own strikes 3 to 8, right
+  (6).
+- Eight to a world: dead of own strikes 24 to 40, right (40, at the edge); alive at day
+  109, 48 to 62, **wrong** (68); fat 8,500 to 11,500, right (10,344); dead of hunger 60 to
+  78, **wrong** (48).
+- Born in summer: thriving 64 to 76, right (70); alive at day 80, 62 to 72, right (71);
+  dead of own strikes 10 to 20, right (11).
+
+**The line (18:30), applied as written.** "Stopped, if dead of own strikes is 2 standard
+errors up in any one of the three (a second cell beside worlds 1 to 46)." At eight to a
+world it is 2.07 up. **Reached. E2 is put away as it is.** It is not put forward for an
+adoption, gets no further runs, and is not the mind S2 breeds.
+
+What E2 showed and is kept as a finding: sharing the guessed reserve by evidence leaves
+more animals alive at the hard season's door at eight to a world (68 against 55) by
+starving fewer (48 against 74), and more fat on worlds it was never tuned on (3.9
+standard errors); and with it, in two cells of four (two to a world worlds 1 to 46, eight
+to a world), more animals whose largest source of damage over the life is their own
+strikes.
+
+Said beside the line, not against obeying it: the measure "dead of own strikes" is the
+print's "damage, largest source strike", the largest source over the whole life. Builder
+B's count at four to a world (19:14, one hand) found that the candidate's animals so
+labelled take most of their last five days' damage from pale flesh. Whether E2's eleven
+more are killed by strikes or by something else is not known and is not counted here;
+the line was written on the label and is applied on it. This goes to the next outside
+audit as a question about the board's harm measure.
+
+On the clock: the verdict was expected at 20:15, moved to 20:30 by the void run, and is
+written at 19:49. `p-armp-160` landed at 19:48 (574 seconds); it is not opened before
+19:58.
