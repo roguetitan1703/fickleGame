@@ -13311,3 +13311,39 @@ The prediction (60 to 80%) is wrong on either.
 
 A numbers entry. The count at four to a world stands on two hands and two parsers; both
 read one print.
+
+### The count at four to a world read against what the log held (1 Dec, 19:57 by the machine's clock)
+
+**A reading, not counted.** It rests on the count of 19:14 (two hands, 19:53). Searched:
+this log and the index for pale flesh and for the cap. Found: the code (S13, 1 Dec 07:24)
+books a bite's harm at once, pale flesh at 0.015 a gram; the world's builder made the cap
+20 grams, "0.30 damage a cap"; damage heals 0.1 a day; S13 counted "pale flesh: true 0.24
+a bite (34 bites); record at those bites 0"; at two to a world in autumn pale flesh was
+the second source of damage after strikes (7.89 of 34.71).
+
+1. **At four to a world the candidate's deaths by damage are ended by a food it chooses,
+   not by its random picks.** Ten of the twelve ate the cap in their last five days; it
+   is 8.09 of the 13.57 they took in those days, and a quarter of those days' damage is
+   by picks. Three caps kill a whole animal and it heals a tenth a day.
+2. **The picks are a drain, not the blow.** Over the dying animals' lives picks book 55%
+   of the damage, nearly all of it strikes, and in every band the picks' strikes cost
+   between a half and the whole of what the animal heals. They leave it carrying damage
+   when the caps come; four of the twelve carried next to none and died of the caps
+   alone.
+3. **The log held the lead to this at 07:24 and the lead did not follow it.** The record
+   said 0 at every cap bite counted then. A learner that is hurt 0.24 to 0.48 by one bite
+   and bites again has either not kept what the bite taught or not been taught by it.
+   Which, is not known.
+
+**What in the same sources goes against it, or is not shown.**
+- Eleven of the twelve deaths are in worlds 1 to 6 and one in worlds 41 to 46; the caps
+  may lie thick in few worlds. Twelve animals.
+- It is four to a world. Builder C's count at eight is not in; at two to a world the
+  autumn count had strikes first and the cap second.
+- The life's sum, which the lead's own test used, says picks; the last five days say the
+  cap. A death needs both the damage carried and the last blow, and no count here says
+  how many of the twelve would have lived the caps with no damage carried.
+- Whether the brain's record was empty, forgotten, or full and overruled at the second
+  and third cap is not in any row yet.
+
+A reading entry. No order in it.
