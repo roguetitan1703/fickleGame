@@ -14761,3 +14761,21 @@ or more materials, or the candidate's take-ins as many as the Grazer's.
 23:48): a Sonnet checker, given 23:49, expected 15 minutes after; then the lead's count.
 
 An order entry.
+
+### Om adds to audit 5: read every outside review the project has had, and say what a loop it is (1 Dec, 23:50 by the machine's clock)
+
+**Om, in his words:** "and tell the outsider auditor tto check for all the outside reviews
+we have had so that it knwios what a big fucking loop we are in".
+
+Passed to the auditor at 23:50 with the list the lead found in `docs/research/`: thirteen
+reports (20 to 25, 31, 32, 36, 40, 42, 43, 44) and the review of the build in
+`docs/TESTS.md` section 16. Asked of it, added as section 7 of its report: for each
+review its findings, what was accepted, what was done, what came back in a later one;
+how many times the same finding was made; whether the reviews changed the course or
+only added rules; whether being reviewed again is part of the loop; and, as a matter of
+fact, when the bench of `docs/TESTS.md` was last run on a learning brain. Its expected
+time moves to 01:45.
+
+The lead's own count, one hand: fourteen outside reviews in about a week.
+
+An order entry (an addition to the audit).
