@@ -318,6 +318,23 @@ need. We want the research used and something of our own added, not the circuit 
   stands: the program does not count food an act frees as a gain, so it marks every strike
   of the Knower a dud. If a line is wanted for those acts, an act that frees food counts as
   a gain, and the count is made per thing from kept rows, not by the program as it is.
+  **Pinned to the word, 1 Dec evening (third outside audit, fault 6; this replaces the last
+  three sentences above where they differ).** The line's figure. Bottom: every bite on days
+  14 to 40 made by the animal's own sums that the world did not refuse for a full gut. Top:
+  those of them at a thing with five or more earlier bites by this animal, none of which
+  gave energy or water. Every earlier bite counts as a try, the ones refused for a full gut
+  included. Bites at a thing above reach stay in the top, the bottom and the history. On
+  this the candidate of 1 Dec has 13.5%. Printed beside it for every arm, with no line:
+  every bite in (23.6%); full-gut refusals out of top, bottom and history (12.6%); every
+  present bite in and full-gut refusals out of the history only (9.8%); and the share of
+  all its bites that go into a full gut, with the Grazer's 0 beside it. A candidate that
+  comes under 10% only on a reading printed beside has not passed. Random picks are
+  counted apart; until a count sets them apart the figures have them in (for bites, under
+  2%). For strikes, pushes and grips the 30 Nov line stands again, on the count where an act
+  that frees food is a gain: for each kind, under 10% of those made by its own sums are at
+  a thing where five or more earlier acts of that kind by this animal freed nothing and
+  gained nothing. The candidate, with random picks still in, has 12.1%, 31.4% and 28.8%
+  and fails; the Knower has 0, 0 and 2 of 280. The figures with random picks apart are owed.
 - **A starting belief is allowed** (ruling 1 of the plan). It is a slot the author writes and
   selection fills: which physical amount of a thing, which act, which reading, how much. It
   may name physical amounts only, never a look or a smell (those are dealt afresh in every

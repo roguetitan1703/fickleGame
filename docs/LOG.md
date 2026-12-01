@@ -6517,7 +6517,7 @@ the count is ordered (H1, Builder C) with predictions in the entry above.
 Place 55 in its old form stops the animal resting and kills it: deaths of thirst 4, 16 and
 29 of 40 for the spring-born, by strikes 26 of 40 for the summer-born at 0.25. The lead
 predicted moving within 10% and food within 200: wrong at every setting. Place 62: no
-effect the spread can show (predicted; "deaths by damage not lower" right). Neither is
+effect the spread can show [on the unmended mind A3; on the candidate of 1 Dec it moves food at every crowding, see "The part at 1 on the board's three year cells"] (predicted; "deaths by damage not lower" right). Neither is
 adopted. With place 61 that is all three switched-off parts: none is a missing piece in the
 form it has.
 
@@ -9543,7 +9543,7 @@ reading goes in the body under the words "reading, not counted", and is not told
 finding.*
 
 **2. The 30 Nov screen repeated, and the repeat kept running after the lead owned it.**
-True. The place-weight runs (screen 15) were stopped at 06:53 before any had started; none
+True. [The next sentence is false, found by audit 3: the script was waiting behind screen 14 and was not stopped; all three runs ran from 07:00 to 07:26. Read and scored on 1 Dec, evening, in the entry on the third audit.] The place-weight runs (screen 15) were stopped at 06:53 before any had started; none
 will run. The lead had written "stops turning weights by hand" and kept three such runs
 queued "because the predictions were written": that was a bad reason. *Rule: no run that
 changes an inborn number without a counted reason and a look at the index first.* The index
@@ -10710,7 +10710,7 @@ Not in the rows: any mark of a random pick, and the options that are not opening
   decision's highest sum at 112 of 229 (49%).
 
 The stop line for the lead's reading of 09:04 (the pulls to the untried the largest part at
-half or more): met, 178 of 229. The reading stands for the 117 where the strike was the
+half or more): met, 178 of 229 ["met" withdrawn, 1 Dec evening, audit 3 fault 7: the cases were picked so that 73% was certain before the count; this line could only confirm]. The reading stands for the 117 where the strike was the
 highest sum and says nothing of the 112 where it was not.
 
 A numbers entry.
@@ -10788,7 +10788,7 @@ for which it was not carried. Builder B's W counts (one hand): under arm E the g
 guess's share for water at a drink is 0.05 against 0.17 and the widening of a strike's
 guessed harm is 2 against 71; drinks fall by a half to two thirds; strikes made while
 badly hurt are three times as many. From the code, both shares are the ones arm E
-replaces. The dud bites it cures (14.5% to 5.3%) are won on the guessed reserve (K6).
+replaces. The dud bites it cures (14.5% to 5.3%) [six worlds; on worlds 1 to 46 the program's count is 12.9% to 8.5%, counted 1 Dec evening] are won on the guessed reserve (K6).
 
 **The rule, the lead's.** Arm E2: the share by evidence, exactly as arm E has it, for the
 guessed reserve; for water, for damage and for the widening of guessed harm, the share by
@@ -10867,7 +10867,7 @@ alters a choice in this make-up.
 Four of four. The line written with them (one choice that was not a random pick and not
 the highest would mean the lead does not understand how it chooses) is not met.
 
-A numbers entry. Builder C, free, is given a recount of Builder B's W1 to W6 from B's kept
+A numbers entry. [Not done: five minutes later Builder C was given the ledger instead and the log did not say so; owed, audit 3 fault 4.] Builder C, free, is given a recount of Builder B's W1 to W6 from B's kept
 tables.
 
 ### The random-pick count read against what the log already held (reading, not counted) (1 Dec, 09:34 by the machine's clock)
@@ -11706,7 +11706,7 @@ high under E2 is not counted here.
 
 A numbers entry. Builder B's autumn count, running, prints the same fields for strikes.
 
-### The part at 1 on the board's three year cells: more food, more fat, more thriving and more living the year at two and four to a world; deaths by its own strikes double at two and are 73 of 160 at eight; it fails its line (1 Dec, 10:40 by the machine's clock)
+### The part at 1 on the board's three year cells: more food, more fat, more thriving and more living the year at two and four to a world [living the year at four is 0 and 0; only at two is it more; marked 1 Dec evening]; deaths by its own strikes double at two and are 73 of 160 at eight; it fails its line (1 Dec, 10:40 by the machine's clock)
 
 The lead's runs (`lead-dice/screen18.sh`, program r22m, the candidate's list with place 62
 at 1; nothing built). Counted with `yr.awk` and `season.awk`. The candidate beside it from
@@ -11894,3 +11894,207 @@ between those kinds.
 
 Nothing is ordered on the candidate's own table here; the reading of it waits for the
 outside audit, which is running.
+
+### The three place-weight runs the log said never ran: at 0.1, 27 live the year against 20 and 17 die of their own strikes against 7; at 1, none lives the year; at 10, 79 of 92 starve by day 110 (1 Dec, 18:02 by the machine's clock)
+
+The log said at 06:56 that these runs "were stopped at 06:53 before any had started; none
+will run". That was false. `lead-dice/screen15.sh` was waiting behind screen 14 with no
+program of its own running; nothing the lead stopped touched it; it ran all three from
+07:00 to 07:26 (`progress.txt`: 633, 649 and 235 seconds). The third outside audit found
+them. The line is marked in place. The candidate with the energy weight of a remembered
+place (list place 61) at 0.1, 1 and 10; two to a world, worlds 1 to 46, 160 days; counted
+with `yr.awk` and `season.awk`; the auditor's table is equal in every cell (two hands).
+
+| | candidate | weight 0.1 | 1 | 10 |
+|---|---|---|---|---|
+| alive at day 40; thriving | 92; 74 | 92; 78 | 90; 49 | 51; 0 |
+| alive at day 80; day 109 | 86; 80 | 83; 72 | 81; 70 | 4; 0 |
+| fat of the living at day 109 | 42,570 | 48,302 | 26,933 | none |
+| living the year | 20 | 27 | 0 | 0 |
+| dead by day 110: own strikes; thirst; hunger | 7; 6; 0 | 17; 3; 0 | 13; 1; 6 | 3; 0; 79 |
+| energy a day, days 1-40; 41-80 | 2,954; 2,445 | 3,362; 2,938 | 3,781; 3,516 | 2,980; 3,092 |
+| minutes moving, days 1-40; 41-80 | 464; 338 | 582; 440 | 949; 806 | 1,191; 1,239 |
+| minutes resting, days 1-40; 41-80 | 804; 992 | 651; 856 | 305; 478 | 111; 29 |
+
+**Predictions (06:35), scored.**
+- "At one of the three, energy in days 41 to 80 is up by 5% or more on 2,445, with no fewer
+  than 72 alive at day 109 and resting not under 600 a day": right at 0.1 (up 20%; 72; 651
+  and 856).
+- "At the largest it walks too much: moving in days 41 to 80 over 500 and fat at day 109
+  under the candidate's": right (1,239; none alive at day 109).
+- "At none of the three does it stop resting (under 200 minutes a day)": **wrong** (at 10
+  it rests 111 and 29 minutes).
+
+**What happens to the 0.1 dose.** The line of 06:35 says "if the first holds, that dose
+goes on the whole board as an arm". The first holds. The rule of 06:56, written before any
+of these files existed, says no inborn number is turned by hand without a counted reason.
+The two disagree, and the lead breaks its 06:35 line in the open: the dose does not go on
+the board. Reasons: the trial was withdrawn before its result was seen; and by the line
+form written in the next entry it would be held anyway (strike deaths up by 10, 2.5
+standard errors). It stays in the files as a fourth change that feeds the animal more and
+doubles its deaths by its own strikes.
+
+A numbers entry.
+
+### The third outside audit: ten faults, what the lead checked, what changes (1 Dec, 18:02 by the machine's clock)
+
+Report: `docs/research/43-outside-audit-3.md` (isolated Fable agent, high effort, the
+documents and files but not the lead's thinking; it audited the log as of 729bdba, 10:40).
+It came in at about 11:00. At about 11:20 all three builders stopped on the week's model
+limit, which reset at 16:30; this entry is written at the time in its heading. The lead
+checked each fault against the lines and files it names. All ten are true.
+
+**1. The log held a false statement about the lead's own machine, and three runs were never
+read.** True; the entry above. *Rule: "stopped" is written only after looking at the
+process list and at `progress.txt`, and the entry says what was seen there.*
+
+**2. The pace rules made after audit 2 were kept to the letter and not in fact.** True. Nine
+orders went into the same commit as the numbers entry they follow; "one entry old" was four
+minutes; one order carried no prediction (the drink's guessed damage); one order was made
+on a cell that had no entry yet. The rules that counted entries and headings are withdrawn.
+*In their place:*
+- *An order for a new count names the count it rests on. That count has its second hand,
+  and the lead's reading of it is in the log in a commit before the order's.*
+- *One open question a builder. A builder whose question is in gets a recount or a chore,
+  not a new count, until the rule above is met.*
+- *No entry on a file of the lead's own in its first ten minutes, and no line is applied to
+  a run of the lead's before a second hand has counted the file.*
+- *Every order carries predictions, or says it is a recount.*
+
+**3. The two lines judged today were written in single animals with no spread, and the
+second had no stop for deaths.** True. The lead recounted the auditor's table of
+differences with its own script (`paired.py`, by world, the candidate on the same worlds;
+standard error from the spread of the 46 or 20 world differences): every figure equal.
+
+| against the candidate | living the year | dead of own strikes by day 110 | other early deaths | alive at day 109 |
+|---|---|---|---|---|
+| arm E, two to a world | +25 (5.1 s.e. off zero) | +8 (2.1) | +3 | -12 (2.3) |
+| E2, two | +16 (3.1) | +8 (2.1) | -2 | -7 (1.2) |
+| the part at 1, two | +10 (2.5) | +9 (2.3) | -3 | -7 (1.5) |
+| place weight 0.1, two | +7 (1.6) | +10 (2.5) | -3 | -8 (1.5) |
+| the spent-energy weight put back, two | -11 (2.7) | +4 (1.3) | 0 | -6 (1.1) |
+| the part at 1, four (20 worlds) | 0 | -2 (0.5) | -2 | +6 (1.2) |
+| the part at 1, eight (20 worlds) | 0 | +44 (6.2) | +5 | -9 (1.2) |
+
+At eight to a world the part at 1 has 40 fewer dead of hunger by day 110 (6.9 standard
+errors) and 44 more dead of their own strikes; alive at day 109 is 46 against 55, a
+difference of 1.2 standard errors.
+
+*The form of every line from now.* Written before the run. Each measure is the arm's
+difference from the candidate on the same worlds, paired by world, with its standard
+error. The gain is named. The harm measures are always two: alive at day 109, and dead of
+its own strikes by day 110.
+- *On:* the named gain is 3 standard errors above zero in one cell, or 2 in two cells; and
+  no harm measure is 2 or more on the bad side in any cell run.
+- *Stopped:* a harm measure is 3 standard errors on the bad side in one cell, or 2 in two
+  cells. The arm is put away as it is; it comes back only in another form with a counted
+  reason.
+- *Between:* the line itself names one more cell or count and what it must show. After it
+  the arm is on or put away. There is no second "between".
+
+*The part at 1, judged on this form before Builder A's runs through day 109 are read.* Its
+deaths by own strikes are 2.3 standard errors up at two to a world and 6.2 up at eight.
+That is the stop twice over. **Place 62 stays at 0 and the part at 1 is put away as it
+is.** What stays as a finding: three kinds of act free food that pays (a strike on bark
+holding food, a push on stone holding food, a strike on wood holding food), and with the
+part at 1 the animal gets that food at every crowding. This stop was written after its
+numbers were seen, because the 09:42 line had none; the lead says so. Builder A's runs,
+ordered at 10:36 as a look at this arm, are read as a count of what the candidate's and
+the arm's strikes are, not as a trial.
+
+*E2's "between", given its exit before Builder B's autumn count is read.* On the form
+above E2 has its gain (living the year, 3.1) and one harm measure at 2.1 in its one cell:
+neither on nor stopped. Builder B's count of the causes is the count the 09:22 line asked
+for. When it is logged and recounted, E2 gets one more cell and no more: four to a world,
+worlds 1 to 20, 160 days, against the candidate's kept file. On, if alive at day 109 is not
+2 standard errors down, dead of own strikes not 2 up, and fat of the living at day 109 or
+thriving at day 40 is 2 up. Put away, if dead of own strikes is 2 up (the second cell) or
+alive at day 109 is 2 down. Anything else: put away as an arm, its gain at two to a world
+kept as a finding. The lead's guess for that cell, written now: dead of own strikes 19 to
+30 of 80 (the candidate 19), alive at day 109 45 to 58 (53), thriving 18 to 32 (18).
+
+**4. E2 was built on a reading its own source spoke against, and the second hand on
+Builder B's W1 to W6 was announced and dropped.** True; marked at the line. The recount is
+owed and is the next recount given out. *Rule: a reading names the figures in its own
+source that go against it before anything is ordered on it.*
+
+**5. The deaths by own strikes were chased arm by arm while two builders were on side
+questions.** True. Dead of their own strikes by day 110, two to a world: the candidate 7;
+arm E 15; E2 15; the part at 1 16; the place weight at 0.1 17; the spent-energy weight put
+back 11. The candidate alone: 19 of 80 at four to a world, 29 of 160 at eight. It is one
+question, and it is the candidate's first: **what are the strikes that kill the candidate,
+at four and eight to a world.** No count is ordered here; the order waits for the two
+hand-ins that bear on it (Builder B's autumn strikes, Builder A's runs through day 109)
+and their second hands.
+- *The walk thread is closed.* What is counted: 16% of decisions are random picks; in
+  hungry daylight a walk taken by a random pick is followed by a gain in reserve and a walk
+  the brain chose by a loss; forcing the animal to go, tried on 30 Nov, was of no use at
+  eight to a world. Builder C's table for the Grazer and the Knower, ordered minutes before
+  the audit came in, is logged as numbers when it comes and nothing is ordered on it. The
+  kinds-of-walk table stays one hand and is not read further.
+- *The drink thread is closed.* What is counted: the animals get 0.9 litres a day from
+  food; drinks a day do not measure thirst; E2's deaths of thirst are 3 against 6. Why the
+  general guess of a drink's harm is high under E2 is not counted. One hand, and it stays
+  so.
+
+**6. The push test's ruling is not pinned tightly enough.** True. On the candidate four
+fair-sounding readings give 23.6%, 13.5%, 12.6% and 9.8% (the auditor's count from Builder
+B's bite rows; the first two equal Builder C's and the checker's). The sheet now says to
+the word which bites are in the top, the bottom and the history (`ML-TASK.md`, "Pinned to
+the word"): the line's figure is the one ruled this morning (13.5%), the other three are
+printed beside it for every arm, a pass on a beside-reading is not a pass, and the share
+of bites into a full gut is printed with the Grazer's 0. For strikes, pushes and grips the
+30 Nov line stands again on Builder C's recounted count, where freed food is a gain; the
+candidate fails it (12.1%, 31.4%, 28.8% with random picks in). Owed: all four readings for
+each arm, and the figures with random picks apart.
+
+**7. One stop line could only confirm.** True; "met" is withdrawn at the line. *Rule: before
+a stop line is written the lead writes what result would fail it and checks that the way
+the cases are picked allows that result.*
+
+**8. Some "two hands" are less than two.** True. One hand still: the table of the 610
+(Builder C's; the lead's recount order gave Builder B a wider set); the kinds of walk; the
+drink sums; Builder B's W1 to W6. Builder B's recount of S7 to S10 found two columns by
+matching shares printed in the log, so it saw the first count; it is a check of
+arithmetic, not a second hand. The new print columns (the random-pick mark, the parts of a
+sum) are checked only by their author. *Rule: a recount order gives the definition and the
+rows, never the first count's figures, and the hand-in says what the recounter had seen.*
+The 610 on its own definition is the second recount given out.
+
+**9. A six-world figure was quoted where 46 worlds were in the lead's files.** True; marked
+at the line. The row is filled: the candidate run once on the program that counts
+(`lead-dice/screen19.sh`; its animals rows are the same bytes as the kept board files). The
+program's count of bites on a known dud, days 14 to 40, worlds 1 to 46, per material: the
+candidate 12.9% of 212,969; arm E 8.5% of 188,628; E2 7.2% of 182,911.
+
+**10. Small.** All true. The 10:40 heading is marked (living the year at four is 0 and 0).
+The marks "corrected 09:25" were written four minutes before that time; marks take their
+time from the clock like headings. 30 Nov's "place 62 does nothing the spread can show" is
+marked: it was the unmended mind. The index (`41`) is brought up to this entry before the
+next prediction is written. The E2 program's line at every walk comes out at its next
+build. The plan's gate figure is on a row at last: energy a day in days 21 to 40, two to a
+world, worlds 1 to 46, against the gate's 3,400: the candidate 2,835; E2 2,827; arm E
+2,931; the part at 1 3,275; the place weight at 0.1 3,377 (the lead's count; the auditor
+has the same for three of them and 4,178 for the Grazer).
+
+**What the audit found sound**, for the record: no prediction written after its result;
+none reworded; the lines applied as written; the scoring honest; every board table equal
+on recount; nothing adopted and no world above 46 in any file.
+
+**Added to two counts already out, with predictions.** When the builders were started
+again at 18:00 the lead asked Builder B (autumn strikes) and Builder A (the runs through
+day 109) to split their strikes by random pick or the brain's own choice, by the damage
+carried, and by what was struck. Before writing this the lead had seen four lines of
+Builder B's run log, each giving strikes and random picks for one run: 289 of 491, 416 of
+637, 290 of 537 for the candidate, 167 of 221 for E2. So "over half of the candidate's
+autumn strikes are random picks" is seen, not predicted. Predicted, unseen:
+- Of the candidate's autumn strikes made with damage of 0.4 or more carried, 70% or more
+  are random picks; of those made under 0.2, 60% or fewer.
+- Under arm E and E2 the brain's own choices are over half of the strikes made at 0.4 or
+  more.
+- Random-pick strikes fall on things that hold nothing more often than the brain's own
+  strikes, by 15 points or more.
+
+What would fail the lead's idea, and the cases allow it: if under a third of the
+candidate's strikes at 0.4 or more are random picks, the picks are not what strikes a hurt
+animal, and the count of the killing strikes starts from the sums.
