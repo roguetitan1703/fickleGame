@@ -14779,3 +14779,157 @@ time moves to 01:45.
 The lead's own count, one hand: fourteen outside reviews in about a week.
 
 An order entry (an addition to the audit).
+
+### The two rules together, two hands: by the written line they take E2's place as the mind S2 would breed; they die later and none lives the year at four or eight to a world (1 Dec, 23:57 by the machine's clock)
+
+**The count** (a Sonnet checker, `tmp/checker-both/out.txt`, given 23:49, expected 15
+minutes after, landed 23:50; then the lead, `lived3.py`, 23:51): equal in every figure.
+The lead's runs `w-both-4-2146`, `w-both-8-2146`, `w-both-2-6180`, both flags on
+`lead-both.exe`. Each cell: the candidate; E2 alone; the two rules together.
+
+| | four, worlds 21-46 (104 a side) | eight, worlds 21-46 (208) | two, worlds 61-80 (40) |
+|---|---|---|---|
+| days lived an animal | 126.3; 133.4; 135.6 | 98.0; 103.5; 106.9 | 138.6; 133.3; 147.0 |
+| living the year | 0; 3; 0 | 0; 0; 0 | 8; 11; 8 |
+| dead by day 110 | 18; 20; 2 | 109; 86; 59 | 5; 10; 1 |
+| alive past day 130 | 67; 74; 78 | 15; 24; 12 | 33; 28; 36 |
+| fat at day 109, kJ | 26,259; 32,764; 27,066 | 8,069; 8,644; 6,398 | 40,379; 49,881; 40,953 |
+| energy a day, days 1-40 | 2,385; 2,374; 2,241 | 1,601; 1,577; 1,532 | 2,798; 2,873; 2,675 |
+| of it made food | 266; 252; 61 | 193; 183; 66 | 319; 301; 74 |
+
+Dead by day 110 by cause. Four: the two together 2, both of damage with pale flesh the
+largest source; the candidate 10 of its own strikes, 6 of thirst, 2 on the comb wall;
+E2 18 of its own strikes, 2 of thirst. Eight: the two together 54 of hunger, 4 bitter
+pulp, 1 comb wall; the candidate 65 of hunger, 39 of its own strikes, 4 of thirst, 1
+bitter pulp; E2 43 of hunger, 36 of its own strikes, 3 of thirst, 4 bitter pulp.
+
+The differences by world (standard error; in standard errors):
+
+| | days lived | living the year, a world |
+|---|---|---|
+| together less candidate, four | +9.36 (2.75; +3.40) | 0.00 |
+| together less candidate, eight | +8.89 (1.12; +7.97) | 0.00 |
+| together less candidate, two | +8.44 (5.20; +1.62) | 0.00 (0.13; 0.00) |
+| together less E2, four | +2.17 (1.83; +1.19) | -0.12 (0.06; -1.81) |
+| together less E2, eight | +3.44 (1.39; +2.47) | 0.00 |
+| together less E2, two | +13.76 (7.93; +1.74) | -0.15 (0.18; -0.83) |
+
+**The line of 22:56, applied as written.**
+1. On against the candidate: days lived 3.40 standard errors up at four; no stop (living
+   the year 0 against 0 in both cells). Met.
+2. Against E2 alone, 2 up at four or at eight and not 2 down in the other: +2.47 at
+   eight, +1.19 at four. Met.
+3. At two to a world on worlds 61-80, not 2 down on days lived or living the year
+   against `u-cand-6180`: +1.62 and 0.00. Met.
+
+**The two rules together take E2's place as the mind S2 would breed.** The lead gave it
+one chance in three; by luck it is one in twenty-five.
+
+**The predictions of 22:56, scored: 7 of 7 right.** Less the candidate +9.36 (+7 to +17)
+and +8.89 (+6 to +14); living the year at four 0 (0 to 4); less E2 +2.17 (-2 to +9) and
++3.44 (+1 to +9); at two +8.44 (0 to +10) and 8 living the year (3 to 9).
+
+**The flags, which the line does not stop on.**
+- Of 312 animals at four and eight to a world under the two rules together, none lives
+  the year. Under E2 alone 3 of 104 did at four.
+- Fat at day 109 is below E2's in all three cells.
+- Energy from made food is a quarter of the candidate's (61 against 266; 66 against 193;
+  74 against 319).
+- At eight, fewer are alive past day 130 than under E2 (12 against 24; -1.90).
+- The gain is in deaths before day 110: none of its dead by day 110 died of its own
+  strikes (the candidate 10 and 39, E2 18 and 36).
+
+**What is done with it.** By the switch of 23:49 nothing is built on this before the
+bench has spoken, and S2's first pair does not start before audit 5 is read. Builder A
+is told the mind's flags (`--pick-harm 0.003 --blend evidence-reserve` on
+`lead-both.exe`), the case announced to it at 23:03.
+
+**A line the six pick-budget runs lacked, written before any of them landed** (the lead
+looked at `progress.txt` at 23:57: none had). The pick-budget rule with E2 was to take
+E2's place by the line of 23:06; that place is now held by the two rules together. If
+the pick-budget rule with E2 meets its own line, it takes the place only if against the
+two rules together (`w-pbe2-*` less `w-both-*`) days lived is 2 standard errors up at
+four or at eight and not 2 down in the other, and at two on worlds 61-80 it is not 2
+down on days lived or living the year. Otherwise the two rules together stay. Prediction:
+less the two together -5 to +4 days at four, -5 to +2 at eight; it takes the place one
+chance in ten.
+
+A numbers entry with a line applied. No reading in it.
+
+### The eating gap, two hands: the shortfall against the Grazer is all in sweet pulp; in the first eighty days 44% of the candidate's take-ins get nothing, it walks 377 minutes a day to the Grazer's 613 and rests 937 to its 773 (1 Dec, 23:57 by the machine's clock)
+
+**The count by kind of food** (a Sonnet builder, `tmp/eatgap/hand-in.txt`, given 23:49,
+expected 30 minutes after, landed 23:50; then the lead, `eat2.py`, 23:54): equal in
+every figure. Kept files, no run: `x-m-cand-4`, `x-grazer-4` (and `x-knower-4`, which the
+builder added unasked), worlds 1-20, four to a world, whole lives. An animal-day is a
+day lived.
+
+| | candidate | Grazer |
+|---|---|---|
+| animal-days | 9,153 | 11,086 |
+| energy an animal-day, all food | 2,191 | 2,392 |
+| of it food it worked for | 240 | 0 |
+| plain food | 1,951 | 2,392 |
+
+| material, whole lives | candidate kJ; take-ins | Grazer kJ; take-ins | Grazer less candidate, kJ | kJ a take-in, candidate over Grazer |
+|---|---|---|---|---|
+| sweet pulp | 1,423; 27.5 | 1,746; 36.8 | +323 | 1.09 |
+| hopper flesh | 403; 4.5 | 434; 4.8 | +32 | 0.99 |
+| leaf | 258; 13.9 | 212; 11.0 | -46 | 0.96 |
+| grub, nut kernel, comb | 89; 0.26 | 0 | -89 | |
+| five other materials | 18; 0.58 | 0 | -18 | |
+| all | 2,191 | 2,392 | +201 | |
+
+By season, energy a day (candidate; Grazer): days 1-40 2,224; 2,766. Days 41-80 2,052;
+2,801. Days 81-109 3,521; 3,348. Days 110-130 1,054; 766. Days 131-160 336; 426.
+
+The food rows are whole lives: the split by material cannot be had by season, and they
+count only take-ins that brought something in. The totals from food rows and from day
+rows differ by 8 kJ a day for the candidate and the Grazer (2,191 against 2,199; 2,392
+against 2,400) and not at all for the Knower; not explained.
+
+**The predictions of 23:49, scored.**
+1. Two materials carry 70% or more of the gap: right (sweet pulp alone is more than the
+   whole gap; with hopper flesh, all of what the Grazer has over it).
+2. Energy a take-in of the same material within 10%: right (1.09, 0.99, 0.96).
+3. The candidate's take-ins an animal-day 15% or more fewer: right for take-ins that
+   bring something in (46.8 against 52.6 is 11% fewer over whole lives; 37.4 against
+   53.9, 30% fewer, in days 1-80, below). **Wrong** as the lead meant it: counting every
+   take-in the candidate makes more of them than the Grazer (67.0 against 53.9 a day in
+   days 1-80), and 44% get nothing.
+The clauses that would show the lead wrong (the gap spread over five materials or more;
+take-ins as many as the Grazer's): the first not met; the second met on every take-in,
+not met on those that bring something in.
+
+**The count of minutes and take-ins by block of twenty days, a day alive** (the lead,
+`eat3.py`, 23:55; then a Sonnet checker with its own script, `tmp/eatgap2/hand-in.txt`,
+given 23:55, expected 10 minutes after, landed 23:57): equal in every figure. A recount
+of the lead's table; no predictions. The same two files, block rows.
+
+An empty take-in, by the code (`pen/src/animals.rs` lines 244-249, quoted by the
+checker): a take-in act that brought in no energy and no water.
+
+| block from day | candidate: rest; move; handle, minutes | Grazer: rest; move; handle | candidate take-ins; of them empty | Grazer take-ins; empty |
+|---|---|---|---|---|
+| 1 | 757; 505; 176 | 766; 620; 54 | 84.4; 42.5 | 53.9; 0 |
+| 21 | 988; 334; 118 | 763; 625; 52 | 64.6; 29.1 | 52.4; 0 |
+| 41 | 1,045; 301; 92 | 759; 629; 52 | 52.7; 22.0 | 52.3; 0 |
+| 61 | 963; 363; 109 | 807; 576; 57 | 65.7; 24.0 | 56.8; 0 |
+| 81 | 426; 750; 256 | 973; 379; 85 | 174.6; 73.7 | 85.1; 0 |
+| 101 | 513; 691; 231 | 847; 537; 56 | 135.6; 62.4 | 56.1; 0 |
+| 121 | 1,081; 262; 75 | 708; 694; 21 | 29.0; 11.7 | 21.3; 0 |
+| 141 | 1,055; 168; 41 | 694; 681; 19 | 19.2; 5.3 | 19.4; 0 |
+
+| days 1 to 80, a day alive | candidate | Grazer |
+|---|---|---|
+| energy, kJ | 2,139 | 2,783 |
+| minutes resting | 937 | 773 |
+| minutes moving | 377 | 613 |
+| minutes handling | 124 | 54 |
+| acts | 305 | 235 |
+| take-ins | 67.0 | 53.9 |
+| of them empty | 29.5 (44.1%) | 0 |
+| take-ins that brought something in | 37.4 | 53.9 |
+| energy for each of those, kJ | 57.2 | 51.7 |
+
+A numbers entry. No reading in it; the reading waits for the bench table.
