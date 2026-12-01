@@ -10814,3 +10814,58 @@ adoption entry before the next outside audit and the once-only check on worlds 4
 
 Builder B builds the switch and its checks and gives a first sight on worlds 41 to 46; the
 board's runs are the lead's.
+
+### The 305 passed-over bites counted on the h12 print: 305 of the 306 where the bite's sum was at or above the chosen act's were random picks; every choice that was not a random pick was its highest sum (1 Dec, 09:33 by the machine's clock)
+
+Builder C, print h12 (`speed/bin/fickle-pen-h12.exe`; columns 36 to 45 in
+`speed/h5/rows/h12-columns.txt`: whether the choice was a random pick, the chance of one,
+the count of options it was drawn over, the brain's own compared figure for the chosen act
+and for the bite, the chosen act's rank). Candidate, worlds 41 to 46, two to a world, days
+41 to 80. Byte-equal: the animals files with the print on and off are the same as the h9
+rows' on all six worlds. Count in `speed/walk-ends4/out-walks4.txt`. One hand so far.
+
+**The 610** (hungry daylight walks in summer that ended within reach of food the world's
+rule says gives energy, with the bite offered and not taken; two hands, 09:13 and 09:18):
+
+| | count | what was chosen instead |
+|---|---|---|
+| random pick, the bite's sum above the chosen act's | 305 | a walk to a place or two blocks out 160, retreat 37, approach 36, push on it 17, strike on it 15, grip 12, grip on it 7, push 7, strike 5, move on 4, a bite on another thing 3, retreat on it 2 |
+| random pick, the bite's sum below | 16 | strike 4, push 4, grip 3, a walk 2, others 3 |
+| not a random pick, sums equal | 1 | a bite on another thing |
+| not a random pick, the bite's sum below | 288 | approach 139, a bite on another thing 35, grip 28, push 22, rest 15, push on it 14, strike on it 10, strike 10, grip on it 9, a walk 4, release 2 |
+
+By material: the 305 are sweet pulp 155, hopper flesh 133, rotten pulp 6, leaf 6, the rest
+5; the 288 are sweet pulp 132, rotten pulp 58, leaf 8, hopper flesh 6, the rest 84. At all
+289 choices that were not random picks the chosen act was rank 1 of its decision (at 7 a tie
+the seeded dice broke). No random pick fell on the rank 1 act. The printed sum and the
+brain's own figure put the bite on the same side of the chosen act at 610 of 610.
+
+**All summer decisions that follow an approach to food the rule says gives energy, with the
+bite offered:** 9,963. Random picks 1,645, of which 13 chose the bite and 1,632 something
+else. Not random 8,318, of which 6,647 chose the bite. In hungry daylight alone: 2,649;
+random 426 (3 chose the bite); not random 2,223 (1,770 chose the bite).
+
+**All decisions in the rows:** 130,939; random picks 20,739, 15.84% (list place 17 squared
+gives 15.88%).
+
+**The code, read by Builder C (`brain_a.rs`).** The options a choice is made over are the
+offered options, a walk to each remembered place (31 held at the median) and a walk two
+blocks out in each of 8 directions. Each has a figure: (guessed value + optimism) / minutes,
+with the look-ahead for an approach, the make term for a strike, push, grip or release, and
+the promise for a walk to a place. The choice is the strict highest, ties broken by the
+seeded dice. Before that, with chance (place 17)², one option is drawn evenly over all
+valued options, the walks included (lines 3497 to 3500 and 3530 to 3546). Nothing else
+alters a choice in this make-up.
+
+**Predictions (09:13, LOG ebcab65), scored.**
+- "Over 80% of the 306 at or above are random picks": right (305 of 306).
+- "Under 25% of the 304 below are random picks": right (16 of 304, 5%).
+- "A choice that is not a random pick is always rank 1": right (289 of 289).
+- "Random picks are 14 to 18% of the hungry summer decisions counted": right (426 of 2,649,
+  16.1%; over any gut and hour 1,645 of 9,963, 16.5%; over all decisions 15.84%).
+
+Four of four. The line written with them (one choice that was not a random pick and not
+the highest would mean the lead does not understand how it chooses) is not met.
+
+A numbers entry. Builder C, free, is given a recount of Builder B's W1 to W6 from B's kept
+tables.
