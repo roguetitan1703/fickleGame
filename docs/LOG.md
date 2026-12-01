@@ -13965,3 +13965,33 @@ line applied by 21:50.
   after its build; expected 2 Dec 10:00.
 
 An order entry.
+
+### Builder C's recount of days lived on the seen files: equal to the lead's; made food by the board's day rows equal to the auditor's; and E2 at two to a world has 36 living the year against 20 (1 Dec, 20:35 by the machine's clock)
+
+A recount, so no predictions. Builder C (`speed/recount-lived/`, its own script on the
+lead's kept files; given 20:32, expected 21:05, landed 20:35). Every file holds the worlds
+and animals a world its label says.
+
+Equal to the lead's count of 20:32 in all seven pairs: days lived an animal, the arm
+less the candidate by world, and living the year. One pair added, which the lead had not
+counted: E2 at two to a world on worlds 1 to 46 (`y-e2-160`).
+
+| arm less candidate, by world | days lived (standard errors) | living the year |
+|---|---|---|
+| pick-harm arm, two to a world, worlds 1-46 | -1.4 (-0.3) | 10 against 20 (-2.7) |
+| pick-harm arm, four, worlds 1-20 | +14.6 (+4.5) | 1 against 0 |
+| pick-harm arm, eight, worlds 1-20 | +7.2 (+4.1) | 0 against 0 |
+| E2, two to a world, worlds 1-46 | -0.7 (-0.2) | 36 against 20 (+3.1) |
+| E2, four, worlds 1-20 | +7.2 (+2.5) | 3 against 0 (+1.8) |
+| E2, eight, worlds 1-20 | +3.2 (+1.6) | 0 against 0 |
+| E2, two, worlds 61-80 | -5.3 (-0.8) | 11 against 8 (+0.9) |
+| E2, two, born in summer | +6.3 (+2.1) | 6 against 1 (+2.3) |
+
+Energy a day from food marked made, days 1 to 40, by the day rows (candidate; pick-harm
+arm): two to a world 334.8; 79.4. Four 259.0; 70.4. Eight 189.1; 82.4. Equal to the
+auditor's count. Food not marked made: 2,619; 2,667. 1,965; 2,014. 1,341; 1,417.
+
+All of these are seen files; they are set down as the ground for the retest's
+predictions (20:32), not as a test.
+
+A numbers entry.

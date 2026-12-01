@@ -34,6 +34,6 @@ c032	Retest: candidate, pick-harm arm, E2 at four and eight, worlds 21-46 (six f
 c033	Second hand on the six w-*-2146 files	Builder C	recount	1 Dec 20:32	1 Dec 21:40					
 c034	The retest's line applied	lead	verdict	1 Dec 20:32	1 Dec 21:50				needs c032, c033	
 c035	One program with both rules behind flags; report on what the record keeps	Builder B	build	1 Dec 20:32	1 Dec 21:35					
-c036	Recount: days lived on the seven seen pairs; made food from the board's day rows	Builder C	recount	1 Dec 20:32	1 Dec 21:05					
+c036	Recount: days lived on the seven seen pairs; made food from the board's day rows	Builder C	recount	1 Dec 20:32	1 Dec 21:05	1 Dec 20:35		equal to the lead and to the auditor	early; one pair added (E2 at two, worlds 1-46)	
 c037	Second look at S2's terms of 20:19	outside auditor	audit	1 Dec 20:32	1 Dec 21:15					
 c038	The 610's recount; the push test with picks apart	Builder B	recount	1 Dec 20:32	2 Dec 10:00				owed since 18:02; after c035	
