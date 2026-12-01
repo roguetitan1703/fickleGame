@@ -42,4 +42,4 @@ c040	All hands stopped by the account usage limit	all	stop	1 Dec 20:56		1 Dec 22
 c041	Measuring print of damage by source by day (--harm-rows)	Builder B	build	1 Dec 22:56	2 Dec 00:20				checks a-d in the log entry	
 c042	The two rules together: w-both-4-2146, w-both-2-6180, w-both-8-2146	lead	run	1 Dec 22:56	1 Dec 23:40				line and predictions in the log	
 c043	Count: the days after 110 at two to a world, pick-harm arm against candidate (kept files)	Builder C	count	1 Dec 22:57	1 Dec 23:45	1 Dec 22:58	lead 23:00	equal; 2 of 3 predictions right	rests on the retest count and the reading before it	
-c044	Count: pick-strike damage on a look and part already tried N times with nothing given (kept strike rows)	Builder C	count	1 Dec 23:00	35 min after				rests on the 20:28 count and the 20:36 reading	
+c044	Count: pick-strike damage on a look and part already tried N times with nothing given (kept strike rows)	Builder C	count	1 Dec 23:00	1 Dec 23:40	1 Dec 23:02	lead 23:04	equal; 4 of 5 predictions right	rests on the 20:28 count and the 20:36 reading	

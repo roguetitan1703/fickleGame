@@ -14390,3 +14390,58 @@ arm's work, and the lead says so.
 A count for a design the lead has not written; no rule and no build is ordered on it.
 
 A numbers-and-order entry. No reading in it.
+
+### The picks' strike damage on what is already tried, two hands: 58% of it falls on a look and part struck three times before with nothing ever given, and those strikes hold 15 of the 135 that bring fruit down (1 Dec, 23:04 by the machine's clock)
+
+**The count** (Builder C, `speed/recount-st/hand-in-tried.txt`, given 23:00, expected 23:40,
+landed 23:02; then the lead, `tried2.py`): equal in every figure of the classes and of the
+check. Builder B's kept strike rows; the candidate, four to a world, worlds 41-46, 40
+days; 12,958 strikes, 4,495 of them picks; pick strike damage 35.51.
+
+A key is the animal, the look struck, the look held, the part and the reach. Tries
+before is the animal's earlier strikes on the same key. Given before is any of them
+after which the thing gave way or changed. Fruit fell is the strike's own text, one
+fruit or more (162 strikes, 135 of them picks).
+
+| picks with nothing given before, by tries before | rows | damage | gave now | fruit fell now |
+|---|---|---|---|---|
+| 0 | 559 | 4.70 | 286 | 18 |
+| 1-2 | 485 | 5.85 | 15 | 3 |
+| 3-4 | 368 | 4.39 | 5 | 4 |
+| 5-9 | 748 | 8.63 | 10 | 9 |
+| 10-19 | 668 | 7.45 | 2 | 2 |
+| 20 or more | 297 | 0.18 | 0 | 0 |
+
+Picks with something given before: 1,370 rows, damage 4.29, fruit fell 99.
+
+| class: tried N times before, nothing given | rows | damage | share of pick damage | fruit fell, of 135 |
+|---|---|---|---|---|
+| N of 3 | 2,081 | 20.67 | 58.2% | 15 |
+| N of 5 | 1,713 | 16.27 | 45.8% | 11 |
+| N of 10 | 965 | 7.64 | 21.5% | 2 |
+
+With N of 3 by part: tail 11.24, forelimb 7.82, hindlimb 1.21 (all 15 of the fruit),
+jaw 0.40. Cut to the rows whose guessed damage is above 0.003 (3,000 in the print's
+units), the class is 975 rows, damage 20.34 (57.3%), 12 of the fruit. Hindlimb on wood: 30 keys, 377 strikes,
+14.5 a key at the median; 22 keys ever gave; the first strike that gave came after 0 to
+12 tries, median 4.5.
+
+The brain's own strikes with nothing given before and three or more tries: 4,467 rows,
+damage 2.73.
+
+**The check on the definition.** The record's own count equals tries before in 5,380 of
+12,958 rows; where they differ the record's is the smaller in 7,573 of 7,578, by 41 at
+the mean. The record's count is not a count of tries: it is cut back when an outcome
+surprises it. One hand, the lead's: with the record's own count in place of tries
+before, three or more and nothing given before holds 1,951 pick rows, damage 19.53
+(55.0%), 14 of the fruit.
+
+**The predictions of 23:00, scored.**
+1. N of 3 holds 45% to 70% of the picks' strike damage: right (58.2%). N of 10, 12% to
+   30%: right (21.5%).
+2. N of 3 holds 35% or less of the pick strikes with fruit: right (11.1%). N of 10, 12%
+   or less: right (1.5%).
+3. The record's count equals tries before in nine rows in ten: **wrong** (42%).
+The clause that would show the reading of 20:36 wrong (N of 3 under 40%): not met.
+
+A numbers entry. No reading and no order in it.
