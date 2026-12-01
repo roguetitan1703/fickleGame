@@ -13518,3 +13518,120 @@ Builder C's second hand on it by 21:50; S2's terms in the log by 21:30; the outs
 ordered by 20:40 and back by 22:30.
 
 An order entry.
+
+### S2's terms, written on Builder A's figures: fresh worlds every generation, 42 worlds behind every list kept, the result judged on worlds never bred on; predictions and stop lines (1 Dec, 20:19 by the machine's clock)
+
+**Builder A's recount (kept rows of the breeding test, 16 lists by 28 worlds; no run;
+given 20:10, expected 20:45, landed 20:17; one hand, `restart-a/s2-ready/`).**
+
+| | days lived | fat at day 109, in days of lying still |
+|---|---|---|
+| mean of the 16 lists; the start list | 126.7; 124.5 (13th of 16) | 21.0; 19.6 (10th of 16) |
+| best and worst list | 135.4; 116.3 | 25.5; 17.7 |
+| what truly differs between lists (root of the signal) | 3.2 days | 1.6 days |
+| the rest, one list on one world | 20.0 days | 9.5 days |
+| gain to expect from one generation at 14 / 20 / 28 / 40 worlds | 1.6 / 1.8 / 2.0 / 2.2 days | 0.8 / 0.9 / 1.0 / 1.1 days |
+| the same for an hour of the laptop | 1.6 / 1.3 / 1.0 / 0.8 | 0.8 / 0.6 / 0.5 / 0.4 |
+
+A child is its parent with each of 62 numbers moved with chance one in five (a setting by
+a factor between 0.8 and 1.25, the water belief's size by one step); the 15 children
+differ from the start list in 6 to 17 numbers, 12 at the median. A life costs 27.5
+seconds on this PC with two processes and 15.8 on the laptop with six. The harness is
+built to the terms of 30 Nov (sets of 6, 6 and 12 from worlds 1 to 40; a generation
+thrown out under an agreement of 0.2; best eight to R, six kept by fronts on R); harm
+from own acts by season is not printed (the animals file has it for days 1 to 3 only).
+
+**How S2 comes to start.** The lead's line of 1 Dec was: S2 may start only if F is 2.1 or
+more and the trust is one half at 14 worlds or fewer. It was not met (F 1.72 and 1.77;
+one half at 37 to 40 worlds) and the log says "S2 does not start". Om, 1 Dec evening:
+"you have to start the training now". The line is not called met. S2 starts on Om's
+word, in a form sized by the figures that failed the line, and with its result judged
+where luck cannot pass. The outside auditor has been asked whether such a form is
+honest (ordered 20:13); the first line does not start before that answer is read.
+
+**The terms.** Plan step 5 is quoted where a term comes from it.
+1. **The mind:** the candidate (`brain-a-rec-i --forget oldest`, on `r22m`). E2 and arm P
+   are stopped and are not in it.
+2. **Life** ("long enough to cross the hard season, with a change inside some"; "one or
+   two animals to a world"): 160 days, born in spring, two to a world; in half of each
+   set's worlds a change at day 60, looks reshuffled and a food turned harmful by turns.
+   As built.
+3. **Two scores, never added:** days lived; the days of lying still that the fat at day
+   109 would pay for, 0 for the dead. As built.
+4. **Worlds: a pool no exam reads.** Bred on worlds 5001 to 6800, used by S2 alone, each
+   world once. Line number L takes worlds 5001 + 300 (L - 1) onward; generation g takes
+   the next 42 in order: set A the first 14, set B the next 14, set R the last 14. Worlds
+   1 to 46 are not bred on at all. The harness refuses any world outside 1 to 46 and
+   5001 to 6800. Reason: on 40 fixed worlds every generation would be chosen again on
+   the same worlds, and what one list happens to do on one world, which is the noise of
+   the test above, would be bred in and counted as skill.
+5. **A generation:** 16 lists (generation 0: the start list and 15 children) and beside
+   them two fixed marks that take no part, the start list and the unbred list. All 18
+   on A and B. The best six of the 16 by fronts on the means over A and B together
+   (inside a front: by the worse of a list's two rank places, as built) are "scored again
+   on fresh worlds before any is kept": on R, with the two marks.
+6. **Kept** ("a list is kept only if no other list beats it on both scores"): of the six,
+   those that no other of the six beats on both scores, on the means over all 42 worlds.
+   Between one and six. The kept go on unchanged; each child is a crossing of two kept
+   lists, then moved as above; from one kept list, moved only. 16 again.
+7. **Luck against skill** ("if the order of the lists on one set does not foretell their
+   order on the other, the round selected luck and nothing is kept from it"), the lead's
+   reading: one generation of 16 lists cannot say (the agreement wanders by 0.26 by
+   chance), so it is taken over the line. For each score the rank agreement of the 16
+   lists between A and B is taken each generation and averaged over the generations
+   done. After generations 4, 5 and 6: if that mean is under 0.21, 0.19 and 0.17 (what
+   chance gives one time in twenty) on both scores, the line selected luck; it is
+   stopped and nothing is kept from it.
+8. **The honest meter:** each generation, the six's mean on R less the start mark's on R,
+   by world. R played no part in choosing the six. If, pooled over the generations done,
+   it is 2 standard errors below zero on either score after generation 3 or later, the
+   line is stopped.
+9. **Length and repeats** ("three repeats from different draws, always"): a line is six
+   generations. Two kinds of line (30 Nov, item 6): (i) the settings and the size of the
+   typed water belief; (ii) the settings and three free belief slots, the typed belief
+   absent; (i) is the mark (ii) must beat. Three lines of each, each on its own worlds
+   and its own draws, in the order i-1, ii-1, i-2, ii-2, i-3, ii-3.
+10. **The result.** A line's final list is the first of its last generation's kept. It
+    and the two marks are run on worlds 1 to 46, two to a world, 160 days, no change, and
+    set against the start list by world. The line bred something if one score is 2
+    standard errors up and the other is not 2 down. A kind repeats if two of its three
+    lines did. Kind (ii) beats kind (i) if, its three final lists against the other
+    three by world, one score is 2 up and the other not 2 down. The start list was
+    itself bred on worlds 1 to 40 in S1, so this test leans against the new lists, not
+    for them. Nothing here is an adoption; that still needs the board, an outside audit
+    and the once-only worlds.
+
+**Hours.** A generation is 18 lists on 28 worlds and 8 on 14: 616 lives, 2.7 hours on the
+laptop, 4.7 on this PC with two processes. A line of six is 16 laptop-hours. The lines
+run on the laptop one after another, so this PC stays free for the brain's faults:
+line i-1 from when the S1 repeats end (about 01:30) to about 18:00 on 2 Dec; all six
+about 97 laptop-hours, to 6 Dec. Om has heard "about 45 hours a line, 270 for six" (1
+Dec) and said to start; this is a third of that. He is told the new sum, and before the
+third line starts he gets the first two lines' results.
+
+**Predictions (the lead's), for line i-1.**
+- The rank agreement between A and B, averaged over six generations: 0.15 to 0.40 on
+  each score; the luck line is not reached.
+- Lists kept a generation: one to three in at least five of the six.
+- The meter, averaged over generations 4 to 6: days lived +2 to +12; fat +1 to +6 days.
+- On worlds 1 to 46 the final list against the start list: days lived +2 to +13; fat +1
+  to +6 days. One standard error there is about 4.2 days lived and 2.0 of fat, so the
+  lead gives line i-1 about an even chance of "bred something", and expects one or two
+  of the three (i) lines to.
+- The start mark against the unbred mark over the line's 168 A and B worlds: ahead by 0
+  to 8 days lived (one standard error about 2.2).
+**What would show breeding is not working here:** the luck line reached; or the meter
+at or below zero over generations 4 to 6; or none of three lines breeding something.
+Then Om is told that selection on these lists at this cost does not pay, with the
+figures.
+
+**Ordered from Builder A** (given 20:19, expected back 22:00): the harness brought to
+terms 4 to 8 and 10 (the pool and the guard; R of 14 for six lists and the marks; kept
+by "no other beats it on both" over 42 worlds; no generation thrown, the agreements and
+the meter printed each generation; the final on worlds 1 to 46), a dry run on this PC on
+worlds 6701 onward, and one life from the harness shown to be the same bytes as that
+life run by hand. It says whether kind (ii) is built. It does not start a line: the lead
+first reads the auditor's answer and recounts the dry run's scores from the animals
+files.
+
+A numbers entry and an order. The predictions above are for a run not yet started.
