@@ -1,0 +1,11 @@
+# Agent A: wall hours for one generation of 16 lists (two animals a world, one life = one judge run of a list on a world),
+# from the kept per-life wall times of the set-size measurement (160-day lives, r22m): this PC at 2 processes 27.5 s a
+# life, the laptop at 6 processes 15.8 s a life (measured); both together 1/(1/27.5 + 1/15.8) (computed); 109-day lives
+# scaled by 109/160 (not measured).
+PC, LAP = 27.5, 15.8
+BOTH = 1 / (1 / PC + 1 / LAP)
+print("both machines together: %.2f s a life" % BOTH)
+for n, why in ((28, "14 + 14"), (37, "n for fat at day 109, all 16"), (40, "n for days lived, all 16"), (31, "fat109 without L00"), (30, "days without L00"), (74, "capped days, all 16"), (53, "capped days without L00")):
+    lives = 16 * n
+    for days, f in ((160, 1.0), (109, 109 / 160)):
+        print("%2d worlds (%s), %d lives, %d-day lives: PC %.2f h; laptop %.2f h; both %.2f h" % (n, why, lives, days, lives * PC * f / 3600, lives * LAP * f / 3600, lives * BOTH * f / 3600))

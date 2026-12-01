@@ -1,0 +1,15 @@
+both machines together: 10.03 s a life
+28 worlds (14 + 14), 448 lives, 160-day lives: PC 3.42 h; laptop 1.97 h; both 1.25 h
+28 worlds (14 + 14), 448 lives, 109-day lives: PC 2.33 h; laptop 1.34 h; both 0.85 h
+37 worlds (n for fat at day 109, all 16), 592 lives, 160-day lives: PC 4.52 h; laptop 2.60 h; both 1.65 h
+37 worlds (n for fat at day 109, all 16), 592 lives, 109-day lives: PC 3.08 h; laptop 1.77 h; both 1.12 h
+40 worlds (n for days lived, all 16), 640 lives, 160-day lives: PC 4.89 h; laptop 2.81 h; both 1.78 h
+40 worlds (n for days lived, all 16), 640 lives, 109-day lives: PC 3.33 h; laptop 1.91 h; both 1.22 h
+31 worlds (fat109 without L00), 496 lives, 160-day lives: PC 3.79 h; laptop 2.18 h; both 1.38 h
+31 worlds (fat109 without L00), 496 lives, 109-day lives: PC 2.58 h; laptop 1.48 h; both 0.94 h
+30 worlds (days without L00), 480 lives, 160-day lives: PC 3.67 h; laptop 2.11 h; both 1.34 h
+30 worlds (days without L00), 480 lives, 109-day lives: PC 2.50 h; laptop 1.44 h; both 0.91 h
+74 worlds (capped days, all 16), 1184 lives, 160-day lives: PC 9.04 h; laptop 5.20 h; both 3.30 h
+74 worlds (capped days, all 16), 1184 lives, 109-day lives: PC 6.16 h; laptop 3.54 h; both 2.25 h
+53 worlds (capped days without L00), 848 lives, 160-day lives: PC 6.48 h; laptop 3.72 h; both 2.36 h
+53 worlds (capped days without L00), 848 lives, 109-day lives: PC 4.41 h; laptop 2.54 h; both 1.61 h
