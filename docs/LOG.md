@@ -11672,3 +11672,36 @@ deaths by cause and day; energy a day from food freed by its own acts and from t
 No mend is ordered. Whether a form of the part that leaves out the acts that cost is to
 be designed is the lead's to decide after this count and the board entry, in an entry of
 its own.
+
+### The drink's guessed damage under E2: the general guess of a drink's harm is 1,088 at the median against the candidate's 40, and E2 gives it a share of 0.17 (1 Dec, 10:36 by the machine's clock)
+
+Builder B (`restart-b/drink-sum/q65-out.txt`), the log unread. The kept rows did not hold
+the damage fields, so the 15 prints were made again (days 21 to 40, worlds 41 to 46; all
+15 animals files byte-equal to the kept ones; prints deleted); the same 766, 422 and 629
+drink decisions. The damage part worked out from the printed fields by the code's rule
+equals the printed part to the print's rounding. Figures in millionths of the damage
+reading for the whole act, at the median. One hand.
+
+| the drink option, where the drink was not chosen | candidate (594) | arm E (380) | E2 (573) |
+|---|---|---|---|
+| the record's own mean damage | -23 | -7 | -22 |
+| the general guess's damage | +40 | -816 | +1,088 |
+| the share for damage; the record's count | 0.10; 13 | 0.0005; 7 | 0.17; 7 |
+| the blended guess | -12 | -6 | +175 |
+| the spread; the widening | 184; 21 | 352; 0 | 319; 46 |
+| damage carried at the decision | 0 | 0.004 | 0.002 |
+
+E2 by days, drink not chosen: days 21 to 30, the general guess -78 and the blend -31;
+days 31 to 40, the general guess +2,421 and the blend +429. Where the drink was chosen
+under E2 (56): general -284, blend -57. The rest option at the decisions where rest was
+chosen has a guessed damage below zero under every arm (blend -103, -380, -642). No E2
+drink decision has damage carried of 0.2 or more; the candidate has 22, arm E 31.
+
+So the drink's record says a drink does no harm under every arm (-7 to -23). What differs
+is the general guess: near nothing under the candidate, a healing under arm E, a harm
+under E2 that grows from the third ten days to the fourth; and E2, like the candidate,
+lets the general guess into the blend at a sixth where the record is thin (7 drinks),
+where arm E lets it in at a two-thousandth. Why the general guess of a drink's harm is
+high under E2 is not counted here.
+
+A numbers entry. Builder B's autumn count, running, prints the same fields for strikes.
