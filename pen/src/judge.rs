@@ -1687,7 +1687,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--forget fewest|oldest] [--mem 256|1024] [--blend count|evidence] [--records-out FILE] [--worlds-out FILE] [--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M] [--watch-out FILE]] [--change soft --change-at D] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--forget fewest|oldest] [--mem 256|1024] [--blend count|evidence|evidence-reserve][--records-out FILE] [--worlds-out FILE] [--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M] [--watch-out FILE]] [--change soft --change-at D] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1708,6 +1708,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let (mut forget_oldest, mut mem_n, mut records_out): (Option<bool>, Option<usize>, Option<String>) = (None, None, None);
     // arm E: how the brain-a family's guess mixes the general part and the record (false: by the count, today's rule)
     let mut blend_evidence = false;
+    let mut blend_ev_reserve = false;
     let (mut mind2, mut mind2_count, mut inborn2_file, mut look_limit2): (Option<String>, Option<u32>, Option<String>, Option<i64>) = (None, None, None, None);
     let mut push_every: Option<u64> = None;
     let mut marks: Vec<i64> = A_MARKS.to_vec();
@@ -1784,10 +1785,11 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
                 })
             }
             "--blend" => {
-                blend_evidence = match v.as_str() {
-                    "count" => false,
-                    "evidence" => true,
-                    _ => return Err(format!("--blend count|evidence, got {}", v)),
+                (blend_evidence, blend_ev_reserve) = match v.as_str() {
+                    "count" => (false, false),
+                    "evidence" => (true, false),
+                    "evidence-reserve" => (true, true),
+                    _ => return Err(format!("--blend count|evidence|evidence-reserve, got {}", v)),
                 }
             }
             "--mem" => mem_n = Some(v.parse::<usize>().ok().filter(|&n| n == 256 || n == 1024).ok_or(format!("--mem 256|1024, got {}", v))?),
@@ -2014,6 +2016,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     };
     *crate::brains::brain_a::MEM_RULE.lock().unwrap() = mem_rule;
     *crate::brains::brain_a::BLEND_EVIDENCE.lock().unwrap() = blend_evidence;
+    *crate::brains::brain_a::BLEND_EV_RESERVE.lock().unwrap() = blend_ev_reserve;
     let text = if world_a {
         if lives.is_some() {
             return Err("--lives-out is not made for world A".to_string());
@@ -2138,11 +2141,14 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         if let Some((o, n, _)) = mem_rule {
             t.push_str(&format!("arm M: the brain-a family's memory holds {} records; a full memory throws out {}\n", n, if o { "the record longest untouched (then fewer uses, then the older)" } else { "the record with the fewest uses (then the older)" }));
         }
-        if blend_evidence {
+        if blend_ev_reserve {
+            t.push_str("arm E2: the brain-a family mixes the general part and a record of 2 or more by the evidence for the reserve only (water, damage and the widening of the guessed harm by the count)\n");
+        } else if blend_evidence {
             t.push_str("arm E: the brain-a family mixes the general part and a record of 2 or more by the evidence (reserve, water, damage)\n");
         }
         *crate::brains::brain_a::MEM_RULE.lock().unwrap() = None;
         *crate::brains::brain_a::BLEND_EVIDENCE.lock().unwrap() = false;
+        *crate::brains::brain_a::BLEND_EV_RESERVE.lock().unwrap() = false;
         t.push_str(&format!("\nwall: {:.1} s in all with {} threads; one world's {}-day run {:.1} s mean (lowest {:.1}, highest {:.1})\n", t0.elapsed().as_secs_f64(), threads, days, secs.iter().sum::<f64>() / secs.len() as f64, secs.iter().cloned().fold(f64::INFINITY, f64::min), secs.iter().cloned().fold(0.0, f64::max)));
         t
     } else {

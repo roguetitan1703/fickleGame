@@ -174,6 +174,10 @@ pub static MEM_RULE: std::sync::Mutex<Option<(bool, usize, bool)>> = std::sync::
 /// true, for a record of 2 or more and the readings reserve, water and damage, the share by the evidence (`predict`). Set
 /// by the judge around a run, read once in `BrainA::new`.
 pub static BLEND_EVIDENCE: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
+/// Arm E2 (`judge --blend evidence-reserve`, the lead, 1 Dec): with BLEND_EVIDENCE also set, the share by the evidence for
+/// the reserve only; water, damage and the widening of the guessed harm keep the share by the count. Set by the judge
+/// around a run, read once in `BrainA::new`.
+pub static BLEND_EV_RESERVE: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
 /// Arm E: the floor of the record's spread s and of the general part's mean miss d, in reading units. TUNABLE (the lead's
 /// marked constant; not on the inborn list).
 const E_FLOOR: f64 = 1e-4;
@@ -668,6 +672,8 @@ pub struct BrainA {
     k8c: [f64; 8],
     /// arm E (`--blend evidence`): the slow part's share for a record of 2 or more by the evidence
     evidence: bool,
+    /// arm E2 (`--blend evidence-reserve`): with `evidence`, the evidence share for the reserve only
+    ev_reserve: bool,
     /// arm M: the longest untouched record leaves a full memory (else the fewest uses), the memory's size, and whether the
     /// different records made are counted (the plain record's keys, `shadow`, at the brain's minutes 40 and 80 days)
     forget_oldest: bool,
@@ -811,8 +817,10 @@ impl BrainA {
         // arm M's rule, read once (a guard held across the struct below would lock the mutex against itself)
         let rule = *MEM_RULE.lock().unwrap();
         let evidence = *BLEND_EVIDENCE.lock().unwrap();
+        let ev_reserve = *BLEND_EV_RESERVE.lock().unwrap();
         BrainA {
             evidence,
+            ev_reserve,
             inb: vec![],
             learning: true,
             frozen: false,
@@ -1234,7 +1242,9 @@ impl BrainA {
         if self.evidence && rec && n >= 2.0 {
             let su = self.s_units();
             let (dev, dm) = e_sd;
-            for c in 0..3 {
+            // arm E2: the reserve alone; water and damage keep the count's share in g and in the blend
+            let nc = if self.ev_reserve { 1 } else { 3 };
+            for c in 0..nc {
                 let s = (dev[c] / su).max(E_FLOOR);
                 let d = dm[c].max(E_FLOOR);
                 g[c] = kb * s * s / (kb * s * s + n * d * d);
