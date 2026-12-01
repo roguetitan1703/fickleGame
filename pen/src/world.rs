@@ -3067,7 +3067,19 @@ impl World {
                 let pre = mrec.as_mut().and_then(|m| m.pre(self, ci, &o));
                 let mut arec = self.animals_rec.take();
                 let apre = arec.as_mut().and_then(|a| a.pre(self, &o));
+                // MEASURING only (H10, FICKLE_H10=1): before a strike, push or grip on a thing, the food it holds; after
+                // the meeting, what of it is now on the ground and loose goes to the decision print. Reads only.
+                let h10_before = match (self.decisions_rec.is_some() && crate::decisions::h10_on(), o.act, o.target) {
+                    (true, act::STRIKE | act::PUSH | act::GRIP, Target::Thing(id)) => Some(crate::decisions::held_food(self, id)),
+                    _ => None,
+                };
                 let out = crate::meet::resolve(self, ci, &o);
+                if let Some(before) = h10_before {
+                    let f = crate::decisions::freed_of(self, &before);
+                    if let Some(d) = self.decisions_rec.as_mut() {
+                        d.note_freed(ci, f);
+                    }
+                }
                 if let Some(mut a) = arec {
                     if let Some(p) = apre {
                         a.post(self, ci, &o, p, &out);

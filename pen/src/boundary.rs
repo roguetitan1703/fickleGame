@@ -1431,7 +1431,16 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     if let Some(a) = w.animals_rec.as_mut() {
         a.closed(ci, &op);
     }
+    // MEASURING only (H10, FICKLE_H10=1): where the act's target is as the act ends, for the decision print's h10 row
+    let h10_end = if w.decisions_rec.is_some() && crate::decisions::h10_on() {
+        Some(crate::decisions::end_text(w, ci, op.opt.target))
+    } else {
+        None
+    };
     if let Some(d) = w.decisions_rec.as_mut() {
+        if let Some(s) = h10_end {
+            d.set_end(ci, s);
+        }
         d.closed(ci, &op, minutes);
     }
     if let Some(log) = w.act_log.as_mut() {

@@ -68,6 +68,11 @@ struct Dec {
     chose_takein: bool,
     win: String,
     key: String,
+    /// MEASURING only (H10): the target thing's id and material, and for a take-in on a thing the world's reason, at the
+    /// decision; the food freed (set by `note_freed`) and where the target is at the end (set by `set_end`)
+    h10: Option<(String, &'static str, &'static str)>,
+    freed: Option<(usize, f64, String)>,
+    end: Option<String>,
 }
 
 #[derive(Default, Clone)]
@@ -107,6 +112,118 @@ pub fn s13_on() -> bool {
 pub fn h4_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("FICKLE_H4").map_or(false, |v| v == "1"))
+}
+
+/// MEASURING only (H10): with FICKLE_H10=1 the decision print adds, after each `res` row, an `h10` row for the same
+/// decision: the target thing's world id and material (at the decision), kJ and litres taken in, the food the act freed
+/// (count, kJ, ids: of the food the thing held just before a strike, push or grip, what is on the map and not attached
+/// just after, as Builder A's opening print counts it), the target's distance and place when the act ends and whether it
+/// is then within 1 cell, and for a take-in on a thing that brought no energy and no water the world's reason at the
+/// decision (as the `bry` row).
+pub fn h10_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_H10").map_or(false, |v| v == "1"))
+}
+
+/// MEASURING only (H10): the food thing `id` holds, as Builder A's opening print (brain-a-open 9d1c3c9, `World::held_food`)
+/// counts it: its contents (inside or under it) of a material that gives energy, in id order, and for the fixed stem of
+/// a plant a strike can shake, that plant's fruit still hanging (attached, on the map) of such a material. Reads only.
+pub fn held_food(w: &World, id: u32) -> Vec<u32> {
+    let mut v = vec![];
+    for t in w.things.iter() {
+        if let crate::things::Place::Inside(p) | crate::things::Place::Under(p) = t.place {
+            if p == id && w.tables.mats[t.mat].kj_dry > 0.0 {
+                v.push(t.id);
+            }
+        }
+    }
+    v.sort();
+    let t = &w.things[id as usize];
+    if t.plant >= 0 && t.fixed && w.plants[t.plant as usize].shake > 0.0 {
+        for &f in w.plants[t.plant as usize].fruit.iter() {
+            let th = &w.things[f as usize];
+            if th.attached && th.place == crate::things::Place::Ground && w.tables.mats[th.mat].kj_dry > 0.0 {
+                v.push(f);
+            }
+        }
+    }
+    v
+}
+
+/// MEASURING only (H10): of `before` (from `held_food` just before the act), those on the map and not attached now:
+/// (count, kJ, "id:material,..." or "-").
+pub fn freed_of(w: &World, before: &[u32]) -> (usize, f64, String) {
+    let freed: Vec<u32> = before.iter().cloned().filter(|&k| {
+        let t = &w.things[k as usize];
+        t.place == crate::things::Place::Ground && !t.attached
+    }).collect();
+    let kj: f64 = freed.iter().map(|&k| w.food_kj(k)).sum();
+    let s: Vec<String> = freed.iter().map(|&k| format!("{}:{}", k, w.tables.mats[w.things[k as usize].mat].name)).collect();
+    (freed.len(), kj, if s.is_empty() { "-".to_string() } else { s.join(",") })
+}
+
+/// MEASURING only (H10): where the act's target is as the act ends: Chebyshev cells from the animal, 1/0 within 1 cell,
+/// and the thing's place (ground, held, inside, under, gone); for water the cell; '-' for no target. Reads only.
+pub fn end_text(w: &World, ci: usize, t: Target) -> String {
+    let c = &w.creatures[ci];
+    match t {
+        Target::Thing(id) => {
+            let th = &w.things[id as usize];
+            let pl = match th.place {
+                crate::things::Place::Ground => "ground",
+                crate::things::Place::Held(..) => "held",
+                crate::things::Place::Inside(_) => "inside",
+                crate::things::Place::Under(_) => "under",
+                crate::things::Place::Gone => "gone",
+            };
+            let d = (th.x - c.x).abs().max((th.y - c.y).abs());
+            format!("{}\t{}\t{}", d, (d <= 1) as u8, pl)
+        }
+        Target::Water(x, y) => {
+            let d = (x - c.x).abs().max((y - c.y).abs());
+            format!("{}\t{}\twater", d, (d <= 1) as u8)
+        }
+        Target::Creature(j) => {
+            let o = &w.creatures[j];
+            let d = (o.x - c.x).abs().max((o.y - c.y).abs());
+            format!("{}\t{}\tanimal", d, (d <= 1) as u8)
+        }
+        _ => "-\t-\t-".to_string(),
+    }
+}
+
+/// The world's take-in rules for animal `ci` on thing `id`, the first that holds, in the order of Builder B's bite rows
+/// (push-on-a2 57bcc0c). Reads only.
+fn takein_reason(w: &World, ci: usize, id: u32) -> &'static str {
+    let c = &w.creatures[ci];
+    let t = &w.things[id as usize];
+    let m = &w.tables.mats[t.mat];
+    let cheb = (t.x - c.x).abs().max((t.y - c.y).abs());
+    match c.parts.iter().find(|p| p.lined) {
+        None => "no mouth",
+        Some(pt) => {
+            let dm = t.weight * (1.0 - m.water);
+            if cheb > 1 {
+                "beyond 1 cell"
+            } else if t.height > pt.reach(0.0) {
+                "above reach"
+            } else if t.wid > pt.wid {
+                "wider than the mouth"
+            } else if t.payload > 0.0 {
+                "has contents"
+            } else if m.kj_dry == 0.0 && m.harm == 0.0 {
+                "material gives neither energy nor harm"
+            } else if c.body.g + dm > c.body.room() {
+                "dry matter does not fit the gut"
+            } else if dm * m.kj_dry <= 0.0 && t.weight * m.water <= 0.0 {
+                "eaten, gives no energy and no water"
+            } else if dm * m.kj_dry > 0.0 {
+                "gives energy"
+            } else {
+                "gives water only"
+            }
+        }
+    }
 }
 
 /// MEASURING only (S1-S4): with FICKLE_LOOK=1 brain-a's explain gives every offered option its target's look (`tlook`)
@@ -284,7 +401,6 @@ impl Rec {
             if let (act::TAKEIN, Target::Thing(id)) = (cact, ctarget) {
                 let t = &w.things[id as usize];
                 let m = &w.tables.mats[t.mat];
-                let cheb = (t.x - c.x).abs().max((t.y - c.y).abs());
                 // S13 (FICKLE_S13=1): after the reason, whether a strike dropped this thing (1/0) and the harm the world
                 // books if it is taken in (harm per gram x grams, plus the later harm per kg of dry matter x dry matter)
                 let s13x = if s13_on() {
@@ -293,31 +409,7 @@ impl Rec {
                 } else {
                     String::new()
                 };
-                let reason = match c.parts.iter().find(|p| p.lined) {
-                    None => "no mouth",
-                    Some(pt) => {
-                        let dm = t.weight * (1.0 - m.water);
-                        if cheb > 1 {
-                            "beyond 1 cell"
-                        } else if t.height > pt.reach(0.0) {
-                            "above reach"
-                        } else if t.wid > pt.wid {
-                            "wider than the mouth"
-                        } else if t.payload > 0.0 {
-                            "has contents"
-                        } else if m.kj_dry == 0.0 && m.harm == 0.0 {
-                            "material gives neither energy nor harm"
-                        } else if c.body.g + dm > c.body.room() {
-                            "dry matter does not fit the gut"
-                        } else if dm * m.kj_dry <= 0.0 && t.weight * m.water <= 0.0 {
-                            "eaten, gives no energy and no water"
-                        } else if dm * m.kj_dry > 0.0 {
-                            "gives energy"
-                        } else {
-                            "gives water only"
-                        }
-                    }
-                };
+                let reason = takein_reason(w, ci, id);
                 lines.push_str(&format!("bry\t{}\t{}{}\n", at, reason, s13x));
             }
         }
@@ -497,7 +589,39 @@ impl Rec {
             chose_takein: cact == act::TAKEIN,
             win: key.clone(),
             key,
+            h10: if h10_on() {
+                Some(match ctarget {
+                    Target::Thing(id) => (id.to_string(), w.tables.mats[w.things[id as usize].mat].name, if cact == act::TAKEIN { takein_reason(w, ci, id) } else { "-" }),
+                    Target::Water(..) => ("w".to_string(), "water", "-"),
+                    Target::Creature(j) => (format!("c{}", j), "-", "-"),
+                    _ => ("-".to_string(), "-", "-"),
+                })
+            } else {
+                None
+            },
+            freed: None,
+            end: None,
         });
+    }
+
+    /// MEASURING only (H10): the food the act of creature `ci` freed (`freed_of`), kept for its `h10` row.
+    pub fn note_freed(&mut self, ci: usize, f: (usize, f64, String)) {
+        if let Some(Some(d)) = self.pending.get_mut(ci) {
+            // an act runs over several minutes: what each minute frees is added
+            d.freed = Some(match d.freed.take() {
+                None => f,
+                Some((n, kj, ids)) if f.0 == 0 => (n, kj, ids),
+                Some((0, kj, _)) => (f.0, kj + f.1, f.2),
+                Some((n, kj, ids)) => (n + f.0, kj + f.1, format!("{},{}", ids, f.2)),
+            });
+        }
+    }
+
+    /// MEASURING only (H10): where the act's target is as the act of creature `ci` ends (`end_text`).
+    pub fn set_end(&mut self, ci: usize, s: String) {
+        if let Some(Some(d)) = self.pending.get_mut(ci) {
+            d.end = Some(s);
+        }
     }
 
     /// The act of creature `ci` has closed (`boundary::close`).
@@ -551,6 +675,29 @@ impl Rec {
             class,
             d.best.map_or("-\t-".to_string(), |(id, kj)| format!("t{}\t{:.3}", id, kj))
         ));
+        // MEASURING only (H10): h10 seed animal day minute act target_id material kJ_in litres_in freed_n freed_kJ
+        // freed_ids end_cells end_within_reach end_place reason_if_empty
+        if let Some((tid, mat, why)) = d.h10.as_ref() {
+            let (fn_, fkj, fids) = d.freed.clone().unwrap_or((0, 0.0, "-".to_string()));
+            let why = if op.act == act::TAKEIN && op.energy_in == 0.0 && op.water_in == 0.0 { *why } else { "-" };
+            self.text.push_str(&format!(
+                "h10\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.4}\t{}\t{:.3}\t{}\t{}\t{}\n",
+                at[1],
+                at[2],
+                at[3],
+                at[4],
+                op.act,
+                tid,
+                mat,
+                op.energy_in,
+                op.water_in,
+                fn_,
+                fkj,
+                fids,
+                d.end.clone().unwrap_or_else(|| "-\t-\t-".to_string()),
+                why
+            ));
+        }
         let k = (d.day - 1) / 5;
         let e = self.tab[ci].entry(k).or_default();
         e.all += 1;
@@ -600,6 +747,9 @@ pub fn header() -> String {
     s.push_str("# opt\tseed\tanimal\tday\tminute\tindex\tact\ttarget\tdist\twithin_reach\tmaterial\tbrings_energy\tkJ\tsource\ttotal\ttrials\tterms\n");
     s.push_str("# res\tseed\tanimal\tday\tminute\tminutes\tkJ_in\tlitres_in\tharm\tcut_short\tempty_takein\tclass\tbest_food\tbest_kJ\n");
     s.push_str("# tab\tseed\tanimal\tdays\tdecisions\tcounted\tc1\tc2\tc3\tc23\tc4\tc5\tc6\twinners\n");
+    if h10_on() {
+        s.push_str("# h10\tseed\tanimal\tday\tminute\tact\ttarget_id\tmaterial\tkJ_in\tlitres_in\tfreed_n\tfreed_kJ\tfreed_ids\tend_cells\tend_within_reach\tend_place\treason_if_empty\n");
+    }
     s
 }
 
