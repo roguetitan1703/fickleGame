@@ -9201,9 +9201,9 @@ the animals file. The candidate's row is from the board's own files.
 | deaths after day 110 | 57 hunger, 2 strikes | 16 hunger, 5 strikes, 2 thirst | |
 
 Energy eaten a day, arm E against the candidate: 3,004 against 2,954 in days 1 to 40; 2,598
-against 2,445 in summer; 3,573 against 3,476 in autumn; 532 against 503 in the hard season.
+against 2,445 in summer; 3,573 against 3,476 in autumn; 532 against 503 in the hard season. [SPAN WRONG: these are days 81-120 / 121-160, not 81-109 / 110-160; corrected 1 Dec 09:25: days 81-109 3,993 against 3,988; days 110-160 925 against 908]
 Moving minutes are lower in every season but the last (429 against 464; 308 against 338;
-663 against 774). Handling in autumn is higher (359 minutes against 304).
+663 against 774 [days 81-109: 679 against 808]). Handling in autumn is higher (359 minutes against 304).
 
 **The line (written at 05:08) says no.** Arm E was to go forward only if it lost no more
 than 8 alive of 92 at day 109: it lost 12. And it was not to be carried as it is if deaths
@@ -9256,8 +9256,8 @@ count from the block rows). Energy eaten a day; minutes moving.
 |---|---|---|---|
 | 1 to 40 | 2,954; 464 | 4,074; 475 | 5,189; 96 |
 | 41 to 80 | 2,445; 338 | 4,042; 461 | 5,042; 94 |
-| 81 to 109 | 3,476; 774 | 2,695; 261 | 4,416; 44 |
-| 110 to 160 | 503; 299 | 614; 690 | 1,312; 125 |
+| 81 to 109 | 3,476; 774 | 2,695; 261 | 4,416; 44 | [SPAN WRONG: these are days 81-120 / 121-160, not 81-109 / 110-160; corrected 1 Dec 09:25: 3,988; 808 / 3,057; 173 / 4,328; 47]
+| 110 to 160 | 503; 299 | 614; 690 | 1,312; 125 | [SPAN WRONG: these are days 81-120 / 121-160, not 81-109 / 110-160; corrected 1 Dec 09:25: 908; 400 / 853; 649 / 2,032; 105]
 
 The candidate's whole gap to the Grazer at day 109 (42,600 kJ of fat against 137,800) is
 made in the first eighty days: 1,100 to 1,600 kJ a day less eaten, for about the same
@@ -9634,8 +9634,8 @@ it the candidate and the same mind without S1's list, from the board's files.
 | alive at day 80; at day 109 | 86; 80 | 85; 74 | 85; 73 |
 | fat of the living at day 109 | 42,600 | 41,000 | 25,900 |
 | living the year | 20 | 9 | 0 |
-| energy eaten a day, days 1-40; 41-80; 81-109 | 2,954; 2,445; 3,476 | 3,016; 2,554; 3,495 | 3,161; 2,930; 3,332 |
-| minutes moving, days 1-40; 41-80; 81-109 | 464; 338; 774 | 496; 352; 812 | 611; 523; 896 |
+| energy eaten a day, days 1-40; 41-80; 81-109 | 2,954; 2,445; 3,476 | 3,016; 2,554; 3,495 | 3,161; 2,930; 3,332 | [SPAN WRONG: these are days 81-120 / 121-160, not 81-109 / 110-160; corrected 1 Dec 09:25: the third figures are 3,988 / 3,962 / 3,738]
+| minutes moving, days 1-40; 41-80; 81-109 | 464; 338; 774 | 496; 352; 812 | 611; 523; 896 | [third figures by days 81-109: 808 / 834 / 923]
 
 Predictions (05:29): fat at day 109 of 26,000 to 34,000, **wrong** (41,000); 0 to 8 living
 the year, wrong by one (9); moving minutes up by a fifth or more, **wrong** (up 4 to 7%).
@@ -9855,8 +9855,8 @@ four to a world, 80 animals a mind, 160 days. Counted with `yr.awk` and the seas
 | fat of the living at day 109 | 20,500 | 56,700 | 163,775 |
 | living the year | 0 | 5 (each under two days of fat) | 80 |
 | deaths by day 110: hunger; thirst; own strikes; comb wall | 3; 3; 19; 2 | 9; 0; 0; 0 | none |
-| energy eaten a day, days 1-40; 41-80; 81-109 | 2,224; 2,052; 3,012 | 2,766; 2,801; 2,749 | 4,198; 4,077; 3,774 |
-| minutes moving, days 1-40; 41-80; 81-109 | 420; 332; 722 | 623; 603; 456 | 137; 133; 73 |
+| energy eaten a day, days 1-40; 41-80; 81-109 | 2,224; 2,052; 3,012 | 2,766; 2,801; 2,749 | 4,198; 4,077; 3,774 | [SPAN WRONG: these are days 81-120 / 121-160, not 81-109 / 110-160; corrected 1 Dec 09:25: the third figures are 3,521 / 3,348 / 4,373]
+| minutes moving, days 1-40; 41-80; 81-109 | 420; 332; 722 | 623; 603; 456 | 137; 133; 73 | [third figures by days 81-109: 768 / 384 / 61]
 
 **Predictions (07:30), scored.**
 - Knower: all alive and thriving at day 40, right; all live the year, right; fat at day 109
@@ -10732,3 +10732,44 @@ C's scripts unopened, the log unread. 2 minutes.
 A numbers entry. The count of 09:13 now stands on two hands. Builder B, free, is given a
 recount of the lead's own counts of today (four to a world; the weight on spent energy put
 back), which no second hand has counted.
+
+### Builder B's recount of the lead's own counts: all match as defined, and the definition was wrong for one span: the lead's "days 81 to 109" was days 81 to 120 (1 Dec, 09:21 by the machine's clock)
+
+Builder B, its own script (`restart-b/recount-lead/`), from the lead's animals files, the
+lead's scripts unopened, the log unread. 2 minutes.
+- Four to a world (07:40), eight to a world, and the run with the weight on spent energy
+  put back (07:00): every figure matches on the lead's definitions.
+
+**The lead's fault, found by this recount.** The lead's season table sums block rows. A
+block is 20 days, and the block that starts on day 101 runs to day 120. So every figure
+the lead printed today as "days 81 to 109" (energy a day, minutes moving, resting,
+handling) is days 81 to 120, ten days of the hard season mixed in, and every "days 110 to
+160" is days 121 to 160. Days 1 to 40 and 41 to 80 are right. The fat figures at marks,
+the alive counts and the deaths are not touched by it. Counted again from the day rows
+(the lead, `lead-dice/season.awk`; equal to Builder B's four cells):
+
+| energy a day; minutes moving | days 81 to 109, as printed | days 81 to 109, true | days 110 to 160, as printed | true |
+|---|---|---|---|---|
+| candidate, two to a world | 3,476; 774 | 3,988; 808 | 503; 299 | 908; 400 |
+| Grazer, two | 2,695; 261 | 3,057; 173 | 614; 690 | 853; 649 |
+| Knower, two | 4,416; 44 | 4,328; 47 | 1,312; 125 | 2,032; 105 |
+| arm E, two | 3,573; 663 | 3,993; 679 | 532; 313 | 925; 382 |
+| weight put back, two | 3,495; 812 | 3,962; 834 | | |
+| without S1's list, two | 3,332; 896 | 3,738; 923 | | |
+| candidate, four to a world | 3,012; 722 | 3,521; 768 | | |
+| Grazer, four | 2,749; 456 | 3,348; 384 | | |
+| Knower, four | 3,774; 73 | 4,373; 61 | | |
+
+The eight rows of today's tables that carried the wrong span are marked in place. What was said on them and still holds on the true figures: in autumn the candidate
+eats more than the Grazer and walks 4.7 times as long at two to a world (twice at four); arm E eats as much as the
+candidate in autumn and walks less; putting the weight back moves autumn walking by 3%
+(the prediction of a fifth is still wrong). Nothing was adopted, refused or ordered on the
+autumn span's size.
+
+**Two smaller choices the recount shows.** An animal that dies within a day after a mark
+has no fat printed at the mark and is counted dead at it by the lead's rule; by its death
+day it was alive (at four to a world: 67 not 65 of the candidate's at day 80; 7 not 5 of
+the Grazer's at day 160). The lead keeps its rule (fat printed) and says so here. One
+hunger death of the candidate's at eight to a world falls between day 109 and day 110.
+
+A numbers entry and a fault. Rule added: the season table is counted from day rows.
