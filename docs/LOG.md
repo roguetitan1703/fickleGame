@@ -13283,3 +13283,31 @@ audit as a question about the board's harm measure.
 On the clock: the verdict was expected at 20:15, moved to 20:30 by the void run, and is
 written at 19:49. `p-armp-160` landed at 19:48 (574 seconds); it is not opened before
 19:58.
+
+### The checker's rerun of the count at four to a world: equal to Builder B's in every table; one figure of the lead's corrected (88%, not 87%, of strike damage is by random picks) (1 Dec, 19:57 by the machine's clock)
+
+A recount, so no predictions. A Sonnet checker (`tmp/checker-k4/`; the same program, md5
+equal; its own two runs, its own parser from the source, rows kept; it opened none of
+Builder B's tables or scripts and not this log). Given 19:14, expected 20:05, landed
+19:53 (the two runs took 20 and 18 minutes).
+
+- Animals files: the same bytes as Builder B's, both sets of worlds. Rows 846,530 and
+  767,177, together Builder B's 1,613,707; random picks 255,366.
+- Equal to Builder B's: the bands' animal-days, decisions, picks and strikes a day;
+  damage a day by source and by pick or own choice in every band, and the bands' totals
+  (87.194, 43.823, 40.373, 61.310, 57.851, 25.945); 12 dead of damage, 5 of other causes,
+  31 alive; each dying animal's life and last five days by source.
+- Equal to the lead's sums of 19:14: the twelve's life 38.214 by picks and 31.247 by own
+  choice; their last five days 3.462 and 10.105, of it pale flesh 0.371 and 8.092. Eaten
+  damage over all animals 17.407 by picks of 81.767 (21.3%).
+- The twenty largest single bookings: the same twenty take-ins of pale flesh, nineteen by
+  the brain's own choice.
+
+**One figure corrected.** The lead wrote 87.2% (168.76 of 193.49) as the picks' share of
+"the damage booked to strikes". That sum, from Builder B's table by damage carried, is
+every source booked while a strike was the act (it holds the comb wall's bookings on
+strikes). The source "strike" alone is 162.03 by picks and 21.44 by own choice: 88.3%.
+The prediction (60 to 80%) is wrong on either.
+
+A numbers entry. The count at four to a world stands on two hands and two parsers; both
+read one print.
