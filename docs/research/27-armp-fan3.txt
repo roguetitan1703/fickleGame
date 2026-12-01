@@ -1,0 +1,90 @@
+# Agent A, arm P first sight: no flag (s0) against --pick-harm 0.003 (s3), two to a world, worlds 41-46, 40 days.
+# Reads rows/sX-W.tsv (animals), rows/sX-W.err (DSRC_END: damage booked by source per animal at the end), rows/sX-W.pp.tsv
+# (one row per decision from pp.py). usage: python -I fan3.py ROWS_DIR
+import collections, os, statistics, sys
+
+R = sys.argv[1]
+W = range(41, 47)
+food = set()
+for tag in ("s0", "s3"):
+    for w in W:
+        for line in open(os.path.join(R, "%s-%d.pp.tsv" % (tag, w)), encoding="utf-8"):
+            if line.startswith("#food"):
+                food |= set(x for x in line.rstrip("\n").split("\t")[1].split(";") if x)
+print("food materials (printed with brings_energy 1 in any of the 12 prints): " + ", ".join(sorted(food)))
+KIND = {4: "strike", 5: "push", 6: "grip", 7: "take-in", 9: "walk", 3: "rest"}
+
+
+def q(v, f):
+    v = sorted(v)
+    return v[min(len(v) - 1, int(f * (len(v) - 1) + 0.5))] if v else float("nan")
+
+
+for tag, lab in (("s0", "no flag"), ("s3", "--pick-harm 0.003")):
+    S = collections.Counter()
+    shares = []
+    drop = collections.Counter()
+    born = alive = thr = 0
+    for w in W:
+        f = os.path.join(R, "%s-%d.tsv" % (tag, w))
+        h = [x.split("|") for x in open(f, encoding="utf-8").readline().rstrip("\n").split("\t")]
+        col = {}
+        for i, parts in enumerate(h):
+            for p in parts:
+                col[p] = i
+        for line in open(f, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            if g[0] == "animal":
+                born += 1
+                if g[col["animal=fat_kJ_d40"]] not in ("-", ""):
+                    alive += 1
+                    if float(g[col["animal=fat_kJ_d40"]]) >= float(g[col["animal=fat_kJ_d0"]]):
+                        thr += 1
+            elif g[0] == "day":
+                S["ad"] += 1
+                S["kj"] += float(g[col["day=kJ_in"]])
+        for line in open(os.path.join(R, "%s-%d.err" % (tag, w)), encoding="utf-8", errors="replace"):
+            if line.startswith("DSRC_END\t"):
+                g = line.rstrip("\n").split("\t")
+                for kv in g[4].split(";") if len(g) > 4 and g[4] else []:
+                    k, _, v = kv.rpartition("=")
+                    S["dmg_all"] += float(v)
+                    if k == "strike":
+                        S["dmg_strike"] += float(v)
+        rd = open(os.path.join(R, "%s-%d.pp.tsv" % (tag, w)), encoding="utf-8")
+        hd = rd.readline().rstrip("\n").split("\t")
+        for line in rd:
+            if line.startswith("#"):
+                continue
+            g = dict(zip(hd, line.rstrip("\n").split("\t")))
+            S["dec"] += 1
+            rnd = float(g["pick_rnd"]) == 1.0
+            S["rnd"] += rnd
+            if float(g["pp_draw"]) == 1.0:
+                S["draw"] += 1
+                if float(g["pp_kept"]) == 0.0:
+                    S["none"] += 1
+                shares.append(float(g["pp_kept"]) / float(g["pp_all"]))
+                for a in range(10):
+                    drop[KIND.get(a, "other")] += float(g["pp_d%d" % a])
+                drop["other"] += float(g["pp_dother"])
+            if int(g["act"]) == 4 and rnd:
+                if g["target"].startswith("c"):
+                    S["rs_animal"] += 1
+                elif g["mat"] in food:
+                    S["rs_food"] += 1
+                else:
+                    S["rs_nonfood"] += 1
+            if int(g["act"]) == 4:
+                S["strikes"] += 1
+    ad = S["ad"]
+    print("=== %s" % lab)
+    print("animal-days %d; decisions a day %.2f; random picks a day %.3f (%d); draws said pick with the bar on %d; of them none kept %d" % (
+        ad, S["dec"] / ad, S["rnd"] / ad, S["rnd"], S["draw"], S["none"]))
+    if shares:
+        print("at pick draws, share of options kept: median %.4f; tenth %.4f; ninetieth %.4f" % (statistics.median(shares), q(shares, 0.1), q(shares, 0.9)))
+    print("options dropped at pick draws, by act: " + "; ".join("%s %d" % (k, drop[k]) for k in ("strike", "push", "grip", "take-in", "walk", "rest", "other")))
+    print("strikes a day, all %.3f; by random pick: on things not food %.3f (%d), on food %.3f (%d), on animals %.3f (%d)" % (
+        S["strikes"] / ad, S["rs_nonfood"] / ad, S["rs_nonfood"], S["rs_food"] / ad, S["rs_food"], S["rs_animal"] / ad, S["rs_animal"]))
+    print("damage a day (world's booking, DSRC_END): own strikes %.5f; all sources %.5f" % (S["dmg_strike"] / ad, S["dmg_all"] / ad))
+    print("energy a day %.1f kJ; born %d; alive at day 40 %d; thriving at day 40 %d" % (S["kj"] / ad, born, alive, thr))

@@ -1,0 +1,14 @@
+food materials (printed with brings_energy 1 in any of the 12 prints): bitter pulp, comb, grub flesh, hopper flesh, rotten bitter pulp, rotten pulp, sweet pulp
+=== no flag
+animal-days 480; decisions a day 364.47; random picks a day 58.610 (28133); draws said pick with the bar on 0; of them none kept 0
+options dropped at pick draws, by act: strike 0; push 0; grip 0; take-in 0; walk 0; rest 0; other 0
+strikes a day, all 16.073; by random pick: on things not food 2.448 (1175), on food 3.190 (1531), on animals 0.006 (3)
+damage a day (world's booking, DSRC_END): own strikes 0.04140; all sources 0.07164
+energy a day 3009.9 kJ; born 12; alive at day 40 12; thriving at day 40 10
+=== --pick-harm 0.003
+animal-days 480; decisions a day 321.36; random picks a day 50.844 (24405); draws said pick with the bar on 24405; of them none kept 0
+at pick draws, share of options kept: median 0.9273; tenth 0.7316; ninetieth 1.0000
+options dropped at pick draws, by act: strike 255331; push 41905; grip 55081; take-in 22280; walk 4253; rest 0; other 593
+strikes a day, all 3.054; by random pick: on things not food 0.113 (54), on food 0.560 (269), on animals 0.000 (0)
+damage a day (world's booking, DSRC_END): own strikes 0.00253; all sources 0.02127
+energy a day 2785.0 kJ; born 12; alive at day 40 12; thriving at day 40 8

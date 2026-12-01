@@ -1,0 +1,29 @@
+#!/bin/bash
+# Agent A, arm P checks: armp.exe (brain-a-armp), candidate two to a world, worlds 41-46, 40 days, marks 0,20,40 as the
+# kept o2-m lives (f8c, open8.exe with FICKLE_OPEN=1). At most 2 at a time; waits while 3 or more heavy jobs run.
+cd D:/Work/Delpat/builds/tmp/restart-a/armp
+EX="--mind brain-a-rec-i --inborn s1-best-i1.inb --forget oldest --world a --decay on --food rate --reach on --readings plain --tired cost --looks dealt --sizes dealt --supply held --shape dealt --ground dealt --dead body --measures on --contract 3 --threads 1 --animals 2 --days 40 --marks 0,20,40"
+mkdir -p rows
+one() { # tag world env extra...
+  local tag=$1 w=$2 env=$3; shift 3
+  [ -s rows/$tag-$w.tsv ] && return
+  while [ "$(tasklist | awk '{print $1}' | grep -ciE '^(cargo|rustc|fickle|lead-|r22m|open8|armp|blender)')" -ge 4 ]; do sleep 10; done
+  env $env ./armp.exe judge $EX --seeds $w..$w "$@" --animals-out rows/$tag-$w.tsv.part --out rows/$tag-$w.txt 2> rows/$tag-$w.err
+  mv rows/$tag-$w.tsv.part rows/$tag-$w.tsv
+}
+for w in 41 42 43 44 45 46; do
+  one c1open $w FICKLE_OPEN=1 &
+  one c1plain $w X=0
+  wait
+  one c2open $w FICKLE_OPEN=1 --pick-harm 1000000 &
+  one p3plain $w X=0 --pick-harm 0.003
+  wait
+done
+for w in 41 42 43 44 45 46; do
+  one s0 $w FICKLE_H4=1 --decisions-out rows/s0-$w.dec --decisions-days 1..40 &
+  one s3 $w FICKLE_H4=1 --pick-harm 0.003 --decisions-out rows/s3-$w.dec --decisions-days 1..40
+  wait
+  python -I pp.py rows/s0-$w.dec rows/s0-$w.pp.tsv && rm rows/s0-$w.dec
+  python -I pp.py rows/s3-$w.dec rows/s3-$w.pp.tsv && rm rows/s3-$w.dec
+done
+echo ALLDONE > rows/done.txt

@@ -3890,3 +3890,21 @@ Output: 27-recount-e2-4-out.txt; script: 27-recount-e2-4.txt.
 
 Harness seeds 102 and 103 (S1 used 101), s1.py unchanged (md5 41c7d7da), the same binary and start list, on the laptop,
 one after the other: `s1.py bred 102 seed-bred.inb s1r102-bred`, then 103 into `s1r103-bred`.
+
+## Arm P: a random pick only among options guessed to do little harm (built 1 Dec)
+
+Branch brain-a-armp, commit 75f94cf, on brain-a-open 2aeaae1. With its prints off, that code gives lives byte-equal to
+r22m (md5 f83b91df). GNU toolchain, 134 s. Program: restart-a/armp/armp.exe and lead-dice/lead-arm-p.exe (md5 c5e4c0df).
+- `judge --pick-harm H`. At a random pick draw, the options kept are those whose blended damage guess (Pred::blend[O_DMG])
+  is at or below H. The draw is the same call, d.below(1, kept count), indexed into the kept options in option order.
+  With none kept: the highest sum. Every valued option, walks to places and blocks included, gets its own prediction, so
+  none lacks a damage guess.
+- Measuring terms on explain at a draw with the bar on: pp_draw, pp_all, pp_kept, pp_d0..pp_d9, pp_dother.
+
+Checks: candidate (s1-best-i1.inb), two to a world, worlds 41-46, 40 days, marks 0,20,40, against the kept o2-m lives.
+- No flag: 6 of 6 equal with FICKLE_OPEN=1, and 6 of 6 equal with no measuring.
+- --pick-harm 1000000: 6 of 6 equal.
+- With the decision print and FICKLE_H4=1 against no measuring: no flag 6 of 6 equal; --pick-harm 0.003 6 of 6 equal.
+- The copy in lead-dice gives world 41's kept file.
+
+First sight: 27-armp-first-sight.txt; scripts 27-armp-fan3.txt, 27-armp-pp.txt, 27-armp-runp.txt.

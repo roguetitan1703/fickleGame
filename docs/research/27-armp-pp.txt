@@ -1,0 +1,44 @@
+# Agent A, arm P: one decision print -> one row per decision (seed animal day minute chosen act target pick_rnd pp_draw
+# pp_all pp_kept pp_d0..pp_d9 pp_dother chosen_material chosen_brings_energy n_opt_rows), and a last line "#food" with
+# every material printed with brings_energy 1. usage: python -I pp.py PRINT OUT.tsv
+import sys
+
+PP = ["pp_draw", "pp_all", "pp_kept"] + ["pp_d%d" % a for a in range(10)] + ["pp_dother"]
+food = set()
+out = open(sys.argv[2], "w", encoding="utf-8", newline="\n")
+out.write("\t".join(["seed", "animal", "day", "minute", "chosen", "act", "target", "pick_rnd"] + PP + ["mat", "br", "nopt"]) + "\n")
+dec, opts, t0 = None, {}, {}
+
+
+def flush():
+    if dec is None:
+        return
+    ch = int(dec[15])
+    o = opts.get(ch)
+    row = [dec[1], dec[2], dec[3], dec[4], dec[15], dec[16], dec[17], "%g" % t0.get("pick_rnd", -1)]
+    row += ["%g" % t0.get(k, 0.0) for k in PP]
+    row += [o[0] if o else "-", o[1] if o else "-", str(len(opts))]
+    out.write("\t".join(row) + "\n")
+
+
+for line in open(sys.argv[1], encoding="utf-8"):
+    if line.startswith("dec\t"):
+        flush()
+        dec = line.rstrip("\n").split("\t")
+        opts, t0 = {}, {}
+    elif line.startswith("opt\t") and dec is not None:
+        x = line.rstrip("\n").split("\t")
+        i = int(x[5])
+        opts[i] = (x[10], x[11])
+        if x[11] == "1":
+            food.add(x[10])
+        if i == 0 and len(x) > 16:
+            for kv in x[16].split(";"):
+                if "=" in kv:
+                    k, v = kv.split("=", 1)
+                    if k == "pick_rnd" or k in PP:
+                        t0[k] = float(v)
+flush()
+out.write("#food\t" + ";".join(sorted(food)) + "\n")
+out.close()
+print("ok")
