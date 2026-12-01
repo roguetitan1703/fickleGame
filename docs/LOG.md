@@ -13716,7 +13716,7 @@ Work OS refused the write, twice. The page still says builders never use seeds a
 The commit's message carries the same false words and cannot be changed.
 
 What stands: S2's terms of 20:19 name the pool, and a builder may not use it on the
-lead's pick alone. Builder A is told (20:24) to build the pool and its guard but to run
+lead's pick alone. Builder A is told (20:22; the lead first wrote 20:24, ahead of the clock) to build the pool and its guard but to run
 no world above 46: its dry run is on worlds 1 to 16 under a flag kept for dry runs. Om
 is asked for a yes or a no on the pool. Line i-1 does not start without it.
 
