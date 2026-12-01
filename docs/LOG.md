@@ -10916,3 +10916,57 @@ pick or within a few acts of one. By the lead's rule no count is ordered on a re
 than an entry old; it waits.
 
 No mend is ordered. The rate stays where the sweep put it.
+
+### Arm E2 is built and its four checks pass; first sight on worlds 41 to 46: one early death of twelve against arm E's four, five live the year against six and the candidate's two (1 Dec, 09:36 by the machine's clock)
+
+Builder B, branch push-on-a2, commit 7a110c6, pushed. Program
+`restart-b/fickle-e2-target/release/fickle-pen.exe`. The switch is `--blend
+evidence-reserve`, off unless asked. In the guess, with a record of two or more, the share
+by evidence is used for the reserve only; water and damage keep the share by count, in the
+share and in the blend. The widening of guessed harm reads the damage share, now the
+count's. The pull to the unsure reads the reserve's share for the reserve (by evidence)
+and the water's for water (by count).
+
+**The four checks.**
+- No switch, 40 days, worlds 41 to 46, two to a world: the animals file is byte-equal to
+  the candidate's kept file.
+- `--blend evidence`: byte-equal to arm E's kept file.
+- Shares, on a print of days 1 to 4 (725,194 options; water and damage also checked on
+  120,555): the largest gap between the printed share and the rule is 3.6e-07 for the
+  reserve (the print's rounding) and under 1e-10 for water, damage, the share used for the
+  widening and both blends. At 166,139 options the reserve's share by evidence differs
+  from the count's, so the switch acts.
+- Kit check: 122 pass, 0 fail. The three fingerprints hold.
+
+**First sight, Builder B's runs, worlds 41 to 46, two to a world, 160 days (12 animals).
+One hand; the lead's own run of the board cell is going.**
+
+| | candidate | arm E | E2 |
+|---|---|---|---|
+| alive at day 40; thriving | 12; 10 | 11; 9 | 11; 9 |
+| alive at day 80 | 12 | 9 | 11 |
+| alive at day 109; their fat | 12; 38,459 | 8; 52,957 | 11; 48,749 |
+| living the year; their fat | 2; 1,317 | 6; 3,836 | 5; 3,873 |
+| dead by day 110, of thirst or injury | 0 | 4 (2 thirst, 1 comb wall, 1 own strikes) | 1 (thirst, day 35.5) |
+| dead of hunger | 10 (days 132 to 157) | 2 | 6 (days 134 to 160) |
+| energy a day, days 1-40; 41-80; 81-109; 110-160 | 3,010; 2,287; 4,083; 868 | 2,753; 2,541; 3,871; 941 | 2,848; 2,393; 3,872; 924 |
+| minutes moving a day, same spans | 491; 335; 841; 357 | 398; 302; 647; 358 | 433; 289; 695; 369 |
+| bites on known duds, days 14 to 40, as the program counts them | 14.5% | 5.3% | 6.4% |
+| drinks a day while water is owed, days 1-20; 21-40; 41-60; 61-80 | 0.83; 0.80; 0.54; 0.35 | 1.42; 0.25; 0.28; 0.36 | 1.08; 0.24; 0.36; 0.17 |
+| strikes a day, days 21-40; 61-80; 81-100; 101-109 | 14.4; 10.6; 16.6; 17.7 | 9.3; 6.8; 13.9; 15.8 | 12.8; 10.4; 18.4; 23.6 |
+
+**Two things in the hand-in that do not sit with what the log holds, as numbers.**
+- Drinks: E2 keeps the candidate's share by count for water, yet its drinks a day from day
+  21 are arm E's (0.24, 0.36, 0.17), not the candidate's (0.80, 0.54, 0.35).
+- Strikes in days 81 to 109 by the damage reading: candidate 5,883 strikes, none at 0.6 or
+  more; arm E 3,751, 20 at 0.6 to 0.8 and 7 above; E2 6,374, 787 and 57. Builder B's W4 of
+  this morning had 376 and 107 for the candidate and 1,135 and 390 for arm E. The two
+  tables do not count the same thing or one is wrong. Builder B is asked which, and for
+  all three arms on one definition.
+
+**Predictions (09:22, LOG a3cfc0d).** The one that is about these six worlds: bites on
+known duds, days 14 to 40, 5 to 8%: right (6.4%). The others are for worlds 1 to 46 and are
+scored on the lead's run.
+
+A numbers entry. Builder B, free: the two tables reconciled, then a recount of Builder C's
+random-pick count from the kept h12 rows.
