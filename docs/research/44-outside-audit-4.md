@@ -149,3 +149,58 @@ were cut; Builder B's 45-minute print set aside; one run void. Next: the queue.
 Builders' row files and scripts; the count at four beyond its two hands; the ledger; S1's
 repeats; the code of arm P; `ML-TASK.md`; what Om was told outside the log. In the scratch
 folder I read names and times only, and deleted my five scripts.
+
+## Second look: S2's terms of 20:19 (1 Dec 2026, 20:37 by the machine's clock)
+
+Read: the 20:19 entry and the log after it to line 13967 (commit 74babf4). No run. The
+arithmetic is mine, on the log's figures (one list on one world: 20.0 days lived; what
+truly differs between lists: 3.2).
+
+**The acceptance and the retest.** The acceptance is in line with what I found. The
+retest's line is not in one thing: "on" puts the arm "in the mind S2's trial breeds", and
+S2 scores at two to a world, where the seen file has the pick-harm arm at 10 living the
+year against 20 (2.7 standard errors down), read as a flag only. Before it enters S2's
+mind it needs a cell at two to a world on worlds it has not run (61 to 80), under the
+same line.
+
+**Honest as written.** The start line "is not called met"; fresh worlds every generation;
+kept lists scored again on new worlds; gain read only on R and the end test; three
+repeats; fixed length; the start held for S1's repeats, this answer and Om's yes.
+
+**(a) Sizes.** Not a fault. Six of sixteen on 28 worlds is a screen; what is kept rests on
+42, which meets my 37. Keep 14 + 14 + 14.
+
+**(b) The luck line over the generations.** A fair reading: one generation cannot say.
+Write in two things: if the true agreement is the 0.28 to 0.34 measured, it still stops a
+sound line roughly one time in five or six (my rough sum); and what is done when one
+score fails alone.
+
+**(c) The pool.** Better than worlds 1 to 40, for the reason given. The dry run on worlds
+1 to 16 touches the end-test worlds: the terms must say its lists are thrown away.
+
+**(d) The end test cannot see the gain.** One standard error is 4.2 days (I get 4.17), so
+the bar is 8.4; the lead predicts +2 to +13. At the middle a line clears the bar about
+four times in ten; at +2, one in fifteen. At the lead's own "about even", "none of three"
+comes one time in eight when breeding works as predicted, and "one of three", the
+likeliest outcome, has no verdict. The start list was bred on 40 of the 46 worlds. A pass
+can be believed; a fail shows nothing. Required: the end test on about 200 reserved pool
+worlds (one standard error about 2.0; under an hour a list), worlds 1 to 46 beside it;
+and a verdict written for none, one, two and three lines.
+
+**(e) Hours.** The sums are right (2.7 hours a generation, 97 for six lines). With a
+control beside each line: 170 to 195. Run kind (i) three times with controls before any
+line of kind (ii): 85 to 97 hours, and the first question (does selection work at all)
+gets its repeats first.
+
+**(f) The control.** Yes, that is the one I meant. Compare each generation: the mean of
+all sixteen bred lists less the mean of all sixteen control lists on the shared A and B
+worlds, by world. Neither sixteen was chosen on those worlds and the start mark's noise
+drops out: one standard error about 1.5 days a generation (if the lists' noise on a world
+is independent; the dry run can show it), against 4.2. Write the trial's line on that
+difference over generations 4 to 6, at 3 standard errors, and set each final list against
+its control's as well as the start list.
+
+**Missing against step 5.** Which of the 62 numbers vary, with the pick chance and any
+slot that cannot act held fixed; what each kept list's animals do, printed beside its
+parent (the entry says harm is not printed); single animals' scores; which kept list is
+"the first"; whether the sizing test had the day-60 change that half of S2's worlds have.

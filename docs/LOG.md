@@ -14042,3 +14042,77 @@ later, from fruit on the ground. No form of a rule is written here. A second for
 for Builder B's report, a line of the new form, and the retest's verdict on the first.
 
 A reading entry. No order in it.
+
+### The auditor's second look at S2's terms: eleven points to change before generation one, all taken; S2 is a trial of whether selection works, judged against a control; one cell added to the retest (1 Dec, 20:40 by the machine's clock)
+
+The second look is at the end of `docs/research/44-outside-audit-4.md` (given 20:32,
+expected 21:15, landed 20:37). It lets stand: the set sizes (the first cut on 28 worlds
+is a screen; 42 behind every kept list meets its 37), the luck line taken over the
+generations, the pool of worlds 5001 to 6800 (Om's yes still needed), the random-keep
+control as ordered, the hours' sums. It finds the acceptance of the ten faults in line.
+
+**Its eleven points, and what the terms of 20:19 now say.**
+1. *The end test cannot see the gain* (one standard error 4.2 days against a predicted
+   +2 to +13). **Changed:** the end test is on 200 pool worlds kept for it, 6001 to
+   6200, never bred on (one standard error about 2.0 days); worlds 1 to 46 are run and
+   printed beside it and carry no line.
+2. *A verdict for none, one, two and three lines.* **Written:** see "the result" below.
+3. *The result is defined against the control.* **Changed:** each bred line has a
+   control line on the same worlds, bred the same way, keeping at random as many lists
+   as the bred line kept. Each generation: the mean of the 16 bred lists less the mean
+   of the 16 control lists on the shared A and B worlds, by world.
+4. *The order of lines.* **Changed:** kind (i) three times, each with its control, before
+   any line of kind (ii).
+5. *Which of the 62 numbers vary.* **Owed before generation one:** Builder A lists the 62
+   by name; the chance of a random pick and any number the mind cannot act on are held
+   fixed; the lead writes the list of what varies into the log.
+6. *What each kept list's animals do, beside its parent; single animals' scores.*
+   Minutes moving, energy, empty take-ins and each animal's scores are in the harness's
+   files and go into its printed table. Harm from own acts is not in the animals file
+   past day 3. **Owed before generation one:** a measuring print of damage by source by
+   day in the animals file, which no choice reads (ordered when a builder is free).
+7. *Which kept list is "the first".* **Said:** by the harness's order over the last
+   generation's 42 worlds: the worse of its two rank places, then the better, then its
+   name.
+8. *The luck line, finished.* **Said:** it stops a line only when both scores are under
+   the bar; one score under it alone is printed and the line goes on. It stops a sound
+   line about one time in five or six (the auditor's rough sum).
+9. *The dry run's lists.* **Said:** the dry run is on worlds 1 to 16, which are printed
+   beside the end test; every list and file of the dry run is thrown away and none is a
+   start list.
+10. *Whether the sizing test had the change at day 60.* It had: Builder A's rows were
+    made with the changes by turns over the worlds (its hand-in of 20:17). Said.
+11. *The pick-harm arm must not enter S2's mind on a line read at four to a world*; S2
+    scores at two, where its seen file has 10 living the year against 20. **Changed,**
+    below.
+
+**The result of the trial (replaces item 10 of 20:19).**
+- The measure: over generations 4 to 6 of a pair, the bred population less the control
+  population by world, pooled. A pair shows selection working if that is 3 standard
+  errors above zero on one score and not 2 below on the other.
+- At the end each bred line's final list is set against its control's final list and
+  against the start list on worlds 6001 to 6200: beside, not the line.
+- Three pairs show it: selection works here, and Om gets the cost of going on. Two:
+  it works, said with the third pair's figures. One: not shown; no list is kept and no
+  further line starts without a change to the terms. None: it does not work at this
+  cost; Om is told with the figures. By the lead's own prediction one or two is the
+  likely count, so "not shown" is a likely end and is said now.
+- No list from this trial is kept as the candidate's list by this trial alone.
+
+**Hours, again.** A pair is two lines of six generations: about 32 laptop-hours. Three
+pairs of kind (i): about 97, four days of the laptop. The end tests: about 5 more. All
+six kinds and repeats with controls would be 170 to 195. Om is told these sums.
+
+**The retest: one cell and one condition added, before any arm's file has landed** (the
+lead looked at `progress.txt` at 20:40: one file is in, the candidate at four to a world,
+landed 20:40 and not opened by the lead; no file of either arm). For an arm to be in the mind S2
+breeds, "on" at four to a world is not enough: at two to a world on worlds 61 to 80,
+against the kept `u-cand-6180`, it must not be 2 standard errors down on days lived or
+on living the year. E2's file there is seen (days lived -5.3, 0.8 standard errors down;
+living the year 11 against 8): it meets the condition, said as seen and not as a test.
+The pick-harm arm has no file there; the lead runs it now (`w-ph-2-6180`, expected
+landed by 21:10). Prediction: days lived within -8 and +5 of the candidate's 138.6;
+living the year 2 to 7 against 8; the lead gives it about an even chance of meeting the
+condition.
+
+A fault-and-terms entry with one order (the lead's run).
