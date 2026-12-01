@@ -1765,6 +1765,9 @@ day and source in the bite file; days 1-109, both arms). The water reading is wa
 - W1: drinks a day fewer under evidence than under count in days 21-60, and minutes a day at 1.125 or more owed higher.
 - W2: at thirsty drink decisions the share for water under evidence is below count's, and the drink is chosen less often.
 - W3: strikes a day more under evidence than under count in days 81-109.
+- W5 (added later, before counting; failed for "dry matter does not fit the gut" in the bite rows): sweet pulp bites
+  failing so, a day, fewer under evidence than under count in days 14-40; at them under evidence the record's reserve
+  guess is above 0 in over half.
 
 ## Where I am (kept up to date; for a new lead restarting me)
 
