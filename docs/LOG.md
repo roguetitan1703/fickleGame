@@ -12249,10 +12249,10 @@ One hand. Read as a count of the strikes, not as a trial: the part at 1 was put 
 
 | 20-day band | 1-20 | 21-40 | 41-60 | 61-80 | 81-100 | 101-109 |
 |---|---|---|---|---|---|---|
-| part at 0: alive at the band's end, of 48 | 46 | 45 | 42 | 31 | 21 | 20 |
-| part at 1 | 48 | 47 | 39 | 24 | 19 | 16 |
-| part at 0: dead of own strikes; of hunger | 0; 0 | 1; 0 | 3; 0 | 1; 9 | 5; 5 | 0; 1 |
-| part at 1 | 0; 0 | 1; 0 | 5; 3 | 8; 7 | 5; 0 | 2; 1 |
+| part at 0: alive at the band's end, of 48 [corrected 1 Dec evening by Builder A and equal on Builder B's recount: a death belongs to the day it happens on, not the next] | 46 | 45 | 42 [40] | 31 [30] | 21 | 20 |
+| part at 1 | 48 | 47 | 39 | 24 [23] | 19 | 16 |
+| part at 0: dead of own strikes; of hunger | 0; 0 | 1; 0 | 3; 0 [4; 1] | 1; 9 [0; 9] | 5; 5 [5; 4] | 0; 1 |
+| part at 1 | 0; 0 | 1; 0 | 5; 3 | 8; 7 [9; 7] | 5; 0 [4; 0] | 2; 1 |
 | part at 0: strikes, pushes and grips a day | 70 | 38 | 30 | 32 | 62 | 65 |
 | part at 1 | 115 | 144 | 159 | 169 | 165 | 166 |
 | part at 0: damage a day from own strikes | 0.052 | 0.029 | 0.025 | 0.024 | 0.044 | 0.047 |
@@ -12261,10 +12261,10 @@ One hand. Read as a count of the strikes, not as a trial: the part at 1 was put 
 | part at 1 | 0.010 | 0.017 | 0.033 | 0.040 | 0.032 | 0.026 |
 | part at 0: all damage a day; healed a day | 0.085; 0.082 | 0.052; 0.049 | 0.073; 0.065 | 0.087; 0.076 | 0.089; 0.084 | 0.076; 0.075 |
 | part at 1 | 0.094; 0.090 | 0.070; 0.067 | 0.095; 0.085 | 0.110; 0.090 | 0.106; 0.097 | 0.105; 0.097 |
-| part at 0: damage carried at the end, mean; animals at 0.4 or more | 0.04; 0 | 0.08; 3 | 0.19; 5 | 0.31; 9 | 0.15; 4 | 0.14; 2 |
-| part at 1 | 0.09; 3 | 0.15; 4 | 0.23; 9 | 0.41; 12 | 0.44; 12 | 0.41; 7 |
-| part at 0: energy a day; of it from freed food | 1,621; 211 | - | 1,588; 180 | - | 3,083; 269 | 3,263; 314 |
-| part at 1 | 1,841; 458 | - | 1,884; 487 | - | 3,745; 589 | 3,958; 524 |
+| part at 0: damage carried at the end, mean; animals at 0.4 or more | 0.04; 0 | 0.08; 3 | 0.19; 5 [0.15; 3] | 0.31; 9 [0.29; 8] | 0.15; 4 | 0.14; 2 |
+| part at 1 | 0.09; 3 | 0.15; 4 | 0.23; 9 | 0.41; 12 [0.38; 11] | 0.44; 12 | 0.41; 7 |
+| part at 0: energy a day; of it from freed food | 1,621; 211 | 1,625; 169 | 1,588; 180 | 1,857; 174 | 3,083; 269 | 3,263; 314 |
+| part at 1 | 1,841; 458 | 1,913; 429 | 1,884; 487 | 2,368; 545 | 3,745; 589 | 3,958; 524 |
 
 Deaths in all: part at 0, own strikes 10, hunger 15, thirst 2, bitter pulp 1; part at 1,
 own strikes 21, hunger 11. Damage booked to strikes by what was struck, part at 1, days
@@ -12364,3 +12364,39 @@ go into a full gut. For (b), the known-dud bites by the world's reason for refus
 
 If arm E is over 10% on (b), the lead's line "arm E cures the dud bites" (already marked
 as six worlds and per material) is wrong per thing too.
+
+### Two second hands in: Builder A's recount of the autumn strikes equals Builder B's in every cell; Builder B's recount of the runs through day 109 equals Builder A's after one correction of A's own (1 Dec, 18:11 by the machine's clock)
+
+**The autumn strikes.** Builder A, its own script (`restart-a/recount-autumn/`), from
+Builder B's kept row pieces; it opened no table of B's and not the log; it read B's
+extractor script whole (74 lines) for the layout. The rows carry their own mark of a
+random pick. Equal: strikes, random picks, the brain's own choices and animal-days, all
+three arms (6,896; 4,216; 2,680; 382 and so on); the same by the four bands of damage
+carried, 36 cells; by what was struck (Builder A's "anything else" is Builder B's "holds
+food" and "nothing" together: 1,897; 2,153; 1,586); the medians of the strike's sum, its
+damage part, its reserve part and the blended guess of its damage, 36 cells; highest sum
+or not (E2 at 0.6 or more is 344 and 232, where Builder B derived 345 and 231); the last
+three days of every animal dead of its strikes, but for one own strike in two days of arm
+E (8 for 9; 13 for 14). The widening is not compared: Builder A took the widened guess,
+Builder B the difference. This is a second count of one print's rows; Builder C's count
+with its own print is still out.
+
+**The runs through day 109 at eight.** Builder B, its own script (`restart-b/recount-f8e/`),
+from Builder A's kept rows; it opened no table of A's and not the log; it read the lines
+of code that write the two kinds of row. Equal in every cell: animal-days, strikes with
+pushes and grips a day, damage a day by source, healed a day, damage booked to strikes by
+what was struck, energy and the made part, minutes. Deaths and the damage carried at a
+band's end are equal to Builder A's corrected table: while recounting B's rows Builder A
+found it had put each death a day late (commit 44a2fcb); the totals by cause, alive at
+day 109 (20 and 16) and every other cell are unchanged. The 18:06 table is marked in
+place, and its four blank energy cells are filled.
+
+New from the recount, strikes alone a day (part at 0; part at 1): days 1-20 12.9; 30.6,
+days 21-40 8.8; 37.8, days 41-60 7.9; 42.9, days 61-80 8.5; 44.6, days 81-100 15.0; 36.7,
+days 101-109 14.4; 35.5. So the prediction left unscored at 18:06 ("strikes a day in days
+41 to 80 at least half as many again as in days 1 to 40") is **wrong**: 43.7 against
+34.2, up 28%.
+
+A numbers entry. Both counts stand on two hands. The index (`41`) is brought up to line
+12,153 of the log by a helper and spot-checked by the lead; it is committed with this
+entry.
