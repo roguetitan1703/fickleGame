@@ -9740,3 +9740,54 @@ kJ. The candidate: 28,031 decisions, rests at 44.7%; after a walk 169 kJ, after 
 A numbers entry. No reading and no order of a new count follow from it here. Builder C,
 now free, is given a recount of Builder A's earlier counts (E1 to E5, F1 to F4) from A's
 kept rows, with its own scripts.
+
+### S13 read against what the log already held (1 Dec, 07:28 by the machine's clock)
+
+Everything under this heading is **reading, not counted**, unless a number is given with
+its entry. The lead read the index (`docs/research/41-what-was-tried.md`) and the 30 Nov
+entries it points to before writing this.
+
+**What the log already held on the hungry rest.**
+- 30 Nov ("R1"): "A walk is all cost in the brain's sum": moving on costs 0.29 to 0.41 a
+  minute more than rest in the reserve part and nothing says a walk leads to food. S13 (d)
+  counts the same thing on the candidate: the reserve part is most against the walk at
+  88%, and a walk beats rest at 2 of 12,526 hungry rests. Not new.
+- 30 Nov ("Rover"): a forced rule, "when the choice is rest, the light is up and the gut is
+  under half, move on", took A2 from 2,080 to 3,193 kJ a day on worlds 41 to 46 with 11 of
+  12 alive, every prediction met. It did nothing at eight to a world, and the outside
+  reader's count was that every version of this brain earns 3.5 to 3.9 kJ per minute it is
+  up against the Grazer's 8.1: "Rover and dice change the minutes up and not what a minute
+  is worth." The belief that moving on when empty pays was judged allowable, not to be
+  built, and not needed.
+- 30 Nov (place 61, arm P): crediting a walk with the food at its end raised food by 350
+  to 520 kJ a day (place 61) and 445 (arm P) and lowered fat. S1's bred list went the other
+  way: it walks less (464 minutes a day against 611 in days 1 to 40) and holds more fat.
+
+**What S13 adds.**
+- The foods. In summer the candidate eats what the Grazer eats (sweet pulp, hopper flesh),
+  about half as much of each. The Knower's lead over both is fruit struck down from the
+  stem and flesh from opened things: 72% of its energy.
+- The yield of going. The half hour after a walk brings the hungry candidate 169 kJ, the
+  Grazer 488 (outside the one world where it starves), the Knower 1,044. So the candidate
+  both goes less and gets a third as much when it goes. From the board's files, energy per
+  minute of moving in summer is 7.2 for the candidate (2,445 over 338), 8.8 for the Grazer
+  (4,042 over 461): on that rough measure about half the summer gap is minutes and half is
+  what a minute brings. In days 1 to 40 the minutes are the same (464, 475) and the whole
+  gap is what a minute brings.
+- The refusal of rotten and bitter pulp is sound: the records match the true harm for the
+  bites it weighs, and neither other mind eats them. The lead's line of 06:35 ("a whole
+  animal could eat a dozen pieces a day; its sum refuses every one") overreached: it does
+  eat rotten pulp, 0.26 times a day, as the Knower does (0.13 to 0.21).
+
+**What the lead does not conclude.** That the hungry rest is the thing to mend next. It
+was found on 30 Nov, a forced cure for it was measured, and the cure did not reach the bar:
+at eight to a world (160 animals, the board's files, recounted now) none of the candidate's
+or the Grazer's is thriving at day 40 and none lives the year; all 160 of the Knower's do
+both. Rover at eight gave no gain on 30 Nov. S13 says the same from the food side. The line of work that bears on the
+bar is still the worth of an act that frees food (Builder A's F8 and F9 are out on it) and
+the deaths by its own strikes (Builder B's W6). No new count is ordered here.
+
+**Open, written down so it is not lost.** Why a walk brings the candidate a third of what
+it brings the Grazer when both are hungry in the same season and worlds; the Grazer's own
+rule for where it walks has not been set beside the candidate's choices. One count, to be
+ordered only when a builder is free and the F and W hand-ins have been read.
