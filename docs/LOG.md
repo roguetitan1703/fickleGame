@@ -10370,3 +10370,89 @@ chosen act. Added now, before the rows: where it loses, the part most against it
 guessed reserve at over half (as at the 20 rests), not damage.
 
 No mend is ordered on it.
+
+### Builder B's W1 to W6 counted: under arm E the animals drink less and strike less often, but strike three times as often while badly hurt; five of the lead's nine predictions wrong (1 Dec, 08:55 by the machine's clock)
+
+Builder B (brain-b-r1 6671db3 and b9203eb, push-on-a2 f762bb8, pushed; tables in
+`restart-b/pa27` and `pa28`). The candidate ("count") beside arm E ("evidence"). W1 to W5:
+worlds 41 to 46, days 1 to 109, 12 animals an arm. W6: worlds 3, 6, 8, 12, 13, 16, 18, 19,
+days 81 to 109, 16 animals an arm. Checks: every print piece's bite rows equal its arm's
+long run (40 of 40; 16 of 16); arm E's animals rows equal the lead's `v-e-160` on 8 of 8
+worlds, the candidate's equal `r-m-cand-160-b` once B's own extra rows are left out. One
+hand so far.
+
+**Two rules broken, as Builder B reports them.**
+- A script fault started two runs with world numbers of 1,796,091,395 and 1,796,091,530
+  (a timer overwrote the world number). Both were killed within about two minutes and
+  their files deleted unread; W6 was run again by a script that refuses any world above
+  46. The numbers are not among the unseen worlds (47 to 60) or the sealed ones (101 to
+  130). Reported to Om.
+- One print passed 2 GB; deleted unread and redone in smaller pieces.
+
+**W1, drinks a day** (days 1-20, 21-40, 41-60, 61-80, 81-100, 101-109): candidate 3.32,
+2.11, 0.91, 0.77, 0.45, 0.70; arm E 2.02, 0.81, 0.47, 0.49, 1.28, 1.37. The water owed is 0
+at the median and at the tenth of every band in both arms.
+**W2.** Decisions with a drink on offer and the body badly dry (water owed 1.125 or more of
+the 1.5 that kills): the candidate has none in 109 days; arm E has 4, all on the last days
+of animals that died, and drinks at 1 of them. There the general guess's share for water is
+0.2% and the blended guess of the water a drink gives is about a hundredth of what the
+candidate's was on the same animals' days 41 and 42. At all other drink decisions the share
+for water is 0.17 at the median for the candidate and 0.05 for arm E; a drink is chosen at
+10.0% and 10.5%.
+**W3, strikes a day** (same bands): candidate 17.8, 14.4, 8.7, 10.6, 16.6, 17.7; arm E
+13.9, 9.3, 7.0, 6.8, 13.9, 15.8. At a strike the share that widens the guessed damage is
+0.17 for the candidate and 0.005 for arm E.
+**W4, the four early deaths under arm E on these worlds:** a comb wall on day 6; thirst on
+days 42 and 58, each with drinks on offer and not taken on the last day; its own strikes on
+day 107, after 26, 50 and 81 strikes on its last three days (the same animal under the
+candidate's rule: 23, 15, 10) and 88 drinks passed up.
+**W5, bites of sweet pulp that fail because the gut is full, a day, days 14 to 40:**
+candidate 19.4 (30% of its bites of it), arm E 20.9 (38%). Days 41 to 109: 30.6 and 32.6.
+At arm E's failed bites the general guess of the gain is above zero at 5,389 of 6,201 and
+the record's at 6,047.
+
+**W6, autumn, the eight worlds.**
+
+| days 81 to 109 | candidate | arm E |
+|---|---|---|
+| strikes a day | 18.1 | 15.8 |
+| what is struck most, a day | sweet pulp 5.3, rotten pulp 3.2, leaf 3.2 | 4.1, 2.5, 2.4 |
+| guessed damage of a strike, median | 296 | 505 |
+| of it, the widening for unsureness | 71 | 2 |
+| true harm of a strike, median; mean | 240; 3,363 | 520; 4,226 |
+| strikes made with the damage reading at 0.6 to 0.8; at 0.8 or more | 376; 107 | 1,135; 390 |
+| damage taken a day: own strikes; pale flesh; comb wall | 0.057; 0.021; 0.010 | 0.062; 0.030; 0.017 |
+| damage healed a day | 0.091 | 0.094 |
+| dead of its own strikes by day 110, of 16 | 2 | 9 |
+
+The weight the sum gives a unit of guessed damage rises with the damage carried in both
+arms: 2,300 at a reading under 0.2 to 6,200 (candidate) and 5,500 (arm E) at 0.8 or more.
+At the last strikes of the nine that died the sum's largest part is the pull to the unsure
+(4 animals), the bonus for the new (4) or damage (1). Strikes are followed by food on offer
+that was not on offer before at 2,904 of 6,896 (candidate) and 2,329 of 6,304 (arm E),
+mostly leaf, then rotten pulp. The jaw is the part most used (7.6 and 5.5 strikes a day).
+
+**Item 1** (Builder B's own prediction, in its log): of 359 paying bites that stop being
+the highest under arm E as built, what wins instead is another paying take-in at 248.
+
+**The lead's predictions (LOG 6c43351, da9ea95, eb4d12e), scored.**
+- W1, "drinks fall by over 20% in days 21 to 60": right (down 62% and 48%).
+- W2, "when badly dry the record's guess is below the general guess's in over 70% and the
+  general guess's share is under 5%": 4 decisions only; in those, yes. Not enough to score.
+- W3, "strikes and comb-wall bites a day rise by over 30%": **wrong**; strikes fall by a
+  fifth to a third.
+- W5, "arm E cuts the full-gut bites by under 20%": right (it does not cut them: 19.4 to
+  20.9).
+- W6, "strikes a day over one and a half times the candidate's": **wrong** (fewer).
+- W6, "nut case at over half of what is struck": **wrong** (sweet pulp, rotten pulp, leaf).
+- W6, "its guess of a strike's damage under half the candidate's": **wrong** (higher, 505
+  against 296); "the true damage the same within a fifth": **wrong** (median 520 against
+  240).
+- W6, "the weight on guessed damage no larger at a reading above 0.8 than under 0.2":
+  **wrong**, it is 2.4 to 2.7 times larger (as F6 had already shown from the code).
+- W6, "over a tenth of the strikes of those that died were made above 0.8": not given in
+  this form; over all 16 animals it is 390 of 6,304 for arm E and 107 of 6,896 for the
+  candidate.
+
+Right 2, wrong 5 (one with two halves), two not scored. A numbers entry; no reading and no
+order of a count follow from it here.
