@@ -11594,3 +11594,81 @@ gave.
 
 No mend is ordered. The board's three year runs of the part at 1 are the lead's and are
 running; this count says where the part pays and where it only costs.
+
+### What each kind of act brings with the part at 1: the gain is three cells (bark, stone and wood that hold food); 157,896 of 256,926 acts are on things that hold nothing and bring 13 kJ a day (1 Dec, 10:36 by the machine's clock)
+
+Builder A (brain-a efe808e, pushed; `restart-a/f8/out/f8d-tables.txt`), from the kept F8
+rows, no print; the log unread. Eight to a world, worlds 41 to 46, days 1 to 40. "Found":
+the code's own test saw something newly takeable at the animal's next decision (read from
+the printed reach gaps; checked against the record at 91,315 and 237,191 acts: the
+record's counts grew exactly where something was found, but for 24 acts whose record was
+full). The cells add to the earlier totals of acts, strike damage and energy from food
+freed by its own acts. One hand.
+
+Place 62 at 1:
+
+| act, target | acts a day | found | energy per act from what it then ate | damage per act | record's figure above 0; its median |
+|---|---|---|---|---|---|
+| strike, bark holding food | 1.22 | 75% | 111 kJ | 0.0027 | 94%; 11.6 |
+| push, stone holding food | 0.57 | 84% | 150 | 0 | 89%; 2.5 |
+| strike, wood holding food | 0.28 | 27% | 80 | 0.0124 | 18%; 4.5 |
+| strike, comb wall holding food | 0.04 | 48% | 223 | 0.068 | 5%; 19.6 |
+| strike, bark holding nothing | 3.05 | 0.7% | 0.10 | 0.0014 | 99%; 9.8 |
+| push, stone holding nothing | 11.64 | 0.5% | 0.05 | 0 | 88%; 2.3 |
+| strike, sweet pulp it cannot bite now | 22.20 | 0.8% | 0.44 | 0.000005 | 94%; 0.71 |
+| grip, wood holding nothing | 28.66 | 0.9% | 0.10 | 0 | 85%; 0.10 |
+| push, wood holding nothing | 25.83 | 0.8% | 0.09 | 0 | 79%; 0.08 |
+| strike, wood holding nothing | 1.81 | 2.5% | 0.08 | 0.0127 | 23%; 2.6 |
+
+By class of target, place 62 at 0 and at 1: acts on things holding food 11,753 and 14,921
+(energy then eaten 55 and 253 kJ a day); on food it can bite 25,124 and 25,393 (20 and
+23); on food it cannot bite now 23,009 and 58,716 (6 and 13); on things that are neither
+49,461 and 157,896 (6 and 13). With the part at 0 the same holder cells give the same per
+act (bark 109 kJ, stone 100, wood 83, comb wall 217); the part multiplies how often they
+are tried (bark 0.11 to 1.22 a day), not what a try gives.
+
+Damage booked to its own strikes with the part at 1, 105 in all over the 40 days: strikes
+on wood holding nothing 44.0, on bark holding nothing 8.1, on bark holding food 6.4, on
+wood holding food 6.6, on comb wall 13.5 (5.1 of it on comb holding food).
+
+**Predictions (10:31, LOG 5812fe3), scored.**
+- "Something newly takeable follows at under 3% of strikes at bare sweet pulp and pushes
+  and grips on bare wood": right (0.8%, 0.8%, 0.9%).
+- "Strikes on bark that holds food: over 60%; on bark that holds none: under 3%": right
+  (75%; 0.7%).
+- "At strikes at bare sweet pulp the record's figure is above 0 at over 80%": right (94%).
+  "Its median is over ten times the energy such a strike brought": **not scorable as
+  written**, the figure is in the sum's units and the energy in kJ; the lead's wording.
+- "Over half of the damage from its own strikes comes from strikes on things that hold no
+  food": right (about 61 of 105, the comb wall's share by subtraction).
+
+What the rows cannot show: why a piece of food could not be bitten (height, width, a full
+gut); only 3,399 of the 58,716 acts on such food were on a thing a later act freed.
+
+A numbers entry.
+
+### Ordered from Builder A: the same two settings through day 109 at eight to a world, opening rows on; predictions first (1 Dec, 10:36 by the machine's clock)
+
+The lead's board cell at eight to a world (worlds 1 to 20; the entry follows when the
+third cell is in) has 73 of 160 dead of their own strikes by day 110 with the part at 1
+against 29, and 67 of the 73 die between day 40 and day 99. Builder A's rows end at day
+40, where strike damage is only 30% up. So the days that kill are not in any rows.
+
+**The count.** Place 62 at 0 and at 1, eight to a world, worlds 41 to 46, 109 days,
+prints off, opening rows on. In 20-day bands: strikes, pushes and grips a day by the
+target's material and class; damage a day by source, and booked to strikes by target;
+damage healed a day; the share of animal-days that start with damage of 0.4 or more;
+deaths by cause and day; energy a day from food freed by its own acts and from the rest.
+
+**Predictions (the part at 1).**
+- Strikes a day in days 41 to 80 are at least half as many again as the 34 of days 1 to
+  40, and damage a day from its own strikes at least double the 0.055.
+- Over half of that damage is booked to strikes on wood (holding food or not).
+- Energy a day from food it freed itself is higher in days 41 to 80 than the 277 of days
+  1 to 40.
+- On these six worlds 15 to 30 of 48 die of their own strikes by day 109 with the part at
+  1, against 5 to 12 with it at 0.
+
+No mend is ordered. Whether a form of the part that leaves out the acts that cost is to
+be designed is the lead's to decide after this count and the board entry, in an entry of
+its own.
