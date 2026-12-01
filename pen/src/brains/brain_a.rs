@@ -686,6 +686,8 @@ pub struct BrainA {
     count_records: bool,
     /// arm P: the bar on the blended damage guess for a random pick (None: off)
     pick_harm: Option<f64>,
+    /// MEASURING only (`judge --harm-rows on`, read by nothing in the brain): the last decision was a random pick
+    last_pick: bool,
     made_at: [Option<usize>; 2],
     /// MEASURING only: the widest target (row width over trunk length) of a take-in that brought energy so far
     wmax_paid: f64,
@@ -877,6 +879,7 @@ impl BrainA {
             nmem: rule.map_or(NMEM, |r| r.1),
             count_records: rule.map_or(false, |r| r.2),
             pick_harm: *PICK_HARM.lock().unwrap(),
+            last_pick: false,
             made_at: [None, None],
             wmax_paid: 0.0,
             follow: vec![],
@@ -3649,6 +3652,8 @@ impl Mind for BrainA {
             ctx[1] = ctx[1].max(p.blend[O_RES]);
         }
         self.ctx = ctx;
+        // MEASURING only (`--harm-rows on`): the random pick's mark, read by nothing in the brain
+        self.last_pick = pick_mark == 1.0;
         Choice { which: which[pick], cause: Cause { need: Some(need as u8), kind, strength: vals[pick] } }
     }
 
@@ -3929,6 +3934,10 @@ impl Mind for BrainA {
 
     fn size_bytes(&self) -> usize {
         8 * (self.w.len() + self.inb.len()) + self.mem.len() * (16 + 8 * (NO + 5)) + self.places.len() * 48 + (self.store[0].len() + self.store[1].len()) * 2 * 8 * (NT + NH + NB + NPL + 8)
+    }
+
+    fn random_pick(&self) -> bool {
+        self.last_pick
     }
 
     fn tallies(&self) -> Vec<(u32, u64)> {

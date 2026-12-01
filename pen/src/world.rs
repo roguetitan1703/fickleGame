@@ -853,6 +853,11 @@ pub struct World {
     pub act_log: Option<Vec<crate::boundary::Row>>,
     /// Harm done to an animal each time it enters a cell (docs/TESTS.md section 4); empty means none anywhere.
     pub cell_harm: Vec<f64>,
+    /// MEASURING only (`judge --harm-rows on`; read by nothing in the run): damage booked by `hurt`, cold and later harm,
+    /// by (animal, run day from 0, act, thing, the name the booking gives, by); None when off
+    pub harm_rows: Option<BTreeMap<(usize, i64, &'static str, &'static str, &'static str, &'static str), f64>>,
+    /// MEASURING only, for the harm rows: the animal whose own act's meeting (or step into a cell) is being resolved
+    pub harm_who: Option<usize>,
     /// The test runner's reasons check (docs/TESTS.md T14): off except in `bench`.
     pub t14: bool,
     /// The alone need held at 0 for every creature (docs/TESTS.md section 18: set by the one-animal test
@@ -997,6 +1002,8 @@ impl World {
             tuft_log: [[0; 4]; 5],
             act_log: None,
             cell_harm: vec![],
+            harm_rows: None,
+            harm_who: None,
             t14: false,
             alone_off: false,
             decay_n: vec![],
@@ -1097,7 +1104,10 @@ impl World {
         let (x, y) = (self.creatures[ci].x, self.creatures[ci].y);
         let h = self.cell_harm[(y * self.gw + x) as usize];
         if h > 0.0 {
+            let who = self.harm_who;
+            self.harm_who = Some(ci);
             self.hurt(ci, h, "entering a cell");
+            self.harm_who = who;
             let c = &mut self.creatures[ci];
             c.cell_hits += 1;
             c.cell_harm_sum += h;
@@ -1352,6 +1362,34 @@ impl World {
         if amount > 0.0 {
             *c.dmg_src.entry(src).or_insert(0.0) += amount;
             *c.dmg_day.entry((day, src)).or_insert(0.0) += amount;
+        }
+        // the harm rows (`judge --harm-rows on`): reads only
+        if amount > 0.0 && self.harm_rows.is_some() {
+            let (a, th, by) = self.harm_act(ci);
+            if let Some(h) = self.harm_rows.as_mut() {
+                *h.entry((ci, day, a, th, src, by)).or_insert(0.0) += amount;
+            }
+        }
+    }
+
+    /// MEASURING only (the harm rows): the act, the thing and the `by` mark of damage being booked to animal `ci`: its
+    /// open act when that act is the one being resolved (`harm_who`), else none (`-`, `-`, `-`). The thing is the
+    /// target's material as the tables name it, `creature` or `water` for those targets, `-` for none.
+    fn harm_act(&self, ci: usize) -> (&'static str, &'static str, &'static str) {
+        if self.harm_who != Some(ci) {
+            return ("-", "-", "-");
+        }
+        match self.creatures[ci].open.as_ref() {
+            Some(op) => {
+                let th = match op.opt.target {
+                    Target::Thing(id) => self.tables.mats[self.things[id as usize].mat].name,
+                    Target::Creature(_) => "creature",
+                    Target::Water(..) => "water",
+                    Target::None | Target::Block(..) => "-",
+                };
+                (crate::mind::act::name(op.act), th, op.by)
+            }
+            None => ("-", "-", "-"),
         }
     }
 
@@ -3073,7 +3111,11 @@ impl World {
                 let pre = mrec.as_mut().and_then(|m| m.pre(self, ci, &o));
                 let mut arec = self.animals_rec.take();
                 let apre = arec.as_mut().and_then(|a| a.pre(self, &o));
+                // the harm rows (`judge --harm-rows on`): damage booked to `ci` while its own act meets its target
+                let who = self.harm_who;
+                self.harm_who = Some(ci);
                 let out = crate::meet::resolve(self, ci, &o);
+                self.harm_who = who;
                 if let Some(mut a) = arec {
                     if let Some(p) = apre {
                         a.post(self, ci, &o, p, &out);
@@ -3164,6 +3206,10 @@ impl World {
                 c.damage += out.cold_dmg;
                 *c.dmg_src.entry("cold").or_insert(0.0) += out.cold_dmg;
                 *c.dmg_day.entry((day, "cold")).or_insert(0.0) += out.cold_dmg;
+                // the harm rows (`judge --harm-rows on`): reads only
+                if let Some(h) = self.harm_rows.as_mut() {
+                    *h.entry((ci, day, "-", "-", "cold", "-")).or_insert(0.0) += out.cold_dmg;
+                }
             }
             // harm booked to come later arrives (docs/TESTS.md section 4); nothing is booked in the pen today
             if !c.late.is_empty() {
@@ -3180,6 +3226,10 @@ impl World {
                     c.damage += got;
                     *c.dmg_src.entry("later harm").or_insert(0.0) += got;
                     *c.dmg_day.entry((day, "later harm")).or_insert(0.0) += got;
+                    // the harm rows (`judge --harm-rows on`): reads only
+                    if let Some(h) = self.harm_rows.as_mut() {
+                        *h.entry((ci, day, "-", "-", "later harm", "-")).or_insert(0.0) += got;
+                    }
                 }
             }
             c.damage = (c.damage - HEAL).max(0.0);

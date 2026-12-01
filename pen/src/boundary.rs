@@ -345,6 +345,11 @@ pub trait Mind {
     fn tallies(&self) -> Vec<(u32, u64)> {
         vec![]
     }
+    /// MEASURING only (`judge --harm-rows on`): the last decision was a random pick. Read by the harm rows only; false
+    /// for every mind that does not say.
+    fn random_pick(&self) -> bool {
+        false
+    }
     /// docs/LOG.md E17, measure 2: learning switched off (false) or on (true) from now on. A mind that does not learn
     /// (every scripted animal) does nothing.
     fn set_learning(&mut self, _on: bool) {}
@@ -1011,6 +1016,9 @@ pub struct OpenAct {
     /// (blocked) or its target was gone; a go-to aimed at a cell outside the ground (held inside it); a move on or retreat
     /// with a minute in which it could not move.
     pub cut: bool,
+    /// MEASURING only (`judge --harm-rows on`; read by nothing in the run): `pick` when the act was a random pick, else
+    /// `own`
+    pub by: &'static str,
 }
 
 /// One row of the act log.
@@ -1785,6 +1793,7 @@ fn open(w: &mut World, ci: usize, opt: &Opt, target: Option<Props>, needs0: [f64
     w.creatures[ci].open = Some(Box::new(OpenAct {
         plain0,
         cut: false,
+        by: "own",
         tick0: w.tick,
         act: opt.act,
         mark: if opt.part != 255 { opt.mark } else { 255 },
@@ -2214,6 +2223,12 @@ pub fn decide(w: &mut World, ci: usize) {
         }
     }
     open(w, ci, &opt, target, needs0, choice.cause, None);
+    // the harm rows (`judge --harm-rows on`): reads only
+    if w.harm_rows.is_some() && w.creatures[ci].brain.as_ref().map_or(false, |b| b.mind.random_pick()) {
+        if let Some(op) = w.creatures[ci].open.as_mut() {
+            op.by = "pick";
+        }
+    }
     if goto_held {
         if let Some(op) = w.creatures[ci].open.as_mut() {
             op.cut = true;
