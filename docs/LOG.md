@@ -10244,3 +10244,49 @@ The same for the Grazer's and Knower's few, for comparison.
   880), the bite is on offer in the sum and loses to the chosen act.
 
 No mend is ordered on it.
+
+### F9 counted: the animal does not settle on the jaw for bark (49% of its first four strikes, 48% of its fifth to twelfth); and what the code keeps as "made takeable" (1 Dec, 08:48 by the machine's clock)
+
+Builder A's status message (not its hand-in; F8's runs are done on the laptop, 126 of 126
+jobs, rows being copied; the run figures come with the hand-in). F9 is from F6's kept rows.
+
+**F9. The jaw's share of an animal's strikes on bark, by its own count of them.**
+
+| | eight to a world | two to a world |
+|---|---|---|
+| 1st to 4th | 73 of 148 = 49% | 17 of 38 = 45% |
+| 5th to 12th | 31 of 65 = 48% | 3 of 7 |
+| 13th on | none | none |
+
+No animal struck bark more than twelve times in 40 days. The hindlimb's share of strikes on
+wood holding fruit (the part the Knower uses there): 24% then 26% at eight; 21% then 24% at
+two. The record of an act's outcome is kept by look, part and whether the thing is beyond
+reach (code, `brain_a.rs` 2491-2493 at 8e69a8e). Where a strike is the first try of a part
+on a thing and another part already has a record there (229 of 377 opening strikes at
+eight), the other part's guessed damage is the lower at 169 of 229: medians 0.0108 for the
+part chosen against 0.0039 for the best part already tried.
+
+*Predictions (LOG 0f6ae46), scored.* "The jaw's share under 40% in the first four": **wrong**
+(49%, 45%). "Over 70% after the twelfth": cannot be scored, there is no thirteenth strike;
+from the fifth to the twelfth the share does not rise (48%). "It learns the part, and the
+cost is the trying" is not what the rows show: the share is flat, and at 169 of 229 first
+tries it picks a part its own guess prices higher than one it has already tried.
+
+**F8, from the code only (Builder A's reading with lines, brain at 1865239, the same as
+r22m; nothing run for these).**
+- One record per act, part, held look and target look; at most 256 records; each keeps its
+  count of tries and up to 3 looks "made takeable" with a count each. A fourth look is
+  dropped.
+- What counts as made takeable: after a strike, push, grip or release on a thing, at the
+  animal's very next decision, any thing its own take-in options can reach in height that
+  was not reachable in height at the act's decision. Height only; distance is not in the
+  gap. Tries goes up at every such act, whether or not anything came of it.
+- The record is written whether or not place 62 is above zero. So records exist in every
+  life already run.
+- It enters the sum only for a strike, push, grip or release on a thing, and only when
+  place 62 is above zero: the largest, over the record's looks, of count over (tries + 1)
+  times the guessed worth of a take-in on a thing of that look; added over the act's
+  minutes plus an approach's and a take-in's.
+
+A numbers entry for F9 and a code reading for F8. Nothing is ordered here; F8's run figures
+are read against the predictions in LOG 0f6ae46 when the hand-in comes.
