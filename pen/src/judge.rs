@@ -1687,7 +1687,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--forget fewest|oldest] [--mem 256|1024] [--blend count|evidence|evidence-reserve][--records-out FILE] [--pick-harm X] [--worlds-out FILE] [--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M] [--watch-out FILE]] [--change soft --change-at D] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--forget fewest|oldest] [--mem 256|1024] [--blend count|evidence|evidence-reserve][--records-out FILE] [--pick-harm X] [--pick-budget B] [--worlds-out FILE] [--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M] [--watch-out FILE]] [--change soft --change-at D] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1707,6 +1707,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut tender_lines: Option<(f64, f64)> = None;
     let (mut forget_oldest, mut mem_n, mut records_out): (Option<bool>, Option<usize>, Option<String>) = (None, None, None);
     let mut pick_harm: Option<f64> = None;
+    let mut pick_budget: Option<f64> = None;
     // arm E: how the brain-a family's guess mixes the general part and the record (false: by the count, today's rule)
     let mut blend_evidence = false;
     let mut blend_ev_reserve = false;
@@ -1795,6 +1796,9 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             }
             // arm P: the bar on a random pick's blended damage guess (units of the damage reading); absent: today's draw
             "--pick-harm" => pick_harm = Some(v.parse::<f64>().ok().filter(|x| x.is_finite()).ok_or(format!("--pick-harm X (a number), got {}", v))?),
+            // the pick-budget rule: the harm paid finding out (record count x blended damage guess) at which a record that
+            // has not given is left out of a random pick (units of --pick-harm); absent: off
+            "--pick-budget" => pick_budget = Some(v.parse::<f64>().ok().filter(|x| x.is_finite()).ok_or(format!("--pick-budget B (a number), got {}", v))?),
             "--mem" => mem_n = Some(v.parse::<usize>().ok().filter(|&n| n == 256 || n == 1024).ok_or(format!("--mem 256|1024, got {}", v))?),
             "--records-out" => records_out = Some(v),
             "--watch-out" => watch_out = Some(v),
@@ -2024,6 +2028,10 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         return Err("--pick-harm is for --world a".to_string());
     }
     *crate::brains::brain_a::PICK_HARM.lock().unwrap() = pick_harm;
+    if pick_budget.is_some() && !world_a {
+        return Err("--pick-budget is for --world a".to_string());
+    }
+    *crate::brains::brain_a::PICK_BUDGET.lock().unwrap() = pick_budget;
     let text = if world_a {
         if lives.is_some() {
             return Err("--lives-out is not made for world A".to_string());

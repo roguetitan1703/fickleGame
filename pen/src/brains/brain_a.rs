@@ -175,6 +175,14 @@ pub static MEM_RULE: std::sync::Mutex<Option<(bool, usize, bool)>> = std::sync::
 /// act, before the widening) is at or below H; with none kept the decision takes the highest sum as if the draw had said
 /// no. None: today's draw over every valued option. Set by the judge around a run.
 pub static PICK_HARM: std::sync::Mutex<Option<f64>> = std::sync::Mutex::new(None);
+/// The pick-budget rule (`judge --pick-budget B`, the lead, 1 Dec): a random pick leaves out an option whose own record
+/// has paid at least B finding out (the record's count n times the blended guess of the act's damage, `Pred::blend[O_DMG]`,
+/// the same quantity arm P reads, before the widening) and has given at most PICK_GAVE (the record's own mean of
+/// "changed", `Mem::mean[O_CHANGED]`). An option with no record is never left out. Independent of arm P: an option left
+/// out by either is out. None: off. Set by the judge around a run.
+pub static PICK_BUDGET: std::sync::Mutex<Option<f64>> = std::sync::Mutex::new(None);
+/// marked constant, the lead's first value
+const PICK_GAVE: f64 = 0.02;
 /// Arm E (`judge --blend count|evidence`, the lead, 1 Dec): false, today's rule (the general part's share KB / (n + KB));
 /// true, for a record of 2 or more and the readings reserve, water and damage, the share by the evidence (`predict`). Set
 /// by the judge around a run, read once in `BrainA::new`.
@@ -686,6 +694,8 @@ pub struct BrainA {
     count_records: bool,
     /// arm P: the bar on the blended damage guess for a random pick (None: off)
     pick_harm: Option<f64>,
+    /// the pick-budget rule: the budget B (None: off)
+    pick_budget: Option<f64>,
     made_at: [Option<usize>; 2],
     /// MEASURING only: the widest target (row width over trunk length) of a take-in that brought energy so far
     wmax_paid: f64,
@@ -877,6 +887,7 @@ impl BrainA {
             nmem: rule.map_or(NMEM, |r| r.1),
             count_records: rule.map_or(false, |r| r.2),
             pick_harm: *PICK_HARM.lock().unwrap(),
+            pick_budget: *PICK_BUDGET.lock().unwrap(),
             made_at: [None, None],
             wmax_paid: 0.0,
             follow: vec![],
@@ -3155,6 +3166,9 @@ impl Mind for BrainA {
         // ARM P only (`--pick-harm H`): the options a random pick may take, in option order (None: every valued option)
         let mut pp_keep: Option<Vec<usize>> = None;
         let (mut pp_draw, mut pp_kept, mut pp_drop) = (0.0f64, 0.0f64, [0.0f64; NA]);
+        // the pick-budget rule (`--pick-budget B`), MEASURING terms (read by no choice): the draw said pick with the rule
+        // on; options left out by this rule (whether or not arm P left them out too), kept by both, left out by act
+        let (mut pb_draw, mut pb_out, mut pb_kept, mut pb_drop) = (0.0f64, 0.0f64, 0.0f64, [0.0f64; NA]);
         let mut pick = if let Some(r) = repeat {
             kind = 2;
             pick_mark = 2.0;
@@ -3168,6 +3182,33 @@ impl Mind for BrainA {
                 for i in 0..raws.len() {
                     if preds[i].blend[O_DMG] > h {
                         pp_drop[(raws[i].act as usize).min(NA - 1)] += 1.0;
+                    }
+                }
+                pp_keep = Some(k);
+            }
+            if let Some(b) = self.pick_budget {
+                // left out: the option's own record has paid n x the blended damage guess >= B and given (its own mean of
+                // "changed") <= PICK_GAVE; no record, never left out
+                let out: Vec<bool> = (0..raws.len())
+                    .map(|i| match self.find(raws[i].key()) {
+                        Ok(j) => {
+                            let m = &self.mem[j];
+                            m.n * preds[i].blend[O_DMG] >= b && m.mean[O_CHANGED] <= PICK_GAVE
+                        }
+                        Err(_) => false,
+                    })
+                    .collect();
+                let from: Vec<usize> = match pp_keep.take() {
+                    Some(k) => k,
+                    None => (0..raws.len()).collect(),
+                };
+                let k: Vec<usize> = from.into_iter().filter(|&i| !out[i]).collect();
+                pb_draw = 1.0;
+                pb_kept = k.len() as f64;
+                for i in 0..raws.len() {
+                    if out[i] {
+                        pb_out += 1.0;
+                        pb_drop[(raws[i].act as usize).min(NA - 1)] += 1.0;
                     }
                 }
                 pp_keep = Some(k);
@@ -3516,6 +3557,20 @@ impl Mind for BrainA {
                 }
                 let other: f64 = pp_drop[10..].iter().sum();
                 xs.push(("pp_dother", other));
+            }
+            // the pick-budget rule (MEASURING only): the draw said pick with the rule on; options valued, left out by this
+            // rule, kept by both rules, and left out by this rule by act (numbered as above)
+            if pb_draw > 0.0 {
+                xs.push(("pb_draw", pb_draw));
+                xs.push(("pb_all", raws.len() as f64));
+                xs.push(("pb_out", pb_out));
+                xs.push(("pb_kept", pb_kept));
+                const PBD: [&str; 10] = ["pb_d0", "pb_d1", "pb_d2", "pb_d3", "pb_d4", "pb_d5", "pb_d6", "pb_d7", "pb_d8", "pb_d9"];
+                for (a, nm) in PBD.iter().enumerate() {
+                    xs.push((nm, pb_drop[a]));
+                }
+                let other: f64 = pb_drop[10..].iter().sum();
+                xs.push(("pb_dother", other));
             }
             // the chance of a random pick at this decision and arm T's two readings behind it (computed for every name)
             xs.push(("t_desp", desperate));
