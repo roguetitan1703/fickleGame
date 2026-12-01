@@ -5527,7 +5527,7 @@ and was not followed.
 **Where the minutes go instead** (Builder B's table of the day, days 14 to 40). With trying
 at 9% and 25% the animal spends 305 and 387 minutes a day walking to remembered places, half
 of all its minutes up, because 31 of its 80 or so options are such walks and a random pick
-falls on them. The record says those walks are followed by a loss. The Grazer spends 348
+falls on them. The record says those walks are followed by a loss [withdrawn for the candidate, 1 Dec: counted on the h13 print, a random-pick walk to a place is followed by a gain]. The Grazer spends 348
 minutes moving on over new ground and meets 67 pieces. So the open question for the other
 half is not the bite. It is **which kind of travel the minutes go to**, and what each kind
 brings. That is not measured.
@@ -11762,3 +11762,62 @@ changes. What the animals strike in the weeks they die is being counted for E2 (
 B) and for the part at 1 (Builder A, through day 109).
 
 A numbers entry.
+
+### The kinds of walk counted on the h13 print: in hungry daylight a walk taken by a random pick is followed by a gain in reserve (+67 and +57 kJ in 30 minutes), a walk the brain chose itself by a loss (-10 and -35), and a walk to a remembered place brings no less than a walk two blocks out (1 Dec, 10:49 by the machine's clock)
+
+Builder C (h5-print d251f65, pushed; `speed/bin/fickle-pen-h13.exe`; `speed/walk-kinds/`),
+the log unread. The print marks a chosen walk as to a remembered place or two blocks out
+and prints the place's record and the reserve reading. Candidate, worlds 41 to 46, two to
+a world, days 1 to 80: all 12 animals files byte-equal to the kept ones with the print on
+and off; the decision columns shared with the h12 rows equal. 305,886 decisions; 46,377
+chosen walks (33,229 to a place, 13,148 two blocks out). The reserve reading turned to kJ
+by the code's own rule (32,297 kJ a unit). One hand.
+
+**Hungry daylight, the 30 and 60 minutes after the decision** (energy taken in, mean;
+change in the body's reserve, mean; minutes moving in the 30):
+
+| the choice | decisions | energy in, 30; 60 | reserve change, 30; 60 | moving |
+|---|---|---|---|---|
+| walk to a place, by a random pick | 3,116 | 132; 209 | +67; +96 | 16 |
+| walk two blocks out, by a random pick | 914 | 122; 189 | +57; +74 | 15 |
+| walk to a place, the brain's own choice | 1,072 | 67; 130 | -10; -9 | 21 |
+| walk two blocks out, its own choice | 684 | 51; 87 | -35; -75 | 24 |
+| rest followed by another rest | 14,494 | 7; 57 | -23; -13 | 1 |
+| rest, the last of its run | 4,570 | 73; 144 | +25; +52 | 8 |
+| approach to a thing | 8,953 | 201; 289 | +137; +172 | 13 |
+
+The medians of the reserve change are below zero in every row but the approach (random
+place walk -19, random walk out -32, own place walk -58, own walk out -81, rest -26). With
+no food in sight at the decision a random-pick walk to a place is followed by +95 in 30
+minutes (868 decisions), with food in sight by +55 (2,248).
+
+**The walks themselves.** A random-pick walk to a place: 35 cells and 8.4 minutes at the
+mean, to a place last visited 1,204 minutes before (median), whose record has 10 entries.
+The brain's own walk to a place: 24 cells, 6.4 minutes, a place visited 130 minutes
+before, 3 entries. No walk to a place is at the place's cell at the animal's next decision
+(0 of 4,188); 30 minutes on, 15 of the 3,116 and 15 of the 1,072 are there. Of the 3,116
+random-pick walks to a place, 1,876 are followed within 30 minutes by a bite that gives
+energy, 1,862 of them without reaching the place. Food it could bite within a cell at the
+next decision: 461 of 3,116 and 154 of 1,072.
+
+**All random picks that are walks, days 1 to 80:** 24,969; to a place 19,544 (78%), two
+blocks out 5,425. On offer at a decision: 31 walks to places and 8 out.
+
+**Predictions (10:16, LOG a9aa3ba), scored.**
+- "70 to 85% of the random picks that are walks are to remembered places": right (78%).
+- "A walk two blocks out brings at least 30 kJ more in the next 30 minutes than a walk to a
+  remembered place": **wrong** (122 against 132 by random pick; 51 against 67 by its own
+  choice).
+- "The reserve's change over 60 minutes after a random-pick walk is above that after a
+  rest followed by a rest by 20 to 80 kJ, and by more for walks two blocks out": **wrong**
+  twice (by 104; by 109 for walks to places and 86 for walks out).
+- "At under half of the walks to a remembered place does the place still hold food when
+  the animal arrives": right as counted (15%), but the count is of the next decision; the
+  animal is almost never at the place.
+
+By the term written first: walks to remembered places bring no less than walks out, so
+the 30 Nov reading ("those walks are followed by a loss") is wrong for the candidate and
+is withdrawn; it is marked in place.
+
+A numbers entry. One hand. Builder C, free, is given a recount of Builder A's count of
+what each act brings.
