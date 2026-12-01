@@ -13885,3 +13885,83 @@ itself by its picks, which "breeding must not be asked to patch". The auditor is
 to read the 20:19 terms. They are held until then, and S1's two repeats are read first.
 
 A fault entry. The order that follows from it is in the next entry.
+
+### Ordered: both stopped arms run once more, on worlds neither has been run on, under a line of the new form (days lived); the strike count's second hand is in; builds and counts given out (1 Dec, 20:32 by the machine's clock)
+
+**Builder C's second hand on the strikes by part** (`speed/recount-st/`, its own script on
+Builder B's kept rows; given 20:28, expected 21:10, landed 20:28): equal to Builder B's
+in every figure of the 20:29 entry. Added by it: of the 42.90 damage booked by all
+12,958 strikes, 36.35 is booked by the 8,974 strikes after which the thing struck
+neither gave way nor changed. The count stands on two hands and two parsers; both read
+one print.
+
+**Why a retest.** Both stops of tonight were applied as written and the audit finds both
+measures unfit to stop on. The files are seen, so judging them again on another measure
+would be no test. The two arms are run once on worlds neither has been run on, under a
+line written here first. The stops stand for what they stopped: neither arm goes forward
+on its first board.
+
+**What the seen files hold on the new outcome** (the lead's count, one hand, `lived.py`;
+Builder C recounts it): days lived an animal, the arm less the candidate by world, and in
+standard errors. Pick-harm arm: two to a world -1.4 (-0.3), four +14.6 (+4.5), eight +7.2
+(+4.1); living the year 10 against 20 at two (-2.7), 1 against 0, 0 against 0. E2: four
++7.2 (+2.5), eight +3.2 (+1.6), worlds 61 to 80 at two -5.3 (-0.8), born in summer +6.3
+(+2.1); living the year 3 against 0, 0 against 0, 11 against 8, 6 against 1.
+
+**The runs** (the lead's, `lead-dice/screen24.sh`, two at a time; each names its animals
+and checks the landed file): the candidate, the pick-harm arm (0.003) and E2, each at
+four and at eight to a world, worlds 21 to 46, 160 days. Six files `w-*-2146`. Given
+20:32; expected landed by 21:25, second hand (Builder C, then the lead) by 21:40, the
+line applied by 21:50.
+
+**The line, for each arm against the candidate.**
+- The outcome: days lived to day 160 an animal, by world; and living the year.
+- The cell that bears the line: four to a world, worlds 21 to 46 (104 animals). The
+  second cell: eight to a world, the same worlds (208).
+- **On:** days lived 2 standard errors up at four, and no stop.
+- **Stopped:** days lived or living the year 3 standard errors down in either cell, or 2
+  down in both.
+- **Otherwise: not shown.** The arm rests where it is and gets no further runs.
+- Gain in one cell and harm in the other: the cell at four decides, unless eight reaches
+  the stop.
+- By luck "on" comes about one time in forty for an arm.
+- Flags, each to its named count, none a stop: living the year at two to a world in the
+  seen file (the pick-harm arm, 10 against 20): the count of energy from made food by
+  the board's day rows (Builder C, below). Fat at day 109 and energy eaten: printed
+  beside, no count named.
+- What "on" brings: the arm is in the mind S2's trial breeds, and may be put forward
+  for the full board, an audit and the once-only worlds. Nothing here is an adoption.
+  If both are on, the two rules together (Builder B's build, below) are run on the same
+  cells under a line written then.
+
+**Predictions (the lead's).**
+- The candidate: days lived an animal 106 to 122 at four, 84 to 96 at eight; living the
+  year 0 to 3 of 104 and 0 or 1 of 208.
+- The pick-harm arm less the candidate: +6 to +20 days at four; +2 to +11 at eight;
+  living the year at four 0 to 4. On.
+- E2 less the candidate: 0 to +12 days at four; -2 to +7 at eight; living the year at
+  four 1 to 7. On or not shown, about even.
+
+**Given out with it.**
+- *Builder B, a build* (given 20:32, expected back 21:35). For: the case that both arms
+  are on. One program holding both rules, each behind its own flag, on the code that
+  gives the candidate's lives byte for byte, and without the E2 program's line at every
+  walk. Expected of its checks: no flag, the candidate's kept lives the same bytes; each
+  flag alone, that arm's kept lives the same bytes. And a report from the code, no
+  build: what the record keeps of an act's outcome for each look and part, and where the
+  sum's terms for a thing changed and a thing made come from.
+- *Builder C, recounts* (given 20:32, expected back 21:05): the days lived and living the
+  year above, from the seven seen pairs of files; and the energy a day from made food in
+  days 1 to 40 from the board's day rows (the auditor's count: 335 to 79 at two, 259 to
+  70 at four, 189 to 82 at eight). Then the second hand on the six new files.
+- *A Sonnet builder, the index* (given 20:32, expected back 21:30): `41-what-was-tried.md`
+  brought from log line 12,153 to the end, as a draft the lead reads before it is
+  committed.
+- *The auditor, a second look* (given 20:32, expected back 21:15): the S2 terms of 20:19
+  against its third answer.
+- *Builder A* goes on with the harness (22:00); added to it: a control line that keeps
+  lists at random.
+- Owed and dated: the 610's recount and the push test with picks apart go to Builder B
+  after its build; expected 2 Dec 10:00.
+
+An order entry.
