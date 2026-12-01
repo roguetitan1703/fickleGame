@@ -12436,3 +12436,54 @@ from the same rows: two hands.
 A numbers entry. On the line's figure arm E passes the bite count on these six worlds and
 the candidate fails; with every bite in both are over 20%, and a third of arm E's bites
 go into a full gut.
+
+### The autumn strikes and the runs through day 109 read against what the log already held (1 Dec, 18:13 by the machine's clock)
+
+**A reading, not counted.** It rests on the two counts of 18:06, each now on two hands
+(18:11), and on the random picks' ledger (two hands). Searched first: the index (`41`) and
+the log for the random pick. Held there: the rule (a pick with chance 15.88%, uniform over
+every valued option, about 71 of them; LOG 10851-10858); the sweep of its rate (16% fed
+the animal better than 2%, 9% or 25%; the rate stays, L10651); the ledger (16% of
+decisions, 9.5% of the picks are strikes against 3.0% of the brain's own choices; a
+walk taken by a pick is followed by a gain); "half die in autumn of their own strikes"
+(30 Nov); the weight on guessed damage rising 2.4 to 2.7 times with damage carried (W6).
+
+1. **Most of an autumn strike count is not the brain's choice.** 61% of the candidate's
+   autumn strikes are random picks, 11 a day an animal, and a pick lands on a hard thing
+   that is not food twice as often as the brain's own strike does (34% against 17%). The
+   pick does not look at the damage the body carries. On the last three days of the two
+   candidate animals that died of their strikes, 57 of 72 strikes are picks.
+2. **The brain's own sums also strike while badly hurt.** At 0.6 or more carried, 232 of
+   the candidate's 483 strikes are its own choice, and there the strike's sum is above
+   zero at the median because its damage part is: the guessed damage of a strike is below
+   zero. The lead's guess at why, not counted: a badly hurt body mends fastest, so
+   whatever it does while badly hurt is followed by less damage, and the record books
+   that to the act.
+3. **"Dead of its own strikes" names the largest source, not the whole.** At eight to a
+   world the candidate's damage in summer comes more from what it eats (0.041 and 0.055 a
+   day in days 41 to 80: bitter pulp, rotten pulp, pale flesh) than from its strikes
+   (0.025 and 0.024). All of it together runs 0.008 to 0.011 a day ahead of healing, and
+   the damage carried climbs from 0.04 to 0.29 by day 80.
+4. **The part at 1 adds strikes at a steady rate, not a late burst.** 31 to 45 strikes a
+   day in every band against 8 to 15, 0.050 to 0.067 a day of damage from them; with
+   it damage runs 0.010 to 0.020 a day ahead of healing in summer and half the living
+   carry 0.4 or more at day 80.
+
+**What in the same sources goes against a reading that the random pick is the killer.**
+- The share of picks among strikes falls as damage rises (64%, 62%, 57%, 52%); the lead
+  predicted the opposite and was wrong.
+- Two candidate deaths are all the rows hold. Under E2 the picks are 59% on the last
+  days, under arm E 68%: the brain's own choices are a third to two fifths of those.
+- The strikes that are picks are counted; the damage they do is not. The mean harm of a
+  strike is fourteen times its median (3,363 against 240 millionths), so a few strikes
+  carry it, and nobody has counted whose.
+- At eight to a world, where most die, no row marks a pick at all.
+- The sweep says a lower rate of picks feeds the animal worse. Nothing here says what a
+  pick may land on should change; that is a design and waits for the count.
+
+**What is not known and is the one count:** of the damage that kills the candidate at
+four and eight to a world, how much is made by random picks and how much by the brain's
+own choices, by source (strikes on hard things, strikes on food, what it eats, the comb
+wall).
+
+A reading entry. No order in it.
