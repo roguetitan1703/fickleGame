@@ -11849,3 +11849,48 @@ of the 79.
 
 A numbers entry. The count of 10:31 stands on two hands. Builder C, free, is given a
 recount of the lead's own board counts of today.
+
+### Builder C's recount of the lead's board counts of today: every figure equal on the lead's definitions (1 Dec, 10:54 by the machine's clock)
+
+Builder C, its own script (`speed/recount-lead2/`), from the lead's animals files with the
+columns taken by header name; the lead's scripts unopened, the log unread. Eight sets:
+E2, arm E, the candidate and the part at 1 at two to a world (worlds 1 to 46, no world
+twice); the candidate and the part at 1 at four and at eight (worlds 1 to 20).
+
+- Equal: animals, alive at each mark by the fat printed, thriving at day 40, fat of the
+  living at day 109 and day 160, deaths by cause before and after day 110, and energy and
+  minutes resting, moving and handling a day in the four spans, all eight sets.
+- The lead's rule for "alive at a mark" is a fat figure printed at it. By the death day
+  one or two more are alive at some marks (E2 at day 109: 74, not 73; the part at 1 at two
+  to a world: 73 either way; at eight at day 109: 47, not 46). The line the part at 1
+  failed (74 alive at day 109 at two) fails either way. E2's prediction "alive at day 109,
+  74 to 84", scored wrong at 73, would be right at 74 by the death day; the lead's rule is
+  the one written before the run and the score stays.
+- Deaths by own strikes in 20-day bands differ from the lead's by one at one band edge (a
+  death on day 80.0, which the lead put in the later band): the part at 1 at eight, days
+  40 to 120: 11, 29, 27, 9 against the lead's 11, 28, 28, 9.
+
+A numbers entry. Today's two board tables (E2; the part at 1) stand on two hands.
+
+### Ordered from Builder C: the Grazer and the Knower on the same table of what each choice brings when hungry; predictions first (1 Dec, 10:54 by the machine's clock)
+
+The floor and the ceiling beside the candidate's table of 10:49, as the board has them for
+every other count. The h13 rows made for the Grazer and the Knower (worlds 41 to 46, two
+to a world, days 1 to 80; byte-equal with the print on and off), then in hungry daylight,
+for each kind of choice the mind makes (rest, move on, a walk if it makes any, approach, a
+bite, an opening act): how many, and the energy in, the change in reserve and the minutes
+moving over the next 30 and 60 minutes; and how its hungry daylight decisions split
+between those kinds.
+
+**Predictions.**
+- The Grazer rests at under half the candidate's share of hungry daylight decisions (the
+  candidate: 19,064 of 52,717, 36%).
+- The Grazer's "move on" in hungry daylight is followed by a gain in reserve of 50 kJ or
+  more over 30 minutes at the mean (the candidate's random-pick walk: +67).
+- The Knower's approach is followed by 200 kJ or more of reserve over 30 minutes (the
+  candidate's: +137).
+- Hungry daylight is under a fifth of the Knower's decisions; for the candidate it is
+  52,717 of 305,886, 17%.
+
+Nothing is ordered on the candidate's own table here; the reading of it waits for the
+outside audit, which is running.
