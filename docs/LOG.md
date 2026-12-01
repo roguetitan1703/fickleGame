@@ -9719,8 +9719,8 @@ what a place gave is above zero at 1.
 **(e) The other minds at the same gut reading, days 41 to 80, daylight.** The Grazer:
 20,128 decisions, rests at none, walks to a thing at 79.6%. World 45, where both Grazers
 starve, holds 15,706 of them; outside it, the half hour after a walk brings 488 kJ (median
-431). The Knower: 3,109 decisions, rests at 1.2%; the half hour after a walk brings 1,044
-kJ. The candidate: 28,031 decisions, rests at 44.7%; after a walk 169 kJ, after a rest 22.
+431). The Knower: 3,109 decisions, rests at 1.2%; the half hour after a walk [to a thing or a place; to a thing alone 983] brings 1,044
+kJ. The candidate: 28,031 decisions, rests at 44.7%; after a walk 169 kJ [walks to a thing or a place; to a thing alone 205: checker, 1 Dec 08:05], after a rest 22.
 
 **Predictions (06:13), scored.**
 - "The Grazer's summer energy is over half leaf": **wrong** (2.9%; it is sweet pulp, 72%).
@@ -9767,7 +9767,7 @@ entries it points to before writing this.
 - The foods. In summer the candidate eats what the Grazer eats (sweet pulp, hopper flesh),
   about half as much of each. The Knower's lead over both is fruit struck down from the
   stem and flesh from opened things: 72% of its energy.
-- The yield of going. The half hour after a walk brings the hungry candidate 169 kJ, the
+- The yield of going. [169 and 1,044 mix in walks to a place; to a thing alone 205 and 983 against 488: corrected 1 Dec 08:05] The half hour after a walk brings the hungry candidate 169 kJ, the
   Grazer 488 (outside the one world where it starves), the Knower 1,044. So the candidate
   both goes less and gets a third as much when it goes. From the board's files, energy per
   minute of moving in summer is 7.2 for the candidate (2,445 over 338), 8.8 for the Grazer
@@ -9993,7 +9993,7 @@ wording of the second count for acts other than take-ins (what counts as a gain)
 ### Ordered from Builder C: how the hungry summer walks end, three minds, from kept rows; predictions first (1 Dec, 07:53 by the machine's clock)
 
 The open question written down at 07:28: in summer, hungry, a walk brings the candidate
-169 kJ in the next half hour, the Grazer 488 (outside world 45), the Knower 1,044.
+169 kJ in the next half hour, the Grazer 488 (outside world 45), the Knower 1,044. [To a thing alone: 205 and 983; corrected 08:05.]
 
 **What the log already holds (searched before ordering).** Builder A's ledger at two to a
 world, all 40 days, recounted by Builder C today: the candidate makes 32.6 walks a day to
@@ -10115,3 +10115,76 @@ Owed from 07:53. A ruling by the lead on how a count is made, written into `ML-T
   the record of what was measured then.
 - The two figures for the candidate are one hand's so far (Builder C); the checker ordered at
   07:58 recounts them, and the sheet is corrected if they do not hold.
+
+### The third checker's recount of Builder C's S13, the push test per thing and the walk endings: all match; one figure the lead quoted was a mixed one (1 Dec, 08:07 by the machine's clock)
+
+An independent checker (Opus, isolated; scripts kept in `builds/tmp/checker3/`; Builder
+C's scripts unopened), from the kept rows, no program run. 7 minutes.
+- S13: the energy by source for the three minds, the 12,526 hungry rests, the hungry
+  decisions and rest shares, the half hour after a walk and after a rest: all match.
+- The push test per thing: the candidate's take-in, strike, push and grip cells, the
+  take-ins without full-gut bites (2,838 of 21,101), the Knower's and Grazer's zeros: all
+  match.
+- How the walks end: the four classes for the three minds, the no-food shares, the energy
+  in the half hour after for the paying walks and the reached-and-nothing walks: all match.
+
+**What the checker found that a reader would not guess.**
+- "After a walk 169 kJ" (S13 (e)) is over walks to a thing, to water, to another animal and
+  to a place together. To a thing alone the candidate's figure is **205** (median 123,
+  4,306 decisions). The Knower's 1,044 likewise; to a thing alone 983. The Grazer's 488 is
+  to things only. Builder C's table said "to a thing or a place"; the lead's entries of
+  07:24, 07:28 and 07:53 dropped the words and set 169 beside 488. Marked in place. The
+  like-for-like figures: 205, 488, 983. "A third as much" (07:28) is two fifths.
+- The 12,526 holds 2 rests with a printed gut of 0.2500; by the printed column it is
+  12,524.
+- The half hour counts acts that end within 30 minutes; with the end left out the figures
+  fall by 1 to 3%.
+- In the walk count the search for a take-in stops at an approach to anything else (water
+  and animals too); stopping at things only moves one walk.
+- "Reached" is an estimate from distance and minutes, as Builder C said.
+- Without freed food counted as a gain, the Knower's strikes and pushes on known duds
+  would read 2,147 and 109, not 0.
+
+A numbers entry. Still one hand's among the counts the lead has used today: Builder C's S6
+to S10 and the recomputed sums under K7 and K8. Builder B's W counts and Builder A's F8 and
+F9 are not yet in.
+The exam sheet's two figures for the candidate (13.5%, 23.6%) hold.
+
+### The walk endings read against what the log already held (1 Dec, 08:07 by the machine's clock)
+
+Everything here is **reading, not counted**, unless a number is given with its entry. The
+lead searched the index and the log first (hungry rest, food beyond reach, kJ per minute).
+
+**Counted, twice (07:58, and the checker).** A hungry candidate in summer makes more walks
+to things than the Grazer (7.25 a day against 3.1), each about two minutes. 59% end in a
+paying take-in against 96%. A paying walk is followed by 230 kJ in the half hour (median
+133) against 494 (median 457). 880 walks reach food, by the estimate, and take nothing.
+
+**What the log already held that fits it.**
+- One piece of sweet pulp gives about 65 kJ (04:10). So the candidate's median paying walk
+  is followed by two bites and the Grazer's by seven. S13 (a) counted the same from the
+  other side: 23.7 paying bites of sweet pulp a day against 47.6.
+- After a bite or two the candidate is at a hungry rest again, and at a hungry rest the
+  walk loses to rest in its sum at all but 2 of 12,526 (S13 (d); first found 30 Nov, "a walk
+  is all cost"). The lead reads the 230 against 494 as that same thing seen from the walk's
+  side, not as a second lack. Not counted: nobody has followed the half hour decision by
+  decision.
+- Food it walks to and cannot take when there: 1,950 of the sweet pulp weighed at hungry
+  rests was fruit hanging above its reach after the walk (S11), and the bite into
+  what is above reach was counted on 30 Nov. The 321 walks that reach sweet pulp and take
+  nothing may be these. Not counted. The 375 to hopper flesh: the lead does not know
+  whether a hopper moves off; nothing in the log says.
+
+**What the lead does not conclude.** That there is something here to mend that the log did
+not already hold. Three counts today (S13, the walk endings, the season table) come back
+to the hungry rest found on 30 Nov, whose forced cure fed the animal at two to a world and
+did nothing at eight. The lead stops counting around it. The one cell worth having, what
+the world says when an approach to food ends with no bite (above reach, gone, too wide,
+moved), needs the column Builder C is adding; it is read off the new rows when they exist
+and is not ordered as a count of its own.
+
+**Where the work stands against the bar.** At two, four and eight to a world the candidate
+is below the Grazer; at four and eight none of the candidate's lives the year, the Grazer's
+barely or not (5 of 80, starving; 0 of 160), and every Knower does, on opened food. What bears on that is still out: Builder A's F8 and F9 (the worth of an act
+that frees food) and Builder B's W6 (the deaths by its own strikes, 19 of 80 at four to a
+world). No new count and no mend is ordered until those are read.
