@@ -12718,3 +12718,56 @@ measure 3 down in one cell or 2 in two. Between: one count, of the energy from f
 food with and without the rule on Builder A's opening rows, and then on or put away.
 What would fail the lead's reading: if deaths by own strikes do not fall at four and
 eight, the picks are not what kills there and the one count's tables say what does.
+
+### E2 at four to a world meets its line: no more deaths, 6,900 kJ more fat at day 109 by world (4.2 standard errors); it goes on to the rest of its board, predictions first (1 Dec, 18:30 by the machine's clock)
+
+The lead's run (`lead-dice/screen20.sh`, file `y-e2-4`, landed 18:19; 612 seconds), four to
+a world, worlds 1 to 20, 160 days, against the kept `x-m-cand-4`. Counted first by Builder
+A (`restart-a/recount-e2-4/`, its own script, the log unread), then by the lead (`yr.awk`,
+`season.awk`, `paired.py`). Equal in every cell but one: dead of own strikes by day 110
+is 19 and 21 by the lead's cut (a death day of 110.0 or less) and 20 and 21 by Builder
+A's (the day of death 110 or earlier).
+
+| four to a world, 80 animals | candidate | E2 | E2 less candidate, paired by world |
+|---|---|---|---|
+| alive at day 40; thriving | 77; 18 | 79; 21 | thriving +3 (0.8 s.e. off zero) |
+| alive at day 80; day 109 | 65; 53 | 72; 55 | day 109: +2 (0.5) |
+| fat of the living at day 109 | 20,473 | 25,855 | +6,938 by world (4.2; 18 worlds) |
+| living the year | 0 | 3 | +3 (1.8) |
+| dead by day 110: own strikes; comb wall; thirst; hunger | 19; 2; 3; 3 | 21; 0; 2; 2 | strikes +2 (0.6) |
+| energy a day, days 1-40; 41-80; 81-109 | 2,224; 2,052; 3,521 | 2,164; 2,044; 3,492 | |
+| minutes moving a day, same spans | 420; 332; 768 | 393; 299; 685 | |
+
+**The lead's guess (18:02), scored.** Dead of own strikes 19 to 30: right (21). Alive at day
+109, 45 to 58: right (55). Thriving 18 to 32: right (21).
+
+**The line (18:02), applied as written.** On, if alive at day 109 is not 2 standard errors
+down (+0.5), dead of own strikes not 2 up (+0.6), and fat of the living at day 109 or
+thriving at day 40 is 2 up (fat: 4.2). **Met: E2 goes on to the rest of its board.** Said
+beside it: at two to a world its deaths by own strikes are 2.1 standard errors up (15
+against 7), and that cell stands; the second cell does not repeat it. It eats no more
+than the candidate at four (2,164 against 2,224); it moves less and keeps more.
+
+**The rest of its board, run now** (`lead-dice/screen21.sh`): worlds 61 to 80 at two to a
+world (the candidate's kept `u-cand-6180`: 31 thriving, 35 alive at day 109, fat 40,379,
+8 living the year, 3 dead of own strikes by day 110); eight to a world, worlds 1 to 20
+(`t-m-cand-8`: 55 alive at day 109, fat 7,836, 29 dead of own strikes, 74 of hunger);
+born in summer, worlds 1 to 46 (`t-m-cand-s60y`: 70 thriving, 67 alive at day 80, 11 dead
+of own strikes). Worlds 61 to 80 are a seen column of the board, not unseen worlds.
+
+**Predictions.**
+- Worlds 61 to 80: living the year 10 to 18; alive at day 109, 31 to 37; fat of the
+  living at day 109, 44,000 to 56,000; dead of own strikes by day 110, 3 to 8.
+- Eight to a world: dead of own strikes 24 to 40; alive at day 109, 48 to 62; fat of the
+  living at day 109, 8,500 to 11,500; dead of hunger by day 110, 60 to 78.
+- Born in summer: thriving 64 to 76; alive at day 80, 62 to 72; dead of own strikes 10
+  to 20.
+
+**The line, in the form of 18:02, written now.** Stopped, if dead of own strikes is 2
+standard errors up in any one of the three (a second cell beside worlds 1 to 46), or
+alive at day 109 (day 80 for the summer-born) is 2 down in two of them. If not stopped,
+and a gain is 2 up in at least one of them (living the year or fat on worlds 61 to 80;
+fat at eight; thriving for the summer-born), E2 becomes the one arm put forward for an
+adoption entry, which still waits for an outside audit and the once-only check on worlds
+47 to 60. Anything else: held as it is, no further E2 runs. No file is opened in its
+first ten minutes, and a second hand counts each before the line is applied.
