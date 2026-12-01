@@ -2833,6 +2833,42 @@ impl BrainA {
             };
             xs.push(("ch_pull", pull));
             xs.push(("ch_other", other));
+            // MEASURING only (H13, FICKLE_H13=1; read by no choice): the body's reserve and water readings as the brain
+            // values with them, and for a chosen walk its kind and what the brain holds for it: for a walk to a remembered
+            // place the place's own number, its count of gains written, the energy and water share it promises, the minutes
+            // since the animal last stood at it; for both kinds the record read for the walk (count, mean change of reserve
+            // and of water), the distance as the brain measures it, the minutes the figure is divided by, and for a walk
+            // two blocks out the block step it aims at
+            if crate::decisions::h13_on() {
+                xs.push(("h13_bres", body[0]));
+                xs.push(("h13_bwat", body[1]));
+                if pick >= n_off && raws[pick].act == ACT_GOTO {
+                    let x = &raws[pick];
+                    let pc = &preds[pick];
+                    xs.push(("h13_front", (x.part == PART_FRONTIER) as u8 as f64));
+                    xs.push(("h13_rn", pc.n));
+                    xs.push(("h13_rres", pc.fast[O_RES]));
+                    xs.push(("h13_rwat", pc.fast[O_WAT]));
+                    xs.push(("h13_dist", x.pl[0]));
+                    xs.push(("h13_mins", m));
+                    xs.push(("h13_v0", split[pick].0 / m));
+                    xs.push(("h13_op", split[pick].1 / m));
+                    xs.push(("h13_pr", split[pick].2 / m));
+                    if x.part == PART_FRONTIER {
+                        if let Some((ax, ay)) = self.aim {
+                            xs.push(("h13_fdx", (ax - floor_i(here.0)) as f64));
+                            xs.push(("h13_fdy", (ay - floor_i(here.1)) as f64));
+                        }
+                    } else if let Some(p) = self.places.get(x.part as usize) {
+                        xs.push(("h13_pid", p.pid as f64));
+                        xs.push(("h13_pn", p.n));
+                        xs.push(("h13_pen", p.en));
+                        xs.push(("h13_pwat", p.wat));
+                        xs.push(("h13_pwatx", x.pl[1]));
+                        xs.push(("h13_since", self.clock - p.seen));
+                    }
+                }
+            }
             why_x[0].extend(xs);
         }
         why_x

@@ -78,6 +78,8 @@ struct Dec {
     h11a: Option<String>,
     /// MEASURING only (H12): set in `decided`
     h12: Option<String>,
+    /// MEASURING only (H13): set in `decided`
+    h13: Option<String>,
 }
 
 #[derive(Default, Clone)]
@@ -252,6 +254,15 @@ pub fn h11_on() -> bool {
 pub fn h12_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("FICKLE_H12").map_or(false, |v| v == "1"))
+}
+
+/// MEASURING only (H13): with FICKLE_H13=1 brain-a's `explain` adds, on its first offered option, the body's reserve and
+/// water readings as it values with them and, when the chosen act is a walk it made (not an offered option), the walk's
+/// kind and what it holds for it (`h13_` terms); the decision print adds after each `h12` row an `h13` row with those and
+/// the chosen walk's parts per minute as its explain entry gives them ('-' where explain says nothing).
+pub fn h13_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_H13").map_or(false, |v| v == "1"))
 }
 
 /// MEASURING only (H11): the parts of a value as `explain` names them, in this order, after the total
@@ -730,6 +741,43 @@ impl Rec {
         } else {
             None
         };
+        // MEASURING only (H13): b_res b_wat, then for a chosen walk the brain made: walk_kind (place / front) f_dx f_dy
+        // place_id place_n place_en place_wat place_wat_owed since_min rec_n rec_res rec_wat dist mins, the walk's entry's
+        // nine parts per minute, guess optimism promise (per minute) and total; '-' where explain says nothing
+        let h13 = if h13_on() {
+            let e0 = explain.iter().find(|e| e.option == 0);
+            let term = |e: Option<&OptionWhy>, n: &str| -> Option<f64> { e.and_then(|e| e.terms.iter().find(|(k, _)| k == n).map(|(_, v)| *v)) };
+            let f = |x: Option<f64>| x.map_or("-".to_string(), |v| format!("{:.9}", v));
+            let mut cols: Vec<String> = vec![f(term(e0, "h13_bres")), f(term(e0, "h13_bwat"))];
+            let walk = matches!(choice.which, Which::GoTo(..)) && term(e0, "h13_front").is_some();
+            if walk {
+                let fr = term(e0, "h13_front") == Some(1.0);
+                cols.push(if fr { "front" } else { "place" }.to_string());
+                let i = |n: &str| term(e0, n).map_or("-".to_string(), |v| format!("{}", v as i64));
+                cols.push(i("h13_fdx"));
+                cols.push(i("h13_fdy"));
+                cols.push(i("h13_pid"));
+                for n in ["h13_pn", "h13_pen", "h13_pwat", "h13_pwatx", "h13_since", "h13_rn", "h13_rres", "h13_rwat", "h13_dist", "h13_mins"] {
+                    cols.push(f(term(e0, n)));
+                }
+                let ce = explain.iter().find(|e| e.option >= opts.len() && e.terms.iter().any(|(k, v)| k == "chosen" && *v == 1.0));
+                for n in ["res", "wat", "dmg", "tired", "cold", "changed", "novel", "future", "disagree"] {
+                    cols.push(f(term(ce, n)));
+                }
+                cols.push(f(term(e0, "h13_v0")));
+                cols.push(f(term(e0, "h13_op")));
+                cols.push(f(term(e0, "h13_pr")));
+                cols.push(f(ce.map(|e| e.total)));
+            } else {
+                cols.push(if matches!(choice.which, Which::GoTo(..)) { "?" } else { "-" }.to_string());
+                for _ in 0..26 {
+                    cols.push("-".to_string());
+                }
+            }
+            Some(cols.join("\t"))
+        } else {
+            None
+        };
         let key = match choice.which {
             Which::Option(_) => format!("{}{}", cact, match ctarget {
                 Target::Thing(_) => "t",
@@ -766,6 +814,7 @@ impl Rec {
             h11b,
             h11a: None,
             h12,
+            h13,
         });
     }
 
@@ -879,6 +928,9 @@ impl Rec {
         if let Some(h) = d.h12.as_ref() {
             self.text.push_str(&format!("h12\t{}\t{}\t{}\t{}\t{}\n", at[1], at[2], at[3], at[4], h));
         }
+        if let Some(h) = d.h13.as_ref() {
+            self.text.push_str(&format!("h13\t{}\t{}\t{}\t{}\t{}\n", at[1], at[2], at[3], at[4], h));
+        }
         let k = (d.day - 1) / 5;
         let e = self.tab[ci].entry(k).or_default();
         e.all += 1;
@@ -936,6 +988,9 @@ pub fn header() -> String {
     }
     if h12_on() {
         s.push_str("# h12\tseed\tanimal\tday\tminute\tpick_rnd\tt_chance\tch_tot\tchosen_figure\ttakein_figure\ttakein_vs_chosen\trank\tentries\tequal\thighest\n");
+    }
+    if h13_on() {
+        s.push_str("# h13\tseed\tanimal\tday\tminute\tb_res\tb_wat\twalk_kind\tf_dx\tf_dy\tplace_id\tplace_n\tplace_en\tplace_wat\tplace_wat_owed\tsince_min\trec_n\trec_res\trec_wat\tdist\tmins\tg_res\tg_wat\tg_dmg\tg_tired\tg_cold\tg_changed\tg_novel\tg_future\tg_disagree\tguess\toptimism\tpromise\ttotal\n");
     }
     s
 }
