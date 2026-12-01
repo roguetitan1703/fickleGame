@@ -11421,3 +11421,56 @@ If walks to remembered places bring no less than walks out, the 30 Nov reading (
 walks are followed by a loss") is wrong for the candidate and is withdrawn. No mend is
 ordered on this count; what a random pick is drawn over is not changed on it without a
 further entry, predictions and a line.
+
+### The drink's sum under the three arms: the lead's guess is wrong on every count; the drink's reserve part is below zero in all three, its water part is nothing at the median, and under E2 the drink carries a guessed damage the other two do not (1 Dec, 10:07 by the machine's clock)
+
+Builder B (`restart-b/drink-sum/`), the log unread. Decision prints of days 21 to 40,
+worlds 41 to 46, two to a world, three arms on the E2 program; all 15 animals files
+byte-equal to the kept file of their arm; prints deleted. The parsing gives the
+candidate's 766 drink decisions and 172 drinks of this morning's W2. A drink decision: a
+drink on offer and the water reading above 0. One hand.
+
+| days 21 to 40 | candidate | arm E | E2 |
+|---|---|---|---|
+| drink decisions; drink chosen | 766; 172 (22.5%) | 422; 42 (10.0%) | 629; 56 (8.9%) |
+| days 31 to 40 alone | 396; 83 | 206; 22 | 429; 19 (4.4%) |
+| chosen instead, most | rest 200, a walk 140 | rest 173, a walk 55 | rest 251, a walk 74 |
+| the drink's sum, median | -0.21 | -0.21 | -0.58 |
+| its reserve part | -0.24 | -0.19 | -0.22 |
+| its water part; decisions where it is not 0 | 0; 20 | 0; 4 | 0; 8 |
+| its damage part, median (10th to 90th) | +0.004 (-1.39 to 0.28) | +0.013 (-0.39 to 0.16) | -0.48 (-4.99 to 0.13) |
+| chosen less drink, median, where the chosen's parts are printed | 0.48 | 0.48 | 1.37 |
+| largest part in the chosen's favour: reserve; damage | 207; 164 of 454 | 138; 116 of 325 | 86; 345 of 499 |
+| share for reserve at the drink | 0.10 | 0.005 | 0.003 |
+| share for water | 0.10 | 0.010 | 0.17 |
+| the record's count | 13 | 7 | 7 |
+| litres drunk a day; litres in food a day | 0.016; 0.94 | 0.005; 0.95 | 0.008; 0.90 |
+| water reading at the day's first decision, median; 90th | 0; 0.024 | 0; 0.036 | 0; 0.032 |
+
+By water owed (the candidate's thirds; the top third starts at a reading of 0.016): the
+candidate drinks at 43%, 9%, 15% of decisions from the least owed to the most; arm E at
+14%, 9%, 7%; E2 at 28%, 6%, 5%.
+
+**Predictions (09:42, LOG 2575813), scored.**
+- "Under the candidate the reserve part of the drink's sum is above 0 and over half its
+  whole sum": **wrong** (-0.24; the guessed reserve of a drink is a small loss under every
+  arm, as its record says).
+- "Under E2 and arm E that part is under a fifth of the candidate's": **wrong** (the
+  same).
+- "The water part under E2 is within a quarter of the candidate's and under arm E under
+  half": **wrong as put** (it is 0 at the median under all three; it is above 0 at 20, 4
+  and 8 decisions, and the drink is chosen at 14, 4 and 7 of those).
+
+By the line written first, the guess (a drink is taken for guessed energy, like a dud
+bite) is wrong and is dropped. What the rows show part by part, as numbers: the animals
+get nearly all their water from food (0.9 litres a day against 0.005 to 0.016 drunk) and
+owe none at the median of any day; the drinks counted in W1 are mostly taken when almost
+nothing is owed; and under E2 the drink's damage part is -0.48 at the median and is the
+largest part against it at 345 of 499, where under the candidate and arm E it is near 0.
+Why a drink carries guessed damage under E2 is not in this table. Builder B is asked for
+it from the kept rows (the drink's guessed damage, the record's and the general guess's,
+the spread and the widening, the damage carried), with a rest set beside the drink, before
+its autumn count.
+
+A numbers entry. No reading is made of "drinks a day" as a measure of thirst until that
+is in: the thirst deaths on the board (3, 6, 8) are the count that stands.
