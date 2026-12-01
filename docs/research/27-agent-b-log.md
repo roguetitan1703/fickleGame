@@ -1846,6 +1846,47 @@ day 107.8 damage (strike). A drink is a take-in on water while water is owed abo
   - W3 wrong: strikes 13.92 and 15.76 against 16.57 and 17.66 a day.
   - W5 first half wrong (20.88 against 19.42 a day); second half right (6,047/6,201).
 
+**W6 results** (W program; worlds 3, 6, 8, 12, 13, 16, 18, 19, 2 to a world, 160 days, marks 0,40,80,109,160; print of
+days 81-95 on the 160-day run and of days 96-109 on a run to day 109 whose bite rows to day 109 equal the 160-day run's,
+16 of 16. Animals rows: evidence equal to lead-dice/out/v-e-160.tsv's for those worlds, 8 of 8; count equal to
+r-m-cand-160-b.tsv's, 8 of 8, once my 48 "known" rows a world are left out (the lead's file has none). Largest print
+1,746,825,135 bytes. Reports `pa28/W6-evidence.txt`, `pa28/W6-count.txt`; (e) rows `pa28/W6e-*.tsv`; tables
+`pa28/q53-*.pkl`, `pa28/bites-*.tsv` (days 80-110). Scripts q53.py, q54c.py, q54d.py, q55.py, run46c.sh.) A fault first:
+run46b's W6 loop lost its world number to the clock variable of its run helper, and two runs started with world numbers
+1,796,091,395 and 1,796,091,530; both were killed, their files deleted unread, and W6 redone by run46c.sh, which refuses a
+world above 46. Days 81-109, count / evidence:
+- (a) animal-days 382 / 399; strikes 6,896 = 18.05 / 6,304 = 15.80 a day.
+  - By material, a day: sweet pulp 5.28 / 4.14, rotten pulp 3.24 / 2.45, leaf 3.21 / 2.39, nut case 1.77 / 1.68, wood
+    1.49 / 1.78, comb wall 1.07 / 1.00, pale flesh .63 / .57, stone .37 / .48, the rest under .2 each.
+  - By part: jaw 7.57 / 5.54, hindlimb (4) 3.80 / 3.58, forelimb (2) 3.55 / 3.53, tail 2.95 / 2.98, others under .13.
+  - Followed by food on offer that was not at the strike's decision: 2,904/6,896 / 2,329/6,304; food newly on offer:
+    leaf 3,273 / 2,591, rotten pulp 1,732 / 1,221, sweet pulp 893 / 812, pale flesh 492 / 484, others under 110.
+    Strikes that changed their thing 3,532 / 2,979.
+- (b) per strike, millionths of the damage reading: guessed damage median 168 / 480, widening 71 / 2, widened 296 / 505;
+  true harm mean 3,363 / 4,226, median 240 / 520, max 94,890 / 92,670; share for damage .1271 / .0033; n 10.14 / 6.14;
+  s 38 / 133; d 2,855 / 3,710. By material (widened guess median; harm mean, median), count / evidence:
+  - sweet pulp -89 / -61; 398, 0 / 461, 0. Rotten pulp 70 / 511; 521, 30 / 690, 460. Leaf 619 / 539; 605, 450 / 828,
+    620.
+  - nut case 5,948 / 7,339; 10,864, 7,560 / 11,954, 8,505. Wood 15,303 / 8,854; 12,014, 11,470 / 11,873, 8,940. Stone
+    25,462 / 19,368; 17,445, 20,360 / 16,832, 12,220.
+  - comb wall 829 / 330; 8,231, 3,150 / 8,110, 3,150. Pale flesh -119 / -15; 777, 70 / 1,410, 80.
+- (c) the damage part of the sum per unit of widened guessed damage, median, with strikes, by damage reading:
+  - <0.2: 2,298 (2,862 strikes) / 2,326 (2,535); 0.2-0.4: 2,888 (2,205) / 2,884 (1,283); 0.4-0.6: 3,341 (1,346) / 3,457
+    (961); 0.6-0.8: 4,344 (376) / 4,480 (1,135); 0.8 and over: 6,187 (107) / 5,468 (390).
+  - Widened guess median in the same bands: 481, 438, 85, -9, -116 / 530, 534, 509, 417, 255.
+  - How the part is made (`pen/src/brains/brain_a.rs`, push-on-a2 f762bb8, value_terms): line 1429 `md = (L_DMG -
+    damage reading).max(guard)`; line 1434 widened damage = blend + share x spread (share = g[2] under evidence, KB/(n+KB)
+    under count); line 1435 damage part = -s x A_DMG x widened damage / md.
+- (d) damage taken a day: strike .0567 / .0624, pale flesh .0207 / .0297, comb wall .0096 / .0170, rotten pulp .0030 /
+  .0015; healed a day mean .0908 / .0938.
+- (e) deaths by strikes in these worlds over 160 days: count 6/1 day 85, 19/0 day 110; evidence the lead's nine (3/1 101,
+  6/0 101, 8/0 106, 12/1 104, 13/1 109, 16/0 103, 18/0 100, 19/0 96, 19/1 96). In their last 200 printed strikes under
+  evidence: widened guess median -12 to 1,109, true harm median 20 to 1,035 and mean 3,128 to 5,705; damage reading at
+  the last of them .63 to .98 in all nine; the sum's largest part most often optimism in four (99-138 of 200), the
+  novelty bonus in four (107-118), damage in one (19/1, 93).
+- Graded: strikes more under evidence wrong (15.80 against 18.05); widened guess smaller under evidence wrong (505 against
+  296; the widening alone is smaller, 2 against 71); the damage part per unit rising with the reading right in both arms.
+
 ## Where I am (kept up to date; for a new lead restarting me)
 
 Updated 30 Nov 2026, 01:55. Machine time used: about 4.8 of 45 hours.
