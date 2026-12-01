@@ -9496,3 +9496,34 @@ why. That is the next count, not another weight turned by hand.
   strikes by its own count of them (first 4, 5th to 12th, later). The lead predicts under
   40% in the first four and over 70% after the twelfth: it learns the part, and the cost
   is the trying, each look and part afresh.
+
+### The dose run closed: at 0.25 the animal eats as much as the Grazer and strikes itself to death (1 Dec, 06:50 by the machine's clock)
+
+The lead's runs (`lead-dice/out/w-af*`), the candidate with the weight on what follows an
+act (place 55) changed and nothing else. On 30 Nov the same screen on A3 gave, at 0.25,
++617 kJ a day for the spring-born with 30 of 40 alive at day 40, and death at 0.5 and 1.
+
+| two to a world, 92 animals | 0 (candidate) | 0.25 | 1 | 4 |
+|---|---|---|---|---|
+| alive at day 40; thriving | 92; 74 | 68; 58 | 9; 6 | 0; 0 |
+| alive at day 80; at day 109 | 86; 80 | 15; 2 | 0; 0 | 0; 0 |
+| energy eaten a day, days 1 to 40 | 2,954 | **4,237** | 2,850 | 649 |
+| minutes resting; moving; handling | 804; 464; 173 | 180; 742; 513 | 64; 878; 459 | 57; 889; 319 |
+| deaths by own strikes; thirst; hunger | 9; 6; 57 | 70; 16; 1 | 54; 7; 29 | 41; 40; 8 |
+
+Eight to a world (160): alive at day 40, 151, 76, 9, 0; none alive at day 80 at any weight
+above 0; energy eaten a day in days 1 to 40, 1,530, 2,335, 2,221, 817.
+
+*Predictions (05:21): at 0.25 "every figure within the candidate's noise", wrong; at 4
+"worse than the candidate", right, and far beyond; the rest scored at 06:35.* By the line
+written then (energy up 8% at eight to a world and no more than 8 fewer alive at day 109
+at two): the first half is met at 0.25 (+53%), the second is not (2 alive against 80). The
+weight does not go on the board.
+
+What the two screens (30 Nov and today) say together, on two lists: at a quarter weight the
+animal eats two fifths more, at two to a world as much as the Grazer (4,074), and the food
+is real (58 of the 68 alive at day 40 are thriving). It pays for it with its body: 70 of 92
+die of their own strikes. Builder A's count says where the strikes go wrong (every part
+tried on every look, and most of its handlings free nothing). So the worth of what an act
+leads to brings a large gain in food on both lists, and its present form cannot be used.
+The form is the work.
