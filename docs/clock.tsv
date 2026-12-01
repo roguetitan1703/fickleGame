@@ -51,4 +51,4 @@ c049	The bench (docs/TESTS.md) on the candidate, with E2, the Grazer, the Knower
 c050	Count: the eating gap by kind of food, candidate against Grazer (kept files)	Sonnet builder	count	1 Dec 23:49	30 min after	1 Dec 23:50	lead 23:54	equal; 2 of 3 predictions right, the third right and wrong		
 c051	Second hand on w-both-4-2146, w-both-8-2146, w-both-2-6180	Sonnet checker	recount	1 Dec 23:49	15 min after	1 Dec 23:50	lead 23:51	equal		
 c052	Runs: the pick-budget rule alone and with E2 (six files, one at a time)	lead	run	1 Dec 23:47	2 Dec 01:30				replaces c046	
-c053	Count: minutes and take-ins by 20-day block, candidate and Grazer (kept files)	lead	count	1 Dec 23:55	10 min after	1 Dec 23:55	Sonnet checker 23:57	equal	empty take-in defined from animals.rs 244-249	
+c053	Count: minutes and take-ins by 20-day block, candidate and Grazer (kept files)	lead	count	1 Dec 23:55	10 min after	1 Dec 23:55	Sonnet checker 23:56	equal	empty take-in defined from animals.rs 244-249; the empty share was already in the log (1 Dec 04:10, 07:58): a count on counted ground	

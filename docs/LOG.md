@@ -14933,3 +14933,35 @@ checker): a take-in act that brought in no energy and no water.
 | energy for each of those, kJ | 57.2 | 51.7 |
 
 A numbers entry. No reading in it; the reading waits for the bench table.
+
+### A fault in the entry before this: the empty take-ins were already in this log, and the lead counted them again without searching (2 Dec, 00:02 by the machine's clock)
+
+**Searched after the count, not before it:** this log for "empty take-in" and "food in
+view". Found, all from before the count of 23:55:
+- 1 Dec 04:10 (the ledger at eight to a world): the lead predicted the candidate's empty
+  take-ins at 30% to 50% and the Grazer's under 5%, and was right.
+- 1 Dec 07:58 (how the hungry summer walks end; one hand, Builder C): 105 empty take-ins
+  of the candidate fall on tough stalk 46, stone 23, wood 18, comb wall 8, bark 6. Of its
+  hungry walks 38% reach the thing and take nothing; 15% are to a thing that is no food;
+  it makes 48 walks a day to a place against the Knower's 4 and the Grazer's none.
+- 30 Nov (the yardstick for getting to food): the learning brains rest 325 to 350 minutes
+  a day in the light with the gut under 0.4 and no harmless food in view; the Grazer 0.
+
+So the heading of 23:57 states as new what the log held: four to five in ten of the
+candidate's take-ins get nothing. New in it, two hands: the split by material against
+the Grazer (the shortfall is all sweet pulp), and the minutes by block of twenty days.
+The fault is the one Om named at 23:40: a count ordered on ground already counted. The
+rule the lead holds itself to already covers it (search the log and the index before a
+prediction or an order); it was not kept for an order of a count.
+
+**Two corrections of fact.** The checker's file of the minutes count is stamped 23:56,
+not 23:57. The lead's first table of it was run at 23:55 and written into the entry at
+23:57.
+
+**Seen, not acted on.** The lead's runs each write an error file of the brain's own
+daily print: 49 files, 5.4 GB in `lead-dice/out/`; drive D has 33 GB free of 300. The
+six pick-budget runs add about 5 GB. The lead's counts read the animals files, not
+these; whether any builder's script reads them is not checked. Nothing is deleted
+tonight; the lead asks Om before deleting.
+
+A fault entry. No order in it.
