@@ -10290,3 +10290,83 @@ r22m; nothing run for these).**
 
 A numbers entry for F9 and a code reading for F8. Nothing is ordered here; F8's run figures
 are read against the predictions in LOG 0f6ae46 when the hand-in comes.
+
+### The walk endings on the new rows: 637 of the candidate's hungry walks end with food on the ground within one cell and no bite; 236 end with a hopper two or three cells off (1 Dec, 08:51 by the machine's clock)
+
+Builder C, the h10 rows, no run (`speed/walk-ends2/`). Same terms as 07:58. "Reached" is
+now the world's own figure: the thing on the ground within one cell when the last approach
+ends. One hand so far.
+
+| | candidate | Grazer, without world 45 | Knower |
+|---|---|---|---|
+| walks | 3,478 | 1,241 | 555 |
+| a paying take-in on the thing | 2,063 = 59.3% | 1,190 = 95.9% | 326 |
+| a take-in giving nothing | 105 | 0 | 0 |
+| reached, no take-in (by the estimate) | 1,063 = 30.6% (1,306) | 2 (51) | 224 (229) |
+| not reached (by the estimate) | 247 = 7.1% (4) | 49 (0) | 5 (0) |
+| take-ins with energy in the half hour after a paying walk, mean; median | 3.2; 3 | 6.5; 6 | |
+
+The candidate's 884 walks to food that end with no take-in on the thing, by where the
+thing is when the walk ends:
+
+| | walks | on the ground within one cell | on the ground two or three cells off | gone |
+|---|---|---|---|---|
+| sweet pulp | 321 | 314 | 0 | 7 |
+| hopper flesh | 376 | 139 | 236 | 1 |
+| rotten pulp | 73 | 70 | 3 (four or more) | 0 |
+| leaf and the rest | 114 | 114 | 0 | 0 |
+| all | 884 | 637 | 239 | 8 |
+
+- What it does at the next decision (884): a walk to a place 264, an approach to another
+  thing 262, a take-in on another thing 68, retreat 58, grip 52, push 39, rest 34, a push,
+  strike or grip on the thing itself 73.
+- Whether it ever takes that thing in later: never 468; yes, with energy, 412, a median of
+  846 minutes later.
+- The Grazer's 51 (outside world 45): 43 are hoppers, 38 of them two or three cells off
+  when the walk ends; its next act is an approach at 36, and it takes the thing in with
+  energy at 36 of the 51, a median of 5 minutes later.
+
+**Not countable from the kept rows.** What the world's rule says of a bite on the thing at
+the end of the walk (kept only when a take-in is chosen), and what the animal's sum gave
+that bite (the options' sums are not kept). Where the walk is followed by a rest (34), the
+older rows show some take-in on offer at 20, and it loses to rest at all 20 (its most
+negative part: reserve 13, damage 7).
+
+**Predictions (08:46), scored.**
+- "The classes move by under 3 points from the estimate": **wrong** (reached and no
+  take-in 37.6% to 30.6%; not reached 0.1% to 7.1%). The estimate miscounted the hoppers.
+- "Of the 321 to sweet pulp over half are above reach by the world's rule": not counted.
+  314 are on the ground within a cell; height is not in the rows.
+- "Of those to hopper flesh over half end with the thing gone or more than a cell off":
+  right (237 of 376).
+- "Where the bite would fit, it is on offer and loses": not counted, but for the 20.
+
+The lead's inference at 08:07, "two bites against seven" after a paying walk, counted
+now: three against six.
+
+A numbers entry.
+
+### Ordered from Builder C: two more columns in the measuring print, so the 637 can be read (1 Dec, 08:51 by the machine's clock)
+
+The cell is still open because two things are not kept: the world's rule for a bite on the
+thing when an approach ends, and the sum the animal gave that bite at its next decision.
+The hungry rest is not being counted again; this is another thing: the animal, hungry,
+standing within a cell of food on the ground, and going elsewhere, 637 times in the 40 summer days
+of 12 animals.
+
+**The tool work.** On h10, prints only, byte-equal with prints on and off or it is not
+used: (a) for every approach to a thing, what the world's take-in rule would answer for
+this animal on that thing when the approach ends (gives energy, above reach, wider than
+the mouth, does not fit the gut, has contents, gone), whether or not a take-in follows;
+(b) at the decision after an approach to a thing, whether a take-in on that thing is among
+the options, its sum and its parts, and the chosen act's sum and parts. The candidate's
+rows made again for worlds 41 to 46, days 41 to 80 only; the Grazer's and Knower's need
+(a) only.
+
+**Predictions.** Those of 08:46 stand unchanged for the two cells not counted: of the
+sweet pulp reached and not bitten, over half is above reach by the world's rule; where the
+rule says the bite would give energy, the bite is among the options and loses to the
+chosen act. Added now, before the rows: where it loses, the part most against it is the
+guessed reserve at over half (as at the 20 rests), not damage.
+
+No mend is ordered on it.
