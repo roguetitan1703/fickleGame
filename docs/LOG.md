@@ -9621,3 +9621,24 @@ column. At eight to a world neither has an animal thriving at day 40 or alive at
 Why the candidate eats 1,100 to 1,600 kJ a day less than the Grazer in its first eighty
 days has no standing answer; the answer of 04:51 was withdrawn at 06:13. S13 is the count
 aimed at it.
+
+### The candidate with the weight on spent energy put back to 1.0: counted (1 Dec, 07:00 by the machine's clock)
+
+The lead's run (`lead-dice/out/w-ares1-160`; the candidate's list with line 1 changed from
+1.35 to 1.0 and nothing else), two to a world, worlds 1 to 46, 92 animals, 160 days. Beside
+it the candidate and the same mind without S1's list, from the board's files.
+
+| | candidate | weight put back | without S1's list |
+|---|---|---|---|
+| alive at day 40; thriving | 92; 74 | 89; 68 | 91; 58 |
+| alive at day 80; at day 109 | 86; 80 | 85; 74 | 85; 73 |
+| fat of the living at day 109 | 42,600 | 41,000 | 25,900 |
+| living the year | 20 | 9 | 0 |
+| energy eaten a day, days 1-40; 41-80; 81-109 | 2,954; 2,445; 3,476 | 3,016; 2,554; 3,495 | 3,161; 2,930; 3,332 |
+| minutes moving, days 1-40; 41-80; 81-109 | 464; 338; 774 | 496; 352; 812 | 611; 523; 896 |
+
+Predictions (05:29): fat at day 109 of 26,000 to 34,000, **wrong** (41,000); 0 to 8 living
+the year, wrong by one (9); moving minutes up by a fifth or more, **wrong** (up 4 to 7%).
+
+Scored and left there. This is a numbers entry; no reading and no order follow from it
+here.
