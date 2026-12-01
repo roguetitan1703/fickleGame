@@ -11821,3 +11821,31 @@ is withdrawn; it is marked in place.
 
 A numbers entry. One hand. Builder C, free, is given a recount of Builder A's count of
 what each act brings.
+
+### Builder C's recount of what each act brings: every cell equal to Builder A's; the damage on things that hold no food is 78 of 105, not the lead's 61 (1 Dec, 10:52 by the machine's clock)
+
+Builder C, its own script (`speed/recount-f8d/`), from Builder A's kept rows, no run; A's
+tables and script unopened, the log unread.
+
+- Equal, place 62 at 0 and at 1: the totals of acts by kind (109,347; 256,926) and by
+  class of target (holding food 11,753 and 14,921; food it can bite 25,124 and 25,393;
+  food it cannot bite now 23,009 and 58,716; neither 49,461 and 157,896); in every cell
+  given, the acts, how many found something newly takeable, how many then ate it and the
+  energy, the food freed, the damage, the share with the record's figure above 0 and its
+  median (bark holding food 2,333 acts, 1,739 found, 110.8 kJ an act; stone holding food
+  1,089, 920, 149.7; wood holding nothing gripped 54,988, 479, 0.10; sweet pulp it cannot
+  bite struck 42,595, 340, 0.44; and the rest).
+- The lead's own figure corrected: "about 61 of 105" of the damage from its strikes with
+  the part at 1 falls on things holding no food. By the full table it is 77.8 of 104.8
+  (wood 44.0, stone 17.3, comb wall 8.4, bark 8.1). The lead had left the stone out. The
+  prediction it scored ("over half") stays right.
+
+**What the full damage table adds** (damage booked to strikes, 40 days, part at 0 and at
+1): wood holding nothing 34.1 and 44.0; stone holding nothing 21.1 and 17.3; comb wall
+holding nothing 2.7 and 8.4; bark holding nothing 0.05 and 8.1; bark holding food 1.2 and
+6.4; wood holding food 4.7 and 6.6; comb wall holding food 4.0 and 5.1; all 78.9 and
+104.8. With the part at 0 the strikes on wood and stone that hold nothing are already 55
+of the 79.
+
+A numbers entry. The count of 10:31 stands on two hands. Builder C, free, is given a
+recount of the lead's own board counts of today.
