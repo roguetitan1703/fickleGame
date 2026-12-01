@@ -14610,3 +14610,53 @@ wrong: it could not with the ids it used. From here the lead takes the id from t
 latest start, and tries the plain cause before reporting a door closed.
 
 A fault-and-rule entry.
+
+### Om's questions of 23:30; short checks no longer queue; ordered: the habits sheet, one fixed table of what a mind does and believes (1 Dec, 23:36 by the machine's clock)
+
+**Om, in his words:** "if there are 3 builders wrokign on isolated things why is there so
+much time taken by each to do just one thing!" and "you are fixing thnfs one at a time
+and the world and the animal behaviour has a lot of faults do we have traits that we can
+idenitfy", and of a trained brain: "can we name that trait ot identify what does it pick
+and what understanding and habits has he formed?"
+
+**What the clock shows for the first.** Builder B's and Builder C's programs were built by
+23:18 and 23:20, 22 and 14 minutes after their orders. Their checks then stood in the
+queue: the PC held three heavy jobs (Builder A's dry run, two processes, about 180 lives
+at 26 seconds; the lead's run at eight to a world). The lead's own run of 104 animals
+took 1,209 seconds against 441 for the same size at 20:32. One PC is the narrow place,
+not the builders. **Changed at 23:36:** a check run of 40 days on one or two worlds is
+not a heavy job and does not wait for a slot; the wait holds for builds and runs over
+about two minutes.
+
+**The habits sheet (the lead's design; a build for Builder B after the harm print; given
+when that is in, expected three hours after).** One program switch, `--habits on`,
+printing rows no choice reads, and one script that makes the same table for any mind, on
+one fixed cell (two to a world, worlds 41-46, 160 days), with the Grazer and the Knower
+beside it. Rows, each a quantity, by season (days 1-40, 41-80, 81-109, 110-130, 131-160):
+1. Eating: energy a day; the share from food that had to be made; the five kinds that
+   give most; harm a day from what it ate.
+2. Finding out: look-and-act pairs tried for the first time a day; random picks a day;
+   the share of its own choices that fall on a pair tried fewer than three times.
+3. Stopping what hurts for nothing: strikes, pushes and grips a day on things that never
+   gave, by its own choice and by picks; harm paid a day for them.
+4. Working food: acts after which food became takeable a day; the share of that food it
+   then ate within 30 minutes.
+5. Water: drinks a day; minutes a day with the water reading under a half.
+6. Places: walks to remembered places a day; the share that end in a gain.
+7. Rest and going: minutes moving a day; rests chosen in daylight with the fullness
+   reading under a half.
+8. Fat: at each mark, and the days of lying still it covers.
+9. Death: day and cause.
+10. What it believes, at days 40 and 109 and at the end: for the ten look-and-act pairs
+    it has done most, its guess of the change in energy, water and damage beside the mean
+    of what those acts did.
+Expected of its checks: switch off, the same bytes; switch on, every other row the same
+bytes; each row's total over a life equal to the figure the animals file already holds
+where one exists (energy, made food, damage, minutes moving, death); row 10's "what
+those acts did" equal to the mean of the outcomes printed. Where a row cannot be had as
+written, the builder reports it and substitutes nothing.
+
+No prediction: a measuring build, not a count. Its first table is read by the lead
+against the faults already listed in the State before any order rests on it.
+
+A clock-and-order entry.
