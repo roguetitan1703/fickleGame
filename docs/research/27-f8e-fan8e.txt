@@ -1,0 +1,232 @@
+# Agent A, F8 (e): the two lists at eight to a world through day 109 (prints off), by 20-day bands.
+# usage: python -I fan8e.py F8E_ROWS F8_ROWS OUT_DIR
+# Main runs e8-{m,mk1}-W (109 days; animals file; OPN, HLD, DSRC_END rows); cutoff runs x8-{m,mk1}-W-dD (D = 20..100;
+# DSRC_END rows at day D's end). F8 kept lives for the day-40 check: c8-m-W / o5-mk1-W animals files, and the OPN rows of
+# q8-8-W-36-40.sx / o5-mk1-W.sx.
+# animals file: animal rows 3 death day or alive, 4 cause; day rows 2 animal 3 day 4 kJ in 6 min resting 7 min moving
+#   8 min handling 12 kJ in made (the judge's flag: things an act brought out of a state a take-in could not reach).
+# OPN: 2 animal 3 day 4 minute 5 act 6 thing 7 material 9 food-held 11 freed 12 kJ freed 14 harm (own and a guard's)
+#   18 guard share. DSRC_END: 1 seed 2 animal 3 damage carried 4 source=amount;...
+import collections, os, statistics, sys
+
+ER, FR, O = sys.argv[1:4]
+os.makedirs(O, exist_ok=True)
+W = range(41, 47)
+BANDS = [(1, 20), (21, 40), (41, 60), (61, 80), (81, 100), (101, 109)]
+ACTN = {"4": "strike", "5": "push", "6": "grip"}
+KINDS = [("5", "stone", "push stone"), ("4", "bark", "strike bark"), ("4", "wood", "strike wood (tree under fruit)"),
+         ("4", "comb wall", "strike comb wall"), ("4", "tough stalk", "strike tough stalk"), ("4", "nut case", "strike nut case")]
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def rows(f):
+    for line in open(f, encoding="utf-8"):
+        yield line.rstrip("\n").split("\t")
+
+
+def band(d):
+    for i, (a, b) in enumerate(BANDS):
+        if a <= d <= b:
+            return i
+    return None
+
+
+def dsrc(f):
+    r = {}
+    for g in rows(f):
+        if g[0] == "DSRC_END":
+            src = {}
+            for kv in g[4].split(";") if len(g) > 4 and g[4] else []:
+                k, _, v = kv.rpartition("=")
+                src[k] = float(v)
+            r[int(g[2])] = (float(g[3]), src)
+    return r
+
+
+def srcname(k):
+    return k
+
+
+res = {}
+chk = []
+for lab, tag, f8an, f8sx in (("place 62 at 0", "m", "c8-m-%d.animals.tsv", "q8-8-%d-36-40.sx.tsv"),
+                              ("place 62 at 1", "mk1", "o5-mk1-%d.animals.tsv", "o5-mk1-%d.sx.tsv")):
+    B = [collections.Counter() for _ in BANDS]
+    cells = [collections.Counter() for _ in BANDS]
+    deaths = [collections.Counter() for _ in BANDS]
+    dsb = [collections.Counter() for _ in BANDS]  # booked damage by source in the band (DSRC_END differences)
+    carried = [[] for _ in BANDS]  # damage carried at the band's end, animals alive then
+    healed = [0.0 for _ in BANDS]
+    born = 0
+    strikers = []
+    for w in W:
+        anf = os.path.join(ER, "e8-%s-%d.animals.tsv" % (tag, w))
+        sxf = os.path.join(ER, "e8-%s-%d.sx.tsv" % (tag, w))
+        # the day-40 check against the kept F8 lives
+        mine = [l for l in open(anf, encoding="utf-8") if l.startswith("day\t") and int(l.split("\t")[3]) <= 40]
+        kept = [l for l in open(os.path.join(FR, f8an % w), encoding="utf-8") if l.startswith("day\t") and int(l.split("\t")[3]) <= 40]
+        o_mine = [l for l in open(sxf, encoding="utf-8") if l.startswith("OPN\t") and int(l.split("\t")[3]) <= 40]
+        o_kept = [l for l in open(os.path.join(FR, f8sx % w), encoding="utf-8") if l.startswith("OPN\t") and int(l.split("\t")[3]) <= 40]
+        chk.append("%s world %d: day rows to day 40 %s (%d rows); OPN rows to day 40 %s (%d rows)" % (
+            lab, w, "equal" if mine == kept else "DIFFER", len(mine), "equal" if o_mine == o_kept else "DIFFER", len(o_mine)))
+        # the cutoff runs are the same lives: their day rows equal the main run's up to their last day
+        allday = [l for l in open(anf, encoding="utf-8") if l.startswith("day\t")]
+        for d in (20, 40, 60, 80, 100):
+            xs = [l for l in open(os.path.join(ER, "x8-%s-%d-d%d.animals.tsv" % (tag, w, d)), encoding="utf-8") if l.startswith("day\t")]
+            ms = [l for l in allday if int(l.split("\t")[3]) <= d]
+            chk.append("%s world %d: cutoff day %d day rows vs the 109-day run %s (%d vs %d rows)" % (
+                lab, w, d, "equal" if xs == ms else "DIFFER", len(xs), len(ms)))
+        alive_end = {}
+        for g in rows(anf):
+            if g[0] == "animal":
+                born += 1
+                a = int(g[2])
+                dd = 10 ** 6 if g[3] == "alive" else float(g[3])
+                alive_end[a] = dd
+                if g[3] != "alive":
+                    # the death day is days since the start (38.3 = during run day 39)
+                    bi = band(min(int(dd) + 1, 109))
+                    deaths[bi][g[4]] += 1
+                    if "strike" in g[4]:
+                        strikers.append((w, a, dd, g[4]))
+            elif g[0] == "day":
+                d = int(g[3])
+                bi = band(d)
+                if bi is None:
+                    continue
+                S = B[bi]
+                S["ad"] += 1
+                S["kj"] += float(g[4])
+                S["made"] += float(g[12])
+                S["rest"] += float(g[6])
+                S["move"] += float(g[7])
+                S["handle"] += float(g[8])
+        for bi, (a0, b1) in enumerate(BANDS):
+            B[bi]["alive_end"] += sum(1 for a, dd in alive_end.items() if dd > b1)
+        opn_by_animal = collections.defaultdict(list)
+        for g in rows(sxf):
+            if g[0] != "OPN":
+                continue
+            d = int(g[3])
+            bi = band(d)
+            if bi is None:
+                continue
+            act, m, n, nf = g[5], g[7], int(g[9]), int(g[11])
+            cl = "holds food inside" if n > 0 else "neither/other"
+            cells[bi][(act, m, cl)] += 1
+            harm, gd = float(g[17]), float(g[18])
+            S = B[bi]
+            if act == "4":
+                src = "strike on " + (m if m in ("wood", "bark", "comb wall") else "other things")
+            else:
+                src = ACTN.get(act, act)
+            S["harm|" + src] += harm
+            S["guard|" + src] += gd
+            if n > 0:
+                kind = next((k[2] for k in KINDS if k[0] == act and k[1] == m), "other act on a holder")
+                S["tries|" + kind] += 1
+                if nf > 0:
+                    S["freed|" + kind] += 1
+                    S["things|" + kind] += nf
+                    S["kjf|" + kind] += float(g[12])
+            opn_by_animal[int(g[2])].append((d, act, m, cl, harm))
+        for (ww, a, dd, cause) in [s for s in strikers if s[0] == w]:
+            last = int(dd) + 1
+            L = [x for x in opn_by_animal[a] if last - 4 <= x[0] <= last and x[1] == "4"]
+            c = collections.Counter((x[2], x[3]) for x in L)
+            h = collections.Counter()
+            for x in L:
+                h[(x[2], x[3])] += x[4]
+            strikers[strikers.index((ww, a, dd, cause))] = (ww, a, dd, cause, c, h)
+        # damage by source and carried, at each band's end (cutoff runs; the 109-day run for the last band)
+        ends = []
+        for d in (20, 40, 60, 80, 100):
+            ends.append(dsrc(os.path.join(ER, "x8-%s-%d-d%d.sx.tsv" % (tag, w, d))))
+        ends.append(dsrc(sxf))
+        prev = {a: (0.0, {}) for a in ends[0]}
+        for bi in range(len(BANDS)):
+            cur = ends[bi]
+            for a, (car, src) in cur.items():
+                pc, ps = prev.get(a, (0.0, {}))
+                booked = 0.0
+                for k, v in src.items():
+                    dv = v - ps.get(k, 0.0)
+                    dsb[bi][k] += dv
+                    booked += dv
+                healed[bi] += booked - (car - pc)
+                if alive_end.get(a, 0) > BANDS[bi][1]:
+                    carried[bi].append(car)
+            prev = cur
+    res[lab] = (B, cells, deaths, dsb, carried, healed, born, strikers)
+
+say("F8 (e). The candidate (brain-a-rec-i, --forget oldest), 8 to a world, worlds 41-46, 109 days, spring-born, prints off,")
+say("opening rows on (open8.exe, FICKLE_OPEN=1 and FICKLE_H4=1, marks 0,40,80,109); place 62 at 0 (s1-best-i1.inb) and at 1")
+say("(s1-best-i1-mk1.inb). Cutoff runs of the same lives to days 20, 40, 60, 80, 100 give damage by source and damage carried")
+say("at each band's end (DSRC_END). Bands: " + ", ".join("%d-%d" % b for b in BANDS) + ".")
+say("")
+say("Check against the kept F8 whole lives (first 40 days):")
+for c in chk:
+    say("  " + c)
+for lab, (B, cells, deaths, dsb, carried, healed, born, strikers) in res.items():
+    say("")
+    say("=== %s (born %d)" % (lab, born))
+    say("1. | band | animal-days | alive at the band's end | deaths in the band by cause |")
+    say("|---|---|---|---|")
+    for bi, bd in enumerate(BANDS):
+        say("| %d-%d | %d | %d | %s |" % (bd[0], bd[1], B[bi]["ad"], B[bi]["alive_end"], "; ".join("%s %d" % kv for kv in sorted(deaths[bi].items())) or "none"))
+    say("2. Chosen strikes, pushes and grips on things a day (OPN rows), the eight largest cells per band (n, a day):")
+    for bi, bd in enumerate(BANDS):
+        ad = max(B[bi]["ad"], 1)
+        top = cells[bi].most_common(8)
+        say("  %d-%d: all %d (%.2f a day); %s" % (bd[0], bd[1], sum(cells[bi].values()), sum(cells[bi].values()) / ad,
+                                                 "; ".join("%s %s %s %d (%.3f)" % (ACTN[k[0]], k[1], k[2], v, v / ad) for k, v in top)))
+    say("3. Damage a day booked to strikes, pushes and grips on things (OPN harm, own and guard; guard share in brackets):")
+    srcs = ["strike on wood", "strike on bark", "strike on comb wall", "strike on other things", "push", "grip"]
+    say("| band | " + " | ".join(srcs) + " |")
+    say("|---" * (len(srcs) + 1) + "|")
+    for bi, bd in enumerate(BANDS):
+        ad = max(B[bi]["ad"], 1)
+        say("| %d-%d | %s |" % (bd[0], bd[1], " | ".join("%.5f (%.5f)" % (B[bi]["harm|" + s] / ad, B[bi]["guard|" + s] / ad) for s in srcs)))
+    say("   Damage a day by the world's own booking of sources (DSRC_END differences between band ends), damage healed a day")
+    say("   (booked in the band less the change in damage carried, over all animals), and damage carried at the band's end:")
+    allsrc = sorted(set(k for c in dsb for k in c))
+    say("| band | " + " | ".join(allsrc) + " | all booked | healed | carried at end: animals; mean; >= 0.4; >= 0.6 |")
+    say("|---" * (len(allsrc) + 5) + "|")
+    for bi, bd in enumerate(BANDS):
+        ad = max(B[bi]["ad"], 1)
+        cv = carried[bi]
+        say("| %d-%d | %s | %.5f | %.5f | %d; %.4f; %d; %d |" % (bd[0], bd[1], " | ".join("%.5f" % (dsb[bi][k] / ad) for k in allsrc),
+                                                           sum(dsb[bi].values()) / ad, healed[bi] / ad, len(cv), sum(cv) / max(len(cv), 1),
+                                                           sum(1 for x in cv if x >= 0.4), sum(1 for x in cv if x >= 0.6)))
+    say("4. Damage carried is in these rows only at band ends (above), not at each day's start: share of animals alive at each")
+    say("   band's end carrying 0.4 or more; 0.6 or more:")
+    say("   " + "; ".join("%d-%d %.3f; %.3f" % (bd[0], bd[1], sum(1 for x in carried[bi] if x >= 0.4) / max(len(carried[bi]), 1),
+                                              sum(1 for x in carried[bi] if x >= 0.6) / max(len(carried[bi]), 1)) for bi, bd in enumerate(BANDS)))
+    say("5. Energy a day: all; of it from things with the judge's made flag (freed or loosened by any animal's act); not made.")
+    say("   (Own act against another animal's needs the decision print: not in these rows.) Freeing acts a day by kind (tries; freed;")
+    say("   things in the band; kJ freed in the band; tries and freed are a day, per animal-day):")
+    say("   (OPN rows hold no flag for a random pick against the brain's own choice, nor the damage carried when an act was made.)")
+    for bi, bd in enumerate(BANDS):
+        ad = max(B[bi]["ad"], 1)
+        S = B[bi]
+        say("  %d-%d: kJ %.0f; made %.0f; not made %.0f | %s" % (bd[0], bd[1], S["kj"] / ad, S["made"] / ad, (S["kj"] - S["made"]) / ad,
+                                                            "; ".join("%s %.3f/%.3f/%d/%.0f" % (k[2], S["tries|" + k[2]] / ad, S["freed|" + k[2]] / ad, S["things|" + k[2]], S["kjf|" + k[2]])
+                                                                      for k in KINDS if S["tries|" + k[2]])))
+    say("6. Animals dead of damage with strike the largest source: world, animal, death day; over days death-4 to death: strikes")
+    say("   a day by material and class, and their OPN harm:")
+    for s in strikers:
+        if len(s) < 6:
+            continue
+        w, a, dd, cause, c, h = s
+        say("  world %d animal %d day %.2f (%s): %s" % (w, a, dd, cause, "; ".join("%s %s %.1f a day, harm %.4f" % (k[0], k[1], v / 5.0, h[k]) for k, v in c.most_common()) or "no strikes"))
+    say("7. Minutes a day (animals file: resting, moving, handling; handling holds strikes, pushes, grips, releases and take-ins,")
+    say("   moving holds approaches, walks, retreats and moves on; split by act needs the decision print):")
+    for bi, bd in enumerate(BANDS):
+        ad = max(B[bi]["ad"], 1)
+        say("  %d-%d: resting %.0f; moving %.0f; handling %.0f" % (bd[0], bd[1], B[bi]["rest"] / ad, B[bi]["move"] / ad, B[bi]["handle"] / ad))
+open(os.path.join(O, "f8e-tables.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))

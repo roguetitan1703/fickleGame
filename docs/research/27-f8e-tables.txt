@@ -1,0 +1,227 @@
+F8 (e). The candidate (brain-a-rec-i, --forget oldest), 8 to a world, worlds 41-46, 109 days, spring-born, prints off,
+opening rows on (open8.exe, FICKLE_OPEN=1 and FICKLE_H4=1, marks 0,40,80,109); place 62 at 0 (s1-best-i1.inb) and at 1
+(s1-best-i1-mk1.inb). Cutoff runs of the same lives to days 20, 40, 60, 80, 100 give damage by source and damage carried
+at each band's end (DSRC_END). Bands: 1-20, 21-40, 41-60, 61-80, 81-100, 101-109.
+
+Check against the kept F8 whole lives (first 40 days):
+  place 62 at 0 world 41: day rows to day 40 equal (320 rows); OPN rows to day 40 equal (21059 rows)
+  place 62 at 0 world 41: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 0 world 41: cutoff day 40 day rows vs the 109-day run equal (320 vs 320 rows)
+  place 62 at 0 world 41: cutoff day 60 day rows vs the 109-day run equal (480 vs 480 rows)
+  place 62 at 0 world 41: cutoff day 80 day rows vs the 109-day run equal (619 vs 619 rows)
+  place 62 at 0 world 41: cutoff day 100 day rows vs the 109-day run equal (717 vs 717 rows)
+  place 62 at 0 world 42: day rows to day 40 equal (318 rows); OPN rows to day 40 equal (17316 rows)
+  place 62 at 0 world 42: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 0 world 42: cutoff day 40 day rows vs the 109-day run equal (318 vs 318 rows)
+  place 62 at 0 world 42: cutoff day 60 day rows vs the 109-day run equal (424 vs 424 rows)
+  place 62 at 0 world 42: cutoff day 80 day rows vs the 109-day run equal (474 vs 474 rows)
+  place 62 at 0 world 42: cutoff day 100 day rows vs the 109-day run equal (514 vs 514 rows)
+  place 62 at 0 world 43: day rows to day 40 equal (320 rows); OPN rows to day 40 equal (15193 rows)
+  place 62 at 0 world 43: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 0 world 43: cutoff day 40 day rows vs the 109-day run equal (320 vs 320 rows)
+  place 62 at 0 world 43: cutoff day 60 day rows vs the 109-day run equal (480 vs 480 rows)
+  place 62 at 0 world 43: cutoff day 80 day rows vs the 109-day run equal (627 vs 627 rows)
+  place 62 at 0 world 43: cutoff day 100 day rows vs the 109-day run equal (678 vs 678 rows)
+  place 62 at 0 world 44: day rows to day 40 equal (320 rows); OPN rows to day 40 equal (17566 rows)
+  place 62 at 0 world 44: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 0 world 44: cutoff day 40 day rows vs the 109-day run equal (320 vs 320 rows)
+  place 62 at 0 world 44: cutoff day 60 day rows vs the 109-day run equal (480 vs 480 rows)
+  place 62 at 0 world 44: cutoff day 80 day rows vs the 109-day run equal (616 vs 616 rows)
+  place 62 at 0 world 44: cutoff day 100 day rows vs the 109-day run equal (718 vs 718 rows)
+  place 62 at 0 world 45: day rows to day 40 equal (276 rows); OPN rows to day 40 equal (14206 rows)
+  place 62 at 0 world 45: cutoff day 20 day rows vs the 109-day run equal (156 vs 156 rows)
+  place 62 at 0 world 45: cutoff day 40 day rows vs the 109-day run equal (276 vs 276 rows)
+  place 62 at 0 world 45: cutoff day 60 day rows vs the 109-day run equal (396 vs 396 rows)
+  place 62 at 0 world 45: cutoff day 80 day rows vs the 109-day run equal (516 vs 516 rows)
+  place 62 at 0 world 45: cutoff day 100 day rows vs the 109-day run equal (626 vs 626 rows)
+  place 62 at 0 world 46: day rows to day 40 equal (320 rows); OPN rows to day 40 equal (15666 rows)
+  place 62 at 0 world 46: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 0 world 46: cutoff day 40 day rows vs the 109-day run equal (320 vs 320 rows)
+  place 62 at 0 world 46: cutoff day 60 day rows vs the 109-day run equal (480 vs 480 rows)
+  place 62 at 0 world 46: cutoff day 80 day rows vs the 109-day run equal (607 vs 607 rows)
+  place 62 at 0 world 46: cutoff day 100 day rows vs the 109-day run equal (690 vs 690 rows)
+  place 62 at 1 world 41: day rows to day 40 equal (320 rows); OPN rows to day 40 equal (45934 rows)
+  place 62 at 1 world 41: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 1 world 41: cutoff day 40 day rows vs the 109-day run equal (320 vs 320 rows)
+  place 62 at 1 world 41: cutoff day 60 day rows vs the 109-day run equal (480 vs 480 rows)
+  place 62 at 1 world 41: cutoff day 80 day rows vs the 109-day run equal (631 vs 631 rows)
+  place 62 at 1 world 41: cutoff day 100 day rows vs the 109-day run equal (718 vs 718 rows)
+  place 62 at 1 world 42: day rows to day 40 equal (319 rows); OPN rows to day 40 equal (37640 rows)
+  place 62 at 1 world 42: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 1 world 42: cutoff day 40 day rows vs the 109-day run equal (319 vs 319 rows)
+  place 62 at 1 world 42: cutoff day 60 day rows vs the 109-day run equal (431 vs 431 rows)
+  place 62 at 1 world 42: cutoff day 80 day rows vs the 109-day run equal (483 vs 483 rows)
+  place 62 at 1 world 42: cutoff day 100 day rows vs the 109-day run equal (523 vs 523 rows)
+  place 62 at 1 world 43: day rows to day 40 equal (320 rows); OPN rows to day 40 equal (42158 rows)
+  place 62 at 1 world 43: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 1 world 43: cutoff day 40 day rows vs the 109-day run equal (320 vs 320 rows)
+  place 62 at 1 world 43: cutoff day 60 day rows vs the 109-day run equal (463 vs 463 rows)
+  place 62 at 1 world 43: cutoff day 80 day rows vs the 109-day run equal (574 vs 574 rows)
+  place 62 at 1 world 43: cutoff day 100 day rows vs the 109-day run equal (614 vs 614 rows)
+  place 62 at 1 world 44: day rows to day 40 equal (320 rows); OPN rows to day 40 equal (39642 rows)
+  place 62 at 1 world 44: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 1 world 44: cutoff day 40 day rows vs the 109-day run equal (320 vs 320 rows)
+  place 62 at 1 world 44: cutoff day 60 day rows vs the 109-day run equal (480 vs 480 rows)
+  place 62 at 1 world 44: cutoff day 80 day rows vs the 109-day run equal (626 vs 626 rows)
+  place 62 at 1 world 44: cutoff day 100 day rows vs the 109-day run equal (705 vs 705 rows)
+  place 62 at 1 world 45: day rows to day 40 equal (320 rows); OPN rows to day 40 equal (40181 rows)
+  place 62 at 1 world 45: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 1 world 45: cutoff day 40 day rows vs the 109-day run equal (320 vs 320 rows)
+  place 62 at 1 world 45: cutoff day 60 day rows vs the 109-day run equal (474 vs 474 rows)
+  place 62 at 1 world 45: cutoff day 80 day rows vs the 109-day run equal (557 vs 557 rows)
+  place 62 at 1 world 45: cutoff day 100 day rows vs the 109-day run equal (637 vs 637 rows)
+  place 62 at 1 world 46: day rows to day 40 equal (320 rows); OPN rows to day 40 equal (42721 rows)
+  place 62 at 1 world 46: cutoff day 20 day rows vs the 109-day run equal (160 vs 160 rows)
+  place 62 at 1 world 46: cutoff day 40 day rows vs the 109-day run equal (320 vs 320 rows)
+  place 62 at 1 world 46: cutoff day 60 day rows vs the 109-day run equal (480 vs 480 rows)
+  place 62 at 1 world 46: cutoff day 80 day rows vs the 109-day run equal (595 vs 595 rows)
+  place 62 at 1 world 46: cutoff day 100 day rows vs the 109-day run equal (675 vs 675 rows)
+
+=== place 62 at 0 (born 48)
+1. | band | animal-days | alive at the band's end | deaths in the band by cause |
+|---|---|---|---|
+| 1-20 | 956 | 46 | water 2 |
+| 21-40 | 918 | 45 | damage (largest source strike) 1 |
+| 41-60 | 866 | 42 | damage (largest source strike) 3 |
+| 61-80 | 719 | 31 | damage (largest source bitter pulp) 1; damage (largest source strike) 1; energy 9 |
+| 81-100 | 484 | 21 | damage (largest source strike) 5; energy 5 |
+| 101-109 | 186 | 20 | energy 1 |
+2. Chosen strikes, pushes and grips on things a day (OPN rows), the eight largest cells per band (n, a day):
+  1-20: all 66581 (69.65 a day); grip wood neither/other 9524 (9.962); push wood neither/other 9032 (9.448); push sweet pulp neither/other 6189 (6.474); grip sweet pulp neither/other 6137 (6.419); strike sweet pulp neither/other 5826 (6.094); grip stone neither/other 4129 (4.319); push stone neither/other 3383 (3.539); push rotten pulp neither/other 2122 (2.220)
+  21-40: all 34425 (37.50 a day); push wood neither/other 3980 (4.336); grip wood neither/other 3516 (3.830); strike sweet pulp neither/other 3377 (3.679); push sweet pulp neither/other 2328 (2.536); grip sweet pulp neither/other 2189 (2.385); push stone neither/other 1295 (1.411); push rotten bitter pulp neither/other 1247 (1.358); grip rotten bitter pulp neither/other 1115 (1.215)
+  41-60: all 26019 (30.05 a day); strike sweet pulp neither/other 1832 (2.115); push sweet pulp neither/other 1660 (1.917); push wood neither/other 1581 (1.826); push rotten bitter pulp neither/other 1548 (1.788); grip sweet pulp neither/other 1422 (1.642); grip wood neither/other 1390 (1.605); push bitter pulp neither/other 1224 (1.413); grip rotten bitter pulp neither/other 1203 (1.389)
+  61-80: all 22752 (31.64 a day); strike sweet pulp neither/other 1648 (2.292); push sweet pulp neither/other 1525 (2.121); push wood neither/other 1385 (1.926); grip sweet pulp neither/other 1351 (1.879); grip wood neither/other 1093 (1.520); push comb wall neither/other 795 (1.106); strike wood neither/other 710 (0.987); grip comb wall neither/other 666 (0.926)
+  81-100: all 30156 (62.31 a day); strike sweet pulp neither/other 2050 (4.236); push nut case holds food inside 1770 (3.657); push sweet pulp neither/other 1769 (3.655); grip sweet pulp neither/other 1668 (3.446); grip wood neither/other 1561 (3.225); grip nut case holds food inside 1552 (3.207); push wood neither/other 1382 (2.855); push rotten pulp neither/other 1026 (2.120)
+  101-109: all 12167 (65.41 a day); push wood neither/other 868 (4.667); strike sweet pulp neither/other 811 (4.360); push nut case holds food inside 778 (4.183); grip sweet pulp neither/other 678 (3.645); grip nut case holds food inside 678 (3.645); push sweet pulp neither/other 675 (3.629); grip comb wall neither/other 541 (2.909); grip wood neither/other 526 (2.828)
+3. Damage a day booked to strikes, pushes and grips on things (OPN harm, own and guard; guard share in brackets):
+| band | strike on wood | strike on bark | strike on comb wall | strike on other things | push | grip |
+|---|---|---|---|---|---|---|
+| 1-20 | 0.02477 (0.00000) | 0.00090 (0.00000) | 0.00497 (0.00351) | 0.02374 (0.00000) | 0.00854 (0.00854) | 0.00745 (0.00745) |
+| 21-40 | 0.01642 (0.00000) | 0.00047 (0.00000) | 0.00214 (0.00044) | 0.01025 (0.00000) | 0.00078 (0.00078) | 0.00078 (0.00078) |
+| 41-60 | 0.01280 (0.00000) | 0.00071 (0.00000) | 0.00371 (0.00139) | 0.00834 (0.00000) | 0.00286 (0.00286) | 0.00185 (0.00185) |
+| 61-80 | 0.01215 (0.00000) | 0.00082 (0.00000) | 0.00332 (0.00145) | 0.00879 (0.00000) | 0.00300 (0.00300) | 0.00167 (0.00167) |
+| 81-100 | 0.01552 (0.00000) | 0.00164 (0.00000) | 0.00519 (0.00215) | 0.02346 (0.00000) | 0.00149 (0.00149) | 0.00281 (0.00281) |
+| 101-109 | 0.01540 (0.00000) | 0.00134 (0.00000) | 0.00572 (0.00086) | 0.02502 (0.00000) | 0.00043 (0.00043) | 0.00129 (0.00129) |
+   Damage a day by the world's own booking of sources (DSRC_END differences between band ends), damage healed a day
+   (booked in the band less the change in damage carried, over all animals), and damage carried at the band's end:
+| band | bitter pulp | comb wall | pale flesh | rotten bitter pulp | rotten pulp | strike | struck by creature | all booked | healed | carried at end: animals; mean; >= 0.4; >= 0.6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1-20 | 0.00228 | 0.02402 | 0.00000 | 0.00242 | 0.00423 | 0.05179 | 0.00048 | 0.08521 | 0.08233 | 46; 0.0353; 0; 0 |
+| 21-40 | 0.00932 | 0.00253 | 0.00000 | 0.00289 | 0.00743 | 0.02949 | 0.00026 | 0.05191 | 0.04858 | 45; 0.0812; 3; 1 |
+| 41-60 | 0.02253 | 0.00721 | 0.00000 | 0.00519 | 0.01297 | 0.02486 | 0.00026 | 0.07301 | 0.06468 | 42; 0.1853; 5; 4 |
+| 61-80 | 0.02525 | 0.00757 | 0.01326 | 0.00307 | 0.01388 | 0.02405 | 0.00021 | 0.08730 | 0.07589 | 31; 0.3066; 9; 4 |
+| 81-100 | 0.00030 | 0.00678 | 0.03120 | 0.00050 | 0.00513 | 0.04442 | 0.00033 | 0.08865 | 0.08446 | 21; 0.1501; 4; 0 |
+| 101-109 | 0.00000 | 0.00258 | 0.02368 | 0.00000 | 0.00210 | 0.04723 | 0.00029 | 0.07588 | 0.07512 | 20; 0.1368; 2; 1 |
+4. Damage carried is in these rows only at band ends (above), not at each day's start: share of animals alive at each
+   band's end carrying 0.4 or more; 0.6 or more:
+   1-20 0.000; 0.000; 21-40 0.067; 0.022; 41-60 0.119; 0.095; 61-80 0.290; 0.129; 81-100 0.190; 0.000; 101-109 0.100; 0.050
+5. Energy a day: all; of it from things with the judge's made flag (freed or loosened by any animal's act); not made.
+   (Own act against another animal's needs the decision print: not in these rows.) Freeing acts a day by kind (tries; freed;
+   things in the band; kJ freed in the band; tries and freed are a day, per animal-day):
+   (OPN rows hold no flag for a random pick against the brain's own choice, nor the damage carried when an act was made.)
+  1-20: kJ 1621; made 211; not made 1410 | push stone 0.224/0.135/130/28222; strike bark 0.136/0.129/123/21467; strike wood (tree under fruit) 0.229/0.053/230/46939; strike comb wall 0.049/0.025/24/35020; strike tough stalk 0.257/0.003/3/858
+  21-40: kJ 1625; made 169; not made 1457 | push stone 0.166/0.120/113/24462; strike bark 0.084/0.077/71/12777; strike wood (tree under fruit) 0.146/0.046/187/39231; strike comb wall 0.005/0.003/3/4516; strike tough stalk 0.101/0.000/0/0
+  41-60: kJ 1588; made 180; not made 1408 | push stone 0.103/0.070/61/13309; strike bark 0.140/0.109/94/15959; strike wood (tree under fruit) 0.147/0.037/168/30742; strike comb wall 0.076/0.014/12/18545; strike tough stalk 0.180/0.001/1/273
+  61-80: kJ 1857; made 174; not made 1683 | push stone 0.097/0.057/41/8189; strike bark 0.193/0.129/93/15754; strike wood (tree under fruit) 0.160/0.028/103/20195; strike comb wall 0.074/0.013/9/14024; strike tough stalk 0.174/0.000/0/0; strike nut case 0.241/0.001/1/687
+  81-100: kJ 3083; made 269; not made 2814 | push stone 0.107/0.076/38/8134; strike bark 0.452/0.233/113/19317; strike wood (tree under fruit) 0.337/0.039/94/19327; strike comb wall 0.041/0.017/8/11758; strike tough stalk 0.339/0.000/0/0; strike nut case 1.155/0.070/34/28865
+  101-109: kJ 3263; made 314; not made 2949 | push stone 0.156/0.118/22/4419; strike bark 0.382/0.194/36/6254; strike wood (tree under fruit) 0.301/0.048/39/7689; strike comb wall 0.011/0.005/1/1727; strike tough stalk 0.274/0.000/0/0; strike nut case 1.430/0.086/16/13207
+6. Animals dead of damage with strike the largest source: world, animal, death day; over days death-4 to death: strikes
+   a day by material and class, and their OPN harm:
+  world 42 animal 0 day 58.10 (damage (largest source strike)): comb wall neither/other 3.8 a day, harm 0.1524; sweet pulp neither/other 2.2 a day, harm 0.0000; rotten bitter pulp neither/other 1.6 a day, harm 0.0001; stone neither/other 0.4 a day, harm 0.0642; rotten pulp neither/other 0.4 a day, harm 0.0016; tough stalk holds food inside 0.4 a day, harm 0.0309; wood neither/other 0.2 a day, harm 0.0071
+  world 42 animal 1 day 43.20 (damage (largest source strike)): rotten bitter pulp neither/other 4.6 a day, harm 0.0016; wood neither/other 3.4 a day, harm 0.0960; sweet pulp neither/other 3.0 a day, harm 0.0008; bitter pulp neither/other 2.2 a day, harm 0.0000; rotten pulp neither/other 0.6 a day, harm 0.0000; comb wall neither/other 0.6 a day, harm 0.0031; tough stalk holds food inside 0.2 a day, harm 0.0059; wood holds food inside 0.2 a day, harm 0.0005
+  world 42 animal 3 day 38.30 (damage (largest source strike)): rotten bitter pulp neither/other 2.2 a day, harm 0.0017; bitter pulp neither/other 1.6 a day, harm 0.0040; wood neither/other 1.4 a day, harm 0.1073; sweet pulp neither/other 0.8 a day, harm 0.0008; comb wall neither/other 0.8 a day, harm 0.0038; hopper flesh neither/other 0.2 a day, harm 0.0055; stone holds food inside 0.2 a day, harm 0.0008
+  world 42 animal 4 day 60.80 (damage (largest source strike)): rotten bitter pulp neither/other 1.4 a day, harm 0.0006; bitter pulp neither/other 1.2 a day, harm 0.0117; sweet pulp neither/other 1.0 a day, harm 0.0031; wood neither/other 0.8 a day, harm 0.0247; stone neither/other 0.6 a day, harm 0.0420; stone holds food inside 0.4 a day, harm 0.0402
+  world 42 animal 6 day 45.90 (damage (largest source strike)): sweet pulp neither/other 10.4 a day, harm 0.0086; rotten pulp neither/other 3.6 a day, harm 0.0013; rotten bitter pulp neither/other 3.2 a day, harm 0.0016; bitter pulp neither/other 1.6 a day, harm 0.0019; comb wall neither/other 1.6 a day, harm 0.0324; wood neither/other 1.2 a day, harm 0.0004; wood holds food inside 0.4 a day, harm 0.0234; stone neither/other 0.2 a day, harm 0.0174; tough stalk holds food inside 0.2 a day, harm 0.0003
+  world 43 animal 0 day 91.70 (damage (largest source strike)): sweet pulp neither/other 3.2 a day, harm 0.0043; bitter pulp neither/other 2.6 a day, harm 0.0084; pale flesh neither/other 1.8 a day, harm 0.0028; bark holds food inside 0.8 a day, harm 0.0175; comb neither/other 0.6 a day, harm 0.0080; tough stalk holds food inside 0.6 a day, harm 0.0126; nut case holds food inside 0.6 a day, harm 0.0191; leaf neither/other 0.6 a day, harm 0.0016; rotten bitter pulp neither/other 0.4 a day, harm 0.0010; wood neither/other 0.4 a day, harm 0.0101; wood holds food inside 0.4 a day, harm 0.0137; rotten pulp neither/other 0.4 a day, harm 0.0010; comb wall holds food inside 0.2 a day, harm 0.0819
+  world 43 animal 1 day 82.60 (damage (largest source strike)): bitter pulp neither/other 2.8 a day, harm 0.0054; pale flesh neither/other 2.6 a day, harm 0.0094; sweet pulp neither/other 2.6 a day, harm 0.0032; wood neither/other 1.8 a day, harm 0.0525; comb wall neither/other 1.4 a day, harm 0.0212; rotten bitter pulp neither/other 1.4 a day, harm 0.0018; nut case holds food inside 1.0 a day, harm 0.0404; tough stalk holds food inside 1.0 a day, harm 0.0336; comb neither/other 1.0 a day, harm 0.0042; stone neither/other 0.8 a day, harm 0.0531; leaf neither/other 0.8 a day, harm 0.0020; rotten pulp neither/other 0.4 a day, harm 0.0000; stone holds food inside 0.2 a day, harm 0.0060
+  world 43 animal 6 day 82.30 (damage (largest source strike)): comb wall neither/other 5.8 a day, harm 0.0175; sweet pulp neither/other 4.4 a day, harm 0.0028; rotten bitter pulp neither/other 1.8 a day, harm 0.0020; rotten pulp neither/other 1.8 a day, harm 0.0040; bitter pulp neither/other 1.8 a day, harm 0.0014; pale flesh neither/other 1.6 a day, harm 0.0073; nut case holds food inside 1.2 a day, harm 0.0904; leaf neither/other 0.8 a day, harm 0.0010; wood neither/other 0.8 a day, harm 0.0512; comb neither/other 0.8 a day, harm 0.0064; wood holds food inside 0.6 a day, harm 0.0364; bark holds food inside 0.2 a day, harm 0.0081; grub flesh neither/other 0.2 a day, harm 0.0001
+  world 44 animal 7 day 82.10 (damage (largest source strike)): pale flesh neither/other 1.2 a day, harm 0.0039; wood neither/other 1.0 a day, harm 0.0561; tough stalk holds food inside 0.8 a day, harm 0.0222; sweet pulp neither/other 0.6 a day, harm 0.0031; bitter pulp neither/other 0.4 a day, harm 0.0008; bark holds food inside 0.4 a day, harm 0.0037; rotten bitter pulp neither/other 0.4 a day, harm 0.0008; comb wall neither/other 0.4 a day, harm 0.0095; grub flesh neither/other 0.4 a day, harm 0.0023; nut case holds food inside 0.2 a day, harm 0.0301
+  world 46 animal 6 day 83.80 (damage (largest source strike)): sweet pulp neither/other 3.8 a day, harm 0.0048; pale flesh neither/other 2.8 a day, harm 0.0120; nut case holds food inside 1.6 a day, harm 0.0742; leaf neither/other 1.4 a day, harm 0.0031; rotten pulp neither/other 1.4 a day, harm 0.0022; rotten bitter pulp neither/other 0.8 a day, harm 0.0029; stone neither/other 0.6 a day, harm 0.0411; wood neither/other 0.6 a day, harm 0.0184; wood holds food inside 0.2 a day, harm 0.0004; hopper flesh neither/other 0.2 a day, harm 0.0017; comb wall neither/other 0.2 a day, harm 0.0064; comb neither/other 0.2 a day, harm 0.0001; nut kernel neither/other 0.2 a day, harm 0.0001
+7. Minutes a day (animals file: resting, moving, handling; handling holds strikes, pushes, grips, releases and take-ins,
+   moving holds approaches, walks, retreats and moves on; split by act needs the decision print):
+  1-20: resting 828; moving 470; handling 142
+  21-40: resting 1047; moving 304; handling 89
+  41-60: resting 1029; moving 329; handling 78
+  61-80: resting 918; moving 410; handling 98
+  81-100: resting 321; moving 870; handling 235
+  101-109: resting 334; moving 860; handling 245
+
+=== place 62 at 1 (born 48)
+1. | band | animal-days | alive at the band's end | deaths in the band by cause |
+|---|---|---|---|
+| 1-20 | 960 | 48 | none |
+| 21-40 | 959 | 47 | damage (largest source strike) 1 |
+| 41-60 | 889 | 39 | damage (largest source strike) 5; energy 3 |
+| 61-80 | 658 | 24 | damage (largest source strike) 8; energy 7 |
+| 81-100 | 406 | 19 | damage (largest source strike) 5 |
+| 101-109 | 156 | 16 | damage (largest source strike) 2; energy 1 |
+2. Chosen strikes, pushes and grips on things a day (OPN rows), the eight largest cells per band (n, a day):
+  1-20: all 110307 (114.90 a day); grip wood neither/other 19950 (20.781); push wood neither/other 19383 (20.191); strike sweet pulp neither/other 19359 (20.166); push stone neither/other 11303 (11.774); push sweet pulp neither/other 5898 (6.144); grip sweet pulp neither/other 5731 (5.970); grip stone neither/other 2693 (2.805); strike bark neither/other 2293 (2.389)
+  21-40: all 137969 (143.87 a day); grip wood neither/other 35038 (36.536); push wood neither/other 30178 (31.468); strike sweet pulp neither/other 24541 (25.590); push stone neither/other 11032 (11.504); strike bark neither/other 3568 (3.721); push sweet pulp neither/other 3233 (3.371); push comb wall neither/other 2956 (3.082); grip sweet pulp neither/other 2868 (2.991)
+  41-60: all 140976 (158.58 a day); grip wood neither/other 40944 (46.056); push wood neither/other 28888 (32.495); strike sweet pulp neither/other 21997 (24.744); push stone neither/other 9202 (10.351); strike bark neither/other 4362 (4.907); push rotten bitter pulp neither/other 3130 (3.521); push sweet pulp neither/other 2536 (2.853); strike rotten bitter pulp neither/other 2188 (2.461)
+  61-80: all 110994 (168.68 a day); grip wood neither/other 32437 (49.296); push wood neither/other 19031 (28.922); strike sweet pulp neither/other 17322 (26.325); push stone neither/other 7650 (11.626); strike bark neither/other 2546 (3.869); push sweet pulp neither/other 2444 (3.714); strike rotten pulp neither/other 2366 (3.596); grip comb wall neither/other 2128 (3.234)
+  81-100: all 67125 (165.33 a day); grip wood neither/other 14747 (36.323); push wood neither/other 12226 (30.113); strike sweet pulp neither/other 6350 (15.640); push stone neither/other 3911 (9.633); push sweet pulp neither/other 1943 (4.786); push comb wall neither/other 1829 (4.505); strike bark holds food inside 1780 (4.384); push nut case holds food inside 1674 (4.123)
+  101-109: all 25875 (165.87 a day); grip wood neither/other 5587 (35.814); push wood neither/other 5101 (32.699); strike sweet pulp neither/other 2487 (15.942); push stone neither/other 1374 (8.808); push comb wall neither/other 755 (4.840); strike bark holds food inside 703 (4.506); push sweet pulp neither/other 696 (4.462); push nut case holds food inside 674 (4.321)
+3. Damage a day booked to strikes, pushes and grips on things (OPN harm, own and guard; guard share in brackets):
+| band | strike on wood | strike on bark | strike on comb wall | strike on other things | push | grip |
+|---|---|---|---|---|---|---|
+| 1-20 | 0.02857 (0.00000) | 0.00496 (0.00000) | 0.00911 (0.00475) | 0.01769 (0.00000) | 0.00917 (0.00917) | 0.00792 (0.00792) |
+| 21-40 | 0.02419 (0.00000) | 0.01011 (0.00000) | 0.00492 (0.00025) | 0.00970 (0.00000) | 0.00050 (0.00050) | 0.00058 (0.00058) |
+| 41-60 | 0.02412 (0.00000) | 0.01767 (0.00000) | 0.00656 (0.00198) | 0.00766 (0.00000) | 0.00171 (0.00171) | 0.00207 (0.00207) |
+| 61-80 | 0.02044 (0.00000) | 0.01837 (0.00000) | 0.00902 (0.00292) | 0.00983 (0.00000) | 0.00426 (0.00426) | 0.00377 (0.00377) |
+| 81-100 | 0.02199 (0.00000) | 0.01215 (0.00000) | 0.00757 (0.00099) | 0.02466 (0.00000) | 0.00453 (0.00453) | 0.00158 (0.00158) |
+| 101-109 | 0.02276 (0.00000) | 0.00822 (0.00000) | 0.01102 (0.00308) | 0.02831 (0.00000) | 0.00410 (0.00410) | 0.00308 (0.00308) |
+   Damage a day by the world's own booking of sources (DSRC_END differences between band ends), damage healed a day
+   (booked in the band less the change in damage carried, over all animals), and damage carried at the band's end:
+| band | bitter pulp | comb wall | pale flesh | rotten bitter pulp | rotten pulp | strike | struck by creature | all booked | healed | carried at end: animals; mean; >= 0.4; >= 0.6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1-20 | 0.00277 | 0.02692 | 0.00000 | 0.00206 | 0.00479 | 0.05698 | 0.00095 | 0.09446 | 0.08999 | 48; 0.0894; 3; 1 |
+| 21-40 | 0.00838 | 0.00192 | 0.00000 | 0.00378 | 0.00532 | 0.04996 | 0.00097 | 0.07032 | 0.06660 | 47; 0.1455; 4; 2 |
+| 41-60 | 0.01807 | 0.00648 | 0.00000 | 0.00568 | 0.00895 | 0.05540 | 0.00078 | 0.09536 | 0.08517 | 39; 0.2305; 9; 3 |
+| 61-80 | 0.01316 | 0.01228 | 0.01518 | 0.00397 | 0.00741 | 0.05669 | 0.00087 | 0.10955 | 0.08982 | 24; 0.4095; 12; 5 |
+| 81-100 | 0.00022 | 0.00847 | 0.02899 | 0.00036 | 0.00237 | 0.06558 | 0.00015 | 0.10615 | 0.09717 | 19; 0.4358; 12; 4 |
+| 101-109 | 0.00000 | 0.01077 | 0.02362 | 0.00000 | 0.00283 | 0.06743 | 0.00018 | 0.10483 | 0.09696 | 16; 0.4071; 7; 2 |
+4. Damage carried is in these rows only at band ends (above), not at each day's start: share of animals alive at each
+   band's end carrying 0.4 or more; 0.6 or more:
+   1-20 0.062; 0.021; 21-40 0.085; 0.043; 41-60 0.231; 0.077; 61-80 0.500; 0.208; 81-100 0.632; 0.211; 101-109 0.438; 0.125
+5. Energy a day: all; of it from things with the judge's made flag (freed or loosened by any animal's act); not made.
+   (Own act against another animal's needs the decision print: not in these rows.) Freeing acts a day by kind (tries; freed;
+   things in the band; kJ freed in the band; tries and freed are a day, per animal-day):
+   (OPN rows hold no flag for a random pick against the brain's own choice, nor the damage carried when an act was made.)
+  1-20: kJ 1841; made 458; not made 1383 | push stone 0.533/0.477/462/97365; strike bark 1.139/0.865/830/145686; strike wood (tree under fruit) 0.314/0.089/367/75075; strike comb wall 0.075/0.032/31/46223; strike tough stalk 0.216/0.000/0/0
+  21-40: kJ 1913; made 429; not made 1484 | push stone 0.602/0.485/466/98047; strike bark 1.293/0.965/925/163003; strike wood (tree under fruit) 0.241/0.051/244/49838; strike comb wall 0.003/0.003/3/4054; strike tough stalk 0.121/0.001/1/250
+  41-60: kJ 1884; made 487; not made 1397 | push stone 0.614/0.510/453/96672; strike bark 1.953/0.969/861/151034; strike wood (tree under fruit) 0.267/0.074/330/62363; strike comb wall 0.103/0.020/18/27639; strike tough stalk 0.161/0.000/0/0
+  61-80: kJ 2368; made 545; not made 1823 | push stone 0.687/0.585/385/79042; strike bark 2.239/1.036/682/121646; strike wood (tree under fruit) 0.286/0.061/177/37610; strike comb wall 0.103/0.026/17/26802; strike tough stalk 0.137/0.000/0/0; strike nut case 0.169/0.014/9/7780
+  81-100: kJ 3745; made 589; not made 3156 | push stone 0.677/0.576/234/49529; strike bark 4.384/1.140/463/81235; strike wood (tree under fruit) 0.389/0.054/101/19751; strike comb wall 0.044/0.010/4/5253; strike tough stalk 0.200/0.000/0/0; strike nut case 1.300/0.079/32/26147
+  101-109: kJ 3958; made 524; not made 3435 | push stone 0.776/0.641/100/21001; strike bark 4.506/0.808/126/20981; strike wood (tree under fruit) 0.359/0.064/48/8684; strike comb wall 0.038/0.038/6/7814; strike tough stalk 0.276/0.000/0/0; strike nut case 1.494/0.090/14/11416
+6. Animals dead of damage with strike the largest source: world, animal, death day; over days death-4 to death: strikes
+   a day by material and class, and their OPN harm:
+  world 41 animal 0 day 72.30 (damage (largest source strike)): sweet pulp neither/other 8.4 a day, harm 0.0001; rotten pulp neither/other 4.6 a day, harm 0.0038; bark holds food inside 4.2 a day, harm 0.0284; wood neither/other 1.2 a day, harm 0.0625; comb wall neither/other 1.0 a day, harm 0.0148; tough stalk holds food inside 0.8 a day, harm 0.0193; rotten bitter pulp neither/other 0.4 a day, harm 0.0014
+  world 41 animal 3 day 83.10 (damage (largest source strike)): sweet pulp neither/other 15.4 a day, harm 0.0019; rotten bitter pulp neither/other 3.0 a day, harm 0.0011; rotten pulp neither/other 2.0 a day, harm 0.0029; wood neither/other 1.0 a day, harm 0.0385; comb wall neither/other 1.0 a day, harm 0.0302; wood holds food inside 0.8 a day, harm 0.0250; pale flesh neither/other 0.8 a day, harm 0.0029; stone neither/other 0.4 a day, harm 0.0230; leaf neither/other 0.4 a day, harm 0.0017; bark holds food inside 0.2 a day, harm 0.0103; grub flesh neither/other 0.2 a day, harm 0.0001; nut case holds food inside 0.2 a day, harm 0.0000
+  world 41 animal 4 day 79.40 (damage (largest source strike)): sweet pulp neither/other 30.0 a day, harm 0.0020; bark neither/other 8.8 a day, harm 0.2787; bark holds food inside 4.8 a day, harm 0.0403; wood neither/other 2.2 a day, harm 0.0840; rotten bitter pulp neither/other 2.0 a day, harm 0.0024; pale flesh neither/other 1.8 a day, harm 0.0094; bitter pulp neither/other 1.8 a day, harm 0.0048; leaf neither/other 1.6 a day, harm 0.0030; nut case holds food inside 0.6 a day, harm 0.0091; comb wall neither/other 0.4 a day, harm 0.0120; wood holds food inside 0.2 a day, harm 0.0060; comb neither/other 0.2 a day, harm 0.0001; rotten pulp neither/other 0.2 a day, harm 0.0000; stone neither/other 0.2 a day, harm 0.0006
+  world 41 animal 5 day 84.40 (damage (largest source strike)): sweet pulp neither/other 9.4 a day, harm 0.0046; bark neither/other 3.0 a day, harm 0.1666; wood neither/other 2.0 a day, harm 0.1129; comb wall neither/other 1.8 a day, harm 0.0241; nut case holds food inside 1.4 a day, harm 0.0868; rotten bitter pulp neither/other 1.0 a day, harm 0.0006; rotten pulp neither/other 0.8 a day, harm 0.0017; pale flesh neither/other 0.4 a day, harm 0.0028; bark holds food inside 0.4 a day, harm 0.0239; wood holds food inside 0.2 a day, harm 0.0206; tough stalk holds food inside 0.2 a day, harm 0.0005; leaf neither/other 0.2 a day, harm 0.0017; stone holds food inside 0.2 a day, harm 0.0179
+  world 41 animal 7 day 106.40 (damage (largest source strike)): sweet pulp neither/other 9.0 a day, harm 0.0059; bark neither/other 3.4 a day, harm 0.0478; wood neither/other 1.4 a day, harm 0.0386; bark holds food inside 1.4 a day, harm 0.0142; nut case holds food inside 1.0 a day, harm 0.0153; comb wall neither/other 1.0 a day, harm 0.0155; nut kernel neither/other 1.0 a day, harm 0.0180; leaf neither/other 0.8 a day, harm 0.0019; rotten pulp neither/other 0.6 a day, harm 0.0016; tough stalk holds food inside 0.4 a day, harm 0.0007; pale flesh neither/other 0.4 a day, harm 0.0011; nut case neither/other 0.4 a day, harm 0.0261; grub flesh neither/other 0.2 a day, harm 0.0001
+  world 42 animal 0 day 46.60 (damage (largest source strike)): bark neither/other 15.4 a day, harm 0.4234; rotten pulp neither/other 3.0 a day, harm 0.0007; bark holds food inside 1.8 a day, harm 0.0414; sweet pulp neither/other 1.8 a day, harm 0.0011; bitter pulp neither/other 1.2 a day, harm 0.0002; wood neither/other 0.4 a day, harm 0.0010; rotten bitter pulp neither/other 0.4 a day, harm 0.0000; comb wall neither/other 0.2 a day, harm 0.0032; wood holds food inside 0.2 a day, harm 0.0061; stone neither/other 0.2 a day, harm 0.0009
+  world 42 animal 1 day 53.20 (damage (largest source strike)): rotten pulp neither/other 3.4 a day, harm 0.0062; bitter pulp neither/other 2.2 a day, harm 0.0038; sweet pulp neither/other 1.2 a day, harm 0.0084; rotten bitter pulp neither/other 1.2 a day, harm 0.0038; wood neither/other 1.0 a day, harm 0.1062; bark holds food inside 0.2 a day, harm 0.0003; wood holds food inside 0.2 a day, harm 0.0000
+  world 42 animal 3 day 57.70 (damage (largest source strike)): sweet pulp neither/other 17.4 a day, harm 0.0023; rotten pulp neither/other 2.0 a day, harm 0.0014; wood neither/other 1.6 a day, harm 0.1049; comb wall neither/other 1.4 a day, harm 0.0324; bitter pulp neither/other 0.6 a day, harm 0.0061; rotten bitter pulp neither/other 0.4 a day, harm 0.0009; hopper flesh neither/other 0.2 a day, harm 0.0001; stone holds food inside 0.2 a day, harm 0.0206; stone neither/other 0.2 a day, harm 0.0009; bark holds food inside 0.2 a day, harm 0.0094; wood holds food inside 0.2 a day, harm 0.0204
+  world 42 animal 5 day 72.90 (damage (largest source strike)): rotten pulp neither/other 18.4 a day, harm 0.0314; sweet pulp neither/other 11.0 a day, harm 0.0086; wood neither/other 1.6 a day, harm 0.0934; bitter pulp neither/other 0.8 a day, harm 0.0009; rotten bitter pulp neither/other 0.4 a day, harm 0.0012; comb wall neither/other 0.4 a day, harm 0.0004; bark holds food inside 0.2 a day, harm 0.0107
+  world 42 animal 6 day 39.90 (damage (largest source strike)): sweet pulp neither/other 20.8 a day, harm 0.0000; bitter pulp neither/other 2.8 a day, harm 0.0052; wood neither/other 1.0 a day, harm 0.0850; rotten bitter pulp neither/other 0.8 a day, harm 0.0015; comb wall neither/other 0.6 a day, harm 0.0005; stone neither/other 0.4 a day, harm 0.0355; bark neither/other 0.2 a day, harm 0.0128; wood holds food inside 0.2 a day, harm 0.0196
+  world 42 animal 7 day 56.40 (damage (largest source strike)): sweet pulp neither/other 21.2 a day, harm 0.0042; comb wall neither/other 16.2 a day, harm 0.0139; rotten pulp neither/other 9.0 a day, harm 0.0134; bark holds food inside 5.8 a day, harm 0.0399; wood neither/other 4.8 a day, harm 0.1241; bark neither/other 3.8 a day, harm 0.0483; bitter pulp neither/other 1.8 a day, harm 0.0022; wood holds food inside 0.6 a day, harm 0.0305; stone neither/other 0.2 a day, harm 0.0007
+  world 43 animal 0 day 79.90 (damage (largest source strike)): bark holds food inside 9.0 a day, harm 0.0113; sweet pulp neither/other 4.6 a day, harm 0.0030; rotten bitter pulp neither/other 4.0 a day, harm 0.0072; bitter pulp neither/other 3.8 a day, harm 0.0042; wood neither/other 2.8 a day, harm 0.1124; pale flesh neither/other 2.4 a day, harm 0.0076; rotten pulp neither/other 1.8 a day, harm 0.0010; leaf neither/other 1.6 a day, harm 0.0018; bark neither/other 1.0 a day, harm 0.0016; comb neither/other 0.4 a day, harm 0.0076; comb wall holds food inside 0.4 a day, harm 0.1603; comb wall neither/other 0.4 a day, harm 0.0133; tough stalk holds food inside 0.4 a day, harm 0.0008; stone neither/other 0.4 a day, harm 0.0364; stone holds food inside 0.2 a day, harm 0.0009; grub flesh neither/other 0.2 a day, harm 0.0001; nut case holds food inside 0.2 a day, harm 0.0007
+  world 43 animal 1 day 76.30 (damage (largest source strike)): sweet pulp neither/other 7.0 a day, harm 0.0065; bark holds food inside 3.0 a day, harm 0.0249; wood neither/other 2.0 a day, harm 0.0608; rotten bitter pulp neither/other 2.0 a day, harm 0.0043; bitter pulp neither/other 1.0 a day, harm 0.0028; wood holds food inside 0.2 a day, harm 0.0058; comb wall holds food inside 0.2 a day, harm 0.0802
+  world 43 animal 3 day 103.40 (damage (largest source strike)): sweet pulp neither/other 3.6 a day, harm 0.0059; rotten bitter pulp neither/other 2.4 a day, harm 0.0015; wood neither/other 2.0 a day, harm 0.0845; bark holds food inside 2.0 a day, harm 0.0306; leaf neither/other 1.4 a day, harm 0.0037; nut case holds food inside 0.6 a day, harm 0.0230; bark neither/other 0.6 a day, harm 0.0073; rotten pulp neither/other 0.4 a day, harm 0.0010; pale flesh neither/other 0.4 a day, harm 0.0001; comb wall neither/other 0.4 a day, harm 0.0162; tough stalk holds food inside 0.2 a day, harm 0.0003; stone neither/other 0.2 a day, harm 0.0078; grub flesh neither/other 0.2 a day, harm 0.0001
+  world 43 animal 5 day 55.00 (damage (largest source strike)): sweet pulp neither/other 10.0 a day, harm 0.0054; rotten pulp neither/other 5.8 a day, harm 0.0092; bitter pulp neither/other 2.4 a day, harm 0.0120; bark neither/other 1.2 a day, harm 0.0762; wood neither/other 1.2 a day, harm 0.0496; comb wall neither/other 1.0 a day, harm 0.0153; rotten bitter pulp neither/other 1.0 a day, harm 0.0000; bark holds food inside 0.8 a day, harm 0.0504; stone neither/other 0.2 a day, harm 0.0000; wood holds food inside 0.2 a day, harm 0.0195
+  world 43 animal 6 day 76.90 (damage (largest source strike)): sweet pulp neither/other 12.4 a day, harm 0.0000; comb wall neither/other 1.0 a day, harm 0.0315; rotten bitter pulp neither/other 1.0 a day, harm 0.0021; wood neither/other 0.8 a day, harm 0.0684; leaf neither/other 0.8 a day, harm 0.0005; comb wall holds food inside 0.4 a day, harm 0.1715; tough stalk holds food inside 0.2 a day, harm 0.0153; bitter pulp neither/other 0.2 a day, harm 0.0000; rotten pulp neither/other 0.2 a day, harm 0.0012
+  world 43 animal 7 day 80.20 (damage (largest source strike)): sweet pulp neither/other 2.6 a day, harm 0.0018; nut case holds food inside 2.0 a day, harm 0.0204; rotten pulp neither/other 1.8 a day, harm 0.0014; leaf neither/other 1.6 a day, harm 0.0020; nut case neither/other 1.6 a day, harm 0.0088; pale flesh neither/other 1.2 a day, harm 0.0055; wood neither/other 1.0 a day, harm 0.0359; stone neither/other 0.8 a day, harm 0.0076; comb wall neither/other 0.6 a day, harm 0.0135; wood holds food inside 0.4 a day, harm 0.0337; comb neither/other 0.2 a day, harm 0.0038; rotten bitter pulp neither/other 0.2 a day, harm 0.0009; bitter pulp neither/other 0.2 a day, harm 0.0000
+  world 44 animal 2 day 76.50 (damage (largest source strike)): sweet pulp neither/other 32.0 a day, harm 0.0014; wood neither/other 6.0 a day, harm 0.1557; bark holds food inside 4.4 a day, harm 0.0356; rotten pulp neither/other 2.2 a day, harm 0.0027; comb wall neither/other 1.2 a day, harm 0.0247; rotten bitter pulp neither/other 0.6 a day, harm 0.0003; wood holds food inside 0.6 a day, harm 0.0187; bitter pulp neither/other 0.2 a day, harm 0.0000; tough stalk holds food inside 0.2 a day, harm 0.0004; comb wall holds food inside 0.2 a day, harm 0.0000
+  world 44 animal 5 day 87.10 (damage (largest source strike)): sweet pulp neither/other 14.4 a day, harm 0.0064; rotten pulp neither/other 8.8 a day, harm 0.0166; comb wall neither/other 5.2 a day, harm 0.1695; nut case neither/other 1.0 a day, harm 0.0279; bark holds food inside 0.8 a day, harm 0.0146; wood neither/other 0.8 a day, harm 0.0417; leaf neither/other 0.6 a day, harm 0.0035; pale flesh neither/other 0.4 a day, harm 0.0000; nut case holds food inside 0.4 a day, harm 0.0008; nut kernel neither/other 0.4 a day, harm 0.0032; wood holds food inside 0.2 a day, harm 0.0005; grub flesh neither/other 0.2 a day, harm 0.0001
+  world 44 animal 6 day 92.50 (damage (largest source strike)): sweet pulp neither/other 8.6 a day, harm 0.0063; rotten pulp neither/other 2.8 a day, harm 0.0081; comb wall neither/other 2.4 a day, harm 0.0255; nut case holds food inside 0.8 a day, harm 0.0487; wood neither/other 0.8 a day, harm 0.0502; tough stalk holds food inside 0.6 a day, harm 0.0168; leaf neither/other 0.4 a day, harm 0.0000; hopper flesh neither/other 0.4 a day, harm 0.0017; stone neither/other 0.2 a day, harm 0.0010; comb wall holds food inside 0.2 a day, harm 0.0801
+  world 45 animal 0 day 62.60 (damage (largest source strike)): sweet pulp neither/other 52.4 a day, harm 0.0024; comb wall neither/other 17.8 a day, harm 0.2153; bark neither/other 16.8 a day, harm 0.3492; wood neither/other 6.4 a day, harm 0.1533; bark holds food inside 4.8 a day, harm 0.0735; rotten bitter pulp neither/other 3.2 a day, harm 0.0049; bitter pulp neither/other 2.2 a day, harm 0.0070; wood holds food inside 1.2 a day, harm 0.0164; stone neither/other 0.2 a day, harm 0.0243; grub flesh neither/other 0.2 a day, harm 0.0037; tough stalk holds food inside 0.2 a day, harm 0.0000; rotten pulp neither/other 0.2 a day, harm 0.0008
+7. Minutes a day (animals file: resting, moving, handling; handling holds strikes, pushes, grips, releases and take-ins,
+   moving holds approaches, walks, retreats and moves on; split by act needs the decision print):
+  1-20: resting 778; moving 480; handling 181
+  21-40: resting 848; moving 394; handling 198
+  41-60: resting 799; moving 421; handling 213
+  61-80: resting 643; moving 529; handling 247
+  81-100: resting 183; moving 896; handling 352
+  101-109: resting 172; moving 896; handling 357

@@ -3828,3 +3828,25 @@ Hanging fruit: of the "food it cannot bite now" acts, the target was freed later
 0) and 3399 of 58716 (at 1). The rows do not give the reason for the others.
 
 Tables: 27-f8d-tables.txt; script: 27-f8d-fan8d.txt.
+
+## F8 (e): the two lists through day 109, by 20-day bands (asked 1 Dec)
+
+Runs: the candidate, 8 to a world, worlds 41-46, 109 days, spring-born, prints off, opening rows on (open8.exe, measuring
+only), marks 0,40,80,109; place 62 at 0 (s1-best-i1.inb) and at 1 (s1-best-i1-mk1.inb). Cutoff runs of the same lives to
+days 20, 40, 60, 80 and 100 give damage by source and damage carried at each band's end. Run on the laptop, 72 jobs, no
+failures.
+
+Checks: the day rows and OPN rows to day 40 equal the kept F8 whole lives in all 12 world-settings; each cutoff run's day
+rows equal the 109-day run's to its last day (60 of 60).
+
+| | place 62 at 0 | place 62 at 1 |
+|---|---|---|
+| alive at day 109 (of 48) | 20 | 16 |
+| deaths by damage, strike the largest source | 11 | 21 |
+| deaths by energy | 15 | 11 |
+| chosen acts on things a day, days 41-60 | 30.05 | 158.58 |
+| damage carried >= 0.4 at day 100, share of the living | 0.190 | 0.632 |
+
+The OPN rows hold no flag for a random pick against the brain's own choice, nor the damage carried when an act was made.
+
+Tables: 27-f8e-tables.txt; scripts: 27-f8e-fan8e.txt, 27-f8e-mkjobs8e.txt.
