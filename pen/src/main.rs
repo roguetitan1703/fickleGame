@@ -19,6 +19,7 @@ mod e29;
 mod diary;
 mod evolve;
 mod finder;
+mod habits;
 mod hand;
 mod handin;
 mod imitate;

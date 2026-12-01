@@ -160,6 +160,11 @@ impl Rec {
         v
     }
 
+    /// Whether thing `id` carries the `made` flag (for the habits sheet; reads only).
+    pub fn made_of(&self, id: u32) -> bool {
+        self.made.get(id as usize).copied().unwrap_or(false)
+    }
+
     fn flag(&mut self, id: u32) {
         let i = id as usize;
         if self.made.len() <= i {

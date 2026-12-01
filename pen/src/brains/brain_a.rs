@@ -175,6 +175,9 @@ pub static MEM_RULE: std::sync::Mutex<Option<(bool, usize, bool)>> = std::sync::
 /// act, before the widening) is at or below H; with none kept the decision takes the highest sum as if the draw had said
 /// no. None: today's draw over every valued option. Set by the judge around a run.
 pub static PICK_HARM: std::sync::Mutex<Option<f64>> = std::sync::Mutex::new(None);
+/// The habits sheet (`judge --habits on`, a reading only): the brain keeps, for the print, what it chose under which key,
+/// what the Make test found after each act, and answers `Mind::beliefs`. Read by no choice, record or sum.
+pub static HABITS: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
 /// Arm E (`judge --blend count|evidence`, the lead, 1 Dec): false, today's rule (the general part's share KB / (n + KB));
 /// true, for a record of 2 or more and the readings reserve, water and damage, the share by the evidence (`predict`). Set
 /// by the judge around a run, read once in `BrainA::new`.
@@ -688,6 +691,13 @@ pub struct BrainA {
     pick_harm: Option<f64>,
     /// MEASURING only (`judge --harm-rows on`, read by nothing in the brain): the last decision was a random pick
     last_pick: bool,
+    /// MEASURING only (the habits sheet, `HABITS`; read by nothing in the brain): on; the Make test's fresh tokens after the
+    /// last act when the test ran; per key chosen, the times chosen and the last raw chosen under it; the body at the last
+    /// decision
+    habits_on: bool,
+    hb_fresh: Option<Vec<u64>>,
+    hb_count: std::collections::BTreeMap<u128, (u64, Raw)>,
+    hb_body: [f64; NB],
     made_at: [Option<usize>; 2],
     /// MEASURING only: the widest target (row width over trunk length) of a take-in that brought energy so far
     wmax_paid: f64,
@@ -880,6 +890,10 @@ impl BrainA {
             count_records: rule.map_or(false, |r| r.2),
             pick_harm: *PICK_HARM.lock().unwrap(),
             last_pick: false,
+            habits_on: *HABITS.lock().unwrap(),
+            hb_fresh: None,
+            hb_count: std::collections::BTreeMap::new(),
+            hb_body: [0.0; NB],
             made_at: [None, None],
             wmax_paid: 0.0,
             follow: vec![],
@@ -2327,6 +2341,9 @@ impl BrainA {
             let body_now = self.body(s);
             let now = self.takeables(s, &body_now);
             let fresh: Vec<(u64, u32, [f64; NT], u16)> = now.into_iter().filter(|e| !self.takeable.contains(&e.0)).collect();
+            if self.habits_on {
+                self.hb_fresh = Some(fresh.iter().map(|e| e.0).collect());
+            }
             if !fresh.is_empty() {
                 self.dcount[9] += 1.0;
                 for e in fresh.iter() {
@@ -2515,6 +2532,7 @@ impl Mind for BrainA {
 
     fn decide(&mut self, s: &Senses, last: Option<&Outcome>, d: &Draws, meter: &mut Meter) -> Choice {
         self.decisions += 1;
+        self.hb_fresh = None;
         // arm M (a reading): the different records made by the brain's minute of 40 and 80 days (before this decision's
         // learning)
         if self.count_records {
@@ -3654,6 +3672,13 @@ impl Mind for BrainA {
         self.ctx = ctx;
         // MEASURING only (`--harm-rows on`): the random pick's mark, read by nothing in the brain
         self.last_pick = pick_mark == 1.0;
+        // MEASURING only (the habits sheet): the key chosen, counted, with its raw; the body now
+        if self.habits_on {
+            let e = self.hb_count.entry(chosen.key()).or_insert((0, chosen));
+            e.0 += 1;
+            e.1 = chosen;
+            self.hb_body = chosen.b;
+        }
         Choice { which: which[pick], cause: Cause { need: Some(need as u8), kind, strength: vals[pick] } }
     }
 
@@ -3938,6 +3963,30 @@ impl Mind for BrainA {
 
     fn random_pick(&self) -> bool {
         self.last_pick
+    }
+
+    fn chosen_key(&self) -> Option<u128> {
+        self.prev.map(|r| r.key())
+    }
+
+    fn make_fresh(&self) -> Option<Vec<u64>> {
+        self.hb_fresh.clone()
+    }
+
+    fn beliefs(&self) -> Vec<(u128, u64, [f64; 3])> {
+        // the ten keys chosen most (ties: the smaller key first), each with the blended guess of the change in reserve,
+        // water and damage for its last raw at the body of the last decision (predict draws nothing and changes nothing)
+        let mut v: Vec<(u128, u64)> = self.hb_count.iter().map(|(k, e)| (*k, e.0)).collect();
+        v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        v.truncate(10);
+        let mut out = vec![];
+        for (k, n) in v {
+            let mut x = self.hb_count[&k].1;
+            x.b = self.hb_body;
+            let p = self.predict(&x, &mut Meter::default());
+            out.push((k, n, [p.blend[O_RES], p.blend[O_WAT], p.blend[O_DMG]]));
+        }
+        out
     }
 
     fn tallies(&self) -> Vec<(u32, u64)> {

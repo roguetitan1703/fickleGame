@@ -858,6 +858,8 @@ pub struct World {
     pub harm_rows: Option<BTreeMap<(usize, i64, &'static str, &'static str, &'static str, &'static str), f64>>,
     /// MEASURING only, for the harm rows: the animal whose own act's meeting (or step into a cell) is being resolved
     pub harm_who: Option<usize>,
+    /// MEASURING only (`judge --habits on`; read by nothing in the run): the habits sheet's rows; None when off
+    pub habits: Option<Box<crate::habits::Habits>>,
     /// The test runner's reasons check (docs/TESTS.md T14): off except in `bench`.
     pub t14: bool,
     /// The alone need held at 0 for every creature (docs/TESTS.md section 18: set by the one-animal test
@@ -1004,6 +1006,7 @@ impl World {
             cell_harm: vec![],
             harm_rows: None,
             harm_who: None,
+            habits: None,
             t14: false,
             alone_off: false,
             decay_n: vec![],
@@ -3259,6 +3262,20 @@ impl World {
             b.cold += out.spent - out.activity;
             b.panted += out.panted;
             b.wout += out.thirst + out.panted;
+        }
+        // the habits sheet (`judge --habits on`): reads only
+        if self.habits.is_some() {
+            let wr = crate::boundary::plain_readings(self, ci)[1];
+            if let Some(h) = self.habits.as_mut() {
+                let m = h.mins.entry((ci, day as i64)).or_insert([0; 3]);
+                m[0] += 1;
+                if wr < 0.5 {
+                    m[1] += 1;
+                }
+                if k >= 3.0 {
+                    m[2] += 1;
+                }
+            }
         }
         // death
         let cause = {

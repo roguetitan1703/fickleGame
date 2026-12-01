@@ -307,6 +307,8 @@ pub struct PenYearA {
     pub records: String,
     /// the harm rows of this world (`--harm-rows on`, a reading only); empty when off
     pub harm: String,
+    /// the habits sheet's rows of this world (`--habits on`, a reading only); empty when off
+    pub habits: String,
     /// the minds' own report counts (`Mind::tallies`), summed over the animals; empty for every mind but the knower
     pub tallies: Vec<(u32, u64)>,
     /// docs/LOG.md E16: the ledger's text and (residual kJ, residual g, kJ grown and placed), when it was kept
@@ -373,6 +375,8 @@ pub struct Meas {
     pub bites: bool,
     /// `--harm-rows on` (a reading only): the animals file ends with one `harm` row per animal, run day, source and by
     pub harm: bool,
+    /// `--habits on` (a reading only): the animals file ends with the habits sheet's rows (`habits.rs`)
+    pub habits: bool,
     /// `--change soft --change-at D` (a world change made in the boundary, `Brain::soft_from`): the run day D; None off
     pub soft_at: Option<i64>,
 }
@@ -763,6 +767,10 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
                     w.animals_rec = Some(a);
                 }
             }
+            // the habits sheet (`--habits on`, a reading): the living minds' beliefs after run days 40 and 109
+            if w.habits.is_some() && (d == 40 || d == 109) {
+                crate::habits::beliefs(&mut w, if d == 40 { "40" } else { "109" }, true);
+            }
             for (k, &m) in marks.iter().enumerate() {
                 if d == m {
                     if let Some(mut a) = w.animals_rec.take() {
@@ -801,6 +809,10 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
         }
     }
     w.finish();
+    // the habits sheet (`--habits on`, a reading): every mind's beliefs at the run's end (the dead: as they died)
+    if w.habits.is_some() {
+        crate::habits::beliefs(&mut w, "end", false);
+    }
     let mut blocks = vec![([0.0; 4], 0u64, 0usize); nblocks];
     let mut daily_kj = vec![0.0; days as usize];
     let mut daily_n = vec![0u64; days as usize];
@@ -888,6 +900,7 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
     }
     // the harm rows (`--harm-rows on`, a reading): damage booked to each animal by run day, source and by; source is the
     // act, the thing and the name the booking gives, joined by `/` (`-` for none)
+    let habits = crate::habits::finish(&mut w);
     let mut harm = String::new();
     if let Some(h) = w.harm_rows.take() {
         for (&(ci, d, a, th, src, by), &v) in h.iter() {
@@ -913,7 +926,7 @@ pub fn pen_year_marks(mut w: World, days: i64, marks: &[i64]) -> PenYearA {
     }
     let known: Vec<Option<crate::boundary::Known>> = w.creatures.iter().map(|c| c.brain.as_ref().and_then(|b| b.known.as_ref().map(|k| (**k).clone()))).collect();
     let watch = if watching { crate::boundary::watch_rows(&w, w.seed, days) } else { String::new() };
-    PenYearA { watch, days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, push, known, bites, records, harm, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
+    PenYearA { watch, days, alive_at, fat_at, lived, fat0, fat_end, alive_end, causes, ground, mat_names, decay_n, decay_kj, aged: (w.aged_n, w.aged_kj), blocks, block_fat, secs: t0.elapsed().as_secs_f64(), animals, decisions, push, known, bites, records, harm, habits, tallies, ledger, meas, daily_kj, daily_n, takein_daily: std::mem::take(&mut w.takein_daily), change_drawn: w.change_drawn.map(|m| w.tables.mats[m].name), change_candidates: w.change_candidates.iter().map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), drawn_daily: drawn_daily(&w), food_daily: food_daily(&w), change_floored: (w.change_top3.iter().filter(|x| !w.change_candidates.contains(x)).map(|&(m, k)| (w.tables.mats[m].name, k)).collect(), w.change_alive), change_bite: (w.change_mean_g, w.change_harm_g), change_looks: w.change_looks.iter().filter(|x| x.0 < w.tables.mats.len() && w.tables.mats[x.0].kj_dry > 0.0).map(|&(m, c, s, k)| (w.tables.mats[m].name, m, c, s, k)).collect() }
 }
 
 fn need_of(cause: &str) -> &str {
@@ -1054,6 +1067,9 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
                 }
                 if mo.harm {
                     w.harm_rows = Some(std::collections::BTreeMap::new());
+                }
+                if mo.habits {
+                    w.habits = Some(Box::new(crate::habits::Habits::new(w.creatures.len())));
                 }
                 if mo.push > 0 {
                     for c in w.creatures.iter_mut() {
@@ -1523,6 +1539,12 @@ pub fn judge_a_c_all(mind: &str, genome: &str, lo: u64, hi: u64, threads: usize,
                 rows.push_str(&p.harm);
             }
         }
+        // the habits sheet's rows (`--habits on`: kinds hact, hfresh, hbel, hday; habits.rs), after all the others
+        if mo.habits {
+            for p in r.iter() {
+                rows.push_str(&p.habits);
+            }
+        }
     }
     let mut drows = String::new();
     if mo.decisions.is_some() {
@@ -1708,7 +1730,7 @@ pub fn on_off(flag: &str, v: &str) -> Result<bool, String> {
 
 /// `judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on]]`
 pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String> {
-    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--forget fewest|oldest] [--mem 256|1024] [--blend count|evidence|evidence-reserve][--records-out FILE] [--pick-harm X] [--harm-rows on|off][--worlds-out FILE] [--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M] [--watch-out FILE]] [--change soft --change-at D] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
+    let usage = "judge --mind NAME [--genome FILE] --seeds A..B [--threads N] --out FILE [--lives-out DIR] [--sealed] [--world a [--decay on|off] [--food old|rate] [--days D] [--animals N] [--reach on|off] [--yield on|off (default: as --reach)] [--look-limit M] [--readings plain|old] [--tired cost|off] [--looks dealt|fixed] [--dead body|off] [--ledger on|off] [--change NAME --change-at D] [--start-day Y] [--fat-limit F] [--sizes dealt|fixed] [--ground dealt|fixed] [--marks D,D,...] [--measures on|off] [--diary FILE] [--animals-out FILE] [--decisions-out FILE [--decisions-days A..B]] [--push-out FILE [--push-test N (default 20)]] [--bites-out FILE] [--forget fewest|oldest] [--mem 256|1024] [--blend count|evidence|evidence-reserve][--records-out FILE] [--pick-harm X] [--harm-rows on|off] [--habits on|off][--worlds-out FILE] [--mind2 NAME --mind2-count K [--inborn2 FILE] [--look-limit2 M] [--watch-out FILE]] [--change soft --change-at D] [--freeze-at D] [--freeze-learning-at D] [--contract 1|2|3 [--watch on|off] [--contract-off clock,rows,reserve,order,sort,touch,appetite (appetite: contract 3 only) (for diagnosis only: those parts of contract 2 as under contract 1)]] [--reborn-at D] [--hold-at D] [--inborn FILE (at most 64 numbers; each rounded to a multiple of 1/256 within -8 and 8) [--inborn-shuffle SEED] [--inborn-zero on|off] [--inborn-scale F]] [--told new|old] [--window A..B]]";
     let mut mo = Meas::default();
     let mut inborn: Vec<f64> = vec![];
     let mut shuffle: Option<u64> = None;
@@ -1730,6 +1752,8 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
     let mut pick_harm: Option<f64> = None;
     // the harm rows (a reading only): off unless `--harm-rows on`
     let mut harm_rows = false;
+    // the habits sheet (a reading only): off unless `--habits on`
+    let mut habits_on = false;
     // arm E: how the brain-a family's guess mixes the general part and the record (false: by the count, today's rule)
     let mut blend_evidence = false;
     let mut blend_ev_reserve = false;
@@ -1818,6 +1842,13 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
             }
             // arm P: the bar on a random pick's blended damage guess (units of the damage reading); absent: today's draw
             "--pick-harm" => pick_harm = Some(v.parse::<f64>().ok().filter(|x| x.is_finite()).ok_or(format!("--pick-harm X (a number), got {}", v))?),
+            "--habits" => {
+                habits_on = match v.as_str() {
+                    "on" => true,
+                    "off" => false,
+                    _ => return Err(format!("--habits on|off, got {}", v)),
+                }
+            }
             "--harm-rows" => {
                 harm_rows = match v.as_str() {
                     "on" => true,
@@ -1964,6 +1995,12 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         }
         mo.harm = true;
     }
+    if habits_on {
+        if !world_a || animals_out.is_none() {
+            return Err("--habits on is for --world a with --animals-out".to_string());
+        }
+        mo.habits = true;
+    }
     if diary_out.is_some() && !mo.on {
         return Err("--diary needs --measures on".to_string());
     }
@@ -2060,6 +2097,7 @@ pub fn judge_command(rest: &[String], genome: Option<&str>) -> Result<(), String
         return Err("--pick-harm is for --world a".to_string());
     }
     *crate::brains::brain_a::PICK_HARM.lock().unwrap() = pick_harm;
+    *crate::brains::brain_a::HABITS.lock().unwrap() = habits_on;
     let text = if world_a {
         if lives.is_some() {
             return Err("--lives-out is not made for world A".to_string());

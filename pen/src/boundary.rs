@@ -350,6 +350,21 @@ pub trait Mind {
     fn random_pick(&self) -> bool {
         false
     }
+    /// MEASURING only (the habits sheet, `judge --habits on`): the record key of the act just chosen; None for a mind
+    /// without one.
+    fn chosen_key(&self) -> Option<u128> {
+        None
+    }
+    /// MEASURING only (the habits sheet): the tokens the mind's own Make test found takeable after the act that just
+    /// closed and not at its decision, when the test ran at this decision; None when it did not or the mind has none.
+    fn make_fresh(&self) -> Option<Vec<u64>> {
+        None
+    }
+    /// MEASURING only (the habits sheet): the ten keys chosen most, the times chosen and the blended guess of the change
+    /// in reserve, water and damage; empty for a mind without records.
+    fn beliefs(&self) -> Vec<(u128, u64, [f64; 3])> {
+        vec![]
+    }
     /// docs/LOG.md E17, measure 2: learning switched off (false) or on (true) from now on. A mind that does not learn
     /// (every scripted animal) does nothing.
     fn set_learning(&mut self, _on: bool) {}
@@ -2025,6 +2040,16 @@ pub fn close(w: &mut World, ci: usize, end: End) -> Option<Outcome> {
     if let Some(m) = w.measures.as_mut() {
         m.closed(ci, op.tick0, op.tick0 + minutes, op.damage, op.changed);
     }
+    // the habits sheet (`judge --habits on`): reads only
+    if w.habits.is_some() {
+        let r1 = readings(w, ci);
+        let e = match end {
+            End::Next => "N",
+            End::Death => "D",
+            End::RunEnd => "R",
+        };
+        crate::habits::act_row(w, ci, &op, minutes, &change, &r1, e);
+    }
     // review five A2: under contract 2 how far the act went as a share of what was needed
     let share = if w.settings.contract == 2 { op.share.unwrap_or(UNKNOWN) } else { UNKNOWN };
     Some(Outcome {
@@ -2223,11 +2248,14 @@ pub fn decide(w: &mut World, ci: usize) {
         }
     }
     open(w, ci, &opt, target, needs0, choice.cause, None);
-    // the harm rows (`judge --harm-rows on`): reads only
-    if w.harm_rows.is_some() && w.creatures[ci].brain.as_ref().map_or(false, |b| b.mind.random_pick()) {
+    // the harm rows (`judge --harm-rows on`) and the habits sheet (`--habits on`): reads only
+    if (w.harm_rows.is_some() || w.habits.is_some()) && w.creatures[ci].brain.as_ref().map_or(false, |b| b.mind.random_pick()) {
         if let Some(op) = w.creatures[ci].open.as_mut() {
             op.by = "pick";
         }
+    }
+    if w.habits.is_some() {
+        crate::habits::decided(w, ci);
     }
     if goto_held {
         if let Some(op) = w.creatures[ci].open.as_mut() {
