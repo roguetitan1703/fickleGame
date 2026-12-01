@@ -13227,6 +13227,8 @@ as written when its files land.
 
 ### E2's rest of the board, two hands: at eight to a world its deaths by own strikes are 40 against 29 (2.1 standard errors up); the stop line of 18:30 is reached and E2 is put away as it is (1 Dec, 19:49 by the machine's clock)
 
+**[Marked 1 Dec 20:31, after the fourth outside audit (fault 1): the stop rests on 0.07 of a standard error and on the cut at day 110 (the auditor's recount: +9, 1.83, with the cut at day 108 or 109). In the same cell all deaths by day 110 are 92 against 105 and days lived are 93.1 against 89.9 an animal. The measure was not fit to carry a stop.]**
+
 The lead's runs (`screen21.sh`: `y-e2-8` landed 19:13, `y-e2-s60y` 19:27; `screen23.sh`:
 `y-e2-6180b` landed 19:38, the rerun at two to a world). Counted first by Builder A
 (`restart-a/recount-board/`, its own script, landed 19:39; its first figures are the
@@ -13314,6 +13316,8 @@ read one print.
 
 ### The count at four to a world read against what the log held (1 Dec, 19:57 by the machine's clock)
 
+**[Marked 1 Dec 20:31, after the fourth outside audit: point 1 below is wrong as a cause (entry of 20:12) and point 2, "a drain, not the blow", is not shown either way; the reading was written while `p-armp-4` and Builder A's count of it had already landed and were not looked at.]**
+
 **A reading, not counted.** It rests on the count of 19:14 (two hands, 19:53). Searched:
 this log and the index for pale flesh and for the cap. Found: the code (S13, 1 Dec 07:24)
 books a bite's harm at once, pale flesh at 0.015 a gram; the world's builder made the cap
@@ -13397,7 +13401,7 @@ adoption, gets no further runs, and is not the mind S2 breeds. "No second form a
 other value without a new count" stands.
 
 "What would fail the lead's reading: if deaths by own strikes do not fall at four and
-eight": they fell to none. The test is passed.
+eight": they fell to none. The test is passed. **[Marked 1 Dec 20:31 (audit 4): after the first sight this test could hardly fail.]**
 
 Said beside the line, not against obeying it: the line stops, for eating less, an arm
 under which 62 more animals of 240 are alive at the hard season's door at four and eight
@@ -13413,6 +13417,8 @@ minutes.
 A numbers entry.
 
 ### Arm P's board read against the log: the picks' strikes are what kills at four and eight, and the same picks are how the candidate comes by opened food; one point of the 19:57 reading is wrong (1 Dec, 20:12 by the machine's clock)
+
+**[Marked 1 Dec 20:31, after the fourth outside audit (fault 2): four lines below say more than the board carries. "The picks' strikes are what kills": the arm also cut the brain's own strikes by three quarters, so the board shows that taking away four fifths of all strikes takes away those deaths, not whose strikes. "All of them": there is no count of cap bites under the arm. "The lives saved": lives are lengthened, days lived +14.6 an animal at four and +7.2 at eight, and no more animals live the year. "Falls by four fifths" stood on one hand when written. Point 4 (the part used) failed its own test at 20:29.]**
 
 **A reading, not counted.** It rests on arm P's board (two hands, 20:03 and 20:09) and its
 first sight (two hands, 19:17). Searched: this log and the index for the damage of a
@@ -13811,3 +13817,71 @@ on Builder A's kept rows; none of the first hands' tables opened). Given 20:25, 
 days.
 
 A numbers entry. Not read here.
+
+### The fourth outside audit: ten faults, all accepted; the line's form is changed, the marks are set in place, and both of tonight's stops are owned as resting on unfit measures (1 Dec, 20:31 by the machine's clock)
+
+The report is `docs/research/44-outside-audit-4.md` (an isolated Fable agent at high
+effort; given 20:13, expected 22:30, finished 20:26; it covers the log to 20:12). It
+recounted every board cell of E2 and arm P from the lead's files and found them equal;
+both lines were committed before their runs and applied as written.
+
+**The faults, and the lead's answer to each.**
+1. *E2 was put away on 0.07 of a standard error and one day's cut, in a cell where fewer
+   animals died.* True. Marked at the entry.
+2. *The 20:12 reading says more than the board carries* (whose strikes; "all of them";
+   "lives saved"; a one-hand figure). True. Marked at the entry, line by line.
+3. *Arm P was ordered before its cause was counted where the deaths are*, and the rule
+   was written eleven minutes after it was broken. True. The cause at four rests on a
+   count (two hands); at eight on a count of eight worlds of twelve (two hands since
+   20:23) and on the arm's own outcome.
+4. *The commit-order rule is kept by seconds and the ten-minute rule by a timer.* True.
+   The lead decided from the builder's count inside the wait and wrote the 19:57 reading
+   while a file that bore on it had landed.
+5. *Orders outside the rules*: Builder B's print (19:17) had no entry and no prediction;
+   Builder A's "recount" (20:10) asked for new figures. True, both.
+6. *S2 was given a start time before its terms, and before the lead's own line on S1's
+   repeats can be read*; Om was not told in one sentence that his order overrides a start
+   line that was not met. True. Said to Om tonight in those words.
+7. *The clock's expected times for the lead's own rows were written after the fact; no
+   column shows waiting.* True.
+8. *The correction of the 19:57 reading left no mark in place and left its point 2
+   standing.* True. Marked.
+9. *The index stops at 18:03, and "arm P" already names another arm in it.* True.
+10. *Small:* two times ahead of the clock (twice more since, owned at 20:22); "two cells
+    of four" where five were run; the E2 program's print wrote 437 MB again; the 610's
+    recount and the push test with picks apart still not given out; Om was told "from
+    10:54" where the log says 11:20. True, all.
+
+**Rules, from now.**
+- **A line reads one outcome, named first:** days lived to day 160 an animal, by world,
+  and living the year; the cell that bears the line is named. A stop is only on that
+  outcome, 3 standard errors in one cell or 2 in two. Every other measure (a cause of
+  death, energy eaten, fat, alive at a day) is a flag: it sends the arm to one named
+  count and never stops it. The line says beforehand what is done when gain and harm
+  fall in different cells, and how often its "on" comes by luck.
+- **A reading waits for every landed file that bears on it.** Before a reading the lead
+  lists what has landed since the count it reads. The ten-minute timer is dropped; what
+  it stood for stays: the second hand's count is in before the lead opens its own file,
+  and nothing is decided on a file from one count.
+- **A build is an order** like a count: an entry, what it is for, what is expected of
+  its checks. "A recount" is said only of a figure counted before.
+- **The clock** gets a column for when a run began; an expected time is written in the
+  order or marked "not given".
+- **Tonight's arm is "the pick-harm arm"** in the log and the index from here; "arm P"
+  in the index is the older arm of that name. The index is brought to the end of the
+  log tonight (a Sonnet builder).
+
+**What the lead says to Om** (the audit's fourth answer, counted by it): the largest
+waste is not turnaround, it is work ordered and not used. Ten of twelve arms were put
+away in a day; tonight two boards, about 95 minutes of runs, ended in two stops on
+measures the lead then doubted.
+
+**S2.** The audit answers that there is an honest form: a trial of whether selection
+works, not training whose list is kept. Set against it, the terms of 20:19 (which it did
+not see) have the end test on worlds never bred on, the expected gain, the fixed length
+and the rescoring; they lack a control line bred the same way keeping lists at random;
+their first cut rests on 28 worlds where it asks 37; and they breed a mind that kills
+itself by its picks, which "breeding must not be asked to patch". The auditor is asked
+to read the 20:19 terms. They are held until then, and S1's two repeats are read first.
+
+A fault entry. The order that follows from it is in the next entry.
