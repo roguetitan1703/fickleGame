@@ -9350,3 +9350,64 @@ counts (F6, W6), not guessed here.
 **Arm E, the whole board, in one line.** Fewer dud bites, fatter animals, twice as many
 through the year on worlds 1 to 46; a third fewer alive at day 109 on worlds 61 to 80,
 which no list was bred on; more deaths by its own strikes everywhere. Not carried as it is.
+
+### The weight on "what follows" at 1 kills nearly every animal by day 40: the lead's prediction was wrong by a mile; and a second weight found at zero, the one that would send it back to where it ate (1 Dec, 06:34 by the machine's clock)
+
+**The dose run, weight 1** (the lead's runs, `lead-dice/out/w-af1-8` and `w-af1-160`; the
+candidate with that one number changed).
+
+| | candidate | weight 1 | predicted |
+|---|---|---|---|
+| two to a world (92): alive at day 40 | 92 | **9** | |
+| thriving at day 40 | 74 | 6 | 66 to 76, wrong |
+| alive at day 109 | 80 | **0** | 72 to 82, wrong |
+| eight to a world (160): alive at day 40; at day 80 | 151; 90 | **9; 0** | 85 to 110 at day 80, wrong |
+| minutes a day, days 1 to 40, two to a world: resting; moving; handling | 804; 464; 173 | **64; 878; 459** | handling up 10 to 40%, wrong (up 165%) |
+| deaths, two to a world | | 54 own strikes, 29 hunger, 7 thirst, 2 comb wall | |
+
+The animal stops resting, day and night, handles and walks without pause and strikes itself
+to death or starves on its feet. The lead wrote that the weight would raise idle handling
+because the books hold what came next and not what the act caused; that was the right
+direction and the size was wrong by more than ten times. Builder A's recount on frozen
+decisions (the opening act highest at 12%) said nothing about rest losing to everything,
+and the lead did not ask it to. The runs at 0.25 and 4 finish for the record. Whether a
+much smaller weight does anything useful is one more cheap reading, decided after 0.25.
+As built, this weight is not the way to the opening acts.
+
+**From the code, Builder C (part of S13; the runs are still going).**
+- A bite's harm is the material's harm a gram times its grams, booked at once: bitter pulp
+  0.001 a gram, rotten pulp 0.0002, rotten bitter pulp 0.0012, pale flesh 0.015; sweet
+  pulp, leaf and the rest none. Sweet pulp on the ground turns to rotten pulp in a day.
+  Damage heals by 0.1 a day, steadily.
+- So the candidate's record for rotten pulp (0.8% of the scale a bite) is about right, and
+  that much heals in two hours. A whole animal could eat a dozen pieces of rotten pulp a day
+  and carry no harm at all. Its sum refuses every one, hungry or not, whole or not.
+- A walk to a remembered place is credited by what the place once gave: the water it gave,
+  times one inborn weight, and the energy it gave, times another. The water weight is 1.
+  **The energy weight is 0**, in the unbred list and in every list since. A place where it
+  ate is worth nothing to walk back to. A walk to ground it has not met is credited only by
+  a small pull to the new.
+
+**What the lead now holds, as thoughts to be counted, not as findings.**
+1. At least two inborn weights stand at zero in the unbred list and every list since (what
+   follows an act; the energy a place gave). If breeding changes a number by multiplying, neither
+   could ever have moved (Builder A, F7). Selection may never have been offered the
+   animal that goes back to where it ate.
+2. The price of harm is the same whatever the body's state. It refuses a bite of rotten
+   pulp that would heal in two hours when it is whole and empty; with arm E it strikes on
+   when it is nearly broken. One fault, both directions: the worth of a small harm should
+   depend on how much harm the body already carries and how fast it mends. Builder B's W6
+   (c) says how the sum prices harm today.
+
+**Ordered: the lead's reading of the place weight.** The candidate with the energy weight of
+a remembered place at 0.1, 1 and 10 (one line changed each), two to a world, worlds 1 to
+46, 160 days (`lead-dice/screen15.sh`). The lead does not know the scale of this term, has
+just been wrong by a mile on the last one, and so spans a hundredfold. Predictions:
+- at one of the three, energy eaten in days 41 to 80 is up by 5% or more on the candidate's
+  2,445 a day, with no fewer than 72 alive at day 109 and resting minutes not under 600 a
+  day;
+- at the largest it walks too much: moving minutes in days 41 to 80 over 500 (338) and fat
+  at day 109 under the candidate's 42,600;
+- at none of the three does it stop resting as it did above (under 200 minutes a day).
+If the first holds, that dose goes on the whole board as an arm. If the animals die as
+above, the lead stops turning weights by hand and waits for the counts.
