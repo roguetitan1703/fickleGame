@@ -14291,3 +14291,34 @@ world, by cause of death and by energy eaten and its made part. No remedy and no
 form of the rule is written here.
 
 A reading entry. No order in it.
+
+### Ordered from Builder C: the days after 110 at two to a world, the pick-harm arm against the candidate, from kept files (1 Dec, 22:57 by the machine's clock)
+
+It rests on the retest's count (two hands, 22:56) and the reading before this entry.
+One open question: **of what, and when, do the pick-harm arm's animals at two to a world
+fail to finish the year?** No run; four kept files in two pairs: `w-ph-2-6180` against
+`u-cand-6180` (worlds 61-80, 40 animals a side), and `p-armp-160` against the candidate's
+three files for worlds 1-46 (92 a side). Given 22:57, expected back 50 minutes after;
+second hand the lead's own script.
+
+Counted, each side of each pair:
+- deaths in days 111-130, 131-145 and 146-160, by cause as the file names it;
+- for animals alive at day 110: energy eaten a day and its made part, in days 81-109,
+  110-130 and 131-160, as animal-days' means;
+- fat at day 109 of those who then live the year and of those who die after day 110;
+- the materials eaten in days 110-160, energy a day by material, the ten largest.
+
+**Predictions (the lead's).**
+1. Of the arm's deaths after day 110 at two to a world, three in four or more are of
+   hunger, in both pairs; the candidate's the same.
+2. Energy eaten a day in days 131-160 among the living is lower under the arm by 8% or
+   more in both pairs, and its made part lower by half or more.
+3. Fat at day 109 of the arm's animals that die after day 110 is within 10% of the
+   candidate's that die after day 110.
+**What would show the reading wrong:** energy a day in days 110-160 within 3% of the
+candidate's in both pairs, or the arm's later deaths not mostly of hunger. Then the
+lost end of the year is not lost food, and the lead says so.
+
+A flag count, not a line: nothing is stopped or put forward on it.
+
+An order entry.

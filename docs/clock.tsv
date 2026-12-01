@@ -41,3 +41,4 @@ c039	Added retest cell: the pick-harm arm at two to a world, worlds 61-80 (w-ph-
 c040	All hands stopped by the account usage limit	all	stop	1 Dec 20:56		1 Dec 22:50		1 h 54 min lost	the lead from 20:42	
 c041	Measuring print of damage by source by day (--harm-rows)	Builder B	build	1 Dec 22:56	80 min after				checks a-d in the log entry	
 c042	The two rules together: w-both-4-2146, w-both-2-6180, w-both-8-2146	lead	run	1 Dec 22:56	40 min after				line and predictions in the log	
+c043	Count: the days after 110 at two to a world, pick-harm arm against candidate (kept files)	Builder C	count	1 Dec 22:57	50 min after				rests on the retest count and the reading before it	
