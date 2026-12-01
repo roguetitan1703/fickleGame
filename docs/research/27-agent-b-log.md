@@ -1768,6 +1768,9 @@ day and source in the bite file; days 1-109, both arms). The water reading is wa
 - W5 (added later, before counting; failed for "dry matter does not fit the gut" in the bite rows): sweet pulp bites
   failing so, a day, fewer under evidence than under count in days 14-40; at them under evidence the record's reserve
   guess is above 0 in over half.
+- W6 (worlds 3, 6, 8, 12, 13, 16, 18, 19, days 81-109, written before the runs): strikes per animal-day more under
+  evidence than under count; the median widened damage guess at strikes smaller under evidence; the damage part per unit
+  of guessed damage rises with the damage reading (it is divided by the distance to the line).
 
 ## Where I am (kept up to date; for a new lead restarting me)
 
