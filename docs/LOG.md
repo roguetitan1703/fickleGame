@@ -11705,3 +11705,60 @@ where arm E lets it in at a two-thousandth. Why the general guess of a drink's h
 high under E2 is not counted here.
 
 A numbers entry. Builder B's autumn count, running, prints the same fields for strikes.
+
+### The part at 1 on the board's three year cells: more food, more fat, more thriving and more living the year at two and four to a world; deaths by its own strikes double at two and are 73 of 160 at eight; it fails its line (1 Dec, 10:40 by the machine's clock)
+
+The lead's runs (`lead-dice/screen18.sh`, program r22m, the candidate's list with place 62
+at 1; nothing built). Counted with `yr.awk` and `season.awk`. The candidate beside it from
+the kept board files.
+
+| | two to a world, worlds 1-46 (92) | four, worlds 1-20 (80) | eight, worlds 1-20 (160) |
+|---|---|---|---|
+| | candidate; part at 1 | candidate; part at 1 | candidate; part at 1 |
+| alive at day 40 | 92; 90 | 77; 79 | 151; 148 |
+| thriving at day 40 | 74; 81 | 18; 35 | 0; 1 |
+| alive at day 80 | 86; 83 | 65; 69 | 90; 80 |
+| alive at day 109 | 80; 73 | 53; 59 | 55; 46 |
+| fat of the living at day 109 | 42,570; 51,737 | 20,473; 30,466 | 7,836; 9,216 |
+| living the year | 20; 30 | 0; 0 | 0; 0 |
+| dead by day 110: own strikes | 7; 16 | 19; 17 | 29; 73 |
+| dead by day 110: thirst; hunger; comb wall | 6; 0; 0 and 2; 0; 1 | 3; 3; 2 and 3; 1; 0 | 2; 74; 0 and 6; 34; 1 |
+| energy a day, days 1-40 | 2,954; 3,305 | 2,224; 2,537 | 1,530; 1,827 |
+| energy a day, days 41-80 | 2,445; 2,956 | 2,052; 2,523 | 1,735; 2,161 |
+| energy a day, days 81-109 | 3,988; 4,071 | 3,521; 3,744 | 3,079; 3,346 |
+| minutes handling a day, days 1-40; 41-80 | 173; 110 and 227; 182 | 147; 100 and 220; 203 | 126; 102 and 209; 254 |
+| minutes resting a day, days 41-80 | 992; 841 | 1,005; 799 | 952; 680 |
+
+When the strike deaths fall, part at 1: at eight to a world 11 in days 40 to 59, 28 in
+days 60 to 79, 28 in days 80 to 99, 9 in days 100 to 119 (the candidate: 1, 12, 12, 4);
+at two to a world 10 of the 16 in days 80 to 99.
+
+**Predictions (09:42, LOG 2575813), scored.**
+- Eight to a world: energy a day in days 1 to 40 of 1,650 to 1,900: right (1,827). Alive at
+  day 40, 148 to 158: right (148). Thriving 0 to 6: right (1). Alive at day 109, 55 to 80:
+  **wrong** (46). Living the year 0 to 3: right (0). Dead of own strikes by day 110, 25 to
+  50: **wrong** (73).
+- Four to a world: energy 2,250 to 2,600: right (2,537). Thriving 16 to 30: **wrong** (35).
+  Alive at day 109, 48 to 62: right (59). The year 0 to 4: right (0). Dead of own strikes
+  17 to 32: right (17).
+- Two to a world: thriving 68 to 80: **wrong** (81). Alive at day 109, 74 to 84: **wrong**
+  (73). The year 15 to 28: **wrong** (30). Dead of thirst or injury by day 110, 10 to 18:
+  **wrong** (19).
+
+Eight right, seven wrong; of the seven, three are better than predicted and four are the
+deaths.
+
+**The line.** Written at 09:42: on to the rest of the board only with energy at eight of
+1,650 or more (1,827: met), 40 or fewer dead of own strikes at eight (73: not met) and 74
+or more alive at day 109 at two (73: not met). It fails two of the three. The part at 1
+does not go on to the rest of the board, is not paired with E2, and is not adopted. It is
+not put away either: the line for that was energy under 1,600 at eight, and the food it
+frees is there at every crowding.
+
+**Beside arm E2, as numbers only.** Three arms now eat more or keep more than the
+candidate at two to a world and each has about twice its deaths by own strikes before day
+110: arm E 15, E2 15, the part at 1 16, the candidate 7. They are three different
+changes. What the animals strike in the weeks they die is being counted for E2 (Builder
+B) and for the part at 1 (Builder A, through day 109).
+
+A numbers entry.
