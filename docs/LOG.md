@@ -12801,3 +12801,41 @@ branches hold the arms' code and the measuring prints and are not merged into `p
 before an adoption.
 
 No count is ordered here and no reading made.
+
+### Builder C's count of the candidate's autumn strikes with its own print: equal to Builder B's in every cell; the mark of a random pick now rests on two prints (1 Dec, 18:31 by the machine's clock)
+
+A recount, so no predictions. Builder C (`speed/recount-autumn/`; its own program
+`fickle-pen-h13.exe`, its own parse and count; worlds 3, 6, 8, 12, 13, 16, 18, 19, two to
+a world, days 81 to 109; random pick = its print's `pick_rnd`). Print on and print off
+give the same animals files (8 of 8), and the animal rows equal Builder B's (8 of 8).
+World 13 has no decisions in the span: both its animals died of thirst before day 81.
+
+| | Builder B (18:06) | Builder C |
+|---|---|---|
+| strikes; random picks; the brain's own | 6,896; 4,216; 2,680 | 6,896; 4,216; 2,680 (7; 4; 3 of them on animals) |
+| damage carried under 0.2 | 2,862; 1,826; 1,036 | 2,858; 1,824; 1,034 on things, 4; 2; 2 on animals |
+| 0.2 to 0.4 | 2,205; 1,373; 832 | 2,202; 1,371; 831 on things, 3; 2; 1 on animals |
+| 0.4 to 0.6 | 1,346; 766; 580 | 1,346; 766; 580 |
+| 0.6 and over | 483; 251; 232 | 483; 251; 232 |
+| last three days of the two that died of own strikes | 57 of 72 random picks | 57 of 72 (world 6: 37 of 49; world 19: 20 of 23) |
+| living animal-days | 382 | 382 |
+
+Added by Builder C, one hand each:
+- Decisions in the span 202,991; random picks 32,321, which is 15.9% (the inborn chance
+  is 15.88%).
+- Of the random picks 13.0% are strikes (4,216); of the brain's own choices 1.57% (2,680).
+- Every one of the brain's own 2,677 strikes on things was the highest sum of its
+  decision (2,404 alone at the top). Of the 4,212 random-pick strikes on things 4 were.
+
+What Builder C had seen before counting, as it reports: from its recount of W1 to W6 it
+knew the total of 6,896 strikes, the counts at 0.6 to 0.8 and at 0.8 and over (376, 107),
+and 2 of 16 dead of own strikes. It opened nothing of Builder B's autumn folder and not
+this log. So the total was not blind; the split by pick and the bands under 0.6 were.
+
+A numbers entry. The count of 18:06 now stands on two prints as well as two hands. With
+this in, Builder C starts its half of the one count ordered at 18:13 (eight to a world,
+worlds 41 to 46 and 1 to 6, days 1 to 110), on that entry's terms and predictions. For
+the damage booked by source it uses the measuring print Builder B built for the four to a
+world half (`push-on-a2`, switch K4), after its own check that the print changes no life;
+so the booking of damage rests on one print, and Builder C checks its sums a day against
+the world's own booking in the animals file.
