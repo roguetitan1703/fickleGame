@@ -9133,7 +9133,7 @@ the whole to zero or under so that nothing is added. Not counted yet. That is S1
 **S9, the walks of autumn** (21,231 walks to a thing). Gut reading 0.89 at the median, over
 a half in 97%. Target: leaf 43%, hopper flesh 24%, sweet pulp 23%. A known food already in
 reach at 23%. The look-ahead is the largest part of walk over rest at 84% (its mean 2.17 a
-minute, 160 times what it is at the summer rests). The next half hour brings 138 kJ.
+minute, 160 times [170 by S8's own 0.0127: recount, 1 Dec 09:11] what it is at the summer rests). The next half hour brings 138 kJ.
 *Predictions: gut over a half in over 60%, right; look-ahead the largest part in over half,
 right; a paying thing already in reach in over half, wrong (23%); leaf over half, wrong
 (43%).*
@@ -9147,8 +9147,8 @@ was "eaten out" before it.*
 **What this says, as the lead reads it.**
 1. The same credit is near nothing in summer when the animal is empty beside food, and
    large in autumn when it is full. It runs backwards against need. Why is S11.
-2. A third of its summer bites and two fifths of its autumn bites are bites into a full gut.
-   The Grazer makes none (0.2%). A record is kept by look, act and part; it does not see
+2. A third of its summer bites and two fifths of its autumn bites are bites into a full gut. [WRONG WORDS: those are the shares giving nothing, 32.9% and 40.8%; into a full gut 22.7% and 36.0%: recount, 1 Dec 09:11]
+   The Grazer makes none (0.2%) [0 of 30,334 and 0 of 31,719 on the newer rows]. A record is kept by look, act and part; it does not see
    the body. It says "+63 kJ" for sweet pulp whether the gut has room or not. The general
    guess does see the body, and today's blend shuts it out once the record has a few dozen
    trials. Arm E was written for exactly a record whose outcomes are spread (nothing or 60)
@@ -10531,3 +10531,64 @@ and its stop line are in the log and the index has been read for it:
 
 Neither bears on opening hidden food, which is what the bar at four and eight to a world
 needs; Builder A's F8 is still the count for that.
+
+### Builder B's recount of Builder C's S7 to S10: every count matches; three of the lead's wordings corrected in place (1 Dec, 09:12 by the machine's clock)
+
+Builder B, its own scripts (`restart-b/recount-cs/`), from Builder C's kept rows, no run,
+C's counting scripts unopened. 6 minutes.
+- S7 (hungry summer decisions with known food in sight out of reach: 13,407; goes at
+  24.3%, rests at 49.9%; 218 kJ in the half hour after going, 21 after resting), S8 (the
+  14,501 rests; the walk above rest at 45 as printed and at 11,037, 11,117 and 11,131 with
+  one, three and six bites credited), S9 (the 21,231 autumn walks; gut 0.89 at the median;
+  the look-ahead the largest part at 84%; 138 kJ after), S10 (failed sweet-pulp bites
+  6,123 of 17,473 in summer, 5,380 for want of room and 743 above reach; 20,136 of 31,603
+  in autumn, 99% for want of room) and the full-gut shares band by band: all match.
+
+**What the recount corrects in the lead's words (marked in place at 05:29).**
+- "A third of its summer bites and two fifths of its autumn bites are bites into a full
+  gut": those are the shares that give nothing (32.9%, 40.8%). Into a full gut: 22.7% and
+  36.0%.
+- "160 times what it is at the summer rests": 170 by S8's own figure.
+- "The Grazer makes none (0.2%)": 0 of 30,334 and 0 of 31,719 on the newer rows.
+
+**What rests on Builder C's own flags and cannot be recounted.** Which decisions have "a
+known food look in sight out of reach" or "one within reach": the options' rows were not
+kept, so S7's and S8's selection is C's. S9's 21,231 walks are 116 fewer than the
+approaches in the decision rows; which are left out is not known.
+
+**A rule bent, as Builder B reports it.** To find the entry and its terms it read parts of
+the log that hold the lead's predictions (for S11, S12, W5 and arm E). It says it used
+none. The lead sent it to that entry; the fault is in the order.
+
+A numbers entry. Every count of a builder's that the lead has used today is now counted by
+two hands, except Builder B's own W1 to W6, the selections above, and the recomputed sums
+under K7 and K8.
+
+### Ordered from Builder B: what outvotes the known cheaper part at a first try; predictions first (1 Dec, 09:12 by the machine's clock)
+
+The second thing named at 09:04, now an entry old. From Builder A's kept rows (F6's option
+rows, the ones Builder B recounted F9 from); no run.
+
+**What the log holds.** At 229 of the candidate's 377 first tries of a part on an opening
+thing, another part already had a record there, and its guessed damage was the lower at
+169 (F9, two hands). From the code (30 Nov): the bonus for the new, the optimism and the
+worth of changing a thing read the count of the option's own record, whose key holds the
+part. The strike's true damage by part runs from 0.0003 (jaw) to 0.017 (tail) on bark (F6).
+
+**The count.** At each of the 229 (and the 169 among them): is a strike on the same thing
+with the already-tried part among the options; the two options' sums part by part (chosen,
+untried part, less the tried part); which part of the difference is largest; whether the
+chosen act was the highest sum or a random pick, if the rows mark it. The same split for
+bark alone (68) and at two to a world (54).
+
+**Predictions.**
+- The tried part's strike is among the options at over 80% of the 229.
+- Where it is, the untried part's sum is the higher at over 80%, and the largest part of
+  the difference is one of the three pulls to the untried at over 70%.
+- The damage part is against the untried part at over 70% of the 169, and smaller than the
+  pulls to the untried there at over 70%.
+- Under a tenth of the 229 are random picks.
+
+If the pulls to the untried are not the largest part at half or more, the lead's reading of
+09:04 ("the pulls to the untried pay it to try each part afresh") is wrong and is withdrawn.
+No mend is ordered on this count.
