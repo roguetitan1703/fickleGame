@@ -1,0 +1,30 @@
+# Agent A, F6: the opening print with parts and the damage guess's pieces (open6.exe, brain-a-open 8e69a8e), weight 0.
+# usage: python -I mkjobs6.py   (writes jobs-f6.txt)
+EX = ("--world a --decay on --food rate --reach on --readings plain --tired cost --looks dealt --sizes dealt --supply held "
+      "--shape dealt --ground dealt --dead body --measures on --contract 3 --threads 1")
+MIND = {"m": "--mind brain-a-rec-i --inborn s1-best-i1.inb --forget oldest", "kn": "--mind finder --look-limit 120"}
+OPEN = "FICKLE_OPEN=1"
+L = []
+
+
+def job(tag, kind, env, prog, m, w, n, days, extra=""):
+    L.append("\t".join([tag, kind, env, prog, "%s %s --seeds %d..%d --animals %d --days %d --marks 0,20,40%s" % (MIND[m], EX, w, w, n, days, extra)]))
+
+
+for w in range(41, 47):
+    # prints off, against r22m (the same flags on r22m.exe)
+    for m in ("m", "kn"):
+        job("c6-%s-%d" % (m, w), "plain", "-", "open6.exe", m, w, 8, 40)
+        job("c6r-%s-%d" % (m, w), "plain", "-", "r22m.exe", m, w, 8, 40)
+    # whole lives with the opening rows, Knower and candidate, 8 and 2 to a world
+    for n in (8, 2):
+        for m in ("kn", "m"):
+            job("o6-%d-%s-%d" % (n, m, w), "plain", OPEN, "open6.exe", m, w, n, 40)
+for n in (8, 2):
+    step = 5 if n == 8 else 20
+    for w in range(41, 47):
+        for a in range(1, 41, step):
+            b = a + step - 1
+            job("q6-%d-%d-%d-%d" % (n, w, a, b), "print", OPEN, "open6.exe", "m", w, n, min(b + 1, 40), " --decisions-days %d..%d" % (a, b))
+open("jobs-f6.txt", "w", newline="\n").write("\n".join(L) + "\n")
+print(len(L))

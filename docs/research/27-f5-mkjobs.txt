@@ -1,0 +1,18 @@
+# Agent A, F5: the candidate with the lead's three dose lists (A_F 0.25, 1, 4), on the terms of the F2 count.
+# usage: python -I mkjobs5.py   (writes jobs-f5.txt)
+EX = ("--world a --decay on --food rate --reach on --readings plain --tired cost --looks dealt --sizes dealt --supply held "
+      "--shape dealt --ground dealt --dead body --measures on --contract 3 --threads 1")
+OPEN = "FICKLE_OPEN=1"
+L = []
+for d in ("af025", "af1", "af4"):
+    mind = "--mind brain-a-rec-i --inborn s1-best-i1-%s.inb --forget oldest" % d
+    for w in range(41, 47):
+        # the whole life with the opening rows (OPN, HLD), no decision print
+        L.append("\t".join(["o5-%s-%d" % (d, w), "plain", OPEN, "open.exe", "%s %s --seeds %d..%d --animals 8 --days 40 --marks 0,20,40" % (mind, EX, w, w)]))
+        # the decision print in 5-day ranges, each life to the day after its range (40 at most)
+        for a in range(1, 41, 5):
+            b = a + 4
+            L.append("\t".join(["q5-%s-%d-%d-%d" % (d, w, a, b), "print", OPEN, "open.exe",
+                                "%s %s --seeds %d..%d --animals 8 --days %d --marks 0,20,40 --decisions-days %d..%d" % (mind, EX, w, w, min(b + 1, 40), a, b)]))
+open("jobs-f5.txt", "w", newline="\n").write("\n".join(L) + "\n")
+print(len(L))

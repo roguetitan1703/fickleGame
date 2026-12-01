@@ -1,0 +1,45 @@
+F5. The candidate (brain-a-rec-i, --forget oldest), 8 to a world, worlds 41-46, 40 days, spring-born, by the weight at
+list place 55 (A_F). Weight 0 = the F2 lives (s1-best-i1.inb); 0.25, 1, 4 = the lead's three lists.
+
+A_F 0: worlds missing none; animal-days 1874; acts on holders 10598, per-day rows 10598; OPN rows with no decision found 0; live total against the recount at the list's own weight, worst 0.000000
+
+A_F 0.25: worlds missing none; animal-days 1653; acts on holders 35627, per-day rows 35627; OPN rows with no decision found 0; live total against the recount at the list's own weight, worst 0.000000
+
+A_F 1: worlds missing none; animal-days 825; acts on holders 17075, per-day rows 17075; OPN rows with no decision found 0; live total against the recount at the list's own weight, worst 0.000000
+
+A_F 4: worlds missing none; animal-days 279; acts on holders 4852, per-day rows 4852; OPN rows with no decision found 0; live total against the recount at the list's own weight, worst 0.000000
+
+| | A_F 0 | A_F 0.25 | A_F 1 | A_F 4 |
+|---|---|---|---|---|
+| (a) push stone: tries a day (n) | 0.195 (366) | 1.551 (2563) | 1.947 (1606) | 0.871 (243) |
+| (a) push stone: freed a day (n) | 0.128 (239) | 0.981 (1622) | 1.170 (965) | 0.563 (157) |
+| (b) push stone: own take-in in 3 / freed; another / freed | 164 / 239; 49 / 239 | 1341 / 1622; 186 / 1622 | 719 / 965; 126 / 965 | 54 / 157; 40 / 157 |
+| (a) strike bark: tries a day (n) | 0.110 (207) | 1.948 (3220) | 1.451 (1197) | 0.767 (214) |
+| (a) strike bark: freed a day (n) | 0.104 (194) | 0.910 (1505) | 0.882 (728) | 0.516 (144) |
+| (b) strike bark: own take-in in 3 / freed; another / freed | 127 / 194; 41 / 194 | 1234 / 1505; 177 / 1505 | 546 / 728; 84 / 728 | 26 / 144; 45 / 144 |
+| (a) strike wood (tree under fruit): tries a day (n) | 0.188 (353) | 0.683 (1129) | 0.795 (656) | 1.487 (415) |
+| (a) strike wood (tree under fruit): freed a day (n) | 0.050 (93) | 0.101 (167) | 0.144 (119) | 0.133 (37) |
+| (b) strike wood (tree under fruit): own take-in in 3 / freed; another / freed | 72 / 93; 58 / 93 | 129 / 167; 107 / 167 | 65 / 119; 48 / 119 | 8 / 37; 12 / 37 |
+| (a) strike comb wall: tries a day (n) | 0.028 (52) | 0.063 (104) | 0.080 (66) | 0.090 (25) |
+| (a) strike comb wall: freed a day (n) | 0.014 (27) | 0.020 (33) | 0.035 (29) | 0.065 (18) |
+| (b) strike comb wall: own take-in in 3 / freed; another / freed | 8 / 27; 10 / 27 | 6 / 33; 17 / 33 | 5 / 29; 15 / 29 | 1 / 18; 3 / 18 |
+| (a) strike tough stalk: tries a day (n) | 0.181 (339) | 0.675 (1115) | 0.433 (357) | 0.441 (123) |
+| (a) strike tough stalk: freed a day (n) | 0.002 (3) | 0.008 (14) | 0.015 (12) | 0.022 (6) |
+| (b) strike tough stalk: own take-in in 3 / freed; another / freed | 2 / 3; 1 / 3 | 12 / 14; 1 / 14 | 9 / 12; 1 / 12 | 1 / 6; 2 / 6 |
+| (a) strike nut case: tries a day (n) | 0.000 (0) | 0.000 (0) | 0.000 (0) | 0.000 (0) |
+| (a) strike nut case: freed a day (n) | 0.000 (0) | 0.000 (0) | 0.000 (0) | 0.000 (0) |
+| (b) strike nut case: own take-in in 3 / freed; another / freed | 0 / 0; 0 / 0 | 0 / 0; 0 / 0 | 0 / 0; 0 / 0 | 0 / 0; 0 / 0 |
+| (a, b) all six: tries a day; freed a day; own in 3 / freed; another / freed | 0.703; 0.297; 373 / 556; 159 / 556 | 4.919; 2.021; 2722 / 3341; 488 / 3341 | 4.705; 2.246; 1344 / 1853; 274 / 1853 | 3.656; 1.297; 90 / 362; 102 / 362 |
+| (c) pushes and grips on holders that free nothing, a day (n) | 4.919 (9218) | 17.103 (28272) | 16.501 (13613) | 13.129 (3663) |
+| (d) minutes handling a day | 116 | 392 | 445 | 365 |
+| (d) minutes moving a day | 388 | 729 | 892 | 893 |
+| (e) kJ eaten a day (animals file; decision rows) | 1623; 1623 | 2364; 2364 | 2513; 2513 | 801; 801 |
+| (f) alive at day 40 / born | 45 / 48 | 27 / 48 | 7 / 48 | 0 / 48 |
+| (f) thriving at day 40 (alive, fat at or above birth fat) | 0 | 0 | 0 | 0 |
+| (f) deaths by cause | damage (largest source strike) 1; water 2 | damage (largest source strike) 6; energy 15 | damage (largest source strike) 22; energy 19 | damage (largest source strike) 31; energy 4; water 13 |
+| (g) bark strikes at near decisions: record n = 0 / all (share); bark strikes in the decision rows | 125 / 207 (0.604); 213 | 330 / 3220 (0.102); 6452 | 231 / 1197 (0.193); 2304 | 79 / 214 (0.369); 300 |
+| (h) near decisions where an opening option is the highest total, live | 831 / 126098 (0.66%) | 8277 / 240566 (3.44%) | 4029 / 122642 (3.29%) | 1232 / 31664 (3.89%) |
+CHECK A_F 0: tries of the six kinds plus other acts on holders = acts on holders: 1317 + 9281 = 10598; per-day rows 10598
+CHECK A_F 0.25: tries of the six kinds plus other acts on holders = acts on holders: 8131 + 27496 = 35627; per-day rows 35627
+CHECK A_F 1: tries of the six kinds plus other acts on holders = acts on holders: 3882 + 13193 = 17075; per-day rows 17075
+CHECK A_F 4: tries of the six kinds plus other acts on holders = acts on holders: 1020 + 3832 = 4852; per-day rows 4852

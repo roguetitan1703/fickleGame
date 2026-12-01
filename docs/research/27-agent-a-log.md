@@ -3324,3 +3324,190 @@ pulp 4270, push wood 3516.
 A first summary counted every strike, push and grip on a near holder (push and grip on wood, bark and stalks too). It
 gave 10310 / 33645 of 126098 at A_F 0 / 1. That count is kept in the sm rows but is not the measure: those acts free
 nothing.
+
+## F5 to F7: the weight at list place 55 in life, the damage of one strike, and the breeding (asked 1 Dec)
+
+Not read: the lead's predictions in LOG.md (kept blind, as in F1-F4).
+
+### The dose lists
+
+The lead's lists in lead-dice/lists, each against s1-best-i1.inb by diff:
+- s1-best-i1-af025.inb: line 55 only, 0.0 to 0.25 (1 line changed, 2 diff lines);
+- s1-best-i1-af1.inb: line 55 only, 0.0 to 1;
+- s1-best-i1-af4.inb: line 55 only, 0.0 to 4.
+Not edited. MD5: 2d987265..., 837e4529..., 50d1515e...
+
+### F5, the candidate with each list, on the terms of F2
+
+The measuring build is open.exe (brain-a-open 9d1c3c9), unchanged. Setting: 8 to a world, worlds 41-46, 40 days,
+spring-born, the exam flags, `--mind brain-a-rec-i --forget oldest`. Weight 0 is the F2 lives.
+
+Per dose:
+- 6 whole lives with FICKLE_OPEN=1 and no decision print: OPN, HLD and animals files;
+- 48 decision prints in 5-day ranges: decision rows, and the op and pp rows of the near decisions.
+
+Laptop: 162 jobs, 12210 s of judge time, 144 prints of 46.3 GB, each deleted after parsing.
+
+Checks:
+- per dose, acts on holders = the sum of the per-day rows (A_F 0.25: 35627; 1: 17075; 4: 4852);
+- every OPN row is matched to its decision;
+- kJ from the animals file equals kJ from the decision rows;
+- the live total equals the in-build recount at the list's own weight, worst 0.000000.
+
+A "holder" is a thing holding food at the act (the world's truth). Kinds are as in F1: strike wood counts only a tree
+stem with fruit.
+
+| | A_F 0 | A_F 0.25 | A_F 1 | A_F 4 |
+|---|---|---|---|---|
+| animal-days | 1874 | 1653 | 825 | 279 |
+| (a) push stone: tries a day (n); freed a day (n) | 0.195 (366); 0.128 (239) | 1.551 (2563); 0.981 (1622) | 1.947 (1606); 1.170 (965) | 0.871 (243); 0.563 (157) |
+| (a) strike bark | 0.110 (207); 0.104 (194) | 1.948 (3220); 0.910 (1505) | 1.451 (1197); 0.882 (728) | 0.767 (214); 0.516 (144) |
+| (a) strike wood under fruit | 0.188 (353); 0.050 (93) | 0.683 (1129); 0.101 (167) | 0.795 (656); 0.144 (119) | 1.487 (415); 0.133 (37) |
+| (a) strike comb wall | 0.028 (52); 0.014 (27) | 0.063 (104); 0.020 (33) | 0.080 (66); 0.035 (29) | 0.090 (25); 0.065 (18) |
+| (a) strike stalk | 0.181 (339); 0.002 (3) | 0.675 (1115); 0.008 (14) | 0.433 (357); 0.015 (12) | 0.441 (123); 0.022 (6) |
+| (a) strike nut case | 0; 0 | 0; 0 | 0; 0 | 0; 0 |
+| (b) push stone: own take-in in 3 / freed; another / freed | 164 / 239; 49 / 239 | 1341 / 1622; 186 / 1622 | 719 / 965; 126 / 965 | 54 / 157; 40 / 157 |
+| (b) strike bark | 127 / 194; 41 / 194 | 1234 / 1505; 177 / 1505 | 546 / 728; 84 / 728 | 26 / 144; 45 / 144 |
+| (b) strike wood under fruit | 72 / 93; 58 / 93 | 129 / 167; 107 / 167 | 65 / 119; 48 / 119 | 8 / 37; 12 / 37 |
+| (b) strike comb wall | 8 / 27; 10 / 27 | 6 / 33; 17 / 33 | 5 / 29; 15 / 29 | 1 / 18; 3 / 18 |
+| (b) strike stalk | 2 / 3; 1 / 3 | 12 / 14; 1 / 14 | 9 / 12; 1 / 12 | 1 / 6; 2 / 6 |
+| (a, b) all six: tries a day; freed a day; own / freed; another / freed | 0.703; 0.297; 373 / 556; 159 / 556 | 4.919; 2.021; 2722 / 3341; 488 / 3341 | 4.705; 2.246; 1344 / 1853; 274 / 1853 | 3.656; 1.297; 90 / 362; 102 / 362 |
+| (c) pushes and grips on holders that free nothing, a day (n) | 4.919 (9218) | 17.103 (28272) | 16.501 (13613) | 13.129 (3663) |
+| (d) minutes handling a day | 116 | 392 | 445 | 365 |
+| (d) minutes moving a day | 388 | 729 | 892 | 893 |
+| (e) kJ eaten a day | 1623 | 2364 | 2513 | 801 |
+| (f) alive at day 40 / born | 45 / 48 | 27 / 48 | 7 / 48 | 0 / 48 |
+| (f) thriving at day 40 | 0 | 0 | 0 | 0 |
+| (f) deaths: damage (largest source strike); energy; water | 1; 0; 2 | 6; 15; 0 | 22; 19; 0 | 31; 4; 13 |
+| (g) bark strikes on holders with record n = 0 / all | 125 / 207 (0.604) | 330 / 3220 (0.102) | 231 / 1197 (0.193) | 79 / 214 (0.369) |
+| (g) all bark strikes in the decision rows (holding or not) | 213 | 6452 | 2304 | 300 |
+| (h) near decisions with an opening option the highest total, live | 831 / 126098 (0.66%) | 8277 / 240566 (3.44%) | 4029 / 122642 (3.29%) | 1232 / 31664 (3.89%) |
+
+Thriving means alive with fat at day 40 at or above birth fat (as in jsum.py). (g) counts strikes on holders within 1
+cell, from the op rows: the chosen option's record count. Rows are in restart-a/open/rows5. Per-day rows are in
+restart-a/open/out/f5-perday-*.tsv. Tables: 27-f5-tables.txt; scripts: 27-f5-fan5.txt and 27-f5-mkjobs.txt.
+
+### F6, the damage of one strike, guessed and true
+
+One more print run at weight 0 was needed: no kept row held the part, and none held the guess's widening for strikes.
+The build is open6.exe (brain-a-open 8e69a8e, MD5 f52ebe43...), measuring only:
+- OPN rows add the part (index and name), the harm to 9 places, and the guard's share of the harm;
+- brain-a's opening terms add o_wid_u (trust_slow × spread[O_DMG] × 1e6, the widening), o_wd (the total's weight on the
+  guessed damage: s_units × A_DMG / max(L_DMG - damage, guard) / the act's minutes) and o_part.
+
+Checks:
+- prints off, against r22m: 12 of 12 animals files byte-equal (candidate and Knower, 6 worlds);
+- with FICKLE_OPEN=1, against r22m: 12 of 12;
+- the candidate's decision rows equal the F2 run's, 60 of 60;
+- the op rows' first 40 columns equal the F2 run's, 60 of 60; the pp rows, 60 of 60;
+- the OPN rows' first 15 columns equal the F2 run's, 24 of 24;
+- at every strike option, the printed damage part equals -o_wd × (blended guess + widening): worst relative difference
+  0.012 at 8 to a world and 0.0068 at 2, which is the part's rounding to 4 decimals;
+- every chosen strike's option part equals the act's part: 0 differ;
+- 1138 of 1141 candidate strikes at 8 to a world are joined to their option row, and 302 of 302 at 2.
+
+Laptop: 108 jobs, 4594 s of judge time, 60 prints of 17.3 GB, each deleted after parsing. Rows are in
+restart-a/f6/rows.
+
+Strikes counted: on things holding food, the six materials. The candidate has no nut case strikes, and the Knower none
+on nut case or flat stone. True damage is the harm the act booked to the striker, including a guard's.
+
+The Knower, 8 to a world (true damage mean / median / max):
+
+| material | part, what it holds | strikes | true damage |
+|---|---|---|---|
+| bark | jaw, nothing | 3224 | 0.000344 / 0.000345 / 0.000348 |
+| wood under fruit | hindlimb, nothing | 4959 | 0.008903 / 0.008939 / 0.009000 |
+| stalk | jaw, stone | 680 | 0 / 0 / 0 |
+| stalk | jaw, wood | 222 | 0 / 0 / 0 |
+| comb wall | jaw, wood | 29 | 0 / 0 / 0 |
+| comb wall | hindlimb, stone | 3 | 0 / 0 / 0 |
+
+At 2 to a world: bark 2525 strikes (jaw, mean 0.000346); wood under fruit 1568 (hindlimb, 0.008978); stalk 456 (jaw with
+stone or wood, 0); comb wall 32 (with wood or stone, 0).
+
+Strikes by part and what it holds:
+- Knower, 8 to a world: hindlimb with nothing 4959, jaw with nothing 3224, jaw with stone 680, jaw with wood 251,
+  hindlimb with stone 3;
+- Knower, 2 to a world: jaw with nothing 2525, hindlimb with nothing 1568, jaw with stone 328, jaw with wood 154,
+  hindlimb with stone 5, hindlimb with wood 1;
+- candidate, 8 to a world: jaw with nothing 407, hindlimb 241, tail 236, forelimb 222; 35 while holding something;
+- candidate, 2 to a world: jaw 123, forelimb 60, hindlimb 57, tail 55; 7 while holding something.
+
+The candidate, 8 to a world, by material (all parts and counts):
+
+| material | strikes | guessed damage, median (blended + widening) | true damage, mean | guard's share of the true, mean |
+|---|---|---|---|---|
+| bark | 207 | 0.006835 | 0.005974 | 0 |
+| flat stone | 190 | 0.011386 | 0.020684 | 0 |
+| stalk | 336 (+3 not joined) | 0.003692 | 0.007778 | 0 |
+| comb wall | 52 | 0.008007 | 0.076881 | 0.072308 |
+| wood under fruit | 353 | 0.010062 | 0.013310 | 0 |
+
+At 2 to a world:
+- bark: 44 strikes, guessed median 0.011255, true mean 0.006023;
+- flat stone: 38, 0.012131, 0.016219;
+- stalk: 62, 0.001795, 0.005704;
+- comb wall: 46, 0.002826, 0.060313 (guard 0.055652);
+- wood under fruit: 112, 0.010874, 0.013566.
+
+True damage by part, on bark, 8 to a world (candidate; strikes, true mean): jaw 103, about 0.0003; hindlimb 35, about
+0.0050; forelimb 30, about 0.0126; tail 39, about 0.0167. The other materials follow the same order of parts. Every
+cell (material × part × the record's count n: none, 0 < n < 3, 3 to 9, 10 and over), with the guess's median, its two
+pieces' medians, and the true mean, median and max, is in 27-f6-tables.txt.
+
+The recount. It covers F4's near decisions with an opening option on offer, at A_F 0 and 1. For each opening strike on
+a material the Knower struck, the guessed damage (blended guess + widening) is replaced by the Knower's mean true damage
+per strike for that material, at the same density:
+- 8 to a world: bark 0.000344, stalk 0, comb wall 0, wood under fruit 0.008903;
+- 2 to a world: bark 0.000346, stalk 0, comb wall 0, wood under fruit 0.008978.
+
+Flat stone strikes keep their guess, because the Knower never struck a stone; pushes are unchanged. The new total is
+v(A_F) - o_wd × (K - guess). The damage enters the total only through that weight, and a strike has no look-ahead.
+The A_F part of the damage (af × learned later damage) is left as it was. Then: is the best opening option above the
+best other option (the pp row's best other total at that weight)?
+
+| | 8 to a world (of 126098) | 2 to a world (of 47944) |
+|---|---|---|
+| A_F 0, as guessed | 825 (0.65%) | 207 (0.43%) |
+| A_F 1, as guessed | 15381 (12.20%) | 3111 (6.49%) |
+| A_F 0, Knower's damage | 24624 (19.53%) | 10471 (21.84%) |
+| A_F 1, Knower's damage | 21113 (16.74%) | 5926 (12.36%) |
+
+The "as guessed" rows against the parser's own flags (F4): 825 vs 831, 15381 vs 15383, 207 vs 209, 3111 vs 3132. The
+recount compares totals printed to 6 figures with best-other totals printed to 4 decimals. That rounding is its margin.
+
+Tables: 27-f6-tables.txt; scripts: 27-f6-fan6.txt, 27-f6-oparse6.txt and 27-f6-mkjobs.txt.
+
+### F7, the breeding code (no run)
+
+S1 was run by lab/s1.py, the same file as the laptop's agent-a/s1.py (MD5 f2c4ba54..., both).
+- Child from parents (s1.py 104-106): two parents drawn from the kept six; each number is taken from one parent or the
+  other with chance 1/2 (`child = [a[i] if r.random() < 0.5 else b[i] ...]`), then `mutate(child, r)`. Generation 0:
+  the seed list plus 15 mutants of it (line 99).
+- mutate (s1.py 32-49):
+  - each number is changed with chance 1/5 (`if r.random() >= frac: continue`, frac 0.2);
+  - a changed number is multiplied by a factor f, drawn evenly in log between 0.8 and 1.25
+    (`f = math.exp(r.uniform(math.log(0.8), math.log(1.25)))`);
+  - it is then put on the 1/256 grid, clipped to -8 to 8 (`grid`, line 19-20);
+  - if the grid leaves it where it was, it moves one grid step in the drawn direction, never across zero (lines 44-47);
+  - **a zero stays zero**: `if x == 0.0: continue` (lines 41-42).
+- So the change is a multiplication, and index 54 (list line 55, I_A_F) can never change while it is 0. It is 0 in both
+  seeds (seed-bred.inb line 55 "0.0", seed-unbred.txt line 55 "0").
+- Index 54 in the kept files (restart-a/s1, equal to the laptop's g*.json):
+  - s1-bred: every list of g09 (L00-L15) 0.0; the best list of each generation, g00-g09 (L07, L00, L04, L14, L10, L02,
+    L03, L07, L14, L11), 0.0; final.inb 0.0;
+  - s1-unbred: every list of g09 0.0; the best of each generation (L07, L00, L12, L08, L02, L10, L06, L12, L04, L00)
+    0.0; final.inb 0.0;
+  - every list of every generation of both lines holds 0.0 at index 54.
+- S1's lists have 61 numbers. s1-best-i1.inb (64 numbers) equals s1-bred's final.inb in its first 61 and adds 0.0,
+  -0.14453125 and 0.0 at the end, so index 54 is the same place in both.
+- The s1b lines on the laptop never ran (s1.py stopped at its start), so they hold no lists.
+
+Script: 27-f7-f7.txt.
+
+### Rules
+
+- In fan6.py I changed one print line with sed instead of the Edit tool.
+- Nothing else broken: worlds 41-46 only; one laptop run of mine at a time (F5, then F6); this PC only built (131 s,
+  with 2 heavy jobs running).

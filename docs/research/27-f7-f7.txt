@@ -1,0 +1,22 @@
+# Agent A, F7: the value at index 54 (0-based; list line 55, I_A_F) in every list of each S1 line's generations.
+# usage: python -I f7.py S1_DIR...
+import json, sys, glob, os
+for d in sys.argv[1:]:
+    print("==", d)
+    allv = set()
+    for f in sorted(glob.glob(os.path.join(d, "g*.json"))):
+        st = json.load(open(f, encoding="utf-8"))
+        L = st["lists"]
+        lens = set(len(v) for v in L.values())
+        vals = {nm: v[54] for nm, v in L.items()}
+        allv.update(vals.values())
+        b = st["ranked"][0]
+        print("gen %d: lists %d, lengths %s, best %s index54 %r, all lists' index54 values %s" % (
+            st["gen"], len(L), sorted(lens), b, vals[b], sorted(set(vals.values()))))
+        if f.endswith("g09.json"):
+            print("  last generation, each list: " + ", ".join("%s %r" % (nm, vals[nm]) for nm in sorted(vals)))
+    fi = os.path.join(d, "final.inb")
+    if os.path.exists(fi):
+        v = [float(x) for x in open(fi, encoding="utf-8").read().split()]
+        print("final.inb: %d numbers, index54 %r" % (len(v), v[54]))
+    print("every value at index 54 in the line:", sorted(allv))

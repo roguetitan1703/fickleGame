@@ -1,0 +1,207 @@
+# Agent A, F5: the candidate with the three dose lists (A_F 0.25, 1, 4) beside the F2 lives at weight 0.
+# usage: python -I fan5.py LEDGER_ROWS OPEN_ROWS F5_ROWS OUT_DIR
+# Weight 0: decisions LEDGER_ROWS/p8-m-W-A-B.dr.tsv, animals LEDGER_ROWS/chk-h-m-W.animals.tsv, opening rows
+#   OPEN_ROWS/opn8-m-W.sx.tsv, near decisions OPEN_ROWS/q8-m-W-A-B.{op,pp}.tsv (the F2-F4 rows).
+# Doses: decisions F5_ROWS/q5-D-W-A-B.dr.tsv, animals and opening rows F5_ROWS/o5-D-W.{animals,sx}.tsv, near decisions
+#   F5_ROWS/q5-D-W-A-B.{op,pp}.tsv.
+# Acts: 4 strike, 5 push, 6 grip, 7 take in. A "holder" is a thing holding food at the act (OPN food-held > 0).
+import collections, glob, os, re, statistics, sys
+
+LR, OR, FR, O = sys.argv[1:5]
+os.makedirs(O, exist_ok=True)
+W = range(41, 47)
+KINDS = [("5", "stone", "push stone"), ("4", "bark", "strike bark"), ("4", "wood", "strike wood (tree under fruit)"),
+         ("4", "comb wall", "strike comb wall"), ("4", "tough stalk", "strike tough stalk"), ("4", "nut case", "strike nut case")]
+DOSES = [("0", None, 0), ("0.25", "af025", 1), ("1", "af1", 2), ("4", "af4", 3)]  # label, tag, index of the A_F key
+AFK = ["v_af0", "v_af025", "v_af1", "v_af4"]
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def srt(fs):
+    return sorted(fs, key=lambda f: int(re.search(r"-(\d+)-\d+\.[a-z]+\.tsv$", f).group(1)))
+
+
+def paths(tag, w):
+    if tag is None:
+        return (srt(glob.glob(os.path.join(LR, "p8-m-%d-*.dr.tsv" % w))), os.path.join(LR, "chk-h-m-%d.animals.tsv" % w),
+                os.path.join(OR, "opn8-m-%d.sx.tsv" % w), srt(glob.glob(os.path.join(OR, "q8-m-%d-*.op.tsv" % w))),
+                srt(glob.glob(os.path.join(OR, "q8-m-%d-*.pp.tsv" % w))))
+    return (srt(glob.glob(os.path.join(FR, "q5-%s-%d-*.dr.tsv" % (tag, w)))), os.path.join(FR, "o5-%s-%d.animals.tsv" % (tag, w)),
+            os.path.join(FR, "o5-%s-%d.sx.tsv" % (tag, w)), srt(glob.glob(os.path.join(FR, "q5-%s-%d-*.op.tsv" % (tag, w)))),
+            srt(glob.glob(os.path.join(FR, "q5-%s-%d-*.pp.tsv" % (tag, w)))))
+
+
+def decisions(fs):
+    by = collections.defaultdict(list)
+    for f in fs:
+        for line in open(f, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            by[int(g[1])].append((int(g[2]), int(g[3]), g[4], g[5], float(g[10]), int(g[9]), g[6]))
+    return by
+
+
+def opn_rows(f):
+    opn = collections.defaultdict(list)
+    for line in open(f, encoding="utf-8"):
+        g = line.rstrip("\n").split("\t")
+        if g[0] == "OPN":
+            freed = [] if g[13] == "-" else [x.split(":")[0] for x in g[13].split(",")]
+            opn[int(g[2])].append({"day": int(g[3]), "min": int(g[4]), "act": g[5], "id": "t" + g[6], "mat": g[7], "n": int(g[9]),
+                                   "nf": int(g[11]), "freed": set("t" + x for x in freed)})
+    return opn
+
+
+def match(dec, opns):
+    res, j = [], 0
+    for o in opns:
+        t = o["day"] * 1440 + o["min"]
+        k, hit = j, None
+        while k < len(dec):
+            d = dec[k]
+            if d[0] * 1440 + d[1] > t:
+                break
+            if d[2] == o["act"] and d[3] == o["id"]:
+                hit = k
+            k += 1
+        if hit is not None:
+            j = hit + 1
+        res.append((o, hit))
+    return res
+
+
+res = {}
+for lab, tag, ai in DOSES:
+    R = collections.Counter()
+    perday = collections.Counter()  # (world, animal, day) -> tries on holders, any kind
+    deaths = collections.Counter()
+    nbark = []
+    near = [0, 0]
+    worst = 0.0
+    missing = []
+    for w in W:
+        drs, anf, sxf, ops, pps = paths(tag, w)
+        if not drs or not os.path.exists(anf) or not os.path.exists(sxf):
+            missing.append(w)
+            continue
+        # animals file: day rows to day 40 (kJ in, minutes moving and handling), animal rows (end, cause, fat d0, d40)
+        for line in open(anf, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            if g[0] == "day" and int(g[3]) <= 40:
+                R["ad"] += 1
+                R["kj_file"] += float(g[4])
+                R["min_move"] += int(g[7])
+                R["min_handle"] += int(g[8])
+            elif g[0] == "animal":
+                R["born"] += 1
+                if g[3] == "alive":
+                    R["alive"] += 1
+                    if float(g[13]) >= float(g[12]):
+                        R["thriving"] += 1
+                else:
+                    deaths[g[4]] += 1
+        dec = decisions(drs)
+        for a, seq in dec.items():
+            for d in seq:
+                if d[0] <= 40:
+                    R["kj_dec"] += d[4]
+                    if d[2] == "4" and d[6] == "bark":
+                        R["bark_strikes_dec"] += 1
+        takes = collections.defaultdict(list)
+        for a, seq in dec.items():
+            for (dy, mn, act, tg, kj, mi, cm) in seq:
+                if act == "7" and kj > 0:
+                    takes[tg].append((dy * 1440 + mn, a))
+        opn = opn_rows(sxf)
+        for a in sorted(opn):
+            seq = dec.get(a, [])
+            for o, k in match(seq, opn[a]):
+                if o["day"] > 40:
+                    continue
+                if o["n"] == 0:
+                    continue
+                R["on_holders"] += 1
+                perday[(w, a, o["day"])] += 1
+                if o["act"] in ("5", "6") and o["nf"] == 0:
+                    R["pg_nothing"] += 1
+                kind = next((kk[2] for kk in KINDS if kk[0] == o["act"] and kk[1] == o["mat"]), None)
+                if kind is None:
+                    continue
+                R[kind + "|tries"] += 1
+                if k is None:
+                    R["unmatched"] += 1
+                if o["nf"] == 0:
+                    continue
+                R[kind + "|freed"] += 1
+                R["freed"] += 1
+                if k is not None and any(d[2] == "7" and d[3] in o["freed"] and d[4] > 0 for d in seq[k + 1:k + 4]):
+                    R[kind + "|own3"] += 1
+                    R["own3"] += 1
+                t0 = o["day"] * 1440 + o["min"]
+                if any(b != a and tt >= t0 for f in o["freed"] for (tt, b) in takes.get(f, [])):
+                    R[kind + "|other"] += 1
+                    R["other"] += 1
+        # near decisions (F4 rows): live, the highest total is an opening option (the pp column at this list's own A_F)
+        for f in pps:
+            for line in open(f, encoding="utf-8"):
+                g = line.rstrip("\n").split("\t")
+                if int(g[4]) > 0:
+                    near[1] += 1
+                    near[0] += g[7 + 3 * ai] == "1"
+        for f in ops:
+            for line in open(f, encoding="utf-8"):
+                g = line.rstrip("\n").split("\t")
+                vn, va = g[12 + 19], g[12 + 20 + ai]
+                if vn != "" and va != "":
+                    worst = max(worst, abs(float(vn) - float(va)))
+                if g[11] == "1" and g[4] == "4" and g[5] == "bark":
+                    nbark.append(float(g[12]) if g[12] != "" else 0.0)
+    res[lab] = (R, perday, deaths, nbark, near, worst, missing)
+
+say("F5. The candidate (brain-a-rec-i, --forget oldest), 8 to a world, worlds 41-46, 40 days, spring-born, by the weight at")
+say("list place 55 (A_F). Weight 0 = the F2 lives (s1-best-i1.inb); 0.25, 1, 4 = the lead's three lists.")
+for lab, (R, perday, deaths, nbark, near, worst, missing) in res.items():
+    say("")
+    say("A_F %s: worlds missing %s; animal-days %d; acts on holders %d, per-day rows %d; OPN rows with no decision found %d; live total"
+        " against the recount at the list's own weight, worst %.6f" % (lab, missing or "none", R["ad"], R["on_holders"], sum(perday.values()),
+                                                                       R["unmatched"], worst))
+say("")
+hdr = "| | " + " | ".join("A_F %s" % lab for lab in res) + " |"
+say(hdr)
+say("|---" * (len(res) + 1) + "|")
+
+
+def row(name, f):
+    say("| %s | %s |" % (name, " | ".join(f(R, d, nb, nr) for (R, pd, d, nb, nr, wo, mi) in res.values())))
+
+
+ad = lambda R: max(R["ad"], 1)
+for _, _, kind in KINDS:
+    row("(a) %s: tries a day (n)" % kind, lambda R, d, nb, nr, k=kind: "%.3f (%d)" % (R[k + "|tries"] / ad(R), R[k + "|tries"]))
+    row("(a) %s: freed a day (n)" % kind, lambda R, d, nb, nr, k=kind: "%.3f (%d)" % (R[k + "|freed"] / ad(R), R[k + "|freed"]))
+    row("(b) %s: own take-in in 3 / freed; another / freed" % kind,
+        lambda R, d, nb, nr, k=kind: "%d / %d; %d / %d" % (R[k + "|own3"], R[k + "|freed"], R[k + "|other"], R[k + "|freed"]))
+row("(a, b) all six: tries a day; freed a day; own in 3 / freed; another / freed", lambda R, d, nb, nr: "%.3f; %.3f; %d / %d; %d / %d" % (
+    sum(R[k[2] + "|tries"] for k in KINDS) / ad(R), R["freed"] / ad(R), R["own3"], R["freed"], R["other"], R["freed"]))
+row("(c) pushes and grips on holders that free nothing, a day (n)", lambda R, d, nb, nr: "%.3f (%d)" % (R["pg_nothing"] / ad(R), R["pg_nothing"]))
+row("(d) minutes handling a day", lambda R, d, nb, nr: "%.0f" % (R["min_handle"] / ad(R)))
+row("(d) minutes moving a day", lambda R, d, nb, nr: "%.0f" % (R["min_move"] / ad(R)))
+row("(e) kJ eaten a day (animals file; decision rows)", lambda R, d, nb, nr: "%.0f; %.0f" % (R["kj_file"] / ad(R), R["kj_dec"] / ad(R)))
+row("(f) alive at day 40 / born", lambda R, d, nb, nr: "%d / %d" % (R["alive"], R["born"]))
+row("(f) thriving at day 40 (alive, fat at or above birth fat)", lambda R, d, nb, nr: "%d" % R["thriving"])
+row("(f) deaths by cause", lambda R, d, nb, nr: "; ".join("%s %d" % (c, n) for c, n in sorted(d.items())) or "none")
+row("(g) bark strikes at near decisions: record n = 0 / all (share); bark strikes in the decision rows",
+    lambda R, d, nb, nr: "%d / %d (%.3f); %d" % (sum(1 for x in nb if x == 0), len(nb), sum(1 for x in nb if x == 0) / len(nb) if nb else 0, R["bark_strikes_dec"]))
+row("(h) near decisions where an opening option is the highest total, live", lambda R, d, nb, nr: "%d / %d (%.2f%%)" % (nr[0], nr[1], 100.0 * nr[0] / nr[1] if nr[1] else 0))
+for lab, (R, perday, deaths, nbark, near, worst, missing) in res.items():
+    say("CHECK A_F %s: tries of the six kinds plus other acts on holders = acts on holders: %d + %d = %d; per-day rows %d" % (
+        lab, sum(R[k[2] + "|tries"] for k in KINDS), R["on_holders"] - sum(R[k[2] + "|tries"] for k in KINDS), R["on_holders"], sum(perday.values())))
+    with open(os.path.join(O, "f5-perday-%s.tsv" % lab), "w", encoding="utf-8", newline="\n") as h:
+        h.write("world\tanimal\tday\tacts_on_holders\n")
+        for (w, a, d), v in sorted(perday.items()):
+            h.write("%d\t%d\t%d\t%d\n" % (w, a, d, v))
+open(os.path.join(O, "f5-tables.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))

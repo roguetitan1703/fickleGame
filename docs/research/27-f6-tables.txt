@@ -1,0 +1,171 @@
+====================================================================================================
+8 to a world
+
+Knower: strikes on things holding food, by material, part and what the part holds; true booked damage mean / median / max
+  bark | part jaw | holds - | strikes 3224 | 0.000344 / 0.000345 / 0.000348
+  comb wall | part jaw | holds wood | strikes 29 | 0.000000 / 0.000000 / 0.000000
+  comb wall | part hindlimb | holds stone | strikes 3 | 0.000000 / 0.000000 / 0.000000
+  stalk | part jaw | holds stone | strikes 680 | 0.000000 / 0.000000 / 0.000000
+  stalk | part jaw | holds wood | strikes 222 | 0.000000 / 0.000000 / 0.000000
+  wood under fruit | part hindlimb | holds - | strikes 4959 | 0.008903 / 0.008939 / 0.009000
+  by material (all parts): bark 3224 strikes, mean 0.000344; stalk 902 strikes, mean 0.000000; comb wall 32 strikes, mean 0.000000; wood under fruit 4959 strikes, mean 0.008903
+  strikes by part (and what it holds; - nothing): hindlimb holding - 4959; jaw holding - 3224; jaw holding stone 680; jaw holding wood 251; hindlimb holding stone 3
+
+Candidate: strikes on things holding food, by material, part and the record's count n for that look and act (none: n = 0; 1-2: 0 < n < 3; 3-9; 10+); guessed damage median (blended guess + widening), and its two pieces' medians; true booked damage mean / median / max
+  bark | part forelimb | n none | strikes 23 | guessed 0.012271 (blended 0.012226, widening 0.000445) | true 0.012415 / 0.013217 / 0.014556
+  bark | part forelimb | n 1-2 | strikes 7 | guessed 0.017100 (blended 0.016759, widening 0.000477) | true 0.013074 / 0.013338 / 0.014563
+  bark | part hindlimb | n none | strikes 25 | guessed 0.011963 (blended 0.011748, widening 0.000291) | true 0.005018 / 0.005148 / 0.005783
+  bark | part hindlimb | n 1-2 | strikes 9 | guessed 0.009224 (blended 0.009208, widening 0.000270) | true 0.005065 / 0.005535 / 0.005745
+  bark | part hindlimb | n 3-9 | strikes 1 | guessed 0.004654 (blended 0.004383, widening 0.000271) | true 0.005541 / 0.005541 / 0.005541
+  bark | part jaw | n none | strikes 48 | guessed 0.003226 (blended 0.002758, widening 0.000317) | true 0.000289 / 0.000305 / 0.000347
+  bark | part jaw | n 1-2 | strikes 45 | guessed 0.000181 (blended 0.000073, widening 0.000165) | true 0.000305 / 0.000318 / 0.000348
+  bark | part jaw | n 3-9 | strikes 10 | guessed -0.000114 (blended -0.000183, widening 0.000106) | true 0.000262 / 0.000255 / 0.000319
+  bark | part tail | n none | strikes 29 | guessed 0.017594 (blended 0.016775, widening 0.000854) | true 0.016493 / 0.018004 / 0.019286
+  bark | part tail | n 1-2 | strikes 8 | guessed 0.018786 (blended 0.017768, widening 0.000573) | true 0.017105 / 0.018133 / 0.019284
+  bark | part tail | n 3-9 | strikes 2 | guessed 0.007431 (blended 0.007010, widening 0.000420) | true 0.018848 / 0.018848 / 0.019183
+  comb wall | part forelimb | n none | strikes 4 | guessed 0.013972 (blended 0.013696, widening 0.000572) | true 0.089513 / 0.089507 / 0.090174
+  comb wall | part forelimb | n 1-2 | strikes 3 | guessed 0.010434 (blended 0.010068, widening 0.000366) | true 0.089018 / 0.088905 / 0.090426
+  comb wall | part hindlimb | n none | strikes 4 | guessed 0.016333 (blended 0.015932, widening 0.000503) | true 0.083995 / 0.084046 / 0.084433
+  comb wall | part hindlimb | n 1-2 | strikes 1 | guessed 0.007808 (blended 0.007303, widening 0.000506) | true 0.083171 / 0.083171 / 0.083171
+  comb wall | part jaw | n none | strikes 26 | guessed 0.001285 (blended 0.001042, widening 0.000370) | true 0.064787 / 0.080218 / 0.080246
+  comb wall | part jaw | n 1-2 | strikes 3 | guessed 0.039685 (blended 0.038226, widening 0.000186) | true 0.080215 / 0.080222 / 0.080247
+  comb wall | part tail | n none | strikes 8 | guessed 0.013770 (blended 0.013387, widening 0.000606) | true 0.093141 / 0.093485 / 0.094954
+  comb wall | part tail | n 1-2 | strikes 2 | guessed 0.024621 (blended 0.023318, widening 0.001303) | true 0.094312 / 0.094312 / 0.094846
+  comb wall | part tail | n 3-9 | strikes 1 | guessed -0.004563 (blended -0.004688, widening 0.000125) | true 0.094704 / 0.094704 / 0.094704
+  flat stone | part forelimb | n none | strikes 2 | guessed 0.011194 (blended 0.010490, widening 0.000704) | true 0.014902 / 0.014902 / 0.029803
+  flat stone | part forelimb | n 1-2 | strikes 16 | guessed 0.019715 (blended 0.019284, widening 0.000305) | true 0.027843 / 0.030233 / 0.030793
+  flat stone | part forelimb | n 3-9 | strikes 34 | guessed 0.022466 (blended 0.022375, widening 0.000207) | true 0.029221 / 0.030657 / 0.030907
+  flat stone | part hindlimb | n none | strikes 5 | guessed 0.014421 (blended 0.013855, widening 0.000565) | true 0.008773 / 0.011609 / 0.011914
+  flat stone | part hindlimb | n 1-2 | strikes 14 | guessed 0.011399 (blended 0.011157, widening 0.000400) | true 0.011247 / 0.011597 / 0.012225
+  flat stone | part hindlimb | n 3-9 | strikes 26 | guessed 0.010621 (blended 0.010176, widening 0.000265) | true 0.011064 / 0.011518 / 0.012273
+  flat stone | part hindlimb | n 10+ | strikes 2 | guessed 0.009611 (blended 0.009479, widening 0.000132) | true 0.012157 / 0.012157 / 0.012212
+  flat stone | part jaw | n none | strikes 4 | guessed 0.006224 (blended 0.005933, widening 0.000458) | true 0.000914 / 0.001162 / 0.001330
+  flat stone | part jaw | n 1-2 | strikes 11 | guessed 0.004274 (blended 0.003862, widening 0.000316) | true 0.001152 / 0.001208 / 0.001330
+  flat stone | part jaw | n 3-9 | strikes 24 | guessed 0.002698 (blended 0.002628, widening 0.000193) | true 0.001124 / 0.001091 / 0.001336
+  flat stone | part jaw | n 10+ | strikes 1 | guessed 0.001485 (blended 0.001446, widening 0.000039) | true 0.001118 / 0.001118 / 0.001118
+  flat stone | part tail | n none | strikes 6 | guessed 0.016021 (blended 0.015442, widening 0.000647) | true 0.030320 / 0.035975 / 0.040909
+  flat stone | part tail | n 1-2 | strikes 20 | guessed 0.025099 (blended 0.024259, widening 0.000280) | true 0.038466 / 0.040005 / 0.040744
+  flat stone | part tail | n 3-9 | strikes 20 | guessed 0.022966 (blended 0.022878, widening 0.000116) | true 0.038408 / 0.039459 / 0.040884
+  flat stone | part tail | n 10+ | strikes 5 | guessed 0.031827 (blended 0.031732, widening 0.000098) | true 0.036824 / 0.037644 / 0.040909
+  stalk | part forelimb | n none | strikes 38 | guessed 0.009209 (blended 0.008783, widening 0.000680) | true 0.017240 / 0.017584 / 0.020398
+  stalk | part forelimb | n 1-2 | strikes 17 | guessed 0.013684 (blended 0.013560, widening 0.000169) | true 0.017446 / 0.017891 / 0.020250
+  stalk | part forelimb | n 3-9 | strikes 2 | guessed 0.003966 (blended 0.003563, widening 0.000402) | true 0.015949 / 0.015949 / 0.017797
+  stalk | part hindlimb | n none | strikes 36 | guessed 0.013942 (blended 0.013454, widening 0.000668) | true 0.006682 / 0.007035 / 0.008049
+  stalk | part hindlimb | n 1-2 | strikes 31 | guessed 0.008534 (blended 0.008358, widening 0.000322) | true 0.006878 / 0.007516 / 0.008100
+  stalk | part hindlimb | n 3-9 | strikes 4 | guessed -0.001776 (blended -0.001907, widening 0.000146) | true 0.008011 / 0.008066 / 0.008084
+  stalk | part hindlimb | n no record row | strikes 1 | guessed - (blended -, widening -) | true 0.007973 / 0.007973 / 0.007973
+  stalk | part jaw | n none | strikes 54 | guessed 0.001031 (blended 0.000893, widening 0.000257) | true 0.000475 / 0.000507 / 0.000580
+  stalk | part jaw | n 1-2 | strikes 77 | guessed 0.000077 (blended -0.000104, widening 0.000235) | true 0.000513 / 0.000543 / 0.000580
+  stalk | part jaw | n 3-9 | strikes 31 | guessed 0.000055 (blended -0.000133, widening 0.000154) | true 0.000490 / 0.000497 / 0.000578
+  stalk | part jaw | n no record row | strikes 1 | guessed - (blended -, widening -) | true 0.000569 / 0.000569 / 0.000569
+  stalk | part tail | n none | strikes 30 | guessed 0.016923 (blended 0.016567, widening 0.000471) | true 0.023192 / 0.024702 / 0.026948
+  stalk | part tail | n 1-2 | strikes 15 | guessed 0.016488 (blended 0.015890, widening 0.000398) | true 0.022738 / 0.025072 / 0.026844
+  stalk | part tail | n 3-9 | strikes 1 | guessed -0.030617 (blended -0.030876, widening 0.000259) | true 0.026812 / 0.026812 / 0.026812
+  stalk | part tail | n no record row | strikes 1 | guessed - (blended -, widening -) | true 0.018845 / 0.018845 / 0.018845
+  wood under fruit | part forelimb | n none | strikes 6 | guessed 0.010825 (blended 0.009456, widening 0.001002) | true 0.010485 / 0.009332 / 0.022359
+  wood under fruit | part forelimb | n 1-2 | strikes 14 | guessed 0.017838 (blended 0.017825, widening 0.000166) | true 0.020292 / 0.021558 / 0.022476
+  wood under fruit | part forelimb | n 3-9 | strikes 50 | guessed 0.018249 (blended 0.018112, widening 0.000094) | true 0.020318 / 0.021688 / 0.022651
+  wood under fruit | part forelimb | n 10+ | strikes 11 | guessed 0.018752 (blended 0.018728, widening 0.000035) | true 0.019913 / 0.020108 / 0.022454
+  wood under fruit | part hindlimb | n none | strikes 6 | guessed 0.014109 (blended 0.013310, widening 0.000774) | true 0.001488 / 0.000000 / 0.008930
+  wood under fruit | part hindlimb | n 1-2 | strikes 14 | guessed 0.009397 (blended 0.009165, widening 0.000170) | true 0.007535 / 0.007576 / 0.008969
+  wood under fruit | part hindlimb | n 3-9 | strikes 40 | guessed 0.008162 (blended 0.008091, widening 0.000123) | true 0.008033 / 0.008497 / 0.008989
+  wood under fruit | part hindlimb | n 10+ | strikes 30 | guessed 0.008466 (blended 0.008374, widening 0.000045) | true 0.007978 / 0.008262 / 0.008995
+  wood under fruit | part jaw | n none | strikes 17 | guessed -0.000041 (blended -0.000186, widening 0.000198) | true 0.000226 / 0.000000 / 0.000688
+  wood under fruit | part jaw | n 1-2 | strikes 15 | guessed 0.004103 (blended 0.003861, widening 0.000208) | true 0.000601 / 0.000609 / 0.000693
+  wood under fruit | part jaw | n 3-9 | strikes 38 | guessed 0.002298 (blended 0.002253, widening 0.000077) | true 0.000632 / 0.000667 / 0.000695
+  wood under fruit | part jaw | n 10+ | strikes 20 | guessed 0.001408 (blended 0.001236, widening 0.000067) | true 0.000635 / 0.000663 / 0.000695
+  wood under fruit | part tail | n none | strikes 4 | guessed 0.005049 (blended 0.004270, widening 0.000181) | true 0.025359 / 0.025916 / 0.028773
+  wood under fruit | part tail | n 1-2 | strikes 14 | guessed 0.019718 (blended 0.019527, widening 0.000205) | true 0.021604 / 0.021241 / 0.029673
+  wood under fruit | part tail | n 3-9 | strikes 56 | guessed 0.024393 (blended 0.024094, widening 0.000110) | true 0.026751 / 0.028665 / 0.030000
+  wood under fruit | part tail | n 10+ | strikes 18 | guessed 0.026442 (blended 0.026284, widening 0.000085) | true 0.027208 / 0.028174 / 0.030000
+  by material (all parts): bark 207 strikes, guessed median 0.006835, true mean 0.005974; flat stone 190 strikes, guessed median 0.011386, true mean 0.020684; stalk 336 strikes, guessed median 0.003692, true mean 0.007778; comb wall 52 strikes, guessed median 0.008007, true mean 0.076881; wood under fruit 353 strikes, guessed median 0.010062, true mean 0.013310
+  the guard's share of the true damage, mean per strike: bark 0.000000; flat stone 0.000000; stalk 0.000000; comb wall 0.072308; wood under fruit 0.000000
+  strikes by part (and what it holds; - nothing): jaw holding - 407; hindlimb holding - 241; tail holding - 236; forelimb holding - 222; jaw holding stone 4; jaw holding comb wall 4; jaw holding sweet pulp 3; jaw holding rotten pulp 3; hindlimb holding stone 2; forelimb holding stone 2; forelimb holding rotten pulp 2; hindlimb holding rotten pulp 2; tail holding comb wall 2; jaw holding rotten bitter pulp 1; jaw holding grub flesh 1; tail holding rotten bitter pulp 1; hindlimb holding bitter pulp 1; hindlimb holding tough stalk 1; tail holding tough stalk 1; jaw holding tough stalk 1; forelimb holding tough stalk 1; hindlimb holding comb wall 1; hindlimb holding sweet pulp 1; jaw holding wood 1
+  CHECK the printed damage part against -(weight x (blended + widening)) on 554048 strike options: worst relative difference 0.012; chosen strikes joined to their option row 1138, not joined 3; option part index differs from the act's part 0
+
+CHECK the recount's 'as guessed' counts against the parser's flags: A_F 0 825 and 831, A_F 1 15381 and 15383
+Recount (F4's sums, near decisions with an opening option on offer: 126098). The Knower's mean true damage per strike at 8 to a world, by material: bark 0.000344; stalk 0.000000; comb wall 0.000000; wood under fruit 0.008903; materials the Knower never struck keep the candidate's guess.
+  A_F 0, as guessed: the highest total is an opening option at 825 of 126098 (0.65%)
+  A_F 1, as guessed: the highest total is an opening option at 15381 of 126098 (12.20%)
+  A_F 0, Knower's damage: the highest total is an opening option at 24624 of 126098 (19.53%)
+  A_F 1, Knower's damage: the highest total is an opening option at 21113 of 126098 (16.74%)
+====================================================================================================
+2 to a world
+
+Knower: strikes on things holding food, by material, part and what the part holds; true booked damage mean / median / max
+  bark | part jaw | holds - | strikes 2525 | 0.000346 / 0.000346 / 0.000348
+  comb wall | part jaw | holds wood | strikes 26 | 0.000000 / 0.000000 / 0.000000
+  comb wall | part hindlimb | holds stone | strikes 5 | 0.000000 / 0.000000 / 0.000000
+  comb wall | part hindlimb | holds wood | strikes 1 | 0.000000 / 0.000000 / 0.000000
+  stalk | part jaw | holds stone | strikes 328 | 0.000000 / 0.000000 / 0.000000
+  stalk | part jaw | holds wood | strikes 128 | 0.000000 / 0.000000 / 0.000000
+  wood under fruit | part hindlimb | holds - | strikes 1568 | 0.008978 / 0.008994 / 0.009000
+  by material (all parts): bark 2525 strikes, mean 0.000346; stalk 456 strikes, mean 0.000000; comb wall 32 strikes, mean 0.000000; wood under fruit 1568 strikes, mean 0.008978
+  strikes by part (and what it holds; - nothing): jaw holding - 2525; hindlimb holding - 1568; jaw holding stone 328; jaw holding wood 154; hindlimb holding stone 5; hindlimb holding wood 1
+
+Candidate: strikes on things holding food, by material, part and the record's count n for that look and act (none: n = 0; 1-2: 0 < n < 3; 3-9; 10+); guessed damage median (blended guess + widening), and its two pieces' medians; true booked damage mean / median / max
+  bark | part forelimb | n none | strikes 6 | guessed 0.011858 (blended 0.011148, widening 0.000771) | true 0.012099 / 0.012384 / 0.014220
+  bark | part hindlimb | n none | strikes 6 | guessed 0.019908 (blended 0.019177, widening 0.000513) | true 0.005228 / 0.005483 / 0.005776
+  bark | part hindlimb | n 1-2 | strikes 4 | guessed 0.013460 (blended 0.013217, widening 0.000243) | true 0.005083 / 0.005271 / 0.005772
+  bark | part jaw | n none | strikes 11 | guessed 0.002007 (blended 0.001638, widening 0.000339) | true 0.000225 / 0.000252 / 0.000324
+  bark | part jaw | n 1-2 | strikes 9 | guessed 0.000276 (blended 0.000209, widening 0.000150) | true 0.000291 / 0.000260 / 0.000348
+  bark | part tail | n none | strikes 8 | guessed 0.017701 (blended 0.016762, widening 0.000768) | true 0.016954 / 0.017399 / 0.019266
+  comb wall | part forelimb | n none | strikes 4 | guessed 0.018902 (blended 0.017670, widening 0.001233) | true 0.090661 / 0.090957 / 0.091279
+  comb wall | part forelimb | n 1-2 | strikes 2 | guessed 0.030446 (blended 0.029639, widening 0.000807) | true 0.090650 / 0.090650 / 0.091141
+  comb wall | part forelimb | n 3-9 | strikes 3 | guessed -0.007705 (blended -0.007906, widening 0.000197) | true 0.090610 / 0.091182 / 0.091219
+  comb wall | part hindlimb | n none | strikes 5 | guessed 0.018343 (blended 0.017607, widening 0.000736) | true 0.084054 / 0.084279 / 0.084497
+  comb wall | part hindlimb | n 1-2 | strikes 2 | guessed 0.010205 (blended 0.009700, widening 0.000505) | true 0.083800 / 0.083800 / 0.084476
+  comb wall | part hindlimb | n 3-9 | strikes 1 | guessed -0.006303 (blended -0.006390, widening 0.000087) | true 0.083148 / 0.083148 / 0.083148
+  comb wall | part jaw | n none | strikes 11 | guessed 0.001003 (blended 0.000694, widening 0.000183) | true 0.029164 / 0.000000 / 0.080246
+  comb wall | part jaw | n 1-2 | strikes 9 | guessed 0.000173 (blended 0.000166, widening 0.000215) | true 0.035648 / 0.000000 / 0.080246
+  comb wall | part jaw | n 3-9 | strikes 3 | guessed -0.000234 (blended -0.000304, widening 0.000104) | true 0.026748 / 0.000000 / 0.080244
+  comb wall | part tail | n none | strikes 5 | guessed 0.017444 (blended 0.016773, widening 0.001132) | true 0.094171 / 0.094814 / 0.094831
+  comb wall | part tail | n 1-2 | strikes 1 | guessed -0.011308 (blended -0.012006, widening 0.000698) | true 0.094859 / 0.094859 / 0.094859
+  flat stone | part forelimb | n 1-2 | strikes 4 | guessed 0.017958 (blended 0.016916, widening 0.000809) | true 0.025479 / 0.025000 / 0.030282
+  flat stone | part forelimb | n 3-9 | strikes 4 | guessed 0.025024 (blended 0.024423, widening 0.000480) | true 0.026728 / 0.027185 / 0.030907
+  flat stone | part forelimb | n 10+ | strikes 1 | guessed 0.024851 (blended 0.024617, widening 0.000234) | true 0.030907 / 0.030907 / 0.030907
+  flat stone | part hindlimb | n none | strikes 1 | guessed 0.020758 (blended 0.018814, widening 0.001943) | true 0.008589 / 0.008589 / 0.008589
+  flat stone | part hindlimb | n 1-2 | strikes 3 | guessed 0.014389 (blended 0.013141, widening 0.000558) | true 0.010366 / 0.010328 / 0.012181
+  flat stone | part hindlimb | n 3-9 | strikes 6 | guessed 0.012011 (blended 0.011191, widening 0.000537) | true 0.010767 / 0.011489 / 0.012273
+  flat stone | part jaw | n none | strikes 1 | guessed 0.001854 (blended 0.001750, widening 0.000104) | true 0.001226 / 0.001226 / 0.001226
+  flat stone | part jaw | n 1-2 | strikes 2 | guessed 0.006916 (blended 0.006142, widening 0.000775) | true 0.001074 / 0.001074 / 0.001159
+  flat stone | part jaw | n 3-9 | strikes 8 | guessed 0.004891 (blended 0.004220, widening 0.000448) | true 0.001235 / 0.001334 / 0.001338
+  flat stone | part jaw | n 10+ | strikes 1 | guessed 0.003133 (blended 0.002856, widening 0.000277) | true 0.000936 / 0.000936 / 0.000936
+  flat stone | part tail | n none | strikes 1 | guessed 0.011671 (blended 0.011326, widening 0.000345) | true 0.028538 / 0.028538 / 0.028538
+  flat stone | part tail | n 1-2 | strikes 1 | guessed 0.019867 (blended 0.019670, widening 0.000197) | true 0.028563 / 0.028563 / 0.028563
+  flat stone | part tail | n 3-9 | strikes 5 | guessed 0.028010 (blended 0.027987, widening 0.000087) | true 0.040202 / 0.040781 / 0.040905
+  stalk | part forelimb | n none | strikes 6 | guessed 0.011654 (blended 0.009857, widening 0.001116) | true 0.019637 / 0.020215 / 0.020395
+  stalk | part forelimb | n 1-2 | strikes 2 | guessed 0.012299 (blended 0.010967, widening 0.001332) | true 0.020369 / 0.020369 / 0.020398
+  stalk | part hindlimb | n none | strikes 6 | guessed 0.013915 (blended 0.013162, widening 0.000491) | true 0.007543 / 0.007933 / 0.008088
+  stalk | part jaw | n none | strikes 15 | guessed 0.001787 (blended 0.001255, widening 0.000198) | true 0.000498 / 0.000504 / 0.000574
+  stalk | part jaw | n 1-2 | strikes 19 | guessed -0.000190 (blended -0.000636, widening 0.000403) | true 0.000516 / 0.000532 / 0.000580
+  stalk | part jaw | n 3-9 | strikes 8 | guessed -0.000334 (blended -0.000432, widening 0.000102) | true 0.000445 / 0.000406 / 0.000579
+  stalk | part tail | n none | strikes 4 | guessed 0.013760 (blended 0.012831, widening 0.001587) | true 0.022796 / 0.022730 / 0.026890
+  stalk | part tail | n 1-2 | strikes 2 | guessed 0.016888 (blended 0.016588, widening 0.000300) | true 0.018891 / 0.018891 / 0.018900
+  wood under fruit | part forelimb | n none | strikes 4 | guessed 0.015425 (blended 0.014130, widening 0.001072) | true 0.016368 / 0.021429 / 0.022613
+  wood under fruit | part forelimb | n 1-2 | strikes 2 | guessed 0.022812 (blended 0.022498, widening 0.000313) | true 0.022084 / 0.022084 / 0.022098
+  wood under fruit | part forelimb | n 3-9 | strikes 14 | guessed 0.018432 (blended 0.018290, widening 0.000120) | true 0.019534 / 0.021219 / 0.022661
+  wood under fruit | part forelimb | n 10+ | strikes 9 | guessed 0.016942 (blended 0.016933, widening 0.000067) | true 0.020191 / 0.022325 / 0.022472
+  wood under fruit | part hindlimb | n none | strikes 2 | guessed 0.025062 (blended 0.023671, widening 0.001392) | true 0.004299 / 0.004299 / 0.008598
+  wood under fruit | part hindlimb | n 1-2 | strikes 2 | guessed 0.010582 (blended 0.009952, widening 0.000629) | true 0.007095 / 0.007095 / 0.007892
+  wood under fruit | part hindlimb | n 3-9 | strikes 11 | guessed 0.006545 (blended 0.006531, widening 0.000150) | true 0.007378 / 0.006300 / 0.008924
+  wood under fruit | part hindlimb | n 10+ | strikes 9 | guessed 0.007756 (blended 0.007755, widening 0.000128) | true 0.007568 / 0.007285 / 0.008994
+  wood under fruit | part jaw | n none | strikes 3 | guessed 0.001713 (blended 0.001625, widening 0.001219) | true 0.000161 / 0.000000 / 0.000484
+  wood under fruit | part jaw | n 1-2 | strikes 8 | guessed 0.001194 (blended 0.001090, widening 0.000178) | true 0.000494 / 0.000560 / 0.000636
+  wood under fruit | part jaw | n 3-9 | strikes 13 | guessed 0.002055 (blended 0.001990, widening 0.000075) | true 0.000574 / 0.000504 / 0.000696
+  wood under fruit | part jaw | n 10+ | strikes 7 | guessed 0.001525 (blended 0.001454, widening 0.000064) | true 0.000597 / 0.000633 / 0.000696
+  wood under fruit | part tail | n none | strikes 1 | guessed 0.004458 (blended 0.004049, widening 0.000409) | true 0.025523 / 0.025523 / 0.025523
+  wood under fruit | part tail | n 1-2 | strikes 4 | guessed 0.024680 (blended 0.024292, widening 0.000241) | true 0.024468 / 0.023733 / 0.029478
+  wood under fruit | part tail | n 3-9 | strikes 13 | guessed 0.024890 (blended 0.024486, widening 0.000070) | true 0.027096 / 0.029450 / 0.029991
+  wood under fruit | part tail | n 10+ | strikes 10 | guessed 0.025555 (blended 0.025495, widening 0.000077) | true 0.029074 / 0.029833 / 0.030000
+  by material (all parts): bark 44 strikes, guessed median 0.011255, true mean 0.006023; flat stone 38 strikes, guessed median 0.012131, true mean 0.016219; stalk 62 strikes, guessed median 0.001795, true mean 0.005704; comb wall 46 strikes, guessed median 0.002826, true mean 0.060313; wood under fruit 112 strikes, guessed median 0.010874, true mean 0.013566
+  the guard's share of the true damage, mean per strike: bark 0.000000; flat stone 0.000000; stalk 0.000000; comb wall 0.055652; wood under fruit 0.000000
+  strikes by part (and what it holds; - nothing): jaw holding - 123; forelimb holding - 60; hindlimb holding - 57; tail holding - 55; jaw holding rotten pulp 2; jaw holding stone 1; hindlimb holding rotten pulp 1; jaw holding grub flesh 1; jaw holding sweet pulp 1; forelimb holding rotten pulp 1
+  CHECK the printed damage part against -(weight x (blended + widening)) on 222860 strike options: worst relative difference 0.0068; chosen strikes joined to their option row 302, not joined 0; option part index differs from the act's part 0
+
+CHECK the recount's 'as guessed' counts against the parser's flags: A_F 0 207 and 209, A_F 1 3111 and 3132
+Recount (F4's sums, near decisions with an opening option on offer: 47944). The Knower's mean true damage per strike at 2 to a world, by material: bark 0.000346; stalk 0.000000; comb wall 0.000000; wood under fruit 0.008978; materials the Knower never struck keep the candidate's guess.
+  A_F 0, as guessed: the highest total is an opening option at 207 of 47944 (0.43%)
+  A_F 1, as guessed: the highest total is an opening option at 3111 of 47944 (6.49%)
+  A_F 0, Knower's damage: the highest total is an opening option at 10471 of 47944 (21.84%)
+  A_F 1, Knower's damage: the highest total is an opening option at 5926 of 47944 (12.36%)
