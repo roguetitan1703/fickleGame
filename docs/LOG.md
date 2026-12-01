@@ -14965,3 +14965,40 @@ these; whether any builder's script reads them is not checked. Nothing is delete
 tonight; the lead asks Om before deleting.
 
 A fault entry. No order in it.
+
+### Outside audit 5 is in: Om is right on both charges; the method is the first fault, the narrowed goal the second, the brain's structure the third (2 Dec, 00:03 by the machine's clock)
+
+**The report:** `docs/research/45-outside-audit-5.md` (given 23:46, expected 01:45, landed
+00:02; committed with this entry). The auditor's figures are its own, one hand, not
+recounted by the lead. In its words, shortened:
+- Progress: at two to a world 20 of 92 candidates live the year, the Grazer 85, the
+  Knower 92; at four 0 of 80 and at eight 0 of 160. About 30 arms in three days, six
+  parts adopted, none since 01:39 on 1 Dec. The candidate alone moves 12 days lived
+  between world sets at four, more than either arm's gain.
+- The loop: yes. Predictions wrong four times in ten. Mends chase each other (random
+  picks adopted 30 Nov; counted 1 Dec as 87-92% of strike damage; undone in part tonight).
+- The brain reacts to loss in part. Against it: one decision in six is a blind draw for
+  life; the harm record stores the net change of the damage reading, healing included,
+  and the harm the act itself did is held in the code and not used.
+- Breeding: one list on one world is about 97% luck; at best it tunes 62 numbers.
+- Ranked: the method (every question through a whole-year run); the goal narrowed to
+  the year; the brain's structure; the measure (zero at four and eight; days lived
+  rewards dying later); the runs' noise, now handled.
+- To stop: judging one change by a year run; the next breeding round; audits at this
+  rate; new process rules; new switches on the brain.
+- The bench is the right kind of tool, as diagnoses and never a score. Each situation
+  beside the Grazer, the Knower, a random mind and the candidate with learning frozen;
+  it counts only if the frozen twin fails and the Knower passes. Situations to add for
+  the counted deaths: a food that takes a fifth of the body in a bite; a thing that
+  never gives when struck; plain eating beside the Grazer; plenty then fifty lean days.
+- The reviews: 23 outside looks in five days; five audits of the lead in 22 hours.
+  Audits 2 to 4 only added rules. Being reviewed is part of the loop.
+- The bench was last run on learning brains on 27 Nov, and never on the present brain.
+
+**Accepted by the lead, within its own hand:** no new process rule is written from this
+audit. No further audit is asked until Om asks. No new switch on the brain. The bench is
+read as diagnoses. The frozen twin and a random mind go beside every situation. The
+breeding round is Om's order ("you have to start the training now"); stopping it is
+his to say, and it is put to him. It does not start meanwhile.
+
+An audit entry. No order in it.
