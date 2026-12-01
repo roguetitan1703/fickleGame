@@ -663,6 +663,11 @@ pub struct BrainA {
     mlog: Vec<(u128, u8, u8, f64, f64)>,
     /// MEASURING only (H2b): the count just before the last cut
     last_cut_nb: f64,
+    /// MEASURING only (FICKLE_HT=1; read by no choice, not saved): what the last take-in's record was written with and
+    /// held after it (`after`): key look, the outcome's damage, reserve and water changes, the count before and after, the
+    /// record's damage and reserve means after, whether the count was cut back; then (the step toward what follows, in
+    /// `decide`) the target of the later damage and the record's later-damage mean after it
+    ht_after: Option<[f64; 12]>,
     /// MEASURING only (K8; read by no choice, not saved): the last act learned from: its act, the slow part's guess of the
     /// reserve change just before learning, the outcome, and whether it brought energy or water
     k8_last: Option<(u8, f64, f64, bool)>,
@@ -864,6 +869,7 @@ impl BrainA {
             last_cut: None,
             mlog: vec![],
             last_cut_nb: 0.0,
+            ht_after: None,
             k8_last: None,
             k8c: [0.0; 8],
             forget_oldest: rule.map_or(false, |r| r.0),
@@ -2408,7 +2414,15 @@ impl BrainA {
             // brain-a-rec: the memory learns the outcome itself (its slope on the store level, its spread and the surprise
             // that cuts its count back are then all on the plain outcome, measured against the record)
             let learnt = if self.keeps_record() { y } else { resid };
+            // MEASURING only (FICKLE_HT=1): the take-in's record count before this learning
+            let ht_nb = if prev.act == ACT_TAKEIN && crate::decisions::ht_on() { Some(self.find(prev.key()).map_or(0.0, |i| self.mem[i].n)) } else { None };
             self.learn_fast_next(prev.key(), &learnt, share_known, &levels(&prev.b));
+            if let Some(nb) = ht_nb {
+                if let Ok(i) = self.find(prev.key()) {
+                    let m = &self.mem[i];
+                    self.ht_after = Some([prev.tlook as f64, learnt[O_DMG], learnt[O_RES], learnt[O_WAT], nb, m.n, m.mean[O_DMG], m.mean[O_RES], self.last_cut.is_some() as u8 as f64, f64::NAN, f64::NAN, y[O_DMG]]);
+                }
+            }
             // MEASURING only (K8; read by no choice): the record's running mean of the slow part's miss, at the record's
             // own rate; the last act's slow guess and outcome; the counts of steps
             if let Ok(i) = self.find(prev.key()) {
@@ -3035,6 +3049,33 @@ impl Mind for BrainA {
                     xs.push(("t_gap", x.t[0]));
                     xs.push(("t_w", x.t[2]));
                     xs.push(("wmax_paid", self.wmax_paid));
+                    // MEASURING only (FICKLE_HT=1): the rest of the key (held look, act), the record as held before this
+                    // decision (count, plain means of damage, reserve, water; millionths), the general part's spread of
+                    // damage and share, and the widening split: the later damage weighed by A_F, and share x spread
+                    if crate::decisions::ht_on() {
+                        let af = if x.is_place || self.way == 15 { 0.0 } else { self.n(I_A_F) };
+                        let gd = if p.ev { p.g[2] } else { p.trust_slow };
+                        xs.push(("ht_hlook", x.hlook as f64));
+                        xs.push(("ht_act", x.act as f64));
+                        let (rn, md, mr, mw) = match self.find(x.key()) {
+                            Ok(k) => {
+                                let m = &self.mem[k];
+                                (m.n, m.mean[O_DMG], m.mean[O_RES], m.mean[O_WAT])
+                            }
+                            Err(_) => (0.0, f64::NAN, f64::NAN, f64::NAN),
+                        };
+                        xs.push(("ht_rn", rn));
+                        xs.push(("ht_rmd_u", if md.is_nan() { -1.0e18 } else { md * U }));
+                        xs.push(("ht_rmr_u", if mr.is_nan() { -1.0e18 } else { mr * U }));
+                        xs.push(("ht_rmw_u", if mw.is_nan() { -1.0e18 } else { mw * U }));
+                        xs.push(("ht_ts", p.trust_slow));
+                        xs.push(("ht_gd", gd));
+                        xs.push(("ht_spd_u", p.spread[O_DMG] * U));
+                        xs.push(("ht_fdmg_u", af * p.blend[O_FDMG] * U));
+                        xs.push(("ht_wid_u", gd * (p.spread[O_DMG] + af * p.spread[O_FDMG]) * U));
+                        xs.push(("ht_slow_res_u", p.slow[O_RES] * U));
+                        xs.push(("ht_slow_wat_u", p.slow[O_WAT] * U));
+                    }
                 }
                 if x.has_t && (x.act == ACT_TAKEIN || x.act == 4) {
                     // ARM I's slots seen (every name): the target's wetness and hardness (-1 unknown), squashed as
@@ -3568,6 +3609,14 @@ impl Mind for BrainA {
                 let ft = self.future_target(&chosen, prev_minutes, meter);
                 self.learn_future(&prev, &ft, true, meter);
                 self.k8c[6] += 1.0;
+                // MEASURING only (FICKLE_HT=1): the step toward what follows the take-in, as written to its record
+                if self.ht_after.is_some() && prev.act == ACT_TAKEIN {
+                    let mf = self.find(prev.key()).map_or(f64::NAN, |i| self.mem[i].mean[O_FDMG]);
+                    if let Some(h) = self.ht_after.as_mut() {
+                        h[9] = ft[2];
+                        h[10] = mf;
+                    }
+                }
             }
             if let Some((h, k)) = self.pending.take() {
                 if k < self.store[h].len() {
@@ -3576,6 +3625,17 @@ impl Mind for BrainA {
                 }
             }
             self.replay(d, meter);
+        }
+        // MEASURING only (FICKLE_HT=1; read by no choice): what the last take-in wrote to its record, on the first option
+        if let Some(h) = self.ht_after.take() {
+            if let Some(xs) = self.why_x.get_mut(0) {
+                const HW: [&str; 12] = ["hw_look", "hw_ydmg_u", "hw_yres_u", "hw_ywat_u", "hw_nb", "hw_n", "hw_mdmg_u", "hw_mres_u", "hw_cut", "hw_tdf_u", "hw_mfdmg_u", "hw_yd_u"];
+                for (k, nm) in HW.iter().enumerate() {
+                    let v = if k == 1 || k == 2 || k == 3 || k == 6 || k == 7 || k == 9 || k == 10 || k == 11 { h[k] * 1_000_000.0 } else { h[k] };
+                    // explain drops terms equal to 0 only for the named parts; these are kept as given (NaN: not written)
+                    xs.push((nm, if v.is_nan() { -1.0e18 } else { v }));
+                }
+            }
         }
         self.block_tally(TK_WATER_SUM, (body[1].max(0.0) * 1000.0) as u64);
         match chosen.act {

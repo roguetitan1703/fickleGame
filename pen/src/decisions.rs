@@ -32,6 +32,14 @@
 //!   it by source since its last printed close (or the start; `src=amount;...`, `-` when none), the minutes the act ran,
 //!   its damage as the act booked it, the world's booking by source from the decision to the close, and the damage it
 //!   carries and whether it is alive at the close.
+//! - `ht` (MEASURING only, FICKLE_HT=1, beside the other rows): one row for each chosen take-in on a thing that can book
+//!   damage when taken in (its material does harm now `h` or later `l`, or the thing is guarded `g`): the decision (the
+//!   running numbers of such take-ins of this material and of this thing by this animal, the K4 fields, the best other
+//!   option's total, act and material, the readings of reserve, water and damage), the brain's key and record before the
+//!   decision and its guesses (from the brain's `explain` of the chosen option: `key_*`, `ht_*`, `g_*`, `sh_n` and the
+//!   parts of the sum), the close (minutes, the act's damage, kJ in, the world's booking by source, damage and alive), and
+//!   what the brain wrote to the record from this act (`hw_*` on the first option of the animal's next decision, and
+//!   when; `-` when it died or the run ended first). The header line names the columns.
 //!
 //! Food in view and not eaten. A decision counts when some thing the animal perceives would bring energy to a take-in now
 //! (the world's `Truth`: `kj` above 0 and it fits the gut) and the choice was not a take-in that brought energy (known when
@@ -83,6 +91,15 @@ struct Dec {
     /// MEASURING only (FICKLE_K4=1): the `k4` row up to the minutes, and the animal's booking of damage by source at the
     /// decision
     k4: Option<(String, BTreeMap<&'static str, f64>)>,
+    /// MEASURING only (FICKLE_HT=1): the `ht` row's decision part and the booking of damage by source at the decision
+    ht: Option<(String, BTreeMap<&'static str, f64>)>,
+}
+
+/// MEASURING only: FICKLE_HT=1 writes `ht` rows, one for each chosen take-in on a thing that can book damage when
+/// taken in (read once; goes with FICKLE_K4=1).
+pub fn ht_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FICKLE_HT").map_or(false, |v| v == "1"))
 }
 
 /// MEASURING only: FICKLE_K4=1 writes `k4` rows in place of `dec`, `opt` and `res` (read once).
@@ -109,6 +126,28 @@ pub struct Rec {
     prev_food: Vec<Option<Vec<u32>>>,
     /// MEASURING only (FICKLE_K4=1): per animal, its booking of damage by source at its last printed close
     k4_last: Vec<BTreeMap<&'static str, f64>>,
+    /// MEASURING only (FICKLE_HT=1): per animal, an `ht` row closed and waiting for what the brain wrote (read at its next
+    /// decision); the running numbers of take-ins by (animal, material) and (animal, thing)
+    ht_wait: Vec<Option<String>>,
+    ht_nmat: BTreeMap<(usize, &'static str), u32>,
+    ht_nid: BTreeMap<(usize, u32), u32>,
+}
+
+/// MEASURING only (FICKLE_HT=1): a term of an explanation, `-` when not given (and when the brain marked it not written)
+fn term_txt(e: Option<&OptionWhy>, n: &str) -> String {
+    match e.and_then(|e| e.terms.iter().find(|t| t.0 == n)) {
+        Some(t) if t.1 > -1.0e17 => format!("{}", t.1),
+        _ => "-".to_string(),
+    }
+}
+
+/// MEASURING only (FICKLE_HT=1): the parts of the sum, 0 when the explanation leaves a part out (it drops zeros)
+fn why_txt(e: Option<&OptionWhy>) -> String {
+    const N: [&str; 12] = ["res", "wat", "dmg", "tired", "cold", "changed", "novel", "future", "disagree", "optimism", "look", "make"];
+    match e {
+        Some(e) => N.iter().map(|n| e.terms.iter().find(|t| t.0 == *n).map_or("0".to_string(), |t| format!("{}", t.1))).collect::<Vec<_>>().join("\t"),
+        None => vec!["-"; 12].join("\t"),
+    }
 }
 
 fn target_text(t: Target) -> String {
@@ -139,12 +178,22 @@ fn cheb_to(w: &World, ci: usize, sensed: &[Sensed], t: Target) -> Option<i32> {
 impl Rec {
     pub fn new(w: &World, days: (i64, i64)) -> Rec {
         let n = w.creatures.len();
-        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect(), prev_food: (0..n).map(|_| None).collect(), k4_last: (0..n).map(|_| BTreeMap::new()).collect() }
+        Rec { seed: w.seed, days, pending: (0..n).map(|_| None).collect(), text: String::new(), tab: (0..n).map(|_| BTreeMap::new()).collect(), prev_food: (0..n).map(|_| None).collect(), k4_last: (0..n).map(|_| BTreeMap::new()).collect(), ht_wait: (0..n).map(|_| None).collect(), ht_nmat: BTreeMap::new(), ht_nid: BTreeMap::new() }
     }
 
     /// Creature `ci` has chosen (`boundary::decide`, after the act is begun): read it all, change nothing.
     pub fn decided(&mut self, w: &World, ci: usize, s: &Senses, opts: &[Opt], choice: &Choice) {
         let day = w.tick / DAY + 1;
+        // MEASURING only (FICKLE_HT=1): a closed `ht` row of this animal gets what the brain wrote to the take-in's record,
+        // which the brain prints on the first option of this, the animal's next decision (printed days or not)
+        if ht_on() {
+            if let Some(row) = self.ht_wait.get_mut(ci).and_then(|r| r.take()) {
+                let ex: Vec<OptionWhy> = w.creatures[ci].brain.as_ref().map_or(vec![], |b| b.mind.explain());
+                let e0 = ex.iter().find(|e| e.option == 0);
+                let hw: Vec<String> = ["hw_look", "hw_nb", "hw_n", "hw_cut", "hw_yd_u", "hw_ydmg_u", "hw_yres_u", "hw_ywat_u", "hw_mdmg_u", "hw_mres_u", "hw_tdf_u", "hw_mfdmg_u"].iter().map(|n| term_txt(e0, n)).collect();
+                self.text.push_str(&format!("{}\t{}:{}\t{}\n", row, day, w.tick % DAY, hw.join("\t")));
+            }
+        }
         if day < self.days.0 || day > self.days.1 {
             return;
         }
@@ -368,6 +417,82 @@ impl Rec {
         } else {
             None
         };
+        // MEASURING only (FICKLE_HT=1): a chosen take-in on a thing that can book damage when taken in: its material does
+        // harm now or later, or the thing is guarded (a guard and contents)
+        let ht = match ctarget {
+            Target::Thing(id) if ht_on() && chosen >= 0 && cact == act::TAKEIN => {
+                let th = &w.things[id as usize];
+                let m = &w.tables.mats[th.mat];
+                let why = format!("{}{}{}", if m.harm > 0.0 { "h" } else { "" }, if m.late_harm > 0.0 { "l" } else { "" }, if th.guard > 0.0 && th.payload > 0.0 { "g" } else { "" });
+                if why.is_empty() {
+                    None
+                } else {
+                    let nm = self.ht_nmat.entry((ci, m.name)).or_insert(0);
+                    *nm += 1;
+                    let nm = *nm;
+                    let ni = self.ht_nid.entry((ci, id)).or_insert(0);
+                    *ni += 1;
+                    let ni = *ni;
+                    let ec = explain.iter().find(|e| e.option == chosen as usize);
+                    let e0 = explain.iter().find(|e| e.option == 0);
+                    let t0 = |n: &str| -> Option<f64> { e0.and_then(|e| e.terms.iter().find(|t| t.0 == n).map(|t| t.1)) };
+                    // the best other: the highest total among the other offered options, then the best walks to a place
+                    // and to a block (act 9, `place` / `block`)
+                    let mut bo: Option<(f64, String, String)> = None;
+                    for e in explain.iter() {
+                        if e.option as i64 != chosen && bo.as_ref().map_or(true, |b| e.total > b.0) {
+                            let o = &opts[e.option];
+                            let mat = match o.target {
+                                Target::Thing(j) => w.tables.mats[w.things[j as usize].mat].name.to_string(),
+                                Target::Water(..) => "water".to_string(),
+                                Target::Creature(j) => format!("animal{}", j),
+                                _ => "-".to_string(),
+                            };
+                            bo = Some((e.total, o.act.to_string(), mat));
+                        }
+                    }
+                    for (n, lab) in [("wp_tot", "place"), ("wb_tot", "block")] {
+                        if let Some(v) = t0(n) {
+                            if bo.as_ref().map_or(true, |b| v > b.0) {
+                                bo = Some((v, act::GOTO.to_string(), lab.to_string()));
+                            }
+                        }
+                    }
+                    let r = |k: usize| s.needs.get(k).map_or("-".to_string(), |v| format!("{:.7}", v));
+                    let mut row = format!(
+                        "ht\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.9}",
+                        self.seed,
+                        ci,
+                        day,
+                        w.tick % DAY,
+                        id,
+                        m.name,
+                        why,
+                        nm,
+                        ni,
+                        t0("pick_rnd").map_or("-".to_string(), |v| format!("{}", v as i64)),
+                        ec.map_or("-".to_string(), |e| format!("{:.6}", e.total)),
+                        bo.as_ref().map_or("-".to_string(), |b| format!("{:.6}", b.0)),
+                        bo.as_ref().map_or("-".to_string(), |b| b.1.clone()),
+                        bo.as_ref().map_or("-".to_string(), |b| b.2.clone()),
+                        r(0),
+                        r(1),
+                        r(2),
+                        c.damage
+                    );
+                    for n in ["key_look", "ht_hlook", "ht_act", "key_part", "key_reach", "hard", "ht_rn", "ht_rmd_u", "ht_rmr_u", "ht_rmw_u", "g_dmgf_u", "g_resf_u", "sh_n", "g_dmgs_u", "g_ress_u", "ht_ts", "ht_gd", "ht_spd_u", "g_dmg_u", "g_res_u", "g_wat_u", "ht_fdmg_u", "ht_wid_u", "g_dmgw_u"] {
+                        row.push('\t');
+                        row.push_str(&term_txt(ec, n));
+                    }
+                    row.push('\t');
+                    row.push_str(&why_txt(ec));
+                    row.push('\t');
+                    row.push_str(&term_txt(ec, "k6_div"));
+                    Some((row, c.dmg_src.clone()))
+                }
+            }
+            _ => None,
+        };
         self.pending[ci] = Some(Dec {
             day,
             head,
@@ -381,6 +506,7 @@ impl Rec {
             win: key.clone(),
             key,
             k4,
+            ht,
         });
     }
 
@@ -402,6 +528,23 @@ impl Rec {
             }
             self.text.push_str(&format!("{}\t{}\t{:.9}\t{}\t{:.9}\t{}\n", row, minutes, op.damage, if parts.is_empty() { "-".to_string() } else { parts.join(";") }, cr.damage, cr.alive as u8));
             self.k4_last[ci] = ds1.clone();
+        }
+        // MEASURING only (FICKLE_HT=1): the close part; the row waits for what the brain writes at the animal's next
+        // decision (written now, with `-`, when it is dead)
+        if let Some((row, ds0)) = &d.ht {
+            let mut parts: Vec<String> = Vec::new();
+            for (src, v1) in cr.dmg_src.iter() {
+                let dv = v1 - ds0.get(src).copied().unwrap_or(0.0);
+                if dv != 0.0 {
+                    parts.push(format!("{}={:.9}", src, dv));
+                }
+            }
+            let full = format!("{}\t{}\t{:.9}\t{:.3}\t{}\t{:.9}\t{}", row, minutes, op.damage, op.energy_in, if parts.is_empty() { "-".to_string() } else { parts.join(";") }, cr.damage, cr.alive as u8);
+            if cr.alive {
+                self.ht_wait[ci] = Some(full);
+            } else {
+                self.text.push_str(&format!("{}\t-{}\n", full, "\t-".repeat(12)));
+            }
         }
         let counted = d.best.is_some() && !(d.chose_takein && op.energy_in > 0.0);
         let class: u8 = if !counted {
@@ -468,6 +611,10 @@ impl Rec {
     /// The run is over (after `World::finish`): this world's rows, then its table.
     pub fn finish(self) -> String {
         let mut s = self.text;
+        // MEASURING only (FICKLE_HT=1): rows still waiting at the run's end (no later decision): `-` for the brain's write
+        for r in self.ht_wait.iter().flatten() {
+            s.push_str(&format!("{}\t-{}\n", r, "\t-".repeat(12)));
+        }
         for (ci, t) in self.tab.iter().enumerate() {
             for (k, e) in t.iter() {
                 let win: Vec<String> = e.win.iter().map(|(a, n)| format!("{}:{}", a, n)).collect();
@@ -501,6 +648,9 @@ pub fn header() -> String {
     s.push_str("# opt\tseed\tanimal\tday\tminute\tindex\tact\ttarget\tdist\twithin_reach\tmaterial\tbrings_energy\tkJ\tsource\ttotal\ttrials\tterms\n");
     s.push_str("# res\tseed\tanimal\tday\tminute\tminutes\tkJ_in\tlitres_in\tharm\tcut_short\tempty_takein\tclass\tbest_food\tbest_kJ\ttarget_changed\tmoved\n");
     s.push_str("# tab\tseed\tanimal\tdays\tdecisions\tcounted\tc1\tc2\tc3\tc23\tc4\tc5\tc6\twinners\n");
+    if ht_on() {
+        s.push_str("# ht\tseed\tanimal\tday\tminute\tthing\tmaterial\tharm_by\tn_material\tn_thing\tpick_rnd\tchosen_total\tbest_other_total\tbest_other_act\tbest_other_material\tr_res\tr_wat\tr_dmg\tdamage_carried\tkey_look\tkey_hlook\tkey_act\tkey_part\tkey_reach\thard\trec_n\trec_mean_dmg_u\trec_mean_res_u\trec_mean_wat_u\trec_at_level_dmg_u\trec_at_level_res_u\tplain_n\tgen_dmg_u\tgen_res_u\tgen_share\tgen_share_dmg\tgen_spread_dmg_u\tblend_dmg_u\tblend_res_u\tblend_wat_u\twiden_later_u\twiden_spread_u\twidened_dmg_u\tres\twat\tdmg\ttired\tcold\tchanged\tnovel\tfuture\tdisagree\toptimism\tlook\tmake\tdivisor\tminutes\tact_damage\tkJ_in\tbooked_by_source\tdamage_at_close\talive_at_close\twritten_at\tw_look\tw_n_before\tw_n_after\tw_cut\tw_out_dmg_u\tw_learnt_dmg_u\tw_learnt_res_u\tw_learnt_wat_u\tw_mean_dmg_u\tw_mean_res_u\tw_later_target_u\tw_mean_later_dmg_u\n");
+    }
     if k4_on() {
         s.push_str("# k4\tseed\tanimal\tday\tminute\tact\ttarget\tmaterial\tfood\tr2\tpick_rnd\tchosen_total\tbest_other_total\tdamage_at_decision\tbooked_since_last_close\tminutes\tact_damage\tbooked_by_source\tdamage_at_close\talive_at_close\n");
     }
