@@ -1,0 +1,55 @@
+Recount of the candidate's random picks (h12 rows ci12-W-1-40 and ci12-W-41-80, worlds 41-46, 2 animals a world, days 1-80).
+Checks: {'gap equals act minutes': 305874, 'pick_rnd values 0': 257014, 'pick_rnd values 1': 48872}
+Animals: 12; decisions: 305886
+
+(a) Decisions and random picks (pick_rnd = 1)
+| days | decisions | random picks | share |
+|---|---|---|---|
+| 1-40 | 174947 | 28133 | 0.1608 |
+| 41-80 | 130939 | 20739 | 0.1584 |
+| 1-80 | 305886 | 48872 | 0.1598 |
+
+(b) By what was chosen. Minutes to the next decision: the next decision's day and minute less this one's (the animal's
+last decision has none and is left out of the medians).
+| chosen | random: n | random: share | random: median minutes to next | not random: n | not random: share | not random: median minutes to next |
+|---|---|---|---|---|---|---|
+| walk (to a place or blocks out) | 24969 | 0.5109 | 9.0 | 21408 | 0.0833 | 5.0 |
+| rest | 702 | 0.0144 | 10.0 | 85080 | 0.3310 | 10.0 |
+| take-in on a thing | 1126 | 0.0230 | 1.0 | 65272 | 0.2540 | 1.0 |
+| take-in on water | 16 | 0.0003 | 1.0 | 1688 | 0.0066 | 1.0 |
+| approach to a thing | 3140 | 0.0642 | 1.0 | 36447 | 0.1418 | 1.0 |
+| strike, push, grip or release on a thing | 13841 | 0.2832 | 1.0 | 42375 | 0.1649 | 1.0 |
+| retreat | 4275 | 0.0875 | 5.0 | 645 | 0.0025 | 5.0 |
+| move on | 698 | 0.0143 | 10.0 | 20 | 0.0001 | 10.0 |
+| other | 105 | 0.0021 | 1.0 | 4079 | 0.0159 | 1.0 |
+| all | 48872 | 1 | 5.0 | 257014 | 1 | 1.0 |
+
+(c) Hungry daylight decisions (gut under 0.25 at the decision, minute of the day 360-1079). kJ: the kJ of the acts
+that start in the 30 minutes from the decision (this act included, its whole kJ). Moving minutes: minutes of approach,
+retreat, move-on and walk acts inside those 30 minutes (an act runs from its decision to the next decision).
+| decisions | n | n with a full 30 minutes of rows | kJ mean | kJ median | moving minutes mean |
+|---|---|---|---|---|---|
+| random picks | 8246 | 8246 | 123.37 | 32.86 | 13.95 |
+| not random | 44471 | 44471 | 98.43 | 0.00 | 8.33 |
+| random picks that were a walk | 4030 | 4030 | 129.38 | 41.79 | 16.18 |
+| random picks that were rest | 121 | 121 | 40.72 | 0.00 | 7.32 |
+| not random, walk | 1756 | 1756 | 60.71 | 0.00 | 22.29 |
+| not random, rest | 18943 | 18943 | 22.86 | 0.00 | 2.96 |
+
+(d) First take-in that gave energy, per animal and food material (a material at which some take-in on a thing gave kJ
+in these rows: bitter pulp, comb, grub flesh, hopper flesh, leaf, nut kernel, pale flesh, rotten bitter pulp, rotten pulp, sweet pulp).
+pairs 102; the take-in a random pick 4; the last approach to that thing or walk within the 10 decisions before: none 17, approach 50, walk 35, of them a random pick 15; any of the 3 decisions before a random pick 49 (pairs with fewer than 3 decisions before: 0)
+
+(e) Runs of two or more rests in a row, every rest of the run in hungry daylight (rests chosen at random included). A run
+is maximal: it ends at the animal's next decision that is not a rest in hungry daylight. Length: from the first rest's
+decision to that ending decision (end of rows: to the last rest's decision plus its minutes).
+runs 3327
+| ending | runs | median minutes | mean minutes | chosen at the end, by kind |
+|---|---|---|---|---|
+| a random pick that is not rest | 2151 | 40.0 | 55.6 | walk (to a place or blocks out) 1235; strike, push, grip or release on a thing 306; retreat 281; approach to a thing 257; move on 49; take-in on a thing 16; other 5; take-in on water 2 |
+| a choice not random and not rest | 1047 | 40.0 | 47.5 | approach to a thing 404; take-in on a thing 289; strike, push, grip or release on a thing 219; walk (to a place or blocks out) 89; other 27; take-in on water 10; retreat 9 |
+| a rest outside hungry daylight | 129 | 50.0 | 56.4 | rest 129 |
+| end of rows | 0 | nan | nan |  |
+All rests in hungry daylight: 19064; of them random picks 121
+
+(f) Choices not random with rank other than 1: 0 of 257014 (rank values among them: {})

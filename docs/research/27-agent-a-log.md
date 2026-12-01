@@ -3771,3 +3771,28 @@ Tables: 27-f8c-tables.txt. Scripts: 27-f8c-fan8c.txt, 27-f8c-fan8c2.txt, 27-f8c-
 
 - All scripts were written and edited with the Write and Edit tools; no sed. Worlds 41-46. The laptop ran one job set of
   mine (12 jobs) and the PC built nothing. The laptop folder agent-a/f8c was deleted after the copy.
+
+## The thriving column audit, and a recount of Builder C's random-pick count (asked 1 Dec)
+
+### The thriving column
+
+Thriving was read as fat at place 13 against place 12 of an animal row. Place 13 is day 40 only when the run's marks are
+0,40 or 0,40,...
+
+- **Where it was day 40:** the S1 harness (lab/s1.py and the laptop copy; its own judge call passes --marks 0,40), and
+  s1a.py, s1e.py, jsum.py, sum16.py, s1c.py and an_anim.py on every file they read (marks 0,40 or 0,40,109). The fixed
+  scripts give byte-equal outputs. s1a asserts that the standing recounted from the files equals the json the selection
+  used, so the selection's figures are day-40 figures.
+- **Where it was day 20:** the F5 table (open/fan5.py) and the F8 (b) table (f8/fan5m.py), on marks 0,20,40.
+
+| figure | old | new |
+|---|---|---|
+| F5, A_F 1 | 0 | 1 |
+| F8 (b), place 62 at 1 | 1 | 0 |
+
+The other thriving cells and every other line of both tables are unchanged. All of these scripts now take the column by
+its header name. Full audit: 27-recount-thriving-audit.txt.
+
+### The recount (from the h12 rows ci12-W-1-40 and ci12-W-41-80, worlds 41-46, two to a world, days 1-80)
+
+The result is in 27-recount-ledger-out.txt; the script is 27-recount-ledger.txt. I did not open speed/pick-ledger/.

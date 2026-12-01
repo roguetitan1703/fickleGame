@@ -1,0 +1,227 @@
+# Agent A: an independent recount of the candidate's random picks from the h12 decision rows (Builder C's script and
+# output not read). usage: python -I recount.py ROWS_DIR OUT_FILE
+# Rows: ROWS_DIR/ci12-W-1-40.dec.tsv then ci12-W-41-80.dec.tsv, worlds 41-46 (one life: the two runs' animals files are
+# byte-equal), two animals a world. Columns (h10/h11/h12-columns.txt): 0 animal, 1 day, 2 minute, 3 gut, 4 act, 5 target,
+# 8 minutes the act ran, 9 kJ in, 17 target id, 18 target material, 36 pick_rnd, 42 rank.
+# Acts: 0 approach, 1 retreat, 2 move on, 3 rest, 4 strike, 5 push, 6 grip, 7 take in, 8 release, 9 walk (go to).
+import collections, os, statistics, sys
+
+RD, OUTF = sys.argv[1], sys.argv[2]
+W = range(41, 47)
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def med(v):
+    return statistics.median(v) if v else float("nan")
+
+
+def mean(v):
+    return sum(v) / len(v) if v else float("nan")
+
+
+def kind(act, tgt):
+    t = tgt[:1]
+    if act == "9":
+        return "walk (to a place or blocks out)"
+    if act == "3":
+        return "rest"
+    if act == "7" and t == "t":
+        return "take-in on a thing"
+    if act == "7" and t == "w":
+        return "take-in on water"
+    if act == "0" and t == "t":
+        return "approach to a thing"
+    if act in ("4", "5", "6", "8") and t == "t":
+        return "strike, push, grip or release on a thing"
+    if act == "1":
+        return "retreat"
+    if act == "2":
+        return "move on"
+    return "other"
+
+
+KINDS = ["walk (to a place or blocks out)", "rest", "take-in on a thing", "take-in on water", "approach to a thing",
+         "strike, push, grip or release on a thing", "retreat", "move on", "other"]
+MOVE = ("0", "1", "2", "9")
+
+seqs = []  # one list of decisions per animal
+chk = collections.Counter()
+for w in W:
+    by = collections.defaultdict(list)
+    for part in ("1-40", "41-80"):
+        f = os.path.join(RD, "ci12-%d-%s.dec.tsv" % (w, part))
+        for line in open(f, encoding="utf-8"):
+            if line.startswith("#"):
+                continue
+            g = line.rstrip("\n").split("\t")
+            d = {"w": w, "a": g[0], "day": int(g[1]), "min": int(g[2]), "gut": float(g[3]), "act": g[4], "tgt": g[5],
+                 "mins": int(g[8]) if g[8] not in ("", "-") else 0, "kj": float(g[9]) if g[9] not in ("", "-") else 0.0,
+                 "tid": g[17], "tmat": g[18], "rnd": g[36] == "1", "rank": g[42]}
+            d["t"] = d["day"] * 1440 + d["min"]
+            d["hd"] = d["gut"] < 0.25 and 360 <= d["min"] <= 1079
+            d["kind"] = kind(d["act"], d["tgt"])
+            chk["pick_rnd values " + g[36]] += 1
+            by[g[0]].append(d)
+    for a in sorted(by):
+        s = by[a]
+        for i in range(len(s) - 1):
+            if s[i + 1]["t"] < s[i]["t"]:
+                chk["time goes back"] += 1
+            gap = s[i + 1]["t"] - s[i]["t"]
+            s[i]["gap"] = gap
+            chk["gap equals act minutes" if gap == s[i]["mins"] else "gap differs from act minutes"] += 1
+        s[-1]["gap"] = None
+        seqs.append(s)
+alld = [d for s in seqs for d in s]
+say("Recount of the candidate's random picks (h12 rows ci12-W-1-40 and ci12-W-41-80, worlds 41-46, 2 animals a world, days 1-80).")
+say("Checks: %s" % dict(sorted(chk.items())))
+say("Animals: %d; decisions: %d" % (len(seqs), len(alld)))
+say("")
+say("(a) Decisions and random picks (pick_rnd = 1)")
+say("| days | decisions | random picks | share |")
+say("|---|---|---|---|")
+for lab, lo, hi in (("1-40", 1, 40), ("41-80", 41, 80), ("1-80", 1, 80)):
+    ds = [d for d in alld if lo <= d["day"] <= hi]
+    r = sum(d["rnd"] for d in ds)
+    say("| %s | %d | %d | %.4f |" % (lab, len(ds), r, r / max(len(ds), 1)))
+say("")
+say("(b) By what was chosen. Minutes to the next decision: the next decision's day and minute less this one's (the animal's")
+say("last decision has none and is left out of the medians).")
+say("| chosen | random: n | random: share | random: median minutes to next | not random: n | not random: share | not random: median minutes to next |")
+say("|---|---|---|---|---|---|---|")
+R = [d for d in alld if d["rnd"]]
+N = [d for d in alld if not d["rnd"]]
+for k in KINDS:
+    rr = [d for d in R if d["kind"] == k]
+    nn = [d for d in N if d["kind"] == k]
+    say("| %s | %d | %.4f | %.1f | %d | %.4f | %.1f |" % (k, len(rr), len(rr) / max(len(R), 1), med([d["gap"] for d in rr if d["gap"] is not None]),
+                                                    len(nn), len(nn) / max(len(N), 1), med([d["gap"] for d in nn if d["gap"] is not None])))
+say("| all | %d | 1 | %.1f | %d | 1 | %.1f |" % (len(R), med([d["gap"] for d in R if d["gap"] is not None]), len(N), med([d["gap"] for d in N if d["gap"] is not None])))
+say("")
+
+
+# (c) the 30 minutes after a decision: kJ of the acts that start in [t, t + 30) (this decision's act included, its whole
+# kJ booked); minutes of approach, retreat, move-on and walk acts inside [t, t + 30), each act spanning its start to the
+# next decision (the last act of an animal: its own minutes)
+def after30(s, i):
+    t0 = s[i]["t"]
+    kj = 0.0
+    mv = 0.0
+    j = i
+    while j < len(s) and s[j]["t"] < t0 + 30:
+        d = s[j]
+        kj += d["kj"]
+        if d["act"] in MOVE:
+            end = d["t"] + (d["gap"] if d["gap"] is not None else d["mins"])
+            mv += max(0, min(end, t0 + 30) - d["t"])
+        j += 1
+    full = s[-1]["t"] + (s[-1]["mins"]) >= t0 + 30
+    return kj, mv, full
+
+
+say("(c) Hungry daylight decisions (gut under 0.25 at the decision, minute of the day 360-1079). kJ: the kJ of the acts")
+say("that start in the 30 minutes from the decision (this act included, its whole kJ). Moving minutes: minutes of approach,")
+say("retreat, move-on and walk acts inside those 30 minutes (an act runs from its decision to the next decision).")
+say("| decisions | n | n with a full 30 minutes of rows | kJ mean | kJ median | moving minutes mean |")
+say("|---|---|---|---|---|---|")
+for lab, f in (("random picks", lambda d: d["rnd"]), ("not random", lambda d: not d["rnd"]),
+               ("random picks that were a walk", lambda d: d["rnd"] and d["act"] == "9"),
+               ("random picks that were rest", lambda d: d["rnd"] and d["act"] == "3"),
+               ("not random, walk", lambda d: not d["rnd"] and d["act"] == "9"),
+               ("not random, rest", lambda d: not d["rnd"] and d["act"] == "3")):
+    v = []
+    for s in seqs:
+        for i, d in enumerate(s):
+            if d["hd"] and f(d):
+                v.append(after30(s, i))
+    say("| %s | %d | %d | %.2f | %.2f | %.2f |" % (lab, len(v), sum(x[2] for x in v), mean([x[0] for x in v]), med([x[0] for x in v]),
+                                                  mean([x[1] for x in v])))
+say("")
+
+# (d) first take-in with energy of each food material, per animal
+foods = sorted(set(d["tmat"] for d in alld if d["act"] == "7" and d["tgt"].startswith("t") and d["kj"] > 0))
+say("(d) First take-in that gave energy, per animal and food material (a material at which some take-in on a thing gave kJ")
+say("in these rows: %s)." % ", ".join(foods))
+P = collections.Counter()
+for s in seqs:
+    seen = set()
+    for i, d in enumerate(s):
+        if d["act"] == "7" and d["tgt"].startswith("t") and d["kj"] > 0 and d["tmat"] not in seen:
+            seen.add(d["tmat"])
+            P["pairs"] += 1
+            P["take-in random"] += d["rnd"]
+            prev = None
+            for j in range(i - 1, max(i - 11, -1), -1):
+                e = s[j]
+                if (e["act"] == "0" and e["tid"] == d["tid"]) or e["act"] == "9":
+                    prev = e
+                    break
+            if prev is None:
+                P["no approach to it or walk in the 10 before"] += 1
+            else:
+                P["last approach-or-walk is " + ("approach" if prev["act"] == "0" else "walk")] += 1
+                P["last approach-or-walk random"] += prev["rnd"]
+            P["any of the 3 before random"] += any(s[j]["rnd"] for j in range(max(i - 3, 0), i))
+            P["fewer than 3 decisions before"] += i < 3
+say("pairs %d; the take-in a random pick %d; the last approach to that thing or walk within the 10 decisions before: none %d,"
+    " approach %d, walk %d, of them a random pick %d; any of the 3 decisions before a random pick %d (pairs with fewer than 3"
+    " decisions before: %d)" % (P["pairs"], P["take-in random"], P["no approach to it or walk in the 10 before"],
+                                P["last approach-or-walk is approach"], P["last approach-or-walk is walk"], P["last approach-or-walk random"],
+                                P["any of the 3 before random"], P["fewer than 3 decisions before"]))
+say("")
+
+# (e) runs of chosen rests in hungry daylight
+say("(e) Runs of two or more rests in a row, every rest of the run in hungry daylight (rests chosen at random included). A run")
+say("is maximal: it ends at the animal's next decision that is not a rest in hungry daylight. Length: from the first rest's")
+say("decision to that ending decision (end of rows: to the last rest's decision plus its minutes).")
+E = collections.defaultdict(list)
+EK = collections.defaultdict(collections.Counter)
+hdr = [0, 0]
+for s in seqs:
+    i = 0
+    while i < len(s):
+        d = s[i]
+        if d["act"] == "3" and d["hd"]:
+            hdr[0] += 1
+            hdr[1] += d["rnd"]
+        if not (d["act"] == "3" and d["hd"]):
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(s) and s[j + 1]["act"] == "3" and s[j + 1]["hd"]:
+            j += 1
+            hdr[0] += 1
+            hdr[1] += s[j]["rnd"]
+        if j > i:
+            if j + 1 < len(s):
+                e = s[j + 1]
+                if e["act"] == "3":
+                    end = "a rest outside hungry daylight"
+                elif e["rnd"]:
+                    end = "a random pick that is not rest"
+                else:
+                    end = "a choice not random and not rest"
+                ln = e["t"] - d["t"]
+                EK[end][e["kind"]] += 1
+            else:
+                end = "end of rows"
+                ln = s[j]["t"] + s[j]["mins"] - d["t"]
+            E[end].append(ln)
+        i = j + 1
+say("runs %d" % sum(len(v) for v in E.values()))
+say("| ending | runs | median minutes | mean minutes | chosen at the end, by kind |")
+say("|---|---|---|---|---|")
+for end in ("a random pick that is not rest", "a choice not random and not rest", "a rest outside hungry daylight", "end of rows"):
+    v = E.get(end, [])
+    say("| %s | %d | %.1f | %.1f | %s |" % (end, len(v), med(v), mean(v), "; ".join("%s %d" % kv for kv in EK[end].most_common())))
+say("All rests in hungry daylight: %d; of them random picks %d" % (hdr[0], hdr[1]))
+say("")
+nr = [d for d in N if d["rank"] not in ("1",)]
+say("(f) Choices not random with rank other than 1: %d of %d (rank values among them: %s)" % (
+    len(nr), len(N), dict(collections.Counter(d["rank"] for d in nr).most_common(8))))
+open(OUTF, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))

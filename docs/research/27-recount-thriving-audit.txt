@@ -1,0 +1,46 @@
+Agent A, 1 Dec: the "thriving" column audit (job 1). Thriving = alive at the end, fat at day 40 at or above birth fat.
+
+The expression: fat at place 13 against place 12 of an animal row (0-based; 14 against 13 counted from 1). Place 12 is
+always fat_kJ_d0 when the run's marks include 0; place 13 is the next mark: day 40 only when the marks are 0,40 or
+0,40,...; with marks 0,20,40 it is day 20; with marks 40 alone there is no birth-fat column and place 13 does not exist.
+
+Scripts with the expression (searched: every .py/.sh/.awk/.bat/.ps1 under restart-a/, and agent-a/*.py, *.bat on the laptop):
+
+| script | runs it read (kept animals files) | marks (header fat_kJ_d columns) | thriving read at |
+|---|---|---|---|
+| lab/s1.py (S1 breeding harness; laptop agent-a/s1.py the same file) | every S1 judge run: g00-g09 lists x 12 worlds, final, seed, final-frozen; its own judge call passes --marks 0,40 | d0, d40 (local s1/s1-bred and s1/s1-unbred: all files checked; laptop: final.tsv of both lines and g09/L00-w04.tsv checked) | day 40 |
+| s1a.py, s1e.py (S1-a, S1-d, S1-e) | the same S1 files | d0, d40 | day 40 |
+| jsum.py | out/sw-*, out/sc-a3-bred, out/sj-1..8, out/sf-*, out/sp-*, out/a2-*, out/i46-bred-a3 (run18, run19, run21) | d0, d40 (all) | day 40 |
+| sum16.py | out/i46-*, out/t46-*, out/sc-*, out/sw-*, out/sf-*, out/sp-*, out/c-bred, out/c-unbred, out/s1b-*-spr, out/s1b-*-d60, out/u1b-*, out/t109-a3, out/t109-tboth, out/n-rec-sel2, out/m-rec-e30 (run16-run34) | d0, d40; t109-*: d0, d40, d109 | day 40 (for t109 files: day 40 among those alive at day 109; corrected in the log on 30 Nov, line "Correction to the 109-day line") |
+| s1c.py | out/s1c-L11, out/t109-a3, out/u1c-L00 | d0, d40, d109 | day 40 and the end column (d109) |
+| an_anim.py (prints fat at day 40 beside birth fat; no thriving count) | out/s-sel8, out/s-own8, out/c-old-sel2 and other marks-40 files (no birth-fat column: the script printed nothing for it); out/p-*, out/q-*, out/s-*2, out/c-rec-sel2 (marks 0,40) | 40 alone, or d0, d40 | day 40 where printed |
+| open/fan5.py (F5 table) | ledger/rows/chk-h-m-W (weight 0), open/rows5/o5-af025/af1/af4-W | d0, d20, d40 | DAY 20 (wrong) |
+| f8/fan5m.py (F8 (b) table) | ledger/rows/chk-h-m-W (weight 0) and f8/rows/o5-mk1-W | d0, d20, d40 | DAY 20 (wrong) |
+| s2-old109.py, laptop s2.py | S2 (not mine; rules keep me off S2): s2.py takes the columns by header name; s2-old109.py reads 13 and 14 as d40 and d109 for marks 0,40,109 | - | not recounted |
+| ledger/lan.py, f8c/fan8c2.py, f8c/thr5.py | by header name already (thr5 asserts the header) | - | day 40 |
+
+Recounts (from the kept animals files, column taken by header name; old figure beside new):
+| figure | old (place 13) | new (fat_kJ_d40) |
+|---|---|---|
+| F5 table (f) thriving at day 40: weight 0 (F2 lives, ledger chk-h-m) | 0 | 0 |
+| F5 table: A_F 0.25 (o5-af025) | 0 | 0 |
+| F5 table: A_F 1 (o5-af1) | 0 | 1 |
+| F5 table: A_F 4 (o5-af4) | 0 | 0 |
+| F8 (b) table: place 62 at 0 (weight 0, ledger chk-h-m) | 0 | 0 |
+| F8 (b) table: place 62 at 1 (f8/rows/o5-mk1) | 1 | 0 |
+Every other line of both tables is unchanged (the reruns differ from the kept tables only in that line): recount-ledger/thr/f5/f5-tables.txt
+against open/out/f5-tables.txt, recount-ledger/thr/f8b/f8b-tables.txt against f8/out/f8b-tables.txt.
+No kept file was missing.
+
+Checks that the fixed scripts give the same output where the marks were 0,40 (byte-equal to the kept outputs):
+- sum16.py on out/sw-*, out/i46-*, out/t46-*, out/sc-a3-bred + sc-pl-bred, out/sf-*, out/i46-bred-*: same as out/sum-sw.txt,
+  sum-i46.txt, sum-t46.txt, sum-sc-pl.txt, sum-sf.txt; sum-i46-bred.txt the same lines in another order (the glob's order).
+- jsum.py on out/sc-a3-bred + sj-1..8: same as out/sum-sj.txt.
+- s1a.py on s1/s1-bred and s1/s1-unbred: same as s1/s1a-bred.txt and s1a-unbred.txt; s1a asserts, for every list of every
+  generation, that the standing recounted from the files equals the standing in the harness's g*.json (the one selection
+  used), so with the column now taken by name the selection's figures are confirmed as day-40 figures.
+- s1e.py on both lines, generation 9: same as s1/s1e-bred.txt and s1e-unbred.txt.
+- s1c.py on out/s1c-L11, t109-a3, u1c-L00: thriving at day 40 11, 7, 9; at day 109 0, 0, 0 (as logged: 11, A3 7, 0, 0).
+- The S1 harness: lab/s1.py's own judge call passes --marks 0,40; local s1/s1-bred: 1917 animals files, all with fat_kJ_d0,
+  fat_kJ_d40 (s1-unbred: the s1a run read every generation file by header name without a missing column). The laptop's
+  agent-a/s1.py was the same file as lab/s1.py before the fix; the fixed file is copied there.
