@@ -13686,3 +13686,24 @@ damage: **wrong** (86.8%). Picks make 35 to 55% of all damage in days 41 to 80: 
 A numbers entry, one hand. Not read here. Two figures are set beside the entry of 20:12
 for the count Builder B has in hand (strikes by the part used, which also tables what is
 struck): the picks strike wood 6,712 times and the brain's own choice 594.
+
+### The checker's recount of the count at eight: equal in every figure; the Orders page amended for S2's pool of worlds (1 Dec, 20:21 by the machine's clock)
+
+A recount, so no predictions. A Sonnet checker (`tmp/checker-k8/`, its own parser on
+Builder C's kept rows; it opened none of Builder C's scripts or tables). Given 20:21,
+expected 21:10, landed 20:23. Equal to Builder C's: 8 animals in each of the 8 worlds
+and the rows of every file; deaths by cause (hunger 30, damage with strike largest 14,
+with bitter pulp largest 1, thirst 1, alive 18); strikes and their damage by what is
+struck, every class (wood 6,712 and 594, 81.45385 and 4.31180; all pick strikes
+155.13829); days 41 to 80 (16,777 strikes, 7,637 picks; 51.71726 and 44.90053;
+159.31446 and 59.78755); the source "strike" by band; the life's damage by source of the
+15 dead of damage and the 18 living; the twenty largest bookings. The count at eight
+stands on two hands and two parsers; both read one print.
+
+**The Orders page** (Work OS, "Fickle Orders") said builders never use seeds above 46.
+S2's terms of 20:19 breed on worlds 5001 to 6800. The lead holds that page and has added
+the exception to the line, marked as the lead's pick and Om's to overrule: those worlds
+are used by S2 alone and read by no exam; worlds 47 to 60, 61 to 80 and 101 to 130 are
+untouched and the harness refuses them.
+
+A numbers entry.
