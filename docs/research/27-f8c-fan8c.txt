@@ -1,0 +1,444 @@
+# Agent A, F8 continued, part 1: from the kept F8 rows only (no print, no build).
+# usage: python -I fan8c.py F8_ROWS LIST_DIR OUT_DIR
+# Settings: place 62 at 0 = q8-8-W-A-B (8 to a world), animals c8-m-W, whole-life OPN rows q8-8-W-36-40.sx;
+#           place 62 at 1 = q5-mk1-W-A-B, animals o5-mk1-W, whole-life OPN rows o5-mk1-W.sx. Worlds 41-46, days 1-40.
+# Row layouts (oparse8.py):
+#   dr: seed animal day minute act target cmat cbr ckj minutes kJ litres harm cut empty pin pbr pkj
+#   ch: seed animal day minute chosen act target m_part m_hlook m_tlook m_found m_tries m_nout m_csum m_e make takeins
+#   hl: seed animal day minute thing material distance food-held kJ-held offered chosen-act target kJ-in minutes
+#   op: 0-11 key..chosen, 12-35 PK (make 30, v_now 31, v_af0 32), 36-39 flags, 40-42 o_wid_u o_wd o_part,
+#       43-51 m_part m_hlook m_tlook m_found m_tries m_nout m_csum m_e make
+#   pp: 0-3 key, 4 n pair options, 5 chosen, 6 act, 7-9 A_F 0 (flag, best pair total, best other total), ...
+#   OPN: 1 seed 2 animal 3 day 4 minute 5 act 6 thing 7 material 8 held 9 food-held 10 kJ-held 11 freed 12 kJ-freed
+#        13 freed-ids 14 harm 15 part index 16 part 17 harm(.9) 18 guard share
+# Acts: 0 approach, 1 retreat, 2 move on, 3 rest, 4 strike, 5 push, 6 grip, 7 take in, 8 release, 9 walk to a place.
+import collections, glob, os, re, statistics, sys
+
+FR, LD, O = sys.argv[1:4]
+os.makedirs(O, exist_ok=True)
+W = range(41, 47)
+SET = [("place 62 at 0", "q8-8", "c8-m-%d.animals.tsv", "q8-8-%d-36-40.sx.tsv", "s1-best-i1.inb"),
+       ("place 62 at 1", "q5-mk1", "o5-mk1-%d.animals.tsv", "o5-mk1-%d.sx.tsv", "s1-best-i1-mk1.inb")]
+ACTN = {"0": "approach", "1": "retreat", "2": "move on", "3": "rest", "4": "strike", "5": "push", "6": "grip", "7": "take-in",
+        "8": "release", "9": "walk to a place"}
+MK = ("4", "5", "6", "8")
+CL = ["holds food inside", "is itself food", "neither"]
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def srt(fs):
+    return sorted(fs, key=lambda f: int(re.search(r"-(\d+)-\d+\.[a-z]+\.tsv$", f).group(1)))
+
+
+def rows(f):
+    for line in open(f, encoding="utf-8"):
+        yield line.rstrip("\n").split("\t")
+
+
+def fl(x):
+    return float(x) if x not in ("", "-") else 0.0
+
+
+def med(v):
+    return statistics.median(v) if v else float("nan")
+
+
+res = {}
+FLS = {}
+for lab, pre, anf, sxf, lst in SET:
+    inb = [float(x) for x in open(os.path.join(LD, lst)).read().split()]
+    VR, LDMG, ADMG, SU, AMAKE = inb[58], inb[6], inb[2], inb[7] ** 4, inb[61]
+    R = collections.Counter()
+    A = collections.Counter()  # (a): (act, material, class) -> n
+    B = collections.Counter()  # (b)
+    E = collections.Counter()  # (c)
+    D = collections.Counter()  # (d)
+    M = collections.Counter()  # (e)
+    F = collections.Counter()  # (f)
+    FL = {}  # (f): act -> [(v_now, v_old, best other)]
+    dbins = collections.Counter()
+    dcov = collections.Counter()
+    perday = collections.defaultdict(collections.Counter)
+    chk = collections.Counter()
+    worstD = [0.0, 0.0]
+    for w in W:
+        drs = srt(glob.glob(os.path.join(FR, "%s-%d-*.dr.tsv" % (pre, w))))
+        chs = srt(glob.glob(os.path.join(FR, "%s-%d-*.ch.tsv" % (pre, w))))
+        hls = srt(glob.glob(os.path.join(FR, "%s-%d-*.hl.tsv" % (pre, w))))
+        ops = srt(glob.glob(os.path.join(FR, "%s-%d-*.op.tsv" % (pre, w))))
+        pps = srt(glob.glob(os.path.join(FR, "%s-%d-*.pp.tsv" % (pre, w))))
+        R["jobs"] += len(drs)
+        # animals file: animal-days, kJ and made kJ by day
+        for g in rows(os.path.join(FR, anf % w)):
+            if g[0] == "day" and int(g[3]) <= 40:
+                R["ad"] += 1
+                R["kj_file"] += float(g[4])
+                R["kj_made_file"] += float(g[12])
+                perday[(w, int(g[2]), int(g[3]))]["kj_file"] += float(g[4])
+                perday[(w, int(g[2]), int(g[3]))]["kj_made_file"] += float(g[12])
+        # decisions, in time order per animal (dr and ch are one row per decision, in the same order)
+        dec = collections.defaultdict(list)
+        for fd, fc in zip(drs, chs):
+            for d, c in zip(rows(fd), rows(fc)):
+                if d[:4] != c[:4] or d[4] != c[5] or d[5] != c[6]:
+                    chk["dr_ch_mismatch"] += 1
+                dec[int(d[1])].append((d, c))
+        hold = set()
+        for f in hls:
+            for g in rows(f):
+                hold.add((int(g[1]), int(g[2]), int(g[3]), "t" + g[4]))
+        mat = {}
+        for a, seq in dec.items():
+            for d, c in seq:
+                if d[5].startswith("t") and d[6] not in ("", "-"):
+                    mat.setdefault(d[5], d[6])
+        for f in hls:
+            for g in rows(f):
+                mat.setdefault("t" + g[4], g[5])
+        opn = collections.defaultdict(list)  # (animal, act, target) -> [(time, freed ids, harm, guard)]
+        freed_by = {}  # thing -> (time, animal) of the first act that freed it
+        for g in rows(os.path.join(FR, sxf % w)):
+            if g[0] != "OPN":
+                continue
+            t = int(g[3]) * 1440 + int(g[4])
+            ids = [] if g[13] == "-" else [x.split(":", 1) for x in g[13].split(",")]
+            for i, m in ids:
+                mat.setdefault("t" + i, m)
+                if ("t" + i) not in freed_by:
+                    freed_by["t" + i] = (t, int(g[2]))
+            mat.setdefault("t" + g[6], g[7])
+            opn[(int(g[2]), g[5], "t" + g[6])].append((t, set("t" + i for i, m in ids), float(g[17]), float(g[18])))
+        # looks per material: the chosen acts' target looks (ch m_tlook) against the target's material
+        lm = collections.defaultdict(set)
+        ml = collections.defaultdict(set)
+        for a, seq in dec.items():
+            for d, c in seq:
+                if c[9] != "" and d[6] not in ("", "-"):
+                    lm[c[9]].add(d[6])
+                    ml[d[6]].add(c[9])
+        chk["looks_with_2_materials"] += sum(1 for v in lm.values() if len(v) > 1)
+        for v in lm.values():
+            if len(v) > 1:
+                chk["shared look: " + " & ".join(sorted(v))] += 1
+        chk["materials_with_2_looks"] += sum(1 for v in ml.values() if len(v) > 1)
+        look_of_mat = {m: next(iter(v)) for m, v in ml.items() if len(v) == 1}
+        # near-decision rows for (d) and (f)
+        opk = collections.defaultdict(list)
+        for f in ops:
+            for g in rows(f):
+                opk[(int(g[1]), int(g[2]), int(g[3]))].append(g)
+        ppk = {}
+        for f in pps:
+            for g in rows(f):
+                ppk[(int(g[1]), int(g[2]), int(g[3]))] = g
+        for a, seq in dec.items():
+            act_min = [1.0] * 16
+            act_n = [0.0] * 16
+            makes = {}  # key -> [tries, [[look, count, cls, same_thing]]]
+            for i, (d, c) in enumerate(seq):
+                day, mn, act, tgt = int(d[2]), int(d[3]), d[4], d[5]
+                if day > 40:
+                    continue
+                t0 = day * 1440 + mn
+                tn = int(seq[i + 1][0][2]) * 1440 + int(seq[i + 1][0][3]) if i + 1 < len(seq) else 10 ** 9
+                if i > 0:
+                    pa = min(int(seq[i - 1][0][4]), 15)
+                    act_n[pa] += 1
+                    act_min[pa] += (max(int(seq[i - 1][0][9]), 1) - act_min[pa]) / act_n[pa]
+                mins = lambda x: 1.0 + VR * (max(act_min[min(int(x), 15)], 1.0) - 1.0)
+                kj, minutes, harm = float(d[10]), int(d[9]), float(d[12])
+                pdk = perday[(w, a, day)]
+                pdk["kj_dec"] += kj
+                pdk["min"] += minutes
+                pdk["harm"] += harm
+                M[act] += minutes
+                R["kj_dec"] += kj
+                R["minutes"] += minutes
+                # (d) damage booked to this animal's own act, by source
+                if act == "4" and tgt.startswith("t"):
+                    src = "strike on comb wall" if d[6] == "comb wall" else "strike on another thing"
+                elif act == "4":
+                    src = "strike on an animal"
+                else:
+                    src = "other acts (%s)" % ACTN.get(act, act)
+                D[src] += harm
+                D["all"] += harm
+                if act == "4" and tgt.startswith("t"):
+                    hit = [o for o in opn.get((a, "4", tgt), []) if t0 <= o[0] < tn]
+                    if hit:
+                        D[src + "|guard"] += hit[0][3]
+                        D[src + "|opn_harm"] += hit[0][2]
+                        D[src + "|opn_n"] += 1
+                # (c) energy by where the eaten thing came from
+                if act == "7" and kj > 0:
+                    fb = freed_by.get(tgt)
+                    if fb is not None and fb[0] <= t0:
+                        k = "freed by own act" if fb[1] == a else "freed by another animal's act"
+                    else:
+                        k = "not freed by any act"
+                    E[k] += kj
+                    E[k + "|n"] += 1
+                    pdk[k] += kj
+                # (a) the chosen strikes, pushes, grips and releases on things
+                if act in MK and tgt.startswith("t"):
+                    h = (a, day, mn, tgt) in hold
+                    fo = d[7] == "1"
+                    cl = CL[0] if h else (CL[1] if fo else CL[2])
+                    if h and fo:
+                        R["holds_and_food"] += 1
+                    A[(act, d[6], cl)] += 1
+                    pdk["acts_" + act] += 1
+                # (f) and (d bins): the chosen option among the near decision's opening-pair options
+                ok = opk.get((a, day, mn), [])
+                chosen_op = [g for g in ok if g[11] == "1"]
+                if chosen_op:
+                    g = chosen_op[0]
+                    Mx, K = mins(g[4]), mins("0") + mins("7")
+                    mk, e, vnow = fl(g[51]), fl(g[50]), fl(g[31])
+                    if g[4] == "4":
+                        owd = fl(g[41])
+                        if owd > 0:
+                            dmg = LDMG - SU * ADMG / (owd * Mx)
+                            b = min(int(max(dmg, 0.0) / 0.2), 4)
+                            dbins[b] += 1
+                    if mk > 0:
+                        Dp = e / mk if AMAKE == 1 else None
+                        Dr = Mx + AMAKE * K
+                        worstD[0] = max(worstD[0], abs(Dp - Dr) / Dr)
+                        if mk >= 0.05:
+                            worstD[1] = max(worstD[1], abs(Dp - Dr) / Dr)
+                        vold = (vnow * Dr - AMAKE * e) / Mx
+                        others = [fl(x[31]) for x in ok if x[11] != "1" and x[31] != ""]
+                        pg = ppk.get((a, day, mn))
+                        if pg is not None and pg[9] != "":
+                            others.append(float(pg[9]))
+                        if others:
+                            bo = max(others)
+                            F[(g[4], "n")] += 1
+                            FL.setdefault(g[4], []).append((vnow, vold, bo))
+                            if vnow >= bo:
+                                F[(g[4], "highest with make")] += 1
+                                if vold < bo:
+                                    F[(g[4], "highest with make, not without")] += 1
+                            else:
+                                F[(g[4], "not highest even with make")] += 1
+                # strikes: coverage of the damage-carried bins
+                if act == "4" and tgt.startswith("t"):
+                    dcov["strikes"] += 1
+                    if chosen_op and chosen_op[0][4] == "4" and fl(chosen_op[0][41]) > 0:
+                        dcov["with o_wd"] += 1
+                if act in MK and tgt.startswith("t"):
+                    F["chosen with make > 0 (ch)"] += fl(c[15]) > 0
+                    F["chosen with make > 0 and an op row"] += (fl(c[15]) > 0 and bool(chosen_op))
+                # (b) the make record, replayed: check against the printed record, then class its looks
+                if c[7] != "":
+                    key = (act, c[7], c[8], c[9])
+                    rec = makes.get(key)
+                    good = False
+                    if rec is not None:
+                        chk["rec_found_both"] += c[10] == "1"
+                        chk["rec_found_replay_not_print"] += c[10] != "1"
+                        good = (abs(rec[0] - fl(c[11])) < 1e-9 and len(rec[1]) == int(fl(c[12])) and
+                                abs(sum(o[1] for o in rec[1]) - fl(c[13])) < 1e-9)
+                        chk["rec_equal"] += good
+                        chk["rec_unequal"] += not good
+                        chk["rec_%s_%s" % ("equal" if good else "unequal", "with_unknown" if rec[2] else "all_known")] += 1
+                        if not good:
+                            chk["unequal_tries"] += abs(rec[0] - fl(c[11])) >= 1e-9
+                            chk["unequal_nout"] += len(rec[1]) != int(fl(c[12]))
+                            chk["unequal_csum"] += abs(sum(o[1] for o in rec[1]) - fl(c[13])) >= 1e-9
+                            chk["unequal_csum_replay_higher"] += sum(o[1] for o in rec[1]) > fl(c[13])
+                            chk["unequal_holding"] += c[8] != "4.29497e+09"
+                    else:
+                        chk["rec_none_both"] += c[10] != "1"
+                        chk["rec_found_print_not_replay"] += c[10] == "1"
+                    if act in MK and tgt.startswith("t") and fl(c[13]) > 0:
+                        B[(act, "held, all")] += 1
+                        B[(act, "held, replay equal")] += bool(rec is not None and good)
+                    if act in MK and tgt.startswith("t") and fl(c[13]) > 0 and rec is not None and good:
+                        h = (a, day, mn, tgt) in hold
+                        cl = CL[0] if h else (CL[1] if d[7] == "1" else CL[2])
+                        kinds = sorted(set(o[2] for o in rec[1] if o[1] > 0))
+                        B[(act, cl, "+".join(kinds))] += 1
+                        for o in rec[1]:
+                            B[(act, cl, "count|" + o[2])] += o[1]
+                        B[(act, cl, "acts")] += 1
+                        if act in ("5", "6") and not h:
+                            B[(act, "own look made")] += any(o[2] == "target's own look" and o[1] > 0 for o in rec[1])
+                    if act in ("5", "6") and tgt.startswith("t") and (a, day, mn, tgt) not in hold:
+                        B[(act, "nofood chosen")] += 1
+                        B[(act, "nofood chosen with record")] += rec is not None
+                        B[(act, "nofood chosen, replay equal")] += bool(rec is not None and good)
+                        B[(act, "nofood chosen, replay equal, look held")] += bool(rec is not None and good and fl(c[13]) > 0)
+                    # the update, as after() does at the next decision
+                    if i + 1 < len(seq):
+                        tk0 = set(x.split(":")[0] for x in c[16].split(",") if x != "-" and float(x.split(":")[1]) <= 0)
+                        c1 = seq[i + 1][1]
+                        tk1 = [x.split(":")[0] for x in c1[16].split(",") if x != "-" and float(x.split(":")[1]) <= 0]
+                        fresh = []
+                        for x in tk1:
+                            if x not in tk0 and x not in fresh:
+                                fresh.append(x)
+                        if rec is None and len(makes) < 256:
+                            rec = makes[key] = [0.0, [], False]
+                        if rec is not None:
+                            rec[0] += 1
+                            fr = set()
+                            hit = [o for o in opn.get((a, act, tgt), []) if t0 <= o[0] < tn]
+                            if hit:
+                                fr = hit[0][1]
+                            seen = []
+                            for x in fresh:
+                                m = mat.get(x)
+                                lk = look_of_mat.get(m, "?" + (m or x)) if m is not None else "?" + x
+                                if m is None:
+                                    chk["fresh_material_unknown"] += 1
+                                    rec[2] = True
+                                chk["fresh_things"] += 1
+                                if lk in seen:
+                                    continue
+                                seen.append(lk)
+                                same = [y for y in fresh if (look_of_mat.get(mat.get(y), "?" + str(mat.get(y) or y)) == lk)]
+                                if lk == c[9] or (m is not None and m == d[6]):
+                                    cls = "target's own look"
+                                elif any(y in fr for y in same):
+                                    cls = "food that was inside the target"
+                                elif m is None:
+                                    cls = "another thing, material unknown"
+                                else:
+                                    cls = "another thing"
+                                j = next((k for k, o in enumerate(rec[1]) if o[0] == lk), None)
+                                if j is not None:
+                                    rec[1][j][1] += 1
+                                elif len(rec[1]) < 3:
+                                    rec[1].append([lk, 1.0, cls, tgt in same])
+    res[lab] = (R, A, B, E, D, M, F, dbins, dcov, perday, chk, worstD)
+    FLS[lab] = FL
+
+say("F8 continued, part 1, from the kept F8 rows (no print, no build). The candidate, 8 to a world, worlds 41-46, days 1-40.")
+say("Place 62 at 0: rows q8-8-W-*; place 62 at 1: rows q5-mk1-W-*. Animal-days from the animals files (c8-m-W, o5-mk1-W).")
+for lab, (R, A, B, E, D, M, F, dbins, dcov, perday, chk, worstD) in res.items():
+    say("%s: jobs %d, animal-days %d, decisions' minutes %d; checks %s" % (lab, R["jobs"], R["ad"], R["minutes"], dict(sorted(chk.items()))))
+say("")
+say("(a) Chosen strikes, pushes, grips and releases on things, by the target's material and what it held at that decision.")
+say("Classes: holds food inside = the thing has a hld row at that decision (World::held_food > 0: food inside, under or attached);")
+say("is itself food = the option's brings_energy is 1; neither = the rest. A thing in both is put in the first class.")
+for lab, (R, A, B, E, D, M, F, dbins, dcov, perday, chk, worstD) in res.items():
+    ad = R["ad"]
+    say("")
+    say("%s (animal-days %d; things both holding food and food themselves: %d)" % (lab, ad, R["holds_and_food"]))
+    say("| act | material | holds food inside: n (a day) | is itself food: n (a day) | neither: n (a day) |")
+    say("|---|---|---|---|---|")
+    tot = collections.Counter()
+    for act in MK:
+        mats = sorted(set(k[1] for k in A if k[0] == act), key=lambda m: -sum(A[(act, m, c)] for c in CL))
+        for m in mats:
+            say("| %s | %s | %s |" % (ACTN[act], m, " | ".join("%d (%.3f)" % (A[(act, m, c)], A[(act, m, c)] / ad) for c in CL)))
+            for c in CL:
+                tot[(act, c)] += A[(act, m, c)]
+        say("| %s | all | %s |" % (ACTN[act], " | ".join("%d (%.3f)" % (tot[(act, c)], tot[(act, c)] / ad) for c in CL)))
+    pdsum = sum(v["acts_" + a] for v in perday.values() for a in MK)
+    say("CHECK: all four acts %d; per-day rows %d" % (sum(A.values()), pdsum))
+say("")
+say("(b) Chosen acts of (a) whose make record holds a look (outs' counts above 0) at the decision, the record's looks by class.")
+say("The rows do not print the looks the record keeps, so the record is replayed from the rows: tries and outs updated after")
+say("each chosen act with a make key as after() does (fresh = take-in targets with gap <= 0 at the next decision that were not at")
+say("the act's decision; one count per look per act; at most 3 looks). A thing's look is read as its material's look (each")
+say("material has one look per world in these rows, see the checks). Classes of a kept look: target's own look = the look")
+say("equals the act's target look; food that was inside the target = a fresh thing of that look was in the act's OPN freed ids")
+say("(food held inside, under or attached before, now loose on the ground); another thing = the rest. A look keeps the class")
+say("it had when the record first kept it. The replay is checked against the printed tries, looks kept and counts.")
+for lab, (R, A, B, E, D, M, F, dbins, dcov, perday, chk, worstD) in res.items():
+    say("")
+    say("%s: replay against print at chosen acts with a record: equal %d, unequal %d; record found in print only %d, in replay only %d;"
+        " fresh things %d, material unknown %d" % (lab, chk["rec_equal"], chk["rec_unequal"], chk["rec_found_print_not_replay"],
+                                                   chk["rec_found_replay_not_print"], chk["fresh_things"], chk["fresh_material_unknown"]))
+    for act in MK:
+        say("%s: chosen acts of (a) with a look held (print) %d; of them replay equal to print %d (the table counts only these)" % (
+            ACTN[act], B[(act, "held, all")], B[(act, "held, replay equal")]))
+    say("| act | target class | acts with a look held | classes of the looks held: acts | counts by class (own; inside; other; other, material unknown) |")
+    say("|---|---|---|---|---|")
+    for act in MK:
+        for cl in CL:
+            n = B[(act, cl, "acts")]
+            if not n:
+                continue
+            combos = sorted(((k[2], v) for k, v in B.items() if len(k) == 3 and k[0] == act and k[1] == cl and k[2] not in ("acts",) and not k[2].startswith("count|")), key=lambda x: -x[1])
+            say("| %s | %s | %d | %s | %.0f; %.0f; %.0f; %.0f |" % (ACTN[act], cl, n, "; ".join("%s %d" % (k or "(none)", v) for k, v in combos),
+                                                          B[(act, cl, "count|target's own look")], B[(act, cl, "count|food that was inside the target")],
+                                                          B[(act, cl, "count|another thing")], B[(act, cl, "count|another thing, material unknown")]))
+    for act in ("5", "6"):
+        say("%s on things holding no food inside: chosen %d; with a record %d; record replayed equal to print %d; of those with a look held %d;"
+            " record holds the target's own look %d (%.3f of replay-equal, %.3f of replay-equal with a look held)" % (
+                ACTN[act], B[(act, "nofood chosen")], B[(act, "nofood chosen with record")], B[(act, "nofood chosen, replay equal")],
+                B[(act, "nofood chosen, replay equal, look held")], B[(act, "own look made")],
+                B[(act, "own look made")] / max(B[(act, "nofood chosen, replay equal")], 1),
+                B[(act, "own look made")] / max(B[(act, "nofood chosen, replay equal, look held")], 1)))
+say("")
+say("(c) Energy a day by where the eaten thing came from. Freed = the thing was in an OPN row's freed ids (a strike, push or grip")
+say("let it out of a holder or loose from a plant) at or before the take-in, whole life (all 40 days; no window in decisions).")
+say("The judge's own 'made' kJ (animals file, kJ_in_made: any act's flag, wider: also things struck loose and broken pieces) beside.")
+for lab, (R, A, B, E, D, M, F, dbins, dcov, perday, chk, worstD) in res.items():
+    ad = R["ad"]
+    tot = sum(E[k] for k in ("freed by own act", "freed by another animal's act", "not freed by any act"))
+    say("%s: kJ a day: freed by own act %.1f (%d take-ins); freed by another animal's act %.1f (%d); not freed by any act %.1f (%d);"
+        " all %.1f; decision rows %.1f; animals file %.1f, of it made %.1f" % (
+            lab, E["freed by own act"] / ad, E["freed by own act|n"], E["freed by another animal's act"] / ad, E["freed by another animal's act|n"],
+            E["not freed by any act"] / ad, E["not freed by any act|n"], tot / ad, R["kj_dec"] / ad, R["kj_file"] / ad, R["kj_made_file"] / ad))
+    say("  CHECK per-day rows: kJ decisions %.1f, file %.1f, made (file) %.1f, freed own %.1f, freed other %.1f" % (
+        sum(v["kj_dec"] for v in perday.values()), sum(v["kj_file"] for v in perday.values()), sum(v["kj_made_file"] for v in perday.values()),
+        sum(v["freed by own act"] for v in perday.values()), sum(v["freed by another animal's act"] for v in perday.values())))
+say("")
+say("(d) Damage a day booked to the animal's own acts (res harm), by source. Damage done to an animal by another animal's strike")
+say("and harm booked later (late harm) are not in these rows. Guard share from the strike's OPN row.")
+for lab, (R, A, B, E, D, M, F, dbins, dcov, perday, chk, worstD) in res.items():
+    ad = R["ad"]
+    parts = ["%s %.5f" % (k, v / ad) for k, v in sorted(D.items()) if "|" not in k and k != "all"]
+    say("%s: all %.5f a day; %s" % (lab, D["all"] / ad, "; ".join(parts)))
+    for s in ("strike on comb wall", "strike on another thing"):
+        say("  %s: strikes with an OPN row %d, their harm %.4f, of it guard %.4f" % (s, D[s + "|opn_n"], D[s + "|opn_harm"], D[s + "|guard"]))
+    say("  CHECK per-day harm %.4f = all %.4f" % (sum(v["harm"] for v in perday.values()), D["all"]))
+say("Chosen strikes by damage carried at the decision. Damage carried is read from the option's o_wd (= s x A_DMG / (L_DMG - damage)")
+say("/ the act's minutes), with the act's minutes replayed from the decision rows (act_min, as after() keeps it); o_wd is printed only")
+say("for opening-pair options at near decisions, so only chosen strikes on a thing holding food within 1 cell are covered.")
+for lab, (R, A, B, E, D, M, F, dbins, dcov, perday, chk, worstD) in res.items():
+    say("%s: covered %d of %d chosen strikes on things; under 0.2 %d; 0.2-0.4 %d; 0.4-0.6 %d; 0.6-0.8 %d; 0.8 or more %d" % (
+        lab, dcov["with o_wd"], dcov["strikes"], dbins[0], dbins[1], dbins[2], dbins[3], dbins[4]))
+say("")
+say("(e) Minutes a day by the chosen act (res minutes).")
+say("| act | " + " | ".join(res) + " |")
+say("|---" * (len(res) + 1) + "|")
+for act in ("4", "5", "6", "8", "7", "0", "9", "3", "2", "1"):
+    say("| %s | %s |" % (ACTN[act], " | ".join("%.1f" % (v[5][act] / v[0]["ad"]) for v in res.values())))
+say("| all | %s |" % " | ".join("%.1f" % (v[0]["minutes"] / v[0]["ad"]) for v in res.values()))
+say("")
+say("(f) Chosen strikes and pushes with a make part above 0 that are opening-pair options at near decisions (the only chosen acts")
+say("whose total and the other options' totals are in the rows). Compared: the chosen option's total without the make part,")
+say("v_old = (v_now x D - A_MAKE x e) / M, where M = the act's minutes and D = M + A_MAKE x (approach minutes + take-in minutes),")
+say("minutes replayed from the decision rows; against the best other option's printed total at that decision (the other pair")
+say("options' v_now and the pp row's best non-pair total at A_F 0, which is live as A_F is 0). Other options keep their own make parts.")
+for lab, (R, A, B, E, D, M, F, dbins, dcov, perday, chk, worstD) in res.items():
+    say("%s: chosen acts of (a) with make > 0 (ch rows) %d, of them with an op row %d; replayed D against e / make printed: worst relative gap %.2e"
+        " (make printed to 4 places), %.2e where make >= 0.05" % (
+        lab, F["chosen with make > 0 (ch)"], F["chosen with make > 0 and an op row"], worstD[0], worstD[1]))
+    for act in ("4", "5"):
+        say("  %s: compared %d; highest with the make part %d; of those, below the best other without it %d; not highest even with it %d" % (
+            ACTN[act], F[(act, "n")], F[(act, "highest with make")], F[(act, "highest with make, not without")], F[(act, "not highest even with make")]))
+        L = FLS[lab].get(act, [])
+        if L:
+            say("    medians: v_now %.4f; v_old %.4f; best other %.4f; best other - v_old %.4f; within 0.01 of the best other without make %d" % (
+                med([x[0] for x in L]), med([x[1] for x in L]), med([x[2] for x in L]), med([x[2] - x[1] for x in L]),
+                sum(1 for x in L if abs(x[2] - x[1]) < 0.01)))
+open(os.path.join(O, "f8c-part1.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+for lab, v in res.items():
+    perday = v[9]
+    keys = ["kj_dec", "kj_file", "kj_made_file", "freed by own act", "freed by another animal's act", "not freed by any act", "min", "harm"] + ["acts_" + a for a in MK]
+    with open(os.path.join(O, "f8c-perday-%s.tsv" % ("mk1" if "at 1" in lab else "w0")), "w", encoding="utf-8", newline="\n") as h:
+        h.write("world\tanimal\tday\t" + "\t".join(keys) + "\n")
+        for (w, a, d), c in sorted(perday.items()):
+            h.write("%d\t%d\t%d\t%s\n" % (w, a, d, "\t".join("%.4f" % c[k] for k in keys)))
+print("\n".join(out))

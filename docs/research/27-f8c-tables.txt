@@ -1,0 +1,273 @@
+F8 continued, part 1, from the kept F8 rows (no print, no build). The candidate, 8 to a world, worlds 41-46, days 1-40.
+Place 62 at 0: rows q8-8-W-*; place 62 at 1: rows q5-mk1-W-*. Animal-days from the animals files (c8-m-W, o5-mk1-W).
+place 62 at 0: jobs 48, animal-days 1874, decisions' minutes 2696837; checks {'fresh_material_unknown': 1444, 'fresh_things': 18545, 'looks_with_2_materials': 1, 'materials_with_2_looks': 0, 'rec_equal': 89604, 'rec_equal_all_known': 81139, 'rec_equal_with_unknown': 8465, 'rec_found_both': 94556, 'rec_found_print_not_replay': 0, 'rec_found_replay_not_print': 0, 'rec_none_both': 17242, 'rec_unequal': 4952, 'rec_unequal_all_known': 1635, 'rec_unequal_with_unknown': 3317, 'shared look: bitter pulp & sweet pulp': 1, 'unequal_csum': 3191, 'unequal_csum_replay_higher': 2461, 'unequal_holding': 202, 'unequal_nout': 4913, 'unequal_tries': 0}
+place 62 at 1: jobs 48, animal-days 1919, decisions' minutes 2763294; checks {'fresh_material_unknown': 1958, 'fresh_things': 22842, 'looks_with_2_materials': 1, 'materials_with_2_looks': 0, 'rec_equal': 172021, 'rec_equal_all_known': 130245, 'rec_equal_with_unknown': 41776, 'rec_found_both': 241305, 'rec_found_print_not_replay': 0, 'rec_found_replay_not_print': 0, 'rec_none_both': 18990, 'rec_unequal': 69284, 'rec_unequal_all_known': 6679, 'rec_unequal_with_unknown': 62605, 'shared look: bitter pulp & sweet pulp': 1, 'unequal_csum': 50485, 'unequal_csum_replay_higher': 9627, 'unequal_holding': 282, 'unequal_nout': 51993, 'unequal_tries': 0}
+
+(a) Chosen strikes, pushes, grips and releases on things, by the target's material and what it held at that decision.
+Classes: holds food inside = the thing has a hld row at that decision (World::held_food > 0: food inside, under or attached);
+is itself food = the option's brings_energy is 1; neither = the rest. A thing in both is put in the first class.
+
+place 62 at 0 (animal-days 1874; things both holding food and food themselves: 0)
+| act | material | holds food inside: n (a day) | is itself food: n (a day) | neither: n (a day) |
+|---|---|---|---|---|
+| strike | sweet pulp | 0 (0.000) | 1360 (0.726) | 7843 (4.185) |
+| strike | wood | 353 (0.188) | 0 (0.000) | 2627 (1.402) |
+| strike | rotten pulp | 0 (0.000) | 2342 (1.250) | 128 (0.068) |
+| strike | rotten bitter pulp | 0 (0.000) | 1535 (0.819) | 1 (0.001) |
+| strike | stone | 190 (0.101) | 0 (0.000) | 1193 (0.637) |
+| strike | comb wall | 52 (0.028) | 0 (0.000) | 982 (0.524) |
+| strike | bitter pulp | 0 (0.000) | 790 (0.422) | 14 (0.007) |
+| strike | tough stalk | 339 (0.181) | 0 (0.000) | 27 (0.014) |
+| strike | bark | 207 (0.110) | 0 (0.000) | 6 (0.003) |
+| strike | hopper flesh | 0 (0.000) | 126 (0.067) | 0 (0.000) |
+| strike | grub flesh | 0 (0.000) | 110 (0.059) | 0 (0.000) |
+| strike | comb | 0 (0.000) | 13 (0.007) | 97 (0.052) |
+| strike | all | 1141 (0.609) | 6276 (3.349) | 12918 (6.893) |
+| push | wood | 2411 (1.287) | 0 (0.000) | 13012 (6.943) |
+| push | sweet pulp | 0 (0.000) | 1882 (1.004) | 6635 (3.541) |
+| push | stone | 366 (0.195) | 0 (0.000) | 4678 (2.496) |
+| push | rotten pulp | 0 (0.000) | 2966 (1.583) | 210 (0.112) |
+| push | rotten bitter pulp | 0 (0.000) | 2231 (1.191) | 5 (0.003) |
+| push | comb wall | 122 (0.065) | 0 (0.000) | 2090 (1.115) |
+| push | bitter pulp | 0 (0.000) | 1374 (0.733) | 11 (0.006) |
+| push | bark | 1123 (0.599) | 0 (0.000) | 6 (0.003) |
+| push | tough stalk | 965 (0.515) | 0 (0.000) | 127 (0.068) |
+| push | grub flesh | 0 (0.000) | 237 (0.126) | 3 (0.002) |
+| push | hopper flesh | 0 (0.000) | 230 (0.123) | 1 (0.001) |
+| push | comb | 0 (0.000) | 12 (0.006) | 166 (0.089) |
+| push | all | 4987 (2.661) | 8932 (4.766) | 26944 (14.378) |
+| grip | wood | 1915 (1.022) | 0 (0.000) | 13040 (6.958) |
+| grip | sweet pulp | 0 (0.000) | 1634 (0.872) | 6692 (3.571) |
+| grip | stone | 348 (0.186) | 0 (0.000) | 5214 (2.782) |
+| grip | rotten pulp | 0 (0.000) | 2586 (1.380) | 165 (0.088) |
+| grip | rotten bitter pulp | 0 (0.000) | 2121 (1.132) | 1 (0.001) |
+| grip | comb wall | 105 (0.056) | 0 (0.000) | 1912 (1.020) |
+| grip | bitter pulp | 0 (0.000) | 1230 (0.656) | 12 (0.006) |
+| grip | tough stalk | 1061 (0.566) | 0 (0.000) | 105 (0.056) |
+| grip | bark | 1041 (0.555) | 0 (0.000) | 20 (0.011) |
+| grip | grub flesh | 0 (0.000) | 231 (0.123) | 0 (0.000) |
+| grip | comb | 0 (0.000) | 12 (0.006) | 181 (0.097) |
+| grip | hopper flesh | 0 (0.000) | 181 (0.097) | 0 (0.000) |
+| grip | tuber flesh | 0 (0.000) | 1 (0.001) | 0 (0.000) |
+| grip | all | 4470 (2.385) | 7996 (4.267) | 27342 (14.590) |
+| release | wood | 388 (0.207) | 0 (0.000) | 2854 (1.523) |
+| release | stone | 337 (0.180) | 0 (0.000) | 1046 (0.558) |
+| release | sweet pulp | 0 (0.000) | 386 (0.206) | 779 (0.416) |
+| release | rotten pulp | 0 (0.000) | 637 (0.340) | 40 (0.021) |
+| release | comb wall | 53 (0.028) | 0 (0.000) | 504 (0.269) |
+| release | rotten bitter pulp | 0 (0.000) | 549 (0.293) | 0 (0.000) |
+| release | bitter pulp | 0 (0.000) | 323 (0.172) | 3 (0.002) |
+| release | bark | 212 (0.113) | 0 (0.000) | 2 (0.001) |
+| release | tough stalk | 165 (0.088) | 0 (0.000) | 13 (0.007) |
+| release | comb | 0 (0.000) | 5 (0.003) | 22 (0.012) |
+| release | grub flesh | 0 (0.000) | 12 (0.006) | 0 (0.000) |
+| release | hopper flesh | 0 (0.000) | 8 (0.004) | 0 (0.000) |
+| release | flesh | 0 (0.000) | 0 (0.000) | 3 (0.002) |
+| release | all | 1155 (0.616) | 1920 (1.025) | 5266 (2.810) |
+CHECK: all four acts 109347; per-day rows 109347
+
+place 62 at 1 (animal-days 1919; things both holding food and food themselves: 0)
+| act | material | holds food inside: n (a day) | is itself food: n (a day) | neither: n (a day) |
+|---|---|---|---|---|
+| strike | sweet pulp | 0 (0.000) | 1305 (0.680) | 42595 (22.196) |
+| strike | bark | 2333 (1.216) | 0 (0.000) | 5861 (3.054) |
+| strike | wood | 532 (0.277) | 0 (0.000) | 3469 (1.808) |
+| strike | comb wall | 75 (0.039) | 0 (0.000) | 2856 (1.488) |
+| strike | rotten pulp | 0 (0.000) | 2584 (1.347) | 130 (0.068) |
+| strike | rotten bitter pulp | 0 (0.000) | 1240 (0.646) | 1 (0.001) |
+| strike | stone | 93 (0.048) | 0 (0.000) | 1007 (0.525) |
+| strike | bitter pulp | 0 (0.000) | 951 (0.496) | 2 (0.001) |
+| strike | tough stalk | 323 (0.168) | 0 (0.000) | 7 (0.004) |
+| strike | grub flesh | 0 (0.000) | 105 (0.055) | 2 (0.001) |
+| strike | hopper flesh | 0 (0.000) | 94 (0.049) | 1 (0.001) |
+| strike | comb | 0 (0.000) | 14 (0.007) | 79 (0.041) |
+| strike | tuber flesh | 0 (0.000) | 3 (0.002) | 1 (0.001) |
+| strike | all | 3356 (1.749) | 6296 (3.281) | 56011 (29.188) |
+| push | wood | 2391 (1.246) | 0 (0.000) | 49561 (25.826) |
+| push | stone | 1089 (0.567) | 0 (0.000) | 22335 (11.639) |
+| push | sweet pulp | 0 (0.000) | 1816 (0.946) | 7315 (3.812) |
+| push | comb wall | 127 (0.066) | 0 (0.000) | 4819 (2.511) |
+| push | rotten pulp | 0 (0.000) | 2810 (1.464) | 149 (0.078) |
+| push | rotten bitter pulp | 0 (0.000) | 2377 (1.239) | 0 (0.000) |
+| push | bitter pulp | 0 (0.000) | 1775 (0.925) | 7 (0.004) |
+| push | tough stalk | 1164 (0.607) | 0 (0.000) | 49 (0.026) |
+| push | bark | 765 (0.399) | 0 (0.000) | 228 (0.119) |
+| push | grub flesh | 0 (0.000) | 258 (0.134) | 6 (0.003) |
+| push | comb | 0 (0.000) | 9 (0.005) | 189 (0.098) |
+| push | hopper flesh | 0 (0.000) | 188 (0.098) | 2 (0.001) |
+| push | tuber flesh | 0 (0.000) | 0 (0.000) | 1 (0.001) |
+| push | all | 5536 (2.885) | 9233 (4.811) | 84661 (44.117) |
+| grip | wood | 2912 (1.517) | 0 (0.000) | 54988 (28.655) |
+| grip | sweet pulp | 0 (0.000) | 1596 (0.832) | 7003 (3.649) |
+| grip | comb wall | 113 (0.059) | 0 (0.000) | 3978 (2.073) |
+| grip | stone | 255 (0.133) | 0 (0.000) | 3427 (1.786) |
+| grip | rotten pulp | 0 (0.000) | 2569 (1.339) | 118 (0.061) |
+| grip | rotten bitter pulp | 0 (0.000) | 1983 (1.033) | 0 (0.000) |
+| grip | bitter pulp | 0 (0.000) | 1465 (0.763) | 4 (0.002) |
+| grip | tough stalk | 1076 (0.561) | 0 (0.000) | 63 (0.033) |
+| grip | bark | 672 (0.350) | 0 (0.000) | 387 (0.202) |
+| grip | grub flesh | 0 (0.000) | 206 (0.107) | 6 (0.003) |
+| grip | hopper flesh | 0 (0.000) | 190 (0.099) | 2 (0.001) |
+| grip | comb | 0 (0.000) | 17 (0.009) | 153 (0.080) |
+| grip | all | 5028 (2.620) | 8026 (4.182) | 70129 (36.545) |
+| release | wood | 333 (0.174) | 0 (0.000) | 2961 (1.543) |
+| release | sweet pulp | 0 (0.000) | 357 (0.186) | 880 (0.459) |
+| release | stone | 177 (0.092) | 0 (0.000) | 877 (0.457) |
+| release | comb wall | 38 (0.020) | 0 (0.000) | 936 (0.488) |
+| release | rotten pulp | 0 (0.000) | 607 (0.316) | 38 (0.020) |
+| release | rotten bitter pulp | 0 (0.000) | 456 (0.238) | 0 (0.000) |
+| release | bitter pulp | 0 (0.000) | 402 (0.209) | 1 (0.001) |
+| release | bark | 221 (0.115) | 0 (0.000) | 83 (0.043) |
+| release | tough stalk | 232 (0.121) | 0 (0.000) | 4 (0.002) |
+| release | comb | 0 (0.000) | 4 (0.002) | 31 (0.016) |
+| release | hopper flesh | 0 (0.000) | 6 (0.003) | 0 (0.000) |
+| release | grub flesh | 0 (0.000) | 6 (0.003) | 0 (0.000) |
+| release | all | 1001 (0.522) | 1838 (0.958) | 5811 (3.028) |
+CHECK: all four acts 256926; per-day rows 256926
+
+(b) Chosen acts of (a) whose make record holds a look (outs' counts above 0) at the decision, the record's looks by class.
+The rows do not print the looks the record keeps, so the record is replayed from the rows: tries and outs updated after
+each chosen act with a make key as after() does (fresh = take-in targets with gap <= 0 at the next decision that were not at
+the act's decision; one count per look per act; at most 3 looks). A thing's look is read as its material's look (each
+material has one look per world in these rows, see the checks). Classes of a kept look: target's own look = the look
+equals the act's target look; food that was inside the target = a fresh thing of that look was in the act's OPN freed ids
+(food held inside, under or attached before, now loose on the ground); another thing = the rest. A look keeps the class
+it had when the record first kept it. The replay is checked against the printed tries, looks kept and counts.
+
+place 62 at 0: replay against print at chosen acts with a record: equal 89604, unequal 4952; record found in print only 0, in replay only 0; fresh things 18545, material unknown 1444
+strike: chosen acts of (a) with a look held (print) 11898; of them replay equal to print 8444 (the table counts only these)
+push: chosen acts of (a) with a look held (print) 8552; of them replay equal to print 7935 (the table counts only these)
+grip: chosen acts of (a) with a look held (print) 7990; of them replay equal to print 7287 (the table counts only these)
+release: chosen acts of (a) with a look held (print) 3468; of them replay equal to print 3301 (the table counts only these)
+| act | target class | acts with a look held | classes of the looks held: acts | counts by class (own; inside; other; other, material unknown) |
+|---|---|---|---|---|
+| strike | holds food inside | 158 | food that was inside the target 111; another thing, material unknown 19; another thing 12; another thing, material unknown+food that was inside the target 8; target's own look 5; food that was inside the target+target's own look 2; another thing+another thing, material unknown 1 | 15; 204; 16; 28 |
+| strike | is itself food | 2339 | target's own look 2101; another thing, material unknown+target's own look 115; another thing+target's own look 97; another thing 14; another thing, material unknown 8; another thing+another thing, material unknown+target's own look 4 | 11964; 0; 116; 127 |
+| strike | neither | 5947 | target's own look 4519; another thing, material unknown+target's own look 438; food that was inside the target 232; food that was inside the target+target's own look 207; another thing, material unknown 193; another thing+another thing, material unknown+target's own look 124; another thing 100; another thing+target's own look 89; another thing, material unknown+food that was inside the target 33; another thing+another thing, material unknown 12 | 20289; 662; 361; 800 |
+| push | holds food inside | 802 | another thing, material unknown 288; another thing 197; another thing+another thing, material unknown 122; another thing+food that was inside the target 95; food that was inside the target 90; another thing, material unknown+food that was inside the target 8; another thing+target's own look 1; another thing+food that was inside the target+target's own look 1 | 2; 308; 464; 443 |
+| push | is itself food | 648 | target's own look 235; another thing, material unknown 216; another thing 139; another thing, material unknown+target's own look 29; another thing+target's own look 24; another thing+another thing, material unknown 5 | 443; 0; 179; 256 |
+| push | neither | 6485 | another thing, material unknown 1766; another thing 1623; food that was inside the target 1227; another thing+another thing, material unknown 1096; target's own look 448; another thing+food that was inside the target 133; another thing, material unknown+food that was inside the target 89; another thing, material unknown+target's own look 54; another thing+target's own look 45; another thing+food that was inside the target+target's own look 4 | 585; 2244; 3585; 3112 |
+| grip | holds food inside | 670 | another thing 253; another thing, material unknown 242; another thing+another thing, material unknown 175 | 0; 0; 593; 495 |
+| grip | is itself food | 784 | target's own look 291; another thing, material unknown 257; another thing 186; another thing+target's own look 34; another thing+another thing, material unknown 9; another thing, material unknown+target's own look 7 | 419; 0; 246; 273 |
+| grip | neither | 5833 | another thing 2215; another thing, material unknown 1827; another thing+another thing, material unknown 1245; target's own look 483; another thing, material unknown+target's own look 33; another thing+target's own look 30 | 551; 0; 5008; 3594 |
+| release | holds food inside | 396 | another thing 289; target's own look 104; another thing+another thing, material unknown 3 | 336; 0; 599; 3 |
+| release | is itself food | 597 | target's own look 462; another thing 127; another thing+another thing, material unknown 4; another thing, material unknown+target's own look 3; another thing+target's own look 1 | 867; 0; 213; 7 |
+| release | neither | 2308 | another thing 1836; target's own look 447; another thing, material unknown+target's own look 12; another thing+another thing, material unknown 12; another thing+target's own look 1 | 1128; 0; 4807; 24 |
+push on things holding no food inside: chosen 35876; with a record 31428; record replayed equal to print 30866; of those with a look held 7133; record holds the target's own look 839 (0.027 of replay-equal, 0.118 of replay-equal with a look held)
+grip on things holding no food inside: chosen 35338; with a record 33022; record replayed equal to print 32378; of those with a look held 6617; record holds the target's own look 878 (0.027 of replay-equal, 0.133 of replay-equal with a look held)
+
+place 62 at 1: replay against print at chosen acts with a record: equal 172021, unequal 69284; record found in print only 0, in replay only 0; fresh things 22842, material unknown 1958
+strike: chosen acts of (a) with a look held (print) 56078; of them replay equal to print 39573 (the table counts only these)
+push: chosen acts of (a) with a look held (print) 66960; of them replay equal to print 39459 (the table counts only these)
+grip: chosen acts of (a) with a look held (print) 54792; of them replay equal to print 29822 (the table counts only these)
+release: chosen acts of (a) with a look held (print) 3390; of them replay equal to print 3167 (the table counts only these)
+| act | target class | acts with a look held | classes of the looks held: acts | counts by class (own; inside; other; other, material unknown) |
+|---|---|---|---|---|
+| strike | holds food inside | 2129 | food that was inside the target 1244; another thing+food that was inside the target 398; another thing, material unknown+food that was inside the target 265; another thing+another thing, material unknown+food that was inside the target 172; another thing, material unknown 17; another thing 16; target's own look 11; food that was inside the target+target's own look 3; another thing+another thing, material unknown 2; another thing, material unknown+food that was inside the target+target's own look 1 | 33; 41838; 721; 458 |
+| strike | is itself food | 1795 | target's own look 1538; another thing+target's own look 104; another thing, material unknown+target's own look 100; another thing 22; another thing, material unknown 19; another thing+another thing, material unknown+target's own look 12 | 7107; 0; 201; 139 |
+| strike | neither | 35649 | target's own look 21895; another thing, material unknown+target's own look 5519; food that was inside the target 3142; another thing+target's own look 1138; another thing+food that was inside the target 955; another thing, material unknown+food that was inside the target 915; another thing+another thing, material unknown+food that was inside the target 486; another thing+another thing, material unknown+target's own look 432; food that was inside the target+target's own look 429; another thing 339; another thing, material unknown 186; another thing+food that was inside the target+target's own look 185; another thing, material unknown+food that was inside the target+target's own look 24; another thing+another thing, material unknown 4 | 120624; 129705; 5167; 8593 |
+| push | holds food inside | 1844 | another thing 581; food that was inside the target 358; another thing+another thing, material unknown 230; another thing, material unknown 196; another thing, material unknown+food that was inside the target 183; another thing+another thing, material unknown+food that was inside the target 119; another thing+food that was inside the target 104; another thing, material unknown+food that was inside the target+target's own look 59; food that was inside the target+target's own look 13; another thing+target's own look 1 | 75; 7718; 1611; 806 |
+| push | is itself food | 1062 | another thing 347; target's own look 279; another thing, material unknown 258; another thing+target's own look 146; another thing, material unknown+target's own look 20; another thing+another thing, material unknown+target's own look 10; another thing+another thing, material unknown 2 | 967; 0; 740; 293 |
+| push | neither | 36553 | another thing+another thing, material unknown 8503; another thing 7823; food that was inside the target 6827; another thing, material unknown+food that was inside the target 4291; another thing+food that was inside the target 2515; another thing+another thing, material unknown+food that was inside the target 2470; another thing, material unknown 2238; target's own look 1112; another thing, material unknown+food that was inside the target+target's own look 344; food that was inside the target+target's own look 206; another thing+target's own look 135; another thing, material unknown+target's own look 88; another thing+another thing, material unknown+target's own look 1 | 1965; 155754; 51273; 20111 |
+| grip | holds food inside | 1500 | another thing 840; another thing+another thing, material unknown 455; another thing, material unknown 184; another thing+target's own look 21 | 21; 0; 5132; 643 |
+| grip | is itself food | 1079 | another thing 376; another thing, material unknown 369; target's own look 206; another thing+target's own look 85; another thing, material unknown+target's own look 39; another thing+another thing, material unknown 4 | 580; 0; 539; 430 |
+| grip | neither | 27243 | another thing 13111; another thing+another thing, material unknown 10175; another thing, material unknown 2162; target's own look 1475; another thing, material unknown+target's own look 208; another thing+target's own look 112 | 2489; 0; 79157; 13381 |
+| release | holds food inside | 285 | another thing 240; target's own look 38; another thing+another thing, material unknown 7 | 146; 0; 677; 7 |
+| release | is itself food | 419 | target's own look 314; another thing 103; another thing, material unknown+target's own look 2 | 540; 0; 220; 2 |
+| release | neither | 2463 | another thing 1778; target's own look 637; another thing+another thing, material unknown 40; another thing+target's own look 5; another thing, material unknown+target's own look 3 | 2081; 0; 7519; 43 |
+push on things holding no food inside: chosen 93894; with a record 88666; record replayed equal to print 61756; of those with a look held 37615; record holds the target's own look 2341 (0.038 of replay-equal, 0.062 of replay-equal with a look held)
+grip on things holding no food inside: chosen 78155; with a record 75669; record replayed equal to print 51510; of those with a look held 28322; record holds the target's own look 2125 (0.041 of replay-equal, 0.075 of replay-equal with a look held)
+
+(c) Energy a day by where the eaten thing came from. Freed = the thing was in an OPN row's freed ids (a strike, push or grip
+let it out of a holder or loose from a plant) at or before the take-in, whole life (all 40 days; no window in decisions).
+The judge's own 'made' kJ (animals file, kJ_in_made: any act's flag, wider: also things struck loose and broken pieces) beside.
+place 62 at 0: kJ a day: freed by own act 69.6 (562 take-ins); freed by another animal's act 31.6 (237); not freed by any act 1522.1 (51972); all 1623.2; decision rows 1623.2; animals file 1623.2, of it made 190.3
+  CHECK per-day rows: kJ decisions 3041897.9, file 3041897.9, made (file) 356648.8, freed own 130394.4, freed other 59127.6
+place 62 at 1: kJ a day: freed by own act 276.5 (2716 take-ins); freed by another animal's act 57.8 (499); not freed by any act 1542.7 (55390); all 1877.0; decision rows 1877.0; animals file 1877.1, of it made 443.6
+  CHECK per-day rows: kJ decisions 3602058.8, file 3602059.1, made (file) 851269.7, freed own 530673.1, freed other 111013.5
+
+(d) Damage a day booked to the animal's own acts (res harm), by source. Damage done to an animal by another animal's strike
+and harm booked later (late harm) are not in these rows. Guard share from the strike's OPN row.
+place 62 at 0: all 0.06853 a day; other acts (approach) 0.00000; other acts (grip) 0.00418; other acts (move on) 0.00000; other acts (push) 0.00474; other acts (release) 0.00000; other acts (rest) 0.00000; other acts (retreat) 0.00000; other acts (take-in) 0.01673; other acts (walk to a place) 0.00000; strike on an animal 0.00079; strike on another thing 0.03850; strike on comb wall 0.00359
+  strike on comb wall: strikes with an OPN row 1034, their harm 6.7231, of it guard 3.7600
+  strike on another thing: strikes with an OPN row 19301, their harm 72.1433, of it guard 0.0000
+  CHECK per-day harm 128.4242 = all 128.4242
+place 62 at 1: all 0.08144 a day; other acts (approach) 0.00000; other acts (grip) 0.00425; other acts (move on) 0.00000; other acts (push) 0.00484; other acts (release) 0.00000; other acts (rest) 0.00000; other acts (retreat) 0.00000; other acts (take-in) 0.01638; other acts (walk to a place) 0.00000; strike on an animal 0.00134; strike on another thing 0.04761; strike on comb wall 0.00702
+  strike on comb wall: strikes with an OPN row 2931, their harm 13.4615, of it guard 4.8000
+  strike on another thing: strikes with an OPN row 62732, their harm 91.3658, of it guard 0.0000
+  CHECK per-day harm 156.2828 = all 156.2828
+Chosen strikes by damage carried at the decision. Damage carried is read from the option's o_wd (= s x A_DMG / (L_DMG - damage)
+/ the act's minutes), with the act's minutes replayed from the decision rows (act_min, as after() keeps it); o_wd is printed only
+for opening-pair options at near decisions, so only chosen strikes on a thing holding food within 1 cell are covered.
+place 62 at 0: covered 1141 of 20335 chosen strikes on things; under 0.2 757; 0.2-0.4 246; 0.4-0.6 104; 0.6-0.8 32; 0.8 or more 2
+place 62 at 1: covered 3356 of 65663 chosen strikes on things; under 0.2 2383; 0.2-0.4 708; 0.4-0.6 225; 0.6-0.8 28; 0.8 or more 12
+
+(e) Minutes a day by the chosen act (res minutes).
+| act | place 62 at 0 | place 62 at 1 |
+|---|---|---|
+| strike | 11.0 | 34.6 |
+| push | 22.3 | 52.4 |
+| grip | 21.6 | 43.7 |
+| release | 8.7 | 9.0 |
+| take-in | 52.2 | 49.8 |
+| approach | 50.5 | 52.4 |
+| walk to a place | 302.5 | 343.8 |
+| rest | 934.9 | 813.2 |
+| move on | 8.7 | 9.9 |
+| retreat | 26.7 | 31.3 |
+| all | 1439.1 | 1440.0 |
+
+(f) Chosen strikes and pushes with a make part above 0 that are opening-pair options at near decisions (the only chosen acts
+whose total and the other options' totals are in the rows). Compared: the chosen option's total without the make part,
+v_old = (v_now x D - A_MAKE x e) / M, where M = the act's minutes and D = M + A_MAKE x (approach minutes + take-in minutes),
+minutes replayed from the decision rows; against the best other option's printed total at that decision (the other pair
+options' v_now and the pp row's best non-pair total at A_F 0, which is live as A_F is 0). Other options keep their own make parts.
+place 62 at 0: chosen acts of (a) with make > 0 (ch rows) 0, of them with an op row 0; replayed D against e / make printed: worst relative gap 0.00e+00 (make printed to 4 places), 0.00e+00 where make >= 0.05
+  strike: compared 0; highest with the make part 0; of those, below the best other without it 0; not highest even with it 0
+  push: compared 0; highest with the make part 0; of those, below the best other without it 0; not highest even with it 0
+place 62 at 1: chosen acts of (a) with make > 0 (ch rows) 168852, of them with an op row 3267; replayed D against e / make printed: worst relative gap 9.39e-03 (make printed to 4 places), 6.04e-04 where make >= 0.05
+  strike: compared 2297; highest with the make part 2194; of those, below the best other without it 2161; not highest even with it 103
+    medians: v_now 2.2773; v_old -1.6946; best other 0.6208; best other - v_old 2.8632; within 0.01 of the best other without make 0
+  push: compared 970; highest with the make part 961; of those, below the best other without it 935; not highest even with it 9
+    medians: v_now 0.5437; v_old -0.5631; best other 0.2046; best other - v_old 0.7881; within 0.01 of the best other without make 2
+F8 continued, part 2. The candidate (brain-a-rec-i, --forget oldest), TWO to a world, worlds 41-46, 40 days, spring-born,
+prints off, opening rows on (open8.exe, FICKLE_OPEN=1: OPN and HLD rows to stderr only). Lists s1-best-i1.inb (place 62
+at 0) and s1-best-i1-mk1.inb (place 62 at 1). Thriving = alive at day 40 with fat at day 40 at or above fat at birth.
+
+| | place 62 at 0 | place 62 at 1 |
+|---|---|---|
+| animal-days | 480 | 480 |
+| alive at day 40 / born | 12 / 12 | 12 / 12 |
+| thriving at day 40 | 10 | 11 |
+| kJ eaten a day (of it made, the judge's flag) | 3010 (319) | 3279 (611) |
+| deaths by cause | none | none |
+| minutes handling a day | 169 | 213 |
+| minutes moving a day | 491 | 501 |
+| push stone: tries a day (n); freeing acts a day (n); things freed (n); kJ freed | 0.217 (104); 0.129 (62); 62; 13188 | 0.740 (355); 0.629 (302); 307; 63912 |
+| strike bark: tries a day (n); freeing acts a day (n); things freed (n); kJ freed | 0.092 (44); 0.077 (37); 37; 6482 | 0.996 (478); 0.581 (279); 279; 46434 |
+| strike wood (tree under fruit): tries a day (n); freeing acts a day (n); things freed (n); kJ freed | 0.233 (112); 0.050 (24); 111; 21922 | 0.294 (141); 0.073 (35); 148; 32316 |
+| strike comb wall: tries a day (n); freeing acts a day (n); things freed (n); kJ freed | 0.096 (46); 0.050 (24); 24; 35065 | 0.083 (40); 0.042 (20); 20; 28199 |
+| strike tough stalk: tries a day (n); freeing acts a day (n); things freed (n); kJ freed | 0.129 (62); 0.000 (0); 0; 0 | 0.169 (81); 0.000 (0); 0; 0 |
+| strike nut case: tries a day (n); freeing acts a day (n); things freed (n); kJ freed | 0.000 (0); 0.000 (0); 0; 0 | 0.000 (0); 0.000 (0); 0; 0 |
+| other act on a holder: tries a day (n); freeing acts a day (n); things freed (n); kJ freed | 5.623 (2699); 0.000 (0); 0; 0 | 4.833 (2320); 0.000 (0); 0; 0 |
+| all acts on holders: tries (n); freeing acts a day (n); things freed; kJ freed a day | 3067; 0.306 (147); 234; 159.7 | 3415; 1.325 (636); 754; 356.0 |
+
+Byte-equal checks of the place-62-at-0 animals files (o2-m-W) against kept candidate files at two to a world, same worlds, 40 days:
+  F6 opening lives, open6.exe (f6/rows/o6-2-m-W.animals.tsv): 6 of 6 equal
+  F8 decision-print job to day 40, open8.exe (f8/rows/q8-2-W-21-40.animals.tsv): 6 of 6 equal
+  opening rows (sx) against F6's o6-2-m-W.sx.tsv: 6 of 6 equal (F6's rows lack nothing; open8 prints the same OPN columns)
+
+Thriving at day 40 for the F8 (b) lives (8 to a world), recounted: the F8 (b) table counted fat at day 20 (column 13) against
+birth fat by a slip; the day-40 column is 14.
+  place 62 at 0 (c8-m-W): alive 45 / 48; thriving by day-40 fat 0; by the day-20 column (as reported in F8 (b)) 0
+  place 62 at 1 (o5-mk1-W): alive 47 / 48; thriving by day-40 fat 0; by the day-20 column (as reported in F8 (b)) 1
+
+Thriving recount (thr5.py; marks 0,20,40 files: column 12 fat day 0, 13 day 20, 14 day 40):
+F2 weight 0 (ledger chk-h-m): files 6, born 48, alive 45, thriving by day-40 fat 0, by the day-20 column 0
+F5 af025: files 6, born 48, alive 27, thriving by day-40 fat 0, by the day-20 column 0
+F5 af1: files 6, born 48, alive 7, thriving by day-40 fat 1, by the day-20 column 0
+F5 af4: files 6, born 48, alive 0, thriving by day-40 fat 0, by the day-20 column 0
+F8 place 62 at 0, c8-m: files 6, born 48, alive 45, thriving by day-40 fat 0, by the day-20 column 0
+F8 place 62 at 1, o5-mk1: files 6, born 48, alive 47, thriving by day-40 fat 0, by the day-20 column 1
+part 2 place 62 at 0, o2-m: files 6, born 12, alive 12, thriving by day-40 fat 10, by the day-20 column 8
+part 2 place 62 at 1, o2-mk1: files 6, born 12, alive 12, thriving by day-40 fat 11, by the day-20 column 9

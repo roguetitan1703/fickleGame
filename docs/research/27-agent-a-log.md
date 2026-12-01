@@ -3702,3 +3702,72 @@ Tables: 27-f8-tables.txt and 27-f9-tables.txt. Scripts: 27-f8-oparse8.txt, 27-f8
   and Edit tools.
 - My first fetch of the F8 rows did not run to the end. The rows were copied again, complete.
 - Nothing else: worlds 41-46; one laptop run at a time; this PC only built (175 s).
+
+## F8 continued: acts by what the target held, the make record's looks, energy and damage by source, and two to a world (asked 1 Dec)
+
+Part 1 is read from the kept F8 rows only (no print, no build): place 62 at 0 = q8-8-W, place 62 at 1 = q5-mk1-W, 8 to a
+world, worlds 41-46, days 1-40; animal-days 1874 and 1919. Part 2 is a new run: the two lists at two to a world, prints
+off, opening rows on (open8.exe, FICKLE_OPEN=1), 12 jobs on the laptop, judge time 348 s.
+
+### Part 1
+
+(a) Chosen acts on things, a day (holds food inside; is itself food; neither). "Holds food inside" = a hld row at that
+decision (food inside, under or attached); "is itself food" = the option's brings_energy is 1; no thing was both.
+
+| | place 62 at 0 | place 62 at 1 |
+|---|---|---|
+| strike | 0.609; 3.349; 6.893 | 1.749; 3.281; 29.188 |
+| push | 2.661; 4.766; 14.378 | 2.885; 4.811; 44.117 |
+| grip | 2.385; 4.267; 14.590 | 2.620; 4.182; 36.545 |
+| release | 0.616; 1.025; 2.810 | 0.522; 0.958; 3.028 |
+| strike sweet pulp, neither | 7843 (4.185) | 42595 (22.196) |
+| push wood, neither | 13012 (6.943) | 49561 (25.826) |
+| grip wood, neither | 13040 (6.958) | 54988 (28.655) |
+| push stone, neither | 4678 (2.496) | 22335 (11.639) |
+| strike bark, holds food; neither | 207; 6 | 2333; 5861 |
+
+(b) The record's looks are not printed, so the record is replayed from the rows (looks read as the material's look).
+Against the print at chosen acts with a record: tries equal at every one; whole record equal 89604 of 94556 (place 62 at
+0) and 172021 of 241305 (at 1). Most unequal records hold a fresh thing whose material no row gives (1444 and 1958 such
+things). The class table counts only the records that are equal; it is in 27-f8c-tables.txt. Pushes and grips on things
+holding no food, record equal, look held, record holds the target's own look: push 839 of 7133 and 2341 of 37615; grip
+878 of 6617 and 2125 of 28322.
+
+(c) kJ a day, freed by own act; freed by another's act; not freed by any act (OPN freed ids, whole life): place 62 at 0
+69.6; 31.6; 1522.1 (all 1623.2; the judge's made kJ 190.3). At 1: 276.5; 57.8; 1542.7 (all 1877.0; made 443.6).
+
+(d) Damage a day booked to own acts: 0.06853 and 0.08144; strikes on things other than comb wall 0.03850 and 0.04761;
+comb wall 0.00359 and 0.00702; take-in 0.01673 and 0.01638; push 0.00474 and 0.00484; grip 0.00418 and 0.00425; strikes on
+animals 0.00079 and 0.00134. Damage carried at chosen strikes (only those with o_wd: 1141 of 20335 and 3356 of 65663): under
+0.2 757 and 2383; 0.2-0.4 246 and 708; 0.4-0.6 104 and 225; 0.6-0.8 32 and 28; 0.8 or more 2 and 12.
+
+(e) Minutes a day, place 62 at 0; at 1: strike 11.0; 34.6. Push 22.3; 52.4. Grip 21.6; 43.7. Take-in 52.2; 49.8. Approach
+50.5; 52.4. Walk to a place 302.5; 343.8. Rest 934.9; 813.2.
+
+(f) Possible only for chosen strikes and pushes that are opening-pair options at near decisions (3267 of 168852 chosen acts
+with make above 0). Without the make part (v_old = (v_now x D - e) / M, minutes replayed, D checked against e / make to
+6.0e-4 where make >= 0.05) against the best other printed total: strikes 2161 of the 2194 that were highest; pushes 935 of
+961.
+
+### Part 2 (two to a world, prints off)
+
+| | place 62 at 0 | place 62 at 1 |
+|---|---|---|
+| alive at day 40 / born; thriving | 12 / 12; 10 | 12 / 12; 11 |
+| kJ a day (judge's made) | 3010 (319) | 3279 (611) |
+| deaths | none | none |
+| minutes handling; moving a day | 169; 491 | 213; 501 |
+| freeing acts a day (n); things freed; kJ freed a day | 0.306 (147); 234; 159.7 | 1.325 (636); 754; 356.0 |
+| push stone; strike bark; wood; comb wall: freeing acts | 62; 37; 24; 24 | 302; 279; 35; 20 |
+
+The place-62-at-0 animals files are byte-equal to F6's o6-2-m-W (6 of 6) and F8's q8-2-W-21-40 (6 of 6).
+
+Correction: the F8 (b) and F5 thriving counts compared fat at day 20 (column 13), not day 40 (column 14), with birth fat.
+By day 40: F8 place 62 at 1 is 0, not 1; F5 af1 is 1, not 0; the others are unchanged (thr5.py).
+
+Tables: 27-f8c-tables.txt. Scripts: 27-f8c-fan8c.txt, 27-f8c-fan8c2.txt, 27-f8c-mkjobs8c.txt, 27-f8c-thr5.txt.
+
+### Rules (F8 continued)
+
+- All scripts were written and edited with the Write and Edit tools; no sed. Worlds 41-46. The laptop ran one job set of
+  mine (12 jobs) and the PC built nothing. The laptop folder agent-a/f8c was deleted after the copy.

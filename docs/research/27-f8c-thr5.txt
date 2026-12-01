@@ -1,0 +1,20 @@
+# Agent A: thriving at day 40 recounted from animals files (marks 0,20,40: column 12 fat day 0, 13 day 20, 14 day 40).
+# usage: python -I thr5.py LABEL=GLOB [LABEL=GLOB ...]
+import glob, sys
+
+for arg in sys.argv[1:]:
+    lab, pat = arg.split("=", 1)
+    fs = sorted(glob.glob(pat))
+    n = alive = t40 = t20 = 0
+    for f in fs:
+        hdr = open(f, encoding="utf-8").readline().split("\t")
+        assert hdr[12].startswith("animal=fat_kJ_d0|") and hdr[13].startswith("animal=fat_kJ_d20|") and hdr[14].startswith("animal=fat_kJ_d40"), f
+        for line in open(f, encoding="utf-8"):
+            g = line.rstrip("\n").split("\t")
+            if g[0] == "animal":
+                n += 1
+                if g[3] == "alive":
+                    alive += 1
+                    t40 += float(g[14]) >= float(g[12])
+                    t20 += float(g[13]) >= float(g[12])
+    print("%s: files %d, born %d, alive %d, thriving by day-40 fat %d, by the day-20 column %d" % (lab, len(fs), n, alive, t40, t20))

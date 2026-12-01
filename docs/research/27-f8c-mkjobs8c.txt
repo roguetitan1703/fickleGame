@@ -1,0 +1,14 @@
+# Agent A, F8 continued, part 2: the two lists at two to a world, prints off, with the opening rows (FICKLE_OPEN=1 adds
+# OPN and HLD rows to stderr only; no decision print). open8.exe (brain-a-open 2aeaae1).
+# usage: python -I mkjobs8c.py   (writes jobs-f8c.txt)
+EX = ("--world a --decay on --food rate --reach on --readings plain --tired cost --looks dealt --sizes dealt --supply held "
+      "--shape dealt --ground dealt --dead body --measures on --contract 3 --threads 1")
+MIND = {"m": "--mind brain-a-rec-i --inborn s1-best-i1.inb --forget oldest",
+        "mk1": "--mind brain-a-rec-i --inborn s1-best-i1-mk1.inb --forget oldest"}
+L = []
+for w in range(41, 47):
+    for m in ("m", "mk1"):
+        L.append("\t".join(["o2-%s-%d" % (m, w), "plain", "FICKLE_OPEN=1", "open8.exe",
+                            "%s %s --seeds %d..%d --animals 2 --days 40 --marks 0,20,40" % (MIND[m], EX, w, w)]))
+open("jobs-f8c.txt", "w", newline="\n").write("\n".join(L) + "\n")
+print(len(L))

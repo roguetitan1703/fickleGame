@@ -1,0 +1,104 @@
+# Agent A, F8 continued, part 2: the two lists at two to a world (o2-m-W, o2-mk1-W; prints off, opening rows on), and
+# the byte-equal checks. Also the thriving count of F8 (b) recounted from the animals files' day-40 fat column.
+# usage: python -I fan8c2.py F8C_ROWS F8_ROWS F6_ROWS OUT_DIR
+# animals file, animal rows: 3 death day or "alive", 4 cause, 12 fat kJ day 0, 13 fat kJ day 20, 14 fat kJ day 40;
+#   day rows: 3 day, 4 kJ in, 7 minutes moving, 8 minutes handling, 12 kJ in made.
+# OPN: 2 animal 3 day 5 act 6 thing 7 material 9 food-held 11 freed 12 kJ freed.
+import collections, filecmp, os, sys
+
+CR, FR, SR, O = sys.argv[1:5]
+W = range(41, 47)
+KINDS = [("5", "stone", "push stone"), ("4", "bark", "strike bark"), ("4", "wood", "strike wood (tree under fruit)"),
+         ("4", "comb wall", "strike comb wall"), ("4", "tough stalk", "strike tough stalk"), ("4", "nut case", "strike nut case")]
+out = []
+
+
+def say(s=""):
+    out.append(s)
+
+
+def rows(f):
+    for line in open(f, encoding="utf-8"):
+        yield line.rstrip("\n").split("\t")
+
+
+def lives(anfs, sxfs):
+    R = collections.Counter()
+    deaths = collections.Counter()
+    for anf in anfs:
+        for g in rows(anf):
+            if g[0] == "day" and int(g[3]) <= 40:
+                R["ad"] += 1
+                R["kj"] += float(g[4])
+                R["kj_made"] += float(g[12])
+                R["move"] += int(g[7])
+                R["handle"] += int(g[8])
+            elif g[0] == "animal":
+                R["born"] += 1
+                if g[3] == "alive":
+                    R["alive"] += 1
+                    R["thriving_d40"] += float(g[14]) >= float(g[12])
+                    R["thriving_d20col"] += float(g[13]) >= float(g[12])
+                else:
+                    deaths[g[4]] += 1
+    for sxf in sxfs:
+        for g in rows(sxf):
+            if g[0] != "OPN" or int(g[3]) > 40 or int(g[9]) == 0:
+                continue
+            R["on_holders"] += 1
+            kind = next((k[2] for k in KINDS if k[0] == g[5] and k[1] == g[7]), "other act on a holder")
+            R[kind + "|tries"] += 1
+            if int(g[11]) > 0:
+                R[kind + "|freed"] += 1
+                R[kind + "|things"] += int(g[11])
+                R[kind + "|kj"] += float(g[12])
+                R["freed"] += 1
+                R["things"] += int(g[11])
+                R["kjf"] += float(g[12])
+    return R, deaths
+
+
+res = {}
+for lab, tag in (("place 62 at 0", "m"), ("place 62 at 1", "mk1")):
+    res[lab] = lives([os.path.join(CR, "o2-%s-%d.animals.tsv" % (tag, w)) for w in W], [os.path.join(CR, "o2-%s-%d.sx.tsv" % (tag, w)) for w in W])
+say("F8 continued, part 2. The candidate (brain-a-rec-i, --forget oldest), TWO to a world, worlds 41-46, 40 days, spring-born,")
+say("prints off, opening rows on (open8.exe, FICKLE_OPEN=1: OPN and HLD rows to stderr only). Lists s1-best-i1.inb (place 62")
+say("at 0) and s1-best-i1-mk1.inb (place 62 at 1). Thriving = alive at day 40 with fat at day 40 at or above fat at birth.")
+say("")
+say("| | " + " | ".join(res) + " |")
+say("|---" * (len(res) + 1) + "|")
+
+
+def row(name, f):
+    say("| %s | %s |" % (name, " | ".join(f(R, d) for R, d in res.values())))
+
+
+ad = lambda R: max(R["ad"], 1)
+row("animal-days", lambda R, d: "%d" % R["ad"])
+row("alive at day 40 / born", lambda R, d: "%d / %d" % (R["alive"], R["born"]))
+row("thriving at day 40", lambda R, d: "%d" % R["thriving_d40"])
+row("kJ eaten a day (of it made, the judge's flag)", lambda R, d: "%.0f (%.0f)" % (R["kj"] / ad(R), R["kj_made"] / ad(R)))
+row("deaths by cause", lambda R, d: "; ".join("%s %d" % (c, n) for c, n in sorted(d.items())) or "none")
+row("minutes handling a day", lambda R, d: "%.0f" % (R["handle"] / ad(R)))
+row("minutes moving a day", lambda R, d: "%.0f" % (R["move"] / ad(R)))
+for _, _, k in KINDS + [("", "", "other act on a holder")]:
+    row("%s: tries a day (n); freeing acts a day (n); things freed (n); kJ freed" % k,
+        lambda R, d, k=k: "%.3f (%d); %.3f (%d); %d; %.0f" % (R[k + "|tries"] / ad(R), R[k + "|tries"], R[k + "|freed"] / ad(R), R[k + "|freed"], R[k + "|things"], R[k + "|kj"]))
+row("all acts on holders: tries (n); freeing acts a day (n); things freed; kJ freed a day",
+    lambda R, d: "%d; %.3f (%d); %d; %.1f" % (R["on_holders"], R["freed"] / ad(R), R["freed"], R["things"], R["kjf"] / ad(R)))
+say("")
+say("Byte-equal checks of the place-62-at-0 animals files (o2-m-W) against kept candidate files at two to a world, same worlds, 40 days:")
+for name, pat in (("F6 opening lives, open6.exe (f6/rows/o6-2-m-W.animals.tsv)", os.path.join(SR, "o6-2-m-%d.animals.tsv")),
+                  ("F8 decision-print job to day 40, open8.exe (f8/rows/q8-2-W-21-40.animals.tsv)", os.path.join(FR, "q8-2-%d-21-40.animals.tsv"))):
+    eq = [w for w in W if os.path.exists(pat % w) and filecmp.cmp(os.path.join(CR, "o2-m-%d.animals.tsv" % w), pat % w, shallow=False)]
+    say("  %s: %d of 6 equal" % (name, len(eq)))
+eq = [w for w in W if filecmp.cmp(os.path.join(CR, "o2-m-%d.sx.tsv" % w), os.path.join(SR, "o6-2-m-%d.sx.tsv" % w), shallow=False)]
+say("  opening rows (sx) against F6's o6-2-m-W.sx.tsv: %d of 6 equal (F6's rows lack nothing; open8 prints the same OPN columns)" % len(eq))
+say("")
+say("Thriving at day 40 for the F8 (b) lives (8 to a world), recounted: the F8 (b) table counted fat at day 20 (column 13) against")
+say("birth fat by a slip; the day-40 column is 14.")
+for lab, pat in (("place 62 at 0 (c8-m-W)", "c8-m-%d.animals.tsv"), ("place 62 at 1 (o5-mk1-W)", "o5-mk1-%d.animals.tsv")):
+    R, d = lives([os.path.join(FR, pat % w) for w in W], [])
+    say("  %s: alive %d / %d; thriving by day-40 fat %d; by the day-20 column (as reported in F8 (b)) %d" % (lab, R["alive"], R["born"], R["thriving_d40"], R["thriving_d20col"]))
+open(os.path.join(O, "f8c-part2.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+print("\n".join(out))
