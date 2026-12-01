@@ -11538,3 +11538,59 @@ ones, 6 of 6):
 
 A numbers entry. The board cells of the part at 1 (the lead's, three year runs) are
 running; nothing is read from this until they are in.
+
+### The wrong "thriving" column touched two tables only, not S1; Builder A's recount of the random picks' ledger matches on every figure (1 Dec, 10:31 by the machine's clock)
+
+Builder A (brain-a 687dfc2, pushed; `restart-a/recount-ledger/`), the log unread.
+
+**The column.** Every script of Builder A's that counts thriving was searched for, on this
+PC and the laptop, and each run's marks read from its file header. The S1 harness passes
+marks 0 and 40 itself, so its selection read day 40: 1,917 generation files checked, and
+the standings recounted from the files by header name equal the ones selection used, both
+lines. `jsum.py`, `sum16.py` and `s1c.py` were only run on files whose first mark is day
+40. The two scripts that read day 20 are the ones behind the F5 and F8 tables (marks 0,
+20, 40): F5 at weight 1 is 1 thriving, not 0; F8 with the part at 1 is 0, not 1; nothing
+else in either table moves. All the scripts now take the column by its header name and
+give outputs byte-equal to the kept ones. Not looked at, by the rule that keeps Builder A
+off it: S2's two scripts (one takes the columns by name; the other reads day 40 and day
+109 by position on runs marked 0, 40, 109).
+
+**The ledger, recounted** with its own script from the kept h12 rows, Builder C's script
+and output unopened: decisions and random picks by span (305,886; 48,872; 15.98%); what
+random picks and other choices fall on (walk 24,969 and 21,408; rest 702 and 85,080);
+hungry daylight, the next 30 minutes (random 8,246 decisions, 123.4 kJ; not random
+44,471, 98.4; random walk 4,030, 129.4; random rest 121, 40.7); first paying bites (102
+pairs, 4 random; 15 of 85 approaches or walks; 49 with a pick in the three before); rest
+runs (3,327; 2,151 ended by a random pick, walk 1,235; 1,047 by another choice; 129 left
+hungry daylight; 121 of 19,064 hungry rests random); no choice that is not a random pick
+off rank 1 (0 of 257,014): **all equal to Builder C's.**
+
+Two cells Builder C's hand-in did not have, hungry daylight, the next 30 minutes: after a
+walk the brain chose itself, 60.7 kJ (1,756 decisions, 22 minutes moving); after a rest
+it chose itself, 22.9 kJ (18,943).
+
+A numbers entry. The ledger of 09:58 stands on two hands.
+
+### Ordered from Builder A: what each kind of act brings with the part at 1; predictions first (1 Dec, 10:31 by the machine's clock)
+
+From the kept F8 rows, no print. Counted at 10:09: with the part at 1 the extra acts are
+strikes at sweet pulp that holds nothing (22 a day), pushes and grips on wood that holds
+nothing (26 and 29), pushes on bare stone (12), and strikes on bark, of which 1.2 of 4.3
+a day are on bark that holds food. The count: for each act and class of target, the acts,
+at how many the code's own test found something newly takeable at the next decision, at
+how many the animal then ate it and the energy that gave, the damage booked and the
+minutes spent; and the record's figure for the act at the choice beside what such acts
+gave.
+
+**Predictions.**
+- Strikes at sweet pulp that holds nothing, and pushes and grips on wood that holds
+  nothing: something newly takeable follows at under 3% of them.
+- Strikes on bark that holds food: at over 60%. Strikes on bark that holds none: under
+  3%.
+- At chosen strikes at bare sweet pulp the record's figure is above 0 at over 80%, and its
+  median is over ten times the energy such a strike brought on average.
+- Over half of the damage from its own strikes with the part at 1 comes from strikes on
+  things that hold no food.
+
+No mend is ordered. The board's three year runs of the part at 1 are the lead's and are
+running; this count says where the part pays and where it only costs.
