@@ -14445,3 +14445,47 @@ before, three or more and nothing given before holds 1,951 pick rows, damage 19.
 The clause that would show the reading of 20:36 wrong (N of 3 under 40%): not met.
 
 A numbers entry. No reading and no order in it.
+
+### The tried-keys count read: a fixed number of tries cannot serve, because the part that brings fruit down needs about ten tries to show it and the parts that never do cost three times as much a strike (1 Dec, 23:06 by the machine's clock)
+
+**A reading, not counted.** It rests on the tried-keys count (two hands, 23:04), the
+strikes by part (two hands, 20:28), the days after 110 (two hands, 23:00) and Builder B's
+report from the code (one hand, 22:54). Landed since and bearing on this: nothing; the
+three files of the two rules together are running and none had landed (the lead looked at
+`progress.txt` at 23:06). Searched: this log and the index for a rule on the draw of a
+random pick by tries, by what was given, or by harm paid. Found: the pick-harm arm
+(18:23) alone; arm T and arm k changed the chance of a pick, not what it may land on.
+
+1. **The class the count names is real and large.** Three tries with nothing given holds
+   58% of the picks' strike damage and 15 of 135 of the fruit; by the record's own
+   count, 55% and 14 (one hand).
+2. **But the 15 understates what a rule at three tries would lose.** Of the 22 hindlimb
+   keys on wood that ever gave, 17 gave first after three tries or more. A rule that
+   stops picks at three tries would have stopped them before the first fruit on 17 keys
+   of 22, and 99 of the 135 fruit come from keys that had given before. At ten tries it
+   would have stopped 2 of 22, and then holds only 21.5% of the damage.
+3. **What separates the parts is the harm of one strike, not the number of tries.** A
+   pick strike costs .0148 by the tail, .0116 by the forelimb, .0047 by the hindlimb,
+   .0007 by the jaw. Tail and forelimb never brought fruit down. The same harm paid on
+   a key buys three tries of the tail and ten of the hindlimb.
+4. **And the food is what the year hangs on.** At two to a world everything that fails
+   the year starves, and the pick-harm arm's loss is food in days 81 to 130, made food
+   most of all. A rule on picks has to keep the picks that find food.
+
+**What in the same sources goes against it, or is not shown.**
+- 30 hindlimb keys on wood, 24 animals, 40 days of spring, four to a world. Point 2 is a
+  count of 22 keys.
+- What the animal would have done with the picks a rule takes away is not in any kept
+  row; a count on rows cannot show it.
+- Whether halving the picks' strike damage saves any of the animals that die of their
+  own strikes is not counted: deaths come from the top of the spread, not the mean.
+- The record's count falls back when an outcome surprises it; a rule that reads it lets
+  a key back into the picks after a surprise. Not counted how often on hard things.
+- "Never gave" in the count is every earlier strike; the record keeps a running mean of
+  it, which fades.
+
+**What it points to.** A rule by harm paid: a pick is not spent on a look and part on
+which the animal has already paid a set harm finding out, and which has never given. The
+form, its constants and its line are for the order.
+
+A reading entry. No order in it.
