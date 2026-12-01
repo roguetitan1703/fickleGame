@@ -10672,3 +10672,45 @@ something other than the bite.
 
 No mend is ordered on it. The rate of random picks was set by measurement on 30 Nov and is
 not turned by hand.
+
+### First tries of a part counted: the pulls to the untried are the largest part in its favour at 178 of 229, but at 112 the strike it chose was not its highest sum at all (1 Dec, 09:15 by the machine's clock)
+
+Builder B, from Builder A's kept F6 rows (`restart-b/first-tries/`), no run; it read
+nothing in the log. Check: in every option row the 12 parts add up to the printed total.
+The cases are as in F9 (two hands): a first try of a part on an opening thing where a
+strike with an already-tried part was on offer: 229 at eight to a world (169 with the
+tried part's guessed damage the lower; bark 68), 54 at two. One hand so far.
+
+| | all 229 | the 169 | bark, 68 | two to a world, 54 |
+|---|---|---|---|---|
+| the untried part's sum higher / lower than the tried part's | 137 / 92 | 77 / 92 | 41 / 27 | 24 / 30 |
+| largest part in the untried part's favour: the three pulls to the untried; damage | 178; 51 | 169; 0 | 55; 13 | 40; 14 |
+| median difference (untried less tried): damage; the three pulls together | -16.7; +7.2 | -20.3; +9.8 | -17.7; +7.7 | -13.7; +5.0 |
+| damage part against the untried part | 168 | 168 | 53 | 39 |
+| of those, damage smaller in size than the three pulls | 76 | 76 | 26 | 9 |
+| the chosen strike was the decision's highest sum; was not | 117; 112 | 74; 95 | 35; 33 | 17; 37 |
+| true damage of the chosen strike, median; the tried part's average on that material | 0.0118; 0.0005 | 0.0143; 0.0005 | 0.0079; 0.0003 | 0.0124; 0.0052 |
+
+Commonest pairs at eight: forelimb chosen with the jaw already tried 57, hindlimb with the
+jaw tried 54, tail with the jaw tried 45, jaw with the hindlimb tried 33. Of the three
+pulls the optimism is the large one (median +5.2 of the +7.2; the bonus for the new +1.7).
+
+Not in the rows: any mark of a random pick, and the options that are not opening acts (the
+"highest sum" flag was worked out over all options when the rows were made).
+
+**Predictions (09:12), scored.**
+- "The tried part's strike is among the options at over 80%": true by how the cases are
+  picked (229 of 229); not a test.
+- "The untried part's sum is the higher at over 80%": **wrong** (137 of 229, 60%).
+- "The largest part of the difference is one of the three pulls at over 70%": right (178
+  of 229, 78%).
+- "Damage is against the untried part at over 70% of the 169": right (168). "And smaller
+  than the pulls there at over 70%": **wrong** (76 of 168, 45%).
+- "Under a tenth are random picks": not counted. But the chosen strike is not the
+  decision's highest sum at 112 of 229 (49%).
+
+The stop line for the lead's reading of 09:04 (the pulls to the untried the largest part at
+half or more): met, 178 of 229. The reading stands for the 117 where the strike was the
+highest sum and says nothing of the 112 where it was not.
+
+A numbers entry.
