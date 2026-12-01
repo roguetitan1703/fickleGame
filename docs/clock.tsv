@@ -27,3 +27,4 @@ c025	Count of strikes by the part used (print widened, candidate four to a world
 c026	Second hand on the strikes-by-part count (own parser on Builder B's print)	Builder C	recount	after c025	1 Dec 21:50				
 c027	S2 harness brought to the terms of 20:19 (pool, R of 14, keep rule, meter, final on 1-46), dry run, byte check	Builder A	build	1 Dec 20:19	1 Dec 22:00				does not start a line; changed 20:22: no world above 46 until Om agrees to the pool; dry run on worlds 1-16
 c028	Second hand on the count at eight (own parser on Builder C's kept rows)	Sonnet checker	recount from kept rows	1 Dec 20:21	1 Dec 21:10	1 Dec 20:23		equal in every figure	47 minutes early
+c029	Second hand on the breeding test in the scores' own units (S2's terms rest on it)	Builder C	recount from kept rows	1 Dec 20:22	1 Dec 20:55				no run
