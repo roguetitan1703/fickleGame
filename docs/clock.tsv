@@ -25,16 +25,18 @@ c023	Measuring print for the harmful take-ins: build and checks, no count	Builde
 c024	Breeding test in the scores' own units; how children are made; S2 harness against the terms	Builder A	recount from kept rows	1 Dec 20:10	1 Dec 20:45	1 Dec 20:17	Builder C 20:24, equal		no run; 28 minutes early; one hand	
 c025	Count of strikes by the part used (print widened, candidate four to a world, worlds 41-46, 40 days)	Builder B	count with new runs	1 Dec 20:12	1 Dec 21:20	1 Dec 20:25	Builder C 20:28, equal		55 minutes early; one hand until c026	
 c026	Second hand on the strikes-by-part count (own parser on Builder B's print)	Builder C	recount	1 Dec 20:28	1 Dec 21:10	1 Dec 20:28		equal in every figure	about 40 minutes early	
-c027	S2 harness brought to the terms of 20:19 (pool, R of 14, keep rule, meter, final on 1-46), dry run, byte check	Builder A	build	1 Dec 20:19	1 Dec 22:00				does not start a line; changed 20:22: no world above 46 until Om agrees to the pool; dry run on worlds 1-16	
+c027	S2 harness brought to the terms of 20:19 (pool, R of 14, keep rule, meter, final on 1-46), dry run, byte check	Builder A	build	1 Dec 20:19	1 Dec 23:50				was 22:00; ended by the usage limit 20:56, restarted 22:53 with nine changes	
 c028	Second hand on the count at eight (own parser on Builder C's kept rows)	Sonnet checker	recount from kept rows	1 Dec 20:21	1 Dec 21:10	1 Dec 20:23		equal in every figure	47 minutes early	
 c029	Second hand on the breeding test in the scores' own units (S2's terms rest on it)	Builder C	recount from kept rows	1 Dec 20:22	1 Dec 20:55	1 Dec 20:24		equal in every figure	31 minutes early	
 c030	Recount of the one-hand figures of arm P's first sight (own strikes; food by the made mark)	Builder C	recount from kept rows	1 Dec 20:25	1 Dec 21:05	1 Dec 20:27		equal in every figure	38 minutes early	
-c031	The index (41-what-was-tried) from log line 12,153 to the end, a draft	Sonnet builder	chore	1 Dec 20:32	1 Dec 21:30					
-c032	Retest: candidate, pick-harm arm, E2 at four and eight, worlds 21-46 (six files w-*-2146)	lead	lead's run	1 Dec 20:32	1 Dec 21:25				screen24.sh, two streams	
-c033	Second hand on the six w-*-2146 files	Builder C	recount	1 Dec 20:32	1 Dec 21:40					
-c034	The retest's line applied	lead	verdict	1 Dec 20:32	1 Dec 21:50				needs c032, c033	
-c035	One program with both rules behind flags; report on what the record keeps	Builder B	build	1 Dec 20:32	1 Dec 21:35					
+c031	The index (41-what-was-tried) from log line 12,153 to the end, a draft	Sonnet builder	chore	1 Dec 20:32	1 Dec 21:30	1 Dec 20:57	lead script, 769 figures against cited lines	in the index	merged 1 Dec 22:54	
+c032	Retest: candidate, pick-harm arm, E2 at four and eight, worlds 21-46 (six files w-*-2146)	lead	lead's run	1 Dec 20:32	1 Dec 21:25	1 Dec 21:43			18 min late; the two E2 runs 1,509 and 2,031 s	
+c033	Second hand on the six w-*-2146 files	Builder C	recount	1 Dec 20:32	1 Dec 23:10	1 Dec 22:55			was 21:40; builder ended by the usage limit, restarted 22:53	
+c034	The retest's line applied	lead	verdict	1 Dec 20:32	1 Dec 23:30				was 21:50	
+c035	One program with both rules behind flags; report on what the record keeps	Builder B	build	1 Dec 20:32	1 Dec 23:20				was 21:35; ended by the usage limit, restarted 22:53	
 c036	Recount: days lived on the seven seen pairs; made food from the board's day rows	Builder C	recount	1 Dec 20:32	1 Dec 21:05	1 Dec 20:35		equal to the lead and to the auditor	early; one pair added (E2 at two, worlds 1-46)	
 c037	Second look at S2's terms of 20:19	outside auditor	audit	1 Dec 20:32	1 Dec 21:15	1 Dec 20:37		eleven points, all taken	early	
 c038	The 610's recount; the push test with picks apart	Builder B	recount	1 Dec 20:32	2 Dec 10:00				owed since 18:02; after c035	
-c039	Added retest cell: the pick-harm arm at two to a world, worlds 61-80 (w-ph-2-6180)	lead	run	1 Dec 20:40	1 Dec 21:10				waits for a free slot	
+c039	Added retest cell: the pick-harm arm at two to a world, worlds 61-80 (w-ph-2-6180)	lead	run	1 Dec 20:40	1 Dec 21:10	1 Dec 20:55			301 s	
+c040	All hands stopped by the account usage limit	all	stop	1 Dec 20:56		1 Dec 22:50		1 h 54 min lost	the lead from 20:42	
+c041	Measuring print of damage by source by day (--harm-rows)	Builder B	build	when c035 lands	80 min after				checks a-d in the log entry	

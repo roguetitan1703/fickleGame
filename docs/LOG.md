@@ -14116,3 +14116,56 @@ living the year 2 to 7 against 8; the lead gives it about an even chance of meet
 condition.
 
 A fault-and-terms entry with one order (the lead's run).
+
+### All hands stopped 20:56 to 22:50 by the account's usage limit; the seven retest files landed unattended; builders restarted; the index brought to line 13,967; the print of damage by source ordered (1 Dec, 22:54 by the machine's clock)
+
+**The stop.** The account's five-hour usage limit was reached at about 20:42 for the
+lead and 20:56 for Builders A, B and C; all three were ended in the middle of their
+work. It reset at 22:50. One hour 54 minutes of every hand, the largest single loss
+on tonight's clock. The lead's two run scripts are plain programs and went on.
+
+**What landed while nobody was there** (`progress.txt`; each file holds 26 worlds and the
+animals asked, or 20 worlds at two): `w-cand-4-2146` 20:40, `w-ph-4-2146` 20:50,
+`w-ph-2-6180` 20:55, `w-cand-8-2146` 20:56, `w-ph-8-2146` 21:07, `w-e2-4-2146` 21:28,
+`w-e2-8-2146` 21:43. Expected by 21:25; 18 minutes late. The two E2 runs took 1,509 and
+2,031 seconds where the other four took 441 to 963: the E2 program writes a line at
+every walk, which the combined build is to drop. The lead has opened none of the seven.
+
+**Times set again, from the clock.** Builder C, second hand on the five pairs: given
+22:53, expected 23:10; it landed 22:55, before this entry was committed, and its figures
+are in the next entry. The lead's count after it and the line of 20:32 applied: 23:30.
+Builder B, the combined program and the report on the record: given again 22:53,
+expected 23:20 (was 21:35). Builder A, the harness with the second look's nine changes:
+given 22:53, expected 23:50 (was 22:00). S1's two repeats on the laptop: not looked at
+since 20:17; the lead looks when Builder A reports.
+
+**The index.** The Sonnet builder's draft (38 entries, log lines 12,155 to 13,967;
+landed 20:57, expected 21:30) is in `docs/research/41-what-was-tried.md` with this
+commit. Second hand: the lead's script took every figure of three digits or more in
+each entry (769) and looked for it in the log lines that entry cites: none is absent
+from the log; 11 in one reading entry and 2 in the owed entry sit in the log outside
+the cited lines, 26 in the audit entry are from the audit's report. The lead's choices
+of place: audit 4 goes in section 6 beside audits 2 and 3; the owed entry follows the
+older one. Two entries by the lead bring it to this entry's start (the 20:36 reading;
+the second look).
+
+**Ordered: a measuring print of damage by source by day** (a build; Builder B, given when
+its combined program is in, expected 80 minutes after). For: the second look's point 6,
+what a kept list's animals do, harm from own acts included, and the cause counts still
+owed. On the combined program, behind a flag `--harm-rows on`. The lead's form:
+- one row for each animal, day and source with damage above zero: `harm`, world,
+  animal, day, source, by, damage booked that day;
+- source is the act and the thing as the code already names them where damage is
+  booked (a strike and its target, a take-in and its food, a push, a grip, a wall), and
+  one source for damage not from the animal's own act; nothing is merged or renamed;
+- by is `pick` when the act was a random pick, `own` when the brain's sum chose it, `-`
+  when no act of the animal's;
+- no choice, no record and no sum reads any of it.
+Expected of its checks: (a) flag off, the candidate's kept lives the same bytes; (b)
+flag on, every row that is not a `harm` row the same bytes as with it off; (c) for every
+animal and day the `harm` rows sum to the damage the program already books that day, to
+the last printed digit or a stated rounding; (d) on worlds 41 to 46, four to a world,
+days 1 to 40, strike damage 42.90 in all and 35.51 by picks, as counted twice at 20:28.
+A check that fails is reported as failed, with the figures.
+
+An order-and-clock entry.
