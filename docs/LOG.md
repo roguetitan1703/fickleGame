@@ -12614,3 +12614,22 @@ the booking is lower by exactly 0.08, each a day with one strike on the comb wal
   strike on food": right (0.0131 against 0.0009 for the picks, fifteen times).
 
 A numbers entry. One hand; a fresh builder (Builder E) recounts the join from the rows.
+
+### Builder E's recount of the join: every figure equal to Builder D's; random picks make 21.32 of 23.19 (1 Dec, 18:23 by the machine's clock)
+
+Builder E (a fresh builder; `restart-e/join/`), its own script from the same two prints'
+row pieces; it opened nothing of Builder D's and not the log. Equal: the join (6,896 and
+6,304, all one to one, none disagreeing); count and harm by random pick or own choice
+(21.3210 and 1.8701; 24.6860 and 1.9552); by the four bands of damage carried; by what
+was struck, every material; harm a day (0.0558 and 0.0049; 0.0619 and 0.0049); the
+world's booking by source; the gap of 0.08 on each of the 19 and 21 animal-days that hold
+a strike on the comb wall of harm above 0.05.
+
+Added by Builder E: those comb wall strikes are the only strikes above 0.05 in either
+arm (19 and 22; 17 and 17 of them random picks). With 0.08 taken off each, random picks
+make 19.96 of 21.67 for the candidate and 23.33 of 24.88 for arm E. The ten strikes of
+largest harm in each arm are all random picks on the comb wall.
+
+A numbers entry. The count of 18:19 stands on two hands. Both hands read the same mark
+of a random pick, from Builder B's print; Builder C's count with its own print is still
+running.
