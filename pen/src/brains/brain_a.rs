@@ -1480,6 +1480,42 @@ impl BrainA {
     /// place of place 55's: the same steps (own value and optimism over the act's minutes; an approach's look ahead to
     /// the take-in; an act's look ahead through what it was seen to make; a place's promise; arm F's credit), the same
     /// guesses (`p`; the look-aheads' guesses asked again with a meter of their own). Changes nothing.
+    /// MEASURING only (F8, the opening print): the make record of an act on a thing (act, part, held look, target look)
+    /// and the figure `e` the sum would weigh by A_MAKE, worked out as `decide` does whatever A_MAKE is (on its own
+    /// meter, so the cost count is as before): (record found, tries, looks kept, sum of their counts, e). Read by no
+    /// choice.
+    fn make_meas(&self, x: &Raw, body: &[f64; NB], drive: f64) -> (bool, f64, f64, f64, f64) {
+        let mut meter = Meter::default();
+        let mi = match self.make_find(x.act, x.part, x.hlook, x.tlook) {
+            Some(mi) => mi,
+            None => return (false, 0.0, 0.0, 0.0, 0.0),
+        };
+        let m = &self.makes[mi];
+        let csum: f64 = m.outs.iter().map(|o| o.1).sum();
+        let mut e = 0.0f64;
+        if let Some((pi, plen, pmover)) = self.taker {
+            for &(lk, c, tt, tk) in m.outs.iter() {
+                let mut h = Raw::empty();
+                h.act = ACT_TAKEIN;
+                h.part = pi;
+                h.plen = plen;
+                h.pmover = pmover;
+                h.plined = true;
+                h.has_t = true;
+                h.tlook = lk;
+                h.t = tt;
+                h.t[9] = 1.0;
+                h.tk = tk;
+                h.b = *body;
+                let ph = self.predict(&h, &mut meter);
+                let (vh, _) = self.value(&ph, body, false);
+                let oh = self.optimism(ph.nn, drive);
+                e = e.max(c / (m.tries + 1.0) * (vh + oh));
+            }
+        }
+        (true, m.tries, m.outs.len() as f64, csum, e)
+    }
+
     fn total_at_af(&self, x: &Raw, p: &Pred, body: &[f64; NB], op: f64, drive: f64, in_opts: bool, af: f64) -> f64 {
         let mut meter = Meter::default();
         let (v0, _, _) = self.value_terms_af(p, body, x.is_place, af);
@@ -3495,6 +3531,23 @@ impl Mind for BrainA {
                     row.push(("o_wid_u", p.trust_slow * p.spread[O_DMG] * U6));
                     row.push(("o_wd", su * self.n(I_A_DMG) / md / self.mins(x.act)));
                     row.push(("o_part", x.part as f64));
+                    // F8: kept at every decision (not o_ names): a take-in's reach gap (the make test reads "reaches" as
+                    // gap <= 0); for an act on a thing that the make test follows (strike, push, grip, release) its key
+                    // (part, held look, target look) and its make record (found, tries, looks kept, their counts, e)
+                    if x.act == ACT_TAKEIN && x.has_t {
+                        row.push(("m_gap", x.t[0]));
+                    }
+                    if x.has_t && x.act >= 4 && x.act <= 8 && x.act != ACT_TAKEIN {
+                        let (found, tries, nout, csum, e) = self.make_meas(x, &body, drive);
+                        row.push(("m_part", x.part as f64));
+                        row.push(("m_hlook", x.hlook as f64));
+                        row.push(("m_tlook", x.tlook as f64));
+                        row.push(("m_found", if found { 1.0 } else { 0.0 }));
+                        row.push(("m_tries", tries));
+                        row.push(("m_nout", nout));
+                        row.push(("m_csum", csum));
+                        row.push(("m_e", e));
+                    }
                     let key = self as *const Self as usize;
                     OPEN_MEAS.with(|m| m.borrow_mut().entry(key).or_default().push(row));
                 }
