@@ -13,7 +13,68 @@
 use crate::pieces::{update_piece, Ctx, Grid, Piece};
 use crate::world::{World, MOVE, SPREAD};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Barrier, Mutex, RwLock};
+use std::sync::atomic::{AtomicBool, AtomicUsize};
+use std::sync::{Condvar, Mutex, RwLock};
+
+/// A barrier that can be broken: when a thread panics, `abort` wakes every waiting thread and
+/// every later `wait` returns false at once, so no thread is left waiting.
+struct Gate {
+    n: usize,
+    state: Mutex<(usize, u64)>, // threads arrived, generation
+    cv: Condvar,
+    aborted: AtomicBool,
+    first: AtomicUsize, // index of the thread that panicked first
+}
+
+impl Gate {
+    fn new(n: usize) -> Gate {
+        Gate {
+            n,
+            state: Mutex::new((0, 0)),
+            cv: Condvar::new(),
+            aborted: AtomicBool::new(false),
+            first: AtomicUsize::new(usize::MAX),
+        }
+    }
+
+    /// True when all threads arrived; false when the run was aborted.
+    fn wait(&self) -> bool {
+        let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if self.aborted.load(Ordering::SeqCst) {
+            return false;
+        }
+        g.0 += 1;
+        if g.0 == self.n {
+            g.0 = 0;
+            g.1 += 1;
+            self.cv.notify_all();
+            return true;
+        }
+        let gen = g.1;
+        while g.1 == gen && !self.aborted.load(Ordering::SeqCst) {
+            g = self.cv.wait(g).unwrap_or_else(|e| e.into_inner());
+        }
+        !self.aborted.load(Ordering::SeqCst)
+    }
+
+    fn abort(&self, who: usize) {
+        let g = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = self.first.compare_exchange(usize::MAX, who, Ordering::SeqCst, Ordering::SeqCst);
+        self.aborted.store(true, Ordering::SeqCst);
+        self.cv.notify_all();
+        drop(g);
+    }
+}
+
+/// Dropped while a thread unwinds: breaks the gate.
+struct AbortOnPanic<'a>(&'a Gate, usize);
+impl Drop for AbortOnPanic<'_> {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            self.0.abort(self.1);
+        }
+    }
+}
 
 struct Band {
     r0: usize,
@@ -38,7 +99,7 @@ struct Shared {
     yf: i64,
     seed: u64,
     kfac: i64,
-    barrier: Barrier,
+    barrier: Gate,
     edges: Vec<Vec<Edge>>,
     pieces: RwLock<Vec<Piece>>,
     grid: RwLock<Option<Grid>>,
@@ -85,6 +146,7 @@ fn row_step(row: &[i64], up: &[i64], dn: &[i64], out: &mut [i64], nu: i64, mask:
 
 fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
     let (w, h, t) = (sh.w, sh.h, sh.t);
+    let _guard = AbortOnPanic(&sh.barrier, i);
     let nrows = band.r1 - band.r0;
     let mut nxt = vec![0i64; band.cur.len()];
     let mut top = vec![0i64; w];
@@ -98,7 +160,9 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
     if sh.spreading {
         publish(&band.cur, 0);
     }
-    sh.barrier.wait();
+    if !sh.barrier.wait() {
+        return band;
+    }
     for step in 0..sh.steps {
         if sh.spreading {
             let par = (step % 2) as usize;
@@ -132,13 +196,17 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
             std::mem::swap(&mut band.cur, &mut nxt);
             publish(&band.cur, 1 - par);
         }
-        sh.barrier.wait();
+        if !sh.barrier.wait() {
+            return band;
+        }
         if sh.moving {
             if i == 0 {
                 let p = sh.pieces.read().unwrap();
                 *sh.grid.write().unwrap() = Some(Grid::build(&p, sh.wp, sh.yf, false));
             }
-            sh.barrier.wait();
+            if !sh.barrier.wait() {
+                return band;
+            }
             {
                 let p = sh.pieces.read().unwrap();
                 let g = sh.grid.read().unwrap();
@@ -156,7 +224,9 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
                 }
                 sh.cut.fetch_add(cut, Ordering::Relaxed);
             }
-            sh.barrier.wait();
+            if !sh.barrier.wait() {
+                return band;
+            }
             if i == 0 {
                 let mut p = sh.pieces.write().unwrap();
                 p.clear();
@@ -213,7 +283,7 @@ pub fn run(world: &mut World, steps: u64, threads: usize) {
         yf: world.yf(),
         seed: p.seed,
         kfac: world.contact,
-        barrier: Barrier::new(t),
+        barrier: Gate::new(t),
         edges: (0..2)
             .map(|_| (0..t).map(|_| Mutex::new((vec![0; w], vec![0; w]))).collect())
             .collect(),
@@ -222,8 +292,10 @@ pub fn run(world: &mut World, steps: u64, threads: usize) {
         pnew: (0..t).map(|_| Mutex::new(Vec::new())).collect(),
         cut: AtomicU64::new(0),
     };
-    let done: Vec<Band> = if t == 1 {
-        vec![worker(0, &sh, bands.pop().unwrap())]
+    type Outcome = Result<Band, Box<dyn std::any::Any + Send>>;
+    let mut outcomes: Vec<Outcome> = if t == 1 {
+        let b = bands.pop().unwrap();
+        vec![std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| worker(0, &sh, b)))]
     } else {
         let sh = &sh;
         std::thread::scope(|sc| {
@@ -232,9 +304,24 @@ pub fn run(world: &mut World, steps: u64, threads: usize) {
                 .enumerate()
                 .map(|(i, b)| sc.spawn(move || worker(i, sh, b)))
                 .collect();
-            hs.into_iter().map(|j| j.join().unwrap()).collect()
+            hs.into_iter().map(|j| j.join()).collect()
         })
     };
+    if outcomes.iter().any(|o| o.is_err()) {
+        // Pass on the panic of the thread that failed first, with its own message.
+        let first = sh.barrier.first.load(Ordering::SeqCst);
+        let at = if first < outcomes.len() && outcomes[first].is_err() {
+            first
+        } else {
+            outcomes.iter().position(|o| o.is_err()).unwrap()
+        };
+        world.pieces = sh.pieces.into_inner().unwrap_or_else(|e| e.into_inner());
+        match outcomes.swap_remove(at) {
+            Err(payload) => std::panic::resume_unwind(payload),
+            Ok(_) => unreachable!(),
+        }
+    }
+    let done: Vec<Band> = outcomes.into_iter().map(|o| o.ok().unwrap()).collect();
     if spreading {
         for b in &done {
             world.cells[b.r0 * w..b.r1 * w].copy_from_slice(&b.cur);

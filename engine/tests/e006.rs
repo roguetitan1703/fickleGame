@@ -61,3 +61,22 @@ fn e6_check6_old_files_round_trip() {
         println!("e6 c6 {} {} bytes identical", name, a.len());
     }
 }
+
+#[test]
+fn e6_error_in_a_thread_stops_the_run() {
+    for t in [1usize, 6, 12] {
+        let p = Params { width: 16, height: 16, species: 1, den: 1024, num: vec![128], seed: 1 };
+        let mut w = World::new(p).unwrap();
+        // far above MAX_AMOUNT: nu * (a - b) overflows in the thread that owns this row
+        w.cells[8 * 16 + 8] = i64::MAX / 2;
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| w.run(10, t)));
+        let payload = r.expect_err("the run did not panic");
+        let msg = payload
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_default();
+        println!("e6 error threads {} message: {}", t, msg);
+        assert!(msg.contains("overflow"), "wrong panic message: {}", msg);
+    }
+}
