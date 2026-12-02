@@ -1,3 +1,4 @@
+use crate::pieces::{self, Ctx, Grid, Piece, CELL, CONTACT};
 use crate::rnd::rnd;
 
 #[derive(Clone, Debug)]
@@ -40,6 +41,7 @@ impl Params {
 }
 
 pub const SPREAD: u32 = 1;
+pub const MOVE: u32 = 2;
 pub const MAX_AMOUNT: i64 = 1 << 46;
 
 #[derive(Clone, Debug)]
@@ -49,13 +51,27 @@ pub struct World {
     pub processes: u32,
     pub cells: Vec<i64>,
     pub scratch: Vec<i64>,
+    pub pieces: Vec<Piece>,
+    pub pscratch: Vec<Piece>,
+    pub cut_short: u64,
+    pub contact: i64,
 }
 
 impl World {
     pub fn new(params: Params) -> Result<World, String> {
         params.validate()?;
         let n = params.width as usize * params.height as usize * params.species as usize;
-        Ok(World { params, step: 0, processes: SPREAD, cells: vec![0; n], scratch: vec![0; n] })
+        Ok(World {
+            params,
+            step: 0,
+            processes: SPREAD | MOVE,
+            cells: vec![0; n],
+            scratch: vec![0; n],
+            pieces: Vec::new(),
+            pscratch: Vec::new(),
+            cut_short: 0,
+            contact: CONTACT,
+        })
     }
 
     pub fn fill_uneven(&mut self, fill_max: u64) -> Result<(), String> {
@@ -153,6 +169,9 @@ impl World {
             }
             self.cells = new;
         }
+        if self.processes & MOVE != 0 {
+            self.step_pieces(threads, true);
+        }
         self.step += 1;
     }
 
@@ -213,6 +232,112 @@ impl World {
             }
             std::mem::swap(&mut self.cells, &mut self.scratch);
         }
+        if self.processes & MOVE != 0 {
+            self.step_pieces(threads, false);
+        }
         self.step += 1;
+    }
+
+    pub fn wp(&self) -> i64 {
+        self.params.width as i64 * CELL
+    }
+
+    pub fn yf(&self) -> i64 {
+        self.params.height as i64 * CELL
+    }
+
+    fn ctx(&self) -> Ctx {
+        Ctx { wp: self.wp(), yf: self.yf(), seed: self.params.seed, step: self.step, kfac: self.contact }
+    }
+
+    pub fn add_piece(&mut self, x: i64, y: i64, r: i64, w: i64, s: i64) -> Result<u64, String> {
+        if r < 4096 || r > 1_048_576 {
+            return Err("r must be 4096 to 1048576".into());
+        }
+        if w.abs() > (1i64 << 40) {
+            return Err("|w| must not exceed 2^40".into());
+        }
+        if s < 1 || s > 1024 {
+            return Err("s must be 1 to 1024".into());
+        }
+        if x < 0 || x >= self.wp() {
+            return Err("x outside the world".into());
+        }
+        if y < 0 || y > self.yf() {
+            return Err("y outside the world".into());
+        }
+        let n = self.pieces.len() as u64;
+        self.pieces.push(Piece { n, x, y, r, w, s, ux: 0, uy: 0, qx: 0, qy: 0 });
+        Ok(n)
+    }
+
+    fn step_pieces(&mut self, threads: usize, single: bool) {
+        let ctx = self.ctx();
+        let mut new = std::mem::take(&mut self.pscratch);
+        self.cut_short += pieces::step_all(&self.pieces, &mut new, &ctx, threads, single);
+        self.pscratch = std::mem::replace(&mut self.pieces, new);
+    }
+
+    /// Sums over pieces for the present state: total force along x, total force along y
+    /// (contacts, floor, surface and weight), and the signed sum of wall pushes along y.
+    pub fn contact_sums(&self) -> (i64, i64, i64) {
+        let ctx = self.ctx();
+        let grid = Grid::build(&self.pieces, ctx.wp, ctx.yf, true);
+        let mut buf = Vec::new();
+        let (mut sx, mut sy, mut sw) = (0i64, 0i64, 0i64);
+        for i in 0..self.pieces.len() {
+            let f = pieces::forces(i, &self.pieces, &grid, &ctx, &mut buf);
+            sx += f.fx;
+            sy += f.fy;
+            sw += f.wall;
+        }
+        (sx, sy, sw)
+    }
+
+    pub fn overlap_energy(&self) -> i128 {
+        let ctx = self.ctx();
+        let p = &self.pieces;
+        let mut e: i128 = 0;
+        for i in 0..p.len() {
+            for j in i + 1..p.len() {
+                if let Some(q) = pieces::pair(&p[i], &p[j], &ctx) {
+                    e += q.n as i128 * q.o as i128;
+                }
+            }
+            e += pieces::walls(&p[i], &ctx).2;
+        }
+        e
+    }
+
+    pub fn deepest_overlap(&self) -> i64 {
+        let ctx = self.ctx();
+        let p = &self.pieces;
+        let mut worst = 0i64;
+        for i in 0..p.len() {
+            let a = &p[i];
+            worst = worst.max(a.y + a.r - ctx.yf);
+            for j in i + 1..p.len() {
+                let b = &p[j];
+                let mut dx = b.x - a.x;
+                let half = ctx.wp / 2;
+                if dx > half {
+                    dx -= ctx.wp;
+                } else if dx < -half {
+                    dx += ctx.wp;
+                }
+                let dy = b.y - a.y;
+                let rs = a.r + b.r;
+                if dx.abs() > rs || dy.abs() > rs {
+                    continue;
+                }
+                let d = pieces::isqrt((dx * dx + dy * dy) as u64) as i64;
+                worst = worst.max(rs - d);
+            }
+        }
+        worst
+    }
+
+    pub fn reach_count(&self) -> u64 {
+        pieces::count_reach(&self.pieces, &self.ctx())
     }
 }

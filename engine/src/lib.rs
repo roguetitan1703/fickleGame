@@ -6,3 +6,5 @@ pub mod hash;
 pub mod expfile;
 pub mod gate;
 pub mod picture;
+pub mod pieces;
+pub mod cases;
