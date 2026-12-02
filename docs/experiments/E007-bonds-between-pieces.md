@@ -65,3 +65,61 @@ weight is too heavy, and that is settled when the constants are set.
 ## Machine time
 
 Under twenty minutes.
+
+---
+
+## Result, 3 Dec 2026
+
+**Yes on one machine: all thirteen checks pass. The prediction on speed failed.** Built on branch
+`engine-1b-bonds` (engine 475ac5b), merged 3 Dec after the lead reran every test and check 10.
+
+### The checks
+
+| # | Result |
+|---|---|
+| 1 | Pass: 12 bonds, none broken, every piece sinks 76,063 |
+| 2 | Pass: no bonds; the seven sink 59,170 to 71,784 |
+| 3 | Pass: gaps 16,384 and 29,490, not broken |
+| 4 | Pass: broken at steps 22 and 8 |
+| 5 | Pass: 5 bonds throughout; bend 289,481 under load, 11,642 after release |
+| 6 | Pass: heights 81, 74, 72, 72, 72, 72 percent; 12 bonds, none broken |
+| 7 | Pass: heights 77, 58, 37, 25, 25, 25 percent without bonds (25 at 30,000 steps; the pass line is 25 or less) |
+| 8 | Pass: no wrong sum and no bond with unequal forces in any step of the seven (1,624 steps), the chain (23,001) and the ring (30,000) |
+| 9 | Pass: one fingerprint on 1, 3, 6 and 12 threads for every case |
+| 10 | Pass. The builder compared the engine with `L3.py` for all nine cases at 1, 30, 700 and 3,500 steps; the lead at 7, 333 and 1,500 steps: 27 comparisons, every line the same |
+| 11 | Pass |
+| 12 | Pass |
+| 13 | Pass: E001 11 tests, E002 4, E004 17, E006 4; every fingerprint unchanged (`b6ad282e3e0168c6`, `af1a177b11c2ba3a`, `acb96ebd52d20d83`, `f475c7c1f9712355`, `ce30539dd3caa0a9`, `5cf394fdf1a27dd8`); both old saved files load and save byte for byte |
+
+The lead's first comparison for check 10 showed all 27 different. The cause was the lead's own
+command: Python on this PC ends lines differently from the engine, and prints one line more.
+With that removed there is no difference.
+
+Check 7 passes at its limit (25 against "25 or less").
+
+### Speed
+
+A heap of 100,000 pieces, 200 steps, piece updates per second. The lead's run, one each, with
+another builder's work on the machine; the builder's middle of three in brackets.
+
+| | 1 thread | 6 threads |
+|---|---|---|
+| Without bonds (law L2 alone) | 3,743,740 | 10,303,533 |
+| With bonds (237,553 of them) | 1,262,827 (1,014,164) | 2,756,681 (2,731,481) |
+
+**The prediction was at least 2.3 million on one thread. It failed:** bonds make a step 3.0 times
+slower on one thread and 3.7 times on six, where the lead predicted under 1.5 times. The lead's
+reason was thin and said so. Six threads give 2.2 times one with bonds, against 2.8 without.
+Where the time goes was not measured: the program's own split says 95 to 98% is in "forces and
+moves", which does not separate bonds from contacts.
+
+### What it means
+
+- **Law L3 is final for one machine.** The second-machine check is owed, as for L1 and L2.
+- **Bonds are the costly part of the mechanics as built**, and how they are stored and found was
+  the builder's choice, not a decision of the law. Before anything is built on this speed, the
+  time inside a step is to be measured (bonds against contacts against turning), and bonds are
+  to be put in the form research note 77 gives for a card: a fixed number of places for bonds in
+  each piece. That limit then becomes part of the law.
+- The trial weight is too heavy for the trial stiffness (the ring sags to 72%): unchanged, and
+  settled when the constants are set.

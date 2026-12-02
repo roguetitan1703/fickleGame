@@ -213,8 +213,10 @@ the number of threads; or a heap of ten thousand cannot be computed at a useful 
 ## L3. Bonds between pieces, and the turning of a piece
 
 **Status: written 2 Dec 2026 and worked by the lead in integer arithmetic
-(`docs/spec/worked/L3.py`, which includes L2 unchanged). Test: experiment E007, not yet run. Not
-final. Its constants are trial values.**
+(`docs/spec/worked/L3.py`, which includes L2 unchanged). Test: experiment E007, passed on one
+machine on 3 Dec (engine 475ac5b); the engine matches the lead's program piece for piece and bond
+for bond. Final for one machine; the second-machine check is owed. Its constants are trial
+values. Bonds as built make a step three times slower; see E007.**
 
 **What it is for, from what is to be seen.** Daughters that stay together; a clump that sinks as
 one body; a filament, a sheet or a ring that keeps its shape; a body that parts when a joint
@@ -519,6 +521,7 @@ threads.
   piece is set by a number of its own (the passage it leaves), not by the permeability of its
   surface; each species gains an ease of passing a surface. Every earlier worked figure stands.
 - 2 Dec 2026: L4 written and worked by hand, before research note 78 was read.
+- 3 Dec 2026: L3 passed E007 on one machine.
 - 2 Dec 2026: created with L1.
 - 2 Dec 2026: L3 written and worked by hand, in its second form (a joint with width).
 - 2 Dec 2026: L2 written and worked by hand. Its first form made a shielded piece easier to push

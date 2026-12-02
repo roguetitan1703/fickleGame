@@ -87,3 +87,83 @@ needs. Whether a world's whole step fits in the card's 4 GB.
 ## Machine time
 
 Under thirty minutes.
+
+---
+
+## Result, 3 Dec 2026
+
+**Identical: yes, on both graphics parts. Speed: 3.6 to 4.0 times the engine on six threads, at
+or just under the bottom of the lead's prediction.** Built on branch `gpu-pieces-e010` (program
+ec287ba), merged 3 Dec after the lead reran the checks on both devices.
+
+### A fault in this file, found by the builder
+
+Check 2 as written named the wrong case: `acb96ebd52d20d83` is the heap of 54 after 5,000 steps
+(E004 check 13), not after 300. At 300 steps the engine and the card both give
+`793efbe3b89d00b3`. The builder checked the 5,000-step run against the recorded fingerprint. The
+mistake was the lead's.
+
+### The checks
+
+| # | Result |
+|---|---|
+| 1 | Pass on both devices: 21 runs of the engine's cases (from 1 to 32,768 steps), each with the card's saved bytes equal to the engine's |
+| 2 | Pass on both: `acb96ebd52d20d83` (heap of 54, 5,000 steps) and `f475c7c1f9712355` (5,000 pieces, 500 steps) |
+| 3 | Pass on both: 100,000 pieces, 300 steps, card and engine `85b3fbe7849c6e6a` |
+| 4 | Pass: five times in one run, and in separate runs, one fingerprint |
+| 5 | Pass: moves cut short 94 on the card and 94 in the engine; pairs with coincident centres 16 and 16, over 28 runs |
+| 6 | Pass: 0 products that would not fit in 64 bits |
+
+The lead's rerun: 26 lines pass and none fail on each device. The builder also showed that no
+input within law L2's limits can make that product exceed 64 bits: the largest is 2 to the power
+55 (two pieces of the largest radius and stiffness, centres one radius apart), against a limit of
+2 to the power 63. So the engine's widening to 128 bits is never needed, as the law says.
+
+### Speed, in million piece updates per second
+
+Heaps settled for 300 steps first. The builder's table; another builder was using the processor
+during the engine's runs.
+
+| Pieces | GTX 1650 | AMD part | Engine, 6 threads | Engine, 12 threads |
+|---|---|---|---|---|
+| 1,000 | 10.54 | 5.66 | 6.13 | 3.47 |
+| 10,000 | 38.81 | 14.99 | 11.36 | 12.65 |
+| 100,000 | 40.07 | 14.18 | 11.25 | 13.91 |
+| 1,000,000 | 37.58 | 13.29 | 11.36 | 15.53 |
+
+The lead's rerun at 100,000: GTX 40.25, AMD 14.25, engine on six threads 10.17. Rebuilding the
+bins takes 3.5% of a step on the GTX 1650 (0.086 of 2.485 ms).
+
+### The predictions
+
+- Checks pass on both devices: **right.** The first build gave no difference from the engine.
+- The GTX 1650 at 4 to 10 times the engine on six threads: **3.6 by the builder's figures, 4.0
+  by the lead's rerun.** At or just under the bottom of the range; the lead counts it as wrong.
+- The card slower than the engine at 1,000 pieces: **wrong.** It is 1.7 times faster. It is,
+  though, a quarter of its own speed at 10,000 and above.
+- The AMD part between a sixth and a third of the GTX 1650: **wrong by a little.** It is 35%.
+
+### What it means
+
+- **Law L2 is repeatable on a graphics card, across two makers, and nothing has to leave the
+  card.** With E003 that is now shown for one law on the grid and one law of pieces. The order of
+  pieces inside a bin differs from run to run on the card and the result does not, as the law
+  was written to ensure.
+- **The gain for pieces is about 4 times, not the 17 times of spreading.** The AMD part alone
+  (14 million) is faster than the processor on six threads (11 million).
+- **Where the card's time goes is not known.** The lead's guess, not measured: the 64-bit
+  division and the integer root for every pair. It is to be measured before any law is changed.
+- A step of 100,000 pieces takes 2.5 ms on the GTX 1650; a step of spreading in a world of 2,000
+  by 1,000 with 16 species takes 3.3 ms (E003). So on the card the two are of the same order.
+
+### What the builder added that the lead did not ask for
+
+A limit of 64 pieces in a bin and 64 neighbours within reach of one piece; a run stops with an
+error if either is passed (neither was). The second limit is not in the engine. Counters on the
+card are 32-bit.
+
+### One repair by the lead
+
+After law L3 was merged, the program no longer compiled: it built a piece without L3's fields.
+The lead added the five default values (`gpu/src/pcs.rs`); the checks above were rerun after
+that.

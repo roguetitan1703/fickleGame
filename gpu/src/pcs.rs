@@ -257,6 +257,13 @@ impl<'a> PRun<'a> {
                 uy: cols[3][i],
                 qx: cols[4][i],
                 qy: cols[5][i],
+                // Law L3's fields: the card computes law L2 only, so a piece comes back with
+                // the default axis, no turning remainder and no adhesion.
+                ax: fickle_engine::pieces::Q,
+                ay: 0,
+                qt: 0,
+                af: 0,
+                ab: 0,
             })
             .collect())
     }

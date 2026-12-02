@@ -134,6 +134,21 @@ for both parts at every step costs it time that it does not lose alone.
   most 16 to 19%), and the fixed cost of a step shared between two makers' cards is larger than
   that.
 
+### Added 3 Dec: one wrong result, not explained
+
+On 3 Dec, in one run of every card check (`fg all-checks`), the divided world cut at 15% gave
+fingerprint `48514eb3dffdc035` where `ce30539dd3caa0a9` is right. The cuts at 85% and 50% in the
+same run were right, and so were the five repeats at 85%. Another program was computing on both
+graphics parts at the time (the build of E010). Eight more runs of the divided-world check with
+nothing else on the cards all passed, as had every run before.
+
+So "identical at every cut" stands only for runs made with the cards otherwise free: about
+fifteen such runs, none wrong. One run under load was wrong. **The cause is not known.** The
+lead's guess, not tested: the program does not wait correctly for one device before it reads the
+row at the join, and that only shows when the device is slowed by other work. The division is
+not used for anything, but the same fault could sit in any program that waits on two devices,
+so a builder is to reproduce it under load and find the cause.
+
 ### A fault found on the way
 
 `fg check`, `fg hash` and `fg bench` (the older, one-device commands of the measuring program)
