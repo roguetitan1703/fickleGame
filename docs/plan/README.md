@@ -110,8 +110,13 @@ by hand. Step 1 is built in parts, each with its own experiment:
 
 | Part | Built | Experiment |
 |---|---|---|
-| **1a** | Integer arithmetic; the grid; dissolved matter spreading; saving and branching; turning a process off; the gate on uncommitted experiment files; a picture; a measure of speed | E001 |
+| **1a** | Integer arithmetic; the grid; dissolved matter spreading; saving and branching; turning a process off; the gate on uncommitted experiment files; a picture; a measure of speed | E001 (yes on one machine), E002 (yes) |
+| **1a, graphics card** | The same law on this PC's graphics card: the same fingerprints as the processor, the identical result twice running, and its speed. This is the first of the two graphics-card checks in the table below, done with the one law that exists. The body-sized one waits for pieces of matter | E003, not yet written |
 | 1b onward | Pieces of matter and contact; matter in the way of what spreads; light; heat; the chemistry; the rest of the checks below | One experiment each, written before it is built |
+
+When step 1 was split into parts on 2 Dec, the two graphics-card checks were left in the table
+below without being given to any part, and so were not done with 1a. Om asked about it the same
+day; the row above places the first one.
 
 Only 1a rests entirely on parts of the specification that both reviews found sound.
 
