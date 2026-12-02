@@ -159,3 +159,56 @@ For each organism: made at division (never separated) or by adhesion of surfaces
 14. Potyondy and Cundall 2004: snippet (PDFs could not be read).
 15. JKR 1971 and reviews (Barber course notes, Clarkson handout, arXiv 1810.04455): snippet; formulas from memory.
 16. Duran-Nebreda and Solé 2014, arXiv 1404.0196: full html (ar5iv). Cope 2023, arXiv 2305.12249: full html (ar5iv); abstract page also read. Solé review, arXiv 1403.3217: full html (ar5iv). Colizzi et al. 2020 (eLife; PMC7652420): snippet (page failed).
+
+---
+
+## Added by the lead, 2 Dec 2026: Jacobeen et al. 2018 read in full text
+
+The reader could not open this paper and had it by snippet only. The lead opened it on PubMed
+Central (PMC6853058) in the browser and read the main text, the methods on fracture and the
+description of the model. What the paper itself says, with its figures:
+
+- **How the cells are joined.** A single mutation in ACE2 "prevents cell separation after budding
+  division". The joint is a circular chitin bond of "relatively invariant diameter", which sets
+  the least spacing of the two cells. A daughter is attached at a place on its parent: in the
+  paper's model the first daughter is at the pole opposite the parent's own attachment with
+  probability 80%, otherwise at a set angle; measured angle of attachment 42.4 degrees, standard
+  deviation 10, N = 20, the same in week 1 and week 8. Grade: Demonstrated.
+- **What breaks a cluster.** The force applied at fracture "remained relatively constant across
+  both genotypes and all cluster sizes" (week 1 against week 8: t = −0.55, P = 0.60). "Breaking a
+  single bond is sufficient to fracture a cluster." Bonds "fail when the force required to
+  further strain them exceeds their ultimate strength". Bond strength did not change with
+  selection (bond size by confocal measurement, their supplementary figure 3a). Grade:
+  Demonstrated.
+- **Where the load comes from.** The energy needed to fracture a cluster falls about linearly as
+  the cluster grows (overall r² = 0.9) and reaches zero at a size within one standard deviation
+  of the size at which clusters fracture by themselves. The smaller piece after fracture has 61%
+  and 62% of the radius before it, so fracture is deep inside. After fracture the two pieces
+  together take 94% of the volume before (P = 0.010 and 0.005): crowded branches had been held
+  bent and straighten when released. Grade: Demonstrated.
+- **How larger size evolved.** Radius at fracture rose 1.7 ± 0.4 times in eight weeks (about 330
+  generations); settling 28% faster. Not by stronger bonds: by more elongated cells, with the
+  volume fraction of cells in a cluster falling from 0.32 ± 0.04 to 0.22 ± 0.03 (t = 8.3,
+  P = 6 × 10⁻¹⁰). Twenty and sixteen fracture events were analysed. Grade: Demonstrated.
+- **Still not found there:** a measured force for one bond in newtons (forces are given
+  normalised); a measured stiffness of the joint against bending. That branches straighten after
+  fracture shows the joint is elastic in bending; how stiff is not given.
+
+**The lead's reading, for the law of adhesion (not yet written).** These are inferences from the
+above and from sections 1, 4 and 5, and are marked as such:
+
+1. The commonest joint in the simplest bodies is made at division and sits at one place on each
+   cell. A law in which pieces attract each other by distance alone, with nothing stored, cannot
+   say where on a piece the joint is. A bond that records its place on each of the two pieces
+   can. Of the methods in section 4, only bonded-particle models keep such a bond.
+2. A bond has a strength of its own, the same whatever the size of the body, and a body can part
+   when one bond fails. So breaking is decided bond by bond, by the force on that bond.
+3. The load that breaks bonds can come from growth alone: pieces added inside a body push on
+   their neighbours (law L2) and the push is carried by the bonds. Nothing extra is needed for
+   bodies to have a largest size and to reproduce by parting.
+4. Larger size evolved through the shape of the cell, not the strength of the bond. Our pieces
+   are discs and cannot change shape. That route is closed in our world as specified; it is a
+   known limit and belongs in the list of our hand.
+5. One law has to serve both kinds of joining found in section 1: two pieces that were never
+   apart (daughters at division) and two surfaces that meet. A bond formed wherever two adhesive
+   surfaces are in contact does both, since daughters are in contact when they are made.

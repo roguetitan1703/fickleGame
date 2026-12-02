@@ -70,6 +70,9 @@ Three papers were read by the lead directly:
   specification lean on it.
 
 - Tiwary et al. 2025, on eye forms evolved under physically based optics.
+- Jacobeen et al. 2018, "Cellular packing, mechanical stress and the evolution of multicellularity"
+  (Nature Physics; PMC6853058): main text, the methods on fracture and the model, read 2 Dec for the
+  law of adhesion. Recorded at the end of note 76.
 - Patwa and Wahl 2008, "The fixation probability of beneficial mutations" (J. R. Soc. Interface), a
   review, read as text from its PubMed Central page: sections 2, 4, 6 and 7. Its equations are
   images and were not captured; the relations quoted in K25 are those written out in its text.
@@ -123,3 +126,4 @@ Kept so that the same error is not made twice.
 - 2 Dec 2026: note 71 added.
 - 2 Dec 2026: Patwa and Wahl 2008 read by the lead; the correction on `2s` confirmed.
 - 2 Dec 2026: note 74 and Rillig and Antonovics 2019 added.
+- 2 Dec 2026: note 76 and Jacobeen et al. 2018 added.
