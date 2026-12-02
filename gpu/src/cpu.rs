@@ -19,6 +19,7 @@ pub struct Spec {
     pub shift: u32,
     pub mask: i64,
     pub num: Vec<i64>,
+    pub checked: bool,
 }
 
 pub struct Band {
@@ -67,24 +68,45 @@ pub fn gather(bands: &[Band]) -> Vec<i64> {
     v
 }
 
+// C = true: plain operators (panic on overflow, since overflow-checks is on, as in the engine).
+// C = false: wrapping operators.
 #[inline(always)]
-fn flow(nu: i64, a: i64, b: i64, mask: i64, shift: u32) -> i64 {
-    let v = nu.wrapping_mul(a.wrapping_sub(b));
-    v.wrapping_add((v >> 63) & mask) >> shift
+fn sub<const C: bool>(a: i64, b: i64) -> i64 {
+    if C { a - b } else { a.wrapping_sub(b) }
+}
+#[inline(always)]
+fn add<const C: bool>(a: i64, b: i64) -> i64 {
+    if C { a + b } else { a.wrapping_add(b) }
+}
+#[inline(always)]
+fn mul<const C: bool>(a: i64, b: i64) -> i64 {
+    if C { a * b } else { a.wrapping_mul(b) }
 }
 
-fn row_step(row: &[i64], up: &[i64], dn: &[i64], out: &mut [i64], nu: i64, mask: i64, shift: u32) {
+#[inline(always)]
+fn flow<const C: bool>(nu: i64, a: i64, b: i64, mask: i64, shift: u32) -> i64 {
+    let v = mul::<C>(nu, sub::<C>(a, b));
+    add::<C>(v, (v >> 63) & mask) >> shift
+}
+
+#[inline(always)]
+fn cell<const C: bool>(a: i64, l: i64, r: i64, u: i64, d: i64, nu: i64, mask: i64, shift: u32) -> i64 {
+    let mut sum: i64 = 0;
+    sum = add::<C>(sum, flow::<C>(nu, a, l, mask, shift));
+    sum = add::<C>(sum, flow::<C>(nu, a, r, mask, shift));
+    sum = add::<C>(sum, flow::<C>(nu, a, u, mask, shift));
+    sum = add::<C>(sum, flow::<C>(nu, a, d, mask, shift));
+    sub::<C>(a, sum)
+}
+
+fn row_step<const C: bool>(row: &[i64], up: &[i64], dn: &[i64], out: &mut [i64], nu: i64, mask: i64,
+                           shift: u32) {
     let w = row.len();
     // edges with wrap
     for &x in &[0usize, w - 1] {
         let l = row[if x == 0 { w - 1 } else { x - 1 }];
         let r = row[if x == w - 1 { 0 } else { x + 1 }];
-        let a = row[x];
-        let sum = flow(nu, a, l, mask, shift)
-            .wrapping_add(flow(nu, a, r, mask, shift))
-            .wrapping_add(flow(nu, a, up[x], mask, shift))
-            .wrapping_add(flow(nu, a, dn[x], mask, shift));
-        out[x] = a.wrapping_sub(sum);
+        out[x] = cell::<C>(row[x], l, r, up[x], dn[x], nu, mask, shift);
     }
     if w >= 3 {
         let n = w - 2;
@@ -95,12 +117,7 @@ fn row_step(row: &[i64], up: &[i64], dn: &[i64], out: &mut [i64], nu: i64, mask:
         let d = &dn[1..1 + n];
         let o = &mut out[1..1 + n];
         for i in 0..n {
-            let a = c[i];
-            let sum = flow(nu, a, l[i], mask, shift)
-                .wrapping_add(flow(nu, a, r[i], mask, shift))
-                .wrapping_add(flow(nu, a, u[i], mask, shift))
-                .wrapping_add(flow(nu, a, d[i], mask, shift));
-            o[i] = a.wrapping_sub(sum);
+            o[i] = cell::<C>(c[i], l[i], r[i], u[i], d[i], nu, mask, shift);
         }
     }
 }
@@ -160,7 +177,12 @@ pub fn run(bands: Vec<Band>, sp: &Spec, steps: u64) -> Vec<Band> {
                                 &band.cur[(lr + 1) * w..(lr + 2) * w]
                             };
                             let nu = sp.num[r / h];
-                            row_step(row, up, dn, &mut nxt[lr * w..(lr + 1) * w], nu, sp.mask, sp.shift);
+                            let o = &mut nxt[lr * w..(lr + 1) * w];
+                            if sp.checked {
+                                row_step::<true>(row, up, dn, o, nu, sp.mask, sp.shift);
+                            } else {
+                                row_step::<false>(row, up, dn, o, nu, sp.mask, sp.shift);
+                            }
                         }
                         std::mem::swap(&mut band.cur, &mut nxt);
                         publish(&band.cur, 1 - par);

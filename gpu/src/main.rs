@@ -7,6 +7,7 @@ use fickle_engine::world::{Params, World, MAX_AMOUNT};
 use std::time::Instant;
 
 const SOURCE: &str = include_str!("spread.cl");
+static CHECKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 const BIG: (u32, u32, u32) = (1024, 512, 8);
 
 fn arg(args: &[String], key: &str) -> Option<String> {
@@ -114,6 +115,7 @@ fn cpu_spec(w: &World) -> cpu::Spec {
         shift: p.den.trailing_zeros(),
         mask: (p.den - 1) as i64,
         num: p.num.iter().map(|v| *v as i64).collect(),
+        checked: CHECKED.load(std::sync::atomic::Ordering::Relaxed),
     }
 }
 
@@ -243,6 +245,7 @@ fn pick(devs: &[cl::DeviceInfo], args: &[String]) -> Result<Vec<usize>, String> 
 fn run(args: &[String]) -> Result<i32, String> {
     let cmd = args.get(1).ok_or("usage: fg devices|check|hash|bench")?.as_str();
     let devs = cl::list_devices()?;
+    CHECKED.store(args.iter().any(|a| a == "--checked"), std::sync::atomic::Ordering::Relaxed);
     let kn = match arg(args, "--kernel").as_deref() {
         None | Some("cell") => "spread",
         Some("one") => "spread_one",
