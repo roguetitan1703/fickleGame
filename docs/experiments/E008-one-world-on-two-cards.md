@@ -159,3 +159,27 @@ convert as if it were the old order. The engine is not at fault and its own test
 division code of this experiment reads the new order and passes. **The lead did not rerun the
 card checks after merging E006; that is how it went unseen.** The repair is ordered, with every
 card check rerun on both graphics parts after it.
+
+### Added 3 Dec, late: the hunt for the wrong result (branch `gpu-split-fault`, 067e3e8)
+
+A builder tried to make the divided world fail again and read the code for a cause.
+
+- **The divided world did not fail again:** 20 runs with the cards free and 64 under load (both
+  cards and the processor busy), 0 wrong.
+- **No fault of ordering was found by reading:** each band's kernel is finished before its edge
+  rows are read; every return code on the path is checked.
+- **But a second wrong result appeared, on one card alone.** In one of three runs of
+  `fg all-checks` under load, check 6 (ten runs of spreading in one process) on the AMD part
+  gave three wrong fingerprints out of ten, close together in time (`e4308f629ba2aa34`,
+  `fc9315ea3043e310`, `984dfbfd156e3192` for `ce30539dd3caa0a9`). 34 further runs on that part
+  under load were all right. The load during the failing run is not certain.
+- So the fault is **not in dividing a world**. It is rare, has been seen twice, both times with
+  the machine under load, and the one time it could be placed it was on the AMD part, which
+  shares the PC's memory. **Cause not known.** The lead's guess, not tested: the AMD part's
+  driver or shared memory under load.
+- The program now reports the first step and cell that differ when a cut is wrong.
+
+**What this means.** "Identical on both graphics parts" (E003, E010) holds for every quiet run
+made, well over a hundred. It does not yet hold under load on the AMD part. Until the cause is
+known, a result computed on a card is trusted only if it was computed twice with one
+fingerprint.

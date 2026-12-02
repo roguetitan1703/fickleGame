@@ -167,3 +167,24 @@ card are 32-bit.
 After law L3 was merged, the program no longer compiled: it built a piece without L3's fields.
 The lead added the five default values (`gpu/src/pcs.rs`); the checks above were rerun after
 that.
+
+### Added 3 Dec, late: where the card's time goes (branch `gpu-split-fault`)
+
+Milliseconds for a step of 100,000 pieces, the kernel altered for timing only (the altered
+kernels do not compute the law, and their pieces drift apart from the true ones over the 100
+timed steps, so the figures are rough).
+
+| Kernel | GTX 1650 | AMD part |
+|---|---|---|
+| True | 2.552 | 7.046 |
+| Root replaced by the larger of two distances | 2.042 | 4.955 |
+| Divisions replaced by shifts | 3.135 | 3.271 |
+| Both | 3.557 | 4.207 |
+| Only reading the neighbours and summing | 0.751 | 1.681 |
+| Only rebuilding the bins | 0.084 | 0.235 |
+
+A piece examines 12.26 neighbours and 5.99 are within reach. **Reading the neighbours is 29% of
+the step on the GTX 1650 and 24% on the AMD part; the arithmetic of contact is the rest.** The
+integer root is about a fifth of the step on the GTX 1650. The lead's guess that division was
+the cost is not supported on the GTX 1650 (the altered kernel was slower, probably because its
+pieces moved differently) and is supported on the AMD part (less than half the time).
