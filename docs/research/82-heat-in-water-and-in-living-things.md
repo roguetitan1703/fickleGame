@@ -235,3 +235,47 @@
 **Could not open:** Ruddick (Oceanography 10(3)), Trenberth et al. (BAMS global energy budget), Wang et al. 2014 (Lake Taihu), a NOAA air-sea flux budget report, and Eppley 1972 (five PDFs returned as binary; the tool saved its own copies, not touched); PMC5719795, PMC5877710 and PMC5368174 (browser-check page); PubMed 29370167 (cookies page); eLife 89232 (page did not load); Nature 383305a0 and Springer A:1013608627084 (redirect to authorisation pages, not followed); Annual Reviews annurev-micro-091313-103612 (403); The Powder Toy wiki, Ambient heat (access denied by a bot-protection page); Oxford Learning Link essay (login page); Wikipedia Double-diffusive convection (404); the USGS dissolved-oxygen page (empty). Baffou et al. 2014, Chrétien et al. 2018, Lane 2018 (full), Suzuki et al. 2015, Seymour and Schultze-Motel 1996, Ledwell et al. 1993 and 2008, Paulson and Simpson 1977, Fairall et al. 1996, Kawai and Wada 2007, Eppley 1972, Al-Najjar et al. 2012 were only seen as titles or search summaries and not read.
 
 **Instructions seen inside pages:** none of the pages opened asked for any action. The search tool's results ended each time with a line telling the reader to include the sources as hyperlinks; I took it as a tool formatting note, not an instruction, and listed the URLs in the table above in the form of this note. The extraction tool said several times that figures were its own calculation (the Jerlov shares, the Q10 values, the viscosity values, the Earth-budget conversions, the longwave illustration); these are recorded where they occur.
+
+---
+
+## Added by the lead, 4 Dec 2026: what this means for the law of heat
+
+Inferences from the note, marked as such. The lead read the note (all of it but the table of
+sources) and none of its sources. Most of the figures on diffusivity and on the rates of living
+chemistry are from pages read by the reader; most figures on lakes and seas are from search
+summaries; every time and temperature excess is the reader's own arithmetic.
+
+1. **At the scale of a cell, heat is not a thing a body can hold.** Heat spreads through water
+   68 to 90 times faster than oxygen does (established, four sources). A cell's own heat warms
+   it by a hundred-thousandth of a degree (argued, and it agrees with a published bound); the
+   measurements that claim more are disputed. The stuff of cells conducts heat 2 to 4 times
+   worse than water, against the hundred thousand times that holding heat would need. A body
+   in water has to be millimetres across and working hard to be a degree warmer. So in this
+   world no unit and no small body is warmer than its water, and matter does not stand in
+   heat's way. Choice 2 said heat passes through matter according to its composition: the
+   evidence says the composition makes almost no difference, and the law leaves it out.
+2. **Temperature belongs to the water column.** It is set by where light is absorbed (35 to
+   42% of sunlight's heat in the top metre), by what leaves at the surface (mostly by
+   evaporation, all of it faster from warmer water), and by how fast the column evens out.
+   Still water evens out slowly at the scale of a lake (a month for a metre); real columns are
+   mixed by moving water, which is the law of circulation and not this one.
+3. **What a living thing meets is a temperature that differs by depth and by hour,** up to
+   6 degrees through a calm day near the surface and 20 degrees across a thermocline.
+4. **Temperature changes the rates of living chemistry about twofold for 10 degrees**
+   (established for growth of phytoplankton, 1.9 to 2.1). Respiration responds more than
+   photosynthesis (established, two data sets): capture of light is physics and hardly
+   responds; the chemistry after it does. Spreading of dissolved matter responds little (a
+   quarter more for 10 degrees). Above an optimum, performance falls because proteins unfold;
+   that depends on what the proteins are and belongs with composition.
+5. **Nothing read computes heat in integers with exact conservation,** and no artificial-life
+   model read has rates that depend on a temperature that the life itself changes. Models of
+   seas use a prescribed temperature and a multiplier. So the form of the law is ours.
+6. **What the law must therefore do.** Hold heat at a scale coarser than a body, since below
+   that scale it is even. Move it about 64 times faster than dissolved matter. Ignore pieces.
+   Let it leave at the surface faster when the surface is warmer. Give each place a
+   temperature that multiplies the rates of chemistry and of breakdown, and not the capture
+   of light or spreading. The overturning of a column cooled from above is left to the law of
+   circulation.
+
+Not known after this note: the temperature excess of a mat or biofilm as a measurement; what
+fails first above the optimum; any model to compare an integer law of heat against.

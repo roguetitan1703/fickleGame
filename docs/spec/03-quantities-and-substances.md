@@ -3,6 +3,20 @@
 **Status: part of the one proposal (draft 2, 2 Dec 2026). Rewritten after Om's challenge that the
 design leaned too far toward physics, and after review 74.**
 
+## Changed since by the laws (4 Dec 2026)
+
+Where this choice and `laws.md` differ, the law holds.
+
+- **Scattered light is built, correct, and off by default** (check 3; Om's yes of 4 Dec).
+  Worked by hand, it reaches the two halves of a unit almost equally (1 part in 600), so it
+  does not tell a unit where light comes from, which was the reason given below. It gives
+  about 8% more light above a pale floor.
+- **Decay** is law L7 (self-digestion), not a slow floor of the law of degradation. Secondary
+  compounds from decaying matter are not in any law yet.
+- **Heat** is law L8: held at a scale coarser than a body, not blocked by matter, leaving at
+  the surface, and multiplying the rates of chemistry and of breakdown. It does not change the
+  capture of light, spreading or exchange. Pieces carry no heat.
+
 ## What it decides
 
 1. **The small world is water over sediment, closed for matter and open for energy.**
@@ -191,3 +205,4 @@ called secondary metabolites: toxins, pigments, signals.
 - 2 Dec 2026: the conserved quantity corrected to oxidant minus reduced matter (review 75,
   finding 1). The other findings of review 75 on this choice are listed, not yet answered, in
   `00-the-whole.md` section 13.
+- 4 Dec 2026: the section "Changed since by the laws" added: scattered light off by default, decay by law L7, heat by law L8.

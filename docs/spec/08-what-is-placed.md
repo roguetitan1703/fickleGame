@@ -3,6 +3,15 @@
 **Status: part of the one proposal (draft 2, 2 Dec 2026). This is the question that has been open
 with Om since 2 Dec (Q7).**
 
+## Changed since by the laws (4 Dec 2026)
+
+**Q7 is no longer forced.** The budget on paper (`12-the-budget-on-paper.md`) showed that with a
+slow decay a closed world of one kind runs down. Om decided on 3 Dec that the dead go back to
+what they are made of, and law L7 does it. So one kind can keep a closed world running, and
+placing a second kind is not needed for that reason. Whether it does keep running is the first
+living world's result. The price: degrading the dead is not an ability any unit needs, so it
+will not arise as a way of living.
+
 ## What it decides
 
 **The only living thing placed is one kind of unit**, written by hand, that does three things:
@@ -93,3 +102,4 @@ reported (plan, section 3). It is never adjusted against what evolves.
 - 2 Dec 2026: written.
 - 2 Dec 2026, draft 2: restated in the chemistry of choice 3; what the world holds at the start
   added; the genome written in terms of readings and actions.
+- 4 Dec 2026: the section "Changed since by the laws" added: Q7 no longer forced (law L7; check 3).

@@ -2,6 +2,24 @@
 
 **Status: part of the one proposal (draft 2, 2 Dec 2026).**
 
+## Changed since by the laws (4 Dec 2026)
+
+Where this choice and `laws.md` differ, the law holds. Decided in check 3 against the plan
+(`docs/plan/checks/C003-after-seven-laws.md`); Om decided the first on 3 Dec.
+
+- **The dead go back to what they are made of** (Om, 3 Dec). A piece's own catalytic matter
+  breaks its built matter down, held back in proportion to the usable energy it holds (law L7).
+  A piece with no energy is digested in thousands of steps, walls about thirty times slower.
+  So nothing locks away for ever, and point 4 below now means this law. Degradation by the
+  oxidant and by compounds is no longer needed for the world to keep running.
+- **Holding energy is charged.** Point 1 said nothing is charged for staying alive. Usable
+  energy now leaks to heat, one part in 4,096 a step (law L7); without it a dead piece with a
+  full store would never be digested.
+- **Running out of energy is no longer only a halt** (point 3): a unit that cannot keep its
+  store up is digested. There is still no separate rule of death.
+- **The criterion for the rate of decay** in the table of part four is replaced by law L7's
+  constants, which are set once before step 2.
+
 ## What it decides
 
 1. **Nothing is charged for staying alive.** Built matter decays and is degraded by the oxidant. A
@@ -124,3 +142,4 @@ ways of living over others.
   work through one efficiency; a criterion for turnover; a criterion for dead matter that can fail;
   a rule for choosing among passing values; the limit of the protection stated (review 74,
   findings 1 and 8).
+- 4 Dec 2026: the section "Changed since by the laws" added: self-digestion, the leaking store (law L7; check 3).
