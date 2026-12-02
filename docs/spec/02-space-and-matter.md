@@ -34,6 +34,12 @@ pieces joined by forces (54); its largest body had 12 cells.
 
 ### The law of contact
 
+**Corrected 2 Dec by law L2 (`laws.md`).** A piece at the scale we observe has no inertia: it
+moves only while a force acts on it. So it holds no velocity that persists and momentum is not a
+conserved quantity of the pieces. Forces between two pieces stay equal and opposite. Repulsion,
+weight and the water's resistance are written as arithmetic in L2; adhesion, friction and rupture
+below are still only named.
+
 One law for every pair of pieces that touch, whatever they are.
 
 - **Repulsion.** Two overlapping pieces push apart with a force that grows with the overlap and
@@ -126,3 +132,4 @@ would be evidence, independent of what we hoped for, to revisit the number of di
 - 2 Dec 2026, draft 2: the shape of a piece, the law of contact, obstruction of what spreads, the
   ratio of piece to cell, and the edges of the world added (review 74, findings 3 and 14). The
   claim about the earlier simulation corrected: its largest body had 12 cells, in one run.
+- 2 Dec 2026: the law of contact corrected by law L2: a piece has no inertia at the scale observed.
