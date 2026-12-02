@@ -29,8 +29,10 @@ by question (Q1 ...) and by concept (K1 ...), and does not restate it.
 | 10 | [What can be turned off, the controls, and versions of the engine](10-engine-versions.md) | Q24 |
 | 11 | [The list of functions we expect to see](11-expected-functions.md) | Q1, Q23 |
 
-**Status of all eleven: proposal.** Om agreed an earlier wording of choices 1 and 2 on 2 Dec; by
-his word of the same day the eleven are judged together, so those two are put to him again.
+**Status of all eleven: proposal, and not ready for Om's yes.** A second review
+(`docs/research/75`) found fourteen problems; they are listed with what each requires in
+`00-the-whole.md` section 13. Om agreed an earlier wording of choices 1 and 2 on 2 Dec; by his word
+of the same day the eleven are judged together, so those two are put to him again.
 
 Left open on purpose, and not to be made impossible by any choice: how few units a body can have
 (Q4). What delimits an organism (Q6) is decided before step 4 of the plan.

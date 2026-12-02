@@ -2,6 +2,11 @@
 
 **Draft 2, 2 Dec 2026. One proposal of eleven choices. None is agreed until Om agrees the whole.**
 
+**Draft 2 is not ready for Om's yes.** A second independent review (`docs/research/75`) made
+fourteen findings, and the lead judges that all fourteen hold. Three plain errors are corrected in
+place. The rest are listed in section 13 with what each requires. The main one: this draft names
+the laws and does not write them, so the budget of one unit cannot yet be worked.
+
 ## 1. How this draft was made
 
 Om asked on 2 Dec that all the choices be written at once, the first ones included, and that the
@@ -84,7 +89,7 @@ meets it.
 | D2. Conduct, not train | Test 7 | Met |
 | D3. Not based on existing code | A new program; nothing taken from `core` or `pen` | Met |
 | D4. No ready-made animals; selection in the small world produces them | Choices 8, 10; plan step 7 | Met |
-| D5. Bodies can evolve; no part named | Choice 4 | Met. A unit has a front and a back half; nothing else is named |
+| D5. Bodies can evolve; no part named | Choice 4 | **Departs.** A unit is given a front and a back half. "A front and a back" is the first thing chapter 8 hopes to see, and here it is built (K3; review 75, finding 12) |
 | D6. Multicellularity faced | Adhesion, exchange at contacts, state that differs by position | Met in what is built. Whether bodies arise is steps 4 to 7 |
 | D7. One parent and two both possible, not chosen | Choice 6 | Met. Limits: two genomes at most; no exchange without fusion |
 | D8. The environment built with the same care as the organisms | Choice 3 | **In part.** Day, season and circulation only. The circulation is prescribed, not computed. Climate and plate motion belong to the large world |
@@ -94,7 +99,7 @@ meets it.
 | D12. Knowledge, not inference; real terms; reports that explain themselves | Evidence tables | **In part.** Most sources were read by readers and not by the lead (section 11). Several mechanisms are the lead's own reasoning and are marked so |
 | D13. Greater capacity and social organisation not made impossible | | Nothing found that forbids it. Not known |
 | World: physical | Tests 3, 4 | Met |
-| World: conserving | Choices 3, 9: each element; oxidant plus reduced matter; energy | Met by design. Tested at step 1 |
+| World: conserving | Choices 3, 9: each element; oxidant minus reduced matter; energy | Elements and oxidant: met by design. **Energy: not yet.** The account leaves out the energy of motion and of height, and some work is unpaid (review 75, finding 2) |
 | World: self-changing, daily to geological | Choice 3 | In part: daily and seasonal only |
 | World: many propagating quantities, including pressure waves | Choice 3 | Met. An electric field in open water is left out |
 | World: one kind of matter | Choice 4 | Met |
@@ -143,18 +148,20 @@ last column is where the reviewer of draft 1 disagreed and what draft 2 did.
 | 1. A world with nothing alive | Light by depth and hour; heat; decay of sediment; slow oxidation; circulation | Sound | The lifeless world may be nearly uniform. Step 1 reports it |
 | 2. One self-reproducing unit | Uptake, reduction, synthesis, division | Sound if one kind can persist in a closed world | Not known. The budget on paper is the first test |
 | 3. Units that differ | Composition and timing of division vary by mutation | Sound | |
-| 4. Units that sense and move | Up and down by building light or dense stores. Sideways on a surface, or carried | **Thin.** Vertical movement is slow, since it needs synthesis. No steering in open water | Draft 1's route was an error of physics |
+| 4. Units that sense and move | Up and down by building light or dense stores. Sideways only by being carried | **Thin.** Vertical movement is slow, since it needs synthesis. No steering anywhere: the crawling route of draft 2 gives no travel for one unit | Draft 1's route was an error of physics; draft 2's crawling fails too (review 75, finding 7) |
 | 5. Units that act on each other | Shading; uptake and oxidation of what others release; degradation; rupture; engulfment | Sound | Draft 1 had no route for energy in the dark and no engulfment |
 | 6. Units that stay together | Adhesion after division. What favours size: too large to engulf; faster sinking or rising; swimming; enclosure | Sound | Draft 1 had nothing that favoured size |
 | 7. Units in a body that differ | Outer and inner units meet different light, strain and dissolved matter; one unit cannot be wall and absorber | Sound in principle | Depends on the laws being curved (choice 4) and on Q5 |
 | 8. Bodies with form | Axis kept through division; hard and soft by composition; a ring encloses | Enclosure: sound. **A lever: thin. Telling where light comes from: no pathway known.** Repeated parts, growth that stops, repair: no route named | Scattered light now gives the direction of light something to tell |
-| 9. Fast signalling | Electrical potential through contacts | Sound in principle | Draft 1 had one unit per step as its fastest. Whether evolution finds it is not known |
+| 9. Fast signalling | Electrical potential through contacts | **Thin.** The law of potential is not written, and a reflex needs a movement that pays, which no body here has | Draft 1 had one unit per step as its fastest |
 | 10. Behaviour acquired in a life | Slow gene products; genes that sustain each other | **Thin.** Nothing is built for it | |
 | 11. A life with stages | A released unit grows into a body; fusion; unequal division provisions a daughter | Sound | |
 
 **The vision says it turns on chapter 8.** This draft still has no known pathway for its central
 example, a light-responsive patch in a hollow, and names no route to three of the other things the
-chapter asks for. That is the weakest point of the specification.
+chapter asks for. That is the weakest point of the specification. The second reviewer adds that it is not the only
+one so weak: chapters 4, 9 and 10 all depend on directed movement, and nothing in this draft can
+steer.
 
 ## 8. Where the choices strain against each other
 
@@ -175,7 +182,7 @@ chapter asks for. That is the weakest point of the specification.
 Largest first. Each is a place where a different choice gives a different world.
 
 1. The laws from composition to properties, and which way each curves (4).
-2. The closed list of what a unit can change, about forty quantities (4).
+2. The closed list of what a unit can change: 54 quantities by the second reviewer's count (4).
 3. The closed list of what it reads, about thirty (4).
 4. The format of the genome, and the operation of recombination (5, 6).
 5. The starting genome (8).
@@ -243,7 +250,7 @@ Largest first. Each is a place where a different choice gives a different world.
 | 1 | Seven tests the code must pass. Fusion is the one law that concerns living units only |
 | 2 | Pieces in continuous space on a finer grid; two dimensions as a vertical section; three priced at step 1 |
 | 3 | Water over sediment, closed for matter; seven propagating quantities with sound among them; a chemistry of oxidised and reduced forms; eight secondary compounds |
-| 4 | A unit is uniform, with an axis; its properties follow from its composition; about forty things it can change |
+| 4 | A unit is uniform, with an axis; its properties follow from its composition; 54 things it can change |
 | 5 | A gene regulatory network, matched by affinity |
 | 6 | Fusion and reductive division; a lowest fidelity of copying, with higher fidelity bought |
 | 7 | No charge for being alive; cost from physical work; death is loss of the genome; criteria for harshness |
@@ -259,8 +266,52 @@ Largest first. Each is a place where a different choice gives a different world.
 3. "Plasticity off" becomes a transplant of state, which changes the vision's wording.
 4. The circulation of the water is prescribed, which is a stand-in.
 
+The second review showed this list was incomplete (finding 12). Also departures:
+
+5. A unit is built with a front and a back, which chapter 8 hoped to see arise.
+6. Death is redefined as loss of the genome; the vision says a unit "dies when it cannot" take in
+   and spend.
+7. A unit holds two genomes at most.
+8. Laws that concern living units only: fusion; and, as written, the store of usable energy and
+   its filling by light.
+9. Most sources have not been opened by the lead (D12).
+
+## 13. The second review: what holds, and what each finding requires
+
+The lead judges that all fourteen findings of `docs/research/75` hold. Three were plain errors and
+are corrected in place (1, 13, and the judgements of section 5 and 7 named in 12). The others are
+not answered by rewriting at once. Two reviews have each found fourteen problems in a draft written
+in one sitting, and draft 2 answered the first review partly by adding mechanisms that were
+themselves unchecked. So the next draft adds nothing until what is here is written as laws and
+worked by hand.
+
+| # | Finding | The lead's judgement | What it requires | Whose move |
+|---|---|---|---|---|
+| 1 | The conserved quantity of the chemistry had the wrong sign | Holds. An error by the lead | Corrected: oxidant minus reduced matter | Done |
+| 2 | The account of energy does not close; some work is unpaid; the genome's matter has no source | Holds | The account stated in full: what it covers; a term for change of volume; where a genome's matter comes from and goes | Lead |
+| 3 | "Cost is physical work through one efficiency" hides a list of prices | Holds. Expression, fidelity, competence, permeability, adhesion, turning and potential have no physical work defined | Each listed as a price set by us, with a criterion; or given a physical basis | Lead |
+| 4 | Tests 3 and 4 were reworded to admit what failed them | Holds. The lead changed a test Om had agreed, in order to fit fusion | Test 4 restored to the wording Om agreed; each thing that fails a test listed as an exception for Om to accept or refuse | **Om** |
+| 5 | Engulfment is a passive rule of capture by size, and "confers nothing by itself" is false | Holds. What an engulfed piece loses by decay passes to its host with no act | Either removed, or kept as a rule Om accepts as a departure from vision 3.5 | **Om** |
+| 6 | Nothing sets turnover, and a budget in one mixed volume cannot show it | Holds | The budget on paper done for a column of water with depth, with a stated cause of death | Lead |
+| 7 | One unit cannot crawl; nothing can steer; chapters 4, 9 and 10 share chapter 8's weakness | Holds | A unit that can exert force on what it touches. The vision says a unit's properties determine "what force ... it produces" (3.1), and the plan's first draft built "production of force" at step 3. Draft 1 of this specification removed it to keep test 2 strict | **Om** |
+| 8 | Scattered light, potential and sound are named, not specified | Holds | Each written as a law before step 1, or left out until it is | Lead |
+| 9 | Four controls do not isolate what their chapters ask; the transplant of state does not replace "plasticity off" | Holds | Each control reworked. Whether plasticity must be a separate mechanism that can be turned off is open | Lead, then **Om** |
+| 10 | The budget cannot be set up from draft 2 | Holds. This is the central finding | Every law in the budget written as arithmetic | Lead |
+| 11 | The function of degradation is undecided where it decides outcomes | Holds | Written before step 1 | Lead |
+| 12 | Section 5 marked "Met" where a part is built; section 12 omitted departures | Holds | Corrected above | Done |
+| 13 | Evidence graded above its source in four places | Holds | Corrected in choice 4 | Done |
+| 14 | Still missing for step 1 apart from numbers | Holds | The form of the circulation; how exposed surface is computed; whether sediment decays; the events the recorder writes | Lead |
+
+**What the reviewer checked and found sound:** density by composition; faster settling of a larger
+compact clump; the two-unit swimmer in form; conservation of each element; that no cycle of
+transformations yields energy from nothing; that a second unit can live in the dark on what the
+first releases; tests 1, 6 and 7; the controls for mutation, fusion, tracing and coupling.
+
 ## Change log
 
 - 2 Dec 2026: written with choices 4 to 11.
 - 2 Dec 2026, draft 2: rewritten after a full re-read of the vision, the plan and Om's messages,
   and after review 74. Section 5 (the check against the vision) is new.
+- 2 Dec 2026: the second review (75) recorded in section 13; draft 2 marked not ready; three plain
+  errors corrected (the sign of the conserved quantity; four gradings of evidence; judgements in
+  sections 5 and 7); five more departures from the vision listed in section 12.

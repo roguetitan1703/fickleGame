@@ -109,8 +109,9 @@ for in usable energy by the physical work it does.
 | Become competent to fuse; divide reductively when it holds two genomes | Reproduction from two parents (choice 6) |
 | Spend more or less on copying its genome exactly | Its own mutation rate (choice 6) |
 
-That is the whole of what a unit can change. It is a closed list of about forty quantities, as the
-list of what it reads is a closed list of about thirty. Both are our hand.
+That is the whole of what a unit can change. It is a closed list of 54 quantities by the second
+reviewer's count (the lead had written "about forty"), as the list of what it reads is a closed
+list of about thirty. Both are our hand.
 
 ## The laws between pieces
 
@@ -157,16 +158,24 @@ Corrected after review 74.
 
 - **Up and down:** by what it is made of. Matter rich in C is less dense than water and matter
   rich in A is denser, so a unit rises or sinks as it builds or breaks down stores. Some
-  phytoplankton regulate their depth by changing what their cells contain (recalled by the lead,
-  not read in a source). **Draft 1 said a unit could rise by taking in water. That was
+  phytoplankton regulate their depth by changing what their cells contain, though their stores are
+  denser than water, the opposite of ours (recalled by the lead and by the reviewer; not read in a
+  source). **Draft 1 said a unit could rise by taking in water. That was
   wrong:** water taken in adds as much weight as buoyancy. Taking in water only slows rising or
   sinking.
-- **Along a surface:** adhere at the front, take in water, adhere at the back, expel it. This
-  needs friction at the contact, which choice 2 now gives.
+- **Along a surface:** draft 2 said: adhere at the front, take in water, adhere at the back, expel
+  it. **This does not work for one unit.** A disc touches a flat surface at one point, and a change
+  of radius moves its centre straight toward or away from the surface, so nothing travels (review
+  75, finding 7). On loose sediment with two contacts, or for two attached units, it may work;
+  neither is derived.
 - **Through open water:** forces inside a body cancel, so a body travels only if its parts change
-  volume while they are apart. One unit cannot. Two attached units changing volume out of step can:
-  the reviewer checked the mechanics independently and found travel of about a third of a radius
-  for a cycle in which each doubles its radius, and far less for small changes. So this is weak.
+  volume while they are apart. One unit cannot. Two attached units changing volume out of step can.
+  The first reviewer found travel of about a third of a radius for a cycle in which each doubles
+  its radius, under resistance on every piece in proportion to speed. Draft 2 changed that law and
+  the figure has not been derived again. The second reviewer finds the claim still holds in form.
+  It is weak in any case.
+- **So no unit and no body in this draft can steer.** Chapters 4, 9 and 10 depend on directed
+  movement as chapter 8 does. See `00-the-whole.md` section 13.
 - **A large body sinks or rises faster than a small one of the same composition,** because weight
   grows with all its matter and resistance only with its exposed surface.
 - **Being carried:** by the circulation, which differs with depth; a unit that changes depth
@@ -180,7 +189,7 @@ Corrected after review 74.
 | Division of labour is favoured when one unit cannot do two tasks well at once, or returns grow with specialisation | Demonstrated in theory and for abstract digital cells | Readers (62, 67) |
 | A movement simply reversed gives no travel where resistance is proportional to speed | Established | A reader (61), from a snippet; the reviewer confirms it from mechanics |
 | Two attached units swim by changing volume out of step; one cannot | Derived by the lead and checked independently by the reviewer (74). Not from a source | |
-| Engulfment was what favoured bodies in the one simulation where they arose | Reported in one run | A reader (54) |
+| Engulfment favoured bodies in the one simulation where they arose | **Not supported.** The lead wrote this in draft 2. The note says groups formed between rocks, by the author's guess to block food, and that it is "not clear that these are cases of adaptive evolution" (review 75, finding 13) | A reader (54) |
 | A uniform unit with these laws can live, and bodies of them can do what chapters 4 to 11 describe | **Not shown by anyone** | |
 
 ## How we would learn it was wrong

@@ -88,7 +88,11 @@ recorded as open question Q31.
 - **Each element dissolved in two forms:** oxidised, which holds no energy, and reduced, which
   holds a fixed amount of energy.
 - **An oxidant**, dissolved. Reducing an amount of an element releases the same amount of oxidant.
-  Oxidising it consumes that amount. So the total of oxidant plus reduced matter never changes.
+  Oxidising it consumes that amount. So **oxidant minus reduced matter never changes**, where
+  reduced matter counts everything made from reduced forms: dissolved reduced matter, built matter,
+  secondary compounds and genomes. Equally, oxidant plus oxidised matter never changes. (Draft 2
+  first said "oxidant plus reduced matter". That was an error of sign by the lead, found by review
+  75: reduction raises both, so their sum is not constant.)
 - **Built matter:** the solid matter of every piece. It is made from reduced forms and holds their
   energy. Its physical properties follow from which elements it is made of (choice 4).
 - **Eight secondary compounds:** small dissolved compounds, each of a fixed composition, chosen to
@@ -163,7 +167,7 @@ called secondary metabolites: toxins, pigments, signals.
 
 - **Before step 1:** the budget on paper for one unit (plan, end of step 0) cannot be made to give
   growth in the light, or can be made to give growth with no light and no reduced matter.
-- **Step 1:** a budget of energy, of an element, or of oxidant plus reduced matter fails to
+- **Step 1:** a budget of energy, of an element, or of oxidant minus reduced matter fails to
   balance. The lifeless world reaches a state with no differences from place to place.
 - **Step 2:** changing which element is scarcest changes nothing about which lineages do well.
 - **Step 3:** no lineage ever comes to live by oxidation, though a hand-made variant that does so
@@ -184,3 +188,6 @@ called secondary metabolites: toxins, pigments, signals.
 - 2 Dec 2026, draft 2: sound in; scattered light; electrical potential; resistance on exposed
   surface with a squared part; a chemistry with oxidised and reduced forms and an oxidant; one law
   of degradation; secondary compounds with a non-living source.
+- 2 Dec 2026: the conserved quantity corrected to oxidant minus reduced matter (review 75,
+  finding 1). The other findings of review 75 on this choice are listed, not yet answered, in
+  `00-the-whole.md` section 13.
