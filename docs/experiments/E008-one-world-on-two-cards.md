@@ -66,3 +66,81 @@ useful speed, so those run separate worlds. Pieces of matter on a card: not yet 
 ## Machine time
 
 Under fifteen minutes.
+
+---
+
+## Result, 2 Dec 2026
+
+**Identical: yes. Faster than the GTX 1650 alone: no, at any cut tried.** Built on branch
+`gpu-check-e008` (only `gpu/` changed), merged the same day. The lead reran the three checks and
+one pair of speeds after the merge.
+
+### The checks
+
+| # | Check | Result |
+|---|---|---|
+| 1 | E001 check 4 world, cut at the middle | Pass, `b6ad282e3e0168c6` |
+| 2 | Large world, cut at 85%, 50%, 15% | Pass, `ce30539dd3caa0a9` three times |
+| 3 | Cut at 85%, five times in one run and in two separate runs | Pass, one fingerprint throughout |
+
+### Speed, in thousand million updates per second
+
+| World | GTX alone | AMD alone | Cut 85% | Cut 80% | Cut 70% | Cut 50% |
+|---|---|---|---|---|---|---|
+| 2,000 by 1,000, 16 species, 600 steps | 9.80 | 1.60 | 7.62 | 7.14 | 5.06 | 3.16 |
+| 4,000 by 2,000, 8 species, 300 steps | 9.71 | 1.82 | 8.12 | 8.38 | 5.60 | 3.33 |
+
+The exchange of the rows at the join took 0.67 to 0.80 milliseconds per step. It is four
+transfers through the processor's memory at each step: the two graphics parts are from different
+makers, each has its own context, and OpenCL gives no direct copy between two contexts.
+
+The lead's rerun on the second world: GTX alone 9.33, cut at 80% 7.72, exchange 0.74 ms per step.
+The builder of law L3 was compiling at the time, so the lead's figures are the lower ones.
+
+The best cut is 22% below the GTX alone in the first world and 14% below in the second.
+
+### The predictions
+
+- The three checks pass: **right.**
+- The best cut between 0 and 15% above the GTX alone: **wrong.** It is 14 to 22% below.
+- The cut at 50% slower than the GTX alone: **right** (a third of its speed).
+
+### The arithmetic of why
+
+One step of the first world is 32 million updates: 3.27 ms on the GTX alone, 20.0 ms on the AMD
+part alone. If the bands are sized so both finish together (86% to the GTX), a step takes 2.81 ms.
+The most the second part can save is therefore 0.46 ms per step, and the exchange costs 0.7 ms.
+No cut of that world can gain.
+
+One step of the second world is 64 million updates: 6.59 ms and 35.2 ms. Balanced (84% to the
+GTX) it is 5.55 ms, a saving of 1.04 ms, less the exchange: 0.34 ms, 5%, was possible on paper.
+It was not measured. This arithmetic gives the measured step at 80% and below to within 5%. At
+85% the measured step is longer than it by 0.5 ms (first world) and 1.6 ms (second world). That
+excess is **not explained**. The lead's guess, not measured: when the GTX sets the pace, waiting
+for both parts at every step costs it time that it does not lose alone.
+
+### What it means
+
+- **On this PC a world runs on the GTX 1650 alone, and the AMD part runs a second, separate
+  world.** The addendum to E003 measured that the two keep their full speeds when each has its
+  own world (9.76 and 1.74).
+- **Dividing a world between cards is correct**: the results are identical at every cut. It is
+  available when there are two cards of similar speed. With two equal cards the saving would be
+  half of every step and the same exchange would be small against it. That was not tested: there
+  are not two equal cards here.
+- **No law changes.** The division touches where a cell is computed, not what is computed.
+- The lead's first statement in E003, that it "is not expected to pay", turns out true on this
+  PC, for a measured reason and not the one given then: the cards are unequal (the second adds at
+  most 16 to 19%), and the fixed cost of a step shared between two makers' cards is larger than
+  that.
+
+### A fault found on the way
+
+`fg check`, `fg hash` and `fg bench` (the older, one-device commands of the measuring program)
+give wrong fingerprints since E006 was merged: `fg check --device 0 --kernel planes` gives
+`dcc89c81705f4bfb` for check 2 and `613c8c68f4d63295` for check 3. Cause: E006 changed the order
+in which the engine holds its cells (one block for each species), and these commands still
+convert as if it were the old order. The engine is not at fault and its own tests pass. The
+division code of this experiment reads the new order and passes. **The lead did not rerun the
+card checks after merging E006; that is how it went unseen.** The repair is ordered, with every
+card check rerun on both graphics parts after it.
