@@ -195,3 +195,37 @@ for 2,000 by 1,000, with both divisions of work.
 rate at 2 species. The lead's reason is thin: only that the fall with species has no cause in the
 arithmetic, which is the same for every species. If the prediction fails, the cause is in memory
 on the card and a third layout (each species in its own block of memory) is the next to measure.
+
+### Result of the follow-up
+
+**Run 2 Dec 2026, program at commit b1839a1 (branch `gpu-check-e003b`), merged into `pen-a2`.
+The lead reran the checks and the speed for the third layout, and timed a run of 3,000 steps by
+the clock: 96 thousand million updates in 11.1 seconds including setting up, so the program's own
+figure is not an artefact of how it times itself.**
+
+All six checks pass with the same fingerprints for both new ways of dividing the work.
+
+Updates per second on the GTX 1650, in millions (builder's figures, middle of three):
+
+| How the work is divided | World | 2 species | 4 | 8 | 16 |
+|---|---|---|---|---|---|
+| One piece of work per cell, all its species (as first built) | 1,024 by 512 | 8,481 | 3,942 | 1,318 | 612 |
+| | 2,000 by 1,000 | 8,175 | 3,997 | 1,176 | 574 |
+| One piece of work per species of a cell, same memory layout | 1,024 by 512 | 3,215 | 1,506 | 865 | 658 |
+| | 2,000 by 1,000 | 3,240 | 1,504 | 864 | 640 |
+| Each species in its own block of memory | 1,024 by 512 | 9,494 | 9,796 | 9,990 | 9,705 |
+| | 2,000 by 1,000 | 9,556 | 9,564 | 9,614 | 9,594 |
+
+**Prediction against result.** The lead predicted that one species per piece of work would keep
+at least half the rate at 16 species. **Wrong:** it kept a fifth, and was slower than the first
+form at 2, 4 and 8 species. The file said what that would mean, that the cause is in memory on
+the card, and named the third layout as next; the builder built it as instructed. With each
+species in its own block the rate is about 9.6 thousand million updates per second whatever the
+number of species or the size of the world.
+
+**What it means for Q3.** With that layout the card is about 17 times the processor on six
+threads for the 16-species world (9,594 against 551 million). The example world of Q3 (2,000 by
+1,000 cells, 20 spreading quantities) would take about 4 milliseconds a step for spreading, about
+240 steps per second, where the processor gives about 11. Results stay identical. Two things
+this does not show: the processor has not been tried with the same layout (E005), and spreading
+is the simplest law we will have; pieces of matter and the chemistry are still to be measured.
