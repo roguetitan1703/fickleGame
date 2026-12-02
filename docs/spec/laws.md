@@ -1159,8 +1159,166 @@ above differs.
 
 ---
 
+## L9. From what a piece is made of to its properties
+
+**Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L9.py`, which includes L1 and L4 to L8 unchanged), after research note 83
+was read (and notes 76, 78 and 80 before it). Test: not yet written. Not final. Every constant
+is a trial value, and this law has more of our hand in it than any other.**
+
+**What it is for, from what is to be seen.** A unit that grows taking more room. Units of
+different make-up differing in what they can do: one heavy and stiff, one fast and short-lived,
+one light. A unit becoming more of a wall, an absorber or a store by what it builds. Until this
+law every property of a piece was a number given by hand.
+
+**In reality** (research note 83, read in full by the lead; no source in it was read as full
+text).
+
+- Cells are 60 to 80% water. A whole cell is 8 to 14% denser than water, and that is set
+  mostly by its share of water. Of dry matter, wall and mineral are the heaviest (0.6 to 1.7
+  above water), protein 0.35 above, lipid 0.1 below.
+- The rate of growth follows the share of working machinery in a straight line.
+- Strength comes from a wall. For a given inner pressure the wall's share of the cell does
+  not depend on the cell's size (the reader's arithmetic).
+- What passes a cell's surface is set by channels and transporters, which are machinery in
+  the surface, and by the substance; not by the bulk make-up. Walls pass everything small.
+- Machinery turns over in hours; walls are kept.
+- Size is free over eight orders of magnitude.
+- No model or simulation read derives density, stiffness and permeability from what a body
+  holds.
+
+**What a piece holds for this law.** Its built matter `A`, `B`, `C` (law L5). `sw`: the water
+it holds against its normal amount, in 1,024ths (1,024 is normal; set by the law of change of
+volume, not yet written; here it is given). Five **levels** from 0 to 1,024, which a living
+unit's network will set and which here are given: the permeability of its front half and of
+its back half, the adhesion of each half, and how far it seals.
+
+**The law.** At the start of each step, for each piece, with `T = A + B + C`:
+
+- Shares, in 1,024ths: `a = (A × 1024) / T`, and `b`, `c` likewise. Packing:
+  `pk = 1,048,576 / sw`.
+- **Volume and radius.** `Vk = (T × sw) / (VOL × 1024)` in 1,024ths of a cell, with
+  `VOL = 23,320,000`. `r = floor(sqrt((Vk << 28) / 201))`, held between 4,096 and 1,048,576.
+- **Weight in water** (law L2). `w = (12 × A + 7 × B − 2 × C) >> 21`, rounded down. The water
+  a piece holds weighs nothing in water, so `sw` is not in it.
+- **Stiffness** (law L2). `s = 64 + ((a × pk) >> 10) × 3`, at most 1,024.
+- **What its surface can do.** `smax = (4 × b × pk) >> 10`, at most 1,024.
+- **Adhesion of each half** (law L3): its level, at most `smax`.
+- **Permeability of each half** (law L4): its level, at most `smax`, and at least 64.
+- **Passage it leaves** (law L4): `pt = (410 × (1024 − seal)) >> 10`, where `seal` is its
+  level of sealing, at most `smax`.
+- **Capacity** (law L5): `kt = 2` for every piece, so capacity is in proportion to built B.
+- **Light, for one cell of the piece crossed** (law L6), in 1,024ths: captured in the first
+  waveband `(b × pk × 144) >> 20`; captured in the second `(c × pk × 144) >> 20`; absorbed as
+  heat in each `(pk × 8) >> 10`; scattered in each `(a × pk × 96) >> 20`.
+- A piece with no built matter has the least radius, no weight, stiffness 64, no adhesion,
+  permeability 64, passage 410 and takes no light.
+
+In words: a piece is as large as its matter and its water make it. A is heavy, stiffens it
+and scatters light. B is the machinery: it gives capacity, captures the first waveband, lets
+the surface open, close, hold and seal, and is what self-digestion takes first (law L7). C is
+light enough to lift, and captures the second waveband. Everything a piece does per cell of
+itself is in proportion to how tightly it is packed, so a unit that takes in water becomes
+larger, softer and more transparent without weighing more.
+
+**Worked by hand.**
+
+- *The typical piece.* A hundred thousand million of each element at normal water:
+  `Vk = 3 × 10^11 / 23,320,000 = 12,864`, the volume of a disc of radius two cells, and
+  `r = 131,072`. Twice the matter: `r = 185,363`, the square root of two times as much.
+- *Nothing here creates or destroys.* The law writes properties only. Matter, energy and
+  the accounts of law L5 are untouched.
+- *Limits.* `T × sw` is under 2 to the power 47 times 2 to the power 12. `Vk << 28` is under
+  2 to the power 63 while `Vk` is under 2 to the power 35, which the greatest radius
+  guarantees. Every other product is under 2 to the power 40.
+
+**Worked by the lead** (every figure from `L9.py`; matter in thousand millions; light figures
+are captured, heat, scattered for the first waveband and then the second).
+
+| Piece | A, B, C | Radius | Weight | Stiffness | Surface | Light |
+|---|---|---|---|---|---|---|
+| Thirds | 100, 100, 100 | 131,072 | 810,623 | 1,024 | 1,024 | 47, 8, 31 and 47, 8, 31 |
+| Worker | 50, 200, 50 | 131,072 | 905,990 | 574 | 1,024 | 95, 8, 15 and 23, 8, 15 |
+| Walled | 200, 50, 50 | 131,072 | 1,263,618 | 1,024 | 680 | 23, 8, 63 and 23, 8, 63 |
+| Storer | 50, 50, 200 | 131,072 | 262,260 | 574 | 680 | 23, 8, 15 and 95, 8, 15 |
+| All C | 0, 0, 300 | 131,072 | −286,103 | 64 | 0 | 0, 8, 0 and 144, 8, 0 |
+| Floater | 10, 50, 300 | 143,583 | −61,989 | 148 | 568 | 19, 8, 2 and 119, 8, 2 |
+| Thirds, twice the water | 100, 100, 100 | 185,363 | 810,623 | 574 | 682 | 23, 4, 15 and 23, 4, 15 |
+| Thirds, half the water | 100, 100, 100 | 92,681 | 810,623 | 1,024 | 1,024 | 95, 16, 63 and 95, 16, 63 |
+| Thirds, doubled | 200, 200, 200 | 185,363 | 1,621,246 | 1,024 | 1,024 | as thirds |
+| Dead wall | 300, 0, 0 | 131,072 | 1,716,613 | 1,024 | 0 | 0, 8, 96 and 0, 8, 96 |
+
+The same units growing in full light for 2,000 steps, with laws L5 to L7 as they stand (heat
+as in those laws):
+
+| Unit | Built A, B, C at 2,000 steps | Radius | Store | Rate of self-digestion |
+|---|---|---|---|---|
+| Thirds | 116.1, 116.1, 116.1 | 141,219 | 777 | 112 |
+| Worker | 73.9, 140.1, 73.9 | 128,400 | 59 | 354 |
+| Walled | 186.4, 65.6, 65.6 | 134,843 | 448 | 102 |
+| Storer | 76.3, 76.3, 218.7 | 145,834 | 1,486 (full) | 0 |
+| Thirds, twice the water | 121.6, 121.6, 121.6 | 204,404 | 1,161 | 52 |
+| Thirds, surface shut to the least | 122.8, 122.8, 122.8 | 145,220 | 1,473 (full) | 0 |
+
+**What follows from it that we did not choose.**
+
+- *The worker loses machinery.* With two thirds of its matter as B it can spend four times
+  what the thirds unit can, runs its store down, and is digested three times as fast; its B
+  falls from 200 to 140 while the others rise. More machinery than income can feed is lost.
+- *The storer does best of the four make-ups.* It captures the second waveband, which water
+  absorbs least, keeps a full store, and is not digested at all. It also sinks at a third of
+  the speed. Whether that is too easy a way to live is a question for the constants.
+- *A swollen unit grows faster than a normal one* in open water (121.6 against 116.1): it
+  is larger, so it meets more light and more water, at no weight. What swelling costs is in
+  the law of change of volume, not yet written. Until then this is a gift.
+- *A unit that shuts its surface grows faster than one that leaves it open* (122.8 against
+  116.1): an open surface lets out the reduced matter the unit has made. So opening the
+  surface has a cost without any charge being set for it.
+- *A unit can float only if it is almost all C* (ten parts of C to one of A and B together
+  as weighed). Units of ordinary make-up sink, at about a radius in 4,000 to 5,000 steps.
+- *Light captured changes in jumps as a unit grows,* because a piece shades the cells whose
+  centres it covers (law L6): 3,611 million a step until the radius passes a cell centre,
+  then 4,729.
+
+**Our hand, stated, and where it departs.** This law is our hand throughout: no source gives
+its form. The parts that lean on evidence, and the parts that do not:
+
+- **A is structure, B machinery, C stores** is choice 4, and matches the three-way division
+  the evidence shows. **C lighter than water** takes lipid as the store; carbohydrate, the
+  other common store, is heavier than protein.
+- **C captures the second waveband** has no basis in the evidence. It is there so that the
+  two wavebands ask for different matter (choice 4).
+- **The surface's abilities come from B** follows the evidence that channels, transporters
+  and adhesion proteins are machinery. **A piece cannot close its surface below a
+  sixteenth** stands for the leak every membrane has; it also lets what self-digestion
+  frees leave a dead piece.
+- **Stiffness from the share of A** follows the evidence on walls; the numbers do not.
+- **Permeability is no longer lowered by A** as choice 4 said: walls pass everything small.
+- **Sealing is a sixth thing a unit can set** (law L4 left this open). It is separate from
+  adhesion and from the surface's own permeability, as in real tissues.
+- **Capacity in a straight line with B.** The evidence supports the straight line. Choice 4
+  asks for curved laws so that specialising pays. The curves here come from the other laws:
+  light captured saturates with what a piece holds (L6), uptake goes with radius and not
+  volume (L4), and machinery beyond what income feeds is digested (L7).
+- **A piece smaller than the least radius is given the least radius,** so a speck is drawn
+  larger than its matter. When a piece stops being a piece belongs with the law of division.
+
+**A form a graphics card can compute.** One piece at a time: three divisions for the shares,
+one for packing, one for volume, one square root of a whole number, the rest shifts.
+
+**Does not yet include.** What sets `sw` and what changing it costs. What setting a level
+costs. An upper temperature for B. Crowding inside a tightly packed piece. The strength at
+which a piece ruptures.
+
+**What would show it wrong.** Any account of law L5 changes when this law is on; a property
+differs from the table; a piece's radius leaves law L2's limits.
+
+---
+
 ## Change log
 
+- 4 Dec 2026: L9 (from make-up to properties) written and worked by hand, after research note
+  83 was read. Its test is not yet written.
 - 4 Dec 2026: L8 (heat) written and worked by hand, after research note 82 was read. Heat is no
   longer a dissolved species when this law is on; choice 2's line that matter slows heat is
   withdrawn.
