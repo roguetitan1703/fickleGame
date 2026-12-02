@@ -306,30 +306,52 @@ its two pieces are not equal and opposite; the result differs with the number of
 ## L4. Pieces and the water: matter in the way, and exchange
 
 **Status: written 2 Dec 2026 and worked by the lead in integer arithmetic
-(`docs/spec/worked/L4.py`, which includes L1 unchanged). The part "In reality" is from the lead's
-memory only: research note 78 is being read and that part is revised after it. Test: experiment
-E009, not yet written. Not final. Its constants are trial values.**
+(`docs/spec/worked/L4.py`, which includes L1 unchanged). Revised 3 Dec after research note 78 was
+read, before anything was built: what closes the way through a body is no longer the permeability
+of its surface. Test: experiment E009, not yet run. Not final. Its constants are trial values.**
 
 **What it is for, from what is to be seen.** A unit taking up what is dissolved, and the water
 round it growing poorer. What one unit releases reaching another. The inner units of a clump
-receiving less than the outer ones. A closed ring of tightly built units holding inside it water
-that differs from the water outside. Laws L2 and L3 gave bodies; this law gives a body an inside
-and a supply.
+receiving less than the outer ones. A closed ring of units holding inside it water that differs
+from the water outside. Laws L2 and L3 gave bodies; this law gives a body an inside and a supply.
 
-**In reality** (recalled by the lead, not opened; note 78 is to confirm or correct each line).
+**In reality** (research note 78, read in full by the lead; the lead opened none of its sources).
 
-- A dissolved substance passes through a surface at a rate in proportion to the surface's
-  permeability, its area and the difference in concentration across it.
-- A cell that takes up quickly leaves the water next to it poorer, and its uptake is then limited
-  by diffusion toward it (Berg and Purcell 1977).
-- Cells inside a tissue are bathed over their whole surface by the fluid between cells. Dissolved
-  matter moves through that fluid at a fraction of its rate in open water.
-- A layer of cells holds a fluid different from the outside only where the paths between the
-  cells are closed.
+- *One cell.* The most a cell can take up is set by diffusion toward it, in proportion to its
+  radius and not its surface (Berg and Purcell 1977, read in full by the reader). A cell reaches
+  half of that with under a thousandth of its surface absorbing. Established.
+- *The surface.* Measured permeabilities of membranes span about thirteen orders of magnitude by
+  substance: small gases cross about as fast as through water, sugars and ions hardly at all, and
+  a transporter raises a sugar's rate a million times. Established that the span is very large.
+  So for most substances a cell's intake is its own transport, not leakage.
+- *Inside a clump.* Dissolved matter moves through biofilms and tissue at 0.2 to 0.8 of its rate
+  in water, about 0.4 on average, because cells and what lies between them are in the way.
+  Established for small substances. Oxygen runs out 30 to 80 micrometres into a biofilm and about
+  230 into a tumour spheroid (reported; one cell line for the second).
+- *Sealing is separate from holding together and from the cell's own surface.* A placozoan has
+  only adhering junctions and small molecules pass between its cells (snippet only). Cells that
+  adhere without sealing leave a cleft of 15 to 20 nanometres. Sponge cultures do seal (resistance
+  300 to 5,500 ohm cm², a 5 kDa tracer kept out) without the usual sealing proteins; the mouse
+  embryo seals with tight junctions that need adhesion first; plants with a ring of lignin
+  between the cells. Reported, one source each; not measured in volvocine algae, choanoflagellates
+  or cnidarians.
+- *Direct channels between neighbours* exist where cells never fully separated at division
+  (Volvox, choanoflagellates, plants, fungi) and as gap junctions in animals. Sponges and
+  placozoans have none. Reported.
+- *Flow made by the organism* is how the largest volvocine colonies escape the limit of diffusion
+  (Short et al. 2006; Solari et al. 2006, growth 4.3 micrometres less without it). This world
+  has no such flow (choice 3), so that route does not exist here.
+- *Other simulations.* None read lets cells push the water aside; one lowers the rate of spreading
+  where there is biomass by a fixed fraction; none states exact conservation, and three set
+  negative amounts to zero or a floor, which creates matter.
 
-**What a piece holds in addition.** The permeability of its front half and of its back half,
-`pf` and `pb`, each from 0 to 1,024 (from what it is made of, by a law not yet written). A
-**pool**: an amount `m` of each dissolved species inside it, an integer, never negative.
+**What a piece holds in addition.** Three numbers from 0 to 1,024, each from what it is made of,
+by a law not yet written: the **passage** it leaves, `pt`, to what spreads past it; and the
+permeability of its front half and of its back half, `pf` and `pb`. A **pool**: an amount `m` of
+each dissolved species inside it, an integer, never negative.
+
+**What a species holds in addition.** Its **ease** `e` of passing a surface, from 0 to 1,024, set
+with the chemistry.
 
 **The law, part (a): matter in the way.**
 
@@ -337,8 +359,7 @@ and a supply.
   centres the **path**. Across, the last column's path leads to the first column.
 - Each path has a factor `g` from 0 to 1,024. A path **touches** a piece if the nearest point of
   the path to the piece's centre is no farther than `r` (compared as squares; no root is taken).
-  `g` is the least, over the pieces the path touches, of `min(pf, pb)` of that piece; 1,024 if it
-  touches none.
+  `g` is the least `pt` over the pieces the path touches; 1,024 if it touches none.
 - The amount moved along the path is L1's amount, then cut: `f0 = (num × (old[a] − old[b])) / den`
   and `f = (f0 × g) / 1024`, each rounded toward zero.
 
@@ -353,16 +374,17 @@ and a supply.
 - For each cell, `n` is the number of places lying in it (of all pieces), and
   `sh = 2 + ceil(log2(n))`.
 - For a piece: its volume in 1,024ths of a cell is `Vk = (r × r × 201) >> 28`. For each species
-  its pool, as an amount for one cell, is `u = (m × 1024) / Vk`. For each half,
-  `k = (p × r × 201) >> 24` with `p` that half's permeability.
+  its pool, as an amount for one cell, is `u = (m × 1024) / Vk`. For each half and species,
+  `k = (((p × r × 201) >> 24) × e) >> 10` with `p` that half's permeability.
 - At each place, into the piece: `f = (k × (old[cell] − u)) / 65,536`, rounded toward zero. If
   `f` is positive it is at most `old[cell] >> sh`. If negative, its size is at most `m >> 4`.
 - The cell loses `f` and the pool gains `f`.
 
-In words: a piece exchanges with the water just outside each part of its surface, in proportion
-to that half's permeability, the length of surface, and the difference between the water and its
-pool. All eight places exchange whatever the piece's neighbours are; what a crowded piece lacks
-is supply, by part (a).
+In words: what spreads is slowed where a piece is, by a number that belongs to the piece and is
+not its surface's permeability. A piece exchanges with the water just outside each part of its
+surface, in proportion to that half's permeability, the species' ease, the length of surface, and
+the difference between the water and its pool. All eight places exchange whatever the piece's
+neighbours are; what a crowded piece lacks is supply, by part (a).
 
 **Worked by hand.**
 
@@ -371,15 +393,15 @@ is supply, by part (a).
 - *Never negative.* A cell loses at most half to its neighbours (L1; the factor only reduces
   it) and at most `n × (old >> sh)`, a quarter, to places. A pool loses at most
   `8 × (m >> 4)`, half.
-- *With no piece, or pieces of permeability 1,024, part (a) is L1 exactly.*
-- *A row or ring of touching pieces with `g = 0` passes exactly nothing.* Any way from one side
-  to the other must cross the line joining the centres of two neighbouring pieces. Where two
+- *With no piece, or pieces of passage 1,024, part (a) is L1 exactly.*
+- *A row or ring of touching pieces of passage 0 lets exactly nothing through.* Any way from one
+  side to the other must cross the line joining the centres of two neighbouring pieces. Where two
   pieces touch, every point of that line is inside one of them, so the path that crosses it
   touches a piece. This holds however the pieces lie on the grid.
 - *The rate.* For the typical piece (`r = 131,072`) `Vk = 12,864` (12.56 cells) and at full
-  permeability `k = 1,608`, so each place moves 2.45% of the difference a step and the pool goes
-  a sixty-fourth of the way to the water each step while the water is kept supplied. In general
-  that share is `2p / r`; at the smallest radius it is a half.
+  permeability and ease `k = 1,608`, so each place moves 2.45% of the difference a step and the
+  pool goes a sixty-fourth of the way to the water each step while the water is kept supplied.
+  In general that share is `2p / r`; at the smallest radius it is a half.
 - *The least difference that moves.* Nothing moves at a place while the difference is under
   `65,536 / k`: 41 units for the typical piece at full permeability, against a thousand million
   in a cell.
@@ -388,76 +410,102 @@ is supply, by part (a).
 there is dissolved matter; the rate of spreading is one eighth).
 
 - *A wall.* Eight touching pieces right across the world, dissolved matter above only, 2,000
-  steps. Below the wall: with no pieces 104,865,833,024; permeability 1,024 the same to the last
-  unit; 512 gives 101,572,157,344; 64 gives 48,706,854,592; 0 gives exactly 0.
-- *A ring holds what the same pieces laid flat do not.* Twelve touching pieces of permeability 0
-  round a patch of 52 thousand million: nothing outside at 500 or 2,000 steps, 35,862,069,432
-  near the centre at both. With one piece taken out, 14.4 thousand million near the centre at
-  2,000 steps; laid flat under the patch, 3.6; as a ring of permeability 64, 8.7.
-- *A ring open inward and closed outward.* The same ring, each piece's axis pointing at the
-  centre, front half 1,024 and back half 0: at 2,000 steps the twelve pools hold 26,961,220,688
-  of the 52 thousand million, between 2,246,227,874 and 2,247,038,649 each, and exactly nothing
-  is outside.
+  steps. Below the wall: with no pieces 104,865,833,024; passage 1,024 the same to the last unit;
+  512 gives 101,572,157,344; 410 gives 99,492,311,088; 64 gives 48,706,854,592; 0 gives
+  exactly 0.
+- *A closed ring holds, and only if it is tight.* Twelve touching pieces of passage 0 round a
+  patch of 52 thousand million: nothing outside at 500 or 2,000 steps, 35,862,069,432 near the
+  centre at both. Near the centre at 2,000 steps otherwise: one piece taken out, 14.4 thousand
+  million; passage 64, 8.7; laid flat under the patch, 3.6; passage 410, 2.2.
+- *A ring closed outward and open inward.* The same ring of passage 0, each piece's axis pointing
+  at the centre, front half of permeability 1,024 and back half 0: at 2,000 steps the twelve
+  pools hold 26,961,220,688 of the 52 thousand million, between 2,246,227,874 and 2,247,038,649
+  each, and exactly nothing is outside.
 - *One piece in even water.* Its pool as a share of the water, in 1,024ths, after 16, 64, 128,
   256, 640 steps: 215, 599, 820, 955, 1,006. Supply unlimited would give 650 at 64 steps; the
   difference is the water near it grown poorer. With only the front half open: 113, 365, 583,
   813, 986. With permeability 16: 3, 15, 31, 61, 146.
 - *It comes to rest even.* After 40,000 steps the pool stands at 987,880,499 for one cell and
   every cell between 987,880,520 and 987,880,712.
-- *A slower species is taken up slower.* Two species, spreading at an eighth and a sixteenth:
-  after 64 steps the pool holds 7,351,983,568 of the first and 7,096,089,320 of the second.
-- *Inside a clump.* Nineteen touching pieces of permeability 512, empty, in even water. Pools as
-  a share of the water, in 1,024ths, at 200 steps: centre 535, the six round it 562 to 565, the
-  outer twelve 614 to 648. With part (a) switched off: 561, 584 to 586, 624 to 650. At 3,000
-  steps all are between 922 and 924.
+- *A slower species is taken up slower, and one of low ease far slower.* Two species spreading at
+  an eighth and a sixteenth: after 64 steps the pool holds 7,351,983,568 and 7,096,089,320. Two
+  species of ease 1,024 and 64: 7,351,983,568 and 752,414,408.
+- *Inside a clump.* Nineteen touching pieces, empty, in even water; pools as a share of the
+  water, in 1,024ths.
+
+  | Passage, permeability | Steps | Centre | Six round it | Outer twelve |
+  |---|---|---|---|---|
+  | 512, 512 | 200 | 535 | 562 to 565 | 614 to 648 |
+  | 512, 512, part (a) off | 200 | 561 | 584 to 586 | 624 to 650 |
+  | 410, 64 (loose body, tight surfaces) | 1,000 | 519 | 533 to 534 | 556 to 569 |
+  | 410, 64 | 3,000 | 824 | 834 to 835 | 852 to 861 |
+  | 0, 64 (sealed body) | 1,000 | 365 | 365 | 434 to 496 |
+  | 0, 64 | 3,000 | 398 | 398 | 620 to 753 |
+
 - *A crowd.* 800 pieces of the smallest radius in four cells of poor water (100,000 a cell): up
   to 840 places in one cell; the limit at the cell acts 12,710 times in the first ten steps and
   not after; no cell goes below 70,103; nothing is lost.
 
 **What follows from it that we did not choose.**
 
-- *A thin wall of half permeability hardly slows anything* (3% less below it after 2,000
-  steps). What limits is the long way through the water, not the wall. Only a tight wall
-  matters.
-- *In a clump of nineteen the centre fills at 85% of the rate of the outside,* and most of that
-  is the pieces competing for the same water (88% with obstruction off). Obstruction adds
-  little at permeability 512. How much the inside of a body is starved will depend on how fast
-  units use what they take, which is the chemistry (L5).
+- *A wall of loose matter hardly slows anything* (passage 410: 5% less below it after 2,000
+  steps), and a ring of it holds nothing. What limits is the long way through the water. Only a
+  tight wall matters.
+- *A sealed body starves its own inside.* With passage 0 the inner seven of the nineteen stop at
+  398 while the outer twelve go on rising: the inner ones have only the water shut in between
+  them. A loose body feeds its inside nearly as well as its outside when nothing is being used
+  up (519 against 556 to 569).
+- *How much the inside of a body is starved will depend on how fast units use what they take,*
+  which is the chemistry (L5). In reality oxygen runs out some ten to twenty cells deep.
 - *The smallest pieces follow the water within a few steps*; their pools hold almost nothing.
+
+**The first form was wrong, and why.** The lead first made the way through a piece depend on
+the permeability of its surface (the lesser of its two halves). Then any unit that keeps what
+is in its pool, which needs a surface of low permeability, would also have sealed every clump
+it was part of, and its inner neighbours would have starved. Note 78 shows the two are separate
+in real organisms: bodies of cells stay open to what spreads (0.2 to 0.8 of the rate in water)
+whatever the cells' own surfaces let through, and a seal is a further structure at the
+contacts. This also changes a line of choice 4, which listed obstruction under permeability.
 
 **Our hand, stated.**
 
 - **The water is not pushed aside by a piece.** The cells under a piece still hold dissolved
   matter. In a section through a world of three dimensions this stands for the fluid round the
-  piece in the third; it is also simpler. A piece that moves carries its pool and nothing else.
-- **Passage through a piece uses the lesser permeability of its two halves,** so a piece open on
-  one side only still closes the way through.
+  piece in the third. No simulation read does otherwise.
+- **The passage is one number for the whole piece,** not a property of each contact. In reality
+  a seal is made at the contacts between two cells.
 - **A path that touches a piece at all is cut.** So a piece is in the way of slightly more than
   its own area, and two pieces lying a little apart can close the way between them, depending on
   how they lie on the grid. The lead's estimate from the geometry, not worked: up to about half
   a cell in each case. Pieces that touch always close it, however they lie.
-- **One permeability for every species.** In reality it differs with the substance.
 - **Eight places, three quarters of a cell out, and the rate** (a sixty-fourth a step for the
   typical piece fully open). The volume of a piece is taken from its radius alone.
 - **Two touching pieces have no direct passage between their pools.** What one releases reaches
-  the other through the water between them. Choice 4 named a direct passage; it is left until
-  division is written, where pieces that never separated could keep one.
+  the other through the water between them, as in sponges and placozoans. Choice 4 named a
+  direct passage; it is left until division is written, where pieces that never fully separated
+  could keep one, as in Volvox.
 - **This changes a note in L2.** L2 said exchange would use the exposed share of a piece. It
   does not: a piece exchanges at all eight places and a covered piece is short of supply instead.
+
+**Still to decide, not needed for this law's arithmetic.** Whether a unit can change the passage
+it leaves by its own action, as it can its permeability and adhesion. That would be one more
+quantity in the closed list of choice 4. Decided when the law from composition to properties is
+written.
 
 **A form a graphics card can compute** (the rule from the check against the plan, 2 Dec).
 
 - Every amount moved is worked from old values of one cell and one piece, or of two cells, and
   comes out the same from either side.
 - `g` is a least value and `n` a count over pieces: both give the same result in any order.
-- Each piece holds a fixed amount of data: two permeabilities, eight places, one pool for each
+- Each piece holds a fixed amount of data: three numbers, eight places, one pool for each
   species. Each cell holds two factors and one count.
 - One division by a number that is not a power of two for each piece and species in a step
   (`u`). Everything else is multiplication, shifts and comparisons. No root.
 - Nothing has to leave the card.
 
 **Does not yet include.** Transport by a unit against the difference, at a cost in energy (after
-L5). The circulation of the water. Direct passage between touching pieces. Electrical potential.
+L5): by the evidence above this, not leakage, is how most substances will enter a unit. The
+circulation of the water. Direct passage between touching pieces. Electrical potential.
 
 **What would show it wrong.** E009: any figure above differs in the engine; a total changes; an
 amount goes negative; anything passes a closed ring; the result differs with the number of
@@ -467,8 +515,10 @@ threads.
 
 ## Change log
 
-- 2 Dec 2026: L4 written and worked by hand, before research note 78 was read. The evidence part
-  is to be revised from that note.
+- 3 Dec 2026: L4 revised from research note 78 before anything was built: the way through a
+  piece is set by a number of its own (the passage it leaves), not by the permeability of its
+  surface; each species gains an ease of passing a surface. Every earlier worked figure stands.
+- 2 Dec 2026: L4 written and worked by hand, before research note 78 was read.
 - 2 Dec 2026: created with L1.
 - 2 Dec 2026: L3 written and worked by hand, in its second form (a joint with width).
 - 2 Dec 2026: L2 written and worked by hand. Its first form made a shielded piece easier to push

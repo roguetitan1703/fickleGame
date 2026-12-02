@@ -291,3 +291,37 @@ Rows (a) to (e) are the five questions. "No" for obstruction means the source re
 | 45 | Flow-Lenia, arXiv 2212.07906 | 5.8 | https://arxiv.org/pdf/2212.07906 | `[full]` converted locally (one section read) |
 | 46 | Field Life, arXiv 2611.32844 | 5.8 | https://arxiv.org/abs/2611.32844 | `[abstract]` |
 | 47 | Araudia documentation | 5.8 | https://araudia.readthedocs.io/en/latest/_sources/demos.rst.txt | `[page]` |
+
+---
+
+## Added by the lead, 3 Dec 2026: what this means for law L4
+
+Inferences from the note, marked as such. The lead has read the note in full and none of its
+sources.
+
+1. **The way through a body and the permeability of a cell's surface are separate things.**
+   Bodies of cells stay open to what spreads at 0.2 to 0.8 of the rate in water whatever the
+   cells' own surfaces let through; a seal is a further structure at the contacts, and adhesion
+   alone does not make one (Placozoa, snippet only). Law L4 as first written tied the two
+   together and was changed before anything was built: a piece now has a number of its own for
+   the passage it leaves.
+2. **Leakage is not how most substances enter a cell.** Permeabilities span thirteen orders by
+   substance and a transporter raises a sugar's by six. So each species gets an ease of passing
+   a surface, and the unit's own transport, a later law, matters more than this one for feeding.
+3. **Very little surface needs to absorb.** Half the greatest possible intake with under a
+   thousandth of the surface. A bearing on what transport should cost, when that is priced.
+4. **A scale for the constants.** Oxygen runs out ten to twenty cells deep in the bodies
+   measured. When the constants of the chemistry are set, the depth at which a body's inside
+   starves should come out of that order, or the reason it does not should be stated.
+5. **One route to large bodies does not exist in this world:** flow made by the organism, which
+   is how the largest volvocine colonies are fed. Choice 3 left out flow computed from the
+   water's own motion. Recorded as a limit, not changed here.
+6. **Not pushing the water aside has precedent** in every simulation read. Exact conservation
+   and never going negative by construction have none among them; three set negative amounts to
+   zero or a floor.
+7. **Direct channels between cells come from division that was never completed.** That supports
+   leaving direct passage between pools until division is written.
+8. **How the reader read the PDFs.** Seven PDFs came back from the fetch tool as binary; the
+   reader converted the tool's own saved copies to text with a program already on this PC. The
+   lead's order said not to download files. Nothing was fetched by any other means, but Om is
+   told, since the line between the two is his to draw.

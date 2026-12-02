@@ -1,5 +1,6 @@
 # The lead's own working of law L4: pieces of matter and the water.
-#   (a) a piece is in the way of what spreads;
+#   (a) a piece is in the way of what spreads, by the passage it leaves (pt), which is not
+#       the permeability of its surface;
 #   (b) a piece exchanges dissolved matter with the water at eight places round its surface.
 # Pieces do not move here: the law reads only where they are. Law L1 is included unchanged.
 # Integers only. Division rounds toward zero.
@@ -36,10 +37,11 @@ def rnd(seed, a, b, c):
 
 
 class World:
-    def __init__(self, w, h, rates, obstruct=True, exchange=True):
+    def __init__(self, w, h, rates, obstruct=True, exchange=True, ease=None):
         self.w, self.h = w, h
         self.wp = w * CELL
         self.rates = rates                       # for each species (num, den)
+        self.ease = ease or [ONE] * len(rates)   # for each species, how easily it passes a surface
         self.c = [[0] * (w * h) for _ in rates]  # the water: amount of each species in each cell
         self.p = []
         self.obstruct, self.exchange = obstruct, exchange
@@ -49,8 +51,8 @@ class World:
         self.geom = None
         self.drift = 0
 
-    def add(self, x, y, r, pf=0, pb=0, ax=Q, ay=0):
-        self.p.append(dict(n=len(self.p), x=x, y=y, r=r, pf=pf, pb=pb, ax=ax, ay=ay,
+    def add(self, x, y, r, pt=ONE, pf=0, pb=0, ax=Q, ay=0):
+        self.p.append(dict(n=len(self.p), x=x, y=y, r=r, pt=pt, pf=pf, pb=pb, ax=ax, ay=ay,
                            m=[0] * len(self.rates)))
         self.geom = None
 
@@ -61,14 +63,14 @@ class World:
 
     # (a) the factor of every path between two neighbouring cells, 0 to 1,024.
     # gx[a] is the path from the centre of cell a to the centre of the cell on its right;
-    # gy[a] the path to the cell below. A path that touches a piece anywhere takes the lesser
-    # permeability of that piece's two halves; the least over all pieces it touches.
+    # gy[a] the path to the cell below. A path that touches a piece anywhere takes the passage
+    # that piece leaves; the least over all pieces it touches.
     def factors(self):
         w, h = self.w, self.h
         gx = [ONE] * (w * h); gy = [ONE] * (w * h)
         if not self.obstruct: return gx, gy
         for a in self.p:
-            g = min(a['pf'], a['pb'])
+            g = a['pt']
             r = a['r']; rr = r * r
             i0 = (a['x'] - r) // CELL - 1; i1 = (a['x'] + r) // CELL + 1
             j0 = max(0, (a['y'] - r) // CELL - 1); j1 = min(h - 1, (a['y'] + r) // CELL + 1)
@@ -134,7 +136,7 @@ class World:
                     for k, cell in enumerate(row):
                         if cell < 0: continue
                         p = a['pf'] if PLACES[k][0] > 0 else a['pb']
-                        k16 = (p * r * 201) >> 24
+                        k16 = (((p * r * 201) >> 24) * self.ease[s]) >> 10
                         f = tdiv(k16 * (old[cell] - u), 65536)   # positive: into the piece
                         if f > 0:
                             lim = old[cell] >> sh[cell]
@@ -180,10 +182,10 @@ class World:
 
 # ---- the cases ----
 
-def wall(p, obstruct=True):
+def wall(pt, obstruct=True):
     # a row of eight touching pieces right across the world; dissolved matter above it only
     w = World(32, 24, [EIGHTH], obstruct=obstruct, exchange=False)
-    for k in range(8): w.add(2 * CELL + k * 4 * CELL, 12 * CELL, R0, p, p)
+    for k in range(8): w.add(2 * CELL + k * 4 * CELL, 12 * CELL, R0, pt)
     for j in range(8):
         for i in range(32): w.c[0][j * 32 + i] = BIG
     return w
@@ -197,13 +199,13 @@ INSIDE = 5 * CELL
 OUTSIDE = RING + R0 + CELL
 
 
-def ring(p, skip=None, flat=False):
+def ring(pt, skip=None, flat=False):
     # twelve pieces as a closed ring round a patch of dissolved matter, or laid flat under it
     w = World(64, 40, [EIGHTH], exchange=False)
     for k, (a, b) in enumerate(DIRS12):
         if k == skip: continue
-        if flat: w.add(10 * CELL + k * 4 * CELL, RC[1] + 6 * CELL, R0, p, p)
-        else: w.add(RC[0] + RING * a // 1000, RC[1] + RING * b // 1000, R0, p, p)
+        if flat: w.add(10 * CELL + k * 4 * CELL, RC[1] + 6 * CELL, R0, pt)
+        else: w.add(RC[0] + RING * a // 1000, RC[1] + RING * b // 1000, R0, pt)
     for j in range(40):
         for i in range(64):
             ex = i * CELL + CELL // 2 - RC[0]; ey = j * CELL + CELL // 2 - RC[1]
@@ -222,20 +224,20 @@ def ring_polar():
     return w
 
 
-def fill(pf, pb, r=R0, rates=(EIGHTH,), water=BIG, pool=0):
+def fill(pt, pf, pb, r=R0, rates=(EIGHTH,), water=BIG, pool=0, ease=None):
     # one piece in even water
-    w = World(32, 32, list(rates))
-    w.add(16 * CELL, 16 * CELL, r, pf, pb)
+    w = World(32, 32, list(rates), ease=ease)
+    w.add(16 * CELL, 16 * CELL, r, pt, pf, pb)
     for s in range(len(rates)):
         w.c[s] = [water] * (32 * 32)
         w.p[0]['m'][s] = pool
     return w
 
 
-def sink(pf, pb):
+def sink(pt, pf, pb):
     # one piece sinking 1,024 units a step (weight 2^25 by law L2) through water rich above row 16
     w = World(32, 64, [EIGHTH])
-    w.add(16 * CELL + 1000, 8 * CELL + 500, R0, pf, pb, ax=0, ay=Q)
+    w.add(16 * CELL + 1000, 8 * CELL + 500, R0, pt, pf, pb, ax=0, ay=Q)
     for j in range(16):
         for i in range(32): w.c[0][j * 32 + i] = BIG
     w.drift = 1024
@@ -245,11 +247,11 @@ def sink(pf, pb):
 HEX19 = [(q, r) for r in range(-2, 3) for q in range(-2, 3) if abs(q + r) <= 2]
 
 
-def clump(p, obstruct=True):
+def clump(pt, p, obstruct=True):
     # nineteen touching pieces with empty pools in even water
     w = World(48, 48, [EIGHTH], obstruct=obstruct)
     for (q, r) in HEX19:
-        w.add(24 * CELL + 2 * R0 * q + R0 * r, 24 * CELL + 227023 * r, R0, p, p)
+        w.add(24 * CELL + 2 * R0 * q + R0 * r, 24 * CELL + 227023 * r, R0, pt, p, p)
     w.c[0] = [BIG] * (48 * 48)
     return w
 
@@ -263,23 +265,25 @@ def crowd(n=800):
     w = World(16, 16, [EIGHTH])
     for k in range(n):
         w.add(7 * CELL + rnd(7, k, 0, 0) % (2 * CELL), 7 * CELL + rnd(7, k, 1, 0) % (2 * CELL),
-              4096, ONE, ONE)
+              4096, ONE, ONE, ONE)
     w.c[0] = [100000] * (16 * 16)
     return w
 
 
 CASES = {
-    'wall0': lambda: wall(0), 'wall64': lambda: wall(64), 'wall512': lambda: wall(512),
-    'wall1024': lambda: wall(ONE), 'wall_none': lambda: wall(0, obstruct=False),
+    'wall0': lambda: wall(0), 'wall64': lambda: wall(64), 'wall410': lambda: wall(410),
+    'wall512': lambda: wall(512), 'wall1024': lambda: wall(ONE), 'wall_none': lambda: wall(0, obstruct=False),
     'ring0': lambda: ring(0), 'ring_gap': lambda: ring(0, skip=0), 'ring_flat': lambda: ring(0, flat=True),
-    'ring64': lambda: ring(64), 'ring_polar': ring_polar,
-    'fill': lambda: fill(ONE, ONE), 'fill_front': lambda: fill(ONE, 0), 'fill_tight': lambda: fill(16, 16),
-    'fill_two': lambda: fill(ONE, ONE, rates=(EIGHTH, (1, 16))),
-    'empty': lambda: fill(ONE, ONE, water=0, pool=12864 * BIG // ONE),
-    'empty_small': lambda: fill(ONE, ONE, r=4096, water=0, pool=1000000),
-    'clump': lambda: clump(512), 'clump_open': lambda: clump(512, obstruct=False),
+    'ring64': lambda: ring(64), 'ring410': lambda: ring(410), 'ring_polar': ring_polar,
+    'fill': lambda: fill(ONE, ONE, ONE), 'fill_front': lambda: fill(0, ONE, 0), 'fill_tight': lambda: fill(16, 16, 16),
+    'fill_two': lambda: fill(ONE, ONE, ONE, rates=(EIGHTH, (1, 16))),
+    'fill_ease': lambda: fill(ONE, ONE, ONE, rates=(EIGHTH, EIGHTH), ease=[ONE, 64]),
+    'empty': lambda: fill(ONE, ONE, ONE, water=0, pool=12864 * BIG // ONE),
+    'empty_small': lambda: fill(ONE, ONE, ONE, r=4096, water=0, pool=1000000),
+    'clump': lambda: clump(512, 512), 'clump_open': lambda: clump(512, 512, obstruct=False),
+    'clump_loose': lambda: clump(410, 64), 'clump_sealed': lambda: clump(0, 64),
     'crowd': lambda: crowd(),
-    'sink': lambda: sink(ONE, ONE), 'sink_closed': lambda: sink(ONE, 0),
+    'sink': lambda: sink(ONE, ONE, ONE), 'sink_closed': lambda: sink(0, ONE, 0),
 }
 
 
@@ -294,11 +298,11 @@ def dump(name, steps):
 
 def report():
     print('--- a wall across the world, 2,000 steps: amount above (rows 0-9), under (10-13), below (14-23)')
-    for name in ('wall_none', 'wall1024', 'wall512', 'wall64', 'wall0'):
+    for name in ('wall_none', 'wall1024', 'wall512', 'wall410', 'wall64', 'wall0'):
         w = CASES[name](); w.run(2000)
         print(f'{name:10} above {w.rows(0, 9):>14,} under {w.rows(10, 13):>14,} below {w.rows(14, 23):>14,}')
     print('--- twelve pieces round a patch, or laid flat under it: amount left near the centre, and far outside')
-    for name in ('ring0', 'ring64', 'ring_gap', 'ring_flat'):
+    for name in ('ring0', 'ring64', 'ring410', 'ring_gap', 'ring_flat'):
         w = CASES[name]()
         t0 = w.total()
         for n in (500, 2000):
@@ -320,6 +324,8 @@ def report():
         print(f'{name:10}', '  '.join(out), ' pool', f"{w.p[0]['m'][0]:,}")
     w = CASES['fill_two'](); w.run(64)
     print('fill_two   after 64 steps, species at 1/8 and 1/16:', w.p[0]['m'])
+    w = CASES['fill_ease'](); w.run(64)
+    print('fill_ease  after 64 steps, species of ease 1,024 and 64:', w.p[0]['m'])
     w = CASES['fill'](); w.run(40000)
     cell = w.geom[1][0][0][0]
     print('fill       at 40,000 steps: pool for one cell', w.conc(w.p[0]), 'the cell at its first place', w.c[0][cell],
@@ -331,7 +337,7 @@ def report():
             w.run(n - w.step); out.append(f"{n}: {w.p[0]['m'][0] * ONE // m0}")
         print(f'{name:11}', '  '.join(out), ' held at the pool', w.clamp_pool)
     print('--- nineteen touching pieces, empty, in even water: pool as a share of the water, in 1,024ths')
-    for name in ('clump', 'clump_open'):
+    for name in ('clump', 'clump_open', 'clump_loose', 'clump_sealed'):
         w = CASES[name]()
         for n in (200, 1000, 3000):
             w.run(n - w.step)

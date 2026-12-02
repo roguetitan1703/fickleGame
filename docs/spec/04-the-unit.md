@@ -59,7 +59,8 @@ the criteria of choice 7.
 | Property | Follows from | Appears in |
 |---|---|---|
 | Stiffness and strength | Share of element A; how tightly the matter is packed | Contact force; rupture; resistance to degradation; engulfment |
-| Permeability of the surface | Low when A-rich and tightly packed | Exchange with water and at contacts; leak of potential; obstruction of what spreads (choice 2) |
+| Permeability of the surface | Low when A-rich and tightly packed | Exchange with water and at contacts; leak of potential |
+| The passage it leaves to what spreads past it (**added 3 Dec by law L4**) | Not yet written | Obstruction of what spreads (choice 2). Until 3 Dec this was listed under permeability; research note 78 shows the two are separate in real organisms, and tying them would seal every clump of units that keep their pools. Whether a unit can change it by its own action is not decided |
 | Adhesion of the surface | Rises with the share of B | Holding at contacts; friction; engulfment |
 | Absorption and scattering of each waveband | Share of B for one waveband, of C for the other | Heating; capture of usable energy; shading and lighting of what is near |
 | Rate at which it can transform matter | Share of B | Every transformation, transport and synthesis |

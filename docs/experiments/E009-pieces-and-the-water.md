@@ -1,8 +1,10 @@
 # E009. Pieces and the water: matter in the way, and exchange
 
-**Written 2 Dec 2026, before anything is built or run. Step 1, part 1b. The law was worked by
-hand before research note 78 was read; if the note changes the law, this file is changed before
-the build and the change is recorded here.**
+**Written 2 Dec 2026, before anything is built or run. Step 1, part 1b. Changed 3 Dec, still
+before the build, after research note 78 was read: the law now gives each piece a number of its
+own for the passage it leaves (not the permeability of its surface) and each species an ease of
+passing a surface. Every figure written here on 2 Dec stands; checks 4, 6, 9 and 11 gained
+cases.**
 
 ## The question
 
@@ -15,7 +17,8 @@ It serves: Q3 (cost), and the checks of step 1 "energy and each element conserve
 
 ## What is built
 
-In the engine. Each piece gains two permeabilities and a pool for each species. Two new
+In the engine. Each piece gains three numbers (the passage it leaves and two permeabilities) and
+a pool for each species; each species gains an ease. Two new
 processes that can each be switched off: matter in the way (part a) and exchange (part b). The
 build plan (B007) is written after law L3 is merged, because both change the same files.
 
@@ -27,22 +30,22 @@ million units where there is dissolved matter; the rate of spreading is one eigh
 | # | Check | Pass |
 |---|---|---|
 | 1 | Every earlier test of the engine, and every earlier fingerprint | Unchanged: `b6ad282e3e0168c6`, `af1a177b11c2ba3a`, `acb96ebd52d20d83`, `f475c7c1f9712355`, `ce30539dd3caa0a9`, `5cf394fdf1a27dd8`; old saved files load and save byte for byte |
-| 2 | A wall of permeability 1,024 against no pieces, 2,000 steps | The water identical cell for cell |
-| 3 | A wall of permeability 0 | Below the wall exactly 0; above 243,809,524,432; under 12,190,475,568 |
-| 4 | Walls of permeability 512 and 64 | Below: 101,572,157,344 and 48,706,854,592 |
-| 5 | A closed ring of permeability 0 round a patch | Far outside exactly 0 at 500 and at 2,000 steps; near the centre 35,862,069,432 at both |
-| 6 | The ring with one piece out; laid flat; of permeability 64 | Near the centre at 2,000 steps: 14,381,815,656; 3,577,138,832; 8,704,876,264 |
-| 7 | The ring open inward and closed outward | Far outside exactly 0; pools 26,961,220,688 at 2,000 steps |
+| 2 | A wall of passage 1,024 against no pieces, 2,000 steps | The water identical cell for cell |
+| 3 | A wall of passage 0 | Below the wall exactly 0; above 243,809,524,432; under 12,190,475,568 |
+| 4 | Walls of passage 512, 410 and 64 | Below: 101,572,157,344; 99,492,311,088; 48,706,854,592 |
+| 5 | A closed ring of passage 0 round a patch | Far outside exactly 0 at 500 and at 2,000 steps; near the centre 35,862,069,432 at both |
+| 6 | The ring with one piece out; laid flat; of passage 64; of passage 410 | Near the centre at 2,000 steps: 14,381,815,656; 3,577,138,832; 8,704,876,264; 2,229,103,132 |
+| 7 | The ring of passage 0 with front halves (inward) of permeability 1,024 and back halves 0 | Far outside exactly 0; pools 26,961,220,688 at 2,000 steps |
 | 8 | One piece filling in even water | Pool after 4,000 steps 12,410,248,776; front half only 12,408,465,638; permeability 16: 7,748,356,696 |
-| 9 | Two species at an eighth and a sixteenth, 64 steps | Pool 7,351,983,568 and 7,096,089,320 |
+| 9 | Two species at an eighth and a sixteenth, 64 steps; two species of ease 1,024 and 64 | Pool 7,351,983,568 and 7,096,089,320; pool 7,351,983,568 and 752,414,408 |
 | 10 | A full piece in empty water; the same at the smallest radius | Pool left, in 1,024ths, after 1, 8, 64 steps: 1,008, 907, 424; and 512, 4, 0 with the pool's limit acting 40 times |
-| 11 | Nineteen touching pieces, with part (a) on and off, 200 steps | Centre pool (piece 9) 6,571,315,396 with it on and 6,893,097,464 with it off; the centre below the six round it, and those below the outer twelve, in both |
+| 11 | Nineteen touching pieces (passage 512, permeability 512), with part (a) on and off, 200 steps; then passage 410 and passage 0 with permeability 64, 3,000 steps | Centre pool (piece 9) 6,571,315,396 with it on and 6,893,097,464 with it off. In 1,024ths of the water at 3,000 steps: passage 410 centre 824, outer twelve 852 to 861; passage 0 centre 398 and the six round it 398, outer twelve 620 to 753 |
 | 12 | 800 smallest pieces in four cells | The cell's limit acts 12,710 times in ten steps; water 24,936,861 at step 10; no amount negative |
 | 13 | A piece sinking 1,024 units a step through water rich above row 16, 1,500 steps (law L2 moves it; weight 2 to the power 25) | Pool 2,795,189,658; with the back half closed 2,372,637,567 |
 | 14 | The total of each species, water and pools together, at every step of every case | Never changes |
 | 15 | Every case on 1, 6 and 12 threads | The same saved bytes |
 | 16 | Save in the middle of a case, load, run on | The same saved bytes as the unbroken run |
-| 17 | Part (a) off; part (b) off | The wall of permeability 0 with (a) off equals no pieces; the wall with (b) off keeps every pool at 0 |
+| 17 | Part (a) off; part (b) off | The wall of passage 0 with (a) off equals no pieces; the wall with (b) off keeps every pool at 0 |
 | 18 | The lead's own: for every case, `fe case NAME --steps N` against `python docs/spec/worked/L4.py dump NAME N` | Every line the same |
 
 ## Measured
