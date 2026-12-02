@@ -237,3 +237,71 @@
 **Could not open:** Lin et al. 2016, "Photon fate" (PDF returned as binary; tool saved its own copy, not touched); Crytek Light Propagation Volumes slides (PDF binary; same); Europe PMC text for PMC3061097, PMC7771895, PMC39937, PMC22178, PMC98958, PMC4817679 (HTTP 500); Wikipedia "Diffuse attenuation coefficient" and "Photosynthesis-irradiance curve" (404); PeerJ article 12101 (403); bornhofen.perso.cyu.fr PDF (certificate mismatch). Smith and Baker 1981, Pope and Fry 1997 full text, Bricaud et al. 1995 and 2004, Finkel 2001, Morel and Bricaud 1981, Kuhl and Jorgensen 1994 and Whitmire et al. 2010 were only seen as search results and not read.
 
 **Instructions seen inside pages:** none of the pages opened asked for any action. The extraction tool for the Level Sea Surface page said its table was its own calculation; that is recorded in section 2.1.
+
+---
+
+## Added by the lead, 3 Dec 2026: what this means for law L6 (light)
+
+Inferences from the note, marked as such. The lead read sections 1 to 8 and the list of weak
+points, and none of the sources. Nothing in the note was read as full text.
+
+1. **By depth, light falls exponentially, and absorption sets the rate.** Scattering adds 10 to
+   50% in the two worked cases. The depth of 1% light is 4.6 divided by the rate: 1 to 2 m in
+   turbid water, 100 to 200 m in the clearest. Red is gone in 5 to 10 m and blue goes deepest,
+   which is what two wavebands are for.
+2. **Under water the hour changes how much light there is far more than where it comes from.**
+   Refraction keeps direct light within 48 degrees of straight down, so a path is at most 1.5
+   times the depth, and the loss by depth hardly changes between a sun at 40 degrees and one
+   overhead (a calculation on the page). The amount entering halves by 60 degrees from overhead;
+   the surface reflects 2 to 6% up to there and a third at 80 degrees. The diffuse share under
+   water: not found.
+3. **One cell is nearly transparent.** A cell 3 micrometres across absorbs at most a fifth of
+   the light crossing it. Darkness needs depth of matter: light falls to a third in about 100
+   micrometres of biofilm, and an inner cell 1 mm down in tissue gets a tenth to an
+   eighteenth of an outer one. So shading among units is a matter of how many lie along the
+   path, and treating the pieces in one cell of the grid as a cloudy medium agrees with how the
+   measurements themselves are given (a loss per millimetre).
+4. **Single cells scatter almost all of what they scatter forward** (1 to 2% back in a measured
+   population; the sideways share was not found). Bright sediment reflects 28 to 30%, and inside
+   dense scattering tissue the light just under the surface is 1.8 to 2 times the incoming. So
+   scattered light matters next to sediment and inside dense bodies and little between free
+   cells. The specification added scattered light so that a body is lit by other bodies and the
+   direction of light becomes worth telling (review 74, finding 5); the evidence supports that
+   for sediment and only weakly for bodies.
+5. **Cells that tell where light comes from do not do it by one side being shaded.** They focus
+   it (the far edge of one cyanobacterium is 4 times brighter than the near edge, and that
+   effect is at least 20 times the difference shading would give) or they carry a screen on one
+   side and rotate. Most bacteria cannot tell direction at all and only change speed with the
+   amount. So a law that gives the lit half of a single unit clearly more than its far half
+   would not be how cells are. "Telling where light comes from: no pathway known" stays open
+   and is not to be solved inside L6.
+6. **Use of light saturates low and the rest is heat.** Saturation at 30 to 300 against about
+   2,000 for full sun, so at 2 to 15% of it. At most 9 to 26% of absorbed energy is conserved
+   when light is short, a third to a quarter of that share at five times saturation; 63 to 99.5%
+   of what is absorbed becomes heat. Law L5 already has the two limits that give this (a
+   capacity from built matter and a store), with the excess going to heat. One half kept at
+   capture and one half at reduction would keep a quarter, the top of the measured range.
+7. **Light damages what captures it, in proportion to the light absorbed** (one centre in 10 to
+   100 million photons; without repair half would be out in half an hour to five hours of strong
+   light). Repair costs; no number was found. This is a second cause of breakdown tied to a
+   unit's own activity, with those of notes 79 and 81, and goes to the law of decay and
+   degradation.
+8. **What captures light is a large share of a cell.** Up to 38% of its proteins; pigment for
+   each unit of carbon varies twelve-fold and is adjusted over hours to days. So the amount of
+   light-capturing matter is worth regulating and is a real cost in built matter.
+9. **No model read computes light in integers.** The cheapest (loss down each column) keeps no
+   angle and no scattering and cannot give the brightening under a surface. Real-time graphics
+   carry light across a grid in a fixed number of directions. The reference method follows
+   random photons and needs floating point. Sums of integers on a graphics card do not depend
+   on order; sums of floating-point numbers do.
+
+**What the lead takes to the law (a candidate, to be worked by hand).** Light as whole-number
+amounts carried along lines of cells in a small fixed set of directions, in two wavebands. In
+each cell a line loses a share to the water and a share to the pieces in that cell, by their
+light-capturing matter; each line of cells is independent of the others, which is the form a
+graphics card computes best. The hour sets the amount entering and picks the direction from a
+few within 48 degrees of straight down. Part of what matter intercepts is sent on once in the
+fixed directions and followed until absorbed (single scattering): this gives light from the
+sediment and a lit side to what is near it, and it will not give the doubling under the surface
+of dense tissue, which needs many scatterings. What a piece absorbs becomes usable energy at one
+half and heat for the rest, through L5's income.
