@@ -66,7 +66,7 @@ impl World {
             step: 0,
             processes: SPREAD | MOVE,
             cells: vec![0; n],
-            scratch: vec![0; n],
+            scratch: Vec::new(), // unused: a run keeps its own buffers
             pieces: Vec::new(),
             pscratch: Vec::new(),
             cut_short: 0,
@@ -82,7 +82,7 @@ impl World {
         for y in 0..h {
             for x in 0..w {
                 for s in 0..k {
-                    let idx = (y as usize * w as usize + x as usize) * k as usize + s as usize;
+                    let idx = self.index(x, y, s);
                     self.cells[idx] =
                         (rnd(self.params.seed, x as u64, y as u64, s as u64) % fill_max) as i64;
                 }
@@ -95,28 +95,32 @@ impl World {
         if amount < 0 || amount > MAX_AMOUNT {
             return Err("amount exceeds 2^46".into());
         }
-        let idx = (y as usize * self.params.width as usize + x as usize)
-            * self.params.species as usize
-            + s as usize;
+        let idx = self.index(x, y, s);
         self.cells[idx] = amount;
         Ok(())
     }
 
+    /// Index of species `s` at column `x`, row `y`: each species has its own block.
+    pub fn index(&self, x: u32, y: u32, s: u32) -> usize {
+        let n = self.params.width as usize * self.params.height as usize;
+        s as usize * n + y as usize * self.params.width as usize + x as usize
+    }
+
+    pub fn cell(&self, x: u32, y: u32, s: u32) -> i64 {
+        self.cells[self.index(x, y, s)]
+    }
+
     pub fn total(&self, s: u32) -> i128 {
-        let k = self.params.species as usize;
-        let mut t: i128 = 0;
-        let mut i = s as usize;
-        while i < self.cells.len() {
-            t += self.cells[i] as i128;
-            i += k;
-        }
-        t
+        let n = self.params.width as usize * self.params.height as usize;
+        self.cells[s as usize * n..(s as usize + 1) * n].iter().map(|c| *c as i128).sum()
     }
 
     pub fn min(&self) -> i64 {
         self.cells.iter().copied().min().unwrap_or(0)
     }
 
+    /// The slow, plainly written form of L1 (128-bit, division). Each species in its own
+    /// block: row r = s*h + y holds the w numbers at index r*w.
     pub fn advance_reference(&mut self, threads: usize) {
         if self.processes & SPREAD != 0 {
             let w = self.params.width as usize;
@@ -127,40 +131,39 @@ impl World {
             let old = &self.cells;
             let mut new = vec![0i64; old.len()];
             let band = |row0: usize, out: &mut [i64]| {
-                let rows = out.len() / (w * k);
-                for ry in 0..rows {
-                    let y = row0 + ry;
+                let rows = out.len() / w;
+                for lr in 0..rows {
+                    let r = row0 + lr;
+                    let (s, y) = (r / h, r % h);
+                    let nu = num[s] as i128;
                     for x in 0..w {
                         let left = (x + w - 1) % w;
                         let right = (x + 1) % w;
-                        for s in 0..k {
-                            let idx = (y * w + x) * k + s;
-                            let a = old[idx] as i128;
-                            let nu = num[s] as i128;
-                            let mut sum: i128 = 0;
-                            sum += nu * (a - old[(y * w + left) * k + s] as i128) / den;
-                            sum += nu * (a - old[(y * w + right) * k + s] as i128) / den;
-                            if y > 0 {
-                                sum += nu * (a - old[((y - 1) * w + x) * k + s] as i128) / den;
-                            }
-                            if y + 1 < h {
-                                sum += nu * (a - old[((y + 1) * w + x) * k + s] as i128) / den;
-                            }
-                            out[(ry * w + x) * k + s] = (a - sum) as i64;
+                        let a = old[r * w + x] as i128;
+                        let mut sum: i128 = 0;
+                        sum += nu * (a - old[r * w + left] as i128) / den;
+                        sum += nu * (a - old[r * w + right] as i128) / den;
+                        if y > 0 {
+                            sum += nu * (a - old[(r - 1) * w + x] as i128) / den;
                         }
+                        if y + 1 < h {
+                            sum += nu * (a - old[(r + 1) * w + x] as i128) / den;
+                        }
+                        out[lr * w + x] = (a - sum) as i64;
                     }
                 }
             };
-            let t = threads.max(1);
+            let total_rows = k * h;
+            let t = threads.max(1).min(total_rows);
             if t == 1 {
                 band(0, &mut new[..]);
             } else {
                 std::thread::scope(|sc| {
                     let mut rest: &mut [i64] = &mut new[..];
                     for i in 0..t {
-                        let r0 = i * h / t;
-                        let r1 = (i + 1) * h / t;
-                        let (head, tail) = rest.split_at_mut((r1 - r0) * w * k);
+                        let r0 = i * total_rows / t;
+                        let r1 = (i + 1) * total_rows / t;
+                        let (head, tail) = rest.split_at_mut((r1 - r0) * w);
                         rest = tail;
                         let band = &band;
                         sc.spawn(move || band(r0, head));
@@ -175,67 +178,15 @@ impl World {
         self.step += 1;
     }
 
+    /// One step: the same as `run(1, threads)`.
     pub fn advance(&mut self, threads: usize) {
-        if self.processes & SPREAD != 0 {
-            let w = self.params.width as usize;
-            let h = self.params.height as usize;
-            let k = self.params.species as usize;
-            let shift = self.params.den.trailing_zeros();
-            let mask = (self.params.den - 1) as i64;
-            let num = &self.params.num;
-            let old = &self.cells;
-            let flow = |nu: i64, a: i64, b: i64| -> i64 {
-                let v = nu * (a - b);
-                (v + ((v >> 63) & mask)) >> shift
-            };
-            let band = |row0: usize, out: &mut [i64]| {
-                let rows = out.len() / (w * k);
-                for ry in 0..rows {
-                    let y = row0 + ry;
-                    for x in 0..w {
-                        let left = (x + w - 1) % w;
-                        let right = (x + 1) % w;
-                        for s in 0..k {
-                            let idx = (y * w + x) * k + s;
-                            let a = old[idx];
-                            let nu = num[s] as i64;
-                            let mut sum: i64 = 0;
-                            sum += flow(nu, a, old[(y * w + left) * k + s]);
-                            sum += flow(nu, a, old[(y * w + right) * k + s]);
-                            if y > 0 {
-                                sum += flow(nu, a, old[((y - 1) * w + x) * k + s]);
-                            }
-                            if y + 1 < h {
-                                sum += flow(nu, a, old[((y + 1) * w + x) * k + s]);
-                            }
-                            out[(ry * w + x) * k + s] = a - sum;
-                        }
-                    }
-                }
-            };
-            let t = threads.max(1);
-            let new = &mut self.scratch;
-            if t == 1 {
-                band(0, &mut new[..]);
-            } else {
-                std::thread::scope(|sc| {
-                    let mut rest: &mut [i64] = &mut new[..];
-                    for i in 0..t {
-                        let r0 = i * h / t;
-                        let r1 = (i + 1) * h / t;
-                        let (head, tail) = rest.split_at_mut((r1 - r0) * w * k);
-                        rest = tail;
-                        let band = &band;
-                        sc.spawn(move || band(r0, head));
-                    }
-                });
-            }
-            std::mem::swap(&mut self.cells, &mut self.scratch);
-        }
-        if self.processes & MOVE != 0 {
-            self.step_pieces(threads, false);
-        }
-        self.step += 1;
+        crate::run::run(self, 1, threads);
+    }
+
+    /// `steps` steps with the threads started once and kept; the same result as calling
+    /// `advance(threads)` that many times.
+    pub fn run(&mut self, steps: u64, threads: usize) {
+        crate::run::run(self, steps, threads);
     }
 
     pub fn wp(&self) -> i64 {

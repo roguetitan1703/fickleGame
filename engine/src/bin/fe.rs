@@ -44,9 +44,7 @@ fn run(args: &[String]) -> Result<(), String> {
                     return Err("unknown process".into());
                 }
             }
-            for _ in 0..steps {
-                w.advance(threads);
-            }
+            w.run(steps, threads);
             save::save(&w, &need(args, "--out")?)?;
         }
         "hash" => {
@@ -80,12 +78,12 @@ fn run(args: &[String]) -> Result<(), String> {
             w.fill_uneven(1_000_000_000_000)?;
             let reference = args.iter().any(|a| a == "--reference");
             let t = std::time::Instant::now();
-            for _ in 0..steps {
-                if reference {
+            if reference {
+                for _ in 0..steps {
                     w.advance_reference(threads);
-                } else {
-                    w.advance(threads);
                 }
+            } else {
+                w.run(steps, threads);
             }
             let ns = t.elapsed().as_nanos().max(1);
             let ups = width as u128 * height as u128 * k as u128 * steps as u128 * 1_000_000_000
@@ -101,9 +99,7 @@ fn run(args: &[String]) -> Result<(), String> {
                 1
             };
             let mut w = fickle_engine::cases::build(name)?;
-            for _ in 0..steps {
-                w.advance(threads);
-            }
+            w.run(steps, threads);
             for p in &w.pieces {
                 println!("{} {} {} {} {} {} {}", p.n, p.x, p.y, p.ux, p.uy, p.qx, p.qy);
             }
@@ -118,13 +114,9 @@ fn run(args: &[String]) -> Result<(), String> {
                 3 * 131072
             };
             let mut w = fickle_engine::cases::lattice(n, spacing, false);
-            for _ in 0..2000 {
-                w.advance(threads);
-            }
+            w.run(2000, threads);
             let t = std::time::Instant::now();
-            for _ in 0..steps {
-                w.advance(threads);
-            }
+            w.run(steps, threads);
             let ns = t.elapsed().as_nanos().max(1);
             let ups = n as u128 * steps as u128 * 1_000_000_000 / ns;
             println!("piece_updates_per_second {}", ups);

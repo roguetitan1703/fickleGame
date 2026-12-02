@@ -16,8 +16,13 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
     // only when there are pieces.
     let procs = if w.pieces.is_empty() { w.processes & crate::world::SPREAD } else { w.processes };
     b.extend_from_slice(&procs.to_le_bytes());
-    for c in &w.cells {
-        b.extend_from_slice(&c.to_le_bytes());
+    // The file keeps the old order, (y*w + x)*k + s, whatever the memory layout.
+    let k = w.params.species as usize;
+    let n = w.params.width as usize * w.params.height as usize;
+    for i in 0..n {
+        for s in 0..k {
+            b.extend_from_slice(&w.cells[s * n + i].to_le_bytes());
+        }
     }
     if !w.pieces.is_empty() {
         b.extend_from_slice(b"PCS1");
@@ -83,8 +88,12 @@ pub fn load(path: &str) -> Result<World, String> {
     // A world saved with no pieces does not record the movement flag (so that its bytes are
     // those of E001). After loading, movement is on; if pieces follow, the saved flags are used.
     w.processes = processes | crate::world::MOVE;
-    for i in 0..w.cells.len() {
-        w.cells[i] = r.u64()? as i64;
+    let k = w.params.species as usize;
+    let n = w.params.width as usize * w.params.height as usize;
+    for i in 0..n {
+        for s in 0..k {
+            w.cells[s * n + i] = r.u64()? as i64;
+        }
     }
     if r.p < bytes.len() {
         if r.take(4)? != b"PCS1" {
