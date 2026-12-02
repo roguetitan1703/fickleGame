@@ -202,7 +202,10 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
         if sh.moving {
             if i == 0 {
                 let p = sh.pieces.read().unwrap();
-                *sh.grid.write().unwrap() = Some(Grid::build(&p, sh.wp, sh.yf, false));
+                let t0 = std::time::Instant::now();
+                let g = Grid::build(&p, sh.wp, sh.yf, false);
+                crate::pieces::GRID_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
+                *sh.grid.write().unwrap() = Some(g);
             }
             if !sh.barrier.wait() {
                 return band;

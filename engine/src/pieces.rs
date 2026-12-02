@@ -1,5 +1,8 @@
 use crate::rnd::rnd;
 
+/// Time spent finding neighbours (building the grid), summed over steps; for timing only.
+pub static GRID_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 pub const CELL: i64 = 65536;
 pub const ONE: i64 = 1024;
 pub const M: i64 = 4096;
@@ -288,7 +291,9 @@ pub fn step_all(old: &[Piece], new: &mut Vec<Piece>, ctx: &Ctx, threads: usize, 
     if n == 0 {
         return 0;
     }
+    let t0 = std::time::Instant::now();
     let grid = Grid::build(old, ctx.wp, ctx.yf, single);
+    GRID_NS.fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
     let t = threads.max(1).min(n);
     let work = |i0: usize, out: &mut [Piece]| -> u64 {
         let mut buf = Vec::new();
