@@ -258,3 +258,69 @@
 | 44 | Tierra and Avida mechanics; Evo2Sim documentation; Eldridge and Dorin; NetLogo model | 7.2 | https://tomray.me/pubs/tierra/node9.html ; https://www.github.com/charlesrocabert/Evo2Sim ; https://users.monash.edu/%7Ealand/PAPERS/ECAL2007forWWW.pdf | `[snippet]` (Eldridge and Dorin PDF binary) |
 | 45 | Wikipedia, Polyworld | 7.2 | https://en.wikipedia.org/wiki/Polyworld | `[page]` whole extract |
 | 46 | Research notes 60, 66, 71, 79 of this repo | throughout | docs/research/60-community-ecology-and-energy-flow.md ; 66-the-minimal-living-system-and-what-to-seed.md ; 71-artificial-chemistries-and-the-matter-of-a-simulated-world.md ; 79-energy-and-the-chemistry-of-living.md | read or cited by section |
+
+---
+
+## Added by the lead, 3 Dec 2026: what this means for the dead in our closed world
+
+Inferences from the note, marked as such. The lead read the note (all of it but the table of
+sources) and none of its sources. Nothing in the note was read as full text, and most figures on
+autolysis and on the shares of production are from search summaries. So nothing below is settled
+by this note alone; it says which way the evidence leans and what to work out by hand next.
+
+1. **A dead cell is digested by its own enzymes, and what holds them back in a living cell is its
+   membrane energy.** Demonstrated in one bacterium (stopping respiration raised autolysis,
+   feeding it lowered it), reported in a second and for the lysosomes of animal cells. No source
+   gives what the restraint costs. So a law in which a piece's own catalytic matter breaks down
+   its built matter when the piece has no usable energy has support, and a charge for holding it
+   back has none.
+2. **Self-digestion returns part, not all, and not evenly by element.** After killing, algae gave
+   up 70 to 80% of their phosphorus in a few days and 20 to 30% of their nitrogen; yeast lost a
+   quarter of its dry weight in six hours at 45 C; the lysate of one cyanobacterium returned 75%
+   of its phosphorus as phosphate in four days by its own enzymes, of another 3 to 15%. Walls,
+   shells and much protein stay. One old source and industrial conditions: weak, but all point
+   the same way.
+3. **The part that stays is returned by organisms that release enzymes or engulf.** Making the
+   enzymes costs about 1 to 5% of a bacterium's production (one source). Light-capturing cells
+   do this too: they carry up to a third of the phosphatase activity measured in one sea, take
+   up amino acids, and in several lineages engulf. So a living thing that captures light and
+   also frees matter from the dead is not two kinds in nature.
+4. **A phototroph alone has not been seen to persist in a closed vessel; one heterotroph alone
+   has.** One cyanobacterium alone did not regrow after 60 days of stress and did with a
+   helper; one alga alone cycled no measurable carbon. A single strain of bacterium lived on its
+   own dead for at least 30 days, but only above a starting density. Every sealed system read
+   that lasted months or years held at least two kinds. None of these tested our case, and the
+   failures have more than one cause (one of them is damage by peroxide, not locked elements).
+5. **In our chemistry the return is shorter than in nature.** The dead give reduced forms, and
+   law L5 lets any unit build from reduced forms that its pool takes up through its surface. So
+   the cycle built, reduced, built needs no second way of living; what it needs is the release
+   from built matter. (In nature the producer mostly needs the inorganic form, so a second
+   organism must finish the job.) This is the lead's reading of our own laws, not of the note.
+6. **Even with decomposers the dead return slowly, and some never does.** Models use a return of
+   5 to 10% a day where growth is about one doubling a day; measured particles 0.3 to 20% a day.
+   About 0.1 to 0.3% of production is buried, and nine tenths of the dissolved organic matter of
+   the sea is thousands of years old. A pool that locks slowly is real. What matters for us is
+   how fast it grows against the length of a run.
+7. **Death by starvation is slow in nature too.** Nine tenths of starved bacteria of one strain
+   die in 6 days; the mean over many kinds is 17 days; some last months. Against doubling times
+   of hours that is tens to hundreds of doubling times. Choice 7's criterion for turnover (a life
+   of 2 to 20 doubling times) is shorter than this and has to be looked at again.
+8. **Light alone returns little.** About 5% of dissolved organic matter in 24 days of strong
+   ultraviolet light, once the dark control is taken off.
+9. **No simulation read keeps this account,** and none reports a world that ran down from
+   elements locked in the dead. So there is nothing to copy and nothing that warns us.
+
+**What the lead takes to the law of decay and degradation (a candidate, to be worked by hand
+before anything is decided).** Decay in still water slow, as measured. A piece with no usable
+energy is broken down by its own catalytic matter (its built B), at that matter's rate, so a
+unit that starves or sinks out of the light returns most of what it held and a wall poor in B
+returns hardly anything. The rest returns only when a unit releases a compound that degrades it
+(choice 3 already has this) or, very slowly, by the oxidant. This would give both things choice 7
+now asks of one fast constant: a cause of death by starvation, and the return of the dead.
+
+**What it does to the question of what is placed at the start (Q7).** The evidence leans against
+one minimal light-capturing kind lasting alone in nature. Whether it can in our world depends on
+the budget on paper: how much of a dead unit self-digestion returns, and how fast the remainder
+piles up against the length of a run. If it cannot, the choices are a first unit that can also
+release a degrading compound, or two kinds. That is Om's decision and goes to him with the
+budget's numbers.
