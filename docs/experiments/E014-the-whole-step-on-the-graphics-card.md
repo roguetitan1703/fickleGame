@@ -1,0 +1,92 @@
+# E014. The whole step on the graphics card
+
+**Written 4 Dec 2026, before anything is built or run. Step 1, the check "cost at body size".
+Decided in checks 2 and 3 against the plan; Om asked on 2 Dec that the graphics card be the
+target of the engine's design.**
+
+## The question
+
+Can a graphics card compute one whole step of the world as it stands (laws L1, L2 and L4 to L7:
+spreading with matter in the way, pieces, exchange, the chemistry, direct light,
+self-digestion) with results identical to the engine, with nothing leaving the card during a
+run? And how many steps a second does that give for a full world?
+
+It serves: Q3. It decides whether runs of thousands of generations are hours or weeks.
+
+## What is built
+
+In the measuring program `gpu/`, not the engine. Built in three stages, each checked against
+the engine before the next is begun, so that a difference is found where it enters.
+
+| Stage | Laws on the card together | New on the card |
+|---|---|---|
+| A | L1 and L4 with pieces that do not move | Factors of the paths; the eight places of each piece; exchange |
+| B | Stage A with L5 and L7 | The chemistry of cells and of pieces; heat into cells; the draw |
+| C | Stage B with L2 and L6 (direct light) | Pieces moving; cover of cells; lines of light |
+
+Bonds (L3) and scattered light are left out: bonds need a fixed number of places for each piece
+first, and scattered light is off by default (check 3).
+
+Decided by the lead:
+
+- **Every amount a kernel writes is a function of values at the start of the step,** as in the
+  engine. Sums into a cell from several pieces are sums of integers and are made with atomic
+  adds or by gathering through the bins; either gives the same total in any order.
+- **No floating point in any kernel.** 64-bit integers; division rounds as the laws say.
+- **Nothing moves between the card and the processor during a run.** The world is read back
+  once at the end.
+- **Every run is made twice and the two fingerprints compared** before it counts, because the
+  AMD part has twice given a wrong result under load with no cause found (E008). A run whose
+  two fingerprints differ is reported and not used.
+- **Each line of light is worked by one thread** from the surface to the floor.
+- Limits of size are fixed and checked: a run stops with an error if one is passed, and nothing
+  is dropped.
+
+## The checks, each with its pass line
+
+| # | Check | Pass |
+|---|---|---|
+| 1 | Stage A: every case of E009 that has no moving piece, for the steps its test uses, on both devices | The saved bytes equal the engine's, case by case |
+| 2 | Stage B: every case of E011 and E013 but `sinking`, on both devices | The same |
+| 3 | Stage C: every case of E012 without scattered light, `sinking`, and the two `sink` cases of E009, on both devices | The same |
+| 4 | A world of 2,000 by 1,000 cells with 16 species and 100,000 pieces in a heap, every law of stage C on, 300 steps, on both devices | The engine's fingerprint, computed in the same session |
+| 5 | Check 4 five times in one run of the program and in two separate runs, and once while the other device and the processor are loaded | One fingerprint throughout |
+| 6 | The counters the engine keeps (places held to a limit, spending cut, moves cut short) | Equal to the engine's in checks 1 to 4 |
+| 7 | `fg all-checks` | Still all pass |
+
+## Measured
+
+Steps per second for the world of check 4 on device 0, on device 1, and in the engine on 6 and
+on 12 threads in the same session; the same for a world of 500 by 250 cells with 6,000 pieces;
+the share of a step in each law on the card; the memory used on the card.
+
+## Predictions, written before the run
+
+- Checks 1 to 7 pass on the GTX 1650. On the AMD part they pass when the machine is quiet; the
+  lead does not predict check 5 under load there.
+- **The world of check 4 runs at 40 to 100 steps a second on the GTX 1650,** against 3 to 6 in
+  the engine with the same laws. Reason: on the card spreading takes 3.3 ms and 100,000 pieces
+  2.5 ms (E003, E010); exchange, the chemistry and light each pass over the grid or the pieces
+  once more, and the lead's estimates of work on the grid have been too low three times, so the
+  range is set wide and low.
+- **The small world runs at more than 500 steps a second.**
+- It fits in the card's 4 GB with room: 16 species of 2 million cells are 256 MB for one copy.
+
+## What a no would mean
+
+- **A difference in one stage:** found by the first step and cell or piece where it appears;
+  the next stage waits. Laws are not changed to suit the card.
+- **Under 20 steps a second for the full world:** the share of each law says which one; the
+  lead looks at that law's form before anything else. Runs of thousands of generations then
+  need a smaller world or fewer steps in a generation.
+- **Check 5 fails under load:** the cause of the wrong results has to be found before any long
+  run is made on a card, or long runs are made on the GTX 1650 alone, twice each.
+
+## What this does not answer
+
+Bonds on the card. A network in each unit. The laptop's graphics card. Whether the engine
+itself should become the card program: that is decided after this result.
+
+## Machine time
+
+Under one hour.
