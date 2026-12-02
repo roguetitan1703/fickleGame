@@ -30,6 +30,13 @@ started them, so a new session will not receive them: look at the branches inste
 If a branch is absent or stale, the builder did not finish: give the same order again (B010,
 or the stage B order, which is in the transcript and summarised in E014's stage table).
 
+**Later the same day:** `gpu-whole-step-b` reported (law L5 on the card equal to the engine,
+11 of 11 on both devices; 56 steps a second) and was merged locally while the lead reran
+`fg all-checks`; if `pen-a2` does not hold that merge, the check had not finished: merge and
+check again. The exchange cost was found (10 of 14 ms is atomic adds into 16 separate arrays)
+and the builder was ordered to lay the step's changes out by cell and then species; branch
+`gpu-whole-step-b2` when it reports.
+
 ## Thinking not yet written anywhere
 
 ### The law of circulation (the next law; not started)
