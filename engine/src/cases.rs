@@ -135,3 +135,27 @@ pub fn lattice(n: usize, spacing: i64, spread: bool) -> World {
     }
     w
 }
+
+/// `n` typical pieces touching, 256 across, rows 227,000 apart with every second row shifted
+/// by 131,072 (close to hexagonal packing), the lowest row on the floor, jitter up to 30,000.
+/// Only movement runs.
+pub fn heap(n: usize) -> World {
+    let across = 256usize;
+    let rows = (n + across - 1) / across;
+    let wp = across as i64 * 262144;
+    let height = ((rows as i64 * 227000 + 6 * CELL) / CELL + 1) as u32;
+    let mut w = world((wp / CELL) as u32, height, 1);
+    w.processes = MOVE;
+    let yf = w.yf();
+    for k in 0..n {
+        let col = (k % across) as i64;
+        let row = (k / across) as i64;
+        let jx = (rnd(1, k as u64, 0, 0) % 30000) as i64;
+        let jy = (rnd(1, k as u64, 1, 0) % 30000) as i64;
+        let shift = if row % 2 == 1 { 131072 } else { 0 };
+        let x = (col * 262144 + R0 + shift + jx) % wp;
+        let y = yf - R0 - row * 227000 - jy;
+        add(&mut w, x, y, R0, W0, 1024);
+    }
+    w
+}
