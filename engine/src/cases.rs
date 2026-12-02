@@ -1,6 +1,6 @@
-use crate::pieces::CELL;
+use crate::pieces::{CELL, Q};
 use crate::rnd::rnd;
-use crate::world::{Params, World, MOVE};
+use crate::world::{Params, World, EXCHANGE, MOVE, OBSTRUCT, SPREAD};
 
 pub const R0: i64 = 131072;
 pub const W0: i64 = 1048576;
@@ -299,6 +299,265 @@ pub fn heap_adh(n: usize, adh: i64) -> World {
     for p in w.pieces.iter_mut() {
         p.af = adh;
         p.ab = adh;
+    }
+    w
+}
+
+// ---- Law L4: the worlds of docs/spec/worked/L4.py, by the names in its CASES table ----
+
+pub const L4_NAMES: [&str; 26] = [
+    "wall0",
+    "wall64",
+    "wall410",
+    "wall512",
+    "wall1024",
+    "wall_none",
+    "ring0",
+    "ring_gap",
+    "ring_flat",
+    "ring64",
+    "ring410",
+    "ring_polar",
+    "fill",
+    "fill_front",
+    "fill_tight",
+    "fill_two",
+    "fill_ease",
+    "empty",
+    "empty_small",
+    "clump",
+    "clump_open",
+    "clump_loose",
+    "clump_sealed",
+    "crowd",
+    "sink",
+    "sink_closed",
+];
+
+pub const BIG: i64 = 1_000_000_000;
+const ONE: i64 = 1024;
+/// The centre of the ring cases, the radius of its ring of pieces, the inner and outer distance.
+pub const RC: (i64, i64) = (32 * CELL, 16 * CELL);
+const RING: i64 = 500000;
+pub const INSIDE: i64 = 5 * CELL;
+pub const OUTSIDE: i64 = RING + R0 + CELL;
+pub const DIRS12: [(i64, i64); 12] = [
+    (1000, 0),
+    (866, 500),
+    (500, 866),
+    (0, 1000),
+    (-500, 866),
+    (-866, 500),
+    (-1000, 0),
+    (-866, -500),
+    (-500, -866),
+    (0, -1000),
+    (500, -866),
+    (866, -500),
+];
+
+/// A world as `L4.py` makes one: `rates` as (num, den), spreading and the two processes of
+/// law L4 as asked.
+fn l4_world(wc: u32, hc: u32, rates: &[(u64, u64)], obstruct: bool, exchange: bool) -> World {
+    let den = rates.iter().map(|r| r.1).max().unwrap();
+    let num = rates.iter().map(|r| r.0 * (den / r.1)).collect();
+    let mut w = World::new(Params { width: wc, height: hc, species: rates.len() as u32, den, num, seed: 1 }).unwrap();
+    w.processes = SPREAD | if obstruct { OBSTRUCT } else { 0 } | if exchange { EXCHANGE } else { 0 };
+    w
+}
+
+fn l4_piece(w: &mut World, x: i64, y: i64, r: i64, pt: i64, pf: i64, pb: i64) {
+    w.add_piece_water(x, y, r, 0, pt, pf, pb, Q, 0).unwrap();
+}
+
+fn l4_wall(pt: i64, obstruct: bool) -> World {
+    let mut w = l4_world(32, 24, &[(1, 8)], obstruct, false);
+    for k in 0..8 {
+        l4_piece(&mut w, 2 * CELL + k * 4 * CELL, 12 * CELL, R0, pt, 0, 0);
+    }
+    for j in 0..8 {
+        for i in 0..32 {
+            w.cells[j * 32 + i] = BIG;
+        }
+    }
+    w
+}
+
+fn l4_ring(pt: i64, skip: Option<usize>, flat: bool) -> World {
+    let mut w = l4_world(64, 40, &[(1, 8)], true, false);
+    for (k, (a, b)) in DIRS12.iter().enumerate() {
+        if Some(k) == skip {
+            continue;
+        }
+        if flat {
+            l4_piece(&mut w, 10 * CELL + k as i64 * 4 * CELL, RC.1 + 6 * CELL, R0, pt, 0, 0);
+        } else {
+            l4_piece(&mut w, RC.0 + (RING * a).div_euclid(1000), RC.1 + (RING * b).div_euclid(1000), R0, pt, 0, 0);
+        }
+    }
+    for j in 0..40i64 {
+        for i in 0..64i64 {
+            let ex = i * CELL + CELL / 2 - RC.0;
+            let ey = j * CELL + CELL / 2 - RC.1;
+            if ex * ex + ey * ey <= (4 * CELL) * (4 * CELL) {
+                w.cells[(j * 64 + i) as usize] = BIG;
+            }
+        }
+    }
+    w
+}
+
+fn l4_ring_polar() -> World {
+    let mut w = l4_ring(0, None, false);
+    w.processes |= EXCHANGE;
+    for (p, (dx, dy)) in w.pieces.iter_mut().zip(DIRS12.iter()) {
+        p.ax = (-dx * Q).div_euclid(1000);
+        p.ay = (-dy * Q).div_euclid(1000);
+        p.pf = 1024;
+    }
+    w
+}
+
+#[allow(clippy::too_many_arguments)]
+fn l4_fill(pt: i64, pf: i64, pb: i64, r: i64, rates: &[(u64, u64)], water: i64, pool: i64, ease: Option<&[i64]>) -> World {
+    let mut w = l4_world(32, 32, rates, true, true);
+    l4_piece(&mut w, 16 * CELL, 16 * CELL, r, pt, pf, pb);
+    for s in 0..rates.len() {
+        for c in 0..32 * 32 {
+            w.cells[s * 32 * 32 + c] = water;
+        }
+        w.pools[s] = pool;
+    }
+    if let Some(e) = ease {
+        for (s, v) in e.iter().enumerate() {
+            w.set_ease(s as u32, *v).unwrap();
+        }
+    }
+    w
+}
+
+fn l4_sink(pt: i64, pf: i64, pb: i64) -> World {
+    let mut w = l4_world(32, 64, &[(1, 8)], true, true);
+    w.add_piece_water(16 * CELL + 1000, 8 * CELL + 500, R0, 1 << 25, pt, pf, pb, 0, Q).unwrap();
+    w.processes |= MOVE;
+    for j in 0..16 {
+        for i in 0..32 {
+            w.cells[j * 32 + i] = BIG;
+        }
+    }
+    w
+}
+
+/// The nineteen places of a hexagonal clump: (q, r).
+pub fn hex19() -> Vec<(i64, i64)> {
+    let mut v = Vec::new();
+    for r in -2i64..=2 {
+        for q in -2i64..=2 {
+            if (q + r).abs() <= 2 {
+                v.push((q, r));
+            }
+        }
+    }
+    v
+}
+
+fn l4_clump(pt: i64, p: i64, obstruct: bool) -> World {
+    let mut w = l4_world(48, 48, &[(1, 8)], obstruct, true);
+    for (q, r) in hex19() {
+        l4_piece(&mut w, 24 * CELL + 2 * R0 * q + R0 * r, 24 * CELL + 227023 * r, R0, pt, p, p);
+    }
+    for c in w.cells.iter_mut() {
+        *c = BIG;
+    }
+    w
+}
+
+fn l4_crowd(n: u64) -> World {
+    let mut w = l4_world(16, 16, &[(1, 8)], true, true);
+    for k in 0..n {
+        let x = 7 * CELL + (rnd(7, k, 0, 0) % (2 * CELL as u64)) as i64;
+        let y = 7 * CELL + (rnd(7, k, 1, 0) % (2 * CELL as u64)) as i64;
+        l4_piece(&mut w, x, y, 4096, ONE, ONE, ONE);
+    }
+    for c in w.cells.iter_mut() {
+        *c = 100000;
+    }
+    w
+}
+
+/// The L4 case `name`, as `L4.py` builds it.
+pub fn l4_build(name: &str) -> Result<World, String> {
+    let e8 = [(1u64, 8u64)];
+    Ok(match name {
+        "wall0" => l4_wall(0, true),
+        "wall64" => l4_wall(64, true),
+        "wall410" => l4_wall(410, true),
+        "wall512" => l4_wall(512, true),
+        "wall1024" => l4_wall(ONE, true),
+        "wall_none" => l4_wall(0, false),
+        "ring0" => l4_ring(0, None, false),
+        "ring_gap" => l4_ring(0, Some(0), false),
+        "ring_flat" => l4_ring(0, None, true),
+        "ring64" => l4_ring(64, None, false),
+        "ring410" => l4_ring(410, None, false),
+        "ring_polar" => l4_ring_polar(),
+        "fill" => l4_fill(ONE, ONE, ONE, R0, &e8, BIG, 0, None),
+        "fill_front" => l4_fill(0, ONE, 0, R0, &e8, BIG, 0, None),
+        "fill_tight" => l4_fill(16, 16, 16, R0, &e8, BIG, 0, None),
+        "fill_two" => l4_fill(ONE, ONE, ONE, R0, &[(1, 8), (1, 16)], BIG, 0, None),
+        "fill_ease" => l4_fill(ONE, ONE, ONE, R0, &[(1, 8), (1, 8)], BIG, 0, Some(&[ONE, 64])),
+        "empty" => l4_fill(ONE, ONE, ONE, R0, &e8, 0, 12864 * BIG / ONE, None),
+        "empty_small" => l4_fill(ONE, ONE, ONE, 4096, &e8, 0, 1_000_000, None),
+        "clump" => l4_clump(512, 512, true),
+        "clump_open" => l4_clump(512, 512, false),
+        "clump_loose" => l4_clump(410, 64, true),
+        "clump_sealed" => l4_clump(0, 64, true),
+        "crowd" => l4_crowd(800),
+        "sink" => l4_sink(ONE, ONE, ONE),
+        "sink_closed" => l4_sink(0, ONE, 0),
+        _ => return Err(format!("unknown case {}", name)),
+    })
+}
+
+/// What `python docs/spec/worked/L4.py dump NAME N` prints, for a world of law L4.
+pub fn l4_dump(w: &World) -> String {
+    let n = w.params.width as usize * w.params.height as usize;
+    let mut out = String::new();
+    for s in 0..w.params.species as usize {
+        let mut check: u64 = 0;
+        for (k, v) in w.cells[s * n..(s + 1) * n].iter().enumerate() {
+            check = check.wrapping_add((*v as u64).wrapping_mul(k as u64 + 1));
+        }
+        out.push_str(&format!("water {} {} {}\n", s, w.total(s as u32), check));
+    }
+    let k = w.params.species as usize;
+    for (i, p) in w.pieces.iter().enumerate() {
+        out.push_str(&format!("pool {}", p.n));
+        for s in 0..k {
+            out.push_str(&format!(" {}", w.pools[i * k + s]));
+        }
+        out.push('\n');
+    }
+    out.push_str(&format!("held {} {}\n", w.held_cell, w.held_pool));
+    out
+}
+
+/// `heap(n)` in even water of `k` species (a thousand million a cell, spreading at an eighth),
+/// every piece with passage 410 and permeability 1,024 on both halves. Starts with movement
+/// only, so that the heap can settle; the caller turns the other processes on.
+pub fn heap_water(n: usize, k: usize) -> World {
+    let h = heap(n);
+    let mut w = l4_world(h.params.width, h.params.height, &vec![(1, 8); k], true, true);
+    w.processes = MOVE;
+    w.pieces = h.pieces;
+    for p in w.pieces.iter_mut() {
+        p.pt = 410;
+        p.pf = 1024;
+        p.pb = 1024;
+    }
+    w.pools = vec![0; w.pieces.len() * k];
+    for c in w.cells.iter_mut() {
+        *c = BIG;
     }
     w
 }

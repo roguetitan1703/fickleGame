@@ -27,6 +27,11 @@ pub struct Piece {
     pub qt: i64,
     pub af: i64,
     pub ab: i64,
+    /// Law L4: the passage the piece leaves to what spreads (0 to 1,024; 1,024 is none cut),
+    /// and the permeability of the front and back half (0 to 1,024).
+    pub pt: u16,
+    pub pf: u16,
+    pub pb: u16,
 }
 
 pub const Q: i64 = 1 << 30;
@@ -559,6 +564,9 @@ pub fn update_piece(
         qt: nqt,
         af: a.af,
         ab: a.ab,
+        pt: a.pt,
+        pf: a.pf,
+        pb: a.pb,
     };
     (p, cut)
 }

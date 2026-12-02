@@ -76,6 +76,9 @@ fn run(args: &[String]) -> Result<(), String> {
             };
             let mut w = World::new(p)?;
             w.fill_uneven(1_000_000_000_000)?;
+            if args.iter().any(|a| a == "--obstruct") {
+                w.processes |= fickle_engine::world::OBSTRUCT;
+            }
             let reference = args.iter().any(|a| a == "--reference");
             let t = std::time::Instant::now();
             if reference {
@@ -117,6 +120,12 @@ fn run(args: &[String]) -> Result<(), String> {
                     println!("{}", line);
                 }
                 println!("counts formed {} broken {} cut {} step {}", w.formed, w.broken, w.cut_short, w.step);
+                return Ok(());
+            }
+            if fickle_engine::cases::L4_NAMES.contains(&name.as_str()) {
+                let mut w = fickle_engine::cases::l4_build(name)?;
+                w.run(steps, threads);
+                print!("{}", fickle_engine::cases::l4_dump(&w));
                 return Ok(());
             }
             let mut w = fickle_engine::cases::build(name)?;
@@ -182,6 +191,7 @@ fn run(args: &[String]) -> Result<(), String> {
             };
             let heap = args.iter().any(|a| a == "--heap");
             let bonded = args.iter().any(|a| a == "--bonded");
+            let exchange = args.iter().any(|a| a == "--exchange");
             let mut w = if heap && bonded {
                 fickle_engine::cases::heap_adh(n, 1024)
             } else if heap {
@@ -189,6 +199,10 @@ fn run(args: &[String]) -> Result<(), String> {
             } else {
                 fickle_engine::cases::lattice(n, spacing, false)
             };
+            if exchange {
+                let k: u32 = if arg(args, "--species").is_some() { num(args, "--species")? } else { 1 };
+                w = fickle_engine::cases::heap_water(n, k as usize);
+            }
             let untimed: u64 = if arg(args, "--settle").is_some() {
                 num(args, "--settle")?
             } else if heap {
@@ -215,6 +229,11 @@ fn run(args: &[String]) -> Result<(), String> {
             } else {
                 w.run(untimed, threads);
             }
+            if exchange {
+                use fickle_engine::world::*;
+                w.processes = SPREAD | MOVE | OBSTRUCT | EXCHANGE;
+            }
+            let (s0, f0, e0, m0) = water_ns();
             let grid0 = fickle_engine::pieces::GRID_NS.load(std::sync::atomic::Ordering::Relaxed);
             let t = std::time::Instant::now();
             w.run(steps, threads);
@@ -227,11 +246,29 @@ fn run(args: &[String]) -> Result<(), String> {
             println!("deepest_overlap {}", w.deepest_overlap_grid());
             println!("moves_cut_short {}", w.cut_short);
             println!("bonds {} formed {} broken {}", w.bonds.len(), w.formed, w.broken);
+            if exchange {
+                let (s1, f1, e1, m1) = water_ns();
+                let tot = ns;
+                println!("steps_per_second_x1000 {}", steps as u128 * 1_000_000_000_000 / tot);
+                println!(
+                    "time_split_percent spreading {} factors {} exchange {} movement {}",
+                    (s1 - s0) as u128 * 100 / tot,
+                    (f1 - f0) as u128 * 100 / tot,
+                    (e1 - e0) as u128 * 100 / tot,
+                    (m1 - m0) as u128 * 100 / tot
+                );
+            }
             println!("time_split_percent neighbours {} forces_and_moves {}", grid_ns as u128 * 100 / ns, 100 - grid_ns as u128 * 100 / ns);
         }
         _ => return Err("unknown command".into()),
     }
     Ok(())
+}
+
+fn water_ns() -> (u64, u64, u64, u64) {
+    use fickle_engine::water::*;
+    use std::sync::atomic::Ordering::Relaxed;
+    (SPREAD_NS.load(Relaxed), FACTORS_NS.load(Relaxed), EXCHANGE_NS.load(Relaxed), MOVE_NS.load(Relaxed))
 }
 
 fn main() {
