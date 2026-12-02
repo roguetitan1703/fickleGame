@@ -54,6 +54,7 @@ corrections made so far. It draws no conclusions; those are in [8-concepts.md](8
 | 68 | Interaction, individuality, heredity and feedback | **Yes** |
 | 69 | Multi-resolution simulation and cached interactions | **Yes** |
 | 70 | Modes of reproduction and how they arise | In parts. 13 sources in full, among them the main experiments and the simulations; the cues that change the mode in each organism, and the snail studies, are from snippets only |
+| 71 | Artificial chemistries and the matter of a simulated world | In parts. 23 sources in full or in their relevant sections; the standard review of the field (Dittrich et al. 2001) and Fontana and Buss 1994 were not opened and are reported from secondary summaries |
 | 72 | Speed and exact repeatability of unit-based simulations | Mostly. 17 sources in full; web pages were read through an automatic extract, not the raw page; about 20 by abstract or snippet only |
 
 Note 73 is not a source. It is the outside review of the plan of building, draft 1: twelve
@@ -108,3 +109,4 @@ Kept so that the same error is not made twice.
 - 2 Dec 2026: created from `docs/VISION.md` draft 2 sections 0 and 14.
 - 2 Dec 2026: note 72 added.
 - 2 Dec 2026: notes 70 and 73 added; one correction added.
+- 2 Dec 2026: note 71 added.

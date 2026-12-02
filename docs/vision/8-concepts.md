@@ -53,6 +53,13 @@ unit functions and usually with a task reward. *(67; Tiwary et al. 2025.)*
 units can be replaced by a coarser one with measured properties. A description by named types could
 not be coarsened without a list of capabilities. *(Ours.)*
 
+**K39. Each level built from the one below multiplies the cost.** If an entity at each level is made
+of *m* entities of the level below, an entity at level *k* holds *m* to the power *k* of the lowest
+entities, and events at higher levels are rarer. The authors conclude that every artificial-life
+simulator so far has used a shortcut somewhere (individuality, replication or fitness written in),
+and that many levels cannot be simulated from the bottom. Argued, by counting. This is the same
+tension as T0, stated by people who want the generative bottom layer. *(71: Banzhaf et al. 2016.)*
+
 ## About heredity and development
 
 **K10. What genes specify.** Not a table from what is sensed to what is done. They specify which units
@@ -190,3 +197,4 @@ the start; a random start works only where copying can happen by chance. No crit
 
 - 2 Dec 2026: created from the discussion of 1-2 Dec and notes 46-69.
 - 2 Dec 2026: K25 qualified after the outside review (73); K38 added from note 70.
+- 2 Dec 2026: K39 added from note 71.
