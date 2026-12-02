@@ -714,12 +714,185 @@ negative; a piece grows with no energy from outside and no oxidant; any figure a
 
 ---
 
+## L6. Light: down through water and matter, captured, and scattered once
+
+**Status: written 3 Dec 2026 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L6.py`, which includes L1, L4 and L5 unchanged), after research note 80 was
+read. Test: an experiment not yet written. Not final. Every constant is a trial value. How a
+piece's three optical numbers follow from what it is made of is a law not yet written.**
+
+**What it is for, from what is to be seen.** Light that fades with depth, so that there is a lit
+upper water and a dark below. A unit that grows by light. Matter that shades what is under it.
+The same pieces receiving different light when arranged as a hollow and when laid flat. Pale
+matter that sends light back, so that what is near it is lit from that side. A day.
+
+**In reality** (research note 80, read by the lead in sections 1 to 8. Nothing in that note was
+read as full text).
+
+- *By depth* light falls exponentially. Absorption sets the rate; scattering adds 10 to 50% in
+  two worked cases. The depth of 1% light is 1 to 2 m in turbid water and 100 to 200 m in the
+  clearest. Red is gone in 5 to 10 m; blue goes deepest. All that water absorbs becomes heat.
+- *The hour.* Refraction keeps direct light under water within 48 degrees of straight down, so
+  a path is at most 1.5 times the depth. The loss by depth hardly changes between a sun at 40
+  degrees and overhead. What changes is the amount entering: half by 60 degrees from overhead.
+- *One cell* about 3 micrometres across absorbs at most a fifth of the light crossing it. Light
+  falls to a third in about 100 micrometres of biofilm; an inner cell 1 mm down in tissue gets
+  a tenth to an eighteenth of an outer one.
+- *Scattering.* Single cells send 98 to 99% of what they scatter forward. Bright sediment
+  reflects 28 to 30%. Inside dense scattering tissue the light just under the surface is 1.8 to
+  2 times the incoming.
+- *Use.* It saturates at 2 to 15% of full sun. At most 9 to 26% of absorbed energy is conserved;
+  63 to 99.5% becomes heat.
+- *Telling where light comes from* is done by focusing or by a screen on one side with
+  rotation, not by one side of a cell being shaded.
+- *No model read computes light in whole numbers.* The cheapest keeps no angle and no
+  scattering. Real-time graphics carry light across a grid in a fixed number of directions.
+
+**What exists.**
+
+- **Light**, an amount of energy in whole units, in two wavebands. It is not held anywhere: all
+  that enters in a step has been absorbed or has left by the end of that step.
+- For the world: the energy entering each cell of the top row in a step, for each waveband; the
+  share the water takes in one cell, for each waveband (`kw`, in 1,024ths, at most 512); and a
+  table of hours, each an amount in 1,024ths and a slope.
+- For a piece, for each waveband, three numbers in 1,024ths: what it **captures**, what it
+  **absorbs as heat**, and what it **scatters**, of light crossing one cell of it. They come
+  from what it is made of, by a law not yet written; here they are given.
+- A piece **covers** a cell if the cell's centre lies within its radius. A covered cell lies in
+  the piece's front half if `dx × ax + dy × ay` is 0 or more (`dx, dy` from the piece's centre
+  to the cell's centre, `ax, ay` its axis), and otherwise in its back half.
+
+**The law.** Everything is worked from where the pieces are at the start of the step, for each
+waveband separately.
+
+*A line crossing a cell.* A line arrives with `I`. Its path through the cell is `pl`, in
+1,024ths of a cell: 1,024 straight, 1,145 at half a cell sideways for each row, 1,448 at one.
+
+1. The water takes `aw = (((I × pl) >> 10) × kw) >> 10`, which is heat in that cell. `I ← I − aw`.
+2. With `t` the sum of all three numbers of all pieces covering the cell (nothing more happens
+   if `t` is 0): `J = (I × pl) >> 10`, `D = 1024 + ((t × pl) >> 10)`, and the pieces intercept
+   `loss = (J × t) / D`.
+3. Of that, on a line of direct light, `sc = (loss × ts) / t` is scattered, `ts` being the sum
+   of the scattering numbers. On a line of scattered light nothing is scattered again.
+4. Each covering piece captures `u = (J × its capturing number) / D`, counted to its front or
+   back half by where the cell lies.
+5. The rest, `loss − sc − (all u)`, is heat in that cell. `I ← I − loss`.
+
+*Direct light.* The hour is `(step / steps in an hour)` modulo the number of hours in the
+table. Each cell of the top row receives `(entering × amount) >> 10`. The line from top cell
+`x0` is, in row `j`, in the cell `x0 + ((j × k) >> 1)` (wrapped), `k` being the hour's slope of
+−2 to 2 half cells; so every cell of every row is crossed by exactly one line. What reaches
+the floor is heat in the last cell.
+
+*Scattered light.* What a cell scattered is sent once, an eighth (`>> 3`) along each of eight
+directions: up, down, left, right and the four diagonals (the remainder of up to 7 units is
+heat in that cell). A line of scattered light starts at 0, crosses each cell as above and then
+adds that cell's eighth. Lines going down end at the floor as heat. Lines going up leave
+through the surface. Lines going sideways go twice round the world, adding eighths on the first
+round only, and what is left is heat in the last cell.
+
+*What a piece gets.* With `U` all it captured in the step: its income of usable energy for law
+L5 is `U >> 1`, and `U − (U >> 1)` is heat in the cell of its centre. The amounts captured by
+its front half and by its back half are part of its state.
+
+**Worked by hand.**
+
+- *Nothing is lost or made.* Each amount taken from a line goes to exactly one of: heat in a
+  cell, a piece's capture, the scattered amount of a cell. All scattered light is then put on
+  lines. So what entered equals heat made, plus usable energy given, plus what left through the
+  surface. `L6.py` checks this at every step, and law L5's account of energy with it.
+- *Never negative.* `kw × pl` is at most `512 × 1448`, under `1024 × 1024`, so the water takes
+  less than `I`. `J × t / D` is less than `I`, since `D` is more than `t × pl / 1024`. The
+  scattered part is at most `loss`. The pieces' captures sum to at most `J × tc / D`
+  (`tc` the sum of capturing numbers), and `loss − sc` is a whole number more than that less 1.
+- *Size of numbers.* For each waveband a piece's three numbers sum to at most 1,024. Light on
+  a line stays under 2 to the power 46 and `t` under 2 to the power 16; a run stops with an
+  error if either is passed. With `pl` under 2 to the power 11 the largest product is then
+  under 2 to the power 63.
+- *The share lost in a cell* is `t / (1024 + t)` for a straight path: close to `t / 1024`
+  when `t` is small, and never all. A piece of capturing number 48 and heat number 8, two
+  cells in radius, takes about a fifth of the light through its middle.
+
+**Worked by the lead** (figures from `L6.py`; a thousand million units enter each top cell in
+each waveband; the water takes 32 and 4 in 1,024 unless said).
+
+- *No pieces, 64 rows.* Heat made in a cell of row 0: 35,156,250; of row 31: 15,139,128; of
+  row 62: 7,429,518. At a slope of one cell a row: 49,713,134; 15,537,594; 6,599,639.
+- *One capturing piece* (48, 8, 0), front half up: captures 869,722,238, its front half
+  459,819,526 (528 in 1,000). Front half down: 471 in 1,000. Front half sideways: exactly half.
+- *One piece under another:* the lower captures 664,731,456. With the upper moved aside:
+  791,838,744. Under an opaque piece (0, 400, 0): 279,897,858.
+- *Twelve capturing pieces.* Laid flat: 891,023,872 each, 10,692,286,464 in all. As a hollow
+  ring: 9,481,481,122 in all, from 623,861,685 (low in the ring) to 933,454,164 (at its top);
+  front halves, which face inward, take from 463 to 537 in 1,000. The same ring with the pieces
+  pointing every way: the same amounts for each piece, front halves from 467 to 532. With dense
+  pieces (300, 50, 50): from 530,514,447 to 3,611,430,526, front halves from 291 to 707.
+- *Above a floor of pale grains* (0, 16, 96): a piece captures 1,008,871,180, against
+  933,454,164 with no grains; 1,657,347,258 of 32,000,000,000 leaves through the surface.
+- *Beside a lit pale grain, under a roof:* 462,872,182 against 402,308,336 without the grain.
+  The half facing the grain takes 231,797,390 and the other 231,074,792.
+- *A day of twelve hours* (amounts 0, 256, 724, 1,024 and back; slopes 2, 1, 0, 0, −1, −2):
+  captured 0 at night; 286,177,257; 674,621,042; 869,722,238 at midday.
+- *Growing by light* (L5's piece in water of oxidised forms, 4 thousand million entering):
+  income 1,866,908,339 a step; built matter from 100 to 124.8 thousand million of each element
+  in 1,000 steps, the same as when the energy was given by hand.
+
+**What follows from it that we did not choose.**
+
+- *The two halves of one piece receive nearly the same.* 528 against 472 in 1,000 for a piece
+  that takes a fifth of the light; only a dense piece differs much. This agrees with real
+  cells, and it means a unit cannot tell where light comes from by its halves alone.
+- *Light from a pale neighbour arrives on both halves almost equally* (a difference of 1 in 600
+  above). The specification added scattered light so that the direction of light would be worth
+  telling (review 74, finding 5). In this law it adds light near pale matter (8% above a pale
+  floor, 15% beside a lit grain) and tells a nearly transparent unit almost nothing about
+  direction. That reason for it does not hold; the reason that sediment lights what is above
+  it does.
+- *A hollow costs light.* The ring takes 11% less than the same pieces laid flat, and its
+  lowest pieces a third less than its highest.
+
+**What the evidence says against it, and what it leaves out.**
+
+- **Scattering is single and in eight directions.** A lit cell lights only the cells in line
+  with it along those eight. The doubling of light just under the surface of dense tissue needs
+  many scatterings and does not appear.
+- **Real cells scatter forward; here the scattered part goes equally all ways.** Right for pale
+  grains, wrong for cells.
+- **Direct light has five slopes, to 45 degrees.** Real direct light under water reaches 48.
+- **A piece covers whole cells.** A piece smaller than a cell covers one cell or none.
+- **Nothing here damages what captures light.** In reality damage is in proportion to the light
+  absorbed. It belongs to the law of decay and degradation.
+- **Use does not saturate in this law.** It does in L5: a piece's capacity and its store limit
+  what it can do with its income, and the excess is heat.
+
+**Our hand, stated.** Two wavebands. The table of hours. One half of captured light becoming
+usable energy (with L5's one half at reduction, a quarter is kept: the top of the measured
+range). The form `t / (1024 + t)` for the share a cell's pieces intercept. Eight directions and
+a single scattering. Light settling within the step.
+
+**A form a graphics card can compute.** Three passes. Pieces add their numbers to the cells
+they cover: sums of integers, in any order. Then each line is worked by one thread from its
+first cell to its last, independent of every other line: one set of lines for direct light and
+eight for scattered light, for each waveband, each cell crossed once by each set (twice
+sideways). Then each piece gathers from the cells it covers. Three divisions for a cell on a
+line and one for each piece covering it.
+
+**Does not yet include.** The optical numbers from composition. Damage by light. Heat's own
+movement and its leaving at the surface: until then all light ends as heat that stays. Seasons.
+
+**What would show it wrong.** What entered differs from heat, usable energy and what left, at
+any step; an amount goes negative; a piece under another receives as much as one in the open;
+any figure above differs.
+
+---
+
 ## Change log
 
 - 3 Dec 2026: L4 revised from research note 78 before anything was built: the way through a
   piece is set by a number of its own (the passage it leaves), not by the permeability of its
   surface; each species gains an ease of passing a surface. Every earlier worked figure stands.
 - 2 Dec 2026: L4 written and worked by hand, before research note 78 was read.
+- 3 Dec 2026: L6 (light) written and worked by hand, after research note 80 was read.
 - 3 Dec 2026: L5: a fourth check added to the lead's program and the experiment (with no energy
   from outside, usable energy plus 4 times all reduced and built matter never rises); two test
   worlds added (`cycle`, `sinking`); the test is E011, written, not yet run.

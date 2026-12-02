@@ -1,5 +1,4 @@
-# The lead's own working of law L6: light. DRAFT of 3 Dec 2026, written after research note 80
-# was read; not yet in laws.md. Laws L1, L4 and L5 are included unchanged (imported from L5.py).
+# The lead's own working of law L6: light. Written 3 Dec 2026 after research note 80 was read. Laws L1, L4 and L5 are included unchanged (imported from L5.py).
 # Integers only. Division rounds toward zero (every number divided here is 0 or more).
 #
 # Light is a whole-number amount of energy carried along lines of cells, in two wavebands.
@@ -87,6 +86,7 @@ class World(L5.World):
                 heat[c] += aw
                 I -= aw
                 t = tot[c]
+                assert t < 65536, 'too much matter covers one cell'
                 if t == 0 or I == 0: return I
                 J = (I * pl) >> 10
                 D = 1024 + ((t * pl) >> 10)
