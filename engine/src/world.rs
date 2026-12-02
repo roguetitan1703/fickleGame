@@ -52,6 +52,8 @@ pub const CHEMISTRY: u32 = 16;
 pub const LIGHT: u32 = 32;
 /// Law L6: scattered light. Does nothing without `LIGHT`.
 pub const SCATTER: u32 = 64;
+/// Law L7: self-digestion. Needs the chemistry. Off unless a world turns it on.
+pub const DIGEST: u32 = 128;
 pub const MAX_AMOUNT: i64 = 1 << 46;
 
 #[derive(Clone, Debug)]
@@ -244,7 +246,7 @@ impl World {
     /// `steps` steps with the threads started once and kept; the same result as calling
     /// `advance(threads)` that many times.
     pub fn run(&mut self, steps: u64, threads: usize) {
-        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT) != 0
+        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT | DIGEST) != 0
             || (self.processes & OBSTRUCT != 0 && self.processes & MOVE != 0 && !self.pieces.is_empty())
         {
             crate::water::run_water(self, steps, threads);
@@ -363,6 +365,15 @@ impl World {
             return Err("the chemistry needs at least 8 species".into());
         }
         self.processes |= CHEMISTRY;
+        Ok(())
+    }
+
+    /// Turn self-digestion (law L7) on: an error without the chemistry.
+    pub fn enable_digest(&mut self) -> Result<(), String> {
+        if self.processes & CHEMISTRY == 0 {
+            return Err("self-digestion needs the chemistry".into());
+        }
+        self.processes |= DIGEST;
         Ok(())
     }
 

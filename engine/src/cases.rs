@@ -989,3 +989,72 @@ pub fn heap_light(n: usize, k: usize) -> World {
     w.l0 = [BIG, BIG];
     w
 }
+
+// ---- Law L7: the worlds of docs/spec/worked/L7.py, by the names in its CASES table ----
+
+pub const L7_NAMES: [&str; 9] = ["dead", "dead_wall", "dead_rich", "dead_small", "full", "half", "lit", "dim", "dark"];
+
+fn l7_world(wc: u32, hc: u32) -> World {
+    let mut w = l6_world(wc, hc);
+    w.enable_digest().unwrap();
+    w
+}
+
+fn l7_lone(built: [i64; 3], energy: i64) -> World {
+    let mut w = l7_world(24, 24);
+    w.kw = [8, 4];
+    l5_unit(&mut w, 12 * CELL, 12 * CELL, 512, 512, 0, energy, 0, 0, [0; 3], [0; 3], [0; 3], 0);
+    let n = w.pieces.len() - 1;
+    w.pieces[n].ax = 0;
+    w.pieces[n].ay = -Q;
+    w.lit[n].opt = CAP;
+    w.chem[n].built = built;
+    w
+}
+
+fn l7_living(light: i64) -> World {
+    let mut w = l7_world(24, 24);
+    l5_even(&mut w, &[(0, BIG), (2, BIG), (4, BIG)]);
+    w.l0 = [light, light];
+    w.kw = [8, 4];
+    l5_unit(&mut w, 12 * CELL, 12 * CELL, ONE, ONE, UB, 0, 0, 2, [128; 3], [0; 3], [128; 3], 0);
+    let n = w.pieces.len() - 1;
+    w.pieces[n].ax = 0;
+    w.pieces[n].ay = -Q;
+    w.lit[n].opt = CAP;
+    w
+}
+
+/// The L7 case `name`, as `L7.py` builds it.
+pub fn l7_build(name: &str) -> Result<World, String> {
+    Ok(match name {
+        "dead" => l7_lone([UB; 3], 0),
+        "dead_wall" => l7_lone([3 * UB, 0, 0], 0),
+        "dead_rich" => l7_lone([UB, 2 * UB, 0], 0),
+        "dead_small" => l7_lone([100; 3], 0),
+        "full" => l7_lone([UB; 3], 12 * UB),
+        "half" => l7_lone([UB; 3], 6 * UB),
+        "lit" => l7_living(4 * BIG),
+        "dim" => l7_living(BIG / 4),
+        "dark" => l7_living(0),
+        _ => return Err(format!("unknown case {}", name)),
+    })
+}
+
+/// What `python docs/spec/worked/L7.py dump NAME N` prints: as for law L6, with the rate as a
+/// sixth number of the `built` line.
+pub fn l7_dump(w: &World) -> String {
+    let d = l6_dump(w);
+    let mut out = String::new();
+    let mut i = 0;
+    for line in d.lines() {
+        if line.starts_with("built ") {
+            out.push_str(&format!("{} {}\n", line, w.chem[i].kd));
+            i += 1;
+        } else {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
+}
