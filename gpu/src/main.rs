@@ -378,6 +378,29 @@ fn run(args: &[String]) -> Result<i32, String> {
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
             Ok(if water::check_device(d)? { 0 } else { 1 })
         }
+        "chem-check" => {
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            Ok(if water::chem_check_device(d)? { 0 } else { 1 })
+        }
+        "chem-bench" => {
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            let pieces: usize = num(args, "--pieces")?;
+            let species: usize = num(args, "--species")?;
+            let steps: u64 = num(args, "--steps")?;
+            water::chem_bench(d, pieces, species, steps)?;
+            Ok(0)
+        }
+        "water-parts" => {
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            let pieces: usize = num(args, "--pieces")?;
+            let species: usize = num(args, "--species")?;
+            let steps: u64 = num(args, "--steps")?;
+            water::water_parts(d, pieces, species, steps)?;
+            Ok(0)
+        }
         "water-bench" => {
             let n: usize = num(args, "--device")?;
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
@@ -456,6 +479,23 @@ fn run(args: &[String]) -> Result<i32, String> {
                     }
                     Some(d) => {
                         if !water::check_device(d).unwrap_or_else(|e| {
+                            println!("error: {}", e);
+                            false
+                        }) {
+                            failed += 1;
+                        }
+                    }
+                }
+            }
+            for di in 0..2usize {
+                println!("== chem-check, device {}", di);
+                match devs.get(di) {
+                    None => {
+                        println!("device {} is missing: FAIL", di);
+                        failed += 1;
+                    }
+                    Some(d) => {
+                        if !water::chem_check_device(d).unwrap_or_else(|e| {
                             println!("error: {}", e);
                             false
                         }) {
