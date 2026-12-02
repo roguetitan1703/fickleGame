@@ -293,6 +293,8 @@ def dump(name, steps):
         pass
     globals()['World'] = base
     w = made['w']
+    while w.step < steps:           # a case that ends early is carried on to the step asked for
+        base.advance(w)
     for a in w.p:
         print('piece', a['n'], a['x'], a['y'], a['ux'], a['uy'], a['qx'], a['qy'], a['ax'], a['ay'], a['qt'])
     for (i, j) in sorted(w.bonds):
