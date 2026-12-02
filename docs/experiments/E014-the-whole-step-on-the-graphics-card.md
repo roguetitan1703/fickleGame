@@ -90,3 +90,37 @@ itself should become the card program: that is decided after this result.
 ## Machine time
 
 Under one hour.
+
+---
+
+## Result of stage A, 4 Dec 2026 (branch `gpu-whole-step-a`, 5be2f9e; merged)
+
+Numbers first. The builder's figures; the lead reran `fg all-checks` on the merged code.
+
+- **Check 1 (stage A): pass.** 24 cases of E009 with no moving piece (the two `sink` cases
+  are left for stage C), each for its test's steps and for 60 steps: saved bytes and both
+  counters equal the engine's, on device 0 in 3 runs of 3 and on device 1 in 3 of 3. The
+  lead's own run: 24 of 24 on each device.
+- **Check 6, so far: pass.** Places held to a limit: 12,710 on the card and in the engine
+  (`crowd`); pools held: 40 and 40 (`empty_small`).
+- **Check 7: pass.** `fg all-checks`: all pass (the builder's run and the lead's).
+- No wrong result on the AMD part in these runs. They were not made under load.
+
+**Measured** (100,000 pieces held still, 16 species, world of 1,024 by 1,361 cells, 100
+steps, middle of three, the card's bytes equal to the engine's in every run):
+
+| | Steps a second | Engine, 6 threads, same session |
+|---|---|---|
+| GTX 1650 | 58.9 | 6.3 |
+| AMD part | 13.4 | 6.2 |
+
+On the GTX 1650 a step is 3.9 to 4.5 ms of spreading and 12.5 to 14.7 ms of exchange:
+exchange is 73 to 78% of the step. Working the factors and the places again every step
+would add 0.7 ms.
+
+**Reading, by the lead.** Stage A is correct on both devices and nine times the engine. The
+split is not what the lead expected: exchange touches 12.8 million place-and-species pairs
+against spreading's 22 million cell-and-species pairs, yet takes three times as long. The
+cause is not known; the builder is timing its parts. With exchange as it is, the whole step
+cannot reach the upper half of the predicted 40 to 100 steps a second: water and exchange
+alone are 59. The prediction's lower half stands until the chemistry and light are on.
