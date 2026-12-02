@@ -168,6 +168,7 @@ pub struct Session {
     prog: Handle,
     kernel: Handle,
     dim3: bool,
+    pub planes: bool,
 }
 impl Drop for Session {
     fn drop(&mut self) {
@@ -202,7 +203,7 @@ impl Session {
         name.push(0);
         let kernel = unsafe { clCreateKernel(prog, name.as_ptr(), &mut err) };
         ck(err, "clCreateKernel")?;
-        Ok(Session { ctx, queue, prog, kernel, dim3: kernel_name != "spread" })
+        Ok(Session { ctx, queue, prog, kernel, dim3: kernel_name != "spread", planes: kernel_name == "spread_planes" })
     }
 
     pub fn buffer(&self, len_i64: usize) -> Result<Buffer, String> {

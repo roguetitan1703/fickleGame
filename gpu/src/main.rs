@@ -41,7 +41,12 @@ impl<'a> Run<'a> {
         let num = s.buffer(p.num.len())?;
         let numv: Vec<i64> = p.num.iter().map(|v| *v as i64).collect();
         s.write(&num, &numv)?;
-        s.write(&bufs[0], &world.cells)?;
+        if s.planes {
+            let n = p.width as usize * p.height as usize;
+            s.write(&bufs[0], &to_planes(&world.cells, n, p.species as usize))?;
+        } else {
+            s.write(&bufs[0], &world.cells)?;
+        }
         Ok(Run {
             s,
             bufs,
@@ -73,7 +78,19 @@ impl<'a> Run<'a> {
         self.s.finish()
     }
     fn read(&self, out: &mut [i64]) -> Result<(), String> {
-        self.s.read(&self.bufs[self.cur], out)
+        if self.s.planes {
+            let mut t = vec![0i64; out.len()];
+            self.s.read(&self.bufs[self.cur], &mut t)?;
+            let (n, k) = (self.w as usize * self.h as usize, self.k as usize);
+            for s in 0..k {
+                for i in 0..n {
+                    out[i * k + s] = t[s * n + i];
+                }
+            }
+            Ok(())
+        } else {
+            self.s.read(&self.bufs[self.cur], out)
+        }
     }
 }
 
@@ -85,6 +102,16 @@ fn card_world(s: &cl::Session, world: &World, steps: u64) -> Result<World, Strin
     r.read(&mut out.cells)?;
     out.step = world.step + steps;
     Ok(out)
+}
+
+fn to_planes(cells: &[i64], n: usize, k: usize) -> Vec<i64> {
+    let mut t = vec![0i64; cells.len()];
+    for s in 0..k {
+        for i in 0..n {
+            t[s * n + i] = cells[i * k + s];
+        }
+    }
+    t
 }
 
 fn make(w: u32, h: u32, k: u32, den: u64, num: &[u64], seed: u64, fill: u64) -> Result<World, String> {
@@ -194,6 +221,7 @@ fn run(args: &[String]) -> Result<i32, String> {
     let kn = match arg(args, "--kernel").as_deref() {
         None | Some("cell") => "spread",
         Some("one") => "spread_one",
+        Some("planes") => "spread_planes",
         Some(o) => return Err(format!("unknown kernel {}", o)),
     };
     match cmd {
