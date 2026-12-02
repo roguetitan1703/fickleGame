@@ -517,12 +517,202 @@ threads.
 
 ---
 
+## L5. The chemistry: three elements, an oxidant, built matter, and the account of energy
+
+**Status: written 3 Dec 2026 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L5.py`, which includes L1 and L4 unchanged), after research note 79 was read.
+Test: an experiment not yet written. Not final. Every constant is a trial value. The secondary
+compounds and the law of degradation (choice 3) are a later part and are not in this law.**
+
+**What it is for, from what is to be seen.** A unit that grows in the light, taking up what is
+dissolved and releasing oxidant. A unit that lives in the dark on what others released. The dead
+giving back what they held. And, for us, an account that closes: the second review found that the
+budget of one unit could not be set up, because no transformation was written as arithmetic
+(review 75, findings 2 and 10).
+
+**In reality** (research note 79, read in full by the lead. Nothing in that note was read as full
+text: every figure is from a page extract or a search summary, and the lead opened no source).
+
+- *Oxidant released.* Oxygenic photosynthesis releases one molecule of oxygen for each carbon
+  dioxide fixed. Established.
+- *How much energy is kept.* Aerobic respiration keeps 33 to 58% of the energy of glucose as ATP,
+  by the value taken for ATP; the rest is heat. Making sugar from the products of the light
+  reactions keeps about a third (a textbook cascade, reported). Chemosynthesis on sulfur keeps 1
+  to 23%.
+- *What growing dissipates.* Across more than a hundred kinds of metabolism, growing one unit of
+  biomass dissipates a median of 470 to 500 kJ per mole of carbon (demonstrated; one data set).
+  That is of the order of what the biomass itself holds (the lead's comparison with the heat of
+  combustion of biomass, recalled, not in the note).
+- *What staying alive costs.* Maintenance is about 10% of the energy flow at moderate growth and
+  most of it at very slow growth. In one model of a minimal cell, remaking its own proteins is
+  about 83% of it (argued). A protein left alone in water lasts centuries; the damage that makes
+  a cell remake it is tied to the cell's own activity.
+- *With no energy* cells last days to weeks, and populations for years by living on their dead.
+- *Oxidation without life* is first order in the reduced substance and in oxygen (ferrous iron,
+  sulfide). Its rate runs from minutes (ferrous iron at pH 8) through days (sulfide in clean
+  water) to no measurable rate at ordinary temperature (ammonia, hydrogen, methane, most organic
+  matter). Organisms run the same oxidations a thousand to ten thousand times faster.
+- *Dead matter without organisms* hardly decays: half-times in sterile water are about 4 years
+  for RNA, 400 for protein, 140,000 for DNA and millions for cellulose-like links. With
+  decomposers the same matter goes in weeks to years.
+- *What cells are made of.* Carbon, nitrogen and phosphorus near 106 to 16 to 1, varying widely.
+  Phosphorus-rich ribosomes go with fast growth in several organisms and not in others.
+- *Other simulations.* None read tracks heat, and none conserves both energy and each element
+  with prices for each transformation in an evolving population. Evolving creatures have
+  repeatedly found and lived on errors of accounting ("free energy" from a simulator's rounding).
+
+**What exists.**
+
+- In the water and in every pool, for each of the three elements A, B and C: an **oxidised** form
+  and a **reduced** form. And the **oxidant**.
+- **Heat**, an amount in each cell of the water. A piece holds no heat: what it makes goes at once
+  to the cell its centre lies in. (A cell-sized body in water cannot stay warmer than the water
+  for more than about a thousandth of a second; the lead's working from the thermal diffusivity
+  of water, recalled.)
+- In a piece: **built matter**, an amount of each element; and **usable energy** `E`.
+- **Energy held, in whole units, by one unit of matter:** oxidised 0; reduced 8; built 9.
+- **One efficiency, one half.** An act that stores energy costs twice what it stores. An act that
+  frees energy yields half of it as usable energy. The other half is heat in both cases.
+
+**Three accounts that never change.**
+
+1. Each element: its oxidised and reduced forms in water and pools, and its built matter.
+2. The oxidant, less all reduced and built matter.
+3. Energy: 8 for each unit of reduced or built matter, 1 more for each unit of built matter,
+   usable energy, and heat; less the energy that has come in from outside.
+
+**The law.** Every part reads the state at the start of the step.
+
+*Part (a): oxidation by itself, in every cell of the water.* For each element with reduced
+amount `R`, and the oxidant `O` of that cell (nothing happens if `O` is under 65,536):
+`q = (((R >> 16) × (O >> 16)) >> 8) × k`, at most `R >> 3` and at most `O >> 4`, where `k` is a
+rate for that element. The cell's `R` and `O` each fall by `q`, its oxidised form rises by `q`,
+its heat by `8 × q`. With `R` and `O` both at a thousand million and `k = 1`, about a thousandth
+of `R` goes in a step.
+
+*Part (b): decay of built matter.* For each element with built amount `b` and the piece's rate
+of decay `kd` (from what it is made of, by a law not yet written): `v = b × kd`,
+`q = v >> 20`, plus 1 if the low 20 bits of a number drawn from the world's seed, the step, the
+piece and the element are less than the low 20 bits of `v`; at most `b >> 3`. Built matter falls
+by `q`, the pool's reduced form rises by `q`, and `q` units of heat are made. The draw means a
+small piece decays at the right rate on average and is never stuck.
+
+*Part (c): what a piece does by its own action.* A piece has a capacity
+`cap = (built B × kt) >> 10` and, for each element, four drives from 0 to 1,024: to reduce, to
+oxidise, to build and to break down. In a living unit the drives will come from its network; in
+this law they are given. With `D` the sum of the twelve drives or 1,024, whichever is greater,
+each act wants `(cap × drive) / D`, and is held to what is there:
+
+| Act | Matter | Held to | Usable energy | Heat |
+|---|---|---|---|---|
+| Reduce | pool oxidised → pool reduced, and as much oxidant into the pool | a quarter of the pool's oxidised form | costs 16 | 8 |
+| Oxidise | pool reduced + pool oxidant → pool oxidised | an eighth of the pool's reduced form, an eighth of its oxidant | yields 4 | 4 |
+| Build | pool reduced → built | an eighth of the pool's reduced form | costs 2 | 1 |
+| Break down | built → pool reduced | an eighth of the built amount | none | 1 |
+
+If reducing and building together would cost more than the piece's usable energy `E`, both are
+cut by `f = (E × 1024) / cost`: each amount becomes `(amount × f) >> 10`. Then
+`E ← E − cost + 4 × (amount oxidised) + income`, where income is energy from outside (light, law
+L6; given by hand until then). A piece can hold `4 ×` its built matter of usable energy; anything
+above becomes heat.
+
+**Worked by hand.**
+
+- *The three accounts.* Each act moves matter between two forms of one element, so account 1
+  holds. Reducing adds one to reduced matter and one to oxidant; oxidising takes one from each;
+  the rest leave both alone: account 2. Energy: reducing stores 8, costs 16, makes 8 heat;
+  oxidising frees 8 as 4 usable and 4 heat; building stores 1, costs 2, makes 1 heat; breaking
+  down and decay free 1 as heat. Each sums to zero, so only income changes account 3. `L5.py`
+  checks all three at every step of every case, and that nothing goes negative.
+- *Never negative.* In a cell the reduced form can lose a half by spreading, a quarter by
+  exchange and an eighth here; the oxidant a half, a quarter and three sixteenths. In a pool the
+  oxidised form can lose a half by exchange and a quarter here; the reduced form a half and two
+  eighths; the oxidant a half and three eighths. Built matter two eighths. Usable energy is never
+  spent beyond what is held.
+- *No cycle gains.* Reducing a unit and oxidising it again costs 16 and returns 4.
+- *Living on reduced matter.* Building one unit from reduced matter costs 2, which oxidising
+  half a unit provides. So two thirds of what such a piece takes up can become built matter.
+
+**Worked by the lead** (figures from `L5.py`; cells hold a thousand million units where there is
+dissolved matter).
+
+- *Oxidation by itself, evenly mixed* (`k = 1`): of the reduced form 916,571,306 are left after
+  100 steps, 523,561,514 after 1,000 and 99,072,832 after 10,000; the heat is 8 times what has
+  been oxidised (7,207,417,344 at 10,000 steps).
+- *Different rates for the elements* (`k` of 4, 1 and 0, one oxidant for all three): after
+  10,000 steps 275,473,964 of A's reduced form are left, 724,591,559 of B's and all of C's, and
+  the oxidant is used up to the last 65,523.
+- *A piece of built matter in empty water* (`kd = 64`, about a sixteen-thousandth a step): built
+  matter falls from 100 to 54.3 thousand million of each element in 10,000 steps; what it held
+  is in its pool and the water as reduced matter. A piece of 100 units of each decays to 52, 61
+  and 55 in the same time: the draw works for small amounts.
+- *Fed energy by hand, in water of oxidised forms.* It takes them up, reduces them, builds, and
+  releases oxidant: built matter goes from 100 to 271.3 thousand million of each element in 5,000
+  steps, 512 thousand million units of oxidant are in the water, and of 10 million million units
+  of energy given, 5.2 have become heat.
+- *The same with no energy:* nothing is built and no oxidant appears.
+- *In the dark, in water of reduced forms and oxidant.* It oxidises A and builds from B and C:
+  from 100 to 146.6 thousand million of each of B and C, stopping when the oxidant in the water
+  is gone (45 million left of 576 thousand million).
+- *The same with no oxidant:* nothing is built.
+- *More energy than it can hold:* the store stops at 4 times its built matter and the rest is
+  heat.
+
+**What follows from it that we did not choose.**
+
+- *Growth in the dark ends when the oxidant ends.* The oxidant is the only thing that makes
+  reduced matter worth anything in the dark, and only reduction, which needs energy from
+  outside, makes more of it.
+- *A piece given energy outgrows it.* Its capacity grows with its built matter and its spending
+  is then cut at every step (1,448 times in 5,000 steps in the case above).
+
+**What the evidence says against our numbers and choices, to be settled when the constants are
+set** (the lead's reading of note 79).
+
+- **Dead matter.** Choice 7 has built matter decay by itself so that the dead return to
+  circulation with no decomposer placed. In reality dead matter in sterile water lasts centuries
+  to millions of years, and it is organisms that return it. A fast decay by itself would leave
+  no living to be made from the dead; a true one would lock elements away in a world whose first
+  inhabitant cannot degrade anything. This is the condition for a closed world persisting
+  (choice 3) and it is open. It goes to the budget on paper and to Om.
+- **What makes a living unit rebuild** is, in reality, damage tied to its own activity and to
+  the oxidant, not decay in still water. That is the law of degradation, a later part.
+- **Oxidation by itself** really runs from minutes to never, by substance. So `k` is a number
+  for each element, and giving the three elements different values is our hand.
+- **Efficiency.** One half is inside the measured range for respiration (33 to 58%) and above
+  the third reported for making sugar. Growth here dissipates about a third of what it stores,
+  where real growth dissipates about as much as it stores.
+
+**Our hand, stated.** One efficiency for every act, and its value. The energy held by reduced and
+built matter, the same for all three elements. The store of usable energy. A capacity set by
+built B alone (choice 4; ribosome-rich cells do grow faster in several organisms, not all).
+Drives as shares of one capacity. Heat leaving a piece at once.
+
+**A form a graphics card can compute.** Part (a) reads and writes one cell. Parts (b) and (c)
+read and write one piece and add heat to one cell; that sum is of integers, so its order does
+not matter. Two divisions by a number that is not a power of two for each act of a piece
+(`D`, and `cost` when spending is cut). The draw is a function of the seed, the step, the piece
+and the element, the same on any machine.
+
+**Does not yet include.** The eight secondary compounds. Degradation of built matter by the
+oxidant and by compounds. Oxidation by itself inside pools. How heat spreads, passes through
+matter and leaves at the surface (as built, heat would be stopped by a piece of passage 0, which
+is wrong). Light. How a piece's radius, weight and other properties follow from its built matter.
+Transport against a difference. Division.
+
+**What would show it wrong.** Any of the three accounts changes in the engine; an amount goes
+negative; a piece grows with no energy from outside and no oxidant; any figure above differs.
+
+---
+
 ## Change log
 
 - 3 Dec 2026: L4 revised from research note 78 before anything was built: the way through a
   piece is set by a number of its own (the passage it leaves), not by the permeability of its
   surface; each species gains an ease of passing a surface. Every earlier worked figure stands.
 - 2 Dec 2026: L4 written and worked by hand, before research note 78 was read.
+- 3 Dec 2026: L5 written and worked by hand, after research note 79 was read. The note gave
+  oxidation by itself a rate for each element; no other arithmetic changed from the draft.
 - 3 Dec 2026: L4 passed E009 on one machine.
 - 3 Dec 2026: L3 passed E007 on one machine.
 - 2 Dec 2026: created with L1.

@@ -4,9 +4,8 @@
 #
 # The secondary compounds and the law of degradation are not in this law.
 #
-# DRAFT, 3 Dec 2026: worked before research note 79 (energy and the chemistry of living) was
-# read. The law is not written into laws.md until that note has been read. Law L4 was changed
-# by its note; this may be too.
+# Worked 3 Dec 2026 before research note 79 was read; after it, oxidation by itself was given
+# a rate for each element (it was one rate for all). No other arithmetic changed.
 import sys
 import L4
 from L4 import CELL, ONE, BIG, EIGHTH, R0, tdiv, rnd
@@ -25,13 +24,15 @@ COST_RED = 2 * E_RED        # 16, of which 8 is stored and 8 becomes heat
 GAIN_OXI = E_RED // 2       # 4 usable, and 4 becomes heat
 COST_SYN = 2 * E_BOND       # 2, of which 1 is stored and 1 becomes heat
 STORE = 4                   # usable energy a piece can hold, for one unit of its built matter (trial)
-K_SELF = 1                  # oxidation by itself in the water (trial)
+K_SELF = (1, 1, 1)          # oxidation by itself in the water, for each element (trial).
+                            # In reality this runs from minutes (ferrous iron) to never (note 79).
 
 
 class World(L4.World):
     def __init__(self, w, h, obstruct=True, exchange=True):
         ease = [ONE] * 7 + [0]                  # a piece holds no heat
         super().__init__(w, h, [EIGHTH] * 8, obstruct=obstruct, exchange=exchange, ease=ease)
+        self.kself = list(K_SELF)
         self.light = 0                          # energy that has come in from outside, in all
         self.scaled = 0                         # times a piece's spending was cut to its store
 
@@ -77,9 +78,9 @@ class World(L4.World):
         for i in range(w * h):
             ox = old[OX][i]
             if ox < 65536: continue
-            for (o, r) in ELEMENTS:
+            for k, (o, r) in enumerate(ELEMENTS):
                 xr = old[r][i]
-                q = (((xr >> 16) * (ox >> 16)) >> 8) * K_SELF
+                q = (((xr >> 16) * (ox >> 16)) >> 8) * self.kself[k]
                 q = min(q, xr >> 3, ox >> 4)
                 if q:
                     c[r][i] -= q; c[o][i] += q; c[OX][i] -= q; c[HEAT][i] += E_RED * q
@@ -151,6 +152,14 @@ def rust():
     return w
 
 
+def persist():
+    # the three reduced forms with oxidant; A oxidises by itself four times as fast as B, C never
+    w = World(8, 8)
+    even(w, {AR: BIG, BR: BIG, CR: BIG, OX: BIG})
+    w.kself = [4, 1, 0]
+    return w
+
+
 def front():
     # reduced A in the left half, oxidant in the right half
     w = World(32, 8)
@@ -199,7 +208,7 @@ def flooded():
 
 
 CASES = {
-    'rust': rust, 'front': front,
+    'rust': rust, 'persist': persist, 'front': front,
     'decay': decay, 'decay_small': lambda: decay(kd=64, built=(100, 100, 100)),
     'light_fed': light_fed, 'light_starved': lambda: light_fed(income=0),
     'dark_fed': dark_fed, 'dark_no_oxidant': lambda: dark_fed(oxidant=0),

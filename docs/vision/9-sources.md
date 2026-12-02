@@ -129,3 +129,4 @@ Kept so that the same error is not made twice.
 - 2 Dec 2026: note 76 and Jacobeen et al. 2018 added.
 - 2 Dec 2026: note 77 added (engines on graphics cards: structure, reported speed, repeatability, toolkits, two cards), with the lead's reading at its end.
 - 3 Dec 2026: note 78 added (how dissolved matter reaches cells: one cell, a clump, a sealed space, direct channels, and how simulations join cells to a grid), with the lead's reading at its end.
+- 3 Dec 2026: note 79 added (energy and the chemistry of living: what transformations keep and lose, the cost of building and of staying alive, oxidation and decay without life, what cells are made of, how simulations account for energy), with the lead's reading at its end. No source in it was read as full text.

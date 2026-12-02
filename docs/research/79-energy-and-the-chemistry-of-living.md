@@ -296,3 +296,31 @@ From Lehman et al., "The surprising creativity of digital evolution" (arXiv 1803
 | 45 | Yaeger 1994, Polyworld; Griffith and Yaeger; Hoverd and Stepney; Canamero 2007 | 7 | https://shinyverse.org/larryy/Yaeger.ALife3.pdf ; https://www.shinyverse.org/larryy/GriffithYaeger.IFDEvoNeur.pdf ; https://uhra.herts.ac.uk/id/eprint/13175/1/901079.pdf | `[snippet]` |
 | 46 | Grouchy et al. 2014, Evolvable Mathematical Models (record); Taylor, Dorin and Korb, Digital Genesis | 7 | https://gpbib.cs.ucl.ac.uk/gp-html/Grouchy_2014_ALIFE.html ; https://arxiv.org/abs/1512.02100 | `[abstract]` |
 | 47 | Research notes 60, 66, 71, 78 of this repo | throughout | docs/research/60-community-ecology-and-energy-flow.md ; 66-the-minimal-living-system-and-what-to-seed.md ; 71-artificial-chemistries-and-the-matter-of-a-simulated-world.md ; 78-how-dissolved-matter-reaches-cells.md | read in full or by section |
+
+---
+
+## Added by the lead, 3 Dec 2026: what this means for law L5
+
+Inferences from the note, marked as such. The lead has read the note and none of its sources.
+Nothing in the note was read as full text, so every figure here is second-hand.
+
+1. **The form of the chemistry stands.** One oxidant released for each unit reduced; oxidation
+   without life first order in each of the two substances; an efficiency of one half inside the
+   measured range for respiration.
+2. **One rate of oxidation by itself for all three elements does not match anything real.** It
+   runs from minutes to never by substance. Law L5 now has a rate for each element.
+3. **Dead matter does not decay by itself on any timescale that matters.** This sharpens an open
+   risk in choices 3, 7 and 8: no decomposer is placed, so either decay by itself is made far
+   faster than real, or elements lock away in the dead. Taken to the budget on paper and to Om.
+4. **Maintenance in real cells is mostly remaking their own proteins, and the damage is tied to
+   activity.** That supports choice 7 (nothing charged for staying alive; a unit persists by
+   rebuilding) but says the cause should be degradation tied to activity and the oxidant, not
+   decay in still water.
+5. **Criteria for the constants, when they are set:** respiration keeps a third to nearly three
+   fifths; growth dissipates about as much as it stores; measured yields are a third to three
+   quarters of the calculated best; organisms oxidise a thousand to ten thousand times faster
+   than the water does by itself; with no energy a cell lasts days to weeks.
+6. **No simulation read keeps heat, or conserves energy and each element together in an evolving
+   population, and evolving creatures have lived on accounting errors more than once.** So the
+   three accounts of L5 are checked exactly at every step, in the lead's program and in the
+   engine's tests.
