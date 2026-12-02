@@ -1,0 +1,89 @@
+# E009. Pieces and the water: matter in the way, and exchange
+
+**Written 2 Dec 2026, before anything is built or run. Step 1, part 1b. The law was worked by
+hand before research note 78 was read; if the note changes the law, this file is changed before
+the build and the change is recorded here.**
+
+## The question
+
+Does law L4 (`docs/spec/laws.md`), built in the engine, give the figures the lead worked by hand,
+conserve every species exactly, never go negative, and close a ring of touching pieces
+completely? And what does it cost?
+
+It serves: Q3 (cost), and the checks of step 1 "energy and each element conserved" and
+"arrangement and dissolved matter".
+
+## What is built
+
+In the engine. Each piece gains two permeabilities and a pool for each species. Two new
+processes that can each be switched off: matter in the way (part a) and exchange (part b). The
+build plan (B007) is written after law L3 is merged, because both change the same files.
+
+## The checks, each with its pass line
+
+Every figure is from `docs/spec/worked/L4.py`, the lead's separate program. Cells hold a thousand
+million units where there is dissolved matter; the rate of spreading is one eighth.
+
+| # | Check | Pass |
+|---|---|---|
+| 1 | Every earlier test of the engine, and every earlier fingerprint | Unchanged: `b6ad282e3e0168c6`, `af1a177b11c2ba3a`, `acb96ebd52d20d83`, `f475c7c1f9712355`, `ce30539dd3caa0a9`, `5cf394fdf1a27dd8`; old saved files load and save byte for byte |
+| 2 | A wall of permeability 1,024 against no pieces, 2,000 steps | The water identical cell for cell |
+| 3 | A wall of permeability 0 | Below the wall exactly 0; above 243,809,524,432; under 12,190,475,568 |
+| 4 | Walls of permeability 512 and 64 | Below: 101,572,157,344 and 48,706,854,592 |
+| 5 | A closed ring of permeability 0 round a patch | Far outside exactly 0 at 500 and at 2,000 steps; near the centre 35,862,069,432 at both |
+| 6 | The ring with one piece out; laid flat; of permeability 64 | Near the centre at 2,000 steps: 14,381,815,656; 3,577,138,832; 8,704,876,264 |
+| 7 | The ring open inward and closed outward | Far outside exactly 0; pools 26,961,220,688 at 2,000 steps |
+| 8 | One piece filling in even water | Pool after 4,000 steps 12,410,248,776; front half only 12,408,465,638; permeability 16: 7,748,356,696 |
+| 9 | Two species at an eighth and a sixteenth, 64 steps | Pool 7,351,983,568 and 7,096,089,320 |
+| 10 | A full piece in empty water; the same at the smallest radius | Pool left, in 1,024ths, after 1, 8, 64 steps: 1,008, 907, 424; and 512, 4, 0 with the pool's limit acting 40 times |
+| 11 | Nineteen touching pieces, with part (a) on and off, 200 steps | Centre pool (piece 9) 6,571,315,396 with it on and 6,893,097,464 with it off; the centre below the six round it, and those below the outer twelve, in both |
+| 12 | 800 smallest pieces in four cells | The cell's limit acts 12,710 times in ten steps; water 24,936,861 at step 10; no amount negative |
+| 13 | A piece sinking 1,024 units a step through water rich above row 16, 1,500 steps (law L2 moves it; weight 2 to the power 25) | Pool 2,795,189,658; with the back half closed 2,372,637,567 |
+| 14 | The total of each species, water and pools together, at every step of every case | Never changes |
+| 15 | Every case on 1, 6 and 12 threads | The same saved bytes |
+| 16 | Save in the middle of a case, load, run on | The same saved bytes as the unbroken run |
+| 17 | Part (a) off; part (b) off | The wall of permeability 0 with (a) off equals no pieces; the wall with (b) off keeps every pool at 0 |
+| 18 | The lead's own: for every case, `fe case NAME --steps N` against `python docs/spec/worked/L4.py dump NAME N` | Every line the same |
+
+## Measured
+
+- Spreading in a world of 2,000 by 1,000 cells with 16 species and no pieces, updates per second
+  on 1 and 6 threads, with part (a) on and off.
+- The same world with 100,000 typical pieces in a heap and 16 species: steps per second on 1 and
+  6 threads, and the share of a step spent in spreading, in the factors, in exchange and in
+  law L2.
+
+## Predictions, written before the run
+
+- Checks 1 to 18 pass. The lead has worked them and the arithmetic is small. The likeliest
+  failure is a difference at the edge of the world or at the wrap, where the lead's program and
+  the engine could read the law differently.
+- **Spreading with part (a) on, no pieces: between 60 and 80% of its speed with it off.** Reason:
+  each update reads up to four factors more and multiplies by them. The lead has not measured
+  anything like it and could be wrong in either direction.
+- **Exchange is the costly part for pieces.** 100,000 pieces with 16 species are 12.8 million
+  place-updates a step, each reading a cell far from the last one read. The lead predicts 20 to
+  50 million place-updates a second on one thread, so a third to two thirds of a second for a
+  step, several times slower than law L2 for the same pieces (3.5 million piece-updates a second,
+  35 steps a second). If so, exchange need not run at every step: a piece's pool moves a
+  sixty-fourth of the way in a step. That is a decision for when the constants are set.
+
+## What a no would mean
+
+- **A figure differs:** the engine or the lead's program is wrong; found by the first step and
+  cell where they differ.
+- **A total changes or an amount goes negative:** the law as written is wrong; it is corrected in
+  `laws.md` and worked again before anything else is built on it.
+- **Anything passes the closed ring:** the argument in the law (every way out crosses a line of
+  centres) has a hole, most likely at the wrap or where a path ends exactly on a surface.
+- **The cost is far above the prediction:** the form of part (b) is reconsidered for the
+  processor; on a graphics card the same work is small.
+
+## What this does not answer
+
+Whether a body's inside is starved: that needs units that use what they take (L5). Whether the
+law computes identically on a graphics card: pieces are not on the card yet. The second machine.
+
+## Machine time
+
+Under twenty minutes.
