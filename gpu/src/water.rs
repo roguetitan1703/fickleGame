@@ -4,11 +4,13 @@ use crate::cl::{self, Arg, Buf, Multi};
 use fickle_engine::cases;
 use fickle_engine::pieces::CELL;
 use fickle_engine::save::to_bytes;
-use fickle_engine::world::{World, EXCHANGE, MOVE, OBSTRUCT, SPREAD};
+use fickle_engine::world::{World, CHEMISTRY, EXCHANGE, MOVE, OBSTRUCT, SPREAD};
 use std::time::Instant;
 
-pub const SOURCE: &str = include_str!("water.cl");
-const NAMES: [&str; 6] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange"];
+pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("chem.cl"));
+const NAMES: [&str; 8] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces"];
+const K_CCELLS: usize = 6;
+const K_CPIECES: usize = 7;
 const K_FILL: usize = 0;
 const K_FACTORS: usize = 1;
 const K_PLACES: usize = 2;
@@ -45,7 +47,17 @@ pub struct WRun<'a> {
     ppt: Buf,
     ppf: Buf,
     ppb: Buf,
-    pools: Buf,
+    pools: [Buf; 2],
+    pcur: usize,
+    kself: Buf,
+    pid: Buf,
+    built: Buf,
+    en: Buf,
+    kd: Buf,
+    kt: Buf,
+    drv: Buf,
+    income: Buf,
+    seed: u64,
     gx: Buf,
     gy: Buf,
     cellof: Buf,
@@ -55,6 +67,10 @@ pub struct WRun<'a> {
     pub spreading: bool,
     pub obstruct: bool,
     pub exchange: bool,
+    pub chem: bool,
+    pub kex: usize,
+    pub chem_cells_on: bool,
+    pub chem_pieces_on: bool,
     shift: i32,
     mask: i64,
     wp: i64,
@@ -67,6 +83,10 @@ pub struct Out {
     pub pools: Vec<i64>,
     pub held_cell: u64,
     pub held_pool: u64,
+    pub scaled: u64,
+    pub light: i64,
+    pub built: Vec<i64>,
+    pub en: Vec<i64>,
 }
 
 impl<'a> WRun<'a> {
@@ -76,11 +96,31 @@ impl<'a> WRun<'a> {
         let n = world.pieces.len();
         let cn = w * h;
         let procs = world.processes;
-        let allowed = SPREAD | OBSTRUCT | EXCHANGE | if n == 0 { MOVE } else { 0 };
+        let allowed = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | if n == 0 { MOVE } else { 0 };
         if procs & !allowed != 0 {
             return Err(format!("stage A computes spreading, factors and exchange with pieces that do not move (processes {})", procs));
         }
         let exchange = procs & EXCHANGE != 0 && n > 0;
+        let chem = procs & CHEMISTRY != 0;
+        if chem && k < 8 {
+            return Err("the chemistry needs at least 8 species".into());
+        }
+        if chem && n > 0 && !exchange {
+            return Err("stage B: the chemistry of pieces needs exchange on".into());
+        }
+        if chem {
+            if world.chem.len() != n {
+                return Err("chem of the wrong length".into());
+            }
+            if world.kself.iter().any(|v| *v < 0 || *v > 1024) {
+                return Err("limit: a rate of oxidation by itself outside 0 to 1024".into());
+            }
+            for c in &world.chem {
+                if c.built.iter().chain([&c.e, &c.kd, &c.kt, &c.income]).chain(&c.red).chain(&c.oxi).chain(&c.syn).chain(&c.brk).any(|v| *v < 0 || *v > (1 << 50)) {
+                    return Err("limit: a piece holds a chemistry number outside 0 to 2^50".into());
+                }
+            }
+        }
         let spreading = procs & SPREAD != 0;
         let obstruct = procs & OBSTRUCT != 0;
         if cn >= (1usize << 31) || n >= (1usize << 28) {
@@ -107,7 +147,9 @@ impl<'a> WRun<'a> {
         let ib = |bytes: usize| m.buffer(bytes);
         let one = |data: &[i64]| -> Result<Buf, String> {
             let b = m.buffer(data.len() * 8)?;
-            m.write_i64(&b, data)?;
+            if !data.is_empty() {
+                m.write_i64(&b, data)?;
+            }
             Ok(b)
         };
         let c0 = ib(k * cn * 8)?;
@@ -145,16 +187,33 @@ impl<'a> WRun<'a> {
             ppt: one(&col(pc, |q| q.pt as i64))?,
             ppf: one(&col(pc, |q| q.pf as i64))?,
             ppb: one(&col(pc, |q| q.pb as i64))?,
-            pools: one(&pools_card)?,
+            pools: [one(&pools_card)?, one(&pools_card)?],
+            pcur: 0,
+            kself: one(&world.kself)?,
+            pid: one(&col(pc, |q| q.n as i64))?,
+            built: one(&(0..3).flat_map(|k| world.chem.iter().map(move |c| c.built[k])).collect::<Vec<i64>>())?,
+            en: one(&world.chem.iter().map(|c| c.e).collect::<Vec<i64>>())?,
+            kd: one(&world.chem.iter().map(|c| c.kd).collect::<Vec<i64>>())?,
+            kt: one(&world.chem.iter().map(|c| c.kt).collect::<Vec<i64>>())?,
+            drv: one(&(0..12).flat_map(|d| world.chem.iter().map(move |c| {
+                let (g, k) = (d / 3, d % 3);
+                match g { 0 => c.red[k], 1 => c.oxi[k], 2 => c.syn[k], _ => c.brk[k] }
+            })).collect::<Vec<i64>>())?,
+            income: one(&world.chem.iter().map(|c| c.income).collect::<Vec<i64>>())?,
+            seed: p.seed,
             gx: ib(cn * 4)?,
             gy: ib(cn * 4)?,
             cellof: ib((n * 8).max(1) * 4)?,
             count: ib(cn * 4)?,
             flags: ib(16)?,
-            cnt: ib(16)?,
+            cnt: ib(32)?,
             spreading,
             obstruct,
             exchange,
+            chem,
+            kex: K_EXCH,
+            chem_cells_on: chem,
+            chem_pieces_on: chem && n > 0,
             shift: p.den.trailing_zeros() as i32,
             mask: (p.den - 1) as i64,
             wp: world.wp(),
@@ -162,7 +221,7 @@ impl<'a> WRun<'a> {
             steps_done: 0,
         };
         m.write_u32(&run.flags, &[0; 4])?;
-        m.write_i64(&run.cnt, &[0; 2])?;
+        m.write_i64(&run.cnt, &[0; 4])?;
         Ok(run)
     }
 
@@ -262,11 +321,12 @@ impl<'a> WRun<'a> {
         }
         let (i, o) = (self.cur, 1 - self.cur);
         self.m.launch_nd(
-            K_EXCH,
+            self.kex,
             &[
                 Arg::B(&self.cells[i]),
                 Arg::B(&self.cells[o]),
-                Arg::B(&self.pools),
+                Arg::B(&self.pools[self.pcur]),
+                Arg::B(&self.pools[if self.chem { 1 - self.pcur } else { self.pcur }]),
                 Arg::B(&self.cellof),
                 Arg::B(&self.count),
                 Arg::B(&self.pr),
@@ -282,11 +342,63 @@ impl<'a> WRun<'a> {
         )
     }
 
+    /// Part (a) of law L5, in every cell.
+    pub fn enqueue_chem_cells(&self) -> Result<(), String> {
+        if !self.chem_cells_on {
+            return Ok(());
+        }
+        let (i, o) = (self.cur, 1 - self.cur);
+        self.m.launch(
+            K_CCELLS,
+            &[Arg::B(&self.cells[i]), Arg::B(&self.cells[o]), Arg::B(&self.kself), Arg::B(&self.flags), Arg::I64(self.cn as i64)],
+            self.cn,
+        )
+    }
+
+    /// Parts (b) and (c) of law L5, every piece.
+    pub fn enqueue_chem_pieces(&self) -> Result<(), String> {
+        if !self.chem_pieces_on {
+            return Ok(());
+        }
+        let o = 1 - self.cur;
+        self.m.launch(
+            K_CPIECES,
+            &[
+                Arg::B(&self.pools[self.pcur]),
+                Arg::B(&self.pools[1 - self.pcur]),
+                Arg::B(&self.cells[o]),
+                Arg::B(&self.px),
+                Arg::B(&self.py),
+                Arg::B(&self.pid),
+                Arg::B(&self.built),
+                Arg::B(&self.en),
+                Arg::B(&self.kd),
+                Arg::B(&self.kt),
+                Arg::B(&self.drv),
+                Arg::B(&self.income),
+                Arg::B(&self.flags),
+                Arg::B(&self.cnt),
+                Arg::I32(self.w as i32),
+                Arg::I32(self.h as i32),
+                Arg::I32(self.n as i32),
+                Arg::I64(self.cn as i64),
+                Arg::U64(self.seed),
+                Arg::U64(self.step0 + self.steps_done),
+            ],
+            self.n,
+        )
+    }
+
     /// One step, enqueued, not waited for.
     pub fn step_enqueue(&mut self) -> Result<(), String> {
         self.enqueue_spread()?;
         self.enqueue_exchange()?;
+        self.enqueue_chem_cells()?;
+        self.enqueue_chem_pieces()?;
         self.cur = 1 - self.cur;
+        if self.chem {
+            self.pcur = 1 - self.pcur;
+        }
         self.steps_done += 1;
         Ok(())
     }
@@ -313,17 +425,20 @@ impl<'a> WRun<'a> {
         if f[0] & 2 != 0 {
             return Err("limit passed: a pool left the range 0 to 2^52".into());
         }
+        if f[0] & 8 != 0 {
+            return Err("limit passed: a product or an amount in the chemistry left its range".into());
+        }
         if f[0] & 4 != 0 {
             return Err("limit passed: a product in exchange would not fit in 63 bits".into());
         }
         let mut cells = vec![0i64; self.k * self.cn];
         self.m.read_i64(&self.cells[self.cur], &mut cells)?;
-        let mut c = [0i64; 2];
+        let mut c = [0i64; 4];
         self.m.read_i64(&self.cnt, &mut c)?;
         let mut pools = Vec::new();
         if self.exchange {
             let mut t = vec![0i64; self.n * self.k];
-            self.m.read_i64(&self.pools, &mut t)?;
+            self.m.read_i64(&self.pools[self.pcur], &mut t)?;
             pools = vec![0i64; self.n * self.k];
             for s in 0..self.k {
                 for i in 0..self.n {
@@ -331,7 +446,14 @@ impl<'a> WRun<'a> {
                 }
             }
         }
-        Ok(Out { cells, pools, held_cell: c[0] as u64, held_pool: c[1] as u64 })
+        let (mut built, mut en) = (Vec::new(), Vec::new());
+        if self.chem && self.n > 0 {
+            built = vec![0i64; 3 * self.n];
+            self.m.read_i64(&self.built, &mut built)?;
+            en = vec![0i64; self.n];
+            self.m.read_i64(&self.en, &mut en)?;
+        }
+        Ok(Out { cells, pools, held_cell: c[0] as u64, held_pool: c[1] as u64, scaled: c[2] as u64, light: c[3], built, en })
     }
 
     /// The world as the engine would hold it after the steps run here.
@@ -341,6 +463,16 @@ impl<'a> WRun<'a> {
         out.cells = o.cells;
         if self.exchange {
             out.pools = o.pools;
+        }
+        if self.chem && self.n > 0 {
+            for i in 0..self.n {
+                for k in 0..3 {
+                    out.chem[i].built[k] = o.built[k * self.n + i];
+                }
+                out.chem[i].e = o.en[i];
+            }
+            out.scaled = from.scaled + o.scaled;
+            out.light = from.light + o.light;
         }
         out.held_cell = from.held_cell + o.held_cell;
         out.held_pool = from.held_pool + o.held_pool;
@@ -387,10 +519,13 @@ fn diagnose(m: &Multi, d: &cl::DeviceInfo, w0: &World, steps: u64) -> Result<Str
         if let Some(i) = (0..c.pools.len().min(e.pools.len())).find(|&i| c.pools[i] != e.pools[i]) {
             return Ok(format!("first difference at step {} pool of piece {} species {}: card {} engine {}", s, i / k, i % k, c.pools[i], e.pools[i]));
         }
-        if c.held_cell != e.held_cell || c.held_pool != e.held_pool {
+        if let Some(i) = (0..c.chem.len().min(e.chem.len())).find(|&i| c.chem[i] != e.chem[i]) {
+            return Ok(format!("first difference at step {} piece {} chemistry: card {:?} engine {:?}", s, i, c.chem[i], e.chem[i]));
+        }
+        if c.held_cell != e.held_cell || c.held_pool != e.held_pool || c.scaled != e.scaled || c.light != e.light {
             return Ok(format!(
-                "first difference at step {} in the counters: card {}/{} engine {}/{}",
-                s, c.held_cell, c.held_pool, e.held_cell, e.held_pool
+                "first difference at step {} in the counters: card {}/{}/{}/{} engine {}/{}/{}/{} (held_cell, held_pool, cut, light)",
+                s, c.held_cell, c.held_pool, c.scaled, c.light, e.held_cell, e.held_pool, e.scaled, e.light
             ));
         }
     }
@@ -423,18 +558,50 @@ fn cases_list() -> Vec<(&'static str, Vec<u64>)> {
     v
 }
 
+/// Every case of E011 but `sinking` (which moves), the numbers of steps its test uses, and 60.
+fn chem_cases_list() -> Vec<(&'static str, Vec<u64>)> {
+    let mut v: Vec<(&'static str, Vec<u64>)> = Vec::new();
+    for n in cases::L5_NAMES {
+        let mut st: Vec<u64> = match n {
+            "sinking" => continue,
+            "rust" => vec![1, 100, 1000, 10000],
+            "persist" => vec![10000],
+            "front" => vec![2000],
+            "decay" | "decay_small" => vec![10000],
+            "light_fed" | "light_starved" | "dark_fed" | "dark_no_oxidant" => vec![5000],
+            "flooded" => vec![1000],
+            "cycle" => vec![100, 3000],
+            _ => vec![],
+        };
+        st.push(60);
+        st.sort();
+        st.dedup();
+        v.push((n, st));
+    }
+    v
+}
+
 pub fn check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
+    check_cases(d, "water-check", cases_list(), cases::l4_build)
+}
+
+pub fn chem_check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
+    check_cases(d, "chem-check", chem_cases_list(), cases::l5_build)
+}
+
+fn check_cases(d: &cl::DeviceInfo, tag: &str, list_of_cases: Vec<(&'static str, Vec<u64>)>,
+               build: fn(&str) -> Result<World, String>) -> Result<bool, String> {
     println!("device {}: {}", d.index, d.name);
     let m = match Multi::new(d, SOURCE, &NAMES) {
         Ok(m) => m,
         Err(e) => {
-            println!("water-check FAIL program did not build: {}", e);
+            println!("{} FAIL program did not build: {}", tag, e);
             return Ok(false);
         }
     };
     let (mut pass, mut fail) = (0u32, 0u32);
-    for (name, steps) in cases_list() {
-        let w0 = cases::l4_build(name)?;
+    for (name, steps) in list_of_cases {
+        let w0 = build(name)?;
         let mut ok = true;
         let mut detail = String::new();
         let mut last = String::new();
@@ -450,10 +617,10 @@ pub fn check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
                 }
             };
             let (bc, be) = (to_bytes(&c), to_bytes(&e));
-            let same = bc == be && c.held_cell == e.held_cell && c.held_pool == e.held_pool;
+            let same = bc == be && c.held_cell == e.held_cell && c.held_pool == e.held_pool && c.scaled == e.scaled && c.light == e.light;
             last = format!(
-                "held_cell {}/{} held_pool {}/{} fingerprint {:016x}/{:016x}",
-                c.held_cell, e.held_cell, c.held_pool, e.held_pool, fp_of(&bc), fp_of(&be)
+                "held_cell {}/{} held_pool {}/{} cut {}/{} fingerprint {:016x}/{:016x}",
+                c.held_cell, e.held_cell, c.held_pool, e.held_pool, c.scaled, e.scaled, fp_of(&bc), fp_of(&be)
             );
             if !same {
                 ok = false;
@@ -462,7 +629,7 @@ pub fn check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
             }
         }
         let list: Vec<String> = steps.iter().map(|s| s.to_string()).collect();
-        println!("water-check {} {} steps {} (card/engine) {}{}", if ok { "PASS" } else { "FAIL" }, name, list.join(","), last,
+        println!("{} {} {} steps {} (card/engine) {}{}", tag, if ok { "PASS" } else { "FAIL" }, name, list.join(","), last,
                  if ok { String::new() } else { format!(" ; {}", detail) });
         if ok {
             pass += 1;
@@ -470,7 +637,7 @@ pub fn check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
             fail += 1;
         }
     }
-    println!("water-check device {} PASS {} FAIL {}", d.index, pass, fail);
+    println!("{} device {} PASS {} FAIL {}", tag, d.index, pass, fail);
     Ok(fail == 0)
 }
 
@@ -550,5 +717,124 @@ pub fn bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64) -> R
         d.index, per(sns), per(ex_ns), per(fns), per(pns)
     );
     let _ = CELL;
+    Ok(())
+}
+
+/// The heap world of `fe bench-pieces --heap --exchange --chemistry`, pieces held still.
+pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64) -> Result<(), String> {
+    let mut w = cases::heap_chem(pieces, species);
+    w.processes = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY; // the pieces are held still
+    println!(
+        "world {} x {} cells, {} species, {} pieces, passage 410, permeability 1024, chemistry on, pieces held still where the heap starts",
+        w.params.width, w.params.height, species, pieces
+    );
+    let mut e = w.clone();
+    let t = Instant::now();
+    e.run(steps, 6);
+    let ens = t.elapsed().as_nanos().max(1);
+    println!("engine threads 6 steps {} steps_per_second {:.3}", steps, steps as f64 * 1e9 / ens as f64);
+
+    let m = Multi::new(d, SOURCE, &NAMES)?;
+    let mut r = WRun::new(&m, d, &w)?;
+    r.prepare()?;
+    let t = Instant::now();
+    r.steps(steps)?;
+    let ns = t.elapsed().as_nanos().max(1);
+    let t = Instant::now();
+    let back = r.read_world(&w)?;
+    let read_ms = t.elapsed().as_secs_f64() * 1000.0;
+    let same = to_bytes(&back) == to_bytes(&e)
+        && back.held_cell == e.held_cell
+        && back.held_pool == e.held_pool
+        && back.scaled == e.scaled
+        && back.light == e.light;
+    println!(
+        "device {} steps {} steps_per_second {:.3} ms_per_step {:.3} read_back_ms {:.1} equals_engine {} held_cell {} held_pool {} cut {}",
+        d.index, steps, steps as f64 * 1e9 / ns as f64, ns as f64 / 1e6 / steps as f64, read_ms, same, back.held_cell,
+        back.held_pool, back.scaled
+    );
+    drop(r);
+    // cumulative runs: spreading; with exchange; with the chemistry of cells; (all: the run above)
+    let mut times = Vec::new();
+    for (ex, cc) in [(false, false), (true, false), (true, true)] {
+        let mut rr = WRun::new(&m, d, &w)?;
+        rr.exchange = ex;
+        rr.chem_cells_on = cc;
+        rr.chem_pieces_on = false;
+        rr.prepare()?;
+        let t = Instant::now();
+        rr.steps(steps)?;
+        times.push(t.elapsed().as_nanos().max(1));
+    }
+    let (sp, ex, cc) = (times[0], times[1].saturating_sub(times[0]), times[2].saturating_sub(times[1]));
+    let cp = ns.saturating_sub(times[2]);
+    let per = |x: u128| x as f64 / 1e6 / steps as f64;
+    let pc = |x: u128| 100.0 * x as f64 / ns as f64;
+    println!(
+        "device {} ms_per_step spreading {:.3} exchange {:.3} chemistry_cells {:.3} chemistry_pieces {:.3} (differences of cumulative runs)",
+        d.index, per(sp), per(ex), per(cc), per(cp)
+    );
+    println!(
+        "device {} share_percent spreading {:.1} exchange {:.1} chemistry_cells {:.1} chemistry_pieces {:.1}",
+        d.index, pc(sp), pc(ex), pc(cc), pc(cp)
+    );
+    Ok(())
+}
+
+/// Timing only: the parts of exchange, by variants of its kernel (their results are never
+/// checked; a variant is a copy of the true kernel text with some work switched off).
+pub fn water_parts(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64) -> Result<(), String> {
+    let mut w = cases::heap_water(pieces, species);
+    w.processes = SPREAD | OBSTRUCT | EXCHANGE;
+    println!("world {} x {} cells, {} species, {} pieces; ms per call, {} calls each", w.params.width, w.params.height, species, pieces, steps);
+    let ex_src = include_str!("exchange.cl").replacen("void exchange(", "void exchange_probe(", 1);
+    let variants: [(&str, &str); 6] = [
+        ("true", ""),
+        ("no_atomic_add_into_cells", "#define P_NOATOM 1\n"),
+        ("and_no_count_read_for_the_shift", "#define P_NOATOM 1\n#define P_NOCOUNT 1\n"),
+        ("and_no_division", "#define P_NOATOM 1\n#define P_NOCOUNT 1\n#define P_NODIV 1\n"),
+        ("and_no_read_of_the_cell (arithmetic and pool traffic only)", "#define P_NOATOM 1\n#define P_NOCOUNT 1\n#define P_NODIV 1\n#define P_NOREAD 1\n"),
+        ("true_again", ""),
+    ];
+    let mut names: Vec<&str> = NAMES.to_vec();
+    names.push("exchange_probe");
+    for (label, defs) in variants {
+        let src = format!("{}\n{}\n{}", SOURCE, defs, ex_src);
+        let m = Multi::new(d, &src, &names)?;
+        let mut r = WRun::new(&m, d, &w)?;
+        r.kex = 8;
+        r.prepare()?;
+        r.enqueue_exchange()?;
+        m.finish()?;
+        let t = Instant::now();
+        for i in 0..steps {
+            r.enqueue_exchange()?;
+            if i % 32 == 31 {
+                m.finish()?;
+            }
+        }
+        m.finish()?;
+        println!("device {} exchange variant {}: {:.3} ms", d.index, label, t.elapsed().as_secs_f64() * 1000.0 / steps as f64);
+    }
+    // the other passes
+    let m = Multi::new(d, SOURCE, &NAMES)?;
+    let r = WRun::new(&m, d, &w)?;
+    r.prepare()?;
+    let time = |f: &dyn Fn() -> Result<(), String>| -> Result<f64, String> {
+        f()?;
+        m.finish()?;
+        let t = Instant::now();
+        for i in 0..steps {
+            f()?;
+            if i % 32 == 31 {
+                m.finish()?;
+            }
+        }
+        m.finish()?;
+        Ok(t.elapsed().as_secs_f64() * 1000.0 / steps as f64)
+    };
+    println!("device {} spreading (all species): {:.3} ms", d.index, time(&|| r.enqueue_spread())?);
+    println!("device {} clear of the count of places (a pass over all cells): {:.3} ms", d.index, time(&|| r.fill(&r.count, r.cn, 0))?);
+    println!("device {} clear and places kernel (cell of each place, count): {:.3} ms", d.index, time(&|| r.enqueue_places())?);
     Ok(())
 }
