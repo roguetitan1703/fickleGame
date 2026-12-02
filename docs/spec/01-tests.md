@@ -36,16 +36,22 @@ the code (Q30). Every other choice is judged against them.
 | **1** | **The network in a unit reads only that unit's own state.** No input is a measurement of anything outside the unit, and none is expressed in the world's frame of reference | "Light intensity here"; "distance to the nearest unit"; "which way is up" |
 | **2** | **Every output of the network is a change to the unit's own matter or state, paid for from its own energy.** It affects anything else only through the laws of the world | "Move left"; "attack"; "eat" |
 | **3** | **Every law applies to all matter according to its properties.** No law asks whether matter is alive, which organism it belongs to, or what it is for | A law for living units only, or for "food" only |
-| **4** | **One unit gains matter or energy from another only by laws that act the same on non-living matter.** | Any rule of consumption, however written |
+| **4** | **No term exists only for contact between two living units.** A unit takes matter from another unit by the same law by which it takes matter from the non-living world | Any rule of consumption, however written |
 | **5** | **Every property and every state variable of matter appears in at least two laws.** None exists only to hand the network a reading or only to be compared with another unit's value | A "receptor sensitivity" whose one effect is a number given to the network |
 | **6** | **No law reads an identity.** Organism, lineage and kind exist only in the recorder, and nothing the recorder computes is read by any law | Units of one organism treated alike because of a shared label |
 | **7** | **Nothing computes a score.** Whether a unit divides or dies follows only from its own matter, energy and state | Any ranking, selection step or reward |
 
-**Two things the tests permit, stated so that they are not hidden.**
+**Test 4 is in the wording Om agreed on 2 Dec.** Draft 2 reworded it so that fusion would pass;
+the second review called that out, and it is restored (`00-the-whole.md`, section 14).
+
+**Two laws fail test 4, and are kept as stated exceptions:**
 
 - **Fusion of two units** (choice 6) happens only between two living units, because only units hold
-  genomes. It is symmetric and neither gains at the other's cost, so test 4 as now worded does not
-  cover it. It is the one law in the specification that is in effect about living units only.
+  genomes. Reproduction from two parents (D7) is not possible without it.
+- **Engulfment** (choice 4) is an act of one unit upon another piece and is limited by a ratio of
+  sizes. It acts on non-living matter too, but it is in effect a rule of who can take in whom.
+
+**One further point, stated so that it is not hidden:**
 - **Each piece of matter has a number of its own**, used to give it its own random values and to
   settle ties (choice 9). The number of a daughter is not derived from its parent's, and no law
   treats two pieces differently because of their numbers.

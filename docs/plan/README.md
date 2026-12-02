@@ -101,6 +101,20 @@ light is the only living thing placed.
 
 ### Step 1: the run tools, and a world with nothing alive
 
+**Changed on 2 Dec, on Om's word to move on.** Two drafts of the specification written whole on
+paper each drew fourteen findings from an independent reviewer. Step 0 is therefore not closed by a
+single yes to a finished document. The specification stays a working document
+(`docs/spec/00-the-whole.md` keeps the whole in view), and **a law becomes final when it is
+written as arithmetic in `docs/spec/laws.md` and has passed its test in the engine** on matter set
+by hand. Step 1 is built in parts, each with its own experiment:
+
+| Part | Built | Experiment |
+|---|---|---|
+| **1a** | Integer arithmetic; the grid; dissolved matter spreading; saving and branching; turning a process off; the gate on uncommitted experiment files; a picture; a measure of speed | E001 |
+| 1b onward | Pieces of matter and contact; matter in the way of what spreads; light; heat; the chemistry; the rest of the checks below | One experiment each, written before it is built |
+
+Only 1a rests entirely on parts of the specification that both reviews found sound.
+
 **Built:**
 
 - The world of the specification, with light and mechanics as they will stay.
@@ -371,3 +385,6 @@ sees and does (Q26); any estimate of time.
   gains tests of scattered light, of rising and sinking by composition, of settling by size, of
   engulfment, and of sound and potential. The capabilities named at steps 2 to 4 use the
   specification's terms.
+- 2 Dec 2026: reviewed because the work was stuck in step 0 (two reviews, fourteen findings each).
+  On Om's word to move on, step 1 is built in parts and a law is final when it has passed its test
+  in the engine. Part 1a and experiment E001 written.

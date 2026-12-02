@@ -307,6 +307,32 @@ compact clump; the two-unit swimmer in form; conservation of each element; that 
 transformations yields energy from nothing; that a second unit can live in the dark on what the
 first releases; tests 1, 6 and 7; the controls for mutation, fusion, tracing and coupling.
 
+## 14. Decided by the lead, and how the work moves on
+
+On 2 Dec Om said that questions needing expertise are the lead's to answer, by iteration; he
+steers. He also said to begin from what is observed and how it arises in real organisms, and to
+move on. So the rows marked "Om" in section 13 are decided here. He can overrule any of them.
+
+| Question | Decision | Reason, from what is to be seen |
+|---|---|---|
+| May a unit exert force on what it touches? | **Yes.** Each half of its surface can pull or push along itself on whatever it touches, water or matter, with an equal and opposite force on the unit | Real cells push on water and on surfaces. The vision says a unit produces force (3.1). Without it nothing can steer, and the best-known reason for cells in a body to differ (a cell cannot swim and divide at once) cannot exist |
+| Engulfment | **Kept, as an act of the engulfing unit that costs energy, limited by size.** | A predator that swallows only small things is the best-demonstrated cause of multicellularity (56). The limit of size is real: nothing swallows what is larger than itself |
+| Test 4 | **Restored to the wording Om agreed.** Fusion and engulfment are recorded as the two laws that fail it, each with its reason | A test is not reworded to pass a design |
+| The store of usable energy | **Held by all matter according to composition.** Only a unit spends it | Removes an undeclared law for living matter only |
+| A front and a back | **Kept as built.** Recorded as a departure from D5 | A unit that divides, adheres and pushes needs a direction of its own. Real cells have one |
+| "Plasticity off" | **Not solved.** The transplant of state serves questions within one life only | Left open as part of Q14; it does not block steps 1 to 4 |
+
+**How the work moves on.** Two drafts written whole on paper each drew fourteen findings. More
+paper will not settle what only a test can. So:
+
+- The specification stays a working document. This overview keeps the whole in view.
+- **A law becomes final when it is written as arithmetic and has passed its test in the engine**, on
+  matter set by hand, before anything alive uses it. That is what step 1 of the plan is for.
+- Each part is derived in this order: what is to be seen and at what scale; how it arises in real
+  organisms; what the unit must be able to do; then the law.
+- **Building begins with what both reviews found sound:** integer arithmetic, exact repeatability,
+  saving and branching, and dissolved matter spreading on the grid (step 1a of the plan).
+
 ## Change log
 
 - 2 Dec 2026: written with choices 4 to 11.
@@ -315,3 +341,5 @@ first releases; tests 1, 6 and 7; the controls for mutation, fusion, tracing and
 - 2 Dec 2026: the second review (75) recorded in section 13; draft 2 marked not ready; three plain
   errors corrected (the sign of the conserved quantity; four gradings of evidence; judgements in
   sections 5 and 7); five more departures from the vision listed in section 12.
+- 2 Dec 2026: section 14. On Om's word the lead decides the expert questions and the work moves
+  to building: a law is final when it has passed its test in the engine.
