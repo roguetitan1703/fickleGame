@@ -178,3 +178,35 @@ for deep sediment or for bodies hundreds of units across. The remedy is in the l
 relation: a lighter piece, which means slower sinking, or more steps of contact for each step of
 the world. Which one is the lead's to decide when the constants are set by the criteria of
 choice 7, and it has a cost in speed either way.
+
+### Correction to the paragraph above, and the same measurement on the new engine (2 Dec 2026, engine fea203f, merged)
+
+**The lead's reading above was wrong in one part and unsupported in another.**
+
+- *Wrong:* "still growing". Measured since: the deepest overlap in the heap of 100,000 is 33,929
+  after 20,000 steps, down from 39,291 after 3,000. It was falling, not growing. The lead wrote
+  "still growing" without a second measurement.
+- *Unsupported:* that the figure shows the weight of 390 rows pressing on the lowest. Neither
+  figure is a settled value: by the law a heap that deep needs several hundred thousand steps to
+  settle, and no run was that long. What makes the overlap largest at 3,000 steps has not been
+  examined. For the heap of 10,000 (39 rows) the deepest overlap rises from 4,185 at 200 steps to
+  6,546 at 3,000.
+- *What stands:* the law's relation, 256 units of overlap for each row of depth, is confirmed
+  exactly for a tower of eight (check 5) and nowhere deeper. That a heap 64 rows deep would be
+  squeezed by an eighth of a radius is a prediction from the law, not a measurement. It is still
+  the reason to expect the trial constants to be unfit for deep heaps, and it is to be tested by
+  a tower of 64 run to rest before the constants are set.
+
+**Speed on the engine as it now is** (each species in its own block, threads kept; builder's
+figures, middle of three, millions of piece updates per second; the lead reran the tests, the
+fingerprints, the comparison with the lead's own program, and one speed figure):
+
+| Pieces | 1 thread | 2 | 3 | 6 | 12 |
+|---|---|---|---|---|---|
+| 10,000 | 3.71 | 5.63 | 7.41 | 12.15 | 13.67 |
+| 100,000 | 3.54 | 5.40 | 7.25 | 11.77 | 17.68 |
+
+Six threads now give 3.3 times one thread at both sizes (2.1 and 3.1 times before the threads
+were kept). No move was cut short in any run. For Q3: 200,000 pieces, which is 2,000 bodies of
+100 units, would take about 17 milliseconds a step on six threads for this law, about 60 steps
+per second.
