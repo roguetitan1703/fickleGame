@@ -196,7 +196,25 @@ fn run(args: &[String]) -> Result<(), String> {
             } else {
                 2000
             };
-            w.run(untimed, threads);
+            if args.iter().any(|a| a == "--trace") {
+                let t0 = std::time::Instant::now();
+                let mut done = 0;
+                while done < untimed {
+                    w.run(100.min(untimed - done), threads);
+                    done += 100.min(untimed - done);
+                    println!(
+                        "trace step {} ms {} bonds {} formed {} broken {} cut {}",
+                        w.step,
+                        t0.elapsed().as_millis(),
+                        w.bonds.len(),
+                        w.formed,
+                        w.broken,
+                        w.cut_short
+                    );
+                }
+            } else {
+                w.run(untimed, threads);
+            }
             let grid0 = fickle_engine::pieces::GRID_NS.load(std::sync::atomic::Ordering::Relaxed);
             let t = std::time::Instant::now();
             w.run(steps, threads);
@@ -208,6 +226,7 @@ fn run(args: &[String]) -> Result<(), String> {
             println!("mean_neighbours_in_reach {}.{:03}", reach / 1000, reach % 1000);
             println!("deepest_overlap {}", w.deepest_overlap_grid());
             println!("moves_cut_short {}", w.cut_short);
+            println!("bonds {} formed {} broken {}", w.bonds.len(), w.formed, w.broken);
             println!("time_split_percent neighbours {} forces_and_moves {}", grid_ns as u128 * 100 / ns, 100 - grid_ns as u128 * 100 / ns);
         }
         _ => return Err("unknown command".into()),
