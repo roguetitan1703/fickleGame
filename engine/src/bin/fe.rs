@@ -77,10 +77,15 @@ fn run(args: &[String]) -> Result<(), String> {
                 seed: 1,
             };
             let mut w = World::new(p)?;
-            w.fill_uneven(1_000_000_000_000);
+            w.fill_uneven(1_000_000_000_000)?;
+            let reference = args.iter().any(|a| a == "--reference");
             let t = std::time::Instant::now();
             for _ in 0..steps {
-                w.advance(threads);
+                if reference {
+                    w.advance_reference(threads);
+                } else {
+                    w.advance(threads);
+                }
             }
             let ns = t.elapsed().as_nanos().max(1);
             let ups = width as u128 * height as u128 * k as u128 * steps as u128 * 1_000_000_000

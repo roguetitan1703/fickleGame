@@ -21,6 +21,12 @@ impl Params {
         if self.den == 0 {
             return Err("den must be positive".into());
         }
+        if !self.den.is_power_of_two() {
+            return Err("den must be a power of two".into());
+        }
+        if self.den > 65536 {
+            return Err("den must not exceed 65536".into());
+        }
         if self.num.len() != self.species as usize {
             return Err("num must have one entry per species".into());
         }
@@ -34,6 +40,7 @@ impl Params {
 }
 
 pub const SPREAD: u32 = 1;
+pub const MAX_AMOUNT: i64 = 1 << 46;
 
 #[derive(Clone, Debug)]
 pub struct World {
@@ -41,16 +48,20 @@ pub struct World {
     pub step: u64,
     pub processes: u32,
     pub cells: Vec<i64>,
+    pub scratch: Vec<i64>,
 }
 
 impl World {
     pub fn new(params: Params) -> Result<World, String> {
         params.validate()?;
         let n = params.width as usize * params.height as usize * params.species as usize;
-        Ok(World { params, step: 0, processes: SPREAD, cells: vec![0; n] })
+        Ok(World { params, step: 0, processes: SPREAD, cells: vec![0; n], scratch: vec![0; n] })
     }
 
-    pub fn fill_uneven(&mut self, fill_max: u64) {
+    pub fn fill_uneven(&mut self, fill_max: u64) -> Result<(), String> {
+        if fill_max > MAX_AMOUNT as u64 {
+            return Err("amount exceeds 2^46".into());
+        }
         let (w, h, k) = (self.params.width, self.params.height, self.params.species);
         for y in 0..h {
             for x in 0..w {
@@ -61,13 +72,18 @@ impl World {
                 }
             }
         }
+        Ok(())
     }
 
-    pub fn put(&mut self, x: u32, y: u32, s: u32, amount: i64) {
+    pub fn put(&mut self, x: u32, y: u32, s: u32, amount: i64) -> Result<(), String> {
+        if amount < 0 || amount > MAX_AMOUNT {
+            return Err("amount exceeds 2^46".into());
+        }
         let idx = (y as usize * self.params.width as usize + x as usize)
             * self.params.species as usize
             + s as usize;
         self.cells[idx] = amount;
+        Ok(())
     }
 
     pub fn total(&self, s: u32) -> i128 {
@@ -85,7 +101,7 @@ impl World {
         self.cells.iter().copied().min().unwrap_or(0)
     }
 
-    pub fn advance(&mut self, threads: usize) {
+    pub fn advance_reference(&mut self, threads: usize) {
         if self.processes & SPREAD != 0 {
             let w = self.params.width as usize;
             let h = self.params.height as usize;
@@ -136,6 +152,66 @@ impl World {
                 });
             }
             self.cells = new;
+        }
+        self.step += 1;
+    }
+
+    pub fn advance(&mut self, threads: usize) {
+        if self.processes & SPREAD != 0 {
+            let w = self.params.width as usize;
+            let h = self.params.height as usize;
+            let k = self.params.species as usize;
+            let shift = self.params.den.trailing_zeros();
+            let mask = (self.params.den - 1) as i64;
+            let num = &self.params.num;
+            let old = &self.cells;
+            let flow = |nu: i64, a: i64, b: i64| -> i64 {
+                let v = nu * (a - b);
+                (v + ((v >> 63) & mask)) >> shift
+            };
+            let band = |row0: usize, out: &mut [i64]| {
+                let rows = out.len() / (w * k);
+                for ry in 0..rows {
+                    let y = row0 + ry;
+                    for x in 0..w {
+                        let left = (x + w - 1) % w;
+                        let right = (x + 1) % w;
+                        for s in 0..k {
+                            let idx = (y * w + x) * k + s;
+                            let a = old[idx];
+                            let nu = num[s] as i64;
+                            let mut sum: i64 = 0;
+                            sum += flow(nu, a, old[(y * w + left) * k + s]);
+                            sum += flow(nu, a, old[(y * w + right) * k + s]);
+                            if y > 0 {
+                                sum += flow(nu, a, old[((y - 1) * w + x) * k + s]);
+                            }
+                            if y + 1 < h {
+                                sum += flow(nu, a, old[((y + 1) * w + x) * k + s]);
+                            }
+                            out[(ry * w + x) * k + s] = a - sum;
+                        }
+                    }
+                }
+            };
+            let t = threads.max(1);
+            let new = &mut self.scratch;
+            if t == 1 {
+                band(0, &mut new[..]);
+            } else {
+                std::thread::scope(|sc| {
+                    let mut rest: &mut [i64] = &mut new[..];
+                    for i in 0..t {
+                        let r0 = i * h / t;
+                        let r1 = (i + 1) * h / t;
+                        let (head, tail) = rest.split_at_mut((r1 - r0) * w * k);
+                        rest = tail;
+                        let band = &band;
+                        sc.spawn(move || band(r0, head));
+                    }
+                });
+            }
+            std::mem::swap(&mut self.cells, &mut self.scratch);
         }
         self.step += 1;
     }
