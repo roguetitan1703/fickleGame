@@ -13,14 +13,16 @@ tried, not what to do.
 | Where | What |
 |---|---|
 | [`vision/`](vision/README.md) | Nine files: purpose, world, rules, observations, shape of the engine, progress, open questions, concepts, sources |
-| `research/46` to `research/69` | The reading the vision rests on. How far each can be trusted: [`vision/9-sources.md`](vision/9-sources.md) |
+| [`plan/`](plan/README.md) | The plan of building and how we work: the steps, the question each answers, what may change after a result, who does what |
+| `spec/`, `experiments/` | Not yet written. The choices that are ours, and each experiment with its verdict (see the plan) |
+| `research/46` onward | The reading the vision rests on. How far each can be trusted: [`vision/9-sources.md`](vision/9-sources.md) |
 | `research/01` to `research/18` | Earlier reading. Findings about real animals and other people's systems still hold; advice for the old brain does not |
 
 ## The record
 
 | Where | What |
 |---|---|
-| `LOG.md` | The journal of work, with predictions and results. Entries before 2 Dec 2026 belong to the earlier approach |
+| `LOG.md` | The journal of the earlier approach, with its predictions and results. Closed on 2 Dec 2026; the table of experiments takes its place |
 | `clock.tsv` | Orders given and when each came back, 30 Nov to 2 Dec |
 | `research/19` to `research/45` | Records of the pen, its reviews and five outside audits. `research/41` lists what was tried |
 

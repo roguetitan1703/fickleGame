@@ -40,6 +40,9 @@ what is not. The others are read when the work touches them.
 
 ## Everything else in `docs/`
 
+The plan of building and of how we work is `docs/plan/README.md`. It refers to these files and does
+not restate them.
+
 The other documents in `docs/` describe the earlier approach and the code written for it. They are
 kept as history. By Om's decision of 2 Dec 2026 they are **not a basis** for the vision. See
 `docs/README.md`.

@@ -62,7 +62,7 @@ Other files refer to these by identifier and do not restate them.
 |---|---|
 | **Q26** | What does a person watching see and do, and why would they return? |
 | **Q27** | Could a simulated organism have moral standing, and what do we decide in advance? |
-| **Q28** | The plan of building, and how we work. |
+| **Q28** | The plan of building, and how we work. Draft 1 is `docs/plan/README.md` (2 Dec); open until Om agrees it. |
 | **Q29** | Is the order of chapters right? Being consumed may be what drives units to stay together, making chapters 5 and 6 one step; fast signalling may arise before body form. |
 
 ## G. Tensions inside the vision

@@ -1,7 +1,7 @@
 # 6. Conditions, stages and what counts as progress
 
-This file fixes the goalposts. It holds no dates and no tasks; a plan of building is a separate
-document, not yet written (Q28).
+This file fixes the goalposts. It holds no dates and no tasks; the plan of building is a separate
+document, `docs/plan/README.md` (Q28).
 
 ## 6.1 What counts
 
