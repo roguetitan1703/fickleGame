@@ -886,12 +886,108 @@ any figure above differs.
 
 ---
 
+## L7. Self-digestion: where the rate of breakdown comes from, and the store that does not keep
+
+**Status: written 3 Dec 2026 (night) and worked by the lead in integer arithmetic
+(`docs/spec/worked/L7.py`, which includes L1 and L4 to L6 unchanged), after research notes 79
+and 81 were read and after Om said the dead should go back to what they are made of. Test: an
+experiment not yet written. Not final. Every constant is a trial value.**
+
+**What it is for, from what is to be seen.** The dead giving back what they held, so that a
+closed world does not run down. A unit short of energy wasting away, and a fed one not. A shell
+that outlasts its contents.
+
+**In reality** (notes 79 and 81; nothing in them was read as full text).
+
+- Dead matter in sterile water lasts years to millions of years. With decomposers, weeks to
+  years; soluble contents first, walls last.
+- A dead cell is digested by its own enzymes. In life they are held back by the cell's membrane
+  energy: stopping respiration raised self-digestion in one bacterium and feeding it lowered it
+  (demonstrated; reported for a second and for animal cells). What the holding back costs: not
+  found.
+- Killed algae gave up 70 to 80% of their phosphorus in days and 20 to 30% of their nitrogen;
+  yeast a quarter of its dry weight in six hours at 45 C (reported; weak).
+- Nine tenths of one starved bacterium die in 6 days; the mean over many kinds is 17 days.
+- Staying alive costs about a tenth of a cell's energy at moderate growth, most of it remaking
+  its own proteins in one model; keeping ions in balance is the largest cost of starving cells
+  in another (reported).
+
+**The law.** It replaces the rate `kd` of law L5, part (b), which was given by hand. Both parts
+read the state at the start of the step.
+
+*The rate.* For a piece with built matter `b` of A, B and C, total `T`, and usable energy `E`:
+`cat = (b[B] × 1024) / T`, at least 32. `base = (768 × cat) >> 10`. `top = 4 × T` (the store
+of law L5). `lack = top − E`, at least 0. Then `kd = (base × lack) / top`.
+
+*The store does not keep.* Each step a piece with usable energy loses `E >> 12` of it, at
+least 1 unit, as heat in the cell of its centre.
+
+So a piece with no usable energy is broken down at the full rate of what it is made of; a piece
+with a full store is not broken down; pure wall matter (no B) goes at a thirty-second of the
+rate of matter that is all B, and in the end completely. What is broken down becomes the
+reduced forms in the piece's pool, as in L5, and leaves through its surface.
+
+**Worked by hand.** The three accounts of L5 hold: the rate changes nothing in L5's arithmetic,
+and the loss from the store moves energy from usable to heat. `kd` is at most 768, so L5's limit
+of an eighth a step is far off. `base × lack` is under 2 to the power 10 times 2 to the power
+46.
+
+**Worked by the lead** (figures from `L7.py`, in thousand millions; a piece of 100 of each
+element unless said).
+
+- *No energy:* built matter of each element 78.4 after 1,000 steps, 48.2 after 3,000, 8.8
+  after 10,000; all of it is in the water as reduced forms.
+- *All wall* (300 of A): 293.2 after 1,000 steps, 238.6 after 10,000.
+- *Twice the B and no C:* 61.4 and 122.8 after 1,000 steps; under 1% left after 10,000.
+- *A hundred single units of each:* 7, 9 and 8 left after 10,000 steps.
+- *A full store and nothing coming in:* 97.5 after 1,000 steps, 83.4 after 3,000, 30.1 after
+  10,000, 0.56 after 30,000. The store has leaked to a thousandth by then.
+- *Living in full light:* 105.1 after 1,000 steps, 117.7 after 2,000, 147.3 after 4,000
+  (without this law: 124.8 and 156.6 at 1,000 and 2,000).
+- *Living in a sixteenth of that light:* 80.4 after 1,000 steps, 65.0 after 2,000. It wastes
+  away almost as fast as in the dark (78.4).
+
+**What follows from it that we did not choose.**
+
+- *One rule gives the return of the dead and the cost of being short of energy.* There is no
+  separate death: a unit that cannot keep its store up is digested, quickly if it is mostly
+  machinery.
+- *A unit must keep its store nearly full to hold its matter.* The trial unit in full light
+  runs at about half a store and loses a third of its growth to this.
+- *A shell outlasts what it enclosed by about ten times.*
+
+**Our hand, stated, and where it departs.**
+
+- **Wall matter returning by itself** is against the evidence, where walls last until something
+  degrades them. It is there by Om's decision of 3 Dec, so that nothing locks away for ever. It
+  also means degrading the dead is not an ability any unit needs.
+- **The store leaking** is a charge for holding energy. Choice 7 said nothing is charged for
+  staying alive. Without the leak a dead piece with a full store would never be digested. The
+  evidence supports a cost of staying alive; its size here is ours.
+- **The holding back is in proportion to the store held.** The evidence says energy holds the
+  enzymes back; the proportion is ours.
+- **Catalytic matter is the built B** (choice 4).
+
+**A form a graphics card can compute.** One piece at a time; two divisions.
+
+**Does not yet include.** Damage in proportion to light absorbed and to activity (notes 79 and
+80). Degradation by the oxidant and by compounds a unit releases (choice 3): with this law
+they are not needed for the world to keep running, and whether they stay is a question for
+the plan. Temperature.
+
+**What would show it wrong.** Any account of L5 changes; a piece with no energy keeps its
+matter; a piece with a full store and an income loses it; any figure above differs.
+
+---
+
 ## Change log
 
 - 3 Dec 2026: L4 revised from research note 78 before anything was built: the way through a
   piece is set by a number of its own (the passage it leaves), not by the permeability of its
   surface; each species gains an ease of passing a surface. Every earlier worked figure stands.
 - 2 Dec 2026: L4 written and worked by hand, before research note 78 was read.
+- 3 Dec 2026: L7 (self-digestion) written and worked by hand; it replaces the rate of decay
+  that L5 took by hand. L5 passed E011.
 - 3 Dec 2026: L6 (light) written and worked by hand, after research note 80 was read.
 - 3 Dec 2026: L5: a fourth check added to the lead's program and the experiment (with no energy
   from outside, usable energy plus 4 times all reduced and built matter never rises); two test
