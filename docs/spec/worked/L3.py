@@ -267,7 +267,45 @@ def ring(bonds_on, n=12):
           'broken', w.broken, 'cut', w.cut)
 
 
+CASES = {
+    'seven_bonded': lambda: seven(True), 'seven_loose': lambda: seven(False),
+    'pull50': lambda: pull(50), 'pull90': lambda: pull(90), 'pull110': lambda: pull(110), 'pull200': lambda: pull(200),
+    'chain': chain, 'ring_bonded': lambda: ring(True), 'ring_loose': lambda: ring(False),
+}
+
+
+def dump(name, steps):
+    # the state of a case after a number of steps: one line per piece, then one per bond
+    made = {}
+    base = World
+
+    class Rec(base):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k); made['w'] = self
+
+        def advance(self):
+            if self.step >= steps: raise StopIteration
+            return super().advance()
+    globals()['World'] = Rec
+    try:
+        CASES[name]()
+    except StopIteration:
+        pass
+    globals()['World'] = base
+    w = made['w']
+    for a in w.p:
+        print('piece', a['n'], a['x'], a['y'], a['ux'], a['uy'], a['qx'], a['qy'], a['ax'], a['ay'], a['qt'])
+    for (i, j) in sorted(w.bonds):
+        places, pmi, pmj = w.bonds[(i, j)]
+        flat = [v for ((pi, qi), (pj, qj)) in places for v in (pi, qi, pj, qj)]
+        print('bond', i, j, *flat, 1 if pmi >= 0 else 0, 1 if pmj >= 0 else 0)
+    print('counts formed', w.formed, 'broken', w.broken, 'cut', w.cut, 'step', w.step)
+
+
 if __name__ == '__main__':
+    import sys
+    if len(sys.argv) == 4 and sys.argv[1] == 'dump':
+        dump(sys.argv[2], int(sys.argv[3])); sys.exit(0)
     seven(False); seven(True)
     pull(50); pull(90); pull(110); pull(200)
     chain()
