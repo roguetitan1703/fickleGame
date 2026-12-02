@@ -166,24 +166,43 @@ fn row_step_g(
     gdn: &[u16],
 ) {
     let w = row.len();
+    // At the top row `up` is the row itself, so its flow is 0 whatever factor is read.
+    let gup = gup.unwrap_or(gdn);
     let cut = |v: i64, g: u16| {
         let v = v * g as i64;
         (v + ((v >> 63) & 1023)) >> 10
     };
-    for x in 0..w {
+    for &x in &[0usize, w - 1] {
         let lx = if x == 0 { w - 1 } else { x - 1 };
         let rx = if x + 1 == w { 0 } else { x + 1 };
         let a = row[x];
-        let gu = match gup {
-            Some(g) => g[x],
-            None => 1024,
-        };
         let mut sum: i64 = 0;
         sum += cut(flow(nu, a, row[lx], mask, shift), gx[lx]);
         sum += cut(flow(nu, a, row[rx], mask, shift), gx[x]);
-        sum += cut(flow(nu, a, up[x], mask, shift), gu);
+        sum += cut(flow(nu, a, up[x], mask, shift), gup[x]);
         sum += cut(flow(nu, a, dn[x], mask, shift), gdn[x]);
         out[x] = a - sum;
+    }
+    if w >= 3 {
+        let n = w - 2;
+        let c = &row[1..1 + n];
+        let l = &row[..n];
+        let r = &row[2..2 + n];
+        let u = &up[1..1 + n];
+        let d = &dn[1..1 + n];
+        let gl = &gx[..n];
+        let gr = &gx[1..1 + n];
+        let gu = &gup[1..1 + n];
+        let gd = &gdn[1..1 + n];
+        let o = &mut out[1..1 + n];
+        for i in 0..n {
+            let a = c[i];
+            let sum = cut(flow(nu, a, l[i], mask, shift), gl[i])
+                + cut(flow(nu, a, r[i], mask, shift), gr[i])
+                + cut(flow(nu, a, u[i], mask, shift), gu[i])
+                + cut(flow(nu, a, d[i], mask, shift), gd[i]);
+            o[i] = a - sum;
+        }
     }
 }
 
