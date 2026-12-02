@@ -39,9 +39,9 @@ least in part. Section 8 lists what each changed.
 |---|---|---|---|
 | **0** | Nothing. The specification of the small world, on paper | | Which choices that are ours do we make, and by what tests could an outsider check them? |
 | **1** | The run tools; a world with nothing alive, with light and mechanics at their final fidelity | 1 | Do budgets close? Is a run exactly repeatable? **Does arrangement change what matter receives and does?** What does a body-sized load cost? |
-| **2** | The unit: genome, network, uptake, building, division, mutation, merging | 2-3 | Do our instruments agree with each other? Does selection act? |
-| **3** | Changing size; turning; making minor substances | 4-5 | Do units with no sensing term come to move along gradients? Do lineages come to live on other units? |
-| **4** | Sticking; opening the surface at contacts | 6-7 | Do bodies of several units arise and differentiate? |
+| **2** | The unit: genome and network, transport, reduction, synthesis, division, mutation, fusion | 2-3 | Do our instruments agree with each other? Does selection act? |
+| **3** | Regulating volume; turning; oxidising reduced matter; making secondary compounds; modulating permeability | 4-5 | Do units with no sensing term come to move along gradients? Do lineages come to live on other units? |
+| **4** | Modulating adhesion; raising and lowering electrical potential; shedding | 6-7 | Do bodies of several units arise and differentiate? |
 | **5** | Nothing new | 8 | Does arrangement come to be used: does selection produce bodies whose function depends on their form? |
 | **6** | Nothing new | 9-11 | Do fast signalling, acquired behaviour and a staged life arise? |
 | **7** | Nothing new. **The complete run** | 2-11 | From one unit, in the finished engine, with no change of code: what arises, and in what order? |
@@ -79,16 +79,9 @@ units a body can have (Q4). What delimits an organism (Q6) is decided before ste
 **Each choice is written the same way:** the alternatives; what each is known to bias (K2); the one
 taken; the evidence; how we would learn it was wrong.
 
-**The specification must also state three tests that someone outside the project can apply to the
+**The specification must also state tests that someone outside the project can apply to the
 engine's code.** Without them, "no types" and "no rule of who consumes whom" are true only by
-wording (Q30). The lead's proposal for them:
-
-1. The network in a unit reads only that unit's own physical state. No input to it is a reading of
-   the world.
-2. Every law that changes a unit's state or matter applies to all matter, living, dead or never
-   alive.
-3. No term in the engine exists only for contact between two living units. A unit takes matter from
-   another unit by the same law by which it takes matter from the non-living world.
+wording (Q30). There are seven, in [choice 1 of the specification](../spec/01-tests.md).
 
 **It also holds a written list of the functions we expect to see.** An observation counts toward Q1
 only if it is a function outside that list, absent in the controls.
@@ -98,7 +91,10 @@ chemistries) and note 72 (speed and repeatability). All three are in. A primary 
 population genetics for the relations used at step 2 has been read by the lead (Patwa and Wahl
 2008); note 58, which they first came from, does not rest on primary sources.
 
-**Ends with:** one independent review, then Om's yes or no to each choice.
+**Ends with:** the budget of one unit worked on paper (one unit in one well-mixed volume of water:
+uptake, capture of light, reduction, synthesis, decay, division, death), to show whether any
+numbers give growth, persistence and turnover before anything is built; one independent review of
+the whole; then Om's yes or no to the whole.
 
 **Working assumption until Om says otherwise (Q7):** one kind of self-reproducing unit that captures
 light is the only living thing placed.
@@ -124,9 +120,13 @@ light is the only living thing placed.
 | Process off | The state that process owns does not change |
 | **Arrangement and light** | The same pieces of matter set by hand as a hollow, flat, and scrambled receive measurably different light by direction |
 | **Arrangement and force** | The same pieces set as a lever and as a block transmit measurably different force |
-| **Arrangement and dissolved matter** | A hollow of pieces holds dissolved matter measurably better than the same pieces laid flat |
-| **Movement** | Two attached pieces made to change size out of step travel; one piece alone does not |
-| **Dissolving** | A minor substance dissolves matter of the composition it attacks, and not other matter |
+| **Arrangement and dissolved matter** | A ring of impermeable pieces holds dissolved matter measurably better than the same pieces laid flat |
+| **Scattered light** | A piece near lit matter receives measurably more light on the side that faces it; a piece under another receives less |
+| **Movement** | Two attached pieces made to change volume out of step travel; one piece alone does not. A piece of light composition rises and one of dense composition sinks; taking in water changes only the speed. A larger clump settles faster than a smaller one of the same composition |
+| **Degradation** | A dissolved substance degrades matter of the composition it is matched to, and other matter far less |
+| **Engulfment** | A soft, adhesive piece takes in a smaller piece pressed against it, and not a larger one |
+| **Sound and potential** | A piece that changes volume quickly compresses a piece some distance away; a change of potential in one piece reaches a piece attached to it within the step |
+| **The lifeless world** | It is reported whether the world with nothing alive settles to a state that differs from place to place |
 | **Cost at body size** | A synthetic load of units in contact, each running a placeholder network, gives steps per second for the sizes steps 4 to 7 need. Measured on this PC's processor, on its graphics card, and on the laptop's graphics card when it can be reached |
 | **Graphics card, repeatability** | The card gives the identical state twice from the same start; and it is recorded whether the card's state is identical to the processor's |
 
@@ -135,9 +135,9 @@ in the first step, and the specification is revised on that evidence before anyt
 
 ### Step 2: one self-reproducing unit, and units that differ
 
-**Built:** the unit as matter with a budget; its genome and network; uptake of matter and energy
-from the world; building and breakdown; division; mutation; merging. Recording of every birth,
-every death, every merging and all descent.
+**Built:** the unit as matter with a budget; its genome and network; transport; reduction with
+energy from light; synthesis and breakdown; division; mutation; fusion and reductive division.
+Recording of every birth, every death, every fusion and all descent.
 
 **The instruments are checked against each other, in worlds made for that purpose.** Our world is
 spatial and its populations are not held steady, so textbook values are not expected to hold
@@ -177,9 +177,9 @@ for each.
 
 ### Step 3: units that sense, move and act on each other
 
-**Built:** the unit's ability to change its size, to turn, and to make minor substances. Nothing
-is built for one unit taking matter from another: the laws between pieces of matter, tested at
-step 1, already apply.
+**Built:** the unit's ability to regulate its volume, to turn, to oxidise reduced matter, to make
+secondary compounds and to modulate its permeability. Nothing is built for one unit taking matter
+from another: the laws between pieces of matter, tested at step 1, already apply.
 
 **Before each question, a positive control in a test world:** a variant made by hand that moves
 along the gradient, or that takes matter from other units, is introduced. It must spread, and the
@@ -283,7 +283,7 @@ The table of verdicts is the measure of progress. `docs/LOG.md` is closed with t
 - Written in Rust, on the processor first. Exact repeatability across machines is demonstrated
   there under known restrictions (72).
 - Conservation is a test that stops the run.
-- The three tests of step 0 are applied by the reviewer to every change of the world's or the
+- The seven tests of the specification are applied by the reviewer to every change of the world's or the
   unit's code. A check of vocabulary (no "food", "prey", "eye" and the like) runs as well, but it
   tests words, not structure, and is not relied on.
 - Every constant sits in one file with a mark saying what it is and why it has its value.
@@ -366,3 +366,8 @@ sees and does (Q26); any estimate of time.
 - 2 Dec 2026: reviewed after the specification was worked out as a whole (`docs/spec/00-the-whole.md`,
   section 5). Step 0 is brought to Om as a whole. The network and merging are built at step 2;
   step 6 builds nothing; step 1 gains three tests on matter set by hand.
+- 2 Dec 2026: brought into line with draft 2 of the specification, written after a full re-read of
+  the vision and after review 74. Step 0 now ends with the budget of one unit on paper. Step 1
+  gains tests of scattered light, of rising and sinking by composition, of settling by size, of
+  engulfment, and of sound and potential. The capabilities named at steps 2 to 4 use the
+  specification's terms.

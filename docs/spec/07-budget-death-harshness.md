@@ -1,100 +1,116 @@
-# Choice 7. The budget, what kills a unit, breakdown of the dead, and how harsh the world is
+# Choice 7. The budget, death, the dead, and how harsh the world is
 
-**Status: written 2 Dec 2026 as part of the whole; waits for Om.**
+**Status: part of the one proposal (draft 2, 2 Dec 2026).**
 
-## What is asked of Om
+## What it decides
 
-To agree four things:
+1. **Nothing is charged for staying alive.** Built matter decays and is degraded by the oxidant. A
+   unit persists only by rebuilding faster.
+2. **Every action costs the physical work it does**, with one shared measure of inefficiency. No
+   action has a price set by itself.
+3. **Death is the loss of the genome.** Running out of energy is a halt, not a death.
+4. **The dead return to circulation by the laws that apply to all matter.** No decomposer is placed.
+5. **The numbers that make the world harsh or mild are set by criteria written here**, in a world
+   where nothing can evolve.
 
-1. **There is no charge for staying alive.** All built matter breaks down by itself, slowly. A unit
-   persists only by rebuilding faster than it decays.
-2. **Death is the loss of the genome**, by rupture or by the unit's matter falling below what is
-   needed to hold it. Running out of energy is not death; it is a halt.
-3. **Dead matter returns to circulation by the same slow breakdown**, with no decomposer placed.
-4. **The numbers that make the world harsh or mild are set by criteria written here**, before any
-   run, that do not mention anything we hope to see.
+## Part one: the budget of one unit
 
-## Part one: the budget
+Every line is a law of choices 3 and 4. Nothing here is new; it is the account, written out,
+because draft 1 left it unstated (review 74, finding 1).
 
-| | What it is | Bias |
+| | In | Out |
 |---|---|---|
-| **A. A fixed cost per unit per step** | The usual rule | A written rule of what life costs, the same for every body |
-| **B. Costs only where physics puts them** | Matter decays; work costs energy; a genome costs matter | The cost of living depends on what the unit is made of and what it does |
+| **Usable energy** | Absorbed light, in the share its composition captures. Oxidation of reduced matter | Reduction; synthesis; transport; change of volume; raising permeability, adhesion or potential; expression of genes; copying a genome; becoming competent to fuse. All of it ends as heat |
+| **Reduced matter** | Its own reduction of oxidised matter; uptake; breakdown and decay of its own built matter; degradation of what it has engulfed | Synthesis; oxidation; leak and release |
+| **Oxidised matter** | Uptake; its own oxidation | Its own reduction; leak and release |
+| **Built matter** | Synthesis; fusion | Decay; degradation; breakdown; division; shedding |
 
-**The choice: B.**
+- **The store of usable energy is limited** in proportion to built matter. Energy captured beyond
+  the limit becomes heat.
+- **A unit with no light can live** on reduced matter and oxidant: what others release, what the
+  dead leak, what a neighbour passes it. That is the route for living on the dead, for inner units
+  of a body, and for provisioning.
 
-- **Energy in:** absorbed light, in the share its composition can capture. The rest becomes heat.
-- **Energy out:** every change the network makes (choice 4). All of it ends as heat.
-- **Matter in:** uptake of dissolved matter through its surface; merging.
-- **Matter out:** breakdown of its own built matter into dissolved matter, which leaks out through
-  its surface; what it releases; what it gives a daughter.
-- **A unit holds only so much usable energy**, in proportion to its matter.
+**The cost of an action** is the energy the change itself holds (the bound energy of what is
+synthesised, the work of moving matter against a concentration, of changing volume against
+pressure) divided by one efficiency, the same for every action. So an action the starting unit
+never uses still has a cost that follows from physics, and no cost is tuned so that a hoped-for way
+of living pays (review 74, finding 8).
 
-Breakdown is the same law that applies to all matter (choice 4, test 3). So maintenance, leaking,
-and the decay of the dead are one thing.
+## Part two: death, and what turns generations over (Q20)
 
-## Part two: what kills a unit (Q20)
-
-There is no flag that says a piece is alive (test 3). Two things can be lost.
+No law has a flag that says a piece is alive (test 3). Two things can be lost.
 
 - **Usable energy.** At zero the network can change nothing. The unit is inert and keeps decaying.
-  If energy returns, for example at dawn, it acts again. This is dormancy, and it is permitted.
-- **The genome.** It is lost when the unit ruptures, or when its matter falls below the least that
-  can hold a genome. This cannot be undone. **The recorder counts this as a death**, with its
-  physical cause: decayed, ruptured by force, dissolved.
+  If energy returns it acts again. This is dormancy, and it is permitted.
+- **The genome.** Lost when the unit ruptures, when it is degraded or decays below the least matter
+  that can hold a genome, or when it is degraded inside a unit that engulfed it. This cannot be
+  undone. **The recorder counts it as a death**, with its physical cause.
 
-**What turns generations over.** For single units, division: both daughters are new. For bodies,
-nothing is built. Whether bodies come to age is an observation, and Q20 stays open for them.
+**What kills, in a world of single units:** starvation where an element or light runs short, so
+that decay outruns rebuilding; sinking out of the light; degradation by oxidant, which is highest
+where light is best; and, once they arise, being degraded, ruptured or engulfed by others. Division
+itself turns generations over, since both daughters are new.
 
-## Part three: breakdown of the dead
+**For bodies nothing is built.** Whether bodies come to age is an observation; Q20 stays open for
+them.
 
-The world is closed for matter (choice 3), so what is held in dead matter is unavailable until it
-breaks down. The review of closed ecosystems read by the lead gives the condition: no pool may be
-completely sequestered, or resources decline to zero (Rillig and Antonovics 2019).
+## Part three: the dead
 
-- Dead matter breaks down by the general law, and sinks or floats by its density.
-- Matter rich in element A breaks down slowest. So a lineage that builds strong walls also locks
-  elements away for longer, for everyone.
-- No decomposer is placed. Living on the dead is left to arise (chapter 5).
-
-**The rate of breakdown sets what living on the dead is worth.** It is fixed before step 3 and
-varied as a reported factor, as the plan requires.
+- A dead unit is a piece of built matter with no genome. It decays and is degraded like all matter,
+  and sinks or rises by its density.
+- What it leaks is reduced matter: energy and elements for whatever can take them up.
+- Matter rich in A decays slowest. A lineage that builds strong walls locks elements away for
+  longer, for everyone.
+- **The rate of decay sets what living on the dead is worth.** It is fixed before step 3 and varied
+  as a reported factor (plan, step 3).
 
 ## Part four: how harsh (Q13)
 
-Setting these numbers is tuning by us (T1, T7). The defence is to state the criteria first.
+Setting these numbers is tuning by us (T1, T7). The defence is to state the criteria first, in the
+world with mutation off, where nothing can evolve and so nothing can be chosen for what evolution
+then does with it.
 
-| Number | Criterion, written before any run |
+| Number | Criterion |
 |---|---|
-| Light at the surface, and how fast water absorbs it | The starting unit gains usable energy in the top part of the water and loses it below a depth that lies inside the world |
-| Total of each element | In a world with mutation off, the population reaches a steady size that is limited by an element, not by space |
-| Rate of breakdown | In the same world, dead matter does not accumulate without limit over the length of a run |
-| Costs of the unit's actions | The starting unit, doing only what its genome says, doubles in a time many steps long and far shorter than a run |
-| Mutation floor | Choice 6 |
+| Light at the surface; absorption by water | The starting unit gains usable energy in the upper water and loses it below a depth that lies inside the world |
+| Total of each element; the starting amounts of oxidant and reduced matter | The population reaches a steady size limited by light or by an element, not by space. Which one is reported |
+| Rate of decay | At that steady size, the share of each element held in dead matter stays below one half |
+| The shared efficiency of actions | The starting unit doubles in a time many steps long and far shorter than a run |
+| Turnover | At that steady size, a unit's mean life is between two and twenty times its time to double. Without deaths there are no generations, and without generations no selection (C6) |
+| Lowest fidelity of copying | Choice 6 |
 
-- Every value is fixed in the mutation-off world, where nothing can evolve, so no value can be
-  chosen for what evolution then does with it.
-- The search for values that meet the criteria is counted and reported (plan, section 3).
+- **Choosing among values that pass:** the search runs over a grid of values declared beforehand;
+  the value taken is the middle of the range that passes. The grid and the range are reported.
+- **The starting genome and these numbers are found together**, and many pairs may pass. The
+  genome is written first and held fixed while the numbers are searched; each version of the
+  genome tried is counted (choice 8).
 - After step 2 begins, a value changes only as a revision of the specification.
+
+**The limit of this protection, stated plainly.** It is real for what the starting unit does. For
+everything it does not do, the protection is the rule in part one: cost follows from physics
+through one efficiency. That rule can still be wrong, and a wrong shape for it would favour some
+ways of living over others.
 
 ## The evidence
 
 | Claim | Grade | Read by |
 |---|---|---|
-| A closed system fails if resources enter a pool from which they do not return | Argued with a simple model; some closed experiments declined over months | **The lead** (Rillig and Antonovics 2019) |
-| Most of what is produced in nature passes through death and decomposition, not through being eaten alive | Established as the standard picture; no figure was read | A reader (60), from memory and one compilation |
-| Small changes in the cost of living moved one simulated system from no extinction to total | Demonstrated, once | A reader (46) |
-| An easy world stopped evolution in that system | Demonstrated, once | A reader (46) |
-| These criteria give a world in which lineages keep changing | **Not shown** | |
+| A closed system fails if resources enter a pool from which they do not return; a light-limited population is stabilised by self-shading | Argued with a simple model; some closed experiments declined over months | **The lead** (Rillig and Antonovics 2019) |
+| Most of what is produced in nature passes through death and decomposition | The standard picture; no figure was read | A reader (60), from memory and one compilation |
+| Small changes in the cost of living moved one simulated system from no extinction to total; an easy world stopped evolution in it | Demonstrated, once | A reader (46) |
+| These criteria can all be met at once, and give a world in which lineages keep changing | **Not shown.** The first is tested on paper before step 1 | |
 
 ## How we would learn it was wrong
 
-- **Step 2:** no values meet all four criteria at once. Then the laws of choices 3 and 4 do not
-  allow a living world and the specification is revised on that evidence.
-- **Step 2:** the population is stable in the mutation-off world and dies out in every world once
-  mutation is on. Then the mutation floor, not the harshness, is wrong.
-- **Step 2 onward:** lineages stop changing soon after the start in every world. That is the easy
-  world of the last row but one, and it goes to Om as a no.
+- **End of step 0, on paper:** no values meet the criteria together for one unit in one well-mixed
+  volume of water. Then the laws of choices 3 and 4 do not allow a living world, and the
+  specification is revised before anything is built. This is the cheapest test of the whole
+  specification (review 74).
+- **Step 2:** the population is stable with mutation off and dies out in every world with it on.
+  Then the fidelity of copying, not the harshness, is wrong.
+- **Step 2 onward:** lineages stop changing soon after the start in every world. That goes to Om
+  as a no.
 
 ## What it leaves open
 
@@ -104,3 +120,7 @@ Setting these numbers is tuning by us (T1, T7). The defence is to state the crit
 ## Change log
 
 - 2 Dec 2026: written.
+- 2 Dec 2026, draft 2: the budget written out; energy from oxidation; cost of actions from physical
+  work through one efficiency; a criterion for turnover; a criterion for dead matter that can fail;
+  a rule for choosing among passing values; the limit of the protection stated (review 74,
+  findings 1 and 8).

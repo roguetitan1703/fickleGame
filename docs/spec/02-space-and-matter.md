@@ -1,128 +1,128 @@
 # Choice 2. Space, and how matter is represented
 
-**Status: agreed by Om on 2 Dec 2026.**
+**Status: part of the one proposal (draft 2, 2 Dec 2026). Om agreed an earlier wording on 2 Dec;
+it is put to him again with the rest. Draft 2 adds what a builder needs and the review found
+missing: the shape of a piece, the law of contact, how matter obstructs what spreads, and the edges
+of the world.**
 
-## What is asked of Om
+## What it decides
 
-To agree two things:
-
-1. Matter is held as **pieces in continuous space**, and the quantities that spread (light, heat,
-   dissolved substances) as **values on a fixed grid**.
-2. The small world begins in **two dimensions, as a vertical section**: left to right, and up and
-   down, with gravity pulling down and light entering from above. Every law is written so that it
-   does not depend on the number of dimensions, and step 1 measures what three would cost. Whether
-   to stay in two is then decided on that number.
+1. Matter is held as **pieces in continuous space**; the quantities that spread are held on a
+   **fixed grid** finer than a piece.
+2. The small world is **two-dimensional, a vertical section**: width and height, gravity downward,
+   light from above. Every law is written free of the number of dimensions, and step 1 measures
+   what three would cost.
 
 ## Part one: pieces, or a grid?
 
-### The alternatives
-
-| | What it is | Examples read |
+| | What it is | Bias |
 |---|---|---|
-| **A. Everything on a grid** | Space is cells. Each cell holds some matter. Matter moves by passing between neighbouring cells | Biomaker CA, Lenia and Flow Lenia (52, 72) |
-| **B. Pieces in continuous space, quantities on a grid** | Each unit, and each piece of solid matter, is a small body with a position and a velocity. Pieces push, pull and stick by forces between neighbours. Light, heat and dissolved substances are held on a grid that the pieces sit in | Protozoa, ALIEN, PhysiCell (52, 72) |
-| **C. Pieces only** | The medium is pieces too | Particle systems such as Particle Lenia (72) |
+| **A. Everything on a grid** | Each cell holds matter; matter moves by passing between cells | No mechanics: nothing has momentum, nothing can push or lever. The grid-only worlds read have no movement of bodies (52). Fast; exact conservation is simple |
+| **B. Pieces in continuous space; spreading quantities on a grid** | Each unit and each piece of solid matter has a position and a velocity, and pieces act on each other by contact | Mechanics follow directly. The join between pieces and grid must conserve exactly, and must be specified (below) |
+| **C. Pieces only** | The water is pieces too | Far more pieces than living matter needs |
 
-### What each is known to bias
+**The choice: B.** It is the only one in which arrangement can matter mechanically at a cost we
+can consider. The one simulation read in which bodies of several cells arose by evolution used
+pieces joined by forces (54); its largest body had 12 cells.
 
-- **A** has no mechanics. Nothing has momentum, nothing can push or lever, and a body's shape
-  follows the directions of the grid. Biomaker CA has no movement at all (52). Chapter 8 of the
-  observations asks for hard and soft parts and parts that bend, and step 1 of the plan tests
-  whether a lever transmits force differently from a block. A cannot pass that test. Its
-  advantages are speed, simple exact conservation and easy repeatability.
-- **B** gives mechanics directly: equal and opposite forces between pieces conserve momentum.
-  Search for neighbours on a uniform grid makes the cost grow in proportion to the number of pieces
-  (72). Its weak point is the join between the two: matter and energy pass between a piece and the
-  grid cells it sits in, and that exchange must conserve exactly.
-- **C** makes spreading quantities very costly, because the medium then needs far more pieces than
-  the living matter does.
+### What a piece is
 
-### The choice
+- **A soft disc.** Its radius follows from its volume. It has a position, a velocity, an axis (a
+  direction fixed in the piece) and a rate of turning.
+- **Two halves of its surface**, front and back along the axis. Nothing else about its shape is
+  resolved.
 
-**B.** It is the only one of the three in which arrangement can matter mechanically at an
-affordable cost. Protozoa, the system read in which bodies of several cells arose by evolution, is
-built this way.
+### The law of contact
+
+One law for every pair of pieces that touch, whatever they are.
+
+- **Repulsion.** Two overlapping pieces push apart with a force that grows with the overlap and
+  with the stiffness of both.
+- **Adhesion.** Two touching pieces hold together, up to a breaking force set by the adhesion of
+  both surface halves in contact (choice 4).
+- **Friction.** Sliding at a contact is resisted in proportion to the force pressing the pieces
+  together and to their adhesion. Friction off-centre turns a piece, so pieces can roll.
+- **Rupture.** A piece whose total compression exceeds its strength breaks (choice 4).
+- Forces between two pieces are equal and opposite, so momentum is conserved between pieces.
+
+### How matter obstructs what spreads
+
+This was missing in draft 1, and enclosure depends on it.
+
+- **A piece spans several grid cells.** The proposal is four cells across a unit of typical size.
+  The ratio is fixed before step 1.
+- **Each grid cell knows what share of it is covered by pieces**, and the permeability of what
+  covers it (choice 4).
+- **Dissolved matter passes between two neighbouring cells** at a rate reduced by the covering
+  matter's lack of permeability. Through open water it passes freely; through a tightly built
+  piece hardly at all.
+- **The circulation of the water** (choice 3) does not flow through covered cells.
+- **Heat** passes through matter according to its composition.
+- **Light** is absorbed and scattered along its path by the matter in each cell (choice 3).
+
+So a closed ring of impermeable pieces holds the water inside it apart from the water outside, by
+the same law that slows diffusion through any single piece.
+
+### The edges of the world
+
+- **Left and right:** the world wraps round. What leaves one side enters the other.
+- **Top:** the water surface. Light enters and heat leaves. Matter cannot pass.
+- **Bottom:** a fixed floor, and above it loose pieces of sediment that can be moved.
 
 ## Part two: how many dimensions?
 
-### The alternatives
-
-| | What it is |
+| | Bias |
 |---|---|
-| **Two, seen from above** | A flat sheet, like a film of water seen from on top. No up or down |
-| **Two, as a vertical section** | A slice through the world: width and height. Gravity acts downward; light enters at the top and is absorbed on its way down |
-| **Three** | As in nature |
+| **Two, seen from above** | Light arrives at right angles to the sheet, so every piece receives the same light whatever surrounds it. No gravity; and a world without gravity gives no reason for a skeleton (52). Removes what the vision turns on |
+| **Two, as a vertical section** | Light travels within the plane, so matter shades and scatters onto what is near it. Gravity gives sinking and settling. Light from above and settled matter below give opposed gradients. Three distortions, below |
+| **Three** | None of those distortions. A hollow needs several times more units (the lead's estimate). A grid with `n` cells along a side has `n` times more cells. The one measured comparison read: two-dimensional bodies of springs ran at hundreds of steps per second where three-dimensional soft bodies took seconds to minutes per step, by different methods (52) |
 
-### What each is known to bias
+**The three distortions of two dimensions** (the lead's reasoning from geometry, not from a source):
 
-- **From above:** light arrives at right angles to the sheet, so every piece receives the same
-  light whatever is around it. A hollow and a flat patch receive light identically. The test that
-  the plan puts first (does arrangement change what matter receives?) could not be passed for
-  light. There is also no gravity, and a world without gravity gives no reason for a skeleton (52).
-- **Vertical section:** light travels within the plane, so matter shades what is below and beside
-  it, and a hollow facing up differs from one facing sideways. Gravity gives sinking and settling,
-  which acts both for and against size. Light at the top and settled matter at the bottom give two
-  opposed gradients without our adding anything. Its distortions, which follow from geometry and
-  are the lead's own statement, not taken from a source:
-  - A channel running through a body from one side to the other cuts the body in two. A gut open
-    at both ends cannot exist.
-  - Two channels cannot cross. Networks of vessels are limited.
-  - A closed ring of units fully encloses a space. An inside is easier to make than in nature.
-- **Three:** none of these distortions. The costs:
-  - A hollow needs many more units. A cup in two dimensions can be made of about ten; in three it
-    is a surface and needs several times as many (the lead's estimate). That bears directly on how few units a body can
-    have (Q4), and on how many organisms we can afford.
-  - A grid with `n` cells along each side has `n` times more cells in three dimensions than in two.
-  - Pictures of a three-dimensional world are harder to read.
-  - The only measured comparison read: two-dimensional bodies of springs ran at hundreds of steps
-    per second, where three-dimensional soft bodies took seconds to minutes per step (52). That is
-    two different methods, so it shows the direction, not the size, of the difference.
+- A channel through a body from one side to the other cuts it in two. A gut open at both ends
+  cannot exist.
+- Two channels cannot cross.
+- A closed ring fully encloses a space, so an inside is easier to make than in nature.
 
-### The choice
-
-**Begin in two dimensions as a vertical section. Write every law without reference to the number
-of dimensions. At step 1, run the cost test in three dimensions as well.**
+**The choice:** begin as a vertical section in two dimensions; write every law free of the number
+of dimensions; at step 1 run the cost test in three as well.
 
 **The rule for deciding, written now:** stay in two unless the measured cost in three still allows
-thousands of organisms of the body size the calibrations need, for the generations the plan
-requires. The decision is Om's, at the end of step 1, and after it the number of dimensions does
-not change.
-
-Seen-from-above is rejected: it removes the affordance the whole vision turns on.
+thousands of organisms of the body size the tests of step 1 need, for the generations the plan
+requires. The decision is Om's at the end of step 1; after it the number does not change.
 
 ## The evidence
 
 | Claim | Grade | Read by |
 |---|---|---|
-| Grid-only worlds read have no mechanics; Biomaker CA has no movement | Established for those systems | Readers (52, 72) |
-| Bodies of several cells arose by evolution in a world of pieces joined by forces | Demonstrated (Protozoa; the largest averaged about 12 cells) | Readers (54, 72) |
-| Neighbour search on a uniform grid makes cost proportional to the number of pieces | Demonstrated | A reader (72) |
-| Two-dimensional spring bodies are far cheaper per step than three-dimensional soft bodies | Demonstrated, across two different methods | A reader (52) |
-| The three distortions of two dimensions | The lead's own reasoning from geometry | |
-| What three dimensions would cost for our load | **Not known.** Measured at step 1 | |
+| Grid-only worlds read have no mechanics of bodies | Established for those systems | Readers (52, 72) |
+| Bodies of several cells arose by evolution in a world of pieces joined by forces | Reported in one run of one system; the largest had 12 cells; its cells had listed parts | A reader (54) |
+| Search for neighbours on a uniform grid makes cost proportional to the number of pieces | Demonstrated | A reader (72) |
+| The three distortions of two dimensions | The lead's own reasoning | |
+| The cost in three dimensions for our load | **Not known.** Measured at step 1 | |
 
 ## How we would learn it was wrong
 
-- **Step 1, arrangement and light:** if a hollow, a flat patch and a scrambled patch receive the
-  same light by direction in the vertical section, the choice fails.
-- **Step 1, arrangement and force:** if a lever and a block transmit force alike, pieces joined by
-  forces are not giving us mechanics.
-- **Step 1, budgets:** if energy or an element does not balance exactly where pieces exchange with
-  the grid, the join in B is wrong.
-- **Later:** if bodies in step 4 or 5 stall for a reason traceable to one of the three distortions
-  (for example, every body that tries to form a through-channel splits), that is evidence,
-  independent of what we hoped for, to revisit the number of dimensions.
+Each is a test at step 1 on matter set by hand (plan, step 1).
+
+- A hollow, a flat patch and a scrambled patch receive the same light by direction.
+- A lever and a block transmit force alike.
+- A ring of impermeable pieces holds dissolved matter no better than the same pieces laid flat.
+- A budget fails to balance exactly where pieces exchange with the grid.
+
+Later: bodies at step 4 or 5 stall for a reason traceable to one of the three distortions. That
+would be evidence, independent of what we hoped for, to revisit the number of dimensions.
 
 ## What it leaves open
 
-- What the medium is, what the pieces are made of, and which quantities are on the grid (choice 3).
-- How large a unit is against a grid cell, and how large the world is. These wait for the cost
-  measured at step 1.
-- The arithmetic: whether positions and amounts are held as whole numbers (choice 9).
-- How a body shaped in a vertical section is carried into the large world. The large world is
-  planned at the crossing. Encounters and development would always be computed in the small
-  world's own physics, so its geometry does not have to match the large world's.
+- The sizes: of a grid cell, of the world. These wait for the cost measured at step 1.
+- How a body shaped in a vertical section is carried into the large world. Development and
+  encounters would always be computed in the small world's own physics (vision 5.5), so its
+  geometry does not have to match the large world's. This is the lead's argument and is untested.
 
 ## Change log
 
-- 2 Dec 2026: written.
+- 2 Dec 2026: written; agreed by Om in its first wording.
+- 2 Dec 2026, draft 2: the shape of a piece, the law of contact, obstruction of what spreads, the
+  ratio of piece to cell, and the edges of the world added (review 74, findings 3 and 14). The
+  claim about the earlier simulation corrected: its largest body had 12 cells, in one run.

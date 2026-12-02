@@ -60,7 +60,14 @@ corrections made so far. It draws no conclusions; those are in [8-concepts.md](8
 Note 73 is not a source. It is the outside review of the plan of building, draft 1: twelve
 findings, all accepted at least in part, answered in draft 2 of `docs/plan/README.md`.
 
-Two papers were read by the lead directly:
+Note 74 is the outside review of the specification, draft 1: fourteen findings, among them one
+error of physics by the lead, all answered in draft 2 of `docs/spec/`.
+
+Three papers were read by the lead directly:
+
+- Rillig and Antonovics 2019, "Microbial biospherics" (PNAS), on closed ecosystems, read as text
+  from its PubMed Central page up to its section on evolution. Choices 3, 7 and 8 of the
+  specification lean on it.
 
 - Tiwary et al. 2025, on eye forms evolved under physically based optics.
 - Patwa and Wahl 2008, "The fixation probability of beneficial mutations" (J. R. Soc. Interface), a
@@ -115,3 +122,4 @@ Kept so that the same error is not made twice.
 - 2 Dec 2026: notes 70 and 73 added; one correction added.
 - 2 Dec 2026: note 71 added.
 - 2 Dec 2026: Patwa and Wahl 2008 read by the lead; the correction on `2s` confirmed.
+- 2 Dec 2026: note 74 and Rillig and Antonovics 2019 added.

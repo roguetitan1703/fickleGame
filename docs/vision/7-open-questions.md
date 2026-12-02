@@ -17,7 +17,8 @@ Other files refer to these by identifier and do not restate them.
 | **Q5** | How robust is development to mutation? | If most changes break the body, there is nothing to select | One informal test: of 32 mutants about 5 not viable, judged by eye |
 | **Q6** | What delimits one organism, and what counts as its reproduction, when units can attach, separate or merge? | The recorder cannot count organisms or births without it | Biology has criteria but no validated measure. Every simulation set it by rule (68) |
 
-| **Q30** | By what test, applicable by someone outside the project, does a unit with "no types" differ from a list of sensor types written as numbers? And what observation could an engine with listed sensors not produce? | Without it Q1 and Q2 can be answered yes by wording alone | Raised by the outside review of the plan (73). Three structural tests are proposed in `docs/plan/README.md` step 0; none is agreed or tried |
+| **Q30** | By what test, applicable by someone outside the project, does a unit with "no types" differ from a list of sensor types written as numbers? And what observation could an engine with listed sensors not produce? | Without it Q1 and Q2 can be answered yes by wording alone | Raised by the outside review of the plan (73). Seven tests are proposed in `docs/spec/01-tests.md`; none is tried. The second half has no answer that can be proved: a listed engine could be written afterwards to reproduce any one observation |
+| **Q31** | Can evolution in our world change its chemistry? Genes in nature code for molecules, so new substances and new reactions arise. In the specification genes only regulate a fixed set of transformations and eight fixed compounds | Much of the variety of single-celled life is chemical. Om, 2 Dec: is the design biased toward physics? | Raised by Om and accepted by the lead. A chemistry in which new substances are composed was not chosen: no study found shows it gives more than a fixed one, and its cost multiplies with each level (71, K39). Open |
 
 ## B. Choices that are ours to make, and are not made
 
@@ -110,3 +111,4 @@ These are not questions with an answer. They are pairs of things we want that pu
 - 2 Dec 2026: Q3 updated from note 72. Q30 added and Q25 updated from the outside review (73).
 - 2 Dec 2026: Q12 updated from note 70.
 - 2 Dec 2026: Q10 updated from note 71.
+- 2 Dec 2026: Q31 added on Om's challenge; Q30 updated for the seven tests.
