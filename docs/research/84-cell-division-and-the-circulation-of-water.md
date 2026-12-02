@@ -311,3 +311,51 @@ summaries only.
 
 Not known after this part: the cost of the division machinery; how long splitting takes as a
 share of a cell's life beyond one bacterium (about a third); what artificial-life systems do.
+
+---
+
+## Added by the lead, 4 Dec 2026: what part B means for the law of circulation
+
+Inferences from the note, marked as such. The lead read part B in full and none of its sources.
+Part B is thin: the lake numbers, the reviews of Langmuir cells and of turbulence at the scale
+of plankton, and every number for convection in water were not found.
+
+1. **Below about a millimetre water does not swirl.** The smallest eddies are 0.5 to 5 mm
+   (established). A cell is 50 to 500 times smaller, so it sits in water that slides smoothly
+   past its neighbours. Mixing is something that happens to a cell's whole neighbourhood, which
+   is carried together.
+2. **What mixing does to a column is move everything at once:** water, what is dissolved, heat
+   and the cells in it. Models write it as an extra spreading 100 to 100,000 times the
+   molecular one, strong in the upper layer and near nothing below it (the thermocline is 10
+   thousand times molecular for salt but only 70 times for heat).
+3. **Whether a cell stays up is sinking against mixing.** With sinking of 1 m a day over 60 m,
+   mixing wins by ten times in a stirred upper layer and loses by seventy times in the
+   thermocline (the reader's arithmetic). Models find a least amount of mixing below which a
+   sinking population cannot last, and a greatest above which it is carried out of the light.
+   Check 4 found the same need in our world.
+4. **A random walk for cells laid over a separate spreading for water is known to go wrong:**
+   cells pile up where mixing is weak, to three times the even level, unless a correction is
+   added. A law that moves the water and the cells in it by one and the same act cannot make
+   that error.
+5. **Ordered overturning exists too:** wind rows 1 to 300 m apart with water going down at 2
+   to 10 cm a second, stopped by the layer below; and overturning when the surface cools. They
+   gather floating matter in lines and carry sinking matter down and up.
+6. **Return from depth is slow and rare:** an atom is used again in the upper layer many times
+   for each trip to deep water.
+
+**What the law must therefore do.** Carry water, dissolved matter, heat and pieces together,
+exactly, so that nothing is made or lost and cells do not pile up. Be strong near the surface
+and weak or absent at depth. Not pass through pieces more than it must. Be cheap for a
+graphics card.
+
+**The form the lead will work first (not yet a law).** A fixed set of closed loops of cells,
+nested like the rings of an overturning cell, each of which shifts what its cells hold by one
+cell round the loop every so many steps: a rearrangement of cells, which conserves every
+amount without arithmetic. A piece whose centre lies in a shifted cell is moved by the same
+step, and law L2 settles contacts. Rings nearer the middle of a cell turn more slowly, so
+neighbouring water shears and mixes as it does in a real cell; law L1 does the rest. How fast
+the loops turn can later be tied to the heat of law L8 (cold over warm turns faster). Open
+before it can be a law: what happens to a body larger than a ring's width, and to water
+enclosed by a ring of pieces; what a block of heat does when its cells move; the cost of
+moving every species.
+

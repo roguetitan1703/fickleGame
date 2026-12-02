@@ -47,6 +47,8 @@ or the stage B order, which is in the transcript and summarised in E014's stage 
 - Constraints the form must meet: whole numbers; exactly conserving for every dissolved
   species, for heat and for pieces; a function of the state at the start of the step; cheap on
   a card (it touches every cell and species); does not flow through pieces (choice 2).
+- **Later the same day:** part B of note 84 is read and the lead's reading is added to it; it
+  argues for form (a) below and says what is still open. Start from that reading.
 - Forms I was weighing, none chosen: (a) a fixed pattern of slow overturning cells that carries
   water, heat and pieces round (a permutation of cells conserves exactly); (b) extra spreading
   in the vertical only, stronger near the surface, plus a random vertical walk for pieces;
