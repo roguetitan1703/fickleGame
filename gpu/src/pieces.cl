@@ -38,6 +38,18 @@ ulong isqrt64(ulong v)
     }
 }
 
+ulong isqrt64_nd(ulong v)   /* timing probe only: division by x replaced by a shift */
+{
+    if (v < 2) return v;
+    int bits = 64 - (int)clz(v);
+    ulong x = 1UL << ((bits + 1) / 2);
+    for (;;) {
+        ulong y = (x + (v >> 10)) / 2;
+        if (y >= x) return x;
+        x = y;
+    }
+}
+
 int bin_of(long x, long y, long bw, long bh, int nx, int ny)
 {
     long bx = x / bw;
@@ -100,6 +112,12 @@ __kernel void step_pieces(__global const long* px, __global const long* py,
     int nb = 0;
     long fx = 0, fy = 0, cov = 0;
     uint coinc = 0;
+#ifdef P_GATHER
+    long gs = 0;
+#endif
+#ifdef P_COUNT
+    int c_ex = 0, c_bx = 0, c_rc = 0;
+#endif
 
     /* cell of the piece and the cells to look in: x neighbours deduplicated, y clamped */
     const int cell = bin_of(ax, ay, bw, bh, gnx, gny);
@@ -125,6 +143,13 @@ __kernel void step_pieces(__global const long* px, __global const long* py,
             for (uint k = 0; k < cnt; k++) {
                 const int j = (int)items[(long)c * cap + k];
                 if (j == i) continue;
+#ifdef P_GATHER
+                gs += px[j] + py[j] + pr[j] + ps[j] + pux[j] + puy[j];
+                continue;
+#endif
+#ifdef P_COUNT
+                c_ex++;
+#endif
                 const long bxp = px[j], byp = py[j], br = pr[j];
                 long dx = bxp - ax;
                 if (dx > hwp) dx -= wp;
@@ -133,20 +158,49 @@ __kernel void step_pieces(__global const long* px, __global const long* py,
                 const long rsum = ar + br;
                 const long h = (ar < br ? ar : br) / 4;
                 if (labs_(dx) > rsum + h || labs_(dy) > rsum + h) continue;
+#ifdef P_COUNT
+                c_bx++;
+#endif
+#if defined(P_NOROOT)
+                const long d = labs_(dx) > labs_(dy) ? labs_(dx) : labs_(dy);
+#elif defined(P_NODIV)
+                const long d = (long)isqrt64_nd((ulong)(dx * dx + dy * dy));
+#else
                 const long d = (long)isqrt64((ulong)(dx * dx + dy * dy));
+#endif
                 const long g = d - rsum;
                 if (g >= h) continue;
+#ifdef P_COUNT
+                c_rc++;
+#endif
                 const long t = (g <= 0) ? h : h - g;
+#ifdef P_NODIV
+                const long cc = (ONE * br * t) >> 12;
+#else
                 const long cc = (ONE * br * t) / (3 * rsum * h);
+#endif
                 if (g < 0) {
                     const long o = -g;
+#ifdef P_NODIV
+                    const long rr = (ar * br) >> 12;
+#else
                     const long rr = (ar * br) / rsum;
+#endif
                     const long kk = (kfac * rr) / MM;
+#ifdef P_NODIV
+                    const long sij = (2 * as_ * ps[j]) >> 11;
+#else
                     const long sij = (2 * as_ * ps[j]) / (as_ + ps[j]);
+#endif
                     const long nn = (sij * kk * o) / ONE;
                     if (d > 0) {
+#ifdef P_NODIV
+                        fx += -((nn * dx) >> 10);
+                        fy += -((nn * dy) >> 10);
+#else
                         fx += -mul_div_checked(nn, dx, d, stats);
                         fy += -mul_div_checked(nn, dy, d, stats);
+#endif
                     } else {
                         coinc++;
                         const ulong bn = (ulong)pn[j];
@@ -164,6 +218,10 @@ __kernel void step_pieces(__global const long* px, __global const long* py,
         }
     }
 
+#ifdef P_GATHER
+    nx_[i] = ax; ny_[i] = ay; nux[i] = gs; nuy[i] = 0; nqx[i] = pqx[i]; nqy[i] = pqy[i];
+    return;
+#endif
     /* floor and surface */
     {
         const long k = (kfac * ar) / MM;
@@ -184,15 +242,24 @@ __kernel void step_pieces(__global const long* px, __global const long* py,
     long sx = 0, sy = 0;
     for (int m = 0; m < nb; m++) {
         long c = cbuf[m];
+#ifdef P_NODIV
+        if (cov > ONE) c = (c * ONE) >> 10;
+#else
         if (cov > ONE) c = (c * ONE) / cov;
+#endif
         const int j = jbuf[m];
         sx += c * pux[j];
         sy += c * puy[j];
     }
     const long numx = fx * MM + ar * sx + pqx[i];
     const long numy = fy * MM + ar * sy + pqy[i];
+#ifdef P_NODIV
+    long ddx = numx >> 20;
+    long ddy = numy >> 20;
+#else
     long ddx = numx / den;
     long ddy = numy / den;
+#endif
     long qx = numx - ddx * den;
     long qy = numy - ddy * den;
     const long capm = ar / 8;
@@ -207,6 +274,9 @@ __kernel void step_pieces(__global const long* px, __global const long* py,
     nuy[i] = ddy;
     nqx[i] = qx;
     nqy[i] = qy;
+#ifdef P_COUNT
+    atomic_add(&flags[1], c_ex); atomic_add(&flags[2], c_bx); atomic_add(&flags[3], c_rc);
+#endif
     if (cut) atomic_add(&stats[0], cut);
     if (coinc) atomic_add(&stats[1], coinc);
 }
