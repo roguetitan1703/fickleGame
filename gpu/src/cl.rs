@@ -301,3 +301,136 @@ impl Session {
         }
     }
 }
+
+// ---- E010: a program with several kernels, 1-D launches, buffers of any size ----
+
+pub struct Buf {
+    m: Handle,
+    pub bytes: usize,
+}
+impl Drop for Buf {
+    fn drop(&mut self) {
+        unsafe { clReleaseMemObject(self.m) };
+    }
+}
+
+pub enum Arg<'a> {
+    B(&'a Buf),
+    I32(i32),
+    I64(i64),
+    U64(u64),
+}
+
+pub struct Multi {
+    ctx: Handle,
+    queue: Handle,
+    prog: Handle,
+    kernels: Vec<Handle>,
+}
+impl Drop for Multi {
+    fn drop(&mut self) {
+        unsafe {
+            for &k in &self.kernels {
+                clReleaseKernel(k);
+            }
+            clReleaseProgram(self.prog);
+            clReleaseCommandQueue(self.queue);
+            clReleaseContext(self.ctx);
+        }
+    }
+}
+
+impl Multi {
+    pub fn new(d: &DeviceInfo, source: &str, names: &[&str]) -> Result<Multi, String> {
+        let mut err = 0i32;
+        let ctx = unsafe { clCreateContext(null(), 1, &d.dev, null(), null_mut(), &mut err) };
+        ck(err, "clCreateContext")?;
+        let queue = unsafe { clCreateCommandQueue(ctx, d.dev, 0, &mut err) };
+        ck(err, "clCreateCommandQueue")?;
+        let src_ptr = source.as_ptr();
+        let src_len = source.len();
+        let prog = unsafe { clCreateProgramWithSource(ctx, 1, &src_ptr, &src_len, &mut err) };
+        ck(err, "clCreateProgramWithSource")?;
+        let r = unsafe { clBuildProgram(prog, 1, &d.dev, null(), null(), null_mut()) };
+        if r != 0 {
+            let log = text(|s, v, rr| unsafe { clGetProgramBuildInfo(prog, d.dev, 0x1183, s, v, rr) });
+            return Err(format!("build failed (code {}). Build log:\n{}", r, log));
+        }
+        let mut kernels = Vec::new();
+        for n in names {
+            let mut name = n.as_bytes().to_vec();
+            name.push(0);
+            let k = unsafe { clCreateKernel(prog, name.as_ptr(), &mut err) };
+            ck(err, "clCreateKernel")?;
+            kernels.push(k);
+        }
+        Ok(Multi { ctx, queue, prog, kernels })
+    }
+
+    pub fn buffer(&self, bytes: usize) -> Result<Buf, String> {
+        let mut err = 0i32;
+        let m = unsafe { clCreateBuffer(self.ctx, 1, bytes.max(8), null_mut(), &mut err) };
+        ck(err, "clCreateBuffer")?;
+        Ok(Buf { m, bytes })
+    }
+
+    pub fn write_i64(&self, b: &Buf, data: &[i64]) -> Result<(), String> {
+        assert!(data.len() * 8 <= b.bytes);
+        ck(unsafe {
+            clEnqueueWriteBuffer(self.queue, b.m, 1, 0, data.len() * 8, data.as_ptr() as *const c_void,
+                                 0, null(), null_mut())
+        }, "clEnqueueWriteBuffer")
+    }
+
+    pub fn write_u32(&self, b: &Buf, data: &[u32]) -> Result<(), String> {
+        assert!(data.len() * 4 <= b.bytes);
+        ck(unsafe {
+            clEnqueueWriteBuffer(self.queue, b.m, 1, 0, data.len() * 4, data.as_ptr() as *const c_void,
+                                 0, null(), null_mut())
+        }, "clEnqueueWriteBuffer")
+    }
+
+    pub fn read_i64(&self, b: &Buf, data: &mut [i64]) -> Result<(), String> {
+        assert!(data.len() * 8 <= b.bytes);
+        ck(unsafe {
+            clEnqueueReadBuffer(self.queue, b.m, 1, 0, data.len() * 8, data.as_mut_ptr() as *mut c_void,
+                                0, null(), null_mut())
+        }, "clEnqueueReadBuffer")
+    }
+
+    pub fn read_u32(&self, b: &Buf, data: &mut [u32]) -> Result<(), String> {
+        assert!(data.len() * 4 <= b.bytes);
+        ck(unsafe {
+            clEnqueueReadBuffer(self.queue, b.m, 1, 0, data.len() * 4, data.as_mut_ptr() as *mut c_void,
+                                0, null(), null_mut())
+        }, "clEnqueueReadBuffer")
+    }
+
+    pub fn finish(&self) -> Result<(), String> {
+        ck(unsafe { clFinish(self.queue) }, "clFinish")
+    }
+
+    pub fn flush(&self) -> Result<(), String> {
+        ck(unsafe { clFlush(self.queue) }, "clFlush")
+    }
+
+    /// Set the arguments of kernel `k` and enqueue it over `global` work items (not waited for).
+    pub fn launch(&self, k: usize, args: &[Arg], global: usize) -> Result<(), String> {
+        unsafe {
+            let kn = self.kernels[k];
+            let sz = std::mem::size_of::<Handle>();
+            for (i, a) in args.iter().enumerate() {
+                let r = match a {
+                    Arg::B(b) => clSetKernelArg(kn, i as u32, sz, &b.m as *const Handle as *const c_void),
+                    Arg::I32(v) => clSetKernelArg(kn, i as u32, 4, v as *const i32 as *const c_void),
+                    Arg::I64(v) => clSetKernelArg(kn, i as u32, 8, v as *const i64 as *const c_void),
+                    Arg::U64(v) => clSetKernelArg(kn, i as u32, 8, v as *const u64 as *const c_void),
+                };
+                ck(r, "clSetKernelArg")?;
+            }
+            let g = [global.max(1)];
+            ck(clEnqueueNDRangeKernel(self.queue, kn, 1, null(), g.as_ptr(), null(), 0, null(), null_mut()),
+               "clEnqueueNDRangeKernel")
+        }
+    }
+}

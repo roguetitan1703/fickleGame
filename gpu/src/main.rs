@@ -1,5 +1,6 @@
 mod cl;
 mod cpu;
+mod pcs;
 mod split;
 
 use fickle_engine::expfile;
@@ -345,6 +346,28 @@ fn run(args: &[String]) -> Result<i32, String> {
             }
             Ok(0)
         }
+        "pieces-check" => {
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            Ok(if pcs::check_device(d)? { 0 } else { 1 })
+        }
+        "pieces-bench" => {
+            let pieces: usize = num(args, "--pieces")?;
+            let steps: u64 = num(args, "--steps")?;
+            let settle: u64 = num(args, "--settle").unwrap_or(300);
+            if let Ok(t) = num::<usize>(args, "--engine-threads") {
+                pcs::bench_engine(t, pieces, steps, settle);
+            } else {
+                let n: usize = num(args, "--device")?;
+                let d = devs.get(n).ok_or(format!("no device {}", n))?;
+                pcs::bench_card(d, pieces, steps, settle)?;
+            }
+            Ok(0)
+        }
+        "pieces-product" => {
+            pcs::product_scan();
+            Ok(0)
+        }
         "split-check" => Ok(if split_check(&devs)? { 0 } else { 1 }),
         "split-bench" => {
             split_bench(&devs, args)?;
@@ -387,6 +410,23 @@ fn run(args: &[String]) -> Result<i32, String> {
                 false
             }) {
                 failed += 1;
+            }
+            for di in 0..2usize {
+                println!("== pieces-check, device {}", di);
+                match devs.get(di) {
+                    None => {
+                        println!("device {} is missing: FAIL", di);
+                        failed += 1;
+                    }
+                    Some(d) => {
+                        if !pcs::check_device(d).unwrap_or_else(|e| {
+                            println!("error: {}", e);
+                            false
+                        }) {
+                            failed += 1;
+                        }
+                    }
+                }
             }
             if failed == 0 {
                 println!("ALL PASS");
