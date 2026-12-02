@@ -48,6 +48,10 @@ pub const OBSTRUCT: u32 = 4;
 pub const EXCHANGE: u32 = 8;
 /// Law L5: the chemistry. Off unless a world turns it on; needs at least 8 species.
 pub const CHEMISTRY: u32 = 16;
+/// Law L6: light. Needs the chemistry. Off unless a world turns it on.
+pub const LIGHT: u32 = 32;
+/// Law L6: scattered light. Does nothing without `LIGHT`.
+pub const SCATTER: u32 = 64;
 pub const MAX_AMOUNT: i64 = 1 << 46;
 
 #[derive(Clone, Debug)]
@@ -79,6 +83,17 @@ pub struct World {
     pub kself: [i64; 3],
     pub light: i64,
     pub scaled: u64,
+    /// Law L6: what each piece holds (optical numbers and what it captured last step); the
+    /// energy entering each top cell in a step for two wavebands; the water's share for each
+    /// (at most 512); the table of hours (amount in 1,024ths, slope in half cells); the steps
+    /// in an hour; the energy that has entered, and that has left through the surface.
+    pub lit: Vec<crate::light::Lit>,
+    pub l0: [i64; 2],
+    pub kw: [i64; 2],
+    pub hours: Vec<(i64, i64)>,
+    pub per: i64,
+    pub entered: i64,
+    pub left: i64,
 }
 
 impl World {
@@ -107,6 +122,13 @@ impl World {
             kself: [1, 1, 1],
             light: 0,
             scaled: 0,
+            lit: Vec::new(),
+            l0: [0, 0],
+            kw: [32, 4],
+            hours: vec![(1024, 0)],
+            per: 1,
+            entered: 0,
+            left: 0,
         })
     }
 
@@ -222,7 +244,7 @@ impl World {
     /// `steps` steps with the threads started once and kept; the same result as calling
     /// `advance(threads)` that many times.
     pub fn run(&mut self, steps: u64, threads: usize) {
-        if self.processes & (EXCHANGE | CHEMISTRY) != 0
+        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT) != 0
             || (self.processes & OBSTRUCT != 0 && self.processes & MOVE != 0 && !self.pieces.is_empty())
         {
             crate::water::run_water(self, steps, threads);
@@ -303,6 +325,7 @@ impl World {
         });
         self.pools.resize(self.pieces.len() * self.params.species as usize, 0);
         self.chem.resize(self.pieces.len(), Default::default());
+        self.lit.resize(self.pieces.len(), Default::default());
         Ok(n)
     }
 
@@ -340,6 +363,15 @@ impl World {
             return Err("the chemistry needs at least 8 species".into());
         }
         self.processes |= CHEMISTRY;
+        Ok(())
+    }
+
+    /// Turn light on (and scattered light if asked): an error without the chemistry.
+    pub fn enable_light(&mut self, scatter: bool) -> Result<(), String> {
+        if self.processes & CHEMISTRY == 0 {
+            return Err("light needs the chemistry".into());
+        }
+        self.processes |= LIGHT | if scatter { SCATTER } else { 0 };
         Ok(())
     }
 
