@@ -12,7 +12,7 @@ fn row_planes(world: &World, y: usize) -> Vec<i64> {
     let mut t = vec![0i64; w * k];
     for s in 0..k {
         for x in 0..w {
-            t[s * w + x] = world.cells[(y * w + x) * k + s];
+            t[s * w + x] = world.cells[s * w * (world.params.height as usize) + y * w + x];
         }
     }
     t
@@ -42,7 +42,7 @@ impl<'a> Band<'a> {
         for sp in 0..k {
             for y in 0..hb {
                 for x in 0..w {
-                    t[sp * n + y * w + x] = world.cells[((y0 + y) * w + x) * k + sp];
+                    t[sp * n + y * w + x] = world.cells[sp * w * (world.params.height as usize) + (y0 + y) * w + x];
                 }
             }
         }
@@ -73,7 +73,7 @@ impl<'a> Band<'a> {
         for sp in 0..k {
             for y in 0..self.hb {
                 for x in 0..w {
-                    out.cells[((self.y0 + y) * w + x) * k + sp] = t[sp * n + y * w + x];
+                    out.cells[sp * w * (out.params.height as usize) + (self.y0 + y) * w + x] = t[sp * n + y * w + x];
                 }
             }
         }

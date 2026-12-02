@@ -383,6 +383,22 @@ fn split_check(devs: &[cl::DeviceInfo]) -> Result<bool, String> {
     let c1 = make(96, 64, 2, 1024, &[128, 32], 2, 1_000_000_000_000)?;
     let f1 = fingerprint(&split_world(&s0, &s1, &c1, 32, 500)?);
     all &= line(1, f1 == 0xb6ad282e3e0168c6, "cut at the middle, expected b6ad282e3e0168c6", Some(f1));
+    if f1 != 0xb6ad282e3e0168c6 {
+        // first differing cell against the engine, step by step
+        let n = 96 * 64;
+        let mut eng = c1.clone();
+        let mut sp = split::Split::new(&s0, &s1, &c1, 32)?;
+        for step in 0..500u64 {
+            eng.advance(1);
+            sp.run(1)?;
+            let g = sp.read()?;
+            if let Some(i) = (0..g.cells.len()).find(|&i| g.cells[i] != eng.cells[i]) {
+                println!("  first difference step {} species {} x {} y {} split {} engine {}", step, i / n,
+                         (i % n) % 96, (i % n) / 96, g.cells[i], eng.cells[i]);
+                break;
+            }
+        }
+    }
     let big = big_world()?;
     let hh = BIG.1 as usize;
     for pct in [85usize, 50, 15] {
