@@ -15,7 +15,11 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
     b.extend_from_slice(&w.step.to_le_bytes());
     // A world with no pieces keeps the bytes it always had: the movement flag is written
     // only when there are pieces.
-    let procs = if w.pieces.is_empty() { w.processes & crate::world::SPREAD } else { w.processes };
+    let procs = if w.pieces.is_empty() {
+        w.processes & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE)
+    } else {
+        w.processes
+    };
     b.extend_from_slice(&procs.to_le_bytes());
     // The file keeps the old order, (y*w + x)*k + s, whatever the memory layout.
     let k = w.params.species as usize;
@@ -55,6 +59,25 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
                 }
                 b.extend_from_slice(&(bd.fi as u64).to_le_bytes());
                 b.extend_from_slice(&(bd.fj as u64).to_le_bytes());
+            }
+        }
+    }
+    // Law L4: written only when something in it differs from the defaults.
+    let k = w.params.species as usize;
+    let water = w.ease.iter().any(|e| *e != 1024)
+        || w.pieces.iter().any(|p| p.pt != 1024 || p.pf > 0 || p.pb > 0)
+        || w.pools.iter().any(|m| *m > 0);
+    if water {
+        b.extend_from_slice(b"PCS3");
+        for e in &w.ease {
+            b.extend_from_slice(&e.to_le_bytes());
+        }
+        for (i, p) in w.pieces.iter().enumerate() {
+            for v in [p.pt as i64, p.pf as i64, p.pb as i64] {
+                b.extend_from_slice(&v.to_le_bytes());
+            }
+            for s in 0..k {
+                b.extend_from_slice(&w.pools[i * k + s].to_le_bytes());
             }
         }
     }
@@ -119,10 +142,15 @@ pub fn load(path: &str) -> Result<World, String> {
             w.cells[s * n + i] = r.u64()? as i64;
         }
     }
+    let mut magic: Option<[u8; 4]> = None;
     if r.p < bytes.len() {
-        if r.take(4)? != b"PCS1" {
+        let m: [u8; 4] = r.take(4)?.try_into().unwrap();
+        if &m != b"PCS1" && &m != b"PCS3" {
             return Err("bad pieces magic".into());
         }
+        magic = Some(m);
+    }
+    if magic == Some(*b"PCS1") {
         let count = r.u64()?;
         w.processes = processes;
         for _ in 0..count {
@@ -147,12 +175,22 @@ pub fn load(path: &str) -> Result<World, String> {
                 qt: 0,
                 af: 0,
                 ab: 0,
+                pt: 1024,
+                pf: 0,
+                pb: 0,
             });
         }
+        w.pools.resize(w.pieces.len() * k, 0);
+        magic = None;
         if r.p < bytes.len() {
-            if r.take(4)? != b"PCS2" {
+            let m: [u8; 4] = r.take(4)?.try_into().unwrap();
+            if &m != b"PCS2" && &m != b"PCS3" {
                 return Err("bad pieces magic".into());
             }
+            magic = Some(m);
+        }
+        if magic == Some(*b"PCS2") {
+            magic = None;
             for p in w.pieces.iter_mut() {
                 p.ax = r.u64()? as i64;
                 p.ay = r.u64()? as i64;
@@ -179,6 +217,26 @@ pub fn load(path: &str) -> Result<World, String> {
                     return Err("bond names a missing piece".into());
                 }
                 w.bonds.push(crate::pieces::Bond { i, j, pl, fi, fj });
+            }
+            if r.p < bytes.len() {
+                let m: [u8; 4] = r.take(4)?.try_into().unwrap();
+                if &m != b"PCS3" {
+                    return Err("bad pieces magic".into());
+                }
+                magic = Some(m);
+            }
+        }
+    }
+    if magic == Some(*b"PCS3") {
+        for e in w.ease.iter_mut() {
+            *e = r.u64()? as i64;
+        }
+        for i in 0..w.pieces.len() {
+            w.pieces[i].pt = r.u64()? as u16;
+            w.pieces[i].pf = r.u64()? as u16;
+            w.pieces[i].pb = r.u64()? as u16;
+            for s in 0..k {
+                w.pools[i * k + s] = r.u64()? as i64;
             }
         }
     }

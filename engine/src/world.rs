@@ -42,6 +42,10 @@ impl Params {
 
 pub const SPREAD: u32 = 1;
 pub const MOVE: u32 = 2;
+/// Law L4 part (a): matter in the way of spreading. Off unless a world turns it on.
+pub const OBSTRUCT: u32 = 4;
+/// Law L4 part (b): exchange between the pieces' pools and the water. Off unless turned on.
+pub const EXCHANGE: u32 = 8;
 pub const MAX_AMOUNT: i64 = 1 << 46;
 
 #[derive(Clone, Debug)]
@@ -59,11 +63,19 @@ pub struct World {
     pub bonds: Vec<Bond>,
     pub formed: u64,
     pub broken: u64,
+    /// Law L4: the ease of passing a surface of each species (0 to 1,024).
+    pub ease: Vec<i64>,
+    /// Law L4: the pools, `pools[piece * species + s]`.
+    pub pools: Vec<i64>,
+    /// Counters, not saved: places held to the cell's limit, and to the pool's limit.
+    pub held_cell: u64,
+    pub held_pool: u64,
 }
 
 impl World {
     pub fn new(params: Params) -> Result<World, String> {
         params.validate()?;
+        let species_n = params.species as usize;
         let n = params.width as usize * params.height as usize * params.species as usize;
         Ok(World {
             params,
@@ -78,6 +90,10 @@ impl World {
             bonds: Vec::new(),
             formed: 0,
             broken: 0,
+            ease: vec![1024; species_n],
+            pools: Vec::new(),
+            held_cell: 0,
+            held_pool: 0,
         })
     }
 
@@ -187,13 +203,19 @@ impl World {
 
     /// One step: the same as `run(1, threads)`.
     pub fn advance(&mut self, threads: usize) {
-        crate::run::run(self, 1, threads);
+        self.run(1, threads);
     }
 
     /// `steps` steps with the threads started once and kept; the same result as calling
     /// `advance(threads)` that many times.
     pub fn run(&mut self, steps: u64, threads: usize) {
-        crate::run::run(self, steps, threads);
+        if self.processes & EXCHANGE != 0
+            || (self.processes & OBSTRUCT != 0 && self.processes & MOVE != 0 && !self.pieces.is_empty())
+        {
+            crate::water::run_water(self, steps, threads);
+        } else {
+            crate::run::run(self, steps, threads);
+        }
     }
 
     pub fn wp(&self) -> i64 {
@@ -246,11 +268,73 @@ impl World {
             return Err("y outside the world".into());
         }
         let n = self.pieces.len() as u64;
-        self.pieces.push(Piece { n, x, y, r, w, s, ux: 0, uy: 0, qx: 0, qy: 0, ax, ay, qt: 0, af, ab });
+        self.pieces.push(Piece {
+            n,
+            x,
+            y,
+            r,
+            w,
+            s,
+            ux: 0,
+            uy: 0,
+            qx: 0,
+            qy: 0,
+            ax,
+            ay,
+            qt: 0,
+            af,
+            ab,
+            pt: 1024,
+            pf: 0,
+            pb: 0,
+        });
+        self.pools.resize(self.pieces.len() * self.params.species as usize, 0);
         Ok(n)
     }
 
-    fn step_pieces(&mut self, threads: usize, single: bool) {
+    /// A piece as `add_piece_full`, with law L4's passage `pt` and permeabilities `pf`, `pb`
+    /// (0 to 1,024) and no adhesion.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_piece_water(
+        &mut self,
+        x: i64,
+        y: i64,
+        r: i64,
+        w: i64,
+        pt: i64,
+        pf: i64,
+        pb: i64,
+        ax: i64,
+        ay: i64,
+    ) -> Result<u64, String> {
+        for v in [pt, pf, pb] {
+            if !(0..=1024).contains(&v) {
+                return Err("passage and permeability must be 0 to 1024".into());
+            }
+        }
+        let n = self.add_piece_full(x, y, r, w, 1024, 0, 0, ax, ay)?;
+        let p = &mut self.pieces[n as usize];
+        p.pt = pt as u16;
+        p.pf = pf as u16;
+        p.pb = pb as u16;
+        Ok(n)
+    }
+
+    /// Set the ease of species `s` (0 to 1,024).
+    pub fn set_ease(&mut self, s: u32, e: i64) -> Result<(), String> {
+        if !(0..=1024).contains(&e) || s >= self.params.species {
+            return Err("ease must be 0 to 1024 for a species of the world".into());
+        }
+        self.ease[s as usize] = e;
+        Ok(())
+    }
+
+    /// The pool of piece `i` for species `s`.
+    pub fn pool(&self, i: usize, s: u32) -> i64 {
+        self.pools[i * self.params.species as usize + s as usize]
+    }
+
+    pub(crate) fn step_pieces(&mut self, threads: usize, single: bool) {
         let ctx = self.ctx();
         let mut new = std::mem::take(&mut self.pscratch);
         let bs = Bonds::from_list(std::mem::take(&mut self.bonds), self.pieces.len());

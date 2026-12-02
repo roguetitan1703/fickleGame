@@ -92,6 +92,8 @@ struct Shared {
     num: Vec<i64>,
     spreading: bool,
     moving: bool,
+    /// Law L4 part (a) with the pieces still: the factor of every path.
+    fac: Option<crate::water::Factors>,
     steps: u64,
     step0: u64,
     t: usize,
@@ -112,7 +114,7 @@ struct Shared {
 }
 
 #[inline(always)]
-fn flow(nu: i64, a: i64, b: i64, mask: i64, shift: u32) -> i64 {
+pub(crate) fn flow(nu: i64, a: i64, b: i64, mask: i64, shift: u32) -> i64 {
     let v = nu * (a - b);
     (v + ((v >> 63) & mask)) >> shift
 }
@@ -144,6 +146,62 @@ fn row_step(row: &[i64], up: &[i64], dn: &[i64], out: &mut [i64], nu: i64, mask:
         let o = &mut out[1..1 + n];
         for i in 0..n {
             o[i] = cell(c[i], l[i], r[i], u[i], d[i], nu, mask, shift);
+        }
+    }
+}
+
+/// A row with the factors of its paths: `gx` the row's paths to the right, `gup` the paths from
+/// the row above (none at the top), `gdn` the row's paths downward.
+#[allow(clippy::too_many_arguments)]
+fn row_step_g(
+    row: &[i64],
+    up: &[i64],
+    dn: &[i64],
+    out: &mut [i64],
+    nu: i64,
+    mask: i64,
+    shift: u32,
+    gx: &[u16],
+    gup: Option<&[u16]>,
+    gdn: &[u16],
+) {
+    let w = row.len();
+    // At the top row `up` is the row itself, so its flow is 0 whatever factor is read.
+    let gup = gup.unwrap_or(gdn);
+    let cut = |v: i64, g: u16| {
+        let v = v * g as i64;
+        (v + ((v >> 63) & 1023)) >> 10
+    };
+    for &x in &[0usize, w - 1] {
+        let lx = if x == 0 { w - 1 } else { x - 1 };
+        let rx = if x + 1 == w { 0 } else { x + 1 };
+        let a = row[x];
+        let mut sum: i64 = 0;
+        sum += cut(flow(nu, a, row[lx], mask, shift), gx[lx]);
+        sum += cut(flow(nu, a, row[rx], mask, shift), gx[x]);
+        sum += cut(flow(nu, a, up[x], mask, shift), gup[x]);
+        sum += cut(flow(nu, a, dn[x], mask, shift), gdn[x]);
+        out[x] = a - sum;
+    }
+    if w >= 3 {
+        let n = w - 2;
+        let c = &row[1..1 + n];
+        let l = &row[..n];
+        let r = &row[2..2 + n];
+        let u = &up[1..1 + n];
+        let d = &dn[1..1 + n];
+        let gl = &gx[..n];
+        let gr = &gx[1..1 + n];
+        let gu = &gup[1..1 + n];
+        let gd = &gdn[1..1 + n];
+        let o = &mut out[1..1 + n];
+        for i in 0..n {
+            let a = c[i];
+            let sum = cut(flow(nu, a, l[i], mask, shift), gl[i])
+                + cut(flow(nu, a, r[i], mask, shift), gr[i])
+                + cut(flow(nu, a, u[i], mask, shift), gu[i])
+                + cut(flow(nu, a, d[i], mask, shift), gd[i]);
+            o[i] = a - sum;
         }
     }
 }
@@ -195,7 +253,23 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
                     &band.cur[(lr + 1) * w..(lr + 2) * w]
                 };
                 let nu = sh.num[r / h];
-                row_step(row, up, dn, &mut nxt[lr * w..(lr + 1) * w], nu, sh.mask, sh.shift);
+                if let Some(f) = &sh.fac {
+                    let gup = if y == 0 { None } else { Some(&f.gy[(y - 1) * w..y * w]) };
+                    row_step_g(
+                        row,
+                        up,
+                        dn,
+                        &mut nxt[lr * w..(lr + 1) * w],
+                        nu,
+                        sh.mask,
+                        sh.shift,
+                        &f.gx[y * w..(y + 1) * w],
+                        gup,
+                        &f.gy[y * w..(y + 1) * w],
+                    );
+                } else {
+                    row_step(row, up, dn, &mut nxt[lr * w..(lr + 1) * w], nu, sh.mask, sh.shift);
+                }
             }
             std::mem::swap(&mut band.cur, &mut nxt);
             publish(&band.cur, 1 - par);
@@ -301,6 +375,11 @@ pub fn run(world: &mut World, steps: u64, threads: usize) {
         num: p.num.iter().map(|v| *v as i64).collect(),
         spreading,
         moving,
+        fac: if spreading && world.processes & crate::world::OBSTRUCT != 0 {
+            Some(crate::water::factors(&world.pieces, w, h))
+        } else {
+            None
+        },
         steps,
         step0: world.step,
         t,
