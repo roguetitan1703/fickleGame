@@ -10,3 +10,4 @@ pub mod pieces;
 pub mod cases;
 pub mod run;
 pub mod water;
+pub mod chem;

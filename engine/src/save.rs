@@ -16,7 +16,8 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
     // A world with no pieces keeps the bytes it always had: the movement flag is written
     // only when there are pieces.
     let procs = if w.pieces.is_empty() {
-        w.processes & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE)
+        w.processes
+            & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE | crate::world::CHEMISTRY)
     } else {
         w.processes
     };
@@ -78,6 +79,28 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
             }
             for s in 0..k {
                 b.extend_from_slice(&w.pools[i * k + s].to_le_bytes());
+            }
+        }
+    }
+    // Law L5: written only when something in it differs from the defaults.
+    let chm = w.kself != [1, 1, 1] || w.light > 0 || w.chem.iter().any(|c| c.any());
+    if chm {
+        b.extend_from_slice(b"CHM1");
+        for v in w.kself.iter().chain(std::iter::once(&w.light)) {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        for c in &w.chem {
+            for v in c
+                .built
+                .iter()
+                .chain([&c.e, &c.kd, &c.kt])
+                .chain(&c.red)
+                .chain(&c.oxi)
+                .chain(&c.syn)
+                .chain(&c.brk)
+                .chain([&c.income])
+            {
+                b.extend_from_slice(&v.to_le_bytes());
             }
         }
     }
@@ -145,7 +168,7 @@ pub fn load(path: &str) -> Result<World, String> {
     let mut magic: Option<[u8; 4]> = None;
     if r.p < bytes.len() {
         let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-        if &m != b"PCS1" && &m != b"PCS3" {
+        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" {
             return Err("bad pieces magic".into());
         }
         magic = Some(m);
@@ -181,10 +204,11 @@ pub fn load(path: &str) -> Result<World, String> {
             });
         }
         w.pools.resize(w.pieces.len() * k, 0);
+        w.chem.resize(w.pieces.len(), Default::default());
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"PCS2" && &m != b"PCS3" {
+            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" {
                 return Err("bad pieces magic".into());
             }
             magic = Some(m);
@@ -220,7 +244,7 @@ pub fn load(path: &str) -> Result<World, String> {
             }
             if r.p < bytes.len() {
                 let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-                if &m != b"PCS3" {
+                if &m != b"PCS3" && &m != b"CHM1" {
                     return Err("bad pieces magic".into());
                 }
                 magic = Some(m);
@@ -239,6 +263,39 @@ pub fn load(path: &str) -> Result<World, String> {
                 w.pools[i * k + s] = r.u64()? as i64;
             }
         }
+        magic = None;
+        if r.p < bytes.len() {
+            let m: [u8; 4] = r.take(4)?.try_into().unwrap();
+            if &m != b"CHM1" {
+                return Err("bad chemistry magic".into());
+            }
+            magic = Some(m);
+        }
+    }
+    if magic == Some(*b"CHM1") {
+        for v in w.kself.iter_mut() {
+            *v = r.u64()? as i64;
+        }
+        w.light = r.u64()? as i64;
+        for i in 0..w.pieces.len() {
+            let mut v = [0i64; 19];
+            for e in v.iter_mut() {
+                *e = r.u64()? as i64;
+            }
+            let c = &mut w.chem[i];
+            c.built = [v[0], v[1], v[2]];
+            c.e = v[3];
+            c.kd = v[4];
+            c.kt = v[5];
+            c.red = [v[6], v[7], v[8]];
+            c.oxi = [v[9], v[10], v[11]];
+            c.syn = [v[12], v[13], v[14]];
+            c.brk = [v[15], v[16], v[17]];
+            c.income = v[18];
+        }
+    }
+    if processes & crate::world::CHEMISTRY != 0 && w.params.species < 8 {
+        return Err("the chemistry needs at least 8 species".into());
     }
     if r.p != bytes.len() {
         return Err("trailing bytes".into());

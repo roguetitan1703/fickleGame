@@ -46,6 +46,8 @@ pub const MOVE: u32 = 2;
 pub const OBSTRUCT: u32 = 4;
 /// Law L4 part (b): exchange between the pieces' pools and the water. Off unless turned on.
 pub const EXCHANGE: u32 = 8;
+/// Law L5: the chemistry. Off unless a world turns it on; needs at least 8 species.
+pub const CHEMISTRY: u32 = 16;
 pub const MAX_AMOUNT: i64 = 1 << 46;
 
 #[derive(Clone, Debug)]
@@ -70,6 +72,13 @@ pub struct World {
     /// Counters, not saved: places held to the cell's limit, and to the pool's limit.
     pub held_cell: u64,
     pub held_pool: u64,
+    /// Law L5: what each piece holds (in the order of the pieces), the rate of oxidation by
+    /// itself of each element, the energy come in from outside, and a counter (not saved) of
+    /// the times a piece's spending was cut to its usable energy.
+    pub chem: Vec<crate::chem::Chem>,
+    pub kself: [i64; 3],
+    pub light: i64,
+    pub scaled: u64,
 }
 
 impl World {
@@ -94,6 +103,10 @@ impl World {
             pools: Vec::new(),
             held_cell: 0,
             held_pool: 0,
+            chem: Vec::new(),
+            kself: [1, 1, 1],
+            light: 0,
+            scaled: 0,
         })
     }
 
@@ -209,7 +222,7 @@ impl World {
     /// `steps` steps with the threads started once and kept; the same result as calling
     /// `advance(threads)` that many times.
     pub fn run(&mut self, steps: u64, threads: usize) {
-        if self.processes & EXCHANGE != 0
+        if self.processes & (EXCHANGE | CHEMISTRY) != 0
             || (self.processes & OBSTRUCT != 0 && self.processes & MOVE != 0 && !self.pieces.is_empty())
         {
             crate::water::run_water(self, steps, threads);
@@ -289,6 +302,7 @@ impl World {
             pb: 0,
         });
         self.pools.resize(self.pieces.len() * self.params.species as usize, 0);
+        self.chem.resize(self.pieces.len(), Default::default());
         Ok(n)
     }
 
@@ -318,6 +332,15 @@ impl World {
         p.pf = pf as u16;
         p.pb = pb as u16;
         Ok(n)
+    }
+
+    /// Turn the chemistry (law L5) on: an error with fewer than 8 species.
+    pub fn enable_chemistry(&mut self) -> Result<(), String> {
+        if self.params.species < 8 {
+            return Err("the chemistry needs at least 8 species".into());
+        }
+        self.processes |= CHEMISTRY;
+        Ok(())
     }
 
     /// Set the ease of species `s` (0 to 1,024).
