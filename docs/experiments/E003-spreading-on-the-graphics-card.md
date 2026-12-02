@@ -229,3 +229,18 @@ threads for the 16-species world (9,594 against 551 million). The example world 
 240 steps per second, where the processor gives about 11. Results stay identical. Two things
 this does not show: the processor has not been tried with the same layout (E005), and spreading
 is the simplest law we will have; pieces of matter and the chemistry are still to be measured.
+
+### Two graphics parts at once (measured by the lead, 2 Dec 2026, on Om's question)
+
+Not in the file before it was run; one run each, so a first figure and not a result. World 2,000
+by 1,000, 16 species, each species in its own block, 600 steps. Updates per second, in millions:
+
+| Running | GTX 1650 | AMD graphics part | Processor, six threads |
+|---|---|---|---|
+| Each alone | 9,805 | 1,781 | about 1,000 (E005) |
+| Both graphics parts at once, a separate world on each | 9,760 | 1,745 | |
+| GTX 1650 and the processor at once, a separate world on each | 9,644 | | 1,003 |
+
+Running them together costs each one under 2%. So this PC can run three separate worlds at once,
+each at its own full speed. One world divided between two of them was not measured and is not
+expected to pay: moving the amounts between them costs more than computing a step (above).
