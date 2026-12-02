@@ -73,13 +73,13 @@ pub fn build(path: &str) -> Result<World, String> {
     let (params, fill, fill_max, puts) = parse(path)?;
     let mut w = World::new(params)?;
     if fill == "uneven" {
-        w.fill_uneven(fill_max);
+        w.fill_uneven(fill_max)?;
     }
     for (x, y, s, a) in puts {
         if x >= w.params.width || y >= w.params.height || s >= w.params.species {
             return Err("put out of range".into());
         }
-        w.put(x, y, s, a);
+        w.put(x, y, s, a)?;
     }
     Ok(w)
 }
