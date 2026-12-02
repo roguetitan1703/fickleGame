@@ -273,3 +273,60 @@
 **Could not open:** Deng et al. 2011 (arXiv 1104.1421 PDF, binary; tool saved its own copy, not touched); PMC7093025 (Inomura et al. 2020), PMC3131325 (Grover et al. 2011), PMC5069504, PMC5346290 (Dai et al. 2016) and the PMID 23844039 link (PubMed Central browser check, not worked round); Hamm et al. 2003 and a 2020 Scientific Reports paper on size scaling (nature.com cookie redirect, not followed); eLife 28034 (page failed to load); Frontiers fmars.2014.00068 (404); BioNumbers 102206 (timeout). Only seen as search results and not read: Bremer and Dennis 1996, Scott et al. 2010, Walsby 1994 full text, Rawicz et al. 2000 and 2008, Evans et al., Christiano et al. 2014, Schwanhausser et al. 2011, Demchick and Koch, Vollmer and Holtje, Menden-Deuer and Lessard 2000, Geider and La Roche 2002, Finkel et al., Litchman et al. 2007, Maranon et al. 2013, Si et al. 2019, Isanta-Navarro et al. 2022, Kooijman 2010.
 
 **Instructions seen inside pages:** none of the pages opened asked for any action. The search tool added a line asking that sources be cited as hyperlinks; the fetch tool's redirect notices asked me to call a cookie-setting address. I acted on neither.
+
+---
+
+## Added by the lead, 4 Dec 2026: what this means for the law from make-up to properties
+
+Inferences from the note, marked as such. The lead read the note (all of it but the table of
+sources) and none of its sources. The note has no source read as full text; it says so itself.
+So the patterns below are what several extracts agree on, and single figures are weak.
+
+1. **Cells are mostly water, and the water share moves the properties more than the dry
+   matter does.** Water is 60 to 80% of mass. Density of a whole cell is 1.08 to 1.14 against
+   water's 1.0, and the note's own arithmetic says the water share alone moves it by 0.05.
+   Across 17 algae density differs by only 12%. So density is a narrow thing: a cell is a few
+   per cent to about 15% denser than water unless it carries something special (gas, lipid,
+   mineral). Our pieces hold volume, part of it water (choice 4): the law must take density
+   from built matter per volume, with the kind of matter a smaller correction.
+2. **Three kinds of matter with different jobs is supported as a pattern.** Protein and RNA
+   (the working machinery) are 60 to 75% of dry mass in bacteria and set the rate of growth;
+   carbohydrate and lipid (stores, and in walled cells the wall) rise two to nine times when a
+   cell is starved of nitrogen while machinery falls by half or more; walls are 15 to 30% of
+   dry mass in yeast. Our A (structure), B (machinery) and C (stores, heredity) follow that
+   division. What the note does not support is a store that is lighter than water as a rule:
+   only lipid is (0.9), carbohydrate is heavier than protein (1.6 against 1.35).
+3. **Rate follows the share of machinery, in a straight line, with a large fixed part.** The
+   ribosomal share rises linearly with growth rate; about 55% of the proteome does not change
+   with growth rate at all; ribosomes are a third of protein at the fastest growth. So a law
+   in which capacity is proportional to built B has support, and a law in which most of B is
+   overhead that gives nothing has support too. Our capacity in law L5 is proportional to
+   built B, with no fixed part.
+4. **Strength comes from a wall, and its share of the cell does not depend on size.** For a
+   thin wall under an inner pressure the wall takes one and a half times pressure over
+   allowed stress of the cell's volume, whatever the radius (the reader's arithmetic, not a
+   source). Wall stiffness spans 2 MPa to 150 GPa by material. So stiffness and strength from
+   the amount of A against the piece's volume is the right shape, and the material constant
+   is ours to choose.
+5. **Permeability is not a property of the bulk make-up.** A lipid bilayer passes gases a
+   hundred thousand million times more easily than ions; what passes otherwise is set by
+   channels and transporters, which are machinery in the surface; walls pass everything small.
+   Note 78 said the same. So the surface's permeability to each species should be the
+   species' own ease (as in law L4) times something the unit does with machinery, and a wall
+   should not close a piece to small dissolved matter. Choice 4's "low when A-rich and tightly
+   packed" is not supported for small molecules.
+6. **Stability: machinery turns over in hours, walls are kept.** Median protein half-lives
+   are about the doubling time or several times it; under nitrogen starvation 43% of the
+   proteome is actively degraded, cytoplasmic proteins first, membrane and wall proteins
+   kept; net wall loss is 0 to 10% a generation. Law L7 already has this shape (B-rich matter
+   digested fastest, wall thirty times slower).
+7. **Size is free over eight orders of magnitude and is controlled by the cell,** by adding a
+   fixed amount between divisions. Surface to volume falls as one over the radius; sinking
+   speed rises as the radius squared. Nothing in the note sets a size from make-up.
+8. **No model or simulation read derives density, stiffness and permeability from what a
+   body holds.** The form is ours, and there is nothing to check it against but the patterns
+   above.
+
+Not known after this note: how light capture and absorption follow from make-up as measured
+shares (note 80 has pigment shares); what a cell pays to keep water out or in; the strength
+of any wall as a breaking stress.
