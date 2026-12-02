@@ -17,7 +17,8 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
     // only when there are pieces.
     let procs = if w.pieces.is_empty() {
         w.processes
-            & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE | crate::world::CHEMISTRY)
+            & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE | crate::world::CHEMISTRY
+                | crate::world::LIGHT | crate::world::SCATTER)
     } else {
         w.processes
     };
@@ -104,6 +105,33 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
             }
         }
     }
+    // Law L6: written only when something in it differs from the defaults.
+    let lit = w.l0 != [0, 0]
+        || w.kw != [32, 4]
+        || w.hours != [(1024, 0)]
+        || w.per != 1
+        || w.entered > 0
+        || w.left > 0
+        || w.lit.iter().any(|l| l.any());
+    if lit {
+        b.extend_from_slice(b"LIT1");
+        for v in w.l0.iter().chain(w.kw.iter()) {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        b.extend_from_slice(&w.per.to_le_bytes());
+        b.extend_from_slice(&(w.hours.len() as u64).to_le_bytes());
+        for (a, k) in &w.hours {
+            b.extend_from_slice(&a.to_le_bytes());
+            b.extend_from_slice(&k.to_le_bytes());
+        }
+        b.extend_from_slice(&w.entered.to_le_bytes());
+        b.extend_from_slice(&w.left.to_le_bytes());
+        for l in &w.lit {
+            for v in l.opt.iter().flatten().chain([&l.lf, &l.lb]) {
+                b.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+    }
     b
 }
 
@@ -168,7 +196,7 @@ pub fn load(path: &str) -> Result<World, String> {
     let mut magic: Option<[u8; 4]> = None;
     if r.p < bytes.len() {
         let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" {
+        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" {
             return Err("bad pieces magic".into());
         }
         magic = Some(m);
@@ -205,10 +233,11 @@ pub fn load(path: &str) -> Result<World, String> {
         }
         w.pools.resize(w.pieces.len() * k, 0);
         w.chem.resize(w.pieces.len(), Default::default());
+        w.lit.resize(w.pieces.len(), Default::default());
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" {
+            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" {
                 return Err("bad pieces magic".into());
             }
             magic = Some(m);
@@ -244,7 +273,7 @@ pub fn load(path: &str) -> Result<World, String> {
             }
             if r.p < bytes.len() {
                 let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-                if &m != b"PCS3" && &m != b"CHM1" {
+                if &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" {
                     return Err("bad pieces magic".into());
                 }
                 magic = Some(m);
@@ -266,7 +295,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"CHM1" {
+            if &m != b"CHM1" && &m != b"LIT1" {
                 return Err("bad chemistry magic".into());
             }
             magic = Some(m);
@@ -293,6 +322,45 @@ pub fn load(path: &str) -> Result<World, String> {
             c.brk = [v[15], v[16], v[17]];
             c.income = v[18];
         }
+    }
+    if magic == Some(*b"CHM1") {
+        magic = None;
+        if r.p < bytes.len() {
+            let m: [u8; 4] = r.take(4)?.try_into().unwrap();
+            if &m != b"LIT1" {
+                return Err("bad light magic".into());
+            }
+            magic = Some(m);
+        }
+    }
+    if magic == Some(*b"LIT1") {
+        for v in w.l0.iter_mut().chain(w.kw.iter_mut()) {
+            *v = r.u64()? as i64;
+        }
+        w.per = r.u64()? as i64;
+        let nh = r.u64()? as usize;
+        w.hours.clear();
+        for _ in 0..nh {
+            let a = r.u64()? as i64;
+            let k = r.u64()? as i64;
+            w.hours.push((a, k));
+        }
+        w.entered = r.u64()? as i64;
+        w.left = r.u64()? as i64;
+        w.lit.resize(w.pieces.len(), Default::default());
+        for i in 0..w.pieces.len() {
+            let mut v = [0i64; 8];
+            for e in v.iter_mut() {
+                *e = r.u64()? as i64;
+            }
+            let l = &mut w.lit[i];
+            l.opt = [[v[0], v[1], v[2]], [v[3], v[4], v[5]]];
+            l.lf = v[6];
+            l.lb = v[7];
+        }
+    }
+    if processes & crate::world::LIGHT != 0 && processes & crate::world::CHEMISTRY == 0 {
+        return Err("light needs the chemistry".into());
     }
     if processes & crate::world::CHEMISTRY != 0 && w.params.species < 8 {
         return Err("the chemistry needs at least 8 species".into());

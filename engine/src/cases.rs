@@ -1,6 +1,6 @@
 use crate::pieces::{CELL, Q};
 use crate::rnd::rnd;
-use crate::world::{Params, World, EXCHANGE, MOVE, OBSTRUCT, SPREAD};
+use crate::world::{Params, World, EXCHANGE, MOVE, OBSTRUCT, SCATTER, SPREAD};
 
 pub const R0: i64 = 131072;
 pub const W0: i64 = 1048576;
@@ -557,6 +557,7 @@ pub fn heap_water(n: usize, k: usize) -> World {
     }
     w.pools = vec![0; w.pieces.len() * k];
     w.chem = vec![Default::default(); w.pieces.len()];
+    w.lit = vec![Default::default(); w.pieces.len()];
     for c in w.cells.iter_mut() {
         *c = BIG;
     }
@@ -747,5 +748,244 @@ pub fn heap_chem(n: usize, k: usize) -> World {
         c.brk = [128; 3];
         c.income = 1_000_000;
     }
+    w
+}
+
+// ---- Law L6: the worlds of docs/spec/worked/L6.py, by the names in its CASES table ----
+
+pub const L6_NAMES: [&str; 22] = [
+    "empty",
+    "empty_slant",
+    "empty_half",
+    "one",
+    "one_down",
+    "one_side",
+    "one_slant",
+    "one_dark",
+    "stack",
+    "stack_dark",
+    "stack_aside",
+    "bed",
+    "bed_bare",
+    "bed_once",
+    "beside",
+    "beside_bare",
+    "ring",
+    "flat",
+    "mixed",
+    "ring_dense",
+    "day",
+    "grow",
+];
+
+type Opt = [[i64; 3]; 2];
+const CAP: Opt = [[48, 8, 0], [48, 8, 0]];
+const GRAIN: Opt = [[0, 16, 96], [0, 16, 96]];
+const DARK: Opt = [[0, 400, 0], [0, 400, 0]];
+
+fn l6_world(wc: u32, hc: u32) -> World {
+    let mut w = l5_world(wc, hc);
+    w.enable_light(true).unwrap();
+    w
+}
+
+/// A piece as `add_lit` of `L6.py`: a unit of L5 with optical numbers and an axis.
+fn l6_piece(w: &mut World, x: i64, y: i64, opt: Opt, ax: i64, ay: i64) -> usize {
+    l5_unit(w, x, y, 64, 64, 0, 0, 0, 0, [0; 3], [0; 3], [0; 3], 0);
+    let n = w.pieces.len() - 1;
+    w.pieces[n].ax = ax;
+    w.pieces[n].ay = ay;
+    w.lit[n].opt = opt;
+    n
+}
+
+fn l6_empty(k: i64) -> World {
+    let mut w = l6_world(8, 64);
+    w.l0 = [BIG, BIG];
+    w.hours = vec![(1024, k)];
+    w
+}
+
+fn l6_one(ax: i64, ay: i64, opt: Opt, k: i64) -> World {
+    let mut w = l6_world(16, 24);
+    w.l0 = [BIG, BIG];
+    w.hours = vec![(1024, k)];
+    l6_piece(&mut w, 8 * CELL, 8 * CELL, opt, ax, ay);
+    w
+}
+
+fn l6_stack(top: Opt, dx: i64) -> World {
+    let mut w = l6_world(16, 32);
+    w.l0 = [BIG, BIG];
+    l6_piece(&mut w, 8 * CELL + dx, 6 * CELL, top, 0, -Q);
+    l6_piece(&mut w, 8 * CELL, 14 * CELL, CAP, 0, -Q);
+    w
+}
+
+fn l6_bed(grains: bool) -> World {
+    let mut w = l6_world(16, 24);
+    w.l0 = [BIG, BIG];
+    w.kw = [8, 4];
+    l6_piece(&mut w, 8 * CELL, 12 * CELL, CAP, 0, Q);
+    if grains {
+        for i in 0..4 {
+            l6_piece(&mut w, (2 + 4 * i) * CELL, 22 * CELL, GRAIN, Q, 0);
+        }
+    }
+    w
+}
+
+fn l6_beside(grain: bool) -> World {
+    let mut w = l6_world(24, 24);
+    w.l0 = [BIG, BIG];
+    w.kw = [8, 4];
+    for i in [0, 1, 2, 5] {
+        l6_piece(&mut w, (2 + 4 * i) * CELL, 3 * CELL, DARK, Q, 0);
+    }
+    l6_piece(&mut w, 8 * CELL, 12 * CELL, CAP, Q, 0);
+    if grain {
+        l6_piece(&mut w, 14 * CELL, 12 * CELL, GRAIN, Q, 0);
+    }
+    w
+}
+
+const C30: i64 = 454049;
+const H8: i64 = 8 * CELL;
+const H4: i64 = 4 * CELL;
+const RING12: [(i64, i64); 12] = [
+    (H8, 0),
+    (C30, H4),
+    (H4, C30),
+    (0, H8),
+    (-H4, C30),
+    (-C30, H4),
+    (-H8, 0),
+    (-C30, -H4),
+    (-H4, -C30),
+    (0, -H8),
+    (H4, -C30),
+    (C30, -H4),
+];
+const QC: i64 = 929887697;
+const QH: i64 = Q / 2;
+const UNITV: [(i64, i64); 12] = [
+    (Q, 0),
+    (QC, QH),
+    (QH, QC),
+    (0, Q),
+    (-QH, QC),
+    (-QC, QH),
+    (-Q, 0),
+    (-QC, -QH),
+    (-QH, -QC),
+    (0, -Q),
+    (QH, -QC),
+    (QC, -QH),
+];
+
+fn l6_twelve(shape: &str, opt: Opt) -> World {
+    let mut w = l6_world(64, 48);
+    w.l0 = [BIG, BIG];
+    w.kw = [8, 4];
+    for i in 0..12usize {
+        if shape == "flat" {
+            l6_piece(&mut w, (8 + 4 * i as i64) * CELL, 20 * CELL, opt, 0, -Q);
+        } else {
+            let (x, y) = RING12[i];
+            let (ux, uy) = if shape == "ring" { UNITV[i] } else { UNITV[(5 * i + 3) % 12] };
+            l6_piece(&mut w, 32 * CELL + x, 20 * CELL + y, opt, -ux, -uy);
+        }
+    }
+    w
+}
+
+/// The L6 case `name`, as `L6.py` builds it.
+pub fn l6_build(name: &str) -> Result<World, String> {
+    Ok(match name {
+        "empty" => l6_empty(0),
+        "empty_slant" => l6_empty(2),
+        "empty_half" => l6_empty(-1),
+        "one" => l6_one(0, -Q, CAP, 0),
+        "one_down" => l6_one(0, Q, CAP, 0),
+        "one_side" => l6_one(Q, 0, CAP, 0),
+        "one_slant" => l6_one(0, -Q, CAP, 2),
+        "one_dark" => l6_one(0, -Q, DARK, 0),
+        "stack" => l6_stack(CAP, 0),
+        "stack_dark" => l6_stack(DARK, 0),
+        "stack_aside" => l6_stack(CAP, 5 * CELL),
+        "bed" => l6_bed(true),
+        "bed_bare" => l6_bed(false),
+        "bed_once" => {
+            let mut w = l6_bed(true);
+            w.processes &= !SCATTER;
+            w
+        }
+        "beside" => l6_beside(true),
+        "beside_bare" => l6_beside(false),
+        "ring" => l6_twelve("ring", CAP),
+        "flat" => l6_twelve("flat", CAP),
+        "mixed" => l6_twelve("mixed", CAP),
+        "ring_dense" => l6_twelve("ring", [[300, 50, 50], [300, 50, 50]]),
+        "day" => {
+            let mut w = l6_one(0, -Q, CAP, 0);
+            let mut hours = vec![(0, 0); 3];
+            hours.extend([(256, 2), (724, 1), (1024, 0), (1024, 0), (724, -1), (256, -2)]);
+            hours.extend([(0, 0); 3]);
+            w.hours = hours;
+            w.per = 4;
+            w
+        }
+        "grow" => {
+            let mut w = l6_world(24, 24);
+            l5_even(&mut w, &[(0, BIG), (2, BIG), (4, BIG)]);
+            w.l0 = [4 * BIG, 4 * BIG];
+            w.kw = [8, 4];
+            l5_unit(&mut w, 12 * CELL, 12 * CELL, ONE, ONE, UB, 0, 0, 2, [128; 3], [0; 3], [128; 3], 0);
+            let n = w.pieces.len() - 1;
+            w.pieces[n].ax = 0;
+            w.pieces[n].ay = -Q;
+            w.lit[n].opt = CAP;
+            w
+        }
+        _ => return Err(format!("unknown case {}", name)),
+    })
+}
+
+/// What `python docs/spec/worked/L6.py dump NAME N` prints.
+pub fn l6_dump(w: &World) -> String {
+    let n = w.params.width as usize * w.params.height as usize;
+    let mut out = String::new();
+    for s in 0..8usize {
+        let mut check: u64 = 0;
+        for (k, v) in w.cells[s * n..(s + 1) * n].iter().enumerate() {
+            check = check.wrapping_add((*v as u64).wrapping_mul(k as u64 + 1));
+        }
+        out.push_str(&format!("water {} {} {}\n", s, w.total(s as u32), check));
+    }
+    let k = w.params.species as usize;
+    for (i, p) in w.pieces.iter().enumerate() {
+        out.push_str(&format!("pool {}", p.n));
+        for s in 0..8 {
+            out.push_str(&format!(" {}", w.pools[i * k + s]));
+        }
+        out.push('\n');
+        let c = &w.chem[i];
+        out.push_str(&format!("built {} {} {} {} {}\n", p.n, c.built[0], c.built[1], c.built[2], c.e));
+        let l = &w.lit[i];
+        out.push_str(&format!("lit {} {} {} {}\n", p.n, l.u(), l.lf, l.lb));
+    }
+    out.push_str(&format!("held {} {} {}\n", w.held_cell, w.held_pool, w.scaled));
+    out.push_str(&format!("light {} {}\n", w.entered, w.left));
+    out
+}
+
+/// `heap_chem(n, k)` with every piece taking light as `fe bench-pieces --light` says: the
+/// numbers (48, 8, 16) in both wavebands, a thousand million entering each top cell.
+pub fn heap_light(n: usize, k: usize) -> World {
+    let mut w = heap_chem(n, k);
+    for l in w.lit.iter_mut() {
+        l.opt = [[48, 8, 16]; 2];
+    }
+    w.l0 = [BIG, BIG];
     w
 }
