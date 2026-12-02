@@ -1,0 +1,17 @@
+[package]
+name = "fickle-gpu-check"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "fg"
+path = "src/main.rs"
+
+[workspace]
+
+[dependencies]
+fickle-engine = { path = "../engine" }
+
+[profile.release]
+opt-level = 3
+overflow-checks = true

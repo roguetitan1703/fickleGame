@@ -1,0 +1,276 @@
+mod cl;
+
+use fickle_engine::expfile;
+use fickle_engine::hash::fingerprint;
+use fickle_engine::world::{Params, World, MAX_AMOUNT};
+use std::time::Instant;
+
+const SOURCE: &str = include_str!("spread.cl");
+const BIG: (u32, u32, u32) = (1024, 512, 8);
+
+fn arg(args: &[String], key: &str) -> Option<String> {
+    args.iter().position(|a| a == key).and_then(|i| args.get(i + 1).cloned())
+}
+fn num<T: std::str::FromStr>(args: &[String], key: &str) -> Result<T, String> {
+    arg(args, key).ok_or(format!("missing {}", key))?.parse().map_err(|_| format!("bad {}", key))
+}
+
+fn fits(d: &cl::DeviceInfo, world_bytes: u64) -> bool {
+    world_bytes <= d.max_alloc && world_bytes * 2 + (1 << 20) <= d.global_mem
+}
+
+/// A world living on the card: two buffers swapped each step.
+struct Run<'a> {
+    s: &'a cl::Session,
+    bufs: [cl::Buffer; 2],
+    num: cl::Buffer,
+    cur: usize,
+    w: i32,
+    h: i32,
+    k: i32,
+    shift: i32,
+    mask: i64,
+    steps: u64,
+}
+
+impl<'a> Run<'a> {
+    fn new(s: &'a cl::Session, world: &World) -> Result<Run<'a>, String> {
+        let p = &world.params;
+        let n = world.cells.len();
+        let bufs = [s.buffer(n)?, s.buffer(n)?];
+        let num = s.buffer(p.num.len())?;
+        let numv: Vec<i64> = p.num.iter().map(|v| *v as i64).collect();
+        s.write(&num, &numv)?;
+        s.write(&bufs[0], &world.cells)?;
+        Ok(Run {
+            s,
+            bufs,
+            num,
+            cur: 0,
+            w: p.width as i32,
+            h: p.height as i32,
+            k: p.species as i32,
+            shift: p.den.trailing_zeros() as i32,
+            mask: (p.den - 1) as i64,
+            steps: 0,
+        })
+    }
+    fn step(&mut self) -> Result<(), String> {
+        let (i, o) = (self.cur, 1 - self.cur);
+        self.s.spread(&self.bufs[i], &self.bufs[o], &self.num, self.w, self.h, self.k, self.shift,
+                      self.mask)?;
+        self.cur = o;
+        self.steps += 1;
+        Ok(())
+    }
+    fn steps(&mut self, n: u64) -> Result<(), String> {
+        for i in 0..n {
+            self.step()?;
+            if i % 64 == 63 {
+                self.s.finish()?;
+            }
+        }
+        self.s.finish()
+    }
+    fn read(&self, out: &mut [i64]) -> Result<(), String> {
+        self.s.read(&self.bufs[self.cur], out)
+    }
+}
+
+/// Run `steps` on the card from `world`'s cells; return the world as the engine sees it.
+fn card_world(s: &cl::Session, world: &World, steps: u64) -> Result<World, String> {
+    let mut r = Run::new(s, world)?;
+    r.steps(steps)?;
+    let mut out = world.clone();
+    r.read(&mut out.cells)?;
+    out.step = world.step + steps;
+    Ok(out)
+}
+
+fn make(w: u32, h: u32, k: u32, den: u64, num: &[u64], seed: u64, fill: u64) -> Result<World, String> {
+    let mut x = World::new(Params { width: w, height: h, species: k, den, num: num.to_vec(), seed })?;
+    x.fill_uneven(fill)?;
+    Ok(x)
+}
+
+fn big_world() -> Result<World, String> {
+    make(BIG.0, BIG.1, BIG.2, 1024, &[128; 8], 5, 1_000_000_000_000)
+}
+
+fn line(n: u32, ok: bool, what: &str, fp: Option<u64>) -> bool {
+    match fp {
+        Some(f) => println!("check {} {} {} fingerprint {:016x}", n, if ok { "PASS" } else { "FAIL" }, what, f),
+        None => println!("check {} {} {}", n, if ok { "PASS" } else { "FAIL" }, what),
+    }
+    ok
+}
+
+fn check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
+    println!("device {}: {}", d.index, d.name);
+    let mut all = true;
+    let s = match cl::Session::new(d, SOURCE, "spread") {
+        Ok(s) => s,
+        Err(e) => {
+            println!("check 1 FAIL {}", e);
+            return Ok(false);
+        }
+    };
+    all &= line(1, d.is_gpu, &format!("listed as {}, program with 64-bit integers compiled", d.name), None);
+
+    // 2
+    let c2 = make(96, 64, 2, 1024, &[128, 32], 2, 1_000_000_000_000)?;
+    let f2 = fingerprint(&card_world(&s, &c2, 500)?);
+    all &= line(2, f2 == 0xb6ad282e3e0168c6, "expected b6ad282e3e0168c6", Some(f2));
+
+    // 3
+    let c3 = expfile::build("../engine/exp/e001.exp")?;
+    let f3 = fingerprint(&card_world(&s, &c3, 200)?);
+    all &= line(3, f3 == 0xaf1a177b11c2ba3a, "expected af1a177b11c2ba3a", Some(f3));
+
+    // 4
+    let mut ok4 = true;
+    'outer: for den in [8u64, 1024, 65536] {
+        let mut cpu = make(48, 32, 2, den, &[den / 8, den / 8], 11, MAX_AMOUNT as u64)?;
+        let mut r = Run::new(&s, &cpu)?;
+        let mut buf = vec![0i64; cpu.cells.len()];
+        for step in 0..300 {
+            cpu.advance(3);
+            r.step()?;
+            r.read(&mut buf)?;
+            if let Some(i) = (0..buf.len()).find(|&i| buf[i] != cpu.cells[i]) {
+                println!("  mismatch den {} step {} cell {} card {} processor {}", den, step, i, buf[i],
+                         cpu.cells[i]);
+                ok4 = false;
+                break 'outer;
+            }
+        }
+    }
+    all &= line(4, ok4, "card equals processor at every step, den 8, 1024, 65536, 300 steps", None);
+
+    // 5
+    let bytes = BIG.0 as u64 * BIG.1 as u64 * BIG.2 as u64 * 8;
+    if !fits(d, bytes) {
+        println!("check 5 and 6 skipped: world needs {} bytes, device max alloc {} global {}", bytes,
+                 d.max_alloc, d.global_mem);
+        return Ok(false);
+    }
+    let big = big_world()?;
+    let mut cpu = big.clone();
+    for _ in 0..500 {
+        cpu.advance(6);
+    }
+    let fcpu = fingerprint(&cpu);
+    let fcard = fingerprint(&card_world(&s, &big, 500)?);
+    all &= line(5, fcard == fcpu, &format!("processor six threads {:016x}", fcpu), Some(fcard));
+
+    // 6
+    let mut fps = Vec::new();
+    for _ in 0..10 {
+        fps.push(fingerprint(&card_world(&s, &big, 500)?));
+    }
+    let ok6 = fps.iter().all(|f| *f == fps[0]);
+    all &= line(6, ok6, "ten runs in one process (second half: run fg hash twice)", Some(fps[0]));
+    if !ok6 {
+        println!("  fingerprints {:x?}", fps);
+    }
+    Ok(all)
+}
+
+fn pick(devs: &[cl::DeviceInfo], args: &[String]) -> Result<Vec<usize>, String> {
+    if arg(args, "--device").is_some() {
+        let n: usize = num(args, "--device")?;
+        if n >= devs.len() {
+            return Err(format!("no device {}", n));
+        }
+        Ok(vec![n])
+    } else {
+        Ok(devs.iter().filter(|d| d.is_gpu).map(|d| d.index).collect())
+    }
+}
+
+fn run(args: &[String]) -> Result<i32, String> {
+    let cmd = args.get(1).ok_or("usage: fg devices|check|hash|bench")?.as_str();
+    let devs = cl::list_devices()?;
+    match cmd {
+        "devices" => {
+            println!("linking {}", cl::LINKING);
+            for d in &devs {
+                println!(
+                    "device {} platform {} ({}) name {} vendor {} type {} ({}) version {} global_mem_MiB {} max_alloc_MiB {}",
+                    d.index, d.platform, d.platform_name, d.name, d.vendor, d.type_bits,
+                    if d.is_gpu { "GPU" } else { "not GPU" }, d.version, d.global_mem >> 20,
+                    d.max_alloc >> 20
+                );
+            }
+            Ok(0)
+        }
+        "check" => {
+            let sel = pick(&devs, args)?;
+            if sel.is_empty() {
+                println!("no device of type GPU");
+                return Ok(1);
+            }
+            let mut code = 0;
+            for i in sel {
+                if !check_device(&devs[i])? {
+                    code = 1;
+                }
+            }
+            Ok(code)
+        }
+        "hash" => {
+            let sel = pick(&devs, args)?;
+            for i in sel {
+                let s = cl::Session::new(&devs[i], SOURCE, "spread")?;
+                let w = card_world(&s, &big_world()?, 500)?;
+                println!("fingerprint {:016x}", fingerprint(&w));
+            }
+            Ok(0)
+        }
+        "bench" => {
+            let width: u32 = num(args, "--width")?;
+            let height: u32 = num(args, "--height")?;
+            let k: u32 = num(args, "--species")?;
+            let steps: u64 = num(args, "--steps")?;
+            let sel = pick(&devs, args)?;
+            for i in sel {
+                let d = &devs[i];
+                let bytes = width as u64 * height as u64 * k as u64 * 8;
+                if !fits(d, bytes) {
+                    println!("skipped: world needs {} bytes, device max alloc {} global {}", bytes,
+                             d.max_alloc, d.global_mem);
+                    continue;
+                }
+                let s = cl::Session::new(d, SOURCE, "spread")?;
+                let w = make(width, height, k, 1024, &vec![64; k as usize], 1, 1_000_000_000_000)?;
+                let t0 = Instant::now();
+                let mut r = Run::new(&s, &w)?;
+                s.finish()?;
+                let write_ms = t0.elapsed().as_secs_f64() * 1000.0;
+                let t = Instant::now();
+                r.steps(steps)?;
+                let ns = t.elapsed().as_nanos().max(1);
+                let ups = width as u128 * height as u128 * k as u128 * steps as u128 * 1_000_000_000 / ns;
+                let mut back = vec![0i64; w.cells.len()];
+                let t2 = Instant::now();
+                r.read(&mut back)?;
+                let read_ms = t2.elapsed().as_secs_f64() * 1000.0;
+                println!("device {} updates_per_second {}", d.index, ups);
+                println!("device {} write_ms {:.1} read_ms {:.1}", d.index, write_ms, read_ms);
+            }
+            Ok(0)
+        }
+        _ => Err("unknown command".into()),
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    match run(&args) {
+        Ok(c) => std::process::exit(c),
+        Err(e) => {
+            eprintln!("{}", e);
+            std::process::exit(1);
+        }
+    }
+}
