@@ -1,10 +1,17 @@
 # Fickle: notes for Claude
 
-Read `docs/HANDOVER.md` first (the goal in full, what failed, the assumptions to question), then
-`docs/STORY.md` (how the owner's idea formed, in their words).
+Read `docs/vision/README.md` first. It is the index of the current statement of what Fickle is
+(owner, 2 Dec 2026). Then read `docs/vision/1-purpose.md`, `8-concepts.md` and `7-open-questions.md`:
+the purpose, what is already understood, and what is not. Read the other vision files when the work
+touches them, and keep to the rules in the index when changing any of them.
 
-Read `docs/DESIGN.md`, `docs/ENGINE.md`, `docs/LIFE.md`, `docs/VERTICALS.md`, `docs/WANTS.md` and `docs/KERNEL.md` with `docs/KERNEL-SPEC.md` (the single design and its worked-out rules; they win where files disagree) before changing anything. It holds the laws, layers, stages and the bars each
-stage must clear. Update it in the same commit when the design changes.
+Every other document in `docs/` (HANDOVER, STORY, DESIGN, ENGINE, LIFE, VERTICALS, WANTS, KERNEL,
+KERNEL-SPEC and the rest) describes the earlier approach and the code written for it. The owner
+decided on 2 Dec 2026 that the vision is **not based on** that work. Those files are history: read
+one to learn what was tried, never to decide what to do. `docs/README.md` lists them.
+
+The same holds for the existing code (`core`, `pen`): it is not a basis for the vision. The working
+rules below apply when that code is touched.
 
 ## How the owner wants work split (said 23 Nov 2026)
 

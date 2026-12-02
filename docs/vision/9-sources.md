@@ -1,0 +1,102 @@
+# 9. Sources, and how far each can be trusted
+
+This file holds the grades of evidence, the index of research notes with their reliability, and the
+corrections made so far. It draws no conclusions; those are in [8-concepts.md](8-concepts.md).
+
+## 9.1 Grades of evidence
+
+| Grade | Meaning |
+|---|---|
+| **Established** | Standard science, read in primary sources or textbooks |
+| **Demonstrated** | Shown in at least one published simulation or experiment |
+| **Argued** | Proposed with reasons; not shown |
+| **Not shown** | We looked and found no demonstration |
+
+"Not shown" means our readers did not find it. It does not mean it does not exist.
+
+## 9.2 How the notes were made, and what that limits
+
+- The notes in `docs/research/` were written by reader agents, not by the lead. Each statement in a
+  note is marked by how the reader got it: read in the source, seen only in a search snippet, or
+  recalled from memory.
+- Several readers were blocked from journals and fell back on encyclopaedia pages. From note 66 on,
+  readers used the browser and open full texts, and those notes rest mainly on primary papers.
+- **Agreement between notes is not verification.** Two notes can repeat the same secondary source.
+- **Rule.** Before a claim graded Established or Demonstrated is used to decide anything, its primary
+  source is read by the lead.
+
+## 9.3 Notes written for this vision (2 Dec 2026)
+
+| Note | Subject | Rests mainly on primary sources? |
+|---|---|---|
+| 46 | Learning combined with heredity in simulated populations | Not assessed |
+| 47 | Real nervous systems built for survival | Not assessed |
+| 48 | Genomes that encode both body and nervous system | Not assessed |
+| 49 | Open-endedness, and how to observe what is new | Not assessed |
+| 50 | Food chains and hunting in groups | Not assessed |
+| 51 | How genes build bodies | **No** |
+| 52 | Artificial bodies made from building blocks | Not assessed |
+| 53 | Instinct and learning: one system or several | Not assessed |
+| 54 | Gene regulation that both builds and behaves (the Protozoa paper) | **Yes** |
+| 55 | Gene regulation and evolutionary developmental biology | **Yes** |
+| 56 | From cells to bodies and societies | **Yes** |
+| 57 | How a single cell lives and decides | In parts no |
+| 58 | How evolution works and is measured | **No** |
+| 59 | Planet, climate, geology and life | In parts no |
+| 60 | Community ecology and energy flow | In parts no |
+| 61 | What a world offers to sense and exploit | In parts no |
+| 62 | Tissues, modules and the origin of neurons | Not assessed |
+| 63 | Sex, life history, parasites and ageing | In parts no |
+| 64 | Map of the fields, and 32 questions we had not asked | Not assessed |
+| 65 | Simulating many organisms over deep time | Not assessed |
+| 66 | The minimal living system, and what to place at the start | **Yes** |
+| 67 | New primitives, and organisms made of units | **Yes** |
+| 68 | Interaction, individuality, heredity and feedback | **Yes** |
+| 69 | Multi-resolution simulation and cached interactions | **Yes** |
+
+One paper was read by the lead directly: Tiwary et al. 2025, on eye forms evolved under physically
+based optics.
+
+## 9.4 Earlier notes still drawn on (27-28 Nov 2026)
+
+Written for the earlier approach. Their findings about real animals and about other people's systems
+still hold; their recommendations for the old brain do not apply.
+
+| Note | Subject |
+|---|---|
+| 01 | How long-lived artificial-animal systems store instincts and learn |
+| 02 | What real animals can do, and the cheapest mechanism proposed for each ability |
+| 03 | Whole-animal architectures |
+| 04 | Body energy, world content, scale engineering, measures of success |
+| 05 | Making things, and custom that survives |
+| 06 | Signals that get meaning from use, knowing another, ranking urges |
+| 07 | The recorder: how others found what is new and kept people watching |
+| 08 | Deep time, joining scales, heredity that makes new kinds |
+| 09 | Learning what follows what |
+| 10 | Two candidate architectures for many needs |
+| 11 | Inherited networks that rewire themselves; rule sets bred within a life |
+| 12 | How a body budgets energy, water and heat over a life |
+| 13 | A deep-learning brain against the alternatives |
+| 14 | How a simulation like ours is judged |
+| 15 | Needs beyond the body |
+| 16 | Habit and foresight; test batteries for animal-like agents |
+| 17 | Tyrrell (1993) on action selection |
+| 18 | The brain as a circuit of parts |
+
+Notes 19 to 45 are records of the earlier pen, its reviews and its audits. They are history.
+
+## 9.5 Corrections
+
+Kept so that the same error is not made twice.
+
+| What was said | What reading showed | Source |
+|---|---|---|
+| Inherited values were measured to decay over generations | It was a prediction by the authors, not a measurement | 46 |
+| Instinct and learning are one material | Inborn and learned pathways share outputs, not connections | 53 |
+| Nobody has simulated organisms of tens of units | Done many times | 67 |
+| Differentiation among identical units was shown by nobody | Shown for abstract digital cells | 67 |
+| A separate genome is necessary for heredity without limit | Argued, not established | 68 |
+
+## Change log
+
+- 2 Dec 2026: created from `docs/VISION.md` draft 2 sections 0 and 14.

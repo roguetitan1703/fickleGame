@@ -1,19 +1,20 @@
-# From one unit to a living planet
+# 4. What we want to see
 
-**Draft 2, 2 Dec 2026. Companion to `docs/VISION.md`. For discussion; it orders no work.**
+**The story from one unit to a living planet, in the order in which each thing depends on the ones
+before it.** This is the list of what Fickle is for. It holds no mechanism: what is built is in
+[3-rules.md](3-rules.md), and nothing in this file is ever built.
 
-Om asked for the story told from the smallest thing to the most complex, continued until we run out of
-things we want to see, so that it becomes visible **what we want to simulate and at what level each
-thing sits**. The story is in the order in which each thing depends on the ones before it. Nothing here
-rests on code the project already has.
+It does not change with what a conversation happens to dwell on. A new thing we want to see is added
+as a chapter in its place.
 
 For each chapter:
 
 - **We see**: what a person watching would observe.
-- **Built**: what the engine must actually simulate for it.
-- **Arises**: what must never be built, only observed.
-- **Scale and time**: where it happens and how long it takes.
-- **Known**: how far anyone has got (grades as in the vision; note numbers in brackets).
+- **Depends on**: what must already exist, by rule section (3.x) or earlier chapter.
+- **How we would know**: the measurement and the control that would show it arose.
+- **Scale and time**.
+- **Known**: how far anyone has got. Grades are defined in [9-sources.md](9-sources.md); numbers in
+  brackets are research notes.
 
 ---
 
@@ -22,18 +23,17 @@ For each chapter:
 ### 1. A world with nothing alive
 
 - **We see.** Light and dark, warm and cold seasons, water moving, substances dissolving and spreading.
-- **Built.** Space; light; heat; a few substances and how they move and change; conservation of energy
-  and of each tracked element.
+- **Depends on.** The world (2).
+- **How we would know.** Budgets of energy and of each element that close.
 - **Scale and time.** The world; days and seasons.
 - **Known.** Established (59, 60).
 
 ### 2. One self-reproducing unit
 
 - **We see.** A unit takes in energy and matter, grows, and divides into two. The copy is sometimes
-  imperfect. Where there is enough to live on, there are soon very many.
-- **Built.** The unit: a boundary, an internal state, a genome, uptake, growth, division, death. Copying
-  with mutation. Dead units remain as matter.
-- **Arises.** Population growth up to what the world can supply.
+  imperfect. Where there is enough to live on, there are soon very many, up to what the world supplies.
+- **Depends on.** The unit and heredity (3.1, 3.2).
+- **How we would know.** Numbers rising to a level set by supply; the level moving when supply moves.
 - **Scale and time.** One unit; minutes to hours.
 - **Known.** Every comparable project placed a first replicator; none gives a criterion for it (66).
 
@@ -41,19 +41,19 @@ For each chapter:
 
 - **We see.** Lineages. Some do better in the light, some in the dark, some where a substance is scarce.
   When conditions reverse, the population shifts back.
-- **Built.** Nothing new. Heritable differences in a unit's properties.
-- **Arises.** Adaptation.
+- **Depends on.** Chapter 2; thousands of breeding units.
+- **How we would know.** Change in a property per generation; the same world with mutation off, and
+  with reproduction randomised.
 - **Scale and time.** A population of units; tens to hundreds of generations.
-- **Known.** Demonstrated many times. Needs thousands of breeding units for selection to exceed chance
-  (58).
+- **Known.** Demonstrated many times. Selection exceeds chance only with thousands breeding (58).
 
 ### 4. Units that sense and move
 
 - **We see.** Units drift toward what they need and away from what harms them. A unit that has just fed
   behaves differently from a starved one.
-- **Built.** Inside the unit, quantities that change at different speeds and act on each other; the
-  ability to exert force at a cost. Outside, gradients of light and substances.
-- **Arises.** Directed movement, internal states, a memory lasting seconds.
+- **Depends on.** A unit's state and its response to what reaches it (3.1); gradients in the world (2).
+- **How we would know.** Movement with a gradient compared with the gradient removed; response compared
+  between fed and starved units.
 - **Scale and time.** One unit; seconds to minutes.
 - **Known.** Established in real single cells (57). In simulation, what a unit can sense has always
   been a list (67).
@@ -62,9 +62,9 @@ For each chapter:
 
 - **We see.** Units competing for the same supply. Some living on what others excrete. Some engulfing
   others. Some living on the dead. Walls, speed and size as protection, and ways around each.
-- **Built.** Transfer of matter between units in contact; breakdown of one unit's material by another,
-  depending on the properties of both.
-- **Arises.** The first consumer, the first decomposer, the first parasite; an arms race.
+- **Depends on.** The one kind of interaction (3.5).
+- **How we would know.** Who took matter from whom, counted from recorded events; a lineage's fate with
+  the other lineage removed.
 - **Scale and time.** A community of units; generations.
 - **Known.** Parasites arose unscripted among digital replicators (66). Consumption following from
   material properties alone: Not shown (68).
@@ -73,9 +73,10 @@ For each chapter:
 
 - **We see.** Clumps of related units. Clumps too large to be engulfed. Clumps that break into pieces
   which grow into new clumps. Units inside a clump that take without giving.
-- **Built.** Adhesion between units; passage of matter and signals between attached units.
-- **Arises.** A multicellular organism; a life cycle; reproduction of the whole; cheating and its
-  suppression.
+- **Depends on.** Attachment between units and passage of matter and signals between them (3.1, 3.4);
+  a pressure that favours size.
+- **How we would know.** Clumps outcompeting single units while the pressure lasts, and reverting when
+  it is removed.
 - **Scale and time.** A body of a few to tens of units; hundreds of generations.
 - **Known.** Established in the laboratory (56). Demonstrated for digital cells (67). What counts as one
   organism has always been set by rule (68).
@@ -84,8 +85,9 @@ For each chapter:
 
 - **We see.** In one body, units on the outside unlike those inside; some that reproduce and many that
   do not; units that die for the body's benefit.
-- **Built.** Nothing new: a unit's state already responds to its neighbours and its position.
-- **Arises.** Differentiation; division of labour; a developmental programme.
+- **Depends on.** Chapter 6; development (3.3).
+- **How we would know.** Bodies whose units differ compared with the same bodies with all units forced
+  to one state.
 - **Scale and time.** A body; a lifetime to develop, many generations to evolve.
 - **Known.** Demonstrated for abstract digital cells (67). In bodies under physics: Not shown.
 
@@ -94,21 +96,20 @@ For each chapter:
 - **We see.** A front and a back. Repeated parts. A body that stops growing at a size and repairs a
   wound. Hard parts, soft parts, parts that bend. A patch that responds to light set in a hollow, so
   the body knows where the light is.
-- **Built.** Mechanics and the geometry of light faithful enough that the arrangement of units changes
-  what a body can do.
-- **Arises.** Body plans; organs; function from arrangement.
+- **Depends on.** Chapter 7; mechanics and the geometry of light faithful enough that arrangement
+  matters (2).
+- **How we would know.** The same units with their arrangement scrambled.
 - **Scale and time.** A body of tens to hundreds of units.
 - **Known.** Bodies of this size evolved for movement many times (67). Eye forms evolved under
-  physically based optics, with a task reward (Tiwary 2025). In a living population with no list of
-  unit types: Not shown. **The vision turns on this chapter.**
+  physically based optics, with a task reward (Tiwary et al. 2025). In a living population with no list
+  of unit types: Not shown. **The vision turns on this chapter.**
 
 ### 9. Fast signalling
 
 - **We see.** One end of a body reacting to what touches the other. Reflexes. Parts acting in sequence.
   The same stimulus answered differently when the body is depleted or damaged.
-- **Built.** Signals between units at two speeds: fast along chains of units, slow by diffusion through
-  the body. Every unit of an organism runs the same heritable network.
-- **Arises.** A nervous system; behaviour as built; internal states that change what is sensed.
+- **Depends on.** Signalling at two speeds; one network in every unit (3.1, 3.4).
+- **How we would know.** The body with fast signalling blocked.
 - **Scale and time.** A body; milliseconds to minutes.
 - **Known.** Established in animals (47). Demonstrated for small bodies of identical networked blocks
   (67).
@@ -117,9 +118,8 @@ For each chapter:
 
 - **We see.** An organism that stops responding to what proved harmless; that avoids what once injured
   it; that returns to where it fed. Lineages in which this capacity is greater or less.
-- **Built.** Plasticity held as a unit's state, with its extent set by the genome.
-- **Arises.** Learning; the inherited degree of plasticity; the difference between what is built in and
-  what is acquired.
+- **Depends on.** Plasticity (3.4).
+- **How we would know.** The same organisms with plasticity off; organisms raised alone.
 - **Scale and time.** One organism; hours to a lifetime.
 - **Known.** Plasticity evolves up or down with how reliable cues are (46). It can also be lost, or hide
   traits from selection (46).
@@ -127,9 +127,11 @@ For each chapter:
 ### 11. A life with stages
 
 - **We see.** Young unlike adults. Growth, maturity, a period of reproduction, decline. Many small
-  offspring or few large ones. Provisioning of the young.
-- **Built.** How a new organism begins, and what it receives from its parent besides the genome.
-- **Arises.** Life history; forms of reproduction; ageing.
+  offspring or few large ones. Provisioning of the young. Reproduction from one parent in some
+  lineages and from two in others.
+- **Depends on.** How a new organism begins and what it receives from its parent (3.2, 3.6).
+- **How we would know.** Age and size at first reproduction, number and size of offspring, and lifespan,
+  per lineage; how they shift when mortality changes.
 - **Scale and time.** One organism; a lifetime.
 - **Known.** Trade-offs Established (63). A life cycle arising without a rule naming it: Not shown (68).
 
@@ -139,7 +141,7 @@ For each chapter:
 
 **The crossing.** From here the organism is carried as a body of a few regions, with its signalling
 kept live. The unit scale does not stop: every birth is a new genome developed into a body there, and
-encounters are replayed there in full from time to time as a check (69).
+encounters are replayed there in full from time to time as a check (see 5-engine-shape.md).
 
 **Nothing is built in part two.** That is the point of it, not a reason to say little: this is where
 almost everything we want to watch happens. So each chapter here says what it **depends on** and
@@ -271,7 +273,7 @@ almost everything we want to watch happens. So each chapter here says what it **
 
 - **We see.** Where there are two parents: one sex competing and the other choosing; features that
   serve no purpose but to be chosen; the sexes coming to differ.
-- **Depends on.** Two-parent reproduction; unequal investment in offspring.
+- **Depends on.** Lineages that reproduce from two parents (D7); unequal investment in offspring.
 - **How we would know.** Features that reduce survival and still spread; mating randomised as the
   control.
 - **Scale and time.** Lineages; tens to hundreds of generations.
@@ -349,65 +351,8 @@ almost everything we want to watch happens. So each chapter here says what it **
 
 ---
 
-## The hierarchy this gives
+## Change log
 
-| Level | What exists there | Time | Is anything built at this level? |
-|---|---|---|---|
-| **World** | Matter, energy, propagating quantities, terrain, climate | seconds to millions of years | **Yes.** All of the physics |
-| **Unit** | A boundary, a state, a genome, a network; contact with neighbours | milliseconds to hours | **Yes.** Everything a living thing can do |
-| **Organism** | A set of attached units from one origin; a life cycle | minutes to a lifetime | **Only bookkeeping**, and the coarser body used in the large world |
-| **Population, lineage, kind** | Many organisms; descent; variation, selection, divergence | generations | **No.** Recorded and named by us |
-| **Community, ecosystem** | Kinds acting on each other and on the world | generations to millennia | **No** |
-| **Group, tradition, society** | Organisms acting together and passing things on | lifetimes onward | **No** |
-
-**Only two things are ever simulated: the world and the unit.** Everything else in twenty-nine
-chapters is something we expect to arise and must be able to recognise.
-
-## What this says about the engine
-
-1. **Two simulators and one recorder.** A simulator of the world, a simulator of units, and a recorder
-   that builds organisms, lineages, kinds and communities out of what happened.
-2. **The recorder carries part two.** Seventeen chapters depend on nothing being built and everything
-   being seen. For each, the "how we would know" line is a thing the recorder must be able to produce:
-   what changed at each birth; trait change per generation; who died and of what; who took matter from
-   whom; clusters nobody defined; the genealogy of everything. Without it, part two could happen and
-   we would not be able to say so.
-3. **Controls are part of the engine.** Almost every "how we would know" is a second run from the same
-   saved state with one process off or one thing removed.
-4. **One physics at two resolutions.** Chapters 1 to 11 can be lived at the scale of units in a small
-   world. Chapters 12 to 29 need many organisms over long times and so need the coarser body. The
-   crossing between them is the single hardest piece of engineering.
-5. **The unit scale never switches off.** It is where every new genome becomes a body and where
-   encounters are checked.
-6. **Several clocks.** Fast signalling, physiology, development, populations, climate and terrain run
-   at rates many orders of magnitude apart, and the slow ones must be switchable.
-7. **Nothing new is built after chapter 11**, except slow change of the planet. The engine is finished,
-   in kind, once a unit can live, attach, signal, change with use and reproduce in a physical world.
-   What remains after that is scale, time and seeing.
-
-## The stages this suggests
-
-| Stage | Chapters | The question | Ground |
-|---|---|---|---|
-| A | 1-3 | Does selection act in our small world? | Known |
-| B | 4-5 | Do units come to sense, move and live on each other from properties alone? | Partly known; consumption from properties is new |
-| C | 6-7 | Do bodies of several units arise and differentiate? | Known for abstract cells |
-| D | 8 | Does arrangement produce function? | **New. The vision turns on it** |
-| E | 9-11 | Do fast signalling, acquired behaviour and a staged life arise? | Partly known |
-| F | the crossing | Does a body survive being carried at a coarser scale? | **New** |
-| G | 12-14 | In the large world, is there variation at every birth, and does selection act on it? | Known with simple bodies |
-| H | 15-19 | Do bodies, responses and built-in behaviour follow the environment, and do new ways of living appear? | Known in nature; **new** with developed bodies |
-| I | 20-23 | Do kinds form, shape each other and make a community? | **New** without written rules |
-| J | 24-26 | Do organisms and the planet change each other over the long run? | **New in simulation** |
-| K | 27-29 | Do groups, traditions and larger organisation arise? | **New; far** |
-
-A stage ends with a yes or a no against its control. A no changes the vision; it is not patched.
-
-## What this document does not settle
-
-- The physics of the small world: what a unit is made of, which quantities propagate.
-- The format of the genome and of the network in each unit.
-- The starting unit.
-- Whether reproduction has one parent or two from the start (chapters 13 and 22 depend on it).
-- How large the small world and the large world are.
-- A plan of building, and how we work. That is the next document, once this one is agreed.
+- 2 Dec 2026: written from `docs/LADDER.md` draft 2. "Built" lines moved to 3-rules.md; a "how we would
+  know" line added to chapters 1-11; chapter 11 now includes reproduction from one parent and from two
+  (D7).
