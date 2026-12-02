@@ -49,4 +49,41 @@ Under ten minutes.
 
 ## Result
 
-Not yet run.
+**Run 2 Dec 2026. Engine at commit 7f4f9b0 (branch `engine-1a-fast`), built by a Sonnet builder
+from plan B002 and merged into `pen-a2`. Nothing above this line was changed after the run.**
+
+**Verdict: yes.**
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Every check of E001 | All pass, with the test file unchanged |
+| 2 | The fingerprint of E001 check 4 | `b6ad282e3e0168c6`, unchanged |
+| 3 | The fingerprint of E001 check 12 | `af1a177b11c2ba3a`, unchanged |
+| 4 | Old and new computation step by step for 300 steps at three values of `den`, with amounts up to the limit | Identical cells at every step |
+| 5 | A world outside the limits | Refused, in all three cases tried |
+
+The builder ran everything; the lead reran everything on the builder's committed code and got the
+same fingerprints.
+
+**Speed, in updates per second, for the same world as E001** (lead's run; the builder's figures
+are within 10% of these):
+
+| | E001 | E002 | Times faster |
+|---|---|---|---|
+| One core | 19.1 million | 149.5 million | 7.8 |
+| Six threads | 83.4 million | 446.8 million | 5.4 |
+| Twelve threads | 98.4 million | 496.3 million | 5.0 |
+
+**Prediction against result.** At least 3 times faster on one core was predicted; it is 7.8 times.
+The lead's estimate was too cautious, and the lead had not predicted the next point at all: six
+threads are now only 3.0 times one thread, where in E001 they were 4.4 times. The computation is
+no longer the limit; moving the numbers through memory is.
+
+**What it means for Q3.** The world used as an example in E001 (2,000 by 1,000 cells, 20
+quantities spreading: 40 million updates per step) would now run at about 11 steps per second on
+six threads, where it was 2. If a generation takes a thousand steps, a thousand generations of
+spreading alone would take about a day. That is workable for small worlds and still too slow for
+large ones. What remains to try, each to be measured: fewer cells per unit; not spreading every
+quantity at every step; the graphics card.
+
+**Departures from the build plan:** none.
