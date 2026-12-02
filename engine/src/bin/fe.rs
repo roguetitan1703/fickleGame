@@ -117,19 +117,30 @@ fn run(args: &[String]) -> Result<(), String> {
             } else {
                 3 * 131072
             };
-            let mut w = fickle_engine::cases::lattice(n, spacing, false);
-            for _ in 0..2000 {
+            let heap = args.iter().any(|a| a == "--heap");
+            let mut w = if heap {
+                fickle_engine::cases::heap(n)
+            } else {
+                fickle_engine::cases::lattice(n, spacing, false)
+            };
+            let untimed = if heap { 3000 } else { 2000 };
+            for _ in 0..untimed {
                 w.advance(threads);
             }
+            let grid0 = fickle_engine::pieces::GRID_NS.load(std::sync::atomic::Ordering::Relaxed);
             let t = std::time::Instant::now();
             for _ in 0..steps {
                 w.advance(threads);
             }
             let ns = t.elapsed().as_nanos().max(1);
+            let grid_ns = fickle_engine::pieces::GRID_NS.load(std::sync::atomic::Ordering::Relaxed) - grid0;
             let ups = n as u128 * steps as u128 * 1_000_000_000 / ns;
             println!("piece_updates_per_second {}", ups);
             let reach = w.reach_count() as u128 * 1000 / n as u128;
             println!("mean_neighbours_in_reach {}.{:03}", reach / 1000, reach % 1000);
+            println!("deepest_overlap {}", w.deepest_overlap_grid());
+            println!("moves_cut_short {}", w.cut_short);
+            println!("time_split_percent neighbours {} forces_and_moves {}", grid_ns as u128 * 100 / ns, 100 - grid_ns as u128 * 100 / ns);
         }
         _ => return Err("unknown command".into()),
     }

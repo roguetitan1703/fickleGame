@@ -309,6 +309,38 @@ impl World {
         e
     }
 
+    /// The same figure as `deepest_overlap`, found through the neighbour grid (for large worlds).
+    pub fn deepest_overlap_grid(&self) -> i64 {
+        let ctx = self.ctx();
+        let p = &self.pieces;
+        let grid = Grid::build(p, ctx.wp, ctx.yf, false);
+        let mut worst = 0i64;
+        for (i, a) in p.iter().enumerate() {
+            worst = worst.max(a.y + a.r - ctx.yf);
+            grid.for_each(a.x, a.y, |j| {
+                if j <= i {
+                    return;
+                }
+                let b = &p[j];
+                let mut dx = b.x - a.x;
+                let half = ctx.wp / 2;
+                if dx > half {
+                    dx -= ctx.wp;
+                } else if dx < -half {
+                    dx += ctx.wp;
+                }
+                let dy = b.y - a.y;
+                let rs = a.r + b.r;
+                if dx.abs() > rs || dy.abs() > rs {
+                    return;
+                }
+                let d = pieces::isqrt((dx * dx + dy * dy) as u64) as i64;
+                worst = worst.max(rs - d);
+            });
+        }
+        worst
+    }
+
     pub fn deepest_overlap(&self) -> i64 {
         let ctx = self.ctx();
         let p = &self.pieces;
