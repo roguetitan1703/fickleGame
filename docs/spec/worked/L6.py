@@ -201,6 +201,12 @@ def bed(grains=True, k=0):
     return wd
 
 
+def bed_once():
+    # the floor of pale grains with scattered light turned off: what would be scattered is heat
+    wd = bed(); wd.scatter = False
+    return wd
+
+
 def beside(grain=True):
     # a capturing piece with its front half toward a pale grain on its right, both under a roof
     # of opaque pieces with a gap above the grain only
@@ -262,7 +268,7 @@ CASES = {
     'one': one, 'one_down': lambda: one(ay=Q), 'one_side': lambda: one(ax=Q, ay=0),
     'one_slant': lambda: one(k=2), 'one_dark': lambda: one(opt=DARK),
     'stack': stack, 'stack_dark': lambda: stack(opt_top=DARK), 'stack_aside': lambda: stack(dx=5 * CELL),
-    'bed': bed, 'bed_bare': lambda: bed(grains=False),
+    'bed': bed, 'bed_bare': lambda: bed(grains=False), 'bed_once': bed_once,
     'beside': beside, 'beside_bare': lambda: beside(grain=False),
     'ring': lambda: twelve('ring'), 'flat': lambda: twelve('flat'), 'mixed': lambda: twelve('mixed'),
     'ring_dense': lambda: twelve('ring', opt=((300, 50, 50), (300, 50, 50))),
