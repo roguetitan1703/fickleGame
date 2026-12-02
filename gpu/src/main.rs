@@ -2,6 +2,7 @@ mod cl;
 mod cpu;
 mod pcs;
 mod split;
+mod water;
 
 use fickle_engine::expfile;
 use fickle_engine::hash::fingerprint;
@@ -372,6 +373,20 @@ fn run(args: &[String]) -> Result<i32, String> {
             pcs::product_scan();
             Ok(0)
         }
+        "water-check" => {
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            Ok(if water::check_device(d)? { 0 } else { 1 })
+        }
+        "water-bench" => {
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            let pieces: usize = num(args, "--pieces")?;
+            let species: usize = num(args, "--species")?;
+            let steps: u64 = num(args, "--steps")?;
+            water::bench(d, pieces, species, steps)?;
+            Ok(0)
+        }
         "split-check" => Ok(if split_check(&devs)? { 0 } else { 1 }),
         "split-bench" => {
             split_bench(&devs, args)?;
@@ -424,6 +439,23 @@ fn run(args: &[String]) -> Result<i32, String> {
                     }
                     Some(d) => {
                         if !pcs::check_device(d).unwrap_or_else(|e| {
+                            println!("error: {}", e);
+                            false
+                        }) {
+                            failed += 1;
+                        }
+                    }
+                }
+            }
+            for di in 0..2usize {
+                println!("== water-check, device {}", di);
+                match devs.get(di) {
+                    None => {
+                        println!("device {} is missing: FAIL", di);
+                        failed += 1;
+                    }
+                    Some(d) => {
+                        if !water::check_device(d).unwrap_or_else(|e| {
                             println!("error: {}", e);
                             false
                         }) {

@@ -416,6 +416,11 @@ impl Multi {
 
     /// Set the arguments of kernel `k` and enqueue it over `global` work items (not waited for).
     pub fn launch(&self, k: usize, args: &[Arg], global: usize) -> Result<(), String> {
+        self.launch_nd(k, args, &[global])
+    }
+
+    /// The same over a 1-, 2- or 3-dimensional range of work items.
+    pub fn launch_nd(&self, k: usize, args: &[Arg], global: &[usize]) -> Result<(), String> {
         unsafe {
             let kn = self.kernels[k];
             let sz = std::mem::size_of::<Handle>();
@@ -428,9 +433,9 @@ impl Multi {
                 };
                 ck(r, "clSetKernelArg")?;
             }
-            let g = [global.max(1)];
-            ck(clEnqueueNDRangeKernel(self.queue, kn, 1, null(), g.as_ptr(), null(), 0, null(), null_mut()),
-               "clEnqueueNDRangeKernel")
+            let g: Vec<usize> = global.iter().map(|v| (*v).max(1)).collect();
+            ck(clEnqueueNDRangeKernel(self.queue, kn, g.len() as u32, null(), g.as_ptr(), null(), 0, null(),
+                                      null_mut()), "clEnqueueNDRangeKernel")
         }
     }
 }
