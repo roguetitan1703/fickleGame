@@ -64,4 +64,51 @@ Under ten minutes for all checks.
 
 ## Result
 
-Not yet run.
+**Run 2 Dec 2026. Engine at commit ca76662 (branch `engine-1a`), built by a Sonnet builder from
+plan B001 and merged into `pen-a2`. Nothing above this line was changed after the run.**
+
+**Verdict: yes, on one machine. Check 12 was not run.**
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Conservation | Pass. The total of each of 3 species identical at each of 1,000 steps |
+| 2 | Never negative | Pass |
+| 3 | The hand case | Pass. 70, 10, 0 then 63, 16, 1, as worked by hand |
+| 4 | Threads | Pass. Fingerprint `b6ad282e3e0168c6` on 1, 2, 3, 6 and 12 threads |
+| 5 | Branch | Pass |
+| 6 | Turned off | Pass |
+| 7 | Coming to rest | Pass. It stopped at step 466, and every pair of neighbours then differed by less than 8 |
+| 8 | The edges | Pass |
+| 9 | Saving | Pass |
+| 10 | No floating-point numbers | Pass |
+| 11 | The gate | Pass. An uncommitted file was refused |
+| 12 | A second machine | **Not run.** The laptop did not answer on the network. The fingerprint to match there is `af1a177b11c2ba3a` |
+
+**Who ran what.** The builder ran all checks. The lead then reran them on the builder's committed
+code and got the same fingerprints. The lead also wrote the law, the random fill and the
+fingerprint a second time, separately, in a short Python script, and it gives `af1a177b11c2ba3a`
+for the world of check 12: the same as the engine. So the engine does what L1 says, not merely
+the same thing twice.
+
+**Predictions against results.**
+
+| Prediction | Result |
+|---|---|
+| Checks 1 to 11 pass | All passed |
+| Check 7 might cycle and never stop | It stopped, at step 466 |
+| 10 to 100 million updates per second on one core | 19.0 million (lead's run; the builder measured 19.3 million) |
+| At least 3 times that on 6 cores | 83.4 million: 4.4 times. On 12 threads 98.4 million: 5.2 times |
+
+**What the speed means (the first figure for Q3).** One update is one species in one cell for one
+step. A world 2,000 cells wide and 1,000 deep, which is 500 by 250 units at four cells to a unit,
+with 20 quantities spreading, needs 40 million updates per step. On 6 cores that is about 2 steps
+per second for the spreading alone, before any matter, light or life. That is too slow for worlds
+of that size run for thousands of generations. The law is computed in the most cautious way
+(128-bit arithmetic with a division for every neighbour); it can be made faster without changing
+any result, and the fingerprints of this experiment are the test that nothing changed.
+
+**Departures from the build plan**, reported by the builder: a `Cargo.lock` file was committed,
+which the plan did not name; temporary files of the tests go in the system's temporary folder.
+Neither affects a result.
+
+**Not traced:** nothing needed tracing; every check has a single cause.

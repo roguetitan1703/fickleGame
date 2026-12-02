@@ -8,4 +8,5 @@ to the same file afterwards and nothing above it is changed. See the plan, secti
 
 | # | Step | Question | Written | Verdict |
 |---|---|---|---|---|
-| [E001](E001-run-tools-and-empty-water.md) | 1a | Can a world of integers conserve exactly, repeat exactly, be saved and branched, and run fast enough? | 2 Dec 2026 | Not yet run |
+| [E001](E001-run-tools-and-empty-water.md) | 1a | Can a world of integers conserve exactly, repeat exactly, be saved and branched, and run fast enough? | 2 Dec 2026 | **Yes on one machine** (specification draft 2, engine ca76662): 11 of 12 checks pass; the second-machine check not run. 19 million updates per second per core |
+| [E002](E002-spreading-made-faster.md) | 1a | Can the same law be computed several times faster with every result unchanged? | 2 Dec 2026 | Not yet run |

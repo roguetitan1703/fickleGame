@@ -11,7 +11,9 @@ reads old values and writes new ones.
 
 ## L1. Dissolved matter spreading through open water
 
-**Status: written 2 Dec 2026. Test: experiment E001. Not yet final.**
+**Status: written 2 Dec 2026. Test: experiment E001, passed on one machine on 2 Dec (engine
+ca76662); also matched by a separate reimplementation written by the lead. Final for one machine;
+the second-machine check is owed.**
 
 **What it is for.** Everything dissolved moves this way: the forms of each element, the oxidant,
 the secondary compounds. It is what carries one unit's waste to another, and what a ring of units
@@ -25,6 +27,10 @@ rate in proportion to the difference (Fick's first law).
 - The grid has `W` cells across and `H` cells down. Each cell holds an amount `c` of each dissolved
   species, an integer, never negative.
 - Each species has a rate `d`, held as two integers `num / den`, with `8 × num ≤ den`.
+- **Two limits, added 2 Dec after E001 measured the speed:** `den` is a power of two no greater
+  than 65,536, and no cell ever holds more than 2 to the power 46 of any species (about 70 million
+  million). Within these limits the law can be computed in 64-bit arithmetic with a shift in place
+  of a division, and gives exactly the same amounts. Every world of E001 is within them.
 - A cell has a neighbour to its left, to its right, above and below. Across, the world wraps
   round: the last column's right-hand neighbour is the first column. Up and down it does not: the
   top row has no neighbour above and the bottom row none below.
