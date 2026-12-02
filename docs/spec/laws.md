@@ -1163,7 +1163,7 @@ above differs.
 
 **Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L9.py`, which includes L1 and L4 to L8 unchanged), after research note 83
-was read (and notes 76, 78 and 80 before it). Test: not yet written. Not final. Every constant
+was read (and notes 76, 78 and 80 before it). Test: E016, written 4 Dec, not yet run. Not final. Every constant
 is a trial value, and this law has more of our hand in it than any other.**
 
 **What it is for, from what is to be seen.** A unit that grows taking more room. Units of
@@ -1319,7 +1319,7 @@ differs from the table; a piece's radius leaves law L2's limits.
 
 **Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L10.py`, which includes L1 and L4 to L9 unchanged), after part A of research
-note 84 was read. Test: not yet written. Not final. The genome is not in this law: copying it
+note 84 was read. Test: E017, written 4 Dec, not yet run. Not final. The genome is not in this law: copying it
 and sharing it are the law of heredity's, in step 2.**
 
 **What it is for, from what is to be seen.** One unit becoming two. Daughters that are equal,

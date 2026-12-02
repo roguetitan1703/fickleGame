@@ -35,7 +35,7 @@ not started), except "cost at body size", where stage A of three is done.
 | Check 3 decided | Done? |
 |---|---|
 | The four laws the first unit needs come first | Three written in order; the fourth is next |
-| Scattered light off by default | **Not yet in the engine.** It is recorded in choice 3; the engine's default is unchanged. Owed with the next engine build |
+| Scattered light off by default | Recorded in choice 3. In the engine every world turns each process on by name, so nothing is built: the worlds of step 2 will not turn it on |
 | Speed work resumes with one experiment, each run twice | Running; stage A done, stage B ordered |
 | The recorder and viewer built next after L7, to a plan the lead writes | **Not done. The plan is not written.** L7 is not yet merged, so the builder has not been idle for it, but the plan is owed now |
 | Choices 3, 7 and 8 revised | Done, and choice 2 with them (heat) |
@@ -70,8 +70,10 @@ The lead's decisions; Om can overrule any.
   build plan for L9 and for L10, and the plan for the recorder and viewer. The circulation's
   research note (84, part B) is read after those.
 - **Order of the builds in the engine:** L7 (running), then L8, then L9 with L10 together,
-  since division needs the radius from L9. Scattered light's default changes with the L8
-  build.
+  since division needs the radius from L9.
+
+**Added the same day:** the experiments for L9 and L10 (E016, E017) and their build plan
+(B013) are written.
 - **The circulation moves up in importance.** Finding 4 means it is not a refinement: a
   world without it cannot keep life in the light.
 - **The three easy ways of living in finding 2 are written into the list of what the
