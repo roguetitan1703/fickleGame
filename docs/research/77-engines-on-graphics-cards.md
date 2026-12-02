@@ -201,3 +201,39 @@ Search snippet only: HOOMD 2008 Anderson, Lorenz, Travesset (JCP 227:5342) and i
 From note 72 (read there): Titan, GPU cellular Potts, BioDynaMo 2020, PhysiCell 2018, Box2D, Rapier, Gaffer On Games, NVIDIA CCCL and CUDA floating-point guide, OpenXLA, HTMPC, Salmon et al.
 
 Could not open: ya||a paper; Shaw et al. 2009 (403); PyBONDEM-GPU (403); MDPI mirror and Illinois abstract (certificate errors); NVIDIA SC11 multi-GPU slides (binary, not converted); Warp and Taichi sub-pages (404).
+
+---
+
+## Added by the lead, 2 Dec 2026: what this means for our engine
+
+Inferences from the note and from our own measurements (E003, E005, E006), marked as such. The
+lead has read the note in full and none of its sources.
+
+1. **The form our laws already have is the form a card needs.** Every code read that avoids
+   two threads writing one place does it by letting each particle gather its own sum and
+   computing each pair from both sides. Law L2 in our engine is computed that way already, and
+   rounding toward zero makes the two sides exactly opposite. Reading old state and writing new
+   (rule 3 of choice 9) is the double buffering these codes use.
+2. **Integers remove the main cause of non-repeatability on cards.** The commonly used codes are
+   not repeatable by default because the order of floating-point sums varies. Integer sums give
+   the same total in any order. Two production codes accumulate forces in 64-bit integers for
+   that reason. No source claims identical results across two makers' cards; our E003 result is
+   the only one this note knows of, and only for a grid law.
+3. **What has to be added for pieces on a card,** by the standard method: a grid of cells; the
+   pieces sorted by cell each step or every few steps, with ties settled by the piece's number;
+   every property of a piece in its own array; a fixed number of places for a piece's bonds, each
+   bond held by both its pieces. None of this changes a law. The fixed number of bonds per piece
+   is a limit that becomes part of law L3.
+4. **Expect less than 17 times for pieces.** Reported gains against a whole processor are 6 to
+   17 times, and our 17 was for the simplest kind of law. A card also needs enough work: under a
+   few thousand pieces it is under-used.
+5. **No library is worth changing to.** OpenCL is the only toolkit confirmed, by its
+   specification and by our own run, to give 64-bit integers on both of this PC's graphics parts
+   with nothing installed. CUDA and Warp run on NVIDIA only. For the others the pages read do not
+   say whether 64-bit integers are supported. So nothing needs fetching from the internet.
+6. **One world on two cards has a precedent** (Hallock 2014): cut along one axis, exchange the
+   edge, results identical to one card, 3.9 times on four equal cards, and 32% gained by
+   balancing unequal ones. E008 measures it on our two.
+7. **Nested time steps have a precedent** (PhysiCell: diffusion every 0.01, mechanics every 0.1,
+   cell state every 6 minutes). That bears on the trial constants: E004 and L3 found weight too
+   heavy for stiffness, and more steps of contact per step of the world is one remedy.

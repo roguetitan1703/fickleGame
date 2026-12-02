@@ -127,3 +127,4 @@ Kept so that the same error is not made twice.
 - 2 Dec 2026: Patwa and Wahl 2008 read by the lead; the correction on `2s` confirmed.
 - 2 Dec 2026: note 74 and Rillig and Antonovics 2019 added.
 - 2 Dec 2026: note 76 and Jacobeen et al. 2018 added.
+- 2 Dec 2026: note 77 added (engines on graphics cards: structure, reported speed, repeatability, toolkits, two cards), with the lead's reading at its end.
