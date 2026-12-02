@@ -1,6 +1,6 @@
 # The plan of building, and how we work
 
-**Draft 1, 2 Dec 2026, for Om's marks. Nothing in it is started until he agrees.**
+**Draft 2, 2 Dec 2026, for Om's marks. Nothing in it is started until he agrees.**
 
 **Where we are:** before step 0.
 
@@ -8,180 +8,215 @@ This plan says in what order things are built, what question each step answers, 
 a yes or a no, and how the work is run. It does not restate the vision. It refers to
 [`docs/vision/`](../vision/README.md) by section, by chapter and by question identifier (Q1 ...).
 
-It is detailed for steps 0 to 3, outlined for steps 4 to 6, and silent after that on purpose: the
-later steps are planned at the decision point before them, with numbers measured by then.
+Draft 1 was read by an independent reviewer (`docs/research/73`). All twelve of its findings hold, at
+least in part. Section 8 lists what each changed.
 
 ---
 
 ## 1. What decides the order
 
-1. **Known ground first, to build the instruments.** The first living world is one whose results
-   population genetics predicts. The instruments are trusted only after they return those results.
-2. **The two hardest unknowns as early as they can be reached.** Whether a unit's function can come
-   from physical properties with no list of types (Q1), and whether consumption can follow from
-   properties of tissue (Q2), are both met at step 3, not left to the end.
-3. **The physics is tested before evolution is asked to use it.** If a hollow lined with
-   light-responsive units does not receive light differently from a flat patch in our physics, no
-   amount of selection will find an eye. That is checked directly, with arrangements set by hand and
-   then discarded.
-4. **The engine grows only by physics and by capabilities of the unit**, each one already named in
+1. **Known ground first, to build the instruments.** The first living world is one where population
+   genetics says how the measurements must relate to each other. The instruments are trusted only
+   after they agree.
+2. **The physics is tested first, by hand, before anything alive is built.** Whether a hollow lined
+   with light-responsive matter receives light differently from a flat patch needs only light and
+   matter set by hand. It is tested at step 1. The physics does not change after step 1.
+3. **One engine, one complete run.** The steps build the engine in parts so that each part is
+   checked when it lands. What counts in the end is one run from one unit in the finished engine,
+   with no change of code (step 7). Every finding before that is tied to the version of the engine
+   and of the specification it was made in, and is rerun in the finished engine.
+4. **The engine grows only by physics and by capabilities of the unit**, each already named in
    [3-rules.md](../vision/3-rules.md). It never grows by a rule that produces an outcome.
-5. **Small experiments.** A question that cannot be answered in under two hours of machine time is
-   cut into smaller questions before anything is run.
+5. **Only an evolutionary question may use a long run.** Calibrations and tests of instruments take
+   under two hours of machine time each. An evolutionary question states its horizon in generations
+   and its budget of machine time before it runs.
 
 ## 2. The steps
 
-| Step | What is built | Chapters | The question | Hardest unknown met |
-|---|---|---|---|---|
-| **0** | Nothing. The specification of the small world, on paper | | Which choices that are ours do we make, and why? | Q7, Q10, Q11 |
-| **1** | The run tools, and a world with nothing alive | 1 | Do the budgets close, and is a run exactly repeatable? | Q3 (first cost figure) |
-| **2** | The unit as self-reproducing matter with a genome | 2-3 | Does selection act in our world, and do our instruments measure it correctly? | Q23, Q25 |
-| **3** | The unit's state and network; response to quantities; force; transfer of matter on contact | 4-5 | Do units come to sense, move and live on each other from properties alone? | **Q1, Q2** |
-| **4** | Attachment; passage of matter and signals between units; development from one unit | 6-7 | Do bodies of several units arise and differentiate? | Q4, Q5, Q6, Q22 |
-| **5** | Mechanics and the geometry of light at the fidelity the calibration shows is needed | 8 | Does arrangement produce function? | **Q15; the vision turns on it** |
-| **6** | Fast signalling; plasticity held as state; both modes of reproduction | 9-11 | Do fast signalling, acquired behaviour and a staged life arise? | Q12, Q14 |
-| 7 | The crossing to the large world | | Planned at that point | Q16, Q17 |
-| 8+ | The large world | 12-29 | Planned at that point | |
+| Step | What is built | Chapters | What it answers |
+|---|---|---|---|
+| **0** | Nothing. The specification of the small world, on paper | | Which choices that are ours do we make, and by what tests could an outsider check them? |
+| **1** | The run tools; a world with nothing alive, with light and mechanics at their final fidelity | 1 | Do budgets close? Is a run exactly repeatable? **Does arrangement change what matter receives and does?** What does a body-sized load cost? |
+| **2** | The unit as self-reproducing matter with a genome | 2-3 | Do our instruments agree with each other? Does selection act? |
+| **3** | The unit's state and network; production of force | 4-5 | Do units with no sensing term come to move along gradients? Do lineages come to live on other units? |
+| **4** | Attachment; passage of matter and signals between attached units; development from one unit | 6-7 | Do bodies of several units arise and differentiate? |
+| **5** | Nothing new | 8 | Does arrangement come to be used: does selection produce bodies whose function depends on their form? |
+| **6** | Fast signalling; plasticity held as state | 9-11 | Do fast signalling, acquired behaviour and a staged life arise? |
+| **7** | Nothing new. **The complete run** | 2-11 | From one unit, in the finished engine, with no change of code: what arises, and in what order? |
+| 8 | The crossing to the large world | | Planned at that point |
+| 9+ | The large world | 12-29 | Planned at that point |
 
-Steps 2 to 6 are stages A to E of [6-progress.md](../vision/6-progress.md). Nothing new is built
-after step 6 except the crossing and the slow change of the planet.
+Steps 2 to 6 are stages A to E of [6-progress.md](../vision/6-progress.md). The organisms we keep
+(D4) are those of step 7, not of the steps before it.
 
 ### Step 0: the specification of the small world
 
-No engine code. One document, `docs/spec/`, written by the lead.
+No engine code. One document, `docs/spec/`, written by the lead and given to Om one choice at a
+time as each is written.
 
-**It makes these choices**, because steps 1 to 3 cannot start without them:
+**The choices:**
 
 | Choice | Question |
 |---|---|
 | Which quantities propagate and which substances exist; a fixed list or a generative chemistry | Q10 |
 | What a unit is made of: its physical properties, and how its state sets them | Q1 |
 | The format of the genome and of the network in each unit | Q11 |
+| How genetic material can pass between units, so that one-parent and two-parent reproduction are both possible from step 2 on | Q12 |
 | What sets the mutation rate | Q8 |
+| What kills a unit | Q20 |
 | What is placed at the start | Q7 |
-| How harsh the world is, and by what criterion that is set | Q13 |
-| Two dimensions or three; how matter and space are represented | Q15 |
-| How exact repeatability is guaranteed | Q3 |
+| How harsh the world is, the rate at which dead matter breaks down, and the criterion each is set by | Q13 |
+| Two dimensions or three; the fidelity of light and of mechanics | Q15 |
+| How exact repeatability is guaranteed; conserved quantities held as whole numbers | Q3 |
+| How engine versions relate from step to step | |
 
-**It leaves these open, with the reason,** and must not make any of them impossible: the two modes
-of reproduction (Q12, needed at step 6; the genome format must already allow recombination), the
-amount of plasticity (Q14), what delimits an organism (Q6), and how few units a body can have (Q4).
+**Left open, with the reason, and not made impossible:** the amount of plasticity (Q14) and how few
+units a body can have (Q4). What delimits an organism (Q6) is decided before step 4.
 
-**Each choice is written the same way:** the alternatives considered; what each is known to bias
-(concept K2); the one taken; the evidence; how we would learn it was wrong.
+**Each choice is written the same way:** the alternatives; what each is known to bias (K2); the one
+taken; the evidence; how we would learn it was wrong.
 
-**Reading owed before it can be written:**
+**The specification must also state three tests that someone outside the project can apply to the
+engine's code.** Without them, "no types" and "no rule of who consumes whom" are true only by
+wording (Q30). The lead's proposal for them:
 
-- How modes of reproduction arise and persist (note 70, being written).
-- Artificial chemistries: what has been built, what arose, what it cost (for Q10).
-- How existing unit-based simulations reach their speed, and their measured throughput (for Q3).
-- The lead reads the primary source of every claim graded Established or Demonstrated that a choice
-  rests on ([9-sources.md](../vision/9-sources.md), rule 9.2).
+1. The network in a unit reads only that unit's own physical state. No input to it is a reading of
+   the world.
+2. Every law that changes a unit's state or matter applies to all matter, living, dead or never
+   alive.
+3. No term in the engine exists only for contact between two living units. A unit takes matter from
+   another unit by the same law by which it takes matter from the non-living world.
+
+**It also holds a written list of the functions we expect to see.** An observation counts toward Q1
+only if it is a function outside that list, absent in the controls.
+
+**Reading owed before it can be written:** note 70 (modes of reproduction), note 71 (artificial
+chemistries), note 72 (speed and repeatability; in), and a primary source in population genetics
+for the relations used at step 2, read by the lead. Note 58, which they came from, does not rest on
+primary sources.
 
 **Ends with:** one independent review, then Om's yes or no to each choice.
 
 **Working assumption until Om says otherwise (Q7):** one kind of self-reproducing unit that captures
-light is the only living thing placed, and dead matter returns to circulation by slow physical
-breakdown, so that no decomposer has to be placed.
+light is the only living thing placed.
 
 ### Step 1: the run tools, and a world with nothing alive
 
 **Built:**
 
-- The world of the specification, with no units in it.
-- Save, load and branch from any saved state.
-- Each process individually on or off (D9).
-- A runner for replicate worlds.
-- The recorder: a stream of events and series over time, written by the engine, never interpreted
-  by it.
+- The world of the specification, with light and mechanics as they will stay.
+- Save, load and branch. Each process individually on or off (D9). A runner for replicate worlds.
+- The recorder: events and series over time, written by the engine and never interpreted by it.
 - A viewer that turns any saved state into a picture.
-- A meter of cost: steps per second, by number of cells and units.
+- **The run tool refuses to run an experiment whose file is not committed, and prints that file's
+  hash in the report.** A pass line cannot be written after the result.
 
 **Checks, each with a pass line written before the run:**
 
 | Check | Pass |
 |---|---|
-| Energy and each element | Over a long run, what entered minus what left equals what is held, exactly |
+| Energy and each element | What entered minus what left equals what is held, exactly |
 | Repeatability | The same start gives the identical state on this PC and on the laptop |
 | Branch | A branch with nothing changed equals the unbranched run |
 | Process off | The state that process owns does not change |
+| **Arrangement and light** | The same pieces of matter set by hand as a hollow, flat, and scrambled receive measurably different light by direction |
+| **Arrangement and force** | The same pieces set as a lever and as a block transmit measurably different force |
+| **Cost at body size** | A synthetic load of units in contact, each running a placeholder network, gives steps per second for the sizes steps 4 to 7 need |
+
+If arrangement makes no difference in our physics, no selection will ever use it. That is then known
+in the first step, and the specification is revised on that evidence before anything alive exists.
 
 ### Step 2: one self-reproducing unit, and units that differ
 
-**Built:** the unit as matter with a budget, a genome, division and mutation. Recording of every
+**Built:** the unit as matter with a budget; uptake of matter and energy from the world; a genome;
+division; mutation; passage of genetic material as the specification decides. Recording of every
 birth, every death and all descent.
 
-**First the instruments are calibrated, in worlds made for that purpose** whose answer theory gives:
+**The instruments are checked against each other, in worlds made for that purpose.** Our world is
+spatial and its populations are not held steady, so textbook values are not expected to hold
+exactly. What must hold is agreement among three measurements of the same variant:
 
-| Calibration | Expected from theory (58) |
+| Measurement | How |
 |---|---|
-| Mutation off, one lineage | No heritable change at all |
-| A heritable marker with no effect | Frequency drifts; the rate of loss of variation gives the effective population size of our world |
-| A variant with a known small advantage `s` | Becomes fixed in about `2s` of trials, scaled by effective over actual population size |
-| Reproduction randomised | No directional change in any property |
+| Its advantage `s` | The slope of the log odds of its frequency over time, in repeated competition against its ancestor |
+| The effective population size | The rate at which a marker with no effect loses variation |
+| Its chance of becoming established from one copy | The share of about a thousand separate introductions that succeed |
 
-**Then the question** (chapter 3): with mutation on, do lineages come to differ by condition, and
-does the population shift back when the condition reverses? Twenty replicate worlds, against the
-two controls above.
+Theory relates the three (about `2s` divided by the variance in number of offspring). If they
+disagree, an instrument is wrong and is corrected before anything is concluded.
 
-**It also gives the numbers every later step is sized by:** cost per unit per step, the ratio of
-effective to actual population, and generations per hour.
+**Two controls are defined here and used ever after:**
 
-**From this step on, exploitation of numerical error is looked for** (D10): a sample of lineages
-from every run is replayed at half the time step. A lineage whose advantage disappears is recorded
-as living on an error.
+- **Mutation off:** genomes do not change. Any change in what is inherited besides the genome is
+  reported.
+- **Reproduction randomised:** no association remains between any heritable property and success in
+  reproducing. How this is done without breaking conservation is part of the experiment's file.
+
+**Then the question** (chapter 3): do lineages come to differ by condition, and does the population
+shift back when the condition reverses?
+
+**Exploitation of numerical error (D10)** is measured from this step on: the advantage `s` of a
+lineage over its ancestor is measured at the normal time step and at half of it. An advantage that
+exists at one and not the other rests on an error. This sees only error from the time step. The
+specification lists the other sources (order of update, handling of contact, rounding) and a test
+for each.
 
 ### Step 3: units that sense, move and act on each other
 
-**Built:** the unit's state and network; a unit's response to every quantity that reaches it, set by
-its properties; production of force; transfer of matter between units in contact, decided by the
-properties of both.
+**Built:** the unit's state and network, and production of force. Nothing is built for one unit
+taking matter from another: the law of step 2 already applies (test 3 above).
 
-**Calibration of the physics first.** With units set by hand: does a unit with a given property
-respond to a gradient; can one unit take matter from another only when their properties stand in a
-certain relation, with no rule naming either? These units are test objects. They never enter a
-world that is run for findings.
+**Before each question, a positive control in a test world:** a variant made by hand that moves
+along the gradient, or that takes matter from other units, is introduced. It must spread, and the
+recorder must detect it. That shows the way of living pays in our world and that we would see it.
+These variants never enter a world run for findings.
 
-**Then two questions,** each in twenty replicate worlds with controls:
+**Two separate experiments, each with its own verdict:**
 
-- Do lineages evolve movement along a gradient? Control: the same world with the gradient removed.
-- Do lineages arise that live on other units: on what they release, on the dead, on the living?
-  Control: the fate of each lineage with the other removed.
+- **Movement along a gradient**, with no sensing term in the engine. Control: the gradient removed.
+  A yes shows that units with no sensor type can do what units with listed sensors do. **It does
+  not answer Q1.** Q1 is answered only by a function outside the written list.
+- **Living on other units**: on what they release, on the dead, on the living. Control: the fate of
+  each lineage with the other removed. The rate at which dead matter breaks down by itself is fixed
+  before this step and varied as a reported factor, because it sets what living on the dead is
+  worth.
 
-**A no at this step is a finding about the vision** (conditions C7 and C8). It goes to Om as that.
+### Steps 4 to 7, in outline
 
-### Steps 4 to 6, in outline
+- **Before step 4:** what delimits an organism is decided (Q6). The cost measured at step 1 and
+  step 2 must show that thousands of developing organisms can be run for the stated horizon; if
+  not, Om decides between smaller bodies, a coarser step in time, and the graphics processor.
+- **Step 4** needs something that favours size. If step 3 produced no consumers, that is named
+  before step 4 begins and the question goes to Om. It also measures the share of mutations that
+  leave a body able to live (Q5), which is the first evidence on the genome format chosen at step 0.
+- **Step 5** builds nothing. The physics was tested at step 1; the question is whether selection
+  comes to use it.
+- **Before step 6:** Om decides what we do if an organism could have moral standing (Q27).
+- **Step 7, the complete run.** One unit, the finished engine, no change of code. Its horizon and
+  budget are set from everything measured by then. It may be long.
 
-- **Before step 4:** the measured cost must show that thousands of developing organisms can be run
-  for hundreds of generations. If it does not, Om decides between smaller bodies, a coarser step in
-  time, and the graphics processor. This PC has 6 processor cores and a graphics card with 4 GB;
-  exact repeatability is reported to fail on graphics processors (65).
-- **Step 4** measures properly what was only judged by eye elsewhere: the share of mutations that
-  leave a body able to live (Q5).
-- **Step 5** begins with calibration: the same units in a hollow, flat, and scrambled. Only if
-  arrangement changes what the arrangement receives or does is the evolutionary question run.
-- **Before step 6:** Om decides in advance what we do if an organism could have moral standing (Q27).
+## 3. What happens after a result
 
-## 3. What may change after a result, and what may not
+**A verdict always reads:** yes or no, under specification version *n*, engine version *m*, within
+*G* generations, in *k* of *n* worlds against *j* of *n* controls.
 
-The earlier approach failed by adding a rule each time a run disappointed. These rules replace that.
-
-| The result shows | What happens |
+| Situation | What happens |
 |---|---|
-| The code does not do what the specification says | The code is corrected and the experiment rerun. Not counted |
-| A choice in the specification was wrong | A **revision** of the specification: written down with its reason, counted, and every earlier experiment rerun |
-| The question's answer is no after two revisions | It is reported to Om as a no, with what it means for the vision. No third revision without his word |
+| A no | It is recorded as a no and goes to Om at once, as [6-progress.md](../vision/6-progress.md) 6.1 requires. The lead does not revise and retry by itself |
+| A revision of the specification | Allowed only on evidence that does not depend on the hoped-for outcome: a failed calibration, a budget that does not close, a source. "It did not appear" is not such evidence. Om decides whether a revised specification is tried |
+| A yes after earlier nos | Reported with every no before it |
+| A change to the code of the world or the unit after a no | Listed with its class (correction of code to match the specification; revision; a choice the specification had not made). The reviewer confirms each class |
+
+**Counted and reported at every decision point**, as the measure of how much our hand was needed
+(T1): revisions of the specification; versions of the starting unit tried before one persisted;
+searches over a parameter to meet a criterion; code changes after a no, by class.
 
 **Never:**
 
 - A rule that names an outcome, an organism, a part or a behaviour.
 - A change by hand to the genome or state of anything alive in a world run for findings.
-- A pass line changed after the result is seen.
-- A parameter set by whether the hoped-for thing appeared. Parameters are set by criteria written in
-  advance that do not mention it.
-
-**The number of revisions per step is reported.** It is our measure of how much our own hand was
-needed (tension T1).
+- A pass line, horizon or control changed after the result is seen.
+- A parameter set by whether the hoped-for thing appeared.
 
 ## 4. How we work
 
@@ -189,23 +224,30 @@ needed (tension T1).
 
 | Who | Does |
 |---|---|
-| **Om** | Decides at each decision point. Alone changes the purpose. Reads reports, not logs |
-| **Lead** | Writes the specification, each experiment's question, prediction, control and pass line, and each build plan. Reads the numbers and the pictures. Designs what is seen |
+| **Om** | Decides at each decision point and after every no. Alone changes the purpose. Reads reports, not logs |
+| **Lead** | Writes the specification, each experiment's file and each build plan. Reads the numbers and the pictures. Designs what is seen |
 | **Builders** (Sonnet) | Build from a written plan and run experiments. Return numbers, not readings. Make no design choice |
 | **Readers** (Sonnet) | Write research notes, every statement marked as read, seen in a snippet, or recalled |
-| **Reviewer** (a separate Fable, given the documents and not the lead's thinking) | One review at each decision point, and not more often |
+| **Reviewer** (a separate Fable, given the documents and not the lead's thinking) | One review at each decision point; confirms the class of every code change after a no |
 
 ### An experiment
 
-**Written before it runs:** identifier; the question and the vision sections it serves; the
-prediction, with a number; the control; the number of replicates; the measure; the pass line; what
-a no would mean; the expected machine time.
+**Its file, committed before it runs:**
 
-**Written after:** the result beside the prediction; the control beside the treatment; one row per
-replicate; a picture; the verdict; anything that departed from what was written before.
+- Identifier; the question; the vision sections it serves.
+- The prediction, with a number.
+- The control, and for an evolutionary question the positive control that was passed.
+- The horizon in generations and the budget of machine time.
+- The number of replicate worlds, with the smallest effect that number can detect. Twenty against
+  twenty cannot tell an origin in fewer than five worlds from none.
+- The pass line, in the form: at least *k* of *n* worlds, at most *j* of *n* controls, within *G*.
+- What a no would mean.
 
-**The report is produced by the run tools.** If the lead has to investigate to understand a result,
-the recorder is extended before any other work.
+**Its report, produced by the run tools:** the result beside the prediction; the control beside the
+treatment; one row per replicate; a picture; the cause, traced, or a plain statement that it is not
+yet traced; the verdict; anything that departed from the file.
+
+If the lead has to investigate to understand a result, the recorder is extended before other work.
 
 ### Where things live
 
@@ -214,32 +256,28 @@ the recorder is extended before any other work.
 | What Fickle is | `docs/vision/` |
 | This plan | `docs/plan/` |
 | The choices that are ours | `docs/spec/` |
-| Each experiment, and the table of all of them with their verdicts | `docs/experiments/` |
+| Each experiment's file and report, and the table of all verdicts | `docs/experiments/` |
 | A build plan handed to a builder | A Work OS note |
 | Status: the current step and its question | Work OS State |
 
-The table of experiments is the measure of progress: which questions are answered, yes or no,
-against which controls. `docs/LOG.md` is closed with the earlier approach.
+The table of verdicts is the measure of progress. `docs/LOG.md` is closed with the earlier approach.
 
 ### The code
 
 - A new program in its own folder. It uses nothing from the existing `core` or `pen` (D3).
-- Written in Rust, on the processor first. The toolchain is installed, exact repeatability is
-  easiest there, and the same code can later run in a browser.
-- Exactly repeatable. Conservation is a test that stops the run.
-- **The engine names no outcome.** A check run on every change fails if the code of the world or of
-  the unit contains a word from a written list (food, prey, eat, eye, limb, mouth, species and the
-  like), and a reviewer reads each new rule to confirm it reads only quantities.
-- Every constant sits in one file with a mark saying what it is (physics, capability of the unit,
-  or starting condition) and why it has its value.
-- **What a unit looks like is computed from its properties.** Nothing is drawn by kind, so a new
-  kind of thing looks new without our having named it.
+- Written in Rust, on the processor first. Exact repeatability across machines is demonstrated
+  there under known restrictions (72).
+- Conservation is a test that stops the run.
+- The three tests of step 0 are applied by the reviewer to every change of the world's or the
+  unit's code. A check of vocabulary (no "food", "prey", "eye" and the like) runs as well, but it
+  tests words, not structure, and is not relied on.
+- Every constant sits in one file with a mark saying what it is and why it has its value.
+- **What a unit looks like is computed from its properties.** Nothing is drawn by kind.
 
 ### Pace
 
-- Limits the lead sets for itself, not measurements: step 0 in two working days after the reading
-  lands; step 1 in three; step 2 in three. If a limit is passed, the report says why. Later steps
-  get limits when step 2 has measured the cost.
+- No estimate of time is given. Draft 1 gave some; they had no basis. Step 1 measures the cost, and
+  limits are set from that.
 - No new step starts while a verdict is unread by Om.
 - Heavy jobs stay within this PC's limit; builders also use the laptop.
 
@@ -247,42 +285,61 @@ against which controls. `docs/LOG.md` is closed with the earlier approach.
 
 | When | What is decided |
 |---|---|
-| End of step 0 | Each choice in the specification, including what is placed at the start |
-| End of step 2 | The sizes of worlds and populations, from measured cost |
-| End of step 3 | Whether function without types and consumption from properties hold in our world |
-| Before step 4 | Hardware, if the cost requires it |
-| End of step 5 | Whether arrangement produces function. The central one |
+| During step 0 | Each choice in the specification, as it is written |
+| End of step 1 | Whether our physics lets arrangement matter; the cost at body size |
+| End of step 2 | The sizes of worlds and populations |
+| After every no | Whether the vision changes, or a revised specification is tried and on what evidence |
+| Before step 4 | What delimits an organism; hardware, if the cost requires it |
 | Before step 6 | Moral standing |
+| Before step 7 | The horizon and budget of the complete run |
 | At the crossing | The plan for the large world |
 
 ## 6. What you can watch, and when
 
 | After step | On screen |
 |---|---|
-| 1 | A lit world with day and season, and substances spreading |
-| 2 | Populations of units growing to what the world supplies; lineages shown by descent, shifting when conditions reverse |
-| 3 | Units moving toward what they need; units living on other units |
-| 4 | Clumps; bodies whose inner and outer units differ |
-| 5 | Bodies with form |
+| 1 | A lit world with day and season, substances spreading, and the test arrangements |
+| 2 | Populations of units growing to what the world supplies; lineages shown by descent |
+| 3 | Units moving toward what they need; units living on other units, if that arises |
+| 4 | Clumps; bodies whose inner and outer units differ, if that arises |
+| 7 | The whole of it, from one unit, in one run |
 
-Variation, selection and lineages replacing one another are visible from step 2, at the scale of
-units. Kinds of many-celled organism shaping each other across a landscape (chapters 12 to 29) come
-only after the crossing. That is the cost of beginning at the scale of units (D11).
+Kinds of many-celled organism shaping each other across a landscape (chapters 12 to 29) come only
+after the crossing. That is the cost of beginning at the scale of units (D11).
 
 ## 7. What this plan does not cover, and what could go wrong
 
-**Not covered:** the crossing and the large world; the planet's slow processes (D8), which come
-with the large world; what a visitor sees and does (Q26); any limit of time beyond step 2.
+**Not covered:** the crossing and the large world; the planet's slow processes (D8); what a visitor
+sees and does (Q26); any estimate of time.
 
 | Risk | What we do about it |
 |---|---|
-| Step 3 or step 5 says no | It is reported as a finding and the vision changes. It is not patched |
-| The cost is too high for thousands of organisms | Measured at step 2, decided before step 4 |
-| Tuning returns under another name | Section 3: revisions are counted, limited to two, and criteria never mention the outcome |
-| Bodies stop at clumps, as they mostly did elsewhere (Q22) | Known in advance; step 4's report states it plainly if so |
-| The small world is too poor for anything to keep arising (K26) | The specification states what makes the non-living world varied, and step 2 reports whether lineages keep changing or stop |
-| The lead concludes before knowing | Predictions are written before runs; one independent review per decision point |
+| Our physics does not let arrangement matter | Known at step 1, before anything alive is built |
+| The genome format is chosen at step 0 and its first evidence comes at step 4 | The choice records what would show it wrong; a change then means rerunning steps 2 to 4 |
+| Evolutionary runs from step 4 on take tens of hours each | Stated in each file before the run; only evolutionary questions may take that long |
+| The complete run does not reach bodies within its horizon | It is a no under that specification and goes to Om |
+| Tuning returns under another name | Section 3: every route is counted, and a revision needs independent evidence |
+| Bodies stop at clumps, as they mostly did elsewhere (Q22) | Known in advance; reported plainly if so |
+| The lead concludes before knowing | Files committed before runs; one independent review per decision point |
+
+## 8. What the outside review changed
+
+| Finding in note 73 | Change |
+|---|---|
+| 1. Step 3 could not return a no on Q1 | Three tests an outsider can apply; a written list of expected functions; step 3 no longer claims to answer Q1 (Q30) |
+| 2. The transfer calibration was a consumption rule written in properties | Nothing is built for unit-to-unit transfer; one law for all matter |
+| 3. Two allowed revisions contradicted "a no is not patched" | A no goes to Om at once; a revision needs evidence independent of the outcome |
+| 4. The limits could not be enforced | The run tool requires a committed file; every change after a no is classed and the class confirmed; searches are counted |
+| 5. No horizon, no positive control; the two-hour rule could not hold | Horizon and positive control in every evolutionary file; the two-hour rule now covers only calibrations |
+| 6. The cheapest test of the central bet came at step 5 | Moved to step 1; the physics is final from step 1 |
+| 7. The step 2 calibrations were loose and two were wrong | Replaced by agreement among three measurements; controls restated |
+| 8. No relation between one step's world and the next; no complete run | Findings tied to versions; step 7 added; a cost test at body size at step 1 |
+| 9. Seed and harshness tuned by hand, uncounted | Counted and reported; the breakdown rate fixed before step 3 and varied as a factor |
+| 10. The test for exploitation measured chance loss | Advantage measured in repeated competition at two time steps; other sources of error named |
+| 11. Questions depended on but not named | Q20 and Q12 moved into step 0; Q6 before step 4; the cause added to the report; two verdicts at step 3 |
+| 12. Twenty replicates, "exactly" and the time limits had no basis | Replicates justified per experiment; whole numbers for conserved quantities; time estimates removed |
 
 ## Change log
 
 - 2 Dec 2026: draft 1.
+- 2 Dec 2026: draft 2, after the outside review (`docs/research/73`).

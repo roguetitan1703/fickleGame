@@ -55,6 +55,9 @@ corrections made so far. It draws no conclusions; those are in [8-concepts.md](8
 | 69 | Multi-resolution simulation and cached interactions | **Yes** |
 | 72 | Speed and exact repeatability of unit-based simulations | Mostly. 17 sources in full; web pages were read through an automatic extract, not the raw page; about 20 by abstract or snippet only |
 
+Note 73 is not a source. It is the outside review of the plan of building, draft 1: twelve
+findings, all accepted at least in part, answered in draft 2 of `docs/plan/README.md`.
+
 One paper was read by the lead directly: Tiwary et al. 2025, on eye forms evolved under physically
 based optics.
 
@@ -97,6 +100,7 @@ Kept so that the same error is not made twice.
 | Nobody has simulated organisms of tens of units | Done many times | 67 |
 | Differentiation among identical units was shown by nobody | Shown for abstract digital cells | 67 |
 | A separate genome is necessary for heredity without limit | Argued, not established | 68 |
+| A variant with advantage `s` becomes established about `2s` of the time (used as a fixed target for calibration) | Holds only for Poisson-distributed offspring number; the general form divides by the variance in offspring number. Not yet read in a primary source | 58, 73 |
 
 ## Change log
 

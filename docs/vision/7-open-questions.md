@@ -17,6 +17,8 @@ Other files refer to these by identifier and do not restate them.
 | **Q5** | How robust is development to mutation? | If most changes break the body, there is nothing to select | One informal test: of 32 mutants about 5 not viable, judged by eye |
 | **Q6** | What delimits one organism, and what counts as its reproduction, when units can attach, separate or merge? | The recorder cannot count organisms or births without it | Biology has criteria but no validated measure. Every simulation set it by rule (68) |
 
+| **Q30** | By what test, applicable by someone outside the project, does a unit with "no types" differ from a list of sensor types written as numbers? And what observation could an engine with listed sensors not produce? | Without it Q1 and Q2 can be answered yes by wording alone | Raised by the outside review of the plan (73). Three structural tests are proposed in `docs/plan/README.md` step 0; none is agreed or tried |
+
 ## B. Choices that are ours to make, and are not made
 
 | # | Choice | What depends on it | What is known |
@@ -54,7 +56,7 @@ Other files refer to these by identifier and do not restate them.
 |---|---|---|
 | **Q23** | What do our measures return in a world where nothing evolves, or where only drift acts? Is there a measure of novelty that needs no prior list of kinds? How is form compared in a space nobody defined? | No such measure has been validated (49, 64) |
 | **Q24** | How are adaptation, exploitation of simulator error, drift and developmental bias told apart? | Replay records give one instrument for exploitation (5.6) |
-| **Q25** | How many replicate worlds make a finding? | At least twenty advised; five can give a false positive (65) |
+| **Q25** | How many replicate worlds make a finding? | At least twenty advised; five can give a false positive (65). The figure of twenty comes from reinforcement learning; none was found for evolutionary simulations. Twenty against twenty cannot tell an origin in fewer than five worlds from none (73) |
 
 ## F. Not yet discussed
 
@@ -102,3 +104,4 @@ These are not questions with an answer. They are pairs of things we want that pu
 
 - 2 Dec 2026: created from `docs/VISION.md` draft 2 sections 11-13 and everything left open in the
   discussion. Q12 and Q29 are new.
+- 2 Dec 2026: Q3 updated from note 72. Q30 added and Q25 updated from the outside review (73).
