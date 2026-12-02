@@ -101,3 +101,8 @@ The lead's decisions; Om can overrule any. Two are marked as his to make.
 ## The next check
 
 After the laws for heat, composition to properties and division; before the circulation.
+
+## Om's answer, 4 Dec 2026
+
+"Yes to both." The four laws the first living unit needs are written before step 2 and the other
+six during step 2's instrument checks; scattered light is off by default.
