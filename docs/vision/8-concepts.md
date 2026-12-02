@@ -88,6 +88,15 @@ implementation. *(66, 68.)*
 across real taxa. In one digital system an evolvable rate fell far below the useful level: short-term
 safety over long-term adaptation. *(68. Q8.)*
 
+**K38. One-parent and two-parent reproduction are not two kinds of organism.** Many lineages do
+both and change mode on a cue of stress or crowding. Two-parent reproduction has separable parts:
+fusion of two cells, recombination between two genomes, and a reduction step; in which order they
+arose is Not shown. Exchange of genetic material can also happen without reproduction, as in
+bacteria. How often a lineage uses the two-parent mode evolves with conditions: up in a new or
+varied environment and with a coevolving parasite, down toward none in a constant one. Demonstrated
+in yeast, rotifers and a nematode. In every simulation opened, the exchange itself was written by
+the designers. *(70. Q12.)*
+
 ## About bodies and behaviour
 
 **K17. Transitions to a higher-level individual share a pattern.** Units join; they take different
@@ -180,3 +189,4 @@ the start; a random start works only where copying can happen by chance. No crit
 ## Change log
 
 - 2 Dec 2026: created from the discussion of 1-2 Dec and notes 46-69.
+- 2 Dec 2026: K25 qualified after the outside review (73); K38 added from note 70.

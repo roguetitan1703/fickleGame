@@ -28,7 +28,7 @@ Other files refer to these by identifier and do not restate them.
 | **Q9** | How large is each world, and how are geological and biological time joined? | Whether "a planet" survives as more than a name | Not known. A planet is ten million metres across and an organism about one |
 | **Q10** | Which quantities propagate, and which substances and elements exist? A fixed list, or a generative chemistry? | The number of possible senses equals the number of quantities; limitation by elements needs more than one | Channels listed in 61. A generative lowest layer is Argued to be needed for openness (67) |
 | **Q11** | The format of the genome and of the network in each unit | Each known format biases what appears | Ten alternatives discussed 2 Dec. Control by the same network that builds the body is reported harder to evolve (54) |
-| **Q12** | How are reproduction from one parent and from two both made possible without our choosing (D7)? | Chapters 11, 13 and 22 | Not looked into. Recombination measurably changes what evolution fixes (63). No simulation read let the mode evolve |
+| **Q12** | How are reproduction from one parent and from two both made possible without our choosing (D7)? | Chapters 11, 13 and 22 | Read into (70). In nature one lineage often does both and changes mode on a cue of stress or crowding; exchange of genetic material can be separate from reproduction, as in bacteria. In every simulation opened, exchange between two genomes was an operation written by the designers, and only how often it was used evolved. Exchange arising from lower-level rules: Not shown. So "possible" will mean a capability we give the unit; which capability (fusion of two units, or passing segments on contact) and whether a reduction step is needed are undecided |
 | **Q13** | How harsh is the world? | Too easy stops evolution; too hard ends it | Small changes in cost moved one system from no extinction to total (46). Setting it is tuning by us |
 | **Q14** | How much signalling and plasticity does the first unit have? | Whether learning has to arise or only to grow | Proposed: acquired change is held as state, not as changed network (lead, 2 Dec) |
 | **Q15** | How faithful must mechanics and the geometry of light be for arrangement to matter? | Chapter 8 | More fidelity also offers more simulator errors to exploit (65) |
@@ -105,3 +105,4 @@ These are not questions with an answer. They are pairs of things we want that pu
 - 2 Dec 2026: created from `docs/VISION.md` draft 2 sections 11-13 and everything left open in the
   discussion. Q12 and Q29 are new.
 - 2 Dec 2026: Q3 updated from note 72. Q30 added and Q25 updated from the outside review (73).
+- 2 Dec 2026: Q12 updated from note 70.
