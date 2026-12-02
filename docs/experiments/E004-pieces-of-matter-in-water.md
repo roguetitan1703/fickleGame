@@ -210,3 +210,26 @@ Six threads now give 3.3 times one thread at both sizes (2.1 and 3.1 times befor
 were kept). No move was cut short in any run. For Q3: 200,000 pieces, which is 2,000 bodies of
 100 units, would take about 17 milliseconds a step on six threads for this law, about 60 steps
 per second.
+
+### The tower of 64, run to rest (2 Dec 2026, engine 4a4ee2e, merged)
+
+The prediction written in the correction above, tested. Builder's run and the lead's rerun agree
+in every figure.
+
+- It comes to rest at step 125,777, with no piece moved sideways and no move cut short.
+- Overlap with the floor: 8,192, which is 64 times 128.
+- Overlap of each pair from the bottom up: 16,128, 15,872, 15,616 and so on down by 256 each time
+  to 768, 512, 256. Each contact carries exactly the weight above it, as for the tower of eight.
+- The largest overlap at any step was 16,129, one unit above the resting value.
+
+**So the prediction holds exactly:** at the trial constants the lowest pair of a tower 64 deep is
+squeezed by 16,128 units, an eighth of a radius, and the squeeze grows by 256 units for every row
+of depth. The trial constants are unfit for anything much deeper than that. This is now a
+measurement, at depth 64.
+
+**Also measured, and slower than the lead's rough figure.** The lead had written that a body `n`
+pieces across needs on the order of `n` squared steps to pass a push through. The tower of eight
+took 1,952 steps to rest and the tower of 64 took 125,777: about 30 times `n` squared in both.
+So a column 64 deep takes over a hundred thousand steps to settle under its own weight. That is
+the cost of resolving contact one neighbour at a time, and it bears on how large a body or a bed
+of sediment can be before a different way of resolving contact is needed.

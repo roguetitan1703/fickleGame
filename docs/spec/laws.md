@@ -186,7 +186,11 @@ integers; a typical piece has `r = 131,072`, two cells, and `w = 1,048,576`).
   piece. Predicted here, to be tested with the law of adhesion.
 - *Force passes through one contact per step.* A body `n` pieces across needs on the order of `n`
   squared steps to carry a push from one side to the other. Tens of units: a few hundred steps.
-  Thousands of units: too slow, and to be faced when bodies of that size are tested.
+  Thousands of units: too slow, and to be faced when bodies of that size are tested. (Measured in
+  E004: about 30 times `n` squared. A tower of 8 rests in 1,952 steps, a tower of 64 in 125,777.)
+- *Depth squeezes.* Each row of depth adds 256 units of overlap at the trial constants. Measured
+  in E004: the lowest pair of a tower of 64 overlaps by 16,128, an eighth of a radius. The
+  constants are unfit for anything much deeper, and are the lead's to set (choice 7).
 - *Heaps flow.* Nothing here resists sliding, so a heap of loose pieces has no slope it can hold:
   the heap of 54 was still creeping after 60,000 steps. A chain of pieces would have no stiffness
   and a single-layer ring would fold. Real cells joined to each other resist sliding and peeling.
