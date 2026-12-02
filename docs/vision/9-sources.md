@@ -103,7 +103,8 @@ still hold; their recommendations for the old brain do not apply.
 | 17 | Tyrrell (1993) on action selection |
 | 18 | The brain as a circuit of parts |
 
-Notes 19 to 45 are records of the earlier pen, its reviews and its audits. They are history.
+Notes 19 to 45 are records of the earlier pen, its reviews and its audits. They are history, and
+were moved to `docs/history/research/` on 3 Dec 2026.
 
 ## 9.5 Corrections
 

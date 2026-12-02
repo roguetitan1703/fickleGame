@@ -111,8 +111,8 @@ by hand. Step 1 is built in parts, each with its own experiment:
 | Part | Built | Experiment |
 |---|---|---|
 | **1a** | Integer arithmetic; the grid; dissolved matter spreading; saving and branching; turning a process off; the gate on uncommitted experiment files; a picture; a measure of speed | E001 (yes on one machine), E002 (yes) |
-| **1a, graphics card** | The same law on this PC's graphics card: the same fingerprints as the processor, the identical result twice running, and its speed. This is the first of the two graphics-card checks in the table below, done with the one law that exists. The body-sized one waits for pieces of matter | E003 (yes, on both graphics parts of this PC); E008 (one world on two cards, written) |
-| 1b onward | Pieces of matter and contact; matter in the way of what spreads; light; heat; the chemistry; the rest of the checks below | One experiment each, written before it is built. So far: E004 (pieces of matter in water, yes on one machine), E007 (bonds, being built) |
+| **1a, graphics card** | The same law on this PC's graphics card: the same fingerprints as the processor, the identical result twice running, and its speed. This is the first of the two graphics-card checks in the table below, done with the one law that exists. The body-sized one waits for pieces of matter | E003 (yes, on both graphics parts of this PC); E008 (one world on two cards: identical, and slower than the faster card alone) |
+| 1b onward | Pieces of matter and contact; matter in the way of what spreads; light; heat; the chemistry; the rest of the checks below | One experiment each, written before it is built. So far: E004 (pieces of matter in water, yes on one machine), E007 (bonds, yes on one machine), E009 (pieces and the water, yes on one machine), E010 (pieces on the graphics card, yes on both parts), E011 (the chemistry, written). Where the work stands against this plan: the newest file in `checks/` |
 
 When step 1 was split into parts on 2 Dec, the two graphics-card checks were left in the table
 below without being given to any part, and so were not done with 1a. Om asked about it the same
@@ -294,7 +294,7 @@ If the lead has to investigate to understand a result, the recorder is extended 
 | A build plan handed to a builder | A Work OS note |
 | Status: the current step and its question | Work OS State |
 
-The table of verdicts is the measure of progress. `docs/LOG.md` is closed with the earlier approach.
+The table of verdicts is the measure of progress. `docs/history/LOG.md` is closed with the earlier approach.
 
 ### The code
 

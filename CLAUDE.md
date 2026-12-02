@@ -5,10 +5,15 @@ Read `docs/vision/README.md` first. It is the index of the current statement of 
 the purpose, what is already understood, and what is not. Read the other vision files when the work
 touches them, and keep to the rules in the index when changing any of them.
 
-Every other document in `docs/` (HANDOVER, STORY, DESIGN, ENGINE, LIFE, VERTICALS, WANTS, KERNEL,
-KERNEL-SPEC and the rest) describes the earlier approach and the code written for it. The owner
-decided on 2 Dec 2026 that the vision is **not based on** that work. Those files are history: read
-one to learn what was tried, never to decide what to do. `docs/README.md` lists them.
+The current documents are five folders: `docs/vision/`, `docs/plan/` (the steps, and in
+`plan/checks/` where the work stands against them), `docs/spec/` (the choices that are ours;
+`laws.md` holds each law as arithmetic), `docs/experiments/` and `docs/research/`.
+`docs/README.md` says what each holds.
+
+Everything in `docs/history/` (HANDOVER, STORY, DESIGN, ENGINE, LIFE, VERTICALS, WANTS, KERNEL,
+KERNEL-SPEC, LOG and the rest, and research notes 19 to 45) describes the earlier approach and the
+code written for it. The owner decided on 2 Dec 2026 that the vision is **not based on** that
+work. Those files are history: read one to learn what was tried, never to decide what to do.
 
 The same holds for the existing code (`core`, `pen`): it is not a basis for the vision. The working
 rules below apply when that code is touched.
