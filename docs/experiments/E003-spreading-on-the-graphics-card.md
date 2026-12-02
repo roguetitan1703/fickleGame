@@ -94,3 +94,104 @@ waits for pieces of matter. The same law on the laptop's card waits for the lapt
 ## Machine time
 
 Under fifteen minutes.
+
+## Result
+
+**Run 2 Dec 2026. Program `gpu/` at commit 9228392 (branch `gpu-check-e003`), built by a Sonnet
+builder from plan B003 and merged into `pen-a2`. The engine was not changed. Nothing above this
+line was changed after the run.**
+
+**Verdict: yes. Both graphics parts of this PC compute law L1 with the processor's result, bit for
+bit.**
+
+OpenCL lists two: the NVIDIA GeForce GTX 1650 (4,095 MiB) and the processor's own graphics part
+(AMD, listed as `gfx90c`, which shares the PC's main memory).
+
+| # | Check | GTX 1650 | AMD graphics part |
+|---|---|---|---|
+| 1 | Listed; compiles a program with 64-bit integers | Pass | Pass |
+| 2 | E001 check 4 world | `b6ad282e3e0168c6`, as the processor | The same |
+| 3 | E001 check 12 world | `af1a177b11c2ba3a`, as the processor | The same |
+| 4 | Step by step against the processor, 300 steps, three values of `den`, amounts up to the limit | Identical cells at every step | The same |
+| 5 | Large world, 500 steps, against the processor on six threads | `ce30539dd3caa0a9` on both | The same |
+| 6 | Ten runs in one run of the program; two separate runs | One fingerprint throughout | The same |
+
+The builder ran everything; the lead reran every check and the speed runs on the builder's
+committed code and got the same fingerprints and speeds within 2%.
+
+**Speed, in updates per second** (lead's run; the builder's are within 2%):
+
+| World | GTX 1650 | AMD graphics part | Processor, six threads |
+|---|---|---|---|
+| A: 1,024 by 512, 8 species | 1,329 million | 436 million | 460 million |
+| 2,000 by 1,000, 16 species | 576 million | 289 million | 551 million |
+
+**Moving a world to the card and back** (GTX 1650): 34 MB in 7 ms and back in 5.5 ms; 256 MB in
+48 ms and back in 42 to 45 ms.
+
+**Prediction against result.**
+
+- *All six checks pass:* they do, on both.
+- *At least 1 billion updates per second for world A on the GTX 1650:* 1.33 billion. The
+  prediction held, by a third.
+- *World B at the same rate within 30%:* **wrong, and the file itself was faulty.** World B as
+  written (20 species) cannot be made: the engine allows at most 16 species, which the lead did
+  not check. The builder ran it with 16 species and did not change the engine. The rate was 576
+  million, under half that of world A, and level with the processor.
+- *The side measurement:* six threads against one gave 1.7 times on the smallest world, 2.6 on the
+  middle and 2.9 on the largest (one thread: 180, 177 and 168 million; six: 303, 460 and 490
+  million). **Neither outcome the lead wrote down.** The ratio is lowest on the smallest world,
+  the opposite of what a limit set by memory predicts. The engine starts its threads anew at
+  every step, which the lead did not allow for and which costs most where a step is short. So
+  the statement in E002 that memory is the processor's limit is **not supported and not refuted**;
+  it stays an inference.
+
+**What the lead measured next, to find why the card slowed** (GTX 1650, not in the file before
+the run, so a finding to be confirmed and not a result of this experiment):
+
+| World | Species in each cell | Updates per second |
+|---|---|---|
+| 4,000 by 2,000 | 2 | 7,940 million |
+| 4,000 by 2,000 | 4 | 4,109 million |
+| 1,024 by 512 | 4 | 3,923 million |
+| 2,000 by 1,000 | 8 | 1,173 million |
+| 1,024 by 512 | 8 | 1,329 million |
+| 1,024 by 512 | 16 | 615 million |
+| 2,000 by 1,000 | 16 | 576 million |
+
+The rate follows the number of species held together in a cell, not the size of the world. With
+2 species it is 13 times the rate with 16. Why is not known. The program handles all the species
+of one cell in one piece of work on the card, a layout the lead specified in B003 without
+measuring any other.
+
+**What it means for Q3.**
+
+- Exact repeatability survives on the card, for this law, on two cards from two makers. That part
+  of Q3 is answered yes for spreading.
+- The speed is between 1.05 and 17 times the processor on six threads, depending on a layout that
+  has not been explored. The follow-up below measures it.
+- Moving the amounts between card and processor costs more than computing a step: for world A,
+  12.5 ms there and back against 3.2 ms for a step. So what runs on the card has to stay on the
+  card; a law on the processor that needs every amount at every step would undo the gain. This
+  bears on where each later law is computed, and is not decided here.
+
+**Departures from the build plan.** World B with 16 species in place of 20, as said. The program
+loads the OpenCL library when it runs, the second of the two ways the plan allowed; the first did
+not link.
+
+## Follow-up, written before it is run (2 Dec 2026)
+
+**Question.** Does the card keep its highest rate at any number of species if each piece of work
+on the card handles one species of one cell, in place of all the species of a cell?
+
+**What is changed.** Only how the work is divided on the card. The arithmetic is untouched.
+
+**Checks.** With the new division of work: checks 2 to 6 above pass with the same fingerprints.
+
+**Measured.** Updates per second on the GTX 1650 for 2, 4, 8 and 16 species, for 1,024 by 512 and
+for 2,000 by 1,000, with both divisions of work.
+
+**Prediction.** With one species per piece of work, the rate at 16 species is at least half the
+rate at 2 species. The lead's reason is thin: only that the fall with species has no cause in the
+arithmetic, which is the same for every species. If the prediction fails, the cause is in memory
+on the card and a third layout (each species in its own block of memory) is the next to measure.
