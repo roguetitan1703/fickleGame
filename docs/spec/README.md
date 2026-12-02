@@ -13,9 +13,9 @@ Each rests on the ones above it.
 
 | # | Choice | Questions | Status |
 |---|---|---|---|
-| 1 | [The tests the engine must pass](01-tests.md) | Q30, Q1, Q2 | Written 2 Dec; waits for Om |
-| 2 | [Space, and how matter is represented](02-space-and-matter.md) | Q15 | Written 2 Dec; waits for Om |
-| 3 | Which quantities propagate and which substances exist | Q10 | Not written |
+| 1 | [The tests the engine must pass](01-tests.md) | Q30, Q1, Q2 | **Agreed 2 Dec** |
+| 2 | [Space, and how matter is represented](02-space-and-matter.md) | Q15 | **Agreed 2 Dec** |
+| 3 | [Which quantities propagate and which substances exist](03-quantities-and-substances.md) | Q10 | Written 2 Dec; waits for Om |
 | 4 | The unit: its properties, its state, what it can do | Q1, Q14 | Not written |
 | 5 | The genome and the network in each unit | Q11 | Not written |
 | 6 | Mutation, and how genetic material passes between units | Q8, Q12 | Not written |
@@ -50,3 +50,4 @@ Left open on purpose, and not to be made impossible by any choice: how few units
 ## Change log
 
 - 2 Dec 2026: created. Choices 1 and 2 written.
+- 2 Dec 2026: choices 1 and 2 agreed by Om. Choice 3 written.

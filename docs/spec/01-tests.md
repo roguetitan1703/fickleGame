@@ -1,6 +1,6 @@
 # Choice 1. The tests the engine must pass
 
-**Status: written 2 Dec 2026; waits for Om.**
+**Status: agreed by Om on 2 Dec 2026.**
 
 ## What is asked of Om
 
