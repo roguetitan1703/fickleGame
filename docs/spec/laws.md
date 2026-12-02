@@ -718,7 +718,7 @@ negative; a piece grows with no energy from outside and no oxidant; any figure a
 
 **Status: written 3 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L6.py`, which includes L1, L4 and L5 unchanged), after research note 80 was
-read. Test: E012, written 3 Dec, not yet run. Not final. Every constant is a trial value. How a
+read. Passed E012 on one machine, 4 Dec: final for one machine. Every constant is a trial value. How a
 piece's three optical numbers follow from what it is made of is a law not yet written.**
 
 **What it is for, from what is to be seen.** Light that fades with depth, so that there is a lit

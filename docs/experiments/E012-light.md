@@ -88,3 +88,60 @@ graphics card. The second machine.
 ## Machine time
 
 Under twenty minutes.
+
+---
+
+## Result, 4 Dec 2026
+
+**Correct: yes on one machine. Cost: far above the lead's prediction.** Built on branch
+`engine-1b-light` (fd6c171), merged after the lead ran the tests, its own comparison and every
+card check on the merged code.
+
+- **Checks 1 to 17 pass:** 98 tests of the engine, none failing (17 for this experiment). The
+  six fingerprints are unchanged. Every figure of this file matched exactly.
+- **Check 18, the lead's:** `fe case` equals `L6.py dump` in all 22 cases at 1 and 30 steps, in
+  8 cases at 700 steps and in the two rings at 150 steps: 54 comparisons, none differing. (The
+  lead did not run the twelve-piece cases to 700 steps in its own program; the builder reports
+  all 22 the same at 700.)
+- `fg all-checks` on the merged code: all pass. No disagreement between the law, the lead's
+  program and the build plan.
+
+### Speed (the builder's figures, middle of three)
+
+| | Light off | Light on | Light and scattered light |
+|---|---|---|---|
+| Water only, 2,000 by 1,000, 16 species, 1 thread (million updates a second) | 298.9 | 122.8 (41%) | |
+| The same, 6 threads | 867 | 302.8 (35%) | |
+| 100,000 pieces with water and chemistry, 1 thread (steps a second) | 2.752 | 1.939 (70%) | 0.935 (34%) |
+| The same, 6 threads | 5.604 | 3.678 (66%) | 2.320 (41%) |
+
+Share of a step with both on: scattered light 49% on one thread and 38% on six; direct light
+11% and 8%. With light on, spreading goes through a different runner than with it off, so the
+columns also differ in how spreading is done; the "off" figures here are lower than in E011 on
+the same machine.
+
+### The predictions
+
+- Checks pass: **right.**
+- With no pieces, light costs under 15% of a step: **wrong.** The step runs at 35 to 41% of its
+  speed. Part of that is the different runner for spreading; how much is not measured.
+- Scattered light costs several times direct light: **right** (about 4.5 times).
+- The whole step with 100,000 pieces at 70 to 90%: **wrong.** 66 to 70% with direct light alone,
+  34 to 41% with scattered light.
+
+This is the third prediction of cost in a row that was too hopeful where memory traffic
+decides (E009, and now twice here). The lead's estimates of work done on the grid are to be
+taken as lower bounds until this is corrected.
+
+### What it means
+
+- Law L6 is final for one machine. Light is accounted for to the last unit, matter shades what
+  is under it, and arrangement changes what is received. The checks of step 1 "arrangement and
+  light" and "scattered light" are done on one machine.
+- **Scattered light costs about half of a step on the processor, and its stated reason did not
+  hold** when the law was worked by hand (it tells a nearly transparent unit almost nothing
+  about direction). Whether it is kept, computed less often than every step, or left to the
+  graphics card, where each line is independent, is a question for the next check against the
+  plan.
+- Owed: the cost of light with spreading on the same runner on and off.
+
