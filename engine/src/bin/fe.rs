@@ -235,6 +235,10 @@ fn run(args: &[String]) -> Result<(), String> {
             }
             let (s0, f0, e0, m0) = water_ns();
             let grid0 = fickle_engine::pieces::GRID_NS.load(std::sync::atomic::Ordering::Relaxed);
+            let split = args.iter().any(|a| a == "--split");
+            if split {
+                fickle_engine::pieces::SPLIT.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
             let t = std::time::Instant::now();
             w.run(steps, threads);
             let ns = t.elapsed().as_nanos().max(1);
@@ -256,6 +260,41 @@ fn run(args: &[String]) -> Result<(), String> {
                     (f1 - f0) as u128 * 100 / tot,
                     (e1 - e0) as u128 * 100 / tot,
                     (m1 - m0) as u128 * 100 / tot
+                );
+            }
+            if split {
+                let v: Vec<u64> = fickle_engine::pieces::SPLIT_NS
+                    .iter()
+                    .map(|a| a.load(std::sync::atomic::Ordering::Relaxed))
+                    .collect();
+                let nt = threads.max(1).min(n) as u64;
+                // parallel parts: mean over threads, so that they add up to wall time per step
+                let ms = |x: u64, d: u64| x as f64 / d as f64 / steps as f64 / 1e6;
+                let names = [
+                    "a_neighbours", "b_contacts_covers", "c_bond_forces", "d_new_bond_candidates", "e_movement_turning",
+                    "f1_grid_build_1thread", "f2_bond_index_1thread", "f3_copy_pieces_1thread", "f4_merge_bond_lists_1thread",
+                ];
+                let mut parts = Vec::new();
+                for k in 0..9 {
+                    parts.push(ms(v[k], if k < 5 { nt } else { 1 }));
+                }
+                let tot: f64 = parts.iter().sum();
+                for k in 0..9 {
+                    println!("split {} ms_per_step {:.3} share_percent {:.1}", names[k], parts[k], parts[k] * 100.0 / tot);
+                }
+                println!("split total_of_parts_ms_per_step {:.3} wall_ms_per_step {:.3}", tot, ns as f64 / steps as f64 / 1e6);
+            }
+            {
+                let mut per = vec![0u32; n];
+                for b in &w.bonds {
+                    per[b.i] += 1;
+                    per[b.j] += 1;
+                }
+                println!(
+                    "bonds_per_piece least {} mean {:.3} most {}",
+                    per.iter().min().unwrap(),
+                    per.iter().map(|x| *x as f64).sum::<f64>() / n as f64,
+                    per.iter().max().unwrap()
                 );
             }
             println!("time_split_percent neighbours {} forces_and_moves {}", grid_ns as u128 * 100 / ns, 100 - grid_ns as u128 * 100 / ns);

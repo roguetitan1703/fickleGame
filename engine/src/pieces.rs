@@ -500,8 +500,116 @@ pub fn update_piece(
     buf: &mut Vec<(i64, i64, i64)>,
     out: &mut StepOut,
 ) -> (Piece, u64) {
-    let a = &pieces[i];
     let f = forces(i, pieces, grid, bonds, ctx, buf, out);
+    finish_piece(&pieces[i], &f, buf, ctx)
+}
+
+/// Where the time of a piece update goes (`--split` of `fe bench-pieces`): nanoseconds summed
+/// over all threads and steps. a neighbours, b contacts and covers (law L2), c forces of bonds,
+/// d candidates for new bonds, e movement and turning, f..: work on one thread between the
+/// parallel parts (grid build, copying the new pieces, indexing the bonds, merging the lists).
+pub static SPLIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static SPLIT_NS: [std::sync::atomic::AtomicU64; 9] = [const { std::sync::atomic::AtomicU64::new(0) }; 9];
+
+#[derive(Default, Clone, Copy)]
+pub struct SplitNs {
+    pub a: u64,
+    pub b: u64,
+    pub c: u64,
+    pub d: u64,
+    pub e: u64,
+}
+
+impl SplitNs {
+    pub fn flush(&self) {
+        use std::sync::atomic::Ordering::Relaxed;
+        SPLIT_NS[0].fetch_add(self.a, Relaxed);
+        SPLIT_NS[1].fetch_add(self.b, Relaxed);
+        SPLIT_NS[2].fetch_add(self.c, Relaxed);
+        SPLIT_NS[3].fetch_add(self.d, Relaxed);
+        SPLIT_NS[4].fetch_add(self.e, Relaxed);
+    }
+}
+
+/// The same as `update_piece`, with its parts timed. Gives the same piece and the same lists.
+#[allow(clippy::too_many_arguments)]
+pub fn update_piece_timed(
+    i: usize,
+    pieces: &[Piece],
+    grid: &Grid,
+    bonds: &Bonds,
+    ctx: &Ctx,
+    buf: &mut Vec<(i64, i64, i64)>,
+    out: &mut StepOut,
+    cand: &mut Vec<usize>,
+    pend: &mut Vec<(usize, Pair)>,
+    sp: &mut SplitNs,
+) -> (Piece, u64) {
+    use std::time::Instant;
+    let a = &pieces[i];
+    let (mut fx, mut fy, mut cov, mut tq) = (0i64, 0i64, 0i64, 0i64);
+    let t0 = Instant::now();
+    buf.clear();
+    cand.clear();
+    pend.clear();
+    grid.for_each(a.x, a.y, |j| cand.push(j));
+    let t1 = Instant::now();
+    for &j in cand.iter() {
+        if j == i {
+            continue;
+        }
+        let b = &pieces[j];
+        if let Some(p) = pair(a, b, ctx) {
+            cov += p.c;
+            buf.push((p.c, b.ux, b.uy));
+            fx += p.fx;
+            fy += p.fy;
+            if j > i && p.g <= 0 && p.d > 0 && (a.af > 0 || a.ab > 0) && (b.af > 0 || b.ab > 0) {
+                pend.push((j, p));
+            }
+        }
+    }
+    let t2 = Instant::now();
+    for &k in bonds.of(i) {
+        let bd = &bonds.list[k as usize];
+        match bond_effect(bd, pieces, ctx, i) {
+            None => {
+                if bd.i == i {
+                    out.broken.push(k);
+                }
+            }
+            Some((bx, by, bt)) => {
+                fx += bx;
+                fy += by;
+                tq += bt;
+            }
+        }
+    }
+    let t3 = Instant::now();
+    for (j, p) in pend.iter() {
+        if !bonds.has(i, *j) {
+            if let Some(bd) = try_form(a, &pieces[*j], p) {
+                out.new_bonds.push(bd);
+            }
+        }
+    }
+    let t4 = Instant::now();
+    let (wy, wall, _) = walls(a, ctx);
+    fy += wy;
+    fy += a.w;
+    let f = Forces { fx, fy, cov, wall, tq };
+    let r = finish_piece(a, &f, buf, ctx);
+    let t5 = Instant::now();
+    sp.a += (t1 - t0).as_nanos() as u64;
+    sp.b += (t2 - t1).as_nanos() as u64;
+    sp.c += (t3 - t2).as_nanos() as u64;
+    sp.d += (t4 - t3).as_nanos() as u64;
+    sp.e += (t5 - t4).as_nanos() as u64;
+    r
+}
+
+#[inline(always)]
+fn finish_piece(a: &Piece, f: &Forces, buf: &[(i64, i64, i64)], ctx: &Ctx) -> (Piece, u64) {
     let den = ONE * a.r;
     let (mut sx, mut sy) = (0i64, 0i64);
     for &(c0, ox, oy) in buf.iter() {

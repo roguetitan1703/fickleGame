@@ -92,6 +92,7 @@ struct Shared {
     num: Vec<i64>,
     spreading: bool,
     moving: bool,
+    split: bool,
     /// Law L4 part (a) with the pieces still: the factor of every path.
     fac: Option<crate::water::Factors>,
     steps: u64,
@@ -284,7 +285,13 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
                 let g = Grid::build(&p, sh.wp, sh.yf, false);
                 crate::pieces::GRID_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
                 *sh.grid.write().unwrap() = Some(g);
+                let t1 = std::time::Instant::now();
                 sh.bonds.write().unwrap().index(p.len());
+                if sh.split {
+                    let s = &crate::pieces::SPLIT_NS;
+                    s[5].fetch_add(t1.duration_since(t0).as_nanos() as u64, Ordering::Relaxed);
+                    s[6].fetch_add(t1.elapsed().as_nanos() as u64, Ordering::Relaxed);
+                }
             }
             if !sh.barrier.wait() {
                 return band;
@@ -303,10 +310,23 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
                 so.new_bonds.clear();
                 so.broken.clear();
                 let mut cut = 0u64;
-                for j in i0..i1 {
-                    let (np, c) = update_piece(j, &p, g, &bs, &ctx, &mut buf, &mut so);
-                    out.push(np);
-                    cut += c;
+                if sh.split {
+                    let mut sp = crate::pieces::SplitNs::default();
+                    let (mut cand, mut pend) = (Vec::new(), Vec::new());
+                    for j in i0..i1 {
+                        let (np, c) = crate::pieces::update_piece_timed(
+                            j, &p, g, &bs, &ctx, &mut buf, &mut so, &mut cand, &mut pend, &mut sp,
+                        );
+                        out.push(np);
+                        cut += c;
+                    }
+                    sp.flush();
+                } else {
+                    for j in i0..i1 {
+                        let (np, c) = update_piece(j, &p, g, &bs, &ctx, &mut buf, &mut so);
+                        out.push(np);
+                        cut += c;
+                    }
                 }
                 sh.cut.fetch_add(cut, Ordering::Relaxed);
             }
@@ -314,6 +334,7 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
                 return band;
             }
             if i == 0 {
+                let tg = std::time::Instant::now();
                 let mut p = sh.pieces.write().unwrap();
                 p.clear();
                 for k in 0..t {
@@ -326,11 +347,17 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
                     new.append(&mut so.new_bonds);
                     broken.append(&mut so.broken);
                 }
+                let tm = std::time::Instant::now();
                 if !new.is_empty() || !broken.is_empty() {
                     let mut bs = sh.bonds.write().unwrap();
                     let (f, b) = apply_bonds(&mut bs.list, new, broken);
                     sh.formed.fetch_add(f, Ordering::Relaxed);
                     sh.broken.fetch_add(b, Ordering::Relaxed);
+                }
+                if sh.split {
+                    let s = &crate::pieces::SPLIT_NS;
+                    s[7].fetch_add(tm.duration_since(tg).as_nanos() as u64, Ordering::Relaxed);
+                    s[8].fetch_add(tm.elapsed().as_nanos() as u64, Ordering::Relaxed);
                 }
             }
         }
@@ -375,6 +402,7 @@ pub fn run(world: &mut World, steps: u64, threads: usize) {
         num: p.num.iter().map(|v| *v as i64).collect(),
         spreading,
         moving,
+        split: crate::pieces::SPLIT.load(Ordering::Relaxed),
         fac: if spreading && world.processes & crate::world::OBSTRUCT != 0 {
             Some(crate::water::factors(&world.pieces, w, h))
         } else {
