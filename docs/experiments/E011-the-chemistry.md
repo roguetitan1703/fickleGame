@@ -96,3 +96,48 @@ degradation. Whether the law computes identically on a graphics card. The second
 ## Machine time
 
 Under twenty minutes.
+
+---
+
+## Result, 3 Dec 2026 (night)
+
+**Yes on one machine.** Built on branch `engine-1b-chemistry` (98a0ddd), merged after the lead
+ran the tests, its own comparison and every card check on the merged code.
+
+- **Checks 1 to 17 pass:** 81 tests of the engine, none failing (16 for this experiment; checks
+  14 and 15 share one). The six fingerprints are unchanged.
+- **Check 18, the lead's:** `fe case` equals `L5.py dump` in all 12 cases at 1, 30 and 700 steps:
+  36 comparisons, none differing. The builder found the same, and the same on six threads.
+- The first build gave no difference from the lead's program. `L5.py`, the law and the build
+  plan did not disagree anywhere.
+- `fg all-checks` on the merged code: all pass. The pieces kept their fields; the chemistry is
+  held beside them.
+
+### Speed (the builder's figures, middle of three)
+
+| | Off | Chemistry on | |
+|---|---|---|---|
+| Spreading, 2,000 by 1,000, 16 species, 1 thread (million updates a second) | 350.4 | 246.2 | 70% |
+| The same, 6 threads | 1,189 | 867 | 73% |
+| 100,000 pieces with water and 16 species, 1 thread (steps a second) | 3.243 | 2.815 | 87% |
+| The same, 6 threads | 6.753 | 5.910 | 88% |
+
+Share of a step with the chemistry on, one thread: spreading 43%, factors 9%, exchange 26%,
+chemistry of the cells 10%, chemistry of the pieces 1%, movement 7%. With the chemistry on,
+spreading goes through a different runner than with it off, so the first two rows also differ
+in how spreading is done.
+
+### The predictions
+
+- Checks pass: **right.**
+- Spreading at 60 to 80% of its speed: **right** (70 and 73%).
+- Chemistry of the pieces under 5% of a step: **right** (1 to 2%).
+- The whole step at 75 to 90%: **right** (87 and 88%).
+
+### What it means
+
+Law L5 is final for one machine. Each element, the oxidant less reduced and built matter, and
+energy with heat are exact at every step in the engine as in the lead's program. A piece grows
+only with energy from outside or with oxidant. The check of step 1 "energy and each element
+conserved" is done for one machine, as far as the laws written go (light is next).
+

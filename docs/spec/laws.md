@@ -521,7 +521,7 @@ threads.
 
 **Status: written 3 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L5.py`, which includes L1 and L4 unchanged), after research note 79 was read.
-Test: E011, written 3 Dec, not yet run. Not final. Every constant is a trial value. The secondary
+Passed E011 on one machine, 3 Dec: final for one machine. Every constant is a trial value. The secondary
 compounds and the law of degradation (choice 3) are a later part and are not in this law.**
 
 **What it is for, from what is to be seen.** A unit that grows in the light, taking up what is
