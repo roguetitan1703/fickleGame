@@ -167,6 +167,7 @@ pub struct Session {
     queue: Handle,
     prog: Handle,
     kernel: Handle,
+    dim3: bool,
 }
 impl Drop for Session {
     fn drop(&mut self) {
@@ -201,7 +202,7 @@ impl Session {
         name.push(0);
         let kernel = unsafe { clCreateKernel(prog, name.as_ptr(), &mut err) };
         ck(err, "clCreateKernel")?;
-        Ok(Session { ctx, queue, prog, kernel })
+        Ok(Session { ctx, queue, prog, kernel, dim3: kernel_name != "spread" })
     }
 
     pub fn buffer(&self, len_i64: usize) -> Result<Buffer, String> {
@@ -245,8 +246,9 @@ impl Session {
             ck(clSetKernelArg(kn, 5, 4, &k as *const i32 as *const c_void), "arg5")?;
             ck(clSetKernelArg(kn, 6, 4, &shift as *const i32 as *const c_void), "arg6")?;
             ck(clSetKernelArg(kn, 7, 8, &mask as *const i64 as *const c_void), "arg7")?;
-            let global = [w as usize, h as usize];
-            ck(clEnqueueNDRangeKernel(self.queue, kn, 2, null(), global.as_ptr(), null(), 0, null(),
+            let global = [w as usize, h as usize, k as usize];
+            let dim = if self.dim3 { 3 } else { 2 };
+            ck(clEnqueueNDRangeKernel(self.queue, kn, dim, null(), global.as_ptr(), null(), 0, null(),
                                       null_mut()), "clEnqueueNDRangeKernel")
         }
     }

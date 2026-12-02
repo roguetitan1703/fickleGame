@@ -105,10 +105,10 @@ fn line(n: u32, ok: bool, what: &str, fp: Option<u64>) -> bool {
     ok
 }
 
-fn check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
+fn check_device(d: &cl::DeviceInfo, kn: &str) -> Result<bool, String> {
     println!("device {}: {}", d.index, d.name);
     let mut all = true;
-    let s = match cl::Session::new(d, SOURCE, "spread") {
+    let s = match cl::Session::new(d, SOURCE, kn) {
         Ok(s) => s,
         Err(e) => {
             println!("check 1 FAIL {}", e);
@@ -191,6 +191,11 @@ fn pick(devs: &[cl::DeviceInfo], args: &[String]) -> Result<Vec<usize>, String> 
 fn run(args: &[String]) -> Result<i32, String> {
     let cmd = args.get(1).ok_or("usage: fg devices|check|hash|bench")?.as_str();
     let devs = cl::list_devices()?;
+    let kn = match arg(args, "--kernel").as_deref() {
+        None | Some("cell") => "spread",
+        Some("one") => "spread_one",
+        Some(o) => return Err(format!("unknown kernel {}", o)),
+    };
     match cmd {
         "devices" => {
             println!("linking {}", cl::LINKING);
@@ -212,7 +217,7 @@ fn run(args: &[String]) -> Result<i32, String> {
             }
             let mut code = 0;
             for i in sel {
-                if !check_device(&devs[i])? {
+                if !check_device(&devs[i], &kn)? {
                     code = 1;
                 }
             }
@@ -221,7 +226,7 @@ fn run(args: &[String]) -> Result<i32, String> {
         "hash" => {
             let sel = pick(&devs, args)?;
             for i in sel {
-                let s = cl::Session::new(&devs[i], SOURCE, "spread")?;
+                let s = cl::Session::new(&devs[i], SOURCE, kn)?;
                 let w = card_world(&s, &big_world()?, 500)?;
                 println!("fingerprint {:016x}", fingerprint(&w));
             }
@@ -241,7 +246,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                              d.max_alloc, d.global_mem);
                     continue;
                 }
-                let s = cl::Session::new(d, SOURCE, "spread")?;
+                let s = cl::Session::new(d, SOURCE, kn)?;
                 let w = make(width, height, k, 1024, &vec![64; k as usize], 1, 1_000_000_000_000)?;
                 let t0 = Instant::now();
                 let mut r = Run::new(&s, &w)?;
