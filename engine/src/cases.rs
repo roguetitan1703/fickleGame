@@ -556,8 +556,196 @@ pub fn heap_water(n: usize, k: usize) -> World {
         p.pb = 1024;
     }
     w.pools = vec![0; w.pieces.len() * k];
+    w.chem = vec![Default::default(); w.pieces.len()];
     for c in w.cells.iter_mut() {
         *c = BIG;
+    }
+    w
+}
+
+// ---- Law L5: the worlds of docs/spec/worked/L5.py, by the names in its CASES table ----
+
+pub const L5_NAMES: [&str; 12] = [
+    "cycle",
+    "sinking",
+    "rust",
+    "persist",
+    "front",
+    "decay",
+    "decay_small",
+    "light_fed",
+    "light_starved",
+    "dark_fed",
+    "dark_no_oxidant",
+    "flooded",
+];
+
+fn l5_world(wc: u32, hc: u32) -> World {
+    let mut w = l4_world(wc, hc, &[(1, 8); 8], true, true);
+    for s in 0..7 {
+        w.set_ease(s, ONE).unwrap();
+    }
+    w.set_ease(7, 0).unwrap();
+    w.enable_chemistry().unwrap();
+    w
+}
+
+fn l5_even(w: &mut World, amounts: &[(usize, i64)]) {
+    let cn = (w.params.width * w.params.height) as usize;
+    for (s, v) in amounts {
+        for c in 0..cn {
+            w.cells[s * cn + c] = *v;
+        }
+    }
+}
+
+/// A piece as `add_unit` of `L5.py`: passage 410, permeability `pf`, `pb`, built matter,
+/// usable energy and the rest of what law L5 gives a piece.
+#[allow(clippy::too_many_arguments)]
+fn l5_unit(
+    w: &mut World,
+    x: i64,
+    y: i64,
+    pf: i64,
+    pb: i64,
+    built: i64,
+    energy: i64,
+    kd: i64,
+    kt: i64,
+    red: [i64; 3],
+    oxi: [i64; 3],
+    syn: [i64; 3],
+    income: i64,
+) {
+    let n = w.add_piece_water(x, y, R0, 0, 410, pf, pb, Q, 0).unwrap() as usize;
+    let c = &mut w.chem[n];
+    c.built = [built; 3];
+    c.e = energy;
+    c.kd = kd;
+    c.kt = kt;
+    c.red = red;
+    c.oxi = oxi;
+    c.syn = syn;
+    c.income = income;
+}
+
+const UB: i64 = 100_000_000_000;
+
+fn l5_light_fed(income: i64) -> World {
+    let mut w = l5_world(24, 24);
+    l5_even(&mut w, &[(0, BIG), (2, BIG), (4, BIG)]);
+    l5_unit(&mut w, 12 * CELL, 12 * CELL, ONE, ONE, UB, 0, 0, 2, [128; 3], [0; 3], [128; 3], income);
+    w
+}
+
+fn l5_dark_fed(oxidant: i64) -> World {
+    let mut w = l5_world(24, 24);
+    l5_even(&mut w, &[(1, BIG), (3, BIG), (5, BIG), (6, oxidant)]);
+    l5_unit(&mut w, 12 * CELL, 12 * CELL, ONE, ONE, UB, 0, 0, 2, [0; 3], [256, 0, 0], [0, 128, 128], 0);
+    w
+}
+
+fn l5_decay(built: i64) -> World {
+    let mut w = l5_world(24, 24);
+    l5_unit(&mut w, 12 * CELL, 12 * CELL, 512, 512, built, 0, 64, 0, [0; 3], [0; 3], [0; 3], 0);
+    w
+}
+
+/// The L5 case `name`, as `L5.py` builds it.
+pub fn l5_build(name: &str) -> Result<World, String> {
+    Ok(match name {
+        "cycle" => {
+            let mut w = l5_world(24, 24);
+            l5_even(&mut w, &[(0, BIG)]);
+            l5_unit(&mut w, 12 * CELL, 12 * CELL, ONE, ONE, UB, UB, 0, 2, [256, 0, 0], [256, 0, 0], [0; 3], 0);
+            w
+        }
+        "sinking" => {
+            let mut w = l5_world(16, 48);
+            w.add_piece_water(8 * CELL + 1000, 8 * CELL + 500, R0, 1 << 25, 410, 512, 512, Q, 0).unwrap();
+            w.chem[0].built = [UB; 3];
+            w.chem[0].kd = 4096;
+            w.processes |= MOVE;
+            w
+        }
+        "rust" => {
+            let mut w = l5_world(8, 8);
+            l5_even(&mut w, &[(1, BIG), (6, BIG)]);
+            w
+        }
+        "persist" => {
+            let mut w = l5_world(8, 8);
+            l5_even(&mut w, &[(1, BIG), (3, BIG), (5, BIG), (6, BIG)]);
+            w.kself = [4, 1, 0];
+            w
+        }
+        "front" => {
+            let mut w = l5_world(32, 8);
+            let cn = 32 * 8;
+            for j in 0..8 {
+                for i in 0..32 {
+                    let s = if i < 16 { 1 } else { 6 };
+                    w.cells[s * cn + j * 32 + i] = BIG;
+                }
+            }
+            w
+        }
+        "decay" => l5_decay(UB),
+        "decay_small" => l5_decay(100),
+        "light_fed" => l5_light_fed(2_000_000_000),
+        "light_starved" => l5_light_fed(0),
+        "dark_fed" => l5_dark_fed(BIG),
+        "dark_no_oxidant" => l5_dark_fed(0),
+        "flooded" => {
+            let mut w = l5_world(24, 24);
+            l5_even(&mut w, &[(0, BIG)]);
+            l5_unit(&mut w, 12 * CELL, 12 * CELL, ONE, ONE, UB, 0, 0, 2, [64, 0, 0], [0; 3], [0; 3], 100_000_000_000);
+            w
+        }
+        _ => return Err(format!("unknown case {}", name)),
+    })
+}
+
+/// What `python docs/spec/worked/L5.py dump NAME N` prints.
+pub fn l5_dump(w: &World) -> String {
+    let n = w.params.width as usize * w.params.height as usize;
+    let mut out = String::new();
+    for s in 0..8usize {
+        let mut check: u64 = 0;
+        for (k, v) in w.cells[s * n..(s + 1) * n].iter().enumerate() {
+            check = check.wrapping_add((*v as u64).wrapping_mul(k as u64 + 1));
+        }
+        out.push_str(&format!("water {} {} {}\n", s, w.total(s as u32), check));
+    }
+    let k = w.params.species as usize;
+    for (i, p) in w.pieces.iter().enumerate() {
+        out.push_str(&format!("pool {}", p.n));
+        for s in 0..8 {
+            out.push_str(&format!(" {}", w.pools[i * k + s]));
+        }
+        out.push('\n');
+        let c = &w.chem[i];
+        out.push_str(&format!("built {} {} {} {} {}\n", p.n, c.built[0], c.built[1], c.built[2], c.e));
+    }
+    out.push_str(&format!("held {} {} {}\n", w.held_cell, w.held_pool, w.scaled));
+    out
+}
+
+/// `heap_water(n, 16)` with every piece acting by law L5 as `fe bench-pieces --chemistry`
+/// says: built matter of a thousand million of each element, usable energy a thousand
+/// million, `kd` 64, `kt` 2, all twelve drives 128, income a million.
+pub fn heap_chem(n: usize, k: usize) -> World {
+    let mut w = heap_water(n, k);
+    for c in w.chem.iter_mut() {
+        c.built = [BIG; 3];
+        c.e = BIG;
+        c.kd = 64;
+        c.kt = 2;
+        c.red = [128; 3];
+        c.oxi = [128; 3];
+        c.syn = [128; 3];
+        c.brk = [128; 3];
+        c.income = 1_000_000;
     }
     w
 }

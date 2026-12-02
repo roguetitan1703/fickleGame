@@ -79,6 +79,9 @@ fn run(args: &[String]) -> Result<(), String> {
             if args.iter().any(|a| a == "--obstruct") {
                 w.processes |= fickle_engine::world::OBSTRUCT;
             }
+            if args.iter().any(|a| a == "--chemistry") {
+                w.enable_chemistry()?;
+            }
             let reference = args.iter().any(|a| a == "--reference");
             let t = std::time::Instant::now();
             if reference {
@@ -120,6 +123,12 @@ fn run(args: &[String]) -> Result<(), String> {
                     println!("{}", line);
                 }
                 println!("counts formed {} broken {} cut {} step {}", w.formed, w.broken, w.cut_short, w.step);
+                return Ok(());
+            }
+            if fickle_engine::cases::L5_NAMES.contains(&name.as_str()) {
+                let mut w = fickle_engine::cases::l5_build(name)?;
+                w.run(steps, threads);
+                print!("{}", fickle_engine::cases::l5_dump(&w));
                 return Ok(());
             }
             if fickle_engine::cases::L4_NAMES.contains(&name.as_str()) {
@@ -201,7 +210,11 @@ fn run(args: &[String]) -> Result<(), String> {
             };
             if exchange {
                 let k: u32 = if arg(args, "--species").is_some() { num(args, "--species")? } else { 1 };
-                w = fickle_engine::cases::heap_water(n, k as usize);
+                w = if args.iter().any(|a| a == "--chemistry") {
+                    fickle_engine::cases::heap_chem(n, k as usize)
+                } else {
+                    fickle_engine::cases::heap_water(n, k as usize)
+                };
             }
             let untimed: u64 = if arg(args, "--settle").is_some() {
                 num(args, "--settle")?
@@ -232,8 +245,12 @@ fn run(args: &[String]) -> Result<(), String> {
             if exchange {
                 use fickle_engine::world::*;
                 w.processes = SPREAD | MOVE | OBSTRUCT | EXCHANGE;
+                if args.iter().any(|a| a == "--chemistry") {
+                    w.processes |= CHEMISTRY;
+                }
             }
             let (s0, f0, e0, m0) = water_ns();
+            let (cc0, cp0) = chem_ns();
             let grid0 = fickle_engine::pieces::GRID_NS.load(std::sync::atomic::Ordering::Relaxed);
             let t = std::time::Instant::now();
             w.run(steps, threads);
@@ -248,13 +265,16 @@ fn run(args: &[String]) -> Result<(), String> {
             println!("bonds {} formed {} broken {}", w.bonds.len(), w.formed, w.broken);
             if exchange {
                 let (s1, f1, e1, m1) = water_ns();
+                let (cc1, cp1) = chem_ns();
                 let tot = ns;
                 println!("steps_per_second_x1000 {}", steps as u128 * 1_000_000_000_000 / tot);
                 println!(
-                    "time_split_percent spreading {} factors {} exchange {} movement {}",
+                    "time_split_percent spreading {} factors {} exchange {} chemistry_cells {} chemistry_pieces {} movement {}",
                     (s1 - s0) as u128 * 100 / tot,
                     (f1 - f0) as u128 * 100 / tot,
                     (e1 - e0) as u128 * 100 / tot,
+                    (cc1 - cc0) as u128 * 100 / tot,
+                    (cp1 - cp0) as u128 * 100 / tot,
                     (m1 - m0) as u128 * 100 / tot
                 );
             }
@@ -269,6 +289,11 @@ fn water_ns() -> (u64, u64, u64, u64) {
     use fickle_engine::water::*;
     use std::sync::atomic::Ordering::Relaxed;
     (SPREAD_NS.load(Relaxed), FACTORS_NS.load(Relaxed), EXCHANGE_NS.load(Relaxed), MOVE_NS.load(Relaxed))
+}
+
+fn chem_ns() -> (u64, u64) {
+    use std::sync::atomic::Ordering::Relaxed;
+    (fickle_engine::chem::CELLS_NS.load(Relaxed), fickle_engine::chem::PIECES_NS.load(Relaxed))
 }
 
 fn main() {
