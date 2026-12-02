@@ -209,9 +209,103 @@ the number of threads; or a heap of ten thousand cannot be computed at a useful 
 
 ---
 
+## L3. Bonds between pieces, and the turning of a piece
+
+**Status: written 2 Dec 2026 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L3.py`, which includes L2 unchanged). Test: experiment E007, not yet run. Not
+final. Its constants are trial values.**
+
+**What it is for, from what is to be seen.** Daughters that stay together; a clump that sinks as
+one body; a filament, a sheet or a ring that keeps its shape; a body that parts when a joint
+fails.
+
+**In reality** (research note 76; Jacobeen et al. 2018 read by the lead).
+
+- In four of the six simplest many-celled organisms read, cells are joined at division and never
+  separate; in two, surfaces that meet adhere. The joint sits at one place on each cell.
+- In snowflake yeast the joint has a width: a ring of chitin whose diameter sets the least
+  spacing of the two cells. Its force at breaking is the same at every cluster size, and one
+  broken joint can part a cluster. Branches held bent by crowding straighten when released, so
+  the joint is elastic against bending. How stiff is not measured in any source read.
+
+**What a piece holds in addition.** An axis: a direction fixed in the piece, held as a unit
+vector at scale 2 to the power 30. A remainder for turning. The adhesion of its front half and of
+its back half, each from 0 to 1,024 (from what it is made of, by a law not yet written).
+
+**What a bond is.** A bond joins two pieces. It holds two places on each piece, each a vector
+from the centre written in that piece's own frame, so the places turn with the piece.
+
+**The law.**
+
+- **Forming.** For two pieces with gap `g ≤ 0`, centres apart, and no bond between them: let `n`
+  be the unit direction from `i` to `j` and `t` the direction across it. The half of each piece
+  facing the other is its front if the direction to the other has a positive part along its
+  axis, otherwise its back. If both facing halves have adhesion above 0, a bond forms. With
+  `a = min(r_i, r_j) / 4`, its two places are, from `i`'s centre, `r_i × n + a × t` and
+  `r_i × n − a × t`, and from `j`'s centre `−r_j × n ± a × t`. A new bond acts from the next step.
+- **The force of each place.** Let `e` be the vector from `i`'s place to `j`'s place. Split it
+  into the part along the line of centres and the part across. If the part along is negative it
+  is dropped: a bond pulls and does not push (pushing is law L2). The force on `i` is `kb × e`
+  with `kb = (s_ij × K) / (4 × 1024)`, `K` and `s_ij` as in L2; on `j` the opposite. Each force
+  also turns its piece: the torque is the place (as a vector from the centre) crossed with the
+  force.
+- **Breaking.** The bond's strength is `S = min(adhesion of the two facing halves) × 65,536`. If
+  either place carries a force above `S / 2`, the bond breaks: it is removed and exerts nothing in
+  that step.
+- **Turning.** With `T` the total torque on a piece: `Y = (T / r) × M + remainder`,
+  `st = Y / (1024 × r)` rounded toward zero, remainder kept as in L2; `st` is how far the surface
+  moves, and is cut short at `r / 8`. The axis turns by the angle `st / r`: with
+  `w = st × 2^30 / r`, the axis `(ax, ay)` becomes `(ax − ay × w / 2^30, ay + ax × w / 2^30)`,
+  brought back to unit length with an exact integer root. No sine or cosine is used.
+- Movement of the centre is L2's, with the forces of bonds added to the total force.
+
+**Worked by the lead** (typical pieces as in L2; every figure from `L3.py`).
+
+- *A clump of seven sinks as one body at 74.28 units a step,* every piece the same. L2 predicted
+  74 before bonds existed. Without bonds the same seven drift apart at 58 to 70.
+- *Breaking is by force.* Two bonded pieces pulled apart with 50% and 90% of the strength hold,
+  with gaps of 16,384 and 29,490; at 110% the bond breaks at step 22.
+- *A joint with width is elastic against bending.* A chain of six, bent by forces at its ends and
+  let go, straightens: its bend halves about every 5,000 steps (7,421, then 3,748, 1,923, 978,
+  491, 243, 113).
+- *A ring of twelve keeps its shape.* On the floor under a sixteenth of the trial weight it holds
+  97% of its height and stays there; without bonds it is at 88% after 40,000 steps and falling.
+  At a sixty-fourth of the weight it holds 99%.
+
+**The first form was wrong, and why.** The lead first gave a bond one place on each piece. It
+held and broke correctly, but it was a hinge: the bent chain barely straightened (9,646 to 9,428
+in 60,000 steps) and the ring with bonds collapsed at the same rate as without. A joint needs
+width to resist bending. A yeast bud neck is about a fifth of the cell's width; the trial value
+here is a quarter of the smaller radius to either side.
+
+**What follows from it that we did not choose.**
+
+- *Weight against stiffness, again.* At the full trial weight the bonded ring sags to 72% of its
+  height before it holds. With the tower of 64 in E004 this is the second sign that the trial
+  weight is too heavy for the trial stiffness. Real cells do not deform under their own weight.
+- *Bending a joint loads one of its two places more than the other, so a bond should break under
+  bending at less than its strength in a straight pull.* Expected from the law; not yet worked.
+- *A body can part without anything written for it:* pieces added inside push by L2, the push is
+  carried by bonds, and a bond over its strength breaks. This needs change of volume, a later law.
+
+**Our hand, stated.** The stiffness of a bond is a fixed share of the stiffness of contact, not a
+property of the matter; only its strength follows adhesion. The width of a joint is a constant.
+Pieces are discs and cannot lengthen, which is the route by which snowflake yeast evolved larger
+size. A bond forms wherever two adhesive surfaces touch, whatever the pieces are (tests 3 and 4).
+
+**Does not yet include.** A unit changing its own adhesion; a limit on bonds per piece; turning
+carried by neighbours as movement is; resistance to sliding without a bond, so loose heaps still
+flow; a unit's own force on what it touches.
+
+**What would show it wrong.** E007: any figure above differs in the engine; a bond's forces on
+its two pieces are not equal and opposite; the result differs with the number of threads.
+
+---
+
 ## Change log
 
 - 2 Dec 2026: created with L1.
+- 2 Dec 2026: L3 written and worked by hand, in its second form (a joint with width).
 - 2 Dec 2026: L2 written and worked by hand. Its first form made a shielded piece easier to push
   as well as faster to sink; worked by hand, a heap eight deep squeezed its lowest pieces by a
   fifth of a radius. The form above replaces it before anything was built.
