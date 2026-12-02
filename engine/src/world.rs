@@ -1,4 +1,4 @@
-use crate::pieces::{self, Ctx, Grid, Piece, CELL, CONTACT};
+use crate::pieces::{self, Bond, Bonds, Ctx, Grid, Piece, StepOut, CELL, CONTACT, Q};
 use crate::rnd::rnd;
 
 #[derive(Clone, Debug)]
@@ -55,6 +55,10 @@ pub struct World {
     pub pscratch: Vec<Piece>,
     pub cut_short: u64,
     pub contact: i64,
+    /// Law L3: the bonds, in order of (lower, higher). Counters are not saved.
+    pub bonds: Vec<Bond>,
+    pub formed: u64,
+    pub broken: u64,
 }
 
 impl World {
@@ -71,6 +75,9 @@ impl World {
             pscratch: Vec::new(),
             cut_short: 0,
             contact: CONTACT,
+            bonds: Vec::new(),
+            formed: 0,
+            broken: 0,
         })
     }
 
@@ -202,6 +209,27 @@ impl World {
     }
 
     pub fn add_piece(&mut self, x: i64, y: i64, r: i64, w: i64, s: i64) -> Result<u64, String> {
+        self.add_piece_full(x, y, r, w, s, 0, 0, Q, 0)
+    }
+
+    /// A piece with adhesion `af` (front half) and `ab` (back half), 0 to 1,024, and an axis
+    /// `(ax, ay)` (a unit vector at scale 2^30).
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_piece_full(
+        &mut self,
+        x: i64,
+        y: i64,
+        r: i64,
+        w: i64,
+        s: i64,
+        af: i64,
+        ab: i64,
+        ax: i64,
+        ay: i64,
+    ) -> Result<u64, String> {
+        if !(0..=1024).contains(&af) || !(0..=1024).contains(&ab) {
+            return Err("adhesion must be 0 to 1024".into());
+        }
         if r < 4096 || r > 1_048_576 {
             return Err("r must be 4096 to 1048576".into());
         }
@@ -218,15 +246,42 @@ impl World {
             return Err("y outside the world".into());
         }
         let n = self.pieces.len() as u64;
-        self.pieces.push(Piece { n, x, y, r, w, s, ux: 0, uy: 0, qx: 0, qy: 0 });
+        self.pieces.push(Piece { n, x, y, r, w, s, ux: 0, uy: 0, qx: 0, qy: 0, ax, ay, qt: 0, af, ab });
         Ok(n)
     }
 
     fn step_pieces(&mut self, threads: usize, single: bool) {
         let ctx = self.ctx();
         let mut new = std::mem::take(&mut self.pscratch);
-        self.cut_short += pieces::step_all(&self.pieces, &mut new, &ctx, threads, single);
+        let bs = Bonds::from_list(std::mem::take(&mut self.bonds), self.pieces.len());
+        let (cut, out) = pieces::step_all(&self.pieces, &mut new, &ctx, &bs, threads, single);
+        self.cut_short += cut;
+        self.bonds = bs.list;
+        let (f, b) = pieces::apply_bonds(&mut self.bonds, out.new_bonds, out.broken);
+        self.formed += f;
+        self.broken += b;
         self.pscratch = std::mem::replace(&mut self.pieces, new);
+    }
+
+    /// Bonds whose force on one piece is not exactly the opposite of that on the other, or
+    /// that one of the two pieces sees as broken and the other does not.
+    pub fn bond_violations(&self) -> u64 {
+        let ctx = self.ctx();
+        let mut bad = 0;
+        for bd in &self.bonds {
+            let a = pieces::bond_effect(bd, &self.pieces, &ctx, bd.i);
+            let b = pieces::bond_effect(bd, &self.pieces, &ctx, bd.j);
+            match (a, b) {
+                (None, None) => {}
+                (Some(x), Some(y)) => {
+                    if x.0 + y.0 != 0 || x.1 + y.1 != 0 {
+                        bad += 1;
+                    }
+                }
+                _ => bad += 1,
+            }
+        }
+        bad
     }
 
     /// Sums over pieces for the present state: total force along x, total force along y
@@ -235,9 +290,11 @@ impl World {
         let ctx = self.ctx();
         let grid = Grid::build(&self.pieces, ctx.wp, ctx.yf, true);
         let mut buf = Vec::new();
+        let bs = Bonds::from_list(self.bonds.clone(), self.pieces.len());
+        let mut so = StepOut::default();
         let (mut sx, mut sy, mut sw) = (0i64, 0i64, 0i64);
         for i in 0..self.pieces.len() {
-            let f = pieces::forces(i, &self.pieces, &grid, &ctx, &mut buf);
+            let f = pieces::forces(i, &self.pieces, &grid, &bs, &ctx, &mut buf, &mut so);
             sx += f.fx;
             sy += f.fy;
             sw += f.wall;

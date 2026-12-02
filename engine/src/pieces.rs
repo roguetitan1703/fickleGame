@@ -20,6 +20,122 @@ pub struct Piece {
     pub uy: i64,
     pub qx: i64,
     pub qy: i64,
+    /// Law L3: the axis (unit vector at scale Q), the turning remainder, and the adhesion
+    /// of the front and back halves.
+    pub ax: i64,
+    pub ay: i64,
+    pub qt: i64,
+    pub af: i64,
+    pub ab: i64,
+}
+
+pub const Q: i64 = 1 << 30;
+pub const BSC: i64 = 1 << 15;
+pub const SUNIT: i64 = 1 << 16;
+pub const WIDTH: i64 = 4;
+
+/// A bond (law L3). `pl[k]` holds `pi, qi, pj, qj` of place k (k = 0 is sign +1 first);
+/// `fi`, `fj` say whether the bond sits on the front half of piece `i`, `j`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bond {
+    pub i: usize,
+    pub j: usize,
+    pub pl: [[i64; 4]; 2],
+    pub fi: bool,
+    pub fj: bool,
+}
+
+/// The bonds of a step, with a per-piece index into them.
+#[derive(Default, Debug)]
+pub struct Bonds {
+    pub list: Vec<Bond>,
+    start: Vec<u32>,
+    idx: Vec<u32>,
+}
+
+impl Bonds {
+    /// The list with no index yet; `index` must be called before it is used.
+    pub fn unindexed(list: Vec<Bond>) -> Bonds {
+        Bonds { list, start: Vec::new(), idx: Vec::new() }
+    }
+
+    pub fn from_list(list: Vec<Bond>, n: usize) -> Bonds {
+        let mut b = Bonds { list, start: Vec::new(), idx: Vec::new() };
+        b.index(n);
+        b
+    }
+
+    pub fn index(&mut self, n: usize) {
+        self.start.clear();
+        self.idx.clear();
+        if self.list.is_empty() {
+            return;
+        }
+        self.start.resize(n + 1, 0);
+        for b in &self.list {
+            self.start[b.i + 1] += 1;
+            self.start[b.j + 1] += 1;
+        }
+        for k in 0..n {
+            self.start[k + 1] += self.start[k];
+        }
+        self.idx.resize(self.list.len() * 2, 0);
+        let mut fill = self.start.clone();
+        for (k, b) in self.list.iter().enumerate() {
+            self.idx[fill[b.i] as usize] = k as u32;
+            fill[b.i] += 1;
+            self.idx[fill[b.j] as usize] = k as u32;
+            fill[b.j] += 1;
+        }
+    }
+
+    fn of(&self, i: usize) -> &[u32] {
+        if self.start.is_empty() {
+            &[]
+        } else {
+            &self.idx[self.start[i] as usize..self.start[i + 1] as usize]
+        }
+    }
+
+    fn has(&self, i: usize, j: usize) -> bool {
+        self.of(i).iter().any(|&k| {
+            let b = &self.list[k as usize];
+            b.i == i && b.j == j
+        })
+    }
+}
+
+/// What the pieces of a step report about bonds: new candidates and the indices of bonds
+/// that broke (each reported once, by its lower piece).
+#[derive(Default)]
+pub struct StepOut {
+    pub new_bonds: Vec<Bond>,
+    pub broken: Vec<u32>,
+}
+
+/// Remove the broken bonds and add the new ones, keeping the list in order of (lower, higher).
+/// Returns (formed, broken).
+pub fn apply_bonds(list: &mut Vec<Bond>, mut new: Vec<Bond>, mut broken: Vec<u32>) -> (u64, u64) {
+    broken.sort_unstable();
+    broken.dedup();
+    let nb = broken.len();
+    if nb > 0 {
+        let (mut k, mut bi) = (0u32, 0usize);
+        list.retain(|_| {
+            let drop = bi < nb && broken[bi] == k;
+            if drop {
+                bi += 1;
+            }
+            k += 1;
+            !drop
+        });
+    }
+    let nn = new.len();
+    if nn > 0 {
+        list.append(&mut new);
+        list.sort_unstable_by_key(|b| (b.i, b.j));
+    }
+    (nn as u64, nb as u64)
 }
 
 /// Exact floor of the square root, integers only.
@@ -62,6 +178,10 @@ pub struct Pair {
     pub fy: i64,
     pub n: i64,
     pub o: i64,
+    pub dx: i64,
+    pub dy: i64,
+    pub d: i64,
+    pub g: i64,
 }
 
 pub fn pair(a: &Piece, b: &Piece, ctx: &Ctx) -> Option<Pair> {
@@ -102,7 +222,101 @@ pub fn pair(a: &Piece, b: &Piece, ctx: &Ctx) -> Option<Pair> {
             fx = if a.n < b.n { -on_higher } else { on_higher };
         }
     }
-    Some(Pair { c, fx, fy, n, o })
+    Some(Pair { c, fx, fy, n, o, dx, dy, d, g })
+}
+
+fn lever(a: &Piece, p: i64, q: i64) -> (i64, i64) {
+    let wx = p * a.ax - q * a.ay;
+    let wy = p * a.ay + q * a.ax;
+    (mul_div(a.r, wx, Q * BSC), mul_div(a.r, wy, Q * BSC))
+}
+
+fn inframe(a: &Piece, lx: i64, ly: i64) -> (i64, i64) {
+    let p = mul_div(lx * a.ax + ly * a.ay, BSC, a.r * Q);
+    let q = mul_div(ly * a.ax - lx * a.ay, BSC, a.r * Q);
+    (p, q)
+}
+
+/// A new bond for the pair (a lower, b higher) if its facing halves both have adhesion.
+fn try_form(a: &Piece, b: &Piece, p: &Pair) -> Option<Bond> {
+    let (dx, dy, d) = (p.dx, p.dy, p.d);
+    let aw = a.r.min(b.r) / WIDTH;
+    let mut pl = [[0i64; 4]; 2];
+    for (k, sgn) in [1i64, -1i64].iter().enumerate() {
+        let lix = (a.r * dx - sgn * aw * dy) / d;
+        let liy = (a.r * dy + sgn * aw * dx) / d;
+        let ljx = (-b.r * dx - sgn * aw * dy) / d;
+        let ljy = (-b.r * dy + sgn * aw * dx) / d;
+        let (pi, qi) = inframe(a, lix, liy);
+        let (pj, qj) = inframe(b, ljx, ljy);
+        pl[k] = [pi, qi, pj, qj];
+    }
+    let pmi = pl[0][0] + pl[1][0];
+    let pmj = pl[0][2] + pl[1][2];
+    let ha = if pmi >= 0 { a.af } else { a.ab };
+    let hb = if pmj >= 0 { b.af } else { b.ab };
+    if ha.min(hb) > 0 {
+        Some(Bond { i: a.n as usize, j: b.n as usize, pl, fi: pmi >= 0, fj: pmj >= 0 })
+    } else {
+        None
+    }
+}
+
+/// What a bond does to piece `me` (one of its two): None if it breaks, otherwise the force on
+/// `me` and the torque on `me`. The two pieces get exactly opposite forces.
+pub fn bond_effect(bd: &Bond, p: &[Piece], ctx: &Ctx, me: usize) -> Option<(i64, i64, i64)> {
+    let a = &p[bd.i];
+    let b = &p[bd.j];
+    let mut dx = b.x - a.x;
+    let half = ctx.wp / 2;
+    if dx > half {
+        dx -= ctx.wp;
+    } else if dx < -half {
+        dx += ctx.wp;
+    }
+    let dy = b.y - a.y;
+    let d = isqrt((dx * dx + dy * dy) as u64) as i64;
+    let rsum = a.r + b.r;
+    let rr = (a.r * b.r) / rsum;
+    let sij = (2 * a.s * b.s) / (a.s + b.s);
+    let kb = (sij * ((ctx.kfac * rr) / M)) / (4 * ONE);
+    let ha = if bd.fi { a.af } else { a.ab };
+    let hb = if bd.fj { b.af } else { b.ab };
+    let sg = ha.min(hb) * SUNIT;
+    let (mut sfx, mut sfy, mut tqi, mut tqj) = (0i64, 0i64, 0i64, 0i64);
+    for pl in &bd.pl {
+        let (lix, liy) = lever(a, pl[0], pl[1]);
+        let (ljx, ljy) = lever(b, pl[2], pl[3]);
+        let ex = dx + ljx - lix;
+        let ey = dy + ljy - liy;
+        let (mut enx, mut eny, mut en) = (0i64, 0i64, 0i64);
+        if d > 0 {
+            en = (ex * dx + ey * dy) / d;
+            enx = mul_div(en, dx, d);
+            eny = mul_div(en, dy, d);
+        }
+        let etx = ex - enx;
+        let ety = ey - eny;
+        if en < 0 {
+            enx = 0;
+            eny = 0;
+        }
+        let fx = kb * (enx + etx);
+        let fy = kb * (eny + ety);
+        let f2 = (fx as i128) * (fx as i128) + (fy as i128) * (fy as i128);
+        if 4 * f2 > (sg as i128) * (sg as i128) {
+            return None;
+        }
+        sfx += fx;
+        sfy += fy;
+        tqi += lix * fy - liy * fx;
+        tqj += ljx * (-fy) - ljy * (-fx);
+    }
+    if me == bd.i {
+        Some((sfx, sfy, tqi))
+    } else {
+        Some((-sfx, -sfy, tqj))
+    }
 }
 
 /// Floor and surface: (push on y, signed wall sum, energy term).
@@ -210,13 +424,22 @@ pub struct Forces {
     pub fy: i64,
     pub cov: i64,
     pub wall: i64,
+    pub tq: i64,
 }
 
 /// Total force on piece `i` (contacts, floor, surface, weight), the sum of its covers,
 /// and the signed push of the walls. `buf` receives (cover, ux, uy) of each neighbour.
-pub fn forces(i: usize, pieces: &[Piece], grid: &Grid, ctx: &Ctx, buf: &mut Vec<(i64, i64, i64)>) -> Forces {
+pub fn forces(
+    i: usize,
+    pieces: &[Piece],
+    grid: &Grid,
+    bonds: &Bonds,
+    ctx: &Ctx,
+    buf: &mut Vec<(i64, i64, i64)>,
+    out: &mut StepOut,
+) -> Forces {
     let a = &pieces[i];
-    let (mut fx, mut fy, mut cov) = (0i64, 0i64, 0i64);
+    let (mut fx, mut fy, mut cov, mut tq) = (0i64, 0i64, 0i64, 0i64);
     buf.clear();
     grid.for_each(a.x, a.y, |j| {
         if j == i {
@@ -228,18 +451,52 @@ pub fn forces(i: usize, pieces: &[Piece], grid: &Grid, ctx: &Ctx, buf: &mut Vec<
             buf.push((p.c, b.ux, b.uy));
             fx += p.fx;
             fy += p.fy;
+            if j > i
+                && p.g <= 0
+                && p.d > 0
+                && (a.af > 0 || a.ab > 0)
+                && (b.af > 0 || b.ab > 0)
+                && !bonds.has(i, j)
+            {
+                if let Some(bd) = try_form(a, b, &p) {
+                    out.new_bonds.push(bd);
+                }
+            }
         }
     });
+    for &k in bonds.of(i) {
+        let bd = &bonds.list[k as usize];
+        match bond_effect(bd, pieces, ctx, i) {
+            None => {
+                if bd.i == i {
+                    out.broken.push(k);
+                }
+            }
+            Some((bx, by, bt)) => {
+                fx += bx;
+                fy += by;
+                tq += bt;
+            }
+        }
+    }
     let (wy, wall, _) = walls(a, ctx);
     fy += wy;
     fy += a.w;
-    Forces { fx, fy, cov, wall }
+    Forces { fx, fy, cov, wall, tq }
 }
 
 /// New state of piece `i` from the old pieces, and the number of moves cut short.
-pub fn update_piece(i: usize, pieces: &[Piece], grid: &Grid, ctx: &Ctx, buf: &mut Vec<(i64, i64, i64)>) -> (Piece, u64) {
+pub fn update_piece(
+    i: usize,
+    pieces: &[Piece],
+    grid: &Grid,
+    bonds: &Bonds,
+    ctx: &Ctx,
+    buf: &mut Vec<(i64, i64, i64)>,
+    out: &mut StepOut,
+) -> (Piece, u64) {
     let a = &pieces[i];
-    let f = forces(i, pieces, grid, ctx, buf);
+    let f = forces(i, pieces, grid, bonds, ctx, buf, out);
     let den = ONE * a.r;
     let (mut sx, mut sy) = (0i64, 0i64);
     for &(c0, ox, oy) in buf.iter() {
@@ -268,6 +525,24 @@ pub fn update_piece(i: usize, pieces: &[Piece], grid: &Grid, ctx: &Ctx, buf: &mu
         qy = 0;
         cut += 1;
     }
+    // Turning (law L3): the torque moves the surface as a force of torque / r would.
+    let (mut nax, mut nay, mut nqt) = (a.ax, a.ay, a.qt);
+    if f.tq != 0 || a.qt != 0 || a.ax != Q || a.ay != 0 {
+        let numt = (f.tq / a.r) * M + a.qt;
+        let mut st = numt / den;
+        nqt = numt - st * den;
+        if st.abs() > cap {
+            st = if st > 0 { cap } else { -cap };
+            nqt = 0;
+            cut += 1;
+        }
+        let wq = (st * Q) / a.r;
+        let tx = a.ax - (a.ay * wq) / Q;
+        let ty = a.ay + (a.ax * wq) / Q;
+        let nn = isqrt((tx * tx + ty * ty) as u64) as i64;
+        nax = (tx * Q) / nn;
+        nay = (ty * Q) / nn;
+    }
     let p = Piece {
         n: a.n,
         x: (a.x + ddx).rem_euclid(ctx.wp),
@@ -279,36 +554,50 @@ pub fn update_piece(i: usize, pieces: &[Piece], grid: &Grid, ctx: &Ctx, buf: &mu
         uy: ddy,
         qx,
         qy,
+        ax: nax,
+        ay: nay,
+        qt: nqt,
+        af: a.af,
+        ab: a.ab,
     };
     (p, cut)
 }
 
-/// The step for all pieces. Returns the moves cut short.
-pub fn step_all(old: &[Piece], new: &mut Vec<Piece>, ctx: &Ctx, threads: usize, single: bool) -> u64 {
+/// The step for all pieces. Returns the moves cut short and what the bonds did.
+pub fn step_all(
+    old: &[Piece],
+    new: &mut Vec<Piece>,
+    ctx: &Ctx,
+    bonds: &Bonds,
+    threads: usize,
+    single: bool,
+) -> (u64, StepOut) {
     let n = old.len();
     new.clear();
     new.resize(n, Piece::default());
     if n == 0 {
-        return 0;
+        return (0, StepOut::default());
     }
     let t0 = std::time::Instant::now();
     let grid = Grid::build(old, ctx.wp, ctx.yf, single);
     GRID_NS.fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
     let t = threads.max(1).min(n);
-    let work = |i0: usize, out: &mut [Piece]| -> u64 {
+    let work = |i0: usize, out: &mut [Piece]| -> (u64, StepOut) {
         let mut buf = Vec::new();
+        let mut so = StepOut::default();
         let mut cut = 0;
         for (k, slot) in out.iter_mut().enumerate() {
-            let (p, c) = update_piece(i0 + k, old, &grid, ctx, &mut buf);
+            let (p, c) = update_piece(i0 + k, old, &grid, bonds, ctx, &mut buf, &mut so);
             *slot = p;
             cut += c;
         }
-        cut
+        (cut, so)
     };
     if t == 1 {
         return work(0, &mut new[..]);
     }
     let mut total = 0;
+    let mut all = StepOut::default();
     std::thread::scope(|sc| {
         let mut rest: &mut [Piece] = &mut new[..];
         let mut hs = Vec::new();
@@ -321,10 +610,13 @@ pub fn step_all(old: &[Piece], new: &mut Vec<Piece>, ctx: &Ctx, threads: usize, 
             hs.push(sc.spawn(move || work(i0, head)));
         }
         for h in hs {
-            total += h.join().unwrap();
+            let (c, mut so) = h.join().unwrap();
+            total += c;
+            all.new_bonds.append(&mut so.new_bonds);
+            all.broken.append(&mut so.broken);
         }
     });
-    total
+    (total, all)
 }
 
 /// Number of (piece, neighbour) pairs inside each other's reach (|dx|, |dy| <= R + h).

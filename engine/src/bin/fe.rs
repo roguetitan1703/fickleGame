@@ -98,6 +98,27 @@ fn run(args: &[String]) -> Result<(), String> {
             } else {
                 1
             };
+            if fickle_engine::cases::L3_NAMES.contains(&name.as_str()) {
+                let w = fickle_engine::cases::l3_run(name, steps, threads);
+                for p in &w.pieces {
+                    println!(
+                        "piece {} {} {} {} {} {} {} {} {} {}",
+                        p.n, p.x, p.y, p.ux, p.uy, p.qx, p.qy, p.ax, p.ay, p.qt
+                    );
+                }
+                for b in &w.bonds {
+                    let mut line = format!("bond {} {}", b.i, b.j);
+                    for pl in &b.pl {
+                        for v in pl {
+                            line.push_str(&format!(" {}", v));
+                        }
+                    }
+                    line.push_str(&format!(" {} {}", b.fi as u8, b.fj as u8));
+                    println!("{}", line);
+                }
+                println!("counts formed {} broken {} cut {} step {}", w.formed, w.broken, w.cut_short, w.step);
+                return Ok(());
+            }
             let mut w = fickle_engine::cases::build(name)?;
             w.run(steps, threads);
             for p in &w.pieces {
@@ -160,7 +181,10 @@ fn run(args: &[String]) -> Result<(), String> {
                 3 * 131072
             };
             let heap = args.iter().any(|a| a == "--heap");
-            let mut w = if heap {
+            let bonded = args.iter().any(|a| a == "--bonded");
+            let mut w = if heap && bonded {
+                fickle_engine::cases::heap_adh(n, 1024)
+            } else if heap {
                 fickle_engine::cases::heap(n)
             } else {
                 fickle_engine::cases::lattice(n, spacing, false)

@@ -10,7 +10,7 @@
 // Pieces (law L2), when movement is on, are stepped after spreading in each step, inside the
 // same threads: thread 0 builds the grid, every thread computes its share of the pieces,
 // thread 0 gathers them. The result does not depend on the number of threads.
-use crate::pieces::{update_piece, Ctx, Grid, Piece};
+use crate::pieces::{apply_bonds, update_piece, Bonds, Ctx, Grid, Piece, StepOut};
 use crate::world::{World, MOVE, SPREAD};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::atomic::{AtomicBool, AtomicUsize};
@@ -104,7 +104,11 @@ struct Shared {
     pieces: RwLock<Vec<Piece>>,
     grid: RwLock<Option<Grid>>,
     pnew: Vec<Mutex<Vec<Piece>>>,
+    bonds: RwLock<Bonds>,
+    bout: Vec<Mutex<StepOut>>,
     cut: AtomicU64,
+    formed: AtomicU64,
+    broken: AtomicU64,
 }
 
 #[inline(always)]
@@ -206,6 +210,7 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
                 let g = Grid::build(&p, sh.wp, sh.yf, false);
                 crate::pieces::GRID_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
                 *sh.grid.write().unwrap() = Some(g);
+                sh.bonds.write().unwrap().index(p.len());
             }
             if !sh.barrier.wait() {
                 return band;
@@ -214,14 +219,18 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
                 let p = sh.pieces.read().unwrap();
                 let g = sh.grid.read().unwrap();
                 let g = g.as_ref().unwrap();
+                let bs = sh.bonds.read().unwrap();
                 let ctx = Ctx { wp: sh.wp, yf: sh.yf, seed: sh.seed, step: sh.step0 + step, kfac: sh.kfac };
                 let n = p.len();
                 let (i0, i1) = (i * n / t, (i + 1) * n / t);
                 let mut out = sh.pnew[i].lock().unwrap();
                 out.clear();
+                let mut so = sh.bout[i].lock().unwrap();
+                so.new_bonds.clear();
+                so.broken.clear();
                 let mut cut = 0u64;
                 for j in i0..i1 {
-                    let (np, c) = update_piece(j, &p, g, &ctx, &mut buf);
+                    let (np, c) = update_piece(j, &p, g, &bs, &ctx, &mut buf, &mut so);
                     out.push(np);
                     cut += c;
                 }
@@ -235,6 +244,19 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
                 p.clear();
                 for k in 0..t {
                     p.extend_from_slice(&sh.pnew[k].lock().unwrap());
+                }
+                let mut new = Vec::new();
+                let mut broken = Vec::new();
+                for k in 0..t {
+                    let mut so = sh.bout[k].lock().unwrap();
+                    new.append(&mut so.new_bonds);
+                    broken.append(&mut so.broken);
+                }
+                if !new.is_empty() || !broken.is_empty() {
+                    let mut bs = sh.bonds.write().unwrap();
+                    let (f, b) = apply_bonds(&mut bs.list, new, broken);
+                    sh.formed.fetch_add(f, Ordering::Relaxed);
+                    sh.broken.fetch_add(b, Ordering::Relaxed);
                 }
             }
         }
@@ -293,7 +315,11 @@ pub fn run(world: &mut World, steps: u64, threads: usize) {
         pieces: RwLock::new(std::mem::take(&mut world.pieces)),
         grid: RwLock::new(None),
         pnew: (0..t).map(|_| Mutex::new(Vec::new())).collect(),
+        bonds: RwLock::new(Bonds::unindexed(std::mem::take(&mut world.bonds))),
+        bout: (0..t).map(|_| Mutex::new(StepOut::default())).collect(),
         cut: AtomicU64::new(0),
+        formed: AtomicU64::new(0),
+        broken: AtomicU64::new(0),
     };
     type Outcome = Result<Band, Box<dyn std::any::Any + Send>>;
     let mut outcomes: Vec<Outcome> = if t == 1 {
@@ -319,6 +345,7 @@ pub fn run(world: &mut World, steps: u64, threads: usize) {
             outcomes.iter().position(|o| o.is_err()).unwrap()
         };
         world.pieces = sh.pieces.into_inner().unwrap_or_else(|e| e.into_inner());
+        world.bonds = sh.bonds.into_inner().unwrap_or_else(|e| e.into_inner()).list;
         match outcomes.swap_remove(at) {
             Err(payload) => std::panic::resume_unwind(payload),
             Ok(_) => unreachable!(),
@@ -331,6 +358,9 @@ pub fn run(world: &mut World, steps: u64, threads: usize) {
         }
     }
     world.cut_short += sh.cut.load(Ordering::Relaxed);
+    world.formed += sh.formed.load(Ordering::Relaxed);
+    world.broken += sh.broken.load(Ordering::Relaxed);
+    world.bonds = sh.bonds.into_inner().unwrap().list;
     world.pieces = sh.pieces.into_inner().unwrap();
     world.step += steps;
 }
