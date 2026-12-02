@@ -1,0 +1,101 @@
+use fickle_engine::world::{Params, World, SPREAD};
+use fickle_engine::{expfile, gate, hash, picture, save};
+
+fn arg(args: &[String], key: &str) -> Option<String> {
+    args.iter()
+        .position(|a| a == key)
+        .and_then(|i| args.get(i + 1).cloned())
+}
+fn need(args: &[String], key: &str) -> Result<String, String> {
+    arg(args, key).ok_or(format!("missing {}", key))
+}
+fn num<T: std::str::FromStr>(args: &[String], key: &str) -> Result<T, String> {
+    need(args, key)?.parse().map_err(|_| format!("bad {}", key))
+}
+
+fn run(args: &[String]) -> Result<(), String> {
+    let cmd = args
+        .get(1)
+        .ok_or("usage: fe gate|new|run|hash|picture|bench")?
+        .as_str();
+    match cmd {
+        "gate" => {
+            let h = gate::check(&need(args, "--exp")?)?;
+            println!("committed {}", h);
+        }
+        "new" => {
+            let exp = need(args, "--exp")?;
+            gate::check(&exp)?;
+            let w = expfile::build(&exp)?;
+            save::save(&w, &need(args, "--out")?)?;
+        }
+        "run" => {
+            let mut w = save::load(&need(args, "--in")?)?;
+            let steps: u64 = num(args, "--steps")?;
+            let threads: usize = if arg(args, "--threads").is_some() {
+                num(args, "--threads")?
+            } else {
+                1
+            };
+            if let Some(off) = arg(args, "--off") {
+                if off == "spread" {
+                    w.processes &= !SPREAD;
+                } else {
+                    return Err("unknown process".into());
+                }
+            }
+            for _ in 0..steps {
+                w.advance(threads);
+            }
+            save::save(&w, &need(args, "--out")?)?;
+        }
+        "hash" => {
+            let w = save::load(&need(args, "--in")?)?;
+            println!("fingerprint {:016x}", hash::fingerprint(&w));
+            println!("step {}", w.step);
+            for s in 0..w.params.species {
+                println!("total {} {}", s, w.total(s));
+            }
+            println!("min {}", w.min());
+        }
+        "picture" => {
+            let w = save::load(&need(args, "--in")?)?;
+            picture::write_ppm(&w, num(args, "--species")?, &need(args, "--out")?)?;
+        }
+        "bench" => {
+            let width: u32 = num(args, "--width")?;
+            let height: u32 = num(args, "--height")?;
+            let k: u32 = num(args, "--species")?;
+            let steps: u64 = num(args, "--steps")?;
+            let threads: usize = num(args, "--threads")?;
+            let p = Params {
+                width,
+                height,
+                species: k,
+                den: 1024,
+                num: vec![64; k as usize],
+                seed: 1,
+            };
+            let mut w = World::new(p)?;
+            w.fill_uneven(1_000_000_000_000);
+            let t = std::time::Instant::now();
+            for _ in 0..steps {
+                w.advance(threads);
+            }
+            let ns = t.elapsed().as_nanos().max(1);
+            let ups = width as u128 * height as u128 * k as u128 * steps as u128 * 1_000_000_000
+                / ns;
+            println!("updates_per_second {}", ups);
+        }
+        _ => return Err("unknown command".into()),
+    }
+    Ok(())
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if let Err(e) = run(&args) {
+        eprintln!("{}", e);
+        std::process::exit(1);
+    }
+}

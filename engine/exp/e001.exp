@@ -1,0 +1,9 @@
+# E001, check 12: the fixed world for the second machine
+width = 32
+height = 16
+species = 2
+den = 1024
+num = 128,32
+seed = 7
+fill = uneven
+fill_max = 1000000000000

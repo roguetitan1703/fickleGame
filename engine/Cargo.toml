@@ -1,0 +1,17 @@
+[package]
+name = "fickle-engine"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "fe"
+path = "src/bin/fe.rs"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+overflow-checks = true
