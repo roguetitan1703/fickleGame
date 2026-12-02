@@ -80,7 +80,9 @@ pub fn load(path: &str) -> Result<World, String> {
     let params = Params { width, height, species, den, num, seed };
     let mut w = World::new(params)?;
     w.step = step;
-    w.processes = processes;
+    // A world saved with no pieces does not record the movement flag (so that its bytes are
+    // those of E001). After loading, movement is on; if pieces follow, the saved flags are used.
+    w.processes = processes | crate::world::MOVE;
     for i in 0..w.cells.len() {
         w.cells[i] = r.u64()? as i64;
     }
@@ -89,6 +91,7 @@ pub fn load(path: &str) -> Result<World, String> {
             return Err("bad pieces magic".into());
         }
         let count = r.u64()?;
+        w.processes = processes;
         for _ in 0..count {
             let n = r.u64()?;
             let mut v = [0i64; 9];

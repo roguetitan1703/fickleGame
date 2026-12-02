@@ -270,3 +270,29 @@ fn e4_check15_movement_off() {
     assert!(a.cells.iter().filter(|c| **c != 0).count() > 1, "matter did not spread");
     assert_eq!(a.processes & MOVE, 0);
 }
+
+// Added by the lead: a world saved with no pieces must move pieces added after it is loaded,
+// and a world saved with pieces and movement off must load with movement off.
+#[test]
+fn e4_saved_flags_round_trip() {
+    let dir = std::env::temp_dir().join("fickle-engine-tests");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("e004-flags.fkw").to_string_lossy().replace('\\', "/");
+    let p = Params { width: 8, height: 8, species: 1, den: 1024, num: vec![128], seed: 1 };
+    let empty = World::new(p.clone()).unwrap();
+    fickle_engine::save::save(&empty, &path).unwrap();
+    let mut back = fickle_engine::save::load(&path).unwrap();
+    back.add_piece(2 * CELL, 2 * CELL, R0, 1_048_576, 1024).unwrap();
+    back.advance(1);
+    assert_eq!(back.pieces[0].uy, 32, "a piece added after loading did not move");
+
+    let mut off = World::new(p).unwrap();
+    off.add_piece(2 * CELL, 2 * CELL, R0, 1_048_576, 1024).unwrap();
+    off.processes = SPREAD;
+    fickle_engine::save::save(&off, &path).unwrap();
+    let mut back = fickle_engine::save::load(&path).unwrap();
+    assert_eq!(back.processes & MOVE, 0);
+    back.advance(1);
+    assert_eq!(back.pieces[0].uy, 0);
+    assert_eq!(fingerprint(&back) == fingerprint(&off), false); // the step differs
+}

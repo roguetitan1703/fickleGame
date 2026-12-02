@@ -71,8 +71,9 @@ state after a number of steps differs with the number of threads or the machine.
 ## L2. A piece of matter in water: weight, the water's resistance, contact
 
 **Status: written 2 Dec 2026 and worked by the lead in integer arithmetic
-(`docs/spec/worked/L2.py`). Test: experiment E004, not yet run. Not final. Its constants are trial
-values.**
+(`docs/spec/worked/L2.py`). Test: experiment E004, passed on one machine on 2 Dec (engine b056cc7
+with one correction); the engine matches the lead's program piece for piece. Final for one
+machine; the second-machine check is owed. Its constants are trial values.**
 
 **What it is for, from what is to be seen.** Units are what is looked at, and bodies of tens to a
 few thousand of them. Before anything is alive, matter has to do these things by itself: sink or
@@ -210,3 +211,4 @@ the number of threads; or a heap of ten thousand cannot be computed at a useful 
 - 2 Dec 2026: L2 written and worked by hand. Its first form made a shielded piece easier to push
   as well as faster to sink; worked by hand, a heap eight deep squeezed its lowest pieces by a
   fifth of a radius. The form above replaces it before anything was built.
+- 2 Dec 2026: L2 passed E004 on one machine.

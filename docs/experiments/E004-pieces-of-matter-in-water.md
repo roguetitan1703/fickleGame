@@ -78,3 +78,75 @@ present is a later measurement.
 ## Machine time
 
 Under twenty minutes.
+
+## Result
+
+**Run 2 Dec 2026. Engine at commit b056cc7 (branch `engine-1b-pieces`), built by a Sonnet builder
+from plan B004 and merged into `pen-a2`, with one correction by the lead described below. Nothing
+above this line was changed after the run.**
+
+**Verdict: yes on one machine. Law L2 in the engine does exactly what was worked by hand.**
+
+| # | Check | Result |
+|---|---|---|
+| 1 | One step, four pieces | 32, 64, −32, 0 |
+| 2 | Weight 1,000 for 32,768 steps | Moved exactly 1,000 |
+| 3 | A piece on the floor | 32, 56, 74, 87; never above 128; 128 at steps 200 and 2,000 |
+| 4 | Two overlapping pieces | 7,768 each, opposite |
+| 5 | Tower of eight | 1,024, 1,792, 1,536, 1,280, 1,024, 768, 512, 256, at rest by step 1,652; none moved sideways |
+| 6 | Two touching, sinking | 39,291 for each piece, side by side and one above the other; gap 0 |
+| 7 | Forces summed, heap of 54, 20,000 steps | Contacts sum to zero and vertical forces balance at every step |
+| 8 | Deepest overlap, moves cut short | 12,264, under the 16,384 allowed; none cut short |
+| 9 | Squeezed patch | Energy never rises; none cut short; at rest in 58 steps |
+| 10 | Control: contact four times stiffer | 78 moves cut short, so check 9 could have failed |
+| 11 | Across the edge | The same moves as check 4 |
+| 12 | Same centre | They separate; same on 1, 3 and 12 threads; both directions occur among seeds 1 to 8 |
+| 13 | Threads 1, 2, 3, 6, 12 | One fingerprint each: `acb96ebd52d20d83` (heap of 54), `f475c7c1f9712355` (5,000 pieces) |
+| 14 | Against the lead's program | Identical in all 13 comparisons run by the lead: every small world at step 300, the tower also at 2,500, the heap of 54 at 3,000 and at 20,000 |
+| 15 | Movement off | No piece changes; dissolved matter spreads as before |
+| 16 | E001 and E002 | All pass; fingerprints `b6ad282e3e0168c6` and `af1a177b11c2ba3a` unchanged |
+
+The builder ran everything. The lead reran every test and ran check 14.
+
+**Speed** (builder's figures; not rerun by the lead, because another measurement was using the
+machine):
+
+| Pieces | Neighbours each | One thread | Six threads |
+|---|---|---|---|
+| 10,000, not touching | 0 | 11.2 million updates per second | 16.2 million |
+| 100,000, not touching | 0 | 11.4 million | 23.5 million |
+| 10,000, touching | 7.0 | 3.8 million | 9.4 million |
+| 100,000, touching | 7.0 | 4.0 million | not measured |
+
+**Prediction against result.**
+
+- *All sixteen checks pass:* they do.
+- *At least 1 million piece updates per second on one core:* 3.8 million with seven neighbours
+  each. The prediction held with room.
+- *Six threads at least 3 times one for 100,000 pieces:* **not answered.** That run was not
+  finished. For 10,000 pieces six threads gave 2.5 times.
+
+**Two faults in the lead's build plan, both found by the builder.**
+
+- The plan put the new movement flag into every world, which would have changed the saved bytes
+  and so the fingerprints of E001. The builder kept the old bytes for a world with no pieces.
+  That left a fault of its own: such a world, saved and loaded, came back with movement off, so
+  pieces added afterwards would not have moved. The lead corrected the loading and added a test
+  for it (`e4_saved_flags_round_trip`).
+- The plan's speed measurement placed pieces three radii apart, where none touch, and let them
+  settle for 2,000 steps, in which a piece sinks half a radius. So it measured pieces in open
+  water. The builder reported this and added a run with pieces touching, which is the figure
+  that matters.
+
+**What it means.**
+
+- Law L2 is final for one machine. The second-machine check is owed with E001's.
+- For Q3: at 3.8 million updates per second, 2,000 bodies of 100 units (200,000 pieces) would
+  take about 50 milliseconds a step on one core for this law alone, about 19 steps per second.
+  That is workable for a first world and not for a large one. How well it divides over threads is
+  not yet known.
+- What the law does not do is unchanged: nothing resists sliding, so heaps flow and a ring would
+  fold. Adhesion with resistance to sliding and peeling is the next law, and with it the
+  prediction that a clump of seven sinks at 74 units a step.
+
+**Departures from the build plan.** The two above.
