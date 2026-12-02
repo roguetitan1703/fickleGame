@@ -21,6 +21,9 @@ Other files refer to these by identifier and do not restate them.
 
 ## B. Choices that are ours to make, and are not made
 
+A proposal for each of Q7, Q8, Q10, Q11, Q12, Q13 and Q15, and for Q20, Q3 and Q30, is written in
+`docs/spec/` (2 Dec). Each stays open here until Om agrees its choice.
+
 | # | Choice | What depends on it | What is known |
 |---|---|---|---|
 | **Q7** | What is placed at the start: one self-reproducing unit? one that captures light and one that lives on the dead? what starting state and parental context? | Everything after | Proposed: a single self-reproducing unit (lead, 2 Dec; not agreed). A self-sustaining ecosystem needs a producer and a decomposer (66). A starting organism is more than a genome |

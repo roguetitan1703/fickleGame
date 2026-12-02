@@ -39,22 +39,23 @@ least in part. Section 8 lists what each changed.
 |---|---|---|---|
 | **0** | Nothing. The specification of the small world, on paper | | Which choices that are ours do we make, and by what tests could an outsider check them? |
 | **1** | The run tools; a world with nothing alive, with light and mechanics at their final fidelity | 1 | Do budgets close? Is a run exactly repeatable? **Does arrangement change what matter receives and does?** What does a body-sized load cost? |
-| **2** | The unit as self-reproducing matter with a genome | 2-3 | Do our instruments agree with each other? Does selection act? |
-| **3** | The unit's state and network; production of force | 4-5 | Do units with no sensing term come to move along gradients? Do lineages come to live on other units? |
-| **4** | Attachment; passage of matter and signals between attached units; development from one unit | 6-7 | Do bodies of several units arise and differentiate? |
+| **2** | The unit: genome, network, uptake, building, division, mutation, merging | 2-3 | Do our instruments agree with each other? Does selection act? |
+| **3** | Changing size; turning; making minor substances | 4-5 | Do units with no sensing term come to move along gradients? Do lineages come to live on other units? |
+| **4** | Sticking; opening the surface at contacts | 6-7 | Do bodies of several units arise and differentiate? |
 | **5** | Nothing new | 8 | Does arrangement come to be used: does selection produce bodies whose function depends on their form? |
-| **6** | Fast signalling; plasticity held as state | 9-11 | Do fast signalling, acquired behaviour and a staged life arise? |
+| **6** | Nothing new | 9-11 | Do fast signalling, acquired behaviour and a staged life arise? |
 | **7** | Nothing new. **The complete run** | 2-11 | From one unit, in the finished engine, with no change of code: what arises, and in what order? |
 | 8 | The crossing to the large world | | Planned at that point |
 | 9+ | The large world | 12-29 | Planned at that point |
 
 Steps 2 to 6 are stages A to E of [6-progress.md](../vision/6-progress.md). The organisms we keep
-(D4) are those of step 7, not of the steps before it.
+(D4) are those of step 7, not of the steps before it. What is built and switched on at each step
+is set out in [choice 10 of the specification](../spec/10-engine-versions.md).
 
 ### Step 0: the specification of the small world
 
-No engine code. One document, `docs/spec/`, written by the lead and given to Om one choice at a
-time as each is written.
+No engine code. One folder, `docs/spec/`, written by the lead. The choices are worked out together
+and brought to Om as a whole, because each constrains the others (Om, 2 Dec).
 
 **The choices:**
 
@@ -123,6 +124,9 @@ light is the only living thing placed.
 | Process off | The state that process owns does not change |
 | **Arrangement and light** | The same pieces of matter set by hand as a hollow, flat, and scrambled receive measurably different light by direction |
 | **Arrangement and force** | The same pieces set as a lever and as a block transmit measurably different force |
+| **Arrangement and dissolved matter** | A hollow of pieces holds dissolved matter measurably better than the same pieces laid flat |
+| **Movement** | Two attached pieces made to change size out of step travel; one piece alone does not |
+| **Dissolving** | A minor substance dissolves matter of the composition it attacks, and not other matter |
 | **Cost at body size** | A synthetic load of units in contact, each running a placeholder network, gives steps per second for the sizes steps 4 to 7 need. Measured on this PC's processor, on its graphics card, and on the laptop's graphics card when it can be reached |
 | **Graphics card, repeatability** | The card gives the identical state twice from the same start; and it is recorded whether the card's state is identical to the processor's |
 
@@ -131,9 +135,9 @@ in the first step, and the specification is revised on that evidence before anyt
 
 ### Step 2: one self-reproducing unit, and units that differ
 
-**Built:** the unit as matter with a budget; uptake of matter and energy from the world; a genome;
-division; mutation; passage of genetic material as the specification decides. Recording of every
-birth, every death and all descent.
+**Built:** the unit as matter with a budget; its genome and network; uptake of matter and energy
+from the world; building and breakdown; division; mutation; merging. Recording of every birth,
+every death, every merging and all descent.
 
 **The instruments are checked against each other, in worlds made for that purpose.** Our world is
 spatial and its populations are not held steady, so textbook values are not expected to hold
@@ -173,8 +177,9 @@ for each.
 
 ### Step 3: units that sense, move and act on each other
 
-**Built:** the unit's state and network, and production of force. Nothing is built for one unit
-taking matter from another: the law of step 2 already applies (test 3 above).
+**Built:** the unit's ability to change its size, to turn, and to make minor substances. Nothing
+is built for one unit taking matter from another: the laws between pieces of matter, tested at
+step 1, already apply.
 
 **Before each question, a positive control in a test world:** a variant made by hand that moves
 along the gradient, or that takes matter from other units, is introduced. It must spread, and the
@@ -358,3 +363,6 @@ sees and does (Q26); any estimate of time.
   the reading owed for step 0 is all in.
 - 2 Dec 2026: agreed by Om. Added to step 1: the cost test on the graphics cards and two checks of
   repeatability there; the two machines run separate worlds.
+- 2 Dec 2026: reviewed after the specification was worked out as a whole (`docs/spec/00-the-whole.md`,
+  section 5). Step 0 is brought to Om as a whole. The network and merging are built at step 2;
+  step 6 builds nothing; step 1 gains three tests on matter set by hand.

@@ -1,6 +1,7 @@
 # Choice 3. Which quantities propagate, and which substances exist
 
-**Status: written 2 Dec 2026; waits for Om.**
+**Status: written 2 Dec 2026; corrected the same day when the whole was worked out
+([00-the-whole.md](00-the-whole.md), section 5); waits for Om.**
 
 ## What is asked of Om
 
@@ -38,7 +39,7 @@ shading without our adding it.
 
 | Quantity | How it travels and fades | Enters and leaves | Status |
 |---|---|---|---|
-| **Light, in two bands** | In straight lines downward. Absorbed by water, one band more strongly than the other, and by any matter in its path according to that matter's composition | Enters at the top, with day and season. Absorbed light becomes heat or bound energy | In |
+| **Light, in two bands** | In straight lines from the top, at an angle that changes through the day; a part is scattered and arrives from all directions. Absorbed by water, one band more strongly than the other, and by any matter in its path according to that matter's composition | Enters at the top, with day and season. Absorbed light becomes heat or bound energy | In |
 | **Heat** | Conducted through water and matter; carried by moving matter and moving water | Made wherever energy is absorbed or work is done. Leaves at the top | In |
 | **Dissolved matter** | Spreads by diffusion; carried by the circulation | Released and taken up by pieces of matter; never created | In |
 | **Force through contact** | Through pieces that touch or are attached, as stress | Made by pieces that change their own size, stiffness or attachment | In (follows from choice 2) |
@@ -107,7 +108,9 @@ shading without our adding it.
   and non-living matter (tests 3 and 5). Choice 4 writes those laws.
 - **Eight minor substances.** Each is a fixed small composition with its own rate of spreading and
   of decay. A unit makes one from its own matter and energy. A minor substance that enters a unit
-  becomes part of that unit's state and of its matter.
+  becomes part of that unit's state and of its matter. Some of the eight also attack built matter
+  rich in one of the elements, so that matter dissolves faster where they are (choice 4). Without
+  that second effect they would exist only to carry signals, which test 5 forbids.
 
 **Why the minor substances, and why they are a compromise.** Dissolved built matter is one mixed
 pool, so a unit that releases something cannot be told from any other by what it released. Chemical
@@ -154,3 +157,5 @@ beginning.
 ## Change log
 
 - 2 Dec 2026: written.
+- 2 Dec 2026: light arrives at an angle that changes through the day, with a scattered part; some
+  minor substances attack built matter.
