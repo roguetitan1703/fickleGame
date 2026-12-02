@@ -98,6 +98,27 @@ fn run(args: &[String]) -> Result<(), String> {
             } else {
                 1
             };
+            if fickle_engine::cases::L3_NAMES.contains(&name.as_str()) {
+                let w = fickle_engine::cases::l3_run(name, steps, threads);
+                for p in &w.pieces {
+                    println!(
+                        "piece {} {} {} {} {} {} {} {} {} {}",
+                        p.n, p.x, p.y, p.ux, p.uy, p.qx, p.qy, p.ax, p.ay, p.qt
+                    );
+                }
+                for b in &w.bonds {
+                    let mut line = format!("bond {} {}", b.i, b.j);
+                    for pl in &b.pl {
+                        for v in pl {
+                            line.push_str(&format!(" {}", v));
+                        }
+                    }
+                    line.push_str(&format!(" {} {}", b.fi as u8, b.fj as u8));
+                    println!("{}", line);
+                }
+                println!("counts formed {} broken {} cut {} step {}", w.formed, w.broken, w.cut_short, w.step);
+                return Ok(());
+            }
             let mut w = fickle_engine::cases::build(name)?;
             w.run(steps, threads);
             for p in &w.pieces {
@@ -160,7 +181,10 @@ fn run(args: &[String]) -> Result<(), String> {
                 3 * 131072
             };
             let heap = args.iter().any(|a| a == "--heap");
-            let mut w = if heap {
+            let bonded = args.iter().any(|a| a == "--bonded");
+            let mut w = if heap && bonded {
+                fickle_engine::cases::heap_adh(n, 1024)
+            } else if heap {
                 fickle_engine::cases::heap(n)
             } else {
                 fickle_engine::cases::lattice(n, spacing, false)
@@ -172,7 +196,25 @@ fn run(args: &[String]) -> Result<(), String> {
             } else {
                 2000
             };
-            w.run(untimed, threads);
+            if args.iter().any(|a| a == "--trace") {
+                let t0 = std::time::Instant::now();
+                let mut done = 0;
+                while done < untimed {
+                    w.run(100.min(untimed - done), threads);
+                    done += 100.min(untimed - done);
+                    println!(
+                        "trace step {} ms {} bonds {} formed {} broken {} cut {}",
+                        w.step,
+                        t0.elapsed().as_millis(),
+                        w.bonds.len(),
+                        w.formed,
+                        w.broken,
+                        w.cut_short
+                    );
+                }
+            } else {
+                w.run(untimed, threads);
+            }
             let grid0 = fickle_engine::pieces::GRID_NS.load(std::sync::atomic::Ordering::Relaxed);
             let t = std::time::Instant::now();
             w.run(steps, threads);
@@ -184,6 +226,7 @@ fn run(args: &[String]) -> Result<(), String> {
             println!("mean_neighbours_in_reach {}.{:03}", reach / 1000, reach % 1000);
             println!("deepest_overlap {}", w.deepest_overlap_grid());
             println!("moves_cut_short {}", w.cut_short);
+            println!("bonds {} formed {} broken {}", w.bonds.len(), w.formed, w.broken);
             println!("time_split_percent neighbours {} forces_and_moves {}", grid_ns as u128 * 100 / ns, 100 - grid_ns as u128 * 100 / ns);
         }
         _ => return Err("unknown command".into()),

@@ -165,3 +165,140 @@ pub fn heap(n: usize) -> World {
     }
     w
 }
+
+// ---- Law L3: the worlds of docs/spec/worked/L3.py, by the names in its CASES table ----
+
+pub const L3_NAMES: [&str; 9] = [
+    "seven_bonded",
+    "seven_loose",
+    "pull50",
+    "pull90",
+    "pull110",
+    "pull200",
+    "chain",
+    "ring_bonded",
+    "ring_loose",
+];
+
+/// Weight changes: at the step (steps done so far) listed, set the weight of each piece named.
+pub type Schedule = Vec<(u64, Vec<(usize, i64)>)>;
+
+const S2: i64 = 2 * R0;
+const SUNIT: i64 = 1 << 16;
+
+fn l3_world(wc: u32, hc: u32) -> World {
+    let mut w = world(wc, hc, 1);
+    w.processes = MOVE;
+    w
+}
+
+fn addf(w: &mut World, x: i64, y: i64, r: i64, wt: i64, adh: i64) {
+    w.add_piece_full(x, y, r, wt, 1024, adh, adh, crate::pieces::Q, 0).unwrap();
+}
+
+pub fn l3_build(name: &str) -> Result<(World, Schedule), String> {
+    let c = CELL;
+    let h866 = S2 * 866 / 1000;
+    match name {
+        "seven_bonded" | "seven_loose" => {
+            let adh = if name == "seven_bonded" { 1024 } else { 0 };
+            let mut w = l3_world(64, 400);
+            let hex = [
+                (0, 0),
+                (S2, 0),
+                (-S2, 0),
+                (S2 / 2, h866),
+                (-S2 / 2, h866),
+                (S2 / 2, -h866),
+                (-S2 / 2, -h866),
+            ];
+            for (x, y) in hex {
+                addf(&mut w, 32 * c + x, 20 * c + y, R0, W0, adh);
+            }
+            Ok((w, Vec::new()))
+        }
+        "pull50" | "pull90" | "pull110" | "pull200" => {
+            let pct: i64 = name[4..].parse().unwrap();
+            let t = (1024 * SUNIT) * pct / 100;
+            let mut w = l3_world(64, 400);
+            addf(&mut w, 32 * c, 100 * c, R0, -t, 1024);
+            addf(&mut w, 32 * c, 100 * c + S2, R0, t, 1024);
+            let sched = vec![(1, vec![(0, 0), (1, 0)]), (2, vec![(0, -t), (1, t)])];
+            Ok((w, sched))
+        }
+        "chain" => {
+            let mut w = l3_world(128, 400);
+            for i in 0..6 {
+                addf(&mut w, 20 * c + i * S2, 100 * c, R0, 0, 1024);
+            }
+            let sched = vec![
+                (1, vec![(0, W0 * 4), (5, W0 * 4), (3, -W0 * 4), (2, -W0 * 4)]),
+                (3001, (0..6).map(|k| (k, 0)).collect()),
+            ];
+            Ok((w, sched))
+        }
+        "ring_bonded" | "ring_loose" => {
+            let adh = if name == "ring_bonded" { 1024 } else { 0 };
+            let mut w = l3_world(64, 64);
+            let dirs: [(i64, i64); 12] = [
+                (1000, 0),
+                (866, 500),
+                (500, 866),
+                (0, 1000),
+                (-500, 866),
+                (-866, 500),
+                (-1000, 0),
+                (-866, -500),
+                (-500, -866),
+                (0, -1000),
+                (500, -866),
+                (866, -500),
+            ];
+            let rad = S2 * 1000 / 518;
+            let cy = 64 * c - R0 - rad;
+            for (cx, cyy) in dirs {
+                // floor division, as the Python program does
+                let x = 32 * c + (rad * cx).div_euclid(1000);
+                let y = cy + (rad * cyy).div_euclid(1000);
+                addf(&mut w, x, y, R0, W0, adh);
+            }
+            Ok((w, Vec::new()))
+        }
+        _ => Err(format!("unknown case {}", name)),
+    }
+}
+
+/// Run a world from its present step to step `target`, applying the weight schedule.
+pub fn run_to(w: &mut World, sched: &Schedule, target: u64, threads: usize) {
+    loop {
+        for (at, ws) in sched {
+            if *at == w.step {
+                for (k, wt) in ws {
+                    w.pieces[*k].w = *wt;
+                }
+            }
+        }
+        if w.step >= target {
+            break;
+        }
+        let next = sched.iter().map(|e| e.0).filter(|a| *a > w.step).min().unwrap_or(u64::MAX).min(target);
+        w.run(next - w.step, threads);
+    }
+}
+
+/// The L3 case `name` after `steps` steps on `threads` threads.
+pub fn l3_run(name: &str, steps: u64, threads: usize) -> World {
+    let (mut w, sched) = l3_build(name).unwrap();
+    run_to(&mut w, &sched, steps, threads);
+    w
+}
+
+/// Like `heap`, with adhesion `adh` on both halves of every piece.
+pub fn heap_adh(n: usize, adh: i64) -> World {
+    let mut w = heap(n);
+    for p in w.pieces.iter_mut() {
+        p.af = adh;
+        p.ab = adh;
+    }
+    w
+}
