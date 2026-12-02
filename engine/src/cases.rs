@@ -72,10 +72,16 @@ pub fn build_seed(name: &str, seed: u64) -> Result<World, String> {
             add(&mut w, 20 * c, 20 * c, R0, 0, 1024);
             add(&mut w, 20 * c, 20 * c, R0, 0, 1024);
         }
-        "tower8" => {
-            for m in 0..8 {
-                add(&mut w, 32 * c, 64 * c - R0 - 2 * R0 * m, R0, W0, 1024);
+        // towerN: N typical pieces stacked on the floor, in a world as wide as the others and
+        // tall enough (at least 64 cells; for tower8 exactly the old world).
+        n if n.starts_with("tower") && n[5..].parse::<i64>().map_or(false, |k| k >= 1) => {
+            let count: i64 = n[5..].parse().unwrap();
+            let hc = ((count * 2 * R0 + c - 1) / c + 4).max(64);
+            let mut w = world(64, hc as u32, seed);
+            for m in 0..count {
+                add(&mut w, 32 * c, hc * c - R0 - 2 * R0 * m, R0, W0, 1024);
             }
+            return Ok(w);
         }
         "slow" => add(&mut w, 32 * c, 10 * c, R0, 1000, 1024),
         "relax" => {

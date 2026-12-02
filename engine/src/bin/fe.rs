@@ -104,6 +104,52 @@ fn run(args: &[String]) -> Result<(), String> {
                 println!("{} {} {} {} {} {} {}", p.n, p.x, p.y, p.ux, p.uy, p.qx, p.qy);
             }
         }
+        "rest" => {
+            // fe rest NAME [--threads T] [--limit N] [--still N]
+            let name = args.get(2).ok_or("usage: fe rest NAME [--threads T] [--limit N]")?;
+            let threads: usize = if arg(args, "--threads").is_some() { num(args, "--threads")? } else { 1 };
+            let limit: u64 = if arg(args, "--limit").is_some() { num(args, "--limit")? } else { 3_000_000 };
+            let still_needed: u64 = if arg(args, "--still").is_some() { num(args, "--still")? } else { 500 };
+            let mut w = fickle_engine::cases::build(name)?;
+            let r0 = w.pieces[0].r;
+            let yf = w.yf();
+            let overlaps = |w: &World| -> Vec<i64> {
+                let p = &w.pieces;
+                let mut v = vec![p[0].y + p[0].r - yf];
+                for m in 0..p.len() - 1 {
+                    v.push(p[m].r + p[m + 1].r - (p[m].y - p[m + 1].y));
+                }
+                v
+            };
+            let _ = r0;
+            let mut still = 0u64;
+            let mut sideways = false;
+            let (mut max_over, mut max_step, mut max_at) = (i64::MIN, 0u64, 0usize);
+            while still < still_needed && w.step < limit {
+                w.advance(threads);
+                let moved = w.pieces.iter().any(|p| p.ux != 0 || p.uy != 0);
+                if w.pieces.iter().any(|p| p.ux != 0) {
+                    sideways = true;
+                }
+                still = if moved { 0 } else { still + 1 };
+                for (i, o) in overlaps(&w).iter().enumerate() {
+                    if *o > max_over {
+                        max_over = *o;
+                        max_step = w.step;
+                        max_at = i;
+                    }
+                }
+            }
+            let reason = if still >= still_needed { "rest" } else { "limit" };
+            println!("stopped_at_step {} reason {}", w.step, reason);
+            let o = overlaps(&w);
+            println!("floor_overlap {}", o[0]);
+            println!("pair_overlaps_from_bottom {:?}", &o[1..]);
+            println!("largest_overlap {} at_step {} at_index {} (0 = floor)", max_over, max_step, max_at);
+            let x0 = w.pieces[0].x;
+            println!("sideways_movement_ever {} final_x_all_equal {}", sideways, w.pieces.iter().all(|p| p.x == x0));
+            println!("moves_cut_short {}", w.cut_short);
+        }
         "bench-pieces" => {
             let n: usize = num(args, "--pieces")?;
             let steps: u64 = num(args, "--steps")?;
