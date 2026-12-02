@@ -52,3 +52,67 @@ Also the card's third layout on the AMD graphics part, for 8 and 16 species at 2
 ## Machine time
 
 Under fifteen minutes.
+
+## Result
+
+**Run 2 Dec 2026. Program `gpu/` at commit 61a5843 (branch `gpu-check-e005`), merged into
+`pen-a2`. The engine was not changed. Nothing above this line was changed after the run.**
+
+**Verdict: the checks pass; one prediction held and one failed; and the comparison has a flaw the
+lead did not foresee, so the cause of the gain is not yet separated.**
+
+| # | Check | Result |
+|---|---|---|
+| 1 | E001 check 4 world | `b6ad282e3e0168c6` |
+| 2 | E001 check 12 world | `af1a177b11c2ba3a` |
+| 3 | Large world on 1, 3, 6, 12 threads | `ce30539dd3caa0a9` each time |
+
+The lead reran the checks and three of the speed runs and got the same (372, 1,061 and 1,068
+million where the builder had 335, 1,092 and 1,106).
+
+**The new program, in millions of updates per second** (builder's, middle of three; for 2, 8 and
+16 species):
+
+| World | 1 thread | 6 threads | 12 threads |
+|---|---|---|---|
+| 256 by 128 | 341 / 341 / 337 | 875 / 1,106 / 1,087 | 616 / 1,283 / 1,381 |
+| 1,024 by 512 | 315 / 335 / 365 | 1,066 / 1,092 / 1,041 | 1,337 / 1,064 / 972 |
+| 2,000 by 1,000 | 372 / 369 / 347 | 1,102 / 1,125 / 1,105 | 1,144 / 1,111 / 1,145 |
+
+**The engine as it is** (1 thread, then 6 threads; for 2, 8 and 16 species):
+
+| World | 1 thread | 6 threads |
+|---|---|---|
+| 256 by 128 | 132 / 175 / 186 | 149 / 307 / 365 |
+| 1,024 by 512 | 133 / 174 / 185 | 320 / 462 / 504 |
+| 2,000 by 1,000 | 130 / 177 / 186 | 355 / 501 / 536 |
+
+**The card's third layout on the AMD graphics part:** 1,726 million with 8 species and 1,693
+million with 16, at 2,000 by 1,000.
+
+**Prediction against result.**
+
+- *The three checks pass:* they do.
+- *One thread at least 1.3 times the engine:* 335 against 174 million, 1.9 times. Held.
+- *With threads kept running, six threads give at least 4 times one on the smallest world:*
+  **failed.** They give 2.6 to 3.2 times (the engine gave 1.1 to 2.0). Keeping the threads
+  running helped and did not reach the line. By what the file said: starting threads was part of
+  the cause, and what limits the threads is still not known. Six threads give about 1,100
+  million at every size, the smallest included, and that world is small enough to stay in the
+  processor's own fast memory. So the limit is not the speed of main memory, and the statement
+  in E002 that it is, is now contradicted for this program.
+
+**The flaw.** The new program differs from the engine in three ways at once: the layout, the
+threads kept running, and one the lead did not ask about. The engine checks every addition and
+multiplication for overflow; the new program does not (it cannot overflow inside the limits of
+L1, and its results are identical). So the 1.9 times on one thread is not yet evidence for the
+layout. One more run separates them: the new program with the checks put back.
+
+**What it means for Q3.**
+
+- On this PC, for spreading: the processor reaches about 1.1 thousand million updates per second
+  with results identical to the engine's, twice what the engine gives now. The GTX 1650 gives 9.6
+  thousand million and the AMD graphics part 1.7 thousand million, both more than the processor.
+- A machine with no separate card still gains from its built-in graphics part, by this one
+  measurement.
+- The engine's memory layout is the lead's to decide after the one run above.
