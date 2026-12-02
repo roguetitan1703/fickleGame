@@ -64,13 +64,19 @@ class World(L4.World):
         return (E_RED * self.reduced() + E_BOND * built + sum(a.get('E', 0) for a in self.p)
                 + sum(self.c[HEAT]))
 
+    def potential(self):
+        # usable energy, and what oxidising all reduced and built matter would still yield
+        return sum(a.get('E', 0) for a in self.p) + GAIN_OXI * self.reduced()
+
     def advance(self):
         w, h = self.w, self.h
         el = [self.element(k) for k in range(3)]
         redox = self.oxidant() - self.reduced()
         en = self.energy() - self.light
+        pot = self.potential(); lit = self.light
         old = [row[:] for row in self.c]
         oldm = [a['m'][:] for a in self.p]
+        oldpos = [(a['x'], a['y']) for a in self.p]     # heat goes to the cell of the centre at the start
         step = self.step
         super().advance()                       # laws L1 and L4, from old values
         c = self.c
@@ -85,10 +91,10 @@ class World(L4.World):
                 if q:
                     c[r][i] -= q; c[o][i] += q; c[OX][i] -= q; c[HEAT][i] += E_RED * q
         # (2) and (3): each piece
-        for a, m in zip(self.p, oldm):
+        for a, m, (px, py) in zip(self.p, oldm, oldpos):
             if 'built' not in a: continue
-            cx = (a['x'] // CELL) % w
-            cy = min(max(a['y'] // CELL, 0), h - 1)
+            cx = (px // CELL) % w
+            cy = min(max(py // CELL, 0), h - 1)
             cell = cy * w + cx
             b = a['built']
             heat = 0
@@ -135,6 +141,8 @@ class World(L4.World):
         assert [self.element(k) for k in range(3)] == el, 'an element changed'
         assert self.oxidant() - self.reduced() == redox, 'oxidant less reduced matter changed'
         assert self.energy() - self.light == en, 'energy not accounted for'
+        # with no energy from outside, what could still be made usable never rises
+        assert self.light != lit or self.potential() <= pot, 'usable energy from nothing'
 
     seed = 1
 
@@ -207,7 +215,27 @@ def flooded():
     return w
 
 
+def cycle():
+    # no energy from outside: a piece with a store reduces A and oxidises it again. Its usable
+    # energy can only fall (reducing a unit costs 16, oxidising it returns 4).
+    w = World(24, 24)
+    even(w, {AO: BIG})
+    w.add_unit(12 * CELL, 12 * CELL, kt=2, pf=ONE, pb=ONE, energy=10 ** 11,
+               red=(256, 0, 0), oxi=(256, 0, 0), **UNIT)
+    return w
+
+
+def sinking():
+    # a piece of built matter decaying while it sinks 1,024 units a step (weight 2^25 by law L2):
+    # its heat goes to the cell its centre is in at the start of each step
+    w = World(16, 48)
+    w.add_unit(8 * CELL + 1000, 8 * CELL + 500, kd=4096, pf=512, pb=512, **UNIT)
+    w.drift = 1024
+    return w
+
+
 CASES = {
+    'cycle': cycle, 'sinking': sinking,
     'rust': rust, 'persist': persist, 'front': front,
     'decay': decay, 'decay_small': lambda: decay(kd=64, built=(100, 100, 100)),
     'light_fed': light_fed, 'light_starved': lambda: light_fed(income=0),

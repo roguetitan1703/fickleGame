@@ -521,7 +521,7 @@ threads.
 
 **Status: written 3 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L5.py`, which includes L1 and L4 unchanged), after research note 79 was read.
-Test: an experiment not yet written. Not final. Every constant is a trial value. The secondary
+Test: E011, written 3 Dec, not yet run. Not final. Every constant is a trial value. The secondary
 compounds and the law of degradation (choice 3) are a later part and are not in this law.**
 
 **What it is for, from what is to be seen.** A unit that grows in the light, taking up what is
@@ -629,7 +629,11 @@ above becomes heat.
   oxidised form can lose a half by exchange and a quarter here; the reduced form a half and two
   eighths; the oxidant a half and three eighths. Built matter two eighths. Usable energy is never
   spent beyond what is held.
-- *No cycle gains.* Reducing a unit and oxidising it again costs 16 and returns 4.
+- *No cycle gains.* Reducing a unit and oxidising it again costs 16 and returns 4. More exactly:
+  with no energy from outside, usable energy plus 4 times all reduced and built matter can
+  never rise. Reducing a unit changes it by −16 + 4, oxidising by +4 − 4, building by −2,
+  oxidation by itself by −4, breaking down and decay by 0, and energy above the store's limit
+  leaves it.
 - *Living on reduced matter.* Building one unit from reduced matter costs 2, which oxidising
   half a unit provides. So two thirds of what such a piece takes up can become built matter.
 
@@ -657,6 +661,11 @@ dissolved matter).
 - *The same with no oxidant:* nothing is built.
 - *More energy than it can hold:* the store stops at 4 times its built matter and the rest is
   heat.
+- *A store and no income, reducing A and oxidising it again:* usable energy falls from 100 to
+  38.8 thousand million in 100 steps and to under a million in 3,000; usable energy plus 4 times
+  the reduced and built matter rises at no step; 97 of the 100 thousand million are heat.
+- *A piece decaying while it sinks:* the heat of each step is in the cell its centre was in at
+  the start of that step.
 
 **What follows from it that we did not choose.**
 
@@ -711,6 +720,9 @@ negative; a piece grows with no energy from outside and no oxidant; any figure a
   piece is set by a number of its own (the passage it leaves), not by the permeability of its
   surface; each species gains an ease of passing a surface. Every earlier worked figure stands.
 - 2 Dec 2026: L4 written and worked by hand, before research note 78 was read.
+- 3 Dec 2026: L5: a fourth check added to the lead's program and the experiment (with no energy
+  from outside, usable energy plus 4 times all reduced and built matter never rises); two test
+  worlds added (`cycle`, `sinking`); the test is E011, written, not yet run.
 - 3 Dec 2026: L5 written and worked by hand, after research note 79 was read. The note gave
   oxidation by itself a rate for each element; no other arithmetic changed from the draft.
 - 3 Dec 2026: L4 passed E009 on one machine.
