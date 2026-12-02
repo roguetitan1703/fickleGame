@@ -64,7 +64,6 @@ Other files refer to these by identifier and do not restate them.
 |---|---|
 | **Q26** | What does a person watching see and do, and why would they return? |
 | **Q27** | Could a simulated organism have moral standing, and what do we decide in advance? |
-| **Q28** | The plan of building, and how we work. Draft 1 is `docs/plan/README.md` (2 Dec); open until Om agrees it. |
 | **Q29** | Is the order of chapters right? Being consumed may be what drives units to stay together, making chapters 5 and 6 one step; fast signalling may arise before body form. |
 
 ## G. Tensions inside the vision
@@ -99,6 +98,7 @@ These are not questions with an answer. They are pairs of things we want that pu
 | 2 Dec | Has differentiation among identical units ever evolved? | Yes, for abstract digital cells (67). The lead had said no |
 | 2 Dec | Is a separate genome necessary for heredity without limit? | Argued, not established (68). The lead had said necessary |
 | 2 Dec | Are instinct and learning one set of connections? | No: shared outputs, separate inputs (53) |
+| 2 Dec | Q28: the plan of building, and how we work | `docs/plan/README.md`, agreed by Om; reviewed when a mistake is found or the work is stuck |
 
 ## Change log
 

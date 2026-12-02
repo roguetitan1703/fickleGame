@@ -1,8 +1,10 @@
 # The plan of building, and how we work
 
-**Draft 2, 2 Dec 2026, for Om's marks. Nothing in it is started until he agrees.**
+**Agreed by Om on 2 Dec 2026 (draft 2). It is reviewed when a mistake is found or the work is
+stuck.**
 
-**Where we are:** before step 0.
+**Where we are:** step 0. The choices and their status are listed in
+[`docs/spec/README.md`](../spec/README.md).
 
 This plan says in what order things are built, what question each step answers, what would count as
 a yes or a no, and how the work is run. It does not restate the vision. It refers to
@@ -121,7 +123,8 @@ light is the only living thing placed.
 | Process off | The state that process owns does not change |
 | **Arrangement and light** | The same pieces of matter set by hand as a hollow, flat, and scrambled receive measurably different light by direction |
 | **Arrangement and force** | The same pieces set as a lever and as a block transmit measurably different force |
-| **Cost at body size** | A synthetic load of units in contact, each running a placeholder network, gives steps per second for the sizes steps 4 to 7 need |
+| **Cost at body size** | A synthetic load of units in contact, each running a placeholder network, gives steps per second for the sizes steps 4 to 7 need. Measured on this PC's processor, on its graphics card, and on the laptop's graphics card when it can be reached |
+| **Graphics card, repeatability** | The card gives the identical state twice from the same start; and it is recorded whether the card's state is identical to the processor's |
 
 If arrangement makes no difference in our physics, no selection will ever use it. That is then known
 in the first step, and the specification is revised on that evidence before anything alive exists.
@@ -287,13 +290,14 @@ The table of verdicts is the measure of progress. `docs/LOG.md` is closed with t
   limits are set from that.
 - No new step starts while a verdict is unread by Om.
 - Heavy jobs stay within this PC's limit; builders also use the laptop.
+- The two machines run separate worlds. One world is not split across them (Om, 2 Dec).
 
 ## 5. Decision points for Om
 
 | When | What is decided |
 |---|---|
 | During step 0 | Each choice in the specification, as it is written |
-| End of step 1 | Whether our physics lets arrangement matter; the cost at body size |
+| End of step 1 | Whether our physics lets arrangement matter; the cost at body size; processor, graphics card or both; two dimensions or three |
 | End of step 2 | The sizes of worlds and populations |
 | After every no | Whether the vision changes, or a revised specification is tried and on what evidence |
 | Before step 4 | What delimits an organism; hardware, if the cost requires it |
@@ -352,3 +356,5 @@ sees and does (Q26); any estimate of time.
 - 2 Dec 2026: draft 2, after the outside review (`docs/research/73`).
 - 2 Dec 2026: step 2's check of the instruments restated after the lead read Patwa and Wahl 2008;
   the reading owed for step 0 is all in.
+- 2 Dec 2026: agreed by Om. Added to step 1: the cost test on the graphics cards and two checks of
+  repeatability there; the two machines run separate worlds.
