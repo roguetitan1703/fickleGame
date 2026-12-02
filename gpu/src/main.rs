@@ -45,10 +45,10 @@ impl<'a> Run<'a> {
         let numv: Vec<i64> = p.num.iter().map(|v| *v as i64).collect();
         s.write(&num, &numv)?;
         if s.planes {
-            let n = p.width as usize * p.height as usize;
-            s.write(&bufs[0], &to_planes(&world.cells, n, p.species as usize))?;
-        } else {
             s.write(&bufs[0], &world.cells)?;
+        } else {
+            let n = p.width as usize * p.height as usize;
+            s.write(&bufs[0], &blocks_to_cells(&world.cells, n, p.species as usize))?;
         }
         Ok(Run {
             s,
@@ -82,17 +82,13 @@ impl<'a> Run<'a> {
     }
     fn read(&self, out: &mut [i64]) -> Result<(), String> {
         if self.s.planes {
+            self.s.read(&self.bufs[self.cur], out)
+        } else {
             let mut t = vec![0i64; out.len()];
             self.s.read(&self.bufs[self.cur], &mut t)?;
             let (n, k) = (self.w as usize * self.h as usize, self.k as usize);
-            for s in 0..k {
-                for i in 0..n {
-                    out[i * k + s] = t[s * n + i];
-                }
-            }
+            out.copy_from_slice(&cells_to_blocks(&t, n, k));
             Ok(())
-        } else {
-            self.s.read(&self.bufs[self.cur], out)
         }
     }
 }
@@ -123,16 +119,27 @@ fn cpu_spec(w: &World) -> cpu::Spec {
 /// The world after `steps` steps on the processor, species apart, `threads` threads.
 fn cpu_world(world: &World, steps: u64, threads: usize) -> World {
     let sp = cpu_spec(world);
-    let n = sp.w * sp.h;
-    let bands = cpu::prepare(&cpu::to_planes(&world.cells, n, sp.k), &sp, threads);
+    let bands = cpu::prepare(&world.cells, &sp, threads);
     let bands = cpu::run(bands, &sp, steps);
     let mut out = world.clone();
-    out.cells = cpu::from_planes(&cpu::gather(&bands), n, sp.k);
+    out.cells = cpu::gather(&bands);
     out.step = world.step + steps;
     out
 }
 
-fn to_planes(cells: &[i64], n: usize, k: usize) -> Vec<i64> {
+/// Engine order (one block per species, s*n + i) to cell order (i*k + s), for the `cell` and `one` kernels.
+fn blocks_to_cells(blocks: &[i64], n: usize, k: usize) -> Vec<i64> {
+    let mut t = vec![0i64; blocks.len()];
+    for s in 0..k {
+        for i in 0..n {
+            t[i * k + s] = blocks[s * n + i];
+        }
+    }
+    t
+}
+
+/// Cell order back to the engine's order.
+fn cells_to_blocks(cells: &[i64], n: usize, k: usize) -> Vec<i64> {
     let mut t = vec![0i64; cells.len()];
     for s in 0..k {
         for i in 0..n {
@@ -229,6 +236,22 @@ fn check_device(d: &cl::DeviceInfo, kn: &str) -> Result<bool, String> {
         println!("  fingerprints {:x?}", fps);
     }
     Ok(all)
+}
+
+fn cpu_check() -> Result<bool, String> {
+    let mut ok = true;
+    let c1 = make(96, 64, 2, 1024, &[128, 32], 2, 1_000_000_000_000)?;
+    let f1 = fingerprint(&cpu_world(&c1, 500, 1));
+    ok &= line(1, f1 == 0xb6ad282e3e0168c6, "expected b6ad282e3e0168c6", Some(f1));
+    let c2 = expfile::build("../engine/exp/e001.exp")?;
+    let f2 = fingerprint(&cpu_world(&c2, 200, 1));
+    ok &= line(2, f2 == 0xaf1a177b11c2ba3a, "expected af1a177b11c2ba3a", Some(f2));
+    let big = big_world()?;
+    for t in [1usize, 3, 6, 12] {
+        let f = fingerprint(&cpu_world(&big, 500, t));
+        ok &= line(3, f == 0xce30539dd3caa0a9, &format!("large world, {} threads, expected ce30539dd3caa0a9", t), Some(f));
+    }
+    Ok(ok)
 }
 
 fn pick(devs: &[cl::DeviceInfo], args: &[String]) -> Result<Vec<usize>, String> {
@@ -328,29 +351,61 @@ fn run(args: &[String]) -> Result<i32, String> {
             Ok(0)
         }
         "cpu-check" => {
-            let mut ok = true;
-            let c1 = make(96, 64, 2, 1024, &[128, 32], 2, 1_000_000_000_000)?;
-            let f1 = fingerprint(&cpu_world(&c1, 500, 1));
-            ok &= line(1, f1 == 0xb6ad282e3e0168c6, "expected b6ad282e3e0168c6", Some(f1));
-            let c2 = expfile::build("../engine/exp/e001.exp")?;
-            let f2 = fingerprint(&cpu_world(&c2, 200, 1));
-            ok &= line(2, f2 == 0xaf1a177b11c2ba3a, "expected af1a177b11c2ba3a", Some(f2));
-            let big = big_world()?;
-            for t in [1usize, 3, 6, 12] {
-                let f = fingerprint(&cpu_world(&big, 500, t));
-                ok &= line(3, f == 0xce30539dd3caa0a9, &format!("large world, {} threads, expected ce30539dd3caa0a9", t), Some(f));
+            Ok(if cpu_check()? { 0 } else { 1 })
+        }
+        "all-checks" => {
+            let mut failed = 0;
+            for di in 0..2usize {
+                for kname in ["spread", "spread_one", "spread_planes"] {
+                    println!("== check, device {}, kernel {}", di, kname);
+                    match devs.get(di) {
+                        None => {
+                            println!("device {} is missing: FAIL", di);
+                            failed += 1;
+                        }
+                        Some(d) => {
+                            if !check_device(d, kname).unwrap_or_else(|e| {
+                                println!("error: {}", e);
+                                false
+                            }) {
+                                failed += 1;
+                            }
+                        }
+                    }
+                }
             }
-            Ok(if ok { 0 } else { 1 })
+            println!("== cpu-check");
+            if !cpu_check().unwrap_or_else(|e| {
+                println!("error: {}", e);
+                false
+            }) {
+                failed += 1;
+            }
+            println!("== split-check");
+            if !split_check(&devs).unwrap_or_else(|e| {
+                println!("error: {}", e);
+                false
+            }) {
+                failed += 1;
+            }
+            if failed == 0 {
+                println!("ALL PASS");
+                Ok(0)
+            } else {
+                println!("FAILED {}", failed);
+                Ok(1)
+            }
         }
         "cpu-bench" => {
-            let width: u32 = num(args, "--width")?;
-            let height: u32 = num(args, "--height")?;
-            let k: u32 = num(args, "--species")?;
-            let steps: u64 = num(args, "--steps")?;
-            let threads: usize = num(args, "--threads")?;
+            // defaults: 2000 by 1000, 16 species, 600 steps, 6 threads
+            let width: u32 = num(args, "--width").unwrap_or(2000);
+            let height: u32 = num(args, "--height").unwrap_or(1000);
+            let k: u32 = num(args, "--species").unwrap_or(16);
+            let steps: u64 = num(args, "--steps").unwrap_or(600);
+            let threads: usize = num(args, "--threads").unwrap_or(6);
             let w = make(width, height, k, 1024, &vec![64; k as usize], 1, 1_000_000_000_000)?;
             let sp = cpu_spec(&w);
-            let bands = cpu::prepare(&cpu::to_planes(&w.cells, sp.w * sp.h, sp.k), &sp, threads);
+            let bands = cpu::prepare(&w.cells, &sp, threads);
             let t = Instant::now();
             let bands = cpu::run(bands, &sp, steps);
             let ns = t.elapsed().as_nanos().max(1);

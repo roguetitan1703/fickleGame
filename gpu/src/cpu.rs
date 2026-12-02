@@ -28,26 +28,6 @@ pub struct Band {
     cur: Vec<i64>,
 }
 
-pub fn to_planes(cells: &[i64], n: usize, k: usize) -> Vec<i64> {
-    let mut t = vec![0i64; cells.len()];
-    for s in 0..k {
-        for i in 0..n {
-            t[s * n + i] = cells[i * k + s];
-        }
-    }
-    t
-}
-
-pub fn from_planes(planes: &[i64], n: usize, k: usize) -> Vec<i64> {
-    let mut t = vec![0i64; planes.len()];
-    for s in 0..k {
-        for i in 0..n {
-            t[i * k + s] = planes[s * n + i];
-        }
-    }
-    t
-}
-
 pub fn prepare(planes: &[i64], sp: &Spec, threads: usize) -> Vec<Band> {
     let rows = sp.k * sp.h;
     let t = threads.max(1).min(rows);
