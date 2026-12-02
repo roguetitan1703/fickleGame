@@ -1,4 +1,5 @@
 mod cl;
+mod cpu;
 
 use fickle_engine::expfile;
 use fickle_engine::hash::fingerprint;
@@ -102,6 +103,30 @@ fn card_world(s: &cl::Session, world: &World, steps: u64) -> Result<World, Strin
     r.read(&mut out.cells)?;
     out.step = world.step + steps;
     Ok(out)
+}
+
+fn cpu_spec(w: &World) -> cpu::Spec {
+    let p = &w.params;
+    cpu::Spec {
+        w: p.width as usize,
+        h: p.height as usize,
+        k: p.species as usize,
+        shift: p.den.trailing_zeros(),
+        mask: (p.den - 1) as i64,
+        num: p.num.iter().map(|v| *v as i64).collect(),
+    }
+}
+
+/// The world after `steps` steps on the processor, species apart, `threads` threads.
+fn cpu_world(world: &World, steps: u64, threads: usize) -> World {
+    let sp = cpu_spec(world);
+    let n = sp.w * sp.h;
+    let bands = cpu::prepare(&cpu::to_planes(&world.cells, n, sp.k), &sp, threads);
+    let bands = cpu::run(bands, &sp, steps);
+    let mut out = world.clone();
+    out.cells = cpu::from_planes(&cpu::gather(&bands), n, sp.k);
+    out.step = world.step + steps;
+    out
 }
 
 fn to_planes(cells: &[i64], n: usize, k: usize) -> Vec<i64> {
@@ -291,6 +316,38 @@ fn run(args: &[String]) -> Result<i32, String> {
                 println!("device {} updates_per_second {}", d.index, ups);
                 println!("device {} write_ms {:.1} read_ms {:.1}", d.index, write_ms, read_ms);
             }
+            Ok(0)
+        }
+        "cpu-check" => {
+            let mut ok = true;
+            let c1 = make(96, 64, 2, 1024, &[128, 32], 2, 1_000_000_000_000)?;
+            let f1 = fingerprint(&cpu_world(&c1, 500, 1));
+            ok &= line(1, f1 == 0xb6ad282e3e0168c6, "expected b6ad282e3e0168c6", Some(f1));
+            let c2 = expfile::build("../engine/exp/e001.exp")?;
+            let f2 = fingerprint(&cpu_world(&c2, 200, 1));
+            ok &= line(2, f2 == 0xaf1a177b11c2ba3a, "expected af1a177b11c2ba3a", Some(f2));
+            let big = big_world()?;
+            for t in [1usize, 3, 6, 12] {
+                let f = fingerprint(&cpu_world(&big, 500, t));
+                ok &= line(3, f == 0xce30539dd3caa0a9, &format!("large world, {} threads, expected ce30539dd3caa0a9", t), Some(f));
+            }
+            Ok(if ok { 0 } else { 1 })
+        }
+        "cpu-bench" => {
+            let width: u32 = num(args, "--width")?;
+            let height: u32 = num(args, "--height")?;
+            let k: u32 = num(args, "--species")?;
+            let steps: u64 = num(args, "--steps")?;
+            let threads: usize = num(args, "--threads")?;
+            let w = make(width, height, k, 1024, &vec![64; k as usize], 1, 1_000_000_000_000)?;
+            let sp = cpu_spec(&w);
+            let bands = cpu::prepare(&cpu::to_planes(&w.cells, sp.w * sp.h, sp.k), &sp, threads);
+            let t = Instant::now();
+            let bands = cpu::run(bands, &sp, steps);
+            let ns = t.elapsed().as_nanos().max(1);
+            let _ = cpu::gather(&bands);
+            let ups = width as u128 * height as u128 * k as u128 * steps as u128 * 1_000_000_000 / ns;
+            println!("updates_per_second {}", ups);
             Ok(0)
         }
         _ => Err("unknown command".into()),
