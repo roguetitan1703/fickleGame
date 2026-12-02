@@ -980,8 +980,190 @@ matter; a piece with a full store and an income loses it; any figure above diffe
 
 ---
 
+## L8. Heat: held in blocks, spreading fast, leaving at the surface, and changing rates
+
+**Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L8.py`, which includes L1 and L4 to L7 unchanged), after research note 82
+was read. Test: E015, written 4 Dec, not yet run. Not final. Every constant is a trial value.**
+
+**What it is for, from what is to be seen.** Water that is warmer where light is absorbed and
+by day, and cooler at depth and by night. Living things that work, and waste away, faster
+where it is warm. A world that takes energy in as light and gives it back as heat, so that it
+neither heats for ever nor needs the heat removed by hand.
+
+**In reality** (research note 82, read in full by the lead; the lead opened none of its
+sources).
+
+- Heat spreads through water 68 to 90 times faster than oxygen does (established).
+- A cell cannot be warmer than its water: a hundred-thousandth of a degree by the standard
+  calculation (argued; the measurements that claim more are disputed). The matter of cells
+  conducts heat 2 to 4 times worse than water. A body must be millimetres across and working
+  hard to be one degree warmer.
+- The temperature of water is set by the column: where light is absorbed, what leaves at the
+  surface (most by evaporation; all of it faster from warmer water), and mixing.
+- Rates of living chemistry rise about twofold for 10 degrees (established for the growth of
+  phytoplankton). Capture of light and the spreading of dissolved matter respond little.
+- No model read computes heat in integers with exact conservation.
+
+**What exists.**
+
+- The world is divided into **blocks** of `B` by `B` cells, `B = 2^hs` (`hs = 3`, so 8 by 8;
+  the width and depth of the world must be whole blocks). Each block holds an amount of heat
+  `h`, an integer, never negative and under 2 to the power 60.
+- For the world: `ks`, the share of a top block's heat that leaves in a step, in 1,024ths, at
+  most 512; `t0`, the temperature at which every rate is as the other laws write it; `tds`,
+  from 10 to 50: a rate doubles for every `2^tds` of temperature (0: temperature changes no
+  rate).
+- The **temperature** of a cell is its block's heat for one cell: `t = h >> (2 × hs)`.
+- Cells no longer hold heat from one step to the next, and heat is not a dissolved species.
+
+**The law.** Every part reads the state at the start of the step.
+
+*Part (a): where heat goes when it is made.* Laws L5, L6 and L7 make heat in a cell. At the
+end of the step all heat made in a cell is added to the cell's block.
+
+*Part (b): spreading.* Law L1's arithmetic on the grid of blocks, with the rate one eighth:
+from block `a` to each neighbour `b`, `f = (old[a] − old[b]) / 8`, rounded toward zero. Across,
+the world wraps round; the top row has no neighbour above and the bottom row none below.
+Pieces are not in the way.
+
+*Part (c): leaving.* Each block of the top row loses `(old[a] >> 10) × ks`. It is counted as
+heat that has left the world.
+
+*Part (d): what temperature does.* With `d = t − t0` and `n = d >> tds` (rounded down, also
+when `d` is negative) and `fr = (d − (n << tds)) >> (tds − 10)`:
+
+- `warm = 16,384` if `n ≥ 4`; `64` if `n < −4`; otherwise `(1,024 + fr) << n`, or
+  `(1,024 + fr) >> −n` when `n` is negative.
+
+So `warm` is 1,024 at `t0`, doubles for each `2^tds` above and halves for each below, in
+straight pieces between the doublings, and is held between a sixteenth and sixteen times. It
+multiplies three rates, each by the `warm` of the cell concerned (for a piece, the cell of its
+centre at the start of the step):
+
+- Oxidation by itself (L5, part a): after `q` is found and held to its limits,
+  `q ← (q × warm) >> 10`, held again to `R >> 3` and `O >> 4`.
+- A piece's capacity (L5, part c): `cap ← (cap × warm) >> 10`.
+- The rate of self-digestion (L7): `kd ← (kd × warm) >> 10`.
+
+It does not multiply the capture of light, spreading, exchange, or the leak of the store.
+
+In words: heat is one amount for a patch of water 8 cells across, because across less than
+that it is always even. It moves between patches 64 times as fast as the fastest dissolved
+matter. It leaves from the top in proportion to how much is there. Where the water is warmer,
+chemistry is faster, the living work faster and the dead return faster.
+
+**Worked by hand.**
+
+- *Nothing is lost or made.* Part (a) moves heat from cells to their block. In part (b),
+  rounding toward zero gives `f(b→a) = −f(a→b)`. Part (c) moves heat to the count of what has
+  left. So account 3 of law L5 becomes: energy held, plus light that has left, plus heat that
+  has left, less what has entered, never changes. `L8.py` checks it at every step.
+- *Never negative.* A block loses at most four eighths by spreading and, in the top row, at
+  most `ks/1024`, a half.
+- *Why blocks of 8.* An eighth of the difference between blocks 8 cells apart is 64 times the
+  spreading of an eighth between cells 1 apart, since the rate goes with the square of the
+  distance. The measured ratio of heat to a small dissolved molecule is 68 to 90. A single
+  amount for 64 cells also costs a sixty-fourth of the work of one dissolved species.
+- *Blocks of one cell are law L1.* In a world of 4 by 4 cells with blocks of one cell, the
+  figures are those of 4 by 4 blocks of 8, to the last unit.
+- *The rates stay inside their limits.* `q × warm` is under 2 to the power 43 times 2 to the
+  power 14. `cap × warm` is under 2 to the power 60 while `kt` is at most 1,024. `kd` becomes
+  at most 12,288 in 2 to the power 20, about 1.2% a step, under L5's limit of an eighth.
+- *Where it stops.* Two blocks differing by under 8 units exchange nothing: 8 units in a
+  block holding thousands of millions.
+
+**Worked by the lead** (every figure from `L8.py`).
+
+- *Heat in one block of 16, dark and closed* (64 thousand million in one block): after 10
+  steps the least block holds 0.85 and the most 8.16 thousand million; after 100 steps 3.9966
+  and 4.0034; after 1,000 steps every block is within 16 units of 4,000,000,000. The total
+  never changes.
+- *A column 8 blocks deep, heat in the top block:* after 10 steps, from the top, 29.7, 20.3,
+  9.7, 3.3, 0.8, 0.14, 0.02, 0.001 thousand million; after 100 steps 10.3 down to 5.8; after
+  1,000 steps even. With `ks = 16`: 6.3 of the 64 has left after 10 steps, 21.0 after 100,
+  53.3 after 1,000, 63.5 after 3,000.
+- *Light on a column of water, 8 cells by 64, `ks = 16`.* 16 thousand million enter each
+  step. After 4,000 steps 15.96 thousand million leave as heat each step and the top block
+  holds 1,021 thousand million (the level at which loss equals income is 1,024). The floor
+  block is the warmest (1,600), because in so shallow a world much light reaches the floor.
+  With `ks = 0` the same world holds 1,600 thousand million after 100 steps and 64,000
+  after 4,000, and keeps rising.
+- *The wall of law L4* (eight touching pieces of passage 0 right across): after 2,000 steps
+  none of the dissolved matter above it has passed, and the heat above it is even over the
+  whole depth (85 thousand million in each row of blocks).
+- *The multiplier.* At `t0` less 5, 4, 3, 2, 1 and 0 doublings and plus 1 to 5: 64, 64, 128,
+  256, 512, 1,024, 2,048, 4,096, 8,192, 16,384, 16,384. Half-way between `t0` and one
+  doubling above: 1,536.
+- *Oxidation by itself* (reduced A and oxidant at a thousand million in a cell): at `t0` one
+  step takes 909,400 of the reduced A; one and a half doublings warmer, 2,728,200; three
+  doublings colder, 113,675. The warm water heats itself by 2% in 100 steps.
+- *A dead piece* (law L7's, 100 thousand million of each element): one doubling warmer its
+  rate is 510 and 61.3 is left after 1,000 steps and 37.5 after 2,000; one doubling colder
+  the rate is 127 and 88.6 and 78.5 are left. At `t0`: 255, and 78.4 after 1,000.
+- *The growing unit of law L7 in full light,* in a world of 24 by 24 cells where the light
+  and `ks = 16` hold the water at 64 thousand million for a cell at the top and 71 where the
+  unit is. With temperature changing no rate it holds 105.1 thousand million of each element
+  after 1,000 steps and 117.7 after 2,000, as in law L7. With `t0` at 64 (the unit's water
+  is 0.42 of a doubling warm): 102.2 and 103.0, its store all but empty. One doubling warmer
+  still: 77.3 and 63.3; it wastes away. One doubling colder: 106.6 and 123.2, with its store
+  nearly full.
+
+**What follows from it that we did not choose.**
+
+- *The trial unit does better in cold water than in warm.* Its income is light, which
+  temperature does not change; its spending and its self-digestion both rise with warmth. In
+  warm water it spends its store down and is then digested faster. This is the direction
+  measured in nature (respiration responds to temperature more than photosynthesis does),
+  and here it comes from one multiplier and not from two.
+- *The world sets its own temperature.* Heat held settles where what leaves at the top
+  equals what light brings in: `(h >> 10) × ks` for each top block against the light
+  entering above it. So `ks` and the light fix the temperature, and `t0` says what that
+  temperature is to the chemistry.
+- *The floor of a shallow, clear world is its warmest place,* and the top its coolest, since
+  heat leaves only at the top. Real still water is warmest at the top; a real column cooled
+  from above overturns. That overturning is the law of circulation.
+- *Reduced matter that oxidises by itself warms its water, which speeds the oxidation.* The
+  effect is small at the amounts tried.
+
+**Our hand, stated, and where it departs.**
+
+- **Heat is even across 8 cells at once.** True to the evidence for bodies of the size of our
+  pieces. It means no unit can warm itself or its neighbours apart from the rest of its
+  block, and heat cannot be a signal between neighbours (choice 11 lists that use as one we
+  have no pathway for; this law closes it at the scale of a few bodies).
+- **Matter does not slow heat.** Choice 2 said it would, by composition. The evidence is a
+  factor of 2 to 4 against the hundred thousand needed to matter. Choice 2 is amended.
+- **One multiplier for all chemistry,** as most models of seas use. In nature different
+  reactions respond differently, and performance falls above an optimum because proteins
+  unfold. Neither is here; the second belongs with the law from make-up to properties.
+- **Loss at the surface in proportion to the heat held** stands for evaporation, radiation
+  and conduction to the air together. The air has no temperature of its own; heat never
+  enters from above except as light.
+- **Spreading and exchange do not respond to temperature.** In nature they rise by a
+  quarter for 10 degrees.
+- **Doubling in straight pieces.** Choice 9 allows it. It is exact at each doubling and at
+  most 6% above the true curve between.
+
+**A form a graphics card can compute.** Part (a) is a sum of 64 cells for each block. Parts
+(b) and (c) are law L1 on a grid a sixty-fourth of the size. Part (d) is shifts and one
+multiplication for each cell and piece.
+
+**Does not yet include.** Heat carried by moving water (the law of circulation). Seasons. An
+upper limit of temperature for living matter. Damage by heat. Any effect of temperature on
+the water's resistance or on spreading.
+
+**What would show it wrong.** Energy held plus what has left differs from what has entered,
+at any step; a block's heat goes negative; a wall of pieces holds heat back; any figure
+above differs.
+
+---
+
 ## Change log
 
+- 4 Dec 2026: L8 (heat) written and worked by hand, after research note 82 was read. Heat is no
+  longer a dissolved species when this law is on; choice 2's line that matter slows heat is
+  withdrawn.
 - 3 Dec 2026: L4 revised from research note 78 before anything was built: the way through a
   piece is set by a number of its own (the passage it leaves), not by the permeability of its
   surface; each species gains an ease of passing a surface. Every earlier worked figure stands.
