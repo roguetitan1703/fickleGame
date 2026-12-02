@@ -310,7 +310,9 @@ its two pieces are not equal and opposite; the result differs with the number of
 **Status: written 2 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L4.py`, which includes L1 unchanged). Revised 3 Dec after research note 78 was
 read, before anything was built: what closes the way through a body is no longer the permeability
-of its surface. Test: experiment E009, not yet run. Not final. Its constants are trial values.**
+of its surface. Test: experiment E009, passed on one machine on 3 Dec (engine 450f629); the
+engine matches the lead's program in every case. Final for one machine; the second-machine check
+is owed. Its constants are trial values.**
 
 **What it is for, from what is to be seen.** A unit taking up what is dissolved, and the water
 round it growing poorer. What one unit releases reaching another. The inner units of a clump
@@ -521,6 +523,7 @@ threads.
   piece is set by a number of its own (the passage it leaves), not by the permeability of its
   surface; each species gains an ease of passing a surface. Every earlier worked figure stands.
 - 2 Dec 2026: L4 written and worked by hand, before research note 78 was read.
+- 3 Dec 2026: L4 passed E009 on one machine.
 - 3 Dec 2026: L3 passed E007 on one machine.
 - 2 Dec 2026: created with L1.
 - 2 Dec 2026: L3 written and worked by hand, in its second form (a joint with width).

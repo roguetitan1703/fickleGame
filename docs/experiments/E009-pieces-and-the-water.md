@@ -90,3 +90,75 @@ law computes identically on a graphics card: pieces are not on the card yet. The
 ## Machine time
 
 Under twenty minutes.
+
+---
+
+## Result, 3 Dec 2026
+
+**Yes on one machine: all eighteen checks pass. Of the two predictions on speed, one was at the
+bottom of its range or below and one was wrong on the cautious side.** Built on branch
+`engine-1b-water` (engine 450f629), merged 3 Dec after the lead reran every test and check 18.
+
+### The checks
+
+- Checks 1 to 17: the 17 tests of `engine/tests/e009.rs` pass, each with the figure written
+  above; with them the 48 earlier tests (E001 11, E002 4, E004 17, E006 4, E007 12). Every
+  earlier fingerprint is unchanged and both old saved files load and save byte for byte.
+- Check 18, the lead's: `fe case NAME --steps N` on six threads against `L4.py dump NAME N` for
+  all 26 cases at 5 and at 250 steps: 52 comparisons, every line the same. The builder compared
+  the same 26 cases at 1, 30 and 700 steps on one thread and at 30 on six: no difference.
+- After the merge every card check passes (`fg all-checks`: 100 lines pass, none fail), once the
+  card program was given law L4's three new fields of a piece at their defaults.
+
+### Speed
+
+Spreading in a world of 2,000 by 1,000 cells with 16 species and no pieces, in million updates
+per second. Another builder was using the machine during both sets, so neither is a clean figure.
+
+| | 1 thread, off | 1 thread, part (a) on | 6 threads, off | 6 threads, part (a) on |
+|---|---|---|---|---|
+| The builder (middle of three) | 322 | 156 (48%) | 726 to 889 | 470 to 488 (57 to 65%) |
+| The lead (one run each) | 246 | 146 (59%) | 731 | 450 (61%) |
+
+100,000 typical pieces in a heap with 16 species, both parts on, steps per second:
+
+| | 1 thread | 6 threads |
+|---|---|---|
+| The builder | 2.45 | 4.92 |
+| The lead | 2.00 | 4.63 |
+
+The share of a step on one thread, by the engine's own count: spreading 46%, the factors and the
+places 10%, exchange 34%, the movement of pieces 8%. On six threads: 28, 23, 40, 6.
+
+### The predictions
+
+- Checks pass: **right.**
+- Spreading with part (a) on at 60 to 80% of its speed without: **48 to 59% on one thread, 57 to
+  65% on six.** At the bottom of the range or below it. The lead counts it as wrong on one
+  thread.
+- Exchange at 20 to 50 million place-updates a second on one thread: **wrong, on the cautious
+  side.** A step on one thread takes about half a second and exchange is a third of it, so about
+  75 million place-updates a second (the lead's division of 12.8 million places by a third of
+  half a second; not measured directly).
+- "Several times slower than law L2 for the same pieces": **right in kind.** The whole step runs
+  at 2 a second on one thread where law L2 alone runs at 37. But nearly half of that step is
+  spreading in the water round the heap, not exchange.
+
+### What is not shown
+
+- **That spreading with both parts off kept its speed.** The plan required it. The builder did
+  not measure it, and the lead's figures with the parts off (246 and 731 million) are below
+  those of E006 (310 and about 1,000) but were taken with another builder at work. It is to be
+  measured on a quiet machine before the claim is made either way.
+- Six threads give only about twice one with both parts on (2.0 to 4.6 steps a second).
+
+### What it means
+
+- **Law L4 is final for one machine.** The second-machine check is owed, as for L1 to L3.
+- **A world with life in it will be slow on the processor as built:** two to five steps a second
+  for 100,000 pieces and 16 species. Spreading and exchange take four fifths of that, and both
+  are the kind of work the graphics card did 17 times faster (E003). This is the measured reason
+  to put the whole step on the card, and the next work on speed is that, not tuning the
+  processor's code.
+- Exchange need not run at every step (a typical pool moves a sixty-fourth of the way in one);
+  that stays a decision for when the constants are set.

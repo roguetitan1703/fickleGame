@@ -264,6 +264,10 @@ impl<'a> PRun<'a> {
                 qt: 0,
                 af: 0,
                 ab: 0,
+                // Law L4's fields, likewise at their defaults.
+                pt: 1024,
+                pf: 0,
+                pb: 0,
             })
             .collect())
     }
