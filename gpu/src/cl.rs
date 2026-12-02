@@ -64,6 +64,7 @@ opencl! {
     fn clEnqueueReadBuffer(q: Handle, b: Handle, blocking: u32, off: usize, size: usize,
                            ptr: *mut c_void, nev: u32, evs: *const Handle, ev: *mut Handle) -> i32;
     fn clFinish(q: Handle) -> i32;
+    fn clFlush(q: Handle) -> i32;
     fn clReleaseMemObject(m: Handle) -> i32;
     fn clReleaseKernel(m: Handle) -> i32;
     fn clReleaseProgram(m: Handle) -> i32;
@@ -231,6 +232,52 @@ impl Session {
 
     pub fn finish(&self) -> Result<(), String> {
         ck(unsafe { clFinish(self.queue) }, "clFinish")
+    }
+
+    pub fn flush(&self) -> Result<(), String> {
+        ck(unsafe { clFlush(self.queue) }, "clFlush")
+    }
+
+    /// Blocking write of `data` at element offset `off`.
+    pub fn write_at(&self, b: &Buffer, off: usize, data: &[i64]) -> Result<(), String> {
+        assert!(off + data.len() <= b.len);
+        ck(unsafe {
+            clEnqueueWriteBuffer(self.queue, b.m, 1, off * 8, data.len() * 8, data.as_ptr() as *const c_void,
+                                 0, null(), null_mut())
+        }, "clEnqueueWriteBuffer")
+    }
+
+    /// Blocking read into `data` from element offset `off`.
+    pub fn read_at(&self, b: &Buffer, off: usize, data: &mut [i64]) -> Result<(), String> {
+        assert!(off + data.len() <= b.len);
+        ck(unsafe {
+            clEnqueueReadBuffer(self.queue, b.m, 1, off * 8, data.len() * 8, data.as_mut_ptr() as *mut c_void,
+                                0, null(), null_mut())
+        }, "clEnqueueReadBuffer")
+    }
+
+    /// One enqueue of `spread_band` over (w, hb, k); not waited for.
+    pub fn band(&self, inp: &Buffer, out: &Buffer, num: &Buffer, halo: &Buffer, edge: &Buffer, w: i32,
+                hb: i32, k: i32, shift: i32, mask: i64, has_up: i32, has_dn: i32) -> Result<(), String> {
+        unsafe {
+            let kn = self.kernel;
+            let sz = std::mem::size_of::<Handle>();
+            ck(clSetKernelArg(kn, 0, sz, &inp.m as *const Handle as *const c_void), "arg0")?;
+            ck(clSetKernelArg(kn, 1, sz, &out.m as *const Handle as *const c_void), "arg1")?;
+            ck(clSetKernelArg(kn, 2, sz, &num.m as *const Handle as *const c_void), "arg2")?;
+            ck(clSetKernelArg(kn, 3, sz, &halo.m as *const Handle as *const c_void), "arg3")?;
+            ck(clSetKernelArg(kn, 4, sz, &edge.m as *const Handle as *const c_void), "arg4")?;
+            ck(clSetKernelArg(kn, 5, 4, &w as *const i32 as *const c_void), "arg5")?;
+            ck(clSetKernelArg(kn, 6, 4, &hb as *const i32 as *const c_void), "arg6")?;
+            ck(clSetKernelArg(kn, 7, 4, &k as *const i32 as *const c_void), "arg7")?;
+            ck(clSetKernelArg(kn, 8, 4, &shift as *const i32 as *const c_void), "arg8")?;
+            ck(clSetKernelArg(kn, 9, 8, &mask as *const i64 as *const c_void), "arg9")?;
+            ck(clSetKernelArg(kn, 10, 4, &has_up as *const i32 as *const c_void), "arg10")?;
+            ck(clSetKernelArg(kn, 11, 4, &has_dn as *const i32 as *const c_void), "arg11")?;
+            let global = [w as usize, hb as usize, k as usize];
+            ck(clEnqueueNDRangeKernel(self.queue, kn, 3, null(), global.as_ptr(), null(), 0, null(),
+                                      null_mut()), "clEnqueueNDRangeKernel")
+        }
     }
 
     /// One enqueue of `spread(in, out, num, w, h, k, shift, mask)` over (w, h).

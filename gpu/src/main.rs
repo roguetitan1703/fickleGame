@@ -1,5 +1,6 @@
 mod cl;
 mod cpu;
+mod split;
 
 use fickle_engine::expfile;
 use fickle_engine::hash::fingerprint;
@@ -321,6 +322,11 @@ fn run(args: &[String]) -> Result<i32, String> {
             }
             Ok(0)
         }
+        "split-check" => Ok(if split_check(&devs)? { 0 } else { 1 }),
+        "split-bench" => {
+            split_bench(&devs, args)?;
+            Ok(0)
+        }
         "cpu-check" => {
             let mut ok = true;
             let c1 = make(96, 64, 2, 1024, &[128, 32], 2, 1_000_000_000_000)?;
@@ -355,6 +361,63 @@ fn run(args: &[String]) -> Result<i32, String> {
         }
         _ => Err("unknown command".into()),
     }
+}
+
+fn split_world(s0: &cl::Session, s1: &cl::Session, w: &World, h0: usize, steps: u64) -> Result<World, String> {
+    let mut sp = split::Split::new(s0, s1, w, h0)?;
+    sp.run(steps)?;
+    sp.read()
+}
+
+fn split_sessions(devs: &[cl::DeviceInfo]) -> Result<(cl::Session, cl::Session), String> {
+    if devs.len() < 2 {
+        return Err("need two devices".into());
+    }
+    Ok((cl::Session::new(&devs[0], split::SOURCE, split::KERNEL)?,
+        cl::Session::new(&devs[1], split::SOURCE, split::KERNEL)?))
+}
+
+fn split_check(devs: &[cl::DeviceInfo]) -> Result<bool, String> {
+    let (s0, s1) = split_sessions(devs)?;
+    let mut all = true;
+    let c1 = make(96, 64, 2, 1024, &[128, 32], 2, 1_000_000_000_000)?;
+    let f1 = fingerprint(&split_world(&s0, &s1, &c1, 32, 500)?);
+    all &= line(1, f1 == 0xb6ad282e3e0168c6, "cut at the middle, expected b6ad282e3e0168c6", Some(f1));
+    let big = big_world()?;
+    let hh = BIG.1 as usize;
+    for pct in [85usize, 50, 15] {
+        let f = fingerprint(&split_world(&s0, &s1, &big, hh * pct / 100, 500)?);
+        all &= line(2, f == 0xce30539dd3caa0a9, &format!("large world cut at {}%, expected ce30539dd3caa0a9", pct), Some(f));
+    }
+    let mut fps = Vec::new();
+    for _ in 0..5 {
+        fps.push(fingerprint(&split_world(&s0, &s1, &big, hh * 85 / 100, 500)?));
+    }
+    let ok3 = fps.iter().all(|f| *f == 0xce30539dd3caa0a9);
+    all &= line(3, ok3, "cut at 85% five times in one process (second half: run split-check twice)", Some(fps[0]));
+    if !ok3 {
+        println!("  fingerprints {:x?}", fps);
+    }
+    Ok(all)
+}
+
+fn split_bench(devs: &[cl::DeviceInfo], args: &[String]) -> Result<(), String> {
+    let width: u32 = num(args, "--width")?;
+    let height: u32 = num(args, "--height")?;
+    let k: u32 = num(args, "--species")?;
+    let steps: u64 = num(args, "--steps")?;
+    let share: u32 = num(args, "--share")?;
+    let h0 = (height as u64 * share as u64 / 100).clamp(1, height as u64 - 1) as usize;
+    let (s0, s1) = split_sessions(devs)?;
+    let w = make(width, height, k, 1024, &vec![64; k as usize], 1, 1_000_000_000_000)?;
+    let mut sp = split::Split::new(&s0, &s1, &w, h0)?;
+    let t = Instant::now();
+    sp.run(steps)?;
+    let ns = t.elapsed().as_nanos().max(1);
+    let ups = width as u128 * height as u128 * k as u128 * steps as u128 * 1_000_000_000 / ns;
+    println!("share {} rows_on_device0 {} updates_per_second {}", share, h0, ups);
+    println!("share {} exchange_ms_per_step {:.3}", share, sp.exchange_ns as f64 / 1e6 / steps as f64);
+    Ok(())
 }
 
 fn main() {
