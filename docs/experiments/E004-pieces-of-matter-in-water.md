@@ -150,3 +150,31 @@ machine):
   prediction that a clump of seven sinks at 74 units a step.
 
 **Departures from the build plan.** The two above.
+
+### Speed in a real heap, measured afterwards (2 Dec 2026, branch `engine-1b-speed`, 1660b99)
+
+Pieces placed touching in a world 256 pieces wide and left 3,000 steps before timing. Engine as
+it was before E006, which started its threads anew at every step. Builder's figures, middle of
+three, in millions of piece updates per second; not rerun by the lead. The run of 400,000 pieces
+had not finished when this was written.
+
+| Pieces | Neighbours each | 1 thread | 2 | 3 | 6 | 12 | Deepest overlap |
+|---|---|---|---|---|---|---|---|
+| 10,000 | 5.9 | 4.69 | 5.73 | 6.72 | 9.73 | 10.65 | 6,546 |
+| 100,000 | 6.0 | 3.46 | 5.69 | 7.38 | 10.79 | 14.20 | 39,291 |
+
+On one thread 95 to 97% of the time is computing forces and moves; 3 to 5% is finding neighbours.
+No move was cut short.
+
+**The prediction left open.** Six threads at least 3 times one for 100,000 pieces: 3.1 times.
+Held, narrowly. For 10,000 pieces it is 2.1 times.
+
+**A finding the lead did not ask for.** The heap of 100,000 is about 390 rows deep, and its
+deepest overlap after 3,000 steps is 39,291, about a third of a radius, and still growing. The
+law says why: each contact carries the weight above it, so the overlap grows by 256 units, about
+a five-hundredth of a radius, for every row of depth. At the trial constants a heap 64 rows deep
+already squeezes its lowest pieces by an eighth of a radius. So the trial constants are not fit
+for deep sediment or for bodies hundreds of units across. The remedy is in the law's own
+relation: a lighter piece, which means slower sinking, or more steps of contact for each step of
+the world. Which one is the lead's to decide when the constants are set by the criteria of
+choice 7, and it has a cost in speed either way.

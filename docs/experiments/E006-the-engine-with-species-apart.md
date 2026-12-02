@@ -98,3 +98,12 @@ updates per second on six threads, about twice what it did, with every result id
 memory is in the form the graphics card computes fastest. The example world of Q3 (2,000 by
 1,000 cells, 20 spreading quantities) would take about 40 milliseconds a step on the processor,
 about 25 steps per second, and about 4 milliseconds on the card.
+
+### The fault mended (2 Dec 2026, engine e8af6a1, merged)
+
+An error in one kept thread now stops the run and is passed on with its own message. The new test
+makes law L1 overflow on purpose on 1, 6 and 12 threads; each time the run ends at once with
+"attempt to multiply with overflow". The lead reran the whole suite under a time limit: all pass,
+every fingerprint unchanged, nothing hangs. Speed after the mend (builder): 285, 1,003 and 1,062
+million updates per second on 1, 6 and 12 threads at 1,024 by 512 with 8 species, so the mend
+costs nothing measurable. The overflow checks can be relied on again.
