@@ -141,12 +141,19 @@ traits from selection. Demonstrated. *(46, 48.)*
 ## About evolution and ecology
 
 **K25. The arithmetic of selection.** A variant with a 1% advantage survives about 2% of the time
-when the number of offspring is Poisson-distributed; in general about twice the advantage divided by
-the variance in number of offspring, so it is lower where that variance is higher.
+in a large population of constant size with discrete generations and a Poisson-distributed number of
+offspring (Haldane 1927). In general it is about twice the advantage divided by the variance in
+number of offspring, scaled by effective over actual population size. It is lower when population
+size fluctuates and higher in a growing population. Division of a population into parts with
+symmetric migration leaves it unchanged. It also depends on how the advantage is gained: a variant
+that survives longer is more likely to become established than one that divides sooner, and that
+one more than a variant that leaves more offspring at once, at equal long-term growth. As of 2008 it
+had never been measured in an experiment. Established as theory. *(Patwa and Wahl 2008, read by the
+lead.)*
+
 Chance beats selection when the advantage is below one over the effective population size, which is
 usually about a tenth of the head count. With fifty organisms, nothing finer than a few percent can be
-selected. Established in the field; our source for it (58) is not primary, and a primary source is
-to be read before it is used to judge an instrument. *(58, 73.)*
+selected. *(58, not a primary source.)*
 
 **K26. What keeps a world producing new things.** A bar to reproduction that is neither too strict nor
 absent; other evolving organisms as part of the environment; a large population and a large space
@@ -198,3 +205,4 @@ the start; a random start works only where copying can happen by chance. No crit
 - 2 Dec 2026: created from the discussion of 1-2 Dec and notes 46-69.
 - 2 Dec 2026: K25 qualified after the outside review (73); K38 added from note 70.
 - 2 Dec 2026: K39 added from note 71.
+- 2 Dec 2026: K25 rewritten from a primary review (Patwa and Wahl 2008).

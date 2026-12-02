@@ -91,9 +91,9 @@ wording (Q30). The lead's proposal for them:
 only if it is a function outside that list, absent in the controls.
 
 **Reading owed before it can be written:** note 70 (modes of reproduction), note 71 (artificial
-chemistries), note 72 (speed and repeatability; in), and a primary source in population genetics
-for the relations used at step 2, read by the lead. Note 58, which they came from, does not rest on
-primary sources.
+chemistries) and note 72 (speed and repeatability). All three are in. A primary review in
+population genetics for the relations used at step 2 has been read by the lead (Patwa and Wahl
+2008); note 58, which they first came from, does not rest on primary sources.
 
 **Ends with:** one independent review, then Om's yes or no to each choice.
 
@@ -142,8 +142,15 @@ exactly. What must hold is agreement among three measurements of the same varian
 | The effective population size | The rate at which a marker with no effect loses variation |
 | Its chance of becoming established from one copy | The share of about a thousand separate introductions that succeed |
 
-Theory relates the three (about `2s` divided by the variance in number of offspring). If they
-disagree, an instrument is wrong and is corrected before anything is concluded.
+Theory relates the three, but not by one formula. The classic value of about `2s` holds for
+discrete generations with a Poisson-distributed number of offspring. More generally it is about
+`2s` divided by the variance in number of offspring, scaled by effective over actual population
+size; it is lower when population size fluctuates; and it depends on how the variant gains its
+advantage: by dividing sooner, by surviving longer or by leaving more offspring (Patwa and Wahl
+2008, read by the lead). So the relation to be checked is derived for our unit's own life history,
+from the variant's measured rates of division and death, and is written in the experiment's file
+with its source before the run. If measurement and derivation disagree, an instrument or the
+derivation is wrong, and nothing is concluded until it is known which.
 
 **Two controls are defined here and used ever after:**
 
@@ -343,3 +350,5 @@ sees and does (Q26); any estimate of time.
 
 - 2 Dec 2026: draft 1.
 - 2 Dec 2026: draft 2, after the outside review (`docs/research/73`).
+- 2 Dec 2026: step 2's check of the instruments restated after the lead read Patwa and Wahl 2008;
+  the reading owed for step 0 is all in.

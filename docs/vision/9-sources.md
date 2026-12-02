@@ -60,8 +60,12 @@ corrections made so far. It draws no conclusions; those are in [8-concepts.md](8
 Note 73 is not a source. It is the outside review of the plan of building, draft 1: twelve
 findings, all accepted at least in part, answered in draft 2 of `docs/plan/README.md`.
 
-One paper was read by the lead directly: Tiwary et al. 2025, on eye forms evolved under physically
-based optics.
+Two papers were read by the lead directly:
+
+- Tiwary et al. 2025, on eye forms evolved under physically based optics.
+- Patwa and Wahl 2008, "The fixation probability of beneficial mutations" (J. R. Soc. Interface), a
+  review, read as text from its PubMed Central page: sections 2, 4, 6 and 7. Its equations are
+  images and were not captured; the relations quoted in K25 are those written out in its text.
 
 ## 9.4 Earlier notes still drawn on (27-28 Nov 2026)
 
@@ -102,7 +106,7 @@ Kept so that the same error is not made twice.
 | Nobody has simulated organisms of tens of units | Done many times | 67 |
 | Differentiation among identical units was shown by nobody | Shown for abstract digital cells | 67 |
 | A separate genome is necessary for heredity without limit | Argued, not established | 68 |
-| A variant with advantage `s` becomes established about `2s` of the time (used as a fixed target for calibration) | Holds only for Poisson-distributed offspring number; the general form divides by the variance in offspring number. Not yet read in a primary source | 58, 73 |
+| A variant with advantage `s` becomes established about `2s` of the time (used as a fixed target for calibration) | Holds only for Poisson-distributed offspring number; the general form divides by the variance in offspring number, and the value depends on how the advantage is gained. Confirmed in a primary review | 58, 73; Patwa and Wahl 2008 |
 
 ## Change log
 
@@ -110,3 +114,4 @@ Kept so that the same error is not made twice.
 - 2 Dec 2026: note 72 added.
 - 2 Dec 2026: notes 70 and 73 added; one correction added.
 - 2 Dec 2026: note 71 added.
+- 2 Dec 2026: Patwa and Wahl 2008 read by the lead; the correction on `2s` confirmed.
