@@ -92,6 +92,45 @@ fn run(args: &[String]) -> Result<(), String> {
                 / ns;
             println!("updates_per_second {}", ups);
         }
+        "case" => {
+            let name = args.get(2).ok_or("usage: fe case NAME --steps N [--threads T]")?;
+            let steps: u64 = num(args, "--steps")?;
+            let threads: usize = if arg(args, "--threads").is_some() {
+                num(args, "--threads")?
+            } else {
+                1
+            };
+            let mut w = fickle_engine::cases::build(name)?;
+            for _ in 0..steps {
+                w.advance(threads);
+            }
+            for p in &w.pieces {
+                println!("{} {} {} {} {} {} {}", p.n, p.x, p.y, p.ux, p.uy, p.qx, p.qy);
+            }
+        }
+        "bench-pieces" => {
+            let n: usize = num(args, "--pieces")?;
+            let steps: u64 = num(args, "--steps")?;
+            let threads: usize = num(args, "--threads")?;
+            let spacing: i64 = if arg(args, "--spacing").is_some() {
+                num(args, "--spacing")?
+            } else {
+                3 * 131072
+            };
+            let mut w = fickle_engine::cases::lattice(n, spacing, false);
+            for _ in 0..2000 {
+                w.advance(threads);
+            }
+            let t = std::time::Instant::now();
+            for _ in 0..steps {
+                w.advance(threads);
+            }
+            let ns = t.elapsed().as_nanos().max(1);
+            let ups = n as u128 * steps as u128 * 1_000_000_000 / ns;
+            println!("piece_updates_per_second {}", ups);
+            let reach = w.reach_count() as u128 * 1000 / n as u128;
+            println!("mean_neighbours_in_reach {}.{:03}", reach / 1000, reach % 1000);
+        }
         _ => return Err("unknown command".into()),
     }
     Ok(())

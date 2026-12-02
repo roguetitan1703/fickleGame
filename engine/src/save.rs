@@ -12,9 +12,22 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
     }
     b.extend_from_slice(&w.params.seed.to_le_bytes());
     b.extend_from_slice(&w.step.to_le_bytes());
-    b.extend_from_slice(&w.processes.to_le_bytes());
+    // A world with no pieces keeps the bytes it always had: the movement flag is written
+    // only when there are pieces.
+    let procs = if w.pieces.is_empty() { w.processes & crate::world::SPREAD } else { w.processes };
+    b.extend_from_slice(&procs.to_le_bytes());
     for c in &w.cells {
         b.extend_from_slice(&c.to_le_bytes());
+    }
+    if !w.pieces.is_empty() {
+        b.extend_from_slice(b"PCS1");
+        b.extend_from_slice(&(w.pieces.len() as u64).to_le_bytes());
+        for p in &w.pieces {
+            b.extend_from_slice(&p.n.to_le_bytes());
+            for v in [p.x, p.y, p.r, p.w, p.s, p.ux, p.uy, p.qx, p.qy] {
+                b.extend_from_slice(&v.to_le_bytes());
+            }
+        }
     }
     b
 }
@@ -70,6 +83,31 @@ pub fn load(path: &str) -> Result<World, String> {
     w.processes = processes;
     for i in 0..w.cells.len() {
         w.cells[i] = r.u64()? as i64;
+    }
+    if r.p < bytes.len() {
+        if r.take(4)? != b"PCS1" {
+            return Err("bad pieces magic".into());
+        }
+        let count = r.u64()?;
+        for _ in 0..count {
+            let n = r.u64()?;
+            let mut v = [0i64; 9];
+            for e in v.iter_mut() {
+                *e = r.u64()? as i64;
+            }
+            w.pieces.push(crate::pieces::Piece {
+                n,
+                x: v[0],
+                y: v[1],
+                r: v[2],
+                w: v[3],
+                s: v[4],
+                ux: v[5],
+                uy: v[6],
+                qx: v[7],
+                qy: v[8],
+            });
+        }
     }
     if r.p != bytes.len() {
         return Err("trailing bytes".into());
