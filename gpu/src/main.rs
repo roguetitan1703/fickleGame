@@ -360,7 +360,11 @@ fn run(args: &[String]) -> Result<i32, String> {
             } else {
                 let n: usize = num(args, "--device")?;
                 let d = devs.get(n).ok_or(format!("no device {}", n))?;
-                pcs::bench_card(d, pieces, steps, settle)?;
+                if let Some(name) = arg(args, "--probe") {
+                    pcs::bench_probe(d, pieces, steps, settle, &name)?;
+                } else {
+                    pcs::bench_card(d, pieces, steps, settle)?;
+                }
             }
             Ok(0)
         }
@@ -472,6 +476,26 @@ fn split_sessions(devs: &[cl::DeviceInfo]) -> Result<(cl::Session, cl::Session),
         cl::Session::new(&devs[1], split::SOURCE, split::KERNEL)?))
 }
 
+/// Reruns the divided world against the engine, step by step, and prints the first cell that differs.
+fn first_difference(s0: &cl::Session, s1: &cl::Session, w0: &World, h0: usize, steps: u64) -> Result<(), String> {
+    let (wd, ht) = (w0.params.width as usize, w0.params.height as usize);
+    let n = wd * ht;
+    let mut eng = w0.clone();
+    let mut sp = split::Split::new(s0, s1, w0, h0)?;
+    for step in 0..steps {
+        eng.advance(1);
+        sp.run(1)?;
+        let g = sp.read()?;
+        if let Some(i) = (0..g.cells.len()).find(|&i| g.cells[i] != eng.cells[i]) {
+            println!("  first difference (rerun) step {} species {} x {} y {} cut row {} split {} engine {}", step, i / n,
+                     (i % n) % wd, (i % n) / wd, h0, g.cells[i], eng.cells[i]);
+            return Ok(());
+        }
+    }
+    println!("  rerun with the same cut: no difference in {} steps (the wrong result did not repeat)", steps);
+    Ok(())
+}
+
 fn split_check(devs: &[cl::DeviceInfo]) -> Result<bool, String> {
     let (s0, s1) = split_sessions(devs)?;
     let mut all = true;
@@ -479,26 +503,16 @@ fn split_check(devs: &[cl::DeviceInfo]) -> Result<bool, String> {
     let f1 = fingerprint(&split_world(&s0, &s1, &c1, 32, 500)?);
     all &= line(1, f1 == 0xb6ad282e3e0168c6, "cut at the middle, expected b6ad282e3e0168c6", Some(f1));
     if f1 != 0xb6ad282e3e0168c6 {
-        // first differing cell against the engine, step by step
-        let n = 96 * 64;
-        let mut eng = c1.clone();
-        let mut sp = split::Split::new(&s0, &s1, &c1, 32)?;
-        for step in 0..500u64 {
-            eng.advance(1);
-            sp.run(1)?;
-            let g = sp.read()?;
-            if let Some(i) = (0..g.cells.len()).find(|&i| g.cells[i] != eng.cells[i]) {
-                println!("  first difference step {} species {} x {} y {} split {} engine {}", step, i / n,
-                         (i % n) % 96, (i % n) / 96, g.cells[i], eng.cells[i]);
-                break;
-            }
-        }
+        first_difference(&s0, &s1, &c1, 32, 500)?;
     }
     let big = big_world()?;
     let hh = BIG.1 as usize;
     for pct in [85usize, 50, 15] {
         let f = fingerprint(&split_world(&s0, &s1, &big, hh * pct / 100, 500)?);
         all &= line(2, f == 0xce30539dd3caa0a9, &format!("large world cut at {}%, expected ce30539dd3caa0a9", pct), Some(f));
+        if f != 0xce30539dd3caa0a9 {
+            first_difference(&s0, &s1, &big, hh * pct / 100, 500)?;
+        }
     }
     let mut fps = Vec::new();
     for _ in 0..5 {

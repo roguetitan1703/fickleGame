@@ -50,6 +50,8 @@ pub struct PRun<'a> {
     pub step: u64,
     start_step: u64,
     pub steps_done: u64,
+    /// kernel used by `step_enqueue`: 2 = the true step_pieces, 3 = a timing probe (never checked)
+    pub kidx: usize,
 }
 
 pub struct Counts {
@@ -123,6 +125,7 @@ impl<'a> PRun<'a> {
             step: world.step,
             start_step: world.step,
             steps_done: 0,
+            kidx: 2,
         };
         m.write_u32(&run.flags, &[0; 4])?;
         m.write_u32(&run.stats, &[0; 4])?;
@@ -156,7 +159,7 @@ impl<'a> PRun<'a> {
         self.bins()?;
         let (o, w) = (self.cur, 1 - self.cur);
         self.m.launch(
-            2,
+            self.kidx,
             &[
                 Arg::B(&self.x.b[o]),
                 Arg::B(&self.y.b[o]),
@@ -537,6 +540,61 @@ pub fn bench_card(d: &cl::DeviceInfo, pieces: usize, steps: u64, settle: u64) ->
     println!("device {} ms_per_step {:.3} bins_ms_per_step {:.3} bins_share_percent {:.1} (cut {} too_wide {})",
              d.index, ns as f64 / 1e6 / steps as f64, bns as f64 / 1e6 / steps as f64,
              100.0 * bns as f64 / ns as f64, c.cut, c.too_wide);
+    Ok(())
+}
+
+/// Timing only. Variants of the step kernel (`--probe NAME`); their results are never checked.
+/// The probe kernel is a copy of the true kernel text with one thing changed by a #define.
+pub fn bench_probe(d: &cl::DeviceInfo, pieces: usize, steps: u64, settle: u64, name: &str) -> Result<(), String> {
+    let defs = match name {
+        "noroot" => "#define P_NOROOT 1
+",
+        "nodiv" => "#define P_NODIV 1
+",
+        "noroot_nodiv" => "#define P_NOROOT 1
+#define P_NODIV 1
+",
+        "gather_only" => "#define P_GATHER 1
+",
+        "count" => "#define P_COUNT 1
+",
+        "bins_only" | "true" => "",
+        _ => return Err(format!("unknown probe {}", name)),
+    };
+    let at = SOURCE.find("__kernel void step_pieces(").ok_or("kernel not found")?;
+    let src = format!("{}
+{}{}", SOURCE, defs, SOURCE[at..].replacen("step_pieces", "step_probe", 1));
+    let names = ["clear_bins", "fill_bins", "step_pieces", "step_probe"];
+    let m = Multi::new(d, &src, &names)?;
+    let w0 = cases::heap(pieces);
+    let mut run = PRun::new(&m, &w0)?;
+    run.steps(settle)?; // settled with the true kernel
+    if name == "count" {
+        m.write_u32(&run.flags, &[0; 4])?;
+        run.kidx = 3;
+        run.steps(1)?;
+        let mut f = [0u32; 4];
+        m.read_u32(&run.flags, &mut f)?;
+        let n = pieces as f64;
+        println!("device {} pieces {} after {} steps: neighbours examined per piece {:.2}, past the box test {:.2}, within reach {:.2}",
+                 d.index, pieces, settle, f[1] as f64 / n, f[2] as f64 / n, f[3] as f64 / n);
+        return Ok(());
+    }
+    if name == "bins_only" {
+        let t = Instant::now();
+        run.bins_only(steps)?;
+        let ns = t.elapsed().as_nanos().max(1);
+        println!("device {} probe bins_only ms_per_step {:.3}", d.index, ns as f64 / 1e6 / steps as f64);
+        return Ok(());
+    }
+    if name != "true" {
+        run.kidx = 3;
+    }
+    let t = Instant::now();
+    run.steps(steps)?;
+    let ns = t.elapsed().as_nanos().max(1);
+    println!("device {} probe {} pieces {} settled {} steps timed {} ms_per_step {:.3}", d.index, name, pieces, settle, steps,
+             ns as f64 / 1e6 / steps as f64);
     Ok(())
 }
 
