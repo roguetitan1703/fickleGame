@@ -116,3 +116,23 @@ layout. One more run separates them: the new program with the checks put back.
 - A machine with no separate card still gains from its built-in graphics part, by this one
   measurement.
 - The engine's memory layout is the lead's to decide after the one run above.
+
+### The one run that separates them (2 Dec 2026, program 19f0011, merged)
+
+The same program with the engine's overflow checks put back; all three checks pass with the same
+fingerprints. Millions of updates per second, 8 species, with checks / without:
+
+| World | 1 thread | 6 threads |
+|---|---|---|
+| 256 by 128 | 312 / 340 | 989 / 1,068 |
+| 1,024 by 512 | 310 / 356 | 1,057 / 1,081 |
+| 2,000 by 1,000 | 312 / 342 | 1,065 / 1,126 |
+
+(Builder's figures. The lead's rerun at 1,024 by 512: 369 / 371 on one thread, 1,053 / 1,101 on
+six.) The checks cost between nothing and 13%. With them kept, the program still gives 1.8 times
+the engine on one thread and 2.2 times on six. So the gain comes from the layout and the kept
+threads, not from dropping the checks.
+
+**Decided by the lead.** The engine holds each species in its own block of memory, keeps its
+threads running through a run, and keeps its overflow checks. What it saves and fingerprints
+stays byte for byte as now. Built and tested as E006.
