@@ -1315,8 +1315,134 @@ differs from the table; a piece's radius leaves law L2's limits.
 
 ---
 
+## L10. Division, and the end of a piece
+
+**Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L10.py`, which includes L1 and L4 to L9 unchanged), after part A of research
+note 84 was read. Test: not yet written. Not final. The genome is not in this law: copying it
+and sharing it are the law of heredity's, in step 2.**
+
+**What it is for, from what is to be seen.** One unit becoming two. Daughters that are equal,
+or one large and one small. Daughters that stay together or part. A lineage. And the last of
+a digested piece disappearing.
+
+**In reality** (research note 84, part A, read in full by the lead; no source opened).
+
+- When to divide is decided inside the cell from something it counts: most bacteria and
+  mammalian cells add a fixed amount between birth and division, yeasts divide nearer a fixed
+  size (established for the bacteria).
+- Contents are shared in proportion; things present in few copies by chance.
+- Unequal division is real and controlled (a yeast bud can be a fifth of its mother).
+- No cost of the act of division was found. Copying the genome is under 2% of building a
+  cell (argued).
+- Whether daughters part is a separate matter from dividing.
+
+**What a piece holds for this law.** A **drive to divide**, on or off, and a **share** `sh`
+from 0 to 1,024. In a living unit both come from its network. Here the drive is on when the
+piece's built matter reaches an amount given by hand.
+
+**The law.** Both parts are worked at the start of a step, before law L9 and every other
+law, on pieces in the order of their numbers.
+
+*Part (a): the end of a piece.* A piece that holds no built matter is removed. Its pools are
+added to the cell of its centre, its usable energy to that cell as heat, and its number
+becomes free.
+
+*Part (b): division.* A piece whose drive is on becomes two. For every amount `X` the parent
+holds (the built matter of each element, each pool, the usable energy), the **front
+daughter** takes `(X × sh) >> 10` and the **back daughter** the rest.
+
+- If either daughter would hold less than `2^28` of built matter in all, or the world
+  already holds as many pieces as it can, the piece does not divide, and the refusal is
+  counted.
+- Each daughter keeps the parent's axis, its water `sw`, its five levels and its drives.
+  Its radius and other properties follow from law L9 in the same step.
+- With `r` the parent's radius and `rf`, `rb` the daughters': the front daughter's centre
+  is the parent's moved `r − rf` along the axis, the back daughter's `r − rb` against it.
+  Each daughter lies inside the parent's outline and touches it.
+- The front daughter keeps the parent's number. The back daughter takes the lowest free
+  number, or the next new one.
+- A bond of the parent (law L3) goes to the daughter in whose half its place lies, and the
+  place is written again from that daughter's centre.
+
+Law L2 then moves the daughters apart, since they overlap. Law L3 joins them if the back
+half of the front daughter and the front half of the back daughter adhere. Nothing else is
+done to keep them together or to part them.
+
+**Worked by hand.**
+
+- *Nothing is lost or made.* The back daughter takes `X − ((X × sh) >> 10)`, so each amount
+  is shared to the last unit. Removal moves pools and energy to one cell. `L10.py` checks
+  the accounts of law L5 across both parts at every step.
+- *Sizes.* Equal halves of the typical piece have radius 92,681 each, the parent's divided
+  by the square root of two: the two together cover what the parent covered. Their centres
+  lie 38,391 either side of the parent's, 76,782 apart, where touching would be 185,362: they
+  overlap by 108,580, and law L2 closes at most a quarter of an overlap a step, so they are
+  clear of each other in about 20 steps.
+- *The store.* A daughter's share of usable energy can exceed four times its built matter by
+  a few units of rounding; law L5 turns the excess into heat in the same step.
+
+**Worked by the lead** (every figure from `L10.py`; the typical piece of 100 thousand million
+of each element, 400 of usable energy and pools of a thousand million, at the centre of a
+world of 24 by 24 cells, front upward).
+
+- *Equal halves:* two pieces of radius 92,681 at 38,391 above and below the parent's centre,
+  each with 50,000,000,000 of each element and 200,000,000,000 of usable energy.
+- *A quarter and three quarters:* the front daughter has radius 65,536 and lies 65,536
+  above; the back daughter has radius 113,511 and lies 17,561 below.
+- *Front pointing sideways:* the same halves, side by side.
+- *Too small:* a piece of 300 million in all does not divide; one refusal is counted.
+- *A piece told to divide whenever it holds 10 thousand million:* 2, 4, 8, 16 and 32 pieces
+  after 1 to 5 steps, and no more: the 32 hold 9.4 thousand million each.
+- *A piece with pools and no built matter:* removed in the first step; all it held is in
+  the water of one cell.
+- *The growing unit of law L9, dividing at 315 thousand million:* it divides once, between
+  steps 1,000 and 1,500; at 2,000 steps the daughters hold 172.7 and 169.7. (This program
+  does not move pieces, so the two stay overlapped and one shades the other; in the engine
+  law L2 parts them.)
+
+**What follows from it that we did not choose.**
+
+- *The front daughter of an upward-pointing parent is the one nearer the light,* and stays
+  so while the two remain joined. Unequal fortunes of sisters come from where they lie.
+- *Dividing costs a unit nothing but makes two smaller bodies:* each sinks more slowly (law
+  L2: speed goes with radius), meets more water for its matter (law L4: uptake goes with
+  radius), and shades itself less (law L6). So small size is favoured until something else
+  favours large.
+
+**Our hand, stated, and where it departs.**
+
+- **When to divide is the unit's.** The evidence gives no one rule, so none is placed in
+  the world. The unit placed at the start (choice 8) will have a rule in its network.
+- **Sharing is exact and in proportion,** never by chance. True for amounts of thousands of
+  millions. The genome is the exception, and is not in this law.
+- **No energy is charged for the act.** No measured cost was found. Choice 7 says an action
+  costs the physical work it does; the work here is the genome's copying (step 2) and the
+  moving apart, which law L2 does without charge to anyone. That last is a gift, and is
+  small: the daughters move less than one radius.
+- **Daughters start inside the parent's outline,** overlapping, and are pushed apart. In a
+  crowd the push passes to the neighbours; that is how a growing body presses outward.
+- **A piece ends only when its built matter is nothing.** A piece of a few units is still a
+  piece of the least radius (law L9).
+
+**A form a graphics card can compute.** Each piece decides from its own state. The new
+numbers come from a running count over the pieces in order, which a card computes in
+parallel. Division is rare, so its cost is the count.
+
+**Does not yet include.** The genome and its copying. Shedding a piece with no genome.
+Gene products. Pieces held inside a piece. What the daughters' levels should be when the
+network sets them differently for each.
+
+**What would show it wrong.** Any account of law L5 differs across a division or a removal;
+a daughter's centre lies outside the parent's outline; two runs give the daughters different
+numbers.
+
+---
+
 ## Change log
 
+- 4 Dec 2026: L10 (division, and the end of a piece) written and worked by hand, after part A
+  of research note 84 was read. Its test is not yet written.
 - 4 Dec 2026: L9 (from make-up to properties) written and worked by hand, after research note
   83 was read. Its test is not yet written.
 - 4 Dec 2026: L8 (heat) written and worked by hand, after research note 82 was read. Heat is no

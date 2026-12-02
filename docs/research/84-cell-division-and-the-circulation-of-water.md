@@ -274,3 +274,40 @@
 **Could not open:** Boehrer and Schultze 2008 (Reviews of Geophysics, PDF returned as binary; the tool saved its own copy, not touched); Durham and Stocker 2012 (PDF binary; same); Peters and Marrase 2000 and Visser 1997 (int-res.com, HTTP 429); Nature articles 364701a0 and 349665a0 (cookie redirects, not followed); Springer s00027-021-00785-9 (cookie redirect, not followed); Southampton eprint 452094 and the Thorpe 2004 review (ifremer host) (HTTP 403); bioRxiv 648436 (HTTP 403); PMC8691524, PMC8048862, PMC12837670, PMC12933148 (browser-verification page, not worked round); Europe PMC text for PMC3208402, PMC4323405, PMC3350643 (HTTP 500). Taheri-Araghi 2015 supplement, Cadart 2018 final 38,329 characters, and the Lynch and Marinov supplement were not in extracts.
 
 **Instructions seen inside pages:** none of the pages opened asked for any action. Several fetches returned browser-verification pages or cookie redirects with their own text ("Checking your browser before accessing", a redirect URL); I treated these as blocks, not as instructions, and did nothing in response.
+
+---
+
+## Added by the lead, 4 Dec 2026: what part A means for the law of division
+
+Inferences from the note, marked as such. The lead read part A (division) in full and none of
+its sources. Part B (circulation) is read when that law is written. Most of part A rests on
+extracts of papers; the slopes and partitioning figures are from pages, the algae from search
+summaries only.
+
+1. **When to divide is decided by the cell, from something it counts inside itself.** Bacteria
+   and most mammalian cells add a fixed amount between birth and division; yeasts are nearer
+   to dividing at a fixed size; one alga waits for twice its birth size and then divides
+   several times. What is counted differs (a division protein reaching a number, an inhibitor
+   being diluted, a gradient). So there is no law of nature for the moment of division to put
+   in the world: it belongs to the unit's own network, which reads its own built matter.
+2. **Contents are shared in proportion, and by chance where there are few.** Volume is shared
+   within 1% in one bacterium and 5 to 1 in budding yeast. A molecule present in N copies is
+   shared with an error of one over the square root of N. Our amounts are thousands of
+   millions of units, where that error is nothing; the one thing present in few copies is the
+   genome, which is the law of heredity's.
+3. **Unequal division is real and is under the cell's control** (budding, stalked and swarmer
+   cells, a diatom's smaller daughter), and even equal division leaves one daughter with the
+   older parts, growing 2 to 4% slower. A chosen share for each daughter has support. Nothing
+   here keeps "older" matter apart, so that slower daughter will not appear.
+4. **No source gives a cost of division itself.** Copying the genome is under 2% of the cost
+   of building a cell (the reader's arithmetic, an upper bound); the cost of the machinery
+   and of the new surface was not found. So the law charges nothing for the act; what a
+   daughter costs is the matter it is made of, and the genome's matter when heredity is in.
+5. **Whether daughters part is separate from dividing:** enzymes cut the wall between them,
+   and without them cells grow in chains. In our laws that is adhesion (law L3): daughters
+   whose facing halves adhere stay joined.
+6. **Every model read halves the contents at a threshold on one quantity.** None uses
+   chance in sharing; one notes that a thing in one copy goes to one daughter only.
+
+Not known after this part: the cost of the division machinery; how long splitting takes as a
+share of a cell's life beyond one bacterium (about a third); what artificial-life systems do.
