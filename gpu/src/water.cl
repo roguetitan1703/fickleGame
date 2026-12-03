@@ -41,10 +41,10 @@ long short_(long dx, long wp)
 /* One work item for each piece: the least passage over the pieces that touch each path. */
 __kernel void factors(__global const long* px, __global const long* py, __global const long* pr,
                       __global const long* ppt, __global int* gx, __global int* gy,
-                      const int w, const int h, const long wp, const int n)
+                      const int w, const int h, const long wp, const int n, __global const uint* alive)
 {
     int i = get_global_id(0);
-    if (i >= n) return;
+    if (i >= n || !alive[i]) return;
     long g = ppt[i];
     if (g >= 1024) return;
     long x = px[i], y = py[i], r = pr[i];
@@ -79,10 +79,10 @@ __kernel void factors(__global const long* px, __global const long* py, __global
 __kernel void places(__global const long* px, __global const long* py, __global const long* pr,
                      __global const long* pax, __global const long* pay,
                      __global int* cellof, __global uint* count,
-                     const int w, const int h, const int n)
+                     const int w, const int h, const int n, __global const uint* alive)
 {
     int i = get_global_id(0);
-    if (i >= n) return;
+    if (i >= n || !alive[i]) return;
     long x = px[i], y = py[i], r = pr[i], ax = pax[i], ay = pay[i];
     for (int q = 0; q < 8; q++) {
         long ca = PCA[q], sp = PSP[q];

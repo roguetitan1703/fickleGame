@@ -93,10 +93,11 @@ __kernel void chem_pieces(__global const long* pold, __global long* pnew, __glob
                           __global const long* income, __global int* flags, __global long* cnt,
                           const int w, const int h, const int n, const int ks, const long cn,
                           const ulong seed, const ulong step,
-                          __global const long* hb, const int hs, const long t0, const long tds, const int use_heat)
+                          __global const long* hb, const int hs, const long t0, const long tds, const int use_heat,
+                          __global const uint* alive)
 {
     const int i = get_global_id(0);
-    if (i >= n) return;
+    if (i >= n || !alive[i]) return;
     long b[3], dec[3], red[3], oxi[3], syn[3], brk[3];
     long m[8], pl[8];
     for (int s = 0; s < 8; s++) {
@@ -193,10 +194,11 @@ __kernel void chem_pieces(__global const long* pold, __global long* pnew, __glob
 __kernel void digest(__global const long* px, __global const long* py, __global const long* built,
                      __global long* en, __global long* kd, __global long* nw, __global int* flags,
                      const int w, const int h, const int n, const long cn,
-                     __global const long* hb, const int hs, const long t0, const long tds, const int use_heat)
+                     __global const long* hb, const int hs, const long t0, const long tds, const int use_heat,
+                     __global const uint* alive)
 {
     const int i = get_global_id(0);
-    if (i >= n) return;
+    if (i >= n || !alive[i]) return;
     const long b0 = built[i], b1 = built[(long)n + i], b2 = built[2L * n + i];
     const long tot = b0 + b1 + b2;
     long e = en[i];
@@ -418,10 +420,10 @@ __kernel void light_lines(__global const long* tot, __global const uint* start, 
    it) and the other half as heat in the cell of its centre. */
 __kernel void light_pieces(__global long* lacc, __global long* lf, __global long* lb, __global long* income,
                            __global const long* px, __global const long* py, __global long* lh,
-                           __global long* cnt, const int w, const int h, const int n)
+                           __global long* cnt, const int w, const int h, const int n, __global const uint* alive)
 {
     const int i = get_global_id(0);
-    if (i >= n) return;
+    if (i >= n || !alive[i]) return;
     const long f = lacc[2 * i], b = lacc[2 * i + 1];
     lacc[2 * i] = 0;
     lacc[2 * i + 1] = 0;

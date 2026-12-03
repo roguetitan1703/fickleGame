@@ -37,20 +37,21 @@ int mbin_of(long x, long y, long bw, long bh, int nx, int ny)
     return (int)(by * nx + bx);
 }
 
-__kernel void mv_clear(__global uint* counts, const int nbins)
+/* geo[0..3] = bins across, bins down, width of a bin, height of a bin (made once, or each step
+   by mv_geo when the radii change) */
+__kernel void mv_clear(__global uint* counts, __global const long* geo)
 {
-    int c = get_global_id(0);
-    if (c < nbins) counts[c] = 0;
+    long c = get_global_id(0);
+    if (c < geo[0] * geo[1]) counts[c] = 0;
 }
 
 __kernel void mv_fill(__global const long* px, __global const long* py,
                       __global uint* counts, __global uint* items, __global int* flags,
-                      const long bw, const long bh, const int nx, const int ny,
-                      const int cap, const int n)
+                      __global const long* geo, const int cap, const int n, __global const uint* alive)
 {
     int i = get_global_id(0);
-    if (i >= n) return;
-    int c = mbin_of(px[i], py[i], bw, bh, nx, ny);
+    if (i >= n || !alive[i]) return;
+    int c = mbin_of(px[i], py[i], geo[2], geo[3], (int)geo[0], (int)geo[1]);
     uint slot = atomic_inc(&counts[c]);
     if (slot < (uint)cap) items[(long)c * cap + slot] = (uint)i;
     else atomic_or(&flags[0], 256);
@@ -77,11 +78,13 @@ __kernel void mv_step(__global const long* px, __global const long* py,
                       __global const uint* counts, __global const uint* items,
                       __global int* flags, __global long* cnt,
                       const long wp, const long yf, const ulong seed, const ulong step,
-                      const long kfac, const long bw, const long bh, const int gnx, const int gny,
-                      const int cap, const int n)
+                      const long kfac, __global const long* geo,
+                      const int cap, const int n, __global const uint* alive)
 {
     const int i = get_global_id(0);
-    if (i >= n) return;
+    if (i >= n || !alive[i]) return;
+    const int gnx = (int)geo[0], gny = (int)geo[1];
+    const long bw = geo[2], bh = geo[3];
     const long ax = px[i], ay = py[i], ar = pr[i], as_ = ps[i];
     const ulong an = (ulong)pn[i];
 
