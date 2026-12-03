@@ -233,3 +233,38 @@ spread through the lit layer. Light and moving pieces are not yet on the card an
 **So the largest part was never exchange for the world we mean to run.** The bench held 25
 times the pieces light can feed.
 
+---
+
+## Result of stage B, part 2, 4 Dec 2026 (branch `gpu-whole-step-b3`, b4124fc; merged)
+
+Law L7 on the card. The builder's figures; the lead reran `fg all-checks` on the merged code:
+all pass (water-check 26 of 26 and chem-check 18 of 18 on each device).
+
+- **Check 2: pass for 18 of 20 cases; 2 not yet run.** Of E013's nine cases seven equal the
+  engine (`dead`, `dead_wall`, `dead_rich`, `dead_small`, `full`, `half`, `dark`); `lit` and
+  `dim` need light, which is stage C. `full` was run to 10,000 steps, not 30,000.
+
+**Measured on worlds we would run** (8 species, water, exchange, chemistry and
+self-digestion; pieces held still, spread through the top 280 rows; 200 steps; middle of
+three; bytes equal to the engine's in every run):
+
+| World, cells | Pieces | GTX 1650 | AMD part | Engine, 6 threads |
+|---|---|---|---|---|
+| 2,000 by 1,000 | 4,000 | 162.7 | 33.4 | 17.7 |
+| 2,000 by 1,000 | 20,000 | 141.5 | 31.3 | 16.7 |
+| 500 by 250 | 1,000 | 1,800 | 487 | 76 |
+
+GTX 1650, full world with 4,000 pieces, ms a step: spreading 2.7, exchange 1.25, chemistry
+of cells 2.2, self-digestion and chemistry of pieces under 0.1 each.
+
+**Reading, by the lead.** The lead's arithmetic from the earlier table said "well over 100";
+measured 163. With pieces at the number light can feed, the step is the work on cells:
+spreading and the chemistry of cells are 4.9 of 6.1 ms. Exchange at 4,000 pieces is 1.25 ms,
+five times the lead's 0.25: spread-out pieces touch more separate cells than a heap does.
+In generations (a doubling is about 3,100 steps with the trial constants): 19 seconds for
+the full world, 1.7 seconds for the small one. Light, heat and moving pieces are not yet on
+the card.
+
+**Ordered next:** heat (L8) and direct light (L6) on the card, pieces still; branch
+`gpu-whole-step-c1`.
+

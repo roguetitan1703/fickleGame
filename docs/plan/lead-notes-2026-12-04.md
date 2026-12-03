@@ -49,6 +49,20 @@ the lead: clean timings of `--digest` and `--heat` in the engine, taken when no 
 benching. Speed finding of the day: the 100,000-piece bench held 25 times the pieces light can
 feed; exchange costs about 0.06 ms per thousand pieces on the card (E014).
 
+**State at the latest update (this paragraph replaces the "later" ones above where they differ):**
+laws L1 to L9 are built and tested, final for one machine. L10 (division) is built; E017 is 13
+of 14 and the failing clause ("no move was cut short") is for plan check 5 to settle: start the
+daughters less overlapped, or accept a cut move. The recorder and first viewer are merged
+(result at the end of B014). On the card: L1, L4, L5, L7, pieces still; full world with 4,000
+pieces at 163 steps a second (E014). Running: card builder on `gpu-whole-step-c1` (heat and
+direct light on the card); engine builder on `engine-1c-timing` (clean timings on the full-size
+world, law by law). Accept each by the engine's tests and `fg all-checks`, record, merge.
+Owed by the lead next: plan check 5; the law of circulation; the constants, including how short
+a generation the laws allow (a doubling is about 3,100 steps with the trial constants, and that
+is the largest lever on run time left). The lead has not yet looked at a picture from
+`fe picture`. Om asked whether the session was still on Fable after its weekly limit showed
+100%: the lead could not tell, and said design work done after that point should be re-read.
+
 ## Thinking not yet written anywhere
 
 ### The law of circulation (the next law; not started)

@@ -117,3 +117,28 @@ run on this PC: at most two heavy jobs run at once across all sessions.
 
 Branch and last commit; pass and fail counts; the six fingerprints; the cost figures and file
 sizes; one `fe observe` report pasted for `growing`; anything not done.
+
+---
+
+## Result, 4 Dec 2026 (branch `engine-1c-recorder`, e127dc5; merged)
+
+The builder's run and the lead's own run on the merged code agree.
+
+- **Tests: 7 of 7 pass.** Every earlier test is as before (148 pass; the one failing clause of
+  E017 is unchanged). The six fingerprints are unchanged.
+- **The lead's own check:** the case `growing` of law L10 recorded for 2,000 steps on 1 and on
+  6 threads gives the same five files, byte for byte. `events.tsv` holds the one division, at
+  step 1,052. `fe observe` reports from the files alone: the accounts never changed; no limit
+  counter rose; the pieces went from 1 to 2 at the record of step 1,100; no column cycled.
+- **Sizes** for that run, 21 records: totals 7.6 kB, depth 75.6 kB, pieces 14.4 kB, events and
+  lineage under 100 bytes, a save 38 kB.
+- **Cost: not measured,** by the lead's order. The prediction is open; the timing is ordered
+  with the others (branch `engine-1c-timing`).
+
+Differences from the plan, accepted by the lead: the accounts are five columns (three
+elements, oxidant less reduced matter, energy), not three; the front daughter keeps its
+parent's step of making and only the back daughter is a new line of `lineage.tsv`; a case is
+recorded with `fe case NAME --law N --record DIR`.
+
+Not yet looked at by the lead: a picture from `fe picture`.
+
