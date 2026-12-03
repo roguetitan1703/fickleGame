@@ -1835,6 +1835,79 @@ pub fn chem_repeat(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64
     Ok(all)
 }
 
+/// The first part of the world in which `c` (card) and `e` (engine) differ, for diagnosis.
+fn first_part_differing(c: &World, e: &World) -> Option<String> {
+    let mut out: Vec<String> = Vec::new();
+    let cn = (c.params.width * c.params.height) as usize;
+    for s in 0..c.params.species as usize {
+        let (a, b) = (&c.cells[s * cn..(s + 1) * cn], &e.cells[s * cn..(s + 1) * cn]);
+        let nd = (0..cn).filter(|&i| a[i] != b[i]).count();
+        if nd > 0 {
+            let i = (0..cn).find(|&i| a[i] != b[i]).unwrap();
+            out.push(format!("cells species {} differ in {} cells, first x {} y {}: card {} engine {}", s, nd, i % c.params.width as usize, i / c.params.width as usize, a[i], b[i]));
+        }
+    }
+    let np = c.pools.iter().zip(&e.pools).filter(|(a, b)| a != b).count();
+    if np > 0 {
+        out.push(format!("pools differ in {}", np));
+    }
+    let nq = (0..c.pieces.len()).filter(|&i| c.pieces[i] != e.pieces[i]).count();
+    if nq > 0 {
+        let i = (0..c.pieces.len()).find(|&i| c.pieces[i] != e.pieces[i]).unwrap();
+        out.push(format!("pieces differ in {}, first {}: card {:?} engine {:?}", nq, i, c.pieces[i], e.pieces[i]));
+    }
+    let nc = (0..c.chem.len()).filter(|&i| c.chem[i] != e.chem[i]).count();
+    if nc > 0 {
+        out.push(format!("chem differ in {}", nc));
+    }
+    let nl = (0..c.lit.len()).filter(|&i| c.lit[i] != e.lit[i]).count();
+    if nl > 0 {
+        out.push(format!("lit differ in {}", nl));
+    }
+    let nh = c.hb.iter().zip(&e.hb).filter(|(a, b)| a != b).count();
+    if nh > 0 {
+        out.push(format!("heat blocks differ in {}", nh));
+    }
+    if (c.gone, c.entered, c.left, c.light, c.cut_short, c.scaled, c.held_cell, c.held_pool) != (e.gone, e.entered, e.left, e.light, e.cut_short, e.scaled, e.held_cell, e.held_pool) {
+        out.push(format!("counters card {:?} engine {:?}", (c.gone, c.entered, c.left, c.light, c.cut_short, c.scaled, c.held_cell, c.held_pool), (e.gone, e.entered, e.left, e.light, e.cut_short, e.scaled, e.held_cell, e.held_pool)));
+    }
+    if out.is_empty() { None } else { Some(out.join("; ")) }
+}
+
+/// Diagnosis of a run that differed: the engine and `times` card runs, compared every `every`
+/// steps (the card is read back at each; this is for finding the first step, not a check).
+pub fn chem_trace(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64, times: usize, every: u64, bw: &BenchWorld) -> Result<(), String> {
+    let w = bench_world(pieces, species, bw)?;
+    let m = Multi::new(d, SOURCE, &NAMES)?;
+    let mut e = w.clone();
+    let mut engine_at: Vec<World> = Vec::new();
+    let mut done = 0;
+    while done < steps {
+        let k = every.min(steps - done);
+        e.run(k, 6);
+        done += k;
+        engine_at.push(e.clone());
+    }
+    for t in 1..=times {
+        let mut r = WRun::new(&m, d, &w)?;
+        r.prepare()?;
+        let mut done = 0;
+        let mut bad = None;
+        for (ci, ew) in engine_at.iter().enumerate() {
+            let k = every.min(steps - done);
+            r.steps(k)?;
+            done += k;
+            let back = r.read_world(&w)?;
+            if let Some(what) = first_part_differing(&back, ew) {
+                bad = Some(format!("first difference by step {} (checkpoint {}): {}", done, ci, what));
+                break;
+            }
+        }
+        println!("device {} run {} {}", d.index, t, bad.unwrap_or_else(|| "equal to the engine at every checkpoint".into()));
+    }
+    Ok(())
+}
+
 /// Timing only: the parts of exchange, by variants of its kernel (their results are never
 /// checked; a variant is a copy of the true kernel text with some work switched off).
 pub fn water_parts(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64) -> Result<(), String> {

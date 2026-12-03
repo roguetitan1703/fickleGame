@@ -390,6 +390,21 @@ fn run(args: &[String]) -> Result<i32, String> {
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
             Ok(if water::chem_check_device(d)? { 0 } else { 1 })
         }
+        "chem-trace" => {
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            let bw = water::BenchWorld {
+                width: num(args, "--width").unwrap_or(0),
+                depth: num(args, "--depth").unwrap_or(0),
+                scatter: args.iter().any(|a| a == "--scatter"),
+                digest: args.iter().any(|a| a == "--digest"),
+                light: args.iter().any(|a| a == "--light"),
+                heat: args.iter().any(|a| a == "--heat"),
+                mv: args.iter().any(|a| a == "--move"),
+            };
+            water::chem_trace(d, num(args, "--pieces")?, num(args, "--species")?, num(args, "--steps")?, num(args, "--times")?, num(args, "--every")?, &bw)?;
+            Ok(0)
+        }
         "chem-repeat" => {
             let n: usize = num(args, "--device")?;
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
