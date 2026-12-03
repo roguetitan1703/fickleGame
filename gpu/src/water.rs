@@ -7,8 +7,8 @@ use fickle_engine::save::to_bytes;
 use fickle_engine::world::{World, CHEMISTRY, DIGEST, EXCHANGE, HEAT, LIGHT, MOVE, OBSTRUCT, SCATTER, SPREAD};
 use std::time::Instant;
 
-pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("exchange3.cl"), "\n", include_str!("chem.cl"));
-const NAMES: [&str; 26] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3", "digest", "heat_end", "cover_count", "cover_fill", "cover_tot", "light_lines", "light_pieces", "light_add"];
+pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("exchange3.cl"), "\n", include_str!("chem.cl"), "\n", include_str!("move.cl"));
+const NAMES: [&str; 29] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3", "digest", "heat_end", "cover_count", "cover_fill", "cover_tot", "light_lines", "light_pieces", "light_add", "mv_clear", "mv_fill", "mv_step"];
 const K_CCELLS: usize = 6;
 const K_CPIECES: usize = 7;
 const K_XDL: usize = 8;
@@ -29,6 +29,11 @@ const K_LTOT: usize = 22;
 const K_LLINES: usize = 23;
 const K_LPIECES: usize = 24;
 const K_LADD: usize = 25;
+const K_MVCLEAR: usize = 26;
+const K_MVFILL: usize = 27;
+const K_MVSTEP: usize = 28;
+/// Pieces a bin of the movement holds; one more sets a flag and the run ends with an error.
+const CAPB: usize = 64;
 
 /// How exchange is done: 0 atomic adds into the cell arrays (the first form), 1 atomic adds into a
 /// buffer by cell then species, added by a kernel over cells, 2 as 1 with the old amounts also
@@ -64,11 +69,29 @@ pub struct WRun<'a> {
     cur: usize,
     num: Buf,
     eas: Buf,
-    px: Buf,
-    py: Buf,
+    px: [Buf; 2],
+    py: [Buf; 2],
     pr: Buf,
-    pax: Buf,
-    pay: Buf,
+    pax: [Buf; 2],
+    pay: [Buf; 2],
+    pc: usize,
+    pux: [Buf; 2],
+    puy: [Buf; 2],
+    pqx: [Buf; 2],
+    pqy: [Buf; 2],
+    pqt: [Buf; 2],
+    pw: Buf,
+    ps: Buf,
+    mcounts: Buf,
+    mitems: Buf,
+    pub moving: bool,
+    mnx: i32,
+    mny: i32,
+    mbw: i64,
+    mbh: i64,
+    mnbins: usize,
+    yf: i64,
+    kfac: i64,
     ppt: Buf,
     ppf: Buf,
     ppb: Buf,
@@ -168,6 +191,8 @@ pub struct Out {
     pub income: Vec<i64>,
     pub lf: Vec<i64>,
     pub lb: Vec<i64>,
+    pub mv: Vec<Vec<i64>>,
+    pub cut: u64,
 }
 
 impl<'a> WRun<'a> {
@@ -177,9 +202,21 @@ impl<'a> WRun<'a> {
         let n = world.pieces.len();
         let cn = w * h;
         let procs = world.processes;
-        let allowed = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | DIGEST | HEAT | LIGHT | if n == 0 { MOVE } else { 0 };
+        let allowed = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | DIGEST | HEAT | LIGHT | MOVE;
         if procs & !allowed != 0 {
             return Err(format!("stage A computes spreading, factors and exchange with pieces that do not move (processes {})", procs));
+        }
+        let moving = procs & MOVE != 0 && n > 0;
+        if moving {
+            if !world.bonds.is_empty() || world.pieces.iter().any(|q| q.af > 0 || q.ab > 0) {
+                return Err("bonds (law L3) are not on the card: a world with bonds or adhesion is refused".into());
+            }
+            if world.pieces.iter().any(|q| q.r < 4096 || q.r > (1 << 20)) {
+                return Err("limit: radius outside 4096 to 2^20".into());
+            }
+            if world.pieces.iter().any(|q| q.w.unsigned_abs() > (1u64 << 40) || q.s < 1 || q.s > 1024) {
+                return Err("limit: a weight above 2^40 or a stiffness outside 1 to 1024".into());
+            }
         }
         let exchange = procs & EXCHANGE != 0 && n > 0;
         let chem = procs & CHEMISTRY != 0;
@@ -262,6 +299,22 @@ impl<'a> WRun<'a> {
             }
             Ok(b)
         };
+        let two = |data: &[i64]| -> Result<[Buf; 2], String> { Ok([one(data)?, one(data)?]) };
+        // the bins of the movement are those of the engine (Grid::build with single = false)
+        let (mut mnx, mut mny, mut mbw, mut mbh, mut mnbins) = (1i64, 1i64, 1i64, 1i64, 0usize);
+        if moving {
+            let rmax = world.pieces.iter().map(|q| q.r).max().unwrap();
+            let reach = (9 * rmax + 3) / 4;
+            let wpv = world.wp();
+            mnx = (wpv / reach).max(1);
+            mny = ((world.yf() / reach) + 1).max(1);
+            mbw = wpv / mnx;
+            mbh = reach;
+            mnbins = (mnx * mny) as usize;
+            if mnbins * CAPB * 4 > (1usize << 31) {
+                return Err(format!("the bins of the movement need {} bytes", mnbins * CAPB * 4));
+            }
+        }
         let xm = XMODE.load(std::sync::atomic::Ordering::Relaxed);
         // species that do something: exchange does nothing for a species whose ease is 0 (unless the
         // chemistry changes its pools: species 0 to 6), spreading nothing for a species whose rate is 0
@@ -325,11 +378,29 @@ impl<'a> WRun<'a> {
             cur: 0,
             num: one(&numv)?,
             eas: one(&world.ease)?,
-            px: one(&col(pc, |q| q.x))?,
-            py: one(&col(pc, |q| q.y))?,
+            px: two(&col(pc, |q| q.x))?,
+            py: two(&col(pc, |q| q.y))?,
             pr: one(&col(pc, |q| q.r))?,
-            pax: one(&col(pc, |q| q.ax))?,
-            pay: one(&col(pc, |q| q.ay))?,
+            pax: two(&col(pc, |q| q.ax))?,
+            pay: two(&col(pc, |q| q.ay))?,
+            pc: 0,
+            pux: two(&col(pc, |q| q.ux))?,
+            puy: two(&col(pc, |q| q.uy))?,
+            pqx: two(&col(pc, |q| q.qx))?,
+            pqy: two(&col(pc, |q| q.qy))?,
+            pqt: two(&col(pc, |q| q.qt))?,
+            pw: one(&col(pc, |q| q.w))?,
+            ps: one(&col(pc, |q| q.s))?,
+            mcounts: ib(if moving { mnbins * 4 } else { 8 })?,
+            mitems: ib(if moving { mnbins * CAPB * 4 } else { 8 })?,
+            moving,
+            mnx: mnx as i32,
+            mny: mny as i32,
+            mbw,
+            mbh,
+            mnbins,
+            yf: world.yf(),
+            kfac: world.contact,
             ppt: one(&col(pc, |q| q.pt as i64))?,
             ppf: one(&col(pc, |q| q.pf as i64))?,
             ppb: one(&col(pc, |q| q.pb as i64))?,
@@ -352,7 +423,7 @@ impl<'a> WRun<'a> {
             cellof: ib((n * 8).max(1) * 4)?,
             count: ib(cn * 4)?,
             flags: ib(16)?,
-            cnt: ib(64)?,
+            cnt: ib(128)?,
             light,
             lpart: 3,
             lcount: ib(if has_cover { cn * 4 } else { 8 })?,
@@ -421,10 +492,12 @@ impl<'a> WRun<'a> {
             m.write_u32(&run.sact, &sact)?;
         }
         if light && n > 0 {
+            m.write_i64(&run.lfb, &(0..n).map(|i| lit_of(i).lf).collect::<Vec<i64>>())?;
+            m.write_i64(&run.lbb, &(0..n).map(|i| lit_of(i).lb).collect::<Vec<i64>>())?;
             m.write_u32(&run.lact, &act32)?;
             m.write_i64(&run.lacc, &vec![0i64; n * 2])?;
         }
-        m.write_i64(&run.cnt, &[0; 8])?;
+        m.write_i64(&run.cnt, &[0; 16])?;
         Ok(run)
     }
 
@@ -440,8 +513,8 @@ impl<'a> WRun<'a> {
             self.m.launch(
                 K_FACTORS,
                 &[
-                    Arg::B(&self.px),
-                    Arg::B(&self.py),
+                    Arg::B(&self.px[self.pc]),
+                    Arg::B(&self.py[self.pc]),
                     Arg::B(&self.pr),
                     Arg::B(&self.ppt),
                     Arg::B(&self.gx),
@@ -464,11 +537,11 @@ impl<'a> WRun<'a> {
             self.m.launch(
                 K_PLACES,
                 &[
-                    Arg::B(&self.px),
-                    Arg::B(&self.py),
+                    Arg::B(&self.px[self.pc]),
+                    Arg::B(&self.py[self.pc]),
                     Arg::B(&self.pr),
-                    Arg::B(&self.pax),
-                    Arg::B(&self.pay),
+                    Arg::B(&self.pax[self.pc]),
+                    Arg::B(&self.pay[self.pc]),
                     Arg::B(&self.cellof),
                     Arg::B(&self.count),
                     Arg::I32(self.w as i32),
@@ -484,16 +557,95 @@ impl<'a> WRun<'a> {
     /// As the engine does at the start of a run: the factors and the places, once (the pieces
     /// do not move).
     pub fn prepare(&self) -> Result<(), String> {
-        self.enqueue_factors()?;
-        self.enqueue_places()?;
-        self.enqueue_cover()?;
         if (self.xmode == 1 || self.xmode == 2) && self.exchange {
             self.fill(&self.dl, self.cn * self.na * 2, 0)?;
         }
+        if !self.moving {
+            self.enqueue_geometry()?;
+        }
+        self.m.finish()
+    }
+
+    /// Everything worked from the positions: the factors of the paths, the eight places and their
+    /// counts, the cover of cells for light (and the places sorted by cell in exchange mode 3).
+    /// Once for pieces that do not move; at the start of every step for pieces that do.
+    pub fn enqueue_geometry(&self) -> Result<(), String> {
+        self.enqueue_factors()?;
+        self.enqueue_places()?;
+        self.enqueue_cover()?;
         if self.xmode == 3 && self.exchange {
             self.enqueue_sort()?;
         }
-        self.m.finish()
+        Ok(())
+    }
+
+    /// Law L2 at the end of the step: the new position of every piece, from the old ones.
+    pub fn enqueue_move(&self) -> Result<(), String> {
+        if !self.moving {
+            return Ok(());
+        }
+        let (c, o) = (self.pc, 1 - self.pc);
+        self.m.launch(K_MVCLEAR, &[Arg::B(&self.mcounts), Arg::I32(self.mnbins as i32)], self.mnbins)?;
+        self.m.launch(
+            K_MVFILL,
+            &[
+                Arg::B(&self.px[c]),
+                Arg::B(&self.py[c]),
+                Arg::B(&self.mcounts),
+                Arg::B(&self.mitems),
+                Arg::B(&self.flags),
+                Arg::I64(self.mbw),
+                Arg::I64(self.mbh),
+                Arg::I32(self.mnx),
+                Arg::I32(self.mny),
+                Arg::I32(CAPB as i32),
+                Arg::I32(self.n as i32),
+            ],
+            self.n,
+        )?;
+        self.m.launch(
+            K_MVSTEP,
+            &[
+                Arg::B(&self.px[c]),
+                Arg::B(&self.py[c]),
+                Arg::B(&self.pux[c]),
+                Arg::B(&self.puy[c]),
+                Arg::B(&self.pqx[c]),
+                Arg::B(&self.pqy[c]),
+                Arg::B(&self.pqt[c]),
+                Arg::B(&self.pax[c]),
+                Arg::B(&self.pay[c]),
+                Arg::B(&self.pr),
+                Arg::B(&self.pw),
+                Arg::B(&self.ps),
+                Arg::B(&self.pid),
+                Arg::B(&self.px[o]),
+                Arg::B(&self.py[o]),
+                Arg::B(&self.pux[o]),
+                Arg::B(&self.puy[o]),
+                Arg::B(&self.pqx[o]),
+                Arg::B(&self.pqy[o]),
+                Arg::B(&self.pqt[o]),
+                Arg::B(&self.pax[o]),
+                Arg::B(&self.pay[o]),
+                Arg::B(&self.mcounts),
+                Arg::B(&self.mitems),
+                Arg::B(&self.flags),
+                Arg::B(&self.cnt),
+                Arg::I64(self.wp),
+                Arg::I64(self.yf),
+                Arg::U64(self.seed),
+                Arg::U64(self.step0 + self.steps_done),
+                Arg::I64(self.kfac),
+                Arg::I64(self.mbw),
+                Arg::I64(self.mbh),
+                Arg::I32(self.mnx),
+                Arg::I32(self.mny),
+                Arg::I32(CAPB as i32),
+                Arg::I32(self.n as i32),
+            ],
+            self.n,
+        )
     }
 
     pub fn enqueue_spread(&self) -> Result<(), String> {
@@ -728,8 +880,8 @@ impl<'a> WRun<'a> {
         self.m.launch(
             K_DIGEST,
             &[
-                Arg::B(&self.px),
-                Arg::B(&self.py),
+                Arg::B(&self.px[self.pc]),
+                Arg::B(&self.py[self.pc]),
                 Arg::B(&self.built),
                 Arg::B(&self.en),
                 Arg::B(&self.kd),
@@ -761,8 +913,8 @@ impl<'a> WRun<'a> {
                 Arg::B(&self.pools[self.pcur]),
                 Arg::B(&self.pools[1 - self.pcur]),
                 Arg::B(&self.cells[o]),
-                Arg::B(&self.px),
-                Arg::B(&self.py),
+                Arg::B(&self.px[self.pc]),
+                Arg::B(&self.py[self.pc]),
                 Arg::B(&self.pid),
                 Arg::B(&self.built),
                 Arg::B(&self.en),
@@ -796,7 +948,7 @@ impl<'a> WRun<'a> {
             return Ok(());
         }
         self.fill(&self.lcount, self.cn, 0)?;
-        let mut a1 = vec![Arg::B(&self.px), Arg::B(&self.py), Arg::B(&self.pr), Arg::B(&self.pax), Arg::B(&self.pay), Arg::B(&self.lact)];
+        let mut a1 = vec![Arg::B(&self.px[self.pc]), Arg::B(&self.py[self.pc]), Arg::B(&self.pr), Arg::B(&self.pax[self.pc]), Arg::B(&self.pay[self.pc]), Arg::B(&self.lact)];
         a1.extend(vec![Arg::B(&self.lcount), Arg::B(&self.flags), Arg::I32(self.w as i32), Arg::I32(self.h as i32), Arg::I32(self.n as i32)]);
         self.m.launch(K_LCOUNT, &a1, self.n)?;
         let nch = (self.cn + 1023) / 1024;
@@ -808,7 +960,7 @@ impl<'a> WRun<'a> {
             nch,
         )?;
         self.fill(&self.lfill, self.cn, 0)?;
-        let mut a2 = vec![Arg::B(&self.px), Arg::B(&self.py), Arg::B(&self.pr), Arg::B(&self.pax), Arg::B(&self.pay), Arg::B(&self.lact)];
+        let mut a2 = vec![Arg::B(&self.px[self.pc]), Arg::B(&self.py[self.pc]), Arg::B(&self.pr), Arg::B(&self.pax[self.pc]), Arg::B(&self.pay[self.pc]), Arg::B(&self.lact)];
         a2.extend(vec![
             Arg::B(&self.lstart),
             Arg::B(&self.lfill),
@@ -869,8 +1021,8 @@ impl<'a> WRun<'a> {
                     Arg::B(&self.lfb),
                     Arg::B(&self.lbb),
                     Arg::B(&self.income),
-                    Arg::B(&self.px),
-                    Arg::B(&self.py),
+                    Arg::B(&self.px[self.pc]),
+                    Arg::B(&self.py[self.pc]),
                     Arg::B(&self.lh),
                     Arg::B(&self.cnt),
                     Arg::I32(self.w as i32),
@@ -914,6 +1066,9 @@ impl<'a> WRun<'a> {
 
     /// One step, enqueued, not waited for.
     pub fn step_enqueue(&mut self) -> Result<(), String> {
+        if self.moving {
+            self.enqueue_geometry()?;
+        }
         self.enqueue_spread()?;
         self.enqueue_digest()?;
         self.enqueue_light()?;
@@ -921,6 +1076,10 @@ impl<'a> WRun<'a> {
         self.enqueue_chem_cells()?;
         self.enqueue_chem_pieces()?;
         self.enqueue_heat_end()?;
+        self.enqueue_move()?;
+        if self.moving {
+            self.pc = 1 - self.pc;
+        }
         if self.heat {
             self.hcur = 1 - self.hcur;
         }
@@ -960,6 +1119,18 @@ impl<'a> WRun<'a> {
         if f[0] & 4 != 0 {
             return Err("limit passed: a product in exchange would not fit in 63 bits".into());
         }
+        if f[0] & 256 != 0 {
+            return Err(format!("limit passed: a bin of the movement held more than {} pieces", CAPB));
+        }
+        if f[0] & 512 != 0 {
+            return Err("limit passed: a piece had more than 64 neighbours in reach".into());
+        }
+        if f[0] & 1024 != 0 {
+            return Err("limit passed: a contact force product would not fit in 63 bits".into());
+        }
+        if f[0] & 2048 != 0 {
+            return Err("limit passed: the axis of a piece was the zero vector".into());
+        }
         if f[0] & 32 != 0 {
             return Err("limit passed: light on a line left the range 0 to 2^46".into());
         }
@@ -974,7 +1145,7 @@ impl<'a> WRun<'a> {
         }
         let mut cells = vec![0i64; self.k * self.cn];
         self.m.read_i64(&self.cells[self.cur], &mut cells)?;
-        let mut c = [0i64; 8];
+        let mut c = [0i64; 16];
         self.m.read_i64(&self.cnt, &mut c)?;
         let mut hbv = Vec::new();
         if self.heat {
@@ -995,6 +1166,15 @@ impl<'a> WRun<'a> {
             kd = vec![0i64; self.n];
             self.m.read_i64(&self.kd, &mut kd)?;
         }
+        let mut mv: Vec<Vec<i64>> = Vec::new();
+        if self.moving {
+            let c = self.pc;
+            for b in [&self.px[c], &self.py[c], &self.pux[c], &self.puy[c], &self.pqx[c], &self.pqy[c], &self.pqt[c], &self.pax[c], &self.pay[c]] {
+                let mut v = vec![0i64; self.n];
+                self.m.read_i64(b, &mut v)?;
+                mv.push(v);
+            }
+        }
         let (mut inc, mut lfv, mut lbv) = (Vec::new(), Vec::new(), Vec::new());
         if self.light && self.n > 0 {
             inc = vec![0i64; self.n];
@@ -1004,7 +1184,7 @@ impl<'a> WRun<'a> {
             lbv = vec![0i64; self.n];
             self.m.read_i64(&self.lbb, &mut lbv)?;
         }
-        Ok(Out { cells, pools, held_cell: c[0] as u64, held_pool: c[1] as u64, scaled: c[2] as u64, light: c[3] + c[7], built, en, kd, hb: hbv, gone: c[4], entered: c[5], left: c[6], income: inc, lf: lfv, lb: lbv })
+        Ok(Out { cells, pools, held_cell: c[0] as u64, held_pool: c[1] as u64, scaled: c[2] as u64, light: c[3] + c[7], built, en, kd, hb: hbv, gone: c[4], entered: c[5], left: c[6], income: inc, lf: lfv, lb: lbv, mv, cut: c[8] as u64 })
     }
 
     /// The world as the engine would hold it after the steps run here.
@@ -1044,6 +1224,21 @@ impl<'a> WRun<'a> {
             out.hb = o.hb;
             out.gone = from.gone + o.gone;
         }
+        if self.moving {
+            for i in 0..self.n {
+                let q = &mut out.pieces[i];
+                q.x = o.mv[0][i];
+                q.y = o.mv[1][i];
+                q.ux = o.mv[2][i];
+                q.uy = o.mv[3][i];
+                q.qx = o.mv[4][i];
+                q.qy = o.mv[5][i];
+                q.qt = o.mv[6][i];
+                q.ax = o.mv[7][i];
+                q.ay = o.mv[8][i];
+            }
+            out.cut_short = from.cut_short + o.cut;
+        }
         out.held_cell = from.held_cell + o.held_cell;
         out.held_pool = from.held_pool + o.held_pool;
         out.step = self.step0 + self.steps_done;
@@ -1080,6 +1275,12 @@ fn diagnose(m: &Multi, d: &cl::DeviceInfo, wc: &World, w0: &World, steps: u64) -
         r.step_enqueue()?;
         r.m.finish()?;
         let c = r.read_world(w0)?;
+        if let Some(i) = (0..c.pieces.len().min(e.pieces.len())).find(|&i| c.pieces[i] != e.pieces[i]) {
+            return Ok(format!("first difference at step {} piece {}: card {:?} engine {:?}", s, i, c.pieces[i], e.pieces[i]));
+        }
+        if c.cut_short != e.cut_short {
+            return Ok(format!("first difference at step {}: moves cut short card {} engine {}", s, c.cut_short, e.cut_short));
+        }
         if let Some(i) = (0..c.lit.len().min(e.lit.len())).find(|&i| c.lit[i] != e.lit[i]) {
             return Ok(format!("first difference at step {} piece {} light: card {:?} engine {:?}", s, i, c.lit[i], e.lit[i]));
         }
@@ -1138,6 +1339,10 @@ fn cases_list() -> Vec<(&'static str, Vec<u64>)> {
 fn chem_build(name: &str) -> Result<World, String> {
     if cases::L8_NAMES.contains(&name) {
         cases::l8_build(name)
+    } else if cases::NAMES.contains(&name) {
+        cases::build(name)
+    } else if name == "sink" || name == "sink_closed" {
+        cases::l4_build(name)
     } else if cases::L6_NAMES.contains(&name) {
         cases::l6_build(name)
     } else if cases::L7_NAMES.contains(&name) {
@@ -1152,7 +1357,7 @@ fn chem_cases_list() -> Vec<(&'static str, Vec<u64>)> {
     let mut v: Vec<(&'static str, Vec<u64>)> = Vec::new();
     for n in cases::L5_NAMES {
         let mut st: Vec<u64> = match n {
-            "sinking" => continue,
+            "sinking" => vec![100, 1000],
             "rust" => vec![1, 100, 1000, 10000],
             "persist" => vec![10000],
             "front" => vec![2000],
@@ -1185,6 +1390,24 @@ fn chem_cases_list() -> Vec<(&'static str, Vec<u64>)> {
         st.dedup();
         v.push((n, st));
     }
+    // E004 (every case: none has a bond; steps of each test, 32,768 of `slow`, up to 100,000 of
+    // `tower8`, 6,000 of `relax` and 20,000 of `wide_heap` are cut to 3,000), E009 `sink` and
+    // `sink_closed`, E011 `sinking`
+    for n in cases::NAMES {
+        let mut st: Vec<u64> = match n {
+            "case1" | "case3" | "case5" | "case6" => vec![1],
+            "case2" => vec![2000],
+            "case4_side" | "case4_vertical" => vec![100, 1124],
+            "slow" | "relax" | "wide_heap" | "tower8" => vec![3000],
+            _ => vec![],
+        };
+        st.push(60);
+        st.sort();
+        st.dedup();
+        v.push((n, st));
+    }
+    v.push(("sink", vec![60, 1500]));
+    v.push(("sink_closed", vec![60, 1500]));
     // E012 (direct light only: scatter is off in card and engine)
     for n in cases::L6_NAMES {
         let mut st: Vec<u64> = match n {
@@ -1279,10 +1502,10 @@ fn check_cases(d: &cl::DeviceInfo, tag: &str, list_of_cases: Vec<(&'static str, 
                 }
             };
             let (bc, be) = (to_bytes(&c), to_bytes(&e));
-            let same = bc == be && c.held_cell == e.held_cell && c.held_pool == e.held_pool && c.scaled == e.scaled && c.light == e.light;
+            let same = bc == be && c.held_cell == e.held_cell && c.held_pool == e.held_pool && c.scaled == e.scaled && c.light == e.light && c.cut_short == e.cut_short;
             last = format!(
-                "held_cell {}/{} held_pool {}/{} cut {}/{} fingerprint {:016x}/{:016x}",
-                c.held_cell, e.held_cell, c.held_pool, e.held_pool, c.scaled, e.scaled, fp_of(&bc), fp_of(&be)
+                "held_cell {}/{} held_pool {}/{} cut {}/{} moves_cut_short {}/{} fingerprint {:016x}/{:016x}",
+                c.held_cell, e.held_cell, c.held_pool, e.held_pool, c.scaled, e.scaled, c.cut_short, e.cut_short, fp_of(&bc), fp_of(&be)
             );
             if !same {
                 ok = false;
@@ -1398,6 +1621,7 @@ pub struct BenchWorld {
     pub digest: bool,
     pub light: bool,
     pub heat: bool,
+    pub mv: bool,
 }
 
 /// The world of `chem_bench`, made here and also given to the engine as a clone.
@@ -1438,6 +1662,10 @@ fn bench_world(pieces: usize, species: usize, bw: &BenchWorld) -> Result<World, 
         w.cells = vec![cases::BIG; wc * hc * k];
     }
     w.processes = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | if bw.digest { DIGEST } else { 0 }; // pieces held still
+    if bw.mv {
+        // pieces free to move from where they are put (weight W0 as the heap worlds give them)
+        w.processes |= MOVE;
+    }
     if bw.light {
         // as `heap_light`, direct light only (scatter off)
         w.processes |= LIGHT;
@@ -1461,12 +1689,15 @@ fn bench_world(pieces: usize, species: usize, bw: &BenchWorld) -> Result<World, 
 pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64, bw: &BenchWorld) -> Result<(), String> {
     let w = bench_world(pieces, species, bw)?;
     println!(
-        "world {} x {} cells, {} species, {} pieces ({}), passage 410, permeability 1024, chemistry on{}{}{}, pieces held still",
+        "world {} x {} cells, {} species, {} pieces ({}), passage 410, permeability 1024, chemistry on{}{}{}, pieces held still unless --move",
         w.params.width, w.params.height, species, pieces, if bw.scatter { "scattered through the top 280 rows" } else { "in a heap" },
         if bw.digest { ", self-digestion on" } else { "" },
         if bw.light { ", direct light on (scatter off)" } else { "" },
         if bw.heat { format!(", heat on (blocks of {} cells a side, loss 16)", 1u32 << w.hs) } else { String::new() }
     );
+    if bw.mv {
+        println!("pieces free to move (law L2 on)");
+    }
     let mut e = w.clone();
     let t = Instant::now();
     e.run(steps, 6);
@@ -1480,7 +1711,10 @@ pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64,
         wr.steps(20)?;
     }
     println!("card warmed up: 20 untimed steps run before the timed ones");
+    let before = cl::ALLOC.load(std::sync::atomic::Ordering::Relaxed);
     let mut r = WRun::new(&m, d, &w)?;
+    let mem = cl::ALLOC.load(std::sync::atomic::Ordering::Relaxed) - before;
+    println!("memory: buffers of the run on the card {:.1} MiB (cells, pools, pieces, bins, cover, heat; not the program or driver)", mem as f64 / 1048576.0);
     r.prepare()?;
     let t = Instant::now();
     r.steps(steps)?;
@@ -1492,11 +1726,12 @@ pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64,
         && back.held_cell == e.held_cell
         && back.held_pool == e.held_pool
         && back.scaled == e.scaled
-        && back.light == e.light;
+        && back.light == e.light
+        && back.cut_short == e.cut_short;
     println!(
-        "device {} steps {} steps_per_second {:.3} ms_per_step {:.3} read_back_ms {:.1} equals_engine {} held_cell {} held_pool {} cut {}",
+        "device {} steps {} steps_per_second {:.3} ms_per_step {:.3} read_back_ms {:.1} equals_engine {} held_cell {} held_pool {} cut {} moves_cut_short {}",
         d.index, steps, steps as f64 * 1e9 / ns as f64, ns as f64 / 1e6 / steps as f64, read_ms, same, back.held_cell,
-        back.held_pool, back.scaled
+        back.held_pool, back.scaled, back.cut_short
     );
     drop(r);
     // cumulative runs, each adding one part to the one before; the last is the run above
@@ -1509,23 +1744,27 @@ pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64,
         lp: u8,
         cp: bool,
         ht: bool,
+        mv: bool,
     }
     let mut cfgs = vec![
-        Cfg { label: "spreading", ex: false, cc: false, dg: false, lp: 0, cp: false, ht: false },
-        Cfg { label: "exchange", ex: true, cc: false, dg: false, lp: 0, cp: false, ht: false },
-        Cfg { label: "chemistry_cells", ex: true, cc: true, dg: false, lp: 0, cp: false, ht: false },
+        Cfg { label: "spreading", ex: false, cc: false, dg: false, lp: 0, cp: false, ht: false, mv: false },
+        Cfg { label: "exchange", ex: true, cc: false, dg: false, lp: 0, cp: false, ht: false, mv: false },
+        Cfg { label: "chemistry_cells", ex: true, cc: true, dg: false, lp: 0, cp: false, ht: false, mv: false },
     ];
     if bw.digest {
-        cfgs.push(Cfg { label: "digest", ex: true, cc: true, dg: true, lp: 0, cp: false, ht: false });
+        cfgs.push(Cfg { label: "digest", ex: true, cc: true, dg: true, lp: 0, cp: false, ht: false, mv: false });
     }
     if bw.light {
-        cfgs.push(Cfg { label: "light_lines", ex: true, cc: true, dg: true, lp: 1, cp: false, ht: false });
-        cfgs.push(Cfg { label: "light_pieces", ex: true, cc: true, dg: true, lp: 2, cp: false, ht: false });
-        cfgs.push(Cfg { label: "light_add", ex: true, cc: true, dg: true, lp: 3, cp: false, ht: false });
+        cfgs.push(Cfg { label: "light_lines", ex: true, cc: true, dg: true, lp: 1, cp: false, ht: false, mv: false });
+        cfgs.push(Cfg { label: "light_pieces", ex: true, cc: true, dg: true, lp: 2, cp: false, ht: false, mv: false });
+        cfgs.push(Cfg { label: "light_add", ex: true, cc: true, dg: true, lp: 3, cp: false, ht: false, mv: false });
     }
-    cfgs.push(Cfg { label: "chemistry_pieces", ex: true, cc: true, dg: true, lp: if bw.light { 3 } else { 0 }, cp: true, ht: false });
+    cfgs.push(Cfg { label: "chemistry_pieces", ex: true, cc: true, dg: true, lp: if bw.light { 3 } else { 0 }, cp: true, ht: false, mv: false });
     if bw.heat {
-        cfgs.push(Cfg { label: "heat", ex: true, cc: true, dg: true, lp: if bw.light { 3 } else { 0 }, cp: true, ht: true });
+        cfgs.push(Cfg { label: "heat", ex: true, cc: true, dg: true, lp: if bw.light { 3 } else { 0 }, cp: true, ht: true, mv: false });
+    }
+    if bw.mv {
+        cfgs.push(Cfg { label: "movement_with_geometry_each_step", ex: true, cc: true, dg: true, lp: if bw.light { 3 } else { 0 }, cp: true, ht: bw.heat, mv: true });
     }
     let mut times: Vec<u128> = Vec::new();
     let mut cover_ms = 0.0;
@@ -1538,6 +1777,7 @@ pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64,
         rr.lpart = c.lp;
         rr.chem_pieces_on = c.cp && rr.chem;
         rr.heat = c.ht && rr.heat;
+        rr.moving = c.mv && rr.moving;
         let t0 = Instant::now();
         rr.prepare()?;
         if c.label == "light_lines" {
@@ -1561,6 +1801,109 @@ pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64,
     println!("{}", share);
     if bw.light {
         println!("device {} light cover made once at the start (count, sort, list, sums; with the other set-up): {:.3} ms", d.index, cover_ms);
+    }
+    Ok(())
+}
+
+/// E014 check 5: the engine's world after `steps` steps once, then the card's, `times` times in
+/// this run of the program (a fresh run each time): every fingerprint, and whether all are the
+/// engine's.
+pub fn chem_repeat(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64, times: usize, bw: &BenchWorld) -> Result<bool, String> {
+    let w = bench_world(pieces, species, bw)?;
+    println!("world {} x {} cells, {} species, {} pieces, {} steps, {} runs of the card in this program", w.params.width, w.params.height, species, pieces, steps, times);
+    let mut e = w.clone();
+    e.run(steps, 6);
+    let be = to_bytes(&e);
+    let fe_ = fp_of(&be);
+    println!("engine fingerprint {:016x} moves_cut_short {}", fe_, e.cut_short);
+    let m = Multi::new(d, SOURCE, &NAMES)?;
+    let mut all = true;
+    let mut seen: Vec<u64> = Vec::new();
+    for t in 1..=times {
+        let mut r = WRun::new(&m, d, &w)?;
+        r.prepare()?;
+        r.steps(steps)?;
+        let back = r.read_world(&w)?;
+        let bc = to_bytes(&back);
+        let same = bc == be && back.held_cell == e.held_cell && back.held_pool == e.held_pool && back.scaled == e.scaled && back.light == e.light && back.cut_short == e.cut_short;
+        println!("device {} run {} fingerprint {:016x} equals_engine {} moves_cut_short {}", d.index, t, fp_of(&bc), same, back.cut_short);
+        all &= same;
+        seen.push(fp_of(&bc));
+    }
+    seen.dedup();
+    println!("device {} one fingerprint throughout {} equal to the engine's {}", d.index, seen.len() == 1, all);
+    Ok(all)
+}
+
+/// The first part of the world in which `c` (card) and `e` (engine) differ, for diagnosis.
+fn first_part_differing(c: &World, e: &World) -> Option<String> {
+    let mut out: Vec<String> = Vec::new();
+    let cn = (c.params.width * c.params.height) as usize;
+    for s in 0..c.params.species as usize {
+        let (a, b) = (&c.cells[s * cn..(s + 1) * cn], &e.cells[s * cn..(s + 1) * cn]);
+        let nd = (0..cn).filter(|&i| a[i] != b[i]).count();
+        if nd > 0 {
+            let i = (0..cn).find(|&i| a[i] != b[i]).unwrap();
+            out.push(format!("cells species {} differ in {} cells, first x {} y {}: card {} engine {}", s, nd, i % c.params.width as usize, i / c.params.width as usize, a[i], b[i]));
+        }
+    }
+    let np = c.pools.iter().zip(&e.pools).filter(|(a, b)| a != b).count();
+    if np > 0 {
+        out.push(format!("pools differ in {}", np));
+    }
+    let nq = (0..c.pieces.len()).filter(|&i| c.pieces[i] != e.pieces[i]).count();
+    if nq > 0 {
+        let i = (0..c.pieces.len()).find(|&i| c.pieces[i] != e.pieces[i]).unwrap();
+        out.push(format!("pieces differ in {}, first {}: card {:?} engine {:?}", nq, i, c.pieces[i], e.pieces[i]));
+    }
+    let nc = (0..c.chem.len()).filter(|&i| c.chem[i] != e.chem[i]).count();
+    if nc > 0 {
+        out.push(format!("chem differ in {}", nc));
+    }
+    let nl = (0..c.lit.len()).filter(|&i| c.lit[i] != e.lit[i]).count();
+    if nl > 0 {
+        out.push(format!("lit differ in {}", nl));
+    }
+    let nh = c.hb.iter().zip(&e.hb).filter(|(a, b)| a != b).count();
+    if nh > 0 {
+        out.push(format!("heat blocks differ in {}", nh));
+    }
+    if (c.gone, c.entered, c.left, c.light, c.cut_short, c.scaled, c.held_cell, c.held_pool) != (e.gone, e.entered, e.left, e.light, e.cut_short, e.scaled, e.held_cell, e.held_pool) {
+        out.push(format!("counters card {:?} engine {:?}", (c.gone, c.entered, c.left, c.light, c.cut_short, c.scaled, c.held_cell, c.held_pool), (e.gone, e.entered, e.left, e.light, e.cut_short, e.scaled, e.held_cell, e.held_pool)));
+    }
+    if out.is_empty() { None } else { Some(out.join("; ")) }
+}
+
+/// Diagnosis of a run that differed: the engine and `times` card runs, compared every `every`
+/// steps (the card is read back at each; this is for finding the first step, not a check).
+pub fn chem_trace(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64, times: usize, every: u64, bw: &BenchWorld) -> Result<(), String> {
+    let w = bench_world(pieces, species, bw)?;
+    let m = Multi::new(d, SOURCE, &NAMES)?;
+    let mut e = w.clone();
+    let mut engine_at: Vec<World> = Vec::new();
+    let mut done = 0;
+    while done < steps {
+        let k = every.min(steps - done);
+        e.run(k, 6);
+        done += k;
+        engine_at.push(e.clone());
+    }
+    for t in 1..=times {
+        let mut r = WRun::new(&m, d, &w)?;
+        r.prepare()?;
+        let mut done = 0;
+        let mut bad = None;
+        for (ci, ew) in engine_at.iter().enumerate() {
+            let k = every.min(steps - done);
+            r.steps(k)?;
+            done += k;
+            let back = r.read_world(&w)?;
+            if let Some(what) = first_part_differing(&back, ew) {
+                bad = Some(format!("first difference by step {} (checkpoint {}): {}", done, ci, what));
+                break;
+            }
+        }
+        println!("device {} run {} {}", d.index, t, bad.unwrap_or_else(|| "equal to the engine at every checkpoint".into()));
     }
     Ok(())
 }

@@ -274,6 +274,7 @@ fn run(args: &[String]) -> Result<i32, String> {
     if let Some(v) = arg(args, "--xmode") {
         water::XMODE.store(v.parse().map_err(|_| "bad --xmode")?, std::sync::atomic::Ordering::Relaxed);
     }
+    cl::POISON.store(args.iter().any(|a| a == "--poison"), std::sync::atomic::Ordering::Relaxed);
     if let Some(v) = arg(args, "--only") {
         *water::ONLY.lock().unwrap() = v.split(',').map(|s| s.to_string()).collect();
     }
@@ -389,6 +390,35 @@ fn run(args: &[String]) -> Result<i32, String> {
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
             Ok(if water::chem_check_device(d)? { 0 } else { 1 })
         }
+        "chem-trace" => {
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            let bw = water::BenchWorld {
+                width: num(args, "--width").unwrap_or(0),
+                depth: num(args, "--depth").unwrap_or(0),
+                scatter: args.iter().any(|a| a == "--scatter"),
+                digest: args.iter().any(|a| a == "--digest"),
+                light: args.iter().any(|a| a == "--light"),
+                heat: args.iter().any(|a| a == "--heat"),
+                mv: args.iter().any(|a| a == "--move"),
+            };
+            water::chem_trace(d, num(args, "--pieces")?, num(args, "--species")?, num(args, "--steps")?, num(args, "--times")?, num(args, "--every")?, &bw)?;
+            Ok(0)
+        }
+        "chem-repeat" => {
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            let bw = water::BenchWorld {
+                width: num(args, "--width").unwrap_or(0),
+                depth: num(args, "--depth").unwrap_or(0),
+                scatter: args.iter().any(|a| a == "--scatter"),
+                digest: args.iter().any(|a| a == "--digest"),
+                light: args.iter().any(|a| a == "--light"),
+                heat: args.iter().any(|a| a == "--heat"),
+                mv: args.iter().any(|a| a == "--move"),
+            };
+            Ok(if water::chem_repeat(d, num(args, "--pieces")?, num(args, "--species")?, num(args, "--steps")?, num(args, "--times")?, &bw)? { 0 } else { 1 })
+        }
         "chem-bench" => {
             let n: usize = num(args, "--device")?;
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
@@ -402,6 +432,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 digest: args.iter().any(|a| a == "--digest"),
                 light: args.iter().any(|a| a == "--light"),
                 heat: args.iter().any(|a| a == "--heat"),
+                mv: args.iter().any(|a| a == "--move"),
             };
             if bw.width > 0 && bw.depth == 0 {
                 return Err("--width needs --depth".into());

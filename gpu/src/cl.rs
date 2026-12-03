@@ -211,6 +211,10 @@ impl Session {
         let mut err = 0i32;
         let m = unsafe { clCreateBuffer(self.ctx, 1, len_i64 * 8, null_mut(), &mut err) };
         ck(err, "clCreateBuffer")?;
+        if POISON.load(std::sync::atomic::Ordering::Relaxed) {
+            let junk = vec![0x5Au8; (len_i64 * 8).max(8)];
+            ck(unsafe { clEnqueueWriteBuffer(self.queue, m, 1, 0, junk.len(), junk.as_ptr() as *const c_void, 0, null(), null_mut()) }, "poison")?;
+        }
         Ok(Buffer { m, len: len_i64 })
     }
 
@@ -304,6 +308,10 @@ impl Session {
 
 // ---- E010: a program with several kernels, 1-D launches, buffers of any size ----
 
+/// Bytes of buffers made through `Multi::buffer` so far (for the report of memory used).
+pub static POISON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static ALLOC: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 pub struct Buf {
     m: Handle,
     pub bytes: usize,
@@ -373,6 +381,13 @@ impl Multi {
         let mut err = 0i32;
         let m = unsafe { clCreateBuffer(self.ctx, 1, bytes.max(8), null_mut(), &mut err) };
         ck(err, "clCreateBuffer")?;
+        ALLOC.fetch_add(bytes.max(8) as u64, std::sync::atomic::Ordering::Relaxed);
+        if POISON.load(std::sync::atomic::Ordering::Relaxed) {
+            // `--poison`: every new buffer starts full of 0x5A bytes, so that a read of something not
+            // yet written shows in the result
+            let junk = vec![0x5Au8; bytes.max(8)];
+            ck(unsafe { clEnqueueWriteBuffer(self.queue, m, 1, 0, junk.len(), junk.as_ptr() as *const c_void, 0, null(), null_mut()) }, "poison")?;
+        }
         Ok(Buf { m, bytes })
     }
 
