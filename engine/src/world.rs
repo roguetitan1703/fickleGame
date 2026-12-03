@@ -56,6 +56,12 @@ pub const SCATTER: u32 = 64;
 pub const DIGEST: u32 = 128;
 /// Law L8: heat held in blocks. Needs the chemistry. Off unless a world turns it on.
 pub const HEAT: u32 = 256;
+/// Law L9: the properties of a piece from what it holds. Needs the chemistry. Off unless turned on.
+pub const MAKEUP: u32 = 512;
+/// Law L10: division, and the end of a piece. Needs `MAKEUP`. Off unless turned on.
+pub const DIVIDE: u32 = 1024;
+/// The most pieces a world may hold unless it says otherwise (law L10's `NMAX`).
+pub const MAX_PIECES: usize = 1 << 16;
 pub const MAX_AMOUNT: i64 = 1 << 46;
 
 #[derive(Clone, Debug)]
@@ -108,6 +114,15 @@ pub struct World {
     pub t0: i64,
     pub tds: i64,
     pub gone: i64,
+    /// Laws L9 and L10: what each piece holds for them (in the order of the pieces); the most
+    /// pieces the world may hold; the numbers free for the next piece made; and how many
+    /// pieces have divided, were refused and were removed.
+    pub mk: Vec<crate::makeup::Make>,
+    pub max_pieces: usize,
+    pub free: Vec<u64>,
+    pub divided: u64,
+    pub refused: u64,
+    pub removed: u64,
 }
 
 impl World {
@@ -149,6 +164,12 @@ impl World {
             t0: 0,
             tds: 0,
             gone: 0,
+            mk: Vec::new(),
+            max_pieces: MAX_PIECES,
+            free: Vec::new(),
+            divided: 0,
+            refused: 0,
+            removed: 0,
         })
     }
 
@@ -199,7 +220,18 @@ impl World {
 
     /// The slow, plainly written form of L1 (128-bit, division). Each species in its own
     /// block: row r = s*h + y holds the w numbers at index r*w.
+    ///
+    /// It knows only spreading and movement. A world with any other process (matter in the
+    /// way, exchange, the chemistry, light, scattered light, self-digestion, heat, make-up,
+    /// division) is refused with a panic that says so, never given a wrong reference.
     pub fn advance_reference(&mut self, threads: usize) {
+        let unknown = self.processes & !(SPREAD | MOVE);
+        if unknown != 0 {
+            panic!(
+                "advance_reference knows only spreading and movement; this world also has processes {:#x} (use run)",
+                unknown
+            );
+        }
         if self.processes & SPREAD != 0 {
             let w = self.params.width as usize;
             let h = self.params.height as usize;
@@ -264,7 +296,7 @@ impl World {
     /// `steps` steps with the threads started once and kept; the same result as calling
     /// `advance(threads)` that many times.
     pub fn run(&mut self, steps: u64, threads: usize) {
-        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT | DIGEST | HEAT) != 0
+        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT | DIGEST | HEAT | MAKEUP | DIVIDE) != 0
             || (self.processes & OBSTRUCT != 0 && self.processes & MOVE != 0 && !self.pieces.is_empty())
         {
             crate::water::run_water(self, steps, threads);
@@ -346,6 +378,7 @@ impl World {
         self.pools.resize(self.pieces.len() * self.params.species as usize, 0);
         self.chem.resize(self.pieces.len(), Default::default());
         self.lit.resize(self.pieces.len(), Default::default());
+        self.mk.resize(self.pieces.len(), Default::default());
         Ok(n)
     }
 
