@@ -311,6 +311,9 @@ impl Session {
 /// Bytes of buffers made through `Multi::buffer` so far (for the report of memory used).
 pub static POISON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static ALLOC: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// Reads and writes of buffers between the processor and the card made through `Multi` (bytes), for E014 check D5.
+pub static READ_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static WRITE_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 pub struct Buf {
     m: Handle,
@@ -392,6 +395,7 @@ impl Multi {
     }
 
     pub fn write_i64(&self, b: &Buf, data: &[i64]) -> Result<(), String> {
+        WRITE_BYTES.fetch_add((data.len() * 8) as u64, std::sync::atomic::Ordering::Relaxed);
         assert!(data.len() * 8 <= b.bytes);
         ck(unsafe {
             clEnqueueWriteBuffer(self.queue, b.m, 1, 0, data.len() * 8, data.as_ptr() as *const c_void,
@@ -400,6 +404,7 @@ impl Multi {
     }
 
     pub fn write_u32(&self, b: &Buf, data: &[u32]) -> Result<(), String> {
+        WRITE_BYTES.fetch_add((data.len() * 4) as u64, std::sync::atomic::Ordering::Relaxed);
         assert!(data.len() * 4 <= b.bytes);
         ck(unsafe {
             clEnqueueWriteBuffer(self.queue, b.m, 1, 0, data.len() * 4, data.as_ptr() as *const c_void,
@@ -408,6 +413,7 @@ impl Multi {
     }
 
     pub fn read_i64(&self, b: &Buf, data: &mut [i64]) -> Result<(), String> {
+        READ_BYTES.fetch_add((data.len() * 8) as u64, std::sync::atomic::Ordering::Relaxed);
         assert!(data.len() * 8 <= b.bytes);
         ck(unsafe {
             clEnqueueReadBuffer(self.queue, b.m, 1, 0, data.len() * 8, data.as_mut_ptr() as *mut c_void,
@@ -416,6 +422,7 @@ impl Multi {
     }
 
     pub fn read_u32(&self, b: &Buf, data: &mut [u32]) -> Result<(), String> {
+        READ_BYTES.fetch_add((data.len() * 4) as u64, std::sync::atomic::Ordering::Relaxed);
         assert!(data.len() * 4 <= b.bytes);
         ck(unsafe {
             clEnqueueReadBuffer(self.queue, b.m, 1, 0, data.len() * 4, data.as_mut_ptr() as *mut c_void,

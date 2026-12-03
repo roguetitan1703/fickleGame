@@ -505,3 +505,96 @@ so the fault is not in the newer kernels. With E008 (one wrong result under load
 three times, each time while something else used the machine. The cause is still not
 known. The decision of plan check 5 stands and is strengthened: results come from the GTX
 1650 only, each computed twice with one fingerprint.
+
+---
+
+## Stage E, written 4 Dec 2026 before it is built: the circulation on the card
+
+**The order is changed, and why.** Stage D's text has bonds as stage E and the circulation
+as stage F. The worlds that are run next (E020's, and the first living world of step 2)
+have the flow on and adhesion 0: no bond ever forms in them. So the circulation is what
+stands between the card and those worlds, and it is the smaller piece of work. Bonds become
+stage F. A world with bonds or adhesion is still refused.
+
+Stage E adds law L11 to the whole step on the card: part (a), every `2^nc` steps before
+every other law, each cell passes a share of each dissolved species across each side by
+the flow given; part (b), every step, the water's move at a piece's centre cell enters
+law L2. Heat is not carried. The flow is read from the world as the engine holds it.
+
+**Checks, each with its pass line.** Results from the GTX 1650, each computed twice.
+
+| # | Check | Pass |
+|---|---|---|
+| E1 | Every check of `fg all-checks` and of `fg life-check` as they stand | ALL PASS; 33 of 33 |
+| E2 | The 8 cases of law L11 in the engine (`uniform`, `blob`, `blob_still`, `blob_each`, `sunk`, `sunk_still`, `deep`, `deep_still`) at 1, 30 and 700 steps | The card's saved bytes equal the engine's |
+| E3 | Single pieces carried by the flow: the worlds of E019's checks 7 to 11 and the three of its check 18, with the engine's own step (pieces in a world, not the command `fe alone`), for the steps given there | The card's saved bytes equal the engine's |
+| E4 | E019's check 16 (two touching pieces carried, 2,000 steps) | Equal to the engine; the gap −16; no move cut short |
+| E5 | A world whose flow is at the law's limits (every flow at `2^(cq+nc−7)` where the law allows, the leaving flows of a cell summing to `2^(cq−1)`), 8 species, 64 by 64 cells, 200 steps | Equal to the engine; no product that would not fit in 64 bits |
+| E6 | The world of D4 with the full flow of law L11 on (`cw=250, cd=256, cs=16, cq=17, nc=4`), 3,000 steps | The card's fingerprint and number of pieces equal the engine's in 5 runs of 5 |
+| E7 | Nothing leaves the card during a run except what is asked for | No read of piece or cell buffers between the first and last step of E6 |
+
+**Measured.** The world of E6 on the GTX 1650 with the flow on and with it off: steps a
+second over the first 200 steps and the last 200; milliseconds for part (a) in a step in
+which it runs, and for part (b).
+
+**Predictions, written before the run.**
+
+- E1 to E7 pass. The likeliest difference: the order of part (a) against the other laws in
+  a step whose number is a multiple of 16, and which amounts it reads (the amounts at the
+  start of the step, for every side).
+- The flow costs under 3% of a step on the card (2.3 to 2.5% in the engine). The lead's
+  predictions of cost are lower bounds.
+
+**What it does not do.** Bonds. The three constants that build B016 makes values of the
+world (`kt`, `kd`, `kl`): the card takes them, and then runs the worlds of E020, in a stage
+written when B016 is merged.
+
+---
+
+## Result of stage D, 4 Dec 2026 (branch `gpu-whole-step-d`, 880cb81; merged)
+
+Numbers first. The builder's runs and the lead's own runs on the merged code agree. All
+figures are from the GTX 1650 unless the AMD part is named.
+
+- **D1: pass.** `fg all-checks` ends ALL PASS (water and pieces 26 of 26, the whole step 72
+  of 72, on both graphics parts in the lead's run).
+- **D2: pass.** The new `fg life-check`: 33 of 33 cases, each run twice on the card with one
+  fingerprint and equal to the engine in saved bytes and in every count; the lead ran it
+  twice more. Moves cut short with movement on: 2 for equal halves, 3 for the unequal
+  split, as E018.
+- **D3: pass.** A world at its limit of pieces (limits 1 to 5, and 100), removals and
+  divisions in one step, and later ends with the free numbers out of order: all equal.
+- **D4: pass.** The full world, 4,000 growing pieces, 3,000 steps: engine fingerprint
+  `d4cebeb153a66080`, 4,200 pieces at the end (200 divisions, 400 moves cut short). The
+  card gave the same in 25 of 25 runs by the builder and 2 of 2 by the lead.
+- **D5: pass.** 0 bytes read or written between the first and last step.
+- **Check 4 as first written** (100,000 pieces, 16 species): cannot be built as written.
+  The heap of 100,000 pieces is 1,360 rows deep and the world is 1,000. Run in a world of
+  2,000 by 1,400 instead: the engine and both graphics parts gave `fbe56afe9478ee52`, twice
+  each.
+- **The AMD part:** quiet machine, 5 of 5 runs of D4 equal; with another job beside it, 4
+  of 5 gave other fingerprints. Not a pass line.
+
+**Speed** (the world of D4; the lead's run, with an engine job running beside it, so not
+quiet):
+
+| | Engine, 6 threads | Card (GTX 1650) |
+|---|---|---|
+| Steps a second, first 200 | 6.4 | 98.5 |
+| Steps a second, last 200 | 7.0 | 97.3 |
+
+Make-up 0.05 ms a step; division 0.22 ms a step (both include the wait for the card). The
+builder's figures: 98 and 89 to 97 on the card, 8.5 and 6.8 in the engine.
+
+**Predictions.** D1 to D5 pass: right. Make-up under half a millisecond and division under
+a third: right (0.05 and 0.22). The full world between 60 and 85 steps a second: wrong, and
+for once too low: 97 to 98. The lead does not know why it is faster than stage C's 87 with
+more work in a step, and has not looked.
+
+**Limits kept by the card, each stopping the run with an error:** pieces up to the world's
+limit; 64 pieces to a bin; 64 neighbours; no free number for a daughter. Only the exchange
+of law L4 in its first form runs with make-up and division.
+
+**Verdict: stage D passes on the GTX 1650.** The card now computes every law of the
+engine's step except bonds (law L3) and the circulation (law L11), for pieces that move,
+grow, divide and end.

@@ -81,11 +81,12 @@ __kernel void exchange_dl(__global const long* old, __global const long* cc, con
                           __global const long* pr, __global const long* ppf, __global const long* ppb,
                           __global const long* eas, __global int* flags, __global long* cnt,
                           __global const int* act, const int na,
-                          const int n, const int ks, const long cn)
+                          const int n, const int ks, const long cn, __global const uint* alive)
 {
     const int a = get_global_id(0);
     const int s = act[a];
     const int i = get_global_id(1);
+    if (!alive[i]) return;
     const long r = pr[i];
     const long m = pin[(long)i * ks + s];
     const long vk = (r * r * 201) >> 28;
