@@ -88,3 +88,5 @@ Choices made in the build, accepted by the lead: a piece is under this law only 
 flagged so (the lead's program does the same); cases of this law are named with `--law 9`
 because two names were already in use.
 
+**Cost, measured by the lead 4 Dec on a quiet machine:** 6 to 7% of a step (8.4 against 9.0 steps a second on 6 threads; 3.24 against 3.44 on 1), with pieces that do not grow. The prediction of 5 to 15% is met for that case; growing pieces are not timed. Table in E014.
+

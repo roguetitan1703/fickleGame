@@ -268,3 +268,70 @@ the card.
 **Ordered next:** heat (L8) and direct light (L6) on the card, pieces still; branch
 `gpu-whole-step-c1`.
 
+---
+
+## Result: heat and direct light on the card, 4 Dec 2026 (branch `gpu-whole-step-c1`, 23dc1bd; merged)
+
+Laws L1, L4, L5, L6 (direct light), L7 and L8 on the card, pieces held still. The builder's
+figures; the lead reran `fg all-checks` on the merged code: all pass (water-check 26 of 26 and
+chem-check 58 of 58 on each device).
+
+- **Checks 2 and 3, for pieces that do not move: pass.** 58 cases (E011, all nine of E013,
+  22 of E012 with scattered light off in both programs, 16 of E015): saved bytes and counters
+  equal the engine's on each device, twice. Cut: `sun` and `sun_closed` to 3,000 steps; the
+  E012 cases run for 1 and 30 steps (`day` to 200, `grow` to 1,000).
+- **A fault found and corrected in the build, seen on the AMD part only:** a sum left
+  unwritten when a count was a multiple of 1,024 read as garbage on the AMD part and as zero
+  on the GTX 1650, in four cases of 3,072 cells. **This is a candidate for the class of the
+  two wrong results of E008 that were never explained** (both on the AMD part): memory read
+  before it is written. Not established. The older kernels have not been searched for it.
+
+**Measured** (8 species; water, exchange, chemistry, self-digestion, heat, direct light;
+pieces spread through the top 280 rows, held still; 200 steps; middle of three; bytes equal
+to the engine's in all 18 runs):
+
+| World, cells | Pieces | GTX 1650 | AMD part | Engine, 6 threads | A generation of 3,100 steps, GTX 1650 |
+|---|---|---|---|---|---|
+| 2,000 by 1,000 | 4,000 | 120.0 | 26.3 | 8.4 | 26 s |
+| 2,000 by 1,000 | 20,000 | 104.4 | 23.2 | 7.9 | 30 s |
+| 500 by 250 | 1,000 | 799 | 289 | 56 | 4 s |
+
+GTX 1650, full world with 4,000 pieces, ms a step: spreading 2.6; chemistry of cells 2.1;
+light 2.1 (the lines 1.8, adding its heat 0.3); exchange 1.2; heat 0.4; the rest under 0.1.
+The cover of cells by pieces is made once (6 ms), since pieces do not move.
+
+**Against the prediction** (40 to 100 steps a second for the full world, written for 100,000
+pieces and 16 species with every law): 120 at 4,000 pieces and 8 species, without movement.
+The world measured is not the world predicted, so the prediction is neither met nor failed;
+the comparable figure will be stage C's.
+
+## The engine, law by law, 4 Dec 2026 (measured by the lead, machine otherwise idle)
+
+Full world of 2,000 by 1,000 cells, 4,000 pieces spread through the top 280 rows and held
+still, 8 species, 100 steps. Steps a second; 6 threads is the middle of three.
+
+| Laws on | 6 threads | 1 thread |
+|---|---|---|
+| Water, exchange, chemistry | 19.2 | 7.05 |
+| With light | 8.8 | 3.64 |
+| With self-digestion | 9.3 | 3.63 |
+| With heat | 9.0 | 3.44 |
+| With make-up | 8.4 | 3.24 |
+| With division (no piece dividing) | 8.3 | 3.29 |
+| With the recorder | not measured | not measured |
+
+- **Light is 54% of the engine's step** on 6 threads and 48% on 1.
+- **Self-digestion:** no cost that can be seen. Prediction (under 2%): met.
+- **Heat:** 3% on 6 threads, 5% on 1. Prediction (under 3%): not met on 1 thread.
+- **Make-up:** 6 to 7%. Prediction (5 to 15%): met.
+- **Division with none dividing:** within the spread of the runs. Prediction (under 2%):
+  not contradicted.
+- Two of the eighteen 6-thread runs had another process starting beside them (the third of
+  make-up and the first of division); the middle values do not rest on them.
+- **The recorder gave no figure: its save could not be written because the C: drive of
+  this PC is full** (203 MB free of 176 GB). The lead's scratch folder is on C:.
+- **Not understood:** the engine's own split prints 12% of the step under "light,
+  scattered" in a run said to have scattered light off. Either that counter covers other
+  work, or scattered light is on in this bench. Not checked. If it is on, the engine's
+  figures with light are too low and the card's ratio to the engine is overstated.
+

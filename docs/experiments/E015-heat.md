@@ -95,3 +95,5 @@ second-machine check is owed.
 Not covered, found in the build: the engine's slow reference stepper does not know the
 processes added since law L6. It is being made to refuse such worlds (build B013).
 
+**Cost, measured by the lead 4 Dec on a quiet machine:** 3% of a step on 6 threads (9.0 against 9.3 steps a second) and 5% on 1 (3.44 against 3.63). The prediction of under 3% is not met on 1 thread. Table in E014.
+

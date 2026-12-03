@@ -103,3 +103,5 @@ Choices made in the build, accepted by the lead: bonds name pieces by their plac
 list and are rewritten when a piece divides or is removed; the engine's slow reference
 stepper now refuses any world with a process it does not know.
 
+**Cost, measured by the lead 4 Dec on a quiet machine, with no piece dividing:** within the spread of the runs (8.3 against 8.4 steps a second on 6 threads). The world with one division in a thousand pieces a step is not timed. Table in E014.
+

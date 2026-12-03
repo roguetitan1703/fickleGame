@@ -94,3 +94,5 @@ Numbers first. The builder's run and the lead's own run of the tests on the merg
 **Verdict: law L7 passes in the engine on one machine.** Final for one machine; the
 second-machine check is owed, as for L1 to L6.
 
+**Cost, measured by the lead 4 Dec on a quiet machine:** none that can be seen (9.3 against 8.8 steps a second on 6 threads, 3.63 against 3.64 on 1; full world, 4,000 pieces). The prediction of under 2% is met. Table in E014.
+
