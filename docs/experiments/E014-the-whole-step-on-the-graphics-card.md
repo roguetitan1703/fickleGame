@@ -192,3 +192,44 @@ twice): the card is waking. Earlier single figures may include that.
 | Paths and places worked only for pieces that moved or grew | Small | Not yet measured; matters once law L9 changes radii every step | Named in E016 |
 | Scattered light off | None | Half of a step with light | Done (check 3) |
 
+---
+
+## Result of the exchange work, 4 Dec 2026 (branch `gpu-whole-step-b2`, 4983d3a; merged)
+
+The builder's figures; the lead reran `fg all-checks` on the merged code: all pass.
+
+- **Correct:** water-check 26 of 26 (two cases added for a species that cannot pass a surface
+  and one that cannot spread) and chem-check 11 of 11, on each device twice.
+- **Exchange, GTX 1650, ms** (100,000 pieces). As before: 12.2 at 16 species, 6.0 at 8. The
+  step's changes laid out by cell and then species, with an adding pass: 9.0 and 6.4. Also
+  reading from a copy laid out the same way: 10.8 and 6.9. Places sorted by cell, no atomic
+  adds: 16 at 16 species.
+- **Steps a second, before and after** (the first layout is now the default): GTX 1650, 16
+  species 55.7 and 67.7; 8 species 99.0 and 100.9. AMD part: 12.3 and 15.4; 23.0 and 32.2.
+
+**The lead's prediction failed.** "Most of the 10 ms of adds": about 3 ms went at 16 species
+and nothing at 8. The fifth cost prediction of the lead's that was too hopeful.
+
+## The number of pieces, 4 Dec 2026 (measured by the lead)
+
+GTX 1650, 8 species, 200 steps, bytes equal to the engine's. This bench makes its world just
+large enough for its heap, so the worlds differ in size as well as in pieces.
+
+| Pieces | World, cells | Steps a second | ms a step | Exchange, ms | Engine, 6 threads |
+|---|---|---|---|---|---|
+| 4,000 | 1,024 by 62 | 2,126 | 0.47 | 0.24 | 75 |
+| 20,000 | 1,024 by 280 | 496 | 2.0 | 1.2 | 42 |
+| 100,000 | 1,024 by 1,361 | 105 | 9.6 | 5.9 | 13 |
+
+**Reading, by the lead.** Exchange costs about 0.06 ms for each thousand pieces. The budget
+on paper says light in a world of 2,000 by 1,000 cells feeds about 4,000 units; at that
+number exchange is a quarter of a millisecond, and the step is the work on the cells:
+spreading and the chemistry of cells, which were 3.3 ms for 1.4 million cells here. That
+points to a full-size world with 4,000 pieces at well over 100 steps a second with these
+laws. This is arithmetic from the table, not a measurement: the builder is ordered to
+measure that world, and worlds of 20,000 pieces and of a sixteenth the size, with pieces
+spread through the lit layer. Light and moving pieces are not yet on the card and will add.
+
+**So the largest part was never exchange for the world we mean to run.** The bench held 25
+times the pieces light can feed.
+
