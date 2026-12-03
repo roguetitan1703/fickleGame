@@ -123,6 +123,12 @@ pub struct World {
     pub divided: u64,
     pub refused: u64,
     pub removed: u64,
+    /// For the recorder, not saved and not part of any result: the events of law L10 since the
+    /// log was last taken, if `log_events`; and the direct light that entered each row of cells
+    /// in the last step, for each waveband.
+    pub log_events: bool,
+    pub events: Vec<crate::divide::Event>,
+    pub light_rows: [Vec<i64>; 2],
 }
 
 impl World {
@@ -170,6 +176,9 @@ impl World {
             divided: 0,
             refused: 0,
             removed: 0,
+            log_events: false,
+            events: Vec::new(),
+            light_rows: [Vec::new(), Vec::new()],
         })
     }
 
