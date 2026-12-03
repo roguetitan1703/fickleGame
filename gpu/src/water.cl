@@ -108,12 +108,13 @@ long cut_(long v, long g)
 
 /* Spreading (law L1) with the factors if use_fac, one work item for each (x, y, species). */
 __kernel void spread_f(__global const long* in, __global long* out, __global const long* num,
+                       __global const int* sact,
                        __global const int* gx, __global const int* gy, __global int* flags,
                        const int w, const int h, const int shift, const long mask, const int use_fac)
 {
     const int x = get_global_id(0);
     const int y = get_global_id(1);
-    const int s = get_global_id(2);
+    const int s = sact[get_global_id(2)];
     const long p = (long)s * w * h;
     const int lx = (x == 0 ? w - 1 : x - 1);
     const int rx = (x == w - 1 ? 0 : x + 1);

@@ -7,10 +7,25 @@ use fickle_engine::save::to_bytes;
 use fickle_engine::world::{World, CHEMISTRY, EXCHANGE, MOVE, OBSTRUCT, SPREAD};
 use std::time::Instant;
 
-pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("chem.cl"));
-const NAMES: [&str; 8] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces"];
+pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("exchange3.cl"), "\n", include_str!("chem.cl"));
+const NAMES: [&str; 18] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3"];
 const K_CCELLS: usize = 6;
 const K_CPIECES: usize = 7;
+const K_XDL: usize = 8;
+const K_CCOPY: usize = 9;
+const K_APPLY: usize = 10;
+const K_SCAN1: usize = 11;
+const K_SCAN2: usize = 12;
+const K_SCAN3: usize = 13;
+const K_SORTF: usize = 14;
+const K_A3: usize = 15;
+const K_C3: usize = 16;
+const K_B3: usize = 17;
+
+/// How exchange is done: 0 atomic adds into the cell arrays (the first form), 1 atomic adds into a
+/// buffer by cell then species, added by a kernel over cells, 2 as 1 with the old amounts also
+/// copied by cell then species, 3 places sorted by cell and summed by cell without atomic adds into cells. Set by `--xmode` (default 1).
+pub static XMODE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
 const K_FILL: usize = 0;
 const K_FACTORS: usize = 1;
 const K_PLACES: usize = 2;
@@ -69,6 +84,22 @@ pub struct WRun<'a> {
     pub exchange: bool,
     pub chem: bool,
     pub kex: usize,
+    pub xmode: u8,
+    pub no_xdl: bool,
+    pub no_apply: bool,
+    pub no_ccopy: bool,
+    dl: Buf,
+    cc: Buf,
+    act: Buf,
+    na: usize,
+    sact: Buf,
+    nsa: usize,
+    fbuf: Buf,
+    start: Buf,
+    csum: Buf,
+    fillptr: Buf,
+    sorted: Buf,
+    rank: Buf,
     pub chem_cells_on: bool,
     pub chem_pieces_on: bool,
     shift: i32,
@@ -152,21 +183,26 @@ impl<'a> WRun<'a> {
             }
             Ok(b)
         };
+        let xm = XMODE.load(std::sync::atomic::Ordering::Relaxed);
+        // species that do something: exchange does nothing for a species whose ease is 0 (unless the
+        // chemistry changes its pools: species 0 to 6), spreading nothing for a species whose rate is 0
+        // that nothing else changes. The others are not launched and keep their amounts.
+        let xact: Vec<u32> = (0..k as u32)
+            .filter(|&s| exchange && (world.ease[s as usize] != 0 || (chem && s < 7) || xm == 3))
+            .collect();
+        let sact: Vec<u32> = (0..k as u32)
+            .filter(|&s| {
+                let touched = (exchange && world.ease[s as usize] != 0) || (chem && s < 8) || xm == 3;
+                p.num[s as usize] != 0 || touched
+            })
+            .collect();
+        let (na, nsa) = (xact.len(), sact.len());
         let c0 = ib(k * cn * 8)?;
         let c1 = ib(k * cn * 8)?;
         m.write_i64(&c0, &world.cells)?;
+        m.write_i64(&c1, &world.cells)?;
         let numv: Vec<i64> = p.num.iter().map(|v| *v as i64).collect();
-        let pools_card: Vec<i64> = if exchange {
-            let mut v = vec![0i64; n * k];
-            for i in 0..n {
-                for s in 0..k {
-                    v[s * n + i] = world.pools[i * k + s];
-                }
-            }
-            v
-        } else {
-            vec![0i64; 1]
-        };
+        let pools_card: Vec<i64> = if exchange { world.pools.clone() } else { vec![0i64; 1] };
         let pc = &world.pieces;
         let run = WRun {
             m,
@@ -212,6 +248,22 @@ impl<'a> WRun<'a> {
             exchange,
             chem,
             kex: K_EXCH,
+            xmode: XMODE.load(std::sync::atomic::Ordering::Relaxed),
+            no_xdl: false,
+            no_apply: false,
+            no_ccopy: false,
+            dl: ib(if xm == 1 || xm == 2 { na * cn * 8 } else { 8 })?,
+            cc: ib(if xm == 2 { na * cn * 8 } else { 8 })?,
+            act: ib(na.max(1) * 4)?,
+            na,
+            sact: ib(nsa.max(1) * 4)?,
+            nsa,
+            fbuf: ib(if xm == 3 { n * 8 * k * 8 } else { 8 })?,
+            start: ib(if xm == 3 { (cn + 1) * 4 } else { 8 })?,
+            csum: ib(if xm == 3 { (cn / 1024 + 3) * 4 } else { 8 })?,
+            fillptr: ib(if xm == 3 { cn * 4 } else { 8 })?,
+            sorted: ib(if xm == 3 { n * 8 * 4 } else { 8 })?,
+            rank: ib(if xm == 3 { n * 8 * 4 } else { 8 })?,
             chem_cells_on: chem,
             chem_pieces_on: chem && n > 0,
             shift: p.den.trailing_zeros() as i32,
@@ -221,6 +273,12 @@ impl<'a> WRun<'a> {
             steps_done: 0,
         };
         m.write_u32(&run.flags, &[0; 4])?;
+        if na > 0 {
+            m.write_u32(&run.act, &xact)?;
+        }
+        if nsa > 0 {
+            m.write_u32(&run.sact, &sact)?;
+        }
         m.write_i64(&run.cnt, &[0; 4])?;
         Ok(run)
     }
@@ -283,18 +341,28 @@ impl<'a> WRun<'a> {
     pub fn prepare(&self) -> Result<(), String> {
         self.enqueue_factors()?;
         self.enqueue_places()?;
+        if (self.xmode == 1 || self.xmode == 2) && self.exchange {
+            self.fill(&self.dl, self.cn * self.na * 2, 0)?;
+        }
+        if self.xmode == 3 && self.exchange {
+            self.enqueue_sort()?;
+        }
         self.m.finish()
     }
 
     pub fn enqueue_spread(&self) -> Result<(), String> {
         let (i, o) = (self.cur, 1 - self.cur);
         if self.spreading {
+            if self.nsa == 0 {
+                return Ok(());
+            }
             self.m.launch_nd(
                 K_SPREAD,
                 &[
                     Arg::B(&self.cells[i]),
                     Arg::B(&self.cells[o]),
                     Arg::B(&self.num),
+                    Arg::B(&self.sact),
                     Arg::B(&self.gx),
                     Arg::B(&self.gy),
                     Arg::B(&self.flags),
@@ -304,7 +372,7 @@ impl<'a> WRun<'a> {
                     Arg::I64(self.mask),
                     Arg::I32(self.obstruct as i32),
                 ],
-                &[self.w, self.h, self.k],
+                &[self.w, self.h, self.nsa],
             )
         } else {
             self.m.launch_nd(
@@ -320,11 +388,136 @@ impl<'a> WRun<'a> {
             return Ok(());
         }
         let (i, o) = (self.cur, 1 - self.cur);
+        if self.no_xdl || (self.na == 0 && self.xmode != 3) {
+            return Ok(());
+        }
+        if self.xmode == 0 {
+            return self.m.launch_nd(
+                self.kex,
+                &[
+                    Arg::B(&self.cells[i]),
+                    Arg::B(&self.cells[o]),
+                    Arg::B(&self.pools[self.pcur]),
+                    Arg::B(&self.pools[if self.chem { 1 - self.pcur } else { self.pcur }]),
+                    Arg::B(&self.cellof),
+                    Arg::B(&self.count),
+                    Arg::B(&self.pr),
+                    Arg::B(&self.ppf),
+                    Arg::B(&self.ppb),
+                    Arg::B(&self.eas),
+                    Arg::B(&self.flags),
+                    Arg::B(&self.cnt),
+                    Arg::B(&self.act),
+                    Arg::I32(self.n as i32),
+                    Arg::I32(self.k as i32),
+                    Arg::I64(self.cn as i64),
+                ],
+                &[self.n, self.na],
+            );
+        }
+        if self.xmode == 3 {
+            return self.enqueue_exchange3();
+        }
+        if self.xmode == 2 && !self.no_ccopy {
+            self.enqueue_ccopy()?;
+        }
+        self.enqueue_xdl(self.xmode == 2)?;
+        if self.no_apply {
+            return Ok(());
+        }
+        self.enqueue_apply()
+    }
+
+    /// Mode 3: the places sorted by cell (a counting sort: the count is made by `enqueue_places`).
+    pub fn enqueue_sort(&self) -> Result<(), String> {
+        self.enqueue_places()?;
+        let nch = self.cn / 1024 + 1;
+        self.m.launch(K_SCAN1, &[Arg::B(&self.count), Arg::B(&self.csum), Arg::I64(self.cn as i64)], nch)?;
+        self.m.launch(K_SCAN2, &[Arg::B(&self.csum), Arg::I32(nch as i32)], 1)?;
+        self.m.launch(
+            K_SCAN3,
+            &[Arg::B(&self.count), Arg::B(&self.csum), Arg::B(&self.start), Arg::I64(self.cn as i64), Arg::I32(nch as i32)],
+            nch,
+        )?;
+        self.fill(&self.fillptr, self.cn, 0)?;
         self.m.launch_nd(
-            self.kex,
+            K_SORTF,
+            &[Arg::B(&self.cellof), Arg::B(&self.start), Arg::B(&self.fillptr), Arg::B(&self.sorted), Arg::B(&self.rank), Arg::I32(self.n as i32)],
+            &[self.n, 8],
+        )
+    }
+
+    /// Mode 3: exchange without atomic adds into cells (see exchange3.cl).
+    fn enqueue_exchange3(&self) -> Result<(), String> {
+        let (i, o) = (self.cur, 1 - self.cur);
+        let pout = &self.pools[if self.chem { 1 - self.pcur } else { self.pcur }];
+        self.m.launch_nd(
+            K_A3,
             &[
                 Arg::B(&self.cells[i]),
-                Arg::B(&self.cells[o]),
+                Arg::B(&self.pools[self.pcur]),
+                Arg::B(&self.fbuf),
+                Arg::B(&self.start),
+                Arg::B(&self.sorted),
+                Arg::B(&self.cellof),
+                Arg::B(&self.count),
+                Arg::B(&self.pr),
+                Arg::B(&self.ppf),
+                Arg::B(&self.ppb),
+                Arg::B(&self.eas),
+                Arg::B(&self.flags),
+                Arg::B(&self.cnt),
+                Arg::I32(self.n as i32),
+                Arg::I32(self.k as i32),
+                Arg::I64(self.cn as i64),
+            ],
+            &[self.k, self.n * 8],
+        )?;
+        if !self.no_ccopy {
+            self.m.launch_nd(
+                K_C3,
+                &[
+                    Arg::B(&self.fbuf),
+                    Arg::B(&self.pools[self.pcur]),
+                    Arg::B(pout),
+                    Arg::B(&self.rank),
+                    Arg::B(&self.flags),
+                    Arg::I32(self.n as i32),
+                    Arg::I32(self.k as i32),
+                ],
+                &[self.k, self.n],
+            )?;
+        }
+        if !self.no_apply {
+            self.m.launch(
+                K_B3,
+                &[Arg::B(&self.cells[o]), Arg::B(&self.fbuf), Arg::B(&self.start), Arg::B(&self.flags), Arg::I32(self.k as i32), Arg::I64(self.cn as i64)],
+                self.cn,
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Mode 2: the copy of the old amounts by cell then species.
+    pub fn enqueue_ccopy(&self) -> Result<(), String> {
+        self.m.launch_local(
+            K_CCOPY,
+            &[Arg::B(&self.cells[self.cur]), Arg::B(&self.cc), Arg::Local(self.na * 64 * 8), Arg::B(&self.act), Arg::I32(self.na as i32), Arg::I64(self.cn as i64)],
+            &[(self.cn + 63) / 64 * 64],
+            &[64],
+        )
+    }
+
+    /// Modes 1 and 2: the places, atomic adds into the buffer by cell then species.
+    pub fn enqueue_xdl(&self, use_cc: bool) -> Result<(), String> {
+        let i = self.cur;
+        self.m.launch_nd(
+            K_XDL,
+            &[
+                Arg::B(&self.cells[i]),
+                Arg::B(&self.cc),
+                Arg::I32(use_cc as i32),
+                Arg::B(&self.dl),
                 Arg::B(&self.pools[self.pcur]),
                 Arg::B(&self.pools[if self.chem { 1 - self.pcur } else { self.pcur }]),
                 Arg::B(&self.cellof),
@@ -335,10 +528,23 @@ impl<'a> WRun<'a> {
                 Arg::B(&self.eas),
                 Arg::B(&self.flags),
                 Arg::B(&self.cnt),
+                Arg::B(&self.act),
+                Arg::I32(self.na as i32),
                 Arg::I32(self.n as i32),
+                Arg::I32(self.k as i32),
                 Arg::I64(self.cn as i64),
             ],
-            &[self.n, self.k],
+            &[self.na, self.n],
+        )
+    }
+
+    /// Modes 1 and 2: add the buffer to the cells of the new amounts, and clear it.
+    pub fn enqueue_apply(&self) -> Result<(), String> {
+        self.m.launch_local(
+            K_APPLY,
+            &[Arg::B(&self.cells[1 - self.cur]), Arg::B(&self.dl), Arg::Local(self.na * 64 * 8), Arg::B(&self.act), Arg::B(&self.flags), Arg::I32(self.na as i32), Arg::I64(self.cn as i64)],
+            &[(self.cn + 63) / 64 * 64],
+            &[64],
         )
     }
 
@@ -381,6 +587,7 @@ impl<'a> WRun<'a> {
                 Arg::I32(self.w as i32),
                 Arg::I32(self.h as i32),
                 Arg::I32(self.n as i32),
+                Arg::I32(self.k as i32),
                 Arg::I64(self.cn as i64),
                 Arg::U64(self.seed),
                 Arg::U64(self.step0 + self.steps_done),
@@ -437,14 +644,8 @@ impl<'a> WRun<'a> {
         self.m.read_i64(&self.cnt, &mut c)?;
         let mut pools = Vec::new();
         if self.exchange {
-            let mut t = vec![0i64; self.n * self.k];
-            self.m.read_i64(&self.pools[self.pcur], &mut t)?;
             pools = vec![0i64; self.n * self.k];
-            for s in 0..self.k {
-                for i in 0..self.n {
-                    pools[i * self.k + s] = t[s * self.n + i];
-                }
-            }
+            self.m.read_i64(&self.pools[self.pcur], &mut pools)?;
         }
         let (mut built, mut en) = (Vec::new(), Vec::new());
         if self.chem && self.n > 0 {
@@ -555,6 +756,8 @@ fn cases_list() -> Vec<(&'static str, Vec<u64>)> {
         st.dedup();
         v.push((n, st));
     }
+    v.push(("fill_ease0", vec![60, 500]));
+    v.push(("fill_rate0", vec![60, 500]));
     v
 }
 
@@ -581,8 +784,26 @@ fn chem_cases_list() -> Vec<(&'static str, Vec<u64>)> {
     v
 }
 
+/// The cases of E009, and two more with a species that cannot move: one of ease 0 (exchange does
+/// nothing for it) and one of rate 0 (spreading does nothing for it).
+fn water_build(name: &str) -> Result<World, String> {
+    match name {
+        "fill_ease0" => {
+            let mut w = cases::l4_build("fill_ease")?;
+            w.set_ease(1, 0)?;
+            Ok(w)
+        }
+        "fill_rate0" => {
+            let mut w = cases::l4_build("fill_two")?;
+            w.params.num[1] = 0;
+            Ok(w)
+        }
+        _ => cases::l4_build(name),
+    }
+}
+
 pub fn check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
-    check_cases(d, "water-check", cases_list(), cases::l4_build)
+    check_cases(d, "water-check", cases_list(), water_build)
 }
 
 pub fn chem_check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
@@ -658,6 +879,12 @@ pub fn bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64) -> R
     println!("engine threads 6 steps {} steps_per_second {:.3}", steps, steps as f64 * 1e9 / ens as f64);
 
     let m = Multi::new(d, SOURCE, &NAMES)?;
+    {
+        let mut wr = WRun::new(&m, d, &w)?;
+        wr.prepare()?;
+        wr.steps(20)?;
+    }
+    println!("card warmed up: 20 untimed steps run before the timed ones");
     let mut r = WRun::new(&m, d, &w)?;
     let t = Instant::now();
     r.prepare()?;
@@ -735,6 +962,12 @@ pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64)
     println!("engine threads 6 steps {} steps_per_second {:.3}", steps, steps as f64 * 1e9 / ens as f64);
 
     let m = Multi::new(d, SOURCE, &NAMES)?;
+    {
+        let mut wr = WRun::new(&m, d, &w)?;
+        wr.prepare()?;
+        wr.steps(20)?;
+    }
+    println!("card warmed up: 20 untimed steps run before the timed ones");
     let mut r = WRun::new(&m, d, &w)?;
     r.prepare()?;
     let t = Instant::now();
@@ -787,7 +1020,8 @@ pub fn water_parts(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64
     let mut w = cases::heap_water(pieces, species);
     w.processes = SPREAD | OBSTRUCT | EXCHANGE;
     println!("world {} x {} cells, {} species, {} pieces; ms per call, {} calls each", w.params.width, w.params.height, species, pieces, steps);
-    let ex_src = include_str!("exchange.cl").replacen("void exchange(", "void exchange_probe(", 1);
+    let ex_all = include_str!("exchange.cl");
+    let ex_src = ex_all[..ex_all.find("/* ---- exchange with a buffer").unwrap()].replacen("void exchange(", "void exchange_probe(", 1);
     let variants: [(&str, &str); 6] = [
         ("true", ""),
         ("no_atomic_add_into_cells", "#define P_NOATOM 1\n"),
@@ -802,7 +1036,8 @@ pub fn water_parts(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64
         let src = format!("{}\n{}\n{}", SOURCE, defs, ex_src);
         let m = Multi::new(d, &src, &names)?;
         let mut r = WRun::new(&m, d, &w)?;
-        r.kex = 8;
+        r.kex = NAMES.len();
+        r.xmode = 0;
         r.prepare()?;
         r.enqueue_exchange()?;
         m.finish()?;
@@ -834,6 +1069,65 @@ pub fn water_parts(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64
         Ok(t.elapsed().as_secs_f64() * 1000.0 / steps as f64)
     };
     println!("device {} spreading (all species): {:.3} ms", d.index, time(&|| r.enqueue_spread())?);
+    // the new forms, in real runs of `steps` steps each (differences of cumulative runs)
+    for xm in [0u8, 1, 2] {
+        let mut ms = Vec::new();
+        for variant in 0..4 {
+            XMODE.store(xm, std::sync::atomic::Ordering::Relaxed);
+            let mut rr = WRun::new(&m, d, &w)?;
+            rr.xmode = xm;
+            rr.no_xdl = variant == 0;
+            rr.no_ccopy = variant < 3;
+            rr.no_apply = variant < 2;
+            if xm == 3 {
+                rr.no_ccopy = variant < 2;
+                rr.no_apply = variant < 3;
+            }
+            if xm == 0 && variant > 1 {
+                ms.push(f64::NAN);
+                continue;
+            }
+            if xm == 3 && (variant == 1 || variant == 2) {
+                ms.push(f64::NAN);
+                continue;
+            }
+            if xm == 1 && variant == 3 {
+                ms.push(f64::NAN);
+                continue;
+            }
+            rr.prepare()?;
+            let t = Instant::now();
+            rr.steps(steps)?;
+            ms.push(t.elapsed().as_secs_f64() * 1000.0 / steps as f64);
+        }
+        if xm == 3 {
+            println!(
+                "device {} exchange mode 3: step with spreading only {:.3}; kernel of the places {:.3}; kernel of the pools {:.3}; kernel over cells {:.3} (ms, differences of runs)",
+                d.index, ms[0], ms[1] - ms[0], ms[2] - ms[1], ms[3] - ms[2]
+            );
+        } else {
+            println!(
+                "device {} exchange mode {}: step with spreading only {:.3}; exchange kernel {:.3}; adding kernel {:.3}; copy kernel {:.3} (ms, differences of runs)",
+                d.index, xm, ms[0], ms[1] - ms[0], ms[2] - ms[1], ms[3] - ms[2]
+            );
+        }
+        println!("device {} exchange mode {}: whole exchange {:.3} ms", d.index, xm, if xm >= 2 { ms[3] - ms[0] } else if xm == 1 { ms[2] - ms[0] } else { ms[1] - ms[0] });
+    }
+    {
+        XMODE.store(3, std::sync::atomic::Ordering::Relaxed);
+        let rr = WRun::new(&m, d, &w)?;
+        rr.prepare()?;
+        let t = Instant::now();
+        for i in 0..steps {
+            rr.enqueue_sort()?;
+            if i % 32 == 31 {
+                m.finish()?;
+            }
+        }
+        m.finish()?;
+        println!("device {} counting sort of the {} places by cell (count, scan, fill), per call: {:.3} ms", d.index, rr.n * 8, t.elapsed().as_secs_f64() * 1000.0 / steps as f64);
+    }
+    println!("device {} clear of the whole buffer (a fill pass, for comparison): {:.3} ms", d.index, time(&|| r.fill(&r.dl, r.cn * r.na * 2, 0))?);
     println!("device {} clear of the count of places (a pass over all cells): {:.3} ms", d.index, time(&|| r.fill(&r.count, r.cn, 0))?);
     println!("device {} clear and places kernel (cell of each place, count): {:.3} ms", d.index, time(&|| r.enqueue_places())?);
     Ok(())

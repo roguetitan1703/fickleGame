@@ -64,7 +64,7 @@ __kernel void chem_pieces(__global const long* pold, __global long* pnew, __glob
                           __global long* built, __global long* en, __global const long* kd,
                           __global const long* kt, __global const long* drv,
                           __global const long* income, __global int* flags, __global long* cnt,
-                          const int w, const int h, const int n, const long cn,
+                          const int w, const int h, const int n, const int ks, const long cn,
                           const ulong seed, const ulong step)
 {
     const int i = get_global_id(0);
@@ -72,8 +72,8 @@ __kernel void chem_pieces(__global const long* pold, __global long* pnew, __glob
     long b[3], dec[3], red[3], oxi[3], syn[3], brk[3];
     long m[8], pl[8];
     for (int s = 0; s < 8; s++) {
-        m[s] = pold[(long)s * n + i];
-        pl[s] = pnew[(long)s * n + i];
+        m[s] = pold[(long)i * ks + s];
+        pl[s] = pnew[(long)i * ks + s];
     }
     for (int k = 0; k < 3; k++) b[k] = built[(long)k * n + i];
     const long kdi = kd[i], kti = kt[i];
@@ -133,7 +133,7 @@ __kernel void chem_pieces(__global const long* pold, __global long* pnew, __glob
     }
     for (int s = 0; s < 8; s++) {
         if (pl[s] < 0 || pl[s] > POOLMAX) atomic_or(&flags[0], 2);
-        pnew[(long)s * n + i] = pl[s];
+        pnew[(long)i * ks + s] = pl[s];
     }
     for (int k = 0; k < 3; k++) {
         if (b[k] < 0) atomic_or(&flags[0], 8);
