@@ -372,8 +372,13 @@ fn run(args: &[String]) -> Result<(), String> {
                 let k = w.params.species as usize;
                 let old_h = w.params.height as i64;
                 if args.iter().any(|a| a == "--scatter") {
-                    let rows_h = hc.min(280) as f64;
-                    let cols = ((n as f64 * wc as f64 / rows_h).sqrt().ceil() as usize).max(1);
+                    let rows_h = hc.min(280) as u64;
+                    // the least number of columns with cols * cols * rows_h >= n * wc (whole numbers)
+                    let want = n as u64 * wc as u64;
+                    let mut cols = (fickle_engine::pieces::isqrt(want / rows_h) as usize).max(1);
+                    while (cols as u64) * (cols as u64) * rows_h < want {
+                        cols += 1;
+                    }
                     let rows = (n + cols - 1) / cols;
                     let (dx, dy) = (wc as i64 * CELL / cols as i64, hc.min(280) as i64 * CELL / rows as i64);
                     if dx < 4 * CELL || dy < 4 * CELL {
