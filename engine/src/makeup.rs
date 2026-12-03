@@ -42,11 +42,13 @@ pub struct Make {
     pub seal: i64,
     pub divide_at: i64,
     pub share: i64,
+    /// The step the piece was made (saved only when law L10 is on).
+    pub born: u64,
 }
 
 impl Default for Make {
     fn default() -> Make {
-        Make { on: false, sw: ONE, perm: [ONE, ONE], adh: [ONE, ONE], seal: 0, divide_at: 0, share: 0 }
+        Make { on: false, sw: ONE, perm: [ONE, ONE], adh: [ONE, ONE], seal: 0, divide_at: 0, share: 0, born: 0 }
     }
 }
 
@@ -198,7 +200,7 @@ impl World {
         self.chem[n].built = built;
         self.chem[n].kt = d.kt;
         self.lit[n].opt = d.opt;
-        self.mk[n] = Make { on: true, sw, perm, adh, seal, divide_at: 0, share: 0 };
+        self.mk[n] = Make { on: true, sw, perm, adh, seal, divide_at: 0, share: 0, born: self.step };
         Ok(n)
     }
 }

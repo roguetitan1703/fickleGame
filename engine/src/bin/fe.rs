@@ -26,6 +26,17 @@ fn arg2(args: &[String], key: &str) -> Result<Option<[i64; 2]>, String> {
     }
 }
 
+fn record_opts(args: &[String]) -> Result<fickle_engine::record::Opts, String> {
+    let mut o = fickle_engine::record::Opts::default();
+    if arg(args, "--every").is_some() {
+        o.every = num(args, "--every")?;
+    }
+    if arg(args, "--save-every").is_some() {
+        o.save_every = num(args, "--save-every")?;
+    }
+    Ok(o)
+}
+
 fn run(args: &[String]) -> Result<(), String> {
     let cmd = args
         .get(1)
@@ -57,7 +68,11 @@ fn run(args: &[String]) -> Result<(), String> {
                     return Err("unknown process".into());
                 }
             }
-            w.run(steps, threads);
+            if let Some(dir) = arg(args, "--record") {
+                fickle_engine::record::run_recorded(&mut w, steps, threads, &dir, &record_opts(args)?)?;
+            } else {
+                w.run(steps, threads);
+            }
             save::save(&w, &need(args, "--out")?)?;
         }
         "hash" => {
@@ -68,6 +83,22 @@ fn run(args: &[String]) -> Result<(), String> {
                 println!("total {} {}", s, w.total(s));
             }
             println!("min {}", w.min());
+        }
+        "observe" => {
+            let dir = args.get(2).ok_or("usage: fe observe DIR [--expect FILE]")?;
+            if let Some(f) = arg(args, "--expect") {
+                let (text, ok) = fickle_engine::observe::expect(dir, &f)?;
+                print!("{}", text);
+                if !ok {
+                    return Err("an expectation was not met".into());
+                }
+            } else {
+                print!("{}", fickle_engine::observe::report(dir)?);
+            }
+        }
+        "picture" if args.get(2).map_or(false, |a| !a.starts_with("--")) => {
+            let dir = &args[2];
+            fickle_engine::view::picture(dir, num(args, "--step")?, &need(args, "--show")?, &need(args, "--out")?)?;
         }
         "picture" => {
             let w = save::load(&need(args, "--in")?)?;
@@ -156,6 +187,17 @@ fn run(args: &[String]) -> Result<(), String> {
             } else {
                 1
             };
+            if let Some(dir) = arg(args, "--record") {
+                // record a world of law L9 or L10 from its first step
+                let law = arg(args, "--law");
+                let mut w = if law.as_deref() == Some("9") {
+                    fickle_engine::cases::l9_build(name)?
+                } else {
+                    fickle_engine::cases::l10_build(name).or_else(|_| fickle_engine::cases::l9_build(name))?
+                };
+                fickle_engine::record::run_recorded(&mut w, steps, threads, &dir, &record_opts(args)?)?;
+                return Ok(());
+            }
             // Two names are also names of earlier laws ('empty' of L4 and L6, 'walled' of L8):
             // `--law 9` or `--law 10` picks these laws' worlds.
             let law = arg(args, "--law");

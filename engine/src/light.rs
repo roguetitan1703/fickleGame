@@ -131,15 +131,17 @@ fn join_all<T: Send>(hs: Vec<std::thread::ScopedJoinHandle<'_, T>>) -> Vec<T> {
 
 /// Direct light from every top cell, lines `bnd[t] .. bnd[t + 1]` for thread `t`. Gives, for
 /// each thread, the heat and the scattered amount of each (row, line) visited.
-fn direct(l: &Lines, bnd: &[usize], i0: i64, k: i64, pl: i64, first: bool, accs: &mut [Vec<[i64; 2]>]) -> Vec<(Vec<i64>, Vec<i64>)> {
+fn direct(l: &Lines, bnd: &[usize], i0: i64, k: i64, pl: i64, first: bool, accs: &mut [Vec<[i64; 2]>]) -> Vec<(Vec<i64>, Vec<i64>, Vec<i64>)> {
     let (w, h) = (l.w, l.h);
     let work = |a: usize, b: usize, acc: &mut Vec<[i64; 2]>| {
         let nw = b - a;
         let mut hb = vec![0i64; h * nw];
         let mut sb = vec![0i64; h * nw];
+        let mut rows = vec![0i64; h];
         for x0 in a..b {
             let mut i = i0;
             for j in 0..h {
+                rows[j] += i;
                 let x = (x0 as i64 + ((j as i64 * k) >> 1)).rem_euclid(w as i64) as usize;
                 let (ni, hv, sc) = l.cross(i, j * w + x, pl, first, acc);
                 hb[j * nw + x0 - a] = hv;
@@ -148,7 +150,7 @@ fn direct(l: &Lines, bnd: &[usize], i0: i64, k: i64, pl: i64, first: bool, accs:
             }
             hb[(h - 1) * nw + x0 - a] += i;
         }
-        (hb, sb)
+        (hb, sb, rows)
     };
     let t = accs.len();
     if t == 1 {
@@ -348,6 +350,7 @@ pub fn shine(world: &mut World, threads: usize) -> Vec<i64> {
     let scatter = world.processes & SCATTER != 0;
     let (amount, k) = world.hours[((world.step / world.per as u64) % world.hours.len() as u64) as usize];
     let mut heat = vec![0i64; cn];
+    world.light_rows = [vec![0i64; h], vec![0i64; h]];
     let mut entered = 0i64;
     let mut left = 0i64;
     let tn = threads.max(1).min(w);
@@ -380,6 +383,11 @@ pub fn shine(world: &mut World, threads: usize) -> Vec<i64> {
         let pl = PL[k.unsigned_abs() as usize];
         entered += i0 * w as i64;
         let outs = direct(&l, &cbnd, i0, k, pl, scatter, &mut accs);
+        for o in &outs {
+            for j in 0..h {
+                world.light_rows[s][j] += o.2[j];
+            }
+        }
         let hb: Vec<&[i64]> = outs.iter().map(|o| &o.0[..]).collect();
         let sb: Vec<&[i64]> = outs.iter().map(|o| &o.1[..]).collect();
         let sh = Shift { direct: true, k, dx: 0, up: false, h };
