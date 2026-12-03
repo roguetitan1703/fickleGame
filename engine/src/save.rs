@@ -156,6 +156,10 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
             for v in [m.on as i64, m.sw, m.perm[0], m.perm[1], m.adh[0], m.adh[1], m.seal, m.divide_at, m.share] {
                 b.extend_from_slice(&v.to_le_bytes());
             }
+            // the step the piece was made: only when law L10 is on
+            if w.processes & crate::world::DIVIDE != 0 {
+                b.extend_from_slice(&m.born.to_le_bytes());
+            }
         }
     }
     b
@@ -450,7 +454,11 @@ pub fn load(path: &str) -> Result<World, String> {
                 seal: v[6],
                 divide_at: v[7],
                 share: v[8],
+                born: 0,
             };
+            if processes & crate::world::DIVIDE != 0 {
+                w.mk[i].born = r.u64()?;
+            }
         }
     }
     if processes & crate::world::HEAT != 0 && processes & crate::world::CHEMISTRY == 0 {

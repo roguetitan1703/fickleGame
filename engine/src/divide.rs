@@ -17,6 +17,16 @@ use crate::makeup::{derive, Make};
 use crate::pieces::{inframe, lever, Bond, Piece, CELL, Q};
 use crate::world::World;
 
+/// What happened to a piece, for the recorder (`World::log_events`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Event {
+    /// The piece `parent` divided at the centre `(x, y)`; the back daughter is `back`; each
+    /// daughter holds `bf` and `bb` of built matter.
+    Divide { step: u64, parent: u64, back: u64, parent_born: u64, x: i64, y: i64, bf: i64, bb: i64 },
+    Remove { step: u64, n: u64, x: i64, y: i64, age: u64 },
+    Refuse { step: u64, n: u64 },
+}
+
 /// The least built matter a daughter may hold.
 pub const TMIN: i64 = 1 << 28;
 
@@ -76,6 +86,10 @@ pub fn lifecycle(world: &mut World) -> bool {
                 world.cells[s * cn + c] += world.pools[i * k + s];
             }
             world.cells[HEAT * cn + c] += world.chem[i].e;
+            if world.log_events {
+                let (p, born) = (world.pieces[i], world.mk[i].born);
+                world.events.push(Event::Remove { step: world.step, n: p.n, x: p.x, y: p.y, age: world.step - born });
+            }
             world.free.push(world.pieces[i].n);
             world.removed += 1;
         }
@@ -118,6 +132,9 @@ pub fn lifecycle(world: &mut World) -> bool {
         let bb = [built[0] - fb[0], built[1] - fb[1], built[2] - fb[2]];
         if fb.iter().sum::<i64>() < TMIN || bb.iter().sum::<i64>() < TMIN || m + new.len() >= world.max_pieces {
             world.refused += 1;
+            if world.log_events {
+                world.events.push(Event::Refuse { step: world.step, n: world.pieces[i].n });
+            }
             continue;
         }
         let r = world.pieces[i].r; // the parent's radius, from the step before
@@ -142,6 +159,7 @@ pub fn lifecycle(world: &mut World) -> bool {
         world.lit[i].lb = 0;
         d.lit.lf = 0;
         d.lit.lb = 0;
+        d.mk.born = world.step;
         let rf = derive(fb, mk.sw, mk.perm, mk.adh, mk.seal).r;
         let rb = derive(bb, mk.sw, mk.perm, mk.adh, mk.seal).r;
         let (px, py) = (world.pieces[i].x, world.pieces[i].y);
@@ -159,6 +177,18 @@ pub fn lifecycle(world: &mut World) -> bool {
         } else {
             world.free.remove(0)
         };
+        if world.log_events {
+            world.events.push(Event::Divide {
+                step: world.step,
+                parent: world.pieces[i].n,
+                back: d.piece.n,
+                parent_born: mk.born,
+                x: px,
+                y: py,
+                bf: fb.iter().sum(),
+                bb: bb.iter().sum(),
+            });
+        }
         divs.push((i, Div { r, ax, ay, rf, rb, sf, sb, back: m + new.len() }));
         new.push(d);
         world.divided += 1;
