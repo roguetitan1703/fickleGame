@@ -1595,3 +1595,140 @@ pub fn l11_alone_k(full: bool, x: i64, y: i64, r: i64, wgt: i64, k: u32) -> Resu
     w.add_piece(x, y, r, wgt, 1024)?;
     Ok(w)
 }
+
+// ---- Build B016: options for the cases of law L9, and a world with units in it ----
+
+/// The options `fe case` takes for the cases of law L9 (all of them may be left out): the three
+/// constants, the light entering each top cell in each waveband and the amount of each oxidised
+/// form in every cell.
+#[derive(Clone, Debug, Default)]
+pub struct CaseOpts {
+    pub kt: Option<i64>,
+    pub kd: Option<i64>,
+    pub kl: Option<i64>,
+    pub light: Option<i64>,
+    pub dissolved: Option<i64>,
+}
+
+/// Change a world made by `l9_build` as the options say.
+pub fn apply_case_options(w: &mut World, o: &CaseOpts) -> Result<(), String> {
+    w.set_constants(o.kt.unwrap_or(w.kt), o.kd.unwrap_or(w.kd), o.kl.unwrap_or(w.kl))?;
+    if let Some(l) = o.light {
+        if !(0..=crate::world::MAX_AMOUNT).contains(&l) {
+            return Err("light must be 0 to 2^46".into());
+        }
+        w.l0 = [l, l];
+    }
+    if let Some(d) = o.dissolved {
+        if !(0..=crate::world::MAX_AMOUNT).contains(&d) {
+            return Err("dissolved must be 0 to 2^46".into());
+        }
+        l5_even(w, &[(0, d), (2, d), (4, d)]);
+    }
+    Ok(())
+}
+
+/// What `fe new-world` takes.
+#[derive(Clone, Debug)]
+pub struct NewWorld {
+    pub width: u32,
+    pub depth: u32,
+    pub dissolved: i64,
+    pub light: i64,
+    pub kt: i64,
+    pub kd: i64,
+    pub kl: i64,
+    pub ks: i64,
+    pub t0: i64,
+    pub tds: i64,
+    /// The flow of law L11: cw, cd, cs, cq, nc.
+    pub flow: [i64; 5],
+    pub units: u64,
+    pub seed: u64,
+    pub divide_at: i64,
+    pub share: i64,
+}
+
+/// A world of `p.width` by `p.depth` cells with every law on (spreading, movement, matter in the
+/// way, exchange, the chemistry, direct light, self-digestion, heat, make-up, division and the
+/// circulation), `p.dissolved` of each oxidised form in every cell and nothing else, light
+/// entering each top cell, and `p.units` pieces made as the case `growing` of law L10 makes its
+/// piece but with no adhesion. The centre of unit `n` (in order of number) is drawn from the
+/// world's own random numbers: across anywhere, down between rows 32 and 224; a place within four
+/// radii of an earlier unit (across the world's edge too) is drawn again.
+pub fn new_world(p: &NewWorld) -> Result<World, String> {
+    if !(0..=crate::world::MAX_AMOUNT).contains(&p.dissolved) || !(0..=crate::world::MAX_AMOUNT).contains(&p.light) {
+        return Err("dissolved and light must be 0 to 2^46".into());
+    }
+    if p.units > 0 && p.depth < 224 {
+        return Err("units are drawn down to row 224: the world must be at least 224 rows deep".into());
+    }
+    if p.divide_at < 0 || !(0..=ONE).contains(&p.share) {
+        return Err("divide-at must not be negative and share must be 0 to 1024".into());
+    }
+    let mut w = l4_world(p.width, p.depth, &[(1, 8); 8], true, true);
+    w.params.seed = p.seed;
+    for s in 0..7 {
+        w.set_ease(s, ONE)?;
+    }
+    w.set_ease(7, 0)?;
+    w.enable_chemistry()?;
+    w.enable_light(false)?;
+    w.enable_digest()?;
+    w.enable_heat(3)?;
+    w.enable_makeup()?;
+    w.enable_divide()?;
+    w.set_constants(p.kt, p.kd, p.kl)?;
+    w.processes |= MOVE;
+    l5_even(&mut w, &[(0, p.dissolved), (2, p.dissolved), (4, p.dissolved)]);
+    w.l0 = [p.light, p.light];
+    w.kw = [8, 4];
+    w.ks = p.ks;
+    w.t0 = p.t0;
+    w.tds = p.tds;
+    for v in w.hb.iter_mut() {
+        *v = p.t0 * 64;
+    }
+    crate::heat::check(&w)?;
+    let f = p.flow;
+    w.set_circulation(f[0], f[1], f[2], f[3], f[4])?;
+    if f[0] != 0 {
+        w.processes |= CIRCULATE;
+    }
+    let g = UB;
+    let wp = w.wp();
+    let mut centres: Vec<(i64, i64)> = Vec::new();
+    let mut radius = 0;
+    for n in 0..p.units {
+        let mut tries = 0u64;
+        let (x, y) = loop {
+            tries += 1;
+            if tries > 1_000_000 {
+                return Err(format!("no place for unit {} after a million draws", n));
+            }
+            let x = (rnd(p.seed, 0xB016_0000 + n, tries, 0) % wp as u64) as i64;
+            let y = 32 * CELL + (rnd(p.seed, 0xB016_0000 + n, tries, 1) % (192 * CELL) as u64) as i64;
+            if radius == 0 {
+                break (x, y);
+            }
+            let lim = 4 * radius;
+            let near = centres.iter().any(|&(cx, cy)| {
+                let mut dx = (x - cx).abs();
+                dx = dx.min(wp - dx);
+                let dy = y - cy;
+                dx * dx + dy * dy < lim * lim
+            });
+            if !near {
+                break (x, y);
+            }
+        };
+        let i = w.add_made(x, y, [g, g, g], ONE, [ONE, ONE], [0, 0], 0, 0, -Q)?;
+        w.chem[i].red = [128; 3];
+        w.chem[i].syn = [128; 3];
+        w.mk[i].divide_at = p.divide_at;
+        w.mk[i].share = p.share;
+        radius = w.pieces[i].r;
+        centres.push((x, y));
+    }
+    Ok(w)
+}
