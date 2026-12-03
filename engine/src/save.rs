@@ -18,7 +18,8 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
     let procs = if w.pieces.is_empty() {
         w.processes
             & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE | crate::world::CHEMISTRY
-                | crate::world::LIGHT | crate::world::SCATTER | crate::world::DIGEST)
+                | crate::world::LIGHT | crate::world::SCATTER | crate::world::DIGEST
+                | crate::world::HEAT)
     } else {
         w.processes
     };
@@ -132,6 +133,16 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
             }
         }
     }
+    // Law L8: written only when the process is on.
+    if w.processes & crate::world::HEAT != 0 {
+        b.extend_from_slice(b"HET1");
+        for v in [w.hs as i64, w.ks, w.t0, w.tds, w.gone] {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        for v in &w.hb {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+    }
     b
 }
 
@@ -196,7 +207,7 @@ pub fn load(path: &str) -> Result<World, String> {
     let mut magic: Option<[u8; 4]> = None;
     if r.p < bytes.len() {
         let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" {
+        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" {
             return Err("bad pieces magic".into());
         }
         magic = Some(m);
@@ -237,7 +248,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" {
+            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" {
                 return Err("bad pieces magic".into());
             }
             magic = Some(m);
@@ -273,7 +284,7 @@ pub fn load(path: &str) -> Result<World, String> {
             }
             if r.p < bytes.len() {
                 let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-                if &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" {
+                if &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" {
                     return Err("bad pieces magic".into());
                 }
                 magic = Some(m);
@@ -295,7 +306,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"CHM1" && &m != b"LIT1" {
+            if &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" {
                 return Err("bad chemistry magic".into());
             }
             magic = Some(m);
@@ -327,7 +338,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"LIT1" {
+            if &m != b"LIT1" && &m != b"HET1" {
                 return Err("bad light magic".into());
             }
             magic = Some(m);
@@ -358,6 +369,33 @@ pub fn load(path: &str) -> Result<World, String> {
             l.lf = v[6];
             l.lb = v[7];
         }
+        magic = None;
+        if r.p < bytes.len() {
+            let m: [u8; 4] = r.take(4)?.try_into().unwrap();
+            if &m != b"HET1" {
+                return Err("bad heat magic".into());
+            }
+            magic = Some(m);
+        }
+    }
+    if magic == Some(*b"HET1") {
+        w.hs = r.u64()? as u32;
+        w.ks = r.u64()? as i64;
+        w.t0 = r.u64()? as i64;
+        w.tds = r.u64()? as i64;
+        w.gone = r.u64()? as i64;
+        let (wd, ht) = (w.params.width as usize, w.params.height as usize);
+        if w.hs > 4 || wd % (1 << w.hs) != 0 || ht % (1 << w.hs) != 0 {
+            return Err("the width and depth of the world must be whole blocks".into());
+        }
+        let nb = (wd >> w.hs) * (ht >> w.hs);
+        w.hb.clear();
+        for _ in 0..nb {
+            w.hb.push(r.u64()? as i64);
+        }
+    }
+    if processes & crate::world::HEAT != 0 && processes & crate::world::CHEMISTRY == 0 {
+        return Err("heat needs the chemistry".into());
     }
     if processes & crate::world::DIGEST != 0 && processes & crate::world::CHEMISTRY == 0 {
         return Err("self-digestion needs the chemistry".into());

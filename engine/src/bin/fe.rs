@@ -130,6 +130,12 @@ fn run(args: &[String]) -> Result<(), String> {
                 println!("counts formed {} broken {} cut {} step {}", w.formed, w.broken, w.cut_short, w.step);
                 return Ok(());
             }
+            if fickle_engine::cases::L8_NAMES.contains(&name.as_str()) {
+                let mut w = fickle_engine::cases::l8_build(name)?;
+                w.run(steps, threads);
+                print!("{}", fickle_engine::cases::l8_dump(&w));
+                return Ok(());
+            }
             if fickle_engine::cases::L7_NAMES.contains(&name.as_str()) {
                 let mut w = fickle_engine::cases::l7_build(name)?;
                 w.run(steps, threads);
@@ -276,6 +282,15 @@ fn run(args: &[String]) -> Result<(), String> {
                         w.processes |= SCATTER;
                     }
                 }
+            }
+            if exchange && args.iter().any(|a| a == "--heat") {
+                // blocks of 8 by 8 where the world is whole blocks, else the largest that fit
+                let (wd, ht) = (w.params.width as usize, w.params.height as usize);
+                let hs = (0..=3u32).rev().find(|h| wd % (1 << h) == 0 && ht % (1 << h) == 0).unwrap();
+                w.enable_heat(hs)?;
+                w.ks = 16;
+                w.tds = 0;
+                println!("heat blocks of {} by {} cells", 1 << hs, 1 << hs);
             }
             let (s0, f0, e0, m0) = water_ns();
             let (cc0, cp0) = chem_ns();

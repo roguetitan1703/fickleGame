@@ -8,6 +8,7 @@
 // C reduced, the oxidant, heat.
 use crate::pieces::{Piece, CELL};
 use crate::rnd::rnd;
+use crate::heat::Warm;
 use crate::world::World;
 use std::sync::atomic::AtomicU64;
 
@@ -53,7 +54,7 @@ impl Chem {
 
 /// Part (1) for the cells `c0 ..` of one chunk. `blocks[s]` is the chunk of species `s`'s block
 /// of the new amounts. Returns the first cell where heat would pass the limit.
-fn cells_chunk(old: &[i64], cn: usize, c0: usize, blocks: &mut [&mut [i64]], kself: &[i64; 3]) -> Option<usize> {
+fn cells_chunk(old: &[i64], cn: usize, c0: usize, blocks: &mut [&mut [i64]], kself: &[i64; 3], warm: Option<&Warm>) -> Option<usize> {
     let len = blocks[0].len();
     let mut bad = None;
     for li in 0..len {
@@ -66,7 +67,12 @@ fn cells_chunk(old: &[i64], cn: usize, c0: usize, blocks: &mut [&mut [i64]], kse
             let (o, r) = (2 * k, 2 * k + 1);
             let xr = old[r * cn + i];
             let q = (((xr >> 16) * (ox >> 16)) >> 8) * kself[k];
-            let q = q.min(xr >> 3).min(ox >> 4);
+            let mut q = q.min(xr >> 3).min(ox >> 4);
+            if q != 0 {
+                if let Some(wm) = warm {
+                    q = ((q * wm.cell(i)) >> 10).min(xr >> 3).min(ox >> 4);
+                }
+            }
             if q != 0 {
                 blocks[r][li] -= q;
                 blocks[o][li] += q;
@@ -82,7 +88,7 @@ fn cells_chunk(old: &[i64], cn: usize, c0: usize, blocks: &mut [&mut [i64]], kse
 }
 
 /// Part (1), in every cell: oxidation by itself. Reads the old amounts, changes `new`.
-pub fn cells(world: &World, new: &mut [i64], threads: usize) {
+pub fn cells(world: &World, new: &mut [i64], threads: usize, warm: Option<&Warm>) {
     let cn = world.params.width as usize * world.params.height as usize;
     let old = &world.cells;
     let t = threads.max(1).min(cn);
@@ -98,12 +104,12 @@ pub fn cells(world: &World, new: &mut [i64], threads: usize) {
     let kself = world.kself;
     let bad: Option<usize> = if work.len() == 1 {
         let (c0, mut blocks) = work.pop().unwrap();
-        cells_chunk(old, cn, c0, &mut blocks, &kself)
+        cells_chunk(old, cn, c0, &mut blocks, &kself, warm)
     } else {
         std::thread::scope(|sc| {
             let hs: Vec<_> = work
                 .into_iter()
-                .map(|(c0, mut blocks)| sc.spawn(move || cells_chunk(old, cn, c0, &mut blocks, &kself)))
+                .map(|(c0, mut blocks)| sc.spawn(move || cells_chunk(old, cn, c0, &mut blocks, &kself, warm)))
                 .collect();
             hs.into_iter().filter_map(|h| h.join().unwrap()).min()
         })
@@ -117,7 +123,7 @@ pub fn cells(world: &World, new: &mut [i64], threads: usize) {
 /// Parts (2) and (3) for one piece. `m` is the old pool (first eight species), `pool` the
 /// pool now (the old one plus what exchange gave). Returns the heat made and whether the
 /// spending was cut to the usable energy.
-fn one_piece(n: u64, ch: &mut Chem, m: &[i64], pool: &mut [i64], seed: u64, step: u64) -> (i64, bool) {
+fn one_piece(n: u64, ch: &mut Chem, m: &[i64], pool: &mut [i64], seed: u64, step: u64, warm: i64) -> (i64, bool) {
     let mut heat = 0i64;
     let b = &mut ch.built;
     // (2) decay of built matter into the pool
@@ -132,6 +138,7 @@ fn one_piece(n: u64, ch: &mut Chem, m: &[i64], pool: &mut [i64], seed: u64, step
     }
     // (3) what the piece does by its own action, each as a share of its capacity
     let cap = (b[1] * ch.kt) >> 10;
+    let cap = (cap * warm) >> 10;
     let dsum = 1024.max(
         ch.red.iter().sum::<i64>() + ch.oxi.iter().sum::<i64>() + ch.syn.iter().sum::<i64>() + ch.brk.iter().sum::<i64>(),
     );
@@ -183,7 +190,7 @@ fn one_piece(n: u64, ch: &mut Chem, m: &[i64], pool: &mut [i64], seed: u64, step
 /// Parts (2) and (3), every piece. `oldpools` is the pool of every piece at the start of the
 /// step. Adds the heat of each piece to the cell its centre was in at the start of the step
 /// (`new` is the new amounts, the pieces have not moved yet). Returns the energy come in.
-pub fn pieces(world: &mut World, oldpools: &[i64], new: &mut [i64], threads: usize) {
+pub fn pieces(world: &mut World, oldpools: &[i64], new: &mut [i64], threads: usize, warm: Option<&Warm>) {
     let n = world.pieces.len();
     if n == 0 {
         return;
@@ -194,6 +201,20 @@ pub fn pieces(world: &mut World, oldpools: &[i64], new: &mut [i64], threads: usi
     let seed = world.params.seed;
     let step = world.step;
     let mut heat = vec![0i64; n];
+    // the multiplier of each piece's cell, from the heat at the start of the step
+    let wv: Vec<i64> = world
+        .pieces
+        .iter()
+        .map(|a| match warm {
+            None => 1024,
+            Some(wm) => {
+                let cx = a.x.div_euclid(CELL).rem_euclid(w as i64) as usize;
+                let cy = a.y.div_euclid(CELL).clamp(0, h as i64 - 1) as usize;
+                wm.cell(cy * w + cx)
+            }
+        })
+        .collect();
+    let wv = &wv[..];
     let t = threads.max(1).min(n);
     let (pieces, chem, pools) = (&world.pieces, &mut world.chem, &mut world.pools);
     let work = |i0: usize, ch: &mut [Chem], pl: &mut [i64], ht: &mut [i64]| -> u64 {
@@ -207,6 +228,7 @@ pub fn pieces(world: &mut World, oldpools: &[i64], new: &mut [i64], threads: usi
                 &mut pl[li * k..li * k + 8],
                 seed,
                 step,
+                wv[li],
             );
             ht[li] = hv;
             scaled += cut as u64;
@@ -258,7 +280,7 @@ pub const KD: i64 = 768;
 pub const KL: u32 = 12;
 pub const CMIN: i64 = 32;
 
-pub fn digest(world: &mut World) -> Vec<(usize, i64)> {
+pub fn digest(world: &mut World, warm: Option<&Warm>) -> Vec<(usize, i64)> {
     let (w, h) = (world.params.width as usize, world.params.height as usize);
     let mut leaks = Vec::new();
     for (i, ch) in world.chem.iter_mut().enumerate() {
@@ -272,11 +294,14 @@ pub fn digest(world: &mut World) -> Vec<(usize, i64)> {
             let lack = top - ch.e.min(top);
             (base * lack) / top
         };
-        let leak = if ch.e > 0 { (ch.e >> KL).max(1) } else { 0 };
-        ch.e -= leak;
         let a = &world.pieces[i];
         let cx = a.x.div_euclid(CELL).rem_euclid(w as i64) as usize;
         let cy = a.y.div_euclid(CELL).clamp(0, h as i64 - 1) as usize;
+        if let Some(wm) = warm {
+            ch.kd = (ch.kd * wm.cell(cy * w + cx)) >> 10;
+        }
+        let leak = if ch.e > 0 { (ch.e >> KL).max(1) } else { 0 };
+        ch.e -= leak;
         leaks.push((cy * w + cx, leak));
     }
     leaks

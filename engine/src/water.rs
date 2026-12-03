@@ -6,7 +6,7 @@
 // Every amount moved is worked from old values only and each is computed once and applied to
 // both its holders, so the result does not depend on how the work is divided between threads.
 use crate::pieces::{Piece, CELL};
-use crate::world::{World, CHEMISTRY, DIGEST, EXCHANGE, LIGHT, MOVE, OBSTRUCT, SPREAD};
+use crate::world::{World, CHEMISTRY, DIGEST, EXCHANGE, HEAT, LIGHT, MOVE, OBSTRUCT, SPREAD};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Time spent (nanoseconds, all runs of this process) in spreading, in the factors and places,
@@ -328,6 +328,15 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
     let chemistry = procs & CHEMISTRY != 0;
     let light = procs & LIGHT != 0;
     let digest = procs & DIGEST != 0;
+    let heatlaw = procs & HEAT != 0;
+    if heatlaw {
+        if !chemistry {
+            panic!("heat needs the chemistry");
+        }
+        if let Err(e) = crate::heat::check(world) {
+            panic!("{}", e);
+        }
+    }
     if digest && !chemistry {
         panic!("self-digestion needs the chemistry");
     }
@@ -358,7 +367,8 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
             new.copy_from_slice(&world.cells);
         }
         SPREAD_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
-        let leaks = if digest { crate::chem::digest(world) } else { Vec::new() };
+        let warm = if heatlaw { Some(crate::heat::Warm::new(world)) } else { None };
+        let leaks = if digest { crate::chem::digest(world, warm.as_ref()) } else { Vec::new() };
         let lheat = if light { Some(crate::light::shine(world, threads)) } else { None };
         let oldpools = if chemistry { world.pools.clone() } else { Vec::new() };
         let t0 = std::time::Instant::now();
@@ -370,10 +380,10 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
         EXCHANGE_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
         if chemistry {
             let t0 = std::time::Instant::now();
-            crate::chem::cells(world, &mut new, threads);
+            crate::chem::cells(world, &mut new, threads, warm.as_ref());
             crate::chem::CELLS_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
             let t0 = std::time::Instant::now();
-            crate::chem::pieces(world, &oldpools, &mut new, threads);
+            crate::chem::pieces(world, &oldpools, &mut new, threads, warm.as_ref());
             crate::chem::PIECES_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
         }
         if !leaks.is_empty() {
@@ -398,6 +408,9 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
                 }
             }
             world.light += sum;
+        }
+        if heatlaw {
+            crate::heat::end_of_step(world, &mut new);
         }
         std::mem::swap(&mut world.cells, &mut new);
         if moving {
