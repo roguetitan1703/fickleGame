@@ -150,3 +150,115 @@ everywhere, the same light on every top cell, and a flow that repeats every 500 
 
 Machine time, as a lower bound: an hour and a half for the narrow world, half an hour for
 the rest.
+
+## Result, 5 Dec 2026 (engine 7d889f1, branch `engine-1e-constants`, merged)
+
+Run by a builder; the records read by the lead, who also read every save named below with
+his own short program. The machine was not quiet (a card job ran beside every run), so the
+speeds are low figures. The narrow lifeless world is 504 cells wide, not 500: the heat law
+needs whole blocks of 8. `t0` was 64 thousand million, the temperature at which the light
+entering equals the heat leaving the top row with `ks = 16`.
+
+### The checks
+
+| # | Check | Result |
+|---|---|---|
+| 1 | The lifeless world: the accounts | **Pass.** Narrow world, 200,000 steps, and full world, 20,000: the three accounts never change; no limit counter rises |
+| 2 | The lifeless world: does it settle | Reported below. It had **not** settled in 200,000 steps |
+| 3 | The small world: the accounts | The accounts never change and nothing is negative at any scale. Moves cut short 14, 6 and 0 against 7, 3 and 0 divisions (2 for each). **Fails to the letter:** the counter of spending scaled down for want of energy (law L5) rose to 478,748, 90,524 and 14,049. That counter rises whenever a piece is short of energy; the pass line did not except it |
+| 4 | The same run twice, and on 1 and 6 threads | **Pass** at every scale (at scale 1 the run on one thread was 4,000 steps, not the whole 42,000). It passed only after a fault in the engine was mended: see below |
+| 5 | The units multiply (256 at some record) | **Fails at every scale.** The greatest numbers were 23, 19 and 16 |
+
+### The lifeless world, measured
+
+- Top row of blocks, thousand millions for a cell: 64.0 at the start, 45.6 at 10,000 steps,
+  55.8 at 50,000, 60.6 at 100,000, 63.4 at 200,000. In the last 10,000 steps it still rose
+  by 1.8 parts in a thousand.
+- Heat by depth at 200,000 steps, every tenth row of blocks from the top: 63, 125, 165,
+  190, 207, 219, 226, 232, 235, 238, 240, 241, 242 thousand million. The world started at 64
+  everywhere and is nearly four times that at the floor, still rising.
+- The full world and the narrow one: the same figure in every row of blocks at 10,000 and
+  at 20,000 steps, to the last unit.
+- Dissolved matter: the greatest and least cell differ by 131 units in a thousand million
+  at 10,000 steps and by 415 at 200,000.
+- Engine, 6 threads, not quiet: 46.7 steps a second narrow, 13.1 full.
+
+### The small worlds, measured
+
+| | Scale 1 | Scale 3 | Scale 10 |
+|---|---|---|---|
+| Steps run | 42,000 | 14,000 | 4,000 |
+| Units at the quarters | 23, 23, 23, 23 | 19, 19, 19, 19 | 16, 16, 16, 16 |
+| Greatest number, and step | 23 at 6,500 | 19 at 800 | 16 at 0 |
+| Divisions; units ended | 7; 0 | 3; 0 | 0; 0 |
+| Built matter in all units, thousand millions: start, first quarter, half, end | 4,800; 1,400; 190; 0.0 | 4,800; 160; 0.0; 0.0 | 4,800; 0.0; 0.0; 0.0 |
+| Time to double from 32 to 200 | never 32 | never 32 | never 32 |
+| Share of units below row 256 at the end | 0 | 0 | 0 |
+| Least of each oxidised form in the top 252 rows, share of the start | 0.990 | 0.998 | 0.999 |
+| Top row of blocks at the end, thousand millions | 61.8 | 51.9 | 37.8 |
+| The water at the units at the first quarter, in doublings of rate above `t0` | +0.4 to +3.5 | +1.7 to +5.8 | +3.7 to +9.0 |
+| Steps a second, 6 threads, not quiet | 37.3 | 24.2 | 22.0 |
+
+The units did not end: 23, 19 and 16 pieces are still counted at the end, holding next to
+nothing (133 units of each element in all 19 at scale 3).
+
+### The rule for choosing
+
+No scale reached 32 units, so (a) cannot be measured and (b) and (c) have nothing to say.
+**No scale is taken. The constants are not set.** By the note of 4 Dec the numbers go to
+Om, and by "what a no would mean" the result goes to a plan check (`docs/plan/checks/C006`)
+before anything of step 2 is built.
+
+### The predictions
+
+| Prediction | Result |
+|---|---|
+| Checks 1 to 5 pass at every scale | **Wrong.** 5 fails everywhere; 3 fails to the letter |
+| The top row of blocks settles in under 100,000 steps | **Wrong.** Not settled at 200,000 |
+| Nothing dissolved differs from place to place | **Wrong** by a little: 415 units in a thousand million |
+| Scale 1: doubling 3,200 to 5,000 steps, levels at 400 to 1,500 units | **Wrong.** 23 units, then none alive |
+| Scale 3 passes (a) and (c) | **Wrong** |
+| Scale 10 fails (a) or (b) | Right in the outcome, wrong in the reason |
+
+### A fault found in the engine by check 4
+
+Since the heat law was built (700272b, 4 Dec), the engine on two or more threads read each
+piece's temperature multiplier by the piece's place in its thread's share of the pieces and
+not by its number. So with temperature changing rates, more than one thread, and pieces in
+water of different temperature, the result depended on the number of threads. Mended in
+2825c09 (one line). Results on one thread never changed. No recorded result is touched as
+far as the lead can find: the full worlds timed on the card were run with temperature
+changing no rate, and after the mend every engine test gives what it gave (176 pass and the
+one known failure of E017) and the card program's checks are run again against the mended
+engine (recorded in E014).
+
+### Two runs outside this experiment, by the builder, to find the cause
+
+Scale 3, 16 units, the same seed.
+
+- **Scattered light on:** the units waste away as above.
+- **Temperature changing no rate (`tds = 0`), 8,000 steps:** 34 units at the end. Built
+  matter in all units, thousand millions: 4,800 at the start, 3,968 at 5,000 steps (its
+  least), 4,255 at 8,000. At 8,000 steps the units above about row 55 hold stores partly
+  full; every unit below row 84 holds less than it began with (15 at row 216, from 300).
+
+### What the lead reads from this
+
+1. **The water under the top row of blocks is hot, not cold.** The builder's report gave
+   the cold top row as the cause. The saves say otherwise: the top row of blocks cools, and
+   every row under about the third warms, because light is absorbed down to 300 cells and
+   the heat it makes can leave only by spreading up to the top row. The settled state by
+   the lead's arithmetic (`steady.py`, not in the repo; it gives the lifeless world's
+   measured figures) is 64 thousand million at the top and, at row 32 where the shallowest
+   units were put, 93 at scale 1, 150 at scale 3 and 349 at scale 10: 1.7, 5 and 17
+   doublings of rate above `t0`, where the law holds the multiplier at 16 times.
+2. **Law L8's own worked figures said this would kill the unit** (0.42 of a doubling warm:
+   it barely grows; one doubling warmer: it wastes away). The lead wrote E020's predictions
+   without carrying that figure into a deep world. The mistake is the lead's.
+3. **Heat is not the whole of it.** With temperature changing no rate the units as a whole
+   lost a sixth of their matter in 5,000 steps and had not regained it at 8,000. The
+   budget's depth of gain (280 cells) was worked before law L7; here a unit gains only above
+   about row 55 at scale 3. That figure is from one run and one seed.
+4. **Not known:** how fast a unit near the top grows in open water, as against the unit
+   alone in a world of 24 by 24 cells from which the doubling times were taken, where what
+   it leaks cannot spread away. Experiment E021 measures it.
