@@ -274,6 +274,9 @@ fn run(args: &[String]) -> Result<i32, String> {
     if let Some(v) = arg(args, "--xmode") {
         water::XMODE.store(v.parse().map_err(|_| "bad --xmode")?, std::sync::atomic::Ordering::Relaxed);
     }
+    if let Some(v) = arg(args, "--only") {
+        *water::ONLY.lock().unwrap() = v.split(',').map(|s| s.to_string()).collect();
+    }
     CHECKED.store(args.iter().any(|a| a == "--checked"), std::sync::atomic::Ordering::Relaxed);
     let kn = match arg(args, "--kernel").as_deref() {
         None | Some("cell") => "spread",
@@ -397,6 +400,8 @@ fn run(args: &[String]) -> Result<i32, String> {
                 depth: num(args, "--depth").unwrap_or(0),
                 scatter: args.iter().any(|a| a == "--scatter"),
                 digest: args.iter().any(|a| a == "--digest"),
+                light: args.iter().any(|a| a == "--light"),
+                heat: args.iter().any(|a| a == "--heat"),
             };
             if bw.width > 0 && bw.depth == 0 {
                 return Err("--width needs --depth".into());
