@@ -140,6 +140,13 @@ pub struct World {
     pub nc: i64,
     /// Law L11: the flow across the sides, made from the five numbers above; not saved.
     pub flow: Option<crate::circ::Flow>,
+    /// Constants held by the world (build B016): the capacity of one unit of built B in 1,024ths
+    /// (law L9), the rate of self-digestion for a share of B of one and the leak of the store
+    /// (law L7: `(E * kl) >> 12` a step). Trial values 2, 768 and 1; saved (section CON1) only
+    /// when one differs.
+    pub kt: i64,
+    pub kd: i64,
+    pub kl: i64,
 }
 
 impl World {
@@ -196,7 +203,28 @@ impl World {
             cq: 0,
             nc: 0,
             flow: None,
+            kt: crate::makeup::KT,
+            kd: crate::chem::KD,
+            kl: 1,
         })
+    }
+
+    /// Set the three constants of build B016: `kt` 1 to 1,024, `kd` 1 to 8,192, `kl` 1 to 64;
+    /// otherwise an error and nothing is changed.
+    pub fn set_constants(&mut self, kt: i64, kd: i64, kl: i64) -> Result<(), String> {
+        if !(1..=1024).contains(&kt) {
+            return Err(format!("kt must be 1 to 1024, not {}", kt));
+        }
+        if !(1..=8192).contains(&kd) {
+            return Err(format!("kd must be 1 to 8192, not {}", kd));
+        }
+        if !(1..=64).contains(&kl) {
+            return Err(format!("kl must be 1 to 64, not {}", kl));
+        }
+        self.kt = kt;
+        self.kd = kd;
+        self.kl = kl;
+        Ok(())
     }
 
     /// Give the world the trial flow of law L11 (`cw` 0: no flow). The world is refused, with a

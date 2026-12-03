@@ -26,6 +26,61 @@ fn arg2(args: &[String], key: &str) -> Result<Option<[i64; 2]>, String> {
     }
 }
 
+/// An optional whole number after `key`.
+fn opt_i64(args: &[String], key: &str) -> Result<Option<i64>, String> {
+    match arg(args, key) {
+        None => Ok(None),
+        Some(v) => v.parse().map(Some).map_err(|_| format!("bad {}", key)),
+    }
+}
+
+/// The options of build B016 for the cases of law L9.
+fn case_opts(args: &[String]) -> Result<fickle_engine::cases::CaseOpts, String> {
+    Ok(fickle_engine::cases::CaseOpts {
+        kt: opt_i64(args, "--kt")?,
+        kd: opt_i64(args, "--kd")?,
+        kl: opt_i64(args, "--kl")?,
+        light: opt_i64(args, "--light")?,
+        dissolved: opt_i64(args, "--dissolved")?,
+    })
+}
+
+/// `fe new-world`: see `cases::new_world`. Every number has a default (the trial values and the
+/// trial flow of two rolls 250 by 256), except the size.
+fn new_world(args: &[String]) -> Result<(), String> {
+    let get = |key: &str, d: i64| -> Result<i64, String> { Ok(opt_i64(args, key)?.unwrap_or(d)) };
+    let flow = match arg(args, "--flow") {
+        None => [250, 256, 16, 17, 4],
+        Some(f) => {
+            let v: Vec<i64> = f.split(',').map(|x| x.trim().parse::<i64>().map_err(|_| "bad --flow".to_string())).collect::<Result<_, _>>()?;
+            if v.len() != 5 {
+                return Err("--flow takes five numbers: cw,cd,cs,cq,nc".into());
+            }
+            [v[0], v[1], v[2], v[3], v[4]]
+        }
+    };
+    let p = fickle_engine::cases::NewWorld {
+        width: num(args, "--width")?,
+        depth: num(args, "--depth")?,
+        dissolved: get("--dissolved", 1_000_000_000)?,
+        light: get("--light", 4_000_000_000)?,
+        kt: get("--kt", fickle_engine::makeup::KT)?,
+        kd: get("--kd", fickle_engine::chem::KD)?,
+        kl: get("--kl", 1)?,
+        ks: get("--ks", 16)?,
+        t0: get("--t0", 64_000_000_000)?,
+        tds: get("--tds", 34)?,
+        flow,
+        units: get("--units", 0)? as u64,
+        seed: get("--seed", 1)? as u64,
+        divide_at: get("--divide-at", 315_000_000_000)?,
+        share: get("--share", 512)?,
+        scatter: args.iter().any(|a| a == "--scatter"),
+    };
+    let w = fickle_engine::cases::new_world(&p)?;
+    save::save(&w, &need(args, "--out")?)
+}
+
 fn record_opts(args: &[String]) -> Result<fickle_engine::record::Opts, String> {
     let mut o = fickle_engine::record::Opts::default();
     if arg(args, "--every").is_some() {
@@ -54,7 +109,12 @@ fn run(args: &[String]) -> Result<(), String> {
             save::save(&w, &need(args, "--out")?)?;
         }
         "run" => {
-            let mut w = save::load(&need(args, "--in")?)?;
+            // fe run --in FILE (or fe run FILE) --steps N [--record DIR --every N --save-every M] --threads T --out FILE
+            let input = match arg(args, "--in") {
+                Some(f) => f,
+                None => args.get(2).filter(|a| !a.starts_with("--")).cloned().ok_or("missing --in")?,
+            };
+            let mut w = save::load(&input)?;
             let steps: u64 = num(args, "--steps")?;
             let threads: usize = if arg(args, "--threads").is_some() {
                 num(args, "--threads")?
@@ -75,6 +135,7 @@ fn run(args: &[String]) -> Result<(), String> {
             }
             save::save(&w, &need(args, "--out")?)?;
         }
+        "new-world" => new_world(args)?,
         "hash" => {
             let w = save::load(&need(args, "--in")?)?;
             println!("fingerprint {:016x}", hash::fingerprint(&w));
@@ -191,7 +252,9 @@ fn run(args: &[String]) -> Result<(), String> {
                 // record a world of law L9 or L10 from its first step
                 let law = arg(args, "--law");
                 let mut w = if law.as_deref() == Some("9") {
-                    fickle_engine::cases::l9_build(name)?
+                    let mut w = fickle_engine::cases::l9_build(name)?;
+                    fickle_engine::cases::apply_case_options(&mut w, &case_opts(args)?)?;
+                    w
                 } else if law.as_deref() == Some("11") {
                     fickle_engine::cases::l11_build_k(name, 8)?
                 } else {
@@ -205,6 +268,7 @@ fn run(args: &[String]) -> Result<(), String> {
             let law = arg(args, "--law");
             if law.as_deref() == Some("9") {
                 let mut w = fickle_engine::cases::l9_build(name)?;
+                fickle_engine::cases::apply_case_options(&mut w, &case_opts(args)?)?;
                 w.run(steps, threads);
                 print!("{}", fickle_engine::cases::l9_dump(&w));
                 return Ok(());
@@ -274,6 +338,7 @@ fn run(args: &[String]) -> Result<(), String> {
             }
             if fickle_engine::cases::L9_NAMES.contains(&name.as_str()) {
                 let mut w = fickle_engine::cases::l9_build(name)?;
+                fickle_engine::cases::apply_case_options(&mut w, &case_opts(args)?)?;
                 w.run(steps, threads);
                 print!("{}", fickle_engine::cases::l9_dump(&w));
                 return Ok(());

@@ -329,10 +329,13 @@ fn run_txt(w: &World, o: &Opts, start: u64, stopped: Option<u64>, end: Option<u6
         crate::chem::STORE,
         crate::chem::E_RED,
         crate::chem::E_BOND,
-        crate::chem::KD,
+        w.kd,
         crate::divide::TMIN,
         w.max_pieces
     ));
+    if w.kt != crate::makeup::KT || w.kl != 1 {
+        s.push_str(&format!("constants_b016\tkt {} kl {}\n", w.kt, w.kl));
+    }
     s.push_str(&format!("every\t{}\nsave_every\t{}\nstart_step\t{}\n", o.every, o.save_every, start));
     s.push_str(&format!("event_cap\t{}\n", o.event_cap));
     match stopped {

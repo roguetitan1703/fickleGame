@@ -228,7 +228,7 @@ pub fn pieces(world: &mut World, oldpools: &[i64], new: &mut [i64], threads: usi
                 &mut pl[li * k..li * k + 8],
                 seed,
                 step,
-                wv[li],
+                wv[i],
             );
             ht[li] = hv;
             scaled += cut as u64;
@@ -283,13 +283,14 @@ pub const CMIN: i64 = 32;
 pub fn digest(world: &mut World, warm: Option<&Warm>) -> Vec<(usize, i64)> {
     let (w, h) = (world.params.width as usize, world.params.height as usize);
     let mut leaks = Vec::new();
+    let (world_kd, world_kl) = (world.kd, world.kl);
     for (i, ch) in world.chem.iter_mut().enumerate() {
         let tot: i64 = ch.built.iter().sum();
         ch.kd = if tot == 0 {
             0
         } else {
             let cat = ((ch.built[1] * 1024) / tot).max(CMIN);
-            let base = (KD * cat) >> 10;
+            let base = (world_kd * cat) >> 10;
             let top = STORE * tot;
             let lack = top - ch.e.min(top);
             (base * lack) / top
@@ -300,7 +301,7 @@ pub fn digest(world: &mut World, warm: Option<&Warm>) -> Vec<(usize, i64)> {
         if let Some(wm) = warm {
             ch.kd = (ch.kd * wm.cell(cy * w + cx)) >> 10;
         }
-        let leak = if ch.e > 0 { (ch.e >> KL).max(1) } else { 0 };
+        let leak = if ch.e > 0 { ((ch.e * world_kl) >> KL).max(1) } else { 0 };
         ch.e -= leak;
         leaks.push((cy * w + cx, leak));
     }

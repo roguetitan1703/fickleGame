@@ -70,6 +70,11 @@ pub struct Props {
 
 /// `derive` of L9.py. `built` is A, B, C (not negative); `sw` is 1 to `SW_MAX`.
 pub fn derive(built: [i64; 3], sw: i64, perm: [i64; 2], adh: [i64; 2], seal: i64) -> Props {
+    derive_k(built, sw, perm, adh, seal, KT)
+}
+
+/// `derive` with the capacity of a unit of built B `kt` (a value of the world).
+pub fn derive_k(built: [i64; 3], sw: i64, perm: [i64; 2], adh: [i64; 2], seal: i64, kt: i64) -> Props {
     let [a_, b_, c_] = built;
     let t = a_ + b_ + c_;
     if t == 0 {
@@ -83,7 +88,7 @@ pub fn derive(built: [i64; 3], sw: i64, perm: [i64; 2], adh: [i64; 2], seal: i64
             pb: PMIN,
             af: 0,
             ab: 0,
-            kt: KT,
+            kt,
             opt: [[0; 3]; 2],
         };
     }
@@ -110,7 +115,7 @@ pub fn derive(built: [i64; 3], sw: i64, perm: [i64; 2], adh: [i64; 2], seal: i64
         pb: PMIN.max(perm[1].min(smax)),
         af: adh[0].min(smax),
         ab: adh[1].min(smax),
-        kt: KT,
+        kt,
         opt: [[(b * pk * KC) >> 20, heat, sc], [(c * pk * KC) >> 20, heat, sc]],
     }
 }
@@ -125,7 +130,7 @@ pub fn derive_all(world: &mut World) -> bool {
         if !m.on {
             continue;
         }
-        let d = derive(world.chem[i].built, m.sw, m.perm, m.adh, m.seal);
+        let d = derive_k(world.chem[i].built, m.sw, m.perm, m.adh, m.seal, world.kt);
         let p: &mut Piece = &mut world.pieces[i];
         if d.r != p.r || d.pt != p.pt as i64 {
             changed = true;
@@ -191,7 +196,7 @@ impl World {
                 return Err("levels must be 0 to 1024".into());
             }
         }
-        let d = derive(built, sw, perm, adh, seal);
+        let d = derive_k(built, sw, perm, adh, seal, self.kt);
         let n = self.add_piece_water(x, y, d.r, d.w, d.pt, d.pf, d.pb, ax, ay)? as usize;
         let p = &mut self.pieces[n];
         p.s = d.s;
