@@ -71,3 +71,27 @@ better cold, and that is one unit by hand. Heat carried by moving water.
 ## Machine time
 
 Under fifteen minutes.
+
+---
+
+## Result, 4 Dec 2026 (branch `engine-1b-heat`, 700272b; merged)
+
+Numbers first. The builder's run and the lead's own run of the tests on the merged code agree.
+
+- **Checks 1 to 12: pass.** 121 tests of the engine pass, 12 of them new (E015); every
+  figure of the table is met exactly. The six fingerprints are unchanged; old saved files
+  load and save byte for byte.
+- **Check 13, the lead's own: pass.** `fe case` against `L8.py dump`: all 16 cases the same
+  at 1 and 30 steps, and five of them at 700 (`still_one`, `column_open`, `sun`,
+  `rust_cold`, `alive_warm`). The builder compared all 16 at 700: the same.
+- **Predictions:** the checks pass as predicted. The difference named as likeliest (a shift
+  of a negative number) did not occur.
+- **Cost: not measured.** The lead's card runs kept the machine busy while the builder
+  waited. The lead takes the timing. The prediction (under 3%) is open.
+
+**Verdict: law L8 passes in the engine on one machine.** Final for one machine; the
+second-machine check is owed.
+
+Not covered, found in the build: the engine's slow reference stepper does not know the
+processes added since law L6. It is being made to refuse such worlds (build B013).
+

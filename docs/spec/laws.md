@@ -985,7 +985,8 @@ matter; a piece with a full store and an income loses it; any figure above diffe
 
 **Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L8.py`, which includes L1 and L4 to L7 unchanged), after research note 82
-was read. Test: E015, written 4 Dec, not yet run. Not final. Every constant is a trial value.**
+was read. Test: E015, passed on one machine on 4 Dec (engine 700272b); the engine matches the
+lead's program in every case. Final for one machine. Every constant is a trial value.**
 
 **What it is for, from what is to be seen.** Water that is warmer where light is absorbed and
 by day, and cooler at depth and by night. Living things that work, and waste away, faster

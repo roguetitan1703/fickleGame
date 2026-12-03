@@ -42,6 +42,13 @@ building B012 (heat) on `engine-1b-heat`; the card builder is on `gpu-whole-step
 laid out by cell, skipping species that cannot move, warm-up before timing, figures at 8 and
 16 species). 8 species run at about 104 steps a second on the card against 60 at 16 (E014).
 
+**Later again:** B012 (heat) is accepted and merged; laws L1 to L8 are built and tested. The
+engine builder is on B013 (`engine-1b-makeup`), without timings. The card builder is on
+`gpu-whole-step-b3` (L7 on the card; a bench world with size and pieces set apart). Owed by
+the lead: clean timings of `--digest` and `--heat` in the engine, taken when no builder is
+benching. Speed finding of the day: the 100,000-piece bench held 25 times the pieces light can
+feed; exchange costs about 0.06 ms per thousand pieces on the card (E014).
+
 ## Thinking not yet written anywhere
 
 ### The law of circulation (the next law; not started)
