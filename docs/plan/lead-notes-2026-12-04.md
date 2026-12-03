@@ -63,7 +63,26 @@ is the largest lever on run time left). The lead has not yet looked at a picture
 `fe picture`. Om asked whether the session was still on Fable after its weekly limit showed
 100%: the lead could not tell, and said design work done after that point should be re-read.
 
-**Newest (read this one first):** the card now runs L1, L4, L5, L6 direct, L7 and L8 with
+**Newest of all (read this one first; it replaces what is below where they differ):** check 5
+is filed (`docs/plan/checks/C005-after-eleven-laws.md`): read it before anything else. Law L11
+(the circulation) is written (`laws.md`, `worked/L11.py`, note 85 with the lead's reading):
+a fixed flow given by one whole number at each cell corner, not the shifted rings these notes
+said would be worked first. E018 (the right expectation for division's first moves) and E019
+(the circulation) are written. Running: an engine builder on build plan B015 (branch
+`engine-1d-circulation`): accept by the engine's tests, `fe case NAME --law 11` against
+`L11.py dump` for the six cases at 1, 30 and 700 steps, three `fe alone` runs against
+`L11.py alone`, and `fg all-checks`; record in E018 and E019; mark L10 and L11 final for one
+machine if they pass. Card stage C (moving pieces) is merged; its result section in E014 and
+stage D (make-up and division on the card, pass lines at the end of E014) are the card's next
+work, then bonds, then the circulation. The lead's own next work: the constants, set once,
+from runs of the lifeless world read through the recorder (list in C005), with a picture
+looked at. Not yet thought through, for the constants: whether the flow should be faster for
+large pieces only (it is held to 512 units a step by the smallest piece's limit); whether a
+second, slow flow should reach the floor to bring up what sank; whether the flow should
+change in time so that nothing is held for ever. Dates: this day's documents say 4 Dec; the
+PC's clock said 3 Dec.
+
+**Before that:** the card now runs L1, L4, L5, L6 direct, L7 and L8 with
 pieces still, equal to the engine in 58 of 58 cases: 120 steps a second for the full world
 with 4,000 pieces (E014 has every table, and the engine timed law by law on a quiet
 machine). Running: card builder on `gpu-whole-step-c2` (moving pieces, the last stage; and a
