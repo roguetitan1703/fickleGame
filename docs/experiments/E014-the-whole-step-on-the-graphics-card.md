@@ -124,3 +124,39 @@ against spreading's 22 million cell-and-species pairs, yet takes three times as 
 cause is not known; the builder is timing its parts. With exchange as it is, the whole step
 cannot reach the upper half of the predicted 40 to 100 steps a second: water and exchange
 alone are 59. The prediction's lower half stands until the chemistry and light are on.
+
+---
+
+## Result of stage B, part 1, 4 Dec 2026 (branch `gpu-whole-step-b`, 8285d85; merged)
+
+Law L5 on the card, pieces held still. Self-digestion (L7) is not yet in: its engine build is
+not merged. The builder's figures; the lead reran `fg all-checks` on the merged code (all pass,
+174 lines).
+
+- **Check 2, for law L5: pass.** 11 cases of E011 (all but `sinking`), each for its test's
+  steps and for 60: saved bytes and every counter equal the engine's, on each device in 3 runs
+  of 3; the lead's run 11 of 11 on each device. Spending cut: 1,448 and 1,448 (`light_fed`),
+  2,837 and 2,837 (`cycle`).
+- **Check 7: pass.**
+
+**Measured** (100,000 pieces held still, 16 species, 100 steps, middle of three, bytes equal
+to the engine's in all six runs):
+
+| | Steps a second | Engine, 6 threads, same session |
+|---|---|---|
+| GTX 1650 | 56.1 | 6.5 |
+| AMD part | 13.9 | 7.5 |
+
+GTX 1650, ms a step: spreading 3.7 to 4.3; exchange 11.7 to 12.6; chemistry of cells 1.2 to
+1.8; chemistry of pieces 0 to 1.1.
+
+**Where exchange's time goes** (GTX 1650, ms): the whole 13.7 to 15.3. Without the atomic adds
+into cells 5.4; also without reading the count of places 2.7; also without reading the cell
+0.9. So about 10 is the adds, 2.6 the count, 2.4 the cell, 0.9 the arithmetic.
+
+**Reading, by the lead.** The chemistry costs the card little, as predicted. Exchange is slow
+because each place writes to 16 arrays at scattered addresses, not because of its arithmetic.
+Ordered next, with results to stay identical: one buffer of the step's changes laid out by
+cell and then species, added to the cells in a second pass; the same layout for what exchange
+reads. Branch `gpu-whole-step-b2`.
+
