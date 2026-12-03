@@ -67,7 +67,10 @@ the existing `run` if it lacks an option).
 
 ## Then run E020
 
-When the tests pass, run the worlds of E020 as its file says, with records under
+When the tests pass, run the worlds of E020 as its file says, **with its two sections
+"Added 4 Dec 2026" read first** (the lifeless world is run 500 cells wide for the 200,000
+steps and 2,000 wide for 20,000; all three scales of the small world are still run), with
+records under
 `D:/Work/Delpat/builds/tmp/e020/` (never on C:; a save of the full world is 124 MB, so
 save the lifeless world only at the end, and the small worlds every quarter of their run).
 For the lifeless world use `ks = 16`. For the small worlds use `ks = 16` at scale 1, 48 at

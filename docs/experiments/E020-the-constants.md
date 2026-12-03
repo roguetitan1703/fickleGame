@@ -131,3 +131,22 @@ on either side.
 
 The predictions above stand as written, among them that the lead is unsure of (b) at
 scale 3.
+
+## Added 4 Dec 2026, before any run: the lifeless world is run narrow, for cost
+
+"About an hour" above was wrong before anything ran. The engine does 10 to 12 steps a
+second on the full world, so 200,000 steps are four to five hours, not one. Nothing in a
+lifeless world differs from one pair of rolls to the next: no pieces, the same amounts
+everywhere, the same light on every top cell, and a flow that repeats every 500 cells. So:
+
+- **The long run is a world 500 by 1,000 cells** (one pair of rolls, the full depth), the
+  same amounts, light, heat and flow, 200,000 steps. Checks 1 and 2 are read from it. It
+  costs a quarter as much.
+- **The full world of 2,000 by 1,000 is run for 20,000 steps.** Check 1 holds for it too,
+  and at 10,000 and 20,000 steps its heat by depth is reported beside the narrow world's,
+  as the mean for each cell of a row of blocks. Predicted: equal to within one part in a
+  thousand. A larger difference means the narrow world does not stand for the full one,
+  and the full world is then run the whole 200,000 steps.
+
+Machine time, as a lower bound: an hour and a half for the narrow world, half an hour for
+the rest.
