@@ -271,6 +271,9 @@ fn pick(devs: &[cl::DeviceInfo], args: &[String]) -> Result<Vec<usize>, String> 
 fn run(args: &[String]) -> Result<i32, String> {
     let cmd = args.get(1).ok_or("usage: fg devices|check|hash|bench")?.as_str();
     let devs = cl::list_devices()?;
+    if let Some(v) = arg(args, "--xmode") {
+        water::XMODE.store(v.parse().map_err(|_| "bad --xmode")?, std::sync::atomic::Ordering::Relaxed);
+    }
     CHECKED.store(args.iter().any(|a| a == "--checked"), std::sync::atomic::Ordering::Relaxed);
     let kn = match arg(args, "--kernel").as_deref() {
         None | Some("cell") => "spread",

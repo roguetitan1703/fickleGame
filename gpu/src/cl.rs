@@ -319,6 +319,8 @@ pub enum Arg<'a> {
     I32(i32),
     I64(i64),
     U64(u64),
+    /// local memory of this many bytes
+    Local(usize),
 }
 
 pub struct Multi {
@@ -421,6 +423,11 @@ impl Multi {
 
     /// The same over a 1-, 2- or 3-dimensional range of work items.
     pub fn launch_nd(&self, k: usize, args: &[Arg], global: &[usize]) -> Result<(), String> {
+        self.launch_local(k, args, global, &[])
+    }
+
+    /// The same with a work-group size (each global size must be a multiple of it).
+    pub fn launch_local(&self, k: usize, args: &[Arg], global: &[usize], local: &[usize]) -> Result<(), String> {
         unsafe {
             let kn = self.kernels[k];
             let sz = std::mem::size_of::<Handle>();
@@ -430,11 +437,13 @@ impl Multi {
                     Arg::I32(v) => clSetKernelArg(kn, i as u32, 4, v as *const i32 as *const c_void),
                     Arg::I64(v) => clSetKernelArg(kn, i as u32, 8, v as *const i64 as *const c_void),
                     Arg::U64(v) => clSetKernelArg(kn, i as u32, 8, v as *const u64 as *const c_void),
+                    Arg::Local(bytes) => clSetKernelArg(kn, i as u32, *bytes, null()),
                 };
                 ck(r, "clSetKernelArg")?;
             }
             let g: Vec<usize> = global.iter().map(|v| (*v).max(1)).collect();
-            ck(clEnqueueNDRangeKernel(self.queue, kn, g.len() as u32, null(), g.as_ptr(), null(), 0, null(),
+            let lp = if local.is_empty() { null() } else { local.as_ptr() };
+            ck(clEnqueueNDRangeKernel(self.queue, kn, g.len() as u32, null(), g.as_ptr(), lp, 0, null(),
                                       null_mut()), "clEnqueueNDRangeKernel")
         }
     }
