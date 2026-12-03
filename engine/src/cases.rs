@@ -1647,6 +1647,8 @@ pub struct NewWorld {
     pub seed: u64,
     pub divide_at: i64,
     pub share: i64,
+    /// The rows between which the centre of each unit is drawn down (build B017): `[32, 224]`.
+    pub rows: [i64; 2],
     /// Scattered light on (not in the plan's world: `fe new-world --scatter`, for a comparison).
     pub scatter: bool,
 }
@@ -1662,8 +1664,9 @@ pub fn new_world(p: &NewWorld) -> Result<World, String> {
     if !(0..=crate::world::MAX_AMOUNT).contains(&p.dissolved) || !(0..=crate::world::MAX_AMOUNT).contains(&p.light) {
         return Err("dissolved and light must be 0 to 2^46".into());
     }
-    if p.units > 0 && p.depth < 224 {
-        return Err("units are drawn down to row 224: the world must be at least 224 rows deep".into());
+    let [ra, rb] = p.rows;
+    if p.units > 0 && !(4 <= ra && ra < rb && rb + 4 <= p.depth as i64) {
+        return Err(format!("--rows A,B needs 4 <= A < B and B + 4 <= depth ({}); got {},{}", p.depth, ra, rb));
     }
     if p.divide_at < 0 || !(0..=ONE).contains(&p.share) {
         return Err("divide-at must not be negative and share must be 0 to 1024".into());
@@ -1709,7 +1712,7 @@ pub fn new_world(p: &NewWorld) -> Result<World, String> {
                 return Err(format!("no place for unit {} after a million draws", n));
             }
             let x = (rnd(p.seed, 0xB016_0000 + n, tries, 0) % wp as u64) as i64;
-            let y = 32 * CELL + (rnd(p.seed, 0xB016_0000 + n, tries, 1) % (192 * CELL) as u64) as i64;
+            let y = ra * CELL + (rnd(p.seed, 0xB016_0000 + n, tries, 1) % ((rb - ra) * CELL) as u64) as i64;
             if radius == 0 {
                 break (x, y);
             }
@@ -1733,4 +1736,24 @@ pub fn new_world(p: &NewWorld) -> Result<World, String> {
         centres.push((x, y));
     }
     Ok(w)
+}
+
+/// `fe units`: one line for each piece (build B017): number, row and column of its centre in
+/// cells, built A, B, C, usable energy (the store), the rate of self-digestion it holds and its
+/// radius; then the count of pieces and of living pieces (built matter over 1,000,000,000).
+pub fn units_table(w: &World) -> String {
+    let mut s = String::from("n\trow\tcol\tbuilt_a\tbuilt_b\tbuilt_c\tstore\tkd\tradius\n");
+    let mut living = 0;
+    for (i, p) in w.pieces.iter().enumerate() {
+        let c = &w.chem[i];
+        if c.built.iter().sum::<i64>() > 1_000_000_000 {
+            living += 1;
+        }
+        s.push_str(&format!(
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            p.n, p.y / CELL, p.x / CELL, c.built[0], c.built[1], c.built[2], c.e, c.kd, p.r
+        ));
+    }
+    s.push_str(&format!("pieces {} living {}\n", w.pieces.len(), living));
+    s
 }
