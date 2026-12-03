@@ -54,6 +54,8 @@ pub const LIGHT: u32 = 32;
 pub const SCATTER: u32 = 64;
 /// Law L7: self-digestion. Needs the chemistry. Off unless a world turns it on.
 pub const DIGEST: u32 = 128;
+/// Law L8: heat held in blocks. Needs the chemistry. Off unless a world turns it on.
+pub const HEAT: u32 = 256;
 pub const MAX_AMOUNT: i64 = 1 << 46;
 
 #[derive(Clone, Debug)]
@@ -96,6 +98,16 @@ pub struct World {
     pub per: i64,
     pub entered: i64,
     pub left: i64,
+    /// Law L8: the side of a block is `1 << hs` cells (0 to 4); the heat of each block; the
+    /// share of a top block's heat that leaves in a step (in 1,024ths, 0 to 512); the
+    /// temperature at which every rate is as written; a rate doubles for every `1 << tds`
+    /// (0, or 10 to 50); heat that has left in all.
+    pub hs: u32,
+    pub hb: Vec<i64>,
+    pub ks: i64,
+    pub t0: i64,
+    pub tds: i64,
+    pub gone: i64,
 }
 
 impl World {
@@ -131,6 +143,12 @@ impl World {
             per: 1,
             entered: 0,
             left: 0,
+            hs: 3,
+            hb: Vec::new(),
+            ks: 0,
+            t0: 0,
+            tds: 0,
+            gone: 0,
         })
     }
 
@@ -246,7 +264,7 @@ impl World {
     /// `steps` steps with the threads started once and kept; the same result as calling
     /// `advance(threads)` that many times.
     pub fn run(&mut self, steps: u64, threads: usize) {
-        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT | DIGEST) != 0
+        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT | DIGEST | HEAT) != 0
             || (self.processes & OBSTRUCT != 0 && self.processes & MOVE != 0 && !self.pieces.is_empty())
         {
             crate::water::run_water(self, steps, threads);
@@ -374,6 +392,24 @@ impl World {
             return Err("self-digestion needs the chemistry".into());
         }
         self.processes |= DIGEST;
+        Ok(())
+    }
+
+    /// Turn heat (law L8) on, with blocks of `1 << hs` cells: an error without the chemistry or
+    /// if the width or depth is not whole blocks. The blocks start empty unless already set.
+    pub fn enable_heat(&mut self, hs: u32) -> Result<(), String> {
+        if self.processes & CHEMISTRY == 0 {
+            return Err("heat needs the chemistry".into());
+        }
+        let (w, h) = (self.params.width as usize, self.params.height as usize);
+        if hs > 4 || w % (1 << hs) != 0 || h % (1 << hs) != 0 {
+            return Err("the width and depth of the world must be whole blocks".into());
+        }
+        if self.hs != hs || self.hb.len() != (w >> hs) * (h >> hs) {
+            self.hs = hs;
+            self.hb = vec![0; (w >> hs) * (h >> hs)];
+        }
+        self.processes |= HEAT;
         Ok(())
     }
 
