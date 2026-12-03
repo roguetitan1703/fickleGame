@@ -190,3 +190,12 @@ dissolved matter each multiplied by hand); the rest is arithmetic from laws L1, 
 **The lead's leaning, to be tested and not yet set:** 3 times the trial values, a doubling
 of about 1,000 steps. It triples what a run can show and keeps a third of the movement in
 a generation. The constants are set once, from runs in the engine with the flow on.
+
+**Corrected the same day.** The runs in the table above left self-digestion and the leak
+of the store at their trial values, and the 3,090 steps of section 1 is from before law L7
+existed. With laws L7 to L9 on and every rate scaled together, the unit of thirds alone,
+not dividing, doubles in 3,150 to 3,900 steps at scale 1, in 1,030 to 1,290 at scale 3 and
+in 320 to 350 at scale 10, once its store has filled (*run*: 6,000, 2,400 and 800 steps).
+Filling the store from empty takes about one doubling time, during which it barely grows.
+The table of what a generation costs in movement stands with these figures in place of its
+first column.

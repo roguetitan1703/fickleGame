@@ -19,6 +19,7 @@ from L6 import *
 
 KD = 768        # the full rate for matter that is all catalytic, as a share of 2^20 a step (trial)
 KL = 12         # a piece's usable energy loses one part in 2^KL a step as heat (trial)
+KLN = 1         # ... times this (added 4 Dec for experiment E020; 1 changes no figure)
 CMIN = 32       # the least catalytic share any built matter is taken to have, in 1,024ths (trial)
 
 
@@ -42,7 +43,7 @@ class World(L6.World):
                 if 'built' not in a: continue
                 a['kd'] = self.rate(a)              # from the energy held at the start of the step
                 # holding the store costs: a share of it becomes heat each step, at least 1
-                leak = max(a['E'] >> KL, 1) if a['E'] > 0 else 0
+                leak = max((a['E'] * KLN) >> KL, 1) if a['E'] > 0 else 0
                 a['E'] -= leak
                 cx = (a['x'] // CELL) % self.w
                 cy = min(max(a['y'] // CELL, 0), self.h - 1)
