@@ -230,20 +230,22 @@ pub fn pair(a: &Piece, b: &Piece, ctx: &Ctx) -> Option<Pair> {
     Some(Pair { c, fx, fy, n, o, dx, dy, d, g })
 }
 
-fn lever(a: &Piece, p: i64, q: i64) -> (i64, i64) {
+pub fn lever(a: &Piece, p: i64, q: i64) -> (i64, i64) {
     let wx = p * a.ax - q * a.ay;
     let wy = p * a.ay + q * a.ax;
     (mul_div(a.r, wx, Q * BSC), mul_div(a.r, wy, Q * BSC))
 }
 
-fn inframe(a: &Piece, lx: i64, ly: i64) -> (i64, i64) {
+pub fn inframe(a: &Piece, lx: i64, ly: i64) -> (i64, i64) {
     let p = mul_div(lx * a.ax + ly * a.ay, BSC, a.r * Q);
     let q = mul_div(ly * a.ax - lx * a.ay, BSC, a.r * Q);
     (p, q)
 }
 
-/// A new bond for the pair (a lower, b higher) if its facing halves both have adhesion.
-fn try_form(a: &Piece, b: &Piece, p: &Pair) -> Option<Bond> {
+/// A new bond for the pair (a lower, b higher) if its facing halves both have adhesion. `i`
+/// and `j` are the places of the pieces in the world's order (which are their numbers unless
+/// a number is free).
+fn try_form(i: usize, j: usize, a: &Piece, b: &Piece, p: &Pair) -> Option<Bond> {
     let (dx, dy, d) = (p.dx, p.dy, p.d);
     let aw = a.r.min(b.r) / WIDTH;
     let mut pl = [[0i64; 4]; 2];
@@ -261,7 +263,7 @@ fn try_form(a: &Piece, b: &Piece, p: &Pair) -> Option<Bond> {
     let ha = if pmi >= 0 { a.af } else { a.ab };
     let hb = if pmj >= 0 { b.af } else { b.ab };
     if ha.min(hb) > 0 {
-        Some(Bond { i: a.n as usize, j: b.n as usize, pl, fi: pmi >= 0, fj: pmj >= 0 })
+        Some(Bond { i, j, pl, fi: pmi >= 0, fj: pmj >= 0 })
     } else {
         None
     }
@@ -463,7 +465,7 @@ pub fn forces(
                 && (b.af > 0 || b.ab > 0)
                 && !bonds.has(i, j)
             {
-                if let Some(bd) = try_form(a, b, &p) {
+                if let Some(bd) = try_form(i, j, a, b, &p) {
                     out.new_bonds.push(bd);
                 }
             }
