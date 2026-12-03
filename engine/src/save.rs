@@ -19,7 +19,7 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
         w.processes
             & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE | crate::world::CHEMISTRY
                 | crate::world::LIGHT | crate::world::SCATTER | crate::world::DIGEST
-                | crate::world::HEAT | crate::world::MAKEUP | crate::world::DIVIDE)
+                | crate::world::HEAT | crate::world::MAKEUP | crate::world::DIVIDE | crate::world::CIRCULATE)
     } else {
         w.processes
     };
@@ -162,6 +162,13 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
             }
         }
     }
+    // Law L11: the five numbers of the trial flow, written only when there is a flow.
+    if w.cw != 0 {
+        b.extend_from_slice(b"CIR1");
+        for v in [w.cw, w.cd, w.cs, w.cq, w.nc] {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+    }
     b
 }
 
@@ -226,7 +233,7 @@ pub fn load(path: &str) -> Result<World, String> {
     let mut magic: Option<[u8; 4]> = None;
     if r.p < bytes.len() {
         let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" {
+        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" {
             return Err("bad pieces magic".into());
         }
         magic = Some(m);
@@ -268,7 +275,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" {
+            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" {
                 return Err("bad pieces magic".into());
             }
             magic = Some(m);
@@ -304,7 +311,7 @@ pub fn load(path: &str) -> Result<World, String> {
             }
             if r.p < bytes.len() {
                 let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-                if &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" {
+                if &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" {
                     return Err("bad pieces magic".into());
                 }
                 magic = Some(m);
@@ -326,7 +333,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" {
+            if &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" {
                 return Err("bad chemistry magic".into());
             }
             magic = Some(m);
@@ -358,7 +365,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" {
+            if &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" {
                 return Err("bad light magic".into());
             }
             magic = Some(m);
@@ -392,7 +399,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"HET1" && &m != b"MKE1" {
+            if &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" {
                 return Err("bad heat magic".into());
             }
             magic = Some(m);
@@ -416,7 +423,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"MKE1" {
+            if &m != b"MKE1" && &m != b"CIR1" {
                 return Err("bad make-up magic".into());
             }
             magic = Some(m);
@@ -460,6 +467,24 @@ pub fn load(path: &str) -> Result<World, String> {
                 w.mk[i].born = r.u64()?;
             }
         }
+        magic = None;
+        if r.p < bytes.len() {
+            let m: [u8; 4] = r.take(4)?.try_into().unwrap();
+            if &m != b"CIR1" {
+                return Err("bad circulation magic".into());
+            }
+            magic = Some(m);
+        }
+    }
+    if magic == Some(*b"CIR1") {
+        let mut v = [0i64; 5];
+        for e in v.iter_mut() {
+            *e = r.u64()? as i64;
+        }
+        if v[0] == 0 {
+            return Err("a circulation section with no flow".into());
+        }
+        w.set_circulation(v[0], v[1], v[2], v[3], v[4])?;
     }
     if processes & crate::world::HEAT != 0 && processes & crate::world::CHEMISTRY == 0 {
         return Err("heat needs the chemistry".into());

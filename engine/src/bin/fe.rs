@@ -192,6 +192,8 @@ fn run(args: &[String]) -> Result<(), String> {
                 let law = arg(args, "--law");
                 let mut w = if law.as_deref() == Some("9") {
                     fickle_engine::cases::l9_build(name)?
+                } else if law.as_deref() == Some("11") {
+                    fickle_engine::cases::l11_build_k(name, 8)?
                 } else {
                     fickle_engine::cases::l10_build(name).or_else(|_| fickle_engine::cases::l9_build(name))?
                 };
@@ -205,6 +207,12 @@ fn run(args: &[String]) -> Result<(), String> {
                 let mut w = fickle_engine::cases::l9_build(name)?;
                 w.run(steps, threads);
                 print!("{}", fickle_engine::cases::l9_dump(&w));
+                return Ok(());
+            }
+            if law.as_deref() == Some("11") {
+                let mut w = fickle_engine::cases::l11_build(name)?;
+                w.run(steps, threads);
+                print!("{}", fickle_engine::cases::l11_dump(&w));
                 return Ok(());
             }
             if law.as_deref() == Some("10") {
@@ -281,6 +289,28 @@ fn run(args: &[String]) -> Result<(), String> {
             for p in &w.pieces {
                 println!("{} {} {} {} {} {} {}", p.n, p.x, p.y, p.ux, p.uy, p.qx, p.qy);
             }
+        }
+        "alone" => {
+            // fe alone --flow full|small --x X --y Y --r R --w W --steps N [--record DIR]: one piece
+            // of stiffness 1,024 in the world of `full()` or `small()` of docs/spec/worked/L11.py,
+            // movement and the circulation only; prints its position and the moves cut short.
+            let full = match need(args, "--flow")?.as_str() {
+                "full" => true,
+                "small" => false,
+                _ => return Err("--flow must be full or small".into()),
+            };
+            // the recorder needs the chemistry and 8 species; without it the world is lean
+            let k = if arg(args, "--record").is_some() { 8 } else { 1 };
+            let mut w = fickle_engine::cases::l11_alone_k(full, num(args, "--x")?, num(args, "--y")?, num(args, "--r")?, num(args, "--w")?, k)?;
+            let steps: u64 = num(args, "--steps")?;
+            let threads: usize = if arg(args, "--threads").is_some() { num(args, "--threads")? } else { 1 };
+            if let Some(dir) = arg(args, "--record") {
+                fickle_engine::record::run_recorded(&mut w, steps, threads, &dir, &record_opts(args)?)?;
+            } else {
+                w.run(steps, threads);
+            }
+            let p = &w.pieces[0];
+            println!("{} {} {}", p.x, p.y, w.cut_short);
         }
         "rest" => {
             // fe rest NAME [--threads T] [--limit N] [--still N]
@@ -474,6 +504,19 @@ fn run(args: &[String]) -> Result<(), String> {
                 }
             } else if args.iter().any(|a| a == "--divide") {
                 return Err("--divide needs --makeup".into());
+            }
+            if card && args.iter().any(|a| a == "--move") {
+                // the pieces move (the card's world holds them still)
+                w.processes |= fickle_engine::world::MOVE;
+            }
+            if args.iter().any(|a| a == "--circulate") {
+                // law L11 with the full flow (two rolls of 250 by 256 cells for every 500 across)
+                if w.params.width % 500 != 0 {
+                    return Err("--circulate needs a width that is a multiple of 500".into());
+                }
+                let f = fickle_engine::cases::L11_FULL;
+                w.set_circulation(f[0], f[1], f[2], f[3], f[4])?;
+                w.processes |= fickle_engine::world::CIRCULATE;
             }
             let (s0, f0, e0, m0) = water_ns();
             let (cc0, cp0) = chem_ns();

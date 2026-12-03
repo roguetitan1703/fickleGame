@@ -160,12 +160,14 @@ pub fn isqrt(v: u64) -> u64 {
 }
 
 #[derive(Clone, Copy)]
-pub struct Ctx {
+pub struct Ctx<'a> {
     pub wp: i64,
     pub yf: i64,
     pub seed: u64,
     pub step: u64,
     pub kfac: i64,
+    /// Law L11: the flow of the water, when the circulation is on and the world has one.
+    pub flow: Option<&'a crate::circ::Flow>,
 }
 
 fn mul_div(n: i64, dx: i64, d: i64) -> i64 {
@@ -505,17 +507,23 @@ pub fn update_piece(
     let a = &pieces[i];
     let f = forces(i, pieces, grid, bonds, ctx, buf, out);
     let den = ONE * a.r;
-    let (mut sx, mut sy) = (0i64, 0i64);
+    let (mut sx, mut sy, mut csum) = (0i64, 0i64, 0i64);
     for &(c0, ox, oy) in buf.iter() {
         let mut c = c0;
         if f.cov > ONE {
             c = (c * ONE) / f.cov;
         }
+        csum += c;
         sx += c * ox;
         sy += c * oy;
     }
-    let numx = f.fx * M + a.r * sx + a.qx;
-    let numy = f.fy * M + a.r * sy + a.qy;
+    // Law L11: the uncovered share of the piece's surroundings moves with the water round it.
+    let (wx, wy) = match ctx.flow {
+        Some(fl) => fl.water_move(a.x, a.y),
+        None => (0, 0),
+    };
+    let numx = f.fx * M + a.r * sx + a.r * (ONE - csum) * wx + a.qx;
+    let numy = f.fy * M + a.r * sy + a.r * (ONE - csum) * wy + a.qy;
     let mut ddx = numx / den;
     let mut ddy = numy / den;
     let mut qx = numx - ddx * den;

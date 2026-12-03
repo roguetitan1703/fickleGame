@@ -60,6 +60,8 @@ pub const HEAT: u32 = 256;
 pub const MAKEUP: u32 = 512;
 /// Law L10: division, and the end of a piece. Needs `MAKEUP`. Off unless turned on.
 pub const DIVIDE: u32 = 1024;
+/// Law L11: the circulation of the water. Does nothing without a flow (`cw` not 0). Off unless turned on.
+pub const CIRCULATE: u32 = 2048;
 /// The most pieces a world may hold unless it says otherwise (law L10's `NMAX`).
 pub const MAX_PIECES: usize = 1 << 16;
 pub const MAX_AMOUNT: i64 = 1 << 46;
@@ -129,6 +131,15 @@ pub struct World {
     pub log_events: bool,
     pub events: Vec<crate::divide::Event>,
     pub light_rows: [Vec<i64>; 2],
+    /// Law L11: the trial flow (rolls `cw` cells wide down to row `cd`, `psi` shifted right by
+    /// `cs`) and the two shifts `cq` and `nc`; `cw` 0 means no flow. Saved only when `cw` is not 0.
+    pub cw: i64,
+    pub cd: i64,
+    pub cs: i64,
+    pub cq: i64,
+    pub nc: i64,
+    /// Law L11: the flow across the sides, made from the five numbers above; not saved.
+    pub flow: Option<crate::circ::Flow>,
 }
 
 impl World {
@@ -179,7 +190,37 @@ impl World {
             log_events: false,
             events: Vec::new(),
             light_rows: [Vec::new(), Vec::new()],
+            cw: 0,
+            cd: 0,
+            cs: 0,
+            cq: 0,
+            nc: 0,
+            flow: None,
         })
+    }
+
+    /// Give the world the trial flow of law L11 (`cw` 0: no flow). The world is refused, with a
+    /// message, if its width is not an even number of rolls, `cd` is greater than its depth, any
+    /// flow is greater than `2^(cq + nc - 7)` or any cell would give up more than half of what
+    /// it holds. The process itself is switched on in `processes` (`CIRCULATE`).
+    pub fn set_circulation(&mut self, cw: i64, cd: i64, cs: i64, cq: i64, nc: i64) -> Result<(), String> {
+        if cw == 0 {
+            self.cw = 0;
+            self.cd = 0;
+            self.cs = 0;
+            self.cq = 0;
+            self.nc = 0;
+            self.flow = None;
+            return Ok(());
+        }
+        let fl = crate::circ::Flow::new(self.params.width as usize, self.params.height as usize, cw, cd, cs, cq, nc)?;
+        self.cw = cw;
+        self.cd = cd;
+        self.cs = cs;
+        self.cq = cq;
+        self.nc = nc;
+        self.flow = Some(fl);
+        Ok(())
     }
 
     pub fn fill_uneven(&mut self, fill_max: u64) -> Result<(), String> {
@@ -305,7 +346,7 @@ impl World {
     /// `steps` steps with the threads started once and kept; the same result as calling
     /// `advance(threads)` that many times.
     pub fn run(&mut self, steps: u64, threads: usize) {
-        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT | DIGEST | HEAT | MAKEUP | DIVIDE) != 0
+        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT | DIGEST | HEAT | MAKEUP | DIVIDE | CIRCULATE) != 0
             || (self.processes & OBSTRUCT != 0 && self.processes & MOVE != 0 && !self.pieces.is_empty())
         {
             crate::water::run_water(self, steps, threads);
@@ -322,8 +363,9 @@ impl World {
         self.params.height as i64 * CELL
     }
 
-    fn ctx(&self) -> Ctx {
-        Ctx { wp: self.wp(), yf: self.yf(), seed: self.params.seed, step: self.step, kfac: self.contact }
+    fn ctx(&self) -> Ctx<'_> {
+        let flow = if self.processes & CIRCULATE != 0 { self.flow.as_ref() } else { None };
+        Ctx { wp: self.wp(), yf: self.yf(), seed: self.params.seed, step: self.step, kfac: self.contact, flow }
     }
 
     pub fn add_piece(&mut self, x: i64, y: i64, r: i64, w: i64, s: i64) -> Result<u64, String> {
@@ -479,7 +521,16 @@ impl World {
     }
 
     pub(crate) fn step_pieces(&mut self, threads: usize, single: bool) {
-        let ctx = self.ctx();
+        // not `self.ctx()`: the flow it holds borrows `self.flow` only, so that the buffers can be taken
+        let flow = if self.processes & CIRCULATE != 0 { self.flow.as_ref() } else { None };
+        let ctx = Ctx {
+            wp: self.params.width as i64 * CELL,
+            yf: self.params.height as i64 * CELL,
+            seed: self.params.seed,
+            step: self.step,
+            kfac: self.contact,
+            flow,
+        };
         let mut new = std::mem::take(&mut self.pscratch);
         let bs = Bonds::from_list(std::mem::take(&mut self.bonds), self.pieces.len());
         let (cut, out) = pieces::step_all(&self.pieces, &mut new, &ctx, &bs, threads, single);

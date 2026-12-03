@@ -6,7 +6,7 @@
 // Every amount moved is worked from old values only and each is computed once and applied to
 // both its holders, so the result does not depend on how the work is divided between threads.
 use crate::pieces::{Piece, CELL};
-use crate::world::{World, CHEMISTRY, DIGEST, DIVIDE, EXCHANGE, HEAT, LIGHT, MAKEUP, MOVE, OBSTRUCT, SPREAD};
+use crate::world::{World, CHEMISTRY, CIRCULATE, DIGEST, DIVIDE, EXCHANGE, HEAT, LIGHT, MAKEUP, MOVE, OBSTRUCT, SPREAD};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Time spent (nanoseconds, all runs of this process) in spreading, in the factors and places,
@@ -361,7 +361,21 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
     let mut fac: Option<Factors> = None;
     let mut plc: Option<Places> = None;
     let mut dirty = true;
+    // Law L11: part (a), the carrying of what is dissolved, when the world has a flow.
+    let circ = procs & CIRCULATE != 0 && world.flow.is_some();
+    let circ_mask = match &world.flow {
+        Some(f) => (1u64 << f.nc) - 1,
+        None => 0,
+    };
+    let mut cscratch: Vec<i64> = Vec::new();
+    // With nothing that changes the water on, the amounts stay as they are (no copy is needed).
+    let still = !spreading && !exchange && !chemistry && !light && !digest && !heatlaw && procs & EXCHANGE == 0;
     for _ in 0..steps {
+        // Law L11 part (a) at the very start of a step whose number is a multiple of 2^nc:
+        // before every other law
+        if circ && world.step & circ_mask == 0 {
+            crate::circ::circulate(world, &mut cscratch, threads);
+        }
         // Law L10 at the very start of a step, then law L9: before every other law
         if divide && crate::divide::lifecycle(world) {
             dirty = true;
@@ -380,7 +394,7 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
         let t0 = std::time::Instant::now();
         if spreading {
             spread_all(world, &mut new, fac.as_ref(), threads);
-        } else {
+        } else if !still {
             new.copy_from_slice(&world.cells);
         }
         SPREAD_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
@@ -429,7 +443,9 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
         if heatlaw {
             crate::heat::end_of_step(world, &mut new);
         }
-        std::mem::swap(&mut world.cells, &mut new);
+        if !still {
+            std::mem::swap(&mut world.cells, &mut new);
+        }
         if moving {
             let t0 = std::time::Instant::now();
             world.step_pieces(threads, false);

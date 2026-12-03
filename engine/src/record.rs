@@ -312,6 +312,7 @@ fn names_of(p: u32) -> String {
         (HEAT, "heat"),
         (MAKEUP, "makeup"),
         (DIVIDE, "divide"),
+        (CIRCULATE, "circulate"),
     ];
     all.iter().filter(|(b, _)| p & *b != 0).map(|(_, n)| *n).collect::<Vec<_>>().join(",")
 }

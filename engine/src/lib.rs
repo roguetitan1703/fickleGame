@@ -15,6 +15,7 @@ pub mod light;
 pub mod heat;
 pub mod makeup;
 pub mod divide;
+pub mod circ;
 pub mod record;
 pub mod observe;
 pub mod view;
