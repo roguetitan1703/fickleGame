@@ -484,3 +484,24 @@ division; the number of pieces at the start and the end.
 - The full world runs between 60 and 85 steps a second at 4,000 pieces. The lead's
   predictions of cost have been too hopeful five times; the lower figure is the one to plan
   with.
+
+---
+
+## The AMD part again, 4 Dec 2026 (the lead's check of the circulation merge, `pen-a2` 0a1389c)
+
+Numbers first. `fg all-checks` on the engine with law L11 merged, while the card builder's
+job for stage D used the machine beside it:
+
+- **GTX 1650:** every check passes (water and pieces 26 of 26, the whole step 72 of 72).
+- **AMD part:** water and pieces 26 of 26, the whole step 72 of 72, and **one check
+  failed**: the plain spreading kernel run ten times in one process gave the right
+  fingerprint `ce30539dd3caa0a9` eight times and two others (`7c9be7b8e1593396`,
+  `2317b55fe87b21`) twice. The same check passed on the GTX 1650 in the same run, and on
+  the AMD part in the two runs before this one.
+
+**Reading, by the lead.** This is the simplest program the card runs, unchanged since E003,
+so the fault is not in the newer kernels. With E008 (one wrong result under load) and the
+1 wrong result in 30 full-world runs of stage C, the AMD part has now given wrong results
+three times, each time while something else used the machine. The cause is still not
+known. The decision of plan check 5 stands and is strengthened: results come from the GTX
+1650 only, each computed twice with one fingerprint.
