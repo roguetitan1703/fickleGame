@@ -294,7 +294,7 @@ fn worker(i: usize, sh: &Shared, mut band: Band) -> Band {
                 let g = sh.grid.read().unwrap();
                 let g = g.as_ref().unwrap();
                 let bs = sh.bonds.read().unwrap();
-                let ctx = Ctx { wp: sh.wp, yf: sh.yf, seed: sh.seed, step: sh.step0 + step, kfac: sh.kfac };
+                let ctx = Ctx { wp: sh.wp, yf: sh.yf, seed: sh.seed, step: sh.step0 + step, kfac: sh.kfac, flow: None };
                 let n = p.len();
                 let (i0, i1) = (i * n / t, (i + 1) * n / t);
                 let mut out = sh.pnew[i].lock().unwrap();

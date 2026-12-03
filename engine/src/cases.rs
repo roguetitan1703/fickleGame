@@ -1,6 +1,6 @@
 use crate::pieces::{CELL, Q};
 use crate::rnd::rnd;
-use crate::world::{Params, World, EXCHANGE, MOVE, OBSTRUCT, SCATTER, SPREAD};
+use crate::world::{Params, World, CIRCULATE, EXCHANGE, MOVE, OBSTRUCT, SCATTER, SPREAD};
 
 pub const R0: i64 = 131072;
 pub const W0: i64 = 1048576;
@@ -1457,4 +1457,141 @@ pub fn l9_free(built: [i64; 3]) -> World {
     w.processes &= !crate::world::DIGEST;
     w.processes |= MOVE;
     w
+}
+
+// ---- Law L11: the worlds of docs/spec/worked/L11.py, by the names in its CASES table ----
+
+pub const L11_NAMES: [&str; 8] = ["uniform", "blob", "blob_still", "blob_each", "sunk", "sunk_still", "deep", "deep_still"];
+
+/// The trial flow as (cw, cd, cs, cq, nc): two rolls of 16 by 16 in a world of 32 by 16 cells, and
+/// the flow of a full world (two rolls of 250 by 256 cells).
+pub const L11_SMALL: [i64; 5] = [16, 16, 4, 13, 4];
+pub const L11_FULL: [i64; 5] = [250, 256, 16, 17, 4];
+
+/// `small()` of `L11.py`: the world of 32 by 16 cells with the laws of the earlier worlds (heat
+/// as in laws L5 to L7), spreading as `spread` says and the flow `flow` (none: no circulation).
+fn l11_small(spread: bool, flow: Option<[i64; 5]>) -> World {
+    let mut w = l7_world(32, 16);
+    w.enable_makeup().unwrap();
+    w.enable_divide().unwrap();
+    if !spread {
+        w.params.num = vec![0; 8];
+    }
+    if let Some(f) = flow {
+        w.set_circulation(f[0], f[1], f[2], f[3], f[4]).unwrap();
+        w.processes |= CIRCULATE;
+    }
+    w
+}
+
+/// The world of `deep` of the measured items of E019: 500 by 256 cells, one species, spreading
+/// only (and the circulation of the full flow if `flow`), a thousand million of oxidised A in
+/// every cell of rows 240 to 255.
+fn l11_deep(flow: bool, k: u32) -> World {
+    let mut w = World::new(Params { width: 500, height: 256, species: k, den: 8, num: vec![1; k as usize], seed: 1 }).unwrap();
+    w.processes = SPREAD;
+    if k >= 8 {
+        w.enable_chemistry().unwrap();
+    }
+    if flow {
+        let f = L11_FULL;
+        w.set_circulation(f[0], f[1], f[2], f[3], f[4]).unwrap();
+        w.processes |= CIRCULATE;
+    }
+    for j in 240..256 {
+        for i in 0..500 {
+            w.cells[j * 500 + i] = BIG;
+        }
+    }
+    w
+}
+
+/// The L11 case `name`, as `L11.py` builds it (`deep` and `deep_still` are the measured worlds of E019).
+pub fn l11_build(name: &str) -> Result<World, String> {
+    l11_build_k(name, 1)
+}
+
+/// As `l11_build`, with `k` species in the two measured worlds (the recorder needs 8, and the
+/// chemistry, which is then on there).
+pub fn l11_build_k(name: &str, k: u32) -> Result<World, String> {
+    Ok(match name {
+        "uniform" => {
+            let mut w = l11_small(true, Some(L11_SMALL));
+            l5_even(&mut w, &[(0, BIG), (2, BIG), (4, BIG), (6, BIG)]);
+            w
+        }
+        "blob" | "blob_still" | "blob_each" => {
+            let mut w = match name {
+                "blob" => l11_small(true, Some(L11_SMALL)),
+                "blob_still" => l11_small(false, Some(L11_SMALL)),
+                _ => l11_small(true, Some([16, 16, 4, 17, 0])),
+            };
+            w.cells[2 * 32 + 8] = 64 * BIG;
+            w
+        }
+        "sunk" | "sunk_still" => {
+            let mut w = l11_small(true, if name == "sunk" { Some(L11_SMALL) } else { None });
+            for j in [14usize, 15] {
+                for i in 0..32 {
+                    w.cells[j * 32 + i] = BIG;
+                }
+            }
+            w
+        }
+        "deep" => l11_deep(true, k),
+        "deep_still" => l11_deep(false, k),
+        _ => return Err(format!("unknown case {}", name)),
+    })
+}
+
+/// What `python docs/spec/worked/L11.py dump NAME N` prints (the water lines); for the two
+/// measured worlds, the sum of oxidised A in the top 64 rows and in all.
+pub fn l11_dump(w: &World) -> String {
+    let mut out = String::new();
+    if w.params.width == 500 && w.params.height == 256 {
+        let wd = w.params.width as usize;
+        let top: i128 = w.cells[..64 * wd].iter().map(|v| *v as i128).sum();
+        out.push_str(&format!("deep top64 {} total {}\n", top, w.total(0)));
+        return out;
+    }
+    let n = w.params.width as usize * w.params.height as usize;
+    for s in 0..8usize {
+        let mut check: u64 = 0;
+        for (k, v) in w.cells[s * n..(s + 1) * n].iter().enumerate() {
+            check = check.wrapping_add((*v as u64).wrapping_mul(k as u64 + 1));
+        }
+        out.push_str(&format!("water {} {} {}\n", s, w.total(s as u32), check));
+    }
+    out
+}
+
+/// The world of `full()` (500 by 320 cells with the full flow) or `small()` (32 by 16 cells with
+/// the small flow) of `L11.py` for single pieces: nothing dissolved, movement and the
+/// circulation only.
+pub fn l11_alone_world(full: bool) -> Result<World, String> {
+    l11_alone_world_k(full, 1)
+}
+
+/// As `l11_alone_world` with `k` species (the recorder needs 8, and the chemistry, which is then on).
+pub fn l11_alone_world_k(full: bool, k: u32) -> Result<World, String> {
+    let (wc, hc, f) = if full { (500, 320, L11_FULL) } else { (32, 16, L11_SMALL) };
+    let mut w = World::new(Params { width: wc, height: hc, species: k, den: 8, num: vec![1; k as usize], seed: 1 })?;
+    w.processes = MOVE | CIRCULATE;
+    if k >= 8 {
+        w.enable_chemistry()?;
+    }
+    w.set_circulation(f[0], f[1], f[2], f[3], f[4])?;
+    Ok(w)
+}
+
+/// `alone(full(), x, y, r, wgt, ..)` of `L11.py`: that world with one piece of stiffness 1,024.
+pub fn l11_alone(full: bool, x: i64, y: i64, r: i64, wgt: i64) -> Result<World, String> {
+    l11_alone_k(full, x, y, r, wgt, 1)
+}
+
+/// As `l11_alone` with `k` species.
+pub fn l11_alone_k(full: bool, x: i64, y: i64, r: i64, wgt: i64, k: u32) -> Result<World, String> {
+    let mut w = l11_alone_world_k(full, k)?;
+    w.add_piece(x, y, r, wgt, 1024)?;
+    Ok(w)
 }
