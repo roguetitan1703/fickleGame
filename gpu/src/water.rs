@@ -4,11 +4,11 @@ use crate::cl::{self, Arg, Buf, Multi};
 use fickle_engine::cases;
 use fickle_engine::pieces::CELL;
 use fickle_engine::save::to_bytes;
-use fickle_engine::world::{World, CHEMISTRY, DIGEST, EXCHANGE, LIGHT, MOVE, OBSTRUCT, SCATTER, SPREAD};
+use fickle_engine::world::{World, CHEMISTRY, DIGEST, EXCHANGE, HEAT, LIGHT, MOVE, OBSTRUCT, SCATTER, SPREAD};
 use std::time::Instant;
 
 pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("exchange3.cl"), "\n", include_str!("chem.cl"));
-const NAMES: [&str; 19] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3", "digest"];
+const NAMES: [&str; 26] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3", "digest", "heat_end", "cover_count", "cover_fill", "cover_tot", "light_lines", "light_pieces", "light_add"];
 const K_CCELLS: usize = 6;
 const K_CPIECES: usize = 7;
 const K_XDL: usize = 8;
@@ -22,10 +22,19 @@ const K_A3: usize = 15;
 const K_C3: usize = 16;
 const K_B3: usize = 17;
 const K_DIGEST: usize = 18;
+const K_HEAT: usize = 19;
+const K_LCOUNT: usize = 20;
+const K_LFILL: usize = 21;
+const K_LTOT: usize = 22;
+const K_LLINES: usize = 23;
+const K_LPIECES: usize = 24;
+const K_LADD: usize = 25;
 
 /// How exchange is done: 0 atomic adds into the cell arrays (the first form), 1 atomic adds into a
 /// buffer by cell then species, added by a kernel over cells, 2 as 1 with the old amounts also
 /// copied by cell then species, 3 places sorted by cell and summed by cell without atomic adds into cells. Set by `--xmode` (default 1).
+/// Only these cases are checked when not empty (`--only a,b`).
+pub static ONLY: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 pub static XMODE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
 const K_FILL: usize = 0;
 const K_FACTORS: usize = 1;
@@ -80,6 +89,36 @@ pub struct WRun<'a> {
     count: Buf,
     flags: Buf,
     cnt: Buf,
+    pub light: bool,
+    /// timing only: 1 the lines of light, 2 and the pieces, 3 and the heat added (default 3)
+    pub lpart: u8,
+    lcount: Buf,
+    lstart: Buf,
+    lcsum: Buf,
+    lfill: Buf,
+    litems: Buf,
+    lroom: u32,
+    lact: Buf,
+    lopt: Buf,
+    locap: Buf,
+    ltot: Buf,
+    lh: Buf,
+    lacc: Buf,
+    lfb: Buf,
+    lbb: Buf,
+    hours: Buf,
+    nh: i32,
+    per: i64,
+    l0: [i64; 2],
+    kw: [i64; 2],
+    has_cover: bool,
+    hb: [Buf; 2],
+    hcur: usize,
+    pub heat: bool,
+    hs: i32,
+    hks: i64,
+    ht0: i64,
+    htds: i64,
     pub spreading: bool,
     pub obstruct: bool,
     pub exchange: bool,
@@ -122,6 +161,13 @@ pub struct Out {
     pub built: Vec<i64>,
     pub en: Vec<i64>,
     pub kd: Vec<i64>,
+    pub hb: Vec<i64>,
+    pub gone: i64,
+    pub entered: i64,
+    pub left: i64,
+    pub income: Vec<i64>,
+    pub lf: Vec<i64>,
+    pub lb: Vec<i64>,
 }
 
 impl<'a> WRun<'a> {
@@ -131,7 +177,7 @@ impl<'a> WRun<'a> {
         let n = world.pieces.len();
         let cn = w * h;
         let procs = world.processes;
-        let allowed = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | DIGEST | if n == 0 { MOVE } else { 0 };
+        let allowed = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | DIGEST | HEAT | LIGHT | if n == 0 { MOVE } else { 0 };
         if procs & !allowed != 0 {
             return Err(format!("stage A computes spreading, factors and exchange with pieces that do not move (processes {})", procs));
         }
@@ -143,6 +189,31 @@ impl<'a> WRun<'a> {
         }
         if chem && k < 8 {
             return Err("the chemistry needs at least 8 species".into());
+        }
+        let light = procs & LIGHT != 0;
+        if light && !chem {
+            return Err("light needs the chemistry".into());
+        }
+        if light {
+            if world.hours.is_empty() || world.per < 1 || world.hours.iter().any(|(_, k)| k.unsigned_abs() > 2) {
+                return Err("limit: the hours of light must be listed, each with a slant of -2 to 2, and per at least 1".into());
+            }
+            if world.lit.len() != n && !world.lit.is_empty() {
+                return Err("lit of the wrong length".into());
+            }
+            if world.lit.iter().any(|l| l.opt.iter().flatten().any(|v| *v < 0)) {
+                return Err("limit: an optical number below 0".into());
+            }
+        }
+        let heat = procs & HEAT != 0;
+        if heat && !chem {
+            return Err("heat needs the chemistry".into());
+        }
+        if heat {
+            fickle_engine::heat::check(world)?;
+            if world.hb.iter().any(|v| *v < 0 || *v >= (1i64 << 60)) {
+                return Err("limit: the heat of a block outside 0 to 2^60".into());
+            }
         }
         if chem && n > 0 && !exchange {
             return Err("stage B: the chemistry of pieces needs exchange on".into());
@@ -205,6 +276,37 @@ impl<'a> WRun<'a> {
             })
             .collect();
         let (na, nsa) = (xact.len(), sact.len());
+        // light: the pieces that capture anything (the others are not in the cover), and room for
+        // the cover list (at most (2r / cell + 2)^2 cells for a piece)
+        let lit_of = |i: usize| world.lit.get(i).copied().unwrap_or_default();
+        let active: Vec<i64> = (0..n).map(|i| lit_of(i).opt.iter().flatten().any(|v| *v > 0) as i64).collect();
+        let mut room: u64 = 0;
+        for i in 0..n {
+            if active[i] != 0 {
+                let side = ((2 * world.pieces[i].r) / CELL + 2) as u64;
+                room += side * side;
+            }
+        }
+        if light && room >= (1u64 << 31) {
+            return Err("limit: the cover of light would need 2^31 places".into());
+        }
+        let has_cover = light && room > 0;
+        let mut optv: Vec<i64> = Vec::with_capacity(6 * n);
+        for s in 0..2 {
+            for a in 0..3 {
+                for i in 0..n {
+                    optv.push(lit_of(i).opt[s][a]);
+                }
+            }
+        }
+        let mut ocapv: Vec<i64> = Vec::with_capacity(2 * n);
+        for s in 0..2 {
+            for i in 0..n {
+                ocapv.push(lit_of(i).opt[s][0]);
+            }
+        }
+        let hoursv: Vec<i64> = if light { world.hours.iter().flat_map(|(a, k)| [*a, *k]).collect() } else { vec![0i64; 2] };
+        let act32: Vec<u32> = active.iter().map(|v| *v as u32).collect();
         let c0 = ib(k * cn * 8)?;
         let c1 = ib(k * cn * 8)?;
         m.write_i64(&c0, &world.cells)?;
@@ -250,7 +352,36 @@ impl<'a> WRun<'a> {
             cellof: ib((n * 8).max(1) * 4)?,
             count: ib(cn * 4)?,
             flags: ib(16)?,
-            cnt: ib(32)?,
+            cnt: ib(64)?,
+            light,
+            lpart: 3,
+            lcount: ib(if has_cover { cn * 4 } else { 8 })?,
+            lstart: ib(if has_cover { (cn + 1) * 4 } else { 8 })?,
+            lcsum: ib(if has_cover { (cn / 1024 + 3) * 4 } else { 8 })?,
+            lfill: ib(if has_cover { cn * 4 } else { 8 })?,
+            litems: ib(if has_cover { room as usize * 4 } else { 8 })?,
+            lroom: room as u32,
+            lact: ib((n * 4).max(8))?,
+            lopt: one(&if light && n > 0 { optv } else { vec![0i64; 1] })?,
+            locap: one(&if light && n > 0 { ocapv } else { vec![0i64; 1] })?,
+            ltot: ib(if has_cover { cn * 2 * 8 } else { 8 })?,
+            lh: ib(if light { cn * 8 } else { 8 })?,
+            lacc: ib(if light { (n * 16).max(8) } else { 8 })?,
+            lfb: ib(if light { (n * 8).max(8) } else { 8 })?,
+            lbb: ib(if light { (n * 8).max(8) } else { 8 })?,
+            hours: one(&hoursv)?,
+            nh: (hoursv.len() / 2) as i32,
+            per: world.per.max(1),
+            l0: world.l0,
+            kw: world.kw,
+            has_cover,
+            hb: [one(&if heat { world.hb.clone() } else { vec![0i64; 1] })?, one(&if heat { world.hb.clone() } else { vec![0i64; 1] })?],
+            hcur: 0,
+            heat,
+            hs: world.hs as i32,
+            hks: world.ks,
+            ht0: world.t0,
+            htds: world.tds,
             spreading,
             obstruct,
             exchange,
@@ -289,7 +420,11 @@ impl<'a> WRun<'a> {
         if nsa > 0 {
             m.write_u32(&run.sact, &sact)?;
         }
-        m.write_i64(&run.cnt, &[0; 4])?;
+        if light && n > 0 {
+            m.write_u32(&run.lact, &act32)?;
+            m.write_i64(&run.lacc, &vec![0i64; n * 2])?;
+        }
+        m.write_i64(&run.cnt, &[0; 8])?;
         Ok(run)
     }
 
@@ -351,6 +486,7 @@ impl<'a> WRun<'a> {
     pub fn prepare(&self) -> Result<(), String> {
         self.enqueue_factors()?;
         self.enqueue_places()?;
+        self.enqueue_cover()?;
         if (self.xmode == 1 || self.xmode == 2) && self.exchange {
             self.fill(&self.dl, self.cn * self.na * 2, 0)?;
         }
@@ -441,7 +577,7 @@ impl<'a> WRun<'a> {
     /// Mode 3: the places sorted by cell (a counting sort: the count is made by `enqueue_places`).
     pub fn enqueue_sort(&self) -> Result<(), String> {
         self.enqueue_places()?;
-        let nch = self.cn / 1024 + 1;
+        let nch = (self.cn + 1023) / 1024;
         self.m.launch(K_SCAN1, &[Arg::B(&self.count), Arg::B(&self.csum), Arg::I64(self.cn as i64)], nch)?;
         self.m.launch(K_SCAN2, &[Arg::B(&self.csum), Arg::I32(nch as i32)], 1)?;
         self.m.launch(
@@ -566,7 +702,19 @@ impl<'a> WRun<'a> {
         let (i, o) = (self.cur, 1 - self.cur);
         self.m.launch(
             K_CCELLS,
-            &[Arg::B(&self.cells[i]), Arg::B(&self.cells[o]), Arg::B(&self.kself), Arg::B(&self.flags), Arg::I64(self.cn as i64)],
+            &[
+                Arg::B(&self.cells[i]),
+                Arg::B(&self.cells[o]),
+                Arg::B(&self.kself),
+                Arg::B(&self.flags),
+                Arg::I64(self.cn as i64),
+                Arg::B(&self.hb[self.hcur]),
+                Arg::I32(self.w as i32),
+                Arg::I32(self.hs),
+                Arg::I64(self.ht0),
+                Arg::I64(self.htds),
+                Arg::I32(self.heat as i32),
+            ],
             self.cn,
         )
     }
@@ -591,6 +739,11 @@ impl<'a> WRun<'a> {
                 Arg::I32(self.h as i32),
                 Arg::I32(self.n as i32),
                 Arg::I64(self.cn as i64),
+                Arg::B(&self.hb[self.hcur]),
+                Arg::I32(self.hs),
+                Arg::I64(self.ht0),
+                Arg::I64(self.htds),
+                Arg::I32(self.heat as i32),
             ],
             self.n,
         )
@@ -626,8 +779,136 @@ impl<'a> WRun<'a> {
                 Arg::I64(self.cn as i64),
                 Arg::U64(self.seed),
                 Arg::U64(self.step0 + self.steps_done),
+                Arg::B(&self.hb[self.hcur]),
+                Arg::I32(self.hs),
+                Arg::I64(self.ht0),
+                Arg::I64(self.htds),
+                Arg::I32(self.heat as i32),
             ],
             self.n,
+        )
+    }
+
+    /// Law L6: the cover of cells by pieces, a counting sort by cell, made once (the pieces do not
+    /// move): the count, the starts, the list and, for each cell, what the pieces covering it take.
+    pub fn enqueue_cover(&self) -> Result<(), String> {
+        if !self.light || !self.has_cover {
+            return Ok(());
+        }
+        self.fill(&self.lcount, self.cn, 0)?;
+        let mut a1 = vec![Arg::B(&self.px), Arg::B(&self.py), Arg::B(&self.pr), Arg::B(&self.pax), Arg::B(&self.pay), Arg::B(&self.lact)];
+        a1.extend(vec![Arg::B(&self.lcount), Arg::B(&self.flags), Arg::I32(self.w as i32), Arg::I32(self.h as i32), Arg::I32(self.n as i32)]);
+        self.m.launch(K_LCOUNT, &a1, self.n)?;
+        let nch = (self.cn + 1023) / 1024;
+        self.m.launch(K_SCAN1, &[Arg::B(&self.lcount), Arg::B(&self.lcsum), Arg::I64(self.cn as i64)], nch)?;
+        self.m.launch(K_SCAN2, &[Arg::B(&self.lcsum), Arg::I32(nch as i32)], 1)?;
+        self.m.launch(
+            K_SCAN3,
+            &[Arg::B(&self.lcount), Arg::B(&self.lcsum), Arg::B(&self.lstart), Arg::I64(self.cn as i64), Arg::I32(nch as i32)],
+            nch,
+        )?;
+        self.fill(&self.lfill, self.cn, 0)?;
+        let mut a2 = vec![Arg::B(&self.px), Arg::B(&self.py), Arg::B(&self.pr), Arg::B(&self.pax), Arg::B(&self.pay), Arg::B(&self.lact)];
+        a2.extend(vec![
+            Arg::B(&self.lstart),
+            Arg::B(&self.lfill),
+            Arg::B(&self.litems),
+            Arg::I32(self.lroom as i32),
+            Arg::B(&self.flags),
+            Arg::I32(self.w as i32),
+            Arg::I32(self.h as i32),
+            Arg::I32(self.n as i32),
+        ]);
+        self.m.launch(K_LFILL, &a2, self.n)?;
+        self.m.launch(
+            K_LTOT,
+            &[Arg::B(&self.lstart), Arg::B(&self.litems), Arg::B(&self.lopt), Arg::B(&self.ltot), Arg::I32(self.n as i32), Arg::I64(self.cn as i64)],
+            self.cn,
+        )
+    }
+
+    /// Law L6 at the start of the step (direct light only): the lines, then what each piece
+    /// captured and the heat, added to the new amounts.
+    pub fn enqueue_light(&self) -> Result<(), String> {
+        if !self.light {
+            return Ok(());
+        }
+        let o = 1 - self.cur;
+        self.m.launch(
+            K_LLINES,
+            &[
+                Arg::B(&self.ltot),
+                Arg::B(&self.lstart),
+                Arg::B(&self.litems),
+                Arg::B(&self.locap),
+                Arg::B(&self.lh),
+                Arg::B(&self.lacc),
+                Arg::B(&self.flags),
+                Arg::B(&self.cnt),
+                Arg::I32(self.w as i32),
+                Arg::I32(self.h as i32),
+                Arg::I64(self.cn as i64),
+                Arg::I32(self.n as i32),
+                Arg::I64(self.l0[0]),
+                Arg::I64(self.l0[1]),
+                Arg::I64(self.kw[0]),
+                Arg::I64(self.kw[1]),
+                Arg::B(&self.hours),
+                Arg::I32(self.nh),
+                Arg::I64(self.per),
+                Arg::U64(self.step0 + self.steps_done),
+                Arg::I32(self.has_cover as i32),
+            ],
+            self.w,
+        )?;
+        if self.n > 0 && self.lpart >= 2 {
+            self.m.launch(
+                K_LPIECES,
+                &[
+                    Arg::B(&self.lacc),
+                    Arg::B(&self.lfb),
+                    Arg::B(&self.lbb),
+                    Arg::B(&self.income),
+                    Arg::B(&self.px),
+                    Arg::B(&self.py),
+                    Arg::B(&self.lh),
+                    Arg::B(&self.cnt),
+                    Arg::I32(self.w as i32),
+                    Arg::I32(self.h as i32),
+                    Arg::I32(self.n as i32),
+                ],
+                self.n,
+            )?;
+        }
+        if self.lpart < 3 {
+            return Ok(());
+        }
+        self.m.launch(K_LADD, &[Arg::B(&self.cells[o]), Arg::B(&self.lh), Arg::B(&self.flags), Arg::I64(self.cn as i64)], self.cn)
+    }
+
+    /// Law L8 at the end of the step: heat of cells into the blocks, spreading and loss.
+    pub fn enqueue_heat_end(&self) -> Result<(), String> {
+        if !self.heat {
+            return Ok(());
+        }
+        let o = 1 - self.cur;
+        let (bw, bh) = (self.w >> self.hs, self.h >> self.hs);
+        self.m.launch(
+            K_HEAT,
+            &[
+                Arg::B(&self.hb[self.hcur]),
+                Arg::B(&self.hb[1 - self.hcur]),
+                Arg::B(&self.cells[o]),
+                Arg::B(&self.flags),
+                Arg::B(&self.cnt),
+                Arg::I32(self.w as i32),
+                Arg::I32(bw as i32),
+                Arg::I32(bh as i32),
+                Arg::I32(self.hs),
+                Arg::I64(self.hks),
+                Arg::I64(self.cn as i64),
+            ],
+            bw * bh,
         )
     }
 
@@ -635,9 +916,14 @@ impl<'a> WRun<'a> {
     pub fn step_enqueue(&mut self) -> Result<(), String> {
         self.enqueue_spread()?;
         self.enqueue_digest()?;
+        self.enqueue_light()?;
         self.enqueue_exchange()?;
         self.enqueue_chem_cells()?;
         self.enqueue_chem_pieces()?;
+        self.enqueue_heat_end()?;
+        if self.heat {
+            self.hcur = 1 - self.hcur;
+        }
         self.cur = 1 - self.cur;
         if self.chem {
             self.pcur = 1 - self.pcur;
@@ -674,10 +960,27 @@ impl<'a> WRun<'a> {
         if f[0] & 4 != 0 {
             return Err("limit passed: a product in exchange would not fit in 63 bits".into());
         }
+        if f[0] & 32 != 0 {
+            return Err("limit passed: light on a line left the range 0 to 2^46".into());
+        }
+        if f[0] & 64 != 0 {
+            return Err("limit passed: the numbers of the pieces covering one cell reached 65,536".into());
+        }
+        if f[0] & 128 != 0 {
+            return Err("limit passed: the cover of light is longer than its room".into());
+        }
+        if f[0] & 16 != 0 {
+            return Err("limit passed: the heat of a block left the range 0 to 2^60".into());
+        }
         let mut cells = vec![0i64; self.k * self.cn];
         self.m.read_i64(&self.cells[self.cur], &mut cells)?;
-        let mut c = [0i64; 4];
+        let mut c = [0i64; 8];
         self.m.read_i64(&self.cnt, &mut c)?;
+        let mut hbv = Vec::new();
+        if self.heat {
+            hbv = vec![0i64; ((self.w >> self.hs) * (self.h >> self.hs)) as usize];
+            self.m.read_i64(&self.hb[self.hcur], &mut hbv)?;
+        }
         let mut pools = Vec::new();
         if self.exchange {
             pools = vec![0i64; self.n * self.k];
@@ -692,7 +995,16 @@ impl<'a> WRun<'a> {
             kd = vec![0i64; self.n];
             self.m.read_i64(&self.kd, &mut kd)?;
         }
-        Ok(Out { cells, pools, held_cell: c[0] as u64, held_pool: c[1] as u64, scaled: c[2] as u64, light: c[3], built, en, kd })
+        let (mut inc, mut lfv, mut lbv) = (Vec::new(), Vec::new(), Vec::new());
+        if self.light && self.n > 0 {
+            inc = vec![0i64; self.n];
+            self.m.read_i64(&self.income, &mut inc)?;
+            lfv = vec![0i64; self.n];
+            self.m.read_i64(&self.lfb, &mut lfv)?;
+            lbv = vec![0i64; self.n];
+            self.m.read_i64(&self.lbb, &mut lbv)?;
+        }
+        Ok(Out { cells, pools, held_cell: c[0] as u64, held_pool: c[1] as u64, scaled: c[2] as u64, light: c[3] + c[7], built, en, kd, hb: hbv, gone: c[4], entered: c[5], left: c[6], income: inc, lf: lfv, lb: lbv })
     }
 
     /// The world as the engine would hold it after the steps run here.
@@ -711,8 +1023,26 @@ impl<'a> WRun<'a> {
                 out.chem[i].e = o.en[i];
                 out.chem[i].kd = o.kd[i];
             }
+        }
+        if self.chem {
             out.scaled = from.scaled + o.scaled;
             out.light = from.light + o.light;
+        }
+        if self.light {
+            out.entered = from.entered + o.entered;
+            out.left = from.left + o.left;
+            if self.n > 0 {
+                out.lit.resize(self.n, Default::default());
+                for i in 0..self.n {
+                    out.chem[i].income = o.income[i];
+                    out.lit[i].lf = o.lf[i];
+                    out.lit[i].lb = o.lb[i];
+                }
+            }
+        }
+        if self.heat {
+            out.hb = o.hb;
+            out.gone = from.gone + o.gone;
         }
         out.held_cell = from.held_cell + o.held_cell;
         out.held_pool = from.held_pool + o.held_pool;
@@ -750,6 +1080,9 @@ fn diagnose(m: &Multi, d: &cl::DeviceInfo, wc: &World, w0: &World, steps: u64) -
         r.step_enqueue()?;
         r.m.finish()?;
         let c = r.read_world(w0)?;
+        if let Some(i) = (0..c.lit.len().min(e.lit.len())).find(|&i| c.lit[i] != e.lit[i]) {
+            return Ok(format!("first difference at step {} piece {} light: card {:?} engine {:?}", s, i, c.lit[i], e.lit[i]));
+        }
         if let Some(i) = (0..c.cells.len()).find(|&i| c.cells[i] != e.cells[i]) {
             return Ok(format!(
                 "first difference at step {} species {} cell x {} y {}: card {} engine {}",
@@ -803,7 +1136,11 @@ fn cases_list() -> Vec<(&'static str, Vec<u64>)> {
 /// The cases of E011 and, with law L7 on, of E013 (those whose light is nothing: the light of
 /// `lit` and `dim` is law L6, not on the card yet).
 fn chem_build(name: &str) -> Result<World, String> {
-    if cases::L7_NAMES.contains(&name) {
+    if cases::L8_NAMES.contains(&name) {
+        cases::l8_build(name)
+    } else if cases::L6_NAMES.contains(&name) {
+        cases::l6_build(name)
+    } else if cases::L7_NAMES.contains(&name) {
         cases::l7_build(name)
     } else {
         cases::l5_build(name)
@@ -841,6 +1178,36 @@ fn chem_cases_list() -> Vec<(&'static str, Vec<u64>)> {
             "dark" => vec![1000],
             "lit" => vec![1000, 2000, 4000],
             "dim" => vec![1000, 2000],
+            _ => vec![],
+        };
+        st.push(60);
+        st.sort();
+        st.dedup();
+        v.push((n, st));
+    }
+    // E012 (direct light only: scatter is off in card and engine)
+    for n in cases::L6_NAMES {
+        let mut st: Vec<u64> = match n {
+            "day" => vec![1, 12, 48, 200],
+            "grow" => vec![30, 1000],
+            _ => vec![1, 30],
+        };
+        st.push(60);
+        st.sort();
+        st.dedup();
+        v.push((n, st));
+    }
+    // E015 (the steps of each test; 4,000 steps of `sun` are cut to 3,000)
+    for n in cases::L8_NAMES {
+        let mut st: Vec<u64> = match n {
+            "still" | "still_one" => vec![10, 100, 1000],
+            "still_two" => vec![10, 1000],
+            "column" | "column_open" => vec![1, 10, 100, 1000, 3000],
+            "sun" | "sun_closed" => vec![100, 1000, 3000],
+            "walled" => vec![2000],
+            "dead_warm" | "dead_cold" => vec![1, 1000, 2000],
+            "rust_warm" | "rust_cold" => vec![1, 100],
+            "alive" | "alive_warm" | "alive_cold" | "alive_plain" => vec![1000, 2000],
             _ => vec![],
         };
         st.push(60);
@@ -888,15 +1255,15 @@ fn check_cases(d: &cl::DeviceInfo, tag: &str, list_of_cases: Vec<(&'static str, 
         }
     };
     let (mut pass, mut fail) = (0u32, 0u32);
+    let only: Vec<String> = ONLY.lock().unwrap().clone();
     for (name, steps) in list_of_cases {
-        let w0 = build(name)?;
-        if w0.l0 != [0, 0] {
-            println!("{} SKIP {} needs light (law L6), not on the card yet", tag, name);
+        if !only.is_empty() && !only.iter().any(|o| o == name) {
             continue;
         }
-        // the card computes without light; light of nothing changes nothing in the engine
-        let mut wc = w0.clone();
-        wc.processes &= !(LIGHT | SCATTER);
+        let mut w0 = build(name)?;
+        // scattered light is not on the card: engine and card both run with it off
+        w0.processes &= !SCATTER;
+        let wc = w0.clone();
         let mut ok = true;
         let mut detail = String::new();
         let mut last = String::new();
@@ -1029,6 +1396,8 @@ pub struct BenchWorld {
     pub depth: usize,
     pub scatter: bool,
     pub digest: bool,
+    pub light: bool,
+    pub heat: bool,
 }
 
 /// The world of `chem_bench`, made here and also given to the engine as a clone.
@@ -1069,15 +1438,34 @@ fn bench_world(pieces: usize, species: usize, bw: &BenchWorld) -> Result<World, 
         w.cells = vec![cases::BIG; wc * hc * k];
     }
     w.processes = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | if bw.digest { DIGEST } else { 0 }; // pieces held still
+    if bw.light {
+        // as `heap_light`, direct light only (scatter off)
+        w.processes |= LIGHT;
+        w.lit.resize(w.pieces.len(), Default::default());
+        for l in w.lit.iter_mut() {
+            l.opt = [[48, 8, 16]; 2];
+        }
+        w.l0 = [cases::BIG, cases::BIG];
+    }
+    if bw.heat {
+        // as `fe bench-pieces --heat`: the largest blocks (up to 8 by 8) the world is whole in, loss 16, rates not changed
+        let (wc, hc) = (w.params.width as usize, w.params.height as usize);
+        let hs = [3u32, 2, 1, 0].into_iter().find(|h| wc % (1 << h) == 0 && hc % (1 << h) == 0).unwrap();
+        w.enable_heat(hs)?;
+        w.ks = 16;
+        w.tds = 0;
+    }
     Ok(w)
 }
 
 pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64, bw: &BenchWorld) -> Result<(), String> {
     let w = bench_world(pieces, species, bw)?;
     println!(
-        "world {} x {} cells, {} species, {} pieces ({}), passage 410, permeability 1024, chemistry on{}, pieces held still",
+        "world {} x {} cells, {} species, {} pieces ({}), passage 410, permeability 1024, chemistry on{}{}{}, pieces held still",
         w.params.width, w.params.height, species, pieces, if bw.scatter { "scattered through the top 280 rows" } else { "in a heap" },
-        if bw.digest { ", self-digestion on" } else { "" }
+        if bw.digest { ", self-digestion on" } else { "" },
+        if bw.light { ", direct light on (scatter off)" } else { "" },
+        if bw.heat { format!(", heat on (blocks of {} cells a side, loss 16)", 1u32 << w.hs) } else { String::new() }
     );
     let mut e = w.clone();
     let t = Instant::now();
@@ -1111,32 +1499,69 @@ pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64,
         back.held_pool, back.scaled
     );
     drop(r);
-    // cumulative runs: spreading; with exchange; with the chemistry of cells; (all: the run above)
-    let mut times = Vec::new();
-    for (ex, cc, dg) in [(false, false, false), (true, false, false), (true, true, false), (true, true, true)] {
+    // cumulative runs, each adding one part to the one before; the last is the run above
+    // (exchange, cells, digest, light lines, light pieces, light heat, pieces, heat)
+    struct Cfg {
+        label: &'static str,
+        ex: bool,
+        cc: bool,
+        dg: bool,
+        lp: u8,
+        cp: bool,
+        ht: bool,
+    }
+    let mut cfgs = vec![
+        Cfg { label: "spreading", ex: false, cc: false, dg: false, lp: 0, cp: false, ht: false },
+        Cfg { label: "exchange", ex: true, cc: false, dg: false, lp: 0, cp: false, ht: false },
+        Cfg { label: "chemistry_cells", ex: true, cc: true, dg: false, lp: 0, cp: false, ht: false },
+    ];
+    if bw.digest {
+        cfgs.push(Cfg { label: "digest", ex: true, cc: true, dg: true, lp: 0, cp: false, ht: false });
+    }
+    if bw.light {
+        cfgs.push(Cfg { label: "light_lines", ex: true, cc: true, dg: true, lp: 1, cp: false, ht: false });
+        cfgs.push(Cfg { label: "light_pieces", ex: true, cc: true, dg: true, lp: 2, cp: false, ht: false });
+        cfgs.push(Cfg { label: "light_add", ex: true, cc: true, dg: true, lp: 3, cp: false, ht: false });
+    }
+    cfgs.push(Cfg { label: "chemistry_pieces", ex: true, cc: true, dg: true, lp: if bw.light { 3 } else { 0 }, cp: true, ht: false });
+    if bw.heat {
+        cfgs.push(Cfg { label: "heat", ex: true, cc: true, dg: true, lp: if bw.light { 3 } else { 0 }, cp: true, ht: true });
+    }
+    let mut times: Vec<u128> = Vec::new();
+    let mut cover_ms = 0.0;
+    for c in &cfgs {
         let mut rr = WRun::new(&m, d, &w)?;
-        rr.exchange = ex;
-        rr.chem_cells_on = cc;
-        rr.digest_on = dg && rr.digest;
-        rr.chem_pieces_on = false;
+        rr.exchange = c.ex;
+        rr.chem_cells_on = c.cc;
+        rr.digest_on = c.dg && rr.digest;
+        rr.light = c.lp > 0 && rr.light;
+        rr.lpart = c.lp;
+        rr.chem_pieces_on = c.cp && rr.chem;
+        rr.heat = c.ht && rr.heat;
+        let t0 = Instant::now();
         rr.prepare()?;
+        if c.label == "light_lines" {
+            cover_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        }
         let t = Instant::now();
         rr.steps(steps)?;
         times.push(t.elapsed().as_nanos().max(1));
     }
-    let (sp, ex, cc) = (times[0], times[1].saturating_sub(times[0]), times[2].saturating_sub(times[1]));
-    let dg = times[3].saturating_sub(times[2]);
-    let cp = ns.saturating_sub(times[3]);
     let per = |x: u128| x as f64 / 1e6 / steps as f64;
     let pc = |x: u128| 100.0 * x as f64 / ns as f64;
-    println!(
-        "device {} ms_per_step spreading {:.3} exchange {:.3} chemistry_cells {:.3} digest {:.3} chemistry_pieces {:.3} (differences of cumulative runs)",
-        d.index, per(sp), per(ex), per(cc), per(dg), per(cp)
-    );
-    println!(
-        "device {} share_percent spreading {:.1} exchange {:.1} chemistry_cells {:.1} digest {:.1} chemistry_pieces {:.1}",
-        d.index, pc(sp), pc(ex), pc(cc), pc(dg), pc(cp)
-    );
+    let mut line = format!("device {} ms_per_step", d.index);
+    let mut share = format!("device {} share_percent", d.index);
+    for (i, c) in cfgs.iter().enumerate() {
+        let prev = if i == 0 { 0 } else { times[i - 1] };
+        let diff = times[i].saturating_sub(prev);
+        line.push_str(&format!(" {} {:.3}", c.label, per(diff)));
+        share.push_str(&format!(" {} {:.1}", c.label, pc(diff)));
+    }
+    println!("{} (differences of cumulative runs)", line);
+    println!("{}", share);
+    if bw.light {
+        println!("device {} light cover made once at the start (count, sort, list, sums; with the other set-up): {:.3} ms", d.index, cover_ms);
+    }
     Ok(())
 }
 
