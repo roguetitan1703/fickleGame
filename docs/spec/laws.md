@@ -891,7 +891,8 @@ any figure above differs.
 **Status: written 3 Dec 2026 (night) and worked by the lead in integer arithmetic
 (`docs/spec/worked/L7.py`, which includes L1 and L4 to L6 unchanged), after research notes 79
 and 81 were read and after Om said the dead should go back to what they are made of. Test:
-E013, written 4 Dec, not yet run. Not final. Every constant is a trial value.**
+E013, passed on one machine on 4 Dec (engine ccc104c); the engine matches the lead's program in
+every case. Final for one machine. Every constant is a trial value.**
 
 **What it is for, from what is to be seen.** The dead giving back what they held, so that a
 closed world does not run down. A unit short of energy wasting away, and a fed one not. A shell

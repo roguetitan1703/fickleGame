@@ -37,6 +37,11 @@ check again. The exchange cost was found (10 of 14 ms is atomic adds into 16 sep
 and the builder was ordered to lay the step's changes out by cell and then species; branch
 `gpu-whole-step-b2` when it reports.
 
+**Later still:** B010 (L7) is accepted and merged (E013 has the result). The same builder is
+building B012 (heat) on `engine-1b-heat`; the card builder is on `gpu-whole-step-b2` (exchange
+laid out by cell, skipping species that cannot move, warm-up before timing, figures at 8 and
+16 species). 8 species run at about 104 steps a second on the card against 60 at 16 (E014).
+
 ## Thinking not yet written anywhere
 
 ### The law of circulation (the next law; not started)
