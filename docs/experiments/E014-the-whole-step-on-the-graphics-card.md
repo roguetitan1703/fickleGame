@@ -335,3 +335,27 @@ still, 8 species, 100 steps. Steps a second; 6 threads is the middle of three.
   work, or scattered light is on in this bench. Not checked. If it is on, the engine's
   figures with light are too low and the card's ratio to the engine is overstated.
 
+---
+
+## The engine's dead scattered-light work removed, 4 Dec 2026 (branch `engine-1c-light-skip`, 0028f58; merged)
+
+The question left open above is answered: scattered light was off in those timings, but the
+engine still built its buffers and added zeros over every cell for each waveband. That work
+is now skipped when the process is off.
+
+- **Unchanged results:** 148 tests pass as before (the lead's run on the merged code; the one
+  failing clause of E017 is unchanged); the six fingerprints are unchanged; four cases with
+  scattered light **on** (`one`, `stack`, `bed`, `ring`) equal the lead's program at 30 steps.
+- **Measured by the builder,** full world, 4,000 pieces, runs alternated before and after,
+  the card builder working throughout (one run of twelve clean): 6 threads 6.8 before and
+  8.4 after; 1 thread 2.8 and 3.4. The gain, about a quarter, is the reading; the figures
+  themselves are low for a busy machine (the lead's quiet figure before was 8.3).
+- **So the card's ratio to the engine was overstated by about a quarter** in every table
+  above that has light on.
+- **Owed:** the lead's rerun of `fg all-checks` on this engine (held while the card builder
+  works), and a quiet timing.
+
+**The recorder's cost, by the builder, not clean:** 6.95 steps a second without it; 6.3 with
+a record every 100 steps; 6.6 with one every 10: within the noise. A record of the full
+world is about 25 kB (depth 22 kB, pieces 3 kB); a save of it is 130 MB.
+
