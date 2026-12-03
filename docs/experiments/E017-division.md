@@ -67,3 +67,39 @@ that is the first living world.
 ## Machine time
 
 Under fifteen minutes.
+
+---
+
+## Result, 4 Dec 2026 (branch `engine-1b-makeup`, abcd20c; merged)
+
+Numbers first. The builder's run and the lead's own run of the tests on the merged code agree.
+
+- **13 of 14 tests pass. Check 7 fails on one of its four clauses.**
+- **Checks 1 to 6 and 8 to 11: pass.** Every earlier test passes; the six fingerprints are
+  unchanged.
+- **Check 7 (daughters part, adhesion 0):** the daughters do not overlap at 60 steps (gap
+  404), are not bonded, and lie along the parent's axis exactly (0 sideways across 184,886).
+  **"No move was cut short" fails: 2 moves were cut, both in the first step.**
+- **Check 8 (adhesion 1,024): pass.** One bond from the first step; gap 115 at 60 steps,
+  against a sixteenth of a radius, 5,765. The gap at steps 1, 5, 20 and 60 in both checks:
+  an overlap of 85,410, of 33,855, of 998, then apart.
+- **Check 12, the lead's own: pass.** `fe case` against `L10.py dump`: all 7 cases the same
+  at 1 and 30 steps (the builder: the same at 700 too).
+
+**Reading, by the lead.** The failing clause was the lead's mistake about law L2, not a
+fault in the build. Law L2 lets a piece move at most an eighth of its radius in a step and
+counts a move it cuts. Daughters that start overlapped by 108,580 are pushed by a quarter
+of that, more than an eighth of their radius of 92,681, so both first moves are cut. The
+lead predicted check 8 as the doubtful one; it passed, and the clause the lead did not
+doubt failed. The test is not reworded.
+
+**Verdict: law L10's own arithmetic is right in every case (sharing, placing, numbering,
+removal, the accounts). It is not marked final,** because its test did not pass whole. For
+the next plan check: either the daughters begin less overlapped (which puts part of each
+outside the parent's outline), or a cut move at division is accepted and the clause was
+wrong to ask otherwise. No change is made to law L2 or L3.
+
+Choices made in the build, accepted by the lead: bonds name pieces by their place in the
+list and are rewritten when a piece divides or is removed; the engine's slow reference
+stepper now refuses any world with a process it does not know.
+
