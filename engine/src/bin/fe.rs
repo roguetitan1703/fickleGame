@@ -357,8 +357,59 @@ fn run(args: &[String]) -> Result<(), String> {
                     fickle_engine::cases::heap_water(n, k as usize)
                 };
             }
+            // --width W --depth H [--scatter]: the world of the card's chem-bench (gpu/src/water.rs
+            // `bench_world`): W by H cells full of dissolved matter, the pieces of the heap world
+            // moved to a lattice through the top 280 rows (--scatter) or the heap shifted to the
+            // bottom, held still, with no settling.
+            let card = arg(args, "--width").is_some();
+            if card {
+                use fickle_engine::pieces::CELL;
+                if !exchange {
+                    return Err("--width needs --exchange".into());
+                }
+                let wc: usize = num(args, "--width")?;
+                let hc: usize = if arg(args, "--depth").is_some() { num(args, "--depth")? } else { return Err("--width needs --depth".into()) };
+                let k = w.params.species as usize;
+                let old_h = w.params.height as i64;
+                if args.iter().any(|a| a == "--scatter") {
+                    let rows_h = hc.min(280) as u64;
+                    // the least number of columns with cols * cols * rows_h >= n * wc (whole numbers)
+                    let want = n as u64 * wc as u64;
+                    let mut cols = (fickle_engine::pieces::isqrt(want / rows_h) as usize).max(1);
+                    while (cols as u64) * (cols as u64) * rows_h < want {
+                        cols += 1;
+                    }
+                    let rows = (n + cols - 1) / cols;
+                    let (dx, dy) = (wc as i64 * CELL / cols as i64, hc.min(280) as i64 * CELL / rows as i64);
+                    if dx < 4 * CELL || dy < 4 * CELL {
+                        return Err(format!("{} pieces do not fit in {} x {} cells without overlap", n, wc, hc.min(280)));
+                    }
+                    for (i, p) in w.pieces.iter_mut().enumerate() {
+                        let (c, r) = ((i % cols) as i64, (i / cols) as i64);
+                        p.x = c * dx + dx / 2;
+                        p.y = r * dy + dy / 2;
+                    }
+                } else {
+                    if wc < w.params.width as usize {
+                        return Err("the heap needs a width of at least the heap's".into());
+                    }
+                    let shift = hc as i64 - old_h;
+                    if shift < 0 {
+                        return Err("the heap is deeper than the world".into());
+                    }
+                    for p in w.pieces.iter_mut() {
+                        p.y += shift * CELL;
+                    }
+                }
+                w.params.width = wc as u32;
+                w.params.height = hc as u32;
+                w.cells = vec![fickle_engine::cases::BIG; wc * hc * k];
+                println!("world {} x {} cells, {} species, {} pieces", wc, hc, k, n);
+            }
             let untimed: u64 = if arg(args, "--settle").is_some() {
                 num(args, "--settle")?
+            } else if card {
+                0
             } else if heap {
                 3000
             } else {
@@ -386,17 +437,18 @@ fn run(args: &[String]) -> Result<(), String> {
             if exchange {
                 use fickle_engine::world::*;
                 w.processes = SPREAD | MOVE | OBSTRUCT | EXCHANGE;
-                if args.iter().any(|a| a == "--chemistry" || a == "--light") {
+                if card {
+                    w.processes &= !MOVE; // pieces held still, as on the card
+                }
+                if args.iter().any(|a| a == "--chemistry" || a == "--light" || a == "--makeup") {
                     w.processes |= CHEMISTRY;
                 }
                 if args.iter().any(|a| a == "--digest") {
                     w.processes |= DIGEST;
                 }
                 if args.iter().any(|a| a == "--light") {
+                    // direct light only
                     w.processes |= LIGHT;
-                    if args.iter().any(|a| a == "--scatter") {
-                        w.processes |= SCATTER;
-                    }
                 }
             }
             if exchange && args.iter().any(|a| a == "--heat") {
@@ -408,12 +460,32 @@ fn run(args: &[String]) -> Result<(), String> {
                 w.tds = 0;
                 println!("heat blocks of {} by {} cells", 1 << hs, 1 << hs);
             }
+            if exchange && args.iter().any(|a| a == "--makeup") {
+                // every piece made of 10^11 of each element, so that its radius (131,072) is the
+                // heap's; its levels are the defaults
+                w.mk.resize(w.pieces.len(), Default::default());
+                for i in 0..n {
+                    w.chem[i].built = [100_000_000_000; 3];
+                    w.mk[i] = fickle_engine::makeup::Make { on: true, ..Default::default() };
+                }
+                w.enable_makeup()?;
+                if args.iter().any(|a| a == "--divide") {
+                    w.enable_divide()?; // no piece is told to divide
+                }
+            } else if args.iter().any(|a| a == "--divide") {
+                return Err("--divide needs --makeup".into());
+            }
             let (s0, f0, e0, m0) = water_ns();
             let (cc0, cp0) = chem_ns();
             let (lc0, ld0, ls0) = light_ns();
             let grid0 = fickle_engine::pieces::GRID_NS.load(std::sync::atomic::Ordering::Relaxed);
             let t = std::time::Instant::now();
-            w.run(steps, threads);
+            if let Some(dir) = arg(args, "--record") {
+                let o = record_opts(args)?;
+                fickle_engine::record::run_recorded(&mut w, steps, threads, &dir, &o)?;
+            } else {
+                w.run(steps, threads);
+            }
             let ns = t.elapsed().as_nanos().max(1);
             let grid_ns = fickle_engine::pieces::GRID_NS.load(std::sync::atomic::Ordering::Relaxed) - grid0;
             let ups = n as u128 * steps as u128 * 1_000_000_000 / ns;
