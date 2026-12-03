@@ -1058,3 +1058,403 @@ pub fn l7_dump(w: &World) -> String {
     }
     out
 }
+
+// ---- Law L8: the worlds of docs/spec/worked/L8.py, by the names in its CASES table ----
+
+pub const L8_NAMES: [&str; 16] = [
+    "still",
+    "still_one",
+    "still_two",
+    "column",
+    "column_open",
+    "sun",
+    "sun_closed",
+    "walled",
+    "alive",
+    "alive_warm",
+    "alive_cold",
+    "alive_plain",
+    "dead_warm",
+    "dead_cold",
+    "rust_warm",
+    "rust_cold",
+];
+
+const HOT: i64 = 64_000_000_000;
+const T0: i64 = 64_000_000_000;
+const TDS: i64 = 34;
+const TSTEP: i64 = 1 << TDS;
+
+fn l8_world(wc: u32, hc: u32, hs: u32) -> World {
+    let mut w = l7_world(wc, hc);
+    w.enable_heat(hs).unwrap();
+    w
+}
+
+fn l8_alive(t0: i64, plain: bool) -> World {
+    let mut w = l8_world(24, 24, 3);
+    l5_even(&mut w, &[(0, BIG), (2, BIG), (4, BIG)]);
+    w.l0 = [4 * BIG, 4 * BIG];
+    w.kw = [8, 4];
+    w.t0 = t0;
+    w.tds = if plain { 0 } else { TDS };
+    w.ks = 16;
+    for v in w.hb.iter_mut() {
+        *v = T0 * 64;
+    }
+    l5_unit(&mut w, 12 * CELL, 12 * CELL, ONE, ONE, UB, 0, 0, 2, [128; 3], [0; 3], [128; 3], 0);
+    let n = w.pieces.len() - 1;
+    w.pieces[n].ax = 0;
+    w.pieces[n].ay = -Q;
+    w.lit[n].opt = CAP;
+    w
+}
+
+fn l8_dead(temp: i64) -> World {
+    let mut w = l8_world(24, 24, 3);
+    w.t0 = T0;
+    w.tds = TDS;
+    for v in w.hb.iter_mut() {
+        *v = temp * 64;
+    }
+    l5_unit(&mut w, 12 * CELL, 12 * CELL, 512, 512, UB, 0, 0, 0, [0; 3], [0; 3], [0; 3], 0);
+    let n = w.pieces.len() - 1;
+    w.pieces[n].ax = 0;
+    w.pieces[n].ay = -Q;
+    w.lit[n].opt = CAP;
+    w
+}
+
+fn l8_rust(temp: i64) -> World {
+    let mut w = l8_world(8, 8, 3);
+    l5_even(&mut w, &[(1, BIG), (6, BIG)]);
+    w.t0 = T0;
+    w.tds = TDS;
+    w.hb = vec![temp * 64];
+    w
+}
+
+/// The L8 case `name`, as `L8.py` builds it.
+pub fn l8_build(name: &str) -> Result<World, String> {
+    Ok(match name {
+        "still" => {
+            let mut w = l8_world(32, 32, 3);
+            w.hb[0] = HOT;
+            w
+        }
+        "still_one" => {
+            let mut w = l8_world(4, 4, 0);
+            w.hb[0] = HOT;
+            w
+        }
+        "still_two" => {
+            let mut w = l8_world(4, 8, 1);
+            w.hb[0] = HOT;
+            w
+        }
+        "column" | "column_open" => {
+            let mut w = l8_world(8, 64, 3);
+            w.hb[0] = HOT;
+            w.ks = if name == "column" { 0 } else { 16 };
+            w
+        }
+        "sun" | "sun_closed" => {
+            let mut w = l8_world(8, 64, 3);
+            w.l0 = [BIG, BIG];
+            w.ks = if name == "sun" { 16 } else { 0 };
+            w
+        }
+        "walled" => {
+            let mut w = l8_world(32, 24, 3);
+            for k in 0..8 {
+                w.add_piece_water(2 * CELL + k * 4 * CELL, 12 * CELL, R0, 0, 0, 0, 0, Q, 0).unwrap();
+            }
+            for j in 0..8 {
+                for i in 0..32 {
+                    w.cells[j * 32 + i] = BIG;
+                }
+            }
+            for b in 0..4 {
+                w.hb[b] = HOT;
+            }
+            w
+        }
+        "alive" => l8_alive(T0, false),
+        "alive_warm" => l8_alive(T0 - TSTEP, false),
+        "alive_cold" => l8_alive(T0 + TSTEP, false),
+        "alive_plain" => l8_alive(0, true),
+        "dead_warm" => l8_dead(T0 + TSTEP),
+        "dead_cold" => l8_dead(T0 - TSTEP),
+        "rust_warm" => l8_rust(T0 + TSTEP + TSTEP / 2),
+        "rust_cold" => l8_rust(T0 - 3 * TSTEP),
+        _ => return Err(format!("unknown case {}", name)),
+    })
+}
+
+/// What `python docs/spec/worked/L8.py dump NAME N` prints.
+pub fn l8_dump(w: &World) -> String {
+    let n = w.params.width as usize * w.params.height as usize;
+    let mut out = String::new();
+    for s in 0..8usize {
+        let mut check: u64 = 0;
+        for (k, v) in w.cells[s * n..(s + 1) * n].iter().enumerate() {
+            check = check.wrapping_add((*v as u64).wrapping_mul(k as u64 + 1));
+        }
+        out.push_str(&format!("water {} {} {}\n", s, w.total(s as u32), check));
+    }
+    let k = w.params.species as usize;
+    for (i, p) in w.pieces.iter().enumerate() {
+        out.push_str(&format!("pool {}", p.n));
+        for s in 0..8 {
+            out.push_str(&format!(" {}", w.pools[i * k + s]));
+        }
+        out.push('\n');
+        // a piece made only by the law of matter in the way has no chemistry and no optics
+        if w.chem[i] == Default::default() && w.lit[i] == Default::default() {
+            continue;
+        }
+        let c = &w.chem[i];
+        out.push_str(&format!("built {} {} {} {} {} {}\n", p.n, c.built[0], c.built[1], c.built[2], c.e, c.kd));
+        let l = &w.lit[i];
+        out.push_str(&format!("lit {} {} {} {}\n", p.n, l.u(), l.lf, l.lb));
+    }
+    out.push_str(&format!("held {} {} {}\n", w.held_cell, w.held_pool, w.scaled));
+    out.push_str(&format!("light {} {}\n", w.entered, w.left));
+    out.push_str(&format!("heat {} {}\n", w.hb.iter().sum::<i64>(), w.gone));
+    let bw = (w.params.width >> w.hs) as usize;
+    for j in 0..(w.params.height >> w.hs) as usize {
+        out.push_str(&format!("blocks {}", j));
+        for v in &w.hb[j * bw..(j + 1) * bw] {
+            out.push_str(&format!(" {}", v));
+        }
+        out.push('\n');
+    }
+    out
+}
+
+// ---- Law L9: the worlds of docs/spec/worked/L9.py, by the names in its CASES table ----
+
+pub const L9_NAMES: [&str; 8] = ["thirds", "worker", "walled", "storer", "swollen", "shut", "husk", "speck"];
+
+/// A world as `made` of `L9.py`: the lead's `World(24, 24)` with heat as in laws L5 to L7, light
+/// `light` entering, the water `water` of each of A, B and C oxidised everywhere (none if 0),
+/// and one piece made of `built` at the centre, front upward, with the drives of the growing unit
+/// if `drives`.
+#[allow(clippy::too_many_arguments)]
+fn l9_made(built: [i64; 3], light: i64, water: i64, drives: bool, sw: i64, perm: [i64; 2], adh: [i64; 2], seal: i64) -> World {
+    let mut w = l7_world(24, 24);
+    w.enable_makeup().unwrap();
+    if water != 0 {
+        l5_even(&mut w, &[(0, water), (2, water), (4, water)]);
+    }
+    w.l0 = [light, light];
+    w.kw = [8, 4];
+    let n = w.add_made(12 * CELL, 12 * CELL, built, sw, perm, adh, seal, 0, -Q).unwrap();
+    if drives {
+        w.chem[n].red = [128; 3];
+        w.chem[n].syn = [128; 3];
+    }
+    w
+}
+
+/// The L9 case `name`, as `L9.py` builds it.
+pub fn l9_build(name: &str) -> Result<World, String> {
+    let g = UB;
+    let m = |b: [i64; 3], sw: i64, perm: [i64; 2]| l9_made(b, 4 * BIG, BIG, true, sw, perm, [ONE, ONE], 0);
+    Ok(match name {
+        "thirds" => m([g, g, g], ONE, [ONE, ONE]),
+        "worker" => m([g / 2, 2 * g, g / 2], ONE, [ONE, ONE]),
+        "walled" => m([2 * g, g / 2, g / 2], ONE, [ONE, ONE]),
+        "storer" => m([g / 2, g / 2, 2 * g], ONE, [ONE, ONE]),
+        "swollen" => m([g, g, g], 2 * ONE, [ONE, ONE]),
+        "shut" => m([g, g, g], ONE, [0, 0]),
+        "husk" => l9_made([3 * g, 0, 0], 0, 0, false, ONE, [ONE, ONE], [ONE, ONE], 0),
+        "speck" => l9_made([40, 30, 30], 0, 0, false, ONE, [ONE, ONE], [ONE, ONE], 0),
+        _ => return Err(format!("unknown case {}", name)),
+    })
+}
+
+/// What `python docs/spec/worked/L9.py dump NAME N` prints.
+pub fn l9_dump(w: &World) -> String {
+    let n = w.params.width as usize * w.params.height as usize;
+    let mut out = String::new();
+    for s in 0..8usize {
+        let mut check: u64 = 0;
+        for (k, v) in w.cells[s * n..(s + 1) * n].iter().enumerate() {
+            check = check.wrapping_add((*v as u64).wrapping_mul(k as u64 + 1));
+        }
+        out.push_str(&format!("water {} {} {}\n", s, w.total(s as u32), check));
+    }
+    let k = w.params.species as usize;
+    for (i, p) in w.pieces.iter().enumerate() {
+        out.push_str(&format!("pool {}", p.n));
+        for s in 0..8 {
+            out.push_str(&format!(" {}", w.pools[i * k + s]));
+        }
+        out.push('\n');
+        let c = &w.chem[i];
+        out.push_str(&format!("built {} {} {} {} {} {}\n", p.n, c.built[0], c.built[1], c.built[2], c.e, c.kd));
+        let l = &w.lit[i];
+        out.push_str(&format!("lit {} {} {} {}\n", p.n, l.u(), l.lf, l.lb));
+        out.push_str(&format!(
+            "made {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}\n",
+            p.n, p.r, p.w, p.s, p.pt, p.pf, p.pb, p.af, p.ab, c.kt, l.opt[0][0], l.opt[0][1], l.opt[0][2], l.opt[1][0],
+            l.opt[1][1], l.opt[1][2]
+        ));
+    }
+    out.push_str(&format!("held {} {} {}\n", w.held_cell, w.held_pool, w.scaled));
+    out.push_str(&format!("light {} {}\n", w.entered, w.left));
+    out
+}
+
+/// A whole number with thousands separators, as Python's `{:,}`.
+pub fn commas(v: i64) -> String {
+    let s = v.unsigned_abs().to_string();
+    let mut out = String::new();
+    for (i, ch) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(ch);
+    }
+    if v < 0 {
+        out.insert(0, '-');
+    }
+    out
+}
+
+/// One line in the form of `show` of `L9.py`.
+pub fn props_line(name: &str, d: &crate::makeup::Props) -> String {
+    let o = &d.opt;
+    format!(
+        "{:9} radius {:>9} weight {:>10} stiffness {:>5} surface {:>5} passage {:>4} permeability {:>5} adhesion {:>5} light (({}, {}, {}), ({}, {}, {}))",
+        name,
+        commas(d.r),
+        commas(d.w),
+        d.s,
+        d.smax,
+        d.pt,
+        d.pf,
+        d.af,
+        o[0][0],
+        o[0][1],
+        o[0][2],
+        o[1][0],
+        o[1][1],
+        o[1][2]
+    )
+}
+
+/// The fifteen make-ups of `python L9.py table`, with their names.
+pub fn l9_table() -> Vec<(&'static str, [i64; 3], i64, [i64; 2], i64)> {
+    let g = UB;
+    let o = [ONE, ONE];
+    vec![
+        ("thirds", [g, g, g], ONE, o, 0),
+        ("worker", [g / 2, 2 * g, g / 2], ONE, o, 0),
+        ("walled", [2 * g, g / 2, g / 2], ONE, o, 0),
+        ("storer", [g / 2, g / 2, 2 * g], ONE, o, 0),
+        ("all C", [0, 0, 3 * g], ONE, o, 0),
+        ("floater", [g / 10, g / 2, 3 * g], ONE, o, 0),
+        ("swollen", [g, g, g], 2 * ONE, o, 0),
+        ("pressed", [g, g, g], ONE / 2, o, 0),
+        ("sealed", [g, g, g], ONE, o, ONE),
+        ("shut", [g, g, g], ONE, [0, 0], 0),
+        ("double", [2 * g, 2 * g, 2 * g], ONE, o, 0),
+        ("half", [g / 2, g / 2, g / 2], ONE, o, 0),
+        ("husk", [3 * g, 0, 0], ONE, o, 0),
+        ("speck", [40, 30, 30], ONE, o, 0),
+        ("nothing", [0, 0, 0], ONE, o, 0),
+    ]
+}
+
+// ---- Law L10: the worlds of docs/spec/worked/L10.py, by the names in its CASES table ----
+
+pub const L10_NAMES: [&str; 7] = ["halves", "quarter", "sideways", "tiny", "again", "growing", "empty"];
+
+/// `parent` of `L10.py`: a world of 24 by 24 cells with no light and no water and one piece at the
+/// centre, with pools of `pool + k` (none of heat), `energy` usable energy, an axis, the amount at
+/// which it divides (0: never) and the share of the front daughter.
+pub fn l10_parent(share: i64, divide_at: i64, pool: i64, energy: i64, built: [i64; 3], ax: i64, ay: i64) -> World {
+    let mut w = l7_world(24, 24);
+    w.enable_makeup().unwrap();
+    w.enable_divide().unwrap();
+    w.l0 = [0, 0];
+    w.kw = [8, 4];
+    let n = w.add_made(12 * CELL, 12 * CELL, built, ONE, [ONE, ONE], [ONE, ONE], 0, ax, ay).unwrap();
+    w.chem[n].e = energy;
+    let k = w.params.species as usize;
+    for s in 0..8 {
+        w.pools[n * k + s] = pool + s as i64;
+    }
+    w.pools[n * k + 7] = 0;
+    w.mk[n].divide_at = divide_at;
+    w.mk[n].share = share;
+    w
+}
+
+/// The L10 case `name`, as `L10.py` builds it.
+pub fn l10_build(name: &str) -> Result<World, String> {
+    let g = UB;
+    let p = |share: i64, divide_at: i64, built: [i64; 3], energy: i64, ax: i64, ay: i64| {
+        l10_parent(share, divide_at, BIG, energy, built, ax, ay)
+    };
+    Ok(match name {
+        "halves" => p(512, 1, [g, g, g], 4 * g, 0, -Q),
+        "quarter" => p(256, 1, [g, g, g], 4 * g, 0, -Q),
+        "sideways" => p(512, 1, [g, g, g], 4 * g, Q, 0),
+        "tiny" => p(512, 1, [100_000_000; 3], 0, 0, -Q),
+        "again" => p(512, 10_000_000_000, [g, g, g], 4 * g, 0, -Q),
+        "empty" => p(512, 0, [0, 0, 0], 0, 0, -Q),
+        "growing" => {
+            let mut w = l7_world(24, 24);
+            w.enable_makeup().unwrap();
+            w.enable_divide().unwrap();
+            l5_even(&mut w, &[(0, BIG), (2, BIG), (4, BIG)]);
+            w.l0 = [4 * BIG, 4 * BIG];
+            w.kw = [8, 4];
+            let n = w.add_made(12 * CELL, 12 * CELL, [g, g, g], ONE, [ONE, ONE], [ONE, ONE], 0, 0, -Q).unwrap();
+            w.chem[n].red = [128; 3];
+            w.chem[n].syn = [128; 3];
+            w.mk[n].divide_at = 315 * 10i64.pow(9);
+            w.mk[n].share = 512;
+            w
+        }
+        _ => return Err(format!("unknown case {}", name)),
+    })
+}
+
+/// What `python docs/spec/worked/L10.py dump NAME N` prints.
+pub fn l10_dump(w: &World) -> String {
+    let n = w.params.width as usize * w.params.height as usize;
+    let mut out = String::new();
+    for s in 0..8usize {
+        let mut check: u64 = 0;
+        for (k, v) in w.cells[s * n..(s + 1) * n].iter().enumerate() {
+            check = check.wrapping_add((*v as u64).wrapping_mul(k as u64 + 1));
+        }
+        out.push_str(&format!("water {} {} {}\n", s, w.total(s as u32), check));
+    }
+    let k = w.params.species as usize;
+    for (i, p) in w.pieces.iter().enumerate() {
+        out.push_str(&format!("piece {} {} {} {}\n", p.n, p.x, p.y, p.r));
+        out.push_str(&format!("pool {}", p.n));
+        for s in 0..8 {
+            out.push_str(&format!(" {}", w.pools[i * k + s]));
+        }
+        out.push('\n');
+        let c = &w.chem[i];
+        out.push_str(&format!("built {} {} {} {} {} {}\n", p.n, c.built[0], c.built[1], c.built[2], c.e, c.kd));
+    }
+    out.push_str(&format!("life {} {} {} {}\n", w.divided, w.refused, w.removed, w.pieces.len()));
+    out
+}
+
+/// A made piece alone in a world with nothing else acting (no light, no dissolved matter,
+/// self-digestion off) and movement on: E016 check 7.
+pub fn l9_free(built: [i64; 3]) -> World {
+    let mut w = l9_made(built, 0, 0, false, ONE, [ONE, ONE], [ONE, ONE], 0);
+    w.processes &= !crate::world::DIGEST;
+    w.processes |= MOVE;
+    w
+}

@@ -54,6 +54,14 @@ pub const LIGHT: u32 = 32;
 pub const SCATTER: u32 = 64;
 /// Law L7: self-digestion. Needs the chemistry. Off unless a world turns it on.
 pub const DIGEST: u32 = 128;
+/// Law L8: heat held in blocks. Needs the chemistry. Off unless a world turns it on.
+pub const HEAT: u32 = 256;
+/// Law L9: the properties of a piece from what it holds. Needs the chemistry. Off unless turned on.
+pub const MAKEUP: u32 = 512;
+/// Law L10: division, and the end of a piece. Needs `MAKEUP`. Off unless turned on.
+pub const DIVIDE: u32 = 1024;
+/// The most pieces a world may hold unless it says otherwise (law L10's `NMAX`).
+pub const MAX_PIECES: usize = 1 << 16;
 pub const MAX_AMOUNT: i64 = 1 << 46;
 
 #[derive(Clone, Debug)]
@@ -96,6 +104,25 @@ pub struct World {
     pub per: i64,
     pub entered: i64,
     pub left: i64,
+    /// Law L8: the side of a block is `1 << hs` cells (0 to 4); the heat of each block; the
+    /// share of a top block's heat that leaves in a step (in 1,024ths, 0 to 512); the
+    /// temperature at which every rate is as written; a rate doubles for every `1 << tds`
+    /// (0, or 10 to 50); heat that has left in all.
+    pub hs: u32,
+    pub hb: Vec<i64>,
+    pub ks: i64,
+    pub t0: i64,
+    pub tds: i64,
+    pub gone: i64,
+    /// Laws L9 and L10: what each piece holds for them (in the order of the pieces); the most
+    /// pieces the world may hold; the numbers free for the next piece made; and how many
+    /// pieces have divided, were refused and were removed.
+    pub mk: Vec<crate::makeup::Make>,
+    pub max_pieces: usize,
+    pub free: Vec<u64>,
+    pub divided: u64,
+    pub refused: u64,
+    pub removed: u64,
 }
 
 impl World {
@@ -131,6 +158,18 @@ impl World {
             per: 1,
             entered: 0,
             left: 0,
+            hs: 3,
+            hb: Vec::new(),
+            ks: 0,
+            t0: 0,
+            tds: 0,
+            gone: 0,
+            mk: Vec::new(),
+            max_pieces: MAX_PIECES,
+            free: Vec::new(),
+            divided: 0,
+            refused: 0,
+            removed: 0,
         })
     }
 
@@ -181,7 +220,18 @@ impl World {
 
     /// The slow, plainly written form of L1 (128-bit, division). Each species in its own
     /// block: row r = s*h + y holds the w numbers at index r*w.
+    ///
+    /// It knows only spreading and movement. A world with any other process (matter in the
+    /// way, exchange, the chemistry, light, scattered light, self-digestion, heat, make-up,
+    /// division) is refused with a panic that says so, never given a wrong reference.
     pub fn advance_reference(&mut self, threads: usize) {
+        let unknown = self.processes & !(SPREAD | MOVE);
+        if unknown != 0 {
+            panic!(
+                "advance_reference knows only spreading and movement; this world also has processes {:#x} (use run)",
+                unknown
+            );
+        }
         if self.processes & SPREAD != 0 {
             let w = self.params.width as usize;
             let h = self.params.height as usize;
@@ -246,7 +296,7 @@ impl World {
     /// `steps` steps with the threads started once and kept; the same result as calling
     /// `advance(threads)` that many times.
     pub fn run(&mut self, steps: u64, threads: usize) {
-        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT | DIGEST) != 0
+        if self.processes & (EXCHANGE | CHEMISTRY | LIGHT | DIGEST | HEAT | MAKEUP | DIVIDE) != 0
             || (self.processes & OBSTRUCT != 0 && self.processes & MOVE != 0 && !self.pieces.is_empty())
         {
             crate::water::run_water(self, steps, threads);
@@ -328,6 +378,7 @@ impl World {
         self.pools.resize(self.pieces.len() * self.params.species as usize, 0);
         self.chem.resize(self.pieces.len(), Default::default());
         self.lit.resize(self.pieces.len(), Default::default());
+        self.mk.resize(self.pieces.len(), Default::default());
         Ok(n)
     }
 
@@ -374,6 +425,24 @@ impl World {
             return Err("self-digestion needs the chemistry".into());
         }
         self.processes |= DIGEST;
+        Ok(())
+    }
+
+    /// Turn heat (law L8) on, with blocks of `1 << hs` cells: an error without the chemistry or
+    /// if the width or depth is not whole blocks. The blocks start empty unless already set.
+    pub fn enable_heat(&mut self, hs: u32) -> Result<(), String> {
+        if self.processes & CHEMISTRY == 0 {
+            return Err("heat needs the chemistry".into());
+        }
+        let (w, h) = (self.params.width as usize, self.params.height as usize);
+        if hs > 4 || w % (1 << hs) != 0 || h % (1 << hs) != 0 {
+            return Err("the width and depth of the world must be whole blocks".into());
+        }
+        if self.hs != hs || self.hb.len() != (w >> hs) * (h >> hs) {
+            self.hs = hs;
+            self.hb = vec![0; (w >> hs) * (h >> hs)];
+        }
+        self.processes |= HEAT;
         Ok(())
     }
 

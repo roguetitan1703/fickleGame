@@ -64,3 +64,27 @@ too easy (check 4). What swelling costs. Rupture.
 ## Machine time
 
 Under fifteen minutes.
+
+---
+
+## Result, 4 Dec 2026 (branch `engine-1b-makeup`, 5a0e965 for this law; merged)
+
+Numbers first. The builder's run and the lead's own run of the tests on the merged code agree.
+
+- **Checks 1 to 7: pass.** 7 of 7 new tests; every earlier test passes; the six fingerprints
+  are unchanged; old saved files load and save byte for byte.
+- **Check 8, the lead's own: pass.** The table of fifteen make-ups from `fe props --table`
+  equals `L9.py table`. `fe case` against `L9.py dump`: all 8 cases the same at 1 and 30
+  steps (the builder: the same at 700 too).
+- **Predictions:** the checks pass as predicted; the difference named as likeliest (paths
+  and places not worked again when a radius changes) did not occur.
+- **Cost: not measured,** by the lead's order, so that the builder did not wait for a quiet
+  machine. The prediction (5 to 15% of a step) is open.
+
+**Verdict: law L9 passes in the engine on one machine.** Final for one machine; its
+constants are trial values and three ways of living are known to be too easy (check 4).
+
+Choices made in the build, accepted by the lead: a piece is under this law only if it is
+flagged so (the lead's program does the same); cases of this law are named with `--law 9`
+because two names were already in use.
+

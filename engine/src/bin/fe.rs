@@ -13,6 +13,19 @@ fn num<T: std::str::FromStr>(args: &[String], key: &str) -> Result<T, String> {
     need(args, key)?.parse().map_err(|_| format!("bad {}", key))
 }
 
+/// The two numbers after `key`.
+fn arg2(args: &[String], key: &str) -> Result<Option<[i64; 2]>, String> {
+    match args.iter().position(|a| a == key) {
+        None => Ok(None),
+        Some(i) => {
+            let get = |k: usize| -> Result<i64, String> {
+                args.get(i + k).and_then(|v| v.parse().ok()).ok_or(format!("bad {}", key))
+            };
+            Ok(Some([get(1)?, get(2)?]))
+        }
+    }
+}
+
 fn run(args: &[String]) -> Result<(), String> {
     let cmd = args
         .get(1)
@@ -101,14 +114,63 @@ fn run(args: &[String]) -> Result<(), String> {
                 / ns;
             println!("updates_per_second {}", ups);
         }
+        "props" => {
+            // fe props A B C [--sw N] [--perm F B] [--adh F B] [--seal N], or fe props --table
+            if args.iter().any(|a| a == "--table") {
+                for (name, b, sw, perm, seal) in fickle_engine::cases::l9_table() {
+                    let d = fickle_engine::makeup::derive(b, sw, perm, [1024, 1024], seal);
+                    println!("{}", fickle_engine::cases::props_line(name, &d));
+                }
+                return Ok(());
+            }
+            let mut b = [0i64; 3];
+            for (k, v) in b.iter_mut().enumerate() {
+                *v = args
+                    .get(2 + k)
+                    .and_then(|s| s.parse().ok())
+                    .ok_or("usage: fe props A B C [--sw N] [--perm F B] [--adh F B] [--seal N]")?;
+            }
+            if b.iter().any(|v| *v < 0) {
+                return Err("built matter must not be negative".into());
+            }
+            let sw: i64 = if arg(args, "--sw").is_some() { num(args, "--sw")? } else { 1024 };
+            if !(1..=fickle_engine::makeup::SW_MAX).contains(&sw) {
+                return Err("sw must be 1 to 4096".into());
+            }
+            let perm = arg2(args, "--perm")?.unwrap_or([1024, 1024]);
+            let adh = arg2(args, "--adh")?.unwrap_or([1024, 1024]);
+            let seal: i64 = if arg(args, "--seal").is_some() { num(args, "--seal")? } else { 0 };
+            for v in perm.iter().chain(&adh).chain(std::iter::once(&seal)) {
+                if !(0..=1024).contains(v) {
+                    return Err("levels must be 0 to 1024".into());
+                }
+            }
+            let d = fickle_engine::makeup::derive(b, sw, perm, adh, seal);
+            println!("{}", fickle_engine::cases::props_line("props", &d));
+        }
         "case" => {
-            let name = args.get(2).ok_or("usage: fe case NAME --steps N [--threads T]")?;
+            let name = args.get(2).ok_or("usage: fe case NAME --steps N [--threads T] [--law 9|10]")?;
             let steps: u64 = num(args, "--steps")?;
             let threads: usize = if arg(args, "--threads").is_some() {
                 num(args, "--threads")?
             } else {
                 1
             };
+            // Two names are also names of earlier laws ('empty' of L4 and L6, 'walled' of L8):
+            // `--law 9` or `--law 10` picks these laws' worlds.
+            let law = arg(args, "--law");
+            if law.as_deref() == Some("9") {
+                let mut w = fickle_engine::cases::l9_build(name)?;
+                w.run(steps, threads);
+                print!("{}", fickle_engine::cases::l9_dump(&w));
+                return Ok(());
+            }
+            if law.as_deref() == Some("10") {
+                let mut w = fickle_engine::cases::l10_build(name)?;
+                w.run(steps, threads);
+                print!("{}", fickle_engine::cases::l10_dump(&w));
+                return Ok(());
+            }
             if fickle_engine::cases::L3_NAMES.contains(&name.as_str()) {
                 let w = fickle_engine::cases::l3_run(name, steps, threads);
                 for p in &w.pieces {
@@ -128,6 +190,12 @@ fn run(args: &[String]) -> Result<(), String> {
                     println!("{}", line);
                 }
                 println!("counts formed {} broken {} cut {} step {}", w.formed, w.broken, w.cut_short, w.step);
+                return Ok(());
+            }
+            if fickle_engine::cases::L8_NAMES.contains(&name.as_str()) {
+                let mut w = fickle_engine::cases::l8_build(name)?;
+                w.run(steps, threads);
+                print!("{}", fickle_engine::cases::l8_dump(&w));
                 return Ok(());
             }
             if fickle_engine::cases::L7_NAMES.contains(&name.as_str()) {
@@ -152,6 +220,18 @@ fn run(args: &[String]) -> Result<(), String> {
                 let mut w = fickle_engine::cases::l4_build(name)?;
                 w.run(steps, threads);
                 print!("{}", fickle_engine::cases::l4_dump(&w));
+                return Ok(());
+            }
+            if fickle_engine::cases::L9_NAMES.contains(&name.as_str()) {
+                let mut w = fickle_engine::cases::l9_build(name)?;
+                w.run(steps, threads);
+                print!("{}", fickle_engine::cases::l9_dump(&w));
+                return Ok(());
+            }
+            if fickle_engine::cases::L10_NAMES.contains(&name.as_str()) {
+                let mut w = fickle_engine::cases::l10_build(name)?;
+                w.run(steps, threads);
+                print!("{}", fickle_engine::cases::l10_dump(&w));
                 return Ok(());
             }
             let mut w = fickle_engine::cases::build(name)?;
@@ -276,6 +356,15 @@ fn run(args: &[String]) -> Result<(), String> {
                         w.processes |= SCATTER;
                     }
                 }
+            }
+            if exchange && args.iter().any(|a| a == "--heat") {
+                // blocks of 8 by 8 where the world is whole blocks, else the largest that fit
+                let (wd, ht) = (w.params.width as usize, w.params.height as usize);
+                let hs = (0..=3u32).rev().find(|h| wd % (1 << h) == 0 && ht % (1 << h) == 0).unwrap();
+                w.enable_heat(hs)?;
+                w.ks = 16;
+                w.tds = 0;
+                println!("heat blocks of {} by {} cells", 1 << hs, 1 << hs);
             }
             let (s0, f0, e0, m0) = water_ns();
             let (cc0, cp0) = chem_ns();

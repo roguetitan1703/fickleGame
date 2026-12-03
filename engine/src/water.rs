@@ -6,7 +6,7 @@
 // Every amount moved is worked from old values only and each is computed once and applied to
 // both its holders, so the result does not depend on how the work is divided between threads.
 use crate::pieces::{Piece, CELL};
-use crate::world::{World, CHEMISTRY, DIGEST, EXCHANGE, LIGHT, MOVE, OBSTRUCT, SPREAD};
+use crate::world::{World, CHEMISTRY, DIGEST, DIVIDE, EXCHANGE, HEAT, LIGHT, MAKEUP, MOVE, OBSTRUCT, SPREAD};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Time spent (nanoseconds, all runs of this process) in spreading, in the factors and places,
@@ -328,6 +328,15 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
     let chemistry = procs & CHEMISTRY != 0;
     let light = procs & LIGHT != 0;
     let digest = procs & DIGEST != 0;
+    let heatlaw = procs & HEAT != 0;
+    if heatlaw {
+        if !chemistry {
+            panic!("heat needs the chemistry");
+        }
+        if let Err(e) = crate::heat::check(world) {
+            panic!("{}", e);
+        }
+    }
     if digest && !chemistry {
         panic!("self-digestion needs the chemistry");
     }
@@ -335,6 +344,15 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
         panic!("light needs the chemistry");
     }
     world.lit.resize(world.pieces.len(), Default::default());
+    world.mk.resize(world.pieces.len(), Default::default());
+    let makeup = procs & MAKEUP != 0;
+    let divide = procs & DIVIDE != 0;
+    if makeup && !chemistry {
+        panic!("the make-up of a piece needs the chemistry");
+    }
+    if divide && !makeup {
+        panic!("division needs the make-up of a piece");
+    }
     if chemistry && k < 8 {
         panic!("the chemistry needs at least 8 species");
     }
@@ -344,6 +362,14 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
     let mut plc: Option<Places> = None;
     let mut dirty = true;
     for _ in 0..steps {
+        // Law L10 at the very start of a step, then law L9: before every other law
+        if divide && crate::divide::lifecycle(world) {
+            dirty = true;
+        }
+        if makeup && crate::makeup::derive_all(world) {
+            dirty = true;
+        }
+        fbuf.resize(world.pieces.len() * 8, 0);
         if dirty {
             let t0 = std::time::Instant::now();
             fac = if obstruct { Some(factors(&world.pieces, w, h)) } else { None };
@@ -358,7 +384,8 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
             new.copy_from_slice(&world.cells);
         }
         SPREAD_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
-        let leaks = if digest { crate::chem::digest(world) } else { Vec::new() };
+        let warm = if heatlaw { Some(crate::heat::Warm::new(world)) } else { None };
+        let leaks = if digest { crate::chem::digest(world, warm.as_ref()) } else { Vec::new() };
         let lheat = if light { Some(crate::light::shine(world, threads)) } else { None };
         let oldpools = if chemistry { world.pools.clone() } else { Vec::new() };
         let t0 = std::time::Instant::now();
@@ -370,10 +397,10 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
         EXCHANGE_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
         if chemistry {
             let t0 = std::time::Instant::now();
-            crate::chem::cells(world, &mut new, threads);
+            crate::chem::cells(world, &mut new, threads, warm.as_ref());
             crate::chem::CELLS_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
             let t0 = std::time::Instant::now();
-            crate::chem::pieces(world, &oldpools, &mut new, threads);
+            crate::chem::pieces(world, &oldpools, &mut new, threads, warm.as_ref());
             crate::chem::PIECES_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
         }
         if !leaks.is_empty() {
@@ -398,6 +425,9 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
                 }
             }
             world.light += sum;
+        }
+        if heatlaw {
+            crate::heat::end_of_step(world, &mut new);
         }
         std::mem::swap(&mut world.cells, &mut new);
         if moving {

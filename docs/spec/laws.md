@@ -985,7 +985,8 @@ matter; a piece with a full store and an income loses it; any figure above diffe
 
 **Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L8.py`, which includes L1 and L4 to L7 unchanged), after research note 82
-was read. Test: E015, written 4 Dec, not yet run. Not final. Every constant is a trial value.**
+was read. Test: E015, passed on one machine on 4 Dec (engine 700272b); the engine matches the
+lead's program in every case. Final for one machine. Every constant is a trial value.**
 
 **What it is for, from what is to be seen.** Water that is warmer where light is absorbed and
 by day, and cooler at depth and by night. Living things that work, and waste away, faster
@@ -1164,7 +1165,8 @@ above differs.
 
 **Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L9.py`, which includes L1 and L4 to L8 unchanged), after research note 83
-was read (and notes 76, 78 and 80 before it). Test: E016, written 4 Dec, not yet run. Not final. Every constant
+was read (and notes 76, 78 and 80 before it). Test: E016, passed on one machine on 4 Dec (engine 5a0e965); the engine matches the lead's
+program in every case. Final for one machine. Every constant
 is a trial value, and this law has more of our hand in it than any other.**
 
 **What it is for, from what is to be seen.** A unit that grows taking more room. Units of
@@ -1320,7 +1322,10 @@ differs from the table; a piece's radius leaves law L2's limits.
 
 **Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L10.py`, which includes L1 and L4 to L9 unchanged), after part A of research
-note 84 was read. Test: E017, written 4 Dec, not yet run. Not final. The genome is not in this law: copying it
+note 84 was read. Test: E017, run 4 Dec (engine abcd20c): 13 of 14 pass; one clause of check 7 fails (two moves cut
+short by law L2 in the first step after a division). Its own arithmetic matches the lead's
+program in every case. Not final: the clause goes to the next plan check. The genome is not in
+this law: copying it
 and sharing it are the law of heredity's, in step 2.**
 
 **What it is for, from what is to be seen.** One unit becoming two. Daughters that are equal,
