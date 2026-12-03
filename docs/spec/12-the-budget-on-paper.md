@@ -141,3 +141,52 @@ unit's own force and change of volume are not needed for it.
 Every constant. One unit alone in a small world for the runs, so no shading in them. A steady
 population assumed, not shown. The population's share of each element taken from the light
 limit by arithmetic, not from a run.
+
+---
+
+## Added 4 Dec 2026: how short a generation the laws allow
+
+A first working, by the lead, for the setting of the constants (plan check 5). Not a decision.
+Figures marked *run* are from the lead's program (`docs/spec/worked/L9.py`, the unit of thirds
+alone in a world of 24 by 24 cells, with the capacity of a unit of B, the light and the
+dissolved matter each multiplied by hand); the rest is arithmetic from laws L1, L2 and L11.
+
+| Capacity, light and dissolved matter, times the trial values | Growth a step | Time to double | |
+|---|---|---|---|
+| 1 | 0.000224 | 3,090 steps | run (section 1) |
+| 3 | 0.000625 | about 1,100 | run, 600 steps |
+| 10 | 0.00226 | 307 | run, 400 steps |
+| 30 | 0.00658 | 105 | run, 200 steps |
+| Capacity and light 10, dissolved matter 1 | 0.00101 | 684 | run: uptake limits it |
+| Capacity and dissolved matter 10, light 1 | 0.000086 | 8,100 | run: energy limits it |
+
+- **No law stops a unit doubling in a hundred steps.** No amount was held to a limit and no
+  spending was cut in the first four rows. So the length of a generation is ours to set.
+- **What a shorter generation costs is movement.** Spreading, sinking and the flow each have
+  a greatest speed fixed by a law (an eighth of the difference a step; an eighth of a radius
+  a step; a 128th of a cell a step), and they are already at or near it. In one doubling:
+
+| Time to double | The typical unit sinks | The water goes round a roll | Dissolved matter spreads about | Generations an hour on the GTX 1650, full world and small world |
+|---|---|---|---|---|
+| 3,090 steps | 0.75 of its radius | a 53rd of a round | 28 cells | 100 and 720 |
+| 1,100 | 0.27 | a 150th | 17 cells | 285 and 2,000 |
+| 307 | 0.075 | a 540th | 9 cells | 1,020 and 7,200 |
+| 105 | 0.026 | a 1,570th | 5 cells | 2,980 and 21,000 |
+
+  (Arithmetic: sinking 32 units a step against a radius of 131,072; a round of 165,000
+  steps; the square root of a quarter of the steps; 87 and 616 steps a second.)
+- **In nature the first three columns are thousands of radii, many rounds and the whole
+  mixed layer.** Our world is already far short of that at the trial values. Shortening
+  the generation moves it further: toward units that stay where they were born and feed on
+  what spreads to them, as in a colony on a surface, and away from cells mixed through
+  water.
+- **Other numbers must move with it,** or their meaning changes: self-digestion and the
+  leak of the store are rates a step, so a dead piece that is half gone in one doubling
+  time at the trial values would last ten at a tenth of the generation; the heat that
+  leaves at the surface must match the stronger light.
+- **A unit holds less against its water.** At the trial values a unit holds what 100 cells
+  of water hold of each element; at 10 times the dissolved matter, what 10 cells hold.
+
+**The lead's leaning, to be tested and not yet set:** 3 times the trial values, a doubling
+of about 1,000 steps. It triples what a run can show and keeps a third of the movement in
+a generation. The constants are set once, from runs in the engine with the flow on.
