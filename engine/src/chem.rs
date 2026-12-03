@@ -249,3 +249,35 @@ pub fn pieces(world: &mut World, oldpools: &[i64], new: &mut [i64], threads: usi
     }
     world.light += light;
 }
+
+/// Law L7: the rate of each piece from its make-up and the usable energy it holds, and the
+/// loss from the store. Worked at the start of the step, before anything else. Returns, for
+/// each piece that lost energy, the cell of its centre and the amount (heat, added after the
+/// chemistry).
+pub const KD: i64 = 768;
+pub const KL: u32 = 12;
+pub const CMIN: i64 = 32;
+
+pub fn digest(world: &mut World) -> Vec<(usize, i64)> {
+    let (w, h) = (world.params.width as usize, world.params.height as usize);
+    let mut leaks = Vec::new();
+    for (i, ch) in world.chem.iter_mut().enumerate() {
+        let tot: i64 = ch.built.iter().sum();
+        ch.kd = if tot == 0 {
+            0
+        } else {
+            let cat = ((ch.built[1] * 1024) / tot).max(CMIN);
+            let base = (KD * cat) >> 10;
+            let top = STORE * tot;
+            let lack = top - ch.e.min(top);
+            (base * lack) / top
+        };
+        let leak = if ch.e > 0 { (ch.e >> KL).max(1) } else { 0 };
+        ch.e -= leak;
+        let a = &world.pieces[i];
+        let cx = a.x.div_euclid(CELL).rem_euclid(w as i64) as usize;
+        let cy = a.y.div_euclid(CELL).clamp(0, h as i64 - 1) as usize;
+        leaks.push((cy * w + cx, leak));
+    }
+    leaks
+}
