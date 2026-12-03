@@ -136,7 +136,8 @@ fn direct(l: &Lines, bnd: &[usize], i0: i64, k: i64, pl: i64, first: bool, accs:
     let work = |a: usize, b: usize, acc: &mut Vec<[i64; 2]>| {
         let nw = b - a;
         let mut hb = vec![0i64; h * nw];
-        let mut sb = vec![0i64; h * nw];
+        // the scattered amounts: only when scattered light is on (otherwise every one is 0)
+        let mut sb = if first { vec![0i64; h * nw] } else { Vec::new() };
         let mut rows = vec![0i64; h];
         for x0 in a..b {
             let mut i = i0;
@@ -145,7 +146,9 @@ fn direct(l: &Lines, bnd: &[usize], i0: i64, k: i64, pl: i64, first: bool, accs:
                 let x = (x0 as i64 + ((j as i64 * k) >> 1)).rem_euclid(w as i64) as usize;
                 let (ni, hv, sc) = l.cross(i, j * w + x, pl, first, acc);
                 hb[j * nw + x0 - a] = hv;
-                sb[j * nw + x0 - a] = sc;
+                if first {
+                    sb[j * nw + x0 - a] = sc;
+                }
                 i = ni;
             }
             hb[(h - 1) * nw + x0 - a] += i;
@@ -391,11 +394,17 @@ pub fn shine(world: &mut World, threads: usize) -> Vec<i64> {
         let hb: Vec<&[i64]> = outs.iter().map(|o| &o.0[..]).collect();
         let sb: Vec<&[i64]> = outs.iter().map(|o| &o.1[..]).collect();
         let sh = Shift { direct: true, k, dx: 0, up: false, h };
-        let mut scat = vec![0i64; cn];
         gather(w, h, &cbnd, &hb, sh, &mut heat, threads);
-        gather(w, h, &cbnd, &sb, sh, &mut scat, threads);
+        let mut scat = Vec::new();
+        if scatter {
+            scat = vec![0i64; cn];
+            gather(w, h, &cbnd, &sb, sh, &mut scat, threads);
+        }
         drop(outs);
         crate::light::DIRECT_NS.fetch_add(t1.elapsed().as_nanos() as u64, Relaxed);
+        if !scatter {
+            continue; // nothing is scattered: no buffer, no emission, no lines
+        }
         // scattered light: an eighth of each cell's along each direction
         let t2 = std::time::Instant::now();
         let emit: Vec<i64> = scat.iter().map(|v| v >> 3).collect();

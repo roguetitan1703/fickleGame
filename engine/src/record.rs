@@ -344,8 +344,14 @@ fn run_txt(w: &World, o: &Opts, start: u64, stopped: Option<u64>, end: Option<u6
     s
 }
 
+/// Time spent (nanoseconds, all runs of this process) saving the world into the record.
+pub static SAVE_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn save_world(w: &World, dir: &str) -> Result<(), String> {
-    crate::save::save(w, &format!("{}/save-{:010}.fkw", dir, w.step))
+    let t = std::time::Instant::now();
+    let r = crate::save::save(w, &format!("{}/save-{:010}.fkw", dir, w.step));
+    SAVE_NS.fetch_add(t.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+    r
 }
 
 /// Run `steps` steps of `w` on `threads` threads, recording into `dir` every `o.every` steps.
