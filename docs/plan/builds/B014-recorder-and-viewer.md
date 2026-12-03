@@ -142,3 +142,7 @@ recorded with `fe case NAME --law N --record DIR`.
 
 Not yet looked at by the lead: a picture from `fe picture`.
 
+**Cost, measured by the lead 4 Dec on a quiet machine** (full world, 4,000 pieces, every law,
+6 threads): a record every 100 steps costs 2% of the run and every 10 steps 5% (9.6 and 9.2
+steps a second against 9.8). The prediction (under 2% and under 15%) holds, the first at its
+edge. Table in E014.

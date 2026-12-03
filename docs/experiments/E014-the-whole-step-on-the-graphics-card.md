@@ -427,6 +427,31 @@ scattered light.
 
 ---
 
+## The engine timed again on a quiet machine, 4 Dec 2026 (by the lead; engine of pen-a2 4e54727)
+
+Owed since the scattered-light work was removed. The full world of 2,000 by 1,000 cells,
+4,000 scattered pieces that do not move, 8 species, 100 steps. No other build, test or
+bench was running before or after any run. Steps a second, three runs each:
+
+| Laws on | 6 threads | Before the removal |
+|---|---|---|
+| Water, exchange, chemistry | 18.9, 19.3, 19.0 | 19.2 |
+| With direct light | 11.4, 11.4, 11.2 | 8.8 |
+| Every law (light, self-digestion, heat, make-up, division) | 9.80, 9.77, 9.76 | 8.3 |
+
+On 1 thread with every law: 4.14 (one run), against 3.29 before.
+
+- **The removal made the whole step 18% faster on 6 threads and 26% on 1,** not the quarter
+  and more that the builder's runs on a busy machine suggested for 6 threads.
+- **Light is now 40% of the engine's step** on 6 threads (it was 54%).
+- **The recorder** (two runs each, every law on): 9.61 and 9.57 with a record every 100
+  steps, 9.25 and 9.24 with one every 10, against 9.78 without. **A record every 100 steps
+  costs 2% and every 10 steps 5%.** The prediction (under 2% and under 15%) is met for
+  the second and is at its edge for the first. Each of these runs also wrote two saves of
+  the world, 124 MB each.
+
+---
+
 ## Stage D, added at plan check 5 (4 Dec 2026), before it is built: make-up and division on the card
 
 Stages A to C leave out what a living world needs. Stage D adds laws L9 (from make-up to
