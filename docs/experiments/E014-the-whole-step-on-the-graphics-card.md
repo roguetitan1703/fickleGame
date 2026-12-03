@@ -160,3 +160,35 @@ Ordered next, with results to stay identical: one buffer of the step's changes l
 cell and then species, added to the cells in a second pass; the same layout for what exchange
 reads. Branch `gpu-whole-step-b2`.
 
+---
+
+## Added 4 Dec 2026: the species count, and the simple levers (Om: go at the largest part with the simplest fix)
+
+**Measured by the lead** on the merged code (GTX 1650, 100,000 pieces held still, water,
+exchange and chemistry, 100 steps, runs alternated so the card was awake; bytes equal to the
+engine's in every run):
+
+| Species | Steps a second | ms a step | Engine, 6 threads |
+|---|---|---|---|
+| 16 | 58.4, 61.5 | 17.1, 16.3 | 7.1, 6.7 |
+| 8 | 100.5, 108.0 | 10.0, 9.3 | 12.4, 12.7 |
+
+The laws as written use 8 species, and 7 once heat is law L8's. Every figure before this in
+this file was for 16, the count of the full world with the eight secondary compounds, which
+are not written. **The first bench of a session is slow** (38 steps a second at 8 species,
+twice): the card is waking. Earlier single figures may include that.
+
+**The lead's prediction was "about twice"; measured 1.75 times.**
+
+**Levers in order of simplicity,** largest part first. Exchange is still the largest part at
+8 species (about 6 of 10 ms).
+
+| Lever | Code | Expected | State |
+|---|---|---|---|
+| Run the species the laws use (8, then 7) | None | 1.75 times, measured | Done: a choice of world |
+| Do no work for a species that cannot pass a surface or cannot spread | A test in two kernels | A seventh to an eighth of exchange | Ordered |
+| The step's changes laid out by cell and then species | One buffer, one pass | Most of the 10 ms of adds at 16 species | Ordered |
+| A world no larger than the question needs | None | In proportion to cells and pieces | For each run of step 2: the lead states the size and why |
+| Paths and places worked only for pieces that moved or grew | Small | Not yet measured; matters once law L9 changes radii every step | Named in E016 |
+| Scattered light off | None | Half of a step with light | Done (check 3) |
+
