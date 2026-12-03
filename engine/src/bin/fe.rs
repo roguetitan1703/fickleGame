@@ -490,6 +490,7 @@ fn run(args: &[String]) -> Result<(), String> {
             let grid_ns = fickle_engine::pieces::GRID_NS.load(std::sync::atomic::Ordering::Relaxed) - grid0;
             let ups = n as u128 * steps as u128 * 1_000_000_000 / ns;
             println!("piece_updates_per_second {}", ups);
+            println!("record_save_ms {}", fickle_engine::record::SAVE_NS.load(std::sync::atomic::Ordering::Relaxed) / 1_000_000);
             let reach = w.reach_count() as u128 * 1000 / n as u128;
             println!("mean_neighbours_in_reach {}.{:03}", reach / 1000, reach % 1000);
             println!("deepest_overlap {}", w.deepest_overlap_grid());
