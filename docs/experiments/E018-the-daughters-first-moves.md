@@ -69,3 +69,20 @@ much faster than that is to be looked at.
 ## Machine time
 
 Under five minutes.
+
+---
+
+## Result, 4 Dec 2026 (branch `engine-1d-circulation`, 4ce9396; merged)
+
+Numbers first. The builder's run and the lead's own run of the tests on the merged code agree.
+
+- **Checks 1 to 5: pass** (4 of 4 new tests; every earlier test as before).
+- **`halves`:** 2 moves cut short, both in step 1, one for each daughter.
+- **`quarter`:** 3 moves cut short, the front daughter's, in steps 1, 2 and 3; none of the
+  back daughter's; none after. The gap after step 1 is −78,960, as the lead's program gave.
+  At 60 steps the gap is +614, there is no bond, and the daughters lie exactly along the
+  parent's axis.
+- **Prediction:** right, for a case that had not been run.
+
+**Verdict: law L10 (division) is final for one machine,** by plan check 5. E017 stays as it
+was run, 13 of 14: its failing clause asked for something the laws do not give.

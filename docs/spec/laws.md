@@ -1324,7 +1324,7 @@ differs from the table; a piece's radius leaves law L2's limits.
 (`docs/spec/worked/L10.py`, which includes L1 and L4 to L9 unchanged), after part A of research
 note 84 was read. Test: E017, run 4 Dec (engine abcd20c): 13 of 14 pass; one clause of check 7 fails (two moves cut
 short by law L2 in the first step after a division). Its own arithmetic matches the lead's
-program in every case. Not final: the clause goes to the next plan check. The genome is not in
+program in every case. Plan check 5 found that the clause asked for what the laws do not give. E018, run 4 Dec (engine bb758ea), predicted the moves cut short for an unequal split not yet run, and got them. Final for one machine. The genome is not in
 this law: copying it
 and sharing it are the law of heredity's, in step 2.**
 
@@ -1450,7 +1450,9 @@ numbers.
 **Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
 (`docs/spec/worked/L11.py`, which includes L1 and L4 to L10 unchanged, and law L2's movement
 for a piece alone), after part B of research note 84 and research note 85 were read. Test:
-E019, written, not yet built. Every constant is a trial value.**
+E019, run 4 Dec (engine bb758ea): every check passes with every figure exact, and the engine
+equals the lead's program in 18 comparisons of the water and 3 single pieces. Final for one
+machine. Every constant is a trial value, to be set by E020.**
 
 **What it is for, from what is to be seen.** Units that stay in the lit water though they are
 heavier than it. Floating matter drawn into lines. What has sunk and gone back into solution
@@ -1656,6 +1658,8 @@ figure above differs.
 
 ## Change log
 
+- 4 Dec 2026: L10 and L11 final for one machine (E018 and E019 passed in the engine,
+  bb758ea). Eleven laws are now final for one machine; every constant is still a trial value.
 - 4 Dec 2026: L11 (the circulation of the water) written and worked by hand, after part B of
   research note 84 and research note 85 were read. It uses the place law L2 left for the
   water's speed; nothing else in an earlier law changes. Heat is not carried.

@@ -96,7 +96,7 @@ uptake, capture of light, reduction, synthesis, decay, division, death), to show
 numbers give growth, persistence and turnover before anything is built; one independent review of
 the whole; then Om's yes or no to the whole.
 
-**Working assumption until Om says otherwise (Q7):** one kind of self-reproducing unit that captures
+**Agreed by Om on 4 Dec 2026 (Q7):** one kind of self-reproducing unit that captures
 light is the only living thing placed.
 
 ### Step 1: the run tools, and a world with nothing alive

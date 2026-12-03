@@ -199,3 +199,6 @@ in 320 to 350 at scale 10, once its store has filled (*run*: 6,000, 2,400 and 80
 Filling the store from empty takes about one doubling time, during which it barely grows.
 The table of what a generation costs in movement stands with these figures in place of its
 first column.
+
+**Agreed by Om, 4 Dec 2026:** the leaning above, 3 times the trial values. E020 runs all
+three scales as written and tests this one against its rule; see the note added to E020.

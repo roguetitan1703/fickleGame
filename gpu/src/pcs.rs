@@ -625,7 +625,7 @@ pub fn product_scan() {
             let mut local: (i128, i64) = (0, 0);
             for d in 1..rsum {
                 let b = Piece { n: 1, x: d, y: 0, r: rb, w: 0, s: 1024, ..Default::default() };
-                let ctx = Ctx { wp: 1 << 40, yf: 1 << 40, seed: 1, step: 0, kfac };
+                let ctx = Ctx { wp: 1 << 40, yf: 1 << 40, seed: 1, step: 0, kfac, flow: None };
                 if let Some(p) = pair(&a, &b, &ctx) {
                     let prod = p.n as i128 * d as i128;
                     if prod > local.0 {

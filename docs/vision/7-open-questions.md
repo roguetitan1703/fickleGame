@@ -22,12 +22,11 @@ Other files refer to these by identifier and do not restate them.
 
 ## B. Choices that are ours to make, and are not made
 
-A proposal for each of Q7, Q8, Q10, Q11, Q12, Q13 and Q15, and for Q20, Q3 and Q30, is written in
+A proposal for each of Q8, Q10, Q11, Q12, Q13 and Q15, and for Q20, Q3 and Q30, is written in
 `docs/spec/` (2 Dec). Each stays open here until Om agrees its choice.
 
 | # | Choice | What depends on it | What is known |
 |---|---|---|---|
-| **Q7** | What is placed at the start: one self-reproducing unit? one that captures light and one that lives on the dead? what starting state and parental context? | Everything after | Proposed: a single self-reproducing unit (lead, 2 Dec; not agreed). A self-sustaining ecosystem needs a producer and a decomposer (66). A starting organism is more than a genome |
 | **Q8** | What holds the mutation rate in a useful range? | Too low ends evolution; too high destroys heredity | An evolvable rate fell far below the useful level in one digital system (68) |
 | **Q9** | How large is each world, and how are geological and biological time joined? | Whether "a planet" survives as more than a name | Not known. A planet is ten million metres across and an organism about one |
 | **Q10** | Which quantities propagate, and which substances and elements exist? A fixed list, or a generative chemistry? | The number of possible senses equals the number of quantities; limitation by elements needs more than one | Channels listed in 61. A generative lowest layer is Argued to be needed for openness (67). Read into (71): no matched comparison of a generative chemistry with a fixed list was found, so that it gives more sustained novelty is Not shown; nor was any system found in which organisms made and used a substance the designers had not listed. A closed list of ten species did give membranes, self-maintaining cells and division. The same authors who argue for a generative layer also argue that building many levels from the bottom costs exponentially more with each level (K39). Real ecological models track carbon, nitrogen and phosphorus in inorganic, living, dead and dissolved pools |
@@ -42,7 +41,7 @@ A proposal for each of Q7, Q8, Q10, Q11, Q12, Q13 and Q15, and for Q20, Q3 and Q
 | # | Question | What is known |
 |---|---|---|
 | **Q16** | Does a body carried as a few regions behave in the large world as the full body does? | Not tested anywhere. Reduction to one object loses function that depends on arrangement (69) |
-| **Q17** | How often must full detail be consulted, and does keying a cache on measured responses work? | No general rate is known (69). Untested |
+| **Q17** | How often must full detail be consulted, and does keying a cache on measured responses work? | No general rate is known (69). Untested. Om, 4 Dec: the cache comes later; it is not designed now and nothing built now waits on it |
 | **Q18** | How are producers represented across a planet, where individuals are impossible? | Aggregation has documented errors (65) |
 
 ## D. Evolution in our world
@@ -103,6 +102,7 @@ These are not questions with an answer. They are pairs of things we want that pu
 | 2 Dec | Is a separate genome necessary for heredity without limit? | Argued, not established (68). The lead had said necessary |
 | 2 Dec | Are instinct and learning one set of connections? | No: shared outputs, separate inputs (53) |
 | 2 Dec | Q28: the plan of building, and how we work | `docs/plan/README.md`, agreed by Om; reviewed when a mistake is found or the work is stuck |
+| 4 Dec | Q7: what is placed at the start | One self-reproducing unit, and nothing else alive (Om, 4 Dec: "start with one self-reproducing unit"). Its starting state is written in `docs/spec/08-what-is-placed.md` and fixed when step 2 builds the unit |
 
 ## Change log
 
@@ -114,3 +114,4 @@ These are not questions with an answer. They are pairs of things we want that pu
 - 2 Dec 2026: Q31 added on Om's challenge; Q30 updated for the seven tests.
 - 2 Dec 2026: Q3 updated from E003 (the graphics card).
 - 2 Dec 2026: Q3 updated from E008 (one world divided between the two graphics parts: identical, not faster on this PC).
+- 4 Dec 2026: Q7 moved to the resolved list on Om's word (one self-reproducing unit). Q17: Om's word that the cache comes later.

@@ -1,7 +1,8 @@
 # Choice 8. What is placed at the start
 
-**Status: part of the one proposal (draft 2, 2 Dec 2026). This is the question that has been open
-with Om since 2 Dec (Q7).**
+**Status: part of the one proposal (draft 2, 2 Dec 2026). Its main choice is agreed: Om, 4 Dec
+2026, "start with one self-reproducing unit" (Q7, now in the resolved list). The detail below
+is still the lead's proposal and is fixed when step 2 builds the unit.**
 
 ## Changed since by the laws (4 Dec 2026)
 
@@ -103,3 +104,4 @@ reported (plan, section 3). It is never adjusted against what evolves.
 - 2 Dec 2026, draft 2: restated in the chemistry of choice 3; what the world holds at the start
   added; the genome written in terms of readings and actions.
 - 4 Dec 2026: the section "Changed since by the laws" added: Q7 no longer forced (law L7; check 3).
+- 4 Dec 2026: status changed: Om agreed one self-reproducing unit as the only living thing placed.

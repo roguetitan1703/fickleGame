@@ -170,6 +170,14 @@ may time at once, and the lead's own checks spoil them too.
 
 ## What Om has agreed, in his words
 
+- Night of 4 to 5 Dec: "the cash will come later, and I've already said this. And yeah, start
+  with one self-reproducing unit. And I agree with generation length ... Make the changes and
+  just inform me." So Q7 is closed (one self-reproducing unit), the cache is not asked about
+  again, and the generation is 3 times the trial rates (a doubling of about 1,100 steps);
+  E020 checks that scale. Do not put any of the three to him again.
+- The same night: "You can push on main for the whole night." It ends when he is back.
+- The same night: "why is C drive full? Empty some of it."
+
 - 4 Dec: "Yes to both" (four laws before step 2, the other six during step 2's instrument
   checks; scattered light off by default).
 - 3 Dec: the dead go back to what they are made of ("so there is no dead and no food").

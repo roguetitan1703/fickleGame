@@ -95,3 +95,45 @@ holding units for ever makes life too easy. The constants.
 ## Machine time
 
 Under thirty minutes; check 12 is most of it.
+
+---
+
+## Result, 4 Dec 2026 (branch `engine-1d-circulation`, bb758ea; merged)
+
+Numbers first. The builder's run and the lead's own run on the merged code agree.
+
+- **Checks 1 to 17: pass** (19 of 19 new tests; every earlier test as before; the six
+  fingerprints unchanged).
+- **Every figure of checks 3 to 12 came out exactly as written,** among them: the even
+  field between 999,999,979 and 1,000,000,020; the single pieces at the positions given;
+  the pieces kept by a roll 43, 31, 16, 2 and 0 of 64, with the same pattern for the
+  typical piece.
+- **Check 16** (two touching pieces carried): gap −16 after 2,000 steps, no move cut short.
+- **Check 17** (the bonded clump of seven carried once round): 12 bonds, none broken, no
+  move cut short; the greatest stretch of a bond 14 units against a limit of 1,310. The
+  check the lead was least sure of passes with room.
+- **Check 18, the lead's own:** the engine equals `L11.py` in 18 comparisons of the water
+  (6 cases at 1, 30 and 700 steps) and in 3 single pieces of the lead's choosing (place
+  across, place down, radius, weight, steps, then where it ends and its steps at rest):
+  `6553600 3276800 131072 1048576 30000` ends at `10315898 4819919 0`;
+  `13107200 1310720 262144 4194304 20000` at `14675832 6201921 0`;
+  `1966080 13107200 4096 -500000 25000` at `2106213 307200 25000`.
+- **Matter from the bottom of a roll** (the top 64 rows' share of what began in rows 240 to
+  255): without the flow 0.7% after 20,000 steps and 10.9% after 60,000, exactly the lead's
+  figures; with the flow 1.31% and 18.6%. Predicted: 1 to 4%, and over 13%.
+- **Cost:** with the process on the full world runs at 9.15 steps a second against 9.38 on
+  6 threads, and 3.24 against 3.32 on 1: 2.3 to 2.5% of a step. The 6-thread runs had a
+  card check running beside them. **Predicted under 2%: not met,** by a little; the lead's
+  sixth prediction of cost to come out too low.
+
+One thing in the build the plan did not say: in check 12 a piece's carried remainders are
+set to nothing every 10,000 steps, because the lead's program does so (it runs each piece
+in stretches of 10,000). The figures are the program's.
+
+**The card program against this engine** (by the lead; it needed one line, since the
+engine's step now takes the flow): every check passes on the GTX 1650, 26 of 26 for water
+and pieces and 72 of 72 for the whole step. The first such run was void: the card program
+had not built and an old one ran.
+
+**Verdict: law L11 (the circulation) passes in the engine on one machine.** Final for one
+machine; its constants are trial values, to be set by E020.

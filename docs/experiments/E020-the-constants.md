@@ -115,3 +115,19 @@ life too easy. Anything about heredity.
 
 About an hour in the engine (the lifeless world is most of it). The card cannot run these
 worlds until make-up, division and the circulation are on it.
+
+## Added 4 Dec 2026, before any run: Om has agreed the scale
+
+Nothing above is changed. After this file was written Om agreed the lead's leaning: the
+generation is that of scale 3 (a doubling of about 1,100 steps). So the experiment no longer
+chooses among three; it tests one, and the other two are run as written to show what lies
+on either side.
+
+- **Scale 3 passes checks 3 to 5 and (a), (b) and (c):** it is taken, whatever scale 10 does.
+  If scale 10 passes too, that is reported to Om as room for a shorter generation, and
+  nothing is changed without his word.
+- **Scale 3 fails any of them:** it is not taken. The numbers go to Om with the scale the
+  rule above would have taken, and the constants are not set until he answers.
+
+The predictions above stand as written, among them that the lead is unsure of (b) at
+scale 3.
