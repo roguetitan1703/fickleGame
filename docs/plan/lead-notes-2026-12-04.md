@@ -63,6 +63,16 @@ is the largest lever on run time left). The lead has not yet looked at a picture
 `fe picture`. Om asked whether the session was still on Fable after its weekly limit showed
 100%: the lead could not tell, and said design work done after that point should be re-read.
 
+**Newest (read this one first):** the card now runs L1, L4, L5, L6 direct, L7 and L8 with
+pieces still, equal to the engine in 58 of 58 cases: 120 steps a second for the full world
+with 4,000 pieces (E014 has every table, and the engine timed law by law on a quiet
+machine). Running: card builder on `gpu-whole-step-c2` (moving pieces, the last stage; and a
+search for buffers read before written, the candidate cause of the old AMD faults); engine
+builder on `engine-1c-light-skip` (skip the dead scattered-light work, 12% of the engine's
+step; and the recorder's cost). **The C: drive of this PC is full (203 MB free): anything
+that writes large files must write to D:.** Two builders spoil each other's timings: only one
+may time at once, and the lead's own checks spoil them too.
+
 ## Thinking not yet written anywhere
 
 ### The law of circulation (the next law; not started)
