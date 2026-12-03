@@ -191,7 +191,7 @@ entering equals the heat leaving the top row with `ks = 16`.
 | Units at the quarters | 23, 23, 23, 23 | 19, 19, 19, 19 | 16, 16, 16, 16 |
 | Greatest number, and step | 23 at 6,500 | 19 at 800 | 16 at 0 |
 | Divisions; units ended | 7; 0 | 3; 0 | 0; 0 |
-| Built matter in all units, thousand millions: start, first quarter, half, end | 4,800; 1,400; 190; 0.0 | 4,800; 160; 0.0; 0.0 | 4,800; 0.0; 0.0; 0.0 |
+| Built matter in all units, thousand millions: start, first quarter, half, end | 4,800; 1,452; 197; 0.0 | 4,800; 150; 0.0; 0.0 | 4,800; 0.0; 0.0; 0.0 (266 at step 400) |
 | Time to double from 32 to 200 | never 32 | never 32 | never 32 |
 | Share of units below row 256 at the end | 0 | 0 | 0 |
 | Least of each oxidised form in the top 252 rows, share of the start | 0.990 | 0.998 | 0.999 |
