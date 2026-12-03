@@ -392,7 +392,16 @@ fn run(args: &[String]) -> Result<i32, String> {
             let pieces: usize = num(args, "--pieces")?;
             let species: usize = num(args, "--species")?;
             let steps: u64 = num(args, "--steps")?;
-            water::chem_bench(d, pieces, species, steps)?;
+            let bw = water::BenchWorld {
+                width: num(args, "--width").unwrap_or(0),
+                depth: num(args, "--depth").unwrap_or(0),
+                scatter: args.iter().any(|a| a == "--scatter"),
+                digest: args.iter().any(|a| a == "--digest"),
+            };
+            if bw.width > 0 && bw.depth == 0 {
+                return Err("--width needs --depth".into());
+            }
+            water::chem_bench(d, pieces, species, steps, &bw)?;
             Ok(0)
         }
         "water-parts" => {

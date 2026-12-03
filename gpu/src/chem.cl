@@ -152,3 +152,42 @@ __kernel void chem_pieces(__global const long* pold, __global long* pnew, __glob
     if (cutn) atom_add(&cnt[2], 1L);
     atom_add(&cnt[3], income[i]);
 }
+
+/* Law L7 (engine/src/chem.rs, digest): one work item for each piece, at the start of the step.
+   The rate kd from the built matter and the usable energy now held, then the loss from the store
+   (at least 1 if it holds any), added as heat to the cell of the piece's centre. */
+__kernel void digest(__global const long* px, __global const long* py, __global const long* built,
+                     __global long* en, __global long* kd, __global long* nw, __global int* flags,
+                     const int w, const int h, const int n, const long cn)
+{
+    const int i = get_global_id(0);
+    if (i >= n) return;
+    const long b0 = built[i], b1 = built[(long)n + i], b2 = built[2L * n + i];
+    const long tot = b0 + b1 + b2;
+    long e = en[i];
+    long kdv = 0;
+    if (tot != 0) {
+        long cat = mulc(b1, 1024L, flags) / tot;
+        if (cat < 32) cat = 32;
+        const long base = (768L * cat) >> 10;
+        const long top = mulc(STORE, tot, flags);
+        const long lack = top - min(e, top);
+        kdv = mulc(base, lack, flags) / top;
+    }
+    long leak = 0;
+    if (e > 0) {
+        leak = e >> 12;
+        if (leak < 1) leak = 1;
+    }
+    e -= leak;
+    kd[i] = kdv;
+    en[i] = e;
+    const long cx0 = (px[i] >> 16) % w;
+    const long cx = cx0 < 0 ? cx0 + w : cx0;
+    long cy = py[i] >> 16;
+    if (cy < 0) cy = 0;
+    if (cy > h - 1) cy = h - 1;
+    const long cell = cy * w + cx;
+    long before = atom_add(&nw[HEATS * cn + cell], leak);
+    if (before + leak >= LIM46) atomic_or(&flags[0], 1);
+}
