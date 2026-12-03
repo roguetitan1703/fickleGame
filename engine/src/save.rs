@@ -19,7 +19,7 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
         w.processes
             & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE | crate::world::CHEMISTRY
                 | crate::world::LIGHT | crate::world::SCATTER | crate::world::DIGEST
-                | crate::world::HEAT)
+                | crate::world::HEAT | crate::world::MAKEUP | crate::world::DIVIDE)
     } else {
         w.processes
     };
@@ -143,6 +143,21 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
             b.extend_from_slice(&v.to_le_bytes());
         }
     }
+    // Laws L9 and L10: written only when law L9 is on.
+    if w.processes & crate::world::MAKEUP != 0 {
+        b.extend_from_slice(b"MKE1");
+        for v in [w.max_pieces as u64, w.divided, w.refused, w.removed, w.free.len() as u64] {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        for v in &w.free {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        for m in &w.mk {
+            for v in [m.on as i64, m.sw, m.perm[0], m.perm[1], m.adh[0], m.adh[1], m.seal, m.divide_at, m.share] {
+                b.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+    }
     b
 }
 
@@ -207,7 +222,7 @@ pub fn load(path: &str) -> Result<World, String> {
     let mut magic: Option<[u8; 4]> = None;
     if r.p < bytes.len() {
         let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" {
+        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" {
             return Err("bad pieces magic".into());
         }
         magic = Some(m);
@@ -245,10 +260,11 @@ pub fn load(path: &str) -> Result<World, String> {
         w.pools.resize(w.pieces.len() * k, 0);
         w.chem.resize(w.pieces.len(), Default::default());
         w.lit.resize(w.pieces.len(), Default::default());
+        w.mk.resize(w.pieces.len(), Default::default());
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" {
+            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" {
                 return Err("bad pieces magic".into());
             }
             magic = Some(m);
@@ -284,7 +300,7 @@ pub fn load(path: &str) -> Result<World, String> {
             }
             if r.p < bytes.len() {
                 let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-                if &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" {
+                if &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" {
                     return Err("bad pieces magic".into());
                 }
                 magic = Some(m);
@@ -306,7 +322,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" {
+            if &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" {
                 return Err("bad chemistry magic".into());
             }
             magic = Some(m);
@@ -338,7 +354,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"LIT1" && &m != b"HET1" {
+            if &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" {
                 return Err("bad light magic".into());
             }
             magic = Some(m);
@@ -372,7 +388,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"HET1" {
+            if &m != b"HET1" && &m != b"MKE1" {
                 return Err("bad heat magic".into());
             }
             magic = Some(m);
@@ -393,9 +409,58 @@ pub fn load(path: &str) -> Result<World, String> {
         for _ in 0..nb {
             w.hb.push(r.u64()? as i64);
         }
+        magic = None;
+        if r.p < bytes.len() {
+            let m: [u8; 4] = r.take(4)?.try_into().unwrap();
+            if &m != b"MKE1" {
+                return Err("bad make-up magic".into());
+            }
+            magic = Some(m);
+        }
+    }
+    if magic == Some(*b"MKE1") {
+        w.max_pieces = r.u64()? as usize;
+        w.divided = r.u64()?;
+        w.refused = r.u64()?;
+        w.removed = r.u64()?;
+        let nf = r.u64()? as usize;
+        for _ in 0..nf {
+            w.free.push(r.u64()?);
+        }
+        w.mk.resize(w.pieces.len(), Default::default());
+        for i in 0..w.pieces.len() {
+            let mut v = [0i64; 9];
+            for e in v.iter_mut() {
+                *e = r.u64()? as i64;
+            }
+            if v[0] > 1 || !(1..=crate::makeup::SW_MAX).contains(&v[1]) {
+                return Err("bad make-up of a piece".into());
+            }
+            if v[2..7].iter().any(|x| !(0..=1024).contains(x)) {
+                return Err("levels must be 0 to 1024".into());
+            }
+            if !(0..=1024).contains(&v[8]) || v[7] < 0 {
+                return Err("bad drive to divide".into());
+            }
+            w.mk[i] = crate::makeup::Make {
+                on: v[0] == 1,
+                sw: v[1],
+                perm: [v[2], v[3]],
+                adh: [v[4], v[5]],
+                seal: v[6],
+                divide_at: v[7],
+                share: v[8],
+            };
+        }
     }
     if processes & crate::world::HEAT != 0 && processes & crate::world::CHEMISTRY == 0 {
         return Err("heat needs the chemistry".into());
+    }
+    if processes & crate::world::MAKEUP != 0 && processes & crate::world::CHEMISTRY == 0 {
+        return Err("the make-up of a piece needs the chemistry".into());
+    }
+    if processes & crate::world::DIVIDE != 0 && processes & crate::world::MAKEUP == 0 {
+        return Err("division needs the make-up of a piece".into());
     }
     if processes & crate::world::DIGEST != 0 && processes & crate::world::CHEMISTRY == 0 {
         return Err("self-digestion needs the chemistry".into());

@@ -6,7 +6,7 @@
 // Every amount moved is worked from old values only and each is computed once and applied to
 // both its holders, so the result does not depend on how the work is divided between threads.
 use crate::pieces::{Piece, CELL};
-use crate::world::{World, CHEMISTRY, DIGEST, EXCHANGE, HEAT, LIGHT, MOVE, OBSTRUCT, SPREAD};
+use crate::world::{World, CHEMISTRY, DIGEST, DIVIDE, EXCHANGE, HEAT, LIGHT, MAKEUP, MOVE, OBSTRUCT, SPREAD};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Time spent (nanoseconds, all runs of this process) in spreading, in the factors and places,
@@ -344,6 +344,15 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
         panic!("light needs the chemistry");
     }
     world.lit.resize(world.pieces.len(), Default::default());
+    world.mk.resize(world.pieces.len(), Default::default());
+    let makeup = procs & MAKEUP != 0;
+    let divide = procs & DIVIDE != 0;
+    if makeup && !chemistry {
+        panic!("the make-up of a piece needs the chemistry");
+    }
+    if divide && !makeup {
+        panic!("division needs the make-up of a piece");
+    }
     if chemistry && k < 8 {
         panic!("the chemistry needs at least 8 species");
     }
@@ -353,6 +362,14 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
     let mut plc: Option<Places> = None;
     let mut dirty = true;
     for _ in 0..steps {
+        // Law L10 at the very start of a step, then law L9: before every other law
+        if divide && crate::divide::lifecycle(world) {
+            dirty = true;
+        }
+        if makeup && crate::makeup::derive_all(world) {
+            dirty = true;
+        }
+        fbuf.resize(world.pieces.len() * 8, 0);
         if dirty {
             let t0 = std::time::Instant::now();
             fac = if obstruct { Some(factors(&world.pieces, w, h)) } else { None };
