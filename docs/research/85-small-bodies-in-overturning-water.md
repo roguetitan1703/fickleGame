@@ -156,3 +156,49 @@
 **Could not open:** these came back from the fetch tool as binary PDFs; the tool saved its own copies and I did nothing with them: arXiv 1003.4157 (pdf), the LSE paper "Particulate dispersal in a time dependent flow", Ebert et al. American Naturalist 2002, Hallberg and Adcroft 2014, and the PMEL page bric0722. HTTP 429: int-res.com (Brereton et al. 2018, abstract page). HTTP 403: Royal Society Interface 14, 20170453. Springer (Eur. Phys. J. E, i2005-10033-7): cookie redirect, not followed. Refused by the search tool's own filter (error naming a "bio" class): three queries about settling bodies in cellular flow, and the fetch of the ar5iv copy of 1003.4157; not retried in the same wording. Not opened because the fetch tool returns only PDFs for them: Stommel 1949 full text, Thorpe 2004, Leibovich 1983, Karp-Boss et al. 1996, Maxey and Corrsin 1986, Huisman et al. 1999.
 
 **Instructions seen inside pages:** none of the pages opened asked for any action. One fetch returned a redirect to a cookie page (Springer) and I did not follow it; the fetch tool's own messages asked me to paste text in place of binary content, which I treated as a block.
+
+---
+
+## Added by the lead, 4 Dec 2026: what this means for the law of circulation
+
+Inferences from the note, marked as such. The lead read the note in full and none of its
+sources. The note rests on extracts and search summaries throughout; the two numbers asked for
+first (the share of a cell that holds sinking bodies, and the bounds of the turbulence window)
+were not found.
+
+1. **A steady overturning cell holds slowly sinking bodies, and holds them for ever.** That is
+   Stommel's result as later papers state it (reported, not read): sinking bodies are held in
+   the part where water rises, floating ones in the part where it goes down. With inertia, or
+   when the flow changes in time, nothing is held permanently: bodies settle, some chaotically
+   (demonstrated in models). A cell has no inertia to speak of, so in our world the first
+   holds exactly. **A flow that never changes will therefore keep a unit up for ever, which no
+   real water does.** That is a known departure of a steady flow and belongs in the law's
+   "our hand".
+2. **In nature sinking is 100 to 10,000 times slower than the water of a wind roll** (the
+   reader's arithmetic from note 84). Ours can be about 16 times slower at most, because law
+   L2 limits a move to an eighth of a radius. The order is right; the ratio is not.
+3. **Too much mixing is as bad as too little** (the turbulence window, a model result): cells
+   mixed below the light lose more than they gain. A roll no deeper than the lit depth avoids
+   it. Width to depth of wind rolls is about 1 in models and one measurement, 2 to 10
+   elsewhere.
+4. **A small body turns with the water, at half its vorticity** (established). A flow that
+   carries a piece and does not turn it leaves the piece facing one way all the way round.
+   For our rolls that is one turn missed in about 100,000 steps.
+5. **Water moving past a small cell barely changes what it takes up:** 2% for a cell 10
+   micrometres across sinking a metre a day; doubling needs a body near a millimetre. So
+   carrying a unit together with its water, with no flow past it, is the right picture at the
+   size of our pieces.
+6. **The scheme has the properties needed, by textbook results the reader could state but not
+   open:** moving a share of the upstream cell's content across each side conserves the
+   total because each transfer is taken from one cell and given to the next; nothing goes
+   negative while a cell gives up no more than it holds; it blurs by `(speed × cell / 2) ×
+   (1 − share moved)`. The reader's algebra agrees with the lead's that a flow taken as
+   differences of one number held at cell corners has exactly no divergence in whole
+   numbers. One unreviewed preprint of 2026 does transport by whole-number transfers; no sea
+   model was found that does.
+7. **Bodies in a flow without divergence cannot be gathered by the flow alone;** floating
+   bodies held at the surface can, along the lines where water goes down. So bodies carried by
+   the same flow as the water do not pile up, which a separate random walk does (note 84).
+
+Not known after this note: how long a real mixed layer holds a sinking cell; the period of a
+wind roll; any measured share of a roll that holds bodies.

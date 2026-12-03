@@ -1445,8 +1445,220 @@ numbers.
 
 ---
 
+## L11. The circulation of the water: a given flow that carries what is dissolved and the pieces together
+
+**Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L11.py`, which includes L1 and L4 to L10 unchanged, and law L2's movement
+for a piece alone), after part B of research note 84 and research note 85 were read. Test:
+E019, written, not yet built. Every constant is a trial value.**
+
+**What it is for, from what is to be seen.** Units that stay in the lit water though they are
+heavier than it. Floating matter drawn into lines. What has sunk and gone back into solution
+brought up again. Water that mixes with nothing in it made or lost, and without bodies
+piling up where the mixing is weak. Check 4 found the need: an ordinary unit sinks its own
+radius in about 4,100 steps and doubles in about 3,100, so in still water every lineage
+leaves the light.
+
+**In reality** (research notes 84, part B, and 85, read in full by the lead; the lead opened
+none of their sources; both rest on extracts and search summaries).
+
+- Water does not swirl below about a millimetre (established). A cell is 50 to 500 times
+  smaller. It is carried with its neighbourhood, in a flow that changes smoothly from place
+  to place.
+- Wind makes rolls in the upper layer: water goes down along lines 1 to 300 metres apart at
+  2 to 10 centimetres a second and is stopped by the layer below. Rolls are about as wide as
+  they are deep (reported). Floating matter gathers along the lines where water goes down.
+- Cells sink 100 to 10,000 times more slowly than that water moves (the reader's arithmetic).
+- A roll that does not change holds slowly sinking bodies for ever in the part where water
+  rises, and floating bodies in the part where it goes down (Stommel 1949, as later papers
+  state it; reported, not read). When the flow changes in time nothing is held for ever
+  (demonstrated in models).
+- A sinking population lasts only between a least and a greatest mixing: too little and it
+  sinks out, too much and it is carried below the light (a model result; no numbers found).
+- A small body turns with the water, at half the water's vorticity (established).
+- Water moving past a cell of this size changes what it takes up by a few parts in a hundred
+  (demonstrated). So a cell and the water it feeds from travel together.
+- Models that spread the water and move bodies by a separate random walk pile the bodies up
+  where mixing is weak. Bodies carried by a flow without divergence cannot be gathered by it.
+  No model of a sea was found that carries matter in whole numbers.
+
+**What exists.**
+
+- For the world: a whole number `psi` at every corner of the grid of cells, zero along the
+  surface and along the floor. Corner `(i, j)` is the upper left corner of cell `(i, j)`;
+  across, corner column `W` is corner column 0. And two shifts, `cq` and `nc`.
+- The **flow across a side** is the difference of `psi` at its two ends. Across the left
+  side of cell `(i, j)`, counted positive to the right: `U(i, j) = psi(i, j+1) − psi(i, j)`.
+  Across its upper side, counted positive downward: `V(i, j) = psi(i, j) − psi(i+1, j)`.
+- Two limits on `psi`, checked when the world is made: no flow is greater than
+  `2^(cq + nc − 7)` either way; and for every cell the flows that leave it sum to at most
+  `2^(cq − 1)`.
+- **The trial flow: rolls.** The top `cd` rows are divided into rolls `cw` cells wide, an
+  even number of them round the world. In a roll, at the corner `i` across from its left
+  edge and `j` down, `psi = (i × (cw − i) × j × (cd − j) × (cd − j)) >> cs`, with the sign
+  reversed in every second roll. Below row `cd`, `psi` is zero. The water is fastest along
+  the surface and still along the bottom of the roll. For a full world: `cw = 250`,
+  `cd = 256`, `cs = 16`, `cq = 17`, `nc = 4`.
+
+**The law.**
+
+*Part (a): the water.* In every step whose number is a multiple of `2^nc` (the first step is
+number 0), before every other law of that step: across each side with flow `F`, an amount
+`(old[d] × |F|) >> cq` of each dissolved species moves out of the cell `d` that the flow
+leaves and into the cell it enters. Every side reads the amounts as they were before this
+part. Pieces are not in the way.
+
+*Part (b): the pieces.* In every step, the water round a piece moves by
+`wx = ((U(i, j) + U(i+1, j)) × 32,768) / 2^(cq + nc)` across and
+`wy = ((V(i, j) + V(i, j+1)) × 32,768) / 2^(cq + nc)` downward, rounded toward zero, where
+`(i, j)` is the cell of the piece's centre at the start of the step. This is the speed of the
+uncovered share of the piece's surroundings, the place law L2 left for it. Law L2's movement
+becomes
+
+`X = Fx × M + r_i × (sum over j of c_ij × ux_j) + r_i × (1024 − C_i) × wx + qx_i`
+
+with `C_i` the sum of the covers after law L2 has scaled them (so at most 1,024), and the
+same for `y` with `wy`. Everything else of law L2 is unchanged, its limit of an eighth of a
+radius included.
+
+In words: the water goes round in a pattern that is given with the world, as the light is.
+Every sixteenth step each cell passes a share of what is dissolved in it to the next cell
+downstream. A piece is moved with the water round it every step, and sinks or rises through
+that water as it would through still water.
+
+**Worked by hand.**
+
+- *Nothing is made or lost.* Each transfer is taken from one cell and given to its
+  neighbour. `L11.py` checks every total at every act.
+- *What flows into a cell equals what flows out,* whatever numbers `psi` holds: adding the
+  four flows of a cell, each of its four corner numbers appears once with each sign. So an
+  even field stays even, up to the rounding of each transfer (under one unit for each side).
+- *Never negative.* A cell gives up at most `old × (flows leaving) >> cq`, at most half of
+  what it holds, by the second limit.
+- *A piece alone* has `C = 0`, so `Δx = (Fx × M) / (1024 × r) + wx`: the water's move plus
+  its own sinking, with the remainder carried as before.
+- *A group moves as it would in still water, plus the water's move.* Where the water moves
+  evenly at `w` and every piece's last move was `w + u_j`, the sum becomes
+  `r × (sum of c_ij × u_j) + r × 1024 × w`: the still-water formula, plus `w`.
+- *The water alone never has a move cut short.* The first limit holds every flow to a 128th
+  of a cell a step, 512 units, an eighth of the least radius a piece can have.
+- *The blur it adds is small.* Passing a share `v` of a cell's content downstream blurs
+  like a spreading of `(v / 2) × (1 − v)` for each act (the standard result for this way of
+  carrying; note 85, not opened). At the fastest place of the trial flow `v` is 0.12 each
+  16 steps: 0.003 a step, against the eighth a step of law L1.
+
+**Worked by the lead** (every figure from `L11.py`; the small world is 32 by 16 cells with
+two rolls of 16 by 16, `cs = 4`, `cq = 13`, `nc = 4`; the typical piece has radius 131,072
+and weight 1,048,576 and sinks 32 units a step in still water).
+
+- *The trial flow of a full world.* The greatest flow across a side is 15,503 of 131,072
+  each 16 steps. The water of the top row at the middle of a roll moves 484 units a step
+  across; a third of the way down it does not move across; two thirds down it moves 162
+  the other way; in the last row of the roll, 1. Along one edge of a roll, a third of the
+  way down, it rises 295 units a step, and along the other it sinks 295. The edge where it
+  sinks is shared with the next roll, and so is the edge where it rises. The moves of the
+  water in two neighbouring cells never differ by more than 8 units a step, the roll's
+  bottom included.
+- *An even field stays even.* A thousand million of four species in every cell of the small
+  world: after 4,000 steps every cell holds between 999,999,979 and 1,000,000,020.
+- *A blob and a piece travel together.* 64 thousand million in one cell near the top of a
+  roll, with spreading turned off; and a piece of no weight started at the same place. In
+  cells from the left edge and the surface, the centre of the dissolved matter and the
+  centre of the piece: after 160 steps (9.04, 2.56) and (9.05, 2.54); after 800 steps
+  (10.79, 3.19) and (11.01, 3.13); after 1,600 steps (11.85, 4.66) and (12.04, 4.66); after
+  3,200 steps (11.12, 7.70) and (10.89, 8.04). By then the blob has spread over 244 cells
+  and its centre lies inside the curve the piece follows.
+- *Acting every 16 steps or every step is the same to a hundredth of a cell.* With
+  spreading on, the centre of the blob after 160 steps is at (11.453, 5.390) acting every
+  16 steps and (11.451, 5.391) with the same flow carried every step.
+- *In a small world spreading does the work.* Dissolved matter in the two lowest rows of the
+  small world: after 200 steps the top four rows hold 5.72 thousand million with the flow
+  and 5.65 without; after 1,000 steps 15.79 and 15.77; both are even by 4,000.
+- *In a still column 256 rows deep spreading is slow.* Matter in the lowest 16 rows: the top
+  64 rows hold 0.7% of it after 20,000 steps and 10.9% after 60,000 (25% is even). The
+  engine will give the figure with the flow.
+- *Going round.* In the full flow a piece of no weight started 60 cells from the edge where
+  water rises, at mid depth, goes round between 30 and 157 cells of depth and is back
+  within two cells of its start after 165,000 steps. The typical piece from the same place
+  goes round between 36 and 145 cells and is back after 158,000 steps. No move is cut short.
+- *Which pieces a roll keeps.* 64 single pieces started on a lattice over one roll, each run
+  until it is below the roll or for 600,000 steps. Kept: 43 of the typical piece (sinking 32
+  units a step); 31 of a piece sinking 64; 16 at 128; 2 at 256; none at 512. Those lost
+  start near the edge where water sinks and in the lowest quarter of the roll; those kept
+  go round on the side where water rises. The water rises at most 295.
+- *A piece that rises* 32 units a step: started 15 cells from the edge where water rises, it
+  is at the surface on the line where water goes down after 300,000 steps, resting against
+  the surface. Three started nearer the middle are still going round under that line.
+
+**What follows from it that we did not choose.**
+
+- *A roll holds a unit for ever, or loses it within one round.* What decides is where the
+  unit is and how fast it sinks against how fast the water rises. The part of a roll that
+  holds shrinks as sinking quickens: two thirds of it for the typical piece, a quarter at
+  four times that speed, none at sixteen times. A lineage whose units grow heavier, or join
+  into clumps that sink faster, is held in less and less of the roll and then in none. So
+  the flow sets a greatest sinking speed for staying in the light, and with it a greatest
+  size for bodies that have no other way to stay up.
+- *A unit keeps its round.* Near the middle of a roll the water stays at mid depth; the
+  outer rounds go from the surface to the bottom of the roll. Sisters start on the same
+  round. Different rounds see different light for many generations: a round takes about 50
+  doubling times.
+- *Rolls are nearly separate places.* Units cross from one roll to the next only at the
+  shared edges, by being pushed or by dividing across the edge.
+- *For dissolved matter the flow adds little inside a roll:* spreading alone evens a depth
+  of 256 rows in about 260,000 steps, and the water takes 165,000 to go round. The flow's
+  work is on the pieces, which do not spread.
+- *What sinks to the bottom of a roll is not lifted from there.* The flow dies away toward
+  the bottom of the roll, so matter that has gone back into solution there comes up by
+  spreading first.
+
+**Our hand, stated, and where it departs.**
+
+- **The flow is given and never changes.** It stands for the wind, which is given like the
+  light. It is not made by heat, by cooling at the surface, or by anything living (choice 3
+  already says the living make no flow). Because it never changes, what it holds it holds
+  for ever; real water holds a cell for a time. A flow that changes in time is the first
+  thing to add if the first living world shows units held too easily.
+- **It is slow.** Law L2 lets no piece move more than an eighth of its radius in a step, so
+  the water moves at most 15 times as fast as the typical piece sinks, and rises at most 9
+  times as fast. In nature the ratio is 100 to 10,000.
+- **Pieces are not in the way of the carried water,** though law L4 puts them in the way of
+  spreading. A piece travels with its water, so the flow passes nothing through it that its
+  own sinking does not already pass. A body held still against the flow, or sheared by it,
+  would have water carried through it; nothing in this law prevents that.
+- **A piece is carried and not turned.** In nature it would turn once in about one round.
+  Here a unit that points its front to the light keeps it there.
+- **Heat is not carried.** Law L8 spreads heat 64 times as fast as the fastest dissolved
+  matter: over the depth of a roll heat is even in about 4,000 steps, while the water takes
+  165,000 to go round.
+- **The water is carried every 16th step and the pieces every step.** The difference is
+  under a hundredth of a cell.
+- **A piece takes the flow of the cell of its centre** (its row held inside the world). From
+  one cell to the next the trial flow changes by at most a sixty-fourth of its greatest value.
+- **The rolls are products of whole numbers,** not of sines, since the core uses no sine.
+  The first shape tried had the water at full speed along the bottom of a roll, one cell
+  from water that does not move; it was changed before anything was built.
+
+**A form a graphics card can compute.** Part (a) is one pass over the cells every 16 steps:
+each cell reads its four neighbours and its four flows, which are a few multiplications of
+its own column and row. It has the shape of law L1. Part (b) is one look-up and two
+additions for each piece.
+
+**Does not yet include.** A flow that changes in time. A flow driven by heat. The turning of
+a piece by the water. Heat carried by the water. A second, slower flow for the deep water.
+Matter in the way of the flow.
+
+**What would show it wrong.** The total of any species changes in an act; any cell goes
+negative; an even field drifts; a piece alone does not move as the lead's program says; any
+figure above differs.
+
+---
+
 ## Change log
 
+- 4 Dec 2026: L11 (the circulation of the water) written and worked by hand, after part B of
+  research note 84 and research note 85 were read. It uses the place law L2 left for the
+  water's speed; nothing else in an earlier law changes. Heat is not carried.
 - 4 Dec 2026: L10 (division, and the end of a piece) written and worked by hand, after part A
   of research note 84 was read. Its test is not yet written.
 - 4 Dec 2026: L9 (from make-up to properties) written and worked by hand, after research note

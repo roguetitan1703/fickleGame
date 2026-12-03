@@ -359,3 +359,38 @@ is now skipped when the process is off.
 a record every 100 steps; 6.6 with one every 10: within the noise. A record of the full
 world is about 25 kB (depth 22 kB, pieces 3 kB); a save of it is 130 MB.
 
+
+---
+
+## Stage D, added at plan check 5 (4 Dec 2026), before it is built: make-up and division on the card
+
+Stages A to C leave out what a living world needs. Stage D adds laws L9 (from make-up to
+properties) and L10 (division, and the end of a piece) to the whole step on the card, with
+pieces that move. Bonds (law L3) and the circulation (law L11) follow as stages E and F. A
+world with bonds or adhesion is still refused.
+
+**Checks, each with its pass line.**
+
+| # | Check | Pass |
+|---|---|---|
+| D1 | Every check of `fg all-checks` as it stands | ALL PASS |
+| D2 | The 8 cases of E016 and the 7 cases of E017, as the engine's tests run them, each at its test steps and at 60 steps; and `halves` and `quarter` with movement on and adhesion 0 for 60 steps (the worlds of E018) | The card's saved bytes equal the engine's; the counts of divisions, refusals, removals and moves cut short are equal; on both devices, each run twice |
+| D3 | A world at its limit of pieces, and a world where pieces divide and are removed in the same step | Equal to the engine; nothing dropped |
+| D4 | The full world of 2,000 by 1,000 cells, 8 species, 4,000 pieces made as the case `growing` makes its piece (the same make-up, drives and amount at which it divides), scattered, with light, self-digestion, heat and movement on, 3,000 steps | The card's fingerprint equals the engine's, and the number of pieces at the end is equal, in 5 runs of 5 on the GTX 1650. The AMD part is run and recorded but its result is not a pass line (plan check 5) |
+| D5 | Nothing leaves the card during a run except what is asked for | No read of piece or cell buffers between the first and last step of D4 |
+
+**Measured.** The world of D4 on the GTX 1650 and in the engine on 6 threads: steps a second
+over the first 200 steps and over the last 200; milliseconds for the make-up and for
+division; the number of pieces at the start and the end.
+
+**Predictions, written before the run.**
+
+- D1 to D5 pass. The likeliest difference: the numbers given to back daughters when several
+  pieces divide in one step (law L10 takes pieces in the order of their numbers and gives the
+  lowest free number).
+- The make-up adds under half a millisecond to a step, because the card already works the
+  paths and places of every piece again each step for movement. Division adds under a third
+  of a millisecond when few pieces divide.
+- The full world runs between 60 and 85 steps a second at 4,000 pieces. The lead's
+  predictions of cost have been too hopeful five times; the lower figure is the one to plan
+  with.
