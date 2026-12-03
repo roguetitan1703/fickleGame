@@ -5,6 +5,12 @@ it is put to him again with the rest. Draft 2 adds what a builder needs and the 
 missing: the shape of a piece, the law of contact, how matter obstructs what spreads, and the edges
 of the world.**
 
+## Changed since by the laws (4 Dec 2026)
+
+**Heat is not slowed by matter** (law L8, from research note 82). The stuff of cells conducts
+heat 2 to 4 times worse than water, where holding heat would need a hundred thousand times. The
+line below that heat passes through matter according to its composition is withdrawn.
+
 ## What it decides
 
 1. Matter is held as **pieces in continuous space**; the quantities that spread are held on a
@@ -133,3 +139,4 @@ would be evidence, independent of what we hoped for, to revisit the number of di
   ratio of piece to cell, and the edges of the world added (review 74, findings 3 and 14). The
   claim about the earlier simulation corrected: its largest body had 12 cells, in one run.
 - 2 Dec 2026: the law of contact corrected by law L2: a piece has no inertia at the scale observed.
+- 4 Dec 2026: heat no longer slowed by matter (law L8, research note 82).

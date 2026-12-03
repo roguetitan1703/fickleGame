@@ -18,7 +18,7 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
     let procs = if w.pieces.is_empty() {
         w.processes
             & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE | crate::world::CHEMISTRY
-                | crate::world::LIGHT | crate::world::SCATTER)
+                | crate::world::LIGHT | crate::world::SCATTER | crate::world::DIGEST)
     } else {
         w.processes
     };
@@ -358,6 +358,9 @@ pub fn load(path: &str) -> Result<World, String> {
             l.lf = v[6];
             l.lb = v[7];
         }
+    }
+    if processes & crate::world::DIGEST != 0 && processes & crate::world::CHEMISTRY == 0 {
+        return Err("self-digestion needs the chemistry".into());
     }
     if processes & crate::world::LIGHT != 0 && processes & crate::world::CHEMISTRY == 0 {
         return Err("light needs the chemistry".into());

@@ -90,3 +90,105 @@ itself should become the card program: that is decided after this result.
 ## Machine time
 
 Under one hour.
+
+---
+
+## Result of stage A, 4 Dec 2026 (branch `gpu-whole-step-a`, 5be2f9e; merged)
+
+Numbers first. The builder's figures; the lead reran `fg all-checks` on the merged code.
+
+- **Check 1 (stage A): pass.** 24 cases of E009 with no moving piece (the two `sink` cases
+  are left for stage C), each for its test's steps and for 60 steps: saved bytes and both
+  counters equal the engine's, on device 0 in 3 runs of 3 and on device 1 in 3 of 3. The
+  lead's own run: 24 of 24 on each device.
+- **Check 6, so far: pass.** Places held to a limit: 12,710 on the card and in the engine
+  (`crowd`); pools held: 40 and 40 (`empty_small`).
+- **Check 7: pass.** `fg all-checks`: all pass (the builder's run and the lead's).
+- No wrong result on the AMD part in these runs. They were not made under load.
+
+**Measured** (100,000 pieces held still, 16 species, world of 1,024 by 1,361 cells, 100
+steps, middle of three, the card's bytes equal to the engine's in every run):
+
+| | Steps a second | Engine, 6 threads, same session |
+|---|---|---|
+| GTX 1650 | 58.9 | 6.3 |
+| AMD part | 13.4 | 6.2 |
+
+On the GTX 1650 a step is 3.9 to 4.5 ms of spreading and 12.5 to 14.7 ms of exchange:
+exchange is 73 to 78% of the step. Working the factors and the places again every step
+would add 0.7 ms.
+
+**Reading, by the lead.** Stage A is correct on both devices and nine times the engine. The
+split is not what the lead expected: exchange touches 12.8 million place-and-species pairs
+against spreading's 22 million cell-and-species pairs, yet takes three times as long. The
+cause is not known; the builder is timing its parts. With exchange as it is, the whole step
+cannot reach the upper half of the predicted 40 to 100 steps a second: water and exchange
+alone are 59. The prediction's lower half stands until the chemistry and light are on.
+
+---
+
+## Result of stage B, part 1, 4 Dec 2026 (branch `gpu-whole-step-b`, 8285d85; merged)
+
+Law L5 on the card, pieces held still. Self-digestion (L7) is not yet in: its engine build is
+not merged. The builder's figures; the lead reran `fg all-checks` on the merged code (all pass,
+174 lines).
+
+- **Check 2, for law L5: pass.** 11 cases of E011 (all but `sinking`), each for its test's
+  steps and for 60: saved bytes and every counter equal the engine's, on each device in 3 runs
+  of 3; the lead's run 11 of 11 on each device. Spending cut: 1,448 and 1,448 (`light_fed`),
+  2,837 and 2,837 (`cycle`).
+- **Check 7: pass.**
+
+**Measured** (100,000 pieces held still, 16 species, 100 steps, middle of three, bytes equal
+to the engine's in all six runs):
+
+| | Steps a second | Engine, 6 threads, same session |
+|---|---|---|
+| GTX 1650 | 56.1 | 6.5 |
+| AMD part | 13.9 | 7.5 |
+
+GTX 1650, ms a step: spreading 3.7 to 4.3; exchange 11.7 to 12.6; chemistry of cells 1.2 to
+1.8; chemistry of pieces 0 to 1.1.
+
+**Where exchange's time goes** (GTX 1650, ms): the whole 13.7 to 15.3. Without the atomic adds
+into cells 5.4; also without reading the count of places 2.7; also without reading the cell
+0.9. So about 10 is the adds, 2.6 the count, 2.4 the cell, 0.9 the arithmetic.
+
+**Reading, by the lead.** The chemistry costs the card little, as predicted. Exchange is slow
+because each place writes to 16 arrays at scattered addresses, not because of its arithmetic.
+Ordered next, with results to stay identical: one buffer of the step's changes laid out by
+cell and then species, added to the cells in a second pass; the same layout for what exchange
+reads. Branch `gpu-whole-step-b2`.
+
+---
+
+## Added 4 Dec 2026: the species count, and the simple levers (Om: go at the largest part with the simplest fix)
+
+**Measured by the lead** on the merged code (GTX 1650, 100,000 pieces held still, water,
+exchange and chemistry, 100 steps, runs alternated so the card was awake; bytes equal to the
+engine's in every run):
+
+| Species | Steps a second | ms a step | Engine, 6 threads |
+|---|---|---|---|
+| 16 | 58.4, 61.5 | 17.1, 16.3 | 7.1, 6.7 |
+| 8 | 100.5, 108.0 | 10.0, 9.3 | 12.4, 12.7 |
+
+The laws as written use 8 species, and 7 once heat is law L8's. Every figure before this in
+this file was for 16, the count of the full world with the eight secondary compounds, which
+are not written. **The first bench of a session is slow** (38 steps a second at 8 species,
+twice): the card is waking. Earlier single figures may include that.
+
+**The lead's prediction was "about twice"; measured 1.75 times.**
+
+**Levers in order of simplicity,** largest part first. Exchange is still the largest part at
+8 species (about 6 of 10 ms).
+
+| Lever | Code | Expected | State |
+|---|---|---|---|
+| Run the species the laws use (8, then 7) | None | 1.75 times, measured | Done: a choice of world |
+| Do no work for a species that cannot pass a surface or cannot spread | A test in two kernels | A seventh to an eighth of exchange | Ordered |
+| The step's changes laid out by cell and then species | One buffer, one pass | Most of the 10 ms of adds at 16 species | Ordered |
+| A world no larger than the question needs | None | In proportion to cells and pieces | For each run of step 2: the lead states the size and why |
+| Paths and places worked only for pieces that moved or grew | Small | Not yet measured; matters once law L9 changes radii every step | Named in E016 |
+| Scattered light off | None | Half of a step with light | Done (check 3) |
+

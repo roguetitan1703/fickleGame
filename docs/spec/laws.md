@@ -891,7 +891,8 @@ any figure above differs.
 **Status: written 3 Dec 2026 (night) and worked by the lead in integer arithmetic
 (`docs/spec/worked/L7.py`, which includes L1 and L4 to L6 unchanged), after research notes 79
 and 81 were read and after Om said the dead should go back to what they are made of. Test:
-E013, written 4 Dec, not yet run. Not final. Every constant is a trial value.**
+E013, passed on one machine on 4 Dec (engine ccc104c); the engine matches the lead's program in
+every case. Final for one machine. Every constant is a trial value.**
 
 **What it is for, from what is to be seen.** The dead giving back what they held, so that a
 closed world does not run down. A unit short of energy wasting away, and a fed one not. A shell
@@ -980,8 +981,474 @@ matter; a piece with a full store and an income loses it; any figure above diffe
 
 ---
 
+## L8. Heat: held in blocks, spreading fast, leaving at the surface, and changing rates
+
+**Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L8.py`, which includes L1 and L4 to L7 unchanged), after research note 82
+was read. Test: E015, written 4 Dec, not yet run. Not final. Every constant is a trial value.**
+
+**What it is for, from what is to be seen.** Water that is warmer where light is absorbed and
+by day, and cooler at depth and by night. Living things that work, and waste away, faster
+where it is warm. A world that takes energy in as light and gives it back as heat, so that it
+neither heats for ever nor needs the heat removed by hand.
+
+**In reality** (research note 82, read in full by the lead; the lead opened none of its
+sources).
+
+- Heat spreads through water 68 to 90 times faster than oxygen does (established).
+- A cell cannot be warmer than its water: a hundred-thousandth of a degree by the standard
+  calculation (argued; the measurements that claim more are disputed). The matter of cells
+  conducts heat 2 to 4 times worse than water. A body must be millimetres across and working
+  hard to be one degree warmer.
+- The temperature of water is set by the column: where light is absorbed, what leaves at the
+  surface (most by evaporation; all of it faster from warmer water), and mixing.
+- Rates of living chemistry rise about twofold for 10 degrees (established for the growth of
+  phytoplankton). Capture of light and the spreading of dissolved matter respond little.
+- No model read computes heat in integers with exact conservation.
+
+**What exists.**
+
+- The world is divided into **blocks** of `B` by `B` cells, `B = 2^hs` (`hs = 3`, so 8 by 8;
+  the width and depth of the world must be whole blocks). Each block holds an amount of heat
+  `h`, an integer, never negative and under 2 to the power 60.
+- For the world: `ks`, the share of a top block's heat that leaves in a step, in 1,024ths, at
+  most 512; `t0`, the temperature at which every rate is as the other laws write it; `tds`,
+  from 10 to 50: a rate doubles for every `2^tds` of temperature (0: temperature changes no
+  rate).
+- The **temperature** of a cell is its block's heat for one cell: `t = h >> (2 × hs)`.
+- Cells no longer hold heat from one step to the next, and heat is not a dissolved species.
+
+**The law.** Every part reads the state at the start of the step.
+
+*Part (a): where heat goes when it is made.* Laws L5, L6 and L7 make heat in a cell. At the
+end of the step all heat made in a cell is added to the cell's block.
+
+*Part (b): spreading.* Law L1's arithmetic on the grid of blocks, with the rate one eighth:
+from block `a` to each neighbour `b`, `f = (old[a] − old[b]) / 8`, rounded toward zero. Across,
+the world wraps round; the top row has no neighbour above and the bottom row none below.
+Pieces are not in the way.
+
+*Part (c): leaving.* Each block of the top row loses `(old[a] >> 10) × ks`. It is counted as
+heat that has left the world.
+
+*Part (d): what temperature does.* With `d = t − t0` and `n = d >> tds` (rounded down, also
+when `d` is negative) and `fr = (d − (n << tds)) >> (tds − 10)`:
+
+- `warm = 16,384` if `n ≥ 4`; `64` if `n < −4`; otherwise `(1,024 + fr) << n`, or
+  `(1,024 + fr) >> −n` when `n` is negative.
+
+So `warm` is 1,024 at `t0`, doubles for each `2^tds` above and halves for each below, in
+straight pieces between the doublings, and is held between a sixteenth and sixteen times. It
+multiplies three rates, each by the `warm` of the cell concerned (for a piece, the cell of its
+centre at the start of the step):
+
+- Oxidation by itself (L5, part a): after `q` is found and held to its limits,
+  `q ← (q × warm) >> 10`, held again to `R >> 3` and `O >> 4`.
+- A piece's capacity (L5, part c): `cap ← (cap × warm) >> 10`.
+- The rate of self-digestion (L7): `kd ← (kd × warm) >> 10`.
+
+It does not multiply the capture of light, spreading, exchange, or the leak of the store.
+
+In words: heat is one amount for a patch of water 8 cells across, because across less than
+that it is always even. It moves between patches 64 times as fast as the fastest dissolved
+matter. It leaves from the top in proportion to how much is there. Where the water is warmer,
+chemistry is faster, the living work faster and the dead return faster.
+
+**Worked by hand.**
+
+- *Nothing is lost or made.* Part (a) moves heat from cells to their block. In part (b),
+  rounding toward zero gives `f(b→a) = −f(a→b)`. Part (c) moves heat to the count of what has
+  left. So account 3 of law L5 becomes: energy held, plus light that has left, plus heat that
+  has left, less what has entered, never changes. `L8.py` checks it at every step.
+- *Never negative.* A block loses at most four eighths by spreading and, in the top row, at
+  most `ks/1024`, a half.
+- *Why blocks of 8.* An eighth of the difference between blocks 8 cells apart is 64 times the
+  spreading of an eighth between cells 1 apart, since the rate goes with the square of the
+  distance. The measured ratio of heat to a small dissolved molecule is 68 to 90. A single
+  amount for 64 cells also costs a sixty-fourth of the work of one dissolved species.
+- *Blocks of one cell are law L1.* In a world of 4 by 4 cells with blocks of one cell, the
+  figures are those of 4 by 4 blocks of 8, to the last unit.
+- *The rates stay inside their limits.* `q × warm` is under 2 to the power 43 times 2 to the
+  power 14. `cap × warm` is under 2 to the power 60 while `kt` is at most 1,024. `kd` becomes
+  at most 12,288 in 2 to the power 20, about 1.2% a step, under L5's limit of an eighth.
+- *Where it stops.* Two blocks differing by under 8 units exchange nothing: 8 units in a
+  block holding thousands of millions.
+
+**Worked by the lead** (every figure from `L8.py`).
+
+- *Heat in one block of 16, dark and closed* (64 thousand million in one block): after 10
+  steps the least block holds 0.85 and the most 8.16 thousand million; after 100 steps 3.9966
+  and 4.0034; after 1,000 steps every block is within 16 units of 4,000,000,000. The total
+  never changes.
+- *A column 8 blocks deep, heat in the top block:* after 10 steps, from the top, 29.7, 20.3,
+  9.7, 3.3, 0.8, 0.14, 0.02, 0.001 thousand million; after 100 steps 10.3 down to 5.8; after
+  1,000 steps even. With `ks = 16`: 6.3 of the 64 has left after 10 steps, 21.0 after 100,
+  53.3 after 1,000, 63.5 after 3,000.
+- *Light on a column of water, 8 cells by 64, `ks = 16`.* 16 thousand million enter each
+  step. After 4,000 steps 15.96 thousand million leave as heat each step and the top block
+  holds 1,021 thousand million (the level at which loss equals income is 1,024). The floor
+  block is the warmest (1,600), because in so shallow a world much light reaches the floor.
+  With `ks = 0` the same world holds 1,600 thousand million after 100 steps and 64,000
+  after 4,000, and keeps rising.
+- *The wall of law L4* (eight touching pieces of passage 0 right across): after 2,000 steps
+  none of the dissolved matter above it has passed, and the heat above it is even over the
+  whole depth (85 thousand million in each row of blocks).
+- *The multiplier.* At `t0` less 5, 4, 3, 2, 1 and 0 doublings and plus 1 to 5: 64, 64, 128,
+  256, 512, 1,024, 2,048, 4,096, 8,192, 16,384, 16,384. Half-way between `t0` and one
+  doubling above: 1,536.
+- *Oxidation by itself* (reduced A and oxidant at a thousand million in a cell): at `t0` one
+  step takes 909,400 of the reduced A; one and a half doublings warmer, 2,728,200; three
+  doublings colder, 113,675. The warm water heats itself by 2% in 100 steps.
+- *A dead piece* (law L7's, 100 thousand million of each element): one doubling warmer its
+  rate is 510 and 61.3 is left after 1,000 steps and 37.5 after 2,000; one doubling colder
+  the rate is 127 and 88.6 and 78.5 are left. At `t0`: 255, and 78.4 after 1,000.
+- *The growing unit of law L7 in full light,* in a world of 24 by 24 cells where the light
+  and `ks = 16` hold the water at 64 thousand million for a cell at the top and 71 where the
+  unit is. With temperature changing no rate it holds 105.1 thousand million of each element
+  after 1,000 steps and 117.7 after 2,000, as in law L7. With `t0` at 64 (the unit's water
+  is 0.42 of a doubling warm): 102.2 and 103.0, its store all but empty. One doubling warmer
+  still: 77.3 and 63.3; it wastes away. One doubling colder: 106.6 and 123.2, with its store
+  nearly full.
+
+**What follows from it that we did not choose.**
+
+- *The trial unit does better in cold water than in warm.* Its income is light, which
+  temperature does not change; its spending and its self-digestion both rise with warmth. In
+  warm water it spends its store down and is then digested faster. This is the direction
+  measured in nature (respiration responds to temperature more than photosynthesis does),
+  and here it comes from one multiplier and not from two.
+- *The world sets its own temperature.* Heat held settles where what leaves at the top
+  equals what light brings in: `(h >> 10) × ks` for each top block against the light
+  entering above it. So `ks` and the light fix the temperature, and `t0` says what that
+  temperature is to the chemistry.
+- *The floor of a shallow, clear world is its warmest place,* and the top its coolest, since
+  heat leaves only at the top. Real still water is warmest at the top; a real column cooled
+  from above overturns. That overturning is the law of circulation.
+- *Reduced matter that oxidises by itself warms its water, which speeds the oxidation.* The
+  effect is small at the amounts tried.
+
+**Our hand, stated, and where it departs.**
+
+- **Heat is even across 8 cells at once.** True to the evidence for bodies of the size of our
+  pieces. It means no unit can warm itself or its neighbours apart from the rest of its
+  block, and heat cannot be a signal between neighbours (choice 11 lists that use as one we
+  have no pathway for; this law closes it at the scale of a few bodies).
+- **Matter does not slow heat.** Choice 2 said it would, by composition. The evidence is a
+  factor of 2 to 4 against the hundred thousand needed to matter. Choice 2 is amended.
+- **One multiplier for all chemistry,** as most models of seas use. In nature different
+  reactions respond differently, and performance falls above an optimum because proteins
+  unfold. Neither is here; the second belongs with the law from make-up to properties.
+- **Loss at the surface in proportion to the heat held** stands for evaporation, radiation
+  and conduction to the air together. The air has no temperature of its own; heat never
+  enters from above except as light.
+- **Spreading and exchange do not respond to temperature.** In nature they rise by a
+  quarter for 10 degrees.
+- **Doubling in straight pieces.** Choice 9 allows it. It is exact at each doubling and at
+  most 6% above the true curve between.
+
+**A form a graphics card can compute.** Part (a) is a sum of 64 cells for each block. Parts
+(b) and (c) are law L1 on a grid a sixty-fourth of the size. Part (d) is shifts and one
+multiplication for each cell and piece.
+
+**Does not yet include.** Heat carried by moving water (the law of circulation). Seasons. An
+upper limit of temperature for living matter. Damage by heat. Any effect of temperature on
+the water's resistance or on spreading.
+
+**What would show it wrong.** Energy held plus what has left differs from what has entered,
+at any step; a block's heat goes negative; a wall of pieces holds heat back; any figure
+above differs.
+
+---
+
+## L9. From what a piece is made of to its properties
+
+**Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L9.py`, which includes L1 and L4 to L8 unchanged), after research note 83
+was read (and notes 76, 78 and 80 before it). Test: E016, written 4 Dec, not yet run. Not final. Every constant
+is a trial value, and this law has more of our hand in it than any other.**
+
+**What it is for, from what is to be seen.** A unit that grows taking more room. Units of
+different make-up differing in what they can do: one heavy and stiff, one fast and short-lived,
+one light. A unit becoming more of a wall, an absorber or a store by what it builds. Until this
+law every property of a piece was a number given by hand.
+
+**In reality** (research note 83, read in full by the lead; no source in it was read as full
+text).
+
+- Cells are 60 to 80% water. A whole cell is 8 to 14% denser than water, and that is set
+  mostly by its share of water. Of dry matter, wall and mineral are the heaviest (0.6 to 1.7
+  above water), protein 0.35 above, lipid 0.1 below.
+- The rate of growth follows the share of working machinery in a straight line.
+- Strength comes from a wall. For a given inner pressure the wall's share of the cell does
+  not depend on the cell's size (the reader's arithmetic).
+- What passes a cell's surface is set by channels and transporters, which are machinery in
+  the surface, and by the substance; not by the bulk make-up. Walls pass everything small.
+- Machinery turns over in hours; walls are kept.
+- Size is free over eight orders of magnitude.
+- No model or simulation read derives density, stiffness and permeability from what a body
+  holds.
+
+**What a piece holds for this law.** Its built matter `A`, `B`, `C` (law L5). `sw`: the water
+it holds against its normal amount, in 1,024ths (1,024 is normal; set by the law of change of
+volume, not yet written; here it is given). Five **levels** from 0 to 1,024, which a living
+unit's network will set and which here are given: the permeability of its front half and of
+its back half, the adhesion of each half, and how far it seals.
+
+**The law.** At the start of each step, for each piece, with `T = A + B + C`:
+
+- Shares, in 1,024ths: `a = (A × 1024) / T`, and `b`, `c` likewise. Packing:
+  `pk = 1,048,576 / sw`.
+- **Volume and radius.** `Vk = (T × sw) / (VOL × 1024)` in 1,024ths of a cell, with
+  `VOL = 23,320,000`. `r = floor(sqrt((Vk << 28) / 201))`, held between 4,096 and 1,048,576.
+- **Weight in water** (law L2). `w = (12 × A + 7 × B − 2 × C) >> 21`, rounded down. The water
+  a piece holds weighs nothing in water, so `sw` is not in it.
+- **Stiffness** (law L2). `s = 64 + ((a × pk) >> 10) × 3`, at most 1,024.
+- **What its surface can do.** `smax = (4 × b × pk) >> 10`, at most 1,024.
+- **Adhesion of each half** (law L3): its level, at most `smax`.
+- **Permeability of each half** (law L4): its level, at most `smax`, and at least 64.
+- **Passage it leaves** (law L4): `pt = (410 × (1024 − seal)) >> 10`, where `seal` is its
+  level of sealing, at most `smax`.
+- **Capacity** (law L5): `kt = 2` for every piece, so capacity is in proportion to built B.
+- **Light, for one cell of the piece crossed** (law L6), in 1,024ths: captured in the first
+  waveband `(b × pk × 144) >> 20`; captured in the second `(c × pk × 144) >> 20`; absorbed as
+  heat in each `(pk × 8) >> 10`; scattered in each `(a × pk × 96) >> 20`.
+- A piece with no built matter has the least radius, no weight, stiffness 64, no adhesion,
+  permeability 64, passage 410 and takes no light.
+
+In words: a piece is as large as its matter and its water make it. A is heavy, stiffens it
+and scatters light. B is the machinery: it gives capacity, captures the first waveband, lets
+the surface open, close, hold and seal, and is what self-digestion takes first (law L7). C is
+light enough to lift, and captures the second waveband. Everything a piece does per cell of
+itself is in proportion to how tightly it is packed, so a unit that takes in water becomes
+larger, softer and more transparent without weighing more.
+
+**Worked by hand.**
+
+- *The typical piece.* A hundred thousand million of each element at normal water:
+  `Vk = 3 × 10^11 / 23,320,000 = 12,864`, the volume of a disc of radius two cells, and
+  `r = 131,072`. Twice the matter: `r = 185,363`, the square root of two times as much.
+- *Nothing here creates or destroys.* The law writes properties only. Matter, energy and
+  the accounts of law L5 are untouched.
+- *Limits.* `T × sw` is under 2 to the power 47 times 2 to the power 12. `Vk << 28` is under
+  2 to the power 63 while `Vk` is under 2 to the power 35, which the greatest radius
+  guarantees. Every other product is under 2 to the power 40.
+
+**Worked by the lead** (every figure from `L9.py`; matter in thousand millions; light figures
+are captured, heat, scattered for the first waveband and then the second).
+
+| Piece | A, B, C | Radius | Weight | Stiffness | Surface | Light |
+|---|---|---|---|---|---|---|
+| Thirds | 100, 100, 100 | 131,072 | 810,623 | 1,024 | 1,024 | 47, 8, 31 and 47, 8, 31 |
+| Worker | 50, 200, 50 | 131,072 | 905,990 | 574 | 1,024 | 95, 8, 15 and 23, 8, 15 |
+| Walled | 200, 50, 50 | 131,072 | 1,263,618 | 1,024 | 680 | 23, 8, 63 and 23, 8, 63 |
+| Storer | 50, 50, 200 | 131,072 | 262,260 | 574 | 680 | 23, 8, 15 and 95, 8, 15 |
+| All C | 0, 0, 300 | 131,072 | −286,103 | 64 | 0 | 0, 8, 0 and 144, 8, 0 |
+| Floater | 10, 50, 300 | 143,583 | −61,989 | 148 | 568 | 19, 8, 2 and 119, 8, 2 |
+| Thirds, twice the water | 100, 100, 100 | 185,363 | 810,623 | 574 | 682 | 23, 4, 15 and 23, 4, 15 |
+| Thirds, half the water | 100, 100, 100 | 92,681 | 810,623 | 1,024 | 1,024 | 95, 16, 63 and 95, 16, 63 |
+| Thirds, doubled | 200, 200, 200 | 185,363 | 1,621,246 | 1,024 | 1,024 | as thirds |
+| Dead wall | 300, 0, 0 | 131,072 | 1,716,613 | 1,024 | 0 | 0, 8, 96 and 0, 8, 96 |
+
+The same units growing in full light for 2,000 steps, with laws L5 to L7 as they stand (heat
+as in those laws):
+
+| Unit | Built A, B, C at 2,000 steps | Radius | Store | Rate of self-digestion |
+|---|---|---|---|---|
+| Thirds | 116.1, 116.1, 116.1 | 141,219 | 777 | 112 |
+| Worker | 73.9, 140.1, 73.9 | 128,400 | 59 | 354 |
+| Walled | 186.4, 65.6, 65.6 | 134,843 | 448 | 102 |
+| Storer | 76.3, 76.3, 218.7 | 145,834 | 1,486 (full) | 0 |
+| Thirds, twice the water | 121.6, 121.6, 121.6 | 204,404 | 1,161 | 52 |
+| Thirds, surface shut to the least | 122.8, 122.8, 122.8 | 145,220 | 1,473 (full) | 0 |
+
+**What follows from it that we did not choose.**
+
+- *The worker loses machinery.* With two thirds of its matter as B it can spend four times
+  what the thirds unit can, runs its store down, and is digested three times as fast; its B
+  falls from 200 to 140 while the others rise. More machinery than income can feed is lost.
+- *The storer does best of the four make-ups.* It captures the second waveband, which water
+  absorbs least, keeps a full store, and is not digested at all. It also sinks at a third of
+  the speed. Whether that is too easy a way to live is a question for the constants.
+- *A swollen unit grows faster than a normal one* in open water (121.6 against 116.1): it
+  is larger, so it meets more light and more water, at no weight. What swelling costs is in
+  the law of change of volume, not yet written. Until then this is a gift.
+- *A unit that shuts its surface grows faster than one that leaves it open* (122.8 against
+  116.1): an open surface lets out the reduced matter the unit has made. So opening the
+  surface has a cost without any charge being set for it.
+- *A unit can float only if it is almost all C* (ten parts of C to one of A and B together
+  as weighed). Units of ordinary make-up sink, at about a radius in 4,000 to 5,000 steps.
+- *Light captured changes in jumps as a unit grows,* because a piece shades the cells whose
+  centres it covers (law L6): 3,611 million a step until the radius passes a cell centre,
+  then 4,729.
+
+**Our hand, stated, and where it departs.** This law is our hand throughout: no source gives
+its form. The parts that lean on evidence, and the parts that do not:
+
+- **A is structure, B machinery, C stores** is choice 4, and matches the three-way division
+  the evidence shows. **C lighter than water** takes lipid as the store; carbohydrate, the
+  other common store, is heavier than protein.
+- **C captures the second waveband** has no basis in the evidence. It is there so that the
+  two wavebands ask for different matter (choice 4).
+- **The surface's abilities come from B** follows the evidence that channels, transporters
+  and adhesion proteins are machinery. **A piece cannot close its surface below a
+  sixteenth** stands for the leak every membrane has; it also lets what self-digestion
+  frees leave a dead piece.
+- **Stiffness from the share of A** follows the evidence on walls; the numbers do not.
+- **Permeability is no longer lowered by A** as choice 4 said: walls pass everything small.
+- **Sealing is a sixth thing a unit can set** (law L4 left this open). It is separate from
+  adhesion and from the surface's own permeability, as in real tissues.
+- **Capacity in a straight line with B.** The evidence supports the straight line. Choice 4
+  asks for curved laws so that specialising pays. The curves here come from the other laws:
+  light captured saturates with what a piece holds (L6), uptake goes with radius and not
+  volume (L4), and machinery beyond what income feeds is digested (L7).
+- **A piece smaller than the least radius is given the least radius,** so a speck is drawn
+  larger than its matter. When a piece stops being a piece belongs with the law of division.
+
+**A form a graphics card can compute.** One piece at a time: three divisions for the shares,
+one for packing, one for volume, one square root of a whole number, the rest shifts.
+
+**Does not yet include.** What sets `sw` and what changing it costs. What setting a level
+costs. An upper temperature for B. Crowding inside a tightly packed piece. The strength at
+which a piece ruptures.
+
+**What would show it wrong.** Any account of law L5 changes when this law is on; a property
+differs from the table; a piece's radius leaves law L2's limits.
+
+---
+
+## L10. Division, and the end of a piece
+
+**Status: written 4 Dec 2026 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L10.py`, which includes L1 and L4 to L9 unchanged), after part A of research
+note 84 was read. Test: E017, written 4 Dec, not yet run. Not final. The genome is not in this law: copying it
+and sharing it are the law of heredity's, in step 2.**
+
+**What it is for, from what is to be seen.** One unit becoming two. Daughters that are equal,
+or one large and one small. Daughters that stay together or part. A lineage. And the last of
+a digested piece disappearing.
+
+**In reality** (research note 84, part A, read in full by the lead; no source opened).
+
+- When to divide is decided inside the cell from something it counts: most bacteria and
+  mammalian cells add a fixed amount between birth and division, yeasts divide nearer a fixed
+  size (established for the bacteria).
+- Contents are shared in proportion; things present in few copies by chance.
+- Unequal division is real and controlled (a yeast bud can be a fifth of its mother).
+- No cost of the act of division was found. Copying the genome is under 2% of building a
+  cell (argued).
+- Whether daughters part is a separate matter from dividing.
+
+**What a piece holds for this law.** A **drive to divide**, on or off, and a **share** `sh`
+from 0 to 1,024. In a living unit both come from its network. Here the drive is on when the
+piece's built matter reaches an amount given by hand.
+
+**The law.** Both parts are worked at the start of a step, before law L9 and every other
+law, on pieces in the order of their numbers.
+
+*Part (a): the end of a piece.* A piece that holds no built matter is removed. Its pools are
+added to the cell of its centre, its usable energy to that cell as heat, and its number
+becomes free.
+
+*Part (b): division.* A piece whose drive is on becomes two. For every amount `X` the parent
+holds (the built matter of each element, each pool, the usable energy), the **front
+daughter** takes `(X × sh) >> 10` and the **back daughter** the rest.
+
+- If either daughter would hold less than `2^28` of built matter in all, or the world
+  already holds as many pieces as it can, the piece does not divide, and the refusal is
+  counted.
+- Each daughter keeps the parent's axis, its water `sw`, its five levels and its drives.
+  Its radius and other properties follow from law L9 in the same step.
+- With `r` the parent's radius and `rf`, `rb` the daughters': the front daughter's centre
+  is the parent's moved `r − rf` along the axis, the back daughter's `r − rb` against it.
+  Each daughter lies inside the parent's outline and touches it.
+- The front daughter keeps the parent's number. The back daughter takes the lowest free
+  number, or the next new one.
+- A bond of the parent (law L3) goes to the daughter in whose half its place lies, and the
+  place is written again from that daughter's centre.
+
+Law L2 then moves the daughters apart, since they overlap. Law L3 joins them if the back
+half of the front daughter and the front half of the back daughter adhere. Nothing else is
+done to keep them together or to part them.
+
+**Worked by hand.**
+
+- *Nothing is lost or made.* The back daughter takes `X − ((X × sh) >> 10)`, so each amount
+  is shared to the last unit. Removal moves pools and energy to one cell. `L10.py` checks
+  the accounts of law L5 across both parts at every step.
+- *Sizes.* Equal halves of the typical piece have radius 92,681 each, the parent's divided
+  by the square root of two: the two together cover what the parent covered. Their centres
+  lie 38,391 either side of the parent's, 76,782 apart, where touching would be 185,362: they
+  overlap by 108,580, and law L2 closes at most a quarter of an overlap a step, so they are
+  clear of each other in about 20 steps.
+- *The store.* A daughter's share of usable energy can exceed four times its built matter by
+  a few units of rounding; law L5 turns the excess into heat in the same step.
+
+**Worked by the lead** (every figure from `L10.py`; the typical piece of 100 thousand million
+of each element, 400 of usable energy and pools of a thousand million, at the centre of a
+world of 24 by 24 cells, front upward).
+
+- *Equal halves:* two pieces of radius 92,681 at 38,391 above and below the parent's centre,
+  each with 50,000,000,000 of each element and 200,000,000,000 of usable energy.
+- *A quarter and three quarters:* the front daughter has radius 65,536 and lies 65,536
+  above; the back daughter has radius 113,511 and lies 17,561 below.
+- *Front pointing sideways:* the same halves, side by side.
+- *Too small:* a piece of 300 million in all does not divide; one refusal is counted.
+- *A piece told to divide whenever it holds 10 thousand million:* 2, 4, 8, 16 and 32 pieces
+  after 1 to 5 steps, and no more: the 32 hold 9.4 thousand million each.
+- *A piece with pools and no built matter:* removed in the first step; all it held is in
+  the water of one cell.
+- *The growing unit of law L9, dividing at 315 thousand million:* it divides once, between
+  steps 1,000 and 1,500; at 2,000 steps the daughters hold 172.7 and 169.7. (This program
+  does not move pieces, so the two stay overlapped and one shades the other; in the engine
+  law L2 parts them.)
+
+**What follows from it that we did not choose.**
+
+- *The front daughter of an upward-pointing parent is the one nearer the light,* and stays
+  so while the two remain joined. Unequal fortunes of sisters come from where they lie.
+- *Dividing costs a unit nothing but makes two smaller bodies:* each sinks more slowly (law
+  L2: speed goes with radius), meets more water for its matter (law L4: uptake goes with
+  radius), and shades itself less (law L6). So small size is favoured until something else
+  favours large.
+
+**Our hand, stated, and where it departs.**
+
+- **When to divide is the unit's.** The evidence gives no one rule, so none is placed in
+  the world. The unit placed at the start (choice 8) will have a rule in its network.
+- **Sharing is exact and in proportion,** never by chance. True for amounts of thousands of
+  millions. The genome is the exception, and is not in this law.
+- **No energy is charged for the act.** No measured cost was found. Choice 7 says an action
+  costs the physical work it does; the work here is the genome's copying (step 2) and the
+  moving apart, which law L2 does without charge to anyone. That last is a gift, and is
+  small: the daughters move less than one radius.
+- **Daughters start inside the parent's outline,** overlapping, and are pushed apart. In a
+  crowd the push passes to the neighbours; that is how a growing body presses outward.
+- **A piece ends only when its built matter is nothing.** A piece of a few units is still a
+  piece of the least radius (law L9).
+
+**A form a graphics card can compute.** Each piece decides from its own state. The new
+numbers come from a running count over the pieces in order, which a card computes in
+parallel. Division is rare, so its cost is the count.
+
+**Does not yet include.** The genome and its copying. Shedding a piece with no genome.
+Gene products. Pieces held inside a piece. What the daughters' levels should be when the
+network sets them differently for each.
+
+**What would show it wrong.** Any account of law L5 differs across a division or a removal;
+a daughter's centre lies outside the parent's outline; two runs give the daughters different
+numbers.
+
+---
+
 ## Change log
 
+- 4 Dec 2026: L10 (division, and the end of a piece) written and worked by hand, after part A
+  of research note 84 was read. Its test is not yet written.
+- 4 Dec 2026: L9 (from make-up to properties) written and worked by hand, after research note
+  83 was read. Its test is not yet written.
+- 4 Dec 2026: L8 (heat) written and worked by hand, after research note 82 was read. Heat is no
+  longer a dissolved species when this law is on; choice 2's line that matter slows heat is
+  withdrawn.
 - 3 Dec 2026: L4 revised from research note 78 before anything was built: the way through a
   piece is set by a number of its own (the passage it leaves), not by the permeability of its
   surface; each species gains an ease of passing a surface. Every earlier worked figure stands.

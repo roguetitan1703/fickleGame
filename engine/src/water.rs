@@ -6,7 +6,7 @@
 // Every amount moved is worked from old values only and each is computed once and applied to
 // both its holders, so the result does not depend on how the work is divided between threads.
 use crate::pieces::{Piece, CELL};
-use crate::world::{World, CHEMISTRY, EXCHANGE, LIGHT, MOVE, OBSTRUCT, SPREAD};
+use crate::world::{World, CHEMISTRY, DIGEST, EXCHANGE, LIGHT, MOVE, OBSTRUCT, SPREAD};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Time spent (nanoseconds, all runs of this process) in spreading, in the factors and places,
@@ -327,6 +327,10 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
     world.chem.resize(world.pieces.len(), Default::default());
     let chemistry = procs & CHEMISTRY != 0;
     let light = procs & LIGHT != 0;
+    let digest = procs & DIGEST != 0;
+    if digest && !chemistry {
+        panic!("self-digestion needs the chemistry");
+    }
     if light && !chemistry {
         panic!("light needs the chemistry");
     }
@@ -354,6 +358,7 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
             new.copy_from_slice(&world.cells);
         }
         SPREAD_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        let leaks = if digest { crate::chem::digest(world) } else { Vec::new() };
         let lheat = if light { Some(crate::light::shine(world, threads)) } else { None };
         let oldpools = if chemistry { world.pools.clone() } else { Vec::new() };
         let t0 = std::time::Instant::now();
@@ -370,6 +375,16 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
             let t0 = std::time::Instant::now();
             crate::chem::pieces(world, &oldpools, &mut new, threads);
             crate::chem::PIECES_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        }
+        if !leaks.is_empty() {
+            let cn = w * h;
+            for &(c, v) in &leaks {
+                let x = &mut new[crate::chem::HEAT * cn + c];
+                *x += v;
+                if *x >= crate::chem::MAX_AMOUNT {
+                    panic!("step {}: heat in cell ({}, {}) passes 2^46", world.step, c % w, c / w);
+                }
+            }
         }
         if let Some(lh) = lheat {
             let cn = lh.len();

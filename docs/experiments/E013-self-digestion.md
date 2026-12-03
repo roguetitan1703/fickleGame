@@ -70,3 +70,27 @@ world then keeps running: that is the first living world. Damage by light and by
 ## Machine time
 
 Under ten minutes.
+
+---
+
+## Result, 4 Dec 2026 (branch `engine-1b-digest`, ccc104c; merged)
+
+Numbers first. The builder's run and the lead's own run of the tests on the merged code agree.
+
+- **Checks 1 to 11: pass.** 109 tests of the engine pass, 11 of them new (E013). Every figure
+  of the table is met exactly: rates 255, 24 and 511; `dead` 8,784,641,672 at 10,000 steps;
+  `full` 560,007,393 and usable energy 790,544,320 at 30,000; `lit` 147,276,709,690 at 4,000.
+  The six fingerprints are unchanged and old saved files load and save byte for byte.
+- **Check 12, the lead's own: pass.** `fe case` against `L7.py dump`: all 9 cases the same at
+  1 and 30 steps, and `dead`, `lit` and `full` at 700 (the builder compared all 9 at 700: the
+  same).
+- **Predictions:** both checks predictions right. The likeliest difference named (the rate
+  worked from the energy before the loss) did not occur.
+- **Cost: not measured.** The builder's timings were taken while the lead's card runs were
+  going and are not usable (6 threads read faster with the process on than off). A clean
+  timing is ordered with the heat build. The prediction (under 2%) is neither confirmed nor
+  refuted.
+
+**Verdict: law L7 passes in the engine on one machine.** Final for one machine; the
+second-machine check is owed, as for L1 to L6.
+

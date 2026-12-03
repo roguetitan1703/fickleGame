@@ -130,6 +130,12 @@ fn run(args: &[String]) -> Result<(), String> {
                 println!("counts formed {} broken {} cut {} step {}", w.formed, w.broken, w.cut_short, w.step);
                 return Ok(());
             }
+            if fickle_engine::cases::L7_NAMES.contains(&name.as_str()) {
+                let mut w = fickle_engine::cases::l7_build(name)?;
+                w.run(steps, threads);
+                print!("{}", fickle_engine::cases::l7_dump(&w));
+                return Ok(());
+            }
             if fickle_engine::cases::L6_NAMES.contains(&name.as_str()) {
                 let mut w = fickle_engine::cases::l6_build(name)?;
                 w.run(steps, threads);
@@ -260,6 +266,9 @@ fn run(args: &[String]) -> Result<(), String> {
                 w.processes = SPREAD | MOVE | OBSTRUCT | EXCHANGE;
                 if args.iter().any(|a| a == "--chemistry" || a == "--light") {
                     w.processes |= CHEMISTRY;
+                }
+                if args.iter().any(|a| a == "--digest") {
+                    w.processes |= DIGEST;
                 }
                 if args.iter().any(|a| a == "--light") {
                     w.processes |= LIGHT;

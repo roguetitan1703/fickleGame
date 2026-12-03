@@ -88,6 +88,7 @@ class World(L4.World):
                 xr = old[r][i]
                 q = (((xr >> 16) * (ox >> 16)) >> 8) * self.kself[k]
                 q = min(q, xr >> 3, ox >> 4)
+                if q: q = min((q * self.warm_cell(i)) >> 10, xr >> 3, ox >> 4)     # law L8; 1,024 without it
                 if q:
                     c[r][i] -= q; c[o][i] += q; c[OX][i] -= q; c[HEAT][i] += E_RED * q
         # (2) and (3): each piece
@@ -107,6 +108,7 @@ class World(L4.World):
                 dec.append(min(q, b[k] >> 3))
             # (3) what the piece does by its own action, each as a share of its capacity
             cap = (b[1] * a['kt']) >> 10
+            cap = (cap * self.warm_cell(cell)) >> 10                               # law L8; 1,024 without it
             dsum = max(ONE, sum(a['red']) + sum(a['oxi']) + sum(a['syn']) + sum(a['brk']))
             red, oxi, syn, brk = [], [], [], []
             for k, (o, r) in enumerate(ELEMENTS):
@@ -145,6 +147,10 @@ class World(L4.World):
         assert self.light != lit or self.potential() <= pot, 'usable energy from nothing'
 
     seed = 1
+
+    def warm_cell(self, cell):
+        # law L8: what the temperature of this cell multiplies a rate by, in 1,024ths
+        return ONE
 
 
 # ---- the cases ----
