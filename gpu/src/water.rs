@@ -4,11 +4,11 @@ use crate::cl::{self, Arg, Buf, Multi};
 use fickle_engine::cases;
 use fickle_engine::pieces::CELL;
 use fickle_engine::save::to_bytes;
-use fickle_engine::world::{World, CHEMISTRY, EXCHANGE, MOVE, OBSTRUCT, SPREAD};
+use fickle_engine::world::{World, CHEMISTRY, DIGEST, EXCHANGE, LIGHT, MOVE, OBSTRUCT, SCATTER, SPREAD};
 use std::time::Instant;
 
 pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("exchange3.cl"), "\n", include_str!("chem.cl"));
-const NAMES: [&str; 18] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3"];
+const NAMES: [&str; 19] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3", "digest"];
 const K_CCELLS: usize = 6;
 const K_CPIECES: usize = 7;
 const K_XDL: usize = 8;
@@ -21,6 +21,7 @@ const K_SORTF: usize = 14;
 const K_A3: usize = 15;
 const K_C3: usize = 16;
 const K_B3: usize = 17;
+const K_DIGEST: usize = 18;
 
 /// How exchange is done: 0 atomic adds into the cell arrays (the first form), 1 atomic adds into a
 /// buffer by cell then species, added by a kernel over cells, 2 as 1 with the old amounts also
@@ -102,6 +103,8 @@ pub struct WRun<'a> {
     rank: Buf,
     pub chem_cells_on: bool,
     pub chem_pieces_on: bool,
+    pub digest: bool,
+    pub digest_on: bool,
     shift: i32,
     mask: i64,
     wp: i64,
@@ -118,6 +121,7 @@ pub struct Out {
     pub light: i64,
     pub built: Vec<i64>,
     pub en: Vec<i64>,
+    pub kd: Vec<i64>,
 }
 
 impl<'a> WRun<'a> {
@@ -127,12 +131,16 @@ impl<'a> WRun<'a> {
         let n = world.pieces.len();
         let cn = w * h;
         let procs = world.processes;
-        let allowed = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | if n == 0 { MOVE } else { 0 };
+        let allowed = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | DIGEST | if n == 0 { MOVE } else { 0 };
         if procs & !allowed != 0 {
             return Err(format!("stage A computes spreading, factors and exchange with pieces that do not move (processes {})", procs));
         }
         let exchange = procs & EXCHANGE != 0 && n > 0;
         let chem = procs & CHEMISTRY != 0;
+        let digest = procs & DIGEST != 0;
+        if digest && !chem {
+            return Err("self-digestion needs the chemistry".into());
+        }
         if chem && k < 8 {
             return Err("the chemistry needs at least 8 species".into());
         }
@@ -266,6 +274,8 @@ impl<'a> WRun<'a> {
             rank: ib(if xm == 3 { n * 8 * 4 } else { 8 })?,
             chem_cells_on: chem,
             chem_pieces_on: chem && n > 0,
+            digest,
+            digest_on: digest && n > 0,
             shift: p.den.trailing_zeros() as i32,
             mask: (p.den - 1) as i64,
             wp: world.wp(),
@@ -561,6 +571,31 @@ impl<'a> WRun<'a> {
         )
     }
 
+    /// Law L7 at the start of the step: the rate and the loss from the store, every piece.
+    pub fn enqueue_digest(&self) -> Result<(), String> {
+        if !self.digest_on {
+            return Ok(());
+        }
+        let o = 1 - self.cur;
+        self.m.launch(
+            K_DIGEST,
+            &[
+                Arg::B(&self.px),
+                Arg::B(&self.py),
+                Arg::B(&self.built),
+                Arg::B(&self.en),
+                Arg::B(&self.kd),
+                Arg::B(&self.cells[o]),
+                Arg::B(&self.flags),
+                Arg::I32(self.w as i32),
+                Arg::I32(self.h as i32),
+                Arg::I32(self.n as i32),
+                Arg::I64(self.cn as i64),
+            ],
+            self.n,
+        )
+    }
+
     /// Parts (b) and (c) of law L5, every piece.
     pub fn enqueue_chem_pieces(&self) -> Result<(), String> {
         if !self.chem_pieces_on {
@@ -599,6 +634,7 @@ impl<'a> WRun<'a> {
     /// One step, enqueued, not waited for.
     pub fn step_enqueue(&mut self) -> Result<(), String> {
         self.enqueue_spread()?;
+        self.enqueue_digest()?;
         self.enqueue_exchange()?;
         self.enqueue_chem_cells()?;
         self.enqueue_chem_pieces()?;
@@ -647,14 +683,16 @@ impl<'a> WRun<'a> {
             pools = vec![0i64; self.n * self.k];
             self.m.read_i64(&self.pools[self.pcur], &mut pools)?;
         }
-        let (mut built, mut en) = (Vec::new(), Vec::new());
+        let (mut built, mut en, mut kd) = (Vec::new(), Vec::new(), Vec::new());
         if self.chem && self.n > 0 {
             built = vec![0i64; 3 * self.n];
             self.m.read_i64(&self.built, &mut built)?;
             en = vec![0i64; self.n];
             self.m.read_i64(&self.en, &mut en)?;
+            kd = vec![0i64; self.n];
+            self.m.read_i64(&self.kd, &mut kd)?;
         }
-        Ok(Out { cells, pools, held_cell: c[0] as u64, held_pool: c[1] as u64, scaled: c[2] as u64, light: c[3], built, en })
+        Ok(Out { cells, pools, held_cell: c[0] as u64, held_pool: c[1] as u64, scaled: c[2] as u64, light: c[3], built, en, kd })
     }
 
     /// The world as the engine would hold it after the steps run here.
@@ -671,6 +709,7 @@ impl<'a> WRun<'a> {
                     out.chem[i].built[k] = o.built[k * self.n + i];
                 }
                 out.chem[i].e = o.en[i];
+                out.chem[i].kd = o.kd[i];
             }
             out.scaled = from.scaled + o.scaled;
             out.light = from.light + o.light;
@@ -692,8 +731,8 @@ fn fp_of(b: &[u8]) -> u64 {
 }
 
 /// The card's world after `steps` steps from `w0`.
-fn card_world(m: &Multi, d: &cl::DeviceInfo, w0: &World, steps: u64) -> Result<World, String> {
-    let mut r = WRun::new(m, d, w0)?;
+fn card_world(m: &Multi, d: &cl::DeviceInfo, wc: &World, w0: &World, steps: u64) -> Result<World, String> {
+    let mut r = WRun::new(m, d, wc)?;
     r.prepare()?;
     r.steps(steps)?;
     r.read_world(w0)
@@ -701,9 +740,9 @@ fn card_world(m: &Multi, d: &cl::DeviceInfo, w0: &World, steps: u64) -> Result<W
 
 /// Step by step on both (the card is read back at every step, for diagnosis only): the first
 /// step, and the first cell, pool or counter, that differs.
-fn diagnose(m: &Multi, d: &cl::DeviceInfo, w0: &World, steps: u64) -> Result<String, String> {
+fn diagnose(m: &Multi, d: &cl::DeviceInfo, wc: &World, w0: &World, steps: u64) -> Result<String, String> {
     let mut e = w0.clone();
-    let mut r = WRun::new(m, d, w0)?;
+    let mut r = WRun::new(m, d, wc)?;
     r.prepare()?;
     let (w, n, k) = (w0.params.width as usize, w0.params.width as usize * w0.params.height as usize, w0.params.species as usize);
     for s in 1..=steps {
@@ -761,6 +800,16 @@ fn cases_list() -> Vec<(&'static str, Vec<u64>)> {
     v
 }
 
+/// The cases of E011 and, with law L7 on, of E013 (those whose light is nothing: the light of
+/// `lit` and `dim` is law L6, not on the card yet).
+fn chem_build(name: &str) -> Result<World, String> {
+    if cases::L7_NAMES.contains(&name) {
+        cases::l7_build(name)
+    } else {
+        cases::l5_build(name)
+    }
+}
+
 /// Every case of E011 but `sinking` (which moves), the numbers of steps its test uses, and 60.
 fn chem_cases_list() -> Vec<(&'static str, Vec<u64>)> {
     let mut v: Vec<(&'static str, Vec<u64>)> = Vec::new();
@@ -774,6 +823,24 @@ fn chem_cases_list() -> Vec<(&'static str, Vec<u64>)> {
             "light_fed" | "light_starved" | "dark_fed" | "dark_no_oxidant" => vec![5000],
             "flooded" => vec![1000],
             "cycle" => vec![100, 3000],
+            _ => vec![],
+        };
+        st.push(60);
+        st.sort();
+        st.dedup();
+        v.push((n, st));
+    }
+    // E013 (the longest, 30,000 steps of `full`, is cut to 10,000)
+    for n in cases::L7_NAMES {
+        let mut st: Vec<u64> = match n {
+            "dead" => vec![1, 1000, 3000, 10000],
+            "dead_wall" | "dead_rich" => vec![1, 1000, 10000],
+            "dead_small" => vec![10000],
+            "full" => vec![1, 1000, 3000, 10000],
+            "half" => vec![3000],
+            "dark" => vec![1000],
+            "lit" => vec![1000, 2000, 4000],
+            "dim" => vec![1000, 2000],
             _ => vec![],
         };
         st.push(60);
@@ -807,7 +874,7 @@ pub fn check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
 }
 
 pub fn chem_check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
-    check_cases(d, "chem-check", chem_cases_list(), cases::l5_build)
+    check_cases(d, "chem-check", chem_cases_list(), chem_build)
 }
 
 fn check_cases(d: &cl::DeviceInfo, tag: &str, list_of_cases: Vec<(&'static str, Vec<u64>)>,
@@ -823,13 +890,20 @@ fn check_cases(d: &cl::DeviceInfo, tag: &str, list_of_cases: Vec<(&'static str, 
     let (mut pass, mut fail) = (0u32, 0u32);
     for (name, steps) in list_of_cases {
         let w0 = build(name)?;
+        if w0.l0 != [0, 0] {
+            println!("{} SKIP {} needs light (law L6), not on the card yet", tag, name);
+            continue;
+        }
+        // the card computes without light; light of nothing changes nothing in the engine
+        let mut wc = w0.clone();
+        wc.processes &= !(LIGHT | SCATTER);
         let mut ok = true;
         let mut detail = String::new();
         let mut last = String::new();
         for &st in &steps {
             let mut e = w0.clone();
             e.run(st, 3);
-            let c = match card_world(&m, d, &w0, st) {
+            let c = match card_world(&m, d, &wc, &w0, st) {
                 Ok(c) => c,
                 Err(msg) => {
                     ok = false;
@@ -845,7 +919,7 @@ fn check_cases(d: &cl::DeviceInfo, tag: &str, list_of_cases: Vec<(&'static str, 
             );
             if !same {
                 ok = false;
-                detail = format!("steps {}: {}", st, diagnose(&m, d, &w0, st)?);
+                detail = format!("steps {}: {}", st, diagnose(&m, d, &wc, &w0, st)?);
                 break;
             }
         }
@@ -948,12 +1022,62 @@ pub fn bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64) -> R
 }
 
 /// The heap world of `fe bench-pieces --heap --exchange --chemistry`, pieces held still.
-pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64) -> Result<(), String> {
+/// The size of the world apart from the number of pieces: `width` and `depth` in cells (0: the
+/// world of `heap_chem`), pieces `scatter`ed evenly through the top 280 rows, `digest` (law L7) on.
+pub struct BenchWorld {
+    pub width: usize,
+    pub depth: usize,
+    pub scatter: bool,
+    pub digest: bool,
+}
+
+/// The world of `chem_bench`, made here and also given to the engine as a clone.
+fn bench_world(pieces: usize, species: usize, bw: &BenchWorld) -> Result<World, String> {
     let mut w = cases::heap_chem(pieces, species);
-    w.processes = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY; // the pieces are held still
+    if bw.width > 0 {
+        let (wc, hc) = (bw.width, bw.depth);
+        let old_h = w.params.height as i64;
+        let (old_wc, k) = (w.params.width as usize, species);
+        if bw.scatter {
+            // a lattice through the top rows: no two pieces overlap (the spacing is at least 4 cells)
+            let rows_h = (hc.min(280)) as f64;
+            let cols = ((pieces as f64 * wc as f64 / rows_h).sqrt().ceil() as usize).max(1);
+            let rows = (pieces + cols - 1) / cols;
+            let (dx, dy) = (wc as i64 * CELL / cols as i64, hc.min(280) as i64 * CELL / rows as i64);
+            if dx < 4 * CELL || dy < 4 * CELL {
+                return Err(format!("{} pieces do not fit in {} x {} cells without overlap", pieces, wc, hc.min(280)));
+            }
+            for (i, p) in w.pieces.iter_mut().enumerate() {
+                let (c, r) = ((i % cols) as i64, (i / cols) as i64);
+                p.x = c * dx + dx / 2;
+                p.y = r * dy + dy / 2;
+            }
+        } else {
+            if wc < old_wc {
+                return Err("the heap needs a width of at least the heap's".into());
+            }
+            let shift = hc as i64 - old_h;
+            if shift < 0 {
+                return Err("the heap is deeper than the world".into());
+            }
+            for p in w.pieces.iter_mut() {
+                p.y += shift * CELL;
+            }
+        }
+        w.params.width = wc as u32;
+        w.params.height = hc as u32;
+        w.cells = vec![cases::BIG; wc * hc * k];
+    }
+    w.processes = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | if bw.digest { DIGEST } else { 0 }; // pieces held still
+    Ok(w)
+}
+
+pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64, bw: &BenchWorld) -> Result<(), String> {
+    let w = bench_world(pieces, species, bw)?;
     println!(
-        "world {} x {} cells, {} species, {} pieces, passage 410, permeability 1024, chemistry on, pieces held still where the heap starts",
-        w.params.width, w.params.height, species, pieces
+        "world {} x {} cells, {} species, {} pieces ({}), passage 410, permeability 1024, chemistry on{}, pieces held still",
+        w.params.width, w.params.height, species, pieces, if bw.scatter { "scattered through the top 280 rows" } else { "in a heap" },
+        if bw.digest { ", self-digestion on" } else { "" }
     );
     let mut e = w.clone();
     let t = Instant::now();
@@ -989,10 +1113,11 @@ pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64)
     drop(r);
     // cumulative runs: spreading; with exchange; with the chemistry of cells; (all: the run above)
     let mut times = Vec::new();
-    for (ex, cc) in [(false, false), (true, false), (true, true)] {
+    for (ex, cc, dg) in [(false, false, false), (true, false, false), (true, true, false), (true, true, true)] {
         let mut rr = WRun::new(&m, d, &w)?;
         rr.exchange = ex;
         rr.chem_cells_on = cc;
+        rr.digest_on = dg && rr.digest;
         rr.chem_pieces_on = false;
         rr.prepare()?;
         let t = Instant::now();
@@ -1000,16 +1125,17 @@ pub fn chem_bench(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64)
         times.push(t.elapsed().as_nanos().max(1));
     }
     let (sp, ex, cc) = (times[0], times[1].saturating_sub(times[0]), times[2].saturating_sub(times[1]));
-    let cp = ns.saturating_sub(times[2]);
+    let dg = times[3].saturating_sub(times[2]);
+    let cp = ns.saturating_sub(times[3]);
     let per = |x: u128| x as f64 / 1e6 / steps as f64;
     let pc = |x: u128| 100.0 * x as f64 / ns as f64;
     println!(
-        "device {} ms_per_step spreading {:.3} exchange {:.3} chemistry_cells {:.3} chemistry_pieces {:.3} (differences of cumulative runs)",
-        d.index, per(sp), per(ex), per(cc), per(cp)
+        "device {} ms_per_step spreading {:.3} exchange {:.3} chemistry_cells {:.3} digest {:.3} chemistry_pieces {:.3} (differences of cumulative runs)",
+        d.index, per(sp), per(ex), per(cc), per(dg), per(cp)
     );
     println!(
-        "device {} share_percent spreading {:.1} exchange {:.1} chemistry_cells {:.1} chemistry_pieces {:.1}",
-        d.index, pc(sp), pc(ex), pc(cc), pc(cp)
+        "device {} share_percent spreading {:.1} exchange {:.1} chemistry_cells {:.1} digest {:.1} chemistry_pieces {:.1}",
+        d.index, pc(sp), pc(ex), pc(cc), pc(dg), pc(cp)
     );
     Ok(())
 }
