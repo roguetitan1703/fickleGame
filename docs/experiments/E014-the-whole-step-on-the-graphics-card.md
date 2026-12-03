@@ -362,6 +362,71 @@ world is about 25 kB (depth 22 kB, pieces 3 kB); a save of it is 130 MB.
 
 ---
 
+## Result of stage C, 4 Dec 2026 (branch `gpu-whole-step-c2`, 3499cce; merged)
+
+Numbers first. The card now computes the whole step with pieces that move: laws L1, L2, L4,
+L5, L6 without scattered light, L7 and L8.
+
+- **Check 3 and check 6: pass.** `chem-check` has 72 cases (the 58 of before, 11 of E004,
+  `sink`, `sink_closed`, `sinking`), each at its test's steps and at 60 steps. The saved
+  bytes and every counter (places held, spending cut, moves cut short, light, heat) equal
+  the engine's in 72 of 72 on each device, each run twice by the builder, and again with
+  every new buffer first filled with a marker value. Five long cases were cut to 3,000
+  steps. No case has a bond; a world with bonds or adhesion is refused.
+- **Check 7, the lead's own run on the merged code,** with the engine that no longer does
+  scattered-light work: 148 engine tests pass, the one clause of E017 fails as before;
+  `fg all-checks` ends ALL PASS (water 26 of 26 and chemistry 72 of 72 on each device).
+- **Check 4 as first written (100,000 pieces in a heap, 16 species): not run in this
+  stage.** It was run on the world we would run (2,000 by 1,000 cells, 4,000 pieces, 8
+  species, every law of stage C, 300 steps; engine's fingerprint `23d4f397da22fd25`). The
+  check as written is ordered with stage D.
+- **Check 5, on that world.** GTX 1650: two programs of 5 runs, and 15 traced runs: every
+  one the engine's fingerprint. **AMD part: 1 run of 30 gave another fingerprint
+  (`ee74cffce9cbfbc2`)**, and 1 traced run of 25 had one cell of one species one unit high
+  between steps 200 and 250. In 180 more traced runs it did not come back, so the step
+  where it starts was not found.
+- **Buffers read before they are written** (the lead's order, as a possible cause of the
+  old wrong results): one found and mended (a sum left unwritten when the number of cells
+  is a multiple of 1,024; it changed results on the AMD part only); one harmless (light
+  captured by each half, read if no step is run), now set at the start. No other, in any
+  kernel.
+
+**Speed** (8 species, self-digestion, heat, light and movement on, pieces scattered, 200
+steps, the middle of 3 runs; every run equal to the engine). Steps a second:
+
+| World | Engine, 6 threads | GTX 1650 | AMD part |
+|---|---|---|---|
+| 2,000 by 1,000 cells, 4,000 pieces | 7.8 | 87.0 | 21.7 |
+| 2,000 by 1,000 cells, 20,000 pieces | 7.0 | 77.2 | 19.7 |
+| 504 by 248 cells, 1,000 pieces | 45.2 | 615.9 | 202.4 |
+
+With the pieces still, the same world ran at 120 and 104 steps a second: movement costs a
+quarter. Milliseconds of a step on the GTX 1650 at 4,000 and at 20,000 pieces: movement,
+with the paths, places and cover of every piece worked again each step, 3.17 and 3.36;
+spreading 2.54 and 2.58; the chemistry of cells 2.06 and 2.07; light 2.04 and 2.33;
+exchange 1.24 and 2.05; heat 0.38 and 0.38; everything else under 0.11. Memory on the
+card: 486 MiB, 497 MiB and 31 MiB for the three worlds.
+
+**Predictions.** Checks pass on the GTX 1650: right. The AMD part "when the machine is
+quiet": not right; it gave a wrong result in a run the builder made with nothing else
+loading it. 40 to 100 steps a second for the full world: 87, but on a world with 4,000
+pieces and 8 species, not the 100,000 and 16 the prediction was made for. Over 500 for
+the small world: 616.
+
+**Reading, by the lead.** The largest part of a step is now the work done again for every
+piece each step because pieces move. A generation of about 3,100 steps takes 36 seconds
+on the GTX 1650 for the full world and 5 seconds for the small one.
+
+**Verdict: stages A to C pass on the GTX 1650.** The wrong results of the AMD part are
+not explained. By the line written above before any run ("long runs are made on the GTX
+1650 alone, twice each"), and by plan check 5, results come from the GTX 1650, each
+computed twice, and the AMD part is not used for results.
+
+**Not on the card:** bonds; make-up and division (stage D, below); the circulation;
+scattered light.
+
+---
+
 ## Stage D, added at plan check 5 (4 Dec 2026), before it is built: make-up and division on the card
 
 Stages A to C leave out what a living world needs. Stage D adds laws L9 (from make-up to
