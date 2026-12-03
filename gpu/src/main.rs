@@ -1,5 +1,6 @@
 mod cl;
 mod cpu;
+mod flow;
 mod pcs;
 mod split;
 mod water;
@@ -395,6 +396,12 @@ fn run(args: &[String]) -> Result<i32, String> {
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
             Ok(if water::life_check_device(d)? { 0 } else { 1 })
         }
+        "flow-check" => {
+            // E014 stage E: law L11 on the card against the engine (`--short` leaves out the runs of more than 100,000 steps)
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            Ok(if flow::check_device(d, args.iter().any(|a| a == "--short"))? { 0 } else { 1 })
+        }
         "life-run" => {
             // E014 stage D, D4: `fg life-run --device 0 --width 2000 --depth 1000 --species 8 --pieces 4000 --steps 3000 --times 5 --scatter --digest --light --heat --move --grow [--expect-fp HEX --expect-pieces N] [--timing]`
             let n: usize = num(args, "--device")?;
@@ -408,6 +415,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 heat: args.iter().any(|a| a == "--heat"),
                 mv: args.iter().any(|a| a == "--move"),
                 grow: args.iter().any(|a| a == "--grow"),
+                flow: args.iter().any(|a| a == "--flow"),
             };
             let expect = match (arg(args, "--expect-fp"), arg(args, "--expect-pieces")) {
                 (Some(f), Some(p)) => Some((u64::from_str_radix(&f, 16).map_err(|_| "bad --expect-fp")?, p.parse::<usize>().map_err(|_| "bad --expect-pieces")?)),
@@ -429,6 +437,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 heat: args.iter().any(|a| a == "--heat"),
                 mv: args.iter().any(|a| a == "--move"),
                 grow: args.iter().any(|a| a == "--grow"),
+                flow: args.iter().any(|a| a == "--flow"),
             };
             water::chem_trace(d, num(args, "--pieces")?, num(args, "--species")?, num(args, "--steps")?, num(args, "--times")?, num(args, "--every")?, &bw)?;
             Ok(0)
@@ -445,6 +454,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 heat: args.iter().any(|a| a == "--heat"),
                 mv: args.iter().any(|a| a == "--move"),
                 grow: args.iter().any(|a| a == "--grow"),
+                flow: args.iter().any(|a| a == "--flow"),
             };
             Ok(if water::chem_repeat(d, num(args, "--pieces")?, num(args, "--species")?, num(args, "--steps")?, num(args, "--times")?, &bw)? { 0 } else { 1 })
         }
@@ -463,6 +473,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 heat: args.iter().any(|a| a == "--heat"),
                 mv: args.iter().any(|a| a == "--move"),
                 grow: args.iter().any(|a| a == "--grow"),
+                flow: args.iter().any(|a| a == "--flow"),
             };
             if bw.width > 0 && bw.depth == 0 {
                 return Err("--width needs --depth".into());
@@ -574,6 +585,24 @@ fn run(args: &[String]) -> Result<i32, String> {
                     }
                     Some(d) => {
                         if !water::chem_check_device(d).unwrap_or_else(|e| {
+                            println!("error: {}", e);
+                            false
+                        }) {
+                            failed += 1;
+                        }
+                    }
+                }
+            }
+            for di in 0..2usize {
+                // the second device runs the short set (the three runs of more than 100,000 steps are left out)
+                println!("== flow-check, device {}{}", di, if di == 0 { "" } else { " (short)" });
+                match devs.get(di) {
+                    None => {
+                        println!("device {} is missing: FAIL", di);
+                        failed += 1;
+                    }
+                    Some(d) => {
+                        if !flow::check_device(d, di != 0).unwrap_or_else(|e| {
                             println!("error: {}", e);
                             false
                         }) {

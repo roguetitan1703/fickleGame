@@ -4,11 +4,11 @@ use crate::cl::{self, Arg, Buf, Multi};
 use fickle_engine::cases;
 use fickle_engine::pieces::CELL;
 use fickle_engine::save::to_bytes;
-use fickle_engine::world::{World, CHEMISTRY, DIGEST, DIVIDE, EXCHANGE, HEAT, LIGHT, MAKEUP, MOVE, OBSTRUCT, SCATTER, SPREAD};
+use fickle_engine::world::{World, CHEMISTRY, CIRCULATE, DIGEST, DIVIDE, EXCHANGE, HEAT, LIGHT, MAKEUP, MOVE, OBSTRUCT, SCATTER, SPREAD};
 use std::time::Instant;
 
-pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("exchange3.cl"), "\n", include_str!("chem.cl"), "\n", include_str!("move.cl"), "\n", include_str!("life.cl"));
-const NAMES: [&str; 35] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3", "digest", "heat_end", "cover_count", "cover_fill", "cover_tot", "light_lines", "light_pieces", "light_add", "mv_clear", "mv_fill", "mv_step", "makeup", "life_remove", "life_scan", "life_divide", "mv_rmax", "mv_geo"];
+pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("exchange3.cl"), "\n", include_str!("chem.cl"), "\n", include_str!("circ.cl"), "\n", include_str!("move.cl"), "\n", include_str!("life.cl"));
+pub(crate) const NAMES: [&str; 36] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3", "digest", "heat_end", "cover_count", "cover_fill", "cover_tot", "light_lines", "light_pieces", "light_add", "mv_clear", "mv_fill", "mv_step", "makeup", "life_remove", "life_scan", "life_divide", "mv_rmax", "mv_geo", "circ_step"];
 const K_CCELLS: usize = 6;
 const K_CPIECES: usize = 7;
 const K_XDL: usize = 8;
@@ -38,6 +38,7 @@ const K_LSCAN: usize = 31;
 const K_LDIVIDE: usize = 32;
 const K_MVRMAX: usize = 33;
 const K_MVGEO: usize = 34;
+const K_CIRC: usize = 35;
 /// Pieces a bin of the movement holds; one more sets a flag and the run ends with an error.
 const CAPB: usize = 64;
 
@@ -91,6 +92,13 @@ pub struct WRun<'a> {
     mcounts: Buf,
     mitems: Buf,
     pub moving: bool,
+    /// law L11 (stage E): the flow across the sides (made once, never changes), part (a) every
+    /// `2^nc` steps and part (b) in the movement of pieces
+    pub circ: bool,
+    fu: Buf,
+    fv: Buf,
+    cq: i32,
+    nc: u32,
     mnx: i32,
     mny: i32,
     mbw: i64,
@@ -202,6 +210,11 @@ pub struct WRun<'a> {
     hw0: u64,
     /// timing only: milliseconds of the make-up and of division, summed over steps by `time_life`
     pub life_ns: [u128; 2],
+    /// timing only: nanoseconds of law L11 part (a) and the number of acts, summed by `step_timed`
+    pub circ_ns: u128,
+    pub circ_n: u64,
+    /// timing only: nanoseconds of the movement of pieces (law L2, with law L11 part (b) if on)
+    pub move_ns: u128,
 }
 
 const NCH: usize = 256;
@@ -235,7 +248,7 @@ impl<'a> WRun<'a> {
         let n0 = world.pieces.len();
         let cn = w * h;
         let procs = world.processes;
-        let allowed = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | DIGEST | HEAT | LIGHT | MOVE | MAKEUP | DIVIDE;
+        let allowed = SPREAD | OBSTRUCT | EXCHANGE | CHEMISTRY | DIGEST | HEAT | LIGHT | MOVE | MAKEUP | DIVIDE | CIRCULATE;
         if procs & !allowed != 0 {
             return Err(format!("stage A computes spreading, factors and exchange with pieces that do not move (processes {})", procs));
         }
@@ -404,8 +417,16 @@ impl<'a> WRun<'a> {
         let mut reach_floor = 0i64;
         if moving {
             let rmax = world.pieces.iter().map(|q| q.r).max().unwrap();
-            let reach = (9 * rmax + 3) / 4;
+            let mut reach = (9 * rmax + 3) / 4;
             let wpv = world.wp();
+            if !dynamic {
+                // stage E: pieces of the least radius in a wide world would need more than 256 MB of
+                // bins; the bins are then made wider than the reach (as with laws L9 and L10), which
+                // changes no result (a bin only says which pieces are looked at)
+                while ((wpv / reach).max(1) * (world.yf() / reach + 1).max(1)) as u64 * (CAPB as u64) * 4 > (1u64 << 28) {
+                    reach = reach * 5 / 4 + 1;
+                }
+            }
             mnx = (wpv / reach).max(1);
             mny = ((world.yf() / reach) + 1).max(1);
             mbw = wpv / mnx;
@@ -424,6 +445,21 @@ impl<'a> WRun<'a> {
                 return Err(format!("the bins of the movement need {} bytes", mnbins * CAPB * 4));
             }
         }
+        // law L11: the flow across the sides, held as 32-bit numbers (no flow is above 2^16)
+        let (circ, fu_v, fv_v, cq, nc) = match &world.flow {
+            Some(f) if procs & CIRCULATE != 0 => {
+                if f.w != w || f.h != h || f.u.len() != w * h || f.v.len() != w * (h + 1) {
+                    return Err("the flow does not fit the world".into());
+                }
+                if f.u.iter().chain(f.v.iter()).any(|x| x.abs() > (1 << 16)) {
+                    return Err("limit: a flow across a side is above 2^16".into());
+                }
+                let a: Vec<u32> = f.u.iter().map(|x| *x as i32 as u32).collect();
+                let b: Vec<u32> = f.v.iter().map(|x| *x as i32 as u32).collect();
+                (true, a, b, f.cq as i32, f.nc)
+            }
+            _ => (false, vec![0u32; 1], vec![0u32; 1], 0, 0),
+        };
         let xm = XMODE.load(std::sync::atomic::Ordering::Relaxed);
         // species that do something: exchange does nothing for a species whose ease is 0 (unless the
         // chemistry changes its pools: species 0 to 6), spreading nothing for a species whose rate is 0
@@ -534,6 +570,10 @@ impl<'a> WRun<'a> {
         let nch_chunks = NCH;
         let csz = ((n + nch_chunks - 1) / nch_chunks + 3) / 4 * 4;
         let csz = csz.max(4);
+        let fu_b = ib(fu_v.len() * 4)?;
+        let fv_b = ib(fv_v.len() * 4)?;
+        m.write_u32(&fu_b, &fu_v)?;
+        m.write_u32(&fv_b, &fv_v)?;
         let run = WRun {
             m,
             w,
@@ -561,6 +601,11 @@ impl<'a> WRun<'a> {
             mcounts: ib(if moving { mnbins * 4 } else { 8 })?,
             mitems: ib(if moving { mnbins * CAPB * 4 } else { 8 })?,
             moving,
+            circ,
+            fu: fu_b,
+            fv: fv_b,
+            cq,
+            nc,
             mnx: mnx as i32,
             mny: mny as i32,
             mbw,
@@ -671,6 +716,9 @@ impl<'a> WRun<'a> {
             free0: world.free.clone(),
             hw0,
             life_ns: [0; 2],
+            circ_ns: 0,
+            circ_n: 0,
+            move_ns: 0,
         };
         m.write_u32(&run.alive, &alive32)?;
         m.write_i64(&run.geo, &[mnx, mny, mbw, mbh])?;
@@ -843,9 +891,41 @@ impl<'a> WRun<'a> {
                 Arg::I32(CAPB as i32),
                 Arg::I32(self.n as i32),
                 Arg::B(&self.alive),
+                Arg::B(&self.fu),
+                Arg::B(&self.fv),
+                Arg::I32(self.w as i32),
+                Arg::I32(self.h as i32),
+                Arg::I32((self.cq as u32 + self.nc) as i32),
+                Arg::I32(self.circ as i32),
             ],
             self.n,
         )
+    }
+
+    /// Law L11 part (a), before every other law of a step whose number is a multiple of `2^nc`:
+    /// every species carried across every side with a flow, from the cells at the start of the
+    /// step into the other cell buffer, which then becomes the current one.
+    pub fn enqueue_circ(&mut self) -> Result<(), String> {
+        if !self.circ || (self.step0 + self.steps_done) & ((1u64 << self.nc) - 1) != 0 {
+            return Ok(());
+        }
+        let (i, o) = (self.cur, 1 - self.cur);
+        self.m.launch_nd(
+            K_CIRC,
+            &[
+                Arg::B(&self.cells[i]),
+                Arg::B(&self.cells[o]),
+                Arg::B(&self.fu),
+                Arg::B(&self.fv),
+                Arg::B(&self.flags),
+                Arg::I32(self.w as i32),
+                Arg::I32(self.h as i32),
+                Arg::I32(self.cq),
+            ],
+            &[self.w, self.h, self.k],
+        )?;
+        self.cur = o;
+        Ok(())
     }
 
     pub fn enqueue_spread(&self) -> Result<(), String> {
@@ -1413,6 +1493,20 @@ impl<'a> WRun<'a> {
     }
 
     fn step_inner(&mut self, timed: bool) -> Result<(), String> {
+        // law L11 part (a) before every other law (the engine's step)
+        if timed {
+            self.m.finish()?;
+            let t = Instant::now();
+            let ran = self.circ && (self.step0 + self.steps_done) & ((1u64 << self.nc) - 1) == 0;
+            self.enqueue_circ()?;
+            self.m.finish()?;
+            if ran {
+                self.circ_ns += t.elapsed().as_nanos();
+                self.circ_n += 1;
+            }
+        } else {
+            self.enqueue_circ()?;
+        }
         // laws L10 then L9, before every other law (as the engine's step)
         if timed {
             self.m.finish()?;
@@ -1438,7 +1532,15 @@ impl<'a> WRun<'a> {
         self.enqueue_chem_cells()?;
         self.enqueue_chem_pieces()?;
         self.enqueue_heat_end()?;
-        self.enqueue_move()?;
+        if timed {
+            self.m.finish()?;
+            let t = Instant::now();
+            self.enqueue_move()?;
+            self.m.finish()?;
+            self.move_ns += t.elapsed().as_nanos();
+        } else {
+            self.enqueue_move()?;
+        }
         if self.moving {
             self.pc = 1 - self.pc;
         }
@@ -1738,7 +1840,7 @@ impl<'a> WRun<'a> {
     }
 }
 
-fn fp_of(b: &[u8]) -> u64 {
+pub(crate) fn fp_of(b: &[u8]) -> u64 {
     let mut h: u64 = 0xcbf29ce484222325;
     for &x in b {
         h ^= x as u64;
@@ -1747,8 +1849,15 @@ fn fp_of(b: &[u8]) -> u64 {
     h
 }
 
+/// A run of the card from `w` with its first step ready (for the flow check).
+pub(crate) fn card_world_run<'a>(m: &'a Multi, d: &cl::DeviceInfo, w: &World) -> Result<WRun<'a>, String> {
+    let r = WRun::new(m, d, w)?;
+    r.prepare()?;
+    Ok(r)
+}
+
 /// The card's world after `steps` steps from `w0`.
-fn card_world(m: &Multi, d: &cl::DeviceInfo, wc: &World, w0: &World, steps: u64) -> Result<World, String> {
+pub(crate) fn card_world(m: &Multi, d: &cl::DeviceInfo, wc: &World, w0: &World, steps: u64) -> Result<World, String> {
     let mut r = WRun::new(m, d, wc)?;
     r.prepare()?;
     r.steps(steps)?;
@@ -2349,6 +2458,8 @@ pub struct BenchWorld {
     pub mv: bool,
     /// stage D: every piece made as the case `growing` makes its piece (laws L9 and L10 on)
     pub grow: bool,
+    /// stage E: the full flow of law L11 (`cw 250, cd 256, cs 16, cq 17, nc 4`) on
+    pub flow: bool,
 }
 
 /// The world of `chem_bench`, made here and also given to the engine as a clone.
@@ -2453,6 +2564,12 @@ fn bench_world(pieces: usize, species: usize, bw: &BenchWorld) -> Result<World, 
             w.l0 = [4 * cases::BIG, 4 * cases::BIG];
             w.kw = [8, 4];
         }
+    }
+    if bw.flow {
+        // E014 stage E: the full flow of law L11 (a 250 by 256 roll, an even number across the world)
+        let f = cases::L11_FULL;
+        w.set_circulation(f[0], f[1], f[2], f[3], f[4])?;
+        w.processes |= CIRCULATE;
     }
     Ok(w)
 }
@@ -2694,6 +2811,10 @@ pub fn life_run(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64, t
         println!(
             "device {} ms_per_step (the card waited for around each; includes that wait) makeup: whole run {:.3} first {} {:.3} last {} {:.3}; division: whole run {:.3} first {} {:.3} last {} {:.3}",
             d.index, ms(tot[0], steps), seg, ms(first[0], seg), seg, ms(last[0], seg), ms(tot[1], steps), seg, ms(first[1], seg), seg, ms(last[1], seg)
+        );
+        println!(
+            "device {} ms_per_step (card waited for around each) law L11 part (a): {:.3} ms in each of the {} steps in which it ran; movement of pieces (law L2, with part (b) if the flow is on): {:.3} ms a step over the whole run",
+            d.index, if r.circ_n > 0 { r.circ_ns as f64 / 1e6 / r.circ_n as f64 } else { 0.0 }, r.circ_n, ms(r.move_ns, steps)
         );
     }
     Ok(all)

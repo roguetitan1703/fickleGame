@@ -79,7 +79,9 @@ __kernel void mv_step(__global const long* px, __global const long* py,
                       __global int* flags, __global long* cnt,
                       const long wp, const long yf, const ulong seed, const ulong step,
                       const long kfac, __global const long* geo,
-                      const int cap, const int n, __global const uint* alive)
+                      const int cap, const int n, __global const uint* alive,
+                      __global const int* fu, __global const int* fv,
+                      const int cw_, const int ch_, const int wsh, const int wuse)
 {
     const int i = get_global_id(0);
     if (i >= n || !alive[i]) return;
@@ -172,16 +174,20 @@ __kernel void mv_step(__global const long* px, __global const long* py,
     fy += pw[i];
 
     const long den = ONE * ar;
-    long sx = 0, sy = 0;
+    long sx = 0, sy = 0, csum = 0;
     for (int m = 0; m < nb; m++) {
         long c = cbuf[m];
         if (cov > ONE) c = (c * ONE) / cov;
+        csum += c;
         const int j = jbuf[m];
         sx += c * pux[j];
         sy += c * puy[j];
     }
-    const long numx = fx * MM + ar * sx + pqx[i];
-    const long numy = fy * MM + ar * sy + pqy[i];
+    /* law L11 part (b): the uncovered share of the surroundings moves with the water round it */
+    long wx = 0, wy = 0;
+    if (wuse) circ_water(fu, fv, cw_, ch_, wsh, ax, ay, &wx, &wy);
+    const long numx = fx * MM + ar * sx + ar * (ONE - csum) * wx + pqx[i];
+    const long numy = fy * MM + ar * sy + ar * (ONE - csum) * wy + pqy[i];
     long ddx = numx / den;
     long ddy = numy / den;
     long qx = numx - ddx * den;
