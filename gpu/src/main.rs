@@ -390,6 +390,33 @@ fn run(args: &[String]) -> Result<i32, String> {
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
             Ok(if water::chem_check_device(d)? { 0 } else { 1 })
         }
+        "life-check" => {
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            Ok(if water::life_check_device(d)? { 0 } else { 1 })
+        }
+        "life-run" => {
+            // E014 stage D, D4: `fg life-run --device 0 --width 2000 --depth 1000 --species 8 --pieces 4000 --steps 3000 --times 5 --scatter --digest --light --heat --move --grow [--expect-fp HEX --expect-pieces N] [--timing]`
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            let bw = water::BenchWorld {
+                width: num(args, "--width").unwrap_or(0),
+                depth: num(args, "--depth").unwrap_or(0),
+                scatter: args.iter().any(|a| a == "--scatter"),
+                digest: args.iter().any(|a| a == "--digest"),
+                light: args.iter().any(|a| a == "--light"),
+                heat: args.iter().any(|a| a == "--heat"),
+                mv: args.iter().any(|a| a == "--move"),
+                grow: args.iter().any(|a| a == "--grow"),
+            };
+            let expect = match (arg(args, "--expect-fp"), arg(args, "--expect-pieces")) {
+                (Some(f), Some(p)) => Some((u64::from_str_radix(&f, 16).map_err(|_| "bad --expect-fp")?, p.parse::<usize>().map_err(|_| "bad --expect-pieces")?)),
+                (None, None) => None,
+                _ => return Err("--expect-fp and --expect-pieces go together".into()),
+            };
+            let ok = water::life_run(d, num(args, "--pieces")?, num(args, "--species")?, num(args, "--steps")?, num(args, "--times")?, &bw, expect, args.iter().any(|a| a == "--timing"))?;
+            Ok(if ok { 0 } else { 1 })
+        }
         "chem-trace" => {
             let n: usize = num(args, "--device")?;
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
@@ -401,6 +428,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 light: args.iter().any(|a| a == "--light"),
                 heat: args.iter().any(|a| a == "--heat"),
                 mv: args.iter().any(|a| a == "--move"),
+                grow: args.iter().any(|a| a == "--grow"),
             };
             water::chem_trace(d, num(args, "--pieces")?, num(args, "--species")?, num(args, "--steps")?, num(args, "--times")?, num(args, "--every")?, &bw)?;
             Ok(0)
@@ -416,6 +444,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 light: args.iter().any(|a| a == "--light"),
                 heat: args.iter().any(|a| a == "--heat"),
                 mv: args.iter().any(|a| a == "--move"),
+                grow: args.iter().any(|a| a == "--grow"),
             };
             Ok(if water::chem_repeat(d, num(args, "--pieces")?, num(args, "--species")?, num(args, "--steps")?, num(args, "--times")?, &bw)? { 0 } else { 1 })
         }
@@ -433,6 +462,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 light: args.iter().any(|a| a == "--light"),
                 heat: args.iter().any(|a| a == "--heat"),
                 mv: args.iter().any(|a| a == "--move"),
+                grow: args.iter().any(|a| a == "--grow"),
             };
             if bw.width > 0 && bw.depth == 0 {
                 return Err("--width needs --depth".into());
