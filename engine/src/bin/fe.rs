@@ -75,6 +75,7 @@ fn new_world(args: &[String]) -> Result<(), String> {
         seed: get("--seed", 1)? as u64,
         divide_at: get("--divide-at", 315_000_000_000)?,
         share: get("--share", 512)?,
+        scatter: args.iter().any(|a| a == "--scatter"),
     };
     let w = fickle_engine::cases::new_world(&p)?;
     save::save(&w, &need(args, "--out")?)

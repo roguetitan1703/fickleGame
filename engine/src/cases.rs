@@ -1647,6 +1647,8 @@ pub struct NewWorld {
     pub seed: u64,
     pub divide_at: i64,
     pub share: i64,
+    /// Scattered light on (not in the plan's world: `fe new-world --scatter`, for a comparison).
+    pub scatter: bool,
 }
 
 /// A world of `p.width` by `p.depth` cells with every law on (spreading, movement, matter in the
@@ -1673,7 +1675,7 @@ pub fn new_world(p: &NewWorld) -> Result<World, String> {
     }
     w.set_ease(7, 0)?;
     w.enable_chemistry()?;
-    w.enable_light(false)?;
+    w.enable_light(p.scatter)?;
     w.enable_digest()?;
     w.enable_heat(3)?;
     w.enable_makeup()?;
