@@ -23,6 +23,24 @@
 #define TMINL (1L << 28)
 #define MKF 10
 
+/* The record of events (E014 stage R). Each event takes one place of `ev`, EVW longs wide:
+   0 kind (0 removed, 1 divided, 2 refused), 1 step, 2 number of the piece (the parent), 3 the back
+   daughter's number (divided) or the age (removed), 4 the step the parent was made, 5 x, 6 y,
+   7 built matter of the front daughter, 8 of the back daughter. evc[0] counts the places asked for;
+   a place past `evp` is not written and evc[1] holds one more than the first step that asked for
+   one (the host stops the run with an error naming that step; nothing is dropped silently).
+   The places come in no fixed order: the host puts them in the engine's order. */
+#define EVW 9
+long ev_slot(__global long* evc, const long evp, const ulong step)
+{
+    const long e = atom_add(&evc[0], 1L);
+    if (e >= evp) {
+        atom_cmpxchg(&evc[1], 0L, (long)step + 1);
+        return -1;
+    }
+    return e * EVW;
+}
+
 long radius_of(const long a, const long b, const long c, const long sw, __global int* flags)
 {
     const long t = a + b + c;
@@ -100,7 +118,8 @@ __kernel void life_remove(__global uint* alive, __global uint* lact, __global co
                           __global const long* px, __global const long* py, __global long* cells,
                           __global uint* codes, __global long* rstamp, __global int* flags, __global long* cnt,
                           const int w, const int h, const int n, const int ks, const long cn, const ulong step,
-                          __global long* bstat, const int use_b)
+                          __global long* bstat, const int use_b,
+                          __global long* ev, __global long* evc, const int use_ev, const long evp)
 {
     const int i = get_global_id(0);
     if (i >= n) return;
@@ -125,6 +144,14 @@ __kernel void life_remove(__global uint* alive, __global uint* lact, __global co
             }
             const long before = atom_add(&cells[7L * cn + c], en[i]);
             if (before + en[i] > LIM46) atomic_or(&flags[0], 1);
+            if (use_ev) {
+                const long at = ev_slot(evc, evp, step);
+                if (at >= 0) {
+                    ev[at] = 0; ev[at + 1] = (long)step; ev[at + 2] = i;
+                    ev[at + 3] = (long)step - mk[9L * n + i]; ev[at + 4] = 0;
+                    ev[at + 5] = px[i]; ev[at + 6] = py[i]; ev[at + 7] = 0; ev[at + 8] = 0;
+                }
+            }
             alive[i] = 0;
             lact[i] = 0;
             rstamp[i] = (long)step + 1;
@@ -209,6 +236,15 @@ __kernel void life_scan(__global const uint* codes, __global uint* chunk, __glob
     }
 }
 
+void ev_refuse(__global long* ev, __global long* evc, const long evp, const ulong step, const int i)
+{
+    const long at = ev_slot(evc, evp, step);
+    if (at >= 0) {
+        ev[at] = 2; ev[at + 1] = (long)step; ev[at + 2] = i; ev[at + 3] = 0; ev[at + 4] = 0;
+        ev[at + 5] = 0; ev[at + 6] = 0; ev[at + 7] = 0; ev[at + 8] = 0;
+    }
+}
+
 /* Law L10 part (b): every piece that divides. The front daughter keeps the slot, the back daughter
    takes the r-th free slot, r the piece's place among those that divide. */
 __kernel void life_divide(__global uint* alive, __global uint* lact, __global const uint* codes,
@@ -224,13 +260,15 @@ __kernel void life_divide(__global uint* alive, __global uint* lact, __global co
                           __global long* pid, __global long* lfb, __global long* lbb, const int use_light,
                           __global int* flags, __global long* cnt,
                           const int n, const int ks, const int csz, const int nch, const long wp, const ulong step,
-                          __global long* dvr, __global long* dpar, __global long* bstat, const int use_b)
+                          __global long* dvr, __global long* dpar, __global long* bstat, const int use_b,
+                          __global long* ev, __global long* evc, const int use_ev, const long evp)
 {
     const int i = get_global_id(0);
     if (i >= n) return;
     const uint code = codes[i];
     if (code == 5u) {
         atom_add(&cnt[11], 1L);
+        if (use_ev) ev_refuse(ev, evc, evp, step, i);
         return;
     }
     if (code != 3u) return;
@@ -239,6 +277,7 @@ __kernel void life_divide(__global uint* alive, __global uint* lact, __global co
     for (int s = ch * csz; s < i; s++) r += (int)((codes[s] >> 1) & 1u);
     if ((long)r >= lstat[2]) {
         atom_add(&cnt[11], 1L);
+        if (use_ev) ev_refuse(ev, evc, evp, step, i);
         return;
     }
     const int j = nth_free(codes, chunk + nch, r, nch, csz, n);
@@ -259,6 +298,14 @@ __kernel void life_divide(__global uint* alive, __global uint* lact, __global co
     const long rb = radius_of(bb[0], bb[1], bb[2], sw, flags);
     const long ax = pax[i], ay = pay[i];
     const long x = px[i], y = py[i];
+    if (use_ev) {
+        const long at = ev_slot(evc, evp, step);
+        if (at >= 0) {
+            ev[at] = 1; ev[at + 1] = (long)step; ev[at + 2] = i; ev[at + 3] = j;
+            ev[at + 4] = mk[9L * n + i]; ev[at + 5] = x; ev[at + 6] = y;
+            ev[at + 7] = fb[0] + fb[1] + fb[2]; ev[at + 8] = bb[0] + bb[1] + bb[2];
+        }
+    }
     const long sfx = (ax * (pr0 - rf)) / QS, sfy = (ay * (pr0 - rf)) / QS;
     const long sbx = -((ax * (pr0 - rb)) / QS), sby = -((ay * (pr0 - rb)) / QS);
     long nxf = (x + sfx) % wp;

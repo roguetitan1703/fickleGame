@@ -408,6 +408,8 @@ fn run(args: &[String]) -> Result<i32, String> {
         }
         "run" => {
             // E014 stage W: `fg run --device N --in FILE --steps N --out FILE [--times T] [--save-every M --record DIR] [--timing]`
+            // stage R: `--every E` (with --record DIR) writes the files `fe run --record DIR --every E` writes;
+            // `--event-places N` sets the places for a chunk's events (default water::EVENT_PLACES)
             let n: usize = num(args, "--device")?;
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
             let input = arg(args, "--in").ok_or("missing --in")?;
@@ -425,7 +427,9 @@ fn run(args: &[String]) -> Result<i32, String> {
                 Some(v) => Some((v.parse::<usize>().map_err(|_| "bad --engine-threads")?, eout.as_deref())),
                 None => None,
             };
-            let ok = water::run_saved(d, &input, num(args, "--steps")?, &out, times, save_every, arg(args, "--record").as_deref(), args.iter().any(|a| a == "--timing"), adh, engine)?;
+            let ok = water::run_saved(d, &input, num(args, "--steps")?, &out, times, save_every, arg(args, "--record").as_deref(), args.iter().any(|a| a == "--timing"), adh, engine,
+                                  if arg(args, "--every").is_some() { num(args, "--every")? } else { 0 },
+                                  if arg(args, "--event-places").is_some() { num(args, "--event-places")? } else { water::EVENT_PLACES })?;
             Ok(if ok { 0 } else { 1 })
         }
         "bond-check" => {

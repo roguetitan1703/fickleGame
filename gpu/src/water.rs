@@ -2,6 +2,7 @@
 // do not move, compared with the engine's saved bytes and counters.
 use crate::cl::{self, Arg, Buf, Multi};
 use fickle_engine::cases;
+use fickle_engine::divide::Event;
 use fickle_engine::pieces::CELL;
 use fickle_engine::save::to_bytes;
 use fickle_engine::world::{World, CHEMISTRY, CIRCULATE, DIGEST, DIVIDE, EXCHANGE, HEAT, LIGHT, MAKEUP, MOVE, OBSTRUCT, SCATTER, SPREAD};
@@ -248,9 +249,21 @@ pub struct WRun<'a> {
     dvr: Buf,
     dpar: Buf,
     bstat: Buf,
+    /// stage R: the record of events of law L10 kept on the device (`enable_events`); `ev_on` false
+    /// leaves the kernels writing nothing
+    ev: Buf,
+    evc: Buf,
+    ev_places: usize,
+    ev_on: bool,
 }
 
 const NCH: usize = 256;
+
+/// Stage R: the width of a place in the record of events (see `ev_slot` in life.cl) and the number of
+/// places, the limit of the record: a chunk of steps that asks for more stops the run with an error
+/// naming the step.
+pub const EVW: usize = 9;
+pub const EVENT_PLACES: usize = 1 << 18;
 
 pub struct Out {
     pub cells: Vec<i64>,
@@ -810,6 +823,10 @@ impl<'a> WRun<'a> {
             dvr: one(&vec![0i64; if bonds_on && divide { 8 * nn } else { 1 }])?,
             dpar: one(&vec![0i64; if bonds_on && divide { 2 * nn } else { 1 }])?,
             bstat: one(&[0i64])?,
+            ev: ib(8)?,
+            evc: ib(16)?,
+            ev_places: 0,
+            ev_on: false,
         };
         m.write_u32(&run.alive, &alive32)?;
         m.write_i64(&run.geo, &[mnx, mny, mbw, mbh])?;
@@ -1519,6 +1536,10 @@ impl<'a> WRun<'a> {
                 Arg::U64(step),
                 Arg::B(&self.bstat),
                 Arg::I32(self.bonds as i32),
+                Arg::B(&self.ev),
+                Arg::B(&self.evc),
+                Arg::I32(self.ev_on as i32),
+                Arg::I64(self.ev_places as i64),
             ],
             self.n,
         )?;
@@ -1592,6 +1613,10 @@ impl<'a> WRun<'a> {
                 Arg::B(&self.dpar),
                 Arg::B(&self.bstat),
                 Arg::I32(self.bonds as i32),
+                Arg::B(&self.ev),
+                Arg::B(&self.evc),
+                Arg::I32(self.ev_on as i32),
+                Arg::I64(self.ev_places as i64),
             ],
             self.n,
         )?;
@@ -1638,6 +1663,52 @@ impl<'a> WRun<'a> {
             ],
             self.n,
         )
+    }
+
+    /// Stage R: keep the events of law L10 (each removal, division and refusal) on the device, in
+    /// `places` places (the limit, stated: a chunk that would pass it stops the run with an error naming
+    /// the step). Nothing is read until `take_events`.
+    pub fn enable_events(&mut self, places: usize) -> Result<(), String> {
+        if !self.divide {
+            return Err("the record of events needs law L10 (division) in the world".into());
+        }
+        self.ev = self.m.buffer(places.max(1) * EVW * 8)?;
+        self.evc = self.m.buffer(16)?;
+        self.m.write_i64(&self.evc, &[0, 0])?;
+        self.ev_places = places;
+        self.ev_on = true;
+        Ok(())
+    }
+
+    /// Stage R: the events since the last call, in the engine's order (by step; in a step the removals
+    /// first, then divisions and refusals, each in the order of the piece's number), and the places
+    /// emptied. Err, naming the step, if the places were passed.
+    pub fn take_events(&self) -> Result<Vec<Event>, String> {
+        self.m.finish()?;
+        let mut c = [0i64; 2];
+        self.m.read_i64(&self.evc, &mut c)?;
+        if c[1] != 0 {
+            return Err(format!(
+                "limit passed: the record of events holds {} places and an event at step {} found none (the places for a chunk's events; nothing was dropped silently, the run is stopped)",
+                self.ev_places, c[1] - 1
+            ));
+        }
+        let cnt = c[0] as usize;
+        let mut raw = vec![0i64; cnt * EVW];
+        if cnt > 0 {
+            self.m.read_i64(&self.ev, &mut raw)?;
+        }
+        self.m.write_i64(&self.evc, &[0, 0])?;
+        let mut rows: Vec<&[i64]> = raw.chunks(EVW).collect();
+        rows.sort_by_key(|r| (r[1], (r[0] != 0) as i64, r[2]));
+        Ok(rows
+            .iter()
+            .map(|r| match r[0] {
+                0 => Event::Remove { step: r[1] as u64, n: r[2] as u64, x: r[5], y: r[6], age: r[3] as u64 },
+                1 => Event::Divide { step: r[1] as u64, parent: r[2] as u64, back: r[3] as u64, parent_born: r[4] as u64, x: r[5], y: r[6], bf: r[7], bb: r[8] },
+                _ => Event::Refuse { step: r[1] as u64, n: r[2] as u64 },
+            })
+            .collect())
     }
 
     /// One step, enqueued, not waited for.
@@ -3265,8 +3336,12 @@ pub fn water_parts(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64
 /// Stage F: `adh` gives every piece of the loaded world that adhesion on both halves (the make of each
 /// piece too) before the first step; `engine` runs the engine on that many threads in this program from
 /// the same world and compares its bytes with the card's (and writes them to `engine_out`).
+/// Stage R: with `every` E (and `record`) the last of the `times` runs is recorded as `fe run --record DIR
+/// --every E [--save-every M]` records: a chunk of E steps is run on the card, the world and the events of
+/// the chunk (kept on the device in `event_places` places) are read, and the engine's recorder writes every
+/// file. Without `every` nothing is read during a run.
 pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: usize, save_every: u64, record: Option<&str>, timing: bool,
-                 adh: Option<i64>, engine: Option<(usize, Option<&str>)>) -> Result<bool, String> {
+                 adh: Option<i64>, engine: Option<(usize, Option<&str>)>, every: u64, event_places: usize) -> Result<bool, String> {
     use std::sync::atomic::Ordering::Relaxed;
     let mut w = fickle_engine::save::load(input)?;
     if w.processes & SCATTER != 0 {
@@ -3303,6 +3378,9 @@ pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: 
     if save_every != 0 && record.is_none() {
         return Err("--save-every needs --record DIR".into());
     }
+    if every != 0 && record.is_none() {
+        return Err("--every needs --record DIR".into());
+    }
     if let Some(dir) = record {
         std::fs::create_dir_all(dir).map_err(|e| format!("create {}: {}", dir, e))?;
     }
@@ -3321,9 +3399,42 @@ pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: 
         let t_all = Instant::now();
         let mut r = WRun::new(&m, d, &w)?;
         r.prepare()?;
+        if every != 0 && t == times {
+            // stage R: the recorded run (the engine's recorder, the card's runner of a chunk)
+            r.enable_events(event_places)?;
+            let w0 = w.clone();
+            let mut rec_w = w.clone();
+            let opts = fickle_engine::record::Opts { every, save_every, ..Default::default() };
+            let (rb0, wb0) = (cl::READ_BYTES.load(Relaxed), cl::WRITE_BYTES.load(Relaxed));
+            let mut nev = 0u64;
+            let t1 = Instant::now();
+            {
+                let mut runner = |cw: &mut World, chunk: u64| -> Result<(), String> {
+                    r.steps(chunk)?;
+                    let evs = r.take_events()?;
+                    nev += evs.len() as u64;
+                    let mut back = r.read_world(&w0)?;
+                    back.log_events = true;
+                    back.events = evs;
+                    *cw = back;
+                    Ok(())
+                };
+                fickle_engine::record::run_recorded_with(&mut rec_w, steps, record.unwrap(), &opts, &mut runner)?;
+            }
+            let el = t1.elapsed().as_secs_f64();
+            let (rb1, wb1) = (cl::READ_BYTES.load(Relaxed), cl::WRITE_BYTES.load(Relaxed));
+            let bc = fickle_engine::save::to_bytes(&rec_w);
+            let fp = fp_of(&bc);
+            println!(
+                "device {} run {} recorded every {} fnv {:016x} pieces {} divided {} refused {} removed {} events {} event_places {} steps_per_second {:.1} elapsed_s {:.2} bytes_read {} bytes_written {}",
+                d.index, t, every, fp, rec_w.pieces.len(), rec_w.divided, rec_w.refused, rec_w.removed, nev, event_places, steps as f64 / el.max(1e-9), t_all.elapsed().as_secs_f64(), rb1 - rb0, wb1 - wb0
+            );
+            results.push((bc, fp));
+            continue;
+        }
         if t == 1 {
             if let Some(dir) = record {
-                if save_every != 0 {
+                if save_every != 0 && every == 0 {
                     save_to(dir, &w)?;
                 }
             }
@@ -3353,7 +3464,7 @@ pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: 
                 last_s += el;
             }
             done = next;
-            if save_every != 0 && (w.step + done) % save_every == 0 && done < steps && t == times {
+            if every == 0 && save_every != 0 && (w.step + done) % save_every == 0 && done < steps && t == times {
                 let t2 = Instant::now();
                 let back = r.read_world(&w)?;
                 save_to(record.unwrap(), &back)?;
@@ -3367,7 +3478,7 @@ pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: 
         let bc = fickle_engine::save::to_bytes(&back);
         if t == times {
             if let Some(dir) = record {
-                if save_every != 0 {
+                if save_every != 0 && every == 0 {
                     save_to(dir, &back)?;
                 }
             }
