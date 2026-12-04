@@ -217,3 +217,24 @@ take, so they ran in the second slot from 20:12, beside builders' jobs. The run 
 was edited while worlds C and B were running, and their logs end with a garbled line and
 a false "exit 127"; each world's end file equals its save at step 126,000 and both pass
 the checks.
+
+## Added 5 Dec 2026: world C from a second seed (run after the result above was written)
+
+The same world from seed 2, 126,000 steps, 71 minutes. Checks 1 and 2 pass.
+
+| | Seed 1 | Seed 2 |
+|---|---|---|
+| Living at 126,000 | 2,372 | 2,364 |
+| Living matter at 112,000, 119,000, 126,000 | 202,053; 202,447; 202,460 (1.002) | 202,082; 202,182; 202,331 (1.001) |
+| C3 | 0.0011 | 0.0010 |
+| Mean life, steps | 15,660 | 15,788 |
+| Median age at division | 6,132 | 6,362 |
+| Units in the top 16 rows | 751 | 748 |
+| With living descendants after 42,000 steps | 166 | 181 |
+| Chance two living share one | 0.0069 | 0.0068 |
+| Half the living come from | 58 founders | 60 |
+| Greatest line | 33 | 49 |
+| Dissolved matter under the top layer, as a share of the start, by band | 0.075 to 0.126 | 0.071 to 0.119 |
+
+The two seeds agree on every figure read. In seed 2 the living matter passes 200,000 at
+step 84,000; in seed 1 at step 63,000.
