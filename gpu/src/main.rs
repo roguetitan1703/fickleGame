@@ -414,8 +414,25 @@ fn run(args: &[String]) -> Result<i32, String> {
             let out = arg(args, "--out").ok_or("missing --out")?;
             let times: usize = num(args, "--times").unwrap_or(1);
             let save_every: u64 = num(args, "--save-every").unwrap_or(0);
-            let ok = water::run_saved(d, &input, num(args, "--steps")?, &out, times, save_every, arg(args, "--record").as_deref(), args.iter().any(|a| a == "--timing"))?;
+            // stage F: `--adh N` gives every piece that adhesion on both halves before the first step;
+            // `--engine-threads T [--engine-out FILE]` runs the engine on the same world in this program and compares
+            let adh: Option<i64> = match arg(args, "--adh") {
+                Some(v) => Some(v.parse().map_err(|_| "bad --adh")?),
+                None => None,
+            };
+            let eout = arg(args, "--engine-out");
+            let engine = match arg(args, "--engine-threads") {
+                Some(v) => Some((v.parse::<usize>().map_err(|_| "bad --engine-threads")?, eout.as_deref())),
+                None => None,
+            };
+            let ok = water::run_saved(d, &input, num(args, "--steps")?, &out, times, save_every, arg(args, "--record").as_deref(), args.iter().any(|a| a == "--timing"), adh, engine)?;
             Ok(if ok { 0 } else { 1 })
+        }
+        "bond-check" => {
+            // E014 stage F: bonds and turning on the card against the engine (checks F2 to F5 and F8)
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            Ok(if water::bond_check_device(d)? { 0 } else { 1 })
         }
         "life-run" => {
             // E014 stage D, D4: `fg life-run --device 0 --width 2000 --depth 1000 --species 8 --pieces 4000 --steps 3000 --times 5 --scatter --digest --light --heat --move --grow [--expect-fp HEX --expect-pieces N] [--timing]`
@@ -431,6 +448,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 mv: args.iter().any(|a| a == "--move"),
                 grow: args.iter().any(|a| a == "--grow"),
                 flow: args.iter().any(|a| a == "--flow"),
+                adh: num(args, "--adh").unwrap_or(0),
             };
             let expect = match (arg(args, "--expect-fp"), arg(args, "--expect-pieces")) {
                 (Some(f), Some(p)) => Some((u64::from_str_radix(&f, 16).map_err(|_| "bad --expect-fp")?, p.parse::<usize>().map_err(|_| "bad --expect-pieces")?)),
@@ -453,6 +471,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 mv: args.iter().any(|a| a == "--move"),
                 grow: args.iter().any(|a| a == "--grow"),
                 flow: args.iter().any(|a| a == "--flow"),
+                adh: num(args, "--adh").unwrap_or(0),
             };
             water::chem_trace(d, num(args, "--pieces")?, num(args, "--species")?, num(args, "--steps")?, num(args, "--times")?, num(args, "--every")?, &bw)?;
             Ok(0)
@@ -470,6 +489,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 mv: args.iter().any(|a| a == "--move"),
                 grow: args.iter().any(|a| a == "--grow"),
                 flow: args.iter().any(|a| a == "--flow"),
+                adh: num(args, "--adh").unwrap_or(0),
             };
             Ok(if water::chem_repeat(d, num(args, "--pieces")?, num(args, "--species")?, num(args, "--steps")?, num(args, "--times")?, &bw)? { 0 } else { 1 })
         }
@@ -489,6 +509,7 @@ fn run(args: &[String]) -> Result<i32, String> {
                 mv: args.iter().any(|a| a == "--move"),
                 grow: args.iter().any(|a| a == "--grow"),
                 flow: args.iter().any(|a| a == "--flow"),
+                adh: num(args, "--adh").unwrap_or(0),
             };
             if bw.width > 0 && bw.depth == 0 {
                 return Err("--width needs --depth".into());
@@ -618,6 +639,23 @@ fn run(args: &[String]) -> Result<i32, String> {
                     }
                     Some(d) => {
                         if !flow::check_device(d, di != 0).unwrap_or_else(|e| {
+                            println!("error: {}", e);
+                            false
+                        }) {
+                            failed += 1;
+                        }
+                    }
+                }
+            }
+            for di in 0..2usize {
+                println!("== bond-check, device {}", di);
+                match devs.get(di) {
+                    None => {
+                        println!("device {} is missing: FAIL", di);
+                        failed += 1;
+                    }
+                    Some(d) => {
+                        if !water::bond_check_device(d).unwrap_or_else(|e| {
                             println!("error: {}", e);
                             false
                         }) {
