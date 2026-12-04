@@ -122,3 +122,47 @@ pieces.
 
 Four runs of about 71 minutes, two at a time: about two and a half hours. In the
 predictions as a lower bound.
+
+## Added 5 Dec 2026, before any run of this experiment has started
+
+World C's second span (E027) showed what the spans of 42,000 steps hid: over 126,000
+steps the living descend from about 70 pieces that are still living as the same piece,
+at the two places where the surface water parts. A piece is "the same piece" through a
+division when it is the front daughter (law L10), which in the worlds run so far is the
+upper one. So one more reading is added for every run, and it is the one that bears most
+on the question.
+
+**Read also, over steps 63,000 to 126,000:** the pieces living at 63,000 that are still
+living as the same piece at 126,000; how many of them are in the top 16 rows and in each
+band of 42 columns; and the share of the living at 126,000 that descend from them. For
+X1 and X2 the same for each direction's lines apart.
+
+**The same reading for the worlds already run, all pointing up** (from their saves, by
+the lead's script):
+
+| World, span | Founders with living descendants | Pieces living through as the same piece | The living at the end that descend from them | Of those pieces, in the four bands beside the two places where the water parts |
+|---|---|---|---|---|
+| C seed 1, 63,000 to 126,000 | 137 | 130 | 2,347 of 2,372 (0.99) | 64 |
+| C seed 2, 63,000 to 126,000 | 126 | 119 | 2,350 of 2,364 (0.99) | 51 |
+| C seed 1, 189,000 to 252,000 | 120 | 117 | 2,355 of 2,372 (0.99) | 49 |
+| E025's world, 105,000 to 168,000 | 36 | 27 | 970 of 1,361 (0.71) | 24 of 27 in the two bands beside its one such place |
+
+So in a world whose units point up, over 63,000 steps nearly nothing that breeds is ever
+replaced: the living are the descendants of pieces that never died.
+
+**Predictions added** (the lead's; low confidence for S and X):
+
+| Run | What | Predicted | Why |
+|---|---|---|---|
+| D | Pieces living through; the share descending from them | under 20; under 0.3 | The piece that keeps its number is the front daughter, which in D is the lower one. The lines that last are then lines of back daughters, each a new piece |
+| D | Founders over the same span, and the chance two living share one | 110 to 150; 0.008 to 0.017 | The mirror of U: 137 and 126; 0.0088 and 0.0161 |
+| S | Pieces living through; the share descending from them | under 40; under 0.5 | Sisters lie side by side, so the front daughter has no better place than the back one; a line of front daughters lasts 63,000 steps (twenty or more divisions) only by chance |
+| S | Founders over the same span | under 100, and over three quarters of the living at the end descend from founders in the four bands beside the two places where the water parts | With no piece holding a place, only lines that start where the water parts are not carried off |
+| X1, X2 | Among the lines pointing up: the share of their living that descend from pieces living through | over 0.9, as U | |
+
+**What the added reading would mean.** If S shows few pieces living through and many
+founders replaced, the frozen direction is what makes the breeders permanent, and turning
+by the water (law L11's missing part) would by itself let places be lost and won. If S
+shows the same permanence at the places where the water parts, the fixed flow is enough
+by itself to make it, and the flow has to change in time whatever the units do. Both go
+to plan check 11.
