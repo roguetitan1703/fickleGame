@@ -375,7 +375,8 @@ wastes less regains less removals: 3,963 = 4,097 − 134 − 0 (R1); 5,346 = 5,9
 It is not a firm pass. The same rate in seed 2 does not meet C2 at step 84,000: its
 population peaked twice as high (77,655 against 38,265), later fell further, and was still
 falling 14% in the last 7,000 steps. The trial rate 2304 did not meet C2 at step 84,000
-and meets C1 to C5 at step 168,000, level since about step 126,000.
+and meets C1 to C5 at step 168,000. By C2's measure (three marks within 1.10) it is level
+from step 91,000 on, while still falling slowly; from step 126,000 it stays within 5%.
 
 | Rate | C1 | C2 | C3 | C4 | C5 | |
 |---|---|---|---|---|---|---|
@@ -410,7 +411,8 @@ with empty stores and 7,651 of living matter between them.
 
 The outcome is the second of the list, **"only the trial rate or above passes"**, with one
 thing the list did not foresee: 84,000 steps is not long enough to read C2 and C5. One run
-of three at the two fast rates was level by then; the trial rate took about 126,000 steps.
+of three at the two fast rates was level by then; the trial rate took 91,000 steps by the
+measure.
 By the list, the world can start step 2 at the trial rate and the gap from the evidence
 is stated as our hand in law L7. Which rate step 2 starts from is choice 7's to say
 (the middle of the passing range) and is decided in plan check 8, with these readings
@@ -436,3 +438,30 @@ beside it, which are the lead's and not results of this experiment:
 - The folders: the builder's twelve runs in `D:/Work/Delpat/builds/tmp/e022/`, the two
   further runs in the lead's temp folder. Both are deleted by the lead when build B019 and
   plan check 8 no longer need them.
+
+## Added later on 5 Dec 2026: the water under the pieces, measured from the saves
+
+C2's measure lists "oxidised A in the water under the pieces against open water at the
+same depth". The recorder does not give it. The lead read it from the saved worlds (the
+cells of the last save of each run, summed by band of 42 columns; the sum over the width
+agrees with the recorder's table to the unit). Shares of what the water started with; B
+and C are the same as A to three places.
+
+| Run | Top 16 rows, the two bands under the patch (columns 210 to 293) | Top 16 rows, the other ten bands | Rows 16 to 47 under the patch |
+|---|---|---|---|
+| 4608, seed 1, step 84,000 | 0.55 and 0.53 | 0.93 to 0.99 | 0.94 |
+| 4608, seed 2, step 84,000 | 0.54 and 0.63 | 0.89 to 0.96 | about 1.0 |
+| 2304, step 168,000 | 0.29 and 0.28 | 0.87 to 0.98 | 0.85 |
+| 576, step 84,000 | 0.000 | 0.000 to 0.024 | not read |
+
+**What limits the size at the two fast rates is light, through the shade of the units
+above.** The units in rows 16 to 47 have empty stores (0 to 10 of 4,096) in water that
+holds 0.85 or more of open water's dissolved matter, and the top layer's water is not
+used up. At 576 it is an element, as written above. So C2 is met in its own words at the
+rates where its measure passed, and "which one is reported" is now reported.
+
+This withdraws the doubt the lead wrote two sections up ("is not shown to be limited by
+light or by an element"). In a world that is a vertical slice, units limited by light
+through each other's shade lie packed under the surface; a high cover is what that looks
+like, and is not a sign of a limit of space. What the flow sets is how many columns hold
+them. E023 and E025 follow that.
