@@ -126,3 +126,32 @@ Not opened beyond the abstract. The Science page returned 403; HAL pages returne
 - Robert 2018: science.org (403); crans.org PDF (binary, front matter only); hal-cea, hal.inrae, hal.science (Anubis block); PubMed (cookie page); Europe PMC REST (404); Nature Protocols 2019 companion (login handshake); The Scientist article (404).
 - Beslon 2010 (BioSystems): HAL (Anubis block), Bohrium (tokens only), Elsevier linking hub (empty redirect); MMNP 2008 RAevol paper (403, page and PDF); EvoEvo deliverables D2.1 and D2.5 (404), D2.7 and the CSSS09 slides (over the tool's 10 MB limit); Sanchez-Dehesa thesis and "From digital genetics to knowledge discovery": no open copy found. Aevol "Detailed Model Description" and "Parameters" pages: not reached (no URLs found).
 - researchgate.net pages (403), ouci.dntb.gov.ua (403), scispace page (empty).
+
+---
+
+## Added by the lead, 5 Dec 2026: what this note can and cannot be used for
+
+The lead read the note whole and none of its sources. One of the named sources was read
+as full text by the reader (Knibbe et al. 2007), through a fetch tool that can mis-copy a
+number. So by rule 9.2 nothing here decides anything yet. What the lead takes from it, as
+candidates for the law of heredity:
+
+1. **In one model, what evolution held constant was the share of offspring left unharmed,
+   not the mutation rate or the genome's length.** Over a 40-fold range of rates the share
+   of offspring with no change or only neutral change stayed between 0.45 and 0.59, close
+   to the least that selection of that strength allows; gene number and non-coding length
+   moved to keep it there (14 to 46 genes; 289 to 21,546 non-coding positions). This is
+   the same quantity the lead's candidate uses to set the mutation rate ("the share of
+   daughters unharmed"). It is one model, with selection by rank on a fixed target, which
+   our world does not have. Knibbe et al. 2007 is to be read by the lead before the
+   figure is used.
+2. **Large duplications and deletions, not point changes, are what bounded genome length
+   there**, and without selection genomes shrank to under 100 positions. So a genome whose
+   stretches can be duplicated and deleted needs no stated limit on length, if this
+   carries over. A candidate, same condition.
+3. **Still unread by anyone:** how RAevol binds a product upstream of a gene and whether a
+   product costs anything; Banzhaf's own constants; Lenski et al. 1999's shares; how
+   Robert et al. 2018 defined "lethal". The abstract of the last gives about 1% lethal and
+   a mean cost of 0.3% among the rest, from about 20,000 mutations; without the definition
+   and the strain it is not a target. The lead tries these in the browser before the law
+   is written; what cannot be opened is left out of the law's reasons.
