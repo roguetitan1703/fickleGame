@@ -46,6 +46,8 @@ const CAPB: usize = 64;
 /// buffer by cell then species, added by a kernel over cells, 2 as 1 with the old amounts also
 /// copied by cell then species, 3 places sorted by cell and summed by cell without atomic adds into cells. Set by `--xmode` (default 1).
 /// Only these cases are checked when not empty (`--only a,b`).
+/// life-check only: the constants (kt, kd, kl) given to every case world, in the engine and on the card
+pub static KCONST: std::sync::Mutex<Option<(i64, i64, i64)>> = std::sync::Mutex::new(None);
 pub static ONLY: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 pub static XMODE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
 const K_FILL: usize = 0;
@@ -117,6 +119,10 @@ pub struct WRun<'a> {
     en: Buf,
     kd: Buf,
     kt: Buf,
+    /// the world's constants of build B016 (capacity, rate of self-digestion, leak of the store)
+    wkt: i64,
+    wkd: i64,
+    wkl: i64,
     drv: Buf,
     income: Buf,
     seed: u64,
@@ -624,6 +630,9 @@ impl<'a> WRun<'a> {
             en: one(&pv(&|i| chem_of(i).e))?,
             kd: one(&pv(&|i| chem_of(i).kd))?,
             kt: one(&pv(&|i| chem_of(i).kt))?,
+            wkt: world.kt,
+            wkd: world.kd,
+            wkl: world.kl,
             drv: one(&pv_n(12, &|d, i| {
                 let (g, k) = (d / 3, d % 3);
                 let c = chem_of(i);
@@ -1178,6 +1187,8 @@ impl<'a> WRun<'a> {
                 Arg::I64(self.htds),
                 Arg::I32(self.heat as i32),
                 Arg::B(&self.alive),
+                Arg::I64(self.wkd),
+                Arg::I64(self.wkl),
             ],
             self.n,
         )
@@ -1373,6 +1384,7 @@ impl<'a> WRun<'a> {
                 Arg::B(&self.lact),
                 Arg::B(&self.flags),
                 Arg::I32(self.n as i32),
+                Arg::I64(self.wkt),
             ],
             self.n,
         )
@@ -2318,6 +2330,9 @@ pub fn life_check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
         }
         let mut w0 = case.w.clone();
         w0.processes &= !SCATTER;
+        if let Some((kt, kd, kl)) = *KCONST.lock().unwrap() {
+            w0.set_constants(kt, kd, kl)?;
+        }
         let mut ok = true;
         let mut detail = String::new();
         let mut last = String::new();
@@ -3010,4 +3025,121 @@ pub fn water_parts(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64
     println!("device {} clear of the count of places (a pass over all cells): {:.3} ms", d.index, time(&|| r.fill(&r.count, r.cn, 0))?);
     println!("device {} clear and places kernel (cell of each place, count): {:.3} ms", d.index, time(&|| r.enqueue_places())?);
     Ok(())
+}
+
+/// E014 stage W: `fg run`. Loads a save of the engine, computes `steps` steps on the card, writes
+/// a save the engine can load. `times` runs of the whole thing are made and their bytes compared.
+/// With `save_every` M a save is written into `record` whenever the world's step is a multiple of M
+/// (and at the start and the end), named as `fe run --record` names them.
+pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: usize, save_every: u64, record: Option<&str>, timing: bool) -> Result<bool, String> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let w = fickle_engine::save::load(input)?;
+    if w.processes & SCATTER != 0 {
+        return Err("limit: the world has scattered light on (process SCATTER), which is not on the card".into());
+    }
+    if !w.bonds.is_empty() {
+        return Err("limit: the world has bonds (law L3), which are not on the card".into());
+    }
+    if save_every != 0 && record.is_none() {
+        return Err("--save-every needs --record DIR".into());
+    }
+    if let Some(dir) = record {
+        std::fs::create_dir_all(dir).map_err(|e| format!("create {}: {}", dir, e))?;
+    }
+    println!(
+        "device {} world {} x {} cells, {} species, {} pieces, step {}, kt {} kd {} kl {}, {} steps, {} run(s)",
+        d.index, w.params.width, w.params.height, w.params.species, w.pieces.len(), w.step, w.kt, w.kd, w.kl, steps, times
+    );
+    let m = Multi::new(d, SOURCE, &NAMES)?;
+    let seg = 1000u64.min(steps / 2).max(1);
+    let save_to = |dir: &str, world: &World| -> Result<(), String> {
+        fickle_engine::save::save(world, &format!("{}/save-{:010}.fkw", dir, world.step))
+    };
+    let mut results: Vec<(Vec<u8>, u64)> = Vec::new();
+    let mut ok = true;
+    for t in 1..=times {
+        let t_all = Instant::now();
+        let mut r = WRun::new(&m, d, &w)?;
+        r.prepare()?;
+        if t == 1 {
+            if let Some(dir) = record {
+                if save_every != 0 {
+                    save_to(dir, &w)?;
+                }
+            }
+        }
+        let (rb0, wb0) = (cl::READ_BYTES.load(Relaxed), cl::WRITE_BYTES.load(Relaxed));
+        let (mut first_s, mut last_s) = (0f64, 0f64);
+        let mut done = 0u64;
+        let mut save_s = 0f64;
+        let mut nsaves = 0u32;
+        while done < steps {
+            let mut next = steps;
+            for mark in [seg, steps - seg] {
+                if mark > done {
+                    next = next.min(mark);
+                }
+            }
+            let cur = w.step + done;
+            if save_every != 0 && record.is_some() {
+                next = next.min(done + (save_every - cur % save_every));
+            }
+            let t1 = Instant::now();
+            r.steps(next - done)?;
+            let el = t1.elapsed().as_secs_f64();
+            if next <= seg {
+                first_s += el;
+            } else if done >= steps - seg {
+                last_s += el;
+            }
+            done = next;
+            if save_every != 0 && (w.step + done) % save_every == 0 && done < steps && t == times {
+                let t2 = Instant::now();
+                let back = r.read_world(&w)?;
+                save_to(record.unwrap(), &back)?;
+                save_s += t2.elapsed().as_secs_f64();
+                nsaves += 1;
+            }
+        }
+        let (rb1, wb1) = (cl::READ_BYTES.load(Relaxed), cl::WRITE_BYTES.load(Relaxed));
+        let t3 = Instant::now();
+        let back = r.read_world(&w)?;
+        let bc = fickle_engine::save::to_bytes(&back);
+        if t == times {
+            if let Some(dir) = record {
+                if save_every != 0 {
+                    save_to(dir, &back)?;
+                }
+            }
+        }
+        let fp = fp_of(&bc);
+        println!(
+            "device {} run {} fnv {:016x} pieces {} divided {} refused {} removed {} moves_cut_short {} steps_per_second first {} {:.1} last {} {:.1} elapsed_s {:.2} saves {} save_s {:.2} final_read_s {:.2} bytes_read_before_final_read {} bytes_written_during_run {}",
+            d.index, t, fp, back.pieces.len(), back.divided, back.refused, back.removed, back.cut_short,
+            seg, seg as f64 / first_s.max(1e-9), seg, seg as f64 / last_s.max(1e-9), t_all.elapsed().as_secs_f64(), nsaves, save_s,
+            t3.elapsed().as_secs_f64(), rb1 - rb0, wb1 - wb0
+        );
+        if save_every == 0 && (rb1 != rb0 || wb1 != wb0) {
+            ok = false;
+        }
+        results.push((bc, fp));
+    }
+    let same = results.iter().all(|(b, _)| *b == results[0].0);
+    println!("device {} {} run(s), one result {}", d.index, times, same);
+    ok &= same;
+    std::fs::write(out, &results[0].0).map_err(|e| format!("write {}: {}", out, e))?;
+    if timing {
+        let mut r = WRun::new(&m, d, &w)?;
+        r.prepare()?;
+        for _ in 0..steps {
+            r.step_timed()?;
+        }
+        let tot = r.life_ns;
+        let ms = |x: u128, n: u64| x as f64 / 1e6 / n as f64;
+        println!(
+            "device {} ms_per_step (card waited for around each, includes that wait) makeup {:.3} division {:.3} law L11 part (a) {:.3} ms in each of {} steps in which it ran movement {:.3}",
+            d.index, ms(tot[0], steps), ms(tot[1], steps), if r.circ_n > 0 { r.circ_ns as f64 / 1e6 / r.circ_n as f64 } else { 0.0 }, r.circ_n, ms(r.move_ns, steps)
+        );
+    }
+    Ok(ok)
 }

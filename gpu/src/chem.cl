@@ -195,7 +195,7 @@ __kernel void digest(__global const long* px, __global const long* py, __global 
                      __global long* en, __global long* kd, __global long* nw, __global int* flags,
                      const int w, const int h, const int n, const long cn,
                      __global const long* hb, const int hs, const long t0, const long tds, const int use_heat,
-                     __global const uint* alive)
+                     __global const uint* alive, const long world_kd, const long world_kl)
 {
     const int i = get_global_id(0);
     if (i >= n || !alive[i]) return;
@@ -206,7 +206,7 @@ __kernel void digest(__global const long* px, __global const long* py, __global 
     if (tot != 0) {
         long cat = mulc(b1, 1024L, flags) / tot;
         if (cat < 32) cat = 32;
-        const long base = (768L * cat) >> 10;
+        const long base = (world_kd * cat) >> 10;
         const long top = mulc(STORE, tot, flags);
         const long lack = top - min(e, top);
         kdv = mulc(base, lack, flags) / top;
@@ -219,7 +219,7 @@ __kernel void digest(__global const long* px, __global const long* py, __global 
     if (use_heat) kdv = mulc(kdv, warm_cell(hb, cx, cy, w, hs, t0, tds), flags) >> 10;
     long leak = 0;
     if (e > 0) {
-        leak = e >> 12;
+        leak = (e * world_kl) >> 12;
         if (leak < 1) leak = 1;
     }
     e -= leak;

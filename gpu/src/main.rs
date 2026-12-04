@@ -392,6 +392,10 @@ fn run(args: &[String]) -> Result<i32, String> {
             Ok(if water::chem_check_device(d)? { 0 } else { 1 })
         }
         "life-check" => {
+            // `--kt N --kd N --kl N` give every case world those constants (engine and card alike)
+            if arg(args, "--kt").is_some() || arg(args, "--kd").is_some() || arg(args, "--kl").is_some() {
+                *water::KCONST.lock().unwrap() = Some((num(args, "--kt")?, num(args, "--kd")?, num(args, "--kl")?));
+            }
             let n: usize = num(args, "--device")?;
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
             Ok(if water::life_check_device(d)? { 0 } else { 1 })
@@ -401,6 +405,17 @@ fn run(args: &[String]) -> Result<i32, String> {
             let n: usize = num(args, "--device")?;
             let d = devs.get(n).ok_or(format!("no device {}", n))?;
             Ok(if flow::check_device(d, args.iter().any(|a| a == "--short"))? { 0 } else { 1 })
+        }
+        "run" => {
+            // E014 stage W: `fg run --device N --in FILE --steps N --out FILE [--times T] [--save-every M --record DIR] [--timing]`
+            let n: usize = num(args, "--device")?;
+            let d = devs.get(n).ok_or(format!("no device {}", n))?;
+            let input = arg(args, "--in").ok_or("missing --in")?;
+            let out = arg(args, "--out").ok_or("missing --out")?;
+            let times: usize = num(args, "--times").unwrap_or(1);
+            let save_every: u64 = num(args, "--save-every").unwrap_or(0);
+            let ok = water::run_saved(d, &input, num(args, "--steps")?, &out, times, save_every, arg(args, "--record").as_deref(), args.iter().any(|a| a == "--timing"))?;
+            Ok(if ok { 0 } else { 1 })
         }
         "life-run" => {
             // E014 stage D, D4: `fg life-run --device 0 --width 2000 --depth 1000 --species 8 --pieces 4000 --steps 3000 --times 5 --scatter --digest --light --heat --move --grow [--expect-fp HEX --expect-pieces N] [--timing]`
