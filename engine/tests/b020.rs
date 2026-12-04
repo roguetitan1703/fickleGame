@@ -44,7 +44,7 @@ fn living(w: &World) -> Vec<usize> {
     (0..w.pieces.len()).filter(|&i| w.chem[i].built.iter().sum::<i64>() > LIVING).collect()
 }
 
-const ALL: Levels = Levels { sw: Some(2048), perm: Some([64, 64]), syn: Some([64, 64, 256]) };
+const ALL: Levels = Levels { sw: Some(2048), perm: Some([64, 64]), syn: Some([64, 64, 256]), adh: None };
 
 /// Test 1: only the pieces asked for change, and only `sw`.
 #[test]
@@ -271,18 +271,18 @@ fn b20_test7_units_columns() {
     let h: Vec<&str> = t1.lines().next().unwrap().split('\t').collect();
     assert_eq!(
         h,
-        ["n", "row", "col", "built_a", "built_b", "built_c", "store", "kd", "radius", "made", "sw", "perm_f", "perm_b", "syn_a", "syn_b", "syn_c"]
+        ["n", "row", "col", "built_a", "built_b", "built_c", "store", "kd", "radius", "made", "sw", "perm_f", "perm_b", "syn_a", "syn_b", "syn_c", "adh_f", "adh_b", "bonds"]
     );
     let rows0: Vec<Vec<&str>> = t0.lines().skip(1).map(|l| l.split('\t').collect()).collect();
     let rows1: Vec<Vec<&str>> = t1.lines().skip(1).filter(|l| !l.starts_with("pieces")).map(|l| l.split('\t').collect()).collect();
     assert_eq!(t0.lines().last(), t1.lines().last());
     for (c, &i) in lv.iter().enumerate() {
         let r = &rows1[i];
-        assert_eq!(r.len(), 16);
+        assert_eq!(r.len(), 19);
         assert_eq!(r[..9], rows0[i][..9]);
         assert_eq!(r[9].parse::<u64>().unwrap(), w.mk[i].born);
         if c % 8 == 3 {
-            assert_eq!(r[10..], ["2048", "64", "64", "64", "64", "256"]);
+            assert_eq!(r[10..16], ["2048", "64", "64", "64", "64", "256"]);
         } else {
             assert_eq!(r[10], before.mk[i].sw.to_string());
             assert_eq!(r[11], before.mk[i].perm[0].to_string());
@@ -296,7 +296,7 @@ fn b20_test7_units_columns() {
     let z = l7_build("dead_small").unwrap();
     let t = units_table(&z);
     let f: Vec<&str> = t.lines().nth(1).unwrap().split('\t').collect();
-    assert_eq!(f.len(), 16);
+    assert_eq!(f.len(), 19);
     assert_eq!(f[9..13], ["0", "0", "0", "0"]);
     let _ = load;
 }
