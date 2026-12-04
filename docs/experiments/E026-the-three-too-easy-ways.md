@@ -219,3 +219,119 @@ paired reading shows the first step ahead in both phases. Its reading was fixed 
 the further step gains if its share of the two kinds' living matter at the end is over a
 half in both runs. Predicted: it is over a half in both (law L9's page: more water grows
 faster at no cost), between 0.55 and 0.85.
+
+## Result, 5 Dec 2026 (the engine of build B020; the lead's runs and reading)
+
+Ten runs of 42,000 steps from E025's save at step 168,000, 18 to 21 minutes each on 4
+threads, two at a time. Every figure is from the saved records. M1 turned out to be the
+same run as M0 (nothing is changed in either); only the list of marked units differs.
+
+**Checks 1 to 4 pass.** The accounts never changed in any run and no amount is negative;
+`living` equals what `fe units` counts in 7 of 7 saves of every run. 171 units (phase 0)
+and 170 (phase 4) of the 1,361 living were changed and hold the given levels at the
+start; M0's start equals E025's end byte for byte. In W0 the units that hold twice the
+water are exactly the living descendants of the listed units, at every save. The living
+matter of the marked world stays between 125,113 and 126,045 thousand million (1.007).
+
+### By the rule written beforehand
+
+The changed kind's share of the living matter, first save to last:
+
+| Way | Phase 0 | Phase 4 | By the rule |
+|---|---|---|---|
+| Marked only | 0.122 to 0.030 | 0.130 to 0.034 | `d` = 0.096 |
+| Twice the water | 0.122 to 0.286 (+0.164) | 0.130 to 0.155 (+0.025) | **not told apart from chance** |
+| Surface shut | 0.122 to 0.004 (−0.118) | 0.130 to 0.011 (−0.119) | **a loss** |
+| Building mostly C | 0.122 to 0.075 (−0.047) | 0.130 to 0.063 (−0.067) | **not told apart from chance** |
+
+### Beside the marked run of the same units (added reading)
+
+Living descendants of the listed units at step 210,000, and of those in the top 16 rows
+and below:
+
+| | Phase 0: all | top 16 rows | below | Phase 4: all | top 16 rows | below |
+|---|---|---|---|---|---|---|
+| Marked only | 69 | 8 | 61 | 40 | 17 | 23 |
+| Twice the water | 448 | 87 | 361 | 145 | 48 | 97 |
+| Surface shut | 13 | 2 | 11 | 10 | 7 | 3 |
+| Building mostly C | 236 | 9 | 227 | 191 | 13 | 178 |
+
+- **Twice the water** is ahead of the marked run at every save from step 182,000 in both
+  phases. In phase 0 it took the whole top layer of the outer 42 columns on one side (7
+  of 49 units at the start, 29 of 29 at the end). In the 84 columns where the surface
+  water parts it went from 10 units to none and from 16 to none, as the marked units did
+  (10 to none, 16 to 1). The world's living matter ended at 139,886 and 123,093.
+- **The shut surface** left the top layer first (50 to 20 and 65 to 24 units there in the
+  first 7,000 steps), held more matter below for a while (its share of the matter in rows
+  16 to 47 rose from 0.135 to 0.249 in phase 0) and then died out below as well, faster
+  than the marked units below (121 to 11 against 121 to 61; 105 to 3 against 105 to 23).
+- **Building mostly C**: the middle changed unit's make-up reached 0.17, 0.17 and 0.67 by
+  step 196,000. The kind gathers below row 16 and does not hold the top layer. The mean
+  life in those worlds is 17,536 and 16,707 steps against 15,299 in the marked world:
+  these units last longer while starving. They hold 0.130 to 0.160 of the living and
+  0.063 to 0.075 of the living matter.
+
+### The further step of twice the water (added runs)
+
+Four times the water against twice, one eighth each, exchanged between the two runs. The
+share of the living matter at step 210,000:
+
+| Run | Twice the water | Four times | Four times, as a share of the two |
+|---|---|---|---|
+| WF0 (phase 0 twice, phase 4 four times) | 0.068 | 0.179 | 0.72 |
+| WF1 (phase 0 four times, phase 4 twice) | 0.027 | 0.415 | 0.94 |
+
+Over a half in both: **the further step gains.** By the same units: phase 0 ends at 0.030
+unchanged, 0.286 with twice the water and 0.415 with four times; phase 4 at 0.034, 0.155
+and 0.179. The world's living matter in WF1 ends at 160,453 against 126,017 in the marked
+world. The start is rough: 53,826 and 44,980 moves were cut short in the first 1,000
+steps (435 in the marked run, 1,731 and 2,824 with twice the water), since a fourfold
+volume is given between one step and the next in a packed layer.
+
+### The predictions
+
+| What | Predicted | Seen | |
+|---|---|---|---|
+| Checks 1 to 4 | pass | pass | Right |
+| Marked share of the living matter at the end | 0.08 to 0.17 | 0.030 and 0.034 | **Wrong** |
+| Twice the water: a gain, share 0.20 to 0.60 | | 0.286 and 0.155; by the rule not told apart | Right in one run of two |
+| ... most of it in rows 0 to 15 | | 87 of 448 and 48 of 145 units there | **Wrong** |
+| ... the further step gains again | | 0.72 and 0.94 of the two | Right |
+| Shut surface: its share of the living rises to 0.20 to 0.70 | | 0.010 and 0.007 | **Wrong** |
+| ... its share in rows 0 to 15 falls under 0.125 | | 0.004 and 0.015 | Right |
+| Mostly C: share of the living 0.13 to 0.40; under 0.125 in rows 0 to 15 | | 0.160 and 0.130; 0.020 and 0.029 | Right |
+| ... make-up toward a sixth, a sixth and two thirds within a mean life | | by step 196,000 | Right, late by one save |
+| Cost: 20 minutes a run, as a lower bound | | 18.5 to 21.4 | Some runs under the bound by up to 1.5 minutes |
+| Added, M1: share moves by over 0.03; 60 to 110 founders, over half in columns 210 to 293 | | 0.096; 81 and 58 (the same world as M0) | Right, and no test: the lead had not seen the two runs were one |
+| Added, W1 over M1 at every save from 182,000; 2 to 10 times at the end | | yes; 3.6 times | Right |
+| Added, P1 under M1 at every save from 182,000 | | over it at two saves (108 against 104; 63 against 61) | **Wrong** at two saves, by 4 and 2 units |
+| Added, C1 over M1 below row 16; not over twice M1's in the top rows | | 178 against 23; 13 against 17 | Right |
+| Added, the further step's share of the two: 0.55 to 0.85 | | 0.72 and 0.94 | Right in one run, above the range in the other |
+
+### What it means, by the list written beforehand
+
+- **Twice the water is too easy**, by the added reading: more water is better, and more
+  again is better again, in both arrangements. By the rule as first written it is not
+  told apart from chance, and the lead reports both; the rule's measure of chance (`d`)
+  is the luck of place, which the paired reading and the exchange remove. As the list
+  says: the level of water is not given to the genome until the law of change of volume
+  is written and worked. The size of the gift that law has to charge is in the table.
+- **A shut surface is a loss everywhere.** The outcome the lead expected (a gain in the
+  shade) did not happen. The worked figure it rested on was for one unit in a closed
+  world of 24 by 24 cells at half light, and it did not carry to the layer under a
+  population. Why the shut units below die faster than the open ones is not explained.
+  Nothing here stands against giving the genome this level.
+- **Building mostly C is not told apart by the rule**, and beside the marked run it leaves
+  more living units that hold less matter and do not hold the top layer: units that last
+  while starving. Not a gift by this test. It raises the number living without raising
+  the number breeding.
+- **The largest finding is the marked run's**, which the list did not name: the lines
+  that last start from about 80 of the 1,361 living, at the places where the surface
+  water parts. It went to research note 90, to experiment E027 and to plan check 9.
+
+### Done differently from what was written
+
+M1 was run as a world of its own, 19 minutes of machine time for a world equal to M0. The
+further step was run although the rule did not call twice the water a gain, and with the
+two eighths exchanged; both additions were written, with their predictions, before those
+runs were read.
