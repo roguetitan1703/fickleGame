@@ -112,7 +112,7 @@ __kernel void chem_pieces(__global const long* pold, __global long* pnew, __glob
         long v = mulc(b[k], kdi, flags);
         long q = v >> 20;
         if ((rnd4(seed, step, (ulong)pid[i], (ulong)k) & ((1UL << 20) - 1)) < (ulong)(v & ((1L << 20) - 1))) q += 1;
-        dec[k] = min(q, b[k] >> 3);
+        dec[k] = min(q, max(b[k] >> 3, min(b[k], 1L)));   // an eighth; 1 where 1 to 7 are left (law L5 as corrected 5 Dec)
     }
     const long cx0w = (px[i] >> 16) % w;
     const long cxw = cx0w < 0 ? cx0w + w : cx0w;
