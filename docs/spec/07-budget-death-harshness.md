@@ -20,6 +20,27 @@ Where this choice and `laws.md` differ, the law holds. Decided in check 3 agains
 - **The criterion for the rate of decay** in the table of part four is replaced by law L7's
   constants, which are set once before step 2.
 
+## Added 5 Dec 2026, before the search of part four is run (plan check 8)
+
+From the criteria read once with the hand-made unit (E022, E023). The five criteria of
+part four keep their words and their bounds. Decided by the lead; Om can overrule.
+
+- **The numbers of the flow** (how many rolls, how fast at the surface; law L11) are among
+  the numbers that make the world harsh or mild and are searched with the others. At the
+  rates of self-digestion that meet the criteria, the flow sets how many columns of the
+  world hold living units, and so their number.
+- **A sixth criterion: at the steady size at least a thousand units are living.** A
+  working figure. A population cannot select on an effect smaller than about one over its
+  number, so the figure is fixed when the law of heredity gives the smallest cost it
+  charges.
+- **A steady size is measured before a criterion that needs one is read:** the run goes on
+  until the built matter of the living at three marks 7,000 steps apart is within 1.10,
+  up to a limit stated beforehand. 84,000 steps was not always enough.
+- **"Limited by light or by an element, not by space" is read from the water under the
+  living** against open water at the same depth, and from the store of the layer below.
+  A population limited by light lies packed under the surface in a world that is a
+  vertical slice, so how tightly units lie is not the measure.
+
 ## What it decides
 
 1. **Nothing is charged for staying alive.** Built matter decays and is degraded by the oxidant. A
@@ -143,3 +164,4 @@ ways of living over others.
   a rule for choosing among passing values; the limit of the protection stated (review 74,
   findings 1 and 8).
 - 4 Dec 2026: the section "Changed since by the laws" added: self-digestion, the leaking store (law L7; check 3).
+- 5 Dec 2026: the section "Added 5 Dec 2026" (plan check 8): the flow's numbers are searched; a sixth criterion on the number living; a steady size is measured first; what limits the size is read from the water under the living.
