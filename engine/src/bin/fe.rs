@@ -59,6 +59,16 @@ fn new_world(args: &[String]) -> Result<(), String> {
             [v[0], v[1], v[2], v[3], v[4]]
         }
     };
+    let rows = match arg(args, "--rows") {
+        None => [32, 224],
+        Some(f) => {
+            let v: Vec<i64> = f.split(',').map(|x| x.trim().parse::<i64>().map_err(|_| "bad --rows".to_string())).collect::<Result<_, _>>()?;
+            if v.len() != 2 {
+                return Err("--rows takes two numbers: A,B".into());
+            }
+            [v[0], v[1]]
+        }
+    };
     let p = fickle_engine::cases::NewWorld {
         width: num(args, "--width")?,
         depth: num(args, "--depth")?,
@@ -75,6 +85,7 @@ fn new_world(args: &[String]) -> Result<(), String> {
         seed: get("--seed", 1)? as u64,
         divide_at: get("--divide-at", 315_000_000_000)?,
         share: get("--share", 512)?,
+        rows,
         scatter: args.iter().any(|a| a == "--scatter"),
     };
     let w = fickle_engine::cases::new_world(&p)?;
@@ -136,6 +147,10 @@ fn run(args: &[String]) -> Result<(), String> {
             save::save(&w, &need(args, "--out")?)?;
         }
         "new-world" => new_world(args)?,
+        "units" => {
+            let w = save::load(args.get(2).ok_or("usage: fe units FILE")?)?;
+            print!("{}", fickle_engine::cases::units_table(&w));
+        }
         "hash" => {
             let w = save::load(&need(args, "--in")?)?;
             println!("fingerprint {:016x}", hash::fingerprint(&w));

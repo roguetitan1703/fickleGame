@@ -124,6 +124,7 @@ fn small(units: u64, seed: u64) -> NewWorld {
         seed,
         divide_at: 315_000_000_000,
         share: 512,
+        rows: [32, 224],
         scatter: false,
     }
 }
