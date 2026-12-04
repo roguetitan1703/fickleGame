@@ -238,3 +238,57 @@ The same world from seed 2, 126,000 steps, 71 minutes. Checks 1 and 2 pass.
 
 The two seeds agree on every figure read. In seed 2 the living matter passes 200,000 at
 step 84,000; in seed 1 at step 63,000.
+
+## Added 5 Dec 2026, before it is run: world C carried on for a second span
+
+World C has been level for about 60,000 steps (seed 1) and 42,000 (seed 2). The
+experiments of step 2 run for many times that. So seed 1 is carried on from its end
+(step 126,000) for 126,000 more steps, with the same records, on the engine of build B021
+(which changes no law). No code is written for it. It serves plan check 10's choice of
+world; the check is filed before this is read, and is revised if this fails.
+
+**First, read from the saves already there** (no new run): how the founders thin out with
+the length of the span, all spans ending at step 126,000.
+
+| Span, steps | Seed 1: with living descendants | Chance two living share one | Half the living from | Seed 2: with living descendants | Chance | Half from |
+|---|---|---|---|---|---|---|
+| 21,000 | 289 | 0.0047 | 77 | 306 | 0.0046 | 78 |
+| 35,000 | 185 | 0.0062 | 64 | 203 | 0.0062 | 64 |
+| 42,000 | 166 | 0.0069 | 58 | 181 | 0.0068 | 60 |
+| 49,000 (three mean lives) | 155 | 0.0076 | 52 | 168 | 0.0073 | 55 |
+| 63,000 | 137 | 0.0088 | 43 | 126 | 0.0161 | 30 |
+
+Over 49,000 steps, 152 and 165 of the founders were in the top 16 rows and 3 and 3 in
+rows 16 to 47 (of 1,543 and 1,464 living there). The spans of 63,000 steps start while
+the surface was still filling (in seed 2 one line of 180 filled the last stretch), so
+they are not the settled world. In seed 1 the chance rises by about 0.0007 for each 7,000
+steps past the first 21,000.
+
+**Checks:** 1 and 2 as before (the accounts; `living` equal to what `fe units` counts at
+every save).
+
+**Predictions** (the lead's; carried from the table above and from seed 1's last 60,000
+steps):
+
+| What | Predicted |
+|---|---|
+| Checks 1 and 2 | pass |
+| Living at every save from 133,000 to 252,000 | 2,300 to 2,450 |
+| Living matter at every save | within 1.02 of 202,460 either way |
+| Mean life over the last 14,000 steps | 15,000 to 16,500 |
+| C3 at the end | under 0.002 |
+| Founders of step 126,000 with living descendants at 168,000 (42,000 steps) | 150 to 195 |
+| ... and the chance two living share one | 0.006 to 0.008 |
+| Founders of step 126,000 with living descendants at 252,000 (126,000 steps) | 70 to 120 |
+| ... the chance two living share one | 0.011 to 0.022 |
+| ... half the living from | 18 to 34 founders |
+| Dissolved matter under the top layer, as a share of the start, by band, at the end | 0.06 to 0.13 |
+| Cost, as a lower bound | 71 minutes on 4 threads |
+
+**What each outcome would mean.** Level and the founders as predicted: world C is steady
+over the span a first experiment of step 2 needs, and the rate at which lines are lost is
+known for it. A slow drift (the living matter leaving the band, or the water under the
+top layer falling at every save): the world is not yet at its steady state and the choice
+of plan check 10 is revised before step 2 uses it. The chance rising much faster than
+predicted: a few lines are taking the world over without heredity, and the reason is
+found from where they are before anything else is done.
