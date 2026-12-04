@@ -108,3 +108,82 @@ say; not read here). A wider world. Anything about a genome.
 ## Machine time
 
 In the predictions.
+
+## Result, 5 Dec 2026 (the engine of build B019, 87b33d3; the lead's run and reading)
+
+One run, 4,563 seconds on 4 threads with another engine job beside it. Every figure is
+from the saved records. Amounts in thousand millions.
+
+**Checks 1 and 2 pass.** The accounts never changed; no amount was negative. `living`
+equals what `fe units` counts in 25 of 25 saves. Pieces less living equals wastes less
+regains less removals: 4,133 = 13,348 − 1,215 − 8,000.
+
+**The trial rate with four rolls holds 1,361 living at step 168,000 and meets C2, C3 and
+C5** (C1 and C4 are E022's for this rate, met).
+
+| Step | Pieces | Living | Living matter | Removals so far |
+|---|---|---|---|---|
+| 28,000 | 1,475 | 1,285 | 136,127 | 0 |
+| 42,000 | 2,763 | 1,544 | 145,449 | 0 |
+| 84,000 | 5,403 | 1,434 | 130,865 | 1,113 |
+| 126,000 | 5,555 | 1,357 | 126,268 | 4,462 |
+| 154,000 | 5,482 | 1,356 | 126,343 | 6,855 |
+| 161,000 | 5,479 | 1,362 | 126,438 | 7,442 |
+| 168,000 | 5,494 | 1,361 | 126,045 | 8,000 |
+
+- **C2:** 1.003 at the last three marks; no division refused. By the measure it is level
+  from step 28,000; it falls slowly from 145,687 at step 36,700 and stays within 1% from
+  step 112,000.
+- **C3:** 0.0011.
+- **C5:** mean living 1,358, wastes 1,272, regains 117 in the last 14,000 steps: a mean
+  life of 14,949 steps (`fe observe`: 14,993), which is 8.9 to 10.6 doubling times.
+- **Where they are.** Columns 90 to 414, the middle nine tenths in columns 110 to 393
+  (284 columns), with the fewest in the middle where the surface water parts. Living
+  matter a column by 42 columns, from column 84: 368, 456, 385, 296, 280, 389, 461, 366;
+  388 over the 284 columns. 454 living in rows 0 to 15, 897 in rows 16 to 47, 10 below.
+- **What limits it.** The store of the middle living unit is full (4,096) in rows 0 to 15
+  and 4 in rows 16 to 47. Oxidised A in the top 16 rows by 42 columns, as shares of the
+  start: 0.90, 0.77, 0.19, 0.11, 0.045, 0.026, 0.029, 0.043, 0.11, 0.20, 0.78, 0.90. So
+  the top layer is short of an element (full stores, thin water) and the layer below is
+  short of light (empty stores). At the rate 4608 with the same flow the top layer's
+  stores were a sixth full and the water held 0.12 to 0.34.
+- **The dead.** 8,000 removed; 4,133 pieces not living at the end, the middle one holding
+  496 units. The number of pieces is level at about 5,500 from step 84,000.
+
+### The predictions
+
+| What | Predicted | Seen | |
+|---|---|---|---|
+| Columns holding the middle nine tenths | 240 to 290, between columns 100 and 400 | 284, columns 110 to 393 | Right |
+| Living matter for each of those columns | 380 to 480 | 388 | Right |
+| Living matter in all | 100,000 to 140,000 | 126,045 | Right |
+| Number living | 1,200 to 2,000 | 1,361 | Right |
+| Level at the last three marks | yes | 1.003 | Right |
+| First level from a step between 56,000 and 112,000 | | from 28,000 by the measure | **Wrong**, earlier |
+| C3 under 0.01 | | 0.0011 | Right |
+| Mean life 11,000 to 15,000 steps, 7 to 10 doubling times | | 14,949 steps, 8.9 to 10.6 | Right in steps, at the top of the range |
+| Divisions in the last 14,000 steps: 1,200 to 2,200 | | 1,157 | **Wrong**, by 43 |
+| Oxidised A in the top 16 rows, lowest band: 0.03 to 0.20, nowhere under 0.01 | | 0.026 | Wrong by a little; nowhere under 0.01 |
+| Store of the middle living unit, rows 0 to 15: 1,500 to 3,500; rows 16 to 47: under 50 | | 4,096 (full); 4 | **Wrong** for the top layer |
+| Cost: 80 minutes, as a lower bound | | 76 minutes | 4 minutes under the bound |
+
+Seven right and five wrong of twelve (three of the five by little); the four that carry
+the question (columns, living matter a column, living matter, number living) are right.
+
+### What it means, by the list written beforehand
+
+The first outcome: **the reading holds.** The number living is the columns the flow leaves
+occupied times what a column carries. The trial rate with four rolls meets choice 7's
+five criteria and the sixth of plan check 8 (at least a thousand living). It is the world
+the three too-easy ways are measured in (E026), from this run's save at step 168,000, and
+the first candidate for the world step 2 starts in.
+
+One thing the list named as another outcome is partly there: the top layer here is short
+of an element, not of light. The world sits between the two kinds of plan check 8: light
+limits the layer below, an element the layer on top. That is within C2.
+
+### Done differently from what was written
+
+The run was started before build B019 was accepted, when the builder's 29 case outputs
+had been found equal to the lead's program, to use an idle slot of the machine. If the
+lead's own tests of the merged build fail, the run is repeated.
