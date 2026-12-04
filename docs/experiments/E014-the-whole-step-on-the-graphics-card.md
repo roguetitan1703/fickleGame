@@ -936,3 +936,75 @@ The other three reference worlds of stage W were not run again.
 A whole world in which the dead are removed (E024's world at the rate 4608, 84,000 steps,
 1,408 removals), twice on the card: `6f8660c582aea1b6`, 679 pieces, the card's file equal
 to the engine's end save byte for byte; 247 and 251 seconds against 1,967 in the engine.
+
+## Stage R, written 5 Dec 2026 before it is built: the recorder for a world run on the card
+
+**Plan check 8, decision 6, and plan check 9, decision 4.** Step 2's worlds will be run on
+the card, and their criteria cannot be read from a card run as it stands: the length of
+life needs the record of wastes, and the breeding population needs the record of who each
+piece came from. The engine's recorder gives both. This stage gives the same files for a
+world run on the card.
+
+**The design, which is the lead's.** No law changes, no kernel's arithmetic changes, and
+the saved world keeps its form, so every fingerprint recorded so far stays comparable.
+
+- The engine's recorder already works in chunks of `--every` steps: it runs the world for
+  a chunk, takes the events of that chunk (each division, removal and refusal, with its
+  step), finds the wastes and regains by comparing each piece's state with the record
+  before, and writes its tables from the world. **Only "run the world for a chunk" is
+  replaced.** The recorder is given the runner as a parameter. With the engine's own
+  runner it is what it is now. With the card's runner, a chunk is run on the card, the
+  world is read back into the engine's form, and the events of the chunk are read back
+  with it. Every table and file is then written by the engine's own code.
+- **The card keeps the events of a chunk in a buffer on the device**, written by the
+  kernels that divide, refuse and remove, holding for each event what the engine's event
+  holds (for a division: the step, the parent's number, the new piece's number, the step
+  the parent was made, the place and the built matter of the two; for a removal: the
+  step, the number, the place, the age; for a refusal: the step and the number). It is
+  read once at the end of a chunk and handed to the recorder **in the engine's order**.
+- **A limit, stated:** the buffer has a fixed number of places. If a chunk would pass it
+  the run stops with an error that names the step; nothing is dropped and no result is
+  given, as with the places for bonds in stage F.
+- Without `--every`, `fg run` is what it is now: nothing is read from the card during a
+  run, and `--save-every` with `--record` writes the saves alone, as in stage W.
+
+**The command.** `fg run --device 0 --in FILE --steps N --record DIR --every E
+[--save-every M] --out FILE` writes into `DIR` the files `fe run --record DIR --every E
+[--save-every M]` writes. `fe observe DIR` then reads either.
+
+**The checks, each with its pass line.**
+
+| # | Check | Pass |
+|---|---|---|
+| R1 | The engine's recorder after the change, with its own runner | Every earlier test of the engine as before (193 and the one known failure). For stage W's world Q3 over 2,000 steps with a record every 100 and a save every 1,000, every file of the record equals the file the engine wrote before the change, byte for byte |
+| R2 | Q3 on the card with the record: 28,000 steps, `--every 100 --save-every 7000` | Every file of the record equals the engine's for the same switches, byte for byte, in two card runs. `run.txt` is compared too; if a line of it can differ by its nature (a count of threads, a time), the builder names the line and it alone is left out |
+| R3 | A world with removals: E024's world at the rate 4608, 84,000 steps, the same switches | The same, against the engine's record (2,071 divisions, 1,408 removals) |
+| R4 | A world with bonds: stage F's F7 (Q3 with adhesion 1,024), 14,000 steps | The same |
+| R5 | The limit | With the buffer made too small for Q3's busiest chunk, the run stops with the error, names the step, and writes no end file |
+| R6 | Without the record nothing has changed | Q3 for 28,000 steps: `8472618d40a382c5`, 1,214 pieces, 0 bytes read before the final read, and steps a second within 5% of the same command on the program before this stage, measured in the same hour |
+| R7 | The cost of the record, reported | Steps a second for Q3 with `--every 100` and with `--every 1000`, beside R6's |
+| R8 | The card's own checks | `fg all-checks` ALL PASS; `life-check` 33 of 33 and `bond-check` 25 of 25 on the GTX 1650 |
+
+A result of the card counts only if it is computed twice with one fingerprint, on the GTX
+1650.
+
+**Predictions, written before the build.**
+
+- R1 to R8 pass.
+- Q3 with a record every 100 steps runs at 230 to 300 steps a second (320 to 410 without;
+  a read of the world costs about 0.06 seconds and comes once in about 0.3 seconds of
+  steps; the engine's tables are a small part beside it). As a lower bound on the cost:
+  at least 15% slower than without the record.
+- With a record every 1,000 steps: within 5% of the speed without.
+- The order of events is where the first attempt fails: the card divides many pieces in
+  one step in no fixed order, and the engine writes them in the order of its pieces.
+
+**What a no would mean.** R2 to R4 failing only in the order of events within one step:
+the order is made the engine's and the check stands. Failing in an event's content: the
+card's division or removal differs from the engine's in something the saved world does
+not show, which would be a finding about stage D, and is reported before anything is
+mended. R6 failing: the buffer costs a run that does not use it, and it is made to cost
+nothing there.
+
+**What this does not give.** Tables computed on the card itself (every table is computed
+by the engine's code from the world read back). Scattered light (off in every world).
