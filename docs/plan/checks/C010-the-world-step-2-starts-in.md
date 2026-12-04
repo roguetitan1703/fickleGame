@@ -201,3 +201,23 @@ points up, so each division puts one daughter above the other, and the upper dau
 goes on to divide again in about 0.73 of cases against 0.27 for the lower. The direction
 a unit points is inherited without a genome and decides which daughter breeds. It goes to
 the law of heredity as three questions (note 90) and to Om.
+
+## Added 5 Dec 2026, after world C's second span was read (E027)
+
+World C stayed level in size for 126,000 more steps (2,338 to 2,386 living at every
+save). But the reading "along the surface the place of birth no longer decides" holds
+only over the 42,000 and 49,000 steps it was read from. Over 126,000 steps the living
+descend from 75 founders, 70 of them pieces still living as the same piece, which hold
+the top rows at the two places where the surface water parts; the four bands beside
+those places hold 2,059 of the 2,372 descendants, and half the living come from 11. It
+is E025's belt, four times slower.
+
+Decision 1 said the choice is revised if the second span fails. The size did not; the
+breeding did. So **world C stays the candidate and is not yet the world step 2 starts
+in.** What decides is whether a line can lose and win a place at all: with a flow whose
+sources never move and units that never turn, the same pieces hold the same places for
+ever, and a better line has no way in. Law L11's page lists both "a flow that changes in
+time" and "the turning of a piece by the water" as not yet included. Plan check 11
+decides, after E029 (the direction the units point) and after the lead has read how long
+real surface rolls last and how fast water turns a small cell, whether either is derived
+as part of law L11 before step 2. Decisions 2 to 6 stand.
