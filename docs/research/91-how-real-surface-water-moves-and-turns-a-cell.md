@@ -229,3 +229,41 @@ generation. Turning has no such limit: a direction can change at any rate.
 **Not found, and wanted before a flow that changes in time is written:** a measured
 lifetime and drift of one roll, read at its source (Thorpe 2004 and Weller and Price 1988
 could not be opened by the reader; the lead tries them by every route first).
+
+## Added by the lead, 5 Dec 2026 (second reading): how fast shear turns a cell, at its source
+
+**Read in the browser:** Karp-Boss and Jumars 1998, "Motion of diatom chains in steady
+shear flow", Limnology and Oceanography 43(8), 1767 to 1773, its first two pages (the
+introduction, the theory and figure 1; the methods and results were not read). Jeffery
+1922 itself could not be opened (the Royal Society's page stops at a check for automated
+visitors, which was left alone).
+
+What it says, in its own words and equation:
+
+- "The flow field to which a small phytoplankter is exposed in turbulent water is a
+  laminar shear (Lazier and Mann 1989). Such a flow would, in general, cause the
+  phytoplankter to both translate and rotate."
+- Its equation 1, given as Jeffery's (1922): the period of rotation of a rigid spheroid
+  of axis ratio `r` in a simple shear of rate `G` is `T = (2 pi / G) (r + 1/r)`. "The
+  period of rotation has a minimum at r = 1; a perfect sphere rotates faster than any
+  other rigid spheroid." For a sphere `T = 4 pi / G`.
+- "Empirical studies with spheres show excellent agreement with Eq. 1 (Trevelyan and
+  Mason 1951)." Both diatoms "underwent periodic rotation upon exposure to a simple shear
+  flow, as predicted by theory", with periods shorter than the theory's for rigid
+  spheroids of the same axis ratio.
+
+**The lead's arithmetic from it.** With the shear rates of Nayak 2018 (0.03 to 0.1 a
+second), a round cell turns once in 126 to 419 seconds. In one generation of 40 minutes
+to a day (note 83's 40 to 147 minutes for a bacterium; hours to a day for plankton) that
+is about 6 to 700 turns.
+
+**The same for our own water.** World C's flow is law L11's rolls,
+`psi = i (cw - i) j (cd - j)^2 >> cs` with `cw` 126, `cd` 256, `cs` 17 and a step of the
+water worth `2^-21` of `psi`. Its greatest shear is at the surface in the middle of a
+roll: `63 x 63 x 4 x 256 / 2^17 / 2^21` = 0.0000148 a step. A round piece in it would
+turn at half that, once in about 850,000 steps: **once in some 570 generations**, against
+6 to 700 times in one generation in real water. The turning real cells feel comes from
+shear at scales far below one of our cells, which our water does not hold. So a law that
+turned a piece by our own flow would be true to the equation and would change nothing;
+what real water does to a free cell, at the scale we resolve, is that its direction at
+one division is unrelated to its direction at the last.
