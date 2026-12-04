@@ -169,7 +169,7 @@ fn run(args: &[String]) -> Result<(), String> {
                     return Err("an expectation was not met".into());
                 }
             } else {
-                print!("{}", fickle_engine::observe::report(dir)?);
+                print!("{}", fickle_engine::observe::report_with(dir, opt_i64(args, "--life-from")?.map(|v| v as i128))?);
             }
         }
         "picture" if args.get(2).map_or(false, |a| !a.starts_with("--")) => {
