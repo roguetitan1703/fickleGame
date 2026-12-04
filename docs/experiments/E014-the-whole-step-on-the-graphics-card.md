@@ -702,6 +702,68 @@ is as stage C1 left it and is not tested here: every world of E021 has `tds = 0`
 
 ---
 
+## Result of stage W, 5 Dec 2026 (branch `gpu-whole-step-w-build`, 55a52e1; merged as 63f5348)
+
+Numbers first. Every figure below is from the lead's own runs on the merged code, on the
+GTX 1650, unless the builder is named. The builder's runs agree with them. An engine job
+(E022's runs) ran beside every run, so no speed here is from a quiet machine.
+
+- **W1: pass.** `fg all-checks` ends ALL PASS: water and pieces 26 of 26 and the whole step
+  72 of 72 on each graphics part, the flow 18 of 18 on the GTX 1650 and 15 of 15 (the short
+  list) on the AMD part. `fg life-check`: 33 of 33.
+- **W2: pass.** `fg life-check` with the constants of scale 3 and again with those of
+  scale 10: 33 of 33 each, the cases `growing`, `again_move`, `mixed_move` and `late_kill`
+  among them; the card twice and the engine give one fingerprint in every case.
+- **W3: pass.** World E of part 1 (4,000 steps, 1 piece), part 2 at scale 10 with seed 1
+  (1,200 steps, 64 pieces) and P10 (8,000 steps, 16 pieces to 121): the file `fg run` wrote
+  is byte for byte the engine's `end.fkw`, each run made twice with one result.
+- **W4: pass.** Q3's start, 28,000 steps: fingerprint `8472618d40a382c5`, the engine's;
+  1,214 pieces (1,198 divisions, 2,403 moves cut short), 990 of them over a thousand
+  million. The file is also byte for byte the engine's. Twice.
+- **W5: pass.** The saves at steps 0, 7,000, 14,000, 21,000 and 28,000 each equal the
+  engine's save of that step, byte for byte.
+- **W6: pass.** With no `--save-every`: 0 bytes read before the last read and 0 written
+  during the run, in all ten such runs. With a save every 7,000 steps: 148,743,624 bytes
+  read for the three saves inside the run, 0.12 s in all.
+
+**Speed, Q3's world (504 by 504 cells, 16 pieces to 1,214), not quiet.**
+
+| Run | Steps a second, first 1,000 | Last 1,000 | Whole run |
+|---|---|---|---|
+| No saves, run 1 | 415.3 | 324.7 | 78.7 s |
+| No saves, run 2 | 416.2 | 320.7 | 79.3 s |
+| A save every 7,000, run 2 | 410.1 | 316.0 | 80.5 s |
+| The engine on two threads (E021) | | about 25 | |
+
+Over the whole run 356 steps a second, 14 times the engine. The builder's figures for the
+same world: 325 to 410. The other worlds: 420 and 418 (1 piece), 402 and 385 (64 pieces),
+412 and 375 (121 pieces). `--timing` gives, in milliseconds a step with the card waited
+for around each: make-up 0.036, division 0.110, movement 0.415, and part (a) of law L11
+0.394 in each of the 1,750 steps in which it ran. It does not time the other laws.
+
+A generation at scale 3 is about 1,400 steps (E021), so it takes 3.4 to 4.4 seconds on the
+card in this world.
+
+**Predictions.** W1 to W6 pass: right. The likeliest fault (a kernel still holding 2, 768
+or the leak's shift as a number): those were the places the builder changed, and no check
+found one left. Between 200 and 500 steps a second: right, 316 to 416.
+
+**Done differently from the plan, or to be known, each read by the lead:**
+
+- `fg run` refuses a world with scattered light on, as well as one with bonds or adhesion.
+  Every world we run has scattered light off (Om, 4 Dec); the card has never computed it.
+- With `--times` above 1, the saves of `--save-every` are written on the last run only.
+- The builder ran `fg all-checks` from outside `gpu/` (7 cases could not find their files)
+  and did not run the whole of it again from `gpu/`. The lead's run above is from `gpu/`.
+- The speed falls by a fifth as the pieces go from 16 to 1,214. The cost by number of
+  pieces is not separated here.
+
+**Verdict: stage W passes on the GTX 1650.** The card runs the engine's saved worlds with
+the world's own constants and gives the engine's bytes. Every world of step 1 without
+adhesion can now run on it. Left: bonds (stage F, below), and the recorder's tables.
+
+---
+
 ## Stage F, written 5 Dec 2026 before it is built: bonds and turning on the card
 
 **Why.** Bonds (law L3) are the one law the card does not compute. Step 2's genome gives a
