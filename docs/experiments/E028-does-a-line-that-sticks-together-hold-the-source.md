@@ -179,7 +179,8 @@ The second outcome, with something the list did not name. **Sticking gains and d
 hold the place where the surface water parts**: there the joined units were carried off
 as the single ones were. But at the outer end of the population, where the flow presses
 units inward and fresh water arrives, one founder's joined descendants became a body of
-883 pieces that held the place for 35,000 steps and was still growing. Twice the water
+883 pieces that held nearly every place there over the last 21,000 steps and was still
+growing. Twice the water
 took the same place in E026 (29 of 29 units in run W0), and in both cases only the phase
 that began with 7 units there did it.
 
