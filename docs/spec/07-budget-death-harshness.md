@@ -59,6 +59,10 @@ the law of heredity gives the smallest cost it charges. The median age of a pare
 division is reported beside the mean life of criterion 5. The five criteria keep their
 words and their bounds. Decided by the lead; Om can overrule.
 
+*Corrected 5 Dec 2026:* what is reported beside the mean life is the time between
+divisions. The records' "age at division" is the age of the piece (the front daughter
+keeps its step of making), which the lead had read as a doubling time.
+
 ## What it decides
 
 1. **Nothing is charged for staying alive.** Built matter decays and is degraded by the oxidant. A
@@ -184,3 +188,4 @@ ways of living over others.
 - 4 Dec 2026: the section "Changed since by the laws" added: self-digestion, the leaking store (law L7; check 3).
 - 5 Dec 2026: the section "Added 5 Dec 2026" (plan check 8): the flow's numbers are searched; a sixth criterion on the number living; a steady size is measured first; what limits the size is read from the water under the living.
 - 5 Dec 2026: the section "Changed 5 Dec 2026 by plan check 9": the sixth criterion counts the breeding population, in raw form until a measure is read at its source.
+- 5 Dec 2026: a correction under that section: the time between divisions is what is reported, not the age of the piece.

@@ -292,3 +292,13 @@ top layer falling at every save): the world is not yet at its steady state and t
 of plan check 10 is revised before step 2 uses it. The chance rising much faster than
 predicted: a few lines are taking the world over without heredity, and the reason is
 found from where they are before anything else is done.
+
+## Added 5 Dec 2026: what the column "median age at division" is
+
+It is the age of the piece that divided, as `fe observe` prints it. The front daughter
+keeps the parent's step of making (law L10), so it is not the time since the last
+division. From the events, over steps 84,000 to 126,000, the time between divisions in
+world C is 1,486 steps at the median and 2,996 at the mean (seed 2: 1,497 and 3,070); in
+E025's world over its last 42,000 steps 1,748 and 3,562. Of world C's 6,014 divisions in
+that span, 4,393 were by pieces that had divided before. Research note 90 (the lead's
+addition of 5 Dec) has the rest.

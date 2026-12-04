@@ -166,3 +166,16 @@ since check 8: Plummer and others 2019; Knibbe and others 2007.
 
 After E027 is read and the world step 2 starts in is chosen, before the law of heredity
 is written as arithmetic.
+
+## Corrected 5 Dec 2026, after plan check 10 (the lead's mistake)
+
+Finding 3 ("the top layer grows as fast as the flow stretches it") and the third reading
+(the lines "turn over at the age of a parent at division, about 5,600 steps") rest on a
+misreading. The records' "age at division" is the age of the piece: by law L10 the front
+daughter keeps the parent's number and its step of making. The time between divisions in
+E025's world is 1,748 steps at the median and 3,562 at the mean (research note 90, the
+lead's addition of 5 Dec), so a dividing unit doubles several times as fast as the surface
+parts, and the agreement of 0.000124 with 0.000119 was chance. Nothing decided in this
+check rested on finding 3. Decision 2 reports "the median age of a parent at division":
+from now on the time between divisions is reported, and the age of the piece is named for
+what it is.

@@ -111,3 +111,88 @@ shares (0.18) is noted and nothing is built on it.
 for real plankton or a real colony edge; a formula for a source and sink population that
 is closed; the lead's own reading of Hill 1972 or Waples 2016 before the measure in 2 is
 given a generation time.
+
+## Added by the lead, 5 Dec 2026: two sources on effective size read, and what the records hold
+
+**Read by the lead, in the browser, from the open copies** (the equations as pictures, looked
+at one by one):
+
+- **Waples 2016** (Heredity 117:241; PMC5026752): the introduction, methods and the parts on
+  generation length and on variance in reproductive success. Its equation 1, Hill's (1972)
+  formula, is `Ne = 4 N1 T / (Vk + 2)` for two sexes: `N1` the number born each period, `T`
+  the generation length, `Vk` the variance among the members of one cohort in offspring over
+  a whole life. `T` is "the mean age of parents of a cohort of newborn offspring". It
+  assumes "population size is constant, age structure is stable and probabilities of
+  survival and reproduction are independent across time". Hill 1972 itself is not read.
+- **Engen, Lande and Saether 2005** (Genetics 170:941; PMC1450432): the introduction, the
+  section on a haploid population, part of the last section and the discussion. For a
+  haploid or asexual population the sampling variance of a neutral allele's frequency in a
+  unit of time is `p(1 - p) sd2 / N`, with `sd2` the demographic variance (the variance
+  among individuals in what each adds to next year: its offspring and its own survival).
+  The variance effective size is the size of an ideal haploid population with separate
+  generations that has the same sampling variance in one generation, `p(1 - p) / Ne`, so
+  `Ne = N / (sd2 T)` (its equation 4a), `T` again the mean age of parents of newborn
+  individuals. It is derived with no regulation by density and "no demographic covariance
+  of vital rates between age classes", and "agrees with previous expressions derived by
+  Felsenstein (1971) and Hill (1979) under some simplifying assumptions".
+
+**What is taken.** The definition: effective size is the size of an ideal population with
+the same sampling variance of a neutral marker in one generation, and a generation is the
+mean age of parents at the birth of their offspring. What is measured is a rate in time;
+the generation length only turns it into a number of individuals.
+
+**What is not carried to our world.** Both formulas need individuals that differ only by
+age, with nothing passed from parent to offspring that changes the offspring's chances. In
+our world the place is passed on (a daughter starts where its parent was), and so is the
+direction a unit points (below). So no formula is used; the measure is read from descent.
+
+**The measure reported from now on** (the lead's, from the definition above): the rate at
+which lines are lost, as the rise in the chance that two living units share an ancestor,
+for each step of the span. It needs no generation length. An effective size is stated
+only with the generation length it was divided by.
+
+**What the records hold, found while computing a generation length for world C.**
+
+1. **The records' "age at division" is the age of the piece, not the time since it last
+   divided.** By law L10 the front daughter keeps the parent's number, and the engine
+   keeps its step of making; only the back daughter is given a new one. The lead read the
+   figure as a doubling time in plan check 9 (finding 3) and in check 10's table. That
+   was wrong and is corrected in both.
+2. **The time between divisions** (from the events, the lead's script): in world C over
+   steps 84,000 to 126,000, median 1,486 and 1,497 steps (the two seeds), mean 2,996 and
+   3,070, a tenth under 1,145 and a tenth over 6,050. In E025's world over its last 42,000
+   steps: median 1,748, mean 3,562. E022 measured the hand-made unit's doubling at about
+   1,400 to 1,700 steps, and criterion 5 has used that figure throughout.
+3. **Every unit points up, and so each division puts one daughter above the other.** The
+   first units are placed with the axis up; daughters keep the axis (law L10); a piece
+   turns only by the torque of a bond (law L3), and units without adhesion have none. The
+   front daughter is the upper one. Law L10's page says so ("the front daughter of an
+   upward-pointing parent is the one nearer the light"); the lead had not carried it to
+   the population.
+4. **The upper daughter goes on to divide again in about 0.73 of cases, the lower in about
+   0.27.** In world C over the same span, 6,014 divisions: 4,393 by pieces that had
+   divided before, 1,621 by back daughters dividing for the first time (seed 2: 4,329 and
+   1,627 of 5,956). The divisions were done by 1,955 pieces; 439 of them divided five
+   times or more and did 2,716 of the divisions; the most by one piece is 15. Of the 751
+   living in the top 16 rows at the end, 136 are pieces older than 42,000 steps (the
+   oldest piece that divided was 124,568 steps old); of the 1,614 in rows 16 to 47, 16.
+5. **So the direction a unit points is inherited outside any genome, and it decides which
+   daughter breeds.** The plan's control for step 2 asks that "any change in what is
+   inherited besides the genome is reported"; this is one, present before a genome exists.
+6. **A generation length for world C, by the definition read:** 2,996 steps if both
+   daughters are counted as new (the time between divisions), 16,349 if the front daughter
+   is counted as the parent living on (the mean age of the piece at division). The rate at
+   which lines are lost does not depend on the choice: about 0.0000001 a step past the
+   first 21,000 steps (0.0029 over 28,000 steps in seed 1, 0.0027 in seed 2). One over
+   that rate, divided by the generation length, is about 3,300 with the first and about
+   610 with the second. Both are the lead's arithmetic, working figures, and neither is
+   used to decide anything until step 2's three measurements are run.
+
+**For the law of heredity, as questions and not decisions:** which daughter carries a
+changed copy of the genome, when the two daughters have unequal prospects; whether the
+first units should all point up (it is our hand, in the placing); what a marker with no
+effect does in a population where the upper daughter of the upper daughter keeps
+dividing.
+
+The scripts are `docs/spec/worked/readings/gen.py` (the time between divisions) and
+`who.py` (which pieces divide; the age of the living by depth).

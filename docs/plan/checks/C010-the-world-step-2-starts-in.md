@@ -181,3 +181,23 @@ Lenski and others 1999; the model paper of Aevol with regulation.
 
 After the law of heredity is written as arithmetic and worked by hand, before it is
 built. It is the twelfth law, so the check falls due by the rule of three as well.
+
+## Added 5 Dec 2026, after filing (the same night)
+
+**Two rows of decision 1's table are corrected.** "Median age of a parent at division
+6,132 and 6,362 steps" is the age of the piece, not a doubling time (research note 90,
+the lead's addition of 5 Dec). The time between divisions in world C is 1,486 and 1,497
+steps at the median, 2,996 and 3,070 at the mean. So the mean life is 10.5 times the
+median time between divisions and 5.2 times the mean, inside the criterion's two to
+twenty and not near its lower bound. The choice of world C does not change.
+
+**Sources.** Waples 2016 (Hill's formula, its terms and its assumptions) and Engen, Lande
+and Saether 2005 (the haploid case) are read by the lead; decision 6's first item is done.
+Neither formula is carried to our world, because place and direction pass from parent to
+daughter here; the measure is the rate at which lines are lost, read from descent.
+
+**Found in the same reading, and new for the plan:** every unit of every world run so far
+points up, so each division puts one daughter above the other, and the upper daughter
+goes on to divide again in about 0.73 of cases against 0.27 for the lower. The direction
+a unit points is inherited without a genome and decides which daughter breeds. It goes to
+the law of heredity as three questions (note 90) and to Om.
