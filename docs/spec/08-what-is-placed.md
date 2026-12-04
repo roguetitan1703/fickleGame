@@ -105,3 +105,8 @@ reported (plan, section 3). It is never adjusted against what evolves.
   added; the genome written in terms of readings and actions.
 - 4 Dec 2026: the section "Changed since by the laws" added: Q7 no longer forced (law L7; check 3).
 - 4 Dec 2026: status changed: Om agreed one self-reproducing unit as the only living thing placed.
+- 5 Dec 2026 (plan check 11): the direction the first units point is a choice of ours with a
+  measured effect (E029: pointing up or down a place in the top rows is handed down one line,
+  137 to 140 founders over 63,000 steps; pointing sideways it is contested, 96, and the world
+  fills a fifth sooner). In a world with law L11's part (c) the placed direction lasts only
+  until a unit's first division.

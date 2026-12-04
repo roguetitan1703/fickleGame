@@ -1666,9 +1666,101 @@ Matter in the way of the flow.
 negative; an even field drifts; a piece alone does not move as the lead's program says; any
 figure above differs.
 
+### L11, part (c). The turning of a free piece by the water
+
+**Status: written 5 Dec 2026 at plan check 11 and worked by the lead in integer arithmetic
+(`docs/spec/worked/L11turn.py`, which includes L1 and L4 to L11 unchanged), after research
+note 91 and its two readings by the lead, and after E029 was read. Test: E030, not yet run.
+Not final. A world has this part or has it not; every world made before it is unchanged.**
+
+**What it is for, from what is to be seen.** A free cell in water keeps no direction of its
+own from one division to the next. Whatever a line of units gains, it does not gain by
+which way its first ancestor was set down.
+
+**In reality** (research note 91; read by the lead: Nayak et al. 2018, the parts on shear
+and orientation; Karp-Boss and Jumars 1998, the first two pages; Jeffery 1922 was not
+opened).
+
+- A cell smaller than the smallest eddies of turbulent water feels a laminar shear, which
+  carries it and rotates it (established; Karp-Boss and Jumars, citing Lazier and Mann 1989).
+- A rigid spheroid of axis ratio `r` in a shear `G` rotates with the period
+  `(2 pi / G)(r + 1/r)`; a sphere is the fastest, `4 pi / G`; spheres agree with it by
+  experiment (established; Karp-Boss and Jumars' equation 1, given as Jeffery's).
+- The shear measured in the upper sea is 0.03 to 0.1 a second where particles were watched
+  (demonstrated at one place; Nayak et al. 2018). A round cell then turns once in 126 to 419
+  seconds: 6 to 700 times in a generation of 40 minutes to a day (the lead's arithmetic).
+- Our water holds no shear at that scale. World C's rolls have a greatest shear of 0.0000148
+  a step, which would turn a round piece once in about 850,000 steps, some 570 generations
+  (the lead's arithmetic, note 91).
+
+So the turning itself is far below what our water resolves, and what is left of it at our
+scale is one fact: the direction of a free piece at a division is unrelated to its direction
+at the division before.
+
+**The law.** In a world that has this part, at a division (law L10, part (b)), when the
+piece that divides has no bond, its axis is first drawn anew: one of 64 directions evenly
+spaced round the circle, each with the same chance, as
+
+`k = rnd(seed, step, n, 0x5455524E) & 63`
+
+with `n` the number of the piece that divides. Both daughters take that axis and are set
+along it as law L10 says. A piece that has a bond keeps its axis, which law L3 turns. A
+division that is refused draws nothing.
+
+The 64 directions are held as a quarter of the circle, 17 whole numbers (`2^30` times the
+cosine, rounded once and written out in the worked program); the rest follow by symmetry.
+
+**Worked figures** (`L11turn.py`).
+
+- The 64 directions are all different and add up to `(0, 0)` exactly; 31 point up, 31 down,
+  2 level. Each is within half a unit of the axis's scale (`2^-30`) of length one.
+- 64,000 draws (seed 1; steps 1 to 100; pieces 0 to 639): 919 to 1,084 for each direction
+  against 1,000 expected.
+- One piece dividing 6,400 steps in a row draws the same direction as the last time 99.7
+  times on average over 40 pieces and seeds (74 to 127), against 100 expected by chance.
+- Law L10's case of equal halves, seed 1: direction 58, axis `(892783698, -596538995)`; the
+  daughters at `(818352, 765104)` and `(754512, 807760)`, each 38,391 from the parent's
+  centre as in law L10, radius 92,681. Seed 2: direction 57; `(816108, 762078)` and
+  `(756756, 810786)`. Every account is unchanged by the act.
+- Without this part the same case gives law L10's figures exactly.
+
+**For a world** (carried to E030's predictions): at any division the front daughter is the
+upper one in 31 cases of 64 and the lower in 31, so no piece keeps the upper place by being
+the piece that keeps its number.
+
+**Limits, stated.**
+
+- **The turning is not followed step by step.** Between divisions a free piece's axis does
+  nothing in the laws so far, so only its value at a division is drawn. When something
+  else comes to read a free piece's axis (a piece that meets another and adheres, a unit
+  that senses a direction), this is looked at again.
+- **Joined pieces are not turned as a body.** A clump in a shear rotates as one, more
+  slowly than a sphere. Here a piece with a bond keeps its axis.
+- **64 directions, not a continuum.** Neighbouring directions are 5.6 degrees apart.
+- **The chance is the world's own** (the seed, the step, the number), so a world is still
+  the same world each time it is run.
+
+**A form a graphics card can compute.** One draw and one look-up in a table of 17 numbers
+for each division, inside the kernel that divides; the card's kernels already hold the same
+chance function (`rnd4`). How that kernel learns whether a piece has a bond is not yet
+read by the lead and is settled in the card's stage for this part.
+
+**Does not yet include.** The turning of joined pieces. A shape other than round. A unit
+that holds its own direction against the water (step 3).
+
+**What would show it wrong.** Any figure above differs; a world without this part changes
+by a byte; the directions of the daughters over a long run are not even round the circle
+within chance; a piece with a bond changes its axis at a division.
+
 ---
 
 ## Change log
+
+- 5 Dec 2026: L11 gains part (c), the turning of a free piece by the water (a direction
+  drawn anew at each division of a piece with no bond), written at plan check 11 and worked
+  in `L11turn.py`; not yet built. The line of L11's limits "a piece is carried and not
+  turned" holds only for a world without part (c), and its "in nature it would turn once in
+  about one round" is replaced by note 91's figures (6 to 700 turns in a generation).
 
 - 4 Dec 2026: L10 and L11 final for one machine (E018 and E019 passed in the engine,
   bb758ea). Eleven laws are now final for one machine; every constant is still a trial value.
