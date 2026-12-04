@@ -134,7 +134,7 @@ fn one_piece(n: u64, ch: &mut Chem, m: &[i64], pool: &mut [i64], seed: u64, step
         if (rnd(seed, step, n, k as u64) & ((1 << 20) - 1)) < (v & ((1 << 20) - 1)) as u64 {
             q += 1;
         }
-        dec[k] = q.min(b[k] >> 3);
+        dec[k] = q.min((b[k] >> 3).max(b[k].min(1)));
     }
     // (3) what the piece does by its own action, each as a share of its capacity
     let cap = (b[1] * ch.kt) >> 10;
