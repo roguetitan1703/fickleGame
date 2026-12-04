@@ -170,3 +170,32 @@ living. Whether the genome's starting unit behaves as the unit of thirds does.
 ## Machine time
 
 In the predictions. The lead's cost figures have been too hopeful six times.
+
+## Added 5 Dec 2026, after part 2's four runs were read and before the two runs below
+
+Read from the records before this was written: at step 84,000 the rate 4608 meets C1 to
+C5 by the measures above in seed 1; the rate 2304 does not meet C2 (its living matter is
+still falling: 44,188, 36,915 and 32,303 thousand million at the three steps). Nothing
+above is changed. Two runs follow, in the engine as merged (build B018).
+
+- **Run R1, already asked for above:** the rate 4608, part 2, seed 2, 84,000 steps.
+- **Run R2, added:** the rate 2304, seed 1, run on from its end at step 84,000 to step
+  168,000, recorded as before. C2 is read again at steps 154,000, 161,000 and 168,000 and
+  C5 over steps 154,000 to 168,000. It does not change the reading of C2 at step 84,000,
+  which stands as not met. It is to learn whether the trial rate levels off at all, and
+  so whether the passing range is one rate or two.
+
+**Predictions for the two runs.** Both rest on seed 1's runs alone (scale 3, temperature
+changing no rate, no scattered light, the flow on, division at 315 thousand million), so
+the lead's confidence is low.
+
+- R1: C2, C3 and C5 met. At the end 100 to 250 living, all between columns 168 and 336 in
+  the top 48 rows; living matter 10,000 to 25,000 thousand million; a mean life of 3 to 8
+  doubling times (seed 1: 155 living, columns 210 to 294, 15,288, and 4.1 to 5.1).
+- R2: the living matter levels (greatest over least at most 1.10 at the three steps) at
+  18,000 to 26,000 thousand million with 110 to 200 living; a mean life of 5 to 10
+  doubling times. It rests on this: at step 84,000 the 103 living in rows 0 to 15 hold
+  21,644 and the middle one's store is half full, while the 310 in rows 16 to 47 hold
+  10,116 with stores almost empty and are expected to waste.
+- Checks 1 and 3 pass in both.
+- Cost, as a lower bound: 35 minutes each on 4 threads.
