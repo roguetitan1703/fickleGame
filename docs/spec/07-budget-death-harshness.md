@@ -41,6 +41,24 @@ part four keep their words and their bounds. Decided by the lead; Om can overrul
   A population limited by light lies packed under the surface in a world that is a
   vertical slice, so how tightly units lie is not the measure.
 
+## Changed 5 Dec 2026 by plan check 9, before the search of part four is run
+
+**The sixth criterion counts the breeding population, not the number living.** E026's
+marked run showed that in the settled world of E025 every unit living after 42,000 steps
+descends from 81 of the 1,361 living at the start, the ones near where the surface water
+parts; two thirds of the living are in the starved layer below and leave no line. The
+reason for the criterion (a population cannot select on an effect smaller than about one
+over its number) is about the units that breed.
+
+Until an established measure of effective population size is read at its source
+(research note 90, items 16 and 17), the criterion is reported in raw form for every
+candidate world: of the units living at a step, the number with living descendants three
+mean lives later; where those units were; and the chance that two units living at the end
+share one of them as ancestor. The figure it must reach stays a working one, fixed when
+the law of heredity gives the smallest cost it charges. The median age of a parent at
+division is reported beside the mean life of criterion 5. The five criteria keep their
+words and their bounds. Decided by the lead; Om can overrule.
+
 ## What it decides
 
 1. **Nothing is charged for staying alive.** Built matter decays and is degraded by the oxidant. A
@@ -165,3 +183,4 @@ ways of living over others.
   findings 1 and 8).
 - 4 Dec 2026: the section "Changed since by the laws" added: self-digestion, the leaking store (law L7; check 3).
 - 5 Dec 2026: the section "Added 5 Dec 2026" (plan check 8): the flow's numbers are searched; a sixth criterion on the number living; a steady size is measured first; what limits the size is read from the water under the living.
+- 5 Dec 2026: the section "Changed 5 Dec 2026 by plan check 9": the sixth criterion counts the breeding population, in raw form until a measure is read at its source.
