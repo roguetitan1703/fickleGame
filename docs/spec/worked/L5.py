@@ -105,7 +105,7 @@ class World(L4.World):
                 v = b[k] * a['kd']
                 q = v >> 20
                 if (rnd(self.seed, step, a['n'], k) & ((1 << 20) - 1)) < (v & ((1 << 20) - 1)): q += 1
-                dec.append(min(q, b[k] >> 3))
+                dec.append(min(q, max(b[k] >> 3, min(b[k], 1))))     # an eighth; 1 where 1 to 7 are left (5 Dec)
             # (3) what the piece does by its own action, each as a share of its capacity
             cap = (b[1] * a['kt']) >> 10
             cap = (cap * self.warm_cell(cell)) >> 10                               # law L8; 1,024 without it

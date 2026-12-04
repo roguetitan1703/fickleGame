@@ -593,9 +593,17 @@ of `R` goes in a step.
 *Part (b): decay of built matter.* For each element with built amount `b` and the piece's rate
 of decay `kd` (from what it is made of, by a law not yet written): `v = b × kd`,
 `q = v >> 20`, plus 1 if the low 20 bits of a number drawn from the world's seed, the step, the
-piece and the element are less than the low 20 bits of `v`; at most `b >> 3`. Built matter falls
-by `q`, the pool's reduced form rises by `q`, and `q` units of heat are made. The draw means a
-small piece decays at the right rate on average and is never stuck.
+piece and the element are less than the low 20 bits of `v`; at most `b >> 3`, **or at most 1
+where `b` is from 1 to 7**. Built matter falls by `q`, the pool's reduced form rises by `q`, and
+`q` units of heat are made. The draw means a small piece decays at the right rate on average and
+is never stuck.
+
+*Corrected 5 Dec 2026 (plan check 8; test E024).* As first written the limit was `b >> 3`
+alone. That is zero where `b` is under 8, so the last 7 units of an element could never go, the
+sentence "never stuck" was false, and a piece could never reach the "no built matter" at which
+law L10 removes it. E022 showed it: in 84,000 steps no dead piece was removed, and they came to
+nine tenths of all pieces. Breaking down by a piece's own action (part (c)) keeps its limit of
+an eighth, which is zero there; so the two together still take at most what is held.
 
 *Part (c): what a piece does by its own action.* A piece has a capacity
 `cap = (built B × kt) >> 10` and, for each element, four drives from 0 to 1,024: to reduce, to
@@ -940,7 +948,11 @@ element unless said).
   after 10,000; all of it is in the water as reduced forms.
 - *All wall* (300 of A): 293.2 after 1,000 steps, 238.6 after 10,000.
 - *Twice the B and no C:* 61.4 and 122.8 after 1,000 steps; under 1% left after 10,000.
-- *A hundred single units of each:* 7, 9 and 8 left after 10,000 steps.
+- *A hundred single units of each:* 4, 9 and 8 left after 10,000 steps; the last unit of A,
+  B and C goes at step 14,462, 17,433 and 14,433. (As first written, before the correction
+  to law L5 part (b) of 5 Dec: 7, 9 and 8 at 10,000 steps, where A had already stopped for
+  good.) Seven units of each: gone at steps 5,060, 9,121 and 7,073. Twenty-one units of
+  wall alone: 15 left after 10,000 steps, 2 after 100,000, none at step 208,137.
 - *A full store and nothing coming in:* 97.5 after 1,000 steps, 83.4 after 3,000, 30.1 after
   10,000, 0.56 after 30,000. The store has leaked to a thousandth by then.
 - *Living in full light:* 105.1 after 1,000 steps, 117.7 after 2,000, 147.3 after 4,000
