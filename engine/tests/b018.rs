@@ -54,6 +54,7 @@ fn e22(width: u32, depth: u32, units: u64, flow: [i64; 5], rows: [i64; 2]) -> Ne
         share: 512,
         rows,
         scatter: false,
+        axis: fickle_engine::cases::Way::Up,
     }
 }
 

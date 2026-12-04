@@ -1651,6 +1651,43 @@ pub struct NewWorld {
     pub rows: [i64; 2],
     /// Scattered light on (not in the plan's world: `fe new-world --scatter`, for a comparison).
     pub scatter: bool,
+    /// The direction the first units point (build B022); `Way::Up` is the world as it was.
+    pub axis: Way,
+}
+
+/// The direction of the axis given to each first unit (build B022): `fe new-world --axis`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    Up,
+    Right,
+    Down,
+    Left,
+    /// Unit `n` takes up, right, down, left for `n mod 4` = 0, 1, 2, 3.
+    Mixed,
+}
+
+impl Way {
+    pub fn parse(s: &str) -> Result<Way, String> {
+        match s {
+            "up" => Ok(Way::Up),
+            "right" => Ok(Way::Right),
+            "down" => Ok(Way::Down),
+            "left" => Ok(Way::Left),
+            "mixed" => Ok(Way::Mixed),
+            _ => Err(format!("--axis must be up, down, left, right or mixed; got {}", s)),
+        }
+    }
+
+    /// The axis `(ax, ay)` of unit `n` (rows counted downward).
+    pub fn axis(self, n: u64) -> (i64, i64) {
+        match self {
+            Way::Up => (0, -Q),
+            Way::Right => (Q, 0),
+            Way::Down => (0, Q),
+            Way::Left => (-Q, 0),
+            Way::Mixed => [Way::Up, Way::Right, Way::Down, Way::Left][(n % 4) as usize].axis(n),
+        }
+    }
 }
 
 /// A world of `p.width` by `p.depth` cells with every law on (spreading, movement, matter in the
@@ -1727,7 +1764,8 @@ pub fn new_world(p: &NewWorld) -> Result<World, String> {
                 break (x, y);
             }
         };
-        let i = w.add_made(x, y, [g, g, g], ONE, [ONE, ONE], [0, 0], 0, 0, -Q)?;
+        let (ax, ay) = p.axis.axis(n);
+        let i = w.add_made(x, y, [g, g, g], ONE, [ONE, ONE], [0, 0], 0, ax, ay)?;
         w.chem[i].red = [128; 3];
         w.chem[i].syn = [128; 3];
         w.mk[i].divide_at = p.divide_at;
@@ -1816,11 +1854,11 @@ pub fn change(w: &mut World, every: i64, phase: i64, lv: &Levels) -> Result<Stri
 
 /// `fe units`: one line for each piece (build B017): number, row and column of its centre in
 /// cells, built A, B, C, usable energy (the store), the rate of self-digestion it holds and its
-/// radius, then (build B020) made, sw, perm_f, perm_b, syn_a, syn_b, syn_c, then (build B021) adh_f, adh_b and bonds (0 for the make-up
+/// radius, then (build B020) made, sw, perm_f, perm_b, syn_a, syn_b, syn_c, then (build B021) adh_f, adh_b and bonds, then (build B022) ax and ay, the piece's axis as it is held (0 for the make-up
 /// columns of a piece with no make-up); then the count of pieces and of living pieces (built
 /// matter over 1,000,000,000).
 pub fn units_table(w: &World) -> String {
-    let mut s = String::from("n\trow\tcol\tbuilt_a\tbuilt_b\tbuilt_c\tstore\tkd\tradius\tmade\tsw\tperm_f\tperm_b\tsyn_a\tsyn_b\tsyn_c\tadh_f\tadh_b\tbonds\n");
+    let mut s = String::from("n\trow\tcol\tbuilt_a\tbuilt_b\tbuilt_c\tstore\tkd\tradius\tmade\tsw\tperm_f\tperm_b\tsyn_a\tsyn_b\tsyn_c\tadh_f\tadh_b\tbonds\tax\tay\n");
     let mut living = 0;
     let mut nb = vec![0usize; w.pieces.len()];
     for b in w.bonds.iter() {
@@ -1835,9 +1873,9 @@ pub fn units_table(w: &World) -> String {
         }
         let on = |v: i64| if m.on { v } else { 0 };
         s.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             p.n, p.y / CELL, p.x / CELL, c.built[0], c.built[1], c.built[2], c.e, c.kd, p.r,
-            on(m.born as i64), on(m.sw), on(m.perm[0]), on(m.perm[1]), c.syn[0], c.syn[1], c.syn[2], on(m.adh[0]), on(m.adh[1]), nb[i]
+            on(m.born as i64), on(m.sw), on(m.perm[0]), on(m.perm[1]), c.syn[0], c.syn[1], c.syn[2], on(m.adh[0]), on(m.adh[1]), nb[i], p.ax, p.ay
         ));
     }
     s.push_str(&format!("pieces {} living {}\n", w.pieces.len(), living));

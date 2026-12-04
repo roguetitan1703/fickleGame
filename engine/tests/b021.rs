@@ -26,6 +26,7 @@ fn np() -> NewWorld {
         share: 512,
         rows: [4, 60],
         scatter: false,
+        axis: fickle_engine::cases::Way::Up,
     }
 }
 
@@ -251,14 +252,14 @@ fn b21_test7_units_columns() {
     let w = &t.w;
     let tab = units_table(w);
     let h: Vec<&str> = tab.lines().next().unwrap().split('\t').collect();
-    assert_eq!(h.len(), 19);
-    assert_eq!(h[16..], ["adh_f", "adh_b", "bonds"]);
+    assert_eq!(h.len(), 21);
+    assert_eq!(h[16..19], ["adh_f", "adh_b", "bonds"]);
     let rows: Vec<Vec<&str>> = tab.lines().skip(1).filter(|l| !l.starts_with("pieces")).map(|l| l.split('\t').collect()).collect();
     assert_eq!(rows.len(), w.pieces.len());
     let count = |k: usize| w.bonds.iter().filter(|b| b.i == k || b.j == k).count();
     let (mut cb, mut cn, mut un) = (None, None, None);
     for k in 0..w.pieces.len() {
-        assert_eq!(rows[k].len(), 19);
+        assert_eq!(rows[k].len(), 21);
         assert_eq!(rows[k][16], w.mk[k].adh[0].to_string());
         assert_eq!(rows[k][17], w.mk[k].adh[1].to_string());
         assert_eq!(rows[k][18], count(k).to_string());
@@ -281,6 +282,6 @@ fn b21_test7_units_columns() {
     assert!(cb.is_some() && un.is_some(), "a case is missing");
     let z = fickle_engine::cases::l7_build("dead_small").unwrap();
     let f: Vec<String> = units_table(&z).lines().nth(1).unwrap().split('\t').map(|s| s.to_string()).collect();
-    assert_eq!(f.len(), 19);
+    assert_eq!(f.len(), 21);
     assert_eq!(f[16..18], ["0", "0"]);
 }

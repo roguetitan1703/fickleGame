@@ -69,6 +69,10 @@ fn new_world(args: &[String]) -> Result<(), String> {
             [v[0], v[1]]
         }
     };
+    let axis = match arg(args, "--axis") {
+        None => fickle_engine::cases::Way::Up,
+        Some(a) => fickle_engine::cases::Way::parse(&a)?,
+    };
     let p = fickle_engine::cases::NewWorld {
         width: num(args, "--width")?,
         depth: num(args, "--depth")?,
@@ -87,6 +91,7 @@ fn new_world(args: &[String]) -> Result<(), String> {
         share: get("--share", 512)?,
         rows,
         scatter: args.iter().any(|a| a == "--scatter"),
+        axis,
     };
     let w = fickle_engine::cases::new_world(&p)?;
     save::save(&w, &need(args, "--out")?)

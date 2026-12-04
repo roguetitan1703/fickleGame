@@ -26,6 +26,7 @@ fn np() -> NewWorld {
         share: 512,
         rows: [4, 60],
         scatter: false,
+        axis: fickle_engine::cases::Way::Up,
     }
 }
 
@@ -271,14 +272,14 @@ fn b20_test7_units_columns() {
     let h: Vec<&str> = t1.lines().next().unwrap().split('\t').collect();
     assert_eq!(
         h,
-        ["n", "row", "col", "built_a", "built_b", "built_c", "store", "kd", "radius", "made", "sw", "perm_f", "perm_b", "syn_a", "syn_b", "syn_c", "adh_f", "adh_b", "bonds"]
+        ["n", "row", "col", "built_a", "built_b", "built_c", "store", "kd", "radius", "made", "sw", "perm_f", "perm_b", "syn_a", "syn_b", "syn_c", "adh_f", "adh_b", "bonds", "ax", "ay"]
     );
     let rows0: Vec<Vec<&str>> = t0.lines().skip(1).map(|l| l.split('\t').collect()).collect();
     let rows1: Vec<Vec<&str>> = t1.lines().skip(1).filter(|l| !l.starts_with("pieces")).map(|l| l.split('\t').collect()).collect();
     assert_eq!(t0.lines().last(), t1.lines().last());
     for (c, &i) in lv.iter().enumerate() {
         let r = &rows1[i];
-        assert_eq!(r.len(), 19);
+        assert_eq!(r.len(), 21);
         assert_eq!(r[..9], rows0[i][..9]);
         assert_eq!(r[9].parse::<u64>().unwrap(), w.mk[i].born);
         if c % 8 == 3 {
@@ -296,7 +297,7 @@ fn b20_test7_units_columns() {
     let z = l7_build("dead_small").unwrap();
     let t = units_table(&z);
     let f: Vec<&str> = t.lines().nth(1).unwrap().split('\t').collect();
-    assert_eq!(f.len(), 19);
+    assert_eq!(f.len(), 21);
     assert_eq!(f[9..13], ["0", "0", "0", "0"]);
     let _ = load;
 }
