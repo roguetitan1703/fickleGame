@@ -341,3 +341,98 @@ the slow rates to keep rising.
   10,816 steps.
 - "Oxidised A under the pieces against open water at the same depth" was not reported;
   see above.
+
+## Result of the two further runs, 5 Dec 2026 (the merged engine, df6c807; the lead's runs)
+
+Every figure is from the lead's reading of the saved records. Amounts in thousand millions.
+R1 took 2,061 seconds and R2 2,196 on 4 threads, with a card job beside them for part of
+the time.
+
+**Checks 1 and 3 pass in both.** The accounts never changed and no amount was negative.
+`living` equals what `fe units` counts in 13 of 13 saves of each. Pieces less living equals
+wastes less regains less removals: 3,963 = 4,097 − 134 − 0 (R1); 5,346 = 5,963 − 617 − 0
+(R2, over its 168,000 steps).
+
+| | R1: 4608, seed 2, to step 84,000 | R2: 2304, seed 1, steps 84,000 to 168,000 |
+|---|---|---|
+| Living; living matter at the three steps read | 289; 25,256 at 70,000. 216; 19,431 at 77,000. 177; 16,805 at 84,000 | 302; 25,748 at 154,000. 305; 25,635 at 161,000. 304; 25,076 at 168,000 |
+| **C2:** greatest over least; divisions refused | **1.503, falling; 0. Not met** | 1.027; 0. Met |
+| The greatest living matter, and when | 77,655 at step 35,600 (833 living) | 32,303 at step 84,000; between 24,441 and 25,748 from step 126,000 on |
+| **C3** at the end | 0.0011 | 0.0016 |
+| **C5:** mean living; wastes; regains; removals in the last 14,000 steps | 220; 439; 12; 0 | 303; 326; 33; 0 |
+| Mean life, steps (`fe observe` gives 7,064 and 13,173) | 7,030 | 13,024 |
+| Mean life in doubling times (C4's range: 1,628 to 2,016; 1,413 to 1,684) | 3.5 to 4.3. Met, but the size is not steady | 7.7 to 9.2. Met |
+| Living in rows 0 to 15; 16 to 47; below, at the end | 105; 70; 2 | 83; 215; 6 |
+| Living matter in rows 0 to 15; 16 to 31; 32 to 47 | 16,311; 484; 7 | 17,415; 7,286; 365 |
+| Store of the middle living unit, rows 0 to 15 and 16 to 47 (4,096 is full) | 753 and 10 | 2,722 and 4 |
+| Columns holding the living (of 504) | all 177 in columns 210 to 293 | all 304 in columns 210 to 293 |
+| Cover of the top 16 rows where they are gathered | 0.72 (52 columns) | 0.79 (53 columns) |
+| Pieces at the end; not living; the middle one's built matter | 4,140; 3,963; 21 units | 5,650; 5,346; 21 units |
+
+### Check 4, and the criteria by rate
+
+**Check 4 passes by its pass line:** the rate 4608 meets C1 to C5 in seed 1 at step 84,000.
+It is not a firm pass. The same rate in seed 2 does not meet C2 at step 84,000: its
+population peaked twice as high (77,655 against 38,265), later fell further, and was still
+falling 14% in the last 7,000 steps. The trial rate 2304 did not meet C2 at step 84,000
+and meets C1 to C5 at step 168,000, level since about step 126,000.
+
+| Rate | C1 | C2 | C3 | C4 | C5 | |
+|---|---|---|---|---|---|---|
+| 144 | not met | met by the measure, rising 9% | met | met | not met (no waste) | fails |
+| 576 | met | met | met | met | not met (44 to 45) | fails |
+| 2304 | met | not met at 84,000; met at 168,000 (1.027) | met | met | met (7.7 to 9.2 at 168,000) | meets all five at 168,000, not at 84,000 |
+| 4608, seed 1 | met | met (1.061) | met | met | met (4.1 to 5.1) | meets all five |
+| 4608, seed 2 | met | not met at 84,000 (1.503) | met | met | met (3.5 to 4.3), size not steady | not at 84,000; not run on |
+
+### The predictions for the two runs
+
+| Predicted | Seen | |
+|---|---|---|
+| R1: C2 met | 1.503, still falling | **Wrong** |
+| R1: C3 and C5 met | 0.0011; 3.5 to 4.3 | Right |
+| R1: 100 to 250 living at the end | 177 | Right |
+| R1: all between columns 168 and 336 in the top 48 rows | Columns 210 to 293; 175 of 177 in the top 48 rows | Right but for 2 units |
+| R1: living matter 10,000 to 25,000 | 16,805, not level | Right in figure |
+| R1: mean life 3 to 8 doubling times | 3.5 to 4.3 | Right |
+| R2: level, at 18,000 to 26,000 | 1.027; 25,076 | Right |
+| R2: 110 to 200 living | 304 | **Wrong** |
+| R2: mean life 5 to 10 doubling times | 7.7 to 9.2 | Right |
+| Checks 1 and 3 pass | Pass | Right |
+| Cost: 35 minutes each, as a lower bound | 34 and 37 minutes | Right |
+
+Eight right, one right but for 2 units and two wrong, of eleven. Both wrong ones are
+again about settling: the lead took seed 1's 84,000 steps to be long enough for any seed,
+and expected the units under the top layer at 2304 to waste, where 215 of them live on
+with empty stores and 7,651 of living matter between them.
+
+### What it means, by the list written beforehand
+
+The outcome is the second of the list, **"only the trial rate or above passes"**, with one
+thing the list did not foresee: 84,000 steps is not long enough to read C2 and C5. One run
+of three at the two fast rates was level by then; the trial rate took about 126,000 steps.
+By the list, the world can start step 2 at the trial rate and the gap from the evidence
+is stated as our hand in law L7. Which rate step 2 starts from is choice 7's to say
+(the middle of the passing range) and is decided in plan check 8, with these readings
+beside it, which are the lead's and not results of this experiment:
+
+- At both rates that pass, the steady population is one patch about 84 columns wide at
+  the place where the flow's two rolls meet at the surface. Its top layer is 83 to 105
+  units holding 16,000 to 17,500 of living matter in all three runs read (99 units at
+  4608 in seed 1), packed to a cover of 0.72 to 0.79, with part-full stores. What differs
+  between the rates is the layer under it: 215 units at 2304, 70 and 54 at 4608, with
+  empty stores.
+- No division was refused, so C2 is met by its measure. C2 asks for a size "limited by
+  light or by an element, not by space". A layer packed to 0.72 to 0.79 of the cells, at
+  the one place the flow gathers what floats, is not shown to be limited by light or by
+  an element, and the measure cannot tell. E023 separates the rate from the flow.
+- The slower rates (144, 576, and 1152 in E023) fail on C5's upper bound alone. Note 81
+  already doubts C5's bounds.
+
+### Not done, and what is left
+
+- R1 was not run on, so whether the rate 4608 levels in seed 2 is not known.
+- The water under the pieces against open water at the same depth is still not measured.
+- The folders: the builder's twelve runs in `D:/Work/Delpat/builds/tmp/e022/`, the two
+  further runs in the lead's temp folder. Both are deleted by the lead when build B019 and
+  plan check 8 no longer need them.
