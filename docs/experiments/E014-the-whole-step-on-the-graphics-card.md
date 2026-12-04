@@ -932,3 +932,7 @@ engine, `99af44ee35f2226e`; `life-check` 33 of 33 and `bond-check` 25 of 25 on t
 engine: `8472618d40a382c5`, unchanged, because no piece in it falls under 8 units of an
 element by then. Q3 ran at 323 to 412 steps a second with an engine job beside it.
 The other three reference worlds of stage W were not run again.
+
+A whole world in which the dead are removed (E024's world at the rate 4608, 84,000 steps,
+1,408 removals), twice on the card: `6f8660c582aea1b6`, 679 pieces, the card's file equal
+to the engine's end save byte for byte; 247 and 251 seconds against 1,967 in the engine.

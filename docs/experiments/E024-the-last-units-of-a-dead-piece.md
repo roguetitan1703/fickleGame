@@ -136,3 +136,10 @@ engine: one fingerprint, **`8472618d40a382c5`, the same as before the correction
 piece is removed in that run and none falls under 8 units of an element by step 28,000,
 so Q3's reference file stands as it was. This page said above that it would change; it
 does not. The other three reference files of stage W were not run again.
+
+**A whole world with removals on the card** (added the same day, the lead's run). E024's
+world at the rate 4608, from its start for 84,000 steps, twice on the GTX 1650: one
+fingerprint, `6f8660c582aea1b6`, 679 pieces, 2,071 divisions, 1,408 removals, and the
+file the card writes equals the engine's end save byte for byte. 247 and 251 seconds a
+run (406 steps a second at the start, 327 at the end, an engine job beside it) against
+1,967 seconds in the engine.
