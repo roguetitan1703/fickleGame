@@ -7,8 +7,8 @@ use fickle_engine::save::to_bytes;
 use fickle_engine::world::{World, CHEMISTRY, CIRCULATE, DIGEST, DIVIDE, EXCHANGE, HEAT, LIGHT, MAKEUP, MOVE, OBSTRUCT, SCATTER, SPREAD};
 use std::time::Instant;
 
-pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("exchange3.cl"), "\n", include_str!("chem.cl"), "\n", include_str!("circ.cl"), "\n", include_str!("move.cl"), "\n", include_str!("life.cl"));
-pub(crate) const NAMES: [&str; 36] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3", "digest", "heat_end", "cover_count", "cover_fill", "cover_tot", "light_lines", "light_pieces", "light_add", "mv_clear", "mv_fill", "mv_step", "makeup", "life_remove", "life_scan", "life_divide", "mv_rmax", "mv_geo", "circ_step"];
+pub const SOURCE: &str = concat!(include_str!("water.cl"), "\n", include_str!("exchange.cl"), "\n", include_str!("exchange3.cl"), "\n", include_str!("chem.cl"), "\n", include_str!("circ.cl"), "\n", include_str!("move.cl"), "\n", include_str!("life.cl"), "\n", include_str!("bond.cl"));
+pub(crate) const NAMES: [&str; 39] = ["fill_int", "factors", "places", "spread_f", "copy_cells", "exchange", "chem_cells", "chem_pieces", "exchange_dl", "cell_copy", "apply_dl", "scan1", "scan2", "scan3", "sort_fill", "exch_a3", "exch_c3", "exch_b3", "digest", "heat_end", "cover_count", "cover_fill", "cover_tot", "light_lines", "light_pieces", "light_add", "mv_clear", "mv_fill", "mv_step", "makeup", "life_remove", "life_scan", "life_divide", "mv_rmax", "mv_geo", "circ_step", "mv_step_b", "bond_div_a", "bond_div_b"];
 const K_CCELLS: usize = 6;
 const K_CPIECES: usize = 7;
 const K_XDL: usize = 8;
@@ -39,8 +39,19 @@ const K_LDIVIDE: usize = 32;
 const K_MVRMAX: usize = 33;
 const K_MVGEO: usize = 34;
 const K_CIRC: usize = 35;
+const K_MVSTEPB: usize = 36;
+const K_BDIVA: usize = 37;
+const K_BDIVB: usize = 38;
+/// Law L3 (stage F): the places each piece has for its own copies of its bonds (a marked constant:
+/// a piece that would pass it stops the run with an error naming the piece and the step; no bond is
+/// dropped). `fg bond-check` sets it to 2 for check F8.
+pub static BOND_LIMIT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(16);
+/// Numbers a bond copy holds on the card (see bond.cl).
+const BF: usize = 9;
 /// Pieces a bin of the movement holds; one more sets a flag and the run ends with an error.
 const CAPB: usize = 64;
+/// The same in a world with bonds (clumps held together are denser); the bins hold 4 bytes a place.
+const CAPB_BONDED: usize = 256;
 
 /// How exchange is done: 0 atomic adds into the cell arrays (the first form), 1 atomic adds into a
 /// buffer by cell then species, added by a kernel over cells, 2 as 1 with the old amounts also
@@ -60,6 +71,9 @@ const K_EXCH: usize = 5;
 /// The fixed limits (checked on the card; the first two also when a world is loaded).
 pub const LIMIT_CELL: i64 = 1 << 46;
 pub const LIMIT_POOL: i64 = 1 << 52;
+
+mod bondchk;
+pub use bondchk::bond_check_device;
 
 fn col(p: &[fickle_engine::pieces::Piece], f: impl Fn(&fickle_engine::pieces::Piece) -> i64) -> Vec<i64> {
     p.iter().map(f).collect()
@@ -93,6 +107,8 @@ pub struct WRun<'a> {
     ps: Buf,
     mcounts: Buf,
     mitems: Buf,
+    /// pieces a bin of the movement holds
+    capb: usize,
     pub moving: bool,
     /// law L11 (stage E): the flow across the sides (made once, never changes), part (a) every
     /// `2^nc` steps and part (b) in the movement of pieces
@@ -221,6 +237,17 @@ pub struct WRun<'a> {
     pub circ_n: u64,
     /// timing only: nanoseconds of the movement of pieces (law L2, with law L11 part (b) if on)
     pub move_ns: u128,
+    /// law L3 (stage F): bonds are computed (the pieces move and some can adhere), the places each
+    /// piece has for its bonds, the two sets of lists (current and next, `bc` says which is current),
+    /// and for law L10 what a division tells the bonds
+    pub bonds: bool,
+    bl: usize,
+    bdat: [Buf; 2],
+    bcnt: [Buf; 2],
+    bc: std::cell::Cell<usize>,
+    dvr: Buf,
+    dpar: Buf,
+    bstat: Buf,
 }
 
 const NCH: usize = 256;
@@ -307,15 +334,16 @@ impl<'a> WRun<'a> {
             }
         }
         let moving = procs & MOVE != 0 && n0 > 0;
+        let mut adhering = false;
+        if !world.bonds.is_empty() && !moving {
+            return Err("a world with bonds needs movement on and pieces".into());
+        }
         if moving {
-            let adhering = if dynamic {
+            adhering = if dynamic {
                 world.pieces.iter().enumerate().any(|(i, q)| if world.mk[i].on { world.mk[i].adh[0] > 0 || world.mk[i].adh[1] > 0 } else { q.af > 0 || q.ab > 0 })
             } else {
                 world.pieces.iter().any(|q| q.af > 0 || q.ab > 0)
             };
-            if !world.bonds.is_empty() || adhering {
-                return Err("bonds (law L3) are not on the card: a world with bonds or adhesion is refused".into());
-            }
             if world.pieces.iter().any(|q| q.r < 4096 || q.r > (1 << 20)) {
                 return Err("limit: radius outside 4096 to 2^20".into());
             }
@@ -323,6 +351,7 @@ impl<'a> WRun<'a> {
                 return Err("limit: a weight above 2^40 or a stiffness outside 1 to 1024".into());
             }
         }
+        let capb = if moving && (adhering || !world.bonds.is_empty()) { CAPB_BONDED } else { CAPB };
         let exchange = procs & EXCHANGE != 0 && n0 > 0;
         let chem = procs & CHEMISTRY != 0;
         let digest = procs & DIGEST != 0;
@@ -429,7 +458,7 @@ impl<'a> WRun<'a> {
                 // stage E: pieces of the least radius in a wide world would need more than 256 MB of
                 // bins; the bins are then made wider than the reach (as with laws L9 and L10), which
                 // changes no result (a bin only says which pieces are looked at)
-                while ((wpv / reach).max(1) * (world.yf() / reach + 1).max(1)) as u64 * (CAPB as u64) * 4 > (1u64 << 28) {
+                while ((wpv / reach).max(1) * (world.yf() / reach + 1).max(1)) as u64 * (capb as u64) * 4 > (1u64 << 28) {
                     reach = reach * 5 / 4 + 1;
                 }
             }
@@ -447,8 +476,8 @@ impl<'a> WRun<'a> {
                 reach_floor = rf;
                 mnbins = cap;
             }
-            if mnbins * CAPB * 4 > (1usize << 31) {
-                return Err(format!("the bins of the movement need {} bytes", mnbins * CAPB * 4));
+            if mnbins * capb * 4 > (1usize << 31) {
+                return Err(format!("the bins of the movement need {} bytes", mnbins * capb * 4));
             }
         }
         // law L11: the flow across the sides, held as 32-bit numbers (no flow is above 2^16)
@@ -573,6 +602,50 @@ impl<'a> WRun<'a> {
         } else {
             vec![0i64; 1]
         };
+        // law L3 (stage F): each piece's own copies of its bonds, from the engine's list (places in the
+        // world's order, which are the slots in the same order)
+        let bonds_on = moving && (adhering || !world.bonds.is_empty());
+        let bl = BOND_LIMIT.load(std::sync::atomic::Ordering::Relaxed).max(1);
+        let (bd_len, bc_len) = if bonds_on { (nn * bl * BF, nn) } else { (1, 1) };
+        if bonds_on && (bd_len * 8) as u64 > d.max_alloc.min(d.global_mem / 8) {
+            return Err(format!("the bond lists need {} bytes, device max alloc {} global {}", bd_len * 8, d.max_alloc, d.global_mem));
+        }
+        // the places are written only when the world has bonds: a place beyond a piece's count is never read
+        let mut bdv = vec![0i64; if bonds_on && !world.bonds.is_empty() { bd_len } else { 0 }];
+        let mut bcv = vec![0u32; bc_len];
+        if bonds_on {
+            for bd in &world.bonds {
+                if bd.i >= bd.j || bd.j >= n0 {
+                    return Err(format!("bond ({}, {}) is not in order of (lower, higher) among {} pieces", bd.i, bd.j, n0));
+                }
+                let (si, sj) = (sl[bd.i], sl[bd.j]);
+                let mut e = [0i64; BF];
+                for k in 0..2 {
+                    for f in 0..4 {
+                        e[4 * k + f] = bd.pl[k][f];
+                    }
+                }
+                e[8] = si as i64 | ((sj as i64) << 28) | ((bd.fi as i64) << 56) | ((bd.fj as i64) << 57);
+                for s in [si, sj] {
+                    let c = bcv[s] as usize;
+                    if c >= bl {
+                        return Err(format!("limit: piece {} holds more than {} bonds at the start", s, bl));
+                    }
+                    bdv[(s * bl + c) * BF..(s * bl + c + 1) * BF].copy_from_slice(&e);
+                    bcv[s] += 1;
+                }
+            }
+        }
+        let bdat_buf = |len: usize, data: &[i64]| -> Result<Buf, String> {
+            let b = m.buffer(len * 8)?;
+            if !data.is_empty() {
+                m.write_i64(&b, data)?;
+            }
+            Ok(b)
+        };
+        let bcnt_bufs = [ib(bc_len * 4)?, ib(bc_len * 4)?];
+        m.write_u32(&bcnt_bufs[0], &bcv)?;
+        m.write_u32(&bcnt_bufs[1], &bcv)?;
         let nch_chunks = NCH;
         let csz = ((n + nch_chunks - 1) / nch_chunks + 3) / 4 * 4;
         let csz = csz.max(4);
@@ -605,7 +678,8 @@ impl<'a> WRun<'a> {
             pw: one(&pv(&|i| pc[i].w))?,
             ps: one(&pv(&|i| pc[i].s))?,
             mcounts: ib(if moving { mnbins * 4 } else { 8 })?,
-            mitems: ib(if moving { mnbins * CAPB * 4 } else { 8 })?,
+            mitems: ib(if moving { mnbins * capb * 4 } else { 8 })?,
+            capb,
             moving,
             circ,
             fu: fu_b,
@@ -645,7 +719,7 @@ impl<'a> WRun<'a> {
             cellof: ib((n * 8).max(1) * 4)?,
             count: ib(cn * 4)?,
             flags: ib(16)?,
-            cnt: ib(128)?,
+            cnt: ib(256)?,
             light,
             lpart: 3,
             lcount: ib(if has_cover { cn * 4 } else { 8 })?,
@@ -728,6 +802,14 @@ impl<'a> WRun<'a> {
             circ_ns: 0,
             circ_n: 0,
             move_ns: 0,
+            bonds: bonds_on,
+            bl,
+            bdat: [bdat_buf(bd_len, &bdv)?, bdat_buf(bd_len, &bdv)?],
+            bcnt: bcnt_bufs,
+            bc: std::cell::Cell::new(0),
+            dvr: one(&vec![0i64; if bonds_on && divide { 8 * nn } else { 1 }])?,
+            dpar: one(&vec![0i64; if bonds_on && divide { 2 * nn } else { 1 }])?,
+            bstat: one(&[0i64])?,
         };
         m.write_u32(&run.alive, &alive32)?;
         m.write_i64(&run.geo, &[mnx, mny, mbw, mbh])?;
@@ -749,7 +831,12 @@ impl<'a> WRun<'a> {
         if light && n > 0 {
             m.write_i64(&run.lacc, &vec![0i64; n * 2])?;
         }
-        m.write_i64(&run.cnt, &[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, hw0 as i64, 0, 0])?;
+        let mut cnt0 = [0i64; 32];
+        cnt0[13] = hw0 as i64;
+        m.write_i64(&run.cnt, &cnt0)?;
+        if bonds_on {
+            m.write_i64(&run.bstat, &[0i64])?;
+        }
         Ok(run)
     }
 
@@ -856,15 +943,13 @@ impl<'a> WRun<'a> {
                 Arg::B(&self.mitems),
                 Arg::B(&self.flags),
                 Arg::B(&self.geo),
-                Arg::I32(CAPB as i32),
+                Arg::I32(self.capb as i32),
                 Arg::I32(self.n as i32),
                 Arg::B(&self.alive),
             ],
             self.n,
         )?;
-        self.m.launch(
-            K_MVSTEP,
-            &[
+        let mut args = vec![
                 Arg::B(&self.px[c]),
                 Arg::B(&self.py[c]),
                 Arg::B(&self.pux[c]),
@@ -897,7 +982,7 @@ impl<'a> WRun<'a> {
                 Arg::U64(self.step0 + self.steps_done),
                 Arg::I64(self.kfac),
                 Arg::B(&self.geo),
-                Arg::I32(CAPB as i32),
+                Arg::I32(self.capb as i32),
                 Arg::I32(self.n as i32),
                 Arg::B(&self.alive),
                 Arg::B(&self.fu),
@@ -906,9 +991,22 @@ impl<'a> WRun<'a> {
                 Arg::I32(self.h as i32),
                 Arg::I32((self.cq as u32 + self.nc) as i32),
                 Arg::I32(self.circ as i32),
-            ],
-            self.n,
-        )
+        ];
+        if !self.bonds {
+            return self.m.launch(K_MVSTEP, &args, self.n);
+        }
+        // law L3: the adhesion of the halves, the lists of bonds as they are and as they will be
+        let (bc, bo) = (self.bc.get(), 1 - self.bc.get());
+        args.extend([
+            Arg::B(&self.paf),
+            Arg::B(&self.pab),
+            Arg::B(&self.bdat[bc]),
+            Arg::B(&self.bcnt[bc]),
+            Arg::B(&self.bdat[bo]),
+            Arg::B(&self.bcnt[bo]),
+            Arg::I32(self.bl as i32),
+        ]);
+        self.m.launch(K_MVSTEPB, &args, self.n)
     }
 
     /// Law L11 part (a), before every other law of a step whose number is a multiple of `2^nc`:
@@ -1419,6 +1517,8 @@ impl<'a> WRun<'a> {
                 Arg::I32(self.k as i32),
                 Arg::I64(self.cn as i64),
                 Arg::U64(step),
+                Arg::B(&self.bstat),
+                Arg::I32(self.bonds as i32),
             ],
             self.n,
         )?;
@@ -1488,6 +1588,53 @@ impl<'a> WRun<'a> {
                 Arg::I32(NCH as i32),
                 Arg::I64(self.wp),
                 Arg::U64(step),
+                Arg::B(&self.dvr),
+                Arg::B(&self.dpar),
+                Arg::B(&self.bstat),
+                Arg::I32(self.bonds as i32),
+            ],
+            self.n,
+        )?;
+        if !self.bonds {
+            return Ok(());
+        }
+        // law L3 with law L10: the bonds of pieces removed or divided in this step (nothing is done in a
+        // step in which none was)
+        let (bc, bo) = (self.bc.get(), 1 - self.bc.get());
+        self.m.launch(
+            K_BDIVA,
+            &[
+                Arg::B(&self.bdat[bc]),
+                Arg::B(&self.bcnt[bc]),
+                Arg::B(&self.bdat[bo]),
+                Arg::B(&self.bcnt[bo]),
+                Arg::B(&self.alive),
+                Arg::B(&self.rstamp),
+                Arg::B(&self.dvr),
+                Arg::B(&self.dpar),
+                Arg::B(&self.pr),
+                Arg::B(&self.pax[c]),
+                Arg::B(&self.pay[c]),
+                Arg::B(&self.bstat),
+                Arg::B(&self.flags),
+                Arg::B(&self.cnt),
+                Arg::I32(self.bl as i32),
+                Arg::I32(self.n as i32),
+                Arg::U64(step),
+            ],
+            self.n,
+        )?;
+        self.m.launch(
+            K_BDIVB,
+            &[
+                Arg::B(&self.bdat[bc]),
+                Arg::B(&self.bcnt[bc]),
+                Arg::B(&self.bdat[bo]),
+                Arg::B(&self.bcnt[bo]),
+                Arg::B(&self.bstat),
+                Arg::I32(self.bl as i32),
+                Arg::I32(self.n as i32),
+                Arg::U64(step),
             ],
             self.n,
         )
@@ -1556,6 +1703,9 @@ impl<'a> WRun<'a> {
         if self.moving {
             self.pc = 1 - self.pc;
         }
+        if self.bonds {
+            self.bc.set(1 - self.bc.get());
+        }
         if self.heat {
             self.hcur = 1 - self.hcur;
         }
@@ -1596,10 +1746,10 @@ impl<'a> WRun<'a> {
             return Err("limit passed: a product in exchange would not fit in 63 bits".into());
         }
         if f[0] & 256 != 0 {
-            return Err(format!("limit passed: a bin of the movement held more than {} pieces", CAPB));
+            return Err(format!("limit passed: a bin of the movement held more than {} pieces", self.capb));
         }
         if f[0] & 512 != 0 {
-            return Err("limit passed: a piece had more than 64 neighbours in reach".into());
+            return Err(format!("limit passed: a piece had more than {} neighbours in reach", if self.bonds { 128 } else { 64 }));
         }
         if f[0] & 1024 != 0 {
             return Err("limit passed: a contact force product would not fit in 63 bits".into());
@@ -1627,7 +1777,15 @@ impl<'a> WRun<'a> {
         }
         let mut cells = vec![0i64; self.k * self.cn];
         self.m.read_i64(&self.cells[self.cur], &mut cells)?;
-        let mut c = [0i64; 16];
+        if f[0] & 16384 != 0 {
+            let mut c = [0i64; 32];
+            self.m.read_i64(&self.cnt, &mut c)?;
+            return Err(format!(
+                "limit passed: piece {} would hold more than {} bonds at step {} (the places for a piece's bonds); nothing was dropped, the run is stopped",
+                c[18] & 0xFFFFFFF, self.bl, (c[18] >> 28) - 1
+            ));
+        }
+        let mut c = [0i64; 32];
         self.m.read_i64(&self.cnt, &mut c)?;
         let mut hbv = Vec::new();
         if self.heat {
@@ -1667,6 +1825,66 @@ impl<'a> WRun<'a> {
             self.m.read_i64(&self.lbb, &mut lbv)?;
         }
         Ok(Out { cells, pools, held_cell: c[0] as u64, held_pool: c[1] as u64, scaled: c[2] as u64, light: c[3] + c[7], built, en, kd, hb: hbv, gone: c[4], entered: c[5], left: c[6], income: inc, lf: lfv, lb: lbv, mv, cut: c[8] as u64, cnt: c.to_vec() })
+    }
+
+    /// The bonds as the engine holds them: each bond once, from the copy held by its lower piece, the
+    /// ends as places among the pieces alive, in the order (lower, higher).
+    fn read_bonds(&self, alive: &[u32]) -> Result<Vec<fickle_engine::pieces::Bond>, String> {
+        use fickle_engine::pieces::Bond;
+        let (n, bl) = (self.n, self.bl);
+        let c = self.bc.get();
+        let mut cnt = vec![0u32; n.max(1)];
+        self.m.read_u32(&self.bcnt[c], &mut cnt)?;
+        let mut data = vec![0i64; n * bl * BF];
+        self.m.read_i64(&self.bdat[c], &mut data)?;
+        let mut place = vec![usize::MAX; n];
+        let mut at = 0;
+        for s in 0..n {
+            if alive[s] != 0 {
+                place[s] = at;
+                at += 1;
+            }
+        }
+        let mut out = Vec::new();
+        for s in 0..n {
+            if alive[s] == 0 {
+                continue;
+            }
+            for m in 0..(cnt[s] as usize).min(bl) {
+                let e = &data[(s * bl + m) * BF..(s * bl + m + 1) * BF];
+                let pk = e[8];
+                let (bi, bj) = ((pk & 0xFFF_FFFF) as usize, ((pk >> 28) & 0xFFF_FFFF) as usize);
+                if bi != s {
+                    continue;
+                }
+                if bj >= n || alive[bj] == 0 || bi >= bj {
+                    return Err(format!("bond of slot {} names slot {} which is not a later piece", bi, bj));
+                }
+                out.push(Bond {
+                    i: place[bi],
+                    j: place[bj],
+                    pl: [[e[0], e[1], e[2], e[3]], [e[4], e[5], e[6], e[7]]],
+                    fi: (pk >> 56) & 1 == 1,
+                    fj: (pk >> 57) & 1 == 1,
+                });
+            }
+        }
+        out.sort_by_key(|b| (b.i, b.j));
+        Ok(out)
+    }
+
+    /// The greatest number of bonds any piece held in the run so far (read from the card).
+    pub fn max_bonds(&self) -> Result<u32, String> {
+        let mut f = [0u32; 4];
+        self.m.read_u32(&self.flags, &mut f)?;
+        Ok(f[1])
+    }
+
+    /// Put new weights on the card (one for each slot), as the engine's schedules of E007 set them.
+    pub fn set_weights(&self, w: &[i64]) -> Result<(), String> {
+        let mut v = vec![0i64; self.n];
+        v[..w.len()].copy_from_slice(w);
+        self.m.write_i64(&self.pw, &v)
     }
 
     /// The world as the engine would hold it after the steps run here.
@@ -1723,6 +1941,11 @@ impl<'a> WRun<'a> {
                 q.ay = o.mv[8][i];
             }
             out.cut_short = from.cut_short + o.cut;
+            if self.bonds {
+                out.bonds = self.read_bonds(&vec![1u32; self.n])?;
+                out.formed = from.formed + o.cnt[15] as u64;
+                out.broken = from.broken + o.cnt[16] as u64;
+            }
         }
         out.held_cell = from.held_cell + o.held_cell;
         out.held_pool = from.held_pool + o.held_pool;
@@ -1843,6 +2066,11 @@ impl<'a> WRun<'a> {
         }
         if self.moving {
             out.cut_short = from.cut_short + o.cut;
+        }
+        if self.bonds {
+            out.bonds = self.read_bonds(&alive)?;
+            out.formed = from.formed + o.cnt[15] as u64;
+            out.broken = from.broken + o.cnt[16] as u64;
         }
         out.held_cell = from.held_cell + o.held_cell;
         out.held_pool = from.held_pool + o.held_pool;
@@ -2475,6 +2703,8 @@ pub struct BenchWorld {
     pub grow: bool,
     /// stage E: the full flow of law L11 (`cw 250, cd 256, cs 16, cq 17, nc 4`) on
     pub flow: bool,
+    /// stage F: the adhesion of both halves of every piece made by `grow` (0 for none)
+    pub adh: i64,
 }
 
 /// The world of `chem_bench`, made here and also given to the engine as a clone.
@@ -2545,9 +2775,9 @@ fn bench_world(pieces: usize, species: usize, bw: &BenchWorld) -> Result<World, 
         let g = 100_000_000_000i64;
         let k = w.params.species as usize;
         w.processes |= MAKEUP | DIVIDE;
-        let d = derive([g; 3], MONE, [MONE; 2], [0, 0], 0);
+        let d = derive([g; 3], MONE, [MONE; 2], [bw.adh, bw.adh], 0);
         let n = w.pieces.len();
-        w.mk = vec![Make { on: true, sw: MONE, perm: [MONE; 2], adh: [0, 0], seal: 0, divide_at: 315 * 10i64.pow(9), share: 512, born: 0 }; n];
+        w.mk = vec![Make { on: true, sw: MONE, perm: [MONE; 2], adh: [bw.adh, bw.adh], seal: 0, divide_at: 315 * 10i64.pow(9), share: 512, born: 0 }; n];
         for i in 0..n {
             let q = &mut w.pieces[i];
             q.r = d.r;
@@ -2766,8 +2996,8 @@ pub fn life_run(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64, t
             let b = t.elapsed().as_secs_f64();
             let be = to_bytes(&e);
             println!(
-                "engine threads 6 pieces at the end {} divided {} refused {} removed {} moves_cut_short {} steps_per_second first {} {:.3} last {} {:.3} fingerprint {:016x}",
-                e.pieces.len(), e.divided, e.refused, e.removed, e.cut_short, seg, seg as f64 / a, seg, seg as f64 / b, fp_of(&be)
+                "engine threads 6 pieces at the end {} divided {} refused {} removed {} moves_cut_short {} bonds {} formed {} broken {} steps_per_second first {} {:.3} last {} {:.3} fingerprint {:016x}",
+                e.pieces.len(), e.divided, e.refused, e.removed, e.cut_short, e.bonds.len(), e.formed, e.broken, seg, seg as f64 / a, seg, seg as f64 / b, fp_of(&be)
             );
             (fp_of(&be), e.pieces.len(), Some(be))
         }
@@ -2797,9 +3027,10 @@ pub fn life_run(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64, t
         let bc = to_bytes(&back);
         let fp = fp_of(&bc);
         let same = fp == efp && back.pieces.len() == epieces && ebytes.as_ref().map_or(true, |x| *x == bc);
+        let maxb = if r.bonds { r.max_bonds()? } else { 0 };
         println!(
-            "device {} run {} fingerprint {:016x} pieces {} equals_engine {} steps_per_second first {} {:.3} last {} {:.3} divided {} refused {} removed {} moves_cut_short {} bytes_read_during_run {} bytes_written_during_run {}",
-            d.index, t, fp, back.pieces.len(), same, seg, seg as f64 / a, seg, seg as f64 / b, back.divided, back.refused, back.removed, back.cut_short, rb1 - rb0, wb1 - wb0
+            "device {} run {} fingerprint {:016x} pieces {} equals_engine {} steps_per_second first {} {:.3} last {} {:.3} divided {} refused {} removed {} moves_cut_short {} bonds {} formed {} broken {} max_bonds_on_one_piece {} bytes_read_during_run {} bytes_written_during_run {}",
+            d.index, t, fp, back.pieces.len(), same, seg, seg as f64 / a, seg, seg as f64 / b, back.divided, back.refused, back.removed, back.cut_short, back.bonds.len(), back.formed, back.broken, maxb, rb1 - rb0, wb1 - wb0
         );
         all &= same && rb1 == rb0 && wb1 == wb0;
         seen.push(fp);
@@ -3031,15 +3262,44 @@ pub fn water_parts(d: &cl::DeviceInfo, pieces: usize, species: usize, steps: u64
 /// a save the engine can load. `times` runs of the whole thing are made and their bytes compared.
 /// With `save_every` M a save is written into `record` whenever the world's step is a multiple of M
 /// (and at the start and the end), named as `fe run --record` names them.
-pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: usize, save_every: u64, record: Option<&str>, timing: bool) -> Result<bool, String> {
+/// Stage F: `adh` gives every piece of the loaded world that adhesion on both halves (the make of each
+/// piece too) before the first step; `engine` runs the engine on that many threads in this program from
+/// the same world and compares its bytes with the card's (and writes them to `engine_out`).
+pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: usize, save_every: u64, record: Option<&str>, timing: bool,
+                 adh: Option<i64>, engine: Option<(usize, Option<&str>)>) -> Result<bool, String> {
     use std::sync::atomic::Ordering::Relaxed;
-    let w = fickle_engine::save::load(input)?;
+    let mut w = fickle_engine::save::load(input)?;
     if w.processes & SCATTER != 0 {
         return Err("limit: the world has scattered light on (process SCATTER), which is not on the card".into());
     }
-    if !w.bonds.is_empty() {
-        return Err("limit: the world has bonds (law L3), which are not on the card".into());
+    if let Some(a) = adh {
+        for p in w.pieces.iter_mut() {
+            p.af = a;
+            p.ab = a;
+        }
+        for m in w.mk.iter_mut() {
+            m.adh = [a, a];
+        }
+        println!("adhesion {} given to the {} pieces of the world and their make", a, w.pieces.len());
     }
+    let engine_bytes: Option<Vec<u8>> = match engine {
+        Some((t, eout)) => {
+            let mut e = w.clone();
+            let t0 = Instant::now();
+            e.run(steps, t);
+            let el = t0.elapsed().as_secs_f64();
+            let eb = fickle_engine::save::to_bytes(&e);
+            println!(
+                "engine threads {} {} steps in {:.1} s ({:.2} steps a second) fnv {:016x} pieces {} bonds {} formed {} broken {} divided {} refused {} removed {} moves_cut_short {}",
+                t, steps, el, steps as f64 / el, fp_of(&eb), e.pieces.len(), e.bonds.len(), e.formed, e.broken, e.divided, e.refused, e.removed, e.cut_short
+            );
+            if let Some(f) = eout {
+                std::fs::write(f, &eb).map_err(|er| format!("write {}: {}", f, er))?;
+            }
+            Some(eb)
+        }
+        None => None,
+    };
     if save_every != 0 && record.is_none() {
         return Err("--save-every needs --record DIR".into());
     }
@@ -3113,9 +3373,10 @@ pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: 
             }
         }
         let fp = fp_of(&bc);
+        let maxb = if r.bonds { r.max_bonds()? } else { 0 };
         println!(
-            "device {} run {} fnv {:016x} pieces {} divided {} refused {} removed {} moves_cut_short {} steps_per_second first {} {:.1} last {} {:.1} elapsed_s {:.2} saves {} save_s {:.2} final_read_s {:.2} bytes_read_before_final_read {} bytes_written_during_run {}",
-            d.index, t, fp, back.pieces.len(), back.divided, back.refused, back.removed, back.cut_short,
+            "device {} run {} fnv {:016x} pieces {} divided {} refused {} removed {} moves_cut_short {} bonds {} formed {} broken {} max_bonds_on_one_piece {} steps_per_second first {} {:.1} last {} {:.1} elapsed_s {:.2} saves {} save_s {:.2} final_read_s {:.2} bytes_read_before_final_read {} bytes_written_during_run {}",
+            d.index, t, fp, back.pieces.len(), back.divided, back.refused, back.removed, back.cut_short, back.bonds.len(), back.formed, back.broken, maxb,
             seg, seg as f64 / first_s.max(1e-9), seg, seg as f64 / last_s.max(1e-9), t_all.elapsed().as_secs_f64(), nsaves, save_s,
             t3.elapsed().as_secs_f64(), rb1 - rb0, wb1 - wb0
         );
@@ -3127,6 +3388,11 @@ pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: 
     let same = results.iter().all(|(b, _)| *b == results[0].0);
     println!("device {} {} run(s), one result {}", d.index, times, same);
     ok &= same;
+    if let Some(eb) = &engine_bytes {
+        let eq = results.iter().all(|(b, _)| b == eb);
+        println!("device {} the card's file equals the engine's byte for byte in every run: {}", d.index, eq);
+        ok &= eq;
+    }
     std::fs::write(out, &results[0].0).map_err(|e| format!("write {}: {}", out, e))?;
     if timing {
         let mut r = WRun::new(&m, d, &w)?;

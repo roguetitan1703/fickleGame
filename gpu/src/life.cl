@@ -99,7 +99,8 @@ __kernel void life_remove(__global uint* alive, __global uint* lact, __global co
                           __global const long* built, __global const long* en, __global const long* pools,
                           __global const long* px, __global const long* py, __global long* cells,
                           __global uint* codes, __global long* rstamp, __global int* flags, __global long* cnt,
-                          const int w, const int h, const int n, const int ks, const long cn, const ulong step)
+                          const int w, const int h, const int n, const int ks, const long cn, const ulong step,
+                          __global long* bstat, const int use_b)
 {
     const int i = get_global_id(0);
     if (i >= n) return;
@@ -127,6 +128,7 @@ __kernel void life_remove(__global uint* alive, __global uint* lact, __global co
             alive[i] = 0;
             lact[i] = 0;
             rstamp[i] = (long)step + 1;
+            if (use_b) bstat[0] = (long)step + 1;
             atom_add(&cnt[12], 1L);
         } else {
             code = 1;
@@ -221,7 +223,8 @@ __kernel void life_divide(__global uint* alive, __global uint* lact, __global co
                           __global long* ppf, __global long* ppb, __global long* paf, __global long* pab,
                           __global long* pid, __global long* lfb, __global long* lbb, const int use_light,
                           __global int* flags, __global long* cnt,
-                          const int n, const int ks, const int csz, const int nch, const long wp, const ulong step)
+                          const int n, const int ks, const int csz, const int nch, const long wp, const ulong step,
+                          __global long* dvr, __global long* dpar, __global long* bstat, const int use_b)
 {
     const int i = get_global_id(0);
     if (i >= n) return;
@@ -299,6 +302,21 @@ __kernel void life_divide(__global uint* alive, __global uint* lact, __global co
     }
     lact[j] = lact[i];
     alive[j] = 1;
+    if (use_b) {
+        /* law L3: what a bond needs to know of this division (the make-up of law L9 has not run yet) */
+        const long stamp = (long)step + 1;
+        dvr[i] = stamp;
+        dvr[(long)n + i] = rf;
+        dvr[2L * n + i] = rb;
+        dvr[3L * n + i] = sfx;
+        dvr[4L * n + i] = sfy;
+        dvr[5L * n + i] = sbx;
+        dvr[6L * n + i] = sby;
+        dvr[7L * n + i] = (long)j;
+        dpar[j] = stamp;
+        dpar[(long)n + j] = (long)i;
+        bstat[0] = stamp;
+    }
     atom_add(&cnt[10], 1L);
 }
 
