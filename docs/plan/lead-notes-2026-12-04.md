@@ -259,3 +259,18 @@ drive to divide and the share; oxidising is step 3.
 makes of it. The starting genome written in readings and acts (choice 8), with each
 version counted. The numbers of cost. L14, since "transport inward when the pool is low"
 is in the starting unit's description and today's unit takes up by an open surface.
+
+**On leaning 1, thought through the same night.** The figure named there will not tell 2
+from 3. A gene whose product matches its act exactly loses three quarters of its drive at
+one changed bit with a shift of 2 and seven eighths with 3: a large step either way, and
+changes to weights and rates are the same under both. What differs is the ladder and the
+reach. With 2 a connection exists out to five differing bits (strength 1 of 1,024) and
+rises four times a bit, so a new connection can be found weak and improved in five steps;
+two random patterns of 16 bits have some strength in 10.5% of pairs and a strength of 16
+or more in 1.06%. With 3 nothing exists past three bits and each step is eight times;
+1.06% of pairs have some strength and 0.2% have 16 or more. Both sit inside the measured 1
+to 3 kT a mismatch, and at 16 bits both keep the whole background under one best site
+for more sites than a genome of ours will have (1,844 and 9,954). Choice 5's own first
+test of failure is a format in which most single changes do nothing or kill, which argues
+for the longer ladder. So the lean is now **2**, as our hand, with these numbers given as
+its reason. The worked program still reports the scan.
