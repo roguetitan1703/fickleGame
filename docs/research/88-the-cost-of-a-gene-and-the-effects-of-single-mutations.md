@@ -170,3 +170,68 @@ The HAL page returned a bot-check page. From search summaries only:
 - Lenski RE, Ofria C, Collier TC, Adami C. 1999. Nature 400:661 [snippet]
 - Beslon G et al. 2010. BioSystems 102:32, doi 10.1016/j.biosystems.2010.07.009 [snippet]
 - Banzhaf W. 2003. ECAL, LNCS 2801, and GPTP chapter [snippet]
+
+---
+
+## Added by the lead, 5 Dec 2026: Lynch and Marinov 2015 read, and what this note means for the law of heredity
+
+**What the lead read.** The main text of Lynch and Marinov 2015 from its PubMed Central page
+(PMC4697398), whole, without the supplement. The page's formulas and the numbers set inside
+them did not come through as text. So the relations below that the paper writes in words are
+confirmed by the lead; the figures in section 1 above that sit inside formulas (101 P a base,
+the two scaling laws, the shares of 4 x 10^-9 and so on) rest on the reader's extract alone.
+
+**Confirmed in the paper's own words.**
+
+- The costs are computed, not measured for any gene: the cell's budget from chemostat
+  studies (resource used against growth rate), each level's cost from the biochemistry of
+  the steps, the numbers of molecules from surveys of single cells.
+- A cell growing fast spends nearly all of its budget on building the daughter; upkeep
+  passes building only when a cycle takes more than about 69 hours (at 20 degrees C).
+- Cost at the DNA level < at the RNA level < at the protein level, with one to two orders
+  of magnitude between each. The protein level costs about 125 times the RNA level in fast
+  growth and about 600 times in slow growth.
+- The protein-level cost has two parts: one paid once for each cycle, in proportion to the
+  number of molecules kept and their length (the making of the amino acids is the larger
+  part of it), and one for replacing molecules that decay, in proportion to the cycle's
+  length. Proteins decay at 0.1 to 0.9 an hour in bacteria; messenger RNA at about 10 an
+  hour.
+- Whether selection can act on a cost is set by the population: the cost must exceed about
+  one over the effective population size. Bacteria (above a hundred million) are held to
+  lean genomes by costs of a few bases. Eukaryotes with ten thousand to a million are not,
+  and DNA that is carried or even transcribed without use is not removed; only what is
+  translated costs enough to be seen.
+
+**What the lead takes from it.**
+
+1. **The cost of a gene is the cost of its product, and the cost of a product is mostly the
+   matter it is made of.** This settles the direction of the open point at the end of note
+   86 (products that only steer and are charged in energy alone). The law should charge a
+   product in proportion to the amount held, once for each cycle through dilution by growth,
+   and again for what decays. Holding products as amounts of the unit's own built matter
+   does this with no constant of ours, and is what cells do (protein is 55% of dry mass).
+   Whether products are built matter or a charge equal to it is decided when the law is
+   worked; a charge in energy alone that is small beside the matter is not supported.
+2. **In a world of about a thousand units, selection cannot see a cost smaller than about a
+   thousandth of the budget.** By the paper's argument our units stand where eukaryotes
+   stand, not bacteria. Two consequences:
+   - A cost for carrying a gene that is not expressed, at anything like the real share
+     (about a millionth of the budget for a gene by the reader's extract), would do nothing.
+     Genome length will not be held by cost. It is held by the load of mutations (note 87)
+     or it grows; the stated, measured limit of genes for each genome stays a candidate,
+     and a carrying cost large enough to be seen would be our hand and is not proposed.
+   - Expression that is useless and small will not be removed either. This is how real
+     populations of that size behave, so it is not a fault to be mended. It is something
+     the recorder must be able to show: the share of a unit's products that change nothing.
+3. **The upkeep part is small in fast growth.** A decay rate for products adds a cost that
+   matters only when a unit grows slowly. In our units a generation is about 1,400 steps and
+   starving units live much longer, so decay of products is where slow growth is made costly.
+   The size of the decay is a number of ours, to be set with the others by choice 7.
+4. **The measured shares of mutation effects in section 2 cannot yet serve as a target.**
+   One per cent lethal (E. coli, a snippet) and 30 to 40 per cent lethal (yeast) are not
+   shares of the same thing: the yeast figure is of the mutations that had a detectable
+   effect on growth. Neither paper was read. If plan check 8 takes a measured share as the
+   sharper form of choice 5's first test, Robert et al. 2018 is read by the lead first.
+5. **Still not read by anyone:** Banzhaf 2003, Aevol with regulation, Lenski et al. 1999.
+   Note 87 holds Banzhaf's rule from a later paper. None of the three is needed for the
+   law's form; they bear on what to expect from it.
