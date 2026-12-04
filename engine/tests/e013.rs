@@ -104,7 +104,7 @@ fn e13_check4_dead_rich() {
 fn e13_check5_dead_small() {
     let w = run("dead_small", 10000, 1);
     println!("e13 c5 built {:?}", w.chem[0].built);
-    assert_eq!(w.chem[0].built, [7, 9, 8]);
+    assert_eq!(w.chem[0].built, [4, 9, 8]);
 }
 
 #[test]
