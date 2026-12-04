@@ -197,3 +197,25 @@ P0 and 236 in C0, of which in the top 16 rows 8, 87, 2 and 9).
 - P1 has fewer than M1 at every save from 182,000.
 - C1 has more than M1 below row 16 at the end, and not more than twice M1's in the top 16
   rows.
+
+## Added 5 Dec 2026, after M1 and W1 were read and before P1, C1 and the further step ended
+
+M1 is the same run as M0 (nothing is changed in either, so the worlds are equal byte for
+byte); only the listed eighth differs. Its marked share of the living matter fell from
+0.130 to 0.034, M0's from 0.122 to 0.030. So **`d` is 0.096.** Both eighths fell: half
+the living at the end come from 5 founders, and an eighth chosen without regard to place
+holds none of those 5 about half the time.
+
+By the rule as written, twice the water is **not told apart from chance**: its share of
+the living matter rose by 0.164 in W0 and by 0.025 in W1, and the rule asks for more than
+`d` in both. Beside the marked run of the same units it is ahead in both: 448 living
+descendants against 69, and 145 against 40.
+
+The rule calls for the further step only after a gain. **The further step of twice the
+water is run all the same** (runs WF0 and WF1: four times the water against twice, the
+two eighths exchanged), as an added run and labelled so, because the question it answers
+(whether more water is better without end) is the one the law of heredity needs, and the
+paired reading shows the first step ahead in both phases. Its reading was fixed above:
+the further step gains if its share of the two kinds' living matter at the end is over a
+half in both runs. Predicted: it is over a half in both (law L9's page: more water grows
+faster at no cost), between 0.55 and 0.85.

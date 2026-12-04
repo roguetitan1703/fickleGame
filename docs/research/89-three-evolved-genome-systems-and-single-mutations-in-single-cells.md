@@ -155,3 +155,53 @@ candidates for the law of heredity:
    a mean cost of 0.3% among the rest, from about 20,000 mutations; without the definition
    and the strain it is not a target. The lead tries these in the browser before the law
    is written; what cannot be opened is left out of the law's reasons.
+
+## Added by the lead, later on 5 Dec 2026: Knibbe et al. 2007 read
+
+Read by the lead from the publisher's open page, through the fetch tool, in two passes of
+the article's own text (the reference list was cut off; equations 1 and 2 and the values
+plotted in figures 3 and 5 are images and were not read; the supplements were not read).
+The built-in browser stops at the publisher's bot check; the fetch route loads the page.
+
+What the text says, in its own figures:
+
+- 72 populations of 1,000 asexual organisms, 20,000 generations, 3 populations for each
+  pair of a mutation rate (six values from 5e-6 to 2e-4 for each base at each
+  replication) and a strength of selection. Parents are chosen by exponential ranking
+  with a parameter `c` of 0.9900, 0.9950, 0.9980 or 0.9995.
+- Seven kinds of mutation: point changes and small insertions and deletions (1 to 6
+  positions), whose number goes with the genome's length; inversions, translocations,
+  large deletions and duplications, whose number also goes with the genome's whole
+  length, non-coding included.
+- `F`, "the fraction of offspring without mutation or with only neutral mutations",
+  measured by making 1,000 offspring of the fittest organism at the end. Table 1 (`c` =
+  0.9980, mean of 3, with the local rate and the rate of rearrangements set apart):
+
+  | Local rate | Rearrangement rate | `F` | Genes | Non-coding positions |
+  |---|---|---|---|---|
+  | 2e-5 | 2e-5 | 0.48 | 36.6 | 6,106 |
+  | 2e-5 | 5e-6 | 0.59 | 42.2 | 21,546 |
+  | 2e-5 | 2e-4 | 0.45 | 14.3 | 289 |
+  | 5e-6 | 2e-5 | 0.50 | 45.7 | 7,500 |
+  | 2e-4 | 2e-5 | 0.46 | 15.9 | 2,197 |
+
+- The bound: "`F` must be greater than 1/W", where `W` is the number of offspring of the
+  best organism. At `c` = 0.9900, `W` = 10 and `F` must pass 0.10; at 0.9995, `W` = 1.27
+  and `F` must pass 0.79. "The evolved `F` is always almost equal to its lower bound."
+- The reason given: a longer stretch between genes makes point changes, inversions and
+  translocations more often harmless, but it does not make duplications and large
+  deletions more harmless, and it draws more of them. So non-coding length "is mutagenic
+  for the genes" beside it.
+- Its own limits: the sizes of rearrangements are drawn evenly "for lack of knowledge";
+  no recombination; the link "may be difficult to reveal experimentally in living
+  species".
+
+**What changes in the reading above.** Candidate 1 stands and is sharper: what was held
+was not a share near a half but **one over the offspring of the best**, and the half is
+what that comes to at the one strength of selection in the table. The 40-fold range is in
+the rate of rearrangements (5e-6 to 2e-4) at a fixed local rate, and separately in the
+local rate. Candidate 2 stands for this model. Both may now bear on the law of heredity,
+as figures read through a tool that can mis-copy a number, from one model with selection
+by rank on a fixed target. Our world has no rank and no target: the number that stands
+where `W` stands is how many living descendants a unit at the source leaves, which E026's
+marked run shows is large for a few and nothing for most.
