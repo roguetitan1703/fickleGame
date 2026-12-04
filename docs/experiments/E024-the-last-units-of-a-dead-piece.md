@@ -85,3 +85,54 @@ large change would show). The rate of self-digestion.
 ## Machine time
 
 In the predictions.
+
+## Result, 5 Dec 2026 (build B019, 87b33d3, merged as 5f9c0c7; the card's clause a53534e)
+
+The builder built the clause and ran the two worlds. The lead compared the case outputs
+with his program, read the two worlds from their saved records with his own scripts, and
+ran the engine's tests and the card's checks on the merged code himself.
+
+**Checks 1 to 7 pass.**
+
+| # | Check | Seen |
+|---|---|---|
+| 1 | The engine against the lead's program | 29 of 29 outputs the same line for line. `dead_small` holds 4, 9 and 8 at 10,000 steps |
+| 2 | `dead_small` to its end | The last units go at steps 14,462, 17,433 and 14,433; the piece is removed in step 17,434; the world then holds no piece and 100 of the reduced form of each element in the water |
+| 3 | One piece of one element and no energy | Reaches nothing from 1, 3, 7, 8, 9 and 100 units, at steps 23,222, 50,204, 50,204, 71,747, 73,991 and 325,968; never more than 1 a step under 8; accounts exact; nothing negative |
+| 4 | Every earlier test | 186 pass on the lead's run of the merged engine, and the one known failure of E017. One test's figure changed, the one expected: check 5 of E013, from 7, 9 and 8 to 4, 9 and 8 |
+| 5 | Accounts and counts in the two worlds | The accounts never changed; `living` equals what `fe units` counts in 13 of 13 saves of each world; no amount negative |
+| 6 | The dead are removed | 4608: 1,408 removals; 550 pieces not living at the end against 713 that fell under the living line in the last 30,000 steps. 2304: 870 removals; 2,565 against 3,214 in the last 50,000 steps |
+| 7 | Repeatable | The same saved bytes and recorder files on 1 and 6 threads |
+
+**The two worlds** (E022's world, seed 1, 84,000 steps; amounts in thousand millions).
+
+| Rate | Step | Pieces | Living | Removals so far | Living matter |
+|---|---|---|---|---|---|
+| 4608 | 70,000 | 952 | 157 | 917 | 14,709 |
+| 4608 | 77,000 | 782 | 137 | 1,196 | 13,502 |
+| 4608 | 84,000 | 679 | 129 | 1,408 | 13,381 |
+| 2304 | 70,000 | 3,203 | 609 | 252 | 44,044 |
+| 2304 | 77,000 | 3,145 | 510 | 529 | 36,892 |
+| 2304 | 84,000 | 2,985 | 420 | 870 | 31,996 |
+
+- Pieces less living equals wastes less regains less removals: 550 = 2,018 − 60 − 1,408 at
+  4608, and 2,565 = 3,806 − 371 − 870 at 2304.
+- **From falling under the living line to removal**, in steps. 4608: least 12,681, a
+  quarter by 16,890, half by 20,225, three quarters by 27,059, greatest 61,915. 2304:
+  least 24,975, half by 36,024, greatest 60,653 (the run is too short for the slow ones
+  at this rate).
+- At 4608: C2 1.099 at the last three marks, a mean life of 8,006 steps.
+
+### The card
+
+On the merged code with the same clause in `gpu/src/chem.cl`, on the lead's runs:
+`fg all-checks` ALL PASS (water 26, chemistry 72, flow 18 and 15, bonds 25 on each
+device); `life-check` 33 of 33 and `bond-check` 25 of 25 on the GTX 1650. The chemistry
+check `dead_small` at 10,000 steps, where the clause acts, gives one fingerprint on the
+card and in the corrected engine (`99af44ee35f2226e`).
+
+Stage W's world Q3 run again for 28,000 steps on the card, twice, and in the corrected
+engine: one fingerprint, **`8472618d40a382c5`, the same as before the correction**. No
+piece is removed in that run and none falls under 8 units of an element by step 28,000,
+so Q3's reference file stands as it was. This page said above that it would change; it
+does not. The other three reference files of stage W were not run again.

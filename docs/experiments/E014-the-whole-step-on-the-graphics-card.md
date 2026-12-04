@@ -920,3 +920,15 @@ greatest number of bonds on one piece: 1 in F6, 5 in F7, 6 in the heap and in
 **Where this leaves the card.** It computes every law the engine does. Left: scattered
 light (off in every world), the recorder's tables for a world run on the card, and the
 correction to law L5 part (b) of 5 Dec (test E024), which the card gets with the engine.
+
+## The correction to law L5 on the card, 5 Dec 2026 (a53534e)
+
+One line of `gpu/src/chem.cl`, the same clause as the engine's (test E024): decay may take
+1 where 1 to 7 units of an element are left. On the lead's runs of the merged code:
+`fg all-checks` ALL PASS on both devices, with the chemistry check `dead_small` at 10,000
+steps (where the clause acts) giving one fingerprint on the card and in the corrected
+engine, `99af44ee35f2226e`; `life-check` 33 of 33 and `bond-check` 25 of 25 on the GTX
+1650. Stage W's world Q3, 28,000 steps, twice on the card and once in the corrected
+engine: `8472618d40a382c5`, unchanged, because no piece in it falls under 8 units of an
+element by then. Q3 ran at 323 to 412 steps a second with an engine job beside it.
+The other three reference worlds of stage W were not run again.
