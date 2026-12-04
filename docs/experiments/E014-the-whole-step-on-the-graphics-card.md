@@ -699,3 +699,88 @@ can run on it. Bonds stay stage F and come after.
 **What it does not do.** Bonds. The recorder's tables (`totals.tsv` and the rest): a world
 run on the card is read through its saves until a later stage. Temperature changing rates
 is as stage C1 left it and is not tested here: every world of E021 has `tds = 0`.
+
+---
+
+## Stage F, written 5 Dec 2026 before it is built: bonds and turning on the card
+
+**Why.** Bonds (law L3) are the one law the card does not compute. Step 2's genome gives a
+unit its adhesion, so a world of step 2 can hold bonds from its first division. Until the
+card computes them, any such world is refused. This stage follows stage W and is not begun
+until stage W is accepted.
+
+**What is built**, in `gpu/` only. Nothing in the engine changes.
+
+- The card computes law L3 as the engine does, operation for operation
+  (`engine/src/pieces.rs`: `try_form`, `bond_effect`, `apply_bonds`, and the turning in
+  `update_piece`): forming, the force and torque of each of a bond's two places, breaking,
+  and the turning of a piece's axis with its remainder and the exact whole-number root.
+- The card computes what law L10 does to bonds as `engine/src/divide.rs` does: a bond of a
+  dividing piece goes to the daughter in whose half it is recorded, with its places written
+  again from that daughter's centre; a bond of a removed piece is removed; when two ends
+  change order the two ends and the two places change places.
+- A world with bonds or adhesion is no longer refused, by the checks or by `fg run`. A save
+  the card writes holds the bonds in the engine's order (lower piece, then higher).
+
+**Decided by the lead.**
+
+- **Each piece holds its own copy of each of its bonds, in a fixed number of places.** A
+  bond's forming, force and breaking are functions of the two pieces at the start of the
+  step, so both ends compute the same thing and no kernel writes into another piece's
+  places. The layout is the builder's.
+- **The number of places for bonds on a piece is a fixed limit, 16 to start with (a marked
+  constant the builder may change).** Law L3 has no limit on bonds per piece, so the card's
+  limit must never change a result: a piece that would pass it stops the run with an error
+  that names the piece and the step, and nothing is dropped. Every run reports the greatest
+  number of bonds any piece held, so the limit is set from what is measured.
+- **A new bond acts from the next step,** as in the law; a bond that breaks exerts nothing
+  in the step it breaks.
+
+**Checks, each with its pass line.** Results from the GTX 1650, each computed twice.
+
+| # | Check | Pass |
+|---|---|---|
+| F1 | Every check of `fg all-checks`, `fg life-check` and `fg flow-check` as they stand after stage W | ALL PASS; every case of each |
+| F2 | The nine worlds of E007 (`seven_bonded`, `seven_loose`, `pull50`, `pull90`, `pull110`, `pull200`, `chain`, `ring_bonded`, `ring_loose`), each with its schedule of weights, at 1, 30, 700 and 3,500 steps and at the steps the engine's tests read | The card's saved bytes equal the engine's, the bonds among them; bonds formed and broken are equal in number; `pull110` and `pull200` break at steps 22 and 8 |
+| F3 | The two worlds of E007's check 11 (front adhesion 1,024, back adhesion 0, touched at the front and at the back), 60 steps | Equal to the engine: one bond in the first, none in the second |
+| F4 | Division with bonds, as the engine's tests of E017 make them: `again`, `halves` and `quarter` with movement on and adhesion 1,024 for 60 steps; the bonded parent that divides (a neighbour on each half) and the bonded parent that is removed; `mixed_move` and `late_kill` with adhesion 1,024 on every piece | The card's saved bytes equal the engine's at every step read; divisions, removals, refusals, moves cut short, bonds formed and broken are equal |
+| F5 | A save with bonds (`ring_bonded` after 700 steps) loaded by `fg run` and run 500 steps | Byte for byte the engine's file after the same 500 steps |
+| F6 | The full world of stage E's check E6 (2,000 by 1,000 cells, 4,000 growing pieces, the flow on) with adhesion 1,024 on both halves of every piece, 3,000 steps | The card's fingerprint equals the engine's; pieces and bonds at the end are equal in number; 2 runs of 2 |
+| F7 | Q3's world of E021 (504 by 504 cells, scale 3, 16 units in the top 60 rows, seed 1) with adhesion 1,024 on both halves of every unit, 14,000 steps | The file written equals the engine's byte for byte, twice |
+| F8 | A world made to pass the limit of bonds on a piece (the limit set to 2 for this check, `seven_bonded`) | The run stops with the error; no file is written as if it had finished |
+| F9 | Nothing leaves the card during a run except what is asked for | No read of piece, bond or cell buffers between the first and last step of F6 |
+
+The worlds of F6 and F7 are made through the engine's own library, with the adhesion set
+on each piece before the first step, so the engine's side of the comparison needs no new
+command.
+
+**Measured.** F6 on the GTX 1650 and in the engine on 6 threads: steps a second over the
+first 200 steps and the last 200, beside stage E's figures for the same world without
+adhesion; the kernel times of bonds and turning; bonds at the end; the greatest number of
+bonds on one piece in F6 and in F7. Say whether the machine was quiet.
+
+**Predictions, written before the run.**
+
+- F1 to F9 pass. The likeliest faults, in order: the two places of a bond changing places
+  when its two ends change order after a division; a bond handed to the wrong daughter when
+  both of its pieces divide in one step; the whole-number root in the turning of the axis.
+- **Cost.** Bonds make the engine's step 3.0 times slower on one thread (E007), because the
+  engine searches a list. On the card a piece reads its own fixed places, and the search for
+  touching neighbours is already made for contact. The full world with adhesion runs at 70
+  to 95 steps a second, against 92 to 97 without (stage E). The lead's predictions of cost
+  are lower bounds on cost: 70 is the figure to plan with.
+- **The greatest number of bonds on one piece is 8 or under** in F6 and F7. Rests on: discs
+  of one size touch at most six others; a daughter of the unequal split has 0.58 of its
+  sister's radius, and about eight such fit round the larger. Pressed pieces can pass that,
+  which is why the limit is 16 and is measured.
+- **Not a pass line, but said now so that it is not a surprise.** Law L3's worked clump of
+  seven sinks 2.3 times as fast as one piece (76,063 against 32,768 units in 1,024 steps;
+  typical pieces of law L2, no chemistry). In F7 daughters stay joined, so clumps grow and
+  sink faster than the single units of E021, whose gain ends near row 55. The lead expects
+  fewer living pieces at step 14,000 than E021's 341. What a bonded population does is not
+  this stage's question; it is read in its own experiment when step 2 gives units their
+  adhesion.
+
+**What it does not do.** Scattered light (off in every world). The recorder's tables for a
+world run on the card. Any change to law L3: a limit on bonds per piece, a unit changing
+its own adhesion and resistance to sliding stay where the law's page lists them.
