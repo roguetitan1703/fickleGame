@@ -45,7 +45,7 @@ __kernel void makeup(__global const uint* alive, __global const long* mk, __glob
                      __global long* pr, __global long* pw, __global long* ps, __global long* ppt,
                      __global long* ppf, __global long* ppb, __global long* paf, __global long* pab,
                      __global long* kt, __global long* lopt, __global long* locap, __global uint* lact,
-                     __global int* flags, const int n)
+                     __global int* flags, const int n, const long world_kt)
 {
     const int i = get_global_id(0);
     if (i >= n || !alive[i] || mk[i] == 0) return;
@@ -81,7 +81,7 @@ __kernel void makeup(__global const uint* alive, __global const long* mk, __glob
         opt[3] = (c * pk * 144L) >> 20; opt[4] = heat; opt[5] = sc;
     }
     pr[i] = r; pw[i] = w; ps[i] = s; ppt[i] = pt; ppf[i] = pf; ppb[i] = pb; paf[i] = af; pab[i] = ab;
-    kt[i] = 2;
+    kt[i] = world_kt;
     uint any = 0;
     for (int q = 0; q < 6; q++) {
         lopt[(long)q * n + i] = opt[q];
