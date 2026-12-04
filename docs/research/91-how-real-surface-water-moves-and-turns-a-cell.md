@@ -161,3 +161,71 @@
 19. Somero, J. R., Basovich, A. and Paterson, E. G. 2018. Structure and persistence of ship wakes and the role of Langmuir-type circulations. arXiv:1807.00441. https://arxiv.org/abs/1807.00441 `[abstract]` (surface currents persist "tens of kilometers" through Langmuir-type circulation; no time given)
 20. Dommermuth, D. G. et al. Direct simulations of wind-driven breaking ocean waves with data assimilation. arXiv:1410.0418. https://arxiv.org/abs/1410.0418 `[abstract]` (length and time scales of Langmuir cells "increase away from the free surface")
 21. Basovich, A., Wall, D. and Paterson, E. A new mechanism for generation of Langmuir circulations. arXiv:2309.10854. https://arxiv.org/abs/2309.10854 `[abstract]`
+
+---
+
+## Added by the lead, 5 Dec 2026: what was read, and what it means beside our world
+
+**Why the note was asked for.** World C's second span (E027) showed that over 126,000 steps
+the living descend from about 70 pieces that hold the top rows at the two places where the
+surface water parts, each the upper daughter at every division. Two things in our water
+are fixed for ever: where the surface water parts, and the direction a unit points. Law
+L11's page lists both "a flow that changes in time" and "the turning of a piece by the
+water" as not yet included.
+
+**What the lead read.** The note whole. Of its sources one, in the browser, in the parts
+that bear on turning: Nayak, McFarland, Sullivan and Twardowski 2018 (PMC5812062). Its
+own sentences: peaks of preferred orientation "were present at regions of very low
+in-plane shear (< 0.03 s-1)"; "near random orientation was the norm in regions of high
+in-plane shear areas, e.g., > 0.1 s-1, within the top 3 m" of two stations; the smallest
+eddies were 0.8 to 1.5 mm, and most phytoplankton "reside below this length scale, and
+thus experience a laminar shear"; the authors take 0.1 a second as a representative
+shear. The water was a sheltered coastal sound with weak turbulence. Everything in part A
+(the rolls) is from abstracts and summaries and was not read by the lead, so by rule 9.2
+no number of part A decides anything; its direction is used below and marked.
+
+**Beside our world, in generations** (the lead's arithmetic; the real figures of the
+rolls are unread at their source):
+
+| | Real water | Our world C | Our world of E025 |
+|---|---|---|---|
+| Time between divisions | hours to a day | about 1,500 steps | about 1,750 steps |
+| A round cell turned once by the water | 2 to 7 minutes at a shear of 0.1 to 0.03 a second (read): tens to hundreds of turns in a generation | never (no law turns a free piece) | never |
+| The pattern of the surface rolls | merges and re-forms within tens of minutes (abstracts): many times in a generation | fixed for ever | fixed for ever |
+| Water going once round a roll | minutes (a few centimetres a second over about ten metres; abstracts): hundreds of rounds in a generation | the surface water at its fastest moves 0.00094 of a cell a step: half a roll's width in about 100,000 steps, some 67 generations | 0.0038 of a cell a step: about 17 generations |
+
+So real plankton of the mixed layer are stirred through it many times in one generation
+and keep neither a place nor a direction from parent to offspring. Ours keep both for
+tens to hundreds of generations. That is the root of the belt (E025, E026, E027) and of
+the permanent breeders, and it is the same mismatch plan check 4 named when it found
+that a piece sinks one radius in about a doubling: our generation is very short for the
+speeds at which our water can carry a piece.
+
+**What our laws allow, as limits and not as proposals.** The water may carry a piece at
+most a hundred and twenty-eighth of a cell a step (law L11's first limit, which is law
+L2's limit of an eighth of a radius for the smallest piece): at that limit, 12 cells in
+a generation. So no flow within the laws can stir the lit layer (16 to 48 rows) in one
+generation, and a random walk at that step would move a piece a third of a cell in a
+generation. Turning has no such limit: a direction can change at any rate.
+
+**Candidates for plan check 11, not decisions.**
+
+1. **Direction.** In real water a free cell's direction at its division is unrelated to
+   its parent's at the last one. The nearest statement of that in our laws is that a
+   free piece's axis does not pass to the next division: turned steadily by a law, or
+   drawn afresh from the world's own random numbers. E029 says first whether direction
+   matters at all.
+2. **Place.** A flow whose sources move (the rolls drifting along the surface) would stop
+   any place being a source for ever. It would not stir the layer in a generation; it
+   would only put the time for a place to change on the scale of tens of generations.
+3. **The generation.** Om closed its length on 4 Dec and it is not put to him again. The
+   lead notes only that every remedy within the laws works on the scale of many
+   generations, not one.
+4. Whether selection can act at all where breeders are never replaced is the question
+   step 2 exists to ask. It may be that the honest course is to state the mismatch, run
+   step 2's instruments in the world as it is and in a world with directions drawn
+   afresh, and let their agreement or disagreement show what the mismatch costs.
+
+**Not found, and wanted before a flow that changes in time is written:** a measured
+lifetime and drift of one roll, read at its source (Thorpe 2004 and Weller and Price 1988
+could not be opened by the reader; the lead tries them by every route first).
