@@ -40,6 +40,17 @@ both places.
   lines.
 - `depth.tsv` gains one column at the end, `living`: the living pieces of the band.
 
+**Added 5 Dec 2026 by the lead, after reading commit 62ffa93 and before any run of E022
+(the lead's omission, not the builder's).** Law L10 gives a new piece the lowest free
+number, so a number can pass from a removed piece to a daughter between two records. The
+comparison "by its number" would then compare two different pieces and write a `regain`
+line for a daughter that took a wasted piece's number. A piece is the same piece only when
+its number **and the step it was made** are both the same as at the record before; a piece
+whose number is in the record before with another step of making is a new piece and gets
+no line at its first record. Test 6: the cases `mixed_free` and `late_kill` recorded every
+10 steps: no `waste` or `regain` line names a number that has a `remove` line in the same
+stretch of steps; say how many such lines commit 62ffa93 wrote for the two cases.
+
 ## Part 2: `fe observe`
 
 After what it prints now, and without changing those lines:
