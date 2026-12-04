@@ -346,3 +346,96 @@ Sources: Koskiniemi et al. 2012, PLoS Genet 8:e1002787 [page, PMC3386194]; Mira,
 38. Mira A, Ochman H, Moran NA. Trends Genet 17:589 (2001); Kuo CH, Ochman H (2009). https://computingbiology.github.io/docs/mira2001.pdf [snippet]
 39. Streamlining theory (Giovannoni). https://en.wikipedia.org/wiki/Streamlining_theory [snippet]
 40. Drift-barrier hypothesis. https://en.wikipedia.org/wiki/Drift-barrier_hypothesis [page, no numbers]
+
+---
+
+## Added by the lead, 5 Dec 2026: what this means for the law of heredity and for mutation
+
+Inferences from the note, marked as such. The lead read the whole note and none of its
+sources. Nothing in it was read as full text: the formats come from extracts made by a small
+model, and most of Part B from search summaries. So nothing below is settled by this note
+alone. Note 86 (the measured quantities of gene regulation in cells) is not yet in; the law
+is not written until it is.
+
+**What the note gives, in numbers.**
+
+| | |
+|---|---|
+| Ways a regulator finds its target in the systems read | 3: a graded match of patterns (Banzhaf: strength `exp(beta (u - u_max))` over 32 bits); equality of a discrete tag (the Hogeweg models: one of 10 values); a fixed table (Wagner) |
+| Systems of variable length in which genome length was measured over a run | 2 (Aevol, the virtual cell). In both, length was set by the load of mutation and by early duplication, not by a charge for carrying the genome |
+| Mutations per genome per generation, real DNA microbes | 0.001 to 0.003 |
+| The same in the artificial systems that evolved | 0.2 to 2.6 (Aevol, reader's arithmetic); 0.5 at 10 genes (virtual cell) |
+| Population and generations in those systems | about 1,000 individuals; 10,000 generations (virtual cell) to 10 million (Aevol) |
+| Offspring with no mutation or only neutral ones, Aevol | 92%, 71%, 26% as the rate rises 1, 4 and 16 times |
+| New mutations in E. coli cells that kill; mean cost of the rest | 1%; 0.3% (one study, from a summary) |
+| Share of new mutations that help, E. coli | about 1% (the reader's ratio of two summaries; not a measurement) |
+| Duplication of a gene or region, bacteria | 0.000001 to 0.01 per cell per generation; deletions outnumber insertions at least 10 to 1 |
+| Loss of mismatch repair | 100 to 138 times the rate; 3 of 12 long-term populations became such mutators |
+| Measurements found of: position against pattern match; the share of duplicated genes kept and changed; the cost of copying more exactly | 0, 0, 0 |
+
+**Readings.**
+
+1. **Choice 5's "closeness of patterns" has a form that is exact in whole numbers.** In
+   Banzhaf's network the strength falls by a fixed factor for each bit that differs. That
+   is also what the physics of binding gives if each mismatch costs a fixed energy (to be
+   confirmed or not by note 86). A fixed factor for each differing bit is a shift: no
+   exponential is needed. This is a candidate for the measure choice 5 left open, not yet
+   a decision.
+2. **Two devices of Banzhaf's network are not physical and are not candidates:** the
+   strength taken relative to the best match anywhere in the genome, and concentrations
+   forced to sum to one. Ours are amounts of matter with a cost.
+3. **A discrete tag is the alternative, and its own authors name its limit.** In the
+   virtual cell, kept duplicates showed almost no division of function, and the authors
+   say the discrete motifs prevented fine change. That supports a graded match. It is the
+   authors' argument, not a measurement.
+4. **Choice 5's claim that a duplicated gene becomes a new part is still only argued.** No
+   system read measured the share of duplicates kept and changed. In the one that looked,
+   duplicates were kept for dosage, not for new function. The lead does not expect new
+   parts from duplication on the strength of this note; an experiment of step 2 has to
+   measure it.
+5. **Genome length will not be held by the charge for element C alone.** In both systems
+   read, length rose early by duplication of stretches (8.3 times in the first 1,000
+   generations of the virtual cell) and was later held by the load of mutation: the
+   product of population and mutation rate set the share of the genome that codes. So a
+   world of ours should be expected to grow its genomes early, and the cost of a step per
+   unit grows with them. The engine and the card need a stated limit of genes in a genome
+   (a run stops if it is passed; nothing is dropped), and the limit has to be measured, as
+   for bonds.
+6. **Duplication and deletion of a stretch of genes, not only of one gene, belongs among
+   the mutations.** In the virtual cell, single-gene duplication and deletion did not give
+   the early growth; stretches did. Choice 5 lists a gene duplicated or deleted and a
+   stretch moved. Whether a stretch duplicated or deleted is added is decided with the law.
+7. **The real rate of mutation cannot be used, and the reason is the number of
+   individuals, not the format.** Worked for the world we would run: world E holds about
+   1,000 units (E021); a generation is about 1,400 steps; the card runs that world at 325
+   to 410 steps a second by the builder's measurement (the lead's own run is under way),
+   so about 4 seconds a generation and about 20,000 generations in a day. At the real rate
+   of 0.001 to 0.003 per genome that is 1 to 3 new mutations a generation in the whole
+   world, about 1 in 100 of them helpful, most of those lost by chance: a handful of
+   changes kept in a day. Real populations make up for the low rate by numbers a thousand
+   to a million times ours. The artificial systems all set the rate a hundred to a
+   thousand times above the real one, and Aevol shows what limits it: the share of
+   offspring left unharmed (92% at the base rate, 26% at 16 times). So the rate is our
+   hand, to be stated with its reason, and the measure to set it by is the share of
+   daughters with no harmful change, not a real cell's rate.
+8. **A unit setting its own mutation rate (choice 4) has support in direction only.**
+   Mutators arise by loss of repair, about a hundredfold, and spread by being carried with
+   a helpful change. No source gives what exactness costs. A law that charges energy for
+   exactness would rest on our own number.
+9. **Choice 5's first test of failure needs a sharper measure before it is used.** It
+   reads: most single mutations to the starting genome either do nothing or kill; then the
+   format gives selection nothing to work with. By the one study of cells in this note, a
+   real genome nearly fits that wording: most mutations do almost nothing (mean cost 0.3%)
+   and 1% kill. What matters is the share with a small effect that is not nothing, and the
+   share that help. The lead does not reword the test; an addition, dated and before any
+   run, goes to plan check 8.
+10. **The cost of matching can be paid once for each genome, not at each step.** Which
+    product binds which site, and how strongly, depends only on the genome. Units of one
+    lineage share a genome until it mutates. So the strengths can be worked when a genome
+    is made and held once for all units that carry it; a step then only sums. This is a
+    thought for the engine's design (the card as its target), not a decision.
+
+**Still to read before the law is written.** Banzhaf 2003 itself and the regulated form of
+Aevol (neither opened); the shares of neutral, harmful and lethal mutations in Avida
+(Lenski and others 1999, not opened); the effects of new mutations in cells from a primary
+source (the 1% and 0.3% are from a summary).
