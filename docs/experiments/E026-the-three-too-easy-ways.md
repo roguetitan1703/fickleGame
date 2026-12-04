@@ -154,3 +154,46 @@ oxidising). The rate 4608 or a population limited by an element.
 ## Machine time
 
 In the predictions.
+
+## Added 5 Dec 2026, after the first four runs (M0, W0, P0, C0) were read and before the other four ended
+
+Nothing above is reworded. The first marked run showed something the design did not
+allow for, so readings are added and the further step is run in a sturdier way.
+
+**What M0 showed.** Nothing was changed in it, and the marked eighth's share of the living
+matter fell from 0.122 to 0.030. Traced by descent: every one of the 1,378 units living
+at step 210,000 comes from 81 of the 1,361 living at step 168,000. All 81 were in the top
+16 rows, 58 of them in columns 210 to 293, where the surface water of the two middle
+rolls parts, and half the living come from 5 of them. The 3,459 divisions of the run are
+spread over the whole occupied width (266 to 532 for each 42 columns, fewest in the
+middle) and all are in the top 16 rows. So units divide everywhere in the top layer, but
+the lines that last start where the surface water parts and are carried outward from
+there. E025's own last 42,000 steps give the same (79 founders).
+
+**What follows for this experiment.** An eighth of the living holds about ten of the
+units whose lines last, so which units are taken moves a share a long way and `d` will be
+large. The verdict rule stands as written. Beside it:
+
+1. **Each changed run is read beside the marked run of the same phase**, which lists the
+   same units in the same places: the number of the listed units' living descendants and
+   their built matter at each save, in three places (the top 16 rows of columns 210 to
+   293; the top 16 rows elsewhere; below row 16). The difference between the two runs is
+   then the change and not the place.
+2. **The further step of a gain is run twice with the two eighths exchanged** (phase 0 at
+   the first step and phase 4 at the further step, then the other way round). The further
+   step gains if its share of the two kinds' living matter at the end is over a half in
+   both runs.
+3. The founders of the living at the end, by where they were at the start, are reported
+   for M1 as for M0.
+
+**Predictions for the other four runs, written before they are read** (from the first
+four: at step 210,000 the listed units have 69 living descendants in M0, 448 in W0, 13 in
+P0 and 236 in C0, of which in the top 16 rows 8, 87, 2 and 9).
+
+- M1: its marked share of the living matter also moves by more than 0.03, in either
+  direction; 60 to 110 founders, over half of them in columns 210 to 293.
+- W1 has more living descendants of the listed units than M1 at every save from 182,000,
+  and at the end 2 to 10 times as many.
+- P1 has fewer than M1 at every save from 182,000.
+- C1 has more than M1 below row 16 at the end, and not more than twice M1's in the top 16
+  rows.
