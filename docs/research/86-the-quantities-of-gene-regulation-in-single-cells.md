@@ -808,3 +808,94 @@ Reported. Not found: cAMP concentration or kinetics; fold change of regulated ge
     fmicb.2020.574872/full [page].
 44. You C et al. Nature 2013;500:301. https://www.nature.com/articles/nature12446 [snippet].
 45. Notes 55 and 57 of this repository, cited by number.
+
+---
+
+## Added by the lead, 5 Dec 2026: what this means for the law of heredity
+
+Inferences from the note, marked as such. The lead read the summary table, the list of what
+was not found, and sections 2 and 3 in full; the other sections through their closing lines.
+No source was read as full text by anyone: 16 came as extracts made by a small model and
+about 45 as search summaries. Nothing below is settled by this note alone.
+
+**What the note gives, in numbers.**
+
+| | |
+|---|---|
+| Binding energy lost for each mismatch between a site and its best sequence | about 2 kT (1 to 3), bacteria: each mismatch weakens binding about 7 times (the lead's arithmetic: e to the power 2) |
+| Mismatches at which binding is no better than anywhere on the genome | 4 to 5 (reported in the paper as a private communication); 8 by the reader's arithmetic. Not reconciled |
+| Length of a site; information in it | 10 to 20 base pairs; 9 to 13.5 bits in three measured factors |
+| Least share of genes mis-regulated by spurious binding, in a model | 1 to 10% for prokaryotes, 20 to 50% for eukaryotes |
+| Steepness of two well-measured promoters (Hill coefficient); on over off | 3.4 and 4.5; 33 to 1,200 |
+| Logic gates of two inputs reachable at one promoter by mutations of its sites | 6 of 16 (lac, a model fitted to 12 mutants) |
+| Lifetime of messenger RNA against the cell cycle, E. coli | 5 minutes against 30: a sixth |
+| Proteins broken down actively | 2 to 7% of the proteome, half gone in about an hour; the rest are lost only by dilution as the cell grows |
+| Time for a gene's product to reach half its new level | about 1 cell cycle; about 0.2 with negative autoregulation (over 40% of known regulators) |
+| A cell's dry matter | protein 55%, RNA 20%, lipid 10%, DNA 3% |
+| Cost to growth of a protein that does nothing | 1 to 2 times its share of the protein (one summary) |
+| Size added between birth and division, against size at birth | no dependence in E. coli (it adds a fixed amount); set by an initiator reaching a fixed number at the origin (a model) |
+| Share of the mother to each daughter | E. coli even to under 10% variation; Caulobacter 0.54 and 0.46; budding yeast daughter two thirds of the mother |
+| Genes whose expression one internal signal of state changes | up to a third of all genes, 757 within 5 minutes; the signal itself rises in under 5 seconds |
+| Found: a piecewise-linear response tested against a measured one; the cost of carrying a gene that is not expressed; energy per gene | 0, 0, 0 |
+
+**Readings.**
+
+1. **The measure of closeness that note 87 pointed to has a real number behind it.** Each
+   mismatch costs about 2 kT, which is a factor of about 7. A shift of three binary places
+   for each differing bit is a factor of 8, which is 2.08 kT, inside the measured range
+   of 1 to 3. With a full strength of 1,024 the strengths are 1,024, 128, 16, 2, and nothing
+   from four differing bits on: the whole-number cut-off falls where the paper puts the
+   background (4 to 5 mismatches). This is the candidate form. It is exact, needs no
+   exponential, and no number in it is tuned.
+2. **The length of a pattern is a real choice with a known trade-off, and it is ours.**
+   Short patterns give many chance matches: a regulator one small mutation from a new
+   target, and spurious regulation. Long ones give neither. Real sites carry about 9 to
+   13.5 bits. Worked by the lead for patterns of bits with matches counted up to three
+   differing bits: two random patterns of 16 bits match in 1.06% of pairs (0.026% at one
+   bit or none); of 24 bits in 0.014%; of 32 bits in about a millionth. The model's
+   floor for prokaryotes is 1 to 10% of genes mis-regulated. So 16 bits sits at the real
+   regime and 32 far outside it. The length is set in the worked program from this
+   arithmetic, and stated as our hand.
+3. **A product should be held as an amount, with its concentration following from the
+   unit's size.** In a real cell nearly all products are lost only by dilution as the cell
+   grows, so a product's level follows changes with a delay of about one generation, and a
+   few are broken down faster. If a product is an amount, dilution comes from growth with
+   no constant of ours, and a gene's own rate of decay (choice 5) is what makes a product
+   fast. Choice 5 says "held as a concentration"; that is kept as what a site responds to.
+   What is stored is the amount. At division the amounts are shared with the matter, so
+   concentrations pass to the daughters unchanged, as choice 4 says.
+4. **Expression changes on the scale of a generation, so the network need not be worked at
+   every step.** A generation at scale 3 is about 1,400 steps; messenger RNA lasts a sixth
+   of a cycle, about 230 steps. Fast responses in cells are made by small molecules of
+   state, not by expression, and our readings of state already reach every site at once.
+   So a law in which the network is worked once in a fixed number of steps (16 or 32)
+   loses nothing that is observed, and is a large lever on cost. A candidate; decided with
+   the law, and the fixed number stated.
+5. **Steep responses are real; that a piecewise-linear response stands in for them is our
+   hand.** Measured promoters are steep (Hill coefficients of 3.4 and 4.5). Nobody found
+   has tested a piecewise-linear form against a measured promoter. A ramp between two
+   levels can be as steep as its weights make it, so steepness is reachable, by mutation
+   of weights. It is stated as untested.
+6. **One promoter changing its logic by small mutations of its sites has one measured
+   case** (6 of 16 gates at lac). That is the kind of change choice 5 counts on.
+7. **In a real cell the products are the working matter, and in our specification they
+   are not.** Protein is 55% of dry matter; the genome 3%. In choice 4 the working matter
+   is the built share B, and products only drive what the unit does; expression is charged
+   in energy alone. The measured cost of a useless protein (1 to 2 times its share) is a
+   cost of matter and of machinery kept busy. A charge in energy alone may make
+   expression nearly free. The lead takes this to the law as an open point: what a
+   product is made of, and whether making it draws on the same rate as every other
+   transformation (the share of B).
+8. **Dividing at a fixed size is our hand; the cell measured adds a fixed amount.** Law
+   L10's trial unit divides at a set amount of built matter. With a genome the drive to
+   divide comes from a product. If products are amounts (reading 3), a product that
+   builds up to a fixed amount gives the adder with nothing written for it; a reading of
+   built matter gives division at a size. Both are then possible to a genome and neither
+   is built in.
+9. **A few readings of the unit's own state regulating a large share of its genes is what
+   cells do.** It supports giving each reading of state a pattern, as choice 5 does.
+
+**Not found, and wanted before the law's numbers are set.** The cost of carrying a gene
+that is not expressed; the energy to make a product against the energy of the matter it is
+made of; a measured frequency of spurious binding in a cell. The law's form does not wait
+for these; its numbers of cost are trial values until they are read.
