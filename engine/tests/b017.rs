@@ -24,6 +24,7 @@ fn np(width: u32, depth: u32, units: u64, flow: [i64; 5], rows: [i64; 2]) -> New
         share: 512,
         rows,
         scatter: false,
+        axis: fickle_engine::cases::Way::Up,
     }
 }
 
@@ -65,7 +66,7 @@ fn b17_test2_rows_8_to_40() {
     assert_eq!(lines.len(), 18);
     for (i, l) in lines[1..17].iter().enumerate() {
         let f: Vec<&str> = l.split('\t').collect();
-        assert_eq!(f.len(), 19); // 9 columns of B017, 7 of B020, 3 of B021
+        assert_eq!(f.len(), 21); // 9 columns of B017, 7 of B020, 3 of B021, 2 of B022
         assert_eq!(f[0].parse::<usize>().unwrap(), i);
         assert_eq!(f[1].parse::<i64>().unwrap(), w.pieces[i].y / CELL);
         assert!((8..40).contains(&f[1].parse::<i64>().unwrap()));

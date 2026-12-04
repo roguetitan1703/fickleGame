@@ -126,6 +126,7 @@ fn small(units: u64, seed: u64) -> NewWorld {
         share: 512,
         rows: [32, 224],
         scatter: false,
+        axis: fickle_engine::cases::Way::Up,
     }
 }
 
