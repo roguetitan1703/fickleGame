@@ -648,3 +648,54 @@ confirm it, since no run was on a quiet machine.
 **Verdict: stage E passes on the GTX 1650.** The card now computes every law of the
 engine's step except bonds (law L3). It does not yet take `kt`, `kd` and `kl` as values of
 the world, so it cannot run the worlds of E020 and E021 until a stage gives it those.
+
+---
+
+## Stage W, written 5 Dec 2026 before it is built: the card runs a saved world with the world's own constants
+
+**Why now.** E021 showed that a population of units multiplies in worlds the engine makes
+with `fe new-world`. Those worlds carry `kt`, `kd` and `kl` as values of the world (build
+B016), and the card still has them written into its kernels as the trial numbers. Until
+the card reads them, and can start from a file the engine saved, no world we mean to run
+can run on it. Bonds stay stage F and come after.
+
+**What is built.**
+
+- The card takes `kt`, `kd` and `kl` from the world, wherever a kernel now holds the trial
+  value as a number (capacity in make-up, the rate of self-digestion, the store's leak).
+- A new command, `fg run --device N --in FILE --steps N --out FILE`, with `--times T`
+  (the whole run made T times from the same file, the results compared), `--save-every M
+  --record DIR` (a save of the engine's form in `DIR` every M steps, named as `fe run`
+  names them, so `fe units`, `fe hash` and `fe picture --in` read them) and `--timing`. It
+  loads a save written by the engine, computes every step on the card, and writes a save
+  the engine can load. A world the card cannot compute (bonds or adhesion above nothing,
+  more pieces than a limit allows) is refused or stopped with an error that says which.
+- Nothing in the engine changes.
+
+**Checks, each with its pass line.** Results from the GTX 1650, each computed twice.
+
+| # | Check | Pass |
+|---|---|---|
+| W1 | Every check of `fg all-checks` and of `fg life-check` as they stand | ALL PASS; 33 of 33 |
+| W2 | The cases `growing`, `again_move`, `mixed_move` and `late_kill` of `fg life-check` with the constants of scale 3 (`kt` 6, `kd` 2304, `kl` 3) and of scale 10 (20, 7680, 10) | The card's saved bytes equal the engine's in each, twice |
+| W3 | `fg run` from E021's saved starts: world E of part 1 (4,000 steps), part 2 at scale 10 with seed 1 (1,200 steps), and P10 (8,000 steps) | The file written is byte for byte the engine's `end.fkw` of that run, twice |
+| W4 | `fg run` from Q3's start, 28,000 steps | The fingerprint of the file written equals the engine's (`p3Q3/hash.txt`) and it holds 1,214 pieces, twice |
+| W5 | The saves `fg run --save-every 7000` writes for Q3 | Each equals the engine's save of the same step, byte for byte |
+| W6 | Nothing leaves the card during a run except what is asked for | With no `--save-every`: no read of piece or cell buffers between the first and last step |
+
+**Measured.** Q3 on the GTX 1650: steps a second over the first 1,000 steps and the last
+1,000, with and without a save every 7,000; milliseconds a step for each law, as
+`--timing` gives them now. Say whether the machine was quiet.
+
+**Predictions, written before the run.**
+
+- W1 to W6 pass. The likeliest fault: a kernel that still holds 2, 768 or the leak's shift
+  as a number (`life.cl` sets `kt[i] = 2` after a division).
+- Q3's world is an eighth of the full world's cells, and the full world runs at about 95
+  steps a second. The card's cost does not fall in proportion to cells (each kernel has a
+  cost to start): between 200 and 500 steps a second, against 25 in the engine on two
+  threads. The lead's predictions of cost are lower bounds.
+
+**What it does not do.** Bonds. The recorder's tables (`totals.tsv` and the rest): a world
+run on the card is read through its saves until a later stage. Temperature changing rates
+is as stage C1 left it and is not tested here: every world of E021 has `tds = 0`.
