@@ -147,6 +147,29 @@ fn run(args: &[String]) -> Result<(), String> {
             save::save(&w, &need(args, "--out")?)?;
         }
         "new-world" => new_world(args)?,
+        "change" => {
+            let mut w = save::load(&need(args, "--in")?)?;
+            let list = |key: &str, n: usize| -> Result<Option<Vec<i64>>, String> {
+                match arg(args, key) {
+                    None => Ok(None),
+                    Some(f) => {
+                        let v: Vec<i64> = f.split(',').map(|x| x.trim().parse::<i64>().map_err(|_| format!("bad {}", key))).collect::<Result<_, _>>()?;
+                        if v.len() != n {
+                            return Err(format!("{} takes {} numbers", key, n));
+                        }
+                        Ok(Some(v))
+                    }
+                }
+            };
+            let lv = fickle_engine::cases::Levels {
+                sw: opt_i64(args, "--sw")?,
+                perm: list("--perm", 2)?.map(|v| [v[0], v[1]]),
+                syn: list("--syn", 3)?.map(|v| [v[0], v[1], v[2]]),
+            };
+            let text = fickle_engine::cases::change(&mut w, num(args, "--every")?, num(args, "--phase")?, &lv)?;
+            save::save(&w, &need(args, "--out")?)?;
+            print!("{}", text);
+        }
         "units" => {
             let w = save::load(args.get(2).ok_or("usage: fe units FILE")?)?;
             print!("{}", fickle_engine::cases::units_table(&w));
