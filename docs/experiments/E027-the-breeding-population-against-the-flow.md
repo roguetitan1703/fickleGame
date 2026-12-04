@@ -127,3 +127,93 @@ the lead at the source). How large a breeding population the law of heredity nee
 ## Machine time
 
 In the predictions.
+
+## Result, 5 Dec 2026 (the engine of build B020; the lead's runs and reading)
+
+Four worlds of 126,000 steps, 51 to 71 minutes each on 4 threads with other jobs beside
+them. Every figure is from the saved records. Amounts in thousand millions.
+
+**Checks 1 and 2 pass in all four.** The accounts never changed; no amount is negative;
+`living` equals what `fe units` counts in 19 of 19 saves of each world.
+
+| World | Rolls | Rate of parting, a step | Living at 126,000 | Living matter at 112,000, 119,000, 126,000 | Mean life, steps | Median age at division |
+|---|---|---|---|---|---|---|
+| E025's | 4 | 0.000119 | 1,357 | 126,268 at 126,000; level since 28,000 | 14,993 | 5,869 |
+| A | 8 | 0.000119 | 2,208 | 197,322; 197,634; 197,847 (1.003) | 15,287 | 6,554 |
+| B | 8 | 0.000060 | 2,377 | 201,858; 201,986; 201,973 (1.001) | 15,612 | 5,568 |
+| C | 4 | 0.000030 | 2,372 | 202,053; 202,447; 202,460 (1.002) | 15,660 | 6,132 |
+| D | none | 0 | 2,197 | 190,896; 198,682; 202,854 (1.063, still rising) | 16,366 | 5,216 |
+
+C3 (matter not living) is 0.0009 to 0.0011 in all four. In all four the living fill the
+width (columns 24 to 480) at 435 to 447 of living matter a column, with 726 to 751 units
+in the top 16 rows and about twice that below; E025's world filled 284 columns with 454
+in the top 16 rows. Under the top layer of worlds B and C the water holds 0.075 to 0.126
+of the dissolved matter it started with, in every band.
+
+**The breeding population, steps 84,000 to 126,000:**
+
+| World | Living at 84,000 | With living descendants at 126,000 | As a share of the units of the top 16 rows | Chance two living share one | Half the living come from | Greatest line |
+|---|---|---|---|---|---|---|
+| E025's | 1,434 | 81 | 0.18 | 0.0515 | 6 | 164 |
+| A | 2,128 | 133 | 0.18 | 0.0205 | 18 | 124 |
+| B | 2,317 | 160 | 0.22 | 0.0085 | 45 | 48 |
+| C | 2,286 | 166 | 0.22 | 0.0069 | 58 | 33 |
+| D (not yet at its steady size) | 1,553 | 118 | 0.22 | 0.0173 | 35 | 189 |
+
+- In A the founders sit at the four places where the water parts (11 to 17 in each band
+  of 42 columns beside a source, 3 or 4 in each band where the water meets), as the law's
+  geometry says. In C they sit in every band (9 to 21), and 6 of them were below row 16.
+- No unit below row 48 left a line in any world, and in A, B and D none below row 16.
+- D's greatest line (189 units) is the one that filled the last empty stretch of the
+  surface, between steps 84,000 and 126,000.
+
+### The predictions
+
+| World | What | Predicted | Seen | |
+|---|---|---|---|---|
+| A | Columns holding the living | over 400 | the whole width | Right |
+| A | Living matter a column | 350 to 480 | 435 | Right |
+| A | Number living | 1,500 to 2,600 | 2,208 | Right |
+| A | Founders | 150 to 330 | 133 | **Wrong**, under |
+| A | Chance two share a founder | 0.012 to 0.035 | 0.0205 | Right |
+| B | Founders | 1.2 to 1.8 times A's | 1.20 times | Right, at the edge |
+| B | Number living | 0.8 to 1.2 of A's | 1.08 | Right |
+| C | Founders | 110 to 220 | 166 | Right |
+| C | Level | not predicted | level (1.002) | |
+| D | Level at the last three marks | no | 1.063 by the measure, and still rising | **Wrong** by the measure |
+| D | Founders as a share of the top 16 rows | over a third | 0.22 | **Wrong** |
+| all | Mean life | 11,000 to 17,000 steps | 15,287 to 16,366 | Right |
+| all | Cost, as a lower bound | 55 minutes | 59, 71, 71 and 51 | D was 4 minutes under |
+
+Eight right and four wrong of twelve.
+
+### What it means, by the list written beforehand
+
+The first outcome: **the founders rise with more rolls and with a slower flow, and the
+worlds still settle.** The number of units that leave a line moves less than how evenly
+the living are shared among them: about a fifth of the top layer leaves a line in every
+world, but half the living come from 6 founders in E025's world and from 58 in C. The
+chance that two living units share a founder falls from 0.052 to 0.007, mostly with the
+rate of parting (halved in B against A: 0.0205 to 0.0085; quartered in C against E025's:
+0.0515 to 0.0069).
+
+The slower worlds also hold more: 2,370 living against 1,361, because the living spread
+over the whole width instead of piling where the water meets. What a column carries is
+the same (light, through shade).
+
+A world without flow reaches the same size but took over 126,000 steps to fill the
+surface, against about 60,000 with a slow flow. The slow flow is what spreads the first
+units.
+
+So the breeding population can be set by the flow's numbers, which choice 7's search
+already has, and world C (four rolls at a quarter of E025's speed) is the candidate for
+the world step 2 starts in. It is from one seed; a second seed of C is run before plan
+check 10 chooses.
+
+### Done differently from what was written
+
+Worlds B and D were to follow A and C in one machine slot. A stop of the lead's did not
+take, so they ran in the second slot from 20:12, beside builders' jobs. The run script
+was edited while worlds C and B were running, and their logs end with a garbled line and
+a false "exit 127"; each world's end file equals its save at step 126,000 and both pass
+the checks.
