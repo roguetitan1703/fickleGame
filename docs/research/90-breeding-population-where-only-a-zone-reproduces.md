@@ -55,3 +55,59 @@
 - Any measured effective size against census size in real plankton or a real colony frontier; any measured effect of birth placement on adaptation in Avida or Aevol (only the 1994 abstract statement).
 - No source reached gives a variance in offspring number for a thin-zone population.
 - The fetch tool could not return typeset equations for Korolev 2010, Wang 2016, Waples 2016; formulas above are as the tool reconstructed them.
+
+## Added by the lead, 5 Dec 2026: what was read, what it bears on, and what it cannot be used for
+
+**Why the note was asked for.** E026's marked run (nothing changed, one living unit in
+eight followed by descent) showed that every unit living after 42,000 steps in E025's
+world comes from 81 of the 1,361 living at the start, all in the top 16 rows and 58 of
+them in the middle sixth of the occupied width, where the surface water of two rolls
+parts. The lead had not predicted it and did not know the field.
+
+**What the lead read.** The note whole, and one of its sources: Plummer, Benzi, Nelson
+and Toschi 2019, from the arXiv copy (1808.07128), through a fetch tool, with nine
+questions answered in the paper's own sentences. Nothing else in the note was read by the
+lead, so by rule 9.2 only that paper may bear on a decision, and its figures only as the
+tool returned them.
+
+**What that paper says, beside what our world shows.**
+
+| The paper (one dimension, two competing kinds, a sine-wave flow with one source and one sink) | Our world (E025's, the marked run of E026) |
+|---|---|
+| Organisms "restricted to live at a specific depth" feel a compressible flow although the water is not compressible | Units stay near the surface, where the light is; the four rolls give the surface layer one place where water parts inside the population and two where it meets |
+| The effective population size is 3.5 times the density times the source length, `sqrt(D/A0)`: the organisms within a few source lengths of the source. In its figure, 71 against 394 in all (0.18) | 81 founders of 1,361 living (0.06), which is 81 of the 454 in the top layer (0.18); 58 of the 81 within 42 columns of where the water parts |
+| An organism that moves much further than a source length from the source "is unlikely to be able to return, and has a negligible chance of fixation as it is drawn into the sink" | A line founded at column 251 is at columns 181 to 314 after 42,000 steps; no unit of the layer below row 16 has a living descendant after 28,000 steps |
+| It holds where the flow is too weak to change the density ("the total concentration of organisms remains approximately uniform"). A flow strong enough to "localize the population, for example, near a sink" is its regime 1, which it does not study | The living are piled where the surface water meets, and the layer under them starves. That is nearer the regime the paper leaves out |
+
+So the paper gives the direction and the reason, in a simpler system, and its formula is
+**not** carried to our world: our flow moves the density, ours has depth, light and
+starvation, and our units divide all over the top layer (3,459 divisions spread over the
+whole width) while only the lines started at the source last. The agreement of the two
+shares (0.18) is noted and nothing is built on it.
+
+**Candidates for plan check 9, not decisions.**
+
+1. **The size that matters for selection is the breeding population, read from descent,
+   and it is far smaller than the number living in every fast world run so far** (the
+   units with living descendants 42,000 steps later were 17 to 81 of 358 to 1,361). The
+   paper's equation 4 puts the effective size where Kimura's formula has the population
+   size, so the smallest advantage selection can act on is about one over the effective
+   size, not one over the number living. Choice 7's sixth criterion (a thousand living)
+   counts the wrong thing.
+2. **How to state the measure.** The established definitions are in items 16 and 17
+   (coalescent effective size; generation time as the mean age of parents at the birth of
+   a cohort). The lead has read neither Hill 1972 nor Waples 2016. Until one is read, the
+   measure is stated in raw form, which needs no model: the number of units living at one
+   step that have living descendants a set number of steps later, and the chance that two
+   units living then share an ancestor among them.
+3. **A place is inherited here, in effect.** A line lasts by starting at the source. A
+   level that kept a unit near the source would be selected for whatever it cost in
+   growth. Whether that is wanted in the world step 2 starts in is for the plan check.
+4. **Structure is usual in the systems that evolve programs** (item 19: Avida's default
+   puts a newborn over a random neighbour; item 20: Aevol competes within three by three
+   cells), but no source reached gives a measured effect of that choice. Not a guide yet.
+
+**Not found, and still wanted:** a measured effective size against the number present
+for real plankton or a real colony edge; a formula for a source and sink population that
+is closed; the lead's own reading of Hill 1972 or Waples 2016 before the measure in 2 is
+given a generation time.
