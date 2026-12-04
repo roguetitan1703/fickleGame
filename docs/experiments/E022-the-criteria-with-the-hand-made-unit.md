@@ -199,3 +199,145 @@ the lead's confidence is low.
   10,116 with stores almost empty and are expected to waste.
 - Checks 1 and 3 pass in both.
 - Cost, as a lower bound: 35 minutes each on 4 threads.
+
+## Result of the twelve runs first declared, 5 Dec 2026 (engine b7cf225, branch `engine-1g-living`; merged as df6c807)
+
+The engine builder ran them. Every figure is from the lead's own reading of the saved
+records, except check 2 and the stores, which are the builder's. Bands are 32 rows counted
+from row 4, as C1 and C4 are written; where a band holds an even number of units both
+middle units are given. Amounts are in thousand millions.
+
+### The checks
+
+| # | Result |
+|---|---|
+| 1 | **Pass.** In all 12 runs the three accounts never changed and no amount was negative |
+| 2 | **Pass** (the builder's run). The rate 144, 4,000 steps, on 1 and 6 threads: the end save, the five saves and the five files of the record are the same bytes |
+| 3 | **Pass.** In each run of part 2 `living` equals what `fe units` counts in 13 of 13 saves. Pieces less living at the end equals wastes less regains less removals of wasted: 0 = 0 − 0 − 0 (144); 2,151 = 2,231 − 80 − 0 (576); 3,439 = 3,810 − 371 − 0 (2304); 1,954 = 2,008 − 54 − 0 (4608) |
+| 4 | Read after run R1, below |
+
+### Part 1: the middle unit by depth
+
+Built matter at step 4,000 over step 2,000, seed 1 / seed 2. In brackets, step 2,000 over
+step 0.
+
+| Rows | 144 | 576 | 2304 | 4608 |
+|---|---|---|---|---|
+| 4 to 35 | 3.92 to 3.96 / 3.94 (3.91 / 3.92) | 3.35 to 3.52 / 3.36 (3.47 to 3.60 / 3.45) | 2.28 to 2.67 / 2.30 (2.09 to 2.20 / 2.08) | 2.12 to 2.34 / 1.99 (1.32 to 1.55 / 1.50) |
+| 36 to 67 | 3.40 / 3.16 (3.89 / 3.88) | 2.78 / 2.61 (3.11 / 3.05) | 1.54 / 1.28 (1.40 / 1.21) | 0.96 / 0.91 (0.74 / 0.56) |
+| 68 to 99 | 2.51 to 2.55 / 2.63 | 2.02 to 2.09 / 2.14 | 0.81 to 0.82 / 0.86 | 0.24 to 0.32 / 0.32 |
+| 132 to 163 | 2.11 / 2.05 | 1.70 / 1.62 | 0.62 / 0.61 | 0.18 / 0.15 |
+| 196 to 227 | 1.48 / 1.53 | 1.17 to 1.24 / 1.26 | 0.43 to 0.48 / 0.45 | 0.07 to 0.12 / 0.08 |
+| 292 to 323 | 1.12 / 1.28 | 0.89 / 1.01 | 0.32 / 0.35 | 0.08 / 0.13 |
+| 324 to 355 | 1.06 to 1.20 / 1.20 to 1.29 | 0.84 to 0.95 / 0.95 to 0.98 | 0.31 to 0.37 / 0.34 to 0.35 | 0.06 to 0.20 / 0.06 |
+| 420 to 451 | 1.09 to 1.15 / 1.10 | 0.86 to 0.90 / 0.85 | 0.31 to 0.33 / 0.28 | 0.05 to 0.16 / 0.07 |
+
+- **C1.** 144: **not met**; no band's middle unit loses in either seed (the least middle
+  above row 448 is 1.06 and 1.05). 576: met; the middle unit loses from row 324 down in
+  both seeds. 2304: met; it loses from row 68 down. 4608: met; it loses from row 36 down.
+  The verdicts are the same by either ratio.
+- **C4.** Met at every rate. Doubling of the middle unit of rows 4 to 35, from step 4,000
+  over step 2,000, seed 1 / seed 2: 1,008 to 1,014 / 1,011 steps (144); 1,102 to 1,147 /
+  1,143 (576); 1,413 to 1,684 / 1,669 (2304); 1,628 to 1,846 / 2,016 (4608).
+
+### Part 2: a population, 84,000 steps, seed 1
+
+Living pieces; built matter of the living.
+
+| Step | 144 | 576 | 2304 | 4608 |
+|---|---|---|---|---|
+| 0 | 16; 4,800 | 16; 4,800 | 16; 4,800 | 16; 4,800 |
+| 14,000 | 1,386; 301,899 | 1,136; 228,622 | 341; 53,546 | 130; 16,840 |
+| 28,000 | 2,160; 437,610 | 1,995; 301,827 | 990; 98,355 | 336; 35,458 |
+| 42,000 | 2,806; 516,379 | 2,855; 342,410 | 1,100; 94,187 | 358; 34,593 |
+| 56,000 | 3,358; 539,869 | 3,133; 340,173 | 873; 67,263 | 243; 21,850 |
+| 70,000 | 3,889; 549,561 | 3,177; 321,935 | 623; 44,188 | 165; 16,132 |
+| 77,000 | 4,195; 567,820 | 3,173; 314,785 | 506; 36,915 | 156; 15,205 |
+| 84,000 | 4,571; 598,864 | 3,122; 310,649 | 424; 32,303 | 155; 15,288 |
+| Greatest living matter, at step | 598,864 at 84,000 | 345,689 at 46,500 | 101,969 at 33,700 | 38,265 at 33,000 |
+| Pieces at the end | 4,571 | 5,273 | 3,863 | 2,109 |
+
+| | 144 | 576 | 2304 | 4608 |
+|---|---|---|---|---|
+| **C2:** greatest over least of the living matter at steps 70,000, 77,000, 84,000 | 1.090 (rising) | 1.036 (falling) | **1.368 (falling)** | 1.061 |
+| Divisions refused | 0 | 0 | 0 | 0 |
+| C2 by the measure | met | met | **not met** | met |
+| **C3:** share of built matter not in the living, at the end | 0 | 0.0013 | 0.0021 | 0.0009 |
+| **C5:** mean living, steps 70,000 to 84,000 | 4,206 | 3,168 | 513 | 156 |
+| Wastes; regains; removals in those steps | 0; 0; 0 | 886; 39; 0 | 664; 64; 0 | 266; 5; 0 |
+| Mean life, steps | no waste | 50,055 | 10,816 | 8,225 |
+| Mean life in doubling times (C4's range) | none | 44 to 45 | 6.4 to 7.7 | 4.1 to 5.1 |
+| C5 by the measure | **not met** | **not met** | met, but the size is not steady | met |
+| Store of the middle living unit, rows 0 to 15 and rows 16 to 47 (4,096 is full; the builder's figures) | 4,096 and 4,096 | 4,096 and 4,096 | 2,057 and 4 | 689 and 0 |
+| Oxidised A in the top 16 rows over the whole width (24,192 at the start) | 194 | 88 | 19,089 | 21,761 |
+| Columns holding the living at the end (of 504) | all | all, four fifths of them in columns 168 to 335 | 415 of 424 in columns 210 to 293 | all 155 in columns 210 to 293 |
+| Living in rows 0 to 15; 16 to 47; below | 243; 423; 3,905 | 294; 551; 2,277 | 103; 310; 11 | 99; 54; 2 |
+
+**By the measures fixed above, in seed 1: the rate 4608 meets C1 to C5. No other rate
+does.** 144 fails C1 and C5; 576 fails C5; 2304 fails C2.
+
+**What limits the size (C2 asks for it).** At 144 and 576 it is an element: every store is
+full and the top 16 rows hold under a hundredth of the dissolved matter they started with.
+At 2304 and 4608 the upper units have part-full stores and the units under them have
+empty ones, as in E021. The water under the pieces against open water at the same depth
+**was not measured**: the recorder gives the water by depth over the whole width, and at
+these two rates the living fill a sixth of the width.
+
+### Three things in the records that the experiment did not ask for
+
+1. **At 2304 and 4608 the whole population ends as one patch at the middle of the
+   surface.** The 16 units start spread over the width. At step 28,000 no living unit is
+   left of column 168, and at the end 570 of the 579 living at the two rates are within 84 columns round
+   column 252, where
+   the two rolls of the flow meet at the surface. At 576 and 144 units live over the whole
+   width and down to row 220 and row 250.
+2. **A wasted piece is never removed.** No run has a single removal. At 2304 the middle
+   piece of the 3,439 not living holds 21 units of built matter, and so does the middle
+   one of the 1,954 at 4608: 7 of each element, where law L5's whole-number breakdown
+   takes nothing more. Law L7's page has the figure (a hundred single units leave 7, 9 and
+   8) and says a piece goes "in the end completely"; in whole numbers it does not. These
+   pieces lie between rows 64 and 255. They hold almost no matter (C3) but they are
+   pieces: at the end they are 89% of the pieces at 2304 and 93% at 4608, and their
+   number only rises.
+3. **The populations at the two faster rates rise to a peak near step 33,000 and then
+   fall:** to 40% of the peak and level at 4608, to 32% of it and still falling at 2304.
+
+4. **Where the living are gathered they lie nearly as tight as discs can.** In the top 16
+   rows, over the columns that hold the middle nine tenths of the living there, their
+   discs cover 0.72 of the cells at 4608 and 0.79 at 2304 (48 and 65 columns), against
+   0.33 at 576 and 0.28 at 144 over nearly the whole width. No division was refused, so
+   C2's measure of "not by space" passes; the measure does not see this.
+
+### The predictions for these runs
+
+| Predicted | Seen | |
+|---|---|---|
+| Checks 1, 2, 3 pass | Pass | Right |
+| C1: met at 2304, 4608, 576; not met at 144 | The same | Right |
+| C1 at 4608: the turn between rows 72 and 104 | Between rows 36 and 67: the middle unit of rows 36 to 67 loses in both seeds, by both ratios | Wrong, too deep |
+| C1 at 576: gain down to about row 350 | Down to about row 320 | Right within a band |
+| C1 at 144: some bands turn, not in both seeds | None turns | Wrong |
+| The program's ratios at depth | 576, 2304: within 0.2 down to row 100, the engine lower below. 144 at row 12: 3.47 predicted, 3.92 to 3.96 seen; the cause is not checked. 4608 at row 72: 1.23 predicted, 0.24 to 0.32 seen | Part right |
+| C4: 1,710 (4608), 1,400 (2304), 1,120 (576 and 144) | 1,628 to 2,016; 1,413 to 1,684; 1,102 to 1,147; 1,008 to 1,014 | Right for three; 144 is a tenth faster |
+| C2 at 2304: met, 100,000 to 150,000 at the end | Not met. 101,969 at step 33,700, then 32,303 at the end and falling | **Wrong** |
+| C2 at 4608: met, at a smaller size | Met, 15,288 | Right |
+| C2 at 576 and 144: not met, still rising | 576: level in number since step 49,000 and falling 3.5% in living matter over the last 14,000 steps. 144: rising 9%, which the measure passes | **Wrong** for 576; for 144 the measure is too loose |
+| No division refused | None | Right |
+| C3: under a hundredth everywhere | 0 to 0.0021 | Right |
+| C5: 8 to 25 doubling times at 2304; 4 to 12 at 4608; over 25 at 576; almost no waste at 144 | 6.4 to 7.7; 4.1 to 5.1; 44 to 45; none | Right for three; 2304 just under |
+| Check 4 passes by 4608 and perhaps 2304 | 4608 in seed 1; 2304 not | Right so far |
+| Cost: part 1 a quarter of an hour; part 2 about 5 hours | Part 1: 12 minutes (8 runs of 90 s). Part 2: 2 hours 12 minutes (four runs of 31 to 35 minutes) | Part 2 was overestimated |
+
+Nine right, one right in part and five wrong, of fifteen. The two that matter most were wrong, both about
+where a population settles: the lead expected the trial rate to hold what it reached and
+the slow rates to keep rising.
+
+### Done differently from what was written
+
+- The builder's tables band the rows from row 0 and take the upper middle unit; the
+  lead's reading above bands from row 4 and gives both. No verdict differs.
+- The builder's life line counts 141 records and 661 wastes at 2304; the lead's counts
+  the events of steps 70,000 to 83,999 (664) over 140 records. Mean life 10,844 against
+  10,816 steps.
+- "Oxidised A under the pieces against open water at the same depth" was not reported;
+  see above.
