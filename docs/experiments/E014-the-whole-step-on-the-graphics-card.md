@@ -598,3 +598,53 @@ of law L4 in its first form runs with make-up and division.
 **Verdict: stage D passes on the GTX 1650.** The card now computes every law of the
 engine's step except bonds (law L3) and the circulation (law L11), for pieces that move,
 grow, divide and end.
+
+---
+
+## Result of stage E, 5 Dec 2026 (branch `gpu-whole-step-e`, 4e9e1cf; merged as c054582)
+
+Numbers first. The builder's runs and the lead's own runs on the merged code agree. All
+figures are from the GTX 1650 unless the AMD part is named. The engine is the mended one
+(30be78a).
+
+- **E1: pass.** `fg all-checks` ends ALL PASS in the lead's run (water and pieces 26 of 26
+  and the whole step 72 of 72 on both graphics parts). `fg life-check`: 33 of 33.
+- **E2: pass.** The 8 cases of law L11 at 1, 30 and 700 steps: the card twice and the engine
+  give one fingerprint in each (the new `fg flow-check`, 18 of 18 with E3 to E5).
+- **E3: pass.** The eight single pieces carried by the flow, up to 300,000 steps: equal to
+  the engine, each twice. The piece of check 18 c has 25,000 moves cut short in the engine
+  and on the card alike.
+- **E4: pass.** Two touching pieces, 2,000 steps: equal; the gap −16; no move cut short.
+- **E5: pass.** Flow at the law's limits, 64 by 64 cells, 8 species, 200 steps: equal. The
+  greatest flow 65,536 and the greatest outflow 131,072.
+- **E6: pass.** The world of D4 with the full flow on, 3,000 steps: engine fingerprint
+  `1c50efae8a8c10f9`, 4,272 pieces at the end (272 divisions, 544 moves cut short). The card
+  gave the same in 5 of 5 runs by the builder and 2 of 2 by the lead.
+- **E7: pass.** 0 bytes read or written between the first and last step.
+- **The AMD part:** the short set of `fg flow-check` (the runs of more than 100,000 steps
+  left out) 15 of 15. Not a pass line.
+
+**Speed** (the world of E6; the lead's run, with an engine job beside it, so not quiet):
+96.8 and 96.9 steps a second over the first 200 steps, 92.4 and 91.7 over the last 200. The
+builder's figures, also not quiet: 91.6 to 96.6 and 89.4 to 92.5. Part (a) of law L11:
+2.72 ms in each of the 188 steps in which it ran (2.80 by the builder), so 0.17 ms a step
+taken over the run. The movement of pieces with part (b) in it: 0.25 ms a step (0.22
+without the flow, by the builder). No speed with the flow off was taken in the same run.
+
+**Predictions.** E1 to E7 pass: right. The flow under 3% of a step: by the kernels' own
+times about 2% (0.17 and 0.03 ms of a step of about 10.5 ms); the steps a second cannot
+confirm it, since no run was on a quiet machine.
+
+**Done differently from the plan, each by the builder and read by the lead:**
+
+- The card carries every species the engine carries, the oxidant among them, as the
+  engine's circulation does.
+- The bins of pieces are made wider when they would pass 256 MB (pieces of the greatest
+  radius).
+- The world of E5 is made by hand, with a flow that alternates from corner to corner, since
+  no rolls reach the law's limits.
+- Part (b) is not timed alone: it is inside the movement kernel.
+
+**Verdict: stage E passes on the GTX 1650.** The card now computes every law of the
+engine's step except bonds (law L3). It does not yet take `kt`, `kd` and `kl` as values of
+the world, so it cannot run the worlds of E020 and E021 until a stage gives it those.
