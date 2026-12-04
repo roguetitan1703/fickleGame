@@ -65,7 +65,7 @@ fn b17_test2_rows_8_to_40() {
     assert_eq!(lines.len(), 18);
     for (i, l) in lines[1..17].iter().enumerate() {
         let f: Vec<&str> = l.split('\t').collect();
-        assert_eq!(f.len(), 16); // 9 columns of build B017, 7 added by build B020
+        assert_eq!(f.len(), 19); // 9 columns of B017, 7 of B020, 3 of B021
         assert_eq!(f[0].parse::<usize>().unwrap(), i);
         assert_eq!(f[1].parse::<i64>().unwrap(), w.pieces[i].y / CELL);
         assert!((8..40).contains(&f[1].parse::<i64>().unwrap()));

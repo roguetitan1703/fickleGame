@@ -165,6 +165,7 @@ fn run(args: &[String]) -> Result<(), String> {
                 sw: opt_i64(args, "--sw")?,
                 perm: list("--perm", 2)?.map(|v| [v[0], v[1]]),
                 syn: list("--syn", 3)?.map(|v| [v[0], v[1], v[2]]),
+                adh: list("--adh", 2)?.map(|v| [v[0], v[1]]),
             };
             let text = fickle_engine::cases::change(&mut w, num(args, "--every")?, num(args, "--phase")?, &lv)?;
             save::save(&w, &need(args, "--out")?)?;
