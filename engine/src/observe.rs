@@ -40,8 +40,117 @@ fn median(bins: &[i128]) -> usize {
     0
 }
 
-/// The report, at most 60 lines.
+/// The report, at most 60 lines before the lines of build B018.
 pub fn report(dir: &str) -> Result<String, String> {
+    report_with(dir, None)
+}
+
+/// The median of a list (the element at half the length of the sorted list), or None.
+fn med(mut v: Vec<i128>) -> Option<i128> {
+    v.sort();
+    v.get(v.len() / 2).copied()
+}
+
+fn show(v: Option<i128>) -> String {
+    v.map_or("-".to_string(), |x| x.to_string())
+}
+
+/// The lines of build B018: living pieces, the four quarters, the life line, the store line.
+fn living_lines(dir: &str, t: &Table, life_from: Option<i128>) -> Result<Vec<String>, String> {
+    let n = t.rows.len();
+    let step = |i: usize| t.rows[i][0];
+    let mut out = Vec::new();
+    let lc = col(t, "living").ok_or("no living column in totals.tsv (a record made before build B018)")?;
+    let bc = col(t, "built_living").ok_or("no built_living column")?;
+    let pc = col(t, "pieces").ok_or("no pieces column")?;
+    let ten: Vec<String> = (0..10).map(|k| t.rows[k * (n - 1) / 9][lc].to_string()).collect();
+    out.push(format!("living at ten records from first to last: {}", ten.join(" ")));
+    let text = std::fs::read_to_string(format!("{}/events.tsv", dir)).map_err(|e| format!("read events.tsv: {}", e))?;
+    struct Ev {
+        kind: u8,
+        step: i128,
+        age: i128,
+    }
+    let mut evs: Vec<Ev> = Vec::new();
+    for l in text.lines() {
+        let f: Vec<&str> = l.split('\t').collect();
+        let g = |k: usize| f.get(k).and_then(|v| v.parse::<i128>().ok()).unwrap_or(0);
+        match f[0] {
+            "divide" => evs.push(Ev { kind: 0, step: g(1), age: 0 }),
+            "waste" => evs.push(Ev { kind: 1, step: g(1), age: g(5) }),
+            "regain" => evs.push(Ev { kind: 2, step: g(1), age: g(5) }),
+            "remove" => evs.push(Ev { kind: 3, step: g(1), age: 0 }),
+            _ => {}
+        }
+    }
+    // lineage: the age at division is the step of the line less the step its parent was made
+    let lin = std::fs::read_to_string(format!("{}/lineage.tsv", dir)).map_err(|e| format!("read lineage.tsv: {}", e))?;
+    let mut ages: Vec<(i128, i128)> = Vec::new();
+    for l in lin.lines().skip(1) {
+        let f: Vec<&str> = l.split('\t').collect();
+        if f.len() == 4 {
+            if let (Ok(m), Ok(pm)) = (f[1].parse::<i128>(), f[3].parse::<i128>()) {
+                ages.push((m, m - pm));
+            }
+        }
+    }
+    let (s0, s1) = (step(0), step(n - 1));
+    let span = s1 - s0;
+    for q in 0..4i128 {
+        let (a, b) = (s0 + span * q / 4, s0 + span * (q + 1) / 4);
+        let inq = |s: i128| (s > a || (q == 0 && s >= a)) && s <= b;
+        let cnt = |k: u8| evs.iter().filter(|e| e.kind == k && inq(e.step)).count();
+        let end = (0..n).rev().find(|i| step(*i) <= b).unwrap_or(0);
+        let ad = med(ages.iter().filter(|(m, _)| inq(*m)).map(|(_, g)| *g).collect());
+        let aw = med(evs.iter().filter(|e| e.kind == 1 && inq(e.step)).map(|e| e.age).collect());
+        out.push(format!(
+            "quarter {} steps {} to {}: divisions {} wastes {} regains {} removals {}; at its end pieces {} living {} built_living {}; median age at division {}; median age at waste {}",
+            q + 1, a, b, cnt(0), cnt(1), cnt(2), cnt(3), t.rows[end][pc], t.rows[end][lc], t.rows[end][bc], show(ad), show(aw)
+        ));
+    }
+    if let Some(from) = life_from {
+        let first = (0..n).find(|i| step(*i) >= from).ok_or("--life-from is after the last record")?;
+        let recs = (n - first) as i128;
+        let sum: i128 = (first..n).map(|i| t.rows[i][lc]).sum();
+        let mean = sum / recs;
+        let s = s1 - step(first);
+        let cnt = |k: u8| evs.iter().filter(|e| e.kind == k && e.step > step(first)).count() as i128;
+        let (w, r, v) = (cnt(1), cnt(2), cnt(3));
+        let life = if w == 0 { "no waste".to_string() } else { format!("{} steps", mean * s / w) };
+        out.push(format!(
+            "life from {}: steps {}, mean living {} (sum {} over {} records), wastes {}, regains {}, removals {}; mean life = mean living x S / W = {}",
+            from, s, mean, sum, recs, w, r, v, life
+        ));
+    }
+    let mut saves: Vec<String> = std::fs::read_dir(dir)
+        .map_err(|e| format!("read {}: {}", dir, e))?
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .filter(|n| n.starts_with("save-") && n.ends_with(".fkw"))
+        .collect();
+    saves.sort();
+    if let Some(last) = saves.last() {
+        let w = crate::save::load(&format!("{}/{}", dir, last))?;
+        let mut parts = Vec::new();
+        for (a, b) in [(0i64, 15i64), (16, 47)] {
+            let mut r = Vec::new();
+            for (i, p) in w.pieces.iter().enumerate() {
+                let c = &w.chem[i];
+                let built: i64 = c.built.iter().sum();
+                let row = p.y / crate::pieces::CELL;
+                if built > crate::record::LIVING && row >= a && row <= b {
+                    r.push(c.e as i128 * 1024 / built as i128);
+                }
+            }
+            parts.push(format!("rows {} to {}: {} living, median store x 1024 / built {}", a, b, r.len(), show(med(r.clone()))));
+        }
+        out.push(format!("store of the middle living piece, rows 0 to 15 and rows 16 to 47, at the last save ({}): {}", last, parts.join("; ")));
+    }
+    Ok(out)
+}
+
+/// The report of `report`, then the lines of build B018 (and the life line from step `life_from`).
+pub fn report_with(dir: &str, life_from: Option<i128>) -> Result<String, String> {
     let t = read_table(dir, "totals.tsv")?;
     if t.rows.is_empty() {
         return Err("totals.tsv has no records".into());
@@ -169,6 +278,7 @@ pub fn report(dir: &str) -> Result<String, String> {
     if out.len() > 60 {
         out.truncate(60);
     }
+    out.extend(living_lines(dir, &t, life_from)?);
     Ok(out.join("\n") + "\n")
 }
 

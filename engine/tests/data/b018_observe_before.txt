@@ -1,0 +1,47 @@
+records 31 from step 0 to step 3000
+dis_ox_A first 762048000000000@0 least 757570039720875@3000 greatest 762048000000000@0 last 757570039720875@3000
+dis_red_A first 0@0 least 0@0 greatest 2037606405423@3000 last 2037606405423@3000
+pool_ox_A first 0@0 least 0@0 greatest 856061113652@3000 last 856061113652@3000
+pool_red_A first 0@0 least 0@0 greatest 149434140062@3000 last 149434140062@3000
+built_A first 1600000000000@0 least 1600000000000@0 greatest 3034858619988@3000 last 3034858619988@3000
+dis_ox_B first 762048000000000@0 least 757570039721035@3000 greatest 762048000000000@0 last 757570039721035@3000
+dis_red_B first 0@0 least 0@0 greatest 2037606405194@3000 last 2037606405194@3000
+pool_ox_B first 0@0 least 0@0 greatest 856061113650@3000 last 856061113650@3000
+pool_red_B first 0@0 least 0@0 greatest 149434140066@3000 last 149434140066@3000
+built_B first 1600000000000@0 least 1600000000000@0 greatest 3034858620055@3000 last 3034858620055@3000
+dis_ox_C first 762048000000000@0 least 757570039721167@3000 greatest 762048000000000@0 last 757570039721167@3000
+dis_red_C first 0@0 least 0@0 greatest 2037606405243@3000 last 2037606405243@3000
+pool_ox_C first 0@0 least 0@0 greatest 856061113659@3000 last 856061113659@3000
+pool_red_C first 0@0 least 0@0 greatest 149434140043@3000 last 149434140043@3000
+built_C first 1600000000000@0 least 1600000000000@0 greatest 3034858619888@3000 last 3034858619888@3000
+oxidant_water first 0@0 least 0@0 greatest 10134861933452@3000 last 10134861933452@3000
+oxidant_pools first 0@0 least 0@0 greatest 730835562510@3000 last 730835562510@3000
+energy_usable first 0@0 least 0@0 greatest 12646492157476@2900 last 12596605606968@3000
+heat_held first 16257024000000000@0 least 16257024000000000@0 greatest 33985304439017309@3000 last 33985304439017309@3000
+light_entered first 0@0 least 0@0 greatest 36288000000000000@3000 last 36288000000000000@3000
+light_left first 0@0 least 0@0 greatest 0@0 last 0@3000
+heat_left first 0@0 least 0@0 greatest 18455892799548096@3000 last 18455892799548096@3000
+pieces first 16@0 least 16@0 greatest 45@3000 last 45@3000
+pieces_full first 0@0 least 0@0 greatest 27@3000 last 27@3000
+divisions first 0@0 least 0@0 greatest 29@3000 last 29@3000
+removals first 0@0 least 0@0 greatest 0@0 last 0@3000
+refusals first 0@0 least 0@0 greatest 0@0 last 0@3000
+held_cell first 0@0 least 0@0 greatest 0@0 last 0@3000
+held_pool first 0@0 least 0@0 greatest 0@0 last 0@3000
+scaled first 0@0 least 0@0 greatest 18390@3000 last 18390@3000
+cut_short first 0@0 least 0@0 greatest 58@3000 last 58@3000
+acct_A first 763648000000000@0 least 763648000000000@0 greatest 763648000000000@0 last 763648000000000@3000
+acct_B first 763648000000000@0 least 763648000000000@0 greatest 763648000000000@0 last 763648000000000@3000
+acct_C first 763648000000000@0 least 763648000000000@0 greatest 763648000000000@0 last 763648000000000@3000
+acct_redox first -4800000000000@0 least -4800000000000@0 greatest -4800000000000@0 last -4800000000000@3000
+acct_energy first 16300224000000000@0 least 16300224000000000@0 greatest 16300224000000000@0 last 16300224000000000@3000
+accounts: the three accounts of law L5 never changed
+limits that rose: scaled 0 to 18390 (first at step 100); cut_short 0 to 58 (first at step 400)
+pieces at ten records from first to last: 16 16 27 30 31 32 37 39 41 45
+pieces doubled from 16 at step 0 to 32 at step 1600: 1600 steps
+cycles: pieces_full 5 peaks, 500 steps apart
+most pieces in a band of depth: first (step 0) band 1 of 32 with 7; middle (step 1500) band 1 of 32 with 14; last (step 3000) band 1 of 32 with 19
+median bin (of 32) of built share_A share_B share_C energy rate radius weight age
+  first (step 0): 23 10 10 10 0 0 4 26 0
+  middle (step 1500): 22 10 10 10 7 18 3 26 11
+  last (step 3000): 22 10 10 10 7 18 3 26 12

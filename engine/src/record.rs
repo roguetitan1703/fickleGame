@@ -17,6 +17,9 @@ pub const BANDS: usize = 32;
 pub const BINS: usize = 32;
 /// The distributions of `pieces.tsv`, in order.
 pub const QUANTITIES: [&str; 9] = ["built", "share_A", "share_B", "share_C", "energy", "rate", "radius", "weight", "age"];
+/// A piece is living when its built matter (A plus B plus C) is over this (build B018; `fe units`
+/// uses the same line).
+pub const LIVING: i64 = 1_000_000_000;
 /// Most lines `events.tsv` may hold.
 pub const EVENT_CAP: u64 = 10_000_000;
 
@@ -111,10 +114,17 @@ pub fn totals_header() -> Vec<String> {
         "acct_C",
         "acct_redox",
         "acct_energy",
+        "living",
+        "built_living",
     ] {
         h.push(s.to_string());
     }
     h
+}
+
+/// The built matter (A plus B plus C) of piece `i`.
+fn built_of(w: &World, i: usize) -> i64 {
+    w.chem[i].built.iter().sum::<i64>()
 }
 
 /// The values of one line of `totals.tsv`.
@@ -149,6 +159,16 @@ pub fn totals_row(w: &World) -> Vec<i128> {
     for a in accounts(w) {
         v.push(a);
     }
+    let (mut n, mut m) = (0i128, 0i128);
+    for i in 0..w.pieces.len() {
+        let b = built_of(w, i);
+        if b > LIVING {
+            n += 1;
+            m += b as i128;
+        }
+    }
+    v.push(n);
+    v.push(m);
     v
 }
 
@@ -222,6 +242,7 @@ fn depth_lines(w: &World, evs: &[Event]) -> String {
     let mut count = [0i128; BANDS];
     let mut built = [[0i128; 3]; BANDS];
     let mut caught = [0i128; BANDS];
+    let mut alive = [0i128; BANDS];
     for (i, p) in w.pieces.iter().enumerate() {
         let b = band_of(p.y, yf);
         count[b] += 1;
@@ -229,6 +250,9 @@ fn depth_lines(w: &World, evs: &[Event]) -> String {
             built[b][k] += w.chem[i].built[k] as i128;
         }
         caught[b] += (w.lit[i].lf + w.lit[i].lb) as i128;
+        if built_of(w, i) > LIVING {
+            alive[b] += 1;
+        }
     }
     let mut divs = [0i128; BANDS];
     let mut rems = [0i128; BANDS];
@@ -243,7 +267,7 @@ fn depth_lines(w: &World, evs: &[Event]) -> String {
     for b in 0..BANDS {
         let mut f: Vec<i128> = vec![w.step as i128, b as i128, light[b][0], light[b][1], heat[b]];
         f.extend_from_slice(&sp[b]);
-        f.extend([count[b], built[b][0], built[b][1], built[b][2], caught[b], divs[b], rems[b]]);
+        f.extend([count[b], built[b][0], built[b][1], built[b][2], caught[b], divs[b], rems[b], alive[b]]);
         out.push_str(&join(&f));
     }
     out
@@ -254,7 +278,7 @@ pub fn depth_header() -> String {
     for s in ["A_ox", "A_red", "B_ox", "B_red", "C_ox", "C_red", "oxidant"] {
         h.push(s.to_string());
     }
-    for s in ["pieces", "built_A", "built_B", "built_C", "captured", "divisions", "removals"] {
+    for s in ["pieces", "built_A", "built_B", "built_C", "captured", "divisions", "removals", "living"] {
         h.push(s.to_string());
     }
     h.join("\t") + "\n"
@@ -360,6 +384,15 @@ fn save_world(w: &World, dir: &str) -> Result<(), String> {
 
 /// Run `steps` steps of `w` on `threads` threads, recording into `dir` every `o.every` steps.
 pub fn run_recorded(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Opts) -> Result<(), String> {
+    run_recorded_phased(w, steps, threads, dir, o, &[])
+}
+
+/// A change made to the world once it has run to a step.
+pub type Phase = (u64, fn(&mut World));
+
+/// `run_recorded`, with `phases`: when the world reaches the step of a phase the function changes
+/// it (as the life cases of the card do), between two records or at one.
+pub fn run_recorded_phased(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Opts, phases: &[Phase]) -> Result<(), String> {
     if w.processes & CHEMISTRY == 0 {
         return Err("the recorder needs a world with the chemistry".into());
     }
@@ -384,6 +417,39 @@ pub fn run_recorded(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Op
     create(dir, "lineage.tsv", &lin)?;
     w.log_events = true;
     w.events.clear();
+    // for each piece (by number) the step it was made and whether it was living at the record before
+    // (a number can pass to a new piece between two records: law L10 gives the lowest free number)
+    let mut was: std::collections::BTreeMap<u64, (u64, bool)> = std::collections::BTreeMap::new();
+    let note = |w: &World, was: &mut std::collections::BTreeMap<u64, (u64, bool)>, evs: &[Event]| -> Vec<(bool, u64, i64, i64, u64, i64)> {
+        let mut ch = Vec::new();
+        let mut now = std::collections::BTreeMap::new();
+        // a number removed or given to a daughter since the record before may name a new piece
+        // that was made at the very step the old one was removed (the same `born`)
+        let reused: std::collections::BTreeSet<u64> = evs
+            .iter()
+            .filter_map(|e| match e {
+                Event::Remove { n, .. } => Some(*n),
+                Event::Divide { back, .. } => Some(*back),
+                Event::Refuse { .. } => None,
+            })
+            .collect();
+        let mut order: Vec<usize> = (0..w.pieces.len()).collect();
+        order.sort_by_key(|i| w.pieces[*i].n);
+        for i in order {
+            let p = &w.pieces[i];
+            let b = built_of(w, i);
+            let live = b > LIVING;
+            let born = w.mk[i].born;
+            if let Some(&(was_born, before)) = was.get(&p.n) {
+                if was_born == born && before != live && !reused.contains(&p.n) {
+                    ch.push((live, p.n, p.x, p.y, w.step.saturating_sub(w.mk[i].born), b));
+                }
+            }
+            now.insert(p.n, (born, live));
+        }
+        *was = now;
+        ch
+    };
     let record = |w: &World, evs: &[Event]| -> Result<(), String> {
         append(dir, "totals.tsv", &join(&totals_row(w)))?;
         append(dir, "depth.tsv", &depth_lines(w, evs))?;
@@ -391,13 +457,23 @@ pub fn run_recorded(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Op
     };
     let result = (|| -> Result<Option<u64>, String> {
         record(w, &[])?;
+        note(w, &mut was, &[]);
         save_world(w, dir)?;
         let mut lines = 0u64;
         let mut stopped = None;
         let mut done = 0;
         while done < steps {
             let chunk = o.every.min(steps - done);
-            w.run(chunk, threads);
+            let target = w.step + chunk;
+            while w.step < target {
+                let next = phases.iter().map(|p| p.0).filter(|a| *a > w.step && *a <= target).min().unwrap_or(target);
+                w.run(next - w.step, threads);
+                for (at, f) in phases {
+                    if *at == w.step {
+                        f(w);
+                    }
+                }
+            }
             done += chunk;
             let evs = std::mem::take(&mut w.events);
             let mut text = String::new();
@@ -418,6 +494,15 @@ pub fn run_recorded(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Op
                     Event::Remove { step, n, x, y, age } => text.push_str(&format!("remove\t{}\t{}\t{}\t{}\t{}\n", step, n, x, y, age)),
                     Event::Refuse { step, n } => text.push_str(&format!("refuse\t{}\t{}\n", step, n)),
                 }
+            }
+            for (live, n, x, y, age, b) in note(w, &mut was, &evs) {
+                if lines >= o.event_cap {
+                    stopped.get_or_insert(lines);
+                    continue;
+                }
+                lines += 1;
+                text.push_str(&format!("{}	{}	{}	{}	{}	{}	{}
+", if live { "regain" } else { "waste" }, w.step, n, x, y, age, b));
             }
             append(dir, "events.tsv", &text)?;
             append(dir, "lineage.tsv", &lin)?;

@@ -1746,7 +1746,7 @@ pub fn units_table(w: &World) -> String {
     let mut living = 0;
     for (i, p) in w.pieces.iter().enumerate() {
         let c = &w.chem[i];
-        if c.built.iter().sum::<i64>() > 1_000_000_000 {
+        if c.built.iter().sum::<i64>() > crate::record::LIVING {
             living += 1;
         }
         s.push_str(&format!(
