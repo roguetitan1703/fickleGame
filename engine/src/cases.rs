@@ -1738,20 +1738,91 @@ pub fn new_world(p: &NewWorld) -> Result<World, String> {
     Ok(w)
 }
 
+/// The levels `fe change` sets (build B020); `None` leaves a level as it is.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Levels {
+    pub sw: Option<i64>,
+    pub perm: Option<[i64; 2]>,
+    pub syn: Option<[i64; 3]>,
+}
+
+/// `fe change` (build B020): of the living pieces (built matter over `record::LIVING`), in the
+/// world's order of pieces and counting from 0, each whose count `c` has `c % every == phase`
+/// gets the levels given. Nothing else changes. Returns one line for each changed piece
+/// (number, made, row, column) and a last line `changed N of M living`. On an error nothing is
+/// changed.
+pub fn change(w: &mut World, every: i64, phase: i64, lv: &Levels) -> Result<String, String> {
+    if every < 1 {
+        return Err("--every must be 1 or more".into());
+    }
+    if !(0..every).contains(&phase) {
+        return Err(format!("--phase must be 0 to {} (under --every)", every - 1));
+    }
+    if let Some(sw) = lv.sw {
+        if !(1..=crate::makeup::SW_MAX).contains(&sw) {
+            return Err("--sw must be 1 to 4096".into());
+        }
+    }
+    if let Some(p) = lv.perm {
+        if p.iter().any(|v| !(0..=ONE).contains(v)) {
+            return Err("--perm levels must be 0 to 1024".into());
+        }
+    }
+    if let Some(s) = lv.syn {
+        if s.iter().any(|v| !(0..=ONE).contains(v)) {
+            return Err("--syn levels must be 0 to 1024".into());
+        }
+    }
+    if w.processes & crate::world::MAKEUP == 0 {
+        return Err("the world has no law L9 (make-up is off)".into());
+    }
+    let mut out = String::new();
+    let (mut count, mut changed) = (0i64, 0i64);
+    for i in 0..w.pieces.len() {
+        if w.chem[i].built.iter().sum::<i64>() <= crate::record::LIVING {
+            continue;
+        }
+        let c = count;
+        count += 1;
+        if c % every != phase {
+            continue;
+        }
+        if let Some(sw) = lv.sw {
+            w.mk[i].sw = sw;
+        }
+        if let Some(p) = lv.perm {
+            w.mk[i].perm = p;
+        }
+        if let Some(s) = lv.syn {
+            w.chem[i].syn = s;
+        }
+        changed += 1;
+        let p = &w.pieces[i];
+        out.push_str(&format!("{}\t{}\t{}\t{}\n", p.n, w.mk[i].born, p.y / CELL, p.x / CELL));
+    }
+    out.push_str(&format!("changed {} of {} living\n", changed, count));
+    Ok(out)
+}
+
 /// `fe units`: one line for each piece (build B017): number, row and column of its centre in
 /// cells, built A, B, C, usable energy (the store), the rate of self-digestion it holds and its
-/// radius; then the count of pieces and of living pieces (built matter over 1,000,000,000).
+/// radius, then (build B020) made, sw, perm_f, perm_b, syn_a, syn_b, syn_c (0 for the make-up
+/// columns of a piece with no make-up); then the count of pieces and of living pieces (built
+/// matter over 1,000,000,000).
 pub fn units_table(w: &World) -> String {
-    let mut s = String::from("n\trow\tcol\tbuilt_a\tbuilt_b\tbuilt_c\tstore\tkd\tradius\n");
+    let mut s = String::from("n\trow\tcol\tbuilt_a\tbuilt_b\tbuilt_c\tstore\tkd\tradius\tmade\tsw\tperm_f\tperm_b\tsyn_a\tsyn_b\tsyn_c\n");
     let mut living = 0;
     for (i, p) in w.pieces.iter().enumerate() {
         let c = &w.chem[i];
+        let m = &w.mk[i];
         if c.built.iter().sum::<i64>() > crate::record::LIVING {
             living += 1;
         }
+        let on = |v: i64| if m.on { v } else { 0 };
         s.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
-            p.n, p.y / CELL, p.x / CELL, c.built[0], c.built[1], c.built[2], c.e, c.kd, p.r
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            p.n, p.y / CELL, p.x / CELL, c.built[0], c.built[1], c.built[2], c.e, c.kd, p.r,
+            on(m.born as i64), on(m.sw), on(m.perm[0]), on(m.perm[1]), c.syn[0], c.syn[1], c.syn[2]
         ));
     }
     s.push_str(&format!("pieces {} living {}\n", w.pieces.len(), living));
