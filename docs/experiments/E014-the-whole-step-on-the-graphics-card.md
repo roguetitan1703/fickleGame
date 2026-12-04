@@ -852,3 +852,71 @@ bonds on one piece in F6 and in F7. Say whether the machine was quiet.
 **What it does not do.** Scattered light (off in every world). The recorder's tables for a
 world run on the card. Any change to law L3: a limit on bonds per piece, a unit changing
 its own adhesion and resistance to sliding stay where the law's page lists them.
+
+## Result of stage F, 5 Dec 2026 (program c820a77 and 9840756, merged as 6904102)
+
+**F1 to F9 pass, on the builder's runs and on the lead's own runs of the merged code.**
+Results are from the GTX 1650; each card result below was computed at least twice with one
+fingerprint. The lead's figures are given; the builder's were the same wherever both ran.
+The machine was not quiet in either set of runs (an engine job on 4 threads ran beside
+the lead's), so the speeds are lower bounds.
+
+| # | Result |
+|---|---|
+| F1 | **Pass.** `fg all-checks` ALL PASS: water 26 of 26, chemistry 72 of 72, flow 18 of 18, and the new `fg bond-check` 25 of 25 (it is now part of `all-checks`); `fg life-check` 33 of 33. The dated addition: Q3's saved start of E021 without adhesion, 28,000 steps, twice: fingerprint `8472618d40a382c5`, 1,214 pieces, and the file equals the engine's byte for byte. 416 and 418 steps a second over the first 1,000 steps and 325 and 322 over the last 1,000, beside stage W's 415 and 321: bonds cost a world without bonds nothing that can be measured |
+| F2 | **Pass.** The nine worlds of E007 at the steps listed and at the steps the engine's tests read: card, card again and engine give one fingerprint in each; bonds formed and broken equal; `pull110` breaks at step 22 and `pull200` at step 8 |
+| F3 | **Pass.** One bond with the front touching, none with the back |
+| F4 | **Pass.** `again`, `halves` and `quarter` with movement and adhesion 1,024 for 60 steps (and `again` to 300); the three ways of dividing with the drive stopped after one division; the bonded parent that divides; the bonded parent that is removed; `mixed_move`, `mixed_move_limit` and `late_kill` with adhesion: equal to the engine at every step read, with divisions, removals, refusals, moves cut short, bonds formed and broken equal |
+| F5 | **Pass.** `ring_bonded` after 700 steps (12 bonds in the save), loaded by `fg run` and run 500 steps: the engine's file byte for byte |
+| F6 | **Pass.** Fingerprint `0dd2cf84112d4b41` in the engine and in 4 of 4 card runs (2 runs of 2): 4,272 pieces, 272 divisions, 272 bonds formed, none broken |
+| F7 | **Pass.** Fingerprint `8a1b33a41a103519`, 496 pieces, 580 bonds (694 formed, 114 broken), 480 divisions; the card's file equals the engine's byte for byte in 2 of 2 runs |
+| F8 | **Pass.** With the limit set to 2, `seven_bonded` stops with "limit passed: piece 0 would hold more than 2 bonds at step 0 ... nothing was dropped, the run is stopped", from the check and from `fg run`; no file is written |
+| F9 | **Pass.** 0 bytes read and 0 written between the first and last step in every run of F6 |
+
+**One more world, run by the lead's mistake and kept because it is a harder case.** The
+lead first ran F6's command without the switch that spreads the pieces, so the 4,000 pieces
+started in a heap with adhesion on. 3,000 steps: fingerprint `6b586d729356bf50` in the
+engine and in 4 of 4 card runs; 4,000 pieces, no division, 7,766 bonds formed, 277 broken,
+7,489 at the end, at most 6 on one piece. It is not F6 and is not counted as it.
+
+**Measured.**
+
+| | Card, steps a second: first 200; last 200 | Engine |
+|---|---|---|
+| F6, the full world with adhesion (4,272 pieces at the end) | 95.8; 91.9. 95.8; 89.2. 93.2; 87.5. 91.7; 86.9 | 8.0; 8.1 on 6 threads |
+| The same world without adhesion (stage E) | 96.8; 92.4. 96.9; 91.7 | 7 |
+| The heap with adhesion (7,489 bonds) | 100.1; 100.2. 100.4; 97.8 | 8.7; 8.9 on 6 threads |
+| F7, Q3's world with adhesion (first 1,000; last 1,000) | 399; 341. 407; 341 | 40.4 on 4 threads over the run |
+
+The movement of pieces with bonds in it takes 0.31 ms a step in F6 (0.25 without
+adhesion in stage E; the builder: 0.303 against 0.280) and 0.57 ms in the heap. The
+greatest number of bonds on one piece: 1 in F6, 5 in F7, 6 in the heap and in
+`seven_bonded`. In the engine's test worlds that divide every step with nowhere to go
+(`halves` and `quarter` with adhesion) one piece holds up to 88 and 73.
+
+**Predictions.**
+
+| Predicted | Seen | |
+|---|---|---|
+| F1 to F9 pass | Pass | Right |
+| The full world with adhesion at 70 to 95 steps a second | 87 to 96 | Right, at the top of the range |
+| At most 8 bonds on one piece in F6 and F7 | 1 and 5 | Right |
+| Not a pass line: fewer living pieces in F7 at step 14,000 than E021's 341 | 495 of the 496 pieces hold over a thousand million; 448 of them in the top 48 rows, over columns 84 to 419 | **Wrong.** Joined daughters did not sink out of the light in 14,000 steps. Not read further here |
+
+**Done differently from the plan, each by the builder and read by the lead:**
+
+- The places for bonds on a piece stay 16, the plan's starting value, except in the checks
+  `halves` and `quarter`, which are given 96 so that their pressed pieces (88 and 73 bonds)
+  can be compared with the engine. A world of step 2 that presses pieces as hard would
+  stop with the error; nothing would be dropped.
+- A piece that would pass the limit is seen at the end of the run, not at the step it
+  happens: the run goes on to its last step, then reports the error with the piece and
+  the step and writes no file. No result is given either way.
+- The movement kernel with bonds holds up to 128 neighbours of a piece and 256 pieces to
+  a bin (64 and 128 without bonds).
+- `fg bond-check` holds F2 to F5 and F8. F6 and F7 are separate commands because they
+  take minutes.
+
+**Where this leaves the card.** It computes every law the engine does. Left: scattered
+light (off in every world), the recorder's tables for a world run on the card, and the
+correction to law L5 part (b) of 5 Dec (test E024), which the card gets with the engine.
