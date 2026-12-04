@@ -384,6 +384,15 @@ fn save_world(w: &World, dir: &str) -> Result<(), String> {
 
 /// Run `steps` steps of `w` on `threads` threads, recording into `dir` every `o.every` steps.
 pub fn run_recorded(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Opts) -> Result<(), String> {
+    run_recorded_phased(w, steps, threads, dir, o, &[])
+}
+
+/// A change made to the world once it has run to a step.
+pub type Phase = (u64, fn(&mut World));
+
+/// `run_recorded`, with `phases`: when the world reaches the step of a phase the function changes
+/// it (as the life cases of the card do), between two records or at one.
+pub fn run_recorded_phased(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Opts, phases: &[Phase]) -> Result<(), String> {
     if w.processes & CHEMISTRY == 0 {
         return Err("the recorder needs a world with the chemistry".into());
     }
@@ -408,23 +417,35 @@ pub fn run_recorded(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Op
     create(dir, "lineage.tsv", &lin)?;
     w.log_events = true;
     w.events.clear();
-    // whether each piece (by number) was living at the record before
-    let mut was: std::collections::BTreeMap<u64, bool> = std::collections::BTreeMap::new();
-    let note = |w: &World, was: &mut std::collections::BTreeMap<u64, bool>| -> Vec<(bool, u64, i64, i64, u64, i64)> {
+    // for each piece (by number) the step it was made and whether it was living at the record before
+    // (a number can pass to a new piece between two records: law L10 gives the lowest free number)
+    let mut was: std::collections::BTreeMap<u64, (u64, bool)> = std::collections::BTreeMap::new();
+    let note = |w: &World, was: &mut std::collections::BTreeMap<u64, (u64, bool)>, evs: &[Event]| -> Vec<(bool, u64, i64, i64, u64, i64)> {
         let mut ch = Vec::new();
         let mut now = std::collections::BTreeMap::new();
+        // a number removed or given to a daughter since the record before may name a new piece
+        // that was made at the very step the old one was removed (the same `born`)
+        let reused: std::collections::BTreeSet<u64> = evs
+            .iter()
+            .filter_map(|e| match e {
+                Event::Remove { n, .. } => Some(*n),
+                Event::Divide { back, .. } => Some(*back),
+                Event::Refuse { .. } => None,
+            })
+            .collect();
         let mut order: Vec<usize> = (0..w.pieces.len()).collect();
         order.sort_by_key(|i| w.pieces[*i].n);
         for i in order {
             let p = &w.pieces[i];
             let b = built_of(w, i);
             let live = b > LIVING;
-            if let Some(&before) = was.get(&p.n) {
-                if before != live {
+            let born = w.mk[i].born;
+            if let Some(&(was_born, before)) = was.get(&p.n) {
+                if was_born == born && before != live && !reused.contains(&p.n) {
                     ch.push((live, p.n, p.x, p.y, w.step.saturating_sub(w.mk[i].born), b));
                 }
             }
-            now.insert(p.n, live);
+            now.insert(p.n, (born, live));
         }
         *was = now;
         ch
@@ -436,14 +457,23 @@ pub fn run_recorded(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Op
     };
     let result = (|| -> Result<Option<u64>, String> {
         record(w, &[])?;
-        note(w, &mut was);
+        note(w, &mut was, &[]);
         save_world(w, dir)?;
         let mut lines = 0u64;
         let mut stopped = None;
         let mut done = 0;
         while done < steps {
             let chunk = o.every.min(steps - done);
-            w.run(chunk, threads);
+            let target = w.step + chunk;
+            while w.step < target {
+                let next = phases.iter().map(|p| p.0).filter(|a| *a > w.step && *a <= target).min().unwrap_or(target);
+                w.run(next - w.step, threads);
+                for (at, f) in phases {
+                    if *at == w.step {
+                        f(w);
+                    }
+                }
+            }
             done += chunk;
             let evs = std::mem::take(&mut w.events);
             let mut text = String::new();
@@ -465,7 +495,7 @@ pub fn run_recorded(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Op
                     Event::Refuse { step, n } => text.push_str(&format!("refuse\t{}\t{}\n", step, n)),
                 }
             }
-            for (live, n, x, y, age, b) in note(w, &mut was) {
+            for (live, n, x, y, age, b) in note(w, &mut was, &evs) {
                 if lines >= o.event_cap {
                     stopped.get_or_insert(lines);
                     continue;

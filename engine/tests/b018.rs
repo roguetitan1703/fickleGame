@@ -280,3 +280,99 @@ fn b18_test3_a_starving_unit_wastes() {
     println!("b18 t4 small world: wastes {} regains {} removals of wasted {}", w, r, v);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+// ---- test 6: numbers are reused (law L10 gives a new piece the lowest free number) ----
+
+use fickle_engine::pieces::{CELL, Q};
+use fickle_engine::record::run_recorded_phased;
+use fickle_engine::world::World;
+
+/// A piece like piece 0 of `w`, as `fg life-check`'s `add_like` makes it.
+fn add_like(w: &mut World, x: i64, y: i64, built: [i64; 3], divide_at: i64, share: i64) {
+    use fickle_engine::makeup::ONE as MONE;
+    let n = w.add_made(x, y, built, MONE, [MONE; 2], [MONE; 2], 0, 0, -Q).unwrap();
+    let k = w.params.species as usize;
+    w.chem[n] = w.chem[0];
+    w.chem[n].built = built;
+    w.mk[n] = w.mk[0];
+    w.mk[n].divide_at = divide_at;
+    w.mk[n].share = share;
+    for s in 0..k {
+        w.pools[n * k + s] = w.pools[s];
+    }
+}
+
+/// The case `mixed` of `fg life-check` (gpu/src/water.rs): twelve pieces of `again`'s make, the
+/// even ones empty, the odd ones dividing.
+fn mixed(limit: usize, divide_at: i64) -> World {
+    let g = 100_000_000_000i64;
+    let mut w = fickle_engine::cases::l10_build("again").unwrap();
+    w.mk[0].divide_at = divide_at;
+    w.pieces[0].x = 2 * CELL;
+    w.pieces[0].y = 2 * CELL;
+    for i in 1..12usize {
+        let (x, y) = ((2 + 4 * (i % 5) as i64) * CELL, (2 + 4 * (i / 5) as i64) * CELL);
+        let empty = i % 2 == 0;
+        let built = if empty { [0; 3] } else { [g, g / 2 + i as i64 * 1_000_000_000, g / 4] };
+        add_like(&mut w, x, y, built, if empty { 0 } else { divide_at }, [256, 512, 768][i % 3]);
+    }
+    w.max_pieces = limit;
+    w
+}
+
+fn kill_a(w: &mut World) {
+    for i in [2usize, 7] {
+        if i < w.chem.len() {
+            w.chem[i].built = [0; 3];
+        }
+    }
+}
+
+fn kill_b(w: &mut World) {
+    for i in [0usize, 5, 9] {
+        if i < w.chem.len() {
+            w.chem[i].built = [0; 3];
+        }
+    }
+}
+
+/// The `waste` and `regain` lines that name a number that has a `remove` line in the same stretch
+/// of steps (after the record before, up to this record; a line is dated with the step the world was at when it happened, so a stretch is the steps S-every to S-1), and the number of lines of each kind.
+fn reused_lines(d: &str, every: u64) -> (usize, usize, usize) {
+    let ev = std::fs::read_to_string(format!("{}/events.tsv", d)).unwrap();
+    let rows: Vec<Vec<&str>> = ev.lines().map(|l| l.split('\t').collect()).collect();
+    let removed: Vec<(u64, u64)> =
+        rows.iter().filter(|f| f[0] == "remove").map(|f| (f[1].parse().unwrap(), f[2].parse().unwrap())).collect();
+    let (mut bad, mut wastes, mut regains) = (0, 0, 0);
+    for f in rows.iter().filter(|f| f[0] == "waste" || f[0] == "regain") {
+        if f[0] == "waste" {
+            wastes += 1;
+        } else {
+            regains += 1;
+        }
+        let (s, n): (u64, u64) = (f[1].parse().unwrap(), f[2].parse().unwrap());
+        if removed.iter().any(|&(rs, rn)| rn == n && rs + every >= s && rs < s) {
+            bad += 1;
+        }
+    }
+    (bad, wastes, regains)
+}
+
+#[test]
+fn b18_test6_reused_numbers() {
+    let cases: [(&str, u64, Vec<(u64, fn(&mut World))>); 2] =
+        [("mixed_free", 300, vec![]), ("late_kill", 60, vec![(3, kill_a as fn(&mut World)), (7, kill_b as fn(&mut World))])];
+    let (mut total_bad, mut identity_ok) = (0, true);
+    for (name, steps, phases) in cases {
+        let mut w = mixed(65536, 100_000_000_000);
+        let d = dir(&format!("t6-{}", name));
+        run_recorded_phased(&mut w, steps, 1, &d, &Opts { every: 10, ..Default::default() }, &phases).unwrap();
+        let (bad, wastes, regains) = reused_lines(&d, 10);
+        println!("b18 t6 {}: waste lines {} regain lines {}, of them naming a number removed in the same stretch: {}", name, wastes, regains, bad);
+        total_bad += bad;
+        identity_ok &= std::panic::catch_unwind(|| identity(&d)).is_ok();
+        let _ = std::fs::remove_dir_all(&d);
+    }
+    assert_eq!(total_bad, 0);
+    assert!(identity_ok, "test 4's identity fails on a case");
+}
