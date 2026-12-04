@@ -816,6 +816,12 @@ The worlds of F6 and F7 are made through the engine's own library, with the adhe
 on each piece before the first step, so the engine's side of the comparison needs no new
 command.
 
+**Added 5 Dec 2026, after stage W's result and before the build.** F1 also holds what
+stage W gave: `fg run` from Q3's saved start of E021 (no adhesion), 28,000 steps, still
+writes the engine's file byte for byte (fingerprint `8472618d40a382c5`, 1,214 pieces),
+twice, and its steps a second over the first and last 1,000 steps are reported beside
+stage W's 415 and 321, so that what bonds cost a world without bonds is seen.
+
 **Measured.** F6 on the GTX 1650 and in the engine on 6 threads: steps a second over the
 first 200 steps and the last 200, beside stage E's figures for the same world without
 adhesion; the kernel times of bonds and turning; bonds at the end; the greatest number of
