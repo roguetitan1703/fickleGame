@@ -186,3 +186,76 @@ may time at once, and the lead's own checks spoil them too.
   are ordered together; laws are written one at a time because each builds on the last.
 - Decisions of mine he has not yet seen and can overrule: everything under "Decisions I made as
   lead" in C004 and in the three new laws' "Our hand" sections.
+
+## Added 5 Dec 2026: the law of heredity, thinking not yet in a law
+
+Written after plan check 10, with choices 5, 6 and 8, the lead's additions to notes 86, 87,
+89 and 90, and laws L5, L9 and L10 read again. Leanings and their reasons, not decisions:
+each becomes a decision only in the worked program and the law's page.
+
+**How step 2's laws divide.** L12: the genome and its network (from genes to what a unit
+does). L13: copying a genome at division, and mutation. L14: transport against a
+difference (law L4 names it as not yet included; the plan lists transport at step 2). L15:
+fusion and reductive division. The first experiment of step 2 needs L12 and L13 only.
+
+**What the earlier laws already hold open for the network.** Law L5: for each element four
+drives from 0 to 1,024 (reduce, oxidise, build, break down), taken as shares of one
+capacity. Law L10: a drive to divide and a share. Law L9: five levels and the water, which
+stay given at step 2 (plan check 10). So L12 adds no act; it says where the drives come
+from. At step 2 the network reaches reduce, build and break down for each element, the
+drive to divide and the share; oxidising is step 3.
+
+**Leanings.**
+
+1. **A pattern is 16 bits; the strength between two patterns is 1,024 shifted down 2 or 3
+   places for each differing bit** (note 86, the lead's two additions). Which of 2 and 3
+   is settled in the worked program by one figure stated first: the share of single-bit
+   changes to the starting genome that change an output by less than a stated amount.
+2. **A product is held as an amount, and a site answers to its concentration**, the amount
+   over the unit's built matter. Growth then dilutes it with no constant of ours; a
+   gene's own rate of decay makes a product fast; at division the amounts go with the
+   matter by the share.
+3. **A product is not matter** (choice 5: expression costs usable energy in proportion to
+   the product made, and the energy becomes heat). The open point of note 86 stands: a
+   charge in energy alone may make expression nearly free, where a real useless protein
+   costs growth one to two times its share. The charge is a trial constant, and the
+   law's test includes a gene that does nothing, expressed in full: its cost to growth is
+   measured and set beside that figure.
+4. **The drives stay shares of one capacity**, as law L5 has them. So what the products
+   do is divide the machinery B among the acts, which is how real cells are described
+   (the rate of growth follows the share of working machinery). Nothing in L5 changes.
+5. **A gene's response is a ramp:** the sum over its sites of weight times the summed
+   strength times level of everything that matches, held between 0 and 1,024.
+6. **Readings are scaled to 0 to 1,024.** A pool as its concentration over built matter;
+   usable energy as a share of the store's limit; the shares of A, B and C as law L9
+   already has them; and size as a whole-number logarithm (the place of the top bit
+   times 64, plus the next six bits), so that a gene can answer to a size at any scale.
+   The last is our hand.
+7. **The network is worked once in 32 steps**, every unit at the same steps, and the
+   drives hold between. Expression changes over a cell cycle in real cells (note 86), a
+   time between divisions here is about 1,500 steps, and it is the largest lever on cost.
+8. **The genome is matter:** element C in proportion to its length, taken from the pool
+   at copying. Where that C sits (inside built C, or apart from it), and what happens to
+   a genome when a unit is digested below the least matter that can hold one, are for
+   the worked program. A limit of genes in a genome is stated; a run stops if it is
+   passed and nothing is dropped.
+9. **For the engine and the card:** which product binds which site depends only on the
+   genome, so the strengths are worked once when a genome is made and held once for all
+   the units that carry it. A unit holds a number that names its genome.
+10. **Each daughter gets its own fresh copy, with its own chance of error** (L13). The
+    engine's "front daughter keeps the parent's number" is bookkeeping. With the upper
+    daughter dividing again in 0.73 of cases and the lower in 0.27, a rule that changed
+    only the back daughter's copy would put most changes where lines end. The reason to
+    give both a copy is how real genomes are copied (each daughter holds one old strand
+    and one new); the lead reads that at its source before L13 is final.
+11. **The rate of mutation is set by the share of daughters left unharmed** (choice 6:
+    between one in ten and one in three new units carry a change; Knibbe 2007: what
+    evolution held was that share, at one over the offspring of the best).
+12. **The first check of step 2:** with mutation off, the starting genome's unit must
+    give world C the figures the hand-made unit gives (2,364 to 2,372 living, a mean
+    life of about 15,700 steps, a median time between divisions of about 1,490).
+
+**Open, and in this order.** E029 (the direction units point) and what plan check 11
+makes of it. The starting genome written in readings and acts (choice 8), with each
+version counted. The numbers of cost. L14, since "transport inward when the pool is low"
+is in the starting unit's description and today's unit takes up by an open surface.
