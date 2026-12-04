@@ -205,3 +205,42 @@ as figures read through a tool that can mis-copy a number, from one model with s
 by rank on a fixed target. Our world has no rank and no target: the number that stands
 where `W` stands is how many living descendants a unit at the source leaves, which E026's
 marked run shows is large for a few and nothing for most.
+
+## Added by the lead, later on 5 Dec 2026: Robert et al. 2018 read (main text)
+
+Read by the lead from the authors' copy on HAL (cea-01886121), saved as a file with Om's
+yes and turned to text on this machine. The four pages of the article were read whole;
+the supplement (55 pages: methods, the estimate of the distribution, the tables) was not.
+
+- **What was followed.** Single cells of *E. coli* held one to a channel, the mother cell
+  kept at every division whatever its growth, so **no selection acts**. About 1,000
+  channels at once, an image every 4 minutes for 3 days, about 200 generations. Fitness
+  is the cell's rate of elongation.
+- **Which mutations.** Point mutations from replication errors only. To have enough of
+  them the strains lack error repair (`mutH`: about 0.32 mutations an hour against 0.0022
+  in the wild type) or proofreading (MF1, about 20 times `mutH`); a third strain (`mutT`)
+  makes almost only one kind of change. About 20 mutations a line in 60 hours in `mutH`.
+  The three strains give much the same distribution.
+- **Arrival.** The times between replication errors are exponentially distributed and
+  uncorrelated: a Poisson process, with the rate following the number of replication
+  forks (a factor of about 3 within one cell cycle). Slow or oversized cells had no higher
+  rate for each fork.
+- **Effects of the mutations that do not kill.** Mean cost 0.31% (plus or minus 0.04) of
+  the growth rate; coefficient of variation 9.5, skewness 16.6, kurtosis 360: "dominated
+  by quasi-neutral mutations relative to infrequent, strongly deleterious mutations". A
+  beta distribution with parameters 0.0074 and 2.4 has the same first moments.
+- **Large effects.** Mutations costing over 30% of the growth rate are 0.3% of all
+  mutations (156 in 5,272 cell lines). **About 1% of mutations are lethal**, lethal
+  meaning that the cell stops growing for good. No mutation with a gain over 20% was
+  seen; the strain grows near its best already.
+- **No interaction seen.** Both kinds arrive at a constant rate whatever a line has
+  already gathered.
+
+**What it may bear on, and its limits.** It is a measured target for the shape of what
+single small changes do in a cell that grows near its best in a steady, rich medium: most
+do almost nothing, about one in a hundred kills, about one in three hundred costs a
+third. It says nothing about insertions, deletions, duplications or rearrangements
+(Knibbe's model above finds those are what bound a genome), nothing about a poor or
+changing medium, and nothing about gains. The 1% rests on what the supplement counts as a
+mutation and as a death, which the lead has not read. So it is a candidate target for
+point changes only, to be set beside the law's worked figures, not a constant.
