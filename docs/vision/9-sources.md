@@ -63,7 +63,11 @@ findings, all accepted at least in part, answered in draft 2 of `docs/plan/READM
 Note 74 is the outside review of the specification, draft 1: fourteen findings, among them one
 error of physics by the lead, all answered in draft 2 of `docs/spec/`.
 
-Three papers were read by the lead directly:
+Papers read by the lead directly:
+
+- Gerland, Moroz and Hwa 2002, "Physical constraints and functional characteristics of
+  transcription factor–DNA interaction" (PNAS; PMC129390), read whole as text on 5 Dec for the
+  law of heredity. Its equations are images and were not captured. Recorded at the end of note 86.
 
 - Rillig and Antonovics 2019, "Microbial biospherics" (PNAS), on closed ecosystems, read as text
   from its PubMed Central page up to its section on evolution. Choices 3, 7 and 8 of the
@@ -118,6 +122,7 @@ Kept so that the same error is not made twice.
 | Differentiation among identical units was shown by nobody | Shown for abstract digital cells | 67 |
 | A separate genome is necessary for heredity without limit | Argued, not established | 68 |
 | A variant with advantage `s` becomes established about `2s` of the time (used as a fixed target for calibration) | Holds only for Poisson-distributed offspring number; the general form divides by the variance in offspring number, and the value depends on how the advantage is gained. Confirmed in a primary review | 58, 73; Patwa and Wahl 2008 |
+| Each mismatch in a regulator's site costs about 2 kT, as a measured figure | Measured: 1 to 3 kT, for three regulators of bacteriophages. About 2 kT is the value the authors' argument picks, not a measurement. That binding stops depending on sequence at 4 to 5 mismatches is a private communication | 86; Gerland, Moroz and Hwa 2002 |
 
 ## Change log
 
@@ -136,3 +141,4 @@ Kept so that the same error is not made twice.
 - 4 Dec 2026: note 85 (small bodies in overturning water) added, for the law of circulation. It rests on extracts and search summaries throughout; Stommel 1949 was not read. The lead's reading is at its end.
 - 5 Dec 2026: note 86 (the quantities of gene regulation in single cells: the input function of a gene, binding strength against mismatch, lifetimes and response times, costs, what a cell is made of, when a cell divides, regulation by the cell's own state) added, for the law of heredity. No source was read as full text; the growth cost of expression and the energy per gene were not found. The lead's reading is at its end.
 - 5 Dec 2026: note 87 (evolved artificial genomes whose genes regulate one another: Banzhaf's network, Aevol, the Hogeweg group's virtual cells; and the rates and effects of mutation in single-celled organisms) added, for the law of heredity. It rests on extracts and search summaries throughout; Banzhaf 2003 and the regulated form of Aevol were not opened. The lead's reading is at its end.
+- 5 Dec 2026: Gerland, Moroz and Hwa 2002 read whole by the lead; one correction added (2 kT a mismatch is argued, 1 to 3 kT is measured).

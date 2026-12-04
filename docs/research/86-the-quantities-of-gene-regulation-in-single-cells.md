@@ -899,3 +899,69 @@ about 45 as search summaries. Nothing below is settled by this note alone.
 that is not expressed; the energy to make a product against the energy of the matter it is
 made of; a measured frequency of spurious binding in a cell. The law's form does not wait
 for these; its numbers of cost are trial values until they are read.
+
+## Added by the lead, 5 Dec 2026: Gerland, Moroz and Hwa 2002 read in full
+
+Read by the lead as text from its PubMed Central page (PMC129390), whole, because reading 1
+above rests on it and the reader had only an extract. Its equations are images and were not
+captured; every relation below is one the text writes out.
+
+**What the paper measures and what it argues. The table above joins the two; they are
+separate.**
+
+| Statement | What it is | Where it comes from |
+|---|---|---|
+| A mismatch costs 1 to 3 kT | Measured, in the test tube, for every single-base change of the best site | Three regulators, Mnt, Cro and the lambda repressor, all of bacteriophages. The authors say these may not be typical |
+| A mismatch costs about 2 kT | The value the authors' argument picks, in a model where every mismatch costs the same | Not a measurement. It follows from their demand below with sites of 15 bases at most and a genome of 10 million bases |
+| Binding stops depending on sequence at 4 to 5 mismatches | A private communication (G. Stormo) | Not measured for these regulators, by the paper's own words |
+| The energy at which binding stops depending on sequence is about 16 kT above the best site | Argued for a genome of 10 million bases; measured about 17 for Mnt and about 16 for the lac repressor | At 2 kT a mismatch that is 8 mismatches |
+| A regulator is present at a few to a few hundred copies; the lac repressor about 10 | Cited | |
+| Contributions of the bases of a site add | Measured for Mnt; the authors say it does not hold for all regulators | |
+
+**The paper's argument, which is what our law can use.** Two demands fix the numbers:
+
+1. **The whole of the rest of the genome must not hold a regulator more strongly than its
+   one best site does.** For a genome of N places taken as random, a site of L positions
+   and a factor f lost for each mismatch, with two letters at each position the condition
+   is N × ((1 + 1/f) / 2)^L ≤ 1. (The paper has four letters: (1 + 3/f) / 4.)
+2. **A site's sequence alone should set the amount of regulator at which it is occupied,
+   in fine steps over the whole range of amounts a cell holds** (1 to 1,000 copies, about
+   7 kT). This asks for the smallest loss for each mismatch that demand 1 allows, so the
+   longest site.
+
+**Worked for a pattern of two letters** (the lead's arithmetic; exact fractions):
+
+| Shift for each differing bit | Factor | kT | Greatest N at 12 bits | at 16 bits | at 24 bits | Least bits for N = 64 | N = 256 | N = 1,024 |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 4 | 1.39 | 281 | 1,844 | 79,228 | 9 | 12 | 15 |
+| 3 | 8 | 2.08 | 996 | 9,954 | 993,251 | 8 | 10 | 13 |
+| 4 | 16 | 2.77 | 1,978 | 24,843 | 3,915,843 | 7 | 9 | 11 |
+
+N here is the number of places in one genome a regulator could bind, so the number of
+sites, which for us is a few times the number of genes.
+
+**What the lead takes from it.**
+
+1. **Reading 1 stands, with its support stated correctly.** A shift of 2, 3 or 4 places
+   for each differing bit all sit inside the measured 1 to 3 kT. Three is the value nearest
+   the paper's argued optimum and is not a measured centre. The choice among 2, 3 and 4 is
+   ours and is to be stated as such.
+2. **The paper gives the law a condition to meet, as arithmetic, where we had only a
+   table of chance matches.** For a genome of up to about 1,000 sites, 16 bits with a
+   shift of 3 keeps the whole background under a tenth of one best site (1,000 against
+   9,954). Twelve bits is at the edge for 1,000 sites and safe for 100.
+3. **The second demand argues for the smaller shift.** A shift of 3 moves the amount of
+   regulator a site answers to by 8 times for each bit, so three bits span the whole
+   range a cell holds. A shift of 2 gives steps of 4 times and five steps in the range. A
+   finer step is a more gradual path for change by mutation, which choice 5's first test
+   of a failed format is about. The cost: at a shift of 2, 16 bits hold the background
+   down for 1,844 sites, not 9,954. Both are far above the genomes we expect. So the
+   candidate becomes "2 or 3", to be settled by the law's worked program: the share of
+   single-bit changes that change an output by less than a stated amount, under each.
+4. **Strength cut to nothing after a fixed number of differing bits is as cells are.**
+   Binding that no longer depends on sequence is the same for every site, so it selects
+   nothing; leaving it out drops a constant. With whole numbers the cut falls where the
+   shifted value reaches 0, which depends on the full strength chosen.
+5. **Not answered by this paper:** how many copies of a regulator our units hold, which
+   the second demand turns on. That is set by how products are made and diluted, in the
+   law itself.
