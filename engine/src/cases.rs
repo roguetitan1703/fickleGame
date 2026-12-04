@@ -1835,8 +1835,7 @@ pub fn units_table(w: &World) -> String {
         }
         let on = |v: i64| if m.on { v } else { 0 };
         s.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}	{}	{}	{}
-",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             p.n, p.y / CELL, p.x / CELL, c.built[0], c.built[1], c.built[2], c.e, c.kd, p.r,
             on(m.born as i64), on(m.sw), on(m.perm[0]), on(m.perm[1]), c.syn[0], c.syn[1], c.syn[2], on(m.adh[0]), on(m.adh[1]), nb[i]
         ));
