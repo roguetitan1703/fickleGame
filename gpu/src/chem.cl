@@ -344,6 +344,8 @@ __kernel void cover_tot(__global const uint* start, __global const uint* items, 
     tot[cn + c] = t1;
 }
 
+/* Stage R (the recorder): with rec_rows the light that enters each row on each waveband, summed over
+   the columns, is added to lrows (the engine's `light_rows`, which depth.tsv holds); nothing else changes. */
 /* One work item for each column of the top row: its line of direct light in each waveband, from
    the surface to the floor. The heat each cell makes is written to `lh` (this item is the only
    one to reach the cell in both wavebands); what a piece captures is added to `lacc` by half. */
@@ -353,7 +355,7 @@ __kernel void light_lines(__global const long* tot, __global const uint* start, 
                           const int w, const int h, const long cn, const int n,
                           const long l00, const long l01, const long kw0, const long kw1,
                           __global const long* hours, const int nh, const long per, const ulong step,
-                          const int has_cover)
+                          const int has_cover, __global long* lrows, const int rec_rows)
 {
     const long x0 = get_global_id(0);
     if (x0 >= w) return;
@@ -385,6 +387,7 @@ __kernel void light_lines(__global const long* tot, __global const uint* start, 
             if (x < 0) x += w;
             xl = x;
             const long c = (long)j * w + x;
+            if (rec_rows) atom_add(&lrows[(long)s * h + j], i);
             if (i < 0 || i >= LIM46) atomic_or(&flags[0], 32);
             const long aw = mulc((i * pl) >> 10, kws, flags) >> 10;
             i -= aw;

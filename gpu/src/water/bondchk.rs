@@ -415,7 +415,7 @@ pub fn bond_check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
         run_to(&mut e, &sched, 1200, 3);
         let eb = to_bytes(&e);
         let _ = std::fs::remove_file(&outp);
-        let ran = run_saved(d, &inp, 500, &outp, 2, 0, None, false, None, None);
+        let ran = run_saved(d, &inp, 500, &outp, 2, 0, None, false, None, None, 0, EVENT_PLACES);
         let ok = match ran {
             Ok(r) => r && std::fs::read(&outp).map(|b| b == eb).unwrap_or(false),
             Err(msg) => {
@@ -437,7 +437,7 @@ pub fn bond_check_device(d: &cl::DeviceInfo) -> Result<bool, String> {
         let outp = format!("{}/seven-out.fkw", TMP);
         let _ = std::fs::remove_file(&outp);
         fickle_engine::save::save(&w0, &inp)?;
-        let r2 = run_saved(d, &inp, 60, &outp, 1, 0, None, false, None, None);
+        let r2 = run_saved(d, &inp, 60, &outp, 1, 0, None, false, None, None, 0, EVENT_PLACES);
         BOND_LIMIT.store(16, std::sync::atomic::Ordering::Relaxed);
         let wrote = std::path::Path::new(&outp).exists();
         let (m1, m2) = (r.as_ref().err().cloned().unwrap_or_default(), r2.as_ref().err().cloned().unwrap_or_default());

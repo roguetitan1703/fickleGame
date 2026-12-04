@@ -393,6 +393,31 @@ pub type Phase = (u64, fn(&mut World));
 /// `run_recorded`, with `phases`: when the world reaches the step of a phase the function changes
 /// it (as the life cases of the card do), between two records or at one.
 pub fn run_recorded_phased(w: &mut World, steps: u64, threads: usize, dir: &str, o: &Opts, phases: &[Phase]) -> Result<(), String> {
+    let mut engine = |w: &mut World, chunk: u64| -> Result<(), String> {
+        let target = w.step + chunk;
+        while w.step < target {
+            let next = phases.iter().map(|p| p.0).filter(|a| *a > w.step && *a <= target).min().unwrap_or(target);
+            w.run(next - w.step, threads);
+            for (at, f) in phases {
+                if *at == w.step {
+                    f(w);
+                }
+            }
+        }
+        Ok(())
+    };
+    run_recorded_with(w, steps, dir, o, &mut engine)
+}
+
+/// What runs a chunk of the recorded run: given the world and a number of steps, it leaves the world
+/// as it is that many steps later and the events of those steps (each division, removal and refusal,
+/// in the engine's order) in `w.events`. The engine's own runner is the one in
+/// `run_recorded_phased`; the card's is in `gpu/`.
+pub type Runner<'a> = dyn FnMut(&mut World, u64) -> Result<(), String> + 'a;
+
+/// `run_recorded_phased` with the runner of a chunk given. Every table and file is written here from
+/// the world the runner leaves, whoever ran it.
+pub fn run_recorded_with(w: &mut World, steps: u64, dir: &str, o: &Opts, runner: &mut Runner) -> Result<(), String> {
     if w.processes & CHEMISTRY == 0 {
         return Err("the recorder needs a world with the chemistry".into());
     }
@@ -464,16 +489,7 @@ pub fn run_recorded_phased(w: &mut World, steps: u64, threads: usize, dir: &str,
         let mut done = 0;
         while done < steps {
             let chunk = o.every.min(steps - done);
-            let target = w.step + chunk;
-            while w.step < target {
-                let next = phases.iter().map(|p| p.0).filter(|a| *a > w.step && *a <= target).min().unwrap_or(target);
-                w.run(next - w.step, threads);
-                for (at, f) in phases {
-                    if *at == w.step {
-                        f(w);
-                    }
-                }
-            }
+            runner(w, chunk)?;
             done += chunk;
             let evs = std::mem::take(&mut w.events);
             let mut text = String::new();
