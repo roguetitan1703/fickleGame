@@ -255,6 +255,10 @@ pub struct WRun<'a> {
     evc: Buf,
     ev_places: usize,
     ev_on: bool,
+    /// stage R: the light entering each row (`light_rows` of the engine), added by the kernel of the lines
+    /// of light in the one step `steps_rec` marks
+    lrows: Buf,
+    rec_rows: bool,
 }
 
 const NCH: usize = 256;
@@ -827,6 +831,8 @@ impl<'a> WRun<'a> {
             evc: ib(16)?,
             ev_places: 0,
             ev_on: false,
+            lrows: ib(16)?,
+            rec_rows: false,
         };
         m.write_u32(&run.alive, &alive32)?;
         m.write_i64(&run.geo, &[mnx, mny, mbw, mbh])?;
@@ -1419,6 +1425,8 @@ impl<'a> WRun<'a> {
                 Arg::I64(self.per),
                 Arg::U64(self.step0 + self.steps_done),
                 Arg::I32(self.has_cover as i32),
+                Arg::B(&self.lrows),
+                Arg::I32(self.rec_rows as i32),
             ],
             self.w,
         )?;
@@ -1677,7 +1685,35 @@ impl<'a> WRun<'a> {
         self.m.write_i64(&self.evc, &[0, 0])?;
         self.ev_places = places;
         self.ev_on = true;
+        self.lrows = self.m.buffer(2 * self.h * 8)?;
         Ok(())
+    }
+
+    /// Stage R: `k` steps as `steps`, the last of them also adding up the light that enters each row
+    /// (what the engine keeps of its last light pass for depth.tsv).
+    pub fn steps_rec(&mut self, k: u64) -> Result<(), String> {
+        if k > 1 {
+            self.steps(k - 1)?;
+        }
+        self.rec_rows = self.light;
+        if self.light {
+            self.m.write_i64(&self.lrows, &vec![0i64; 2 * self.h])?;
+        }
+        let r = self.step_enqueue();
+        self.rec_rows = false;
+        r?;
+        self.m.finish()
+    }
+
+    /// Stage R: the light that entered each row in the last step of `steps_rec`, as the engine's
+    /// `light_rows` (two empty lists if the world has no light).
+    pub fn take_light_rows(&self) -> Result<[Vec<i64>; 2], String> {
+        if !self.light {
+            return Ok([Vec::new(), Vec::new()]);
+        }
+        let mut v = vec![0i64; 2 * self.h];
+        self.m.read_i64(&self.lrows, &mut v)?;
+        Ok([v[..self.h].to_vec(), v[self.h..].to_vec()])
     }
 
     /// Stage R: the events since the last call, in the engine's order (by step; in a step the removals
@@ -3410,12 +3446,13 @@ pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: 
             let t1 = Instant::now();
             {
                 let mut runner = |cw: &mut World, chunk: u64| -> Result<(), String> {
-                    r.steps(chunk)?;
+                    r.steps_rec(chunk)?;
                     let evs = r.take_events()?;
                     nev += evs.len() as u64;
                     let mut back = r.read_world(&w0)?;
                     back.log_events = true;
                     back.events = evs;
+                    back.light_rows = r.take_light_rows()?;
                     *cw = back;
                     Ok(())
                 };
