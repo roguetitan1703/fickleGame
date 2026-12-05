@@ -94,7 +94,18 @@ fn new_world(args: &[String]) -> Result<(), String> {
         axis,
         turn: args.iter().any(|a| a == "--turn"),
     };
-    let w = fickle_engine::cases::new_world(&p)?;
+    let w = match arg(args, "--genome") {
+        None => fickle_engine::cases::new_world(&p)?,
+        Some(g) => {
+            if g != "start" {
+                return Err(format!("--genome must be start; got {}", g));
+            }
+            if arg(args, "--divide-at").is_some() {
+                return Err("--genome gives each unit its drive to divide: --divide-at must not be given".into());
+            }
+            fickle_engine::genome::new_world_genome(&p)?
+        }
+    };
     save::save(&w, &need(args, "--out")?)
 }
 
@@ -174,8 +185,19 @@ fn run(args: &[String]) -> Result<(), String> {
                 adh: list("--adh", 2)?.map(|v| [v[0], v[1]]),
             };
             let text = fickle_engine::cases::change(&mut w, num(args, "--every")?, num(args, "--phase")?, &lv)?;
+            if let Some(g) = arg(args, "--gene-th") {
+                let v: Vec<i64> = g.split(',').map(|x| x.trim().parse::<i64>().map_err(|_| "bad --gene-th".to_string())).collect::<Result<_, _>>()?;
+                if v.len() != 2 || v[0] < 0 {
+                    return Err("--gene-th takes two numbers: K,V (K counted from 0)".into());
+                }
+                fickle_engine::genome::change_gene_th(&mut w, num(args, "--every")?, num(args, "--phase")?, v[0] as usize, v[1])?;
+            }
             save::save(&w, &need(args, "--out")?)?;
             print!("{}", text);
+        }
+        "genome" => {
+            let w = save::load(args.get(2).ok_or("usage: fe genome FILE")?)?;
+            print!("{}", fickle_engine::genome::report(&w));
         }
         "units" => {
             let w = save::load(args.get(2).ok_or("usage: fe units FILE")?)?;
