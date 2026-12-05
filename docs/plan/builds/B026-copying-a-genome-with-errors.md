@@ -123,6 +123,11 @@ Figures are taken from the prints named, never typed from this page.
 
 Expected: 243 tests pass and the one known failure (`e17_check7_daughters_part`).
 
+*(Added 5 Dec, 16:35, before the build: law L12's tick was corrected and a test added
+(test 15 of `b024.rs`, merged in pen-a2 0268e8d), so the engine now has 235 passing and
+the known failure. With this build's nine: **244 pass and the one known failure.** The
+branch is cut from pen-a2 at or after 0268e8d.)*
+
 ## What to hand back (numbers, not readings)
 
 1. The commit on your branch.
