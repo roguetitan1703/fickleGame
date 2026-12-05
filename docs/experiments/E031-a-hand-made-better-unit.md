@@ -358,7 +358,7 @@ not stand:** any one of light, matter or capacity named as what limits. What a u
 holds in its pools (taken up and not yet reduced; reduced and not yet built) would say
 which step is short, and no command prints it. That is for plan check 12 to order.
 
-### Added 5 Dec 2026, 13:17, before any run of seed 2: two runs that the file did not plan
+### Added 5 Dec 2026, 13:15, before any run of seed 2: two runs that the file did not plan
 
 The file planned seed 2 "with the drives that gained". In seed 1 none gained (the four
 runs are below), so by the file there are no runs of seed 2. One seed is thin for what
