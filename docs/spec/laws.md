@@ -1990,8 +1990,171 @@ genome either do nothing or stop the unit (choice 5's own test).
 
 ---
 
+## L13. Copying a genome, with errors
+
+**Status: a first draft, written 5 Dec 2026 from the lead's worked program
+(`docs/spec/worked/L13.py`; its print is `L13-figures.txt`), after choices 5 and 6,
+research note 87 with the lead's addition, and two sources read by the lead at the
+source: Meselson and Stahl 1958 in full, and Lee, Popodi, Tang and Foster 2012 (its rates
+and its check on selection). Worked in a small world at a raised chance of error; not
+built. Two things the choices ask for are left out of this draft and named below.**
+
+**What it is for, from what is to be seen.** Descendants that differ from their ancestor
+in what they do, where the difference is inherited. A gene that is copied twice and whose
+copies then come to differ. Lines that lose what they do not use.
+
+**In reality.**
+
+- When a cell's DNA is copied each daughter molecule holds one strand of the parent's and
+  one new strand (demonstrated; Meselson and Stahl 1958, read in full). So an error of
+  copying is made in the new strand of either daughter, and neither daughter is "the
+  original".
+- Wild-type *E. coli* carries about 1.0 new change in a thousand genomes a generation
+  (0.87 and 1.14 in two sets of lines); without mismatch repair, 150 times more: 0.15 a
+  genome a generation. Strains without that repair are found in nature (demonstrated;
+  Lee and others 2012, read at the source).
+- Changes of one base are the most common; insertions and deletions of a few bases are a
+  tenth of them (the same paper). Copies of whole genes arise at one in a million to one
+  in a hundred cells a generation and are often lost again (reported: summaries in note
+  87, not read at their source).
+- Of single changes to a real organism most do little: in *E. coli* about 1% kill and the
+  mean cost is about 0.3%; in an RNA virus a quarter kill (reported: note 87, from
+  summaries and one page).
+
+**The law.** At a division (law L10) of a unit that has a genome, each daughter receives
+a copy of the parent's genome, made separately for each. For each gene of the parent, in
+order (`i`: its place, from 0), and for each daughter (`side` 0: the front daughter, 1:
+the back), with `d(j) = rnd(seed, step, n, 0x43000000 | side << 20 | i << 8 | j)` and
+`n` the number of the piece that divides:
+
+1. **An error happens when `d(0) & 0xFFFF < err`**, with `err` the world's chance of an
+   error in a gene, of 65,536: **1,024, one gene in 64**, in a world of step 2. With no
+   error the gene is copied as it is.
+2. **Its kind**, from `d(1) & 15`:
+   - **0 to 9: one number or one pattern of the gene changes.** Which one is
+     `d(2) mod (4 + 2 x its sites)`, over, in order, its basal level, its strength of
+     making, its decay, its product's pattern, and each site's pattern and weight.
+     A pattern has one bit turned (bit `d(3) & 15`). A number moves by a power of two,
+     `2^(d(3) mod K)`, down if `d(4) & 1` and up if not, and is held to its range: the
+     basal level by 1 to 16,384 (`K` 15) within -32,768 to 32,767; a weight by 1 to 1,024
+     (`K` 11) within -1,024 to 1,024; the strength of making by 1 to 32,768 (`K` 16)
+     within 0 to 65,535; the decay by 1 to 1,024 (`K` 11) within 0 to 1,024.
+   - **10, 11: a site is gained**, if the gene has fewer than 4: its pattern is
+     `d(2) & 0xFFFF` and its weight a power of two, `2^(d(3) mod 11)`, below zero if
+     `d(4) & 1`.
+   - **12, 13: a site is lost**, if the gene has any: the site `d(2) mod (its sites)`.
+   - **14: the gene is copied twice**, the second copy next after the first, if the
+     daughter's genome would not pass 64 genes.
+   - **15: the gene is not copied**, unless it is the last gene and no gene before it was
+     kept.
+3. An error that cannot happen (no site to lose, a fifth site, a number already at the
+   end of its range, a 65th gene) changes nothing.
+
+**The daughter's machinery** (law L12). Each gene that is copied keeps its share of the
+parent's part, whatever changed in it. A second copy starts with nothing. The part of a
+gene that is not copied is held by no product, and is divided again among the daughter's
+genes at its next tick, at no cost.
+
+**The chance is a number of the world.** At 0 every copy is exact, which is law L12
+alone (choice 6: mutation can be turned off). The worked case below and the engine's
+tests use 16,384, one gene in four, so that a short run shows every kind of error.
+
+**Why these, each the lead's choice.**
+
+- **Both daughters, separately.** From Meselson and Stahl. If the front daughter kept the
+  parent's genome unchanged, the piece that keeps its number would be a line that never
+  changes; in a world of units pointing up that was the line holding each place in the
+  light (E029).
+- **One gene in 64.** Choice 6 fixed beforehand that at the starting genome's length
+  between one in ten and one in three daughters carry a change: at ten genes this gives
+  0.146. It is also the rate of *E. coli* without mismatch repair (0.15), so it is a rate
+  a living cell has, at the high end. A genome here has about ten genes and some seventy
+  numbers, not millions of bases, so the rate for each gene is not a real one; only the
+  share of daughters that differ is carried over.
+- **A number moves by a power of two**, small steps and large ones equally often. Our
+  hand. It lets a number be tuned finely and also moved across its range in few changes,
+  and it favours no scale.
+- **Ten parts in sixteen to one number or pattern, four to a site, one to a second copy
+  and one to a loss.** Our hand, with the order of real cells (single changes commonest,
+  whole genes rarest). Second copies and losses are equally likely: no source read gives
+  their ratio for genes.
+- **The order of genes means nothing yet**, so moving a stretch of genes (choice 5) is
+  left to the law that recombines two genomes.
+
+**Worked figures** (`L13.py`, the starting genome of law L12 in the world of seed 1).
+
+- Of 100,000 copies, 14,759 carry at least one error (0.1476; the formula gives
+  0.1457). Errors by kind: a number or pattern 9,664; a site gained 2,003; a gene not copied 1,002; a gene copied twice 905; a site lost 212; and 2,048 that could not happen (mostly a site to lose where there is none). The copies hold 10 genes in 98,121, 9 in 983, 11 in 886, and 8 or 12 in 5 each genes.
+- **What one change does**, for 1,500 copies with exactly one error that changes the
+  genome. Each changed genome is put through law L12's tick in a unit growing at world
+  C's rate until its shares settle, and read in mid cycle and over a ladder of sizes.
+
+  | Where the change fell | Copies | Nothing changes | Only the size at division | A drive moves a little | A working drive up by over a tenth | Down by over a tenth | Under half | Never divides | Divides at every tick |
+  |---|---|---|---|---|---|---|---|---|---|
+  | A working gene | 918 | 207 | 0 | 85 | 92 | 158 | 376 | 0 | 0 |
+  | The dividing gene | 148 | 42 | 42 | 0 | 0 | 0 | 0 | 59 | 5 |
+  | A gene that drives nothing | 434 | 212 | 0 | 196 | 0 | 14 | 12 | 0 | 0 |
+  | All | 1,500 | 461 | 42 | 281 | 92 | 172 | 388 | 59 | 5 |
+  | As a share | | 0.307 | 0.028 | 0.187 | 0.061 | 0.115 | 0.259 | 0.039 | 0.003 |
+
+
+- So a third of single changes do nothing or only move the size at division (0.335),
+  a third move a drive by a graded amount in either direction (0.363), a quarter take a
+  working drive under half (0.259), and one in 23 stops division or runs away with it
+  (0.043). **The format passes choice 5's own test
+  on paper**: single changes neither mostly do nothing nor mostly kill. What they do to a
+  unit's descendants in a world is not worked here.
+- **In a world** (`python L13.py world`; the print is `L13-world.txt`): law L10's growing
+  case in bright light, the unit made by its genome, an error in one gene in four, 6,000
+  steps. Three divisions, at steps 256, 3,168 and 4,832; all six daughters differ from
+  their parent, with 2 to 6 errors each (at step 256 the front daughter: a change to the
+  strength of making of gene 2; the back daughter: a bit of gene 4's product, gene 5's
+  basal level, and gene 8 not copied). The four pieces at the end hold 10, 10, 9 and 9
+  genes and 270, 186, 289 and 182 thousand millions of matter; one has lost its gene for
+  building A (that drive is 0), and one drives building C at 253 after a change to that
+  gene's strength of making, and building B at 30 after a bit of that gene's product.
+  Law L12's checks hold at every tick (the energy, and the parts within the built B).
+
+**Limits, stated.**
+
+- **Buying a more exact copy is not in this draft.** Choice 6 chose a lowest fidelity set
+  by us with higher fidelity bought with energy. Here every unit copies at the lowest
+  fidelity and none can do better. Why it is left out for now: the placed unit does not
+  spend on fidelity (choice 8), a product that drives fidelity would have to arise from
+  a pattern many changes away, and the cost of fidelity is the one number of choice 6 for
+  which no measurement was found. It is added as its own law before any run long enough
+  for it to matter, and the plan check says so to Om.
+- **The genome is not yet matter.** Choices 4 and 5 make a genome element C in proportion
+  to its length, so that a longer one costs more to carry and to copy. Here a gene that
+  is not expressed costs nothing, and only the limit of 64 genes bounds a genome. The
+  length of every genome is read in every run until this is in a law.
+- **An error shows in the daughter it was made in.** In a cell a miscopied base sits
+  opposite a correct one until the next copying, so it shows a generation later, in one
+  of two granddaughters. Not carried.
+- **Second copies and losses are of one gene**, never of a stretch.
+- **At most 64 genes.** A second copy that would pass it is not made; such refusals are
+  counted, and one refusal in a run means the limit is in the way.
+
+**A form a graphics card can compute.** Copying is done on the processor at a division,
+as divisions are now: a new genome is entered in the table when a copy differs from
+every genome in it, and a genome no unit carries is dropped. The card holds the table
+and a number on each unit, as for law L12.
+
+**Does not yet include.** Buying fidelity. The genome as matter. Two genomes in one unit
+and their recombination (L15). Damage to a genome from light or heat.
+
+**What would show it wrong.** Any figure above differs. With this law on, the share of
+divisions whose daughter differs from its parent is outside 0.13 to 0.16 for genomes of
+ten genes. The starting genome's lines do not persist with it on (the first run of step
+2). Most genomes in a run reach 64 genes.
+
+---
+
 ## Change log
 
+- 5 Dec 2026: L13 (copying a genome, with errors) drafted: the copying itself and what
+  single changes do to the starting genome are worked in `L13.py`; not yet worked in a
+  world. Buying fidelity and the genome as matter are left out of the draft and named.
 - 5 Dec 2026: L12 (the genome and its network) drafted and worked, version 2: a gene's
   product is a part of the unit's built B, a drive is the share of the machinery that
   matches an act, and what a unit builds or takes apart is divided among its genes by

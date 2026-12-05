@@ -82,6 +82,23 @@ The lead's, for part 1. Those for part 2 are added below once E030 is read.
 | Checks 1 to 7 | pass, perhaps after one round on the widths of products of large numbers | `L12.py`; B023 passed its worked case at the first try |
 | The cost of the tick in the engine | under 2% of a step's time in test 10's world | a few sums over 10 genes for each unit, once in 32 steps |
 
+**Added 5 Dec 2026, after E030 was read and before anything is built: the predictions
+for part 2.** Beside E030's runs of the same seeds (T1, T2), whose own difference from
+seed to seed is the measure of chance.
+
+| What | Predicted | Carried from |
+|---|---|---|
+| Checks 8 to 12 | pass | the worked program; E030's checks |
+| Living at the end, both seeds; level | 2,200 to 2,400; yes | T1 2,298 and T2 2,324; the drives are the same 128 |
+| The living matter passes 200,000 | between steps 46,000 and 66,000 | T1 48,200 and T2 60,500: the seeds differ by 12,000 steps, so this figure cannot tell the two kinds of unit apart |
+| Median time between divisions, steps 84,000 to 126,000 | 1,480 to 1,620 | 1,504 and 1,515; a division waits for a tick (up to 32 steps) and a little of the energy goes to remaking |
+| The parent's built matter at division: median | 306 to 320 thousand millions | the worked cases: 318 dim, 311 bright |
+| Mean life over the last 14,000 steps; C3 | 15,000 to 16,500; under 0.002 | 15,683 and 15,821; a unit with no energy pays nothing for remaking |
+| Founders over steps 63,000 to 126,000; the chance two living share one | 95 to 135; 0.009 to 0.016 | 111 and 117; 0.0114 and 0.0117 |
+| Share of the living from founders in the four bands | 0.50 to 0.70 | 0.63 and 0.61 |
+| Energy spent on remaking, beside the energy of building, over the run | 0.02 to 0.10 | the worked cases: 0.022 bright, 0.103 dim; the units that build are in the light |
+| Cost, as a lower bound | 60 minutes a run with nothing else on the machine | E029's runs; the tick is a few sums once in 32 steps |
+
 ## What each outcome would mean
 
 - **Part 1 passes and part 2 gives the hand-made world's figures within the bands.** The

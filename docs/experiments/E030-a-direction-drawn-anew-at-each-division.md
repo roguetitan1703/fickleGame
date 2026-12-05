@@ -116,3 +116,89 @@ graphics card.
 
 Two runs of about an hour, both at once: about an hour and ten minutes. In the
 predictions as a lower bound.
+
+## Result, 5 Dec 2026 (the engine of build B023, pen-a2 15fdb03; the lead's runs and reading)
+
+Two runs of 126,000 steps on 4 threads, both at once, 100 and 99 minutes. Every figure is
+from the saved records, read with the lead's scripts (`e030-read.sh` and what it calls).
+
+**All seven checks pass.**
+
+| # | T1 (seed 1) | T2 (seed 2) |
+|---|---|---|
+| 1 | 1,261 records, one value of the five accounts, no negative amount | the same |
+| 2 | `living` equals `fe units` in 19 of 19 saves | 19 of 19 |
+| 3 | With no `--turn`: both start files equal E027's byte for byte, and the save at step 7,000 equals E027's (seed 1) | |
+| 4 | The start file equals world C's in every column of `fe units` | the same |
+| 5 | 98,726 axes looked at: none outside the 64; 16 first units still pointing up | 94,093; none; 22 |
+| 6 | Of the first 200 divisions, 80 could be read at the next save (in the other 120 a daughter had divided again or was gone): both daughters hold the drawn axis in 80 of 80 | 82 of 82 |
+| 7 | 15,356 divisions, the front daughter above its sister in 0.4786; the eighths of the circle hold 0.112 to 0.137 of the living at the end | 14,782; 0.4859; 0.113 to 0.135 |
+
+Check 6 was written for 200 divisions and could be read for 80: a save every 7,000 steps
+is too far apart for pieces that divide every 1,500. None of those read is wrong.
+
+**What the world does.**
+
+| | T1 | T2 | Beside (E027, E029) |
+|---|---|---|---|
+| Living at the end | 2,298 | 2,324 | U 2,372 and 2,364; S 2,287 |
+| Living over steps 84,000 to 126,000 | 2,254 to 2,337 | 2,252 to 2,331 | |
+| Living matter at the end (thousand millions) | 201,737 | 201,560 | |
+| The living matter passes 200,000 at step | 48,200 | 60,500 | S 48,600; U 61,500 |
+| Mean life over the last 14,000 steps | 15,683 | 15,821 | 15,560 to 15,790 |
+| Share of built matter not living (C3) | 0.00108 | 0.00099 | 0.00096 to 0.00107 |
+| Time between divisions, steps 84,000 to 126,000: median (quartiles) | 1,504 (1,216 to 2,993) | 1,515 (1,217 to 2,952) | U 1,486; S 1,527 |
+| Of those divisions, by a piece that had divided before | 0.496 | 0.496 | U 0.73; D 0.27; S 0.497 |
+| Founders of step 63,000 with living descendants at step 126,000 | 111 | 117 | U 137 and 126; D 140; S 96 |
+| ... all of them in the top 16 rows at step 63,000 | 111 | 117 | |
+| The chance that two living share one | 0.0114 | 0.0117 | U 0.0088; S 0.0156 |
+| Half of the living descend from | 34 founders | 32 | |
+| Pieces living through as the same piece; their lines' share | 27; 0.26 | 38; 0.35 | U 130 and 0.99; D 2 and 0.02 |
+| Share of the living whose founder was in the four bands beside the places where the water parts | 0.63 | 0.61 | 0.60 to 0.66 |
+| The living in those four bands at step 63,000, as a share of all | 0.289 | 0.268 | a third by area |
+
+- **The places in the top rows are contested, as in the sideways world.** The founders
+  fall from the 126 to 140 of the worlds pointing up and down to 111 and 117, the chance
+  that two living share a founder rises from 0.0088 to 0.0114 and 0.0117, and a division
+  is as often by a piece that divided before as by a newborn (0.496 in both runs).
+- **The favoured places stay, as predicted.** The units living in the four bands at step
+  63,000 are 0.29 and 0.27 of the living; 63,000 steps later their descendants are 0.63
+  and 0.61. Every founder was in the top 16 rows.
+- **The luck of an unchanged eighth is larger than in the earlier worlds.** Of eight
+  eighths listed at step 63,000, the descendants hold 0.053 to 0.164 of the living at
+  step 126,000 in T1 (standard deviation 0.040) and 0.069 to 0.238 in T2 (0.060), against
+  0.026 and 0.036 in the sideways world and world C. Not explained; it is the measure
+  experiment E031 has to beat, and E031 takes its own from these runs.
+
+### The predictions
+
+| What | Predicted | Seen | |
+|---|---|---|---|
+| Checks 1 to 7 | pass | pass; check 6 on the 80 and 82 divisions that could be read | Right |
+| Living at the end; level | 2,260 to 2,400; yes | 2,298 and 2,324; yes | Right |
+| The living matter passes 200,000 | between steps 48,000 and 62,000 | 48,200 and 60,500 | Right, at both ends of the range |
+| Median time between divisions | 1,400 to 1,800 | 1,504 and 1,515 | Right |
+| Share of divisions by a piece that had divided before | 0.44 to 0.54 | 0.496 and 0.496 | Right |
+| Mean life; C3 | 15,000 to 16,500; under 0.002 | 15,683 and 15,821; 0.00108 and 0.00099 | Right |
+| Founders over steps 63,000 to 126,000; the chance | 85 to 125; 0.010 to 0.020 | 111 and 117; 0.0114 and 0.0117 | Right |
+| Pieces living through; their lines' share | 3 to 40; under 0.4 | 27 and 38; 0.26 and 0.35 | Right |
+| Share of the living from founders in the four bands | 0.50 to 0.70 | 0.63 and 0.61 | Right |
+| Cost, as a lower bound | 56 minutes a run | 100 and 99 | Above the bound, and no measure of the engine: from 08:03 another job of four workers shared the machine |
+
+Ten of ten right. The ranges were set from four earlier worlds that bracket this one, so
+this is the least surprising run so far; what it adds is that the bracket holds.
+
+### What it means, by the list written beforehand
+
+The first outcome. **Part (c) does what it was written for and no more.** A place in the
+top rows is no longer handed down one line, and the favoured places are the flow's. So
+world C with part (c) is the candidate world for step 2, and whether those places stop a
+better unit from winning is measured directly by experiment E031. Only that measurement
+decides whether a flow that changes in time is derived before step 2.
+
+### Done differently from what was written
+
+Nothing in the runs. Check 6 could be read for 80 of the 200 divisions it names (above).
+The reading of an unchanged eighth was added after the runs had started and before they
+were read; it is not one of the file's predictions.
+

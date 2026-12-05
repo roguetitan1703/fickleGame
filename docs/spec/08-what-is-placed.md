@@ -110,3 +110,14 @@ reported (plan, section 3). It is never adjusted against what evolves.
   137 to 140 founders over 63,000 steps; pointing sideways it is contested, 96, and the world
   fills a fifth sooner). In a world with law L11's part (c) the placed direction lasts only
   until a unit's first division.
+- 5 Dec 2026 (law L12, version 2, by the lead): **the spare genes of the starting genome
+  are expressed, not silent.** This choice said the placed unit carries "a few genes that
+  are not expressed". In law L12 a drive is a share of the unit's machinery, and the
+  hand-made unit drives its six acts at 128 of 1,024, three quarters of its capacity. To
+  be that unit, the starting genome must leave a quarter of its machinery idle, and idle
+  machinery is the product of a gene that drives nothing. So the three spare genes are
+  expressed and hold that quarter. They are still the material for duplication and change
+  to work on. What follows, and is stated wherever it bears: losing one of them is a gain
+  where capacity limits a unit (drives of 140 against 128), so the first easy change of
+  the starting genome is a loss. Experiment E031 measures by hand what that gain does in
+  the world. The starting genome so far: versions 0a, 0b, 0c, 1 and 2, five in all.
