@@ -115,6 +115,10 @@ negative amount; no unit at step 63,000 whose drives disagree with the list; at 
 the nine saves no living unit whose drives disagree with its descent; 323 of the 646
 living in the columns listed and none outside.
 
+*(The column of the time between divisions in this table is wrong by a fault of the
+lead's reading script; corrected at the end of this file, "Correction and addition, 5 Dec,
+15:37". The shares, the slopes and the rule are not affected.)*
+
 **What the listed units did, at step 126,000, beside E031's runs of the same listing**
 (seed 1, near; the unchanged listing began as 0.144 of the living):
 
@@ -193,4 +197,54 @@ That the world cannot select. Units that plainly could not live (no division at 
 were not tried, and a difference in where a unit stays was not tried. One seed, one
 place. And the measure is the share after 63,000 steps: a difference that tells only
 over ten times that would not show.
+
+## Correction and addition, 5 Dec 2026, 15:37 (from the same records; no new run)
+
+**The correction.** The engine gives the number of a removed piece to a later piece, and
+the lead's script for the time between divisions told the listed kind by the number
+alone (see the correction of the same hour in E031's file). Corrected, the column reads:
+
+| All six drives | Time between divisions in the top 16 rows, the kind over the rest (median) | Written before |
+|---|---|---|
+| 64 (N1h) | **1.494** (2,296 over 1,537) | 1.435 |
+| 114 (N1-) | 1.064 (1,570 over 1,475) | 1.020 |
+| 128 (unchanged) | 1.018 (1,533 over 1,506) | 0.985 |
+| 140 (N1+) | 1.017 (1,499 over 1,474) | 0.987 |
+| 256 (N1d) | 0.980 (1,466 over 1,496) | 0.950 |
+
+Units with half the drives take 47% longer between divisions than the same units
+unchanged (written: 44%); with double, 4% less (written: 5%). The two predictions of this
+column stay right (1.494 against "1.25 or more"; 0.980 against "0.90 to 1.02"); the
+figure "unchanged: 0.985" quoted in the prediction is 1.018. The means: 3,925 steps
+(half) against 3,099 for the same units unchanged, 27% more.
+
+**The addition: births and losses of the listed kind, steps 63,000 to 126,000.** Read as
+the list of outcomes orders, from the records only. A division adds one unit. A unit
+"passes to not living" when its built matter falls under the line the record uses
+(the `waste` lines of the record of events, written every 100 steps); a few pass back.
+The kind is told by descent. Each count is also given for one living unit of the kind
+in 1,500 steps, the living counted at the ten saves.
+
+| All six drives | Living of the kind at step 126,000 (323 at the start) | Divisions | Passed to not living | Passed back | Divisions for one living unit | Passages to not living for one living unit | Net |
+|---|---|---|---|---|---|---|---|
+| 64 | 658 | 1,770 | 1,463 | 28 | 0.0839 | 0.0694 | +0.0159 |
+| 114 | 603 | 1,975 | 1,743 | 48 | 0.0930 | 0.0821 | +0.0132 |
+| 128 (unchanged) | 735 | 2,201 | 1,862 | 73 | 0.0968 | 0.0819 | +0.0181 |
+| 140 | 792 | 2,328 | 1,943 | 84 | 0.0986 | 0.0823 | +0.0199 |
+| 256 | 889 | 2,457 | 1,997 | 106 | 0.1020 | 0.0829 | +0.0235 |
+
+In all five runs every passage to not living is below row 16 and every division but 26
+is above it. The rest of the living, in the five runs: 0.088 to 0.090 divisions and
+0.098 to 0.099 passages for one living unit.
+
+- **With half the drives the kind makes a fifth fewer divisions (1,770 against 2,201)
+  and loses a fifth fewer units (1,463 against 1,862).** For one living unit: 13% fewer
+  divisions and 15% fewer passages to not living. The two nearly cancel: the net is
+  +0.016 a generation against +0.018.
+- From 114 to 256 the passages to not living for one living unit are the same to one
+  part in a hundred (0.082 to 0.083); the divisions rise from 0.093 to 0.102.
+- So the sentence of the result above, that the rate of division hardly decides a
+  line's share, is sharpened to what the records carry: **half the drives lowers the
+  kind's losses as much as its births.** Why its units below the light last longer, or
+  fewer of them go down, is not read here and is not known.
 

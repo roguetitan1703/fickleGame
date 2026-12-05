@@ -405,6 +405,10 @@ The world's living matter at the end is 201,573 to 201,979 in the six runs (unch
 **The time between divisions, steps 63,000 to 126,000**: the median of the listed kind
 over the median of the rest, in the same run.
 
+*(The figures of this table and of the table of the same name further up are wrong by a
+fault of the lead's reading script; the corrected table is at the end of this file,
+"Correction, 5 Dec, 15:37". The shares are not affected.)*
+
 | | Drives 140 | Unchanged | Drives 114 |
 |---|---|---|---|
 | Seed 1, near | 0.987 (1,469 over 1,489) | 0.985 (1,504 over 1,527) | 1.020 (1,522 over 1,492) |
@@ -471,4 +475,34 @@ Seed 2 was run with both kinds near and none far, as an addition written before 
 runs, because no kind had gained in seed 1. The continuation to step 189,000 was not
 run. The reading of what limits a unit was added during the experiment, overstated by
 the lead in "Result so far", and corrected in "Correction".
+
+## Correction, 5 Dec 2026, 15:37: the times between divisions were read with a faulty script
+
+Found by the lead while reading experiment E034's records. The engine gives the number of
+a removed piece to a later piece. The lead's script for the time between divisions
+(`e031gap.py`) told the listed kind by the piece's number alone, so a piece that took
+the number of a removed piece of the listed kind was counted with that kind whatever its
+descent, and so were its descendants. The shares, check 3 and every figure of
+`e031read.py` follow descent by number and step of making and are not affected (the
+script's own count of the kind's living at step 126,000 equals the share's).
+
+The script now gives a daughter its parent's kind whatever its number held before.
+**The corrected table** (the median of the listed kind over the median of the rest, in
+the same run; divisions in the top 16 rows, steps 63,000 to 126,000):
+
+| | Drives 140 | Unchanged | Drives 114 |
+|---|---|---|---|
+| Seed 1, near | 1.017 (1,499 over 1,474) | 1.018 (1,533 over 1,506) | 1.064 (1,570 over 1,475) |
+| Seed 1, far | 0.901 (1,353 over 1,501) | 0.953 (1,450 over 1,521) | 1.049 (1,572 over 1,499) |
+| Seed 2, near | 1.000 (1,492 over 1,492) | 1.043 (1,589 over 1,524) | 1.066 (1,590 over 1,492) |
+
+Against the same units unchanged: a ninth less drive lengthens the time between
+divisions by 4.5%, 10.1% and 2.2% (written before: 2% to 6%); a tenth more shortens it by
+0.1%, 5.5% and 4.1% (written before: 0% to 3%). The direction is as written; the sizes
+are these. No reading of the result changes: no run is told apart by the rule, and the
+rule reads shares.
+
+In a changed run the record begins at step 63,000, so a piece's first division after
+that step has no time before it and is left out (about a seventh of the kind's
+divisions); in the unchanged run the record runs from step 0 and none is left out.
 
