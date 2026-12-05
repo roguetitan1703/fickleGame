@@ -313,3 +313,47 @@ agree, a tenth more or less of the capacity in use does not matter to a unit in 
 world, nothing is concluded about the world from this alone, and the difference to test
 is chosen from what limits. **The promise to the owner is not yet kept: no hand-made unit
 has been shown to take over, because the unit made was not a better one here.**
+
+### Correction, 5 Dec 2026, 12:55: what limits a unit is not found yet
+
+The section "What limits a unit in this world" above says more than its measurements
+carry. Two things read after it was written:
+
+**Where the divisions happen** (E030's run T1, the 8,728 divisions after step 63,000, by
+the row of the parent):
+
+| Rows | Share of the divisions |
+|---|---|
+| 0 to 7 | 0.366 |
+| 8 to 11 | 0.619 |
+| 12 and 13 | 0.015 |
+
+Rows 8 to 15 are where the store of energy runs from full to empty (median 0.01 to 0.22
+of the built matter, against a stop of 4). So the statement "energy does not limit the
+units that breed" holds for the units of the top 8 rows, which make a third of the
+divisions, and is not shown for the units that make the other two thirds.
+
+**The worked case with the water held** (`E034-size.py`: one hand-made unit, light 12, no
+heat law, the oxidised dissolved matter of every cell set back to `c` after every step;
+6,000 steps):
+
+| `c` (thousand millions a cell) | Divides at | Drives | Steps between divisions |
+|---|---|---|---|
+| 0.3, 1 and 3: the same figures | 315 | 128 | 2,975 |
+| the same | 315 | 140 | 2,723 |
+| the same | 315 | 114 | 3,333 |
+| the same | 283, 252, 158 | 128 | 2,975 |
+
+In that case the amount of matter outside makes no difference down to 0.3, the size at
+division makes none, and the drives do (9% more drive, 8.5% less time). It is not the
+world: it has no heat law, no neighbours and no shade, and it sets the unit's own cell
+back at every step, so matter never runs short beside the unit. But it says the reading
+"the dissolved matter reaching its surface limits a breeding unit" does not follow from
+the average of the top band, and that a smaller size at division is not shown to help.
+
+**What stands:** in seed 1 a tenth more drive is not told apart from none, near or far;
+the units of the top 8 rows hold a full store; the top band's dissolved matter is at an
+eighth of the deep water's; two thirds of the divisions are in rows 8 to 11. **What does
+not stand:** any one of light, matter or capacity named as what limits. What a unit
+holds in its pools (taken up and not yet reduced; reduced and not yet built) would say
+which step is short, and no command prints it. That is for plan check 12 to order.
