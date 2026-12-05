@@ -202,7 +202,7 @@ E029's and E030's runs. Four runs one at a time: about two and a half hours; the
 seed 2, 75 minutes more; a continuation the same again, with E030's two runs continued
 beside. In the predictions as a lower bound.
 
-## Result so far, 5 Dec 2026, 12:30 (the engine of build B025, pen-a2 e713eec; the lead's runs and reading)
+## Result so far, 5 Dec 2026, 12:05 (the engine of build B025, pen-a2 e713eec; the lead's runs and reading)
 
 The two runs of the unit with more drive, seed 1, are read. The two of the unit with less
 drive are running; seed 2 and the reading by the rule are added when they end. Every
