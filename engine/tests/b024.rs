@@ -81,8 +81,10 @@ fn settle(gs: &[Gene], grow: i64) -> Vec<i64> {
     let es: Vec<i64> = xs.iter().zip(gs).map(|(x, g)| x * g.mk as i64).collect();
     let tot: i64 = es.iter().sum::<i64>().max(1);
     let mut p: Vec<i64> = es.iter().map(|e| ((b as i128 * *e as i128) / tot as i128) as i64).collect();
-    for _ in 0..3000 {
-        b += (b * grow) >> 16;
+    // L12.py runs 3,000 ticks, where B (doubling in 46 ticks) passes 2^100; here B stays inside the
+    // engine's 64 bits, so the run is 1,000 ticks (B near 2^58), by when every share has long settled
+    for _ in 0..1000 {
+        b += ((b as i128 * grow as i128) >> 16) as i64;
         let lost: Vec<i64> = p.iter().zip(gs).map(|(q, g)| (q * g.dk as i64) >> 10).collect();
         p = genome::remake(&p, b, &xs, gs, &lost).0;
     }
@@ -495,12 +497,17 @@ fn b24_test14_two_genomes_in_one_world() {
         (w, root)
     };
     let (w, root) = run(1, true);
+    // The tick's shares are P / B of the tick; step 3,000 is 24 steps after the tick at 2,976, and the
+    // piece's B has moved since (the unchanged units then read 129 at gene 0 to 5, from the engine's
+    // run), so the shares are read as the tick makes them from the pieces as they stand at 3,000.
+    let mut wt = w.clone();
+    genome::network(&mut wt);
     let mut most = 0i64;
     let mut changed_n = 0;
     for (i, p) in w.pieces.iter().enumerate() {
         let r0 = root[&p.n];
         assert_eq!(w.gid[i], root_gid[&r0], "piece {} does not carry the genome of the unit {} it descends from", p.n, r0);
-        let sh = genome::piece_shares(&w, i);
+        let sh = genome::piece_shares(&wt, i);
         if changed[&r0] {
             changed_n += 1;
             assert!(sh[7] <= 86, "a changed unit holds {} of gene 7", sh[7]);
