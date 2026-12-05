@@ -175,3 +175,101 @@ wrong, or the worked program and the page disagree: nothing of part 2 is read un
 is settled". The runs are made again when the fault is found and corrected, and the
 correction is counted as a change after a failed run, with its class.
 
+## Result, 5 Dec 2026, 18:33: both runs of part 2, made again with the corrected tick
+
+The fault above was in law L12's tick (a unit that could not pay); the law, `L12.py` and
+the engine were corrected (pen-a2 0268e8d, test 15 of `b024.rs`) and both runs made again
+with the program built from that commit (`fe-b024c.exe`). **One run for each of two
+seeds.** Both ran to step 126,000 with exit 0.
+
+### The checks
+
+| # | Check | G1 (seed 1) | G2 (seed 2) | |
+|---|---|---|---|---|
+| 8 | The accounts | one value of the five over 1,261 records; no negative amount | the same | pass |
+| 9 | The recorder against the saves | equal at 19 saves | equal at 19 saves | pass |
+| 10 | The start is the hand-made world | differs from E030's in `syn_a`, `syn_b`, `syn_c` only (0 before the first tick, 128 by hand) | the same | pass |
+| 11 | One genome, and the shares hold | one genome at every save; **34 living units outside the line** | one genome; **28 outside** | **fails** |
+| 12 | Division at the law's size | 15,361 divisions, all between 300 and 330 (304.9 to 326.7) | 15,199 divisions, **0.136 between 300 and 330** (292.1 to 313.8) | **fails in G2** |
+
+Check 11, read as its dated addition says (each save run on to one step after its next
+tick): every unit outside the line is a daughter of a division at that very tick, and
+they come as the two daughters of one division (17 pairs in G1, 14 in G2; built matter
+153 to 155 thousand millions each in G1, 146 to 149 in G2). Their dividing share is 11
+to 15 of 1,024 where the line says 0 to 10, and their six working shares are 126 or 127.
+Of the back daughters made at those ticks, 17 of 66 (G1) and 14 of 72 (G2) are outside;
+the others are inside. No other living unit is outside the line at any save. The line's
+"0 to 10" was the lead's, from the worked cases ("up to 8 of the 1,024 parts"); the world
+gives up to 15. Not traced further.
+
+### The figures beside the predictions
+
+| What | Predicted | G1 | G2 | E030's T1, T2 | |
+|---|---|---|---|---|---|
+| Checks 8 to 12 | pass | 11 fails | 11 and 12 fail | | Wrong |
+| Living at the end; level | 2,200 to 2,400; yes | 2,301 (2,264 to 2,330 over steps 84,000 to 126,000) | 2,381 (2,309 to 2,417) | 2,298; 2,324 | Right at the end; G2 passes 2,400 at times |
+| The living matter passes 200,000 | steps 46,000 to 66,000 | 68,000 | 96,000 | 48,200; 60,500 | Wrong |
+| Median time between divisions, steps 84,000 to 126,000 | 1,480 to 1,620 | 1,504 | 1,504 | 1,504; 1,515 | Right |
+| The parent's built matter at division: median | 306 to 320 | 308.9 | 295.8 | 315 by hand | Right in G1, wrong in G2 |
+| Mean life over the last 14,000 steps; C3 | 15,000 to 16,500; under 0.002 | 15,706; 0.00103 | 15,945; 0.00109 | 15,683; 15,821 | Right |
+| Founders, steps 63,000 to 126,000; chance two living share one | 95 to 135; 0.009 to 0.016 | 107; 0.0126 | 116; 0.0118 | 111; 117 | Right |
+| Share of the living from founders in the four bands | 0.50 to 0.70 | 0.62 | 0.61 | 0.63; 0.61 | Right |
+| Energy spent on remaking, beside the energy of building | 0.02 to 0.10 | 0.335 by the worked program's own figure | 0.318 | | Cannot be scored as written; see below |
+| Cost, as a lower bound | 60 minutes a run | 56.5 minutes | 57.0 minutes | | Wrong (under the bound, with other programs running beside) |
+
+Five lines right, four wrong, one that cannot be scored.
+
+Also read: the living matter at the end is 200,800 (G1) and 200,733 (G2) thousand
+millions, beside T1's 201,736. Ticks at which a unit could not pay for all its remaking:
+261,272 and 254,978. Energy spent on remaking: 1,183,145,815,098,120 and
+1,121,609,582,834,344.
+
+### The energy of remaking: the lead's error in the prediction
+
+The worked program's figure is the energy spent on remaking over 18 times the built
+matter standing at the end less the start. Its cases are a unit that grows. World C is
+level for some 80,000 steps while matter is built, lost and built again and remaking
+goes on, so the matter standing at the end is not the matter that was built: by that
+figure the runs give 0.335 and 0.318, outside the band, and the figure does not mean
+there what it means in the worked case. All the matter built over a run is not
+recorded. Beside the matter built in order to divide alone (half the parent's built
+matter, summed over all divisions) the energy of remaking is 0.028 in both runs, which
+is an upper bound of the like-for-like figure. The lead carried a growing case's figure
+into a level world without saying what it is divided by there.
+
+### The size at division depends on the seed, in the worked program too
+
+Run after the read, to trace the one figure of G2 outside its band (the outcome list
+below names the size at division): `L12.py`'s growing unit by its genome, at four seeds
+(script `gen/e032seed.py` in the lead's folder):
+
+| Seed | Built matter of the parent at its first division: dim, bright |
+|---|---|
+| 1 | 318, 311 |
+| 2 | 307, 304 |
+| 3 | 309, 306 |
+| 4 | 318, 311 |
+
+So the same starting genome (the same levels, strengths and decays; only the patterns
+are placed from the seed) divides at a smaller size in seed 2 by the law's own
+arithmetic, and the engine is not shown wrong by check 12. The band of check 12 and of
+the prediction was written from seed 1's worked cases alone. In the worlds the median is
+below the worked bright figure in both seeds (308.9 against 311; 295.8 against 304).
+**Why the seed changes the size is not traced**: the dividing gene's own numbers are the
+same in all four seeds.
+
+### By the list written beforehand
+
+"Part 2 lives but at figures outside the bands. The difference is traced to one of the
+three things that differ by the law (the size at division, the cost of remaking, the
+tick)." Both worlds persist at the hand-made world's level of living units, time
+between divisions, mean life, founders and bands. Outside the bands: the size at
+division in seed 2 (traced to the law: it depends on the seed, by a way not yet found),
+and the step at which the living matter passes 200,000 in both seeds (the living matter
+stands about 0.5% below the hand-made world's at the end, and 200,000 lies inside that
+difference; whether the cost of remaking is the reason is not shown).
+
+Whether version 2 of the starting genome is a starting genome by choice 8, with a size
+at division that differs from seed to seed, is for plan check 13. Nothing is changed and
+no next run is chosen here.
+
