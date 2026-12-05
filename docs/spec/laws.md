@@ -1843,6 +1843,13 @@ law, for each unit, from what it holds at that moment (`B`: its built B):
    unit's cell. What growth adds costs nothing here: law L5 was paid when it was built.
    If the unit holds less than the cost, what is taken apart is scaled down
    (`(lost x f) >> 10` with `f = (E x 1024) // cost`) and steps 5 and 6 are done with that.
+   **If the unit still holds less than the cost, nothing is taken apart and nothing is
+   made at this tick**: its parts stay as they are, each cut to `(P x B) // (sum of P)`
+   where they add up to more than the built B, and the cost is 0. (Corrected 5 Dec 2026.
+   Where the built B has fallen below what the products hold, what is made is the few
+   units the cutting leaves by rounding, and scaling down what is taken apart does not
+   shrink it. The first world runs, E032, stopped on it: a remnant with 9 units of energy
+   was charged 12, and its store went below zero.)
 7. The drive of each act: `(sum over products of strength(product, act) x c) >> 10`, at
    most 1,024, with `c` from the new parts. The drives to reduce, build and break down
    are handed to law L5 as they are. **The drive to divide is on when its drive is 8 or
@@ -2155,6 +2162,11 @@ ten genes. The starting genome's lines do not persist with it on (the first run 
 - 5 Dec 2026: L13 (copying a genome, with errors) drafted: the copying itself and what
   single changes do to the starting genome are worked in `L13.py`; not yet worked in a
   world. Buying fidelity and the genome as matter are left out of the draft and named.
+- 5 Dec 2026: L12 corrected after its first world runs (E032) stopped: a unit that still
+  cannot pay after the cut takes nothing apart and makes nothing at that tick. Before, a
+  remnant whose built B had shrunk was charged for a remainder of rounding and its store
+  went below zero. The law's arithmetic was at fault, not the build: `L12.py` gave the
+  same. Every earlier worked figure stands; the case is worked (`python L12.py short`).
 - 5 Dec 2026: L12 (the genome and its network) drafted and worked, version 2: a gene's
   product is a part of the unit's built B, a drive is the share of the machinery that
   matches an act, and what a unit builds or takes apart is divided among its genes by

@@ -43,3 +43,12 @@ one bit of the product of the dividing gene changed, bright: 500: 1 pieces, buil
    divisions at (step, built of the parent in thousand millions): (832, 354)
    the unit of lowest number at the end: drives [128, 128, 128, 128, 128, 128, 0, 0, 0, 0, 0]; shares of its machinery [128, 128, 128, 128, 128, 128, 0, 86, 85, 85]
    energy spent on remaking products 146,917,606,040 (0.050 of the energy of building what was built); ticks at which a unit could not pay for all of it: 1
+a unit whose built B fell since its last tick: the parts add up to 90,246,185, the built B is 88,160,329
+   taken apart 352,520; made 6 (a remainder of rounding); cost 12
+   usable energy 100: cost taken 12, energy after 88, cut short: no; parts add up to 88,160,327 (2 of the built B held by no product)
+   usable energy 12: cost taken 12, energy after 0, cut short: no; parts add up to 88,160,327 (2 of the built B held by no product)
+   usable energy 11: cost taken 0, energy after 11, cut short: yes; parts add up to 88,160,322 (7 of the built B held by no product)
+   usable energy 9: cost taken 0, energy after 9, cut short: yes, and nothing made; parts add up to 88,160,321 (8 of the built B held by no product)
+   usable energy 1: cost taken 0, energy after 1, cut short: yes; parts add up to 88,160,323 (6 of the built B held by no product)
+   usable energy 0: cost taken 0, energy after 0, cut short: yes; parts add up to 88,160,327 (2 of the built B held by no product)
+   over 45,760 cases (built B fallen by 0 to 2.3%, energy 0 to 39): the cost never passes the energy; nothing made in 10

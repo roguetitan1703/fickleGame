@@ -105,6 +105,29 @@ def shares(P, B):
     return [min(1024, (p * 1024 + B // 2) // B) for p in P] if B > 0 else [0] * len(P)
 
 
+def hold(P, B):
+    # the parts as they are, cut in proportion where they add up to more than the built B
+    s = sum(P)
+    return [(p * B) // s for p in P] if s > B else list(P)
+
+
+def tick_parts(P, B, E, xs, gs):
+    # the tick's arithmetic on the parts alone: the new parts, the cost taken, and whether it was cut short
+    lost = [(p * g['dk']) >> 10 for p, g in zip(P, gs)]
+    Q, made = remake(P, B, xs, gs, lost)
+    cost = COST_EXP * min(sum(lost), made)
+    cut = 0
+    if cost > E:
+        f = (E * ONE) // cost
+        lost = [(q * f) >> 10 for q in lost]
+        Q, made = remake(P, B, xs, gs, lost)
+        cost = COST_EXP * min(sum(lost), made)
+        cut = 1
+        if cost > E:
+            Q = hold(P, B); cost = 0; cut = 2
+    return Q, cost, cut
+
+
 def remake(P, B, xs, gs, lost):
     # take `lost` apart and divide what no product holds among the genes by x * mk
     kept = [p - l for p, l in zip(P, lost)]
@@ -171,6 +194,11 @@ class World(L11turn.World):
                 P, made = remake(a['P'], B, xs, gs, lost)
                 cost = COST_EXP * min(sum(lost), made)
                 self.cut += 1
+                if cost > a['E']:
+                    # the correction of 5 Dec 2026: where the built B has fallen below what the products
+                    # hold, what is made is a remainder of rounding that the cut does not shrink; a unit
+                    # that cannot pay for it takes nothing apart and makes nothing at this tick
+                    P = hold(a['P'], B); cost = 0
             a['P'] = P
             a['E'] -= cost; self.c[HEAT][self.cell_of(a)] += cost; self.spent += cost
             d = self.drives(a)
@@ -404,6 +432,32 @@ def report(part):
         run_growing('with the three genes that drive nothing silenced', change=lean)
         def bit(wd, gs): gs[6]['prod'] ^= 1
         run_growing('one bit of the product of the dividing gene changed, bright', change=bit, light=16)
+
+
+    if part in ('all', 'short'):
+        # the case the first world runs stopped on (E032, run G2, unit 545 at the tick of step 30,496): a
+        # remnant whose built B has fallen 2.3% since its last tick, with a store of 9
+        P = [11280775] * 6 + [0, 7579263, 7491136, 7491136]
+        B = 88160329
+        gs = [dict(mk=128, dk=4)] * 6 + [dict(mk=MK_DIV, dk=1024), dict(mk=86, dk=4), dict(mk=85, dk=4), dict(mk=85, dk=4)]
+        xs = [1024] * 6 + [0, 1024, 1024, 1024]
+        print(f'a unit whose built B fell since its last tick: the parts add up to {sum(P):,}, the built B is {B:,}')
+        lost = [(p * g['dk']) >> 10 for p, g in zip(P, gs)]
+        Q, made = remake(P, B, xs, gs, lost)
+        print(f'   taken apart {sum(lost):,}; made {made} (a remainder of rounding); cost {COST_EXP * min(sum(lost), made)}')
+        for E in (100, 12, 11, 9, 1, 0):
+            Q, cost, cut = tick_parts(P, B, E, xs, gs)
+            print(f'   usable energy {E}: cost taken {cost}, energy after {E - cost}, cut short: {("no", "yes", "yes, and nothing made")[cut]};'
+                  f' parts add up to {sum(Q):,} ({B - sum(Q)} of the built B held by no product)')
+        worst = 0; n = 0; third = 0
+        for B0 in range(90_000_000, 90_002_000, 7):
+            for fall in (0, 3, 900_000, 2_085_856):
+                P0 = [(B0 * x * g['mk']) // sum(x * g['mk'] for x, g in zip(xs, gs)) for x, g in zip(xs, gs)]
+                for E in range(0, 40):
+                    Q, cost, cut = tick_parts(P0, B0 - fall, E, xs, gs)
+                    n += 1; worst = max(worst, cost - E); third += cut == 2
+                    assert cost <= E and all(q >= 0 for q in Q) and sum(Q) <= B0 - fall
+        print(f'   over {n:,} cases (built B fallen by 0 to 2.3%, energy 0 to 39): the cost never passes the energy; nothing made in {third:,}')
 
 
 if __name__ == '__main__':
