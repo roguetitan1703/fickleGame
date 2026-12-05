@@ -1754,6 +1754,190 @@ within chance; a piece with a bond changes its axis at a division.
 
 ---
 
+## L12. The genome and its network: from genes to what a unit does
+
+**Status: a draft, written 5 Dec 2026 from the lead's worked program
+(`docs/spec/worked/L12.py`, which includes L1 and L4 to L11 with part (c) unchanged), after
+choices 4, 5 and 8, research notes 86, 87, 89 and 90 with the lead's additions, and Stoebel,
+Dean and Dykhuizen 2008 read in full by the lead. Not built. Not final: two points are
+marked open below. Copying a genome and changing it are law L13's; here a daughter's genome
+is its parent's.**
+
+**What it is for, from what is to be seen.** Units that differ in what they do, where the
+difference is carried by something copied at division. A unit that does more of one thing
+and less of another when its own state changes. And, later, cells of one body that differ
+though they hold the same genome.
+
+**In reality** (research note 86, read by the lead with its two additions; one source
+opened by the lead).
+
+- A gene is expressed according to what is bound at its regulatory sites, and has a level
+  of expression of its own when nothing is bound (established).
+- A regulator binds a site more weakly for each mismatch, by about 1 to 3 kT a mismatch,
+  that is by 3 to 20 times (demonstrated for several factors).
+- A gene held down by its own product is common: over 40% of the known transcription
+  factors of *E. coli* by one summary, and it shortens the time to reach a level to about a
+  fifth of a cell cycle (reported: search summaries in note 86, not read at their source).
+- A lasting product is diluted only by growth, so its level follows growth with a delay of
+  about a generation; a short-lived one follows its gene at once (established).
+- **Expression costs, and the cost is in the making.** A strain of *E. coli* that expresses
+  the lactose operon in full with no lactose loses 10.28% a generation on glucose and 9.69%
+  on succinate. The cost of each gene follows the amount made. A protein tagged so that it
+  is broken down and its parts returned costs the same; with the ribosome-binding site
+  removed the cost is gone (demonstrated; Stoebel, Dean and Dykhuizen 2008, read in full).
+
+**What is fixed for a world.**
+
+- **A pattern** is 16 bits. **The strength** between two patterns is 1,024 shifted down two
+  places for each bit in which they differ: 1,024, 256, 64, 16, 4, 1, and nothing from six
+  bits on. (Four times a bit is inside the measured range. Two places and not three, so
+  that a connection can be found weak, five bits away, and improved a step at a time.)
+- **What a unit reads**, each with a pattern and a level from 0 to 1,024. So far 13, which
+  is choice 4's list as far as the laws give it:
+  - the built matter of each element, and the volume, as whole-number logarithms: 64 to a
+    doubling, counted from `2^24`, so 1,024 at `2^40`;
+  - each of the seven internal pools as the logarithm of its ratio to the built matter: 64
+    to a doubling, 1,024 at equal amounts;
+  - the usable energy as a share of the store's limit;
+  - the warmth of its place (law L8's factor, halved).
+- **What the network can change at step 2**, each with a pattern: for each element the
+  drive to reduce, to build and to break down (law L5); the drive to divide; and how uneven
+  the division is (law L10). 11 in all. Oxidising, transport and the levels of law L9 come
+  with their steps.
+- **The 24 patterns are placed from the world's seed**, in order, as
+  `rnd(seed, PLACE, i, t) & 0xFFFF`, drawing again (`t` + 1) while a pattern is within 3
+  bits of an earlier one. So no two of them have a strength of 16 or more between them, and
+  what lies a small change away differs from world to world (choice 5).
+
+**What a gene holds.**
+
+- **A basal level** `th`: its expression when nothing matches its sites. Below zero it is
+  a threshold.
+- **Up to 4 sites**, each a pattern and a weight from -1,024 to 1,024 (64 is a gain of one).
+- **A product**: a pattern, a rate of making `mk` (of 65,536) and a rate of decay `dk` (of
+  1,024 a tick).
+
+A genome is an ordered list of genes. A unit holds, for each gene, the amount `P` of its
+product.
+
+**The law.** Every 32 steps (a tick), at the start of the step and before law L10, for each
+unit, from what it holds at that moment (`T`: its built matter):
+
+1. The concentration of each product: `c = min(4096, P // (T >> 10))`.
+2. For each site, what it meets:
+   `u = (sum of strength(site, reading) x level + sum of strength(site, product) x c) >> 10`,
+   over all 13 readings and all the unit's products.
+3. The expression of each gene: `x = th + ((sum over its sites of weight x u) >> 6)`, held
+   between 0 and 1,024.
+4. What is made of each product: `made = ((T >> 10) x x x mk) >> 16`, and no more than
+   fills the product to 4 times full scale.
+5. **The cost: 2 units of usable energy for each unit of product made**, which becomes
+   heat in the unit's cell. If the unit holds less than the cost, every `made` is scaled
+   down in proportion.
+6. `P = P - ((P x dk) >> 10) + made`.
+7. The drive of each act: `(sum over products of strength(product, act) x c) >> 10`, at
+   most 1,024, with `c` from the new amounts. The drives to reduce, build and break down
+   are handed to law L5 as they are. **The drive to divide is on when its drive is 8 or
+   more.** The front daughter's share is `512 + (the drive of "uneven" >> 1)`.
+
+The drives hold until the next tick. **At a division** each product is shared like every
+other amount (law L10: the front daughter takes `(P x sh) >> 10`), and the drive to divide
+of both daughters is off until the next tick.
+
+**Why these, each the lead's choice.**
+
+- **The basal level is new.** Choice 5 gave a gene sites and a product only. Choice 4's
+  list of what a unit reads is closed and holds nothing that is always present, so a gene
+  with no regulator could not be expressed at all; and a real promoter has a strength of
+  its own. Choice 5's change log records it.
+- **Amounts as logarithms** is our hand. It lets one gene answer to a size or a pool at any
+  scale, and one step of a weight then means the same share everywhere.
+- **The cost is law L5's cost of building a unit of matter, none of it stored.** A product
+  held at full scale by a unit that doubles is made once over in a generation: `2 T` beside
+  the `18 T` of building, about a tenth, which is Stoebel's figure for one operon expressed
+  in full, taking full scale to be the most one gene makes. The paper points to the
+  machinery of making as what is tied up; choice 5 says energy. **Open:** whether the cost
+  should be taken from the unit's capacity (law L5) and not from its energy.
+- **The drive to divide is on from 8 of 1,024**, not from half. A signal that follows the
+  volume at once has to be remade every tick; at 512 and at 64 a dim unit spent all it had
+  on the signal and never divided (versions 0a to 0c of the worked program). At 8 a
+  working product one bit from the pattern of "divide" would switch it on only above a
+  level of 32, and the placed patterns are 4 bits apart.
+- **Making follows time, not growth.** **Open:** a product made in proportion to the
+  matter a unit gains would hold a level whatever the growth and cost nothing without
+  growth; but a unit that does not grow could then change nothing it does. The lead leans
+  to time, and the starting genome gets the same economy by regulating itself.
+
+**The starting genome, version 1** (choice 8; every version is counted). Written in
+readings and acts and translated into each world's patterns.
+
+- **Six working genes**, one for each of reduce and build for each element. Each has a
+  basal level of 2,172 and one site that matches its own product with the weight -1,024,
+  a rate of making of 1,000 and a product that does not decay. So `x = 2172 - 16 c`: the
+  gene holds its product near 128 and makes only what growth dilutes.
+- **One dividing gene**: a basal level of -14,471 and one site on the volume with the
+  weight 1,024, so its expression is 9 at a volume reading of 905 (built matter of 315
+  thousand millions, the hand-made unit's size); its product is made at 65,535 and
+  decays in full each tick, so the drive follows the volume and is gone in the daughters.
+- **Three genes that are not expressed** (a basal level of 0 and one site and a product
+  with patterns drawn from the seed).
+- A placed unit begins with the six working products at a level of 128.
+
+**Worked figures** (`L12.py`).
+
+- Of two patterns drawn at random, 0.1051 have some strength and 0.0106 have 16 or more.
+  The 24 placed patterns: seeds 1, 2, 3 drew again 3, 2 and 1 times; the least distance is
+  4 bits; 24, 28 and 25 of the 276 pairs have some strength (4 at most).
+- The logarithm of 315 thousand millions is 2,441, a reading of 905; of half that, 841.
+- A working gene alone, in a unit doubling in 1,486 steps: level 128, expression 124,
+  drive 128. In a unit that does not grow: 136, 0, 136.
+- **One change to a working gene** (level, expression, drive): a bit of its product 436,
+  428, 109; a bit of its site 436, 428, 436; its site lost 1,038, 1,024, 1,024; its basal
+  level by 16, a drive of 127 or 129; making halved 121, 236, 121; making doubled 131, 60,
+  131. **One bit of the dividing gene's site:** the unit never divides (16 cases). **One
+  bit of its product:** it divides 2% larger. A bit of a gene that is not expressed:
+  nothing.
+- **Law L10's growing case** (one unit in a dim world of 24 by 24 cells, 2,000 steps). By
+  hand: divides at step 1,052 at 315, holds 342 at the end. By its genome: divides at step
+  1,024 at 313, holds 336; drives of 132 to 135; expression took 0.139 of the energy of
+  building what was built. Every account holds at every step.
+- **A useless gene** in that case. Always expressed, its product lasting and made at
+  1,000: the unit holds 315 at the end and divides at step 1,792. Held at full scale by a
+  product remade every tick: the unit does not grow.
+
+**For a world** (carried to the experiment's predictions): the working drives stand at
+128 in a unit growing at world C's median and at 136 in one that does not grow, against
+128 by hand; a unit divides at the first tick after its built matter passes 313.6
+thousand millions, against 315 at any step by hand; expression adds about a twentieth to
+a tenth to what building costs.
+
+**Limits, stated.**
+
+- **A product is not matter.** It takes energy to make and nothing else; when it decays
+  nothing is returned (the cost was in the making).
+- **A unit whose built matter passes `2^40`** reads the top of the scale.
+- **At most 64 genes in a genome and 4 sites on a gene.** A run stops if a genome would
+  pass 64; nothing is dropped.
+- **The hand-made unit uses three quarters of its capacity** (six drives of 128), so
+  raising them is a gain open to the first change. That is a property of the unit placed,
+  not of this law, and the experiment's predictions say so.
+- **One sterile class.** Sixteen single changes stop division for good.
+
+**A form a graphics card can compute.** Which product meets which site, reading and act
+depends only on the genome, so the strengths are worked once when a genome is made and
+held once for all the units that carry it; a unit holds a number that names its genome.
+The tick is then, for each unit, a few sums over at most 64 genes, once in 32 steps.
+
+**Does not yet include.** Copying and change (L13). Two genomes in one unit (L15). The
+network reaching oxidising, transport, water, permeability or adhesion.
+
+**What would show it wrong.** Any figure above differs; an account changes at a tick; with
+change switched off, the starting genome's unit does not give world C the figures of the
+hand-made unit within the bands the experiment states; most single changes to the starting
+genome either do nothing or stop the unit (choice 5's own test).
+
+---
+
 ## Change log
 
 - 5 Dec 2026: L11 gains part (c), the turning of a free piece by the water (a direction

@@ -111,3 +111,11 @@ shown harder than separating them, which the study did not test (review 74, find
 - 2 Dec 2026, draft 2: the field's terms used throughout; products held as concentrations, with
   gene dosage; expression costs energy; patterns placed differently in each world; two claims of
   evidence corrected (review 74, findings 11, 12, 13).
+- 5 Dec 2026 (law L12's draft, by the lead): **a gene gains a third part, a basal level**: its
+  expression when nothing matches its sites, and below zero a threshold. Choice 4's list of what
+  a unit reads is closed and holds nothing that is always present, so without it a gene with no
+  regulator could not be expressed; a real promoter has a strength of its own. The two things
+  this choice left open are settled in law L12's draft: at most 4 sites on a gene, and the
+  closeness of two patterns of 16 bits is 1,024 shifted down two places for each bit in which
+  they differ. The cost of expression is set there from Stoebel, Dean and Dykhuizen 2008 (read
+  by the lead): 2 units of usable energy for a unit of product made.
