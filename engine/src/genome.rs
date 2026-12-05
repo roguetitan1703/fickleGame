@@ -176,6 +176,44 @@ pub fn remake(p: &[i64], b: i64, xs: &[i64], gs: &[Gene], lost: &[i64]) -> (Vec<
     (kept.iter().zip(&new).map(|(k, n)| k + n).collect(), made)
 }
 
+/// The parts as they are, each cut to `p * b / sum` where they add up to more than the built `b`
+/// (`hold` of `L12.py`).
+pub fn hold(p: &[i64], b: i64) -> Vec<i64> {
+    let s: i64 = p.iter().sum();
+    if s > b {
+        p.iter().map(|v| ((*v as i128 * b as i128) / s as i128) as i64).collect()
+    } else {
+        p.to_vec()
+    }
+}
+
+/// The tick's arithmetic on the parts alone (`tick_parts` of `L12.py`): the new parts, the cost taken
+/// and how far it was cut short (0 not, 1 cut to the energy, 2 nothing made: the unit held less than
+/// the cost even then, the parts stay as they are and the cost is 0).
+pub fn tick_parts(p: &[i64], b: i64, e: i64, xs: &[i64], gs: &[Gene]) -> (Vec<i64>, i64, u8) {
+    let mut lost: Vec<i64> = p.iter().zip(gs).map(|(v, g)| (v * g.dk as i64) >> 10).collect();
+    let (mut np, mut made) = remake(p, b, xs, gs, &lost);
+    let mut cost = COST_EXP * lost.iter().sum::<i64>().min(made);
+    let mut cut = 0u8;
+    if cost > e {
+        let f = ((e as i128 * 1024) / cost as i128) as i64;
+        for q in lost.iter_mut() {
+            *q = (*q * f) >> 10;
+        }
+        let r = remake(p, b, xs, gs, &lost);
+        np = r.0;
+        made = r.1;
+        cost = COST_EXP * lost.iter().sum::<i64>().min(made);
+        cut = 1;
+        if cost > e {
+            np = hold(p, b);
+            cost = 0;
+            cut = 2;
+        }
+    }
+    (np, cost, cut)
+}
+
 /// The drive of the act whose pattern is `q`, from the shares `c` of the products.
 pub fn drive_of(gs: &[Gene], c: &[i64], q: u16) -> i64 {
     let s: i64 = gs.iter().enumerate().map(|(i, g)| strength(g.prod, q) * c[i]).sum();
@@ -265,19 +303,9 @@ pub fn network(w: &mut World) {
         let old: Vec<i64> = w.gp[i * GMAX..i * GMAX + ng].to_vec();
         let c = shares(&old, b);
         let xs = express(gs, &pat, &lv, &c);
-        let mut lost: Vec<i64> = old.iter().zip(gs).map(|(p, g)| (p * g.dk as i64) >> 10).collect();
-        let (mut np, mut made) = remake(&old, b, &xs, gs, &lost);
-        let mut cost = COST_EXP * lost.iter().sum::<i64>().min(made);
         let e = w.chem[i].e;
-        if cost > e {
-            let f = ((e as i128 * 1024) / cost as i128) as i64;
-            for q in lost.iter_mut() {
-                *q = (*q * f) >> 10;
-            }
-            let r = remake(&old, b, &xs, gs, &lost);
-            np = r.0;
-            made = r.1;
-            cost = COST_EXP * lost.iter().sum::<i64>().min(made);
+        let (np, cost, cut) = tick_parts(&old, b, e, &xs, gs);
+        if cut > 0 {
             w.gcut += 1;
         }
         let d = drives(gs, &shares(&np, b), &pat);

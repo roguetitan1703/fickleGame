@@ -524,3 +524,41 @@ fn b24_test14_two_genomes_in_one_world() {
         let _ = std::fs::remove_file(x);
     }
 }
+
+/// Test 15: the case of `python L12.py short`: a unit whose built B fell since its last tick.
+#[test]
+fn b24_test15_a_unit_that_cannot_pay() {
+    let mut gs: Vec<Gene> = (0..6).map(|_| Gene::new(1024, &[], 0, 128, 4)).collect();
+    gs.push(Gene::new(1024, &[], 0, MK_DIV, 1024));
+    gs.push(Gene::new(1024, &[], 0, 86, 4));
+    gs.push(Gene::new(1024, &[], 0, 85, 4));
+    gs.push(Gene::new(1024, &[], 0, 85, 4));
+    let mut p: Vec<i64> = vec![11280775; 6];
+    p.extend([0, 7579263, 7491136, 7491136]);
+    let xs: Vec<i64> = vec![1024, 1024, 1024, 1024, 1024, 1024, 0, 1024, 1024, 1024];
+    let b = 88160329i64;
+    assert_eq!(p.iter().sum::<i64>(), 90_246_185);
+    // (usable energy, cost taken, energy after, cut short, the parts add up to)
+    let want = [(100i64, 12i64, 88i64, 0u8, 88_160_327i64), (12, 12, 0, 0, 88_160_327), (11, 0, 11, 1, 88_160_322), (9, 0, 9, 2, 88_160_321), (1, 0, 1, 1, 88_160_323), (0, 0, 0, 1, 88_160_327)];
+    for (e, cost, after, cut, sum) in want {
+        let (q, c, k) = genome::tick_parts(&p, b, e, &xs, &gs);
+        assert_eq!((c, e - c, k, q.iter().sum::<i64>()), (cost, after, cut, sum), "usable energy {}", e);
+    }
+    // the loop
+    let (mut n, mut third) = (0u64, 0u64);
+    let tot: i64 = gs.iter().zip(&xs).map(|(g, x)| x * g.mk as i64).sum();
+    let mut b0 = 90_000_000i64;
+    while b0 < 90_002_000 {
+        for fall in [0i64, 3, 900_000, 2_085_856] {
+            let p0: Vec<i64> = gs.iter().zip(&xs).map(|(g, x)| (b0 * x * g.mk as i64) / tot).collect();
+            for e in 0..40 {
+                let (q, c, k) = genome::tick_parts(&p0, b0 - fall, e, &xs, &gs);
+                n += 1;
+                third += (k == 2) as u64;
+                assert!(c <= e && q.iter().all(|v| *v >= 0) && q.iter().sum::<i64>() <= b0 - fall, "b0 {} fall {} e {}", b0, fall, e);
+            }
+        }
+        b0 += 7;
+    }
+    assert_eq!((n, third), (45_760, 10));
+}
