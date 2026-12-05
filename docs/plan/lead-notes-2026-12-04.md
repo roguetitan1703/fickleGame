@@ -401,3 +401,38 @@ that a unit that does not grow can still change what it does within a life.
 - **The signal costs as much as all the upkeep of the lasting products** in the dim case
   (0.10 against 0.073): the dim unit spends hundreds of steps just under its size with
   the signal half on. Known, and left: a steeper dividing gene would shorten it.
+
+## Added 5 Dec 2026, 08:15: the two things law L13's draft leaves out, for plan check 12
+
+**Buying a more exact copy (choice 6, part two, C).** Thought through, not decided.
+
+- In law L12 every act is a share of the machinery, so "fidelity" would be a twelfth act
+  whose drive halves the chance of an error for every so many parts of the machinery,
+  down to 1 in 256 of the lowest fidelity (which is the span from *E. coli* without
+  mismatch repair to the wild type, by Lee and others 2012).
+- The trouble found: a share of the machinery costs nothing where light limits a unit
+  (the worked dim case: a gene that drives nothing is free over 2,000 steps). So in dim
+  water fidelity would be free, and note 68's failure (a free fidelity falls far below
+  the useful rate of change) would be built in. Choice 6 says "bought with usable
+  energy"; an energy price at the moment of division cannot be paid by a unit that
+  spends its energy as it comes, so it would stop dim units dividing.
+- A form that may stand: the price is paid in energy at division, and a unit that cannot
+  pay copies at the fidelity it can pay for. A starving unit then copies less exactly,
+  which real bacteria are said to do (not read). To be worked before it is a law.
+- Until then every unit copies at one rate, which is choice 6's alternative A in effect.
+  At that rate the breeding population (about 100 founders over 63,000 steps) makes some
+  hundreds of changed daughters in a run, so nothing waits on this for the first runs.
+
+**The genome as matter (choices 4 and 5).** Thought through, not decided.
+
+- If a gene is so much built C, and built C is shared at division like everything else,
+  the copy is already paid for by ordinary building, and a longer genome costs nothing
+  unless that C does no other work.
+- A price in energy for each gene copied has the same trouble as fidelity above.
+- A form that may stand: the genome's C is built C that does not capture light (law L9's
+  second waveband is taken by built C less the genome's part). One subtraction; a cost
+  in proportion to length (some 2% to 5% of the C's capture at ten genes, by "copying
+  the genome is under 2% of building a cell"). It touches the light law on the card.
+- Until then a gene that is not expressed is free and only the limit of 64 genes bounds a
+  genome; second copies and losses are equally likely, so length drifts. Every run reads
+  the lengths.
