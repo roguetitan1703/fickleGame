@@ -331,3 +331,65 @@ stretch of seed 1 (started 23:21) and S250's three.
 
 So in seed 2 neither smaller kind is called a gain by one run; both lean the same way
 (+18.2 and +15.4, on the same listed units).
+
+## Result so far, 6 Dec 2026, 00:52: the 160 kind in seed 2 on four eighths; the 160 run of seed 1 to step 252,000
+
+### The 160 kind in seed 2, four runs on four different eighths of the living
+
+In all three new runs checks 2, 3 and 5 pass; the kind divides at a median of 150.9 and
+the rest at 295.8 (G2's own 295.8). 278 of 2,221 changed in each.
+
+| Run (eighth) | Share at the start | Share at step 126,000 | Ratio | By the rule, alone (line 2.003) | The same units unchanged: ratio | Slope | Time between divisions, kind over rest |
+|---|---|---|---|---|---|---|---|
+| S160g2 (0) | 0.124 | 0.190 | 1.538 | not told apart | 0.888 | +18.2 | 0.957 |
+| S160g2p1 (1) | 0.128 | 0.251 | 1.954 | not told apart | 1.142 | +17.9 | 0.978 |
+| S160g2p2 (2) | 0.121 | 0.163 | 1.352 | not told apart | 0.804 | +14.2 | 0.978 |
+| S160g2p3 (3) | 0.122 | 0.292 | 2.390 | called a gain | 1.095 | +27.9 | 0.978 |
+
+**The mean of the four ratios is 1.81, above the line 1.543 fixed at 20:31 and 23:09: by
+the rule the 160 kind is called a gain in seed 2.** The mean of the four slopes is +19.5;
+all four are above +14. The same units unchanged have a mean ratio of 0.98. Divisions and
+passages to not living, the kind: 3,172 and 2,815; 3,209 and 2,551; 2,579 and 2,291;
+4,127 and 3,343.
+
+By what was fixed at 23:09, `S160g2` is now carried on, with G2's unchanged run beside it
+(`e036/G2on`; started 00:51:54).
+
+### The 160 run of seed 1, third stretch (steps 189,000 to 252,000)
+
+| Step | S160: share by matter (by number) | The same units unchanged |
+|---|---|---|
+| 189,000 | 0.468 (0.602) | 0.192 |
+| 196,000 | 0.481 | 0.212 |
+| 203,000 | 0.496 | 0.222 |
+| 210,000 | 0.498 | 0.240 |
+| 217,000 | **0.511** | 0.257 |
+| 224,000 | 0.531 | 0.269 |
+| 231,000 | 0.543 | 0.286 |
+| 238,000 | 0.557 | 0.310 |
+| 245,000 | 0.565 | 0.331 |
+| 252,000 | **0.566** (0.697) | **0.348** |
+
+**The 160 kind holds half the living built matter of seed 1 from the save of step
+217,000**, 154,000 steps (about 103 generations) after it was an eighth. By the file its
+run is not carried further.
+
+**Beside that, and of the same weight:** the same 275 units, with nothing changed, come
+to hold 0.348 of the living built matter by step 252,000, 2.80 times their share at step
+63,000. Of the 16 other unchanged choices of an eighth the greatest is 2.72 (mean 0.97,
+spread 0.79; mean and three spreads 3.33; the kind's own 4.55). So the eighth that was
+listed in seed 1 is the luckiest eighth measured in that world. The slope against the
+same units unchanged, by stretch: **+34.5, +7.7, -8.9**. From step 126,000 on, the kind's
+share rises no faster than those units' share rises unchanged.
+
+What these figures say and do not say, kept apart:
+
+- Said by five runs in two seeds: over its first 63,000 steps an eighth that divides at
+  160 gains on the same eighth unchanged (slopes +34.5; +18.2, +17.9, +14.2, +27.9).
+- Not said: that "holds half" in seed 1 is the kind's doing rather than this eighth's
+  place. One run cannot part them, and the two runs have been apart since step 63,000.
+- Not known: why the slope falls after the first stretch (the comparison weakening as the
+  runs part; or an advantage that shrinks as the kind grows common; or something else).
+
+The promise is not written as kept on these figures. It goes to the owner with both
+tables as they stand, after seed 2's carried-on run is read.
