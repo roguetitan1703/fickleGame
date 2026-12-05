@@ -121,3 +121,14 @@ reported (plan, section 3). It is never adjusted against what evolves.
   where capacity limits a unit (drives of 140 against 128), so the first easy change of
   the starting genome is a loss. Experiment E031 measures by hand what that gain does in
   the world. The starting genome so far: versions 0a, 0b, 0c, 1 and 2, five in all.
+- 5 Dec 2026 (plan check 13, after E032): **"the same organism in every world" does not
+  hold exactly.** The starting genome, version 2, divides at a median of 308.9 thousand
+  millions of built matter in the world of seed 1 and 295.8 in that of seed 2; the worked
+  program gives 318 and 311 (dim, bright) at seeds 1 and 4, 307 and 304 at seed 2, 309
+  and 306 at seed 3. Each world's patterns are placed at least 4 bits apart, and a
+  pattern 4 or 5 bits from a gene's site still binds it weakly; where a reading or a
+  working product lies that near the dividing gene's site, the unit divides smaller.
+  Nothing is changed. A world is compared with itself, never one seed's units with
+  another's as one kind. And what E031 and E034 then found: more drive (140, or 256,
+  against 128) is not a gain that the world shows, so the sentence above on losing a
+  spare gene is not borne out as written.

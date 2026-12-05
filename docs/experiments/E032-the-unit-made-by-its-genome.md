@@ -258,6 +258,19 @@ below the worked bright figure in both seeds (308.9 against 311; 295.8 against 3
 **Why the seed changes the size is not traced**: the dividing gene's own numbers are the
 same in all four seeds.
 
+*(Added 5 Dec 2026, 18:37, two traces in the worked program, for plan check 13. First,
+the patterns (`gen/e032leak.py`): at seed 2 the reading of built B and the product for
+reducing C each lie within 4 bits of the dividing gene's site (a strength of 4 in
+1,024), and the product for building C within 5 (a strength of 1); at seed 3 four
+readings lie within 5 bits; at seeds 1 and 4 nothing the starting unit holds does. The
+seeds with a match are the seeds with the smaller size. The size was not computed from
+the strengths. Second, check 11 (`gen/e032share.py`): one step after the tick of its
+first division the worked program's two daughters hold a dividing share of 8 in six of
+eight cases (seeds 1 and 2, the light at 4, 16, 64 and 256), 9 in one and 11 in one
+(seed 2, light 64), with working shares of 127. So daughters carrying the parent's
+dividing product, and a share above 10, are the law's own arithmetic; 12 to 15 is not
+reproduced in it.)*
+
 ### By the list written beforehand
 
 "Part 2 lives but at figures outside the bands. The difference is traced to one of the
