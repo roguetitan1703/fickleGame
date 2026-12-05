@@ -533,3 +533,59 @@ Called by the rule, so far:
 | 200 | a gain (one run; 2.069, line 2.044) | a gain (four runs; mean 1.60, line 1.543) |
 | 250 | not called (four runs; mean 1.33, line 1.498) | not run |
 | 395 | not told apart (one run; 0.871) | not run |
+
+## Result so far, 6 Dec 2026, 05:19: the 160 run of seed 2, fourth and last stretch (one run)
+
+`S160g2` carried on to step 315,000, the last stretch the file allows, beside G2's
+unchanged run carried on to the same step. Shares of living built matter (by number in
+brackets):
+
+| Step | The kind | The same units unchanged |
+|---|---|---|
+| 63,000 | 0.124 | 0.124 |
+| 126,000 | 0.190 (0.288) | 0.110 |
+| 189,000 | 0.263 (0.375) | 0.203 |
+| 252,000 | 0.455 (0.589) | 0.261 |
+| 280,000 | 0.507 (0.638) | 0.293 |
+| 315,000 | 0.527 (0.666) | 0.363 |
+
+**The 160 kind holds half the living built matter of seed 2 from the save of step
+280,000 (0.507) and at each of the five saves after it (0.511, 0.518, 0.527, 0.523,
+0.527).** Slope against the same units unchanged, by stretch: +18.2, -6.2, +15.1, -3.0.
+Two genomes at every save. Living built matter at step 315,000: 200,482.
+
+Share at step 315,000 over the share at step 63,000: the kind 4.26; the same units
+unchanged 2.93; the 16 other unchanged choices of an eighth: mean 1.08, spread 1.25,
+greatest 3.97. The kind's 4.26 is above every one of the 16, and below their mean plus
+three spreads (4.82). The rule's call was fixed at step 126,000 and is not made again
+at this length; the figure is written so that it is seen.
+
+### The file's line on the promise, for the 160 kind
+
+The line, as written before any run: "if it comes to hold half the living matter in both
+seeds, the promise is kept, and that goes to the owner as it stands."
+
+| | Seed 1 | Seed 2 |
+|---|---|---|
+| Called a gain at step 126,000 | yes (one run; ratio 2.214, line 2.044) | yes (four runs; mean 1.81, line 1.543) |
+| Holds half | from step 217,000; 0.566 at step 252,000 (one run) | from step 280,000; 0.527 at step 315,000 (one run) |
+| The same units unchanged, at that step | 0.348 (2.80 times their start) | 0.363 (2.93 times) |
+| The kind over the same units unchanged | 0.22 more of the living matter | 0.16 more |
+
+**The line's condition is met for the 160 kind: called a gain in both seeds, and holding
+half the living built matter in both.** The line is neither added to nor taken from
+here. What stands beside it, for the owner to weigh:
+
+- Each "holds half" is one run in its seed. In both seeds the listed eighth, left
+  unchanged, also rose to about a third of the living matter; an eighth of units rises
+  or falls a long way by its place alone over these lengths (the 16 other choices end
+  between 0.00 and 3.97 times their start in seed 2).
+- The gain is measured in the first 63,000 steps (five runs in two seeds, slopes +14.2 to
+  +34.5). Stretch by stretch after that the slope against the same units unchanged is
+  +7.7, -8.9 in seed 1 and -6.2, +15.1, -3.0 in seed 2: no pattern is claimed.
+- The cause predicted (dividing sooner) is wrong: the time between divisions is the same
+  for the kind and the rest. The smaller kind has more divisions for each passage to not
+  living. Why is not known.
+
+The 200 kind: holds half in seed 1 from step 238,000; its seed 2 run is on its third
+stretch and is not read.
