@@ -73,6 +73,16 @@ spent on remaking beside the energy of building over the run.
 | 11 | One genome, and the shares hold | At every save the table holds one genome; every living unit's six working shares are 127 or 128, its three other lasting shares 84 to 86, and its dividing share 0 to 10 |
 | 12 | Division at the law's size | Of all divisions of a run, the parent's built matter is between 300 and 330 thousand millions in at least 0.99 |
 
+**Added 5 Dec 2026, 13:19, before any run of part 2: how check 11 is read.** As written,
+check 11 reads the shares at every save. A save is not taken at a tick (step 7,000 is 24
+steps after one), the parts are fixed between ticks and the built B is not, so a unit
+that lost built matter since the tick reads 129 and one that gained reads 127 or less:
+build B024's test 14 met this, and the fault was the plan's wording, not the engine. The
+pass line is kept and the reading is fixed: each save is run on to one step after its
+next tick (`d + 1` steps, where `d` is what the save's step lacks to a multiple of 32)
+and `fe genome` is read there. The count of living units by working share at the save
+itself is reported beside it, with no pass line.
+
 ## Predictions, written before the build
 
 The lead's, for part 1. Those for part 2 are added below once E030 is read.
