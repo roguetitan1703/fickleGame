@@ -201,3 +201,115 @@ Each run is 63,000 steps from a settled world: about 35 to 40 minutes on 4 threa
 E029's and E030's runs. Four runs one at a time: about two and a half hours; the two of
 seed 2, 75 minutes more; a continuation the same again, with E030's two runs continued
 beside. In the predictions as a lower bound.
+
+## Result so far, 5 Dec 2026, 12:30 (the engine of build B025, pen-a2 e713eec; the lead's runs and reading)
+
+The two runs of the unit with more drive, seed 1, are read. The two of the unit with less
+drive are running; seed 2 and the reading by the rule are added when they end. Every
+figure is from the saved records, read with `e031read.py`, `e031gap.py` and `limits.py`
+of the lead's scripts.
+
+**The checks, for the two runs read.**
+
+| # | N1+ (near, drives 140) | F1+ (far, drives 140) |
+|---|---|---|
+| 1 | 631 records, one value of the five accounts, no negative amount | the same |
+| 2 | 2,237 living at step 63,000; no unit whose six drives disagree with the list | the same |
+| 3 | at every save, no living unit whose drives disagree with its descent | the same |
+| 4 | 323 of the 646 living in the columns listed; none outside them | 266 of 1,591; none outside |
+| 5 | The unchanged save run on 7,000 steps with this program equals E030's save of step 70,000 byte for byte | |
+
+**The share of the living descended from the listed units, at each save.**
+
+| Step | N1+: changed | the same units unchanged (E030) | F1+: changed | the same units unchanged |
+|---|---|---|---|---|
+| 63,000 | 0.144 | 0.144 | 0.119 | 0.119 |
+| 70,000 | 0.162 | 0.162 | 0.124 | 0.123 |
+| 77,000 | 0.187 | 0.191 | 0.143 | 0.128 |
+| 84,000 | 0.213 | 0.219 | 0.128 | 0.113 |
+| 91,000 | 0.227 | 0.235 | 0.102 | 0.104 |
+| 98,000 | 0.256 | 0.246 | 0.074 | 0.089 |
+| 105,000 | 0.294 | 0.258 | 0.062 | 0.068 |
+| 112,000 | 0.303 | 0.279 | 0.062 | 0.056 |
+| 119,000 | 0.316 | 0.301 | 0.060 | 0.055 |
+| 126,000 | 0.339 | 0.320 | 0.051 | 0.056 |
+
+By the rule fixed beforehand: near, a gain needs a share above 0.435 and the changed kind
+has 0.339; far, a gain needs a share above 0.113 and it has 0.051. **Neither run is told
+apart from the unchanged listing.** Living at the end 2,335 and 2,338, living matter
+201,573 and 201,629 (unchanged: 2,298 and 201,737). Founders of step 63,000 with living
+descendants at step 126,000: 115 in both runs, 31 and 10 of them of the changed kind.
+
+**The time between divisions, steps 63,000 to 126,000** (pieces that had divided before in
+the record; every division is in the top 16 rows):
+
+| | The listed kind: median, mean | The rest: median, mean |
+|---|---|---|
+| N1+ (drives 140) | 1,469; 2,663 | 1,489; 2,766 |
+| the same units unchanged | 1,504; 2,922 | 1,527; 3,063 |
+| F1+ (drives 140) | 1,347; 2,277 | 1,519; 2,807 |
+| the same units unchanged | 1,406; 2,406 | 1,541; 3,125 |
+
+Within a run the listed kind's median is 1.3% under the rest's with drives of 140 and
+1.5% under it unchanged (near); 11.3% and 8.8% (far). A tenth more drive does not shorten
+the time between divisions by an amount that can be told from the difference between two
+runs (the rest's own median moves 2.5% from run to run).
+
+**What limits a unit in this world** (asked for by the fourth outcome written beforehand;
+from E030's run T1 at step 126,000, the same at step 63,000):
+
+| Rows | Living | Built matter, median (thousand millions) | Store of usable energy over built matter: tenth, median, nine-tenths |
+|---|---|---|---|
+| 0 to 3 | 153 | 211 to 232 | 4.000, 4.000, 4.000 |
+| 4 to 7 | 175 | 198 to 220 | 3.990, 4.000, 4.000 |
+| 8 to 15 | 394 | 184 to 187 | 0.007, 0.010 to 0.222, 3.4 to 4.0 |
+| 16 to 31 | 1,564 | 14 to 16 | 0.000, 0.004, 0.011 |
+
+| Band of depth (16 rows each) | Dissolved oxidised A | Light arriving (first kind) | Light captured | Living |
+|---|---|---|---|---|
+| 0 | 2,368 | 6,048 | 3,986 | 707 |
+| 1 | 13,823 | 1,961 | 671 | 1,579 |
+| 2 | 18,856 | 1,224 | 3 | 7 |
+| 5 | 19,080 | 837 | 0 | 0 |
+
+- **Energy does not limit the units that breed.** Law L5 stops the store at 4 times the
+  built matter. Every unit of the top 8 rows is at that stop: it captures more than it
+  can keep.
+- **The dissolved matter of the top band is drawn down to about an eighth of the deep
+  water's** (2,368 against some 19,000 to 24,000 for the same number of cells; 0.29
+  thousand millions a cell against the 3 the world was made with).
+- **The capacity in use does not limit them either**: that is what the two runs above
+  measure.
+- So what limits a breeding unit here is the dissolved matter reaching its surface. This
+  is a reading of three measurements, not yet a test of its own: the test is a unit that
+  takes up more for its matter (experiment E034).
+- Two thirds of the living by number (rows 16 to 31) are small units with an empty
+  store, on their way down: they hold a tenth of the built matter of a unit of the top.
+
+### The predictions scored so far
+
+| What | Predicted | Seen | |
+|---|---|---|---|
+| Checks 1 to 5 | pass | pass, for the two runs read | Right so far |
+| The kind that gains | more drive, near and far | neither run is told apart | **Wrong** |
+| N1+: the share at step 126,000 | 0.55 to 0.95 | 0.339 | **Wrong** |
+| F1+: the share at step 126,000 | 0.20 to 0.75 | 0.051 | **Wrong** |
+| The world's living matter in the runs of more drive | within 3% of 201,737 | 201,573 and 201,629 | Right |
+| Cost, as a lower bound | 35 minutes a run | 29 and 30 minutes, alone on the machine | Below the bound: the bound was set with another job on the machine |
+
+**Why the prediction was wrong.** The lead reasoned that a unit of the top rows is short
+of capacity because it doubles in 1,500 steps, "faster than the bright worked case (some
+3,200)". The 3,200 is from law L13's small closed world, where the water runs out: a
+figure of a closed world was set beside open water, which the lead's own rule forbids.
+The worked figures that did bear on it (law L12, by hand: drives of 140 against 128 give
+3,413 against 3,424 where light is short, and 4,844 against 4,644 where neither light
+nor matter is) say that more drive pays only where nothing else is short, and no worked
+case had the matter outside held low. That case is now worked (`E034-size.py`).
+
+### What it means so far, by the list written beforehand
+
+Heading for the fourth outcome: neither kind told apart. If the two runs of less drive
+agree, a tenth more or less of the capacity in use does not matter to a unit in this
+world, nothing is concluded about the world from this alone, and the difference to test
+is chosen from what limits. **The promise to the owner is not yet kept: no hand-made unit
+has been shown to take over, because the unit made was not a better one here.**
