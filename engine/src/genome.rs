@@ -288,6 +288,9 @@ pub fn readings(w: &World, i: usize, warm: Option<&Warm>) -> [i64; NREAD] {
 /// `L12.py`. Sets the nine drives, whether division is on and the share at division, and pays for
 /// remaking from the usable energy to the heat of the piece's cell.
 pub fn network(w: &mut World) {
+    if w.processes & crate::world::COPY != 0 {
+        tidy(w);
+    }
     let pat = patterns(w);
     let warm = if w.processes & crate::world::HEAT != 0 { Some(Warm::new(w)) } else { None };
     let cn = (w.params.width * w.params.height) as usize;
@@ -512,6 +515,307 @@ pub fn change_gene_th(w: &mut World, every: i64, phase: i64, k: usize, v: i64) -
     Ok(())
 }
 
+// ---- Law L13: copying a genome, with errors (`copy` and its parts of docs/spec/worked/L13.py) ----
+
+/// The fourth number of the draws of copying: 'C', then side, gene, draw.
+pub const COPY_TAG: u64 = 0x4300_0000;
+
+pub fn tag(side: u64, i: u64, j: u64) -> u64 {
+    COPY_TAG | (side << 20) | (i << 8) | j
+}
+
+pub fn power(old: i64, k: u64, down: bool, lo: i64, hi: i64) -> i64 {
+    let v = if down { old - (1i64 << k) } else { old + (1i64 << k) };
+    clamp(v, lo, hi)
+}
+
+/// The fields a point error may change, in the order of `fields` of `L13.py`: 0 basal level, 1 strength
+/// of making, 2 decay, 3 the product's pattern, then for each site its pattern (4) and its weight (5).
+const POINT: [&str; 6] = ["point: th", "point: mk", "point: dk", "point: prod", "point: site pat", "point: site w"];
+const NOTHING: [&str; 6] = [
+    "nothing (th at its end)",
+    "nothing (mk at its end)",
+    "nothing (dk at its end)",
+    "nothing (prod at its end)",
+    "nothing (site pat at its end)",
+    "nothing (site w at its end)",
+];
+
+/// One number or one pattern of the gene changes (`point` of `L13.py`): the new gene and the field.
+pub fn point(g: &Gene, d2: u64, d3: u64, d4: u64) -> (Gene, usize) {
+    let nf = 4 + 2 * g.ns as usize;
+    let f = (d2 % nf as u64) as usize;
+    let mut h = *g;
+    let down = d4 & 1 == 1;
+    let kind;
+    match f {
+        0 => {
+            h.th = power(g.th as i64, d3 % 15, down, -32768, 32767) as i16;
+            kind = 0;
+        }
+        1 => {
+            h.mk = power(g.mk as i64, d3 % 16, down, 0, 65535) as u16;
+            kind = 1;
+        }
+        2 => {
+            h.dk = power(g.dk as i64, d3 % 11, down, 0, 1024) as u16;
+            kind = 2;
+        }
+        3 => {
+            h.prod ^= 1 << (d3 & 15);
+            kind = 3;
+        }
+        _ => {
+            let s = (f - 4) / 2;
+            if (f - 4) % 2 == 0 {
+                h.site[s] ^= 1 << (d3 & 15);
+                kind = 4;
+            } else {
+                h.wt[s] = power(g.wt[s] as i64, d3 % 11, down, -1024, 1024) as i16;
+                kind = 5;
+            }
+        }
+    }
+    (h, kind)
+}
+
+/// What happened to one gene of one copy: its place in the parent's genome, the kind as `d(1) & 15`
+/// gives it (0 to 15), whether it changed the genome (false: a "nothing"), whether it was a second copy
+/// refused at 64 genes, and the words `L13.py` gives it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CopyEv {
+    pub at: usize,
+    pub kind: u8,
+    pub changed: bool,
+    pub full: bool,
+    pub what: &'static str,
+}
+
+/// What `copy` returns: the daughter's genes, for each the place in the parent's genome it came from
+/// (None for a second copy), and the events.
+#[derive(Clone, Debug)]
+pub struct Copied {
+    pub genes: Vec<Gene>,
+    pub src: Vec<Option<usize>>,
+    pub events: Vec<CopyEv>,
+}
+
+impl Copied {
+    /// True when the daughter's genome differs from the parent's (an error that is not a "nothing").
+    pub fn differs(&self) -> bool {
+        self.events.iter().any(|e| e.changed)
+    }
+}
+
+/// `copy(seed, step, n, side, genome, err)` of `L13.py`.
+pub fn copy(seed: u64, step: u64, n: u64, side: u64, genome: &[Gene], err: u64) -> Copied {
+    let mut out: Vec<Gene> = Vec::new();
+    let mut src: Vec<Option<usize>> = Vec::new();
+    let mut events: Vec<CopyEv> = Vec::new();
+    let mut lost = 0usize;
+    for (i, g) in genome.iter().enumerate() {
+        let d = |j: u64| rnd(seed, step, n, tag(side, i as u64, j));
+        if (d(0) & 0xFFFF) >= err {
+            out.push(*g);
+            src.push(Some(i));
+            continue;
+        }
+        let k = (d(1) & 15) as u8;
+        let ev = |changed: bool, what: &'static str| CopyEv { at: i, kind: k, changed, full: false, what };
+        if k <= 9 {
+            let (h, f) = point(g, d(2), d(3), d(4));
+            if h != *g {
+                events.push(ev(true, POINT[f]));
+            } else {
+                events.push(ev(false, NOTHING[f]));
+            }
+            out.push(h);
+            src.push(Some(i));
+        } else if k <= 11 {
+            if (g.ns as usize) < SMAX {
+                let mut h = *g;
+                let s = g.ns as usize;
+                h.site[s] = (d(2) & 0xFFFF) as u16;
+                h.wt[s] = power(0, d(3) % 11, d(4) & 1 == 1, -1024, 1024) as i16;
+                h.ns += 1;
+                events.push(ev(true, "site gained"));
+                out.push(h);
+            } else {
+                events.push(ev(false, "nothing (four sites)"));
+                out.push(*g);
+            }
+            src.push(Some(i));
+        } else if k <= 13 {
+            if g.ns > 0 {
+                let ns = g.ns as usize;
+                let at = (d(2) % ns as u64) as usize;
+                let mut h = *g;
+                for t in at..ns - 1 {
+                    h.site[t] = h.site[t + 1];
+                    h.wt[t] = h.wt[t + 1];
+                }
+                h.site[ns - 1] = 0;
+                h.wt[ns - 1] = 0;
+                h.ns -= 1;
+                events.push(ev(true, "site lost"));
+                out.push(h);
+            } else {
+                events.push(ev(false, "nothing (no site)"));
+                out.push(*g);
+            }
+            src.push(Some(i));
+        } else if k == 14 {
+            out.push(*g);
+            src.push(Some(i));
+            let twice = src.iter().filter(|s| s.is_none()).count();
+            if genome.len() - lost + twice < GMAX {
+                out.push(*g);
+                src.push(None);
+                events.push(ev(true, "gene twice"));
+            } else {
+                events.push(CopyEv { at: i, kind: k, changed: false, full: true, what: "nothing (64 genes)" });
+            }
+        } else if !out.is_empty() || i + 1 < genome.len() {
+            events.push(ev(true, "gene not copied"));
+            lost += 1;
+        } else {
+            events.push(ev(false, "nothing (the last gene)"));
+            out.push(*g);
+            src.push(Some(i));
+        }
+    }
+    Copied { genes: out, src, events }
+}
+
+/// A 64-bit name for a genome that does not move: FNV-1a (the engine's own `hash`) over every field of
+/// every gene in order, each as a 64-bit number (a gene's sites: only those it has).
+pub fn fingerprint(gs: &[Gene]) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    let mut put = |v: i64| {
+        for b in v.to_le_bytes() {
+            h ^= b as u64;
+            h = h.wrapping_mul(0x100000001b3);
+        }
+    };
+    put(gs.len() as i64);
+    for g in gs {
+        put(g.th as i64);
+        put(g.ns as i64);
+        for t in 0..g.ns as usize {
+            put(g.site[t] as i64);
+            put(g.wt[t] as i64);
+        }
+        put(g.prod as i64);
+        put(g.mk as i64);
+        put(g.dk as i64);
+    }
+    h
+}
+
+/// For the recorder: what one division copied. `fp` and `genes` for the front and the back daughter,
+/// and the errors (the dividing piece's number, the side and the event) in order.
+#[derive(Clone, Debug)]
+pub struct CopyLog {
+    pub step: u64,
+    pub parent: u64,
+    pub back: u64,
+    pub fp: [u64; 2],
+    pub genes: [usize; 2],
+    pub errors: Vec<(u64, CopyEv)>,
+}
+
+/// The copy of `genome` for one daughter of piece `n` at the world's step, applied to a daughter that
+/// carries genome `gid` and the parts `gp`: the counters are kept, and if the copy differs the daughter
+/// gets the new genome (a new entry of the table unless an entry with exactly the same genes exists)
+/// and its parts (a second copy: 0; a gene not copied: dropped). Returns the genome the daughter
+/// carries, its parts and what was copied.
+pub fn copy_daughter(w: &mut World, n: u64, side: u64, gid: u32, gp: [i64; GMAX]) -> (u32, [i64; GMAX], Copied) {
+    let c = copy(w.params.seed, w.step, n, side, &w.genomes[gid as usize - 1], w.copy_err);
+    for e in &c.events {
+        if e.changed {
+            w.cp_errors += 1;
+        } else {
+            w.cp_nothings += 1;
+            if e.full {
+                w.cp_full += 1;
+            }
+        }
+    }
+    if !c.differs() {
+        return (gid, gp, c);
+    }
+    let mut np = [0i64; GMAX];
+    for (j, s) in c.src.iter().enumerate() {
+        np[j] = match s {
+            Some(i) => gp[*i],
+            None => 0,
+        };
+    }
+    let ngid = match w.genomes.iter().position(|g| *g == c.genes) {
+        Some(p) => p as u32 + 1,
+        None => add_genome(w, c.genes.clone()),
+    };
+    (ngid, np, c)
+}
+
+/// Drop every entry of the table that no piece carries; the rest keep their order. (Worked at every
+/// tick, before the network, and nowhere else.)
+pub fn tidy(w: &mut World) {
+    let mut used = vec![false; w.genomes.len()];
+    for g in &w.gid {
+        if *g != 0 {
+            used[*g as usize - 1] = true;
+        }
+    }
+    if used.iter().all(|u| *u) {
+        return;
+    }
+    let mut map = vec![0u32; w.genomes.len()];
+    let mut at = 0u32;
+    for (i, u) in used.iter().enumerate() {
+        if *u {
+            at += 1;
+            map[i] = at;
+        }
+    }
+    let mut i = 0;
+    w.genomes.retain(|_| {
+        i += 1;
+        used[i - 1]
+    });
+    for g in w.gid.iter_mut() {
+        if *g != 0 {
+            *g = map[*g as usize - 1];
+        }
+    }
+}
+
+/// Turn law L13 on with the chance of error `err` (1 to 65,535 of 65,536): an error without the genome.
+pub fn enable_copy(w: &mut World, err: u64) -> Result<(), String> {
+    if w.processes & GENOME == 0 {
+        return Err("copying with errors (law L13) needs the genome of law L12".into());
+    }
+    if !(1..=65535).contains(&err) {
+        return Err("the chance of error must be 1 to 65535".into());
+    }
+    w.processes |= crate::world::COPY;
+    w.copy_err = err;
+    Ok(())
+}
+
+/// The number of genomes of the table that a piece carries, and the most genes in one of them.
+pub fn carried(w: &World) -> (usize, usize) {
+    let mut used = vec![false; w.genomes.len()];
+    for g in &w.gid {
+        if *g != 0 {
+            used[*g as usize - 1] = true;
+        }
+    }
+    let n = used.iter().filter(|u| **u).count();
+    let longest = used.iter().enumerate().filter(|(_, u)| **u).map(|(i, _)| w.genomes[i].len()).max().unwrap_or(0);
+    (n, longest)
+}
+
 /// `fe genome FILE`: the text it prints.
 pub fn report(w: &World) -> String {
     if w.processes & GENOME == 0 {
@@ -525,12 +829,24 @@ pub fn report(w: &World) -> String {
     for (k, n) in ACTS.iter().enumerate() {
         s.push_str(&format!("act\t{}\t{}\t{:016b}\n", n, pat.acts[k], pat.acts[k]));
     }
-    s.push_str("\ngenome\tcarried_by\tgene\tth\tsites\tproduct\tmk\tdk\n");
+    s.push_str("\ngenome\tcarried_by\tgene\tth\tsites\tproduct\tmk\tdk\tname\n");
     for (gi, gs) in w.genomes.iter().enumerate() {
         let n = w.gid.iter().filter(|g| **g as usize == gi + 1).count();
+        let name = fingerprint(gs);
         for (j, g) in gs.iter().enumerate() {
             let sites: Vec<String> = (0..g.ns as usize).map(|t| format!("{}:{}", g.site[t], g.wt[t])).collect();
-            s.push_str(&format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n", gi + 1, n, j, g.th, if sites.is_empty() { "-".to_string() } else { sites.join(";") }, g.prod, g.mk, g.dk));
+            s.push_str(&format!(
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                gi + 1,
+                n,
+                j,
+                g.th,
+                if sites.is_empty() { "-".to_string() } else { sites.join(";") },
+                g.prod,
+                g.mk,
+                g.dk,
+                name
+            ));
         }
     }
     s.push_str("\npiece\tgenome\tshares\n");
