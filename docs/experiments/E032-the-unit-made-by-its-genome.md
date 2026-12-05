@@ -133,3 +133,45 @@ lost. Anything on the graphics card.
 
 Part 1 is the builder's tests. Part 2 is two runs of about an hour and a quarter, both at
 once if the machine is free, one after the other if a builder holds a place.
+
+## Result so far, 5 Dec 2026, 15:01: part 1 passes; both runs of part 2 stopped on a fault
+
+**Part 1** (the engine of build B024 against the worked program): checks 1 to 7 pass, by
+the 14 tests of `b024.rs` on the lead's own run (234 tests pass and the one known
+failure). The growing case by its genome equals `L12-figures.txt` on every figure. Two
+tests were changed by the second builder and accepted; build plan B024 says why.
+
+**Part 2. Neither run finished.** Both stopped with the program's error "attempt to
+divide by zero" in the tick, G1 after step 27,000 (the last record) and G2 after step
+30,500. Nothing of part 2 is read as a result, and no prediction is scored.
+
+What the lead traced, in G2, from the save of step 28,000 run on in single steps:
+
+| Step | Unit 545: built A, B, C | Store of usable energy |
+|---|---|---|
+| 30,493 | 88,353,728; 88,353,755; 88,353,766 | 3,415 |
+| 30,494 | 88,289,247; ... | 11 |
+| 30,496, before its tick | 88,160,300; 88,160,329; 88,160,340 | 9 |
+| 30,497 | 88,095,814; ... | **-3** |
+| 30,528, at its tick | | the program stops |
+
+- The unit is a remnant: 0.26 thousand millions of built matter, below the line for
+  living, in row 22, losing built matter at every step.
+- Its store goes below zero in the step that holds a tick. At the next tick the cost of
+  remaking is 0, the store is below it, and the law's cut divides by that cost.
+- **Where the three units of energy go is not found.** The lead's first reading (the
+  tick's cut leaves a cost of a few units made of rounding) did not reproduce in the
+  worked program: none of 7,600 cases of a shrinking unit with a store of 0 to 18. A
+  builder is tracing the step in the engine with that save.
+- Whichever law it is, an amount went below zero, which no law allows. The law's page
+  and `L12.py` say nothing of a store below zero and would fail in the same way.
+
+Up to where they stopped the runs looked like this, for what it is worth and no more:
+living 1,690 at step 27,000 (G1) and 1,573 at step 30,500 (G2); living matter 179,002 and
+155,346 thousand millions.
+
+By the list written beforehand this is nearest "a check of part 1 fails: the build is
+wrong, or the worked program and the page disagree: nothing of part 2 is read until it
+is settled". The runs are made again when the fault is found and corrected, and the
+correction is counted as a change after a failed run, with its class.
+
