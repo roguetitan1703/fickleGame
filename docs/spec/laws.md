@@ -1761,9 +1761,23 @@ within chance; a piece with a bond changes its axis at a division.
 print is `L12-figures.txt`), after choices 4, 5 and 8, research notes 86, 87, 89 and 90
 with the lead's additions, and Stoebel, Dean and Dykhuizen 2008 read in full by the lead.
 Version 1 of the same morning held a product as an amount beside the unit's matter, paid
-for in usable energy; the lead's notes of 4 Dec (last section) say why it was left. Not
-built: build plan B024, experiment E032. Copying a genome and changing it are law L13's;
-here a daughter's genome is its parent's.**
+for in usable energy; the lead's notes of 4 Dec (last section) say why it was left.
+Copying a genome and changing it are law L13's; here a daughter's genome is its
+parent's.**
+
+**Status, 5 Dec 2026 evening: built (build B024) and final for one machine, by plan check
+13.** The engine equals the worked program on every figure of E032's part 1 (15 tests).
+The tick was corrected once after a world run stopped (a unit that cannot pay; below).
+E032's part 2: worlds of units made by the starting genome persist as the hand-made
+worlds do, in two seeds; two of its five checks failed by bands the lead drew from seed
+1's worked cases alone. `L12seeds.py` and its print `L12-seeds.txt` give the growing unit
+at seeds 1 to 4: the size at its first division is 318, 311 and 309 thousand millions
+(dim, bright, four times bright) at seeds 1 and 4, 307, 304 and 305 at seed 2, and 309,
+306 and 305 at seed 3, and the daughters hold 8 to 11 parts in 1,024 of the dividing
+product until their next tick. The smaller sizes are in the seeds where a reading or a
+working product lies within 5 bits of the dividing gene's site. Not reproduced in the
+worked program: the 12 to 15 parts seen in some daughters in the worlds. The
+second-machine check is owed.
 
 **What it is for, from what is to be seen.** Units that differ in what they do, where the
 difference is carried by something copied at division. A unit that does more of one thing
