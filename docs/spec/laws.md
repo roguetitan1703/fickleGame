@@ -2111,7 +2111,8 @@ tests use 16,384, one gene in four, so that a short run shows every kind of erro
   strength of making of gene 2; the back daughter: a bit of gene 4's product, gene 5's
   basal level, and gene 8 not copied). The four pieces at the end hold 10, 10, 9 and 9
   genes and 270, 186, 289 and 182 thousand millions of matter; one has lost its gene for
-  building A (that drive is 0), one drives building C at 253 from a gene copied twice.
+  building A (that drive is 0), and one drives building C at 253 after a change to that
+  gene's strength of making, and building B at 30 after a bit of that gene's product.
   Law L12's checks hold at every tick (the energy, and the parts within the built B).
 
 **Limits, stated.**
