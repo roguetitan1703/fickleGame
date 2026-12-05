@@ -464,3 +464,48 @@ same units unchanged have a mean ratio of 0.70 in these four eighths (the 16 ran
 choices: 0.952). The rule reads the ratio against the 16 choices, not against the same
 units, and it stands as written. Beside the prediction (not told apart; slope -3 to
 +10): the call right, the slope wrong in all four.
+
+## Result so far, 6 Dec 2026, 03:57: seed 2's 160 run, third stretch (one run); two repeats of the 200 kind in seed 2
+
+### Seed 2: `S160g2` and G2's unchanged run, steps 189,000 to 252,000
+
+| Step | S160g2: share by matter (by number) | The same units unchanged |
+|---|---|---|
+| 189,000 | 0.263 (0.375) | 0.203 |
+| 196,000 | 0.293 | 0.232 |
+| 203,000 | 0.327 | 0.221 |
+| 210,000 | 0.340 | 0.225 |
+| 217,000 | 0.359 | 0.227 |
+| 224,000 | 0.397 | 0.217 |
+| 231,000 | 0.423 | 0.229 |
+| 238,000 | 0.442 | 0.241 |
+| 245,000 | 0.439 | 0.249 |
+| 252,000 | **0.455** (0.589) | **0.261** |
+
+**The kind does not hold half in seed 2 at step 252,000: 0.455.** The slope against the
+same units unchanged, by stretch: **+18.2, -6.2, +15.1** (the log odds apart: 0.644,
+0.336, 0.861). Share over the share at step 63,000: the kind 3.68, the same units
+unchanged 2.11; the 16 unchanged choices: mean 1.09, spread 1.01, greatest 3.87.
+
+**This corrects what was written at 02:06** ("the kind's gain on the same units unchanged
+is made in the first 63,000 steps and not after"). In seed 2 the kind gains again in the
+third stretch. By stretch the slopes are now: seed 1, 160: +34.5, +7.7, -8.9; seed 1,
+200: +30.5, +1.1, -2.6; seed 2, 160: +18.2, -6.2, +15.1. A slope over one stretch against
+units in another run, apart since step 63,000, moves by ten or more either way; no
+pattern after the first stretch is claimed from these.
+
+The run goes the last stretch the file allows (to step 315,000; started 03:57, G2's
+unchanged run after it).
+
+### The 200 kind in seed 2: two more eighths (one run each)
+
+Checks 2, 3, 5 pass in both; the kind divides at 195.9 and 195.8, the rest at 295.9.
+
+| Run (eighth) | Share at the start | Share at step 126,000 | Ratio | The same units unchanged: ratio | Slope | Time between divisions, kind over rest | Divisions and passages |
+|---|---|---|---|---|---|---|---|
+| S200g2 (0) | 0.124 | 0.188 | 1.517 | 0.888 | +15.4 | 1.000 | 1,987; 1,773 |
+| S200g2p1 (1) | 0.128 | 0.221 | 1.725 | 1.142 | +8.7 | 1.022 | 2,069; 1,728 |
+| S200g2p2 (2) | 0.121 | 0.132 | 1.096 | 0.804 | +7.1 | 1.000 | 1,663; 1,566 |
+
+None is called a gain alone. The fourth (`S200g2p3`) is running; the four are read
+together against 1.543.
