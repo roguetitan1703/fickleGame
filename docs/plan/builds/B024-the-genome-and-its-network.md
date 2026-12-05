@@ -203,3 +203,35 @@ The commit; the files changed; the count of passing tests and the names of any f
 beside the figures file's; the widths chosen in part 2; the time of 3,000 steps of test
 10's world with and without `--genome` (one run each, seconds); the built program copied
 to `D:/Work/Delpat/builds/tmp/b024/fe-b024.exe`; anything not done. Under 250 words.
+
+## Accepted, 5 Dec 2026, 13:18 (the lead's own run)
+
+The first builder wrote the code and never compiled it; a second builder merged pen-a2
+(with build B025), compiled it with no error and ran the tests. The lead read the tick,
+the sharing at division, the order in the step and the card's refusal against the law
+and ran all engine tests himself: **234 pass and the one known failure**
+(`e17_check7_daughters_part`); the 14 tests of `b024.rs` pass. Tests 5, 6 and 7 equal
+`L12-figures.txt` on every figure. Branch `engine-1m-genome`, 6462b70.
+
+Two tests were changed by the second builder, and both changes are accepted:
+
+- **Test 4.** `settle()` of `L12.py` runs 3,000 ticks with whole numbers of any size;
+  the built B passes what 64 bits hold. The test runs 1,000 ticks. Checked by the lead
+  with `L12.py`: every figure of that part is the same after 1,000 ticks, and after 200.
+- **Test 14. The plan was wrong, not the engine.** The plan asked that "at step 3,000
+  every working share of every unchanged unit is 127 or 128". Step 3,000 is 24 steps
+  after a tick, the parts are fixed between ticks and the built B is not, so a unit that
+  lost built matter since the tick reads 129. The test reads the shares as the tick
+  makes them (the tick applied to a copy of the world at step 3,000): 127 or 128 in
+  every unchanged unit, 138 the greatest working share of a changed one. Experiment
+  E032's check 11 has the same fault as written and gets a dated addition before its
+  run.
+
+Found by the lead in the review and left as it is for now: `fe change --gene-th` given
+together with `--cols` changes the gene in every K-th living unit of the whole world,
+not of the columns. Nothing uses the two together yet; whoever needs it first has it
+refused or made to follow the columns.
+
+Not measured on a quiet machine: the time of the tick (3,000 steps of the small world:
+24.1 and 24.3 seconds without a genome, 24.1 and 24.1 with, another run sharing the
+machine).
