@@ -128,7 +128,7 @@ Expected: 243 tests pass and the one known failure (`e17_check7_daughters_part`)
 the known failure. With this build's nine: **244 pass and the one known failure.** The
 branch is cut from pen-a2 at or after 0268e8d.)*
 
-*(Added 5 Dec, 17:49, before the build: for test 5 the program of build B024 is the one
+*(Added 5 Dec, 17:47, before the build: for test 5 the program of build B024 is the one
 with the corrected tick, `fe-b024c.exe` in the same folder (built from pen-a2 0268e8d),
 not `fe-b024.exe`, whose tick is the one that was corrected.)*
 
