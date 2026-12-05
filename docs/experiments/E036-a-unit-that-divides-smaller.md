@@ -166,3 +166,53 @@ a place far from where the water parts. Anything on the card.
 ## Machine time
 
 Four runs of about an hour, two at a time when the card's checks leave a place.
+
+## Result so far, 5 Dec 2026, 21:39: three runs of seed 1 read; S250 and seed 2 not yet
+
+**One run each, one seed, and the same 275 listed units in all three, so the three share
+their luck of place and are not three independent trials.**
+
+Checks: 1 passes (the program reproduces G1's save of step 70,000 byte for byte). In all
+three runs 2, 3 and 5 pass (two genomes that differ in the basal level of gene 6 alone;
+the listed units and no others carry the new one, at the start and at every save; every
+unit line equals the save's; one value of the accounts over 631 records, none negative).
+Check 4 passes: the kind divides at a median of 157.4 (S160; table 158), 202.5 (S200;
+198) and 405.0 (L395; 395); the rest at 308.9 in every run.
+
+The kind began with 0.124 of the living built matter. The rule: `m` 0.952, `s` 0.364, a
+gain above a ratio of 2.044.
+
+| Run | Share of living built matter at step 126,000 (by number) | Ratio | By the rule | Slope against the same units unchanged | Time between divisions in the top 16 rows, kind over rest |
+|---|---|---|---|---|---|
+| S160 | 0.276 (0.395) | 2.214 | **called a gain** | +34.5 | 0.978 |
+| S200 | 0.258 (0.317) | 2.069 | **called a gain**, by 0.025 | +30.5 | 1.022 |
+| L395 | 0.108 (0.079) | 0.871 | not told apart | +0.2 | 1.000 |
+| the same units unchanged | 0.115 (0.106) | 0.920 | | | |
+
+The share at the saves from step 70,000, by built matter: S160 0.154, 0.141, 0.151,
+0.157, 0.188, 0.242, 0.251, 0.265, 0.276; S200 0.143, 0.143, 0.158, 0.156, 0.164, 0.186,
+0.234, 0.238, 0.258; L395 0.138, 0.113, 0.095, 0.096, 0.090, 0.067, 0.085, 0.093, 0.108;
+unchanged 0.145, 0.147, 0.128, 0.109, 0.106, 0.088, 0.094, 0.102, 0.115. The kind's
+share of the living built matter of the top 16 rows follows its share of the whole
+within 0.02 at every save. Living built matter at the end: 200,715, 200,129 and 201,207
+(G1: 200,800).
+
+Divisions and passages to not living over the run: S160 the kind 3,428 and 2,732 (the
+rest 6,995 and 7,550); S200 2,442 and 2,011 (7,104 and 7,668); L395 620 and 751 (7,930
+and 8,196).
+
+Beside the predictions so far: checks pass, right; `m` right and `s` wrong (said above);
+S160 called a gain, right, with a slope above the band (+34.5 against +10 to +30); S200
+slope above its band (+30.5 against +5 to +20); L395 not told apart, right, slope inside
+its band; living built matter within 2%, right. **The time between divisions is wrong in
+all three** (0.978, 1.022, 1.000 against 0.75 to 0.95, 0.82 to 0.97 and 1.0 to 1.15):
+the smaller kinds do not divide sooner in the top rows by the median.
+
+So the two smaller kinds are called a gain in this one seed and the larger one is not
+told apart; and **the way the lead said a smaller unit would gain is not the way it
+gains.** A smaller kind has more divisions for each passage to not living (1.25 and 1.21,
+against 0.83 for the larger kind and about 0.93 for the rest). Why is not known.
+
+By the file: both kinds called a gain are run in seed 2 (started) and their runs of seed
+1 carried on, with G1's own run carried on beside them. Nothing is concluded for the
+promise before those are read.
