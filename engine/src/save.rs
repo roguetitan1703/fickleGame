@@ -19,7 +19,8 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
         w.processes
             & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE | crate::world::CHEMISTRY
                 | crate::world::LIGHT | crate::world::SCATTER | crate::world::DIGEST
-                | crate::world::HEAT | crate::world::MAKEUP | crate::world::DIVIDE | crate::world::CIRCULATE | crate::world::TURN)
+                | crate::world::HEAT | crate::world::MAKEUP | crate::world::DIVIDE | crate::world::CIRCULATE | crate::world::TURN
+                | crate::world::GENOME)
     } else {
         w.processes
     };
@@ -176,6 +177,38 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
             b.extend_from_slice(&v.to_le_bytes());
         }
     }
+    // Law L12: written only when the process is on, after everything else.
+    if w.processes & crate::world::GENOME != 0 {
+        use crate::genome::GMAX;
+        b.extend_from_slice(b"GEN1");
+        b.extend_from_slice(&w.gspent.to_le_bytes());
+        b.extend_from_slice(&w.gcut.to_le_bytes());
+        b.extend_from_slice(&(w.genomes.len() as u64).to_le_bytes());
+        for gs in &w.genomes {
+            b.extend_from_slice(&(gs.len() as u64).to_le_bytes());
+            for g in gs {
+                for v in [g.th as i64, g.ns as i64] {
+                    b.extend_from_slice(&v.to_le_bytes());
+                }
+                for t in 0..g.ns as usize {
+                    b.extend_from_slice(&(g.site[t] as i64).to_le_bytes());
+                    b.extend_from_slice(&(g.wt[t] as i64).to_le_bytes());
+                }
+                for v in [g.prod as i64, g.mk as i64, g.dk as i64] {
+                    b.extend_from_slice(&v.to_le_bytes());
+                }
+            }
+        }
+        for i in 0..w.pieces.len() {
+            let gid = w.gid[i] as u64;
+            b.extend_from_slice(&gid.to_le_bytes());
+            if gid != 0 {
+                for j in 0..w.genomes[gid as usize - 1].len() {
+                    b.extend_from_slice(&w.gp[i * GMAX + j].to_le_bytes());
+                }
+            }
+        }
+    }
     b
 }
 
@@ -240,7 +273,7 @@ pub fn load(path: &str) -> Result<World, String> {
     let mut magic: Option<[u8; 4]> = None;
     if r.p < bytes.len() {
         let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" {
+        if &m != b"PCS1" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" && &m != b"GEN1" {
             return Err("bad pieces magic".into());
         }
         magic = Some(m);
@@ -282,7 +315,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" {
+            if &m != b"PCS2" && &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" && &m != b"GEN1" {
                 return Err("bad pieces magic".into());
             }
             magic = Some(m);
@@ -318,7 +351,7 @@ pub fn load(path: &str) -> Result<World, String> {
             }
             if r.p < bytes.len() {
                 let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-                if &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" {
+                if &m != b"PCS3" && &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" && &m != b"GEN1" {
                     return Err("bad pieces magic".into());
                 }
                 magic = Some(m);
@@ -340,7 +373,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" {
+            if &m != b"CHM1" && &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" && &m != b"GEN1" {
                 return Err("bad chemistry magic".into());
             }
             magic = Some(m);
@@ -372,7 +405,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" {
+            if &m != b"LIT1" && &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" && &m != b"GEN1" {
                 return Err("bad light magic".into());
             }
             magic = Some(m);
@@ -406,7 +439,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" {
+            if &m != b"HET1" && &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" && &m != b"GEN1" {
                 return Err("bad heat magic".into());
             }
             magic = Some(m);
@@ -430,7 +463,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" {
+            if &m != b"MKE1" && &m != b"CIR1" && &m != b"CON1" && &m != b"GEN1" {
                 return Err("bad make-up magic".into());
             }
             magic = Some(m);
@@ -477,7 +510,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"CIR1" && &m != b"CON1" {
+            if &m != b"CIR1" && &m != b"CON1" && &m != b"GEN1" {
                 return Err("bad circulation magic".into());
             }
             magic = Some(m);
@@ -495,7 +528,7 @@ pub fn load(path: &str) -> Result<World, String> {
         magic = None;
         if r.p < bytes.len() {
             let m: [u8; 4] = r.take(4)?.try_into().unwrap();
-            if &m != b"CON1" {
+            if &m != b"CON1" && &m != b"GEN1" {
                 return Err("bad constants magic".into());
             }
             magic = Some(m);
@@ -510,6 +543,76 @@ pub fn load(path: &str) -> Result<World, String> {
         if v[0] == crate::makeup::KT && v[1] == crate::chem::KD && v[2] == 1 {
             return Err("a constants section with the trial values".into());
         }
+        magic = None;
+        if r.p < bytes.len() {
+            let m: [u8; 4] = r.take(4)?.try_into().unwrap();
+            if &m != b"GEN1" {
+                return Err("bad genome magic".into());
+            }
+            magic = Some(m);
+        }
+    }
+    if magic == Some(*b"GEN1") {
+        use crate::genome::{Gene, GMAX, SMAX};
+        if processes & crate::world::GENOME == 0 {
+            return Err("a genome section in a world without the genome of law L12".into());
+        }
+        w.gspent = r.u64()? as i64;
+        w.gcut = r.u64()?;
+        let ng = r.u64()? as usize;
+        for _ in 0..ng {
+            let n = r.u64()? as usize;
+            if !(1..=GMAX).contains(&n) {
+                return Err("a genome must hold 1 to 64 genes".into());
+            }
+            let mut gs = Vec::with_capacity(n);
+            for _ in 0..n {
+                let th = r.u64()? as i64;
+                let ns = r.u64()? as i64;
+                if !(-32768..=32767).contains(&th) || !(0..=SMAX as i64).contains(&ns) {
+                    return Err("bad gene".into());
+                }
+                let mut g = Gene::new(th, &[], 0, 0, 0);
+                g.ns = ns as u8;
+                for t in 0..ns as usize {
+                    let (p, wt) = (r.u64()? as i64, r.u64()? as i64);
+                    if !(0..=65535).contains(&p) || !(-1024..=1024).contains(&wt) {
+                        return Err("bad site".into());
+                    }
+                    g.site[t] = p as u16;
+                    g.wt[t] = wt as i16;
+                }
+                let (prod, mk, dk) = (r.u64()? as i64, r.u64()? as i64, r.u64()? as i64);
+                if !(0..=65535).contains(&prod) || !(0..=65535).contains(&mk) || !(0..=1024).contains(&dk) {
+                    return Err("bad product".into());
+                }
+                g.prod = prod as u16;
+                g.mk = mk as u16;
+                g.dk = dk as u16;
+                gs.push(g);
+            }
+            w.genomes.push(gs);
+        }
+        w.gid = vec![0; w.pieces.len()];
+        w.gp = vec![0; w.pieces.len() * GMAX];
+        for i in 0..w.pieces.len() {
+            let gid = r.u64()?;
+            if gid as usize > w.genomes.len() {
+                return Err("a piece names a genome that is not in the table".into());
+            }
+            w.gid[i] = gid as u32;
+            if gid != 0 {
+                for j in 0..w.genomes[gid as usize - 1].len() {
+                    let v = r.u64()? as i64;
+                    if v < 0 {
+                        return Err("a part of a piece below 0".into());
+                    }
+                    w.gp[i * GMAX + j] = v;
+                }
+            }
+        }
+    } else if processes & crate::world::GENOME != 0 {
+        return Err("a world with the genome of law L12 and no genome section".into());
     }
     if processes & crate::world::HEAT != 0 && processes & crate::world::CHEMISTRY == 0 {
         return Err("heat needs the chemistry".into());
@@ -522,6 +625,11 @@ pub fn load(path: &str) -> Result<World, String> {
     }
     if processes & crate::world::TURN != 0 && processes & crate::world::DIVIDE == 0 {
         return Err("the turning of law L11, part (c), needs division".into());
+    }
+    if processes & crate::world::GENOME != 0
+        && (processes & crate::world::CHEMISTRY == 0 || processes & crate::world::MAKEUP == 0 || processes & crate::world::DIVIDE == 0)
+    {
+        return Err("the genome of law L12 needs the chemistry, the make-up of a piece and division".into());
     }
     if processes & crate::world::DIGEST != 0 && processes & crate::world::CHEMISTRY == 0 {
         return Err("self-digestion needs the chemistry".into());

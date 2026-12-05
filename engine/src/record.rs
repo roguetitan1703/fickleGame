@@ -84,8 +84,9 @@ pub fn accounts(w: &World) -> [i128; 5] {
     [element(w, 0), element(w, 1), element(w, 2), ox - reduced(w), en]
 }
 
-/// The names of the columns of `totals.tsv`.
-pub fn totals_header() -> Vec<String> {
+/// The names of the columns of `totals.tsv` (law L12 adds `spent` and `cut` at the end when its
+/// process is on).
+pub fn totals_header(w: &World) -> Vec<String> {
     let mut h = vec!["step".to_string()];
     for e in ["A", "B", "C"] {
         for part in ["dis_ox", "dis_red", "pool_ox", "pool_red", "built"] {
@@ -118,6 +119,10 @@ pub fn totals_header() -> Vec<String> {
         "built_living",
     ] {
         h.push(s.to_string());
+    }
+    if w.processes & GENOME != 0 {
+        h.push("spent".to_string());
+        h.push("cut".to_string());
     }
     h
 }
@@ -169,6 +174,10 @@ pub fn totals_row(w: &World) -> Vec<i128> {
     }
     v.push(n);
     v.push(m);
+    if w.processes & GENOME != 0 {
+        v.push(w.gspent as i128);
+        v.push(w.gcut as i128);
+    }
     v
 }
 
@@ -338,6 +347,7 @@ fn names_of(p: u32) -> String {
         (DIVIDE, "divide"),
         (CIRCULATE, "circulate"),
         (TURN, "turn"),
+        (GENOME, "genome"),
     ];
     all.iter().filter(|(b, _)| p & *b != 0).map(|(_, n)| *n).collect::<Vec<_>>().join(",")
 }
@@ -431,7 +441,7 @@ pub fn run_recorded_with(w: &mut World, steps: u64, dir: &str, o: &Opts, runner:
     std::fs::create_dir_all(dir).map_err(|e| format!("create {}: {}", dir, e))?;
     let start = w.step;
     create(dir, "run.txt", &run_txt(w, o, start, None, None))?;
-    create(dir, "totals.tsv", &(totals_header().join("\t") + "\n"))?;
+    create(dir, "totals.tsv", &(totals_header(w).join("\t") + "\n"))?;
     create(dir, "depth.tsv", &depth_header())?;
     create(dir, "pieces.tsv", &pieces_header())?;
     create(dir, "events.tsv", "")?;

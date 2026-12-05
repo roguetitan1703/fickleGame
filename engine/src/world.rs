@@ -64,6 +64,8 @@ pub const DIVIDE: u32 = 1024;
 pub const CIRCULATE: u32 = 2048;
 /// Law L11, part (c): the turning of a free piece, its axis drawn anew at a division. Needs `DIVIDE`.
 pub const TURN: u32 = 4096;
+/// Law L12: the genome and its network. Needs `DIVIDE` (and so the chemistry and `MAKEUP`). Off unless turned on.
+pub const GENOME: u32 = 8192;
 /// The most pieces a world may hold unless it says otherwise (law L10's `NMAX`).
 pub const MAX_PIECES: usize = 1 << 16;
 pub const MAX_AMOUNT: i64 = 1 << 46;
@@ -149,6 +151,16 @@ pub struct World {
     pub kt: i64,
     pub kd: i64,
     pub kl: i64,
+    /// Law L12 (only when `GENOME` is on): the table of genomes; for each piece, in the world's
+    /// order, the genome it carries (0: none, else its place in the table counted from 1) and,
+    /// at `gp[piece * 64 ..]`, the part of its built B that is each gene's product; the usable
+    /// energy turned to heat by remaking products, and the ticks at which a unit could not pay for
+    /// all of it. Saved only when `GENOME` is on.
+    pub genomes: Vec<Vec<crate::genome::Gene>>,
+    pub gid: Vec<u32>,
+    pub gp: Vec<i64>,
+    pub gspent: i64,
+    pub gcut: u64,
 }
 
 impl World {
@@ -208,6 +220,11 @@ impl World {
             kt: crate::makeup::KT,
             kd: crate::chem::KD,
             kl: 1,
+            genomes: Vec::new(),
+            gid: Vec::new(),
+            gp: Vec::new(),
+            gspent: 0,
+            gcut: 0,
         })
     }
 

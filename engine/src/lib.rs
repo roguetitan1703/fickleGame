@@ -15,6 +15,7 @@ pub mod light;
 pub mod heat;
 pub mod makeup;
 pub mod divide;
+pub mod genome;
 pub mod turn;
 pub mod circ;
 pub mod record;

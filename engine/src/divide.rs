@@ -16,7 +16,8 @@ use crate::light::Lit;
 use crate::makeup::{derive, Make};
 use crate::pieces::{inframe, lever, Bond, Piece, CELL, Q};
 use crate::turn::{direction, TAG};
-use crate::world::{World, TURN};
+use crate::genome::GMAX;
+use crate::world::{World, GENOME, TURN};
 
 /// What happened to a piece, for the recorder (`World::log_events`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,6 +38,10 @@ struct Daughter {
     chem: Chem,
     lit: Lit,
     mk: Make,
+    /// Law L12: the genome the daughter carries and the parts of its built B that are each gene's
+    /// product (unused without `GENOME`).
+    gid: u32,
+    gp: [i64; GMAX],
 }
 
 /// What a bond needs to know of a piece that divided: where it was, and each daughter's
@@ -75,6 +80,7 @@ pub fn lifecycle(world: &mut World) -> bool {
     // (a) the end of a piece: no built matter. Its pools go to the cell of its centre, its usable
     // energy to that cell as heat, and its number becomes free.
     let n0 = world.pieces.len();
+    let genome = world.processes & GENOME != 0;
     let gone: Vec<bool> = (0..n0).map(|i| world.mk[i].on && world.chem[i].built.iter().sum::<i64>() == 0).collect();
     if gone.iter().any(|g| *g) {
         changed = true;
@@ -106,6 +112,14 @@ pub fn lifecycle(world: &mut World) -> bool {
         compact(&mut world.chem, &gone);
         compact(&mut world.lit, &gone);
         compact(&mut world.mk, &gone);
+        if genome {
+            compact(&mut world.gid, &gone);
+            let mut i = 0;
+            world.gp.retain(|_| {
+                i += 1;
+                !gone[(i - 1) / GMAX]
+            });
+        }
         let mut i = 0;
         world.pools.retain(|_| {
             i += 1;
@@ -159,7 +173,23 @@ pub fn lifecycle(world: &mut World) -> bool {
             chem: world.chem[i],
             lit: world.lit[i],
             mk,
+            gid: 0,
+            gp: [0; GMAX],
         };
+        // Law L12: each part is shared like every other amount (the front daughter takes
+        // `(P x sh) >> 10`), both carry the parent's genome and division is off in both until the
+        // next tick. A piece without a genome divides as before.
+        if genome && world.gid[i] != 0 {
+            d.gid = world.gid[i];
+            for g in 0..GMAX {
+                let p = world.gp[i * GMAX + g];
+                let f = (p * sh) >> 10;
+                world.gp[i * GMAX + g] = f;
+                d.gp[g] = p - f;
+            }
+            world.mk[i].divide_at = 0;
+            d.mk.divide_at = 0;
+        }
         for s in 0..k {
             let f = (world.pools[i * k + s] * sh) >> 10;
             d.pools[s] -= f;
@@ -265,6 +295,8 @@ pub fn lifecycle(world: &mut World) -> bool {
     let mut chem = Vec::with_capacity(total);
     let mut lit = Vec::with_capacity(total);
     let mut mkv = Vec::with_capacity(total);
+    let mut gids: Vec<u32> = Vec::with_capacity(if genome { total } else { 0 });
+    let mut gps: Vec<i64> = Vec::with_capacity(if genome { total * GMAX } else { 0 });
     let mut pools = Vec::with_capacity(total * k);
     for (_, e) in &order {
         if *e < m {
@@ -272,6 +304,10 @@ pub fn lifecycle(world: &mut World) -> bool {
             chem.push(world.chem[*e]);
             lit.push(world.lit[*e]);
             mkv.push(world.mk[*e]);
+            if genome {
+                gids.push(world.gid[*e]);
+                gps.extend_from_slice(&world.gp[*e * GMAX..(*e + 1) * GMAX]);
+            }
             pools.extend_from_slice(&world.pools[*e * k..(*e + 1) * k]);
         } else {
             let d = &new[*e - m];
@@ -279,6 +315,10 @@ pub fn lifecycle(world: &mut World) -> bool {
             chem.push(d.chem);
             lit.push(d.lit);
             mkv.push(d.mk);
+            if genome {
+                gids.push(d.gid);
+                gps.extend_from_slice(&d.gp);
+            }
             pools.extend_from_slice(&d.pools);
         }
     }
@@ -286,6 +326,10 @@ pub fn lifecycle(world: &mut World) -> bool {
     world.chem = chem;
     world.lit = lit;
     world.mk = mkv;
+    if genome {
+        world.gid = gids;
+        world.gp = gps;
+    }
     world.pools = pools;
     if !world.bonds.is_empty() {
         for bd in world.bonds.iter_mut() {

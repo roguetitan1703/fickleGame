@@ -6,7 +6,7 @@
 // Every amount moved is worked from old values only and each is computed once and applied to
 // both its holders, so the result does not depend on how the work is divided between threads.
 use crate::pieces::{Piece, CELL};
-use crate::world::{World, CHEMISTRY, CIRCULATE, DIGEST, DIVIDE, EXCHANGE, HEAT, LIGHT, MAKEUP, MOVE, OBSTRUCT, SPREAD};
+use crate::world::{World, CHEMISTRY, CIRCULATE, DIGEST, DIVIDE, EXCHANGE, GENOME, HEAT, LIGHT, MAKEUP, MOVE, OBSTRUCT, SPREAD};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Time spent (nanoseconds, all runs of this process) in spreading, in the factors and places,
@@ -356,6 +356,13 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
     if chemistry && k < 8 {
         panic!("the chemistry needs at least 8 species");
     }
+    let genome = procs & GENOME != 0;
+    if genome && !divide {
+        panic!("the genome of law L12 needs division");
+    }
+    if genome {
+        crate::genome::fit(world);
+    }
     let mut new = vec![0i64; world.cells.len()];
     let mut fbuf = vec![0i64; world.pieces.len() * 8];
     let mut fac: Option<Factors> = None;
@@ -371,6 +378,10 @@ pub fn run_water(world: &mut World, steps: u64, threads: usize) {
     // With nothing that changes the water on, the amounts stay as they are (no copy is needed).
     let still = !spreading && !exchange && !chemistry && !light && !digest && !heatlaw && procs & EXCHANGE == 0;
     for _ in 0..steps {
+        // Law L12 at the very start of a step whose number is a multiple of 32: before every other law
+        if genome && world.step % crate::genome::TICK == 0 {
+            crate::genome::network(world);
+        }
         // Law L11 part (a) at the very start of a step whose number is a multiple of 2^nc:
         // before every other law
         if circ && world.step & circ_mask == 0 {
