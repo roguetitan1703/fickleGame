@@ -407,3 +407,41 @@ the same units unchanged 2.80. The same holds for it as for the 160 run: after t
 stretch its share rises no faster than those units' share rises unchanged.
 
 Started 01:17: S250's three runs on other eighths (`S250p1`, `p2`, `p3`).
+
+## Result so far, 6 Dec 2026, 02:06: seed 2's 160 run carried on to step 189,000 (one run); S250's first repeat
+
+### Seed 2: `S160g2` and G2's unchanged run, steps 126,000 to 189,000
+
+Two genomes at every save. Read with `gen/e036on.py e036/S160g2 e032/G2 e036/G2on`.
+
+| Step | S160g2: share by matter (by number) | The same units unchanged |
+|---|---|---|
+| 126,000 | 0.190 (0.288) | 0.110 |
+| 133,000 | 0.201 | 0.128 |
+| 140,000 | 0.199 | 0.144 |
+| 147,000 | 0.216 | 0.161 |
+| 154,000 | 0.207 | 0.176 |
+| 161,000 | 0.230 | 0.193 |
+| 168,000 | 0.244 | 0.185 |
+| 175,000 | 0.242 | 0.195 |
+| 182,000 | 0.254 | 0.196 |
+| 189,000 | **0.263** (0.375) | **0.203** |
+
+**The kind does not hold half in seed 2: 0.263 at step 189,000.** Slope against the same
+units unchanged in the second stretch: **-6.2** (first stretch +18.2); the log odds apart
+0.644 then 0.336. Share over the share at step 63,000: the kind 2.13, the same units
+unchanged 1.64; the 16 unchanged choices: mean 1.16, spread 0.70, greatest 3.21.
+
+So in seed 2, as in seed 1, the kind's gain on the same units unchanged is made in the
+first 63,000 steps and not after. That is now seen in three carried-on runs (two kinds in
+seed 1 on the same units, one kind in seed 2); each is one run.
+
+By the file the run goes a third stretch (started 02:06, G2's unchanged run with it).
+
+### S250p1 (seed 1, the second eighth; one run)
+
+Checks 2, 3, 5 pass; the kind divides at 247.3, the rest at 308.9. The kind began with
+0.126 and holds 0.137 at step 126,000 (by number 0.163): ratio 1.093, not told apart
+alone. The same units unchanged 0.072 (ratio 0.575). Slope +16.6. Time between divisions
+1.000. Divisions and passages: 1,473 and 1,434. The four are read together when `p2` and
+`p3` end (line 1.498); so far the two ratios are 1.082 and 1.093.
