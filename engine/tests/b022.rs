@@ -183,6 +183,6 @@ fn b22_test5_wrong_value() {
 fn b22_test6_columns() {
     let t = units_table(&new_world(&np(1, Way::Up)).unwrap());
     let h: Vec<&str> = t.lines().next().unwrap().split('\t').collect();
-    assert_eq!(h.len(), 21);
-    assert_eq!(h[18..], ["bonds", "ax", "ay"]);
+    assert_eq!(h.len(), 24);
+    assert_eq!(h[18..21], ["bonds", "ax", "ay"]);
 }

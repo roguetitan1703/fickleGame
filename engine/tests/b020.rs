@@ -46,7 +46,7 @@ fn living(w: &World) -> Vec<usize> {
     (0..w.pieces.len()).filter(|&i| w.chem[i].built.iter().sum::<i64>() > LIVING).collect()
 }
 
-const ALL: Levels = Levels { sw: Some(2048), perm: Some([64, 64]), syn: Some([64, 64, 256]), adh: None };
+const ALL: Levels = Levels { sw: Some(2048), perm: Some([64, 64]), syn: Some([64, 64, 256]), adh: None, red: None };
 
 /// Test 1: only the pieces asked for change, and only `sw`.
 #[test]
@@ -273,14 +273,14 @@ fn b20_test7_units_columns() {
     let h: Vec<&str> = t1.lines().next().unwrap().split('\t').collect();
     assert_eq!(
         h,
-        ["n", "row", "col", "built_a", "built_b", "built_c", "store", "kd", "radius", "made", "sw", "perm_f", "perm_b", "syn_a", "syn_b", "syn_c", "adh_f", "adh_b", "bonds", "ax", "ay"]
+        ["n", "row", "col", "built_a", "built_b", "built_c", "store", "kd", "radius", "made", "sw", "perm_f", "perm_b", "syn_a", "syn_b", "syn_c", "adh_f", "adh_b", "bonds", "ax", "ay", "red_a", "red_b", "red_c"]
     );
     let rows0: Vec<Vec<&str>> = t0.lines().skip(1).map(|l| l.split('\t').collect()).collect();
     let rows1: Vec<Vec<&str>> = t1.lines().skip(1).filter(|l| !l.starts_with("pieces")).map(|l| l.split('\t').collect()).collect();
     assert_eq!(t0.lines().last(), t1.lines().last());
     for (c, &i) in lv.iter().enumerate() {
         let r = &rows1[i];
-        assert_eq!(r.len(), 21);
+        assert_eq!(r.len(), 24);
         assert_eq!(r[..9], rows0[i][..9]);
         assert_eq!(r[9].parse::<u64>().unwrap(), w.mk[i].born);
         if c % 8 == 3 {
@@ -298,7 +298,7 @@ fn b20_test7_units_columns() {
     let z = l7_build("dead_small").unwrap();
     let t = units_table(&z);
     let f: Vec<&str> = t.lines().nth(1).unwrap().split('\t').collect();
-    assert_eq!(f.len(), 21);
+    assert_eq!(f.len(), 24);
     assert_eq!(f[9..13], ["0", "0", "0", "0"]);
     let _ = load;
 }
