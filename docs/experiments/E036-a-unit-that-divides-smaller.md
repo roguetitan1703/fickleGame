@@ -216,3 +216,98 @@ against 0.83 for the larger kind and about 0.93 for the rest). Why is not known.
 By the file: both kinds called a gain are run in seed 2 (started) and their runs of seed
 1 carried on, with G1's own run carried on beside them. Nothing is concluded for the
 promise before those are read.
+
+## Result so far, 5 Dec 2026, 23:09: S250, the 160 kind in seed 2, and seed 1 carried on to step 189,000
+
+**Each line below is one run. The promise is not kept by these figures.**
+
+### S250 (seed 1, the same 275 listed units)
+
+Checks 2, 3 and 5 pass; check 4 passes (the kind divides at a median of 247.4, table
+247; the rest at 308.9). The kind holds **0.135** of the living built matter at step
+126,000 (by number 0.162), ratio 1.082 against the line 2.044: **not told apart**. Slope
++10.2. Time between divisions in the top 16 rows, kind over rest: 1.000. Divisions and
+passages to not living: the kind 1,565 and 1,528 (the rest 7,504 and 7,823). Living built
+matter at the end 200,511. Beside the predictions: not told apart, right; slope 0.2 above
+its band (-3 to +10); time between divisions at the edge of its band (0.90 to 1.0).
+
+In seed 1 the shares at step 126,000 now run in the order of the size at division: 395
+0.108; unchanged (311) 0.115; 250 0.135; 200 0.258; 160 0.276. The five share the same
+listed units and the same world.
+
+By the addition of 20:31 (slope above +5, not called a gain), S250 is owed three more
+runs with `--phase 1`, `2`, `3`. Queued.
+
+### The 160 kind in seed 2 (run S160g2: G2's save of step 63,000, 278 of 2,221 living changed)
+
+The rule worked from G2's own unchanged run: the 16 choices' ratios run from 0.709 to
+1.822, **`m` 1.082, `s` 0.307**, a gain above 2.003.
+
+Checks 2, 3 and 5 pass. **Check 4 fails as written:** the kind divides at a median of
+150.8 (table 158; within 5% is 150.1 to 165.9, so that part passes), but the rest divide
+at 295.9, outside the 300 to 320 written. Settled before reading on: G2's unchanged units
+divide at 295.8 (E032's result, known before this file was written), so the rest divide
+as G2's units do, and the band was written from seed 1 alone. This is the lead's mistake
+of E032's check 12 made a second time. The check stays failed as written.
+
+The kind began with 0.124 of the living built matter and holds **0.190** at step 126,000
+(by number 0.288): ratio **1.538** against the line 2.003: **not told apart**. The same
+units unchanged: 0.110. Slope **+18.2**. Shares at the saves: 0.144, 0.164, 0.139, 0.162,
+0.173, 0.196, 0.211, 0.181, 0.190 (unchanged 0.137, 0.100, 0.096, 0.099, 0.082, 0.082,
+0.100, 0.097, 0.110). Time between divisions in the top 16 rows, kind over rest: 0.957
+(1,408 against 1,472 steps). Divisions and passages to not living: the kind 3,172 and
+2,815 (1.13 divisions for each passage); the rest 7,367 and 7,774 (0.95). Living built
+matter at the end 199,761.
+
+By the addition of 20:31, this kind in seed 2 is owed three more runs on other eighths
+(`S160g2p1`, `p2`, `p3`; started 23:07, before this was written, by the rule as it
+stands). The four are read together: a gain if the mean of the four ratios is above
+`m + 3 s / 2`, which in G2 is **1.543**.
+
+### Seed 1 carried on (steps 126,000 to 189,000; G1's unchanged run carried on beside)
+
+A carried-on run is read by the genome a unit carries (check 5 passed at every save of
+the first stretch; two genomes at every save of the second). Reading script
+`gen/e036on.py`. Its first form gave the unchanged run's shares wrongly (a carried-on
+record lists the units it starts with as having no parent, and the script let that
+replace their true parents); found because the same units unchanged read 0.003; mended
+before any figure was used.
+
+| Step | S160: share by matter (by number) | S200 | The same units unchanged |
+|---|---|---|---|
+| 126,000 | 0.276 (0.395) | 0.258 (0.317) | 0.115 |
+| 133,000 | 0.285 | 0.248 | 0.118 |
+| 140,000 | 0.320 | 0.268 | 0.129 |
+| 147,000 | 0.340 | 0.286 | 0.128 |
+| 154,000 | 0.368 | 0.305 | 0.139 |
+| 161,000 | 0.380 | 0.305 | 0.133 |
+| 168,000 | 0.399 | 0.321 | 0.141 |
+| 175,000 | 0.446 | 0.341 | 0.163 |
+| 182,000 | 0.458 | 0.362 | 0.176 |
+| 189,000 | **0.468** (0.602) | **0.383** (0.457) | **0.192** |
+
+Neither kind holds half the living built matter at step 189,000.
+
+Over the whole 126,000 steps, the share over the share at step 63,000: S160 3.76, S200
+3.08, the same units unchanged 1.54; the 16 unchanged choices have mean 0.865 and spread
+0.532 (mean and three spreads 2.46; the greatest of the 16 is 1.73).
+
+**The slope against the same units unchanged, for the second stretch alone: S160 +7.7,
+S200 +1.1** (first stretch +34.5 and +30.5). The log odds apart: S160 1.079 then 1.310;
+S200 0.987 then 0.964. So in the second stretch both kinds' shares rose, and the share of
+the same units, unchanged, rose nearly as much (0.115 to 0.192): against them the 200
+kind gained nothing in the second stretch and the 160 kind about a fifth of what it
+gained in the first. The two runs and the unchanged run have been apart since step 63,000, so how
+far the unchanged units' rise is luck the changed runs share is not known from one run.
+
+### Fixed now, 5 Dec 2026, 23:09, before any of the following is read
+
+- Both seed-1 runs go a third stretch (to step 252,000), G1's with them, as the file
+  says ("until the kind holds half the living built matter or three more stretches").
+- For each stretch the slope against the same units unchanged is reported beside the
+  share, as above.
+- The file's order of work does not say that a seed-2 run is carried on, and its outcome
+  line asks for half the living matter in both seeds. So: if the four runs of the 160
+  kind in seed 2 are called a gain together, `S160g2` is carried on in stretches as in
+  seed 1, with G2's unchanged run beside it.
+- In seed 2 the rest's size at division is read against G2's own 295.8, within 5%.
