@@ -1,6 +1,7 @@
 // Build B025: `fe change` by place (--cols) and the drive to reduce (--red).
 // Tests 1 to 5 of docs/plan/builds/B025-change-by-place-and-the-drive-to-reduce.md.
 use fickle_engine::cases::{change, change_in, new_world, units_table, Levels, NewWorld};
+use fickle_engine::pieces::CELL;
 use fickle_engine::record::LIVING;
 use fickle_engine::save::{load, to_bytes};
 use fickle_engine::world::World;
@@ -66,7 +67,7 @@ fn b25_test1_nothing_changed_by_default() {
         if c % 8 == 0 {
             want.chem[i].syn = [64, 64, 256];
             let p = &before.pieces[i];
-            lines.push_str(&format!("{}\t{}\t{}\t{}\n", p.n, before.mk[i].born, p.y / 1024, p.x / 1024));
+            lines.push_str(&format!("{}\t{}\t{}\t{}\n", p.n, before.mk[i].born, p.y / CELL, p.x / CELL));
             n += 1;
         }
     }
@@ -127,7 +128,7 @@ fn b25_test2_red() {
 }
 
 fn in_cols(w: &World, i: usize, cols: &[(i64, i64)]) -> bool {
-    let c = w.pieces[i].x / 1024;
+    let c = w.pieces[i].x / CELL;
     cols.iter().any(|&(l, h)| c >= l && c <= h)
 }
 
@@ -159,7 +160,7 @@ fn b25_test3_cols() {
             for &i in &want {
                 exp.chem[i].red = [10, 20, 30];
                 let p = &before.pieces[i];
-                lines.push_str(&format!("{}\t{}\t{}\t{}\n", p.n, before.mk[i].born, p.y / 1024, p.x / 1024));
+                lines.push_str(&format!("{}\t{}\t{}\t{}\n", p.n, before.mk[i].born, p.y / CELL, p.x / CELL));
             }
             lines.push_str(&format!(
                 "changed {} of {} living in the columns given ({} living in all)\n",

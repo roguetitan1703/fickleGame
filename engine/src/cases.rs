@@ -1888,7 +1888,13 @@ pub fn change_in(w: &mut World, every: i64, phase: i64, lv: &Levels, cols: Optio
         let p = &w.pieces[i];
         out.push_str(&format!("{}\t{}\t{}\t{}\n", p.n, w.mk[i].born, p.y / CELL, p.x / CELL));
     }
-    out.push_str(&format!("changed {} of {} living\n", changed, count));
+    match cols {
+        None => out.push_str(&format!("changed {} of {} living\n", changed, count)),
+        Some(_) => out.push_str(&format!(
+            "changed {} of {} living in the columns given ({} living in all)\n",
+            changed, count, all
+        )),
+    }
     Ok(out)
 }
 
