@@ -245,6 +245,30 @@ is above it. The rest of the living, in the five runs: 0.088 to 0.090 divisions 
   part in a hundred (0.082 to 0.083); the divisions rise from 0.093 to 0.102.
 - So the sentence of the result above, that the rate of division hardly decides a
   line's share, is sharpened to what the records carry: **half the drives lowers the
-  kind's losses as much as its births.** Why its units below the light last longer, or
-  fewer of them go down, is not read here and is not known.
+  kind's losses as much as its births.**
+
+**Added 15:39, the same records, the living of the kind counted at the ten saves in the
+top 16 rows and below them:**
+
+| All six drives | Mean living of the kind in rows 0 to 15 | Below | Divisions for one unit of the top rows in 1,500 steps | Steps a unit lasts below (mean living below, over passages to not living less those passed back, for a step) |
+|---|---|---|---|---|
+| 64 | 170 | 332 | 0.247 | 14,566 |
+| 114 | 174 | 332 | 0.270 | 12,327 |
+| 128 (unchanged) | 191 | 350 | 0.274 | 12,331 |
+| 140 | 196 | 366 | 0.283 | 12,409 |
+| 256 | 199 | 374 | 0.293 | 12,473 |
+
+The rest of the living, in the five runs: 0.284 to 0.290 divisions, and 10,900 to
+11,100 steps below.
+
+- For one unit of the top 16 rows, half the drives gives 10% fewer divisions (0.247
+  against 0.274), and double 7% more; a unit with half the drives lasts 18% longer below.
+- A unit of the top 16 rows divides once in about 5,500 steps on the mean, while the
+  median time between two divisions of one piece is about 1,500 steps: most of the
+  living of those rows are not dividing at that pace. The time between divisions is
+  measured on the pieces that divide twice and says little about a unit of those rows
+  taken at random.
+- **What holds the divisions of the top rows near 0.27 to 0.29 for one unit, whatever
+  the drives from 114 to 256, is not read here and is not known.** Nor is why a unit with
+  half the drives lasts longer below. Both go to plan check 13 as measurements.
 
