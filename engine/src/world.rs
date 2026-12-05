@@ -66,6 +66,9 @@ pub const CIRCULATE: u32 = 2048;
 pub const TURN: u32 = 4096;
 /// Law L12: the genome and its network. Needs `DIVIDE` (and so the chemistry and `MAKEUP`). Off unless turned on.
 pub const GENOME: u32 = 8192;
+/// Law L13: each daughter's genome is copied separately, with errors. Needs `GENOME`; the world's
+/// chance of error `copy_err` (1 to 65,535 of 65,536) is not 0 while it is on.
+pub const COPY: u32 = 16384;
 /// The most pieces a world may hold unless it says otherwise (law L10's `NMAX`).
 pub const MAX_PIECES: usize = 1 << 16;
 pub const MAX_AMOUNT: i64 = 1 << 46;
@@ -161,6 +164,16 @@ pub struct World {
     pub gp: Vec<i64>,
     pub gspent: i64,
     pub gcut: u64,
+    /// Law L13 (only when `COPY` is on): the chance of an error in one gene of one copy, of 65,536;
+    /// the errors that changed a genome, the errors that could not happen ("nothings") and, of those,
+    /// the second copies refused at 64 genes, all since the start. Saved only when `COPY` is on.
+    pub copy_err: u64,
+    pub cp_errors: u64,
+    pub cp_nothings: u64,
+    pub cp_full: u64,
+    /// For the recorder, not saved: what each division copied since the log was last taken (in the
+    /// order of the `Divide` events), if `log_events` and `COPY` are on.
+    pub copy_log: Vec<crate::genome::CopyLog>,
 }
 
 impl World {
@@ -225,6 +238,11 @@ impl World {
             gp: Vec::new(),
             gspent: 0,
             gcut: 0,
+            copy_err: 0,
+            cp_errors: 0,
+            cp_nothings: 0,
+            cp_full: 0,
+            copy_log: Vec::new(),
         })
     }
 

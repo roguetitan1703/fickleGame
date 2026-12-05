@@ -16,8 +16,8 @@ use crate::light::Lit;
 use crate::makeup::{derive, Make};
 use crate::pieces::{inframe, lever, Bond, Piece, CELL, Q};
 use crate::turn::{direction, TAG};
-use crate::genome::GMAX;
-use crate::world::{World, GENOME, TURN};
+use crate::genome::{copy_daughter, fingerprint, Copied, CopyLog, GMAX};
+use crate::world::{World, COPY, GENOME, TURN};
 
 /// What happened to a piece, for the recorder (`World::log_events`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -176,6 +176,7 @@ pub fn lifecycle(world: &mut World) -> bool {
             gid: 0,
             gp: [0; GMAX],
         };
+        let mut copied: Option<(Copied, Copied, u32, u32)> = None;
         // Law L12: each part is shared like every other amount (the front daughter takes
         // `(P x sh) >> 10`), both carry the parent's genome and division is off in both until the
         // next tick. A piece without a genome divides as before.
@@ -189,6 +190,23 @@ pub fn lifecycle(world: &mut World) -> bool {
             }
             world.mk[i].divide_at = 0;
             d.mk.divide_at = 0;
+            // Law L13: each daughter's genome is copied separately, the front daughter first, after
+            // law L12's sharing. The table gains its entries in the order of the dividing pieces.
+            if world.processes & COPY != 0 {
+                let n = world.pieces[i].n;
+                let pg = world.gid[i];
+                let mut front = [0i64; GMAX];
+                front.copy_from_slice(&world.gp[i * GMAX..(i + 1) * GMAX]);
+                let (fg, fparts, cf) = copy_daughter(world, n, 0, pg, front);
+                world.gid[i] = fg;
+                world.gp[i * GMAX..(i + 1) * GMAX].copy_from_slice(&fparts);
+                let (bg, bparts, cb) = copy_daughter(world, n, 1, pg, d.gp);
+                d.gid = bg;
+                d.gp = bparts;
+                if world.log_events {
+                    copied = Some((cf, cb, fg, bg));
+                }
+            }
         }
         for s in 0..k {
             let f = (world.pools[i * k + s] * sh) >> 10;
@@ -233,6 +251,18 @@ pub fn lifecycle(world: &mut World) -> bool {
                 bf: fb.iter().sum(),
                 bb: bb.iter().sum(),
             });
+            if let Some((cf, cb, fg, bg)) = copied {
+                let mut errors: Vec<(u64, crate::genome::CopyEv)> = cf.events.iter().map(|e| (0, *e)).collect();
+                errors.extend(cb.events.iter().map(|e| (1, *e)));
+                world.copy_log.push(CopyLog {
+                    step: world.step,
+                    parent: world.pieces[i].n,
+                    back: d.piece.n,
+                    fp: [fingerprint(&world.genomes[fg as usize - 1]), fingerprint(&world.genomes[bg as usize - 1])],
+                    genes: [world.genomes[fg as usize - 1].len(), world.genomes[bg as usize - 1].len()],
+                    errors,
+                });
+            }
         }
         divs.push((i, Div { r, ax, ay, rf, rb, sf, sb, back: m + new.len() }));
         new.push(d);

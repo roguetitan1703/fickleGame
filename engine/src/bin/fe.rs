@@ -94,7 +94,26 @@ fn new_world(args: &[String]) -> Result<(), String> {
         axis,
         turn: args.iter().any(|a| a == "--turn"),
     };
-    let w = match arg(args, "--genome") {
+    // law L13: --copy-errors N (1 to 65,535) needs --genome; checked before anything is made
+    let copy: Option<u64> = match arg(args, "--copy-errors") {
+        None => {
+            if args.iter().any(|a| a == "--copy-errors") {
+                return Err("--copy-errors needs a number from 1 to 65535".into());
+            }
+            None
+        }
+        Some(v) => {
+            let n: u64 = v.parse().map_err(|_| format!("--copy-errors must be a whole number from 1 to 65535; got {}", v))?;
+            if !(1..=65535).contains(&n) {
+                return Err(format!("--copy-errors must be 1 to 65535; got {}", n));
+            }
+            if arg(args, "--genome").is_none() {
+                return Err("--copy-errors needs --genome start".into());
+            }
+            Some(n)
+        }
+    };
+    let mut w = match arg(args, "--genome") {
         None => fickle_engine::cases::new_world(&p)?,
         Some(g) => {
             if g != "start" {
@@ -106,6 +125,9 @@ fn new_world(args: &[String]) -> Result<(), String> {
             fickle_engine::genome::new_world_genome(&p)?
         }
     };
+    if let Some(n) = copy {
+        fickle_engine::genome::enable_copy(&mut w, n)?;
+    }
     save::save(&w, &need(args, "--out")?)
 }
 

@@ -124,6 +124,11 @@ pub fn totals_header(w: &World) -> Vec<String> {
         h.push("spent".to_string());
         h.push("cut".to_string());
     }
+    if w.processes & COPY != 0 {
+        for c in ["genomes", "errors", "nothings", "full", "longest"] {
+            h.push(c.to_string());
+        }
+    }
     h
 }
 
@@ -177,6 +182,14 @@ pub fn totals_row(w: &World) -> Vec<i128> {
     if w.processes & GENOME != 0 {
         v.push(w.gspent as i128);
         v.push(w.gcut as i128);
+    }
+    if w.processes & COPY != 0 {
+        let (n, longest) = crate::genome::carried(w);
+        v.push(n as i128);
+        v.push(w.cp_errors as i128);
+        v.push(w.cp_nothings as i128);
+        v.push(w.cp_full as i128);
+        v.push(longest as i128);
     }
     v
 }
@@ -348,6 +361,7 @@ fn names_of(p: u32) -> String {
         (CIRCULATE, "circulate"),
         (TURN, "turn"),
         (GENOME, "genome"),
+        (COPY, "copy"),
     ];
     all.iter().filter(|(b, _)| p & *b != 0).map(|(_, n)| *n).collect::<Vec<_>>().join(",")
 }
@@ -453,6 +467,7 @@ pub fn run_recorded_with(w: &mut World, steps: u64, dir: &str, o: &Opts, runner:
     create(dir, "lineage.tsv", &lin)?;
     w.log_events = true;
     w.events.clear();
+    w.copy_log.clear();
     // for each piece (by number) the step it was made and whether it was living at the record before
     // (a number can pass to a new piece between two records: law L10 gives the lowest free number)
     let mut was: std::collections::BTreeMap<u64, (u64, bool)> = std::collections::BTreeMap::new();
@@ -503,12 +518,15 @@ pub fn run_recorded_with(w: &mut World, steps: u64, dir: &str, o: &Opts, runner:
             runner(w, chunk)?;
             done += chunk;
             let evs = std::mem::take(&mut w.events);
+            let mut copies = std::mem::take(&mut w.copy_log).into_iter();
+            let copying = w.processes & COPY != 0;
             let mut text = String::new();
             let mut lin = String::new();
             for e in &evs {
                 if let Event::Divide { step, parent, back, parent_born, .. } = e {
                     lin.push_str(&format!("{}\t{}\t{}\t{}\n", back, step, parent, parent_born));
                 }
+                let cur = if copying && matches!(e, Event::Divide { .. }) { copies.next() } else { None };
                 if lines >= o.event_cap {
                     stopped.get_or_insert(lines);
                     continue;
@@ -516,7 +534,16 @@ pub fn run_recorded_with(w: &mut World, steps: u64, dir: &str, o: &Opts, runner:
                 lines += 1;
                 match e {
                     Event::Divide { step, parent, back, x, y, bf, bb, .. } => {
-                        text.push_str(&format!("divide\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n", step, parent, back, x, y, bf, bb))
+                        text.push_str(&format!("divide\t{}\t{}\t{}\t{}\t{}\t{}\t{}", step, parent, back, x, y, bf, bb));
+                        match cur {
+                            Some(c) => {
+                                text.push_str(&format!("\t{}\t{}\n", c.fp[0], c.fp[1]));
+                                for (side, ev) in &c.errors {
+                                    text.push_str(&format!("error\t{}\t{}\t{}\t{}\t{}\t{}\n", c.step, c.parent, side, ev.at, ev.kind, ev.changed as u8));
+                                }
+                            }
+                            None => text.push('\n'),
+                        }
                     }
                     Event::Remove { step, n, x, y, age } => text.push_str(&format!("remove\t{}\t{}\t{}\t{}\t{}\n", step, n, x, y, age)),
                     Event::Refuse { step, n } => text.push_str(&format!("refuse\t{}\t{}\n", step, n)),
@@ -542,6 +569,7 @@ pub fn run_recorded_with(w: &mut World, steps: u64, dir: &str, o: &Opts, runner:
     })();
     w.log_events = false;
     w.events.clear();
+    w.copy_log.clear();
     let stopped = result?;
     create(dir, "run.txt", &run_txt(w, o, start, stopped, Some(w.step)))
 }

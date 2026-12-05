@@ -20,7 +20,7 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
             & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE | crate::world::CHEMISTRY
                 | crate::world::LIGHT | crate::world::SCATTER | crate::world::DIGEST
                 | crate::world::HEAT | crate::world::MAKEUP | crate::world::DIVIDE | crate::world::CIRCULATE | crate::world::TURN
-                | crate::world::GENOME)
+                | crate::world::GENOME | crate::world::COPY)
     } else {
         w.processes
     };
@@ -207,6 +207,13 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
                     b.extend_from_slice(&w.gp[i * GMAX + j].to_le_bytes());
                 }
             }
+        }
+    }
+    // Law L13: written only when the process is on, after the genome section.
+    if w.processes & crate::world::COPY != 0 {
+        b.extend_from_slice(b"CPY1");
+        for v in [w.copy_err, w.cp_errors, w.cp_nothings, w.cp_full] {
+            b.extend_from_slice(&v.to_le_bytes());
         }
     }
     b
@@ -613,6 +620,21 @@ pub fn load(path: &str) -> Result<World, String> {
         }
     } else if processes & crate::world::GENOME != 0 {
         return Err("a world with the genome of law L12 and no genome section".into());
+    }
+    if processes & crate::world::COPY != 0 {
+        if processes & crate::world::GENOME == 0 {
+            return Err("copying with errors (law L13) needs the genome of law L12".into());
+        }
+        if r.take(4)? != b"CPY1" {
+            return Err("a world with copying (law L13) and no copying section".into());
+        }
+        w.copy_err = r.u64()?;
+        w.cp_errors = r.u64()?;
+        w.cp_nothings = r.u64()?;
+        w.cp_full = r.u64()?;
+        if !(1..=65535).contains(&w.copy_err) {
+            return Err("the chance of error must be 1 to 65535".into());
+        }
     }
     if processes & crate::world::HEAT != 0 && processes & crate::world::CHEMISTRY == 0 {
         return Err("heat needs the chemistry".into());
