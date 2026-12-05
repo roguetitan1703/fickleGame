@@ -41,6 +41,11 @@ and its output are byte for byte what they are now.
    of M living in the columns given (L living in all)`. An odd number of values, a range
    outside the world or `l > h` is refused with a plain message and no file.
 
+3. **`fe units` shows the drives to reduce** (added by the lead on 5 Dec, after the
+   builder had started): three columns at the end of each line, after `ay`, named
+   `red_a`, `red_b`, `red_c` in the header. The first 21 columns stay as they are, in
+   their places.
+
 `--cols` with no level at all (the listed pieces are printed and nothing is changed) is
 allowed, as `--every` with no level is now if it is; if it is not now, leave that as it is
 and say so.
@@ -54,7 +59,10 @@ Use the small settled world `engine/tests/b020.rs` uses for `change`.
    the world's fingerprint with the untouched program first and write it into the test).
 2. **`--red`.** After `--every 2 --phase 1 --red 140,141,142`: every listed piece holds
    those three drives to reduce, no other piece's drives changed, and nothing else in the
-   world changed (compare every other field of every piece, and the cells).
+   world changed (compare every other field of every piece, and the cells). The text
+   `fe units` prints for that world has 24 columns, the last three `140`, `141`, `142`
+   for the listed pieces and the unchanged drives for the others, and its first 21
+   columns equal what the untouched program prints for the same file.
 3. **`--cols`.** With one range and with two ranges: the listed pieces are exactly every
    K-th, from the P-th, of the living pieces whose column is in a range, in the order of
    the pieces (work the list out in the test from the world itself); the last line gives
