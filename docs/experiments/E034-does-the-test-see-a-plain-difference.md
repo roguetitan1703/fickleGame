@@ -104,3 +104,93 @@ the second outcome holds. Anything about units with genomes.
 ## Machine time
 
 Two runs of about half an hour, one after the other, beside the card's checks.
+
+## Result, 5 Dec 2026, 15:29 (the engine of build B025; the lead's runs and reading)
+
+Two runs of 63,000 steps on 4 threads, 33 and 31 minutes, with other jobs on the machine.
+Read with E031's scripts and `e034where.py`.
+
+**The checks pass in both runs**: 631 records with one value of the five accounts and no
+negative amount; no unit at step 63,000 whose drives disagree with the list; at each of
+the nine saves no living unit whose drives disagree with its descent; 323 of the 646
+living in the columns listed and none outside.
+
+**What the listed units did, at step 126,000, beside E031's runs of the same listing**
+(seed 1, near; the unchanged listing began as 0.144 of the living):
+
+| All six drives | Time between divisions, the kind over the rest (median) | Share of the living | As a part of what it began with (`m` 2.215, `s` 0.267) | Slope of the log odds, parts in a thousand a generation | Share of the living of rows 0 to 15 | By the rule |
+|---|---|---|---|---|---|---|
+| 64 (N1h) | **1.435** (2,222 over 1,548) | 0.294 | 2.039 | -2.9 | 0.310 | not told apart |
+| 114 (N1-) | 1.020 | 0.265 | 1.835 | -6.3 | 0.294 | not told apart |
+| 128 (unchanged) | 0.985 | 0.320 | 2.215 | 0 | 0.353 | |
+| 140 (N1+) | 0.987 | 0.339 | 2.349 | +2.0 | 0.375 | not told apart |
+| 256 (N1d) | 0.950 (1,437 over 1,513) | 0.380 | 2.632 | +6.3 | 0.400 | not told apart |
+
+A gain needs a share above 0.435 and a loss one below 0.204; three spreads of luck are
+about 13 parts in a thousand a generation for this listing.
+
+The world's living matter at the end: 212,637 thousand millions with half the drives in
+a seventh of the living (unchanged 201,737: 5.4% more), 202,523 with double.
+
+- **Half the drives is not called a loss.** The units given it take 44% longer from one
+  division to the next, at every save their drives are as given, and after 63,000 steps
+  their descendants are 0.294 of the living where the same units unchanged are 0.320.
+  They hold 0.310 of the living of the top 16 rows, where every division happens,
+  against 0.353.
+- **Double the drives is not a gain.** Its units divide 5% sooner and end at 0.380.
+- **The five levels do lean one way**: from half to double the share of the top rows goes
+  0.310, 0.294, 0.353, 0.375, 0.400. Each step of that is inside luck.
+
+### The predictions
+
+| What | Predicted | Seen | |
+|---|---|---|---|
+| Checks 1 to 4 | pass | pass | Right |
+| N1h: the share at step 126,000 | under 0.10: a loss | 0.294, not told apart | **Wrong** |
+| N1h: the time between divisions over the rest's | 1.25 or more | 1.435 | Right |
+| N1d: the share | 0.20 to 0.42: not a gain | 0.380 | Right |
+| N1d: the time between divisions over the rest's | 0.90 to 1.02 | 0.950 | Right |
+| The world's living matter, N1d | within 1% | 0.4% more | Right |
+| The world's living matter, N1h | within 3% | 5.4% more | **Wrong** |
+| Cost, as a lower bound | 29 minutes a run | 33 and 31 | Right |
+
+Six of eight right. The one that matters is wrong: the lead took a unit that divides
+much more slowly to lose its share of the living, and it does not, in a run of this
+length.
+
+### What it means, by the list written beforehand
+
+The third outcome: **N1h is not told apart.** The list says: either the test is blind or
+the lead's picture of the unit is wrong, and nothing else is run until it is known
+which; first the drives the listed units hold and what they build are read from the
+records.
+
+- **The test is not blind to the change.** The drives are held by every descendant at
+  every save, and the change shows where it should: 44% more time between divisions.
+- **The lead's picture is wrong.** In this world, over 42 times between divisions, how
+  fast a line of units divides hardly decides what share of the living, or of the places
+  in the light, it holds. Dividing 44% more slowly costs about 3 parts in a thousand a
+  generation by this measure, and that figure is itself inside luck.
+- **So no difference in the rate of growth, of the size a unit could plausibly be given,
+  can be shown to take over in a run of this length.** The promise to the owner cannot
+  be kept by a faster-growing unit in this world as it is run now. That goes to the
+  owner as it stands.
+- **What a line's share does depend on is not known.** Nothing here measures it. The
+  earlier runs say where to look and no more: every founder of a lasting line sits in
+  the top 16 rows; six tenths of the living descend from units of a third of the
+  surface, whatever the units are (E027 to E030); and a unit of the top 8 rows has more
+  energy than it can hold.
+
+### Done differently from what was written
+
+Nothing in the runs. The share of the living of rows 0 to 15 was added to the reading
+after the first run was seen, because the share of all the living counts two units
+going down for each one in the light; it has no pass line and decides nothing.
+
+### What is not concluded
+
+That the world cannot select. Units that plainly could not live (no division at all)
+were not tried, and a difference in where a unit stays was not tried. One seed, one
+place. And the measure is the share after 63,000 steps: a difference that tells only
+over ten times that would not show.
+
