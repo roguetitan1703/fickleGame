@@ -393,3 +393,17 @@ What these figures say and do not say, kept apart:
 
 The promise is not written as kept on these figures. It goes to the owner with both
 tables as they stand, after seed 2's carried-on run is read.
+
+## Result so far, 6 Dec 2026, 01:17: the 200 run of seed 1, third stretch (one run)
+
+The same 275 listed units as the 160 run. Share of living built matter at the saves from
+step 196,000: 0.380, 0.397, 0.407, 0.421, 0.459, 0.483, **0.503** (step 238,000), 0.519,
+**0.532** at step 252,000 (by number 0.606). The same units unchanged: 0.348, as above.
+
+**The 200 kind holds half the living built matter of seed 1 from the save of step
+238,000.** Its run is not carried further. The slope against the same units unchanged,
+by stretch: **+30.5, +1.1, -2.6**; share over the share at step 63,000: the kind 4.27,
+the same units unchanged 2.80. The same holds for it as for the 160 run: after the first
+stretch its share rises no faster than those units' share rises unchanged.
+
+Started 01:17: S250's three runs on other eighths (`S250p1`, `p2`, `p3`).
