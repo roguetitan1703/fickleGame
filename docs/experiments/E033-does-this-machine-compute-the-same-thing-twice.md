@@ -1,0 +1,92 @@
+# E033. Does this machine compute the same thing twice?
+
+**Written 5 Dec 2026, before any run. Not a test of a law: a test of the machine every
+result so far was computed on (the Victus: Ryzen 5 5600H, GTX 1650 as device 0, the
+processor's own graphics part as device 1).**
+
+## What was seen
+
+Twice on 5 Dec the card's checks (`fg all-checks`) gave one wrong fingerprint for the
+same large world (1,024 by 512 cells, 8 species, 4.2 million numbers; 500 steps of
+spreading; expected `ce30539dd3caa0a9`):
+
+| When | Where in the checks | What was wrong | The machine then |
+|---|---|---|---|
+| 02:35, run `r` | device 1, kernel `spread_planes`, check 6 | the tenth of ten runs on the processor's graphics part gave `ab7408ff63ead62`; the other nine were right | not recorded |
+| 09:0x, run `r3` | device 0, kernel `spread_planes`, check 5 | the **processor's** run on six threads gave `f2e7dd8d385ae74a`; the card's run beside it was right | at 100%: another session's job of four workers, and the lead's own programs |
+
+Between them run `r2` (05:03 to 06:15, nothing else on the machine) passed every line.
+The processor's run of that world was right in the five other places of run `r3` where
+the same check computes it, and in every earlier run of the checks.
+
+What is known of the cause:
+
+- The run that failed at 09:0x is the engine's spreading (`engine/src/run.rs`). The
+  engine forbids unchecked memory (`#![forbid(unsafe_code)]`). Each thread owns its band
+  of rows; the rows at a band's edge are copied under a lock before a barrier and read
+  after it. The lead read the barrier and the copies and found no order of events that
+  gives two results.
+- Every transfer between the card and the processor's memory in `gpu/src/cl.rs` waits
+  until it is done.
+- Windows' log holds no hardware error event for the last seven days. A machine without
+  error-correcting memory does not log a changed bit, so this rules nothing out.
+- Both faults are in the largest world the checks use, and device 1 computes in the
+  machine's own memory.
+
+So the code gives no way to two answers that the lead can find, and the likeliest cause
+is the machine (memory or processor) under load. **That is an inference, not shown.**
+This experiment is to show it or to bound it.
+
+## The question
+
+**How often does this machine give a wrong result for the same computation; and does it
+need the graphics card's library at work in the process to do so?**
+
+## What is run
+
+One job at a time, `fg.exe` of pen-a2 (the build of run `r3`), no new code:
+
+| Part | Command, repeated | What one repeat computes | Length |
+|---|---|---|---|
+| A | `fg cpu-check` | the large world on the processor at 1, 3, 6 and 12 threads (the card program's own processor code), each against the expected fingerprint; no card context is made | 60 minutes |
+| B | `fg check --device 0 --kernel planes` | the large world once by the engine on six threads and eleven times on the GTX 1650 | 60 minutes |
+
+For each repeat: the time, the number of other heavy processes, and every line that is
+not `PASS`.
+
+Read: the runs of the large world in each part, the wrong ones, on which threads count
+or device.
+
+## What each outcome would mean
+
+- **A wrong result in part A.** The machine computes wrongly with no card at work: memory
+  or processor. Told to the owner at once (a memory test needs a restart, which is his).
+  Until it is settled every world run that a decision rests on is run twice and the two
+  end files compared.
+- **Part A clean, a wrong result in part B.** The card, its library in the process, or
+  the processor's graphics part: the processor's world runs stand; the card's rule (a
+  result counts only if computed twice with one fingerprint) already covers it, and the
+  processor's run inside a card check is repeated when it disagrees.
+- **Both clean** (some hundreds of runs). The fault is rarer than about 1 in the number
+  of runs, or needs this morning's load. Left open and said so; the safeguards below stay.
+
+## What already guards the results
+
+Stated so that nothing is claimed beyond it. Each world run records the five accounts of
+law L5 at every record, and they must not change: a changed number in any amount of
+matter or energy shows there. E030's two runs (100 minutes each, under the load of
+09:0x) held one value of the accounts over 1,261 records each. A changed position,
+direction or parentage would not show in the accounts; it would be one unit of some
+2,300 behaving differently once, which is far inside the luck E031 measures. Each
+experiment also repeats a stretch byte for byte (E030's check 3, E031's check 5).
+
+## Predictions
+
+The lead has no figure to carry: 2 wrong results in some 40 runs of the large world on
+5 Dec, none in the days before. Predicted, with low confidence: part A shows at least one
+wrong result in an hour if the machine is loaded as at 09:0x, and none if it is not. The
+load at the time of each part is recorded so this can be read.
+
+## Machine time
+
+Two hours, one job at a time, behind E031's runs and the builders' compiles.
