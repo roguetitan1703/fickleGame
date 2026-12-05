@@ -371,3 +371,104 @@ living; a gain is a share above 0.397 and a loss one below 0.250.
 Predicted, carried from seed 1: neither is told apart (N1+ 0.339 and N1- 0.265 beside
 an unchanged 0.320). If the order seen near in seed 1 is real and not luck, N2+ ends
 above 0.324 and N2- below it; a single pair cannot show that either way.
+
+## Result, 5 Dec 2026, 14:20 (all six runs; the engine of build B025; the lead's runs and reading)
+
+Six runs of 63,000 steps on 4 threads, 29 to 39 minutes each. The four of seed 1 are the
+file's; the two of seed 2 are the addition above. The sections "Result so far" and
+"Correction" above stay as they were written.
+
+**The checks.** In all six runs: 631 records with one value of the five accounts and no
+negative amount (check 1); no unit at step 63,000 whose six drives disagree with the list
+(check 2); at every one of the nine saves no living unit whose drives disagree with its
+descent (check 3); the listing is every K-th living unit of the columns and none outside
+them (check 4). Check 5 (the unchanged save run on 7,000 steps equals E030's save byte
+for byte) was run once, with seed 1, and passes.
+
+**The share of the living at step 126,000 descended from the listed units.**
+
+| Run | Seed, place, drives | Began as | Changed | The same units unchanged | A gain needs above | A loss needs below | By the rule |
+|---|---|---|---|---|---|---|---|
+| N1+ | 1, near, 140 | 0.144 | 0.339 | 0.320 | 0.435 | 0.204 | not told apart |
+| F1+ | 1, far, 140 | 0.119 | 0.051 | 0.056 | 0.113 | cannot be told | not told apart |
+| N1- | 1, near, 114 | 0.144 | 0.265 | 0.320 | 0.435 | 0.204 | not told apart |
+| F1- | 1, far, 114 | 0.119 | 0.062 | 0.056 | 0.113 | cannot be told | not told apart |
+| N2+ | 2, near, 140 | 0.134 | 0.321 | 0.324 | 0.397 | 0.250 | not told apart |
+| N2- | 2, near, 114 | 0.134 | 0.292 | 0.324 | 0.397 | 0.250 | not told apart |
+
+As a share of what the listing began with, beside the unchanged listing `m` and the
+spread `s` of the 16 other choices: N1+ 2.349, N1- 1.835 (`m` 2.215, `s` 0.267); N2+
+2.389, N2- 2.173 (`m` 2.412, `s` 0.183); F1+ 0.432, F1- 0.525 (`m` 0.472, `s` 0.161).
+The world's living matter at the end is 201,573 to 201,979 in the six runs (unchanged:
+201,737 and 201,560); living 2,276 to 2,338.
+
+**The time between divisions, steps 63,000 to 126,000**: the median of the listed kind
+over the median of the rest, in the same run.
+
+| | Drives 140 | Unchanged | Drives 114 |
+|---|---|---|---|
+| Seed 1, near | 0.987 (1,469 over 1,489) | 0.985 (1,504 over 1,527) | 1.020 (1,522 over 1,492) |
+| Seed 1, far | 0.887 (1,347 over 1,519) | 0.912 (1,406 over 1,541) | 0.971 (1,465 over 1,509) |
+| Seed 2, near | 0.977 (1,468 over 1,502) | 1.005 (1,547 over 1,539) | 1.026 (1,546 over 1,507) |
+
+- **No run is told apart by the rule.** Not one of six.
+- **The unit with less drive ends lower than the unchanged listing in both near runs**
+  (1.4 and 1.3 times `s` below), and its time between divisions is 2% to 6% longer in all
+  three of its runs. The unit with more drive is within half an `s` of unchanged in every
+  run, and its time between divisions is 0% to 3% shorter. A direction is there; its size
+  is a few parts in a hundred where the worked case with nothing short gives 8.5% and
+  12%, and the rule cannot tell it from luck in a run of this length.
+
+### The predictions
+
+| What | Predicted | Seen | |
+|---|---|---|---|
+| Checks 1 to 5 | pass | pass | Right |
+| The kind that gains | more drive, near and far, in both seeds | none | **Wrong** |
+| N1+ and N2: the share at step 126,000 | 0.55 to 0.95 | 0.339 and 0.321 | **Wrong** |
+| F1+ and F2 | 0.20 to 0.75 | 0.051 (F2 not run) | **Wrong** |
+| The runs are continued once; all four above a half at 189,000 | yes | not continued: nothing gained | **Wrong** |
+| N1- | 0.03 to 0.20, a loss | 0.265, not told apart | **Wrong** |
+| F1- | under 0.04 | 0.062 | **Wrong** |
+| The world's living matter in the runs of more drive | within 3% of the unchanged | within 0.2% | Right |
+| Cost, as a lower bound | 35 minutes a run | 29 to 39 | Two runs under the bound: it was set with another job on the machine, and those ran alone |
+| The two added runs of seed 2 | neither told apart | neither told apart | Right |
+
+Three of ten right (the cost not counted either way). The six wrong ones are one mistake
+counted six times: the lead took a tenth more drive to be a tenth more growth. Why, and
+what the worked figures did and did not say, is in "Result so far" above.
+
+### What it means, by the list written beforehand
+
+The fourth outcome: **neither kind is told apart from the unchanged listing in most
+runs** (none of six). By what was written: a tenth more or less of the capacity in use
+does not matter to a unit in this world, by this test; what limits a unit here is found
+first; nothing is concluded about the world from this alone; and a difference is chosen
+from what limits.
+
+- **The promise to the owner is not kept by this experiment.** No hand-made unit was
+  shown to take over, because neither unit made is better or worse here by an amount
+  this test can see.
+- **Whether the fixed flow's favoured places stop a better unit from winning is not
+  answered.** Plan check 11 hung the question of a flow that changes in time on that.
+- **What limits a unit is not found** (the correction above). The measurements so far:
+  full stores in the top 8 rows; two thirds of the divisions in rows 8 to 11 where
+  stores run from full to empty; the top band's dissolved matter at an eighth of the deep
+  water's; the worked case with the water held shows no effect of the matter outside.
+
+### What this experiment could not show, found in running it
+
+The test has never been seen to tell anything apart. Every run so far is "not told
+apart", and nothing in the experiment shows that a unit which is plainly worse (or
+better) would be called so by the rule. Without that, six runs of "not told apart" say
+that the differences made are small beside luck, and do not say how large a difference
+would have to be. A run with a unit made plainly worse is the missing control; it needs
+no new code. Plan check 12 decides it.
+
+### Done differently from what was written
+
+Seed 2 was run with both kinds near and none far, as an addition written before those
+runs, because no kind had gained in seed 1. The continuation to step 189,000 was not
+run. The reading of what limits a unit was added during the experiment, overstated by
+the lead in "Result so far", and corrected in "Correction".
+
