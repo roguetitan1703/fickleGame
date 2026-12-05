@@ -445,3 +445,22 @@ Checks 2, 3, 5 pass; the kind divides at 247.3, the rest at 308.9. The kind bega
 alone. The same units unchanged 0.072 (ratio 0.575). Slope +16.6. Time between divisions
 1.000. Divisions and passages: 1,473 and 1,434. The four are read together when `p2` and
 `p3` end (line 1.498); so far the two ratios are 1.082 and 1.093.
+
+## Result so far, 6 Dec 2026, 02:58: the 250 kind in seed 1 on four eighths
+
+In the two new runs checks 2, 3 and 5 pass; check 4 passes (the kind at 247.4 and 247.6,
+the rest at 308.9). 274 of 2,194 changed in each.
+
+| Run (eighth) | Share at the start | Share at step 126,000 | Ratio | By the rule, alone (line 2.044) | The same units unchanged: ratio | Slope | Time between divisions, kind over rest | Divisions and passages |
+|---|---|---|---|---|---|---|---|---|
+| S250 (0) | 0.124 | 0.135 | 1.082 | not told apart | 0.920 | +10.2 | 1.000 | 1,565; 1,528 |
+| S250p1 (1) | 0.126 | 0.137 | 1.093 | not told apart | 0.575 | +16.6 | 1.000 | 1,473; 1,434 |
+| S250p2 (2) | 0.127 | 0.173 | 1.357 | not told apart | 0.505 | +22.4 | 1.000 | 1,524; 1,419 |
+| S250p3 (3) | 0.123 | 0.218 | 1.773 | not told apart | 0.815 | +20.9 | 1.022 | 1,757; 1,539 |
+
+**The mean of the four ratios is 1.33, below the line 1.498: by the rule the 250 kind is
+not called a gain.** The mean of the four slopes is +17.5 and all four are above +10; the
+same units unchanged have a mean ratio of 0.70 in these four eighths (the 16 random
+choices: 0.952). The rule reads the ratio against the 16 choices, not against the same
+units, and it stands as written. Beside the prediction (not told apart; slope -3 to
++10): the call right, the slope wrong in all four.
