@@ -1905,7 +1905,20 @@ pub fn change_in(w: &mut World, every: i64, phase: i64, lv: &Levels, cols: Optio
 /// to reduce as held; then the count of pieces and of living pieces (built
 /// matter over 1,000,000,000).
 pub fn units_table(w: &World) -> String {
-    let mut s = String::from("n\trow\tcol\tbuilt_a\tbuilt_b\tbuilt_c\tstore\tkd\tradius\tmade\tsw\tperm_f\tperm_b\tsyn_a\tsyn_b\tsyn_c\tadh_f\tadh_b\tbonds\tax\tay\tred_a\tred_b\tred_c\n");
+    units_table_with(w, false)
+}
+
+/// Build B027: `units_table` with ten more columns at the end of every unit's line when `pools`
+/// is set: the unit's own pools (oxidised and reduced A, B, C, then oxidant) and the dissolved
+/// oxidised A, B, C of the cell its centre is in. The last line is the same either way.
+pub fn units_table_with(w: &World, pools: bool) -> String {
+    let mut s = String::from("n\trow\tcol\tbuilt_a\tbuilt_b\tbuilt_c\tstore\tkd\tradius\tmade\tsw\tperm_f\tperm_b\tsyn_a\tsyn_b\tsyn_c\tadh_f\tadh_b\tbonds\tax\tay\tred_a\tred_b\tred_c");
+    if pools {
+        s.push_str("\tp_ox_a\tp_red_a\tp_ox_b\tp_red_b\tp_ox_c\tp_red_c\tp_oxidant\tw_ox_a\tw_ox_b\tw_ox_c");
+    }
+    s.push('\n');
+    let (wd, ht) = (w.params.width as i64, w.params.height as i64);
+    let k = w.params.species as usize;
     let mut living = 0;
     let mut nb = vec![0usize; w.pieces.len()];
     for b in w.bonds.iter() {
@@ -1924,6 +1937,16 @@ pub fn units_table(w: &World) -> String {
             p.n, p.y / CELL, p.x / CELL, c.built[0], c.built[1], c.built[2], c.e, c.kd, p.r,
             on(m.born as i64), on(m.sw), on(m.perm[0]), on(m.perm[1]), c.syn[0], c.syn[1], c.syn[2], on(m.adh[0]), on(m.adh[1]), nb[i], p.ax, p.ay, c.red[0], c.red[1], c.red[2]
         ));
+        if pools {
+            s.pop();
+            let g = |sp: usize| w.pools.get(i * k + sp).copied().unwrap_or(0);
+            let cx = p.x.div_euclid(CELL).rem_euclid(wd) as u32;
+            let cy = p.y.div_euclid(CELL).clamp(0, ht - 1) as u32;
+            s.push_str(&format!(
+                "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                g(0), g(1), g(2), g(3), g(4), g(5), g(crate::chem::OX), w.cell(cx, cy, 0), w.cell(cx, cy, 2), w.cell(cx, cy, 4)
+            ));
+        }
     }
     s.push_str(&format!("pieces {} living {}\n", w.pieces.len(), living));
     s

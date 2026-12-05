@@ -233,8 +233,10 @@ fn run(args: &[String]) -> Result<(), String> {
             print!("{}", fickle_engine::genome::report(&w));
         }
         "units" => {
-            let w = save::load(args.get(2).ok_or("usage: fe units FILE")?)?;
-            print!("{}", fickle_engine::cases::units_table(&w));
+            let pools = args.iter().skip(2).any(|a| a == "--pools");
+            let file = args.iter().skip(2).find(|a| a.as_str() != "--pools").ok_or("usage: fe units FILE [--pools]")?;
+            let w = save::load(file)?;
+            print!("{}", fickle_engine::cases::units_table_with(&w, pools));
         }
         "hash" => {
             let w = save::load(&need(args, "--in")?)?;
