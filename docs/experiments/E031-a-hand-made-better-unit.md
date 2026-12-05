@@ -314,7 +314,7 @@ world, nothing is concluded about the world from this alone, and the difference 
 is chosen from what limits. **The promise to the owner is not yet kept: no hand-made unit
 has been shown to take over, because the unit made was not a better one here.**
 
-### Correction, 5 Dec 2026, 12:55: what limits a unit is not found yet
+### Correction, 5 Dec 2026, 12:52: what limits a unit is not found yet
 
 The section "What limits a unit in this world" above says more than its measurements
 carry. Two things read after it was written:
