@@ -1,0 +1,31 @@
+100000 copies of the starting genome (10 genes) with at least one error 14759 (0.1476; 1 - (63/64)^10 = 0.1457)
+   errors by kind: [('point', 9664), ('nothing', 2048), ('site gained', 2003), ('gene not copied', 1002), ('gene twice', 905), ('site lost', 212)]
+   genes in the copy: [(8, 5), (9, 983), (10, 98121), (11, 886), (12, 5)]
+the starting genome: working drives in mid cycle [128, 128, 128, 128, 128, 128] other drives [0, 0, 0, 0, 0] division on from full
+1500 copies with exactly one error that changes the genome, by the gene it fell in and what it does:
+   working gene: 918
+      a working drive under half: 348 (0.379); for example: point: prod
+      no change: 207 (0.225); for example: point: th
+      a working drive down by over a tenth: 158 (0.172); for example: gene twice
+      a working drive up by over a tenth: 92 (0.100); for example: point: dk
+      a small change: 85 (0.093); for example: point: dk
+      a working drive under half, divides at double: 10 (0.011); for example: point: mk
+      a working drive under half, divides at 1.04: 10 (0.011); for example: point: mk
+      a working drive under half, divides at 1.19: 8 (0.009); for example: point: mk
+   dividing gene: 148
+      never divides: 59 (0.399); for example: site lost
+      no change: 42 (0.284); for example: point: mk
+      no change, divides at 0.96: 21 (0.142); for example: point: dk
+      no change, divides at 1.04: 13 (0.088); for example: point: prod
+      divides at every tick: 5 (0.034); for example: point: th
+      no change, divides at double: 4 (0.027); for example: point: site w
+      no change, divides at 1.19: 3 (0.020); for example: point: site w
+      no change, divides at 0.84: 1 (0.007); for example: point: th
+   gene that drives nothing: 434
+      no change: 212 (0.488); for example: point: prod
+      a small change: 196 (0.452); for example: gene not copied
+      a working drive down by over a tenth: 14 (0.032); for example: point: mk
+      a working drive under half, divides at double: 6 (0.014); for example: point: mk
+      a working drive under half, divides at 1.19: 3 (0.007); for example: point: mk
+      a working drive under half, divides at 1.04: 3 (0.007); for example: point: mk
+   all genes together: no change 0.335, a working drive under half 0.259, a small change 0.187, a working drive down by over a tenth 0.115, a working drive up by over a tenth 0.061, never divides 0.039, divides at every tick 0.003

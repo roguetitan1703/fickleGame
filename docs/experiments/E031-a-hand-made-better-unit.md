@@ -66,8 +66,10 @@ same units, listed and not changed.
 - **Far**: the living in columns 42 to 209 and 294 to 461.
 - Of those, every `K`-th is changed, from the first, with `K` the whole number nearest to
   8 times their share of all the living at step 63,000 (and at least 1): about an eighth
-  of the living in each run. `K` is worked from the save before the runs and written
-  into the result.
+  of the living in each run. Worked from the saves of step 63,000 before any run: in T1
+  2,237 living, 646 near and 1,591 far; in T2 2,206, 591 and 1,615. So `K` is 2 for near
+  (323 and 296 units, 0.144 and 0.134 of the living) and 6 for far (266 and 270 units,
+  0.119 and 0.122).
 
 | Run | World | Listed | Drives |
 |---|---|---|---|
@@ -86,9 +88,13 @@ on for the same steps to stay the unchanged run.
 
 For each run, at each save: the share of the living, by number and by built matter, that
 descend from the listed units, **beside the share of the same listed units' descendants
-in the unchanged run at the same step**. For the unchanged run, the same share for every
-other choice of the first unit (`--phase` 0 to `K` - 1) of the same listing: `K` shares,
-whose spread is the luck of place for that listing in that world.
+in the unchanged run at the same step**. For the unchanged run, the same share for 16
+other choices of as many units from the same columns: choice `j` (1 to 16) takes the
+living units there whose number `n` gives `rnd(1, j, n, 0x4C495354) mod K = 0`. The
+spread of those 16 shares is the luck of place for a listing of that size in those
+columns of that world. (`K` came out as 2 for near and 6 for far in both worlds at step
+63,000, so the phases of the listing itself would give too few shares to measure a
+spread.)
 
 Also: the number living and the living matter of the world; where the changed kind's
 living are (the top 16 rows; the near bands); the founders of step 63,000 with living
@@ -101,20 +107,23 @@ descendants at step 126,000 and how many of them are of the changed kind.
 | 1 | The accounts, in every run | The accounts of law L5 never change; no amount is negative |
 | 2 | Only the listed units were changed | At step 63,000 every piece equals the unchanged world's in every column of `fe units` but the six drives; the listed units hold the given drives and are the ones `fe change` printed |
 | 3 | The kind is inherited | At every save, the living units that hold the changed drives are exactly the living descendants of the listed units (by the record of descent) |
-| 4 | The listing is in the right place | Every listed unit's column is in the ranges given; the number listed is within one of the number in the ranges divided by `K` |
+| 4 | The listing is in the right place | Every listed unit's column is in the ranges given; the number listed is within one of the number in the ranges divided by `K`; the listed units are the ones the lead's script picks from E030's save by the same rule |
 | 5 | The unchanged run is the same world | A run from the unchanged save of step 63,000 with the built program writes a save at step 70,000 equal to E030's byte for byte (seed 1) |
 
 ## The reading, fixed beforehand
 
-For a run, with `s` the standard deviation of the `K` unchanged shares by number at the
-last save and `m` the unchanged share of the same listed units there:
+For a run, with `s` the standard deviation of the 16 unchanged shares by number at the
+last save, each taken as a share of what its own choice began with, and `m` the
+unchanged share of the same listed units there (all shares divided by the share the
+choice or the listing held at step 63,000, so that choices of slightly different size
+compare):
 
 - **A gain**: the changed kind's share by number at the last save is above `m + 3 s` and
-  above the greatest of the `K` unchanged shares.
+  above the greatest of the 16 unchanged shares.
 - **A loss**: it is below `m - 3 s` and below the least of them.
 - **Not told apart**: neither.
-- **Taking over**: a gain, the share is above a half, and it rose over each of the last
-  three saves.
+- **Taking over**: a gain, the share itself (not divided) is above a half, and it rose
+  over each of the last three saves.
 
 **A better unit is shown to take over** when, for one of the two kinds, its near and far
 runs in both seeds are all taking over at step 126,000, or at step 189,000 after the
