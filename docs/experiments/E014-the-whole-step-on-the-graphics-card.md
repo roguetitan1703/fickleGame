@@ -1008,3 +1008,51 @@ nothing there.
 
 **What this does not give.** Tables computed on the card itself (every table is computed
 by the engine's code from the world read back). Scattered light (off in every world).
+
+## Result of stage R, 5 Dec 2026 (branch `card-r-recorder`, 689491c; merged as 074294e)
+
+Numbers first. Every figure below is from the lead's own runs of the merged code (which
+also holds engine build B022), on the GTX 1650, 5 Dec 01:32 to 03:52 and 04:53 onward
+(`r-out.log`, `r2-out.log`). The builder's own runs are not used.
+
+| # | Check | Seen | |
+|---|---|---|---|
+| R1 | The engine's recorder with its own runner | The engine's tests: 207 pass and the one known failure of E017 (the plan's 193, the tests of builds since, and this stage's own, which runs the recorder with a given runner and with its own and compares every file). In R3 the card's record equals a record the engine wrote on 4 Dec, before the change, file for file | Pass |
+| R2 | Q3 on the card with the record, 28,000 steps | Every file of the record (11) and the end file equal the engine's, in 2 of 2 card runs; the engine's own end file equals the reference of E021 | Pass |
+| R3 | E024's world at the rate 4608, 84,000 steps | Every file of the record (19) and the end file equal the engine's, in 2 of 2 runs: `6f8660c582aea1b6`, 679 pieces, 2,071 divisions, 1,408 removals | Pass |
+| R4 | Q3 with adhesion 1,024, 14,000 steps | Every file of the record (9) and the end file equal the engine's, in 2 of 2 runs: `8a1b33a41a103519`, 496 pieces, 480 divisions (stage F's F7) | Pass |
+| R5 | The limit | With 4 places for events the run stops with "limit passed: the record of events holds 4 places and an event at step 390 found none", and writes no end file | Pass |
+| R6 | Without the record nothing has changed | `8472618d40a382c5`, 1,214 pieces, 0 bytes read before the final read, in 4 of 4 runs. Seconds for 28,000 steps, the two programs in turn within six minutes: before this stage 86.84 and 86.15, after it 85.44 and 87.98 (means 86.50 and 86.71, a difference of 0.2%) | Pass |
+| R7 | The cost of the record | Steps a second: 292.3 and 291.7 with a record every 100 steps; 321.7 and 325.7 with one every 1,000; about 323 without | Reported |
+| R8 | The card's own checks | `life-check` 33 of 33 and `bond-check` 25 of 25 on the GTX 1650. `fg all-checks`, first run (02:35, an E029 run using four threads beside it): every check on the GTX 1650 passes, and **1 check fails on the AMD part**: the spreading kernel `spread_planes`, run ten times in one process, gave `ce30539dd3caa0a9` nine times and `ab7408ff63ead62` once. Rerun with nothing else running (05:01 to 06:15; the lead ran a one-second script once during it): that check by itself passes in 3 of 3 runs, and `fg all-checks` whole is ALL PASS on both parts | Pass on a quiet machine; failed once on the AMD part under load |
+
+Two of the timings were disturbed for a few seconds by a reading script of the lead's (at
+01:33, beside the first run of R6's older program, and at 01:42, beside the second run with
+a record every 100 steps). The figures of each pair agree to under 3%, so nothing is
+changed by it; it is said because the pass line asked for a quiet machine.
+
+**The predictions.**
+
+| What | Predicted | Seen | |
+|---|---|---|---|
+| R1 to R8 | pass | R1 to R7 pass; R8 as above | Pass on a quiet machine; failed once on the AMD part under load |
+| Q3 with a record every 100 steps | 230 to 300 steps a second | 292 | Right |
+| ... as a lower bound on the cost | at least 15% slower than without | 9.6% slower | **Wrong**: the record costs less than the bound |
+| With a record every 1,000 steps | within 5% of the speed without | 322 and 326 against 323 | Right |
+| The order of events is where the first attempt fails | | Not known to the lead. The merged code hands the events over sorted by step, kind and piece, and R2 to R4 pass | Not scored |
+
+**The AMD part.** This is the fourth time it has given a wrong result while something else
+used the machine (E008; stage C; the circulation merge of 4 Dec; now). The kernel is the
+plain spreading program, which this stage does not touch (the stage changes `chem.cl`,
+`life.cl`, `water.rs`, `main.rs` and `bondchk.rs`). No result of the project is taken from
+that part (plan check 5). The cause is still not known.
+
+**What stage R gives.** A world run on the card now writes the engine's own record: the
+tables, the saves, the wastes and the descent, byte for byte the engine's, at about nine
+tenths of the speed with a record every 100 steps. So the criteria of choice 7 and the
+breeding population can be read from a card run.
+
+**What it does not give.** Build B022's direction of the first units needs nothing on the
+card (it only sets axes in the start file). Law L11's part (c) (the turning of a free
+piece, plan check 11) is not on the card: build B023 makes the card program refuse such a
+world until the card has a stage of its own for it.
