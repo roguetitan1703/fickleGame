@@ -311,3 +311,23 @@ far the unchanged units' rise is luck the changed runs share is not known from o
   kind in seed 2 are called a gain together, `S160g2` is carried on in stretches as in
   seed 1, with G2's unchanged run beside it.
 - In seed 2 the rest's size at division is read against G2's own 295.8, within 5%.
+
+## Result so far, 5 Dec 2026, 23:21: the 200 kind in seed 2 (run S200g2, one run)
+
+The same 278 listed units as S160g2, so the two share their luck. Checks 2, 3 and 5
+pass. Check 4: the kind divides at a median of 196.0 (table 198; passes); the rest at
+295.9 (fails as written, as said above; within 5% of G2's own 295.8).
+
+The kind began with 0.124 of the living built matter and holds **0.188** at step 126,000
+(by number 0.225): ratio **1.517** against the line 2.003: **not told apart**. The same
+units unchanged: 0.110. Slope **+15.4**. Shares at the saves: 0.134, 0.151, 0.123, 0.117,
+0.141, 0.147, 0.159, 0.164, 0.188. Time between divisions in the top 16 rows, kind over
+rest: 1.000. Divisions and passages to not living: the kind 1,987 and 1,773 (1.12 for
+each passage); the rest 7,723 and 8,083 (0.96). Living built matter at the end 200,065.
+
+By the addition of 20:31 this kind in seed 2 is owed three more runs on other eighths
+too (`S200g2p1`, `p2`, `p3`), read together against 1.543. Queued behind the third
+stretch of seed 1 (started 23:21) and S250's three.
+
+So in seed 2 neither smaller kind is called a gain by one run; both lean the same way
+(+18.2 and +15.4, on the same listed units).
