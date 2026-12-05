@@ -116,3 +116,50 @@ was read once, at the start (18%), and not after; it was not the full load of 09
 By the list above this is so far "part A clean": no wrong result with no card at work
 in 892 runs. The prediction (none unless loaded as at 09:0x) is neither met nor failed
 by it, since that load was not there. Part B follows when the card is free.
+
+## Result, 5 Dec 2026, 19:33: part B gave one wrong result, from the GTX 1650's run
+
+Part B ran from 18:32:56 to 19:33:07: 217 repeats of `fg check --device 0 --kernel
+planes`. **216 repeats passed every line. Repeat 127, at 19:06:11, failed check 5:**
+
+    check 5 FAIL processor six threads ce30539dd3caa0a9 fingerprint 13f2fb6d3d772019
+
+By the code of that check (`gpu/src/main.rs`, read for this): the first figure is the
+processor's run and the second the card's. So the processor's run was right and **the
+GTX 1650's run of the large world was wrong.** The ten card runs of check 6 in the same
+process, moments later, were right, and so were the repeats before and after.
+
+Counted: each repeat computes the large world once on the processor and eleven times on
+the card. 217 processor runs, none wrong; 2,387 card runs, 1 wrong.
+
+The load beside it: the lead's run of the engine's tests to 18:52, then a builder's
+compiles and tests; the count of other programs of ours was 4 to 10 (8 at the failing
+repeat and for minutes either side). A query of Windows' log for hardware, display
+driver and memory events of the two hours returned no event.
+
+### All of 5 Dec together
+
+| When | The wrong run | In a process with the card's library | Runs of that kind since counted |
+|---|---|---|---|
+| 02:35 | the processor's graphics part (device 1) | yes | not counted |
+| 09:0x | the processor, six threads | yes | 1 wrong; then 217 right (part B) |
+| part A | the processor, 1 to 12 threads | **no** | 892, none wrong |
+| 19:06 | the GTX 1650 (device 0) | yes | 2,387, 1 wrong |
+
+By the list written beforehand this is "part A clean, a wrong result in part B": the
+card, its library in the process, or the processor's graphics part. What the three wrong
+results have in common is the largest world the checks use and a process in which the
+graphics library is loaded; they come from three different places of computation, so
+no one of the three devices is the cause by itself. That leaves the library in the
+process or the machine's memory, and **this experiment does not separate them**: part A
+had no library loaded and also less load.
+
+The prediction (part A wrong if loaded as at 09:0x, clean if not) is not tested: the
+load of 09:0x was never there.
+
+What stands, as written before the runs: the processor's world runs (`fe`, which loads
+no graphics library) stand, with their checks of the accounts and their byte-for-byte
+repeats. A card result counts only if computed twice with one fingerprint, as before;
+one wrong run in about 2,400 says that rule is needed and is enough for checks, and
+that a long world run on the card will need its fingerprints compared along the way.
+A memory test of the machine needs a restart, which is the owner's.
