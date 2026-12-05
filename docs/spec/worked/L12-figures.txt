@@ -1,0 +1,45 @@
+strength by bits that differ: [1024, 256, 64, 16, 4, 1, 0, 0]
+of two patterns drawn at random: some strength 6885 of 65536 (0.1051); 16 or more 697 (0.0106)
+seed 1: 24 patterns placed, drawn again 3 times; least bits apart 4; pairs with some strength 24 of 276
+seed 2: 24 patterns placed, drawn again 2 times; least bits apart 4; pairs with some strength 28 of 276
+seed 3: 24 patterns placed, drawn again 1 times; least bits apart 4; pairs with some strength 25 of 276
+logarithm of 315,000,000,000: 2441; as a reading of an amount 905
+logarithm of 157,500,000,000: 2377; as a reading of an amount 841
+logarithm of 100,000,000,000: 2333; as a reading of an amount 797
+logarithm of 268,435,456: 1792; as a reading of an amount 256
+basal level of the dividing gene, and its expression at a volume reading of 905: -14411 69
+the starting genome without its dividing gene, shares of the machinery in a unit doubling in 1,486 steps: [128, 128, 128, 128, 128, 128, 86, 85, 85] ; in one that does not grow: [128, 128, 128, 128, 128, 128, 86, 85, 85]
+   as written: shares [128, 128, 128, 128, 128, 128, 86, 85, 85]; the six working drives [128, 128, 128, 128, 128, 128]
+   one bit of the first gene's product changed: shares [128, 128, 128, 128, 128, 128, 86, 85, 85]; the six working drives [32, 128, 128, 129, 128, 128]
+   the first gene's basal level 1,024 to 512: shares [68, 137, 137, 137, 137, 137, 92, 91, 91]; the six working drives [68, 137, 137, 137, 137, 137]
+   the first gene's strength of making 128 to 129: shares [129, 128, 128, 128, 128, 128, 86, 85, 85]; the six working drives [129, 128, 128, 128, 128, 128]
+   the first gene's strength of making doubled: shares [228, 114, 114, 114, 114, 114, 76, 76, 76]; the six working drives [228, 114, 114, 114, 114, 114]
+   the first gene's decay doubled: shares [108, 131, 131, 131, 131, 131, 88, 87, 87]; the six working drives [108, 131, 131, 131, 131, 131]
+   one gene that drives nothing silenced (basal level 0): shares [140, 140, 140, 140, 140, 140, 0, 93, 93]; the six working drives [140, 140, 140, 140, 140, 140]
+   all three that drive nothing silenced: shares [171, 171, 171, 171, 171, 171, 0, 0, 0]; the six working drives [171, 171, 171, 171, 171, 171]
+   a tenth gene that drives nothing, expressed in full at a strength of 128: shares [114, 114, 114, 114, 114, 114, 76, 76, 76, 114]; the six working drives [114, 114, 114, 114, 114, 114]
+seeds 1 to 4,000, the starting genome: worlds in which the working products leak a drive into an act, and the greatest leak: divide 49 worlds, at most 1; uneven 55 worlds, at most 1; break C 39 worlds, at most 1; build B 40 worlds, at most 1; reduce B 27 worlds, at most 1; build A 34 worlds, at most 1; break B 40 worlds, at most 1; build C 33 worlds, at most 1; reduce C 34 worlds, at most 1; break A 46 worlds, at most 1; reduce A 30 worlds, at most 1
+by hand: 500: 1 pieces, built 303; 1000: 1 pieces, built 313; 1500: 2 pieces, built 327; 2000: 2 pieces, built 342
+   divisions at (step, built of the parent in thousand millions): (1052, 315)
+by its genome: 500: 1 pieces, built 303; 1000: 1 pieces, built 312; 1500: 2 pieces, built 325; 2000: 2 pieces, built 340
+   divisions at (step, built of the parent in thousand millions): (1216, 318)
+   the unit of lowest number at the end: drives [128, 128, 128, 128, 128, 128, 0, 0, 0, 0, 0]; shares of its machinery [128, 128, 128, 128, 128, 128, 0, 86, 85, 85]
+   energy spent on remaking products 74,362,826,138 (0.103 of the energy of building what was built); ticks at which a unit could not pay for all of it: 1
+by hand, bright (four times the light): 500: 2 pieces, built 329; 1000: 2 pieces, built 368; 1500: 2 pieces, built 413; 2000: 2 pieces, built 464
+   divisions at (step, built of the parent in thousand millions): (308, 315)
+by its genome, bright: 500: 2 pieces, built 329; 1000: 2 pieces, built 368; 1500: 2 pieces, built 413; 2000: 2 pieces, built 464
+   divisions at (step, built of the parent in thousand millions): (256, 311)
+   the unit of lowest number at the end: drives [128, 128, 128, 128, 128, 128, 0, 0, 0, 0, 0]; shares of its machinery [128, 128, 128, 128, 128, 128, 0, 86, 85, 85]
+   energy spent on remaking products 65,138,072,300 (0.022 of the energy of building what was built); ticks at which a unit could not pay for all of it: 1
+with a tenth gene that drives nothing, at a strength of 128: 500: 1 pieces, built 300; 1000: 1 pieces, built 309; 1500: 2 pieces, built 323; 2000: 2 pieces, built 341
+   divisions at (step, built of the parent in thousand millions): (1344, 318)
+   the unit of lowest number at the end: drives [114, 114, 114, 114, 114, 114, 0, 0, 0, 0, 0]; shares of its machinery [114, 114, 114, 114, 114, 114, 0, 76, 75, 75, 114]
+   energy spent on remaking products 69,900,216,012 (0.094 of the energy of building what was built); ticks at which a unit could not pay for all of it: 1
+with the three genes that drive nothing silenced: 500: 1 pieces, built 311; 1000: 2 pieces, built 318; 1500: 2 pieces, built 322; 2000: 2 pieces, built 327
+   divisions at (step, built of the parent in thousand millions): (608, 313)
+   the unit of lowest number at the end: drives [171, 171, 171, 171, 171, 171, 0, 0, 0, 0, 0]; shares of its machinery [171, 171, 171, 171, 171, 171, 0, 0, 0, 0]
+   energy spent on remaking products 66,860,957,160 (0.136 of the energy of building what was built); ticks at which a unit could not pay for all of it: 9
+one bit of the product of the dividing gene changed, bright: 500: 1 pieces, built 329; 1000: 2 pieces, built 368; 1500: 2 pieces, built 412; 2000: 2 pieces, built 463
+   divisions at (step, built of the parent in thousand millions): (832, 354)
+   the unit of lowest number at the end: drives [128, 128, 128, 128, 128, 128, 0, 0, 0, 0, 0]; shares of its machinery [128, 128, 128, 128, 128, 128, 0, 86, 85, 85]
+   energy spent on remaking products 146,917,606,040 (0.050 of the energy of building what was built); ticks at which a unit could not pay for all of it: 1

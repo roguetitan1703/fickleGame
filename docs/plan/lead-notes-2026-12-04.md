@@ -333,3 +333,71 @@ change what it does. The capacity form of the cost. The hand-made unit uses thre
 quarters of its capacity (six drives of 128), so a first easy gain exists in raising
 them: to be said in the experiment's predictions. The numbers of law L13 (the kinds of
 change and their chances; the genome as element C).
+
+## Added 5 Dec 2026, later in the morning: why version 1 of law L12 was left for version 2
+
+Version 1 answered the two open points one way (the cost in usable energy; making tied to
+time). Worked through, three things in it did not stand.
+
+1. **A product was not matter.** It took energy to make and was held beside the unit's
+   built matter, in no account. Every other thing a unit holds is in the accounts of
+   matter, charge and energy. Law L9 already says what the machinery of a unit is: its
+   built B, which gives its capacity (law L5).
+2. **The drives were not bound to the capacity.** Law L5 treats the drives as shares of
+   one capacity, and takes them as they come up to a sum of 1,024. In version 1 a change
+   of one bit raised a working product from 128 to 436 and the loss of a site to 1,038:
+   one gene could ask for the whole capacity and the next gene as well.
+3. **Stoebel, Dean and Dykhuizen 2008 put the cost in the making**, that is in the use of
+   the cell's machinery of making, and not in the energy of the product or in what the
+   product does. Version 1 charged energy only.
+
+**Version 2: a product is a share of the unit's machinery.** A unit holds, for each gene,
+the part of its built B that is that gene's product. What the unit builds, and what is
+taken apart, is divided among the genes by their expression. A drive is the share of the
+machinery that matches the act. So:
+
+- the products are matter and are in the accounts already; nothing new is conserved;
+- the drives add up to the capacity by construction, which is law L5's own reading;
+- a gene that drives nothing costs the others its share (a tenth gene at a strength of
+  128 takes each working drive from 128 to 114, that is 11%, of the order of Stoebel's
+  10%);
+- making follows growth, and also time through a rate of decay of each product, which is
+  paid in usable energy (law L5's cost of building, 2 a unit, for what is made again).
+  A unit that does not grow can change what it does only as fast as it takes its
+  machinery apart. That is the real constraint (a cell that does not grow makes new
+  protein from the parts of old protein), and it answers the second open point: both.
+
+**What version 2 does not carry, known.** Stoebel found that a protein tagged to be broken
+down at once costs the same as one that lasts. Here a product taken apart every tick holds
+a small share and costs little: the time of the machinery of making is not a quantity in
+law L5, only its amount is. Stated as a limit on the law's page.
+
+**The two numbers, chosen** (`L12.py scan`; the prints are in the lead's temp folder as
+`l12-scan.txt` and `l12-scan2.txt`). The lines were written before the scans were read:
+the unit by its genome ends law L10's dim case within 1% of the hand-made unit's 342; it
+divides within 2% of 315 dim and bright; and of the decays that do both, the greatest, so
+that a unit that does not grow can still change what it does within a life.
+
+| Decay (of 1,024 a tick) | Dim: ends at | Upkeep, of the energy of building | Divides at (dim, bright) |
+|---|---|---|---|
+| 32, division on from 4 | 325 | 0.90 | 316, 315 |
+| 8, on from 1 | 337 | 0.15 | 313, 311 |
+| 4, on from 1 | 339 | 0.073 | 313, 306 |
+| 2, on from 1 | 340 | 0.037 | 313, 304 |
+| 1, on from 1 | 339 | 0.020 | 310, 302 |
+| 8, on from 8, strong dividing gene | 338 | 0.17 | 318, 315 |
+| **4, on from 8, strong dividing gene** | **340** | **0.10** | **318, 311** |
+
+- **Decay 4.** 8 ends more than 1% short; 2 and 1 pass but are slower to change.
+- **Division on from 8, not from 1.** A signal that follows the volume at once is made
+  from what is free in a tick, so with a gene of ordinary strength it is small, and the
+  first scan put the threshold at the smallest drive there is. Then the lead counted the
+  leaks: over seeds 1 to 4,000 the six working products of the starting genome leak a
+  drive of 1 into "divide" in 49 worlds (patterns 4 and 5 bits apart), and in those the
+  unit placed would divide at every tick. So the threshold went back to 8 and the
+  dividing gene got a strength of making of 16,384 (the range of that number is now 0 to
+  65,535): a small expression then takes a share of what is free. The size at division
+  also depends less on how fast the unit grows (318 and 311, against 313 and 306).
+- **The signal costs as much as all the upkeep of the lasting products** in the dim case
+  (0.10 against 0.073): the dim unit spends hundreds of steps just under its size with
+  the signal half on. Known, and left: a steeper dividing gene would shorten it.

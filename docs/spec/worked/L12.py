@@ -1,6 +1,9 @@
 # The lead's own working of law L12: the genome and its network (from genes to what a unit does).
 # Written 5 Dec 2026, after choices 4, 5 and 8, research notes 86, 87, 89 and 90 with the lead's
-# additions, and plan check 11. A draft: the law's page is written from it.
+# additions, Stoebel, Dean and Dykhuizen 2008 read in full, and plan check 11.
+# Version 2 of the same day: a product is a share of the unit's machinery (its built B), not an
+# amount beside it. Version 1 (products as amounts paid for in usable energy) is in the history
+# of this file; why it was left is in the lead's notes.
 # Laws L1 and L4 to L11 with part (c) are included unchanged (imported from L11turn.py).
 # Integers only. Copying a genome with errors is law L13's; here a daughter's genome is the parent's.
 #
@@ -19,39 +22,40 @@
 #   how uneven the division is (law L10).
 # A gene holds: a basal level th (its expression with no regulator; below zero it is a threshold);
 #   up to 4 sites, each a pattern and a weight from -1,024 to 1,024 (64 is a gain of one); and a
-#   product: a pattern, a rate of making mk (of 65,536) and a rate of decay dk (of 1,024 a tick).
-# Every TICK steps, for each unit, from what it holds at that moment:
-#   c[g]  = P[g] // (T >> 10)                      the concentration of each product (T: built matter)
+#   product: a pattern, a strength of making mk (0 to 65,535) and a rate of decay dk (of 1,024 a tick).
+# A unit holds for each gene the part P of its built B that is that gene's product. The parts add
+#   up to its built B or a little less.
+# Every TICK steps, for each unit, from what it holds at that moment (B: its built B):
+#   c[g]  = P[g] as a share of B, in 1,024ths, rounded
 #   u[s]  = (sum of strength(site, reading) * level + sum of strength(site, product) * c) >> 10
 #   x[g]  = th + (sum over its sites of weight * u >> 6), held between 0 and 1,024
-#   made  = ((T >> 10) * x * mk) >> 16, and no more than fills the product to 4 times full scale
-#   cost  = COST_EXP * (sum of made) of usable energy, which becomes heat in the unit's cell; if the
-#           unit holds less, every made is scaled down in proportion. COST_EXP is law L5's cost of
-#           building a unit of matter (2), none of it stored: a product held at full scale by a unit
-#           that doubles costs 2 T for every 18 T spent on building, about a tenth, which is what
-#           one operon expressed in full and for nothing costs E. coli (Stoebel, Dean and Dykhuizen
-#           2008, read by the lead: 10.28% a generation, and the cost follows the amount made, not
-#           the amount kept)
-#   P[g]  = P[g] - ((P[g] * dk) >> 10) + made
+#   lost  = (P * dk) >> 10 of each product is taken apart
+#   What is then not held by any product (what was taken apart, what the unit has built since the
+#   last tick, and any remainder) is divided among the genes in proportion to x * mk: the unit's
+#   machinery is always in use, and a gene's share of what is made is its share of expression.
+#   (If the unit's built B has shrunk below what the products hold, each is first cut in proportion.)
+#   cost  = COST_EXP for each unit of product made again in place of what was taken apart (never for
+#           what growth adds: law L5 was paid for that), from the usable energy, as heat in the
+#           unit's cell. COST_EXP is law L5's cost of building (2). If the unit holds less, less is
+#           taken apart, in proportion.
 #   drive of an act = (sum over products of strength(product, act) * c) >> 10, at most 1,024
-#   The drive to divide is on when its drive is DIV_ON (8 of 1,024) or more: a signal is remade
-#   every tick and must be cheap. (At 512 and at 64 a dim unit spent all it had on the signal and
-#   never divided: versions 0a and 0b of this program.) The front daughter's share is
-#   512 + (the drive of "uneven" >> 1).
-# The drives hold until the next tick. At a division each product is shared like every other
-#   amount (law L10), and the drive to divide of both daughters is off until the next tick.
+#   The drive to divide is on when its drive is DIV_ON (8 of 1,024) or more. The front daughter's
+#   share is 512 + (the drive of "uneven" >> 1).
+# The drives hold until the next tick. At a division each P is shared like every other amount (law
+#   L10), and the drive to divide of both daughters is off until the next tick.
 import sys
 import L5, L11turn
 from L11turn import *
 from L4 import rnd
 
 TICK = 32
-COST_EXP = L5.COST_SYN      # usable energy for one unit of product made (2; see above)
+COST_EXP = L5.COST_SYN      # usable energy for one unit of product made again (2)
 DIV_ON = 8                  # the drive to divide is on from 8 of 1,024
-CMAX = 4096                 # a product is held at most at 4 times full scale
+MK_DIV = 16384              # the strength of making of the starting genome's dividing gene
+DK0 = 4                     # the decay of the starting genome's lasting products, of 1,024 a tick
 LOG0 = 24 * 64              # the logarithm of 2^24: where the readings of amounts begin
 PLACE = 0x50415454          # the fourth number of the draws that place the patterns: PATT
-SPARE = 0x53504152          # ... and of the patterns of the genes that are not expressed: SPAR
+SPARE = 0x53504152          # ... and of the patterns of the genes that drive nothing: SPAR
 READS = ['built A', 'built B', 'built C', 'volume', 'pool ox A', 'pool red A', 'pool ox B',
          'pool red B', 'pool ox C', 'pool red C', 'pool oxidant', 'energy', 'warmth']
 ACTS = ['reduce A', 'reduce B', 'reduce C', 'build A', 'build B', 'build C',
@@ -97,11 +101,28 @@ def clamp(v, lo, hi):
     return lo if v < lo else hi if v > hi else v
 
 
+def shares(P, B):
+    return [min(1024, (p * 1024 + B // 2) // B) for p in P] if B > 0 else [0] * len(P)
+
+
+def remake(P, B, xs, gs, lost):
+    # take `lost` apart and divide what no product holds among the genes by x * mk
+    kept = [p - l for p, l in zip(P, lost)]
+    s = sum(kept)
+    if s > B:
+        kept = [(k * B) // s for k in kept]; s = sum(kept)
+    free = B - s
+    es = [x * g['mk'] for x, g in zip(xs, gs)]
+    tot = sum(es)
+    new = [(free * e) // tot for e in es] if tot else [0] * len(es)
+    return [k + n for k, n in zip(kept, new)], sum(new)
+
+
 class World(L11turn.World):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
-        self.spent = 0                   # usable energy turned to heat by expression, in all
-        self.cut = 0                     # ticks at which a unit could not pay and its making was scaled
+        self.spent = 0                   # usable energy turned to heat by remaking products, in all
+        self.cut = 0                     # ticks at which a unit could not pay for all of it
 
     def patterns(self):
         if not hasattr(self, 'rp'): self.rp, self.ap, self.redrawn = place(self.seed)
@@ -117,19 +138,15 @@ class World(L11turn.World):
         lv.append(min(1024, self.warm_cell(self.cell_of(a)) >> 1))
         return lv
 
-    def conc(self, a):
-        t = sum(a['built']) >> 10
-        return [min(CMAX, p // t) if t else 0 for p in a['P']]
-
     def drives(self, a):
         rp, ap = self.patterns()
-        c = self.conc(a)
+        c = shares(a['P'], a['built'][1])
         return [min(1024, sum(strength(g['prod'], q) * c[i] for i, g in enumerate(a['genome'])) >> 10) for q in ap]
 
     def express(self, a):
         # the expression x of every gene, from the readings and the products as they stand
         rp, ap = self.patterns()
-        lv = self.readings(a); c = self.conc(a); gs = a['genome']
+        lv = self.readings(a); c = shares(a['P'], a['built'][1]); gs = a['genome']
         xs = []
         for g in gs:
             tot = 0
@@ -143,17 +160,18 @@ class World(L11turn.World):
     def network(self):
         for a in self.p:
             if 'genome' not in a: continue
-            gs = a['genome']; t = sum(a['built']) >> 10
+            gs = a['genome']; B = a['built'][1]
             xs = self.express(a)
-            kept = [p - ((p * g['dk']) >> 10) for p, g in zip(a['P'], gs)]
-            made = [max(0, min((t * x * g['mk']) >> 16, CMAX * t - k)) for x, g, k in zip(xs, gs, kept)]
-            cost = COST_EXP * sum(made)
+            lost = [(p * g['dk']) >> 10 for p, g in zip(a['P'], gs)]
+            P, made = remake(a['P'], B, xs, gs, lost)
+            cost = COST_EXP * min(sum(lost), made)
             if cost > a['E']:
                 f = (a['E'] * ONE) // cost
-                made = [(q * f) >> 10 for q in made]
-                cost = COST_EXP * sum(made)
+                lost = [(q * f) >> 10 for q in lost]
+                P, made = remake(a['P'], B, xs, gs, lost)
+                cost = COST_EXP * min(sum(lost), made)
                 self.cut += 1
-            a['P'] = [k + q for k, q in zip(kept, made)]
+            a['P'] = P
             a['E'] -= cost; self.c[HEAT][self.cell_of(a)] += cost; self.spent += cost
             d = self.drives(a)
             a['red'] = d[0:3]; a['syn'] = d[3:6]; a['brk'] = d[6:9]
@@ -188,50 +206,75 @@ class World(L11turn.World):
         if self.step % TICK == 0:
             en = self.energy()
             self.network()
-            assert self.energy() == en, 'expression changed the energy'
+            assert self.energy() == en, 'remaking products changed the energy'
+            for a in self.p:
+                assert 'genome' not in a or (min(a['P']) >= 0 and sum(a['P']) <= a['built'][1]), 'products beyond the machinery'
         super().advance()
 
 
-def start_genome(wd, th_div=-14471, th=2172, mk=1000):
-    # The starting genome, version 1, written in readings and acts (choice 8) and translated into
-    # this world's patterns.
-    # Six genes, one for each of reduce and build for each element. Each holds its own product at a
-    # level: a basal level th, and one site that matches its own product with the full negative
-    # weight (the commonest circuit of a bacterium's genes). Its product lasts (growth alone dilutes
-    # it), so the gene makes only what growth dilutes: nothing in a unit that does not grow, and
-    # x = th - 16 c settles at c = 128 in a unit doubling in 1,486 steps (th 2,172, mk 1,000) and
-    # at 135 in one that does not grow.
-    # One gene that answers to the volume and drives division: its product is remade every tick,
-    # so the drive follows the volume at once and is gone in the daughters. th_div: its
-    # expression is 9 (a drive of 8) at a volume reading of 905 (built matter 315 thousand millions).
-    # Three genes that are not expressed.
+def th_for(dk, on, flow=3, at=905, mk=None):
+    # the basal level of the dividing gene for which its product reaches a drive of `on` at a volume
+    # reading of `at` (built matter 315 thousand millions), in a unit whose lasting products decay
+    # at dk and which adds `flow` 1,024ths to its machinery in a tick (3: law L10's dim case, from
+    # the trace). The other genes' x * mk add
+    # up to 2^20, so the share it settles at is (dk + flow) * x * mk / 2^20 of 1,024, and it counts
+    # from on - 1/2.
+    if mk is None: mk = MK_DIV
+    need = -(-((2 * on - 1) << 20) // (2 * (dk + flow) * mk))
+    return need - 16 * at
+
+
+def start_genome(wd, th_div=None, dk=None):
+    # The starting genome, version 2, written in readings and acts (choice 8) and translated into
+    # this world's patterns. It is the hand-made unit and nothing more.
+    # Six working genes, one for each of reduce and build for each element: always expressed in
+    # full, each with a strength of making of 128, so each holds an eighth of the machinery, which
+    # is the hand-made unit's drive of 128.
+    # Three genes whose products drive nothing, with strengths of 86, 85 and 85: they hold the
+    # quarter of its capacity that the hand-made unit leaves unused. Their patterns are drawn from
+    # the seed, and drawn again while one has any strength with any of the 24 placed patterns.
+    # Every one of these products is taken apart at dk (DK0 of 1,024 a tick).
+    # One gene that answers to the volume and drives division: its product is taken apart in full
+    # every tick, so its share follows the volume at once and is gone in the daughters. Its strength
+    # of making is MK_DIV, so that a small expression takes a share of what is free in a tick.
+    if dk is None: dk = DK0
+    if th_div is None: th_div = th_for(dk, DIV_ON)
     rp, ap = wd.patterns()
-    gs = [gene(th, [(ap[k], -1024)], ap[k], mk, 0) for k in range(6)]
-    gs.append(gene(th_div, [(rp[READS.index('volume')], 1024)], ap[ACTS.index('divide')], 65535, 1024))
-    for i in range(3):
-        gs.append(gene(0, [(rnd(wd.seed, SPARE, i, 0) & 0xFFFF, 64)], rnd(wd.seed, SPARE, i, 1) & 0xFFFF, mk, 0))
+    gs = [gene(1024, [], ap[k], 128, dk) for k in range(6)]
+    gs.append(gene(th_div, [(rp[READS.index('volume')], 1024)], ap[ACTS.index('divide')], MK_DIV, 1024))
+    for i, mk in enumerate((86, 85, 85)):
+        gs.append(gene(1024, [], spare(wd, i), mk, dk))
     return gs
 
 
-def give(wd, a, genome, c0=128):
-    # a placed unit begins with its always-expressed products at the level they hold in growth
-    t = sum(a['built']) >> 10
+def spare(wd, i):
+    # the pattern of a product that drives nothing and meets nothing
+    rp, ap = wd.patterns(); t = 0
+    while True:
+        p = rnd(wd.seed, SPARE, i, t) & 0xFFFF
+        if all(bits(p, q) >= 6 for q in rp + ap): return p
+        t += 1
+
+
+def give(wd, a, genome):
+    # a placed unit begins with its machinery divided as its genome divides it when all are expressed
+    B = a['built'][1]
+    es = [(1024 if g['th'] > 0 else 0) * g['mk'] for g in genome]
     a['genome'] = genome
-    _, ap = wd.patterns()
-    a['P'] = [c0 * t if g['prod'] in ap[:9] else 0 for g in genome]
+    a['P'] = [(B * e) // sum(es) for e in es]
     a['red'] = [0, 0, 0]; a['syn'] = [0, 0, 0]; a['brk'] = [0, 0, 0]
     a['divide_at'] = 0; a['share'] = 512
 
 
-def growing(genome=True, extra=None, **kw):
+def growing(genome=True, change=None, light=4, **kw):
     # law L10's case "growing": one unit in a lit world of 24 by 24 cells, by hand or by its genome
     wd = World(24, 24); wd.heatlaw = False
     L5.even(wd, {AO: BIG, BO: BIG, CO: BIG})
-    wd.L0 = [4 * BIG, 4 * BIG]; wd.kw = [8, 4]
+    wd.L0 = [light * BIG, light * BIG]; wd.kw = [8, 4]
     if genome:
         a = wd.add_made(12 * CELL, 12 * CELL, (G, G, G))
         gs = start_genome(wd, **kw)
-        if extra: gs.append(extra(wd))
+        if change: change(wd, gs)
         give(wd, a, gs)
     else:
         a = wd.add_made(12 * CELL, 12 * CELL, (G, G, G), red=(128,) * 3, syn=(128,) * 3)
@@ -255,10 +298,32 @@ def run_growing(label, steps=2000, **kw):
     print(f'{label}: ' + '; '.join(out))
     print('   divisions at (step, built of the parent in thousand millions): '
           + ', '.join(f'({s}, {v // 10 ** 9})' for s, v in sizes[:12]))
+    if kw.get('genome', True):
+        a = min(wd.p, key=lambda q: q['n'])
+        built = sum(sum(q['built']) for q in wd.p) - 3 * G
+        print(f'   the unit of lowest number at the end: drives {a["drv"]}; shares of its machinery {shares(a["P"], a["built"][1])}')
+        print(f'   energy spent on remaking products {wd.spent:,} ({wd.spent / (18 * built):.3f} of the energy of building what was built);'
+              f' ticks at which a unit could not pay for all of it: {wd.cut}')
+    sys.stdout.flush()
     return wd, sizes
 
 
+def settle(gs, grow, ticks=3000):
+    # the tick's own arithmetic for a whole genome in a unit whose built B grows by grow / 65536 a
+    # tick and whose expression is fixed at its basal levels: the share each product settles at
+    B = 1 << 36
+    xs = [clamp(g['th'], 0, 1024) for g in gs]
+    es = [x * g['mk'] for x, g in zip(xs, gs)]
+    P = [(B * e) // max(1, sum(es)) for e in es]
+    for _ in range(ticks):
+        B += (B * grow) >> 16
+        lost = [(p * g['dk']) >> 10 for p, g in zip(P, gs)]
+        P, _ = remake(P, B, xs, gs, lost)
+    return shares(P, B)
+
+
 def report(part):
+    global DIV_ON
     if part in ('all', 'static'):
         from math import comb
         tot = 1 << 16
@@ -273,62 +338,72 @@ def report(part):
             print(f'seed {seed}: 24 patterns placed, drawn again {again} times; least bits apart {least}; pairs with some strength {pairs} of 276')
         for v in (315 * 10 ** 9, 315 * 10 ** 9 // 2, 10 ** 11, 1 << 28):
             print(f'logarithm of {v:,}: {ilog(v)}; as a reading of an amount {clamp(ilog(v) - LOG0, 0, 1024)}')
-        # one product in a unit that does not grow: th 1,024, mk 250, dk 16
-        t = (3 * 10 ** 11) >> 10; p = 0; seq = []
-        for n in range(1, 513):
-            p = p - ((p * 16) >> 10) + ((t * 1024 * 250) >> 16)
-            if n in (1, 8, 32, 64, 128, 256, 512): seq.append((n, p // t))
-        print('a product made at 250 and decaying at 16, in a unit that does not grow, after ticks:', seq, '(250 in the end by the formula)')
-        # the scan of single changes to one self-regulating gene of the starting genome: the level
-        # its product settles at, its expression (what it costs) and the drive of its act, in a unit
-        # doubling in 1,486 steps and in one that does not grow
+        print('basal level of the dividing gene, and its expression at a volume reading of 905:',
+              th_for(DK0, DIV_ON), th_for(DK0, DIV_ON) + 16 * 905)
+        # the shares the starting genome settles at, and what one change to it does
         wd = World(24, 24); wd.heatlaw = False
-        rp, ap = wd.patterns(); g0 = start_genome(wd)[0]; act = ap[0]
-
-        def settle(g, grow):
-            # the tick's own arithmetic for one gene alone, with T = 2^30 growing by grow / 65536 a tick
-            t = 1 << 20; p = 128 * t
-            for _ in range(4000):
-                c = min(CMAX, p // t)
-                u = sum(w * ((strength(pat, g['prod']) * c) >> 10) for pat, w in g['sites'])
-                x = clamp(g['th'] + (u >> 6), 0, 1024)
-                p = p - ((p * g['dk']) >> 10) + max(0, min((t * x * g['mk']) >> 16, CMAX * t - p))
-                p = (p << 16) // (65536 + grow)             # growth dilutes: T grows, P does not
-            c = min(CMAX, p // t)
-            return c, x, min(1024, (strength(g['prod'], act) * c) >> 10)
-
+        rp, ap = wd.patterns(); g0 = start_genome(wd)
         GROW = 986                                           # 2^(32/1486) - 1, in 65,536ths
-        print('one self-regulating gene of the starting genome: (level, expression, drive) growing, and not growing')
-        print('   as written:', settle(g0, GROW), settle(g0, 0))
-        cases = {}
-        for bit in range(16):
-            g = dict(g0, prod=g0['prod'] ^ (1 << bit)); cases.setdefault(('a bit of the product', settle(g, GROW)), []).append(bit)
-            g = dict(g0, sites=[(g0['sites'][0][0] ^ (1 << bit), -1024)]); cases.setdefault(('a bit of the site', settle(g, GROW)), []).append(bit)
-        for (what, r), bs in sorted(cases.items()):
-            print(f'   {what} changed ({len(bs)} of 16): {r}')
-        for what, g in (('basal level less 16', dict(g0, th=g0['th'] - 16)), ('basal level plus 16', dict(g0, th=g0['th'] + 16)),
-                        ('weight -1,024 to -1,008', dict(g0, sites=[(g0['sites'][0][0], -1008)])),
-                        ('making halved', dict(g0, mk=500)), ('making doubled', dict(g0, mk=2000)),
-                        ('the site lost', dict(g0, sites=[])), ('decay 16 a tick', dict(g0, dk=16))):
-            print(f'   {what}: {settle(g, GROW)}')
-        print('one bit changed in the site of the dividing gene (16 cases): its gain falls from 16 to 4, its expression stays 0 at any volume, and the unit never divides')
-        print('one bit changed in the product of the dividing gene (16 cases): the drive is a quarter of the level, so expression must reach 33: the unit divides 2 levels (2%) larger')
-        print('one bit changed in a gene that is not expressed (96 cases): nothing')
+        work = lambda gs: [g for i, g in enumerate(gs) if i != 6]      # all but the dividing gene
+        print('the starting genome without its dividing gene, shares of the machinery in a unit doubling in 1,486 steps:',
+              settle(work(g0), GROW), '; in one that does not grow:', settle(work(g0), 0))
+
+        def changed(what, f):
+            gs = [dict(g) for g in work(g0)]; f(gs)
+            s = settle(gs, GROW)
+            d = [min(1024, sum(strength(g['prod'], q) * s[i] for i, g in enumerate(gs)) >> 10) for q in ap[:6]]
+            print(f'   {what}: shares {s}; the six working drives {d}')
+        changed('as written', lambda gs: None)
+        changed('one bit of the first gene\'s product changed', lambda gs: gs[0].update(prod=gs[0]['prod'] ^ 1))
+        changed('the first gene\'s basal level 1,024 to 512', lambda gs: gs[0].update(th=512))
+        changed('the first gene\'s strength of making 128 to 129', lambda gs: gs[0].update(mk=129))
+        changed('the first gene\'s strength of making doubled', lambda gs: gs[0].update(mk=256))
+        changed('the first gene\'s decay doubled', lambda gs: gs[0].update(dk=2 * DK0))
+        changed('one gene that drives nothing silenced (basal level 0)', lambda gs: gs[6].update(th=0))
+        changed('all three that drive nothing silenced', lambda gs: [g.update(th=0) for g in gs[6:]])
+        changed('a tenth gene that drives nothing, expressed in full at a strength of 128', lambda gs: gs.append(gene(1024, [], 0, 128, DK0)))
+    if part in ('all', 'leak'):
+        # what the six working products of the starting genome drive that they are not written for,
+        # over the worlds of seeds 1 to 4,000: the drive that leaks into each other act
+        most = {}
+        for seed in range(1, 4001):
+            rp, ap, _ = place(seed)
+            for j, name in enumerate(ACTS):
+                d = sum(strength(ap[k], ap[j]) * 128 for k in range(6) if k != j) >> 10
+                if d: most.setdefault(name, []).append(d)
+        print('seeds 1 to 4,000, the starting genome: worlds in which the working products leak a drive into an act, and the greatest leak:',
+              '; '.join(f'{n} {len(v)} worlds, at most {max(v)}' for n, v in most.items()))
+    if part == 'trace':
+        # the dividing gene's expression and share, tick by tick, round the first division (dim)
+        wd = growing()
+        while wd.step < 1300:
+            wd.run(1)
+            if wd.step % TICK == 1 and wd.step > 800:
+                a = min(wd.p, key=lambda q: q['n'])
+                print(wd.step - 1, len(wd.p), sum(a['built']) // 10 ** 8, 'reading', wd.readings(a)[3],
+                      'x', a['expr'][6], 'part of 2^20', (a['P'][6] << 20) // a['built'][1], 'drive', a['drv'][9])
+    if part == 'scan':
+        # the two numbers the lead chose between: the decay of the lasting products and the drive
+        # from which division is on, each with the dividing gene's basal level set for the dim case;
+        # in the dim case (light 4) and in a bright one (light 16)
+        run_growing('by hand, dim', genome=False)
+        run_growing('by hand, bright', genome=False, light=16)
+        for dk in (8, 4, 2):
+            run_growing(f'decay {dk}, basal level {th_for(dk, DIV_ON)}, dim', dk=dk)
+            run_growing(f'decay {dk}, bright', dk=dk, light=16)
     if part in ('all', 'grow'):
-        h, hs = run_growing('by hand', genome=False)
-        g, gsz = run_growing('by its genome')
-        a = min(g.p, key=lambda q: q['n'])
-        print('   the unit of lowest number at the end: expression', a['expr'], 'drives', a['drv'])
-        print(f'   usable energy turned to heat by expression: {g.spent:,}; ticks cut short for want of energy: {g.cut}')
-        built = sum(sum(q['built']) for q in g.p) - 3 * G
-        print(f'   beside the energy of building what was built since the start ((16 + 2) x {built:,}): {g.spent / (18 * built):.4f}')
+        run_growing('by hand', genome=False)
+        run_growing('by its genome')
+        run_growing('by hand, bright (four times the light)', genome=False, light=16)
+        run_growing('by its genome, bright', light=16)
     if part in ('all', 'burden'):
-        rp_fast = lambda wd: gene(1024, [], rnd(wd.seed, SPARE, 9, 1) & 0xFFFF, 65535, 1024)
-        rp_slow = lambda wd: gene(1024, [], rnd(wd.seed, SPARE, 9, 1) & 0xFFFF, 1000, 0)
-        for label, ex in (('with a useless gene always expressed, its product lasting, made at 1,000', rp_slow),
-                          ('with a useless gene held at 1,024 by a product remade every tick', rp_fast)):
-            w2, _ = run_growing(label, extra=ex)
-            print(f'   energy spent on expression {w2.spent:,}; ticks cut short {w2.cut}')
+        def useless(wd, gs): gs.append(gene(1024, [], spare(wd, 9), 128, DK0))
+        def lean(wd, gs):
+            for g in gs[7:]: g['th'] = 0
+        run_growing('with a tenth gene that drives nothing, at a strength of 128', change=useless)
+        run_growing('with the three genes that drive nothing silenced', change=lean)
+        def bit(wd, gs): gs[6]['prod'] ^= 1
+        run_growing('one bit of the product of the dividing gene changed, bright', change=bit, light=16)
 
 
 if __name__ == '__main__':

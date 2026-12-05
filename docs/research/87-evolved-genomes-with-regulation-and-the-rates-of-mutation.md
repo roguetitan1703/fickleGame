@@ -439,3 +439,44 @@ is not written until it is.
 Aevol (neither opened); the shares of neutral, harmful and lethal mutations in Avida
 (Lenski and others 1999, not opened); the effects of new mutations in cells from a primary
 source (the 1% and 0.3% are from a summary).
+
+## Added by the lead, 5 Dec 2026: Lee, Popodi, Tang and Foster 2012 read at the source
+
+Read by the lead in the browser at pnas.org (PNAS 109:E2774; the author summary, the
+results on the rates and on selection, the table of small insertions and deletions, and
+the first nine paragraphs of the discussion; the sections on strand and sequence context
+were not read). What the paper itself says, for law L13:
+
+- **The rate.** Lines of wild-type *E. coli* (MG1655, genome 4,639,675 bases) passed
+  through single cells on rich medium: 93 substitutions in 38 lines over 3,080
+  generations and 140 in 21 lines over 6,356, that is 0.87 and 1.14 mutations in a
+  thousand genomes a generation; the authors take **1.0 in a thousand** (2.2 in ten
+  thousand million bases). The counts fit a Poisson distribution in both sets.
+- **Beside other figures**, as the paper gives them: Drake's 3 to 4 in a thousand from
+  single genes; 0.41 from changes that do not alter the protein in a long experiment;
+  0.1 to 0.2 from comparing genomes. So the figure is known to within a factor of about
+  ten, and this measurement is in the middle.
+- **Small insertions and deletions** (4 bases or fewer) are a tenth of the
+  substitutions: about 8 in a hundred thousand genomes a generation.
+- **Little selection in the lines**: changes that alter the protein, changes to rarer
+  codons and stop codons were all found about as often as chance gives. The paper cites
+  earlier work for the rate of harmful mutations (0.05 to 0.2 in a thousand genomes a
+  generation, at most a quarter of all) and for most effects being under 3%; those
+  papers were not opened.
+- **Without mismatch repair** the rate is about 150 times higher: 0.15 mutations a
+  genome a generation (1,625 substitutions in 34 lines over 375 generations). The paper
+  says that strains lacking this repair are often found in nature, that such strains
+  often take over in long experiments, that about a fifth of 699 bacterial genomes lack
+  one or more of its genes, and that its activity is regulated. So the rate is a trait
+  of the cell, and a range of 150 times is found within one species.
+- **Not in this paper**: gene duplications, large deletions, moves of a stretch of
+  genes. It counts single-base changes and insertions or deletions of up to 4 bases
+  only.
+
+**What it means here** (the lead's inference). A genome of law L12 has about ten genes
+and some hundred numbers, not millions of bases, so a rate "per genome" cannot be carried
+over by counting sites. What can be carried is the scale of the outcome: in a real
+bacterium between one in a thousand and one in seven daughters carries a new change, and
+the high end is a known, living condition (the repair lost). The rate is our choice
+within that range and is stated as such in law L13; choice 6 already makes fidelity
+something a unit pays for.

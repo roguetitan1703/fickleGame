@@ -1,0 +1,108 @@
+# E032. The unit made by its genome: is it the hand-made unit, in the engine and in the world?
+
+**Written 5 Dec 2026, before anything is built; the predictions for the world were added
+after E030 was read and before any run of this experiment. Step 1, the law of heredity
+before change. It tests law L12 (`docs/spec/laws.md`; worked in
+`docs/spec/worked/L12.py`, whose print is `L12-figures.txt`). Build plan B024.**
+
+## The question
+
+Law L12 gives a unit a genome and a network, and the starting genome is written to be
+the hand-made unit and nothing more: six working drives of 128, a division at 315
+thousand millions. Nothing changes a genome yet (that is law L13).
+
+**Does the engine compute law L12 as the lead worked it; and does a world of units made
+by the starting genome, with change off, live as the world of hand-made units does?**
+
+Choice 8 asks this of every version of the starting genome before change is switched on:
+a version that does not persist with change off is not a starting genome.
+
+## What is built
+
+By build plan B024, in the engine: the process `GENOME`; the patterns placed from the
+seed; the genomes of a world as a table and each unit's parts of its machinery; the tick
+every 32 steps; the sharing at division; `fe new-world --genome start`; `fe genome`; `fe
+change --gene-th`. With no `--genome` the world made and its run are byte for byte what
+they were. The card program refuses a world with a genome until its own stage.
+
+## Part 1: the engine against the worked program
+
+B024's tests, read by the lead from the builder's figures and by running them:
+
+| # | Check | Pass |
+|---|---|---|
+| 1 | Strength, the placed patterns for seeds 1 to 3, the logarithms | Equal to the figures file |
+| 2 | The tick on a bare genome: the settled shares and the six drives, as written and after each of the eight single changes | Equal to the figures file |
+| 3 | Law L10's growing case by its genome, 2,000 steps, dim | The matter at steps 500 to 2,000, the step and size of each division, the last drives and shares, the energy spent on remaking and the ticks cut short: all equal to the figures file |
+| 4 | The same with a tenth gene that drives nothing, and with the three such genes silenced | Equal to the figures file |
+| 5 | The accounts and the bounds | No account changes at a tick or anywhere; no part of the machinery is below 0; a unit's parts never add up to more than its built B |
+| 6 | Nothing changed by default | A world made with no `--genome`, and its run, are byte for byte what they were |
+| 7 | Repeatable, and saved and loaded | 1 thread and 4 threads end in the same bytes; a run saved at a step that is not a tick and loaded ends as the run in one go |
+
+## Part 2: the world
+
+World C with the turning of law L11, part (c) (E030's command), with `--genome start` in
+place of `--divide-at`, 126,000 steps, a record every 100 steps and a save every 7,000,
+on 4 threads.
+
+| Run | Seed | Beside |
+|---|---|---|
+| G1 | 1 | E030's T1 |
+| G2 | 2 | E030's T2 |
+
+What differs from the hand-made unit by the law, and is not a fault: a unit divides at a
+tick, at a size that depends a little on how fast it grows (318 in the dim worked case,
+311 in the bright one, against 315 at any step); what is taken apart and made again
+costs usable energy (0.10 of the energy of building in the dim case, 0.02 in the bright
+one); for a few ticks before a division the dividing gene's product holds up to 8 of the
+1,024 parts of the machinery.
+
+Read, for both runs, as E030: the number living and the living matter at each save; the
+step at which the living matter passes 200,000; the mean life; the time between
+divisions; the founders over steps 63,000 to 126,000 and the chance that two living
+share one; the share of the living whose founder was in the four bands beside the places
+where the water parts. Read also, for the law: at every save the shares of every unit's
+machinery (`fe genome`); the built matter of every parent at its division; the energy
+spent on remaking beside the energy of building over the run.
+
+| # | Check | Pass |
+|---|---|---|
+| 8 | The accounts, in both runs | The accounts of law L5 never change; no amount is negative |
+| 9 | The recorder against the saves | `living` equals what `fe units` counts at every save |
+| 10 | The start is the hand-made world | The start file equals E030's of the same seed in every column of `fe units` but the six drives and the size for division (which the first tick sets) |
+| 11 | One genome, and the shares hold | At every save the table holds one genome; every living unit's six working shares are 127 or 128, its three other lasting shares 84 to 86, and its dividing share 0 to 10 |
+| 12 | Division at the law's size | Of all divisions of a run, the parent's built matter is between 300 and 330 thousand millions in at least 0.99 |
+
+## Predictions, written before the build
+
+The lead's, for part 1. Those for part 2 are added below once E030 is read.
+
+| What | Predicted | Carried from |
+|---|---|---|
+| Checks 1 to 7 | pass, perhaps after one round on the widths of products of large numbers | `L12.py`; B023 passed its worked case at the first try |
+| The cost of the tick in the engine | under 2% of a step's time in test 10's world | a few sums over 10 genes for each unit, once in 32 steps |
+
+## What each outcome would mean
+
+- **Part 1 passes and part 2 gives the hand-made world's figures within the bands.** The
+  starting genome, version 2, is a starting genome by choice 8, and law L12 goes to the
+  laws that are final for one machine. Law L13 (copying with change) is next.
+- **Part 2 lives but at figures outside the bands.** The difference is traced to one of
+  the three things that differ by the law (the size at division, the cost of remaking,
+  the tick). If it is the cost of remaking, the decay of the starting genome is the
+  number to change, and that is a new version of the starting genome, counted.
+- **Part 2 does not persist** (the living fall and do not recover). The version is not a
+  starting genome. The reason is found before another version is written.
+- **A check of part 1 fails.** The build is wrong, or the worked program and the page
+  disagree: nothing of part 2 is read until it is settled.
+
+## What this does not answer
+
+Whether a change to a genome spreads (law L13 and the first runs of step 2; experiment
+E031 measures by hand what a gain of a tenth does). Whether a gene that drives nothing is
+lost. Anything on the graphics card.
+
+## Machine time
+
+Part 1 is the builder's tests. Part 2 is two runs of about an hour and a quarter, both at
+once if the machine is free, one after the other if a builder holds a place.

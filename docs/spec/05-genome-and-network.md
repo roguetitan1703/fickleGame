@@ -119,3 +119,11 @@ shown harder than separating them, which the study did not test (review 74, find
   closeness of two patterns of 16 bits is 1,024 shifted down two places for each bit in which
   they differ. The cost of expression is set there from Stoebel, Dean and Dykhuizen 2008 (read
   by the lead): 2 units of usable energy for a unit of product made.
+- 5 Dec 2026, later (law L12, version 2, by the lead): **a product is held as a share of
+  the unit's machinery** (its built B), which is this choice's "concentration" given a
+  body: the products are matter in the accounts, and a drive is the share of the
+  machinery that matches an act. **The cost of expression is first the share a product
+  takes** from the genes that work, and usable energy only for what is taken apart and
+  made again (2 a unit). The rate at which a product is made became a strength of
+  making: a gene's part of what the unit builds or remakes in a tick is its expression
+  times that strength, over the sum for all its genes.
