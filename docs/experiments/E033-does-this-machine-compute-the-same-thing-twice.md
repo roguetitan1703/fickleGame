@@ -100,3 +100,19 @@ load at the time of each part is recorded so this can be read.
 Two hours, one job at a time, behind E031's runs and the builders' compiles.
 
 **Added 5 Dec 2026, 15:33, before part A is started.** Part A is started now although a builder's test runs may go on beside it for part of the hour (the machine stood at 18% load when it was started); the number of other programs of ours running is written at each repeat, as planned. Parts A and B still run one after the other.
+
+## Result so far, 5 Dec 2026, 16:33: part A is clean; part B is not run yet
+
+Part A ran from 15:33:27 to 16:33:33: **223 repeats of `fg cpu-check`, every one with
+its six lines `PASS` and exit 0.** Each repeat computes the large world four times on
+the processor (1, 3, 6 and 12 threads): **892 runs of the large world, none wrong**, and
+446 runs of the two small checks, none wrong.
+
+The load beside it: a builder's run of the engine's tests from 15:32, then the lead's
+own run of them to 16:32 (each up to 12 threads at times); the count of other programs
+of ours at each repeat was 4 to 8 (6 at 174 repeats). The processor's load in percent
+was read once, at the start (18%), and not after; it was not the full load of 09:0x.
+
+By the list above this is so far "part A clean": no wrong result with no card at work
+in 892 runs. The prediction (none unless loaded as at 09:0x) is neither met nor failed
+by it, since that load was not there. Part B follows when the card is free.
