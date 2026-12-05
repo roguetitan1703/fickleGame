@@ -98,3 +98,5 @@ load at the time of each part is recorded so this can be read.
 ## Machine time
 
 Two hours, one job at a time, behind E031's runs and the builders' compiles.
+
+**Added 5 Dec 2026, 15:33, before part A is started.** Part A is started now although a builder's test runs may go on beside it for part of the hour (the machine stood at 18% load when it was started); the number of other programs of ours running is written at each repeat, as planned. Parts A and B still run one after the other.
