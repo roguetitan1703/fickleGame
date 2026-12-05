@@ -25,21 +25,29 @@
 #   u[s]  = (sum of strength(site, reading) * level + sum of strength(site, product) * c) >> 10
 #   x[g]  = th + (sum over its sites of weight * u >> 6), held between 0 and 1,024
 #   made  = ((T >> 10) * x * mk) >> 16, and no more than fills the product to 4 times full scale
-#   cost  = (sum of made) >> KE of usable energy, which becomes heat in the unit's cell; if the unit
-#           holds less, every made is scaled down in proportion
+#   cost  = COST_EXP * (sum of made) of usable energy, which becomes heat in the unit's cell; if the
+#           unit holds less, every made is scaled down in proportion. COST_EXP is law L5's cost of
+#           building a unit of matter (2), none of it stored: a product held at full scale by a unit
+#           that doubles costs 2 T for every 18 T spent on building, about a tenth, which is what
+#           one operon expressed in full and for nothing costs E. coli (Stoebel, Dean and Dykhuizen
+#           2008, read by the lead: 10.28% a generation, and the cost follows the amount made, not
+#           the amount kept)
 #   P[g]  = P[g] - ((P[g] * dk) >> 10) + made
 #   drive of an act = (sum over products of strength(product, act) * c) >> 10, at most 1,024
-#   The drive to divide is on when its drive is 512 or more; the front daughter's share is
+#   The drive to divide is on when its drive is DIV_ON (8 of 1,024) or more: a signal is remade
+#   every tick and must be cheap. (At 512 and at 64 a dim unit spent all it had on the signal and
+#   never divided: versions 0a and 0b of this program.) The front daughter's share is
 #   512 + (the drive of "uneven" >> 1).
 # The drives hold until the next tick. At a division each product is shared like every other
 #   amount (law L10), and the drive to divide of both daughters is off until the next tick.
 import sys
-import L11turn
+import L5, L11turn
 from L11turn import *
 from L4 import rnd
 
 TICK = 32
-KE = 2                      # a unit of product costs a quarter of a unit of usable energy (trial)
+COST_EXP = L5.COST_SYN      # usable energy for one unit of product made (2; see above)
+DIV_ON = 8                  # the drive to divide is on from 8 of 1,024
 CMAX = 4096                 # a product is held at most at 4 times full scale
 LOG0 = 24 * 64              # the logarithm of 2^24: where the readings of amounts begin
 PLACE = 0x50415454          # the fourth number of the draws that place the patterns: PATT
@@ -105,7 +113,7 @@ class World(L11turn.World):
         lv.append(clamp(ilog((T * a['sw']) >> 10) - LOG0, 0, 1024))
         lt = ilog(T)
         lv += [clamp(1024 + ilog(a['m'][s]) - lt, 0, 1024) if a['m'][s] > 0 else 0 for s in POOLS]
-        lv.append(min(1024, (a['E'] * 1024) // (STORE * T)) if T else 0)
+        lv.append(min(1024, (a['E'] * 1024) // (L5.STORE * T)) if T else 0)
         lv.append(min(1024, self.warm_cell(self.cell_of(a)) >> 1))
         return lv
 
@@ -139,19 +147,19 @@ class World(L11turn.World):
             xs = self.express(a)
             kept = [p - ((p * g['dk']) >> 10) for p, g in zip(a['P'], gs)]
             made = [max(0, min((t * x * g['mk']) >> 16, CMAX * t - k)) for x, g, k in zip(xs, gs, kept)]
-            cost = sum(made) >> KE
+            cost = COST_EXP * sum(made)
             if cost > a['E']:
                 f = (a['E'] * ONE) // cost
                 made = [(q * f) >> 10 for q in made]
-                cost = sum(made) >> KE
+                cost = COST_EXP * sum(made)
                 self.cut += 1
             a['P'] = [k + q for k, q in zip(kept, made)]
             a['E'] -= cost; self.c[HEAT][self.cell_of(a)] += cost; self.spent += cost
             d = self.drives(a)
             a['red'] = d[0:3]; a['syn'] = d[3:6]; a['brk'] = d[6:9]
-            a['divide_at'] = 1 if d[9] >= 512 else 0
+            a['divide_at'] = 1 if d[9] >= DIV_ON else 0
             a['share'] = 512 + (d[10] >> 1)
-            a['x'] = xs; a['drv'] = d
+            a['expr'] = xs; a['drv'] = d
 
     def will_divide(self):
         # the pieces that divide in this step, by law L10's own conditions and order
@@ -184,15 +192,24 @@ class World(L11turn.World):
         super().advance()
 
 
-def start_genome(wd, th_div=-13884, mk=250):
-    # the starting genome, written in readings and acts and translated into this world's patterns:
-    # six genes always expressed in full, one for each of reduce and build for each element; one
-    # gene that answers to the volume and drives division; three genes that are not expressed.
+def start_genome(wd, th_div=-14471, th=2172, mk=1000):
+    # The starting genome, version 1, written in readings and acts (choice 8) and translated into
+    # this world's patterns.
+    # Six genes, one for each of reduce and build for each element. Each holds its own product at a
+    # level: a basal level th, and one site that matches its own product with the full negative
+    # weight (the commonest circuit of a bacterium's genes). Its product lasts (growth alone dilutes
+    # it), so the gene makes only what growth dilutes: nothing in a unit that does not grow, and
+    # x = th - 16 c settles at c = 128 in a unit doubling in 1,486 steps (th 2,172, mk 1,000) and
+    # at 135 in one that does not grow.
+    # One gene that answers to the volume and drives division: its product is remade every tick,
+    # so the drive follows the volume at once and is gone in the daughters. th_div: its
+    # expression is 9 (a drive of 8) at a volume reading of 905 (built matter 315 thousand millions).
+    # Three genes that are not expressed.
     rp, ap = wd.patterns()
-    gs = [gene(1024, [], ap[k], mk, 16) for k in range(6)]
-    gs.append(gene(th_div, [(rp[READS.index('volume')], 1024)], ap[ACTS.index('divide')], 16384, 256))
+    gs = [gene(th, [(ap[k], -1024)], ap[k], mk, 0) for k in range(6)]
+    gs.append(gene(th_div, [(rp[READS.index('volume')], 1024)], ap[ACTS.index('divide')], 65535, 1024))
     for i in range(3):
-        gs.append(gene(0, [(rnd(wd.seed, SPARE, i, 0) & 0xFFFF, 64)], rnd(wd.seed, SPARE, i, 1) & 0xFFFF, mk, 16))
+        gs.append(gene(0, [(rnd(wd.seed, SPARE, i, 0) & 0xFFFF, 64)], rnd(wd.seed, SPARE, i, 1) & 0xFFFF, mk, 0))
     return gs
 
 
@@ -200,7 +217,8 @@ def give(wd, a, genome, c0=128):
     # a placed unit begins with its always-expressed products at the level they hold in growth
     t = sum(a['built']) >> 10
     a['genome'] = genome
-    a['P'] = [c0 * t if (g['th'] > 0 and not g['sites']) else 0 for g in genome]
+    _, ap = wd.patterns()
+    a['P'] = [c0 * t if g['prod'] in ap[:9] else 0 for g in genome]
     a['red'] = [0, 0, 0]; a['syn'] = [0, 0, 0]; a['brk'] = [0, 0, 0]
     a['divide_at'] = 0; a['share'] = 512
 
@@ -229,8 +247,8 @@ def run_growing(label, steps=2000, **kw):
         before = {a['n']: sum(a['built']) for a in wd.p}
         wd.run(1)
         if wd.divided != last:
-            now = {a['n'] for a in wd.p}
-            sizes += [(wd.step - 1, v) for n, v in before.items() if sum(q['built'] for q in wd.p if q['n'] == n) < v * 3 // 4]
+            now = {a['n']: sum(a['built']) for a in wd.p}
+            sizes += [(wd.step - 1, v) for n, v in before.items() if now.get(n, v) < v * 3 // 4]
             last = wd.divided
         if wd.step % 500 == 0:
             out.append(f'{wd.step}: {len(wd.p)} pieces, built {sum(sum(a["built"]) for a in wd.p) // 10 ** 9}')
@@ -261,32 +279,53 @@ def report(part):
             p = p - ((p * 16) >> 10) + ((t * 1024 * 250) >> 16)
             if n in (1, 8, 32, 64, 128, 256, 512): seq.append((n, p // t))
         print('a product made at 250 and decaying at 16, in a unit that does not grow, after ticks:', seq, '(250 in the end by the formula)')
-        # the scan of single changes to the starting genome, by the drives at the steady levels
+        # the scan of single changes to one self-regulating gene of the starting genome: the level
+        # its product settles at, its expression (what it costs) and the drive of its act, in a unit
+        # doubling in 1,486 steps and in one that does not grow
         wd = World(24, 24); wd.heatlaw = False
-        rp, ap = wd.patterns(); gs = start_genome(wd)
-        other = 0; near = 0
-        for k in range(6):
-            for bit in range(16):
-                q = gs[k]['prod'] ^ (1 << bit)
-                hit = [strength(q, x) for j, x in enumerate(ap) if j != k]
-                other += any(h > 0 for h in hit); near += any(h >= 16 for h in hit)
-        print('one bit changed in the product of an always-expressed gene (96 cases): its act falls to a quarter (128 to 32) in all;')
-        print(f'   the changed product also reaches another act in {other} cases, with a strength of 16 or more in {near}')
-        print('one bit changed in the pattern of the dividing gene, site or product (32 cases): the gain or the drive falls to a quarter and the unit does not divide')
+        rp, ap = wd.patterns(); g0 = start_genome(wd)[0]; act = ap[0]
+
+        def settle(g, grow):
+            # the tick's own arithmetic for one gene alone, with T = 2^30 growing by grow / 65536 a tick
+            t = 1 << 20; p = 128 * t
+            for _ in range(4000):
+                c = min(CMAX, p // t)
+                u = sum(w * ((strength(pat, g['prod']) * c) >> 10) for pat, w in g['sites'])
+                x = clamp(g['th'] + (u >> 6), 0, 1024)
+                p = p - ((p * g['dk']) >> 10) + max(0, min((t * x * g['mk']) >> 16, CMAX * t - p))
+                p = (p << 16) // (65536 + grow)             # growth dilutes: T grows, P does not
+            c = min(CMAX, p // t)
+            return c, x, min(1024, (strength(g['prod'], act) * c) >> 10)
+
+        GROW = 986                                           # 2^(32/1486) - 1, in 65,536ths
+        print('one self-regulating gene of the starting genome: (level, expression, drive) growing, and not growing')
+        print('   as written:', settle(g0, GROW), settle(g0, 0))
+        cases = {}
+        for bit in range(16):
+            g = dict(g0, prod=g0['prod'] ^ (1 << bit)); cases.setdefault(('a bit of the product', settle(g, GROW)), []).append(bit)
+            g = dict(g0, sites=[(g0['sites'][0][0] ^ (1 << bit), -1024)]); cases.setdefault(('a bit of the site', settle(g, GROW)), []).append(bit)
+        for (what, r), bs in sorted(cases.items()):
+            print(f'   {what} changed ({len(bs)} of 16): {r}')
+        for what, g in (('basal level less 16', dict(g0, th=g0['th'] - 16)), ('basal level plus 16', dict(g0, th=g0['th'] + 16)),
+                        ('weight -1,024 to -1,008', dict(g0, sites=[(g0['sites'][0][0], -1008)])),
+                        ('making halved', dict(g0, mk=500)), ('making doubled', dict(g0, mk=2000)),
+                        ('the site lost', dict(g0, sites=[])), ('decay 16 a tick', dict(g0, dk=16))):
+            print(f'   {what}: {settle(g, GROW)}')
+        print('one bit changed in the site of the dividing gene (16 cases): its gain falls from 16 to 4, its expression stays 0 at any volume, and the unit never divides')
+        print('one bit changed in the product of the dividing gene (16 cases): the drive is a quarter of the level, so expression must reach 33: the unit divides 2 levels (2%) larger')
         print('one bit changed in a gene that is not expressed (96 cases): nothing')
-        print('a change of 1 in a basal level of 1,024, or of 1 in a rate of making of 250: the drive changes by 0.1% and 0.4%')
     if part in ('all', 'grow'):
         h, hs = run_growing('by hand', genome=False)
         g, gsz = run_growing('by its genome')
         a = min(g.p, key=lambda q: q['n'])
-        print('   the unit of lowest number at the end: expression', a['x'], 'drives', a['drv'])
+        print('   the unit of lowest number at the end: expression', a['expr'], 'drives', a['drv'])
         print(f'   usable energy turned to heat by expression: {g.spent:,}; ticks cut short for want of energy: {g.cut}')
         built = sum(sum(q['built']) for q in g.p) - 3 * G
         print(f'   beside the energy of building what was built since the start ((16 + 2) x {built:,}): {g.spent / (18 * built):.4f}')
     if part in ('all', 'burden'):
         rp_fast = lambda wd: gene(1024, [], rnd(wd.seed, SPARE, 9, 1) & 0xFFFF, 65535, 1024)
-        rp_slow = lambda wd: gene(1024, [], rnd(wd.seed, SPARE, 9, 1) & 0xFFFF, 250, 16)
-        for label, ex in (('with a useless gene held at 128 by a lasting product', rp_slow),
+        rp_slow = lambda wd: gene(1024, [], rnd(wd.seed, SPARE, 9, 1) & 0xFFFF, 1000, 0)
+        for label, ex in (('with a useless gene always expressed, its product lasting, made at 1,000', rp_slow),
                           ('with a useless gene held at 1,024 by a product remade every tick', rp_fast)):
             w2, _ = run_growing(label, extra=ex)
             print(f'   energy spent on expression {w2.spent:,}; ticks cut short {w2.cut}')
