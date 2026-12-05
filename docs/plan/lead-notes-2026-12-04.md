@@ -274,3 +274,62 @@ for more sites than a genome of ours will have (1,844 and 9,954). Choice 5's own
 test of failure is a format in which most single changes do nothing or kill, which argues
 for the longer ladder. So the lean is now **2**, as our hand, with these numbers given as
 its reason. The worked program still reports the scan.
+
+## Added 5 Dec 2026, morning: what the first worked program for law L12 settled, and how
+
+`docs/spec/worked/L12.py` (pen-a2 2d4524b). A draft: the law's page is not written yet.
+Each item is the lead's choice, to be stated on the law's page with its reason.
+
+**Read first, in full, in the browser:** Stoebel, Dean and Dykhuizen 2008 (Genetics
+178:1653; PMC2278061). A strain of E. coli that expresses the lactose operon in full with
+no lactose present loses 10.28% a generation to the regulated strain on glucose, 9.69% on
+succinate. The cost follows the amount made, gene by gene. Tagging the protein so that it
+is broken down and its amino acids returned (38.9% less protein held) relieves none of
+it; removing the ribosome-binding site (1.38% of the protein) relieves all of it. So the
+cost is in the making, not in what is kept. The authors cite Dykhuizen 1978 for the cost
+not being explained by energy alone (not read).
+
+**Settled in the program, with the versions that failed.**
+
+1. **Readings are choice 4's closed list and no more** (13 so far: the built matter of
+   each element, the volume, the seven pools, the energy, the warmth). There is no
+   reading that is always on. So **a gene gains a basal level** (its expression with no
+   regulator; below zero, a threshold), which choice 5 did not have. A real promoter has
+   a strength of its own.
+2. **Amounts are read as logarithms** (64 to a doubling), pools as the logarithm of their
+   ratio to the built matter. Our hand; it lets one gene answer at any scale.
+3. **The cost of expression is law L5's cost of building, 2 units of usable energy for a
+   unit of product made, none of it stored.** A product held at full scale by a unit
+   that doubles then costs 2 T for 18 T of building, about a tenth: Stoebel's figure for
+   one operon expressed in full, taking "full scale" to be the most one gene makes. The
+   paper points to the machinery of making as what is tied up, not energy; choice 5 says
+   energy. The lead kept energy for this version and names capacity as the alternative.
+4. **Version 0a** (always-on genes with a fixed decay, energy at a quarter unit; division
+   on from a drive of 512): expression cost 57% of the energy of building in a dim unit,
+   and the unit divided at once. **Version 0b** (lasting products, genes switched by the
+   energy reading; division from 64): 55%. **Version 0c** (self-regulating genes;
+   division from 64): the upkeep cost fell to nothing in a unit that does not grow, but
+   the division signal took all the dim unit had and it never divided.
+5. **Version 1.** Each of the six working genes holds its own product at a level by
+   negative self-regulation (a basal level and one site matching its own product with the
+   full negative weight) and its product lasts, so it makes only what growth dilutes. The
+   dividing gene's product is remade every tick, and **the drive to divide is on from 8
+   of 1,024**. In law L10's growing case the unit by its genome divides at step 1,024 at
+   313 (by hand: 1,052 at 315), holds 336 at step 2,000 (by hand 342), and spends on
+   expression 14% of the energy of building.
+6. **What single changes do to a self-regulating gene** (level, expression, drive; as
+   written 128, 124, 128): a bit of the product 436, 428, 109; a bit of the site 436,
+   428, 436; the site lost 1,038, 1,024, 1,024; the basal level by 16 changes the drive by
+   1; making halved 121. A bit of the dividing gene's site: the unit never divides (16
+   cases). A bit of its product: it divides 2% larger. So nothing in the working genes is
+   killed by one change and nearly everything is changed by it; the sterile class is 16.
+7. **A useless gene** in the same dim unit: always on with a lasting product, the unit
+   gains 15 where it gained 36 and divides at step 1,792; held at full scale by a product
+   remade every tick, the unit does not grow at all.
+
+**Still open before the law's page.** Whether making is tied to time (as here) or to
+growth; the lead leans to time, since a unit that does not grow must still be able to
+change what it does. The capacity form of the cost. The hand-made unit uses three
+quarters of its capacity (six drives of 128), so a first easy gain exists in raising
+them: to be said in the experiment's predictions. The numbers of law L13 (the kinds of
+change and their chances; the genome as element C).
