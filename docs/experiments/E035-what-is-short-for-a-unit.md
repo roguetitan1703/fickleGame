@@ -100,3 +100,81 @@ many generations. Anything on the card.
 ## Machine time
 
 Minutes: prints of 16 saves and one run of one step.
+
+## Result, 5 Dec 2026, 19:39
+
+Read with the program of build B027 as its builder made it (`fe-b027.exe`, commit
+1866898; the builder's run of the tests: 248 pass and the known failure; the lead's own
+run was still going when this was read, and the merge waits for it).
+
+### The checks
+
+**Check 1 passes:** in all 16 prints each of the seven pool columns sums to the totals of
+that step.
+
+**Check 2 failed at the first try and passes after two corrections of the lead's reading
+rule**, as the file allows. Neither changes the classes' meaning:
+
+- the decay of a step uses the rate of law L7 worked from the state at the start of that
+  step, with world C's own number (2,304) in place of 768; the printed `kd` is the rate
+  of the step before;
+- the store's leak of law L7 (3 parts in 4,096 in world C, at least 1) is taken before
+  the acts, so class E compares the cost with the store less that leak.
+
+With both: of 600 readings (200 units of T1's save of step 119,000, run on one step) the
+gain in built matter is the rule's figure in 314 and one less in 286 (the decay's draw);
+none outside. Over all 1,708 living units of that save that build anything, the rule
+gives what each built exactly.
+
+### The classes (each world: its four saves summed)
+
+| World | Rows | Living | E | M-ox | M-red | C | Built over wanted, mean |
+|---|---|---|---|---|---|---|---|
+| T1 | 0 to 7 | 1,354 | 0.000 | **1.000** | 0.000 | 0.000 | 0.258 |
+| T2 | 0 to 7 | 1,360 | 0.000 | **1.000** | 0.000 | 0.000 | 0.254 |
+| G1 | 0 to 7 | 1,331 | 0.000 | **1.000** | 0.000 | 0.000 | 0.265 |
+| G2 | 0 to 7 | 1,417 | 0.000 | **1.000** | 0.000 | 0.000 | 0.274 |
+| T1 | 8 to 15 | 1,565 | 0.532 | 0.300 | 0.000 | 0.169 | 0.787 |
+| T2 | 8 to 15 | 1,568 | 0.543 | 0.293 | 0.000 | 0.165 | 0.783 |
+| G1 | 8 to 15 | 1,582 | 0.536 | 0.294 | 0.000 | 0.171 | 0.786 |
+| G2 | 8 to 15 | 1,654 | 0.554 | 0.278 | 0.000 | 0.168 | 0.781 |
+| T1 | 16 and below | 6,322 | 0.909 | 0.000 | 0.001 | 0.091 | 0.346 |
+| T2 | 16 and below | 6,318 | 0.898 | 0.000 | 0.001 | 0.102 | 0.356 |
+| G1 | 16 and below | 6,281 | 0.897 | 0.000 | 0.001 | 0.102 | 0.356 |
+| G2 | 16 and below | 6,461 | 0.899 | 0.000 | 0.001 | 0.100 | 0.356 |
+
+Each of the 16 saves apart gives the same picture: in rows 0 to 7 the share in M-ox is
+1.000 in every one (328 to 365 living), and in every unit of that class all three
+elements are short. The store of the middle unit there is at the law's stop. The
+dissolved oxidised A of the cell of the middle unit is 32 to 39 million in rows 0 to 7,
+531 to 577 million in rows 8 to 15, and 1,660 to 1,724 million below; the water began at
+3,000 million everywhere.
+
+### Beside the predictions
+
+| What | Predicted | Found | |
+|---|---|---|---|
+| Rows 0 to 7: class E | under 0.10 | 0.000 | Right |
+| Rows 0 to 7: class M-ox | 0.40 to 0.70 | 1.000 | Wrong (the direction, not the size) |
+| Rows 0 to 7: class C | 0.20 to 0.50 | 0.000 | Wrong |
+| Rows 8 to 15: class E | 0.40 to 0.80 | 0.532 to 0.554 | Right |
+| Row 16 and below: class E | over 0.90 | 0.909 in T1; 0.898 in T2 | Right in T1, just under in T2 |
+| Built over wanted, rows 0 to 7 | 0.5 to 0.8 | 0.254 to 0.274 | Wrong |
+| G1 and G2 beside T1 and T2 | within 0.10 | within 0.03 on every share | Right |
+
+### By the list written beforehand
+
+"The lit rows are mostly M-ox": in the top 8 rows every living unit, at every save read,
+in four worlds, has usable energy at the stop and builds a quarter of what its machinery
+wants, because its pools of oxidised matter do not hold more; and the water there holds
+about a fiftieth of what the deep water holds. In rows 8 to 15 about half the units are
+short of energy, three in ten of matter, and one in six runs at its capacity.
+
+This agrees with what E034 measured and could not explain: a unit with half the drives
+still wants twice what its pools give in the top 8 rows, and a unit with double gains
+nothing there.
+
+What it does not say: that matter is what a kind's share answers to. Two thirds of the
+divisions are in rows 8 to 11 (plan check 12), where three things are short at once.
+Which unit would be better, and whether one exists within the laws, is for plan check
+14. Nothing is built, scanned or queued here.
