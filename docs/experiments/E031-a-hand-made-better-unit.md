@@ -131,6 +131,39 @@ runs are continued once, **and the other kind is not a gain in either of its run
 both kinds gain from the same listing, the listing and not the drives made the gain, and
 nothing is read from it.
 
+**Added 5 Dec 2026, after E030 was read and before any run: what the rule comes to in
+these worlds.** Worked from E030's own runs with the lead's `e031pre.py` (the unchanged
+run of each listing is known before anything is changed):
+
+| Listing | Begins as | Unchanged, ends as (`m`) | The 16 other choices end as | A gain is a share above | A loss is a share below |
+|---|---|---|---|---|---|
+| T1 near | 0.144 | 0.320 | 0.25 to 0.40 of the living | 0.435 | 0.204 |
+| T1 far | 0.119 | 0.056 | 0.02 to 0.09 | 0.113 | cannot be told |
+| T2 near | 0.134 | 0.324 | 0.27 to 0.36 | 0.397 | 0.250 |
+| T2 far | 0.122 | 0.077 | 0.02 to 0.12 | 0.165 | cannot be told |
+
+Place alone more than doubles a near listing and halves a far one in 63,000 steps. For a
+far listing `m - 3 s` is below nothing, so the rule cannot call a loss there; a far run
+of the lesser kind is read as "not a gain" or not, which is all the reading asks of it.
+
+## Predictions, written before any run
+
+The lead's. What is carried is named. Confidence is moderate on which kind gains and low
+on the sizes.
+
+| What | Predicted | Carried from |
+|---|---|---|
+| Checks 1 to 5 | pass | B025's tests; E026 and E028 passed the same kind of checks |
+| The kind that gains | more drive (140), near and far, in both seeds | Every founder of E030 was in the top 16 rows, where the light is brightest, and a unit there doubles in 1,500 steps, faster than the bright worked case (some 3,200): so a breeding unit is short of capacity, not of light. In the bright worked case drives of 140 add 12% to what is grown |
+| N1+ and N2: the share at step 126,000 | 0.55 to 0.95: a gain, and taking over in at least one of the two | the unchanged 0.32; a gain of 5% to 10% a division over some 40 divisions |
+| F1+ and F2: the share at step 126,000 | 0.20 to 0.75: a gain; above a half in neither or one | the unchanged 0.056 and 0.077; the same gain, against place |
+| ... so, after 63,000 steps, the better unit is not yet shown to take over, and the runs are continued once | yes | the two lines above |
+| ... and at step 189,000 all four are above a half | yes, with low confidence for the far runs | the same rate carried on |
+| N1-: the share at step 126,000 | 0.03 to 0.20: a loss | the unchanged 0.32 |
+| F1-: the share at step 126,000 | under 0.04: not a gain | the unchanged 0.056 |
+| The world's living matter at step 126,000 in the runs of more drive | within 3% of the unchanged 201,737 and 201,560 | what a column carries is set by light through shade, not by the drives |
+| Cost, as a lower bound | 35 minutes a run on 4 threads with one other job on the machine | E029: 56 to 66 minutes for 126,000 steps, two at once |
+
 ## What each outcome would mean
 
 - **One kind takes over from near and from far, in both seeds; the other does not gain.**
