@@ -138,6 +138,26 @@ this and none was told apart, and where energy is short no worked figure exists.
 No further kind is built, scanned or queued before this is read and plan check 15 is
 written.
 
+**Added 5 Dec 2026, 20:31, after the rule's numbers were worked from G1's unchanged run
+and before any changed run has ended or been read.** For the 16 choices of an eighth, the
+share of living built matter at step 126,000 over that at step 63,000 runs from 0.293 to
+1.487: **`m` 0.952, `s` 0.364**, so a gain is a ratio above 2.044 and no loss can be
+called (`m - 3 s` is below 0). The lead predicted `s` of 0.05 to 0.15: **wrong**. A
+whole-world eighth holds only about 13 of the 107 lines that found the later world, and
+its share moves with their luck. Measured for other listings in the same run, with 32
+choices each (`gen/e036noise.py`): to be called a gain a kind needs a slope of about 20
+parts in a thousand for each 1,500 steps as an eighth of the world, 16 as a quarter, 17
+as a half, 14 as half of the units near where the water parts (which the command cannot
+list). So one run of this length sees an advantage of about two parts in a hundred a
+generation and no less, whatever the listing.
+
+What follows, fixed now: the runs go ahead as written and are read by the rule as
+written. **If a kind's slope is above +5 and it is not called a gain, it is run three
+more times from the same save with `--phase 1`, `2` and `3`** (three other eighths), and
+the four are read together: the mean of their four ratios is called a gain above
+`m + 3 s / 2` (1.498), which is a slope of about 11. A kind that should lose is read the
+same way with the signs turned (a mean ratio below `m - 3 s / 2`, 0.406).
+
 ## What this does not answer
 
 Whether a kind that gains would arise by itself (law L13's runs). Whether it gains from
