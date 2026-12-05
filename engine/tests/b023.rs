@@ -214,6 +214,7 @@ fn b23_test5_free_pieces_take_the_drawn_axis() {
     assert!(r.wrong.is_empty());
     assert_eq!(r.free, r.div);
     println!("b23 t5: accounts {:?}", accounts(&r.w));
+    assert_eq!(accounts(&small(true)), accounts(&r.w), "an account changed over the run");
 }
 
 /// Test 6: a piece with a bond keeps its axis.
