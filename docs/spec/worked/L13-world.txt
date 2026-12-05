@@ -1,0 +1,18 @@
+step 256: piece 0 divides; its front daughter (piece 0) has 10 genes: gene 2: point: mk
+step 256: piece 0 divides; its back daughter (piece 1) has 9 genes: gene 4: point: prod; gene 5: point: th; gene 8: gene not copied
+   step 1000: 2 pieces, built 363; divisions 1, copies 2, of them differing 2
+   step 2000: 2 pieces, built 445; divisions 1, copies 2, of them differing 2
+   step 3000: 2 pieces, built 544; divisions 1, copies 2, of them differing 2
+step 3168: piece 0 divides; its front daughter (piece 0) has 10 genes: gene 0: site gained; gene 2: point: th; gene 3: gene not copied; gene 5: site gained; gene 7: gene twice; gene 9: point: mk
+step 3168: piece 0 divides; its back daughter (piece 2) has 9 genes: gene 2: point: mk; gene 5: point: prod; gene 8: point: mk; gene 9: gene not copied
+   step 4000: 3 pieces, built 651; divisions 2, copies 4, of them differing 4
+step 4832: piece 1 divides; its front daughter (piece 1) has 10 genes: gene 2: gene twice; gene 5: point: mk; gene 8: point: prod
+step 4832: piece 1 divides; its back daughter (piece 3) has 9 genes: gene 0: point: mk; gene 2: point: mk; gene 4: point: prod; gene 5: site gained
+   step 5000: 4 pieces, built 776; divisions 3, copies 6, of them differing 6
+   step 6000: 4 pieces, built 928; divisions 3, copies 6, of them differing 6
+at the end, each piece: number, built matter (thousand millions), genes, the six working drives, the drive to divide, shares of its machinery
+   0: 270, 10 genes, [132, 132, 130, 0, 132, 132], 0, [131, 131, 129, 131, 131, 0, 88, 59, 87, 131]
+   1: 186, 10 genes, [120, 120, 128, 121, 30, 253], 0, [120, 120, 120, 8, 120, 120, 252, 0, 81, 80]
+   2: 289, 9 genes, [140, 140, 126, 140, 140, 35], 0, [139, 139, 125, 139, 139, 139, 0, 94, 105]
+   3: 182, 9 genes, [137, 140, 139, 140, 8, 140], 0, [137, 140, 139, 140, 140, 140, 0, 94, 93]
+energy spent on remaking 275,447,049,218; ticks cut short 1

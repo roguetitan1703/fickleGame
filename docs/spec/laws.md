@@ -1996,8 +1996,8 @@ genome either do nothing or stop the unit (choice 5's own test).
 (`docs/spec/worked/L13.py`; its print is `L13-figures.txt`), after choices 5 and 6,
 research note 87 with the lead's addition, and two sources read by the lead at the
 source: Meselson and Stahl 1958 in full, and Lee, Popodi, Tang and Foster 2012 (its rates
-and its check on selection). Not built and not yet worked in a world. Two things the
-choices ask for are left out of this draft and named below.**
+and its check on selection). Worked in a small world at a raised chance of error; not
+built. Two things the choices ask for are left out of this draft and named below.**
 
 **What it is for, from what is to be seen.** Descendants that differ from their ancestor
 in what they do, where the difference is inherited. A gene that is copied twice and whose
@@ -2027,8 +2027,9 @@ order (`i`: its place, from 0), and for each daughter (`side` 0: the front daugh
 the back), with `d(j) = rnd(seed, step, n, 0x43000000 | side << 20 | i << 8 | j)` and
 `n` the number of the piece that divides:
 
-1. **An error happens when `d(0) & 0xFFFF < 1024`**: one gene in 64. With no error the
-   gene is copied as it is.
+1. **An error happens when `d(0) & 0xFFFF < err`**, with `err` the world's chance of an
+   error in a gene, of 65,536: **1,024, one gene in 64**, in a world of step 2. With no
+   error the gene is copied as it is.
 2. **Its kind**, from `d(1) & 15`:
    - **0 to 9: one number or one pattern of the gene changes.** Which one is
      `d(2) mod (4 + 2 x its sites)`, over, in order, its basal level, its strength of
@@ -2054,8 +2055,9 @@ parent's part, whatever changed in it. A second copy starts with nothing. The pa
 gene that is not copied is held by no product, and is divided again among the daughter's
 genes at its next tick, at no cost.
 
-**A world has this law or has it not** (choice 6: mutation can be turned off). Without
-it a daughter's genome is its parent's, which is law L12 alone.
+**The chance is a number of the world.** At 0 every copy is exact, which is law L12
+alone (choice 6: mutation can be turned off). The worked case below and the engine's
+tests use 16,384, one gene in four, so that a short run shows every kind of error.
 
 **Why these, each the lead's choice.**
 
@@ -2102,6 +2104,15 @@ it a daughter's genome is its parent's, which is law L12 alone.
   (0.043). **The format passes choice 5's own test
   on paper**: single changes neither mostly do nothing nor mostly kill. What they do to a
   unit's descendants in a world is not worked here.
+- **In a world** (`python L13.py world`; the print is `L13-world.txt`): law L10's growing
+  case in bright light, the unit made by its genome, an error in one gene in four, 6,000
+  steps. Three divisions, at steps 256, 3,168 and 4,832; all six daughters differ from
+  their parent, with 2 to 6 errors each (at step 256 the front daughter: a change to the
+  strength of making of gene 2; the back daughter: a bit of gene 4's product, gene 5's
+  basal level, and gene 8 not copied). The four pieces at the end hold 10, 10, 9 and 9
+  genes and 270, 186, 289 and 182 thousand millions of matter; one has lost its gene for
+  building A (that drive is 0), one drives building C at 253 from a gene copied twice.
+  Law L12's checks hold at every tick (the energy, and the parts within the built B).
 
 **Limits, stated.**
 

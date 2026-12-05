@@ -70,14 +70,14 @@ def point(g, d2, d3, d4):
     return g, (f if isinstance(f, str) else 'site ' + f[1])
 
 
-def copy(seed, step, n, side, genome):
+def copy(seed, step, n, side, genome, err=ERR0):
     # the daughter's genome, where each of its genes came from (a place in the parent, or None for a
     # second copy), and what happened
     out = []; src = []; events = []
     lost = 0
     for i, g in enumerate(genome):
         d = lambda j: rnd(seed, step, n, tag(side, i, j))
-        if (d(0) & 0xFFFF) >= ERR0:
+        if (d(0) & 0xFFFF) >= err:
             out.append(g); src.append(i); continue
         k = d(1) & 15
         if k <= 9:
@@ -110,6 +110,58 @@ def copy(seed, step, n, side, genome):
             else:
                 events.append((i, 'nothing (the last gene)')); out.append(g); src.append(i)
     return out, src, events
+
+
+# ---- the law in a world: law L12's world, with each daughter's genome copied separately ----
+
+class World(L12.World):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.err = ERR0                  # the chance of an error in a gene, of 65,536; 0: copying is exact
+        self.copies = 0; self.differ = 0; self.log = []
+
+    def lifecycle(self):
+        step = self.step
+        for a in self.will_divide():
+            if 'genome' in a: a['par'] = a['n']          # carried into the back daughter by law L10's copy
+        super().lifecycle()              # law L12: the parts are shared; both daughters hold the parent's genome
+        for a in sorted((q for q in self.p if 'par' in q), key=lambda q: (q['par'], q['n'] != q['par'])):
+            n = a.pop('par'); side = 0 if a['n'] == n else 1
+            if not self.err: continue
+            gs, src, ev = copy(self.seed, step, n, side, a['genome'], self.err)
+            self.copies += 1
+            if ev: self.log.append((step, n, side, a['n'], ev, len(gs)))
+            if any(not what.startswith('nothing') for i, what in ev):
+                self.differ += 1
+                a['P'] = [a['P'][i] if i is not None else 0 for i in src]
+                a['genome'] = gs
+
+
+def world_case(steps=6000, err=16384, light=16):
+    # law L10's growing case in bright light, the unit made by its genome, with an error in one gene
+    # in four (so that a short run shows every kind of thing): who differs, and what each line does
+    wd = World(24, 24); wd.heatlaw = False; wd.err = err
+    L12.L5.even(wd, {L12.AO: L12.BIG, L12.BO: L12.BIG, L12.CO: L12.BIG})
+    wd.L0 = [light * L12.BIG, light * L12.BIG]; wd.kw = [8, 4]
+    a = wd.add_made(12 * L12.CELL, 12 * L12.CELL, (L12.G, L12.G, L12.G))
+    L12.give(wd, a, L12.start_genome(wd))
+    seen = 0
+    while wd.step < steps:
+        wd.run(1)
+        for a in wd.p:
+            # (law L12 itself checks at every tick that the parts do not pass the built B)
+            assert 'genome' not in a or (len(a['P']) == len(a['genome']) and min(a['P']) >= 0), 'parts'
+        while seen < len(wd.log):
+            step, n, side, kid, ev, ln = wd.log[seen]; seen += 1
+            print(f'step {step}: piece {n} divides; its {"back" if side else "front"} daughter (piece {kid}) has {ln} genes: '
+                  + '; '.join(f'gene {i}: {what}' for i, what in ev))
+        if wd.step % 1000 == 0:
+            print(f'   step {wd.step}: {len(wd.p)} pieces, built {sum(sum(q["built"]) for q in wd.p) // 10 ** 9}; divisions {wd.divided}, copies {wd.copies}, of them differing {wd.differ}')
+            sys.stdout.flush()
+    print('at the end, each piece: number, built matter (thousand millions), genes, the six working drives, the drive to divide, shares of its machinery')
+    for a in sorted(wd.p, key=lambda q: q['n']):
+        print(f'   {a["n"]}: {sum(a["built"]) // 10 ** 9}, {len(a["genome"])} genes, {a["drv"][:6]}, {a["drv"][9]}, {shares(a["P"], a["built"][1])}')
+    print(f'energy spent on remaking {wd.spent:,}; ticks cut short {wd.cut}')
 
 
 # ---- what a genome does: the tick's own arithmetic in a unit of a given size, without a world ----
@@ -230,4 +282,5 @@ def report():
 
 
 if __name__ == '__main__':
-    report()
+    if len(sys.argv) > 1 and sys.argv[1] == 'world': world_case()
+    else: report()
