@@ -32,6 +32,14 @@ What is known of the cause:
   error-correcting memory does not log a changed bit, so this rules nothing out.
 - Both faults are in the largest world the checks use, and device 1 computes in the
   machine's own memory.
+- Added 5 Dec, 11:00, before any run: the machine holds two memory modules of 16 GB of
+  different makes (`CT16G4SFRA32A.C8FF` and `SHL8C2666V-16GB`), both run at 3,200. The
+  second one's part name reads as a module rated 2,666. If that is its rating, it is run
+  above it, which is a known cause of rare wrong bits; the lead has not confirmed the
+  rating from the maker's sheet. No crash of Windows or of a program of ours is logged in
+  seven days; the machine has been up since 21 Nov.
+- After run `r3` the failed line was rerun by itself (10:34, nothing else of ours
+  running): all six lines pass, in 15 seconds.
 
 So the code gives no way to two answers that the lead can find, and the likeliest cause
 is the machine (memory or processor) under load. **That is an inference, not shown.**
