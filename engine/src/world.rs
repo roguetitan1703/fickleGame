@@ -62,6 +62,8 @@ pub const MAKEUP: u32 = 512;
 pub const DIVIDE: u32 = 1024;
 /// Law L11: the circulation of the water. Does nothing without a flow (`cw` not 0). Off unless turned on.
 pub const CIRCULATE: u32 = 2048;
+/// Law L11, part (c): the turning of a free piece, its axis drawn anew at a division. Needs `DIVIDE`.
+pub const TURN: u32 = 4096;
 /// The most pieces a world may hold unless it says otherwise (law L10's `NMAX`).
 pub const MAX_PIECES: usize = 1 << 16;
 pub const MAX_AMOUNT: i64 = 1 << 46;

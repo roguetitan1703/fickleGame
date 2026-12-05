@@ -3380,6 +3380,9 @@ pub fn run_saved(d: &cl::DeviceInfo, input: &str, steps: u64, out: &str, times: 
                  adh: Option<i64>, engine: Option<(usize, Option<&str>)>, every: u64, event_places: usize) -> Result<bool, String> {
     use std::sync::atomic::Ordering::Relaxed;
     let mut w = fickle_engine::save::load(input)?;
+    if w.processes & fickle_engine::world::TURN != 0 {
+        return Err("the turning of law L11, part (c), is not on the card yet".into());
+    }
     if w.processes & SCATTER != 0 {
         return Err("limit: the world has scattered light on (process SCATTER), which is not on the card".into());
     }

@@ -19,7 +19,7 @@ pub fn to_bytes(w: &World) -> Vec<u8> {
         w.processes
             & (crate::world::SPREAD | crate::world::OBSTRUCT | crate::world::EXCHANGE | crate::world::CHEMISTRY
                 | crate::world::LIGHT | crate::world::SCATTER | crate::world::DIGEST
-                | crate::world::HEAT | crate::world::MAKEUP | crate::world::DIVIDE | crate::world::CIRCULATE)
+                | crate::world::HEAT | crate::world::MAKEUP | crate::world::DIVIDE | crate::world::CIRCULATE | crate::world::TURN)
     } else {
         w.processes
     };
@@ -519,6 +519,9 @@ pub fn load(path: &str) -> Result<World, String> {
     }
     if processes & crate::world::DIVIDE != 0 && processes & crate::world::MAKEUP == 0 {
         return Err("division needs the make-up of a piece".into());
+    }
+    if processes & crate::world::TURN != 0 && processes & crate::world::DIVIDE == 0 {
+        return Err("the turning of law L11, part (c), needs division".into());
     }
     if processes & crate::world::DIGEST != 0 && processes & crate::world::CHEMISTRY == 0 {
         return Err("self-digestion needs the chemistry".into());

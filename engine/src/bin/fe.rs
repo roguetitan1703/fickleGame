@@ -92,6 +92,7 @@ fn new_world(args: &[String]) -> Result<(), String> {
         rows,
         scatter: args.iter().any(|a| a == "--scatter"),
         axis,
+        turn: args.iter().any(|a| a == "--turn"),
     };
     let w = fickle_engine::cases::new_world(&p)?;
     save::save(&w, &need(args, "--out")?)
