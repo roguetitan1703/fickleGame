@@ -357,3 +357,17 @@ eighth of the deep water's; two thirds of the divisions are in rows 8 to 11. **W
 not stand:** any one of light, matter or capacity named as what limits. What a unit
 holds in its pools (taken up and not yet reduced; reduced and not yet built) would say
 which step is short, and no command prints it. That is for plan check 12 to order.
+
+### Added 5 Dec 2026, 13:17, before any run of seed 2: two runs that the file did not plan
+
+The file planned seed 2 "with the drives that gained". In seed 1 none gained (the four
+runs are below), so by the file there are no runs of seed 2. One seed is thin for what
+the plan check has to decide, so two runs are added and named as an addition: from T2's
+save of step 63,000, the near listing (every second living unit of columns 0 to 41, 210
+to 293 and 462 to 503) given all six drives at 140 (**N2+**) and at 114 (**N2-**), 63,000
+steps, read by the same rule. For T2's near listing the unchanged run ends at 0.324 of the
+living; a gain is a share above 0.397 and a loss one below 0.250.
+
+Predicted, carried from seed 1: neither is told apart (N1+ 0.339 and N1- 0.265 beside
+an unchanged 0.320). If the order seen near in seed 1 is real and not luck, N2+ ends
+above 0.324 and N2- below it; a single pair cannot show that either way.
