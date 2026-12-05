@@ -172,8 +172,19 @@ fn run(args: &[String]) -> Result<(), String> {
                 perm: list("--perm", 2)?.map(|v| [v[0], v[1]]),
                 syn: list("--syn", 3)?.map(|v| [v[0], v[1], v[2]]),
                 adh: list("--adh", 2)?.map(|v| [v[0], v[1]]),
+                red: list("--red", 3)?.map(|v| [v[0], v[1], v[2]]),
             };
-            let text = fickle_engine::cases::change(&mut w, num(args, "--every")?, num(args, "--phase")?, &lv)?;
+            let cols: Option<Vec<(i64, i64)>> = match arg(args, "--cols") {
+                None => None,
+                Some(f) => {
+                    let v: Vec<i64> = f.split(',').map(|x| x.trim().parse::<i64>().map_err(|_| "bad --cols".to_string())).collect::<Result<_, _>>()?;
+                    if v.is_empty() || v.len() % 2 != 0 {
+                        return Err("--cols takes pairs of numbers: l,h[,l,h...]".into());
+                    }
+                    Some(v.chunks(2).map(|c| (c[0], c[1])).collect())
+                }
+            };
+            let text = fickle_engine::cases::change_in(&mut w, num(args, "--every")?, num(args, "--phase")?, &lv, cols.as_deref())?;
             save::save(&w, &need(args, "--out")?)?;
             print!("{}", text);
         }

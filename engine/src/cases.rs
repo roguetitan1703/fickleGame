@@ -1792,6 +1792,8 @@ pub struct Levels {
     pub syn: Option<[i64; 3]>,
     /// Adhesion of the front and back half (build B021).
     pub adh: Option<[i64; 2]>,
+    /// The three drives to reduce, elements A, B, C (build B025).
+    pub red: Option<[i64; 3]>,
 }
 
 /// `fe change` (build B020): of the living pieces (built matter over `record::LIVING`), in the
@@ -1800,6 +1802,26 @@ pub struct Levels {
 /// (number, made, row, column) and a last line `changed N of M living`. On an error nothing is
 /// changed.
 pub fn change(w: &mut World, every: i64, phase: i64, lv: &Levels) -> Result<String, String> {
+    change_in(w, every, phase, lv, None)
+}
+
+/// `fe change` with `--cols` (build B025): when `cols` is given (ranges of columns of cells, both
+/// ends included), only living pieces whose column `x / CELL` lies in a range are counted and
+/// listed, and the last line is `changed N of M living in the columns given (L living in all)`.
+pub fn change_in(w: &mut World, every: i64, phase: i64, lv: &Levels, cols: Option<&[(i64, i64)]>) -> Result<String, String> {
+    if let Some(cs) = cols {
+        let width = w.params.width as i64;
+        for &(l, h) in cs {
+            if l < 0 || l > h || h >= width {
+                return Err(format!("--cols ranges need 0 <= l <= h < {} (the width)", width));
+            }
+        }
+    }
+    if let Some(r) = lv.red {
+        if r.iter().any(|v| !(0..=ONE).contains(v)) {
+            return Err("--red levels must be 0 to 1024".into());
+        }
+    }
     if every < 1 {
         return Err("--every must be 1 or more".into());
     }
@@ -1830,10 +1852,17 @@ pub fn change(w: &mut World, every: i64, phase: i64, lv: &Levels) -> Result<Stri
         return Err("the world has no law L9 (make-up is off)".into());
     }
     let mut out = String::new();
-    let (mut count, mut changed) = (0i64, 0i64);
+    let (mut count, mut changed, mut all) = (0i64, 0i64, 0i64);
     for i in 0..w.pieces.len() {
         if w.chem[i].built.iter().sum::<i64>() <= crate::record::LIVING {
             continue;
+        }
+        all += 1;
+        if let Some(cs) = cols {
+            let col = w.pieces[i].x / CELL;
+            if !cs.iter().any(|&(l, h)| (l..=h).contains(&col)) {
+                continue;
+            }
         }
         let c = count;
         count += 1;
@@ -1852,6 +1881,9 @@ pub fn change(w: &mut World, every: i64, phase: i64, lv: &Levels) -> Result<Stri
         if let Some(a) = lv.adh {
             w.mk[i].adh = a;
         }
+        if let Some(r) = lv.red {
+            w.chem[i].red = r;
+        }
         changed += 1;
         let p = &w.pieces[i];
         out.push_str(&format!("{}\t{}\t{}\t{}\n", p.n, w.mk[i].born, p.y / CELL, p.x / CELL));
@@ -1863,10 +1895,11 @@ pub fn change(w: &mut World, every: i64, phase: i64, lv: &Levels) -> Result<Stri
 /// `fe units`: one line for each piece (build B017): number, row and column of its centre in
 /// cells, built A, B, C, usable energy (the store), the rate of self-digestion it holds and its
 /// radius, then (build B020) made, sw, perm_f, perm_b, syn_a, syn_b, syn_c, then (build B021) adh_f, adh_b and bonds, then (build B022) ax and ay, the piece's axis as it is held (0 for the make-up
-/// columns of a piece with no make-up); then the count of pieces and of living pieces (built
+/// columns of a piece with no make-up), then (build B025) red_a, red_b, red_c, the three drives
+/// to reduce as held; then the count of pieces and of living pieces (built
 /// matter over 1,000,000,000).
 pub fn units_table(w: &World) -> String {
-    let mut s = String::from("n\trow\tcol\tbuilt_a\tbuilt_b\tbuilt_c\tstore\tkd\tradius\tmade\tsw\tperm_f\tperm_b\tsyn_a\tsyn_b\tsyn_c\tadh_f\tadh_b\tbonds\tax\tay\n");
+    let mut s = String::from("n\trow\tcol\tbuilt_a\tbuilt_b\tbuilt_c\tstore\tkd\tradius\tmade\tsw\tperm_f\tperm_b\tsyn_a\tsyn_b\tsyn_c\tadh_f\tadh_b\tbonds\tax\tay\tred_a\tred_b\tred_c\n");
     let mut living = 0;
     let mut nb = vec![0usize; w.pieces.len()];
     for b in w.bonds.iter() {
@@ -1881,9 +1914,9 @@ pub fn units_table(w: &World) -> String {
         }
         let on = |v: i64| if m.on { v } else { 0 };
         s.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             p.n, p.y / CELL, p.x / CELL, c.built[0], c.built[1], c.built[2], c.e, c.kd, p.r,
-            on(m.born as i64), on(m.sw), on(m.perm[0]), on(m.perm[1]), c.syn[0], c.syn[1], c.syn[2], on(m.adh[0]), on(m.adh[1]), nb[i], p.ax, p.ay
+            on(m.born as i64), on(m.sw), on(m.perm[0]), on(m.perm[1]), c.syn[0], c.syn[1], c.syn[2], on(m.adh[0]), on(m.adh[1]), nb[i], p.ax, p.ay, c.red[0], c.red[1], c.red[2]
         ));
     }
     s.push_str(&format!("pieces {} living {}\n", w.pieces.len(), living));
