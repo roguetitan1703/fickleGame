@@ -1653,6 +1653,8 @@ pub struct NewWorld {
     pub scatter: bool,
     /// The direction the first units point (build B022); `Way::Up` is the world as it was.
     pub axis: Way,
+    /// The turning of a free piece (law L11, part (c); build B023): `fe new-world --turn`.
+    pub turn: bool,
 }
 
 /// The direction of the axis given to each first unit (build B022): `fe new-world --axis`.
@@ -1708,6 +1710,9 @@ pub fn new_world(p: &NewWorld) -> Result<World, String> {
     if p.divide_at < 0 || !(0..=ONE).contains(&p.share) {
         return Err("divide-at must not be negative and share must be 0 to 1024".into());
     }
+    if p.turn && p.divide_at == 0 {
+        return Err("--turn needs division: --divide-at must be above 0".into());
+    }
     let mut w = l4_world(p.width, p.depth, &[(1, 8); 8], true, true);
     w.params.seed = p.seed;
     for s in 0..7 {
@@ -1720,6 +1725,9 @@ pub fn new_world(p: &NewWorld) -> Result<World, String> {
     w.enable_heat(3)?;
     w.enable_makeup()?;
     w.enable_divide()?;
+    if p.turn {
+        w.processes |= crate::world::TURN;
+    }
     w.set_constants(p.kt, p.kd, p.kl)?;
     w.processes |= MOVE;
     l5_even(&mut w, &[(0, p.dissolved), (2, p.dissolved), (4, p.dissolved)]);

@@ -27,6 +27,7 @@ fn np() -> NewWorld {
         rows: [4, 60],
         scatter: false,
         axis: fickle_engine::cases::Way::Up,
+        turn: false,
     }
 }
 

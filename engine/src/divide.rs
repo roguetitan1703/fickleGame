@@ -15,7 +15,8 @@ use crate::chem::{Chem, HEAT};
 use crate::light::Lit;
 use crate::makeup::{derive, Make};
 use crate::pieces::{inframe, lever, Bond, Piece, CELL, Q};
-use crate::world::World;
+use crate::turn::{direction, TAG};
+use crate::world::{World, TURN};
 
 /// What happened to a piece, for the recorder (`World::log_events`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -121,6 +122,15 @@ pub fn lifecycle(world: &mut World) -> bool {
     let m = world.pieces.len();
     let mut new: Vec<Daughter> = Vec::new();
     let mut divs: Vec<(usize, Div)> = Vec::new();
+    // Law L11, part (c): the pieces that have a bond keep their axis; the others draw one.
+    let turn = world.processes & TURN != 0;
+    let mut bonded = vec![false; if turn { m } else { 0 }];
+    if turn {
+        for b in world.bonds.iter() {
+            bonded[b.i] = true;
+            bonded[b.j] = true;
+        }
+    }
     for i in 0..m {
         let mk = world.mk[i];
         if !mk.on || mk.divide_at == 0 || world.chem[i].built.iter().sum::<i64>() < mk.divide_at {
@@ -136,6 +146,11 @@ pub fn lifecycle(world: &mut World) -> bool {
                 world.events.push(Event::Refuse { step: world.step, n: world.pieces[i].n });
             }
             continue;
+        }
+        if turn && !bonded[i] {
+            let (tx, ty) = direction(crate::rnd::rnd(world.params.seed, world.step, world.pieces[i].n, TAG));
+            world.pieces[i].ax = tx;
+            world.pieces[i].ay = ty;
         }
         let r = world.pieces[i].r; // the parent's radius, from the step before
         let mut d = Daughter {

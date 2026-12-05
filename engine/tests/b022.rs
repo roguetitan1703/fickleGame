@@ -30,6 +30,7 @@ fn np(seed: u64, axis: Way) -> NewWorld {
         rows: [4, 60],
         scatter: false,
         axis,
+        turn: false,
     }
 }
 
