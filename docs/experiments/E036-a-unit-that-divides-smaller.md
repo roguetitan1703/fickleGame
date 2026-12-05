@@ -509,3 +509,27 @@ Checks 2, 3, 5 pass in both; the kind divides at 195.9 and 195.8, the rest at 29
 
 None is called a gain alone. The fourth (`S200g2p3`) is running; the four are read
 together against 1.543.
+
+## Result so far, 6 Dec 2026, 04:06: the 200 kind in seed 2 on four eighths
+
+`S200g2p3` (the fourth eighth, one run): checks 2, 3, 5 pass; the kind divides at 195.9,
+the rest at 295.8. The kind began with 0.122 and holds 0.252 at step 126,000: ratio
+2.062, called a gain alone (line 2.003). The same units unchanged: ratio 1.095. Slope
++22.9. Time between divisions 1.000. Divisions and passages: 2,756 and 2,289.
+
+**The four ratios are 1.517, 1.725, 1.096 and 2.062: mean 1.60, above the line 1.543. By
+the rule the 200 kind is called a gain in seed 2**, by 0.06. The four slopes: +15.4,
++8.7, +7.1, +22.9 (mean +13.5). The same units unchanged: mean ratio 0.98.
+
+**Fixed now, 04:06, before it is read:** what was fixed at 23:09 for the 160 kind in seed
+2 is applied to the 200 kind as it stands: `S200g2` is carried on in stretches (to step
+315,000 at most), read beside G2's unchanged run. Started 04:06:42.
+
+Called by the rule, so far:
+
+| Kind | Seed 1 | Seed 2 |
+|---|---|---|
+| 160 | a gain (one run; ratio 2.214, line 2.044) | a gain (four runs; mean 1.81, line 1.543) |
+| 200 | a gain (one run; 2.069, line 2.044) | a gain (four runs; mean 1.60, line 1.543) |
+| 250 | not called (four runs; mean 1.33, line 1.498) | not run |
+| 395 | not told apart (one run; 0.871) | not run |
