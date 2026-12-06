@@ -2169,10 +2169,23 @@ divisions whose daughter differs from its parent is outside 0.13 to 0.16 for gen
 ten genes. The starting genome's lines do not persist with it on (the first run of step
 2). Most genomes in a run reach 64 genes.
 
+*(Added 6 Dec 2026, 08:38, before any world run, while E038 was being written. The
+band of 0.13 to 0.16 above was written around the share of copies that carry at least
+one error, 0.1476 in the worked print. Of those, some carry only errors that could not
+happen, so the share of copies that differ from their parent is lower: worked today on
+the same 100,000 copies, 12,984, which is 0.1298, a hair under the band as worded. The
+line is therefore read in two parts: the share of copies of a ten-gene genome with at
+least one error is outside 0.13 to 0.16; or the share that differ from their parent is
+outside 0.115 to 0.145.)*
+
 ---
 
 ## Change log
 
+- 6 Dec 2026: L13's line "what would show it wrong" on the share of daughters that
+  differ is read in two parts (copies with at least one error; copies that differ from
+  their parent, worked at 0.1298), found on paper before any world run. Nothing in the
+  law's arithmetic changes.
 - 5 Dec 2026: L13 (copying a genome, with errors) drafted: the copying itself and what
   single changes do to the starting genome are worked in `L13.py`; not yet worked in a
   world. Buying fidelity and the genome as matter are left out of the draft and named.
