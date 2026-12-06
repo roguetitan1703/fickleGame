@@ -20,6 +20,8 @@ divides at 160 take the world? If it does not, does it go on gaining after its f
 No build and no new command. From each seed's settled world (the saves of step 63,000
 of `e032/G1` and `e032/G2`), the 160 kind is given to every second living unit with
 `fe change --every 2 --phase P --gene-th 6,160`, once from unit 0 and once from unit 1.
+(**Added 6 Dec 2026, 11:36: that value is wrong.** The 160 kind's value is -13,410; see
+"The first start was not valid" at the end.)
 The two runs of a seed are **complements**: every unit that is of the kind in one is
 unchanged in the other.
 
@@ -144,3 +146,45 @@ seed.
 
 Sixteen stretches, two at a time: about six and a half hours on this PC. About 1.8 GB of
 records and saves on D:.
+
+## Added 6 Dec 2026, 11:36: the first start was not valid, and why
+
+**The mistake, the lead's.** The command above gives the dividing gene the value 160.
+160 is the size at division the kind is named for (in thousand millions of built
+matter). The value the gene takes is its basal level, and for this kind that is
+**-13,410** (E036's table; the unchanged genome has -14,411). The lead wrote the command
+from the kind's name and did not open E036's file or its script.
+
+**What it did.** With a basal level of +160 the dividing gene is on at every size. The
+runs `H1e` and `H2e` were started at 10:24. Read at 11:33, both stood at step 68,400
+(5,400 steps in 69 minutes, where a stretch of 63,000 was predicted to take 40 to 55).
+In `H1e` 59,328 pieces were made in the first 400 steps (E036's run of the kind on an
+eighth: 132 in its first 400), the world reached the program's limit of 65,536 pieces,
+and the record of events reached its limit of 10,000,000 lines. Those two runs are not
+runs of the 160 kind. Nothing was read from them as a result. Both chains were stopped by
+11:36 and the two folders removed (about 447 MB).
+
+**What caught it, and what did not.** The stretch's predicted time caught it, 69 minutes
+late, when the owner asked how things stood. Nothing in this file's five checks would
+have caught it before step 126,000: check 2 asks for two genomes and there were two. The
+only thing read at the start was "changed 1097 of 2194 living", which is right for any
+value.
+
+**Changed, and only this:**
+
+- The command is `fe change --every 2 --phase P --gene-th 6,-13410`.
+- **Check 0, added before the second start:** in each starting world, before any step is
+  run, the kind's genome has -13,410 as the basal level of gene 6 and the unchanged
+  genome has -14,411; the script stops otherwise. Read at 11:36 for `H1e` and `H2e`:
+  -13,410 carried by 1,097 and by 1,111; -14,411 by the rest.
+- **A reading at the start, added:** within the first ten minutes of each chain the
+  steps run and the pieces made are read against E036's first stretch.
+
+The question, the runs, the statistic, the lines, the five checks and the predictions
+are as written at 10:21. Second start: 11:36, both chains.
+
+**The reading at the start, 11:37:** `H1e` at step 64,100 and `H2e` at step 64,200 about
+half a minute after the start. Pieces made in steps 63,000 to 63,199, then in each 200
+steps after: `H1e` 304, 38, 39, 34; `H2e` 284, 45, 41, 43 (E036's eighth: 105, 27, 32,
+24). The number of pieces is 6,702 and 6,340 (E036's run in seed 1 at step 64,000: 6,395). Both runs behave as
+runs of the 160 kind on four times as many units.
