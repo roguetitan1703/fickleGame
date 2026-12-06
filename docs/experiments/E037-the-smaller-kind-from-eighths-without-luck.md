@@ -214,6 +214,91 @@ runs. The kind's share at step 315,000: p1 predicted 0.02 to 0.04, got 0.238, wr
 predicted 0.11 to 0.18, got 0.121, right. "Keeps its first gain in at least two of
 three" waits on p2.
 
+## Result, 6 Dec 2026, 10:00: all three runs
+
+`S160g2p2` reached step 315,000 at 09:59 (print `e036/on-S160g2p2.txt`). The figures of
+p1 and p3 are in the section above.
+
+Checks for p2: the accounts pass (2,524 records in 4 stretches, one value of the five
+accounts, no negative amount); two genomes at 28 of 28 saves; living built matter at
+step 315,000 is 200,649, within 2% of 200,800. So checks 1 to 4 pass for all three runs.
+
+p2, shares of living built matter and the log odds apart:
+
+| Step | The kind | The same eighth unchanged | Log odds apart | `F`, the kind | `F`, unchanged |
+|---|---|---|---|---|---|
+| 70,000 | 0.124 | 0.106 | | 0.050 | 0.047 |
+| 126,000 | 0.163 | 0.097 | 0.596 | 0.288 | 0.207 |
+| 189,000 | 0.256 | 0.076 | 1.435 | 0.515 | 0.521 |
+| 252,000 | 0.428 | 0.149 | 1.449 | 0.678 | 0.859 |
+| 315,000 | 0.523 | 0.298 | 0.951 | 0.866 | 0.952 |
+
+The kind's share rose at 24 of the 27 steps from save to save and is 0.5 or more at the
+saves of steps 301,000 (0.501), 308,000 (0.517) and 315,000 (0.523, its greatest). By
+number at step 315,000: 0.662. Slopes of the log odds by stretch, for each 1,500 steps:
++23.3, -3.6, -12.6 parts in a thousand. Bands of the 24 holding one kind only at step
+315,000: 19 (unchanged 21).
+
+The three runs by the lines fixed beforehand, with E036's run on the eighth from unit 0
+beside them. The place among 20 is the place of that eighth's share at step 315,000
+among the 20 unchanged eighths of this seed (`gen/e036ctl.py`; greatest first):
+
+| Run | The kind at 126,000 | Its greatest share | The kind at 315,000 | The same eighth unchanged at 315,000 | Its place among 20 | Holds half | The distance at the end | By the line |
+|---|---|---|---|---|---|---|---|---|
+| p1 | 0.251 | 0.408 | 0.238 | 0.014 | 17th | no | +2.39 | goes on gaining |
+| p2 | 0.163 | 0.523 | 0.523 | 0.298 | 5th, equal with one other | **yes** | +0.36 | not told |
+| p3 | 0.292 | 0.314 | 0.121 | 0.057 | 11th | no | -0.17 | keeps its first gain |
+| E036, unit 0 | 0.190 | 0.527 | 0.527 | 0.363 | 2nd | yes | +0.03 | keeps its first gain |
+
+The predictions:
+
+| What | Predicted | Got | |
+|---|---|---|---|
+| Checks 1 to 4 | pass | pass | right |
+| Holds half | none of the three | p2 does | **wrong** |
+| The distance at the end | "keeps" in at least two of three | one keeps, one goes on gaining, one not told | **wrong** |
+| The kind's share at step 315,000 | p1 0.02 to 0.04; p2 0.36 to 0.51; p3 0.11 to 0.18 | 0.238; 0.523; 0.121 | p1 wrong, p2 wrong (above by 0.013), p3 right |
+
+### What it says
+
+One seed, three runs; with E036's, four runs of the 160 kind in this seed and one in
+seed 1.
+
+**The first part of the question: does the 160 kind come to hold half from an eighth
+that has no such luck? Not in these runs.** It held half in one of the three, and that
+one is the eighth that itself rose, unchanged, to 0.298 (fifth of 20). On the two
+eighths that fell when left unchanged (to 0.014 and 0.057) the kind did not reach half
+(0.408 and 0.314 at its greatest) and its share was falling through the last stretch.
+Over all five runs of the 160 kind in the two seeds: it held half in the three whose
+eighth unchanged ended at 0.298 or more (0.348 in seed 1, whose runs end at step 252,000; 0.363 and 0.298 in seed 2),
+and in neither of the two whose eighth unchanged ended under 0.06. Five runs; a rule is
+not shown by five.
+
+**The second part: does it go on gaining on its own eighth unchanged after its first
+63,000 steps? These three do not tell.** One each of "goes on gaining", "not told" and
+"keeps", and p1's "goes on gaining" is made by its unchanged eighth nearly dying out,
+the case this file named beforehand as one in which the unchanged eighth is no control.
+In p2 the distance rose to 1.45 by step 189,000 and fell back to 0.95 by step 315,000.
+
+**What held in every run:** at step 315,000 the kind holds more than its own eighth
+does unchanged, in all four runs of this seed (0.238 against 0.014; 0.523 against
+0.298; 0.121 against 0.057; 0.527 against 0.363; log odds apart 0.67 to 3.06).
+
+**Against the outcomes written beforehand:** none of the three is met whole. Not the
+first: one of the three holds half, and "keeps" is one of three. Not the second: the
+kind goes on gaining by the line in one run, not two, and half is held from p2, not
+from p1 or p3. The third is seen in p1, as named. The first outcome's sentence, that
+"takes over" in E036 was the eighth's luck with the kind's gain on top, fits p2 as it
+fits E036's two runs; its other half, that none would hold half, did not happen.
+
+**For the promise** (the owner's to judge): a unit made to divide at 160 gains on the
+rest in every run made, and it has come to hold half the living built matter in 3 of 5
+runs, where 1 unchanged eighth in 40 does. It has done so only from an eighth that also
+does well unchanged. From a poor place it rose for a time and then fell with its place.
+
+The lead's prediction "none holds half" was wrong, and the lead's own predicted range
+for p2 (up to 0.51) stood against it at the time it was written.
+
 ## A second reading from the same records: inside the bands that hold both kinds
 
 **Written 6 Dec 2026, 08:39, before it is worked, and before the third run is in.** No run. It is the reading left open above. Program `gen/e037in.py`.
