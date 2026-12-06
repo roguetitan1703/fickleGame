@@ -1,6 +1,6 @@
 # Check 15 against the plan: after a unit that divides smaller
 
-**6 Dec 2026, 06:10. Plan check 14 set this one for after E036: whether a unit that
+**6 Dec 2026, 06:07. Plan check 14 set this one for after E036: whether a unit that
 divides smaller takes over, and what follows for the promise. Counts first.**
 
 ## Where the plan says we are

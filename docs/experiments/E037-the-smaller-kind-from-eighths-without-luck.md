@@ -1,6 +1,6 @@
 # E037: the smaller kind from eighths without luck
 
-**Written 6 Dec 2026, 06:20, before any of its runs. Decided at plan check 15. Step 1,
+**Written 6 Dec 2026, 06:07, before any of its runs. Decided at plan check 15. Step 1,
 for the promise to the owner.**
 
 ## The question
