@@ -1,0 +1,101 @@
+# E037: the smaller kind from eighths without luck
+
+**Written 6 Dec 2026, 06:20, before any of its runs. Decided at plan check 15. Step 1,
+for the promise to the owner.**
+
+## The question
+
+E036 found that a kind dividing at 160 gains over its first 63,000 steps in every run,
+and that it came to hold half the living built matter in both seeds. Each "holds half"
+was one run, made on an eighth that also rose to about a third when left unchanged (the
+luckiest of 20 in seed 1, the second luckiest in seed 2), and one unchanged eighth in 40
+reached half by itself. After step 126,000 the kind stayed about as far ahead of its own
+eighth unchanged as it already was.
+
+**Does the 160 kind come to hold half from an eighth that has no such luck? And does it
+go on gaining on its own eighth unchanged after its first 63,000 steps, or keep the gain
+it has?**
+
+## The runs
+
+No build, no new world, no new command. Three runs of E036 exist to step 126,000:
+`S160g2p1`, `S160g2p2`, `S160g2p3` (seed 2; the 160 kind given to every eighth living
+unit of G2's save of step 63,000, from unit 1, 2 and 3). Each is carried on three
+stretches of 63,000 steps to step 315,000 (`e036-on.sh NAME 2`, `3`, `4`; the program of
+build B027; records every 100 steps, saves every 7,000). Seed 2's unchanged run carried
+on to step 315,000 exists (`e036/G2on`) and is the control for all three.
+
+What is known of the three before the runs:
+
+| Run | The kind at step 63,000 | The kind at step 126,000 | The same eighth unchanged at 126,000 | Log odds apart at 126,000 | The same eighth unchanged at 315,000 |
+|---|---|---|---|---|---|
+| S160g2p1 | 0.128 | 0.251 | 0.147 | 0.67 | 0.014 |
+| S160g2p2 | 0.121 | 0.163 | 0.097 | 0.60 | 0.298 |
+| S160g2p3 | 0.122 | 0.292 | 0.134 | 0.98 | 0.057 |
+
+For comparison, E036's run on the eighth from unit 0 (`S160g2`): 0.190 against 0.110 at
+step 126,000 (0.64 apart), 0.527 against 0.363 at step 315,000 (0.67 apart).
+
+## What is read, fixed beforehand
+
+Every share is a share of living built matter. A unit is of the kind if it carries the
+new genome (E036's check 5 showed that is its descent). For each run, at each save from
+step 126,000: the kind's share; the share of the same eighth's descendants in the
+unchanged run; the log odds of the first against the second.
+
+- **Holds half:** the kind's share is 0.5 or more at any save. Beside it: 1 of 20
+  unchanged eighths of this seed does so.
+- **The distance at the end:** the log odds apart at step 315,000 less the log odds
+  apart at step 126,000.
+  - **Keeps its first gain:** within 0.3 either way. (E036's four carried-on runs gave
+    -0.19, -0.22, +0.03, -0.15.)
+  - **Goes on gaining:** more than +0.6. (+0.63 is a slope of +5 parts in a thousand a
+    generation over the 126 generations.)
+  - **Loses its gain:** less than -0.6.
+  - Between these: not told.
+- The slope of the log odds for each stretch, reported as in E036.
+
+## Checks before anything is read as a result
+
+| # | Check | Pass |
+|---|---|---|
+| 1 | The accounts | One value of the five accounts of law L5 and no negative amount in every record of every stretch (`gen/e036acc.py`) |
+| 2 | The kind is still two genomes | Every save holds two genomes |
+| 3 | The world's level | Living built matter at step 315,000 within 2% of 200,800 |
+| 4 | The reader | Run on `S160g2` with the eighth from unit 0, it gives E036's figures again (0.527 and 0.363 at step 315,000) |
+
+## Predictions
+
+The lead's. Low confidence: the lead's slopes in E036 were wrong four times of four.
+
+| What | Predicted | Carried from |
+|---|---|---|
+| Checks 1 to 4 | pass | E036: the accounts held in every stretch |
+| Holds half | none of the three | finding 4 of plan check 15: the later course follows the eighth's place |
+| The distance at the end | "keeps its first gain" in at least two of the three | E036's four carried-on runs |
+| The kind's share at step 315,000 | p1: 0.02 to 0.04. p2: 0.36 to 0.51. p3: 0.11 to 0.18 | the unchanged eighth's share at 315,000 moved by the log odds apart at step 126,000, 0.3 either way |
+| If instead the kind went on gaining at its first rate | p1 about 0.16, p2 about 0.84, p3 about 0.52 | +15 parts in a thousand a generation for 126 generations more |
+
+## What each outcome would mean
+
+- **None holds half and the distance is kept** (predicted). A kind that divides smaller
+  gains once, over some tens of generations, and then holds that gain; where its units
+  stand decides the rest. "Takes over" in E036 was the eighth's luck with the kind's
+  first gain on top. That goes to the owner in those words, and the promise is his to
+  judge on it.
+- **The kind goes on gaining in two or three, or holds half from p1 or p3.** The
+  advantage lasts and overcomes a poor place. "Takes over" stands more firmly.
+- **The kind's shares bear no relation to the unchanged eighths** (for example p1 stays
+  near 0.25 while its eighth unchanged is at 0.014). The changed and unchanged worlds
+  have parted, the unchanged eighth is no control at this length, and the distance says
+  nothing; then only "holds half" against 1 in 20 is read. Three runs cannot settle
+  this; it is said if seen.
+
+## What this does not answer
+
+Why the smaller kind gains. Whether the gain depends on how common the kind is. Seed 1.
+
+## Machine time
+
+Nine stretches of about 40 minutes on this PC, in one or two chains as places are free.
+About 2.5 GB of records and saves on D:.
