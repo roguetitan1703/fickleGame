@@ -120,3 +120,30 @@ The lead's expectation, low confidence: `F` between 0.1 and 0.4 at every save, i
 changed and the unchanged runs alike, with no steady rise. Carried from: the surface
 water carries daughters away from where they are made (E025), and about 80 units found
 the later world (E026), which pulls the two ways.
+
+### The reading's result, 6 Dec 2026, 06:12 (`gen/e037mix.py`; four runs and their two unchanged runs)
+
+| Step | S160 seed 1 | S200 seed 1 | seed 1 unchanged, the same eighth | S160 seed 2 | S200 seed 2 | seed 2 unchanged, the same eighth |
+|---|---|---|---|---|---|---|
+| 70,000 | 0.067 | 0.065 | 0.062 | 0.096 | 0.076 | 0.080 |
+| 126,000 | 0.429 | 0.365 | 0.339 | 0.357 | 0.262 | 0.316 |
+| 189,000 | 0.753 | 0.658 | 0.723 | 0.605 | 0.585 | 0.634 |
+| 252,000 | 0.841 | 0.832 | 0.843 | 0.799 | 0.823 | 0.790 |
+| 315,000 | | | | 0.899 | 0.859 | 0.894 |
+
+Bands of the 24 that hold one kind only: none at step 70,000; 6 to 14 at step 126,000;
+16 to 20 at the last save, in the changed and the unchanged runs alike.
+
+**The lead's expectation (0.1 to 0.4, no steady rise) is wrong.** `F` rises at every
+save in all six runs, from under 0.1 to 0.8 to 0.9, and as fast for an eighth that is
+not changed as for the kind. So this is the world's doing and not the kind's: along the
+surface the descendants of a unit stay where it stood, and within a band of 21 columns
+one line of descent comes to hold nearly everything.
+
+What it says for plan check 15's second candidate: it is not out. The kind's first gain
+falls in the stretch where the kinds still share bands (`F` under 0.4), and its lead
+stops growing as the bands come to hold one kind each. That the one causes the other is
+not shown by this; the unchanged run shows the same sorting with no kind in it.
+
+Not worked here and open: whether, inside the bands that still hold both kinds, the kind
+goes on gaining. It can be read from the same records once E037's three runs are in.
