@@ -589,3 +589,107 @@ here. What stands beside it, for the owner to weigh:
 
 The 200 kind: holds half in seed 1 from step 238,000; its seed 2 run is on its third
 stretch and is not read.
+
+## Result, 6 Dec 2026, 06:02: the whole experiment
+
+Every run the file asks for has ended and is read. 15 changed runs of the first stretch
+(7 in seed 1, 8 in seed 2), 10 further stretches of four of them, and 5 further stretches
+of the two unchanged runs: 30 stretches of 63,000 steps. The sections above give each
+read at the time it was made; this one sets them together and scores the predictions.
+
+### The last read: the 200 run of seed 2 carried on (one run)
+
+| Step | The 200 kind | The same units unchanged |
+|---|---|---|
+| 63,000 | 0.124 | 0.124 |
+| 126,000 | 0.188 (by number 0.225) | 0.110 |
+| 189,000 | 0.351 (0.423) | 0.203 |
+| 252,000 | 0.435 (0.519) | 0.261 |
+| 315,000 | 0.480 (0.570) | 0.363 |
+
+**The 200 kind does not hold half the living built matter of seed 2 in the three further
+stretches allowed.** Its greatest share at any save is 0.483 (step 308,000). Slope against
+the same units unchanged, by stretch: +15.4, +5.7, +2.7, -4.7. Share at step 315,000 over
+the start: the kind 3.88; the same units unchanged 2.93; the 16 other unchanged eighths
+mean 1.08, spread 1.25, greatest 3.97.
+
+### The checks
+
+| # | Result |
+|---|---|
+| 1 | Passes (the program of build B027 reproduces G1's save of step 70,000 byte for byte) |
+| 2 | Passes in all 15 changed runs |
+| 3 | Passes: one value of the five accounts and no negative amount in every record of every stretch, changed and unchanged (`gen/e036acc.py`, run over all of them at the end) |
+| 4 | Passes in the 7 runs of seed 1. **Fails as written in the 8 runs of seed 2:** the kind is within 5% of its table figure in all 8 (150.8 to 150.9 against 158, which is inside by 0.7; 195.8 to 196.0 against 198), but the rest divide at 295.8 to 295.9, outside the 300 to 320 the lead wrote from seed 1 alone. G2's unchanged units divide at 295.8 |
+| 5 | Passes in all 15 first stretches. In the further stretches only "two genomes at every save" was read; descent against genome was not read again there |
+
+### Called by the rule
+
+| Kind | Seed 1 | Seed 2 | Holds half, seed 1 | Holds half, seed 2 |
+|---|---|---|---|---|
+| 160 | a gain (one run; ratio 2.214, line 2.044) | a gain (four runs; mean 1.81, line 1.543) | from step 217,000; 0.566 at 252,000 | from step 280,000; 0.527 at 315,000 |
+| 200 | a gain (one run; 2.069, line 2.044) | a gain (four runs; mean 1.60, line 1.543) | from step 238,000; 0.532 at 252,000 | **no**; 0.480 at 315,000 |
+| 250 | not called (four runs; mean 1.33, line 1.498) | not run | | |
+| 395 | not told apart (one run; 0.871; no loss can be called in seed 1) | not run | | |
+| the same units unchanged | ratio 0.920 | ratio 0.888 | 0.348 at 252,000 | 0.363 at 315,000 |
+
+Slope against the same units unchanged, by stretch (parts in a thousand for each 1,500
+steps):
+
+| Run | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| 160, seed 1 | +34.5 | +7.7 | -8.9 | |
+| 200, seed 1 | +30.5 | +1.1 | -2.6 | |
+| 160, seed 2 | +18.2 | -6.2 | +15.1 | -3.0 |
+| 200, seed 2 | +15.4 | +5.7 | +2.7 | -4.7 |
+
+First-stretch slopes of all 15 changed runs: 160: +34.5; +18.2, +17.9, +14.2, +27.9.
+200: +30.5; +15.4, +8.7, +7.1, +22.9. 250: +10.2, +16.6, +22.4, +20.9. 395: +0.2.
+
+### The predictions, scored
+
+| What | Predicted | Found | |
+|---|---|---|---|
+| Checks 1 to 5 | pass | check 4 fails as written in seed 2 | wrong (the lead's band) |
+| `m` in G1 | 0.9 to 1.1 | 0.952 | right |
+| `s` in G1 | 0.05 to 0.15 | 0.364 | wrong |
+| Time between divisions, kind over rest | 160: 0.75 to 0.95; 200: 0.82 to 0.97; 250: 0.90 to 1.0; 395: 1.0 to 1.15 | 160: 0.978 in seed 1, 0.957 to 0.978 in seed 2's four runs; 200: 1.022, and 1.000 to 1.022 in seed 2; 250: 1.000; 395: 1.000 | wrong for 160 and 200; at the edge of the band for 250 and 395 |
+| S160 | called a gain; slope +10 to +30 | called a gain; +34.5 | call right; slope above the band |
+| S200 | slope +5 to +20 | +30.5 | above the band |
+| S250 | not told apart; slope -3 to +10 | not told apart alone, not called on four runs; +10.2 (four runs: mean +17.5) | call right; slope above the band |
+| L395 | not told apart or a loss; slope -15 to 0 | not told apart; +0.2 | call right; slope 0.2 above the band (the section of 21:39 called it inside) |
+| Living built matter at the end, every run | within 2% of 200,800 | 199,507 to 201,207 over the 15 first stretches; 200,482 and 200,848 at step 315,000 | right |
+
+Six of the lead's slopes and times were outside their bands, all the same way: the kinds
+gained more than predicted, and not by dividing sooner.
+
+### By the file's lines
+
+- "S160 (or S200) is called a gain and L395 is not": this is the outcome.
+- **The 160 kind** is called a gain in both seeds and holds half the living built matter
+  in both. The line's condition is met; by the line the promise is kept, and it goes to
+  the owner as it stands, with what the section of 05:19 sets beside it.
+- **The 200 kind** is called a gain in both seeds and holds half in seed 1 only. The
+  line's condition is not met for it.
+
+### What is said, what is not, what is not known
+
+- Said, by 15 runs in two seeds: over 63,000 steps an eighth of the living that divides
+  smaller gains share of the living built matter on the same eighth left unchanged, and
+  more the smaller it divides (first-stretch slopes: 395 +0.2; 250 +10 to +22; 200 +7 to
+  +31; 160 +14 to +35). The larger kind was run once and was not told apart.
+- Said: the world's living built matter stays at its level whichever kind holds it.
+- Not said: that a kind's later rise to half is its own doing rather than its eighth's
+  place. In both seeds the listed eighth unchanged rose to about a third, and each
+  "holds half" is one run. The kind ends 0.22, 0.18 (seed 1: 160, 200) and 0.16, 0.12
+  (seed 2) of the living matter above the same units unchanged.
+- Not said: that the advantage lasts after the first stretch. The later slopes go both
+  ways and the two runs compared have been apart since step 63,000.
+- Not known: why a smaller kind gains. It does not divide sooner. It has more divisions
+  for each passage to not living (seed 1: 1.25 and 1.21 against about 0.93 for the rest).
+- Not tried: a kind smaller than 160; a start other than an eighth; a listing by place.
+
+To plan check 15: whether the promise is taken as kept (the owner's); what the later
+slopes mean; why a smaller unit is lost less often for each division; the lead's
+mistakes here (a band written from one seed, twice; a spread predicted three times too
+small; a reading at 02:06 that the next run contradicted; a cause predicted and wrong).
