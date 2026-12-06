@@ -181,3 +181,17 @@ After E037 and the outside review are read, or at the owner's answer, whichever 
 lines, the same as run r6 line for line but for eight lines of timings, every fingerprint
 equal; life-check 33 of 33 and bond-check 25 of 25 on the GTX 1650. The card refuses the
 world with turning and the world with a genome, and writes no file.
+
+**Added 6 Dec 2026, 08:35: what "a generation" has meant in these files, measured.** In E036, E037 and this check a generation is 1,500 steps, taken from the median time
+between two divisions of one piece. Measured today from the unchanged runs' records, for
+law L13's experiment file (`gen/e038gen.py` in the lead's folder; the recorder's code
+read first): along the line of descent of a unit living at step 126,000, its genome was
+copied **7.9 times (seed 2) and 8.1 times (seed 1)** between steps 63,000 and 126,000,
+least 2, greatest 17. So along a line there is a division about every 7,900 steps, not
+every 1,500: a piece divides quickly while it is in the light and not at all for most of
+its time. Nothing measured changes. What changes is the wording: "42 generations" above
+is 42 spans of 1,500 steps and about 8 divisions along a line; a slope of +14 to +35
+parts in a thousand "a generation" is that for each 1,500 steps, and about five times as
+much for each division along a line. The lead's mistake: a figure was used as the
+length of a generation without being measured as one. From here on a slope is given for
+each 1,500 steps, in those words, and the divisions along a line beside it.
