@@ -393,3 +393,10 @@ on as a line: one complement of each seed is at the hold already.
 
 **Machine time.** Up to twelve stretches, two at a time: four and a half to seven and a
 half hours. About 1 GB more on D: with the saves removed as they are listed.
+
+**Started 6 Dec 2026, 18:56, and read at 18:57.** Both chains run stretch 5 from step
+315,000. First record of each: `H1o` 3,470 living and 13,751 pieces, `H2e` 3,920 living
+and 15,208 pieces, which are the worlds of step 315,000 in the table above. At steps
+316,900 and 316,700: 3,433 living and 13,725 pieces; 3,899 living and 15,208 pieces.
+Before the start the 64 saves inside the records of stretches 1 to 4 were removed, each
+having its listing of units and its genomes; D: 4.3 GB free.
