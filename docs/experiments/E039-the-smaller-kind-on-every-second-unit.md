@@ -345,3 +345,51 @@ and in each of those the kind did more than predicted, except the number living 
 Why the kind's share fell in `H1o` while its part of the founders rose. Why the smaller
 kind gains (unchanged from before). Whether `H1o` and `H2e` end with the kind, with the
 rest, or with both.
+
+## Added 6 Dec 2026, 18:55: the runs are carried on, as written above for this outcome
+
+**Written before any carried-on stretch starts. Decided at plan check 17.** The
+question, the statistic, the lines and the checks above are not changed.
+
+**The runs.** `H1e`, `H1o` and `H2e` are carried on from their worlds of step 315,000
+by four more stretches of 63,000 steps, to step 567,000: the same program, the same
+script (`e039-run.sh`, stretches 5 to 8), records every 100 steps, saves every 21,000,
+4 threads. `H2o` is not carried on: no unit of the rest is living in it and copying
+makes no errors, so its shares cannot change; it stands at 1.000. A run stops at the
+end of the stretch at which one kind has no founder with living descendants, for the
+same reason, and stands at that share from there. Chain script `e039-more.sh`; `H1o` in
+one chain, `H2e` and then `H1e` in the other. A stretch's saves are removed once their
+listings are written (the records and the stretch's end file are kept).
+
+**What is read.** The same readings, at each save, by the same reader. Checks 1, 2, 4
+and 5 as above, at step 567,000 or where a run stops.
+
+**What is said at step 567,000.** One of three, and nothing else:
+
+- **The kind takes the world:** it holds 0.9 or more in all four runs (the first line
+  above, at this step; `H2o` at 1.000).
+- **The kind does not take every world:** in at least one run it holds less than half.
+- **Otherwise:** the kind holds 0.9 or more in so many of the four runs, and in the
+  others both kinds still live, with the shares.
+
+Whichever it is goes to the owner as E039's last word. These runs are not carried
+further by the lead.
+
+**The log odds of `H1o` and `H2e`** at steps 378,000, 441,000, 504,000 and 567,000 are
+given beside it, a share held to 0.01 to 0.99 as before. The lead `g` is not carried
+on as a line: one complement of each seed is at the hold already.
+
+**Predictions.** The lead's. Low confidence: one of the seven above was right.
+
+| What | Predicted | From |
+|---|---|---|
+| The checks | pass | they passed in sixteen stretches |
+| `H1e` | the rest has no founder with living descendants by step 378,000, and the run stops there | one founder of the rest is left; the rest's share went 0.026, 0.004 over the last two saves |
+| `H2e` | the kind holds 0.9 or more from step 441,000 and at step 567,000; the rest has 2 founders or fewer at step 567,000 | its log odds rose by 0.19 for each 21,000 steps over the last three saves and stand at +1.42; 0.9 is +2.20 |
+| `H1o` | both kinds live at step 567,000 and the kind holds between 0.3 and 0.8 | its share fell for 189,000 steps (0.734 to 0.601) while its part of the founders rose; the lead does not know why, and this range is wide for that reason |
+| What is said | "otherwise": 0.9 or more in three of the four | the three lines above |
+| The number living at step 567,000 | `H1o` 3,300 to 3,600; `H2e` 4,000 to 4,300 | 3,470 now in `H1o`; 4,099 and 4,269 in the two runs the kind holds |
+| A stretch's time | 45 to 65 minutes with two running | 48 to 70 minutes in stretches 2 to 4 |
+
+**Machine time.** Up to twelve stretches, two at a time: four and a half to seven and a
+half hours. About 1 GB more on D: with the saves removed as they are listed.
