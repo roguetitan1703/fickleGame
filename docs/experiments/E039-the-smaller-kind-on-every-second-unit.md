@@ -238,3 +238,110 @@ descent (checks 2 and 4, so far). The kind was given to 1,097 and 1,097 of 2,194
 odds). Predicted +0.3 to +1.0 in both seeds: seed 2 inside, seed 1 above by 0.20, so
 the prediction as written is wrong. In all four runs the kind holds more than half at
 step 126,000. `g` at step 189,000 waits for `H1o` and `H2o`.
+
+## Result. Added 6 Dec 2026, 18:52: all four runs ended at step 315,000
+
+Both chains ended by themselves (seed 1 at 18:44:51, seed 2 at 18:48:15); every one of
+the sixteen stretches ended with exit 0. Read with `gen/e039read.py` and
+`gen/e036acc.py`, unchanged since they were written.
+
+### The checks
+
+| # | Check | Read | |
+|---|---|---|---|
+| 0 | The starting genome (added 11:36) | In all four runs the changed units' dividing gene is -13,410 and the rest's -14,411 | pass |
+| 1 | The accounts | In each run: 4 stretches, 2,524 records, one value of the five accounts, no negative amount | pass |
+| 2 | The kind is two genomes | Every save of every run holds two genomes (13 saves a run) | pass |
+| 3 | The listing | At step 63,000 the kind is carried by exactly the units at its place of every 2 (no unit disagrees); 1,097 and 1,097 of 2,194 in seed 1; 1,111 and 1,110 of 2,221 in seed 2 | pass |
+| 4 | Genome is descent | No living unit's genome disagrees with its descent, and none is without a root, at any save of any run | pass |
+| 5 | The world's level | Living built matter at step 315,000: 199,478, 200,473, 199,615 and 199,480 thousand millions (200,800 less 3% is 194,776) | pass |
+
+### The readings fixed beforehand
+
+| Run | Step | Living | Built matter (thousand millions) | The kind's share | Log odds | Half-world at 252 | Half-world at 0 | Founders: the kind, the rest | The kind's part |
+|---|---|---|---|---|---|---|---|---|---|
+| `H1e` | 126,000 | 3,625 | 199,015 | 0.799 | +1.38 | 0.885 | 0.713 | 81, 35 | 0.70 |
+| `H1e` | 189,000 | 3,853 | 199,127 | 0.878 | +1.97 | 1.000 | 0.756 | 49, 5 | 0.91 |
+| `H1e` | 252,000 | 4,006 | 199,649 | 0.937 | +2.69 | 1.000 | 0.873 | 32, 2 | 0.94 |
+| `H1e` | 315,000 | 4,099 | 199,478 | 0.996 | +4.60 (held at 0.99) | 1.000 | 0.992 | 16, 1 | 0.94 |
+| `H1o` | 126,000 | 3,581 | 198,838 | 0.734 | +1.02 | 0.602 | 0.867 | 74, 42 | 0.64 |
+| `H1o` | 189,000 | 3,565 | 199,582 | 0.703 | +0.86 | 0.557 | 0.849 | 45, 13 | 0.78 |
+| `H1o` | 252,000 | 3,480 | 200,448 | 0.628 | +0.52 | 0.564 | 0.693 | 31, 7 | 0.82 |
+| `H1o` | 315,000 | 3,470 | 200,473 | 0.601 | +0.41 | 0.636 | 0.567 | 17, 4 | 0.81 |
+| `H2e` | 126,000 | 3,344 | 199,289 | 0.530 | +0.12 | 0.604 | 0.458 | 55, 58 | 0.49 |
+| `H2e` | 189,000 | 3,437 | 199,844 | 0.554 | +0.22 | 0.724 | 0.385 | 36, 23 | 0.61 |
+| `H2e` | 252,000 | 3,682 | 199,559 | 0.700 | +0.84 | 0.846 | 0.555 | 22, 11 | 0.67 |
+| `H2e` | 315,000 | 3,920 | 199,615 | 0.805 | +1.42 | 0.799 | 0.811 | 17, 4 | 0.81 |
+| `H2o` | 126,000 | 3,891 | 198,109 | 0.833 | +1.61 | 0.729 | 0.938 | 103, 23 | 0.82 |
+| `H2o` | 189,000 | 4,127 | 198,719 | 0.953 | +3.01 | 0.936 | 0.970 | 57, 5 | 0.92 |
+| `H2o` | 252,000 | 4,249 | 199,231 | 0.993 | +4.60 (held at 0.99) | 1.000 | 0.985 | 33, 1 | 0.97 |
+| `H2o` | 315,000 | 4,269 | 199,480 | 1.000 | +4.60 (held at 0.99) | 1.000 | 1.000 | 17, 0 | 1.00 |
+
+In `H2o` no unit of the rest is living at the saves of steps 294,000 and 315,000.
+
+**The kind's lead `g`** (from the printed log odds; a share above 0.99 is held at 0.99,
+as written beforehand):
+
+| Step | Seed 1 | Seed 2 |
+|---|---|---|
+| 126,000 | +1.200 | +0.865 |
+| 189,000 | +1.415 | +1.615 |
+| 252,000 | +1.605 | +2.720 |
+| 315,000 | +2.505 | +3.010 |
+| 315,000 less 126,000 | **+1.305** | **+2.145** |
+
+### By the lines written beforehand
+
+- **The kind takes the world** (0.9 or more in all four runs at step 315,000): **not
+  met.** It holds 0.996 and 1.000 in two runs, 0.805 in one and 0.601 in one.
+- **The kind goes on gaining where both stand, and has not taken the world at this
+  length** (the difference of `g` +1.0 or more in both seeds, and the first line not
+  met): **met.** +1.305 and +2.145.
+
+So by this file the result is the second outcome: the kind goes on gaining and has not
+taken the world. As written beforehand for that outcome, "takes over" is neither said
+nor denied, and the runs are to be carried on and read the same way.
+
+### What stands beside that result
+
+These are figures from the table, set out because the two numbers above do not show
+them.
+
+1. **In one run of the four the kind's share fell after step 126,000.** `H1o`: 0.734,
+   0.703, 0.628, 0.601. Its part of the founders rose over the same saves (0.64, 0.78,
+   0.82, 0.81): 17 of the kind's founders and 4 of the rest's have living descendants
+   at step 315,000, and the rest's 4 hold 0.399 of the living built matter. In its
+   half-world at column 0 the kind's share went from 0.867 to 0.567.
+2. **Seed 1's +1.305 is the mean of one run that rose by 3.22 and one that fell by
+   0.61.** `g` was built to do that (what place gives one complement it takes from the
+   other), and the lead's estimate of its noise, written beforehand, was about 0.65 in
+   each seed. The rise is twice that estimate.
+3. **Seed 2's difference is held down by the hold at 0.99:** `H2o` is at the hold from
+   step 252,000.
+4. **The two complements of a seed ended far apart:** log odds 4.19 apart in seed 1 and
+   3.18 apart in seed 2 at step 315,000. In the unchanged run of seed 2 the half from
+   unit 0 was ahead at step 315,000 (+0.67); here the run with the kind on that half
+   (`H2e`) is the one behind.
+5. Two seeds, two worlds each. One kind, one starting share (a half).
+
+### The predictions, scored
+
+| What | Predicted | Found | |
+|---|---|---|---|
+| Checks 1 to 5 | pass | all pass, and the added check 0 | right |
+| `g` at step 126,000 | +0.3 to +1.0 in both seeds | +1.200 and +0.865 | wrong (seed 1 above by 0.20) |
+| The kind's part of the founders at step 315,000 | 0.80 to 0.95 in every run | 0.94, 0.81, 0.81, 1.00 | wrong (`H2o` above; three of four inside) |
+| The kind holds 0.9 or more at step 315,000 | in 1 of the 4 runs | in 2 of the 4 | wrong |
+| `g` at step 315,000 less `g` at step 126,000 | +0.5 to +2.0, and +1.0 or more in at least one seed | +1.305 and +2.145 | wrong as written (seed 2 above by 0.145, with the hold); the second part right |
+| The number living at step 315,000 | 3,800 to 4,600 | 4,099, 3,470, 3,920, 4,269 | wrong (`H1o` below; three of four inside) |
+| A stretch's time | 40 to 55 minutes | 2,193 to 4,220 seconds (37 to 70 minutes); 8 of 16 inside, 4 under (all of stretch 1), 4 over | wrong |
+
+One of seven right as written. Of the six wrong, four are wrong by one run or one seed,
+and in each of those the kind did more than predicted, except the number living in
+`H1o`.
+
+### What is not known
+
+Why the kind's share fell in `H1o` while its part of the founders rose. Why the smaller
+kind gains (unchanged from before). Whether `H1o` and `H2e` end with the kind, with the
+rest, or with both.
