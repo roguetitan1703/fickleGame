@@ -195,3 +195,18 @@ parts in a thousand "a generation" is that for each 1,500 steps, and about five 
 much for each division along a line. The lead's mistake: a figure was used as the
 length of a generation without being measured as one. From here on a slope is given for
 each 1,500 steps, in those words, and the divisions along a line beside it.
+
+**Added 6 Dec 2026, 10:19, after E037 and the outside review (research note 93).**
+Nothing above is reworded. Four things in this check were wrong and are withdrawn; plan
+check 16 has what replaces them.
+
+- **Decision 1 and "What Om should know": "by the test written beforehand, your promise
+  is kept for that unit".** The test met was E036's line, which was weaker than the test
+  E031 wrote for the promise, and this check did not say so. Holding half was holding
+  one of the world's two territories. The promise is not kept by what has been shown.
+- **"Once in 40"** is not odds: the 20 choices of an eighth in a seed are cuts of one
+  history.
+- **Decision 2: "these are eighths without luck".** One of the three (0.298 unchanged)
+  is 5th of 20.
+- **Finding 4** (after step 126,000 the kind stays as far ahead of its own eighth
+  unchanged) rests on a control that does not hold at this length.

@@ -392,3 +392,34 @@ What it says, and no more: after step 126,000 the kind does better inside shared
 than its own eighth unchanged in six runs of seven, by less than in its first 63,000
 steps in five of them, and the control scatters too widely for seven runs to say whether
 that is a lasting gain. Plan check 15's second candidate is neither supported nor out.
+
+## Corrections, 6 Dec 2026, 10:19, after the outside review (research note 93)
+
+Nothing above is reworded; these stand beside it.
+
+1. **"Gains on the rest in every run made" (under "For the promise") is wrong for the
+   whole length.** p3's kind held 0.122 at step 63,000 and 0.121 at step 315,000. What
+   holds in every run is the gain over the kind's first 63,000 steps.
+2. **"Where 1 unchanged eighth in 40 does" is not odds.** The 20 choices of an eighth in
+   a seed are 20 cuts of one history, in which two to four units of step 63,000 decide
+   every large share.
+3. **"It has done so only from an eighth that also does well unchanged" is said more
+   exactly by descent** (note 93): the world ends as two territories, at columns 0 and
+   252, each held by the descendants of one or two units of step 63,000. The kind held
+   half in the three runs in which its eighth held such a unit, and in each of them an
+   unchanged line held the other territory. Its greatest share in any run is 0.566.
+4. **The title's "without luck" does not fit p2**, whose eighth unchanged is 5th of 20.
+   The question was put to two runs, not three.
+5. **"Shared bands fall from 10 to 20 of the 24 at step 70,000"**: the print gives 10 to
+   17 at step 70,000.
+6. **Two sentences of the second reading are withdrawn:** "only the kind less its
+   unchanged eighth is free of it" (the lean depends on a group's share, and the kind's
+   share and its control's differ) and "the kind does better inside shared bands than its
+   own eighth unchanged in six runs of seven" as evidence of anything (six runs are four
+   eighths of five, and p1's +40.2 comes from a control that is dying out). "The measure
+   does not tell" stands.
+7. **The unchanged eighth is a weak control at this length.** Which unit's line holds a
+   territory differs from run to run among the same few units, changed or not (the unit
+   at column 251 holds 0.325 in the unchanged run and 0.018 or less in p1, p2 and p3,
+   where it is equally unchanged). So the "distance at the end" says little, in all
+   three runs and in E036's four.

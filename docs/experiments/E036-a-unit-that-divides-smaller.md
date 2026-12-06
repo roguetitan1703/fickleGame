@@ -722,3 +722,38 @@ living built matter from an eighth? Yes, engine of build B027 (pen-a2 5167c0c), 
 103 and 145 generations of 1,500 steps, in 2 of 2 worlds (one run each, each on its
 seed's luckiest or second luckiest eighth), against 1 of 40 unchanged eighths and 0 of 2
 for the same eighth unchanged. At 200: 1 of 2 worlds.
+
+## Added 6 Dec 2026, 10:19, after E037 and the outside review (research note 93)
+
+Nothing above is reworded; these stand beside it, and where they differ, these are the
+later knowledge.
+
+1. **The verdict above ("Yes ... in 2 of 2 worlds") is no longer the count.** With
+   E037: the 160 kind came to hold half in 3 of 5 runs, and in 0 of the 2 whose eighth
+   holds none of the units whose lines come to hold a territory. Its greatest share in
+   any run is 0.566.
+2. **What "holds half" was.** At the last save the world is two territories, at columns
+   0 and 252, where the surface water parts, each held by the descendants of one or two
+   units of step 63,000. In each of the three runs that hold half, the kind's eighth
+   held such a unit, the same units hold that territory in the unchanged run too, and an
+   unchanged line holds the other territory. Holding half was holding one of two
+   territories. It is not a takeover.
+3. **This file's line for the promise was weaker than E031's test, and did not say
+   so.** E031 asked a gain by the rule, a share above half rising over three saves, near
+   and far, in both seeds, by step 189,000. At step 189,000 the 160 kind held 0.468 and
+   0.263. The promise as E031 wrote it is not met.
+4. **"1 of 40 unchanged eighths" is not odds:** the 20 choices of a seed are cuts of one
+   history.
+5. **"A smaller kind has more divisions for each passage to not living ... the way it
+   gains"** gives no way: divisions less passages is the change in the number living, so
+   a ratio above 1 says the number of the kind rose and nothing more.
+6. **"In all four the kind ends about as far ahead"**: the four changes are -0.19,
+   -0.22, +0.03, -0.15. Three of four fell.
+7. **The lead's mistake:** E026, research note 90 and plan check 9 had already found that
+   the lines that last start from about 80 units where the surface water parts. Giving
+   the kind to every eighth unit of the whole world and asking for half the world asks
+   mostly whether the eighth holds those units. The lead did not carry that into this
+   file's test.
+
+What stands: over its first 63,000 steps the 160 kind's share rose in all five runs, and
+the calls of a gain by the rule as written above.

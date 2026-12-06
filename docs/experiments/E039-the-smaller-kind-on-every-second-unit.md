@@ -1,0 +1,146 @@
+# E039: the smaller kind on every second unit, in both complements
+
+**Written 6 Dec 2026, 10:21, before any of its runs. Decided at plan check 16. Step 1,
+for the promise to the owner.**
+
+## The question
+
+E036 and E037 gave the 160 kind to every eighth living unit of the whole world and asked
+whether it came to hold half the world. The outside review (research note 93) and the
+records show what that asked: the world ends as two territories, each founded by one or
+two units standing where the surface water parts (columns 0 and 252), and the kind held
+half when its eighth happened to hold such a unit. That was known in part since E026.
+
+**When both kinds stand at every place where lasting lines start, does the kind that
+divides at 160 take the world? If it does not, does it go on gaining after its first
+63,000 steps, or does the place of a unit decide the rest?**
+
+## The runs
+
+No build and no new command. From each seed's settled world (the saves of step 63,000
+of `e032/G1` and `e032/G2`), the 160 kind is given to every second living unit with
+`fe change --every 2 --phase P --gene-th 6,160`, once from unit 0 and once from unit 1.
+The two runs of a seed are **complements**: every unit that is of the kind in one is
+unchanged in the other.
+
+| Run | Seed | The kind is given to |
+|---|---|---|
+| `H1e` | 1 | every second living unit from unit 0 |
+| `H1o` | 1 | every second living unit from unit 1 |
+| `H2e` | 2 | every second living unit from unit 0 |
+| `H2o` | 2 | every second living unit from unit 1 |
+
+Each is run four stretches of 63,000 steps, to step 315,000. The program of build B027
+(`fe-b027.exe`); records every 100 steps; saves every 21,000 steps (E036 saved every
+7,000; the disk has 4.5 GB free); 4 threads. Two chains on this PC, one for each seed,
+the two complements of a seed taking turns stretch by stretch. Scripts `e039-run.sh` and
+`e039-chain.sh`; reader `gen/e039read.py`.
+
+## Why complements
+
+In the unchanged run the units from unit 0 and the units from unit 1 hold shares that
+sum to 1. Place alone gave the half from unit 0 these shares of the living built matter:
+
+| Step | Seed 1 | Seed 2 |
+|---|---|---|
+| 126,000 | 0.499 | 0.350 |
+| 189,000 | 0.620 | 0.326 |
+| 252,000 | 0.817 | 0.427 |
+| 315,000 | | 0.661 |
+
+and these founders (units of step 63,000 that still have living descendants; from unit
+0, then from unit 1): seed 1: 54 and 53, 30 and 30, 17 and 17; seed 2: 41 and 75, 21 and
+41, 12 and 24, 7 and 16.
+
+With `k_e` and `k_o` the kind's share of the living built matter in the two complements
+of a seed at one step, and the log odds of a share `p` written `L(p) = ln(p / (1 - p))`
+(a share is held to 0.01 to 0.99 for this): **the kind's lead** is
+
+`g = (L(k_e) + L(k_o)) / 2`.
+
+Whatever place gives one half of the units it takes from the other, so place falls out
+of `g` and the kind's doing stays. **Tried on the unchanged run before this was written
+(plan check 16, decision 5d):** there `g` is 0 at every step by construction, and the
+log odds of the half from unit 0 are 0.00, +0.49, +1.50 (seed 1) and -0.62, -0.73, -0.29,
++0.67 (seed 2), which is the size of place alone. What `g` cannot remove: the two
+complements are two worlds, and which of a few units comes to hold a territory differs
+between worlds (note 93). If that falls independently in the two, `g` carries a noise of
+about 0.65 at the last save in each seed (the lead's estimate from the figures above,
+not a measured one).
+
+## What is read, fixed beforehand
+
+Every share is a share of living built matter. A unit is of the kind if it carries the
+new genome. At the saves of steps 126,000, 189,000, 252,000 and 315,000, for each run:
+
+1. The kind's share of the world, and its share in each half-world (columns 126 to 377,
+   around column 252; and the rest, around column 0).
+2. The founders: units of step 63,000 that still have living descendants, the kind's
+   and the rest's, and the kind's part of them.
+3. For each seed: `g`.
+
+Lines:
+
+- **The kind takes the world:** it holds 0.9 or more in all four runs at step 315,000.
+- **The kind goes on gaining where both stand, and has not taken the world at this
+  length:** `g` at step 315,000 less `g` at step 126,000 is +1.0 or more in both seeds
+  (+1.0 is +8 parts in a thousand for each 1,500 steps over the 189,000 steps), and the
+  first line is not met.
+- **The kind keeps a first gain and place decides the rest:** that difference is within
+  0.5 either way in both seeds.
+- **The kind loses its gain:** that difference is -1.0 or less in both seeds.
+- Anything else: not told at this length, and said so.
+
+The founders have no line. They are given beside each result, and beside the unchanged
+halves' figures above.
+
+## Checks before anything is read as a result
+
+| # | Check | Pass |
+|---|---|---|
+| 1 | The accounts | One value of the five accounts of law L5 and no negative amount in every record of every stretch (`gen/e036acc.py`) |
+| 2 | The kind is two genomes | Every save holds two genomes |
+| 3 | The listing | At the start the kind is carried by exactly the units at that place of every 2 in the order of `fe units`, and the two complements of a seed list all the living between them (2,194 in seed 1; 2,221 in seed 2) |
+| 4 | Genome is descent | At every save no living unit's genome disagrees with the unit of step 63,000 it descends from |
+| 5 | The world's level | Living built matter at step 315,000 within 3% of 200,800 (E036: within 2% whichever kind held it; here the kind may hold nearly all) |
+
+## Predictions
+
+The lead's. Low confidence: of the lead's last ten predictions on this kind, five were
+wrong.
+
+| What | Predicted | Carried from |
+|---|---|---|
+| Checks 1 to 5 | pass | E036 and E037: the accounts held and every save held two genomes in every run |
+| `g` at step 126,000 | +0.3 to +1.0 in both seeds | E036: the kind 0.60 to 1.08 ahead of its own eighth unchanged at step 126,000. From a half it may be less, since more of its neighbours are its own kind; that is not known |
+| The kind's part of the founders at step 315,000 | 0.80 to 0.95 in every run | Note 93: from an eighth its part rose to 0.50 to 0.67, which is odds multiplied by 7 to 14; from a half that gives 0.88 to 0.93 |
+| The kind holds 0.9 or more at step 315,000 | in 1 of the 4 runs | The founders' prediction leaves the rest 1 to 3 founders a run; one of them at a place where water parts keeps that territory |
+| `g` at step 315,000 less `g` at step 126,000 | +0.5 to +2.0, and +1.0 or more in at least one seed | The founders' steady rise speaks for going on; E037's shares speak against. So by the lines: "not told" or "goes on gaining" |
+| The number living at step 315,000 | 3,800 to 4,600 | E036: 3,420 living with the kind at 0.52, against 2,419 unchanged |
+| A stretch's time | 40 to 55 minutes | 40 minutes for 2,400 living; more units |
+
+## What each outcome would mean
+
+- **The kind takes the world.** A hand-made better unit is shown to take over where it
+  stands with the rest at the places that found the world. The promise is kept in
+  E031's sense as nearly as this world allows, and that goes to the owner with what
+  E031 asked and this did not (near and far listings).
+- **It goes on gaining and has not taken the world.** The advantage acts on descent late
+  as well as early. The runs are carried on and read the same way before "takes over" is
+  said or denied.
+- **It keeps a first gain and place decides the rest.** Then a kind of this advantage
+  does not take over in this world, even standing at the places that found it. That
+  bears on step 2 directly: a change of this size arising by itself would not be seen to
+  spread. It goes to the plan check and to the owner as found.
+- **Not told.** Said as that, with the numbers.
+
+## What this does not answer
+
+Why the smaller kind gains. Whether a kind that starts as one unit at such a place
+spreads (here it starts as half of them). The kind at other starting shares. A third
+seed.
+
+## Machine time
+
+Sixteen stretches, two at a time: about six and a half hours on this PC. About 1.8 GB of
+records and saves on D:.
