@@ -213,3 +213,40 @@ runs. The kind's share at step 315,000: p1 predicted 0.02 to 0.04, got 0.238, wr
 (above also the 0.16 worked for a kind that goes on gaining at its first rate); p3
 predicted 0.11 to 0.18, got 0.121, right. "Keeps its first gain in at least two of
 three" waits on p2.
+
+## A second reading from the same records: inside the bands that hold both kinds
+
+**Written 6 Dec 2026, 08:39, before it is worked, and before the third run is in.** No run. It is the reading left open above. Program `gen/e037in.py`.
+
+Fixed beforehand. The 24 bands of 21 columns, as in the first reading. For each pair of
+saves 21,000 steps apart, from step 70,000 (`t` and `t + 21,000`): a band is **shared**
+at `t` if the kind holds 0.1 to 0.9 of its living built matter. The bands shared at `t`
+are taken together, and the kind's share of the living built matter in those same bands
+is taken at `t` and at `t + 21,000`. The change of the log odds is given for each 1,500
+steps. Beside it, by the same rule, the same eighth's descendants in the unchanged run.
+For each run the mean over its pairs after step 126,000 is its figure; the pairs before
+step 126,000 are given beside it. Seven runs: E036's four carried-on runs and this
+experiment's three.
+
+What it cannot tell apart: a unit carried along the surface into or out of a band
+changes a band's share with no gain or loss. The unchanged eighth is the control for
+that, and it is one draw for each run.
+
+The lead's expectation, low confidence (the lead's slopes have been wrong more often
+than right): inside shared bands the kind goes on gaining after step 126,000. Its mean
+is above zero in at least 5 of the 7 runs, and the middle one of the seven is between +8
+and +35 for each 1,500 steps (the range of the kind's slopes over its first 63,000
+steps). The unchanged eighths: the middle one of the seven between -8 and +8, signs
+mixed.
+
+What each outcome would mean:
+
+- **As expected.** The kind gains wherever the two kinds stand in the same water, late
+  as well as early, and its lead over the whole world stops growing as the bands come to
+  hold one kind each. That supports the second candidate of plan check 15; it does not
+  show the cause.
+- **The kind's figure is about that of the unchanged eighths.** After its first gain the
+  kind does no better than its place gives, even where it meets the rest. That speaks
+  for a single gain at the start (the third candidate).
+- **The figures scatter widely in both** (unchanged eighths as far from zero as the
+  kind). The measure does not tell, and that is what is said.
