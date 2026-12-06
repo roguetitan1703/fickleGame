@@ -176,7 +176,7 @@ world.
 
 After E037 and the outside review are read, or at the owner's answer, whichever is first.
 
-**Added 6 Dec 2026, 06:31.** The card's checks on the merge of build B027 (run r7, pen-a2
+**Added 6 Dec 2026, 06:29.** The card's checks on the merge of build B027 (run r7, pen-a2
 5167c0c; no engine or card code has changed since) have ended: all-checks passes, 434
 lines, the same as run r6 line for line but for eight lines of timings, every fingerprint
 equal; life-check 33 of 33 and bond-check 25 of 25 on the GTX 1650. The card refuses the
