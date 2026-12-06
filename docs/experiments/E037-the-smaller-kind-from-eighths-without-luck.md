@@ -335,3 +335,60 @@ What each outcome would mean:
   for a single gain at the start (the third candidate).
 - **The figures scatter widely in both** (unchanged eighths as far from zero as the
   kind). The measure does not tell, and that is what is said.
+
+### The second reading's result, 6 Dec 2026, 10:01 (`gen/e037in.py`; print `e036/in-all.txt`)
+
+Change of the log odds inside the bands shared at the first save of each pair, in parts
+in a thousand for each 1,500 steps; the mean over a run's pairs, and how many of the
+pairs are above zero. Seed 1's runs end at step 252,000 (5 pairs after step 126,000),
+seed 2's at step 315,000 (8 pairs). S160 and S200 of one seed have the same unchanged
+eighth, so the seven runs have five unchanged eighths.
+
+| Run | The kind, after 126,000 | above zero | The same eighth unchanged, after 126,000 | above zero | The kind less the unchanged | The kind, before 126,000 (3 pairs) | Unchanged, before 126,000 |
+|---|---|---|---|---|---|---|---|
+| S160, seed 1 | +30.9 | 5 of 5 | +1.8 | 3 of 5 | +29.1 | -3.0 | -30.2 |
+| S200, seed 1 | +13.8 | 4 of 5 | +1.8 | 3 of 5 | +12.0 | -7.4 | -30.2 |
+| S160, seed 2, unit 0 | +24.6 | 7 of 8 | +15.7 | 5 of 8 | +8.9 | -7.8 | -35.0 |
+| S200, seed 2, unit 0 | +17.6 | 7 of 8 | +15.7 | 5 of 8 | +1.9 | -7.6 | -35.0 |
+| S160, seed 2, p1 | -9.7 | 4 of 8 | -49.9 | 0 of 8 | +40.2 | +3.0 | -24.1 |
+| S160, seed 2, p2 | +14.4 | 7 of 8 | +20.5 | 6 of 8 | -6.1 | -8.1 | -34.4 |
+| S160, seed 2, p3 | -16.2 | 2 of 8 | -23.8 | 1 of 8 | +7.6 | +17.7 | -30.9 |
+
+Shared bands fall from 10 to 20 of the 24 at step 70,000 to 3 to 8 at the last pair, in
+the changed and the unchanged runs alike.
+
+Against the expectation, to its letter:
+
+| What | Expected | Got | |
+|---|---|---|---|
+| The kind's mean after step 126,000 above zero | in at least 5 of the 7 runs | 5 of 7 | right |
+| The middle one of the seven | +8 to +35 | +14.4 | right |
+| The unchanged eighths: the middle one | -8 to +8, signs mixed | +1.8 (of seven and of the five); three above zero, two below | right |
+
+**But the third outcome written beforehand is met too, and it is the one that governs:**
+the unchanged eighths lie as far from zero as the kind (-49.9 to +20.5 against -16.2 to
++30.9). So the measure, read by itself, does not tell that the kind goes on gaining
+where the two kinds share water, and the first outcome's sentence is not claimed.
+
+What the numbers show beside that:
+
+- **The measure leans downward for a group that holds little, and the lead did not see
+  that when writing it.** Before step 126,000 every one of the 15 pairs of the five
+  unchanged eighths is below zero (means -24 to -35), with nothing differing between
+  those units and the rest. A band is chosen for holding 0.1 or more of a group whose
+  share of the world is about 0.12, so the bands chosen are those where the group
+  happens to stand high, and they fall back. The kind's own figure carries the same
+  lean; only the kind less its unchanged eighth is free of it, and that is one draw for
+  each run.
+- **The kind less its unchanged eighth.** Before step 126,000: +23 to +27 in six of the
+  seven runs and +49 in the seventh. After step 126,000: above zero in six of seven
+  (+1.9 to +40.2), below in one (p2, -6.1); the middle one +8.9. Seven runs from five
+  eighths in two seeds; the figures after step 126,000 lie from -6 to +40, and the
+  unchanged eighths by themselves from -50 to +21.
+- **The kind's figure goes with its eighth's:** the two runs where the kind is below
+  zero (p1, p3) are the two whose eighth unchanged is furthest below zero.
+
+What it says, and no more: after step 126,000 the kind does better inside shared bands
+than its own eighth unchanged in six runs of seven, by less than in its first 63,000
+steps in five of them, and the control scatters too widely for seven runs to say whether
+that is a lasting gain. Plan check 15's second candidate is neither supported nor out.
