@@ -102,7 +102,7 @@ About 2.5 GB of records and saves on D:.
 
 ## A reading beside it, from records that exist (plan check 15, decision 3)
 
-**Written 6 Dec 2026, 06:10, before it is worked.** No run. For E036's carried-on runs
+**Written 6 Dec 2026, 06:08, before it is worked.** No run. For E036's carried-on runs
 (`S160`, `S200` in seed 1; `S160g2`, `S200g2` in seed 2), at the saves of steps 70,000,
 126,000, 189,000, 252,000 and (seed 2) 315,000: the world's 504 columns are cut into 24
 bands of 21, and in each band the kind's share `p_b` of the living built matter is taken.
@@ -121,7 +121,7 @@ changed and the unchanged runs alike, with no steady rise. Carried from: the sur
 water carries daughters away from where they are made (E025), and about 80 units found
 the later world (E026), which pulls the two ways.
 
-### The reading's result, 6 Dec 2026, 06:12 (`gen/e037mix.py`; four runs and their two unchanged runs)
+### The reading's result, 6 Dec 2026, 06:09 (`gen/e037mix.py`; four runs and their two unchanged runs)
 
 | Step | S160 seed 1 | S200 seed 1 | seed 1 unchanged, the same eighth | S160 seed 2 | S200 seed 2 | seed 2 unchanged, the same eighth |
 |---|---|---|---|---|---|---|
