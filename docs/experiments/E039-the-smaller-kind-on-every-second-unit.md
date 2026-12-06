@@ -188,3 +188,53 @@ half a minute after the start. Pieces made in steps 63,000 to 63,199, then in ea
 steps after: `H1e` 304, 38, 39, 34; `H2e` 284, 45, 41, 43 (E036's eighth: 105, 27, 32,
 24). The number of pieces is 6,702 and 6,340 (E036's run in seed 1 at step 64,000: 6,395). Both runs behave as
 runs of the 160 kind on four times as many units.
+
+## Added 6 Dec 2026, 14:11: the machine ran out of memory at 14:05; carried on at 14:10
+
+**What happened.** At 14:05:42 both chains stopped with "memory allocation failed". The
+machine's committed memory stood at 55,768 MB of a limit of 57,029 MB when read at
+14:06. A web browser process that is not the lead's, started at 14:02:26, held 8,657 MB
+then, 9,774 MB at 14:07 and 5,662 MB at 14:10. The two engine runs hold about 0.5 GB
+each. The page file, which is on D:, had grown until D: had 229 MB free.
+
+**What was finished and what was not.** Finished and whole: stretch 1 of all four runs
+(to step 126,000) and stretch 2 of `H1e` and `H2e` (to step 189,000). Stopped part-way:
+stretch 2 of `H1o` (at step 142,100) and of `H2o` (at step 144,600); the script then
+began stretch 3 of `H1e` and `H2e`, which stopped at once. Those four part-records were
+removed; they are run again from the finished saves, and the program gives the same
+world from the same save. The failure emptied one listing (`H1e`, step 189,000); it was
+made again from its save, and the other listings written at that moment were compared
+with fresh ones and are the same.
+
+**Changed in the script, nothing in the test:** a stretch that does not end is set aside
+whole and the chain stops; a listing is written beside and moved only when whole.
+
+**Disk.** 186 of the lead's own saves of E036 (those not at a multiple of 21,000 steps,
+each with its listing of units and its genomes kept) were removed: D: 4.2 GB free.
+
+**Carried on at 14:10**, committed memory 51,245 MB of 57,029 MB. Five stretches are left
+in each chain. Times so far: stretch 1 took 2,193 to 2,304 seconds (predicted 40 to 55
+minutes: 37 to 38, just under), stretch 2 3,181 and 3,484 seconds.
+
+### Read at the interruption: the saves that are finished
+
+These are the readings fixed beforehand, at steps that are not the last. No line is
+applied before step 315,000.
+
+| Run | Step | Living | Built matter (thousand millions) | The kind's share | Log odds | Half-world at 252 | Half-world at 0 | Founders: the kind, the rest | The kind's part |
+|---|---|---|---|---|---|---|---|---|---|
+| `H1e` | 126,000 | 3,625 | 199,015 | 0.799 | +1.38 | 0.885 | 0.713 | 81, 35 | 0.70 |
+| `H1o` | 126,000 | 3,581 | 198,838 | 0.734 | +1.02 | 0.602 | 0.867 | 74, 42 | 0.64 |
+| `H2e` | 126,000 | 3,344 | 199,289 | 0.530 | +0.12 | 0.604 | 0.458 | 55, 58 | 0.49 |
+| `H2o` | 126,000 | 3,891 | 198,109 | 0.833 | +1.61 | 0.729 | 0.938 | 103, 23 | 0.82 |
+| `H1e` | 189,000 | 3,853 | 199,127 | 0.878 | +1.97 | 1.000 | 0.756 | 49, 5 | 0.91 |
+| `H2e` | 189,000 | 3,437 | 199,844 | 0.554 | +0.22 | 0.724 | 0.385 | 36, 23 | 0.61 |
+
+Every save read holds two genomes, and no living unit's genome disagrees with its
+descent (checks 2 and 4, so far). The kind was given to 1,097 and 1,097 of 2,194 (seed
+1) and to 1,111 and 1,110 of 2,221 (seed 2). The accounts (check 1) are not yet read.
+
+**`g` at step 126,000:** seed 1 **+1.20**; seed 2 **+0.865** (from the printed log
+odds). Predicted +0.3 to +1.0 in both seeds: seed 2 inside, seed 1 above by 0.20, so
+the prediction as written is wrong. In all four runs the kind holds more than half at
+step 126,000. `g` at step 189,000 waits for `H1o` and `H2o`.
