@@ -99,3 +99,24 @@ Why the smaller kind gains. Whether the gain depends on how common the kind is. 
 
 Nine stretches of about 40 minutes on this PC, in one or two chains as places are free.
 About 2.5 GB of records and saves on D:.
+
+## A reading beside it, from records that exist (plan check 15, decision 3)
+
+**Written 6 Dec 2026, 06:10, before it is worked.** No run. For E036's carried-on runs
+(`S160`, `S200` in seed 1; `S160g2`, `S200g2` in seed 2), at the saves of steps 70,000,
+126,000, 189,000, 252,000 and (seed 2) 315,000: the world's 504 columns are cut into 24
+bands of 21, and in each band the kind's share `p_b` of the living built matter is taken.
+With `p` the kind's share of the whole and `w_b` each band's share of the living built
+matter, the measure is `F = sum of w_b (p_b - p)^2 / (p (1 - p))`: 0 when every band
+holds the kinds in the world's proportion, 1 when every band holds one kind only. Beside
+it, the same measure for the same eighth's descendants in the unchanged run, which says
+how far kin stand together when nothing differs.
+
+What it is for: the second candidate of plan check 15 (the advantage acts only where the
+two kinds share water, and kin live together) needs the kinds to stand apart. If `F` is
+low throughout, that candidate is out.
+
+The lead's expectation, low confidence: `F` between 0.1 and 0.4 at every save, in the
+changed and the unchanged runs alike, with no steady rise. Carried from: the surface
+water carries daughters away from where they are made (E025), and about 80 units found
+the later world (E026), which pulls the two ways.
