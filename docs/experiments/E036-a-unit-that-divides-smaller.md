@@ -693,3 +693,32 @@ To plan check 15: whether the promise is taken as kept (the owner's); what the l
 slopes mean; why a smaller unit is lost less often for each division; the lead's
 mistakes here (a band written from one seed, twice; a spread predicted three times too
 small; a reading at 02:06 that the next run contradicted; a cause predicted and wrong).
+
+## Added 6 Dec 2026, 06:06, after the result: how often an unchanged eighth holds half
+
+Not asked by the file; worked because the plan asks a verdict to be set against its
+controls. In each unchanged run carried on, the share of living built matter held by each
+of 20 unchanged eighths (the 16 other choices and the four listed eighths, phases 0 to
+3), at every save (`gen/e036ctl.py`):
+
+| | Seed 1, to step 252,000 | Seed 2, to step 315,000 |
+|---|---|---|
+| Unchanged eighths that hold half at any save | 0 of 20 | **1 of 20** (choice 11: 0.524 at step 294,000, 0.495 at the end) |
+| Greatest share at the last save | 0.348 (the listed eighth, phase 0) | 0.495; then 0.363 (the listed eighth, phase 0), 0.359 |
+| The other three listed eighths at the last save | 0.036, 0.007, 0.079 | 0.014, 0.298, 0.057 |
+
+So over these lengths an eighth that is not changed at all came to hold half once in 40.
+The eighth the carried-on runs were made on is the luckiest of 20 in seed 1 and the
+second luckiest of 20 in seed 2. The eighths overlap in their units, so 40 is not 40
+independent trials.
+
+The log odds of the kind's share against the same units unchanged, at step 126,000 and at
+the end of each carried-on run: 160 seed 1: 1.08 then 0.89; 200 seed 1: 0.98 then 0.76;
+160 seed 2: 0.64 then 0.67; 200 seed 2: 0.63 then 0.48. In all four the kind ends about
+as far ahead of its own eighth unchanged as it was at step 126,000.
+
+**The verdict in the plan's form.** Does a kind that divides at 160 come to hold half the
+living built matter from an eighth? Yes, engine of build B027 (pen-a2 5167c0c), within
+103 and 145 generations of 1,500 steps, in 2 of 2 worlds (one run each, each on its
+seed's luckiest or second luckiest eighth), against 1 of 40 unchanged eighths and 0 of 2
+for the same eighth unchanged. At 200: 1 of 2 worlds.
