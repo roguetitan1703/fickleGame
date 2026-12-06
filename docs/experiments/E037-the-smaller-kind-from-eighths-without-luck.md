@@ -147,3 +147,69 @@ not shown by this; the unchanged run shows the same sorting with no kind in it.
 
 Not worked here and open: whether, inside the bands that still hold both kinds, the kind
 goes on gaining. It can be read from the same records once E037's three runs are in.
+
+## Result so far, 6 Dec 2026, 08:31: two of the three runs
+
+`S160g2p1` and `S160g2p3` are at step 315,000 (prints `e036/on-S160g2p1.txt` and
+`e036/on-S160g2p3.txt`). `S160g2p2` is running. Numbers only here; what the experiment
+says is written when the third run is read.
+
+Checks, for these two runs:
+
+| # | Check | p1 | p3 |
+|---|---|---|---|
+| 1 | The accounts | pass: 2,524 records in 4 stretches, one value of the five accounts, no negative amount | pass: the same |
+| 2 | Two genomes at every save | pass: 28 of 28 saves from step 126,000 | pass: 28 of 28 |
+| 3 | Living built matter at step 315,000 within 2% of 200,800 | pass: 201,262 | pass: 201,738 |
+| 4 | The reader | passed before the runs | |
+
+Shares of living built matter and the log odds apart:
+
+| Step | p1: the kind | p1: the same eighth unchanged | p1: log odds apart | p3: the kind | p3: the same eighth unchanged | p3: log odds apart |
+|---|---|---|---|---|---|---|
+| 126,000 | 0.251 | 0.147 | 0.667 | 0.292 | 0.134 | 0.983 |
+| 189,000 | 0.368 | 0.119 | 1.466 | 0.289 | 0.148 | 0.854 |
+| 252,000 | 0.354 | 0.063 | 2.093 | 0.221 | 0.148 | 0.489 |
+| 315,000 | 0.238 | 0.014 | 3.061 | 0.121 | 0.057 | 0.816 |
+
+The kind's greatest share at any save: p1 0.408 (step 210,000); p3 0.314 (step 140,000).
+By number at step 315,000: p1 0.371, p3 0.202.
+
+Slopes of the log odds by stretch, in parts in a thousand a generation: p1 +17.8, +11.0,
++10.0. p3 -3.9, -7.7, +11.5.
+
+By the lines fixed beforehand:
+
+- **Holds half:** neither.
+- **The distance at the end:** p1 +2.39, which is "goes on gaining". p3 -0.17, which is
+  "keeps its first gain".
+
+Beside p1's line, as numbers: the kind's own share at step 315,000 (0.238) is below its
+share at step 126,000 (0.251) and has fallen from 0.408 since step 210,000. The distance
+grew because the same eighth unchanged fell from 0.147 to 0.014. This file named that
+case before the runs, with these figures, as the one in which the unchanged eighth may
+be no control at this length.
+
+In both runs the kind's share fell through the last stretch (p1 0.354 to 0.238; p3 0.221
+to 0.121). In E036's run on the eighth from unit 0 it rose over the same stretch (to
+0.527).
+
+The mixing measure `F` (`gen/e037mix.py`), the kind and then the same eighth unchanged:
+
+| Step | p1: the kind | p1: unchanged | p3: the kind | p3: unchanged |
+|---|---|---|---|---|
+| 70,000 | 0.083 | 0.074 | 0.072 | 0.072 |
+| 126,000 | 0.166 | 0.216 | 0.306 | 0.215 |
+| 189,000 | 0.522 | 0.295 | 0.585 | 0.579 |
+| 252,000 | 0.794 | 0.367 | 0.794 | 0.793 |
+| 315,000 | 0.810 | 0.146 | 0.733 | 0.646 |
+
+Bands of the 24 holding one kind only at step 315,000: p1 19 (unchanged 20); p3 18
+(unchanged 21). An eighth that is nearly gone gives a low `F` (p1 unchanged, 0.146 at a
+share of 0.014) while 20 bands hold none of it.
+
+Predictions so far: checks pass, right for two runs. Holds half, none: right for two
+runs. The kind's share at step 315,000: p1 predicted 0.02 to 0.04, got 0.238, wrong
+(above also the 0.16 worked for a kind that goes on gaining at its first rate); p3
+predicted 0.11 to 0.18, got 0.121, right. "Keeps its first gain in at least two of
+three" waits on p2.
